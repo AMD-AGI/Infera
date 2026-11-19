@@ -78,6 +78,7 @@ fn state(mode: PrefillGuardRelease) -> AppState {
         nats: None,
         pd_prefill_drain_timeout: Duration::from_secs(1),
         pd_prefill_guard_release: mode,
+        vllm_mooncake_serial: false,
         sessions: Arc::new(crate::session_affinity::Sessions::default()),
         stream_stall_warn: Default::default(),
     }

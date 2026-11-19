@@ -87,6 +87,15 @@ pub struct Config {
     #[arg(long, default_value_t = 0, env = "INFERA_DECODE_REQUEST_WEIGHT")]
     pub decode_request_weight: u64,
 
+    /// vLLM Mooncake PD: post the decode leg only after the prefill has answered,
+    /// instead of both legs at once. With concurrent legs the decode reserves KV
+    /// on arrival for requests the prefill has not started, while a prefill that
+    /// reorders its queue (cache-aware admission, priority) holds finished KV the
+    /// decode has not reserved; under memory pressure each side waits on the
+    /// other. HTTP request transport only.
+    #[arg(long)]
+    pub vllm_mooncake_serial: bool,
+
     /// `etcd` (external) or `kubernetes` (workers publish into their own Pod
     /// annotation and the API server is watched).
     #[arg(long, default_value = "etcd")]
@@ -271,6 +280,11 @@ impl Config {
         {
             anyhow::bail!("--decode-request-weight requires --decode-input-demand shadow or on");
         }
+        if self.vllm_mooncake_serial && self.request_transport != "http" {
+            // The serial legs are posted over HTTP; NATS-registered workers would
+            // be dialled directly and skip the NATS backlog limits.
+            anyhow::bail!("--vllm-mooncake-serial requires --request-transport http");
+        }
         if self.router_policy == "kv-aware" && self.kv_tokenizer_path.is_none() {
             tracing::warn!(
                 "--router-policy kv-aware without --kv-tokenizer-path: block hashes \
@@ -353,6 +367,35 @@ mod tests {
             Config::try_parse_from(["infera-router", "--pd-prefill-guard-release", "typo"])
                 .is_err()
         );
+    }
+
+    #[test]
+    fn vllm_mooncake_serial_requires_http() {
+        // The default request transport is nats, which this flag refuses.
+        let names_flag = |c: Config| {
+            c.validate()
+                .err()
+                .is_some_and(|e| e.to_string().contains("--vllm-mooncake-serial"))
+        };
+        let default = Config::try_parse_from(["infera-router"]).unwrap();
+        assert!(!default.vllm_mooncake_serial);
+        let serial = Config::try_parse_from([
+            "infera-router",
+            "--vllm-mooncake-serial",
+            "--request-transport",
+            "http",
+        ])
+        .unwrap();
+        assert!(serial.vllm_mooncake_serial);
+        assert!(!names_flag(serial));
+        let nats = Config::try_parse_from([
+            "infera-router",
+            "--vllm-mooncake-serial",
+            "--request-transport",
+            "nats",
+        ])
+        .unwrap();
+        assert!(names_flag(nats));
     }
 
     #[test]
