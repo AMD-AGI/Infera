@@ -128,6 +128,9 @@ class _Req:
     status: str = "WAITING"  # WAITING | RUNNING | FINISHED
     admit_ms: float = -1.0  # when it left the waiting queue (server admit)
     first_token_ms: float = -1.0
+    # When the client sees its first token: the first stream flush, once
+    # ``stream_interval`` tokens are decoded (or the request ends).
+    visible_ms: float = -1.0
     finish_ms: float = -1.0
     itls: list[float] = field(default_factory=list)
     # When the request last emitted a token; the client's inter-token gap runs
@@ -931,6 +934,14 @@ def simulate_once(
     if int(getattr(kernel, "_sync", 1)) <= 1:
         delay_passes = 0
     delay_seen: dict[int, int] = {}
+    # SGLang's prefill spacing (``prefill-decode-interval``: at most one
+    # prefill step every N decode steps while requests decode) and grouped
+    # admission (``min-free-slots-delay``: admit only once K slots are free,
+    # so K newcomers share one prefill pause).
+    pd_interval = max(0, int(getattr(req, "prefill_decode_interval", 0) or 0))
+    min_free = max(0, int(getattr(req, "min_free_slots_delay", 0) or 0))
+    stream_n = max(1, int(getattr(req, "stream_interval", 1) or 1))
+    last_prefill_step = -(1 << 30)
     # A session replay stops issuing at the horizon and lets what is already
     # in flight finish, which is what the harness reports over.
     while (
@@ -1042,11 +1053,19 @@ def simulate_once(
             head = waiting[0]
             if steps - delay_seen.setdefault(head.idx, steps) < delay_passes:
                 admit_cap = 0
+        decoding = any(r.prefill_done for r in running)
+        hold_prefill = decoding and pd_interval > 0 and steps - last_prefill_step <= pd_interval
+        if hold_prefill:
+            admit_cap = 0
+        elif min_free > 1 and waiting and decoding:
+            group = min(min_free, len(waiting), max_running)
+            if max_running - len(running) < group:
+                admit_cap = 0
 
         prefill_step = False
         if prefill_exclusive:
             for r in running:
-                if r.prefill_done or budget < 1:
+                if r.prefill_done or budget < 1 or hold_prefill:
                     continue
                 q = _schedule_tokens(r, budget)
                 if q > 0:
@@ -1072,6 +1091,8 @@ def simulate_once(
 
         # Phase 1 — already-running requests.
         for r in [] if prefill_step else running:
+            if hold_prefill and not r.prefill_done:
+                continue
             q = _schedule_tokens(r, budget)
             if q <= 0:
                 continue
@@ -1120,6 +1141,8 @@ def simulate_once(
         dec = [(r, q, kv) for (r, q, p, kv) in scheduled if not p]
         num_decode = len(dec)
         prefill_q = sum(q for _, q, _ in pref)
+        if pref:
+            last_prefill_step = steps
         if prefill_q > 0:
             prefill_kv = int(sum(kv + q for _, q, kv in pref) / len(pref))
             decode_ctx = int(sum(kv for _, _, kv in dec) / len(dec)) if dec else input_len
@@ -1163,6 +1186,8 @@ def simulate_once(
                     r.first_token_ms = now
                     r.generated = 1  # last prefill chunk emits token 1
                     r.last_emit_ms = now
+                    if r.generated >= min(stream_n, r.output_len):
+                        r.visible_ms = now
                     if r.generated >= r.output_len:
                         r.status = "FINISHED"
                         r.finish_ms = now
@@ -1176,6 +1201,8 @@ def simulate_once(
                 r.last_emit_ms = now
                 per_tok = gap / acc
                 r.itls.extend([per_tok] * acc)
+                if r.visible_ms < 0 and r.generated >= min(stream_n, r.output_len):
+                    r.visible_ms = now
                 if r.generated >= r.output_len:
                     r.status = "FINISHED"
                     r.finish_ms = now
@@ -1297,10 +1324,14 @@ def simulate_once(
     def _admit(r):
         return r.admit_ms if r.admit_ms >= 0 else r.arrival_ms
 
-    ttft = [(r.first_token_ms - _admit(r)) + r.host_ms for r in sample if r.first_token_ms >= 0]
-    ttft_arrival = [
-        (r.first_token_ms - r.arrival_ms) + r.host_ms for r in sample if r.first_token_ms >= 0
-    ]
+    # The client clocks TTFT to its first streamed token and TPOT over the rest
+    # of the response, (end - first visible) / (output - 1) as AgentX does, so a
+    # longer stream interval moves decode time from TPOT into TTFT.
+    def _vis(r):
+        return r.visible_ms if r.visible_ms >= 0 else r.first_token_ms
+
+    ttft = [(_vis(r) - _admit(r)) + r.host_ms for r in sample if r.first_token_ms >= 0]
+    ttft_arrival = [(_vis(r) - r.arrival_ms) + r.host_ms for r in sample if r.first_token_ms >= 0]
     queue_wait = [_admit(r) - r.arrival_ms for r in sample if r.first_token_ms >= 0]
     # Per-output-token detokenization + streaming (client-side host cost).
     # Latency-only: added to ITL/TPOT/e2e but not to the server step, so the
@@ -1318,7 +1349,7 @@ def simulate_once(
         if r.finish_ms >= 0 and r.generated > 0
     ]
     tpot = [
-        (r.finish_ms - r.first_token_ms) / max(1, r.generated - 1) + detok_ms
+        (r.finish_ms - _vis(r)) / max(1, r.generated - 1) + detok_ms
         for r in sample
         if r.finish_ms >= 0 and r.generated > 1
     ]
@@ -2804,10 +2835,14 @@ def simulate_disaggregated(
     def _admit(r):
         return r.admit_ms if r.admit_ms >= 0 else r.arrival_ms
 
-    ttft = [(r.first_token_ms - _admit(r)) + r.host_ms for r in sample if r.first_token_ms >= 0]
-    ttft_arrival = [
-        (r.first_token_ms - r.arrival_ms) + r.host_ms for r in sample if r.first_token_ms >= 0
-    ]
+    # The client clocks TTFT to its first streamed token and TPOT over the rest
+    # of the response, (end - first visible) / (output - 1) as AgentX does, so a
+    # longer stream interval moves decode time from TPOT into TTFT.
+    def _vis(r):
+        return r.visible_ms if r.visible_ms >= 0 else r.first_token_ms
+
+    ttft = [(_vis(r) - _admit(r)) + r.host_ms for r in sample if r.first_token_ms >= 0]
+    ttft_arrival = [(_vis(r) - r.arrival_ms) + r.host_ms for r in sample if r.first_token_ms >= 0]
     queue_wait = [_admit(r) - r.arrival_ms for r in sample if r.first_token_ms >= 0]
     e2e = [
         (r.finish_ms - r.arrival_ms) + r.host_ms + detok_ms * r.generated
@@ -2823,7 +2858,7 @@ def simulate_disaggregated(
     # for a decode slot. Both are real delays between two tokens the client
     # sees, and pricing them anywhere else would hide the cost of the handoff.
     tpot = [
-        (r.finish_ms - r.first_token_ms) / max(1, r.generated - 1) + detok_ms
+        (r.finish_ms - _vis(r)) / max(1, r.generated - 1) + detok_ms
         for r in sample
         if r.finish_ms >= 0 and r.generated > 1
     ]

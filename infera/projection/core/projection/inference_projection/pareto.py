@@ -538,6 +538,18 @@ KNOBS: dict[str, tuple[str, Any]] = {
         lambda v: ["--kv-cache-memory-fraction", str(float(v))],
     ),
     "maxseqs": ("max running sequences per instance", lambda v: ["--max-num-seqs", str(int(v))]),
+    "stream": (
+        "output tokens per stream flush (--stream-interval)",
+        lambda v: ["--stream-interval", str(int(v))],
+    ),
+    "pdi": (
+        "decode steps between prefill steps (--prefill-decode-interval)",
+        lambda v: ["--prefill-decode-interval", str(int(v))],
+    ),
+    "minfree": (
+        "free slots before admitting a group (--min-free-slots-delay)",
+        lambda v: ["--min-free-slots-delay", str(int(v))],
+    ),
     "think": (
         "client think time between turns, ms",
         lambda v: ["--des-client-think-ms", str(float(v))],

@@ -64,6 +64,8 @@ _ARG_TO_FIELD = {
     "kv_pool_tokens": "kv_pool_tokens",
     "max_num_batched_tokens": "max_num_batched_tokens",
     "max_num_seqs": "max_num_seqs",
+    "prefill_decode_interval": "prefill_decode_interval",
+    "min_free_slots_delay": "min_free_slots_delay",
     "ep_load_balance": "ep_load_balance",
     "redundant_experts": "redundant_experts",
     "request_rate": "request_rate",

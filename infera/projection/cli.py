@@ -1043,6 +1043,20 @@ def _add_inference_args(parser):
         "--max-running-requests). Clients beyond it queue at the server. "
         "Default: 0 (bounded by client concurrency only).",
     )
+    serv.add_argument(
+        "--prefill-decode-interval",
+        type=int,
+        default=None,
+        help="DES: while requests decode, allow a prefill step at most once every N "
+        "decode steps (SGLang prefill-decode-interval). Default 0 (no spacing).",
+    )
+    serv.add_argument(
+        "--min-free-slots-delay",
+        type=int,
+        default=None,
+        help="DES: admit new requests only once K running slots are free, so K "
+        "newcomers share one prefill pause (SGLang min-free-slots-delay). Default 0.",
+    )
     # ---- Offered load / request rate (open-loop arrivals) ----
     serv.add_argument(
         "--request-rate",

@@ -832,6 +832,14 @@ class InferenceRequestConfig:
     # server queue, so it bounds the decode batch and adds queue time to TTFT.
     # ``0`` = no cap beyond the client concurrency.
     max_num_seqs: int = 0
+    # SGLang prefill spacing: while requests decode, at most one prefill step
+    # every N decode steps, so each decoding request stalls for prefill less
+    # often while new requests wait longer. ``0`` = prefill whenever it fits.
+    prefill_decode_interval: int = 0
+    # SGLang grouped admission: wait until K running slots are free (or the
+    # queue is shorter than K) and prefill the newcomers in one pause. ``0`` =
+    # admit each request as soon as a slot frees.
+    min_free_slots_delay: int = 0
     # MoE expert routing imbalance.  On an EP-sharded model the MoE step time is
     # set by the BUSIEST rank, not the average: ``ep_load_balance`` is the ratio
     # of the hottest rank's token load to the average (1.0 = perfectly
