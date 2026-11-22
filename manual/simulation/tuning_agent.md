@@ -224,17 +224,51 @@ agentic fleet should not be ranked on decode throughput.
 | `prefill_comm_ms` / `decode_comm_ms` | collective time per phase *(minimize)* |
 | `replica_gpus` | GPUs a replica costs *(minimize)* |
 
+**Power and energy** (GPU board power; asking for one turns the power projection on)
+
+| Objective | Meaning |
+|---|---|
+| `avg_power_w` | average power per GPU (alias `min_power`) *(minimize)* |
+| `joules_per_output_token` | GPU energy per generated token (alias `min_energy_per_token`) *(minimize)* |
+| `joules_per_total_token` | GPU energy per prompt-plus-generated token *(minimize)* |
+| `tokens_per_joule_per_gpu` | tokens per GPU joule (alias `max_tokens_per_joule`) |
+
 Metrics marked *(minimize)* are negated internally, so scoring is always
 "higher is better" regardless of direction.
 
 ```{admonition} Deliberately unsupported
 :class: note
-`avg_power_w`, `joules_per_output_token`, `joules_per_total_token`, `mfu`,
-`tflops_per_s_per_gpu` and `iteration_ms` are rejected rather than accepted and
-scored as absent. The serving projection reports none of them, and an objective
-that silently scores `None` reads as a failed search rather than as a missing
-metric.
+`mfu`, `tflops_per_s_per_gpu` and `iteration_ms` are rejected rather than
+accepted and scored as absent. They are training-mode figures the serving
+projection never emits, and an objective that silently scores `None` reads as a
+failed search rather than as a missing metric.
 ```
+
+## Power cap — the customer's power bar
+
+Set the per-GPU board power limit on the target cluster, and every trial is
+projected under it:
+
+```yaml
+target_cluster:
+  gpu_arch: mi355x
+  power_cap_w: 1000
+  power_cap_mode: instantaneous   # or average
+  # power_config: power.yaml      # profile, infrastructure, facility budget
+optimization:
+  objective: max_total_throughput
+  power_policy: throttle          # or reject
+```
+
+With a cap set, the trial's TTFT, ITL and throughput are the **power-capped**
+ones, so the SLOs and the objective judge what the deployment delivers inside
+the power bar. The uncapped values are kept as `uncapped_ttft_ms`,
+`uncapped_itl_ms` and `uncapped_decode_throughput_tps_per_gpu`. A config whose
+power cannot fit the cap even at the lowest clock is rejected. With
+`power_policy: reject`, a config the cap would throttle at all is rejected too.
+Because prefill is compute-bound and decode memory-bound, a tight cap mostly
+costs TTFT, so a TTFT SLO is usually the first constraint a cap tightens. See
+`infera/projection/examples/tuning/target_cluster_mi355x_inference_power.yaml`.
 
 ## Latency SLOs — the constraint that makes it useful
 

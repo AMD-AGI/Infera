@@ -255,6 +255,21 @@ Nothing is priced without a price. Omit the flag and the cost lines are absent
 rather than defaulted, since an invented GPU-hour rate would be read as a
 measured one.
 
+### Project power under a cap
+
+```bash
+--power-cap-w 700      # the customer's per-GPU limit; --power-report uses the published TBP
+```
+
+This adds a serving power block. It reports per-GPU power of prefill and decode,
+the clock the cap forces, power-capped TTFT / ITL / throughput, GPU energy per
+output and per total token, and node / cluster / facility power. Prefill is
+compute-bound and decode memory-bound, so a cap stretches TTFT far more than
+ITL. `--power-config` adds an infrastructure bill of materials and a capacity
+plan under a facility budget. `inferasim power-sample` and `inferasim power-fit`
+calibrate the GPU model to measured telemetry. See
+[Projection runs](../../manual/simulation/projection_runs.md#project-power-under-a-cap).
+
 ### Calibrate against a GPU (anchors)
 
 Harvest once on any ROCm host with a serving engine. `--model` is the
@@ -572,7 +587,9 @@ per GPU, TTFT, TPOT, end-to-end latency, sustainable concurrency, KV and weight
 footprint, interference and per-phase collective time — and enforces latency
 budgets from `optimization.slo` as hard constraints, so a throughput objective
 returns the fastest config that keeps the promise rather than the largest batch
-that fits. See `agents/tuning_agent/` and
+that fits. `target_cluster.power_cap_w` makes every trial power-capped and
+rejects configs that cannot fit the cap, and `min_energy_per_token` /
+`max_tokens_per_joule` rank on GPU energy. See `agents/tuning_agent/` and
 [the manual page](../../manual/simulation/tuning_agent.md) for configuration.
 
 ### Pick a deployment mix
@@ -605,6 +622,8 @@ Everything is `INFERASIM_*`. The ones you will actually set:
 | `INFERASIM_ANCHOR_STORE`                                      | directory of measured anchors              |
 | `INFERASIM_SEQ_LENGTH`                                        | default sequence length                    |
 | `INFERASIM_TEAM` / `_USER` / `_EXP_NAME` / `_WORKSPACE` | launcher identity fields                   |
+| `INFERASIM_POWER_CAP_W`                                       | default per-GPU power cap (W)              |
+| `INFERASIM_POWER_PROFILE_DIR`                                 | directories of fitted GPU power profiles   |
 
 Further `INFERASIM_*` variables exist for kernel-model and benchmark internals
 (`INFERASIM_GEMM_BACKEND`, `INFERASIM_BENCH_*`, `INFERASIM_MOE_*`,

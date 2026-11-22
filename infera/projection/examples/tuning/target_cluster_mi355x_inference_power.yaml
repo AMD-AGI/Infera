@@ -1,0 +1,49 @@
+target_cluster:
+  name: "mi355x-inference-1kw"
+  num_nodes: 1
+  gpus_per_node: 8
+  gpu_arch: mi355x
+  hardware_config: examples/hardware_configs/mi355x.yaml
+  # The customer's per-GPU power bar. Every trial is projected under it:
+  # latency and throughput are the power-capped ones, and a config that cannot
+  # fit the cap at any clock is rejected.
+  power_cap_w: 1000
+  power_cap_mode: instantaneous   # or "average"
+  # power_config: ../power/power_config_mi355x.yaml   # infrastructure, profile, budget
+
+available_for_benchmark:
+  has_gpu: false
+  benchmark_gpus: 0
+
+optimization:
+  mode: inference
+  # Throughput under the cap. For energy instead: min_energy_per_token
+  # (joules_per_output_token), min_joules_per_total_token, max_tokens_per_joule,
+  # min_power.
+  objective: max_total_throughput
+  # throttle: score a config at the clock the cap forces.
+  # reject:   reject any config the cap would throttle at all.
+  power_policy: throttle
+  memory_safety_margin: 0.10
+  hbm_capacity_gb: 288.0
+  inference:
+    input_len: 8192
+    output_len: 1024
+    max_concurrency: null
+  # SLOs are judged on the power-capped TTFT / TPOT.
+  slo:
+    ttft_ms: 2000
+    tpot_ms: 30
+    request_latency_ms: null
+  budget:
+    max_proposals: 16
+    max_perf_calls: 16
+    max_benchmark_calls: 0
+    max_rounds: 1
+    max_rlm_iterations: 8
+
+agent:
+  llm:
+    provider: litellm
+    timeout: 300
+    max_tokens: 8000

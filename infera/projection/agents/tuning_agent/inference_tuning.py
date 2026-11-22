@@ -1292,6 +1292,10 @@ _MINIMIZE = {
     "prefill_comm_ms",
     "decode_comm_ms",
     "replica_gpus",
+    # GPU power and energy (needs the power projection): less is better.
+    "avg_power_w",
+    "joules_per_output_token",
+    "joules_per_total_token",
 }
 
 # Friendly aliases the user may put in the YAML `objective:` field.
@@ -1349,12 +1353,19 @@ _OBJECTIVE_ALIASES = {
     # Scheduler quality: how much of the decode budget prefill chunks eat.
     "min_mixed_step_fraction": "mixed_step_fraction_pct",
     "min_tpot_pollution": "tpot_pollution_pct",
+    # GPU power and energy, from the power projection.
+    "min_power": "avg_power_w",
+    "min_avg_power": "avg_power_w",
+    "min_energy_per_token": "joules_per_output_token",
+    "min_joules_per_output_token": "joules_per_output_token",
+    "min_joules_per_total_token": "joules_per_total_token",
+    "max_tokens_per_joule": "tokens_per_joule_per_gpu",
+    "tokens_per_joule": "tokens_per_joule_per_gpu",
 }
 
 # The catalogue the study sweeps, mapped to the InferenceX metric each answers.
-# Energy is deliberately absent: InferenceX reports avg_power_w and
-# joules_per_{output,total}_token, and the projector models no power at all, so
-# there is nothing to optimize against and pretending otherwise would invent it.
+# The power entries are GPU board power only, the same scope InferenceX
+# reports; they come from the power projection, so ranking on one turns it on.
 INFERENCEX_OBJECTIVES = {
     "total_throughput_tps_per_gpu": "tput_per_gpu (headline ranking)",
     "total_throughput_tps": "tput_per_gpu x GPUs (fleet total)",
@@ -1380,17 +1391,25 @@ INFERENCEX_OBJECTIVES = {
     "prefill_comm_ms": "collective time in prefill",
     "decode_comm_ms": "collective time in decode",
     "replica_gpus": "GPUs a replica costs",
+    "avg_power_w": "avg_power_w (GPU)",
+    "joules_per_output_token": "joules_per_output_token (GPU)",
+    "joules_per_total_token": "joules_per_total_token (GPU)",
+    "tokens_per_joule_per_gpu": "tokens per GPU joule",
+}
+
+# Objectives that need the power projection; asking for one turns it on.
+POWER_OBJECTIVES = {
+    "avg_power_w",
+    "joules_per_output_token",
+    "joules_per_total_token",
+    "tokens_per_joule_per_gpu",
 }
 
 # Deliberately absent, because the serving projection reports none of them and
 # an objective that scores None reads as a failed search rather than a missing
-# model: energy (avg_power_w, joules_per_{output,total}_token) is not modelled
-# at all, and MFU / TFLOP-per-second / iteration time are training-mode figures
-# the serving path never emits.
+# model: MFU / TFLOP-per-second / iteration time are training-mode figures the
+# serving path never emits.
 UNSUPPORTED_OBJECTIVES = {
-    "avg_power_w",
-    "joules_per_output_token",
-    "joules_per_total_token",
     "mfu",
     "tflops_per_s_per_gpu",
     "iteration_ms",
@@ -1454,6 +1473,22 @@ _RE_ACTIVATION = re.compile(rf"Activation working set:\s*{_FLOAT}\s*GB", re.IGNO
 _RE_PREFILL_COMM = re.compile(rf"prefill:\s*TP-AR.*?total\s+{_FLOAT}", re.IGNORECASE)
 _RE_DECODE_COMM = re.compile(rf"decode:\s*TP-AR.*?total\s+{_FLOAT}", re.IGNORECASE)
 _RE_FUSIONS = re.compile(r"Fusion opportunities:\s*(\[.*\])\s*$", re.MULTILINE)
+# Power projection block ("[inferasim:Power] Power Projection (serving)").
+_POWER_PATTERNS = {
+    "uncapped_avg_power_w": re.compile(rf"Uncapped Avg Power/GPU:\s*{_FLOAT}\s*W"),
+    "power_cap_w": re.compile(rf"Power Cap/GPU:\s*{_FLOAT}\s*W"),
+    "avg_power_w": re.compile(rf"^\s*Avg Power/GPU:\s*{_FLOAT}\s*W", re.MULTILINE),
+    "peak_phase_power_w": re.compile(rf"Avg Power/GPU:[^\n]*peak phase\s*{_FLOAT}\s*W"),
+    "power_slowdown": re.compile(rf"Power-Capped Slowdown:\s*{_FLOAT}x"),
+    "capped_ttft_ms": re.compile(rf"Power-Capped TTFT:\s*{_FLOAT}\s*ms"),
+    "capped_itl_ms": re.compile(rf"Power-Capped ITL:\s*{_FLOAT}\s*ms"),
+    "capped_decode_tps_per_gpu": re.compile(rf"Power-Capped Decode Throughput / GPU:\s*{_FLOAT}"),
+    "capped_total_tps_per_gpu": re.compile(rf"Power-Capped Total Throughput / GPU:\s*{_FLOAT}"),
+    "joules_per_output_token": re.compile(rf"Energy / Output Token \(GPU\):\s*{_FLOAT}\s*J"),
+    "joules_per_total_token": re.compile(rf"Energy / Total Token \(GPU\):\s*{_FLOAT}\s*J"),
+    "tokens_per_joule_per_gpu": re.compile(rf"Tokens/J/GPU:\s*{_FLOAT}"),
+}
+_RE_POWER_FEASIBLE = re.compile(r"Power Feasible:\s*(yes|no)", re.IGNORECASE)
 
 
 def _f(m) -> float | None:
@@ -1513,6 +1548,11 @@ def parse_inference_metrics(stdout: str) -> dict[str, Any]:
             out["fusion_opportunities"] = json.loads(m.group(1))
         except ValueError:
             pass
+    for key, pattern in _POWER_PATTERNS.items():
+        if m := pattern.search(stdout):
+            out[key] = _f(m)
+    if m := _RE_POWER_FEASIBLE.search(stdout):
+        out["power_feasible"] = m.group(1).lower() == "yes"
     # Per-GPU and fleet forms the projector prints only one side of. Ranking on
     # a fleet total rewards spending more GPUs, so both are kept and named.
     gpus = out.get("replica_gpus") or 0

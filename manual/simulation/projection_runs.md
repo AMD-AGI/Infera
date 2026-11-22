@@ -221,6 +221,77 @@ Nothing is priced without a price. Omit the flag and the cost lines are absent
 rather than defaulted, since an invented GPU-hour rate would be read as a
 measured one.
 
+## Project power under a cap
+
+Give the projector the customer's per-GPU power limit and it reports what the
+recipe draws and what the limit costs it:
+
+```bash
+--power-cap-w 700                # or --power-report for the GPU's published limit
+```
+
+```text
+  Footprint prefill (simulation): matrix util 0.61, HBM util 0.50, clock-bound share 0.70, ...
+  Footprint decode (simulation): matrix util 0.02, HBM util 0.61, clock-bound share 0.04, ...
+  Uncapped Avg Power/GPU:          753.1 W
+  Power Cap/GPU:                   700 W (instantaneous)
+  Avg Power/GPU:                   678.9 W (peak phase 700.0 W)
+  Power-Capped Slowdown:           1.027x (prefill 1.144x, decode 1.004x)
+  Power-Capped TTFT:               40.30 ms
+  Power-Capped ITL:                7.59 ms
+  Energy / Output Token (GPU):     0.6580 J
+  Energy / Total Token (GPU):      0.0731 J
+  Scope: GPU board power only; excludes host, network, cooling and facility power
+```
+
+(Illustrative output: gpt-oss-120B, TP8, 8192 in / 1024 out at concurrency 64.)
+
+A serving GPU spends each second on prompt work, generation, exposed
+collectives and, under an offered load below capacity, idle time. The projector
+splits each second that way, per pool when prefill and decode are
+disaggregated. While it projects, it records the simulated matrix ops of each
+phase separately, which gives prefill and decode their own utilization and
+compute-bound share. Prefill is wide GEMMs, compute-bound and sensitive to the
+clock; decode streams weights and KV, so it is memory-bound and barely sensitive
+to it. That is why the same cap stretches TTFT far more than ITL.
+
+Under the cap the firmware lowers the clock until board power fits.
+`--power-cap-mode instantaneous` (the default) caps prefill and decode
+separately; `average` caps only the time-averaged draw. Power-capped throughput
+is the deployment's capacity under the cap, comparable to the uncapped lines
+above it. Energy per token divides the GPUs' draw by the tokens actually
+served, so an engine idling at a low offered load pays for its idle power.
+
+The GPU model is a parametric surrogate: idle power plus clock-scaled compute
+and matrix activity, plus memory and link activity. It is anchored to each GPU's
+published total board power and peak engine clock. It uses no
+microarchitecture or voltage–frequency data; fit it to your own telemetry for
+tighter numbers (below). `--power-config` adds node, rack and facility power
+from an infrastructure bill of materials, and a capacity plan that picks the
+per-GPU cap giving the most cluster throughput under a fixed facility budget.
+See `infera/projection/examples/power/power_config_mi355x.yaml`.
+
+### Calibrate the power model to telemetry
+
+```bash
+# Run the workload while sampling every GPU (amdsmi); also writes run.window.json
+inferasim power-sample --device 0 1 2 3 4 5 6 7 --command "bash serve_bench.sh" --out run.jsonl
+
+# Fit a profile over the load window only, trimming warmup and teardown
+inferasim power-fit --telemetry run.jsonl --window-file run.window.json \
+    --trim-s 60 5 --gpu-arch mi355x --out mi355x_power.yaml
+```
+
+The fit only uses samples inside the load window. Within the window it
+integrates each GPU's power with the trapezoid rule and interpolates at the
+window edges. The measurement is valid only when every GPU's samples cover the
+whole window with no gap over 3 s (`--max-gap-s`). Otherwise the fit stops and
+names the reason (`window_not_covered`, `sample_gap_exceeds_max`,
+`device_count_mismatch`, ...), unless you pass `--allow-invalid-window`. amd-smi and
+rocm-smi CSV logs work too; with one log per host, GPU ids are prefixed with the
+file name. Point `INFERASIM_POWER_PROFILE_DIR` at the fitted YAMLs, or list them
+under `power.profile_files`.
+
 ## Next steps
 
 - The means look plausible but you need a tail: [Simulation runs](simulation_runs.md).

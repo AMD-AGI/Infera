@@ -33,6 +33,11 @@ from infera.projection.core.launcher.parser import add_pretrain_parser
 from infera.projection.core.projection.inference_projection import (
     launch_projection_from_cli,
 )
+from infera.projection.core.projection.power.cli import (
+    POWER_COMMANDS,
+    add_power_projection_args,
+)
+from infera.projection.core.projection.power.cli import main as power_main
 
 
 def _add_pipeline_schedule_algorithm_arg(parser):
@@ -1633,6 +1638,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_load_benchmark_arg(inference, include_compute_baseline_alias=False)
     _add_inference_args(inference)
     add_op_bringup_args(inference, default="off")
+    add_power_projection_args(inference.add_argument_group("inference power"))
     # No profiling_mode override here: the flag's own default ("benchmark")
     # stands. Calibrated latency is the only kind with an established
     # correlation against real serving, so the uncalibrated analytical path is
@@ -1668,6 +1674,8 @@ def build_parser() -> argparse.ArgumentParser:
         "and their speedups (`inferasim aklr --help` lists its commands).",
         add_help=False,
     )
+    for name, (description, _add, _run) in POWER_COMMANDS.items():
+        sub.add_parser(name, help=f"{description} (`inferasim {name} --help`).", add_help=False)
     return parser
 
 
@@ -1696,6 +1704,8 @@ def main(argv=None):
         from infera.projection.core.projection.inference_projection import aklr_bridge
 
         return aklr_bridge.main(argv[1:])
+    if argv and argv[0] in POWER_COMMANDS:
+        return power_main(argv)
 
     parser = build_parser()
     args, overrides = parser.parse_known_args(argv)
