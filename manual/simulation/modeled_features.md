@@ -357,6 +357,19 @@ See [Anchors and calibration](anchors.md).
 |---|---|
 | `--gpu-cost-per-hour` | prices projected throughput as cost per million tokens, charging the whole replica |
 
+## Power
+
+| Flag | Meaning |
+|---|---|
+| `--power-report` | adds the serving power projection: per-GPU power of prefill and decode, power-capped TTFT / ITL / throughput, GPU energy per output and per total token, node / cluster / facility power |
+| `--power-cap-w` | per-GPU board power cap in watts (default: the GPU's published total board power; also `INFERASIM_POWER_CAP_W`) |
+| `--power-cap-mode` | `instantaneous` (cap each phase) or `average` (cap the time-averaged power) |
+| `--power-config` | power YAML: profile, infrastructure bill of materials, and a facility budget for capacity planning |
+
+`inferasim power-sample` records amdsmi telemetry around a workload together
+with its load window, and `inferasim power-fit` fits a GPU power profile over
+that window. See [Projection runs](projection_runs.md#project-power-under-a-cap).
+
 ## Workload shape
 
 Set on every run, and used in the examples throughout these pages:

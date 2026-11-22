@@ -91,11 +91,17 @@ def test_every_catalogued_objective_resolves_to_something_real():
     """An objective the projection never reports scores None on every trial,
     which the search then reports as "no legal serving config found" -- which is
     indistinguishable from a genuinely infeasible model. Four shipped that way.
+
+    Power objectives are populated by the power block, which a power objective
+    turns on; ``test_serving_power`` parses that block back.
     """
+    from infera.projection.agents.tuning_agent.inference_tuning import POWER_OBJECTIVES
+
     m = parse_inference_metrics(PROJECTION)
     for obj in INFERENCEX_OBJECTIVES:
         assert resolve_objective(obj) == obj, f"{obj} is not canonical"
-        assert obj in m, f"{obj} is catalogued but never populated"
+        if obj not in POWER_OBJECTIVES:
+            assert obj in m, f"{obj} is catalogued but never populated"
 
 
 def test_direction_is_right_for_each_objective():
@@ -133,19 +139,22 @@ def test_the_names_people_actually_use_reach_the_right_metric():
 
 
 def test_what_cannot_be_projected_is_not_offered():
-    """InferenceX reports power and joules/token; the projector models neither.
-    MFU and TFLOP/s are training-mode figures the serving path never emits.
+    """MFU and TFLOP/s are training-mode figures the serving path never emits.
 
     An objective that silently scores None would look like a failed search, and
-    one that guessed would be worse. They are simply not offered.
+    one that guessed would be worse. They are simply not offered. Power and
+    joules/token are, since the power projection reports them.
     """
     from infera.projection.agents.tuning_agent.inference_tuning import (
+        POWER_OBJECTIVES,
         UNSUPPORTED_OBJECTIVES,
     )
 
     for absent in UNSUPPORTED_OBJECTIVES:
         assert absent not in INFERENCEX_OBJECTIVES
-    assert {"avg_power_w", "mfu", "tflops_per_s_per_gpu"} <= UNSUPPORTED_OBJECTIVES
+    assert {"mfu", "tflops_per_s_per_gpu"} <= UNSUPPORTED_OBJECTIVES
+    assert not POWER_OBJECTIVES & UNSUPPORTED_OBJECTIVES
+    assert {"avg_power_w", "joules_per_output_token"} <= set(INFERENCEX_OBJECTIVES)
 
 
 def test_the_step_that_absorbs_a_prefill_chunk_is_measurable():

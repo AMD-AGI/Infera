@@ -86,6 +86,20 @@ class EvalResult:
     # Fusions that apply to the trial's model and precision, ranked by what
     # each would save per decode step (``fusion.opportunities``).
     fusion_opportunities: list | None = None
+    # Power projection (GPU board power only). With a power cap, the latency
+    # and throughput fields above are the capped ones and these keep the rest.
+    power_cap_w: float | None = None
+    avg_power_w: float | None = None
+    uncapped_avg_power_w: float | None = None
+    peak_phase_power_w: float | None = None
+    power_slowdown: float | None = None
+    power_feasible: bool | None = None
+    joules_per_output_token: float | None = None
+    joules_per_total_token: float | None = None
+    tokens_per_joule_per_gpu: float | None = None
+    uncapped_ttft_ms: float | None = None
+    uncapped_itl_ms: float | None = None
+    uncapped_decode_throughput_tps_per_gpu: float | None = None
     source: str = "memory_only"
     stdout_tail: str = ""
     returncode: int = 0
@@ -716,6 +730,7 @@ def _build_inference_cmd(
             cmd += [f"--{pool}-benchmark", str(path)]
     if agent_cfg.target_cluster.gpu_clock_mhz:
         cmd += ["--gpu-clock-mhz", str(agent_cfg.target_cluster.gpu_clock_mhz)]
+    cmd += _power_flags(agent_cfg)
     if load_benchmark is not None:
         cmd += ["--load-benchmark", str(load_benchmark)]
     elif profiling_mode == "benchmark" and bench_gpus:
@@ -730,6 +745,81 @@ def _build_inference_cmd(
     if decode_floor is not None:
         cmd += ["--decode-floor-benchmark", str(decode_floor)]
     return cmd
+
+
+def _power_wanted(agent_cfg: AgentConfig) -> bool:
+    from .inference_tuning import POWER_OBJECTIVES, resolve_objective
+
+    tc = getattr(agent_cfg, "target_cluster", None)
+    objective = getattr(getattr(agent_cfg, "optimization", None), "objective", None)
+    if getattr(tc, "power_enabled", False):
+        return True
+    return bool(objective) and resolve_objective(objective) in POWER_OBJECTIVES
+
+
+def _power_flags(agent_cfg: AgentConfig) -> list[str]:
+    """Power-projection flags for a serving trial; none unless power is in play."""
+    if not _power_wanted(agent_cfg):
+        return []
+    tc = agent_cfg.target_cluster
+    flags = ["--power-report"]
+    if getattr(tc, "power_cap_w", None):
+        flags += ["--power-cap-w", str(tc.power_cap_w)]
+    if getattr(tc, "power_config", None):
+        flags += ["--power-config", str(tc.power_config)]
+    if getattr(tc, "power_cap_mode", None):
+        flags += ["--power-cap-mode", str(tc.power_cap_mode)]
+    return flags
+
+
+def _apply_power(result: EvalResult, agent_cfg: AgentConfig) -> None:
+    """Score the trial as it runs under the power cap; reject what cannot fit.
+
+    The capped latency and throughput replace the uncapped ones, so the SLO
+    check and every throughput objective see what the deployment delivers
+    inside the customer's power bar. The uncapped values are kept alongside.
+    """
+    if result.avg_power_w is None:
+        return
+    capped = {
+        "ttft_ms": getattr(result, "capped_ttft_ms", None),
+        "itl_ms": getattr(result, "capped_itl_ms", None),
+        "decode_throughput_tps_per_gpu": getattr(result, "capped_decode_tps_per_gpu", None),
+        "total_throughput_tps_per_gpu": getattr(result, "capped_total_tps_per_gpu", None),
+    }
+    result.uncapped_ttft_ms = result.ttft_ms
+    result.uncapped_itl_ms = result.itl_ms
+    result.uncapped_decode_throughput_tps_per_gpu = result.decode_throughput_tps_per_gpu
+    slowdown = float(result.power_slowdown or 1.0)
+    for key, value in capped.items():
+        if value is not None:
+            setattr(result, key, value)
+    if slowdown > 1.0:
+        for key in ("decode_throughput_tps", "total_throughput_tps", "prefill_throughput_tps"):
+            v = getattr(result, key, None)
+            if v is not None:
+                setattr(result, key, v / slowdown)
+        if result.prefill_throughput_tps_per_gpu is not None:
+            result.prefill_throughput_tps_per_gpu /= slowdown
+
+    cap = result.power_cap_w
+    if result.power_feasible is False:
+        result.legal = False
+        result.reason = (
+            f"power: cannot fit the {cap:.0f} W/GPU cap even at the lowest clock"
+            if cap
+            else "power: infeasible under the power cap"
+        )
+    elif (
+        str(getattr(agent_cfg.optimization, "power_policy", "throttle")) == "reject"
+        and getattr(agent_cfg.target_cluster, "power_enabled", False)
+        and slowdown > 1.001
+    ):
+        result.legal = False
+        result.reason = (
+            f"power: the {cap:.0f} W/GPU cap would throttle this config "
+            f"({slowdown:.3f}x slower, power_policy=reject)"
+        )
 
 
 def _build_env(
@@ -1102,6 +1192,9 @@ class Evaluator:
         for k, v in parse_inference_metrics(out).items():
             setattr(result, k, v)
         result.op_gaps = _parse_op_gaps(out)
+        _apply_power(result, self.cfg)
+        if not result.legal:
+            return result
 
         if rc != 0 or result.ttft_ms is None:
             result.legal = False

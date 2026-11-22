@@ -61,6 +61,15 @@ the tool cannot rank kernel- or scheduler-level flags against each other. Those
 belong on hardware, and treating a projection as a ranking over them would
 produce confident noise.
 
+**Power is a surrogate, and covers the GPU board only.** The power projection is
+a parametric model anchored to each GPU's published board power and peak clock.
+Its activity levels come from the cost model's own roofline. It has no thermal
+model, does not resolve power transients below a phase, and uses no
+microarchitecture or voltage–frequency data. Energy per token is GPU board
+energy. Node, network and facility power come from the bill of materials in
+`--power-config`, not from measurement. Fit the profile to telemetry
+(`inferasim power-fit`) before relying on absolute watts.
+
 **Calibration is per regime.** An anchor certifies its own execution regime.
 Change dtype or kernel backend and the previous anchor does not transfer;
 harvest another.

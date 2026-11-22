@@ -82,6 +82,24 @@ class TargetCluster:
     gpu_arch: str = "mi355x"
     hardware_config: str | None = None  # path to existing hardware yaml
     gpu_clock_mhz: int | None = None
+    # The customer's per-GPU board power limit (W). When set, every trial is
+    # projected under it: latency and throughput are the power-capped ones and
+    # a config whose power cannot fit the cap is rejected.
+    power_cap_w: float | None = None
+    # Optional power YAML (profile, infrastructure, capacity budget); see
+    # ``inferasim inference --power-config``.
+    power_config: str | None = None
+    power_cap_mode: str | None = None  # "instantaneous" (default) | "average"
+
+    @property
+    def power_enabled(self) -> bool:
+        return bool(self.power_cap_w or self.power_config)
+
+    def power_prompt_dict(self) -> dict[str, Any]:
+        return {
+            "power_cap_w": self.power_cap_w,
+            "power_cap_mode": self.power_cap_mode or "instantaneous",
+        }
 
 
 @dataclass
@@ -153,6 +171,11 @@ class OptimizationConfig:
             "request_latency_ms": None,
         }
     )
+    # What a power cap does to a trial (inference mode, with
+    # ``target_cluster.power_cap_w``): "throttle" scores it at the clock the cap
+    # forces; "reject" rejects any config the cap would throttle at all. A cap
+    # the config cannot fit even at the lowest clock is rejected either way.
+    power_policy: str = "throttle"
 
 
 @dataclass
@@ -185,6 +208,16 @@ class AgentConfig:
 # ---------------------------------------------------------------------------
 
 
+def _resolve_relative(path: str | None, anchor_yaml: Path) -> str | None:
+    """*path* relative to the YAML that names it; trials run from another cwd."""
+    if not path:
+        return None
+    p = Path(path)
+    if not p.is_absolute() and (anchor_yaml.parent / p).exists():
+        p = anchor_yaml.parent / p
+    return str(p)
+
+
 def _from_env(key: str, default: Any = None) -> Any:
     val = os.environ.get(key)
     return val if val not in (None, "") else default
@@ -213,6 +246,9 @@ def load_config(
         gpu_arch=str(tc_raw.get("gpu_arch", "mi355x")),
         hardware_config=tc_raw.get("hardware_config"),
         gpu_clock_mhz=tc_raw.get("gpu_clock_mhz"),
+        power_cap_w=(float(tc_raw["power_cap_w"]) if tc_raw.get("power_cap_w") else None),
+        power_config=_resolve_relative(tc_raw.get("power_config"), target_cluster_yaml),
+        power_cap_mode=tc_raw.get("power_cap_mode"),
     )
 
     benchmark_host = BenchmarkHost(
@@ -234,6 +270,7 @@ def load_config(
         hbm_capacity_gb=float(opt_raw.get("hbm_capacity_gb", 192.0)),
         inference={**OptimizationConfig().inference, **(opt_raw.get("inference") or {})},
         slo={**OptimizationConfig().slo, **(opt_raw.get("slo") or {})},
+        power_policy=str(opt_raw.get("power_policy", "throttle")).strip().lower(),
         budget=Budget(
             max_proposals=int(budget_raw.get("max_proposals", 30)),
             max_perf_calls=int(budget_raw.get("max_perf_calls", 30)),

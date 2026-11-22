@@ -13,6 +13,8 @@ from collections import Counter
 from pathlib import Path
 
 from infera.projection.core.launcher.parser import load_config
+from infera.projection.core.projection.power.cli import power_requested
+from infera.projection.core.projection.power.serving import ServingFootprintRecorder
 from infera.projection.core.projection.training_config import (
     convert_config_to_inference_config,
 )
@@ -422,6 +424,27 @@ def _print_performance(inference_config, perf, gpu_cost_per_hour=None) -> None:
             f"total {perf.extras['comm_decode_total_ms']:.2f}"
         )
     print("=" * 100)
+
+
+def _project_power(args, inference_config, perf, recorder):
+    """Serving power under the cap, printed after the performance block."""
+    from infera.projection.core.projection.power.projector import PowerConfig
+    from infera.projection.core.projection.power.serving import project_serving_power
+
+    clock = getattr(args, "gpu_clock_mhz", None) or os.getenv("INFERASIM_GPU_CLOCK_MHZ")
+    report = project_serving_power(
+        perf,
+        inference_config,
+        gpu_arch=getattr(args, "gpu_arch", None),
+        config=PowerConfig.from_yaml(getattr(args, "power_config", None)),
+        footprints=recorder.footprints() if recorder is not None else None,
+        cap_w=getattr(args, "power_cap_w", None),
+        cap_mode=getattr(args, "power_cap_mode", None),
+        base_clock_mhz=float(clock) if clock else None,
+    )
+    if report is not None:
+        report.print()
+    return report
 
 
 def _scaling_bench_paths(args) -> list:
@@ -1024,8 +1047,19 @@ def launch_projection_from_cli(args, overrides):
             decode_floor=decode_floor,
             pool_benchmarks=pool_benchmarks or None,
         )
-        perf = projector.project()
+        power_on = power_requested(args)
+        recorder = (
+            ServingFootprintRecorder.for_projector(
+                projector, getattr(args, "gpu_arch", None), getattr(args, "gpu_clock_mhz", None)
+            )
+            if power_on
+            else None
+        )
+        with recorder or contextlib.nullcontext():
+            perf = projector.project()
         _print_performance(inference_config, perf, getattr(args, "gpu_cost_per_hour", None))
+        if power_on:
+            results["power"] = _project_power(args, inference_config, perf, recorder)
         if getattr(args, "fusion_report", False):
             import json as _json
 

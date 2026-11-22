@@ -229,6 +229,7 @@ def _result_for_llm(r: EvalResult, score: float | None) -> dict:
         "memory_per_gpu_gb": r.memory_per_gpu_gb,
         "kv_cache_gb": r.kv_cache_gb,
         "max_concurrent_sequences": r.max_concurrent_sequences,
+        **_power_for_llm(r),
         # Only the ones worth proposing: under 2% of the step is noise.
         "fusion_opportunities": [
             {k: o[k] for k in ("fusion", "saving_ms", "share_of_step")}
@@ -236,6 +237,34 @@ def _result_for_llm(r: EvalResult, score: float | None) -> dict:
             if o.get("worth_it")
         ],
         "config": r.config,
+    }
+
+
+def _power_for_llm(r: EvalResult) -> dict:
+    """Power fields of a trial, present only when the power projection ran."""
+    if getattr(r, "avg_power_w", None) is None:
+        return {}
+    keys = (
+        "power_cap_w",
+        "avg_power_w",
+        "uncapped_avg_power_w",
+        "peak_phase_power_w",
+        "power_slowdown",
+        "joules_per_output_token",
+        "joules_per_total_token",
+        "uncapped_ttft_ms",
+        "uncapped_itl_ms",
+    )
+    return {"power": {k: getattr(r, k, None) for k in keys}}
+
+
+def _power_blob(agent_cfg: AgentConfig) -> dict:
+    tc = agent_cfg.target_cluster
+    if not getattr(tc, "power_enabled", False):
+        return {}
+    return {
+        **tc.power_prompt_dict(),
+        "power_policy": getattr(agent_cfg.optimization, "power_policy", "throttle"),
     }
 
 
@@ -294,11 +323,12 @@ def _inference_history_summary(history: History, objective: str, k: int = 30) ->
             if v:
                 extra.append(f"{short}={v}")
         cfg_s = cfg_s + ((" " + " ".join(extra)) if extra else "")
+        power_s = f"pw={_g('avg_power_w', '{:.0f}')}W " if r.get("avg_power_w") else ""
         lines.append(
             f"#{t.idx:03d} {tag:38s} {obj}={obj_s:>10s} "
             f"ttft={_g('ttft_ms', '{:.1f}')} itl={_g('itl_ms', '{:.2f}')} "
             f"dtps/gpu={_g('decode_throughput_tps_per_gpu', '{:.0f}')} "
-            f"mem={_g('memory_per_gpu_gb', '{:.1f}')}GB | {cfg_s}"
+            f"mem={_g('memory_per_gpu_gb', '{:.1f}')}GB {power_s}| {cfg_s}"
         )
     return "\n".join(lines) if lines else "(no trials yet)"
 
@@ -411,6 +441,7 @@ def build_inference_tools(
                 "world_size": cluster.num_nodes * cluster.gpus_per_node,
                 "hbm_capacity_gb": opt.hbm_capacity_gb,
                 "memory_safety_margin": opt.memory_safety_margin,
+                **_power_blob(agent_cfg),
             }
         )
 
@@ -422,6 +453,7 @@ def build_inference_tools(
                 "objective": obj,
                 "direction": "minimize" if objective_is_minimize(obj) else "maximize",
                 "latency_slo_ms": _active_slo(evaluator.cfg.optimization.slo) or None,
+                "power": _power_blob(evaluator.cfg) or None,
             }
         )
 
@@ -509,6 +541,18 @@ def run_inference_agent(
         obj_blob += (
             f", subject to {budgets}. A config that misses a budget is rejected "
             f"outright, so push concurrency and batch only as far as the budget allows."
+        )
+    power = _power_blob(agent_cfg)
+    if power.get("power_cap_w"):
+        obj_blob += (
+            f" Every GPU is capped at {power['power_cap_w']:g} W ({power['power_cap_mode']}): "
+            f"scores and latencies are the power-capped ones, prefill (compute-bound) "
+            f"throttles before decode (memory-bound), and "
+            + (
+                "a config the cap would throttle at all is rejected."
+                if power["power_policy"] == "reject"
+                else "a config that cannot fit the cap is rejected."
+            )
         )
 
     session_log: list[dict] = []
@@ -630,5 +674,6 @@ def _cluster_blob(agent_cfg: AgentConfig) -> str:
             "gpu_arch": c.gpu_arch,
             "world_size": c.num_nodes * c.gpus_per_node,
             "hbm_capacity_gb": agent_cfg.optimization.hbm_capacity_gb,
+            **_power_blob(agent_cfg),
         }
     )
