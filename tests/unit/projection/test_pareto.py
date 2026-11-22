@@ -554,6 +554,25 @@ def test_point_argv_spec_and_knobs():
     assert argv[len(argv) - 1 - argv[::-1].index("--kv-cache-dtype") + 1] == "bf16"
 
 
+def test_point_argv_knob_beats_passthrough():
+    argv = P.point_argv(
+        scenario=P.Scenario("8k/1k", 8192, 1024),
+        trace_path=None,
+        precision="fp8",
+        engine="sglang",
+        par=P.Parallelism(8),
+        concurrency=16,
+        gpu_arch="mi355x",
+        hbm_gb=288.0,
+        num_requests=64,
+        anchor=None,
+        checkpoint="GLM",
+        knobs=(("pdi", "64"),),
+        extra=("--prefill-decode-interval", "20"),
+    )
+    assert argv[len(argv) - 1 - argv[::-1].index("--prefill-decode-interval") + 1] == "64"
+
+
 def test_build_tasks_spec_and_knob_series(tmp_path):
     kw = dict(
         models=[P.ModelSpec("glm5", "GLM")],

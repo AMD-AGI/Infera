@@ -1072,10 +1072,10 @@ def point_argv(
     if engine.lower() == "sglang" and par.ep > 1:
         # SGLang's --ep-size with no --moe-a2a-backend, as its serving recipes run.
         argv += ["--ep-dispatch", "allreduce"]
-    # After the defaults above: argparse keeps the last value of a repeated flag.
+    argv += list(extra)
+    # After the defaults and the passthrough flags: argparse keeps the last value of a repeated flag.
     for name, value in knobs:
         argv += KnobAxis(name, (value,)).argv(value)
-    argv += list(extra)
     argv += [
         f"tensor_model_parallel_size={par.tp}",
         f"expert_model_parallel_size={par.ep}",
