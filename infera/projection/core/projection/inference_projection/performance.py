@@ -3496,26 +3496,60 @@ class InferencePerformanceProjector:
         from .fusion import savings
 
         req = self.cfg.request_config
-        # At the fusion ceiling every element-wise pass is already gone.
-        if not getattr(req, "fusions", ()) or self._at_ceiling("fusion"):
+        at_ceiling = self._at_ceiling("fusion")
+        names = getattr(req, "fusions", ())
+        if at_ceiling:
+            from .fusion import PATTERNS, applicable
+
+            names = tuple(
+                n
+                for n in PATTERNS
+                if applicable(n, is_moe=self._n_moe > 0, quantized=bool(self._act_quant_dtype))
+            )
+        if not names:
             return []
         occ = req.decode_kernel_occupancy_us
         from infera.projection.core.projection.training_config import (
             DEFAULT_DECODE_OCCUPANCY_US,
         )
 
-        return savings(
+        occ_us = float(DEFAULT_DECODE_OCCUPANCY_US if occ is None else occ)
+        rows = savings(
             self.cfg.model_config,
             self.cfg.model_parallel_config,
-            fusions=req.fusions,
+            fusions=names,
             batch=max(1, batch),
             q_len=max(1, q_len),
             n_dense=self._n_dense,
             n_moe=self._n_moe,
             quant_dtype=self._act_quant_dtype,
             hbm_bandwidth_gbps=getattr(self._gemm, "hbm_bandwidth_gbps", None),
-            occupancy_us=float(DEFAULT_DECODE_OCCUPANCY_US if occ is None else occ),
+            occupancy_us=occ_us,
         )
+        if at_ceiling:
+            # Every pattern is fused here, and the layer compute has already
+            # dropped the element-wise traffic its own model counts. The patterns
+            # remove their kernels' fixed cost, and whatever traffic they count
+            # beyond that, so the ceiling is never above a stack naming them.
+            from dataclasses import replace as _replace
+
+            subs = self._lm.sub_profilers
+            gone = 0.0
+            for n, key, is_moe in (
+                (self._n_dense, "dense_transformer_layer", False),
+                (self._n_moe, "moe_transformer_layer", True),
+            ):
+                prof = subs.get(key)
+                if n and prof is not None:
+                    gone += n * self._fusable_layer_ms(prof, batch, q_len, is_moe)
+            fixed = [s.kernels * occ_us / 1000.0 for s in rows]
+            traffic = sum(s.ms for s in rows) - sum(fixed)
+            keep = max(0.0, traffic - gone) / traffic if traffic > 0 else 0.0
+            rows = [
+                _replace(s, bytes=s.bytes * keep, ms=f + (s.ms - f) * keep)
+                for s, f in zip(rows, fixed)
+            ]
+        return rows
 
     def _fused(self, step_ms: float, batch: int, q_len: int) -> float:
         """``step_ms`` less what the selected fusions remove from it. A fusion
@@ -3565,9 +3599,11 @@ class InferencePerformanceProjector:
         if self._at_ceiling("launch"):
             return 0.0
         floor = req.resolved_kernel_launch_floor_ms(self.cfg.model_config.num_layers)
-        if floor <= 0.0 or not getattr(req, "fusions", ()):
+        if floor <= 0.0:
             return floor
         removed = sum(s.kernels for s in self._fusion_rows(1, 1))
+        if not removed:
+            return floor
         return max(0.5 * floor, floor - removed * float(req.kernel_launch_latency_us) / 1000.0)
 
     def _decode_floor_ms(self, batch: int) -> float:

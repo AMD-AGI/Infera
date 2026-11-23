@@ -65,11 +65,17 @@ def test_overlap_ceiling_is_full_overlap_for_a_dense_model():
 
 
 def test_fusion_ceiling_beats_every_named_fusion():
-    """The named fusions keep some passes; the ceiling folds every one away.
-    They also remove kernels, which the ceiling counts under ``launch``."""
+    """The named fusions keep some passes; the ceiling folds every one away,
+    and removes their kernels too. A stack that already ships some fusions
+    (named) is never above its own fusion ceiling."""
     named = _run(_MOE, "--fusions", _ALL_FUSIONS)
     assert _ceiling(_MOE, "fusion")["decode_step_ms"] < _run(_MOE)["decode_step_ms"]
     assert _ceiling(_MOE, "fusion,launch")["decode_step_ms"] <= named["decode_step_ms"]
+    shipped = ("--fusions", "add_rmsnorm,act_quant")
+    assert (
+        _run(_MOE, *shipped, "--bound", "ceiling", "--ceiling-levers", "fusion")["decode_step_ms"]
+        <= _run(_MOE, *shipped)["decode_step_ms"] + 1e-9
+    )
 
 
 def test_headroom_report_stacks_to_the_ceiling_and_flags_a_measurement_above_it():
