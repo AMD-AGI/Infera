@@ -210,3 +210,15 @@ def test_prefill_grows_with_the_prompt_and_not_with_the_square_of_it():
         f"TTFT grew {superlinear:.1f}x faster than the prompt did, which is the "
         f"dense-attention shape the schedule is supposed to remove"
     )
+
+
+def test_v41_consumers_reuse_selection_and_draft_layers_are_excluded():
+    # At context 1024 the ratio-two and ratio-one layers both select 512.
+    # Only the ratio-two source scores its 512 positions.
+    model = _only([0, 2, 1, 0], index_source_layer_ids=[1], index_topk=512)
+    model.num_layers, model.mtp_num_layers = 3, 1
+    main = model.num_attention_heads * (2 * model.kv_channels + model.qk_pos_emb_head_dim)
+    index = model.index_n_heads * model.index_head_dim
+    expected = (3 * 128 + 2 * 512 + 512 * index / main) / (3 * 1024)
+    assert hybrid_attention_scale(model, 1024) == pytest.approx(expected)
+    assert hybrid_attention_scale(_only([0, 2, 1]), 1024) is None

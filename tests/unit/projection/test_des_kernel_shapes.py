@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import csv
 import json
+from dataclasses import fields
 from types import SimpleNamespace
 
+from infera.projection.core.config.preset_loader import PresetLoader
 from infera.projection.core.projection.inference_projection import gemm_shapes as gs
 from infera.projection.core.projection.inference_projection import kernel_shapes as ks
 from infera.projection.core.projection.training_config import ModelConfig, ModelParallelConfig
@@ -290,6 +292,29 @@ def test_deepseek_v4_attends_over_its_window_and_compressed_pool():
     assert (idx[1]["q"], idx[1]["max_kv"], idx[1]["heads"], idx[2]) == (1, 2048, 64, 1)
     assert ops["indexer_topk"][0][1] == {"rows": 4, "candidates": 2048, "k": 1024}
     assert {d["tokens"] for _, d, _ in ops["pool_cache_write"]} == {1}
+
+
+def test_v41_flash_reports_shared_pools_and_index_sources_for_the_backbone():
+    preset = PresetLoader.load("deepseek_v41_flash", framework="megatron")
+    mc = ModelConfig(**{f.name: preset[f.name] for f in fields(ModelConfig) if f.name in preset})
+    cfg = _cfg(mc, tp=2, pp=2)
+    ops = _kernels(cfg, prefill=[(16, 8192)], decode=[8192] * 8)
+    for op in ("attn_prefill", "attn_decode"):
+        assert {d["compress"]: (calls, d["pool_kv"]) for _, d, calls in ops[op]} == {
+            0: (2, 0), 2: (18, 512), 1: (20, 512),
+        }
+    for op in ("indexer_prefill", "indexer_decode"):
+        assert {d["max_kv"]: calls for _, d, calls in ops[op]} == {4224: 3, 8448: 5}
+    assert sum(n for _, _, n in ops["idx_q_b"]) == 8
+    assert all(d["k"] == 1280 for _, d, _ in ops["idx_q_b"])
+    assert "idx_q_a" not in ops and "idx_compressor" not in ops
+    assert {d["n"]: n for _, d, n in ops["compressor_kv_gate"]} == {1024: 3, 512: 1}
+    for op in ("pool_cache_write", "index_cache_write"):
+        assert {d["tokens"]: n for _, d, n in ops[op]} == {12: 3, 24: 1}
+    assert {d["m"]: n for _, d, n in ops["idx_k"]} == {12: 3, 24: 1}
+    first, last = ks.lp.stage_counts(cfg)
+    assert first.index_ratios == {2: 3} and first.pool_ratios == {2: 3}
+    assert last.index_ratios == {1: 5} and last.pool_ratios == {1: 1}
 
 
 def _sparse_mla(**kw):

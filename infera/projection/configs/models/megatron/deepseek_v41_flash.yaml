@@ -1,0 +1,21 @@
+# Text backbone of DeepSeek-V4.1-Flash-1017. The final three schedule entries
+# describe the DSpark head. Vision and CPU-offloaded Engram are outside the
+# text projection's cost model.
+extends:
+  - deepseek_v4_flash.yaml
+
+num_layers: 40
+hidden_size: 5120
+ffn_hidden_size: 2304  # Placeholder for dense layers; every backbone layer uses MoE.
+moe_ffn_hidden_size: 2304
+moe_shared_expert_intermediate_size: 2304
+num_experts: 384
+num_hash_layers: 0
+q_lora_rank: 1280
+norm_epsilon: 1.0e-20
+index_n_heads: 32
+kv_source_layer_ids: [2, 8, 14, 20]
+index_source_layer_ids: [2, 8, 14, 20, 24, 28, 32, 36]
+compress_ratios: "[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0]"
+mtp_num_layers: 3
+tokenizer_model: deepseek-ai/DeepSeek-V4.1-Flash-1017

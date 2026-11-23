@@ -313,8 +313,8 @@ _FAMILIES: dict[str, dict] = {
     "v4_attention": {
         "computes": "DeepSeek-V4 attention on one layer type: each query attends its "
         "local window (window keys of the uncompressed KV) plus a compressed pool of "
-        "pool_kv entries (one per compress tokens; on CSA layers, compress 4, the "
-        "indexer's top-k of them). One shared KV head of head_dim = qk_dim. Decode "
+        "pool_kv entries. Ratios 1, 2 and 4 select the top-k from this pool, and "
+        "ratio 128 uses the whole pool. One shared KV head of head_dim = qk_dim. Decode "
         "rows are per-sequence q; prefill rows carry the step's total q.",
         "inputs": [
             {"name": "q", "shape": ["batch", "q", "heads", "qk_dim"], "dtype": "bf16"},

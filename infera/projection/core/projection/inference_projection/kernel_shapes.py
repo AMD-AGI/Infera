@@ -219,11 +219,7 @@ def _attention(cfg, step: Step, c: lp.Counts) -> list[tuple[Kernel, int]]:
     if gemm_shapes.is_v4(mc):
         w = int(getattr(mc, "attn_sliding_window", 0) or 0)
         topk = int(getattr(mc, "index_topk", 0) or 0)
-        for kind in (lp.V4_SWA, lp.V4_CSA, lp.V4_HCA):
-            layers = c.n(kind)
-            if not layers:
-                continue
-            cr = lp.V4_RATIO[kind]
+        for cr, layers in sorted(c.ratios.items()):
             for op, s, geo in (
                 ("attn_prefill", step.prefill, pre_geo),
                 ("attn_decode", step.decode, dec_geo),
@@ -240,7 +236,7 @@ def _attention(cfg, step: Step, c: lp.Counts) -> list[tuple[Kernel, int]]:
                 )
                 pool = math.ceil(s.max_kv / cr) if cr else 0
                 mean_pool = math.ceil(s.mean_kv / cr) if cr else 0
-                if kind == lp.V4_CSA and topk:
+                if cr in (1, 2, 4) and topk:
                     pool, mean_pool = min(pool, topk), min(mean_pool, topk)
                 row(
                     op,
@@ -317,61 +313,64 @@ def _indexer(cfg, step: Step, c: lp.Counts) -> list[tuple[Kernel, int]]:
     mc = cfg.model_config
     _, _, dp, _, _ = _ranks(cfg.model_parallel_config)
     if gemm_shapes.is_v4(mc):
-        layers = c.n(lp.V4_CSA)
+        groups = c.index_ratios
+        writers = c.pool_ratios
         heads, dim = int(mc.index_n_heads or 0), int(mc.index_head_dim or 0)
-        topk, ratio = int(mc.index_topk or 0), 4
+        topk = int(mc.index_topk or 0)
     else:
-        layers = c.indexed
+        groups = writers = {1: c.indexed}
         heads = int(getattr(mc, "sparse_index_n_heads", 0) or 0)
         dim = int(getattr(mc, "sparse_index_head_dim", 0) or 0)
-        topk, ratio = _sparse_topk(cfg), 1
-    if not (layers and heads and dim):
+        topk = _sparse_topk(cfg)
+    if not (heads and dim):
         return []
     dt = str(getattr(mc, "sparse_index_dtype", None) or "bf16").lower()
     out: list[tuple[Kernel, int]] = []
-    for phase, s in (("prefill", step.prefill), ("decode", step.decode)):
-        if s is None:
+    for ratio, layers in groups.items():
+        if not layers:
             continue
-        s = _per_rank(s, dp)
-        cand, mean = math.ceil(s.max_kv / ratio), math.ceil(s.mean_kv / ratio)
-        q = dict(q=s.q, max_q=s.max_q) if phase == "prefill" else dict(q=s.q // max(1, s.n))
-        out.append(
-            (
-                _k(
-                    "indexer",
-                    f"indexer_{phase}",
-                    dt,
-                    batch=s.n,
-                    **q,
-                    max_kv=cand,
-                    mean_kv=mean,
-                    heads=heads,
-                    dim=dim,
-                ),
-                layers,
-            )
-        )
-        if topk:
+        for phase, s in (("prefill", step.prefill), ("decode", step.decode)):
+            if s is None:
+                continue
+            s = _per_rank(s, dp)
+            cand, mean = math.ceil(s.max_kv / ratio), math.ceil(s.mean_kv / ratio)
+            q = dict(q=s.q, max_q=s.max_q) if phase == "prefill" else dict(q=s.q // max(1, s.n))
             out.append(
                 (
                     _k(
                         "indexer",
-                        "indexer_topk",
-                        "fp32",
-                        rows=s.q,
-                        candidates=cand,
-                        k=min(topk, cand),
+                        f"indexer_{phase}",
+                        dt,
+                        batch=s.n,
+                        **q,
+                        max_kv=cand,
+                        mean_kv=mean,
+                        heads=heads,
+                        dim=dim,
                     ),
                     layers,
                 )
             )
-    t = max(1, math.ceil(step.tokens / dp))
-    out.append(
-        (
-            _k("indexer", "index_cache_write", dt, tokens=max(1, math.ceil(t / ratio)), dim=dim),
-            layers,
-        )
-    )
+            if topk:
+                out.append(
+                    (
+                        _k(
+                            "indexer",
+                            "indexer_topk",
+                            "fp32",
+                            rows=s.q,
+                            candidates=cand,
+                            k=min(topk, cand),
+                        ),
+                        layers,
+                    )
+                )
+        t = max(1, math.ceil(step.tokens / dp))
+        if writers.get(ratio):
+            out.append((
+                _k("indexer", "index_cache_write", dt, tokens=max(1, math.ceil(t / ratio)), dim=dim),
+                writers[ratio],
+            ))
     return out
 
 
@@ -422,22 +421,12 @@ def _attention_side(cfg, tokens: int, c: lp.Counts) -> list[tuple[Kernel, int]]:
     rows = [(k, n * n_attn) for k, n in out]
     if gemm_shapes.is_v4(mc):
         d = int(mc.kv_channels)
-        for kind in (lp.V4_CSA, lp.V4_HCA):
-            if c.n(kind):
-                entries = max(1, math.ceil(t / lp.V4_RATIO[kind]))
-                rows.append(
-                    (
-                        _k(
-                            "elementwise",
-                            "pool_cache_write",
-                            kv_dt,
-                            tokens=entries,
-                            kv_heads=1,
-                            dim=d,
-                        ),
-                        c.n(kind),
-                    )
-                )
+        for ratio, layers in c.pool_ratios.items():
+            entries = max(1, math.ceil(t / ratio))
+            rows.append((
+                _k("elementwise", "pool_cache_write", kv_dt, tokens=entries, kv_heads=1, dim=d),
+                layers,
+            ))
     gate = gemm_shapes._gate_width(
         mc, heads, heads * int(getattr(mc, "v_head_dim", 0) or mc.kv_channels)
     )

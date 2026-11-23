@@ -22,8 +22,7 @@ from dataclasses import dataclass
 
 FULL, WINDOW, LINEAR = "full", "window", "linear"
 V4_SWA, V4_CSA, V4_HCA = "v4_swa", "v4_csa", "v4_hca"
-_V4_KINDS = {0: V4_SWA, 4: V4_CSA, 128: V4_HCA}
-V4_RATIO = {V4_SWA: 0, V4_CSA: 4, V4_HCA: 128}
+_V4_KINDS = {0: V4_SWA, 1: V4_CSA, 2: V4_CSA, 4: V4_CSA, 128: V4_HCA}
 
 
 @dataclass(frozen=True)
@@ -31,6 +30,8 @@ class Layer:
     attn: str
     moe: bool
     indexed: bool = False
+    ratio: int | None = None
+    writes_pool: bool = False
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,9 @@ class Counts:
     moe: int
     attn: Counter
     indexed: int
+    ratios: Counter
+    index_ratios: Counter
+    pool_ratios: Counter
     first: bool = True
     last: bool = True
 
@@ -79,12 +83,10 @@ def window_of(cfg) -> tuple[int, float]:
 def _v4_schedule(mc) -> list[int] | None:
     if not getattr(mc, "hybrid_attention_enabled", False):
         return None
-    from infera.projection.core.projection.training_config import parse_compress_ratios
+    from infera.projection.core.projection.training_config import supported_compress_ratios
 
-    sched = parse_compress_ratios(mc) or []
-    if not sched or any(int(c) not in _V4_KINDS for c in sched):
-        return None
-    return [int(c) for c in sched]
+    return supported_compress_ratios(mc)
+
 
 
 def plan(cfg) -> list[Layer]:
@@ -99,27 +101,36 @@ def plan(cfg) -> list[Layer]:
 
     sched = _v4_schedule(mc)
     if sched:
-        attn = [_V4_KINDS[sched[i]] if i < len(sched) else V4_SWA for i in range(n)]
+        index_sources = getattr(mc, "index_source_layer_ids", None)
+        kv_sources = getattr(mc, "kv_source_layer_ids", None)
+        layers = []
+        for i in range(n):
+            ratio = sched[i] if i < len(sched) else 0
+            kind = _V4_KINDS[ratio]
+            indexed = kind == V4_CSA and (index_sources is None or i in index_sources)
+            writes_pool = ratio > 0 and (kv_sources is None or i in kv_sources)
+            layers.append(Layer(kind, moe[i], indexed, ratio, writes_pool))
+        return layers
+
+    n_lin = (
+        mc.linear_attention_layer_count() if hasattr(mc, "linear_attention_layer_count") else 0
+    )
+    freq = int(getattr(mc, "linear_attention_freq", 0) or 0)
+    if n_lin and freq > 1 and not int(getattr(mc, "linear_attention_layers", 0) or 0):
+        # Qwen-style interleave: every ``freq``-th layer is full attention.
+        linear = {i for i in range(n) if (i + 1) % freq}
     else:
-        n_lin = (
-            mc.linear_attention_layer_count() if hasattr(mc, "linear_attention_layer_count") else 0
-        )
-        freq = int(getattr(mc, "linear_attention_freq", 0) or 0)
-        if n_lin and freq > 1 and not int(getattr(mc, "linear_attention_layers", 0) or 0):
-            # Qwen-style interleave: every ``freq``-th layer is full attention.
-            linear = {i for i in range(n) if (i + 1) % freq}
+        linear = set(range(n)) - _spread(n - n_lin, n)
+    attn = [LINEAR if i in linear else FULL for i in range(n)]
+    w, frac = window_of(cfg)
+    if w:
+        softmax = [i for i in range(n) if attn[i] == FULL]
+        n_win = min(len(softmax), round(len(softmax) * frac))
+        if getattr(mc, "sink_window_even_layers_only", False) and abs(frac - 0.5) < 1e-9:
+            picked = set(softmax[0::2][:n_win])
         else:
-            linear = set(range(n)) - _spread(n - n_lin, n)
-        attn = [LINEAR if i in linear else FULL for i in range(n)]
-        w, frac = window_of(cfg)
-        if w:
-            softmax = [i for i in range(n) if attn[i] == FULL]
-            n_win = min(len(softmax), round(len(softmax) * frac))
-            if getattr(mc, "sink_window_even_layers_only", False) and abs(frac - 0.5) < 1e-9:
-                picked = set(softmax[0::2][:n_win])
-            else:
-                picked = {softmax[j] for j in _spread(n_win, len(softmax))}
-            attn = [WINDOW if i in picked else a for i, a in enumerate(attn)]
+            picked = {softmax[j] for j in _spread(n_win, len(softmax))}
+        attn = [WINDOW if i in picked else a for i, a in enumerate(attn)]
 
     idx_layers = int(getattr(mc, "sparse_index_layers", 0) or 0)
     if int(getattr(mc, "sparse_index_n_heads", 0) or 0) and int(
@@ -129,7 +140,7 @@ def plan(cfg) -> list[Layer]:
         k = min(len(softmax), idx_layers or len(softmax))
         indexed = {softmax[j] for j in _spread(k, len(softmax))}
     else:
-        indexed = {i for i in range(n) if attn[i] == V4_CSA}
+        indexed = set()
     return [Layer(attn[i], moe[i], i in indexed) for i in range(n)]
 
 
@@ -173,6 +184,9 @@ def counts(cfg, layers: range | None = None, *, first: bool = True, last: bool =
         moe=n_moe,
         attn=Counter(x.attn for x in sel),
         indexed=sum(1 for x in sel if x.indexed),
+        ratios=Counter(x.ratio for x in sel if x.ratio is not None),
+        index_ratios=Counter(x.ratio for x in sel if x.indexed and x.ratio is not None),
+        pool_ratios=Counter(x.ratio for x in sel if x.writes_pool),
         first=first,
         last=last,
     )

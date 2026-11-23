@@ -184,14 +184,12 @@ def _v4_extras(mc, mp, tokens: int, dt: str, c, idx=None) -> list[tuple[GemmShap
     before the MLP. All of these are replicated over TP. ``dt`` is the
     compressors' format and ``idx`` the indexer's ``(query, weights)`` formats.
     """
-    from . import layer_plan as lp
-
     idx_q, idx_w = idx or (dt, dt)
 
     _, t = attention_ranks(mp, tokens)
     hidden, d = int(mc.hidden_size), int(mc.kv_channels)
     out: list[tuple[GemmShape, int]] = []
-    csa, hca = c.n(lp.V4_CSA), c.n(lp.V4_HCA)
+    csa, hca = c.pool_ratios[4], c.pool_ratios[128]
     if csa:
         out.append((GemmShape("compressor_kv_gate", t, 2 * 2 * d, hidden, dt), csa))
         ih, idim = int(mc.index_n_heads or 0), int(mc.index_head_dim or 0)
@@ -204,6 +202,21 @@ def _v4_extras(mc, mp, tokens: int, dt: str, c, idx=None) -> list[tuple[GemmShap
             ]
     if hca:
         out.append((GemmShape("compressor_kv_gate", t, 2 * d, hidden, dt), hca))
+    # V4.1 reads shared KV and index caches. Only their owners project new keys.
+    ih, idim = int(mc.index_n_heads or 0), int(mc.index_head_dim or 0)
+    for ratio in (1, 2):
+        owners = c.pool_ratios[ratio]
+        if owners:
+            out.append((GemmShape("compressor_kv_gate", t, ratio * d, hidden, dt), owners))
+            if ih and idim:
+                rows = (t + ratio - 1) // ratio
+                out.append((GemmShape("idx_k", rows, idim, d, "bf16"), owners))
+        sources = c.index_ratios[ratio]
+        if sources and ih and idim:
+            out.extend([
+                (GemmShape("idx_q_b", t, ih * idim, int(mc.q_lora_rank), idx_q), sources),
+                (GemmShape("idx_weights", t, ih, hidden, idx_w), sources),
+            ])
     hc = int(getattr(mc, "hc_mult", 0) or 0)
     if hc > 1:
         out.append(
