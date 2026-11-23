@@ -1456,8 +1456,9 @@ def _add_inference_args(parser):
         help="A serving stack's measured kernel efficiency (inferasim.kernel_calibration "
         "JSON, from one profile of the stack): per-op factors on the estimated kernel "
         "times and the engine's own kernels as shares of each step. Changes the kernel "
-        "reports and tasks, and each step's share under --kernel-speedups; not the DES "
-        "step time.",
+        "reports and tasks, and each step's share under --kernel-speedups. With a "
+        '"steps" block it also prices every DES step from its calibrated kernels and '
+        "the profile's gap per step, in place of the projector's step time.",
     )
     # ---- Kernel backend + fused ops + sparse attention + expert precision ----
     kern = parser.add_argument_group("inference kernel backend & ops")

@@ -70,7 +70,7 @@ from dataclasses import dataclass, field
 
 from infera.projection.core.projection.training_config import InferenceConfig
 
-from . import gemm_shapes, kernel_speedups
+from . import gemm_shapes, kernel_calibration, kernel_speedups
 from .performance import InferencePerformanceProjector, _split_host_projectors
 
 # Context-length bucket (tokens) for memoising step-cost kernel calls. Decode
@@ -329,6 +329,11 @@ class _CostKernel:
             )
 
     def _sped_up(self, v: float, cost: tuple) -> float:
+        cal = kernel_calibration.active()
+        if cal is not None:
+            from .step_mix import cost_step_ms
+
+            v = cost_step_ms(cal, self._p, self._pool, self._q, cost)
         sp = kernel_speedups.active()
         if sp is None:
             return v

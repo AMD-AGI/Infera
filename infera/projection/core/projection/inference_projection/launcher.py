@@ -1082,7 +1082,8 @@ def launch_projection_from_cli(args, overrides):
 
             calibration = Calibration.load(args.kernel_calibration)
             print(
-                f"[inferasim:Inference] calibrating the kernel report with "
+                f"[inferasim:Inference] calibrating the kernel report"
+                f"{' and the DES step time' if calibration.prices_steps else ''} with "
                 f"{len(calibration.factors)} factors and {len(calibration.extras)} engine "
                 f"kernels from {args.kernel_calibration}"
             )
@@ -1200,7 +1201,7 @@ def launch_projection_from_cli(args, overrides):
                 for line in describe(kv_tiers, bpt, des_bs, seq):
                     print(f"[inferasim:Inference] KV tier {line}")
 
-            from . import kernel_speedups
+            from . import kernel_calibration, kernel_speedups
 
             gemm_path = getattr(args, "des_gemm_shapes", None)
             kernel_path = getattr(args, "des_kernel_shapes", None)
@@ -1215,6 +1216,7 @@ def launch_projection_from_cli(args, overrides):
             with (
                 gemm_shapes.recording(gemm_trace) if recording else contextlib.nullcontext(),
                 kernel_speedups.applying(speedups),
+                kernel_calibration.pricing(calibration),
             ):
                 des = run_des(
                     inference_config,

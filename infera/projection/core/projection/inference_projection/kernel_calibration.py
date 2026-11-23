@@ -20,7 +20,8 @@ both, and they carry to the stack's other deployments::
      ],
      "extras": [
        {"op": "engine_fill", "share": 0.36, "kernels": ["FillFunctor ..."]}
-     ]}
+     ],
+     "steps": {"decode_gap_us": 180.0, "mixed_gap_us": 900.0}}
 
 A factor is measured over estimated time; it matches report rows as a kernel
 speedup does (:class:`kernel_speedups.Entry`: ``op``, optionally ``pool``,
@@ -30,19 +31,27 @@ and multiplies their time. An extra is a kernel the engine adds: it is charged
 its own row.
 
 This changes the report and how much a step speeds up under kernel speedups
-(its share of the step), not the DES step time, which the projector's own
-benchmark calibration sets.
+(its share of the step). Without ``steps`` the DES step time stays the
+projector's, which its own benchmark calibration sets. With ``steps`` the DES
+charges every step the calibrated time of the kernels it launches, the engine
+kernels, and the profile's measured gap per step (the step's wall time less its
+kernels' time; ``decode_gap_us`` for decode-only steps, ``mixed_gap_us`` for
+steps that carry a prefill), optionally per pool under ``pools``.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .kernel_speedups import Entry
 
 SCHEMA = "inferasim.kernel_calibration"
+
+_ACTIVE: Calibration | None = None
 
 
 @dataclass
@@ -58,6 +67,19 @@ class Calibration:
     factors: list[Entry]
     extras: list[Extra]
     source: dict = field(default_factory=dict)
+    steps: dict | None = None
+
+    @property
+    def prices_steps(self) -> bool:
+        return self.steps is not None
+
+    def step_gap_us(self, pool: str, kind: str) -> float:
+        """The measured gap one ``kind`` ("decode" or "mixed") step adds on ``pool``."""
+        if not self.steps:
+            return 0.0
+        pools = self.steps.get("pools") or {}
+        s = pools.get(pool) or pools.get(pool.split("/", 1)[0]) or self.steps
+        return float(s.get(f"{kind}_gap_us", 0.0) or 0.0)
 
     @classmethod
     def load(cls, path: str) -> Calibration:
@@ -94,7 +116,15 @@ class Calibration:
                     f"kernel calibration share for {e.get('op')} must be >= 0: {share}"
                 )
             extras.append(Extra(str(e["op"]), share, e.get("pool"), list(e.get("kernels") or [])))
-        return cls(factors, extras, dict(raw.get("source") or {}))
+        steps = raw.get("steps")
+        if steps is not None:
+            for s in [steps, *(steps.get("pools") or {}).values()]:
+                for kind in ("decode", "mixed"):
+                    v = float(s.get(f"{kind}_gap_us", 0.0) or 0.0)
+                    if not math.isfinite(v) or v < 0:
+                        raise ValueError(f"kernel calibration {kind}_gap_us must be >= 0: {v}")
+            steps = dict(steps)
+        return cls(factors, extras, dict(raw.get("source") or {}), steps)
 
     def factor(self, row: dict) -> float | None:
         best, rank = None, -1
@@ -106,3 +136,21 @@ class Calibration:
     def extras_for(self, pool: str) -> list[Extra]:
         base = pool.split("/", 1)[0]
         return [e for e in self.extras if e.pool in (None, pool, base) and e.share > 0]
+
+
+def active() -> Calibration | None:
+    return _ACTIVE
+
+
+@contextlib.contextmanager
+def pricing(calibration: Calibration | None) -> Iterator[Calibration | None]:
+    """Charge every DES step inside this block its calibrated kernels, when the calibration has ``steps``."""
+    global _ACTIVE
+    prev, _ACTIVE = (
+        _ACTIVE,
+        calibration if calibration is not None and calibration.prices_steps else None,
+    )
+    try:
+        yield _ACTIVE
+    finally:
+        _ACTIVE = prev

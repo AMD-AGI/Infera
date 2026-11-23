@@ -98,6 +98,55 @@ def test_a_speedup_buys_the_kernel_s_calibrated_share_of_the_step():
     assert no_extra < calibrated  # the engine's fill doesn't get faster
 
 
+STEPS = {"decode_gap_us": 50.0, "mixed_gap_us": 400.0}
+
+
+def test_steps_parse_with_per_pool_gaps_and_refuse_negative_ones():
+    cal = kc.Calibration.parse(
+        {**CAL, "steps": {**STEPS, "pools": {"decode": {"decode_gap_us": 20.0}}}}
+    )
+    assert cal.prices_steps and not kc.Calibration.parse(CAL).prices_steps
+    assert cal.step_gap_us("engine", "mixed") == 400.0
+    assert cal.step_gap_us("decode/draft", "decode") == 20.0
+    assert cal.step_gap_us("decode", "mixed") == 0.0  # the pool's own block replaces the default
+    with pytest.raises(ValueError):
+        kc.Calibration.parse({**CAL, "steps": {"decode_gap_us": -1.0}})
+
+
+def test_without_steps_the_des_keeps_the_projector_s_step_time():
+    _, base = _replay(_Timed(_cfg()))
+    with kc.pricing(kc.Calibration.parse(CAL)) as active:
+        _, same = _replay(_Timed(_cfg()))
+    assert active is None
+    assert same.makespan_ms == base.makespan_ms
+
+
+def test_with_steps_a_step_costs_its_calibrated_kernels_and_the_gap():
+    plain = kc.Calibration.parse({"schema": kc.SCHEMA, "steps": {}})
+    with kc.pricing(plain):
+        _, one = _replay(_Timed(_cfg()))
+    with kc.pricing(kc.Calibration.parse({"schema": kc.SCHEMA, "steps": {}})):
+        _, three = _replay(_Timed(_cfg(), scale=3.0))
+    assert kc.active() is None
+    assert three.makespan_ms == pytest.approx(one.makespan_ms, rel=1e-9)  # not the projector's
+
+    slow = kc.Calibration.parse(
+        {"schema": kc.SCHEMA, "factors": [{"op": "*", "factor": 2.0}], "steps": {}}
+    )
+    with kc.pricing(slow):
+        _, twice = _replay(_Timed(_cfg()))
+    assert twice.makespan_ms == pytest.approx(2.0 * one.makespan_ms, rel=1e-6)
+
+    p = _Timed(_cfg())
+    gapped = kc.Calibration.parse({**CAL, "steps": STEPS})
+    bare = kc.Calibration.parse({**CAL, "steps": {}})
+    for cost, gap in ((("decode", 4, 512), 50.0), (("mixed", 2, 256, 512, 256, 1), 400.0)):
+        a = sm.cost_step_ms(gapped, p, "engine", 1, cost)
+        b = sm.cost_step_ms(bare, p, "engine", 1, cost)
+        assert a == pytest.approx(b + gap / 1000.0)
+        assert b > sm.cost_step_ms(plain, p, "engine", 1, cost)  # factors and the fill count
+
+
 def test_engine_kernels_become_tasks():
     p = _Timed(_cfg())
     trace, _ = _replay(p)

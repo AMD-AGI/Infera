@@ -506,6 +506,15 @@ def reprice(mix: Mix, trace: ks.KernelTrace, projectors: dict, speedups=None) ->
 def _step_factor(trace, pool, cfg, stages, draft, step, speedups) -> float:
     memo = trace.__dict__.setdefault("_factors", {})
     key = (pool, step)
+    if key not in memo:
+        memo[key] = speedups.step_factor(_timed(trace, pool, cfg, stages, draft, step))
+    return memo[key]
+
+
+def _timed(trace, pool, cfg, stages, draft, step) -> list:
+    """One step's ``(row, us, calls)`` kernels, calibrated, the calibration's engine kernels included."""
+    memo = trace.__dict__.setdefault("_timed_steps", {})
+    key = (pool, step)
     if key in memo:
         return memo[key]
     timed = []
@@ -549,8 +558,8 @@ def _step_factor(trace, pool, cfg, stages, draft, step, speedups) -> float:
         kernels_us = sum((us or 0.0) * n for _, us, n in timed)
         for e in cal.extras_for(pool):
             timed.append(({"pool": pool, "kind": "engine", "op": e.op}, e.share * kernels_us, 1))
-    memo[key] = speedups.step_factor(timed)
-    return memo[key]
+    memo[key] = timed
+    return timed
 
 
 def step_of_cost(cfg, cost, q_len: int = 1) -> ks.Step:
@@ -573,25 +582,45 @@ def step_of_cost(cfg, cost, q_len: int = 1) -> ks.Step:
     return _rewindow(ks.Step(nd * q_len + tok, nd * q_len + reqs, dec, pre, None), cfg)
 
 
+def _cost_trace(owner, projector, pool: str, q_len: int, calibration) -> ks.KernelTrace:
+    traces = owner.__dict__.setdefault("_traces", {})
+    key = (id(projector), pool)
+    if key not in traces:
+        t = ks.KernelTrace()
+        t.bind(pool, projector, q_len)
+        t.calibration = calibration
+        traces[key] = t
+    return traces[key]
+
+
 def cost_step_factor(speedups, projector, pool: str, q_len: int, cost) -> float:
     """How much a DES step priced as ``cost`` speeds up under ``speedups``."""
     memo = speedups.__dict__.setdefault("_cost_factors", {})
     key = (id(projector), pool, tuple(cost))
     if key in memo:
         return memo[key]
-    traces = speedups.__dict__.setdefault("_traces", {})
-    tkey = (id(projector), pool)
-    if tkey not in traces:
-        t = ks.KernelTrace()
-        t.bind(pool, projector, q_len)
-        t.calibration = getattr(speedups, "calibration", None)
-        traces[tkey] = t
-    trace = traces[tkey]
+    trace = _cost_trace(speedups, projector, pool, q_len, getattr(speedups, "calibration", None))
     cfg = projector.cfg
     step = step_of_cost(cfg, cost, q_len)
     memo[key] = _step_factor(
         trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step, speedups
     )
+    return memo[key]
+
+
+def cost_step_ms(calibration, projector, pool: str, q_len: int, cost) -> float:
+    """A DES step priced as ``cost`` on the calibrated stack: its kernels' calibrated
+    time, the engine's kernels, and the stack's measured gap between them."""
+    memo = calibration.__dict__.setdefault("_cost_ms", {})
+    key = (id(projector), pool, tuple(cost))
+    if key in memo:
+        return memo[key]
+    trace = _cost_trace(calibration, projector, pool, q_len, calibration)
+    cfg = projector.cfg
+    step = step_of_cost(cfg, cost, q_len)
+    timed = _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step)
+    us = sum((t or 0.0) * n for _, t, n in timed)
+    memo[key] = (us + calibration.step_gap_us(pool, cost[0])) / 1000.0
     return memo[key]
 
 
