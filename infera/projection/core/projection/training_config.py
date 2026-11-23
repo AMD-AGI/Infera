@@ -642,6 +642,9 @@ class InferenceRequestConfig:
     # batch the step is launch-bound; CUDA-graph capture shrinks this. Added to
     # every decode/mixed step. 0 = ignore (pure kernel-compute model).
     decode_step_overhead_us: float = 0.0
+    # Optional measured eager-prefill dispatch and GPU compute profile.
+    prefill_step_profile: dict[str, float] | None = None
+    des_graph_round_profile: dict | None = None
     # Per-kernel launch latency (microseconds) for the small-tensor launch-bound
     # floor used by the pure-simulate (GPU-free) decode path. A decode step
     # issues ~``kernels_per_layer`` kernels per layer plus a handful for the
@@ -1534,6 +1537,11 @@ class InferenceCollectiveConfig:
     """
 
     enabled: bool = True
+    # vLLM PP1, fully expert-parallel prefill: local attention TP reductions
+    # and, when DP spans engines, variable-size gather/scatter dispatch.
+    vllm_prefill_collectives: bool = False
+    # Payload-to-service curves measured for the eager vLLM TP backend.
+    prefill_tp_ar_profile: dict[str, object] | None = None
     # Algorithm override for the TP AllReduce / EP AllToAll. ``auto`` lets the
     # collective model pick the fastest; otherwise force a specific algorithm.
     tp_allreduce_algo: str = "auto"  # auto | ring | one_shot | two_shot | hierarchical

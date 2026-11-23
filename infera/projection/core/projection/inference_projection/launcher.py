@@ -95,6 +95,7 @@ _COLL_ARG_TO_FIELD = {
     "decode_comm_overlap": "collective_decode_overlap",
     "tp_allreduce_efficiency": "collective_tp_allreduce_efficiency",
     "ep_a2a_efficiency": "collective_ep_a2a_efficiency",
+    "vllm_prefill_collectives": "collective_vllm_prefill_collectives",
 }
 
 # Feature A (prefill/decode disaggregation): CLI arg → ``disagg_<field>`` key.
@@ -781,6 +782,22 @@ def launch_projection_from_cli(args, overrides):
 
     inf_overrides = _collect_inference_overrides(args)
     inference_config = convert_config_to_inference_config(config, inference_overrides=inf_overrides)
+    step_profile = getattr(args, "prefill_step_profile", None)
+    tp_ar_profile = getattr(args, "prefill_tp_ar_profile", None)
+    graph_round_profile = getattr(args, "des_graph_round_profile", None)
+    if step_profile or tp_ar_profile or graph_round_profile:
+        import json
+
+    if step_profile:
+        with open(step_profile) as f:
+            inference_config.request_config.prefill_step_profile = json.load(f)
+    if graph_round_profile:
+        with open(graph_round_profile) as f:
+            inference_config.request_config.des_graph_round_profile = json.load(f)
+    if tp_ar_profile:
+        with open(tp_ar_profile) as f:
+            inference_config.collective_config.prefill_tp_ar_profile = json.load(f)
+        inference_config.collective_config.vllm_prefill_collectives = True
 
     # Serving weight precision drives the *compute* GEMM dtype, not just the
     # memory report. The layer profilers pick the GEMM dtype from
@@ -1233,6 +1250,7 @@ def launch_projection_from_cli(args, overrides):
                     ),
                     prefill_exclusive=bool(getattr(args, "des_exclusive_prefill", False)),
                     new_seqs_per_step=int(getattr(args, "des_new_seqs_per_step", 0) or 0),
+                    dp_local_queues=bool(getattr(args, "des_dp_local_queues", False)),
                     kv_tiers=kv_tiers,
                     kv_bytes_per_token=bpt,
                     pool_kv_tokens=pool_kv,

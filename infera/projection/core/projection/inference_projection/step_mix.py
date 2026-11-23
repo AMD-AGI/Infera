@@ -41,7 +41,7 @@ from . import kernel_shapes as ks
 from . import layer_plan as lp
 
 SCHEMA = "inferasim.step_mix"
-VERSION = 1
+VERSION = 2
 
 # Fields that set the schedule itself. A change to any of them means the
 # replay's steps are not the steps the new deployment would run.
@@ -63,6 +63,7 @@ SCHEDULE_KEYS = (
     "prefix",
     "spec",
     "disaggregated",
+    "local_queue_ranks",
     "kv_pool",
     "block_size",
 )
@@ -171,6 +172,11 @@ def schedule_of(cfg, args, projector, replay: dict | None = None) -> dict:
         sched.update({k: replay.get(k) for k in REPLAY_KEYS if k in replay})
         if sched.get("arrival") == "closed":
             sched["request_rate"] = 0.0
+    local_queues = getattr(args, "des_dp_local_queues", False) or (replay or {}).get("local_queue_ranks")
+    if local_queues:
+        from .kv_cache import attention_dp_size
+
+        sched["local_queue_ranks"] = attention_dp_size(cfg)
     return sched
 
 
@@ -250,9 +256,21 @@ def price(kernel, cost) -> float | None:
         return None
     with gemm_shapes.paused():
         if cost[0] == "decode":
+            if len(cost) > 3:
+                _, batch, _, ctx, after_mixed, *ranks = cost
+                return float(kernel.decode_step_ms(batch, ctx, rank_batch=ranks, after_mixed=after_mixed))
             return float(kernel.decode_step_ms(int(cost[1]), int(cost[2])))
         if cost[0] == "mixed":
             nd, tok, ctx, pkv, reqs = (int(x) for x in cost[1:6])
+            if len(cost) > 6:
+                from .step_cost import EagerDispatchQueue
+
+                tokens, ranks, rank_tokens, lead = cost[6:]
+                queue = EagerDispatchQueue(initial_lead_ms=lead) if lead is not None else None
+                return float(kernel.mixed_step_ms(
+                    nd, tokens, ctx, pkv, reqs, prefill_ranks=ranks,
+                    max_rank_prefill_tokens=rank_tokens, eager_dispatch=queue,
+                ))
             return float(kernel.mixed_step_ms(nd, tok, ctx, pkv, reqs))
     return None
 
@@ -284,11 +302,14 @@ def from_trace(
 
 def dump(mix: Mix, path: str) -> None:
     pools = {}
+    version = 1
     for name, p in mix.pools.items():
         steps = []
         for (step, cost), n in sorted(
             p.priced.items(), key=lambda kv: (-kv[1], kv[0][0].tokens, str(kv[0][1]))
         ):
+            if cost and len(cost) > (3 if cost[0] == "decode" else 6):
+                version = VERSION  # Extended cost key for rank-local or profiled rounds.
             steps.append(
                 {
                     "count": n,
@@ -311,7 +332,7 @@ def dump(mix: Mix, path: str) -> None:
         }
     doc = {
         "schema": SCHEMA,
-        "version": VERSION,
+        "version": version,
         "schedule": mix.schedule,
         "deployment": mix.deployment,
         "des": mix.des,
@@ -439,6 +460,12 @@ def check(mix: Mix, schedule: dict, kv_capacity: dict | None = None) -> Check:
         reasons.append(
             "closed-loop clients think between requests, so issue times follow the clock"
         )
+    if any(
+        cost and cost[0] == "mixed" and len(cost) > 6 and cost[-1] is not None
+        for pool in mix.pools.values() for _, cost in pool.priced
+    ):
+        exact = False
+        reasons.append("eager dispatch reuses the recorded host lead; new step times can change it")
     for name, cap in (kv_capacity or {}).items():
         p = mix.pools.get(name)
         if p is None or not cap:
