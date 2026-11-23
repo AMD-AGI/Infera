@@ -3528,27 +3528,12 @@ class InferencePerformanceProjector:
         )
         if at_ceiling:
             # Every pattern is fused here, and the layer compute has already
-            # dropped the element-wise traffic its own model counts. The patterns
-            # remove their kernels' fixed cost, and whatever traffic they count
-            # beyond that, so the ceiling is never above a stack naming them.
+            # dropped their element-wise traffic; what is left is their kernels'
+            # fixed cost, which the launch ceiling has already taken away.
             from dataclasses import replace as _replace
 
-            subs = self._lm.sub_profilers
-            gone = 0.0
-            for n, key, is_moe in (
-                (self._n_dense, "dense_transformer_layer", False),
-                (self._n_moe, "moe_transformer_layer", True),
-            ):
-                prof = subs.get(key)
-                if n and prof is not None:
-                    gone += n * self._fusable_layer_ms(prof, batch, q_len, is_moe)
-            fixed = [s.kernels * occ_us / 1000.0 for s in rows]
-            traffic = sum(s.ms for s in rows) - sum(fixed)
-            keep = max(0.0, traffic - gone) / traffic if traffic > 0 else 0.0
-            rows = [
-                _replace(s, bytes=s.bytes * keep, ms=f + (s.ms - f) * keep)
-                for s, f in zip(rows, fixed)
-            ]
+            per = 0.0 if self._at_ceiling("launch") else occ_us / 1000.0
+            rows = [_replace(s, bytes=0.0, ms=s.kernels * per) for s in rows]
         return rows
 
     def _fused(self, step_ms: float, batch: int, q_len: int) -> float:
