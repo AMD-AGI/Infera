@@ -14,8 +14,10 @@ kernel for the shapes a real trace produces:
 * ``attention``: prefill (extend) and decode attention, one row per step
   composition: sequences, query tokens, the longest and mean KV span, heads and
   head dims on one rank, the KV-cache dtype and the sliding window. Windowed
-  layers are their own rows; their prefill spans are the sequences' own (the
-  kernel masks outside the window), and their decode spans are capped at the
+  layers are their own rows; their prefill spans are the sequences' own, timed
+  over the band each query attends (prefill kernels skip the blocks outside the
+  window: a 16k-token chunk on a 2048 window costs about a ninth of the full
+  span at 130k on the Muse 1106 image), and their decode spans are capped at the
   window only when the engine keeps just the window's blocks
   (``sink_window_decode_capped``, SGLang's hybrid SWA pool). MLA prefill is the
   per-head attention it runs and MLA decode the absorbed form over the latent.
@@ -1037,8 +1039,14 @@ class Timer:
         if d.get("topk"):
             span = min(span, d["topk"])
         q = max(1, d["q"] // max(1, d["batch"])) if prefill else d["q"]
+        batch = d["batch"]
+        w = int(d.get("window") or 0)
+        if prefill and w and span > w:
+            # Each window-long block of queries attends its own block and the one before.
+            blocks = -(-q // w)
+            batch, q, span = batch * blocks, min(q, w), min(span, 2 * w)
         r = self.sdpa.simulate_sdpa(
-            batch_size=d["batch"],
+            batch_size=batch,
             num_heads=d["heads"],
             seq_len=q,
             head_dim=d["qk_dim"],

@@ -137,6 +137,39 @@ def test_windowed_layers_are_their_own_rows_and_decode_reads_the_window_if_the_p
     assert dec == {0: 5120, 128: 256}
 
 
+def test_a_windowed_prefill_is_timed_over_the_band_its_queries_attend():
+    calls = []
+
+    def simulate_sdpa(**kw):
+        calls.append(kw)
+        return SimpleNamespace(
+            forward_time_ms=1e-9 * kw["batch_size"] * kw["seq_len"] * kw["seq_len_kv"]
+        )
+
+    timer = ks.Timer(SimpleNamespace())
+    timer.sdpa = SimpleNamespace(is_available=lambda: True, simulate_sdpa=simulate_sdpa)
+    dims = dict(
+        batch=1,
+        q=16384,
+        max_q=16384,
+        max_kv=131072,
+        mean_kv=131072,
+        heads=32,
+        kv_heads=4,
+        qk_dim=64,
+        v_dim=64,
+    )
+    full, _ = timer.us(ks._k("attention", "attn_prefill", "fp8", window=0, **dims))
+    band, _ = timer.us(ks._k("attention", "attn_prefill", "fp8", window=2048, **dims))
+    assert calls[0]["seq_len_kv"] == 131072 and calls[0]["batch_size"] == 1
+    assert (calls[1]["batch_size"], calls[1]["seq_len"], calls[1]["seq_len_kv"]) == (8, 2048, 4096)
+    assert band < full / 7
+    short, _ = timer.us(
+        ks._k("attention", "attn_prefill", "fp8", window=2048, **{**dims, "mean_kv": 1024})
+    )
+    assert calls[2]["batch_size"] == 1  # a span inside the window is the full one
+
+
 def test_attention_dp_splits_sequences_and_dcp_splits_their_spans():
     ops = _kernels(_cfg(_gqa(), tp=8, dp=4), decode=[1000] * 10)
     d = ops["attn_decode"][0][1]
