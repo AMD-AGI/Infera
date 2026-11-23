@@ -25,6 +25,7 @@ stay consistent; the delta only appears when a knob is changed.
 from __future__ import annotations
 
 import json
+import math
 import os
 from dataclasses import dataclass
 
@@ -43,6 +44,52 @@ _PROTOCOLS = ("simple", "ll", "ll64", "ll128")
 # Representative extra TP-AllReduce speedups for custom collective ops.
 _QUICK_REDUCE_SPEEDUP = 0.6  # ROCm low-latency quantized AR (small msgs).
 _FUSED_RMSNORM_AR_SPEEDUP = 0.8  # RMSNorm+AR fusion hides part of the AR.
+
+
+@dataclass(frozen=True)
+class PrefillTPAllReduceProfile:
+    """One eager TP reduction per listed call, excluding wait for rank arrival."""
+
+    reductions_per_layer: int
+    embedding_reductions: int
+    activation_element_bytes: int
+    service_ms_by_group: dict[str, list[list[float]]]
+    full_layers: int | None = None
+    tail_tokens: int = 0
+
+    def __post_init__(self):
+        for value, minimum in (
+            (self.reductions_per_layer, 0),
+            (self.embedding_reductions, 0),
+            (self.activation_element_bytes, 1),
+            (self.tail_tokens, 0),
+        ):
+            if type(value) is not int or value < minimum:
+                raise ValueError("Invalid prefill TP AllReduce call count or element size")
+        if (self.full_layers is None) != (self.tail_tokens == 0) or (
+            self.full_layers is not None and (type(self.full_layers) is not int or self.full_layers < 0)
+        ):
+            raise ValueError("Bounded prefill replay needs a full layer count and a positive tail window")
+        if not self.service_ms_by_group:
+            raise ValueError("Prefill TP AllReduce profile must have at least one rank group")
+        for group, samples in self.service_ms_by_group.items():
+            if int(group) <= 1 or len(samples) < 2:
+                raise ValueError("Prefill TP AllReduce profile needs at least two samples per group")
+            last_bytes = 0
+            for payload, ms in samples:
+                if (
+                    type(payload) is not int or payload <= last_bytes
+                    or not math.isfinite(ms) or ms <= 0
+                ):
+                    raise ValueError("Prefill TP AllReduce samples need increasing bytes and positive times")
+                last_bytes = payload
+
+    def service_ms(self, ranks: int, payload: int) -> float | None:
+        samples = self.service_ms_by_group.get(str(ranks))
+        if samples is None or not samples[0][0] <= payload <= samples[-1][0]:
+            return None
+        sizes, times = zip(*samples)
+        return float(np.interp(payload, sizes, times))
 
 # Intra-node serving collective latency floor.
 #
@@ -285,6 +332,8 @@ class InferenceCollectiveModel:
         self.dcp = max(1, int(getattr(mp_config, "decode_context_parallel_size", 1) or 1))
         self.hidden = model_config.hidden_size
         self.topk = getattr(model_config, "moe_router_topk", 2) or 2
+        profile = coll_config.prefill_tp_ar_profile
+        self._prefill_tp_ar = PrefillTPAllReduceProfile(**profile) if profile is not None else None
 
         # DeepEP / SyncFree overlap the EP All-to-All behind expert compute;
         # the exposed A2A cost is scaled down by this fraction (0 = disabled).
@@ -310,6 +359,15 @@ class InferenceCollectiveModel:
             if key in ic:
                 hw.setdefault(key, ic[key])
         hw = hw or None
+        self._profile_local_tp = self.tp // self.attn_dp
+        self.uses_prefill_tp_ar_profile = (
+            self._prefill_tp_ar is not None
+            and coll_config.vllm_prefill_collectives
+            and self.ep == self.tp
+            and self.pp == self.cp == 1
+            and self.tp % self.attn_dp == 0
+            and self._profile_local_tp <= gpn
+        )
         self._args = get_default_args(
             num_nodes=nn,
             gpus_per_node=gpn,
@@ -357,35 +415,39 @@ class InferenceCollectiveModel:
         gathered before it and scattered back after, which together move exactly
         one AllReduce worth of bytes.
         """
-        if self.tp <= 1:
+        count = 1 if self.attn_dp > 1 else 2
+        return count * self._one_tp_allreduce_ms(batch, tokens, self.tp)
+
+    def _one_tp_allreduce_ms(self, batch: int, tokens: int, ranks: int) -> float:
+        if ranks <= 1:
             return 0.0
         msg = max(1, batch * tokens * self.hidden * 2 // self.cp)
         algo = (self.cc.tp_allreduce_algo or "auto").lower()
         if algo == "auto":
             # cm.allreduce already includes the fixed RCCL/NIC overheads.
-            us = cm.allreduce(self._args, msg, self.tp, groups=["tp"])
+            us = cm.allreduce(self._args, msg, ranks, groups=["tp"])
         else:
             if algo == "ring":
-                raw = _min_over_protocols(cm.RingAllreduce, self._args, msg, self.tp, ["tp"])
+                raw = _min_over_protocols(cm.RingAllreduce, self._args, msg, ranks, ["tp"])
             elif algo == "one_shot":
                 raw = _min_over_protocols(
-                    cm.single_shot_allreduce, self._args, msg, self.tp, ["tp"]
+                    cm.single_shot_allreduce, self._args, msg, ranks, ["tp"]
                 )
             elif algo == "two_shot":
-                rs = _min_over_protocols(cm.run_reduce_scatter, self._args, msg, self.tp, ["tp"])
-                ag = _min_over_protocols(cm.run_allgather, self._args, msg, self.tp, ["tp"])
+                rs = _min_over_protocols(cm.run_reduce_scatter, self._args, msg, ranks, ["tp"])
+                ag = _min_over_protocols(cm.run_allgather, self._args, msg, ranks, ["tp"])
                 raw = rs + ag
             elif algo == "hierarchical":
                 raw = _min_over_protocols(
-                    cm.hierarchical_allreduce, self._args, msg, self.tp, ["tp"]
+                    cm.hierarchical_allreduce, self._args, msg, ranks, ["tp"]
                 )
             else:
-                raw = _min_over_protocols(cm.RingAllreduce, self._args, msg, self.tp, ["tp"])
+                raw = _min_over_protocols(cm.RingAllreduce, self._args, msg, ranks, ["tp"])
             # Forced algorithms must carry the same fixed overhead as ``auto``.
-            us = raw + _allreduce_overhead_us(self._args, msg, self.tp)
+            us = raw + _allreduce_overhead_us(self._args, msg, ranks)
         # Small decode messages: swap the training-scale fixed overhead for the
         # measured intra-node latency floor (no-op for large / multi-node msgs).
-        us = self._floor_small_msg_overhead(us, msg, self.tp, is_a2a=False)
+        us = self._floor_small_msg_overhead(us, msg, ranks, is_a2a=False)
         # Custom-op speedups: quick-reduce (small-message quantized AR) and
         # fused RMSNorm+AllReduce both shave the exposed TP-AR time.
         eff = float(self.cc.tp_allreduce_efficiency)
@@ -393,8 +455,53 @@ class InferenceCollectiveModel:
             eff *= _QUICK_REDUCE_SPEEDUP
         if getattr(self.cc, "fuse_rmsnorm_allreduce", False):
             eff *= _FUSED_RMSNORM_AR_SPEEDUP
-        count = 1.0 if self.attn_dp > 1 else 2.0
-        return count * (us / 1000.0) * eff
+        return us / 1000.0 * eff
+
+    def vllm_prefill_moe_collectives_ms(self, batch: int, tokens: int) -> tuple[float, float]:
+        """TP reductions and EP dispatch/combine for a prefill MoE layer.
+
+        Attention reduces within a TP subgroup of each DP engine. With
+        DP=1, ranks already have the same inputs and reduce expert results.
+        With DP>1, vLLM's non-sequence-parallel AgRs path communicates
+        variable-size activations on the DP group. Use the total volume
+        across the participating engines rather than multiplying by top-k.
+        """
+        local_batch = (batch + self.attn_dp - 1) // self.attn_dp
+        tp_ar = self._one_tp_allreduce_ms(local_batch, tokens, self.tp // self.attn_dp)
+        if self.attn_dp == 1:
+            return 2 * tp_ar, 0.0
+        payload = batch * tokens * self.hidden * 2
+        router_fields = batch * tokens * self.topk * 4
+        ag = cm.allgather(self._a2a_args, payload, self.attn_dp)
+        ag += 2 * cm.allgather(self._a2a_args, router_fields, self.attn_dp)
+        rs = cm.reduce_scatter(self._a2a_args, payload, self.attn_dp)
+        return tp_ar, (ag + rs) / 1000.0 * self.cc.ep_a2a_efficiency
+
+    def profiled_prefill_tp_ar_ms(
+        self, batch: int, tokens: int, local_decode_rows: int, layers: int
+    ) -> tuple[float, float]:
+        """Return per-layer and embedding TP service for the busiest DP engine."""
+        ranks = self._profile_local_tp
+        if ranks <= 1:
+            return 0.0, 0.0
+        profile = self._prefill_tp_ar
+        local_prefills = (batch + self.attn_dp - 1) // self.attn_dp
+
+        def service(prefill_rows: int) -> float:
+            rows = local_prefills * prefill_rows + local_decode_rows
+            payload = rows * self.hidden * profile.activation_element_bytes
+            measured = profile.service_ms(ranks, payload)
+            # Outside the measured coverage, retain the analytic service estimate.
+            return measured if measured is not None else self._one_tp_allreduce_ms(1, rows, ranks)
+
+        full = service(tokens)
+        layer_service = full
+        if profile.full_layers is not None and profile.full_layers < layers and tokens > profile.tail_tokens:
+            # The last KV-source layer writes all rows, then runs its reductions
+            # with the remaining layers on the retained window. Decode rows stay.
+            tail = service(profile.tail_tokens)
+            layer_service = (profile.full_layers * full + (layers - profile.full_layers) * tail) / layers
+        return profile.reductions_per_layer * layer_service, profile.embedding_reductions * full
 
     # -- EP AllToAll -----------------------------------------------------------
 

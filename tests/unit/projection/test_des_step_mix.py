@@ -90,6 +90,44 @@ def _mix(trace, proj, point=None, **sched):
 # ── reuse ───────────────────────────────────────────────────────────────────
 
 
+def test_profiled_steps_round_trip_the_cost_and_count_each_executed_round_once(tmp_path):
+    from infera.projection.core.projection.inference_projection.step_cost import (
+        EagerDispatchQueue,
+        GraphRoundProfile,
+    )
+
+    proj = _Timed(_cfg())
+    proj.cfg.model_parallel_config.attention_data_parallel_size = 2
+    proj._graph_round_profile = GraphRoundProfile(
+        capture_sizes=(1, 2, 4), decode_padding_fraction=0.5, post_mixed_ms=3,
+        eager_device_scale=1, eager_handoff_ms=2,
+    )
+    proj.eager_host_work = lambda _: (12, 3)
+    proj.mixed_step_latency_ms = lambda *args, device_only=False, **kw: 8 if device_only else 20
+    trace = ks.KernelTrace()
+    kernel = des_mod._CostKernel(proj, 1, dpa_spread=True)
+    queue = EagerDispatchQueue(initial_lead_ms=1)
+    with gs.recording(trace):
+        durations = [kernel.decode_step_ms(5, 1000, [1000] * 5, rank_batch=[2, 3], after_mixed=True)]
+        for _ in range(2):
+            durations.append(kernel.mixed_step_ms(
+                1, 258, 1000, 1024, 3, decode_kvs=[1000], prefill_seqs=[(86, 938)] * 3,
+                prefill_ranks=2, max_rank_prefill_tokens=172, eager_dispatch=queue,
+                gpu_ready_ms=sum(durations),
+            ))
+    path = str(tmp_path / "profiled-mix.json")
+    sm.dump(_mix(trace, proj), path)
+    mix = sm.load(path)
+    assert mix.num_steps == 3
+    assert sum(
+        step.prefill.n * count for (step, _), count in mix.pools["engine"].priced.items()
+        if step.prefill is not None
+    ) == 6
+    estimate = sm.reprice(mix, sm.to_trace(mix, {"engine": proj}), {"engine": proj})
+    assert estimate.pools["engine"]["busy_ms"] == pytest.approx(sum(durations), abs=0.001)
+    assert not sm.check(mix, mix.schedule).exact
+
+
 def test_a_saved_mix_reports_another_split_s_kernels_as_its_own_replay_would(tmp_path):
     p8 = _Timed(_cfg(tp=8, ep=8))
     t8, _ = _replay(p8)

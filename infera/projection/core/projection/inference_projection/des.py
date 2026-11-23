@@ -65,13 +65,14 @@ import json
 import math
 import os
 import random
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from infera.projection.core.projection.training_config import InferenceConfig
 
 from . import gemm_shapes, kernel_speedups
 from .performance import InferencePerformanceProjector, _split_host_projectors
+from .step_cost import EagerDispatchQueue
 
 # Context-length bucket (tokens) for memoising step-cost kernel calls. Decode
 # step latency varies slowly with context, so bucketing keeps the number of
@@ -161,6 +162,8 @@ class _Req:
     sess: int = -1
     dep: int = -1
     joins: tuple = ()
+    dp_rank: int = -1
+    dp_ready_ms: float = -1
 
     @property
     def reserved_kv(self) -> int:
@@ -241,6 +244,101 @@ class DESResult:
     system_total_throughput_tps: float = 0.0
 
 
+class _DPRouter:
+    """The colocated vLLM frontend's load score for cold requests."""
+
+    def __init__(self, ranks: int, seed: int):
+        self.ranks = ranks
+        self.rng = random.Random(seed)
+        self.cursors = list(range(ranks))
+        self.counts = [0] * ranks
+        self.own = [[0] * ranks for _ in range(ranks)]
+        self.stats = [[0] * ranks for _ in range(ranks)]
+        self.assignments: dict[int, int] = {}
+        self.refresh_at = 0.0
+
+    def enqueue(self, request: _Req, arrival_ms: float) -> None:
+        if arrival_ms >= self.refresh_at:
+            self.stats = [self.counts.copy() for _ in range(self.ranks)]
+            self.refresh_at = 100.0 * (math.floor(arrival_ms / 100.0) + 1)
+        # shortcut: sample which API worker accepts the connection; the
+        # workload file does not record the OS dispatch or coordinator snapshots.
+        worker = self.rng.randrange(self.ranks)
+        front = self.stats[worker]
+        inflight = self.own[worker]
+        start = self.cursors[worker]
+        rank = min(
+            ((start + i) % self.ranks for i in range(self.ranks)),
+            key=lambda i: max(self.ranks * inflight[i], front[i]),
+        )
+        self.cursors[worker] = (start + 1) % self.ranks
+        request.dp_rank = rank
+        request.dp_ready_ms = arrival_ms
+        front[rank] += self.ranks
+        inflight[rank] += 1
+        self.counts[rank] += 1
+        self.assignments[request.idx] = worker
+
+    def complete(self, request: _Req) -> None:
+        self.counts[request.dp_rank] -= 1
+        self.own[self.assignments.pop(request.idx)][request.dp_rank] -= 1
+
+
+def _schedule_dp_round(
+    waiting: list[_Req],
+    running: list[_Req],
+    *,
+    ranks: int,
+    max_running: int,
+    rank_limit: int,
+    previous_retired: list[_Req],
+    rank_budget: float,
+    rank_kv_limit: int | None,
+    admit_cap: int,
+    schedule_tokens: Callable[[_Req, float], int],
+) -> tuple[list[tuple[_Req, int, bool, int]], set[int]]:
+    """Schedule each engine against its own budgets in the shared EP round."""
+    retired = [0] * ranks
+    retired_kv = [0] * ranks
+    for r in previous_retired:
+        retired[r.dp_rank] += 1
+        retired_kv[r.dp_rank] += r.reserved_kv
+    queues: list[list[_Req]] = [[] for _ in range(ranks)]
+    residents: list[list[_Req]] = [[] for _ in range(ranks)]
+    for request in waiting:
+        queues[request.dp_rank].append(request)
+    for request in running:
+        residents[request.dp_rank].append(request)
+
+    scheduled = []
+    admitted: set[int] = set()
+    for rank, (queued, resident) in enumerate(zip(queues, residents)):
+        budget = rank_budget
+        local_kv = retired_kv[rank]
+        if rank_kv_limit is not None:
+            local_kv += sum(r.reserved_kv for r in resident)
+        for r in resident:
+            if q := schedule_tokens(r, budget):
+                scheduled.append((r, q, r.in_prefill, r.kv_len))
+                budget -= q
+        free = min(
+            rank_limit - len(resident) - retired[rank],
+            max_running - len(running) - len(admitted) - len(previous_retired),
+            admit_cap,
+        )
+        for r in queued[:max(0, free)]:
+            if rank_kv_limit is not None and local_kv + r.reserved_kv > rank_kv_limit:
+                break
+            q = schedule_tokens(r, budget)
+            if q <= 0:
+                break
+            admitted.add(r.idx)
+            scheduled.append((r, q, True, r.kv_len))
+            local_kv += r.reserved_kv
+            budget -= q
+    return scheduled, admitted
+
+
 class _CostKernel:
     """Memoised view over the projector's step-cost methods."""
 
@@ -256,6 +354,18 @@ class _CostKernel:
         self._pool = pool
         self._decode: dict[tuple, float] = {}
         self._mixed: dict[tuple, float] = {}
+        self._mixed_device: dict[tuple, float] = {}
+        self.graph_round_profile = getattr(projector, "_graph_round_profile", None) if pool == "engine" else None
+        self._mixed_dispatch_floor_ms = (
+            projector.mixed_dispatch_floor_ms()
+            if self.graph_round_profile and self.graph_round_profile.mixed_tp_dp_host_us_per_launch
+            else 0.0
+        )
+        self._ep_doublings = 0.0
+        if self.graph_round_profile is not None:
+            layout = getattr(projector.cfg, "model_parallel_config", None)
+            ep = max(2, getattr(layout, "expert_model_parallel_size", 1))
+            self._ep_doublings = math.log2(ep / 2)
         # The simulated scheduler is one of this many that step in lockstep
         # (SGLang attention-DP ranks meet at every MoE layer), so a step costs
         # what the combined batch costs.
@@ -268,6 +378,16 @@ class _CostKernel:
             from .kv_cache import attention_dp_size
 
             self._dp = max(1, int(attention_dp_size(projector.cfg)))
+        profile = self.graph_round_profile
+        self.eager_work = None
+        self.eager_graph_lead_ms = 0.0
+        self._eager_local_token_ms = 0.0
+        if profile and profile.eager_device_scale is not None and self._dp > 1:
+            host, layers = projector.eager_host_work(self._mixed_dispatch_floor_ms)
+            self.eager_work = host * profile.eager_host_scale, layers
+            self.eager_graph_lead_ms = profile.eager_after_graph_lead_ms
+            if profile.eager_tp_dp_device_us_per_token and layout.tensor_model_parallel_size > self._dp:
+                self._eager_local_token_ms = profile.eager_tp_dp_device_us_per_token.get(ep, 0.0) / 1000.0
         # Pipeline stages hand this many micro-batches round. Once two or more
         # are in flight no stage waits on its neighbour, so each pays its
         # scheduler host time (pp_host_us + pp_host_per_req_us per request) in
@@ -330,10 +450,8 @@ class _CostKernel:
 
         return v * cost_step_factor(sp, self._p, self._pool, self._q, cost)
 
-    def decode_step_ms(self, batch: int, ctx: int, kvs=None) -> float:
-        """``kvs``: each decode's KV already computed, for a shape trace."""
+    def _base_decode_step_ms(self, batch: int, ctx: int) -> float:
         key = (batch, self._bucket(ctx))
-        self._record(batch * self._q, batch * self._q, decode=kvs, cost=("decode", *key))
         v = self._decode.get(key)
         if v is None:
             v = self._pp_sync(
@@ -342,6 +460,39 @@ class _CostKernel:
             v = self._sped_up(v, ("decode", *key))
             self._decode[key] = v
         return v
+
+    def decode_step_ms(
+        self, batch: int, ctx: int, kvs=None, *,
+        rank_batch: list[int] | None = None, after_mixed: bool = False,
+    ) -> float:
+        if self.recording():
+            cost = ("decode", batch, self._bucket(ctx))
+            if rank_batch is not None:
+                cost += (ctx, after_mixed, *rank_batch)
+            self._record(batch * self._q, batch * self._q, decode=kvs, cost=cost)
+        regular_ms = self._base_decode_step_ms(batch, ctx)
+        if self.graph_round_profile is None or rank_batch is None:
+            return regular_ms
+        padded = self.graph_round_profile.padded_batch(rank_batch)
+        if padded is None:
+            return regular_ms
+        # Some attention-DP sparse estimates scale down context-independent
+        # work as KV grows. Preserve the graph cost at the short-context anchor.
+        dp = len(rank_batch)
+        floor_ctx = self.graph_round_profile.decode_dp_context_floor_tokens
+        padded_ms = (
+            self._base_decode_step_ms(padded, ctx)
+            if padded != batch and self.graph_round_profile.decode_padding_fraction else regular_ms
+        )
+        if dp > 1 and 0 < floor_ctx < ctx:
+            regular_ms = max(regular_ms, self._base_decode_step_ms(batch, floor_ctx))
+            padded_ms = (
+                max(padded_ms, self._base_decode_step_ms(padded, floor_ctx))
+                if self.graph_round_profile.decode_padding_fraction else regular_ms
+            )
+        return self.graph_round_profile.decode_round_ms(
+            regular_ms, padded_ms, self._ep_doublings, after_mixed
+        )
 
     def mixed_step_ms(
         self,
@@ -352,10 +503,13 @@ class _CostKernel:
         prefill_reqs: int = 1,
         decode_kvs=None,
         prefill_seqs=None,
+        *,
+        prefill_ranks: int | None = None,
+        max_rank_prefill_tokens: int | None = None,
+        eager_dispatch: EagerDispatchQueue | None = None,
+        gpu_ready_ms: float = 0.0,
     ) -> float:
-        """``decode_kvs`` and ``prefill_seqs`` (``(query tokens, KV computed)``
-        per prefill) are each sequence's lengths, for a shape trace."""
-        spread = min(self._dp, max(1, int(prefill_reqs)))
+        spread = min(self._dp, max(1, prefill_reqs if prefill_ranks is None else prefill_ranks))
         key = (
             num_decode,
             self._tok(prefill_tokens),
@@ -364,14 +518,23 @@ class _CostKernel:
             spread,
         )
         cost = ("mixed", *key[:4], max(1, int(prefill_reqs)))
-        self._record(
-            num_decode * self._q + prefill_tokens,
-            num_decode * self._q + max(1, prefill_reqs),
-            decode=decode_kvs,
-            prefill=prefill_seqs,
-            cost=cost,
-        )
-        v = self._mixed.get(key)
+        use_dispatch = eager_dispatch is not None and self.eager_work is not None and num_decode > 0
+        if self.recording():
+            recorded_cost = cost
+            if prefill_ranks is not None or max_rank_prefill_tokens is not None or use_dispatch:
+                # A mix groups rounds by cost. Keep the queue's lead relative to this
+                # round so its timing can be reconstructed without the original clock.
+                lead = None
+                if use_dispatch:
+                    lead = eager_dispatch.host_lead_ms(gpu_ready_ms, self.graph_round_profile.eager_handoff_ms)
+                recorded_cost += (prefill_tokens, prefill_ranks, max_rank_prefill_tokens, lead)
+            self._record(
+                num_decode * self._q + prefill_tokens,
+                num_decode * self._q + max(1, prefill_reqs),
+                decode=decode_kvs, prefill=prefill_seqs, cost=recorded_cost,
+            )
+        cache = self._mixed_device if use_dispatch else self._mixed
+        v = cache.get(key)
         if v is None:
             # One chunk per rank: under attention-DP each rank attends over its
             # own chunk with every head, and only the MoE sees all of them.
@@ -383,17 +546,34 @@ class _CostKernel:
             if spread > 1:
                 kw = {"prefill_batch": spread}
                 tok = max(1, key[1] // spread)
+            if use_dispatch:
+                kw["device_only"] = True
             v = self._p.mixed_step_latency_ms(
                 num_decode * self._sync, tok, key[2], key[3], self._q, **kw
             )
             v = self._pp_sync(v, key[0] + 1)
-            v = self._sped_up(v, cost)
-            self._mixed[key] = v
+            cache[key] = v
             if os.getenv("INFERASIM_DEBUG_DES_STEPS"):
                 print(
                     f"[dbg-des] mixed num_decode={key[0]} prefill_tok={key[1]} "
                     f"ctx={key[2]} prefill_kv={key[3]} -> {v:.2f} ms"
                 )
+        v = self._sped_up(v, cost)
+        if use_dispatch:
+            host, layers = self.eager_work
+            device = v * self.graph_round_profile.eager_device_scale
+            # A colocated TP subgroup adds device work on the busiest DP rank.
+            device += self._eager_local_token_ms * (max_rank_prefill_tokens or max(1, key[1] // spread))
+            return eager_dispatch.step_ms(
+                gpu_ready_ms, host, device, layers, handoff_ms=self.graph_round_profile.eager_handoff_ms
+            )
+        if self.graph_round_profile is not None and num_decode and max_rank_prefill_tokens is not None:
+            shaped = self.graph_round_profile.mixed_round_ms(
+                v, prefill_tokens, max_rank_prefill_tokens, prefill_reqs > spread
+            )
+            # The same eager forward can be limited by device work or by host
+            # submission. The measured cadence is a lower bound on that round.
+            return max(shaped, self._mixed_dispatch_floor_ms)
         return v
 
 
@@ -656,6 +836,7 @@ def simulate_once(
     duration_ms: float = 0.0,
     closed_loop_idle_cap_ms: float = 0.0,
     tier_block_ms: Sequence[float] = (),
+    dp_local_queues: bool = False,
 ) -> DESResult:
     """Run one single-engine DES at a fixed offered load.
 
@@ -701,6 +882,17 @@ def simulate_once(
     a single client's idle time much shorter than the trace's own gaps.
     """
     req = inference_config.request_config
+    ranks = 1
+    if dp_local_queues:
+        from .kv_cache import attention_dp_size
+
+        ranks = attention_dp_size(inference_config)
+        mp = inference_config.model_parallel_config
+        if ranks > 1 and (
+            getattr(mp, "expert_model_parallel_size", 1) <= 1
+            or getattr(mp, "pipeline_model_parallel_size", 1) != 1
+        ):
+            raise ValueError("DP local queues with shared rounds require expert parallelism and PP1")
     input_len = max(1, req.input_seq_len)
     output_len = max(1, req.output_seq_len)
     max_running = max(1, req.resolved_max_concurrency())
@@ -798,10 +990,20 @@ def simulate_once(
         pending.sort(key=lambda r: (r.arrival_ms, r.idx))
     cap_seqs = _engine_max_running(req)
     if cap_seqs > 0:
-        max_running = min(max_running, cap_seqs)
+        max_running = min(max_running, cap_seqs * ranks)
     n = len(pending)
 
-    kernel = _CostKernel(projector, q_len)
+    router = _DPRouter(ranks, seed) if ranks > 1 else None
+    if router is not None and (
+        session_mode or tier_block_ms or prefill_exclusive or any(r.cached_prefix for r in pending)
+    ):
+        raise ValueError("DP local queues require colocated unified scheduling and cold prompts")
+    kernel = _CostKernel(projector, q_len, dpa_spread=router is not None)
+    if kernel.graph_round_profile is not None and not dp_local_queues:
+        from .kv_cache import attention_dp_size
+
+        if attention_dp_size(inference_config) > 1:
+            raise ValueError("Graph round timing for attention DP requires DP local queues")
     next_arrival = 0
     # Closed loop only: the first request no client slot has issued yet. Every
     # index below it carries a finite arrival, which is what lets the ingest
@@ -834,6 +1036,8 @@ def simulate_once(
     def _enqueue(r: _Req, t0: float) -> None:
         nonlocal load_ms_total, load_reqs
         if not tier_block_ms or not r.load_blocks or not any(r.load_blocks):
+            if router is not None:
+                router.enqueue(r, t0)
             waiting.append(r)
             return
         ready = t0
@@ -896,6 +1100,11 @@ def simulate_once(
     waiting: list[_Req] = []
     running: list[_Req] = []
     done: list[_Req] = []
+    previous_start: float | None = None
+    previous_retired: list[_Req] = []
+    previous_active_ranks: set[int] = set()
+    previous_mixed = False
+    eager_dispatch = EagerDispatchQueue() if kernel.eager_work is not None else None
     kv_used = 0
 
     now = 0.0
@@ -961,6 +1170,11 @@ def simulate_once(
 
         # 2) Nothing resident and nothing waiting → jump to the next arrival.
         if not running and not waiting:
+            previous_start = None
+            previous_retired = []
+            previous_mixed = False
+            if eager_dispatch is not None:
+                eager_dispatch.reset()
             nxt = [h[0][0] for h in (arrivals_heap, fe_heap, load_heap) if h]
             if next_arrival < n and math.isfinite(pending[next_arrival].arrival_ms):
                 nxt.append(pending[next_arrival].arrival_ms)
@@ -1040,73 +1254,115 @@ def simulate_once(
             if steps - delay_seen.setdefault(head.idx, steps) < delay_passes:
                 admit_cap = 0
 
-        prefill_step = False
-        if prefill_exclusive:
-            for r in running:
-                if r.prefill_done or budget < 1:
-                    continue
-                q = _schedule_tokens(r, budget)
-                if q > 0:
-                    scheduled.append((r, q, True, r.kv_len))
+        if router is not None:
+            # A rank with a queued forward builds its next batch ahead of
+            # completion. Idle ranks execute the dummy path without a queued
+            # scheduler batch, so they can see arrivals from the prior round.
+            ready_waiting = (
+                [
+                    r for r in waiting
+                    if r.dp_rank not in previous_active_ranks or r.dp_ready_ms <= previous_start
+                ]
+                if previous_start is not None else waiting
+            )
+            scheduled, admitted_ids = _schedule_dp_round(
+                ready_waiting,
+                running,
+                previous_retired=previous_retired,
+                ranks=ranks,
+                max_running=max_running,
+                rank_limit=cap_seqs or max_running,
+                rank_budget=budget,
+                rank_kv_limit=kv_pool // ranks if kv_pool > 0 else None,
+                admit_cap=admit_cap,
+                schedule_tokens=_schedule_tokens,
+            )
+            for r, _, _, _ in scheduled:
+                if r.idx in admitted_ids:
+                    r.status = "RUNNING"
+                    r.admit_ms = now
+                    running.append(r)
+                    kv_used += r.reserved_kv
+            if admitted_ids:
+                waiting = [r for r in waiting if r.idx not in admitted_ids]
+        else:
+            prefill_step = False
+            if prefill_exclusive:
+                for r in running:
+                    if r.prefill_done or budget < 1:
+                        continue
+                    q = _schedule_tokens(r, budget)
+                    if q > 0:
+                        scheduled.append((r, q, True, r.kv_len))
+                        budget -= q
+                        prefill_step = True
+                while waiting and len(running) < max_running and budget >= 1 and admitted < admit_cap:
+                    head = waiting[0]
+                    if kv_pool > 0 and kv_used + head.reserved_kv > kv_pool:
+                        break
+                    q = _schedule_tokens(head, budget)
+                    if q <= 0:
+                        break
+                    waiting.pop(0)
+                    head.status = "RUNNING"
+                    head.admit_ms = now
+                    running.append(head)
+                    kv_used += head.reserved_kv
+                    scheduled.append((head, q, True, head.kv_len))
                     budget -= q
+                    admitted += 1
                     prefill_step = True
-            while waiting and len(running) < max_running and budget >= 1 and admitted < admit_cap:
-                head = waiting[0]
-                if kv_pool > 0 and kv_used + head.reserved_kv > kv_pool:
-                    break
-                q = _schedule_tokens(head, budget)
+
+            # Phase 1 — already-running requests.
+            for r in [] if prefill_step else running:
+                q = _schedule_tokens(r, budget)
+                if q <= 0:
+                    continue
+                scheduled.append((r, q, r.in_prefill, r.kv_len))
+                budget -= q
+
+            # Phase 2 — admit new waiting requests (full-ISL KV reservation gate).
+            # Under exclusive prefill, admission is Phase 0's job: admitting here
+            # would start a second prefill in a step that is meant to hold one.
+            while (
+                not prefill_exclusive
+                and waiting
+                and len(running) < max_running
+                and budget >= 1
+                and admitted < admit_cap
+            ):
+                cand = waiting[0]
+                if kv_pool > 0 and kv_used + cand.reserved_kv > kv_pool:
+                    break  # head-of-line block until KV frees up
+                q = _schedule_tokens(cand, budget)
                 if q <= 0:
                     break
                 waiting.pop(0)
-                head.status = "RUNNING"
-                head.admit_ms = now
-                running.append(head)
-                kv_used += head.reserved_kv
-                scheduled.append((head, q, True, head.kv_len))
+                cand.status = "RUNNING"
+                cand.admit_ms = now
+                running.append(cand)
+                kv_used += cand.reserved_kv
+                scheduled.append((cand, q, True, cand.kv_len))
                 budget -= q
                 admitted += 1
-                prefill_step = True
-
-        # Phase 1 — already-running requests.
-        for r in [] if prefill_step else running:
-            q = _schedule_tokens(r, budget)
-            if q <= 0:
-                continue
-            scheduled.append((r, q, r.in_prefill, r.kv_len))
-            budget -= q
-
-        # Phase 2 — admit new waiting requests (full-ISL KV reservation gate).
-        # Under exclusive prefill, admission is Phase 0's job: admitting here
-        # would start a second prefill in a step that is meant to hold one.
-        while (
-            not prefill_exclusive
-            and waiting
-            and len(running) < max_running
-            and budget >= 1
-            and admitted < admit_cap
-        ):
-            cand = waiting[0]
-            if kv_pool > 0 and kv_used + cand.reserved_kv > kv_pool:
-                break  # head-of-line block until KV frees up
-            q = _schedule_tokens(cand, budget)
-            if q <= 0:
-                break
-            waiting.pop(0)
-            cand.status = "RUNNING"
-            cand.admit_ms = now
-            running.append(cand)
-            kv_used += cand.reserved_kv
-            scheduled.append((cand, q, True, cand.kv_len))
-            budget -= q
-            admitted += 1
 
         if not scheduled:
+            if router is not None and previous_start is not None:
+                previous_start = None
+                previous_retired = []
+                continue
             # Budget/KV starved this step with nothing runnable; advance to the
             # next arrival if possible, else we are stuck (bound will trip).
             if arrivals_heap or fe_heap or load_heap:
+                previous_mixed = False
+                if eager_dispatch is not None:
+                    eager_dispatch.reset()
                 now = min(h[0][0] for h in (arrivals_heap, fe_heap, load_heap) if h)
                 continue
             if next_arrival < n:
+                previous_mixed = False
+                if eager_dispatch is not None:
+                    eager_dispatch.reset()
                 now = pending[next_arrival].arrival_ms
                 continue
             stalled = len(running) + len(waiting)
@@ -1117,18 +1373,41 @@ def simulate_once(
         dec = [(r, q, kv) for (r, q, p, kv) in scheduled if not p]
         num_decode = len(dec)
         prefill_q = sum(q for _, q, _ in pref)
-        if prefill_q > 0:
+        graph_prefill = (
+            prefill_q > 0
+            and q_len == 1
+            and kernel.graph_round_profile is not None
+            and kernel.graph_round_profile.one_token_prefill_decode_graph
+            # vLLM V2 treats one-token appends to existing prompt context as
+            # decode work when every prefill in the shared round is eligible.
+            and all(q == 1 and kv > 0 for _, q, kv in pref)
+        )
+        graph_prefill_batch = None
+        if graph_prefill:
+            graph_prefill_batch = [0] * ranks
+            for r, _, _, _ in scheduled:
+                graph_prefill_batch[r.dp_rank if router is not None else 0] += 1
+            graph_prefill = kernel.graph_round_profile.padded_batch(graph_prefill_batch) is not None
+        if prefill_q > 0 and not graph_prefill:
             prefill_kv = int(sum(kv + q for _, q, kv in pref) / len(pref))
             decode_ctx = int(sum(kv for _, _, kv in dec) / len(dec)) if dec else input_len
-            rec = kernel.recording()
+            prefill_ranks = len({r.dp_rank for r, _, _ in pref}) if router is not None else None
+            mixed_kw = {}
+            if kernel.recording():
+                mixed_kw.update(
+                    decode_kvs=[kv for _, _, kv in dec],
+                    prefill_seqs=[(q, kv) for _, q, kv in pref],
+                )
+            if kernel.graph_round_profile is not None:
+                per_rank = [0] * ranks
+                for r, q, _ in pref:
+                    per_rank[r.dp_rank if router is not None else 0] += q
+                mixed_kw["max_rank_prefill_tokens"] = max(per_rank)
+            if eager_dispatch is not None and num_decode:
+                mixed_kw.update(eager_dispatch=eager_dispatch, gpu_ready_ms=now)
             step_dt = kernel.mixed_step_ms(
-                num_decode,
-                prefill_q,
-                decode_ctx,
-                prefill_kv,
-                len(pref),
-                decode_kvs=[kv for _, _, kv in dec] if rec else None,
-                prefill_seqs=[(q, kv) for _, q, kv in pref] if rec else None,
+                num_decode, prefill_q, decode_ctx, prefill_kv, len(pref),
+                prefill_ranks=prefill_ranks, **mixed_kw,
             )
             if step_unc_us > 0:
                 # The fitted per-uncached-token cost is engine time, so it
@@ -1140,13 +1419,37 @@ def simulate_once(
                     billed += c
                 step_dt += step_unc_us * 1e-3 * billed
         else:
-            decode_ctx = int(sum(kv for _, _, kv in dec) / len(dec)) if dec else input_len
-            step_dt = kernel.decode_step_ms(
-                num_decode,
-                decode_ctx,
-                kvs=[kv for _, _, kv in dec] if kernel.recording() else None,
+            graph_batch = dec + pref if graph_prefill else dec
+            decode_ctx = int(sum(kv for _, _, kv in graph_batch) / len(graph_batch)) if graph_batch else input_len
+            kvs = [kv for _, _, kv in graph_batch] if kernel.recording() else None
+            if kernel.graph_round_profile is not None:
+                per_rank = graph_prefill_batch if graph_prefill else [0] * ranks
+                if not graph_prefill:
+                    for r, _, _ in graph_batch:
+                        per_rank[r.dp_rank if router is not None else 0] += 1
+                step_dt = kernel.decode_step_ms(
+                    len(graph_batch), decode_ctx, kvs, rank_batch=per_rank, after_mixed=previous_mixed
+                )
+            else:
+                step_dt = kernel.decode_step_ms(num_decode, decode_ctx, kvs)
+        previous_mixed = bool(pref and dec and not graph_prefill)
+        if eager_dispatch is not None and not previous_mixed:
+            graph_step = graph_prefill or (
+                not prefill_q and kernel.graph_round_profile.padded_batch(per_rank) is not None
             )
+            eager_dispatch.reset(min(step_dt, kernel.eager_graph_lead_ms) if graph_step else 0.0)
 
+        # Requests routed during a round see its resident requests until it finishes.
+        if router is not None and not closed_loop:
+            while next_arrival < n and pending[next_arrival].arrival_ms < min(now + step_dt, horizon):
+                arriving = pending[next_arrival]
+                _enqueue(arriving, arriving.arrival_ms)
+                next_arrival += 1
+
+        if router is not None:
+            previous_start = now
+            previous_retired.clear()
+            previous_active_ranks = {r.dp_rank for r, _, _, _ in scheduled}
         # 5) Advance the clock.
         now += step_dt
         busy_ms += step_dt
@@ -1184,6 +1487,9 @@ def simulate_once(
         for r in running:
             if r.status == "FINISHED":
                 kv_used -= r.reserved_kv
+                if router is not None:
+                    router.complete(r)
+                    previous_retired.append(r)
                 done.append(r)
                 if session_mode:
                     for w in waiters.get(r.idx, ()):
@@ -1243,6 +1549,7 @@ def simulate_once(
                     "requests": [
                         {
                             "request_id": r.idx,
+                            **({"dp_rank": r.dp_rank} if router is not None else {}),
                             "phase": "prefill" if is_prefill else "decode",
                             "query_len": q,
                             "kv_len": kv,
@@ -1272,6 +1579,7 @@ def simulate_once(
                             "idx": r.idx,
                             "arr": r.arrival_ms,
                             "adm": r.admit_ms,
+                            **({"dp_rank": r.dp_rank} if router is not None else {}),
                             "ft": r.first_token_ms,
                             "fin": r.finish_ms,
                             "plen": r.prompt_len,
@@ -3096,6 +3404,7 @@ def run_des(
     kv_tiers: Sequence = (),
     kv_bytes_per_token: float = 0.0,
     pool_kv_tokens: tuple[int, int] | None = None,
+    dp_local_queues: bool = False,
 ) -> dict[str, object]:
     """Run the DES at the configured load and (optionally) a load sweep.
 
@@ -3120,6 +3429,12 @@ def run_des(
     # ``cache_slots`` flag when the new one is unset.
     eff_cache_blocks = max(0, cache_blocks or cache_slots or 0)
     mooncake_rows = _load_mooncake_trace(mooncake_trace) if mooncake_trace else None
+    disaggregated = getattr(getattr(inference_config, "disaggregation_config", None), "enabled", False)
+    if dp_local_queues and (
+        disaggregated or num_instances > 1 or num_prefixes > 0 or mooncake_rows is not None
+        or kv_tiers or prefill_exclusive
+    ):
+        raise ValueError("DP local queues require a single colocated EP group with unified cold scheduling")
     tier_kw: dict[str, object] = {}
     if kv_tiers and kv_bytes_per_token > 0:
         _bs = int(block_size) if block_size and block_size > 0 else _DEFAULT_BLOCK_SIZE
@@ -3134,7 +3449,7 @@ def run_des(
     # other branch because the alternative is not a worse simulation of this
     # deployment -- it is a simulation of a colocated one, which the single
     # engine has no way to say it is doing.
-    if getattr(getattr(inference_config, "disaggregation_config", None), "enabled", False):
+    if disaggregated:
         bs = int(block_size) if block_size and block_size > 0 else _DEFAULT_BLOCK_SIZE
         # SGLang's prefill server admits first-come-first-served unless the
         # recipe sets another --schedule-policy, and only requests waiting on
@@ -3315,6 +3630,7 @@ def run_des(
             prefill_exclusive=prefill_exclusive,
             new_seqs_per_step=new_seqs_per_step,
             duration_ms=duration_ms,
+            dp_local_queues=dp_local_queues,
         )
         return out
     # A block cache is modelled whenever there is a fleet, a synthetic prefix
@@ -3371,6 +3687,7 @@ def run_des(
         workload_file=workload_file,
         record_steps=record_steps,
         duration_ms=duration_ms,
+        dp_local_queues=dp_local_queues,
     )
 
     if sweep and not workload_file:
@@ -3400,6 +3717,7 @@ def run_des(
                             burstiness=burstiness,
                             range_ratio=range_ratio,
                             kv_cache_tokens=kv_cache_tokens,
+                            dp_local_queues=dp_local_queues,
                         )
                     )
         out["curve"] = curve

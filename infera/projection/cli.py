@@ -666,6 +666,16 @@ def _add_inference_args(parser):
         help="Force the TP AllReduce algorithm (default: auto = fastest).",
     )
     coll.add_argument(
+        "--vllm-prefill-collectives",
+        action="store_true",
+        default=None,
+        help="Model vLLM's prefill collectives for fully expert-parallel PP1 layouts.",
+    )
+    coll.add_argument(
+        "--prefill-tp-ar-profile",
+        help="Use a measured TP AllReduce service profile (JSON) for eager vLLM prefill.",
+    )
+    coll.add_argument(
         "--ep-a2a-algo",
         type=str,
         default=None,
@@ -871,6 +881,16 @@ def _add_inference_args(parser):
         help="Per-kernel launch latency (us) for the small-tensor launch-bound "
         "decode floor in pure-simulate mode: step = max(step, n_kernels*lat). "
         "Disabled by CUDA-graph capture. Default 0 (off).",
+    )
+    serv.add_argument(
+        "--prefill-step-profile",
+        metavar="JSON",
+        help="Use measured eager-prefill dispatch and non-collective compute timing.",
+    )
+    serv.add_argument(
+        "--des-graph-round-profile",
+        metavar="JSON",
+        help="Apply measured decode-graph padding, eager mixed-round, and graph reentry timing in colocated DES.",
     )
     serv.add_argument(
         "--kernels-per-layer",
@@ -1247,6 +1267,12 @@ def _add_inference_args(parser):
         default=None,
         help="DES: write per-step batch-composition records (query/KV shapes per "
         "request per step) + packing summary to this JSON path.",
+    )
+    serv.add_argument(
+        "--des-dp-local-queues",
+        action="store_true",
+        help="DES: model colocated PP1 vLLM attention-DP rank queues and asynchronous EP rounds "
+        "for cold prompts. Interpret the sequence and step-token caps per rank.",
     )
     # ---- DES multi-instance routing + shared prefix pool ----
     serv.add_argument(
