@@ -22,6 +22,6 @@ for spec in "$@"; do
     --env-file "$ENVF" -e HOME=$FR/home -e PYTHONUSERBASE=$FR/pyuser -e AKLR_KB_ROOT=$FR/aklr/harness/skills/kb \
     -e HIP_VISIBLE_DEVICES=$G -e PYTHONDONTWRITEBYTECODE=1 -v $FR:$FR -w "$C/engine" --entrypoint bash "$IMG" -c \
     "export PATH=$FR/home/.local/bin:$FR/pyuser/bin:\$PATH; python3 -m pip install --user -q -e $FR/hyperloom[forge] > $C/logs/pip.log 2>&1; \
-     sh $C/ws/operators/$OP/run_forge.sh $ARGS --workspace $C/engine --gpu 0 --max-hours $H --model 'Claude-Opus-5.5[1m]' \
+     unset E2E_FORGE_IMPL; sh $C/engine/.infera_forge_workset/operators/$OP/run_forge.sh $ARGS --workspace $C/engine --gpu 0 --max-hours $H --model 'Claude-Opus-5.5[1m]' \
        >> $C/logs/forge.log 2>&1; echo \"forge rc=\$? ($MODE)\" >> $C/logs/forge.log" >/dev/null && echo "started $OP ($MODE) on GPU $G"
 done
