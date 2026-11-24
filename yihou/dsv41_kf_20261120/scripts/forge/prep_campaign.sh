@@ -21,4 +21,8 @@ git -C "$C/engine" config user.email "${GIT_AUTHOR_EMAIL:-yihou@amd.com}"
 case "$(git -C "$C/engine" rev-parse --abbrev-ref HEAD)" in
   main|master) git -C "$C/engine" checkout -q -b "forge/$OP" ;;
 esac
+# the loop's own outputs must stay untracked, else every candidate is reverted as an integrity violation
+# ("new non-ignored files are unsupported: forge_experiments/llm_usage.json"; Forge examples use the same list)
+X=$C/engine/.git/info/exclude
+grep -qx 'forge_experiments/' "$X" || printf '__pycache__/\n*.pyc\n*.log\nbuild/\nforge_experiments/\n' >> "$X"
 echo "$C"
