@@ -1,0 +1,10 @@
+# Team polls (leader, every 20 min)
+
+## 2026-11-24T11:45Z
+- researcher: survey.md done (tools, wheel sizes, ROCr spin root cause, smi semantics). Downloaded source snapshots in research/src_dl (1.3 MB) — fine. No issue.
+- leader: MI300X done (results/cpu_matrix.txt, mi300x_local.txt); skill scripts tested locally; crusoe request r-1124193804-045b waiting for grant.
+## 2026-11-24T11:40:29Z
+- mission check: steps 1,2 done; 3 waiting (crusoe job 309040 PENDING); 4 drafted (skill/gpu-burn), GREEN test running.
+- researcher: finished, idle. No issue.
+- skilltester: running (no yihou-gpuburn containers alive at poll time). No issue recorded yet.
+- 2026-11-24T11:42:24Z skilltester done: all steps PASS; 11 doc/status critiques -> fixed (status filtered to burn containers + per-GPU busy/power/vram + KFD PIDs; SKILL.md isolation/stop/sample/verify sections).

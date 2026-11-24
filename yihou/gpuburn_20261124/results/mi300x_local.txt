@@ -1,0 +1,36 @@
+== 2026-11-24T10:48:13Z mi300x a16-19 GPU7 vllm image
+pid=2896809
+     12 GPU use (%): 100
+cpu_ticks_60s=6525 (CLK_TCK=100) -> cpu% = 108.00
+VmRSS:	 1673272 kB
+Threads:	67
+yihou-gpuburn-g7 cpu=100.88% mem=1.235GiB / 1.476TiB net=0B / 0B
+GPU: 7
+    PCIE:
+        WIDTH: 16
+        SPEED: 32 GT/s
+        BANDWIDTH: 28 Mb/s
+        REPLAY_COUNT: 0
+        L0_TO_RECOVERY_COUNT: 3
+        REPLAY_ROLL_OVER_COUNT: 0
+        NAK_SENT_COUNT: 0
+        NAK_RECEIVED_COUNT: 0
+        CURRENT_BANDWIDTH_SENT: N/A
+        CURRENT_BANDWIDTH_RECEIVED: N/A
+        MAX_PACKET_SIZE: N/A
+        LC_PERF_OTHER_END_RECOVERY_COUNT: 0
+
+== final script, atom image, GPUs 6+7, 2026-11-24T11:12:00Z
+gpuburn: AMD Instinct MI300X N=16384 mm/burst=15
+gpuburn: AMD Instinct MI300X N=16384 mm/burst=15
+        BANDWIDTH: 18 Mb/s
+     12 GPU[0]: : 0 GPU[1]: : 0 GPU[2]: : 0 GPU[3]: : 0 GPU[4]: : 0 GPU[5]: : 0 GPU[6]: : 100 GPU[7]: : 100 
+g6 cpu%=2.1 RssAnon: 1079164 kB RssFile: 464720 kB 
+g7 cpu%=2.1 RssAnon: 1080660 kB RssFile: 464236 kB 
+        BANDWIDTH: 18 Mb/s
+GPU[5]		: Current Socket Graphics Package Power (W): 141.0
+GPU[6]		: Current Socket Graphics Package Power (W): 750.0
+GPU[7]		: Current Socket Graphics Package Power (W): 750.0
+GPU[5]		: VRAM Total Used Memory (B): 298340352
+GPU[6]		: VRAM Total Used Memory (B): 2643697664
+GPU[7]		: VRAM Total Used Memory (B): 2643693568

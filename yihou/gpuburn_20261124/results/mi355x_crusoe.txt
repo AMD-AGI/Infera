@@ -1,0 +1,144 @@
+== crsuse2-m2m-v3-159 2026-11-24T11:44:53Z nproc=160
+        BANDWIDTH: 76 Mb/s
+     12 100 100 100 100 100 100 100 100 
+yihou-gpuburn-g0 cpu%=0.0 
+yihou-gpuburn-g1 cpu%=0.0 
+yihou-gpuburn-g2 cpu%=0.0 
+yihou-gpuburn-g3 cpu%=0.0 
+yihou-gpuburn-g4 cpu%=0.0 
+yihou-gpuburn-g5 cpu%=0.0 
+yihou-gpuburn-g6 cpu%=0.0 
+yihou-gpuburn-g7 cpu%=0.0 
+        BANDWIDTH: 65 Mb/s
+GPU[0] : Current Socket Graphics Package Power (W): 1399.0
+GPU[1] : Current Socket Graphics Package Power (W): 1400.0
+GPU[2] : Current Socket Graphics Package Power (W): 1401.0
+GPU[3] : Current Socket Graphics Package Power (W): 1400.0
+GPU[4] : Current Socket Graphics Package Power (W): 1400.0
+GPU[5] : Current Socket Graphics Package Power (W): 1400.0
+GPU[6] : Current Socket Graphics Package Power (W): 1400.0
+GPU[7] : Current Socket Graphics Package Power (W): 1399.0
+GPU[0] : VRAM Total Used Memory (B): 2512474112
+GPU[1] : VRAM Total Used Memory (B): 2512474112
+GPU[2] : VRAM Total Used Memory (B): 2512166912
+GPU[3] : VRAM Total Used Memory (B): 2512125952
+GPU[4] : VRAM Total Used Memory (B): 2512474112
+GPU[5] : VRAM Total Used Memory (B): 2512474112
+GPU[6] : VRAM Total Used Memory (B): 2512470016
+GPU[7] : VRAM Total Used Memory (B): 2512470016
+ 11:45:54 up 8 days,  2:34,  0 user,  load average: 0.48, 0.69, 1.95
+awk: fatal: cannot open file `/proc/164911/stat' for reading: No such file or directory
+awk: fatal: cannot open file `/proc/165054/stat' for reading: No such file or directory
+awk: fatal: cannot open file `/proc/165223/stat' for reading: No such file or directory
+awk: fatal: cannot open file `/proc/165532/stat' for reading: No such file or directory
+awk: fatal: cannot open file `/proc/165770/stat' for reading: No such file or directory
+awk: fatal: cannot open file `/proc/166007/stat' for reading: No such file or directory
+awk: fatal: cannot open file `/proc/166249/stat' for reading: No such file or directory
+awk: fatal: cannot open file `/proc/166486/stat' for reading: No such file or directory
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+awk: fatal: cannot open file `/proc/166007/stat' for reading: No such file or directory
+grep: /proc/166007/status: No such file or directory
+awk: fatal: cannot open file `/proc/165770/stat' for reading: No such file or directory
+grep: /proc/165770/status: No such file or directory
+awk: fatal: cannot open file `/proc/166486/stat' for reading: No such file or directory
+grep: /proc/166486/status: No such file or directory
+awk: fatal: cannot open file `/proc/166249/stat' for reading: No such file or directory
+grep: /proc/166249/status: No such file or directory
+awk: fatal: cannot open file `/proc/165054/stat' for reading: No such file or directory
+grep: /proc/165054/status: No such file or directory
+awk: fatal: cannot open file `/proc/164911/stat' for reading: No such file or directory
+grep: /proc/164911/status: No such file or directory
+awk: fatal: cannot open file `/proc/165532/stat' for reading: No such file or directory
+grep: /proc/165532/status: No such file or directory
+awk: fatal: cannot open file `/proc/165223/stat' for reading: No such file or directory
+grep: /proc/165223/status: No such file or directory
+yihou-gpuburn-g0 cpu=0.21% mem=1.31GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g1 cpu=0.26% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g2 cpu=0.26% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g3 cpu=0.20% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g4 cpu=0.21% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g5 cpu=0.20% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g6 cpu=0.20% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g7 cpu=0.20% mem=1.278GiB / 4GiB net=0B / 0B
+--
+yihou-gpuburn-g0 cpu=0.31% mem=1.31GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g1 cpu=0.26% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g2 cpu=0.22% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g3 cpu=0.25% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g4 cpu=0.34% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g5 cpu=0.21% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g6 cpu=0.20% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g7 cpu=0.20% mem=1.278GiB / 4GiB net=0B / 0B
+--
+yihou-gpuburn-g0 cpu=0.21% mem=1.31GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g1 cpu=0.25% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g2 cpu=0.25% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g3 cpu=0.32% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g4 cpu=0.21% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g5 cpu=0.20% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g6 cpu=0.23% mem=1.278GiB / 4GiB net=0B / 0B
+yihou-gpuburn-g7 cpu=0.50% mem=1.278GiB / 4GiB net=0B / 0B
+--
+top - 11:46:39 up 8 days,  2:35,  0 user,  load average: 1.24, 0.89, 1.96
+Tasks:   6 total,   1 running,   5 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem : 2817849.+total, 1161653.+free, 123243.9 used, 1552751.+buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used. 2694605.+avail Mem 
+yihou-gpuburn:rocm7.14 12.8GB
+yihou-gpuburn-g0 cpu=0.23% mem=1.233GiB / 4GiB
+yihou-gpuburn-g1 cpu=0.25% mem=1.278GiB / 4GiB
+yihou-gpuburn-g0 cpu=0.25% mem=1.233GiB / 4GiB
+yihou-gpuburn-g1 cpu=0.22% mem=1.278GiB / 4GiB
+yihou-gpuburn-g0 cpu=0.19% mem=1.234GiB / 4GiB
+yihou-gpuburn-g1 cpu=0.21% mem=1.278GiB / 4GiB
+      1 =================================== Power Consumption ==================================== GPU[0] : Current Socket Graphics Package Power (W): 1399.0 GPU[1] : Current Socket Graphics Package Power (W): 1400.0 GPU[0] : GPU use (%): 100 GPU[1] : GPU use (%): 100 
+      1 =================================== Power Consumption ==================================== GPU[0] : Current Socket Graphics Package Power (W): 1400.0 GPU[1] : Current Socket Graphics Package Power (W): 1399.0 GPU[0] : GPU use (%): 100 GPU[1] : GPU use (%): 100 
+      3 =================================== Power Consumption ==================================== GPU[0] : Current Socket Graphics Package Power (W): 1400.0 GPU[1] : Current Socket Graphics Package Power (W): 1400.0 GPU[0] : GPU use (%): 100 GPU[1] : GPU use (%): 100 
+      1 =================================== Power Consumption ==================================== GPU[0] : Current Socket Graphics Package Power (W): 1401.0 GPU[1] : Current Socket Graphics Package Power (W): 1400.0 GPU[0] : GPU use (%): 100 GPU[1] : GPU use (%): 100 
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+rmi-ok
+tmp-ok
+host=crsuse2-m2m-v3-159
+no yihou-gpuburn containers
+GPU[0] busy=0% power=255.0W vram=0%
+GPU[1] busy=0% power=260.0W vram=0%
+GPU[2] busy=0% power=248.0W vram=0%
+GPU[3] busy=0% power=258.0W vram=0%
+GPU[4] busy=0% power=252.0W vram=0%
+GPU[5] busy=0% power=256.0W vram=0%
+GPU[6] busy=0% power=261.0W vram=0%
+GPU[7] busy=0% power=259.0W vram=0%

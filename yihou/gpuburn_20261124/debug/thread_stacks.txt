@@ -1,0 +1,20 @@
+== BURN_GRAPH=1
+3070334 99.9%
+3070224 0.0%
+3070245 0.0%
+#0  0x00007d7d7cb05e1d in ioctl () from target:/lib/x86_64-linux-gnu/libc.so.6
+#1  0x00007d7c84ced488 in ?? () from target:/opt/rocm/lib/libhsa-runtime64.so.1
+#2  0x00007d7c84ce35af in ?? () from target:/opt/rocm/lib/libhsa-runtime64.so.1
+#3  0x00007d7c84c3c0ab in ?? () from target:/opt/rocm/lib/libhsa-runtime64.so.1
+#4  0x00007d7c84c9aa31 in ?? () from target:/opt/rocm/lib/libhsa-runtime64.so.1
+#5  0x00007d7d7ca7daa4 in ?? () from target:/lib/x86_64-linux-gnu/libc.so.6
+== BURN_GRAPH=0
+3074729 18.4%
+3074637 1.0%
+3074653 0.0%
+#0  0x0000745a2da3be1d in ioctl () from target:/lib/x86_64-linux-gnu/libc.so.6
+#1  0x0000745935c23488 in ?? () from target:/opt/rocm/lib/libhsa-runtime64.so.1
+#2  0x0000745935c195af in ?? () from target:/opt/rocm/lib/libhsa-runtime64.so.1
+#3  0x0000745935b720ab in ?? () from target:/opt/rocm/lib/libhsa-runtime64.so.1
+#4  0x0000745935bd0a31 in ?? () from target:/opt/rocm/lib/libhsa-runtime64.so.1
+#5  0x0000745a2d9b3aa4 in ?? () from target:/lib/x86_64-linux-gnu/libc.so.6
