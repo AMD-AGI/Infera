@@ -15,4 +15,10 @@ PY
   git -C "$C/engine" init -q && git -C "$C/engine" add -A && \
     git -C "$C/engine" -c user.name="${GIT_AUTHOR_NAME:-yihou}" -c user.email="${GIT_AUTHOR_EMAIL:-yihou@amd.com}" commit -q -m "baseline: aiter mega_mhc (image 9c1d45c2) + workset run()"
 fi
+# forge-loop requires a non-main development branch and a commit identity in the workspace
+git -C "$C/engine" config user.name "${GIT_AUTHOR_NAME:-yihou}"
+git -C "$C/engine" config user.email "${GIT_AUTHOR_EMAIL:-yihou@amd.com}"
+case "$(git -C "$C/engine" rev-parse --abbrev-ref HEAD)" in
+  main|master) git -C "$C/engine" checkout -q -b "forge/$OP" ;;
+esac
 echo "$C"
