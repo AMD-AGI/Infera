@@ -8,3 +8,6 @@
 - researcher: finished, idle. No issue.
 - skilltester: running (no yihou-gpuburn containers alive at poll time). No issue recorded yet.
 - 2026-11-24T11:42:24Z skilltester done: all steps PASS; 11 doc/status critiques -> fixed (status filtered to burn containers + per-GPU busy/power/vram + KFD PIDs; SKILL.md isolation/stop/sample/verify sections).
+## 2026-11-24T11:52:47Z final: all 4 mission steps done; crusoe node released 11:53Z; skill installed ~/.claude/skills/gpu-burn; commit 1cb5fbc42. Timers removed.
+## 2026-11-24T12:27:22Z phase 2: 5 loads pass on MI300X (slim+sglang); crusoe r-1124202624-82b6 requested; no teammates active.
+## 2026-11-24T12:28:03Z poll: on path (MI300X done, MI355X pending job). No active teammates; watchdog to be spawned at grant.

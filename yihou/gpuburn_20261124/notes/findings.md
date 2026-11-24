@@ -25,3 +25,21 @@ Auto-picked image rocm/sgl-dev:v0.5.23-rocm10-mi35x-20261123; all 8 GPUs: busy 1
 container CPU 0.2-0.5% (docker stats; spur exec cannot see container PIDs), mem 1.23-1.31 GiB, net 0 B, VRAM 2.5 GB,
 amd-smi PCIe BANDWIDTH 65-76 Mb/s, node load avg 0.48-1.24 / 160 cores. Slim image built on node (3 min), GPU0 on it:
 busy 100, 1400 W, CPU 0.2%, 1.23 GiB. Node cleaned (containers stopped, image rmi'd, /tmp file removed), released.
+
+## Phase 2: 5 loads, MI300X a16-19 (results/loads_mi300x.txt, probe_ops_mi300x.txt)
+- Host CPU scales with kernel completions/s: strace of hbm_stream (3 ms kernels): ~520 KFD ioctls/s for ~310 ops/s;
+  ~0.33 ms host CPU per kernel completion on a16-19 (gemm 75/s -> 2.5%, triad 330/s -> 7-21%).
+- HIP graphs still spin ~110% with ROCPROFILER_REGISTER_ENABLED=0, for all 5 loads -> dropped.
+- Final sizes (slim + sglang images): all 5 loads busy 100% 12/12 samples, 680-752 W; CPU gemm_bf16 2.4-2.5,
+  gemm_fp64 2.1-2.7, hbm_stream 6.1-8.4, attention 0.2-0.9, gather_scatter 1.5-2.0 %; RSS 1.1-1.5 GB.
+- Unexplained, not reproduced: one sample in the first sglang run with all 5 GPUs dipping at once (19-89%).
+- Random pick: 10 draws over 2 starts -> 4 of 5 loads, independent per GPU.
+
+## Phase 2 final (2026-11-24 12:29-12:54Z)
+MI355X crusoe v3-182 (job 309095, results/loads_mi355x.txt): final code, g0-4 public rocm/sgl-dev rocm7.2.4 forced loads,
+g5-7 slim random: 8 GPUs 100% 12/12; 60 s cgroup CPU gemm_bf16 2.2-2.8, fp64 1.8, hbm 5.1, attention 0.8, gather 1.2-2.2 %.
+Changes found on MI355X: gemm_bf16 N=16384 was 6 ms/kernel -> 5% CPU -> N=20480 (12 ms, 2.4%); hbm global sum 9.9% ->
+per-row sum 6.3% (5.1% final run); c128 x127 13.9%; stride-0 bmm 13 TB/s = cache, rejected.
+Phase-1 MI355X "0.2-0.5% CPU" was from instantaneous docker stats samples: unreliable (60 s average for same kernels: 5%).
+MI300X final (slim + sglang): 23/24 samples all 100%, one 94-99%; CPU gemm_bf16 1.1-1.5, fp64 2.1-2.7, hbm 3.3-3.5,
+attention 0.2-1.0, gather 1.6-2.0 %. Node cleaned (image rmi, /tmp files), released ~12:51Z.

@@ -5,15 +5,28 @@ description: Use when an AMD Instinct GPU (MI300X, MI325X, MI355X) must be drive
 
 # gpu-burn — fill chosen AMD GPUs, nearly free for the host
 
-One docker container per GPU (`yihou-gpuburn-g<idx>`) runs ~40 lines of torch: large bf16
-matmuls on device-resident tensors, two bursts queued, host waits by `event.query()` + sleep.
+One docker container per GPU (`yihou-gpuburn-g<idx>`) runs ~100 lines of torch: long kernels on
+device-resident tensors, two bursts queued, host waits by `event.query()` + sleep. Each start picks
+one of five loads at random, independently per GPU (`BURN_LOAD=<name>` forces one):
 
-Measured 2026-11-24 (MI300X a16-19): busy 100% in every sample, 750 W (TDP), host CPU ~1% per GPU,
+| load | what it stresses | kernel ms MI300X / MI355X | host CPU (60 s avg) MI300X / MI355X | VRAM | power MI300X / MI355X |
+|---|---|---|---|---|---|
+| `gemm_bf16` | bf16 GEMM 20480³, matrix cores | 27 / 12 | 1.1-1.5% / 2.2-2.8% | 3.5 GB | 750 / 1370-1395 W |
+| `gemm_fp64` | fp64 GEMM 8192³, FP64 pipeline | 15.6 / 15.5 | 2.1-2.7% / 1.8% | 2.6 GB | 750 / 1300 W |
+| `hbm_stream` | per-row sums over a 1 GiB complex128 array read 31x (~4 / ~6.3 TB/s HBM read) | 8.3 / 5.2 | 3.3-3.5% / 5.1% | 1.9 GB | 750 / 1200 W |
+| `attention` | `scaled_dot_product_attention` bf16 B16 H32 S8192 D128 | 35-55 / 14-25 | 0.2-1.0% / 0.8% | 5.1 GB | 750 / 1290 W |
+| `gather_scatter` | random gather + atomic scatter-add, 2^29 int32 indices | 37 / 36 | 1.6-2.0% / 1.2-2.2% | 8.4 GB | 690 / 760 W |
+
+Final code, 2026-11-24: MI300X a16-19 (slim + lmsysorg/sglang-rocm mi30x): 23/24 samples all 5 GPUs 100%, one
+sample 94-99%. MI355X crusoe v3-182 (rocm/sgl-dev rocm7.2.4 mi35x + slim): 8 GPUs 100% in 12/12 samples.
+Host RSS 1.1-1.5 GB per GPU. CPU % is of one core (hosts have 160-256 cores).
+
+Phase-1 numbers below are for `gemm_bf16`. Measured 2026-11-24 (MI300X a16-19): busy 100% in every sample, 750 W (TDP), host CPU ~1% per GPU,
 host RSS ~1.2 GB per GPU (container capped `--cpus 1 --memory 4g`), VRAM 2.6 GB per GPU
 (1.6 GB matrices + ~1 GB runtime/BLAS workspace), no host<->device copies after start.
-MI355X (crusoe v3-159, all 8 GPUs, 2026-11-24): busy 100% in 12/12 samples on every GPU, 1399-1401 W
-(TDP), container CPU 0.2-0.5%, container mem 1.23-1.31 GiB, net 0 B, VRAM 2.5 GB/GPU, node load avg
-0.5-1.2 on 160 cores; start of 8 GPUs took ~10 s; `mm/burst` ~32 (MI300X 15).
+MI355X (crusoe v3-159, 8 GPUs, phase 1, N=16384): busy 100% in 12/12 samples, 1399-1401 W (TDP), container
+mem 1.23-1.31 GiB, net 0 B. (Its "0.2-0.5% CPU" came from instantaneous `docker stats` samples and is NOT
+reliable: a 60 s cgroup average for the same N=16384 kernels was 5%, hence N=20480 now.)
 
 ## Commands
 
@@ -36,7 +49,7 @@ bash $G/gpuburn.sh <target> build                       # slim image yihou-gpubu
 - `start` with no image auto-picks the newest local image whose `python3` imports torch
   (`yihou-gpuburn:*`, `rocm/atom*`, `lmsysorg/sglang*`, `rocm/vllm*`, `vllm/vllm-openai-rocm*`,
   `rocm/pytorch*`, `rocm/primus*`), so nothing is downloaded. It waits for each container's
-  `gpuburn: <GPU name> N=... mm/burst=...` line and prints it — no line means it did not start.
+  `gpuburn: <GPU name> load=<name> op_ms=... ops/burst=...` line and prints it — no line means it did not start.
 - GPU indices are **rocm-smi indices**. Each container gets `/dev/kfd` + all of `/dev/dri` and is
   pinned only by `HIP_VISIBLE_DEVICES=<idx>` inside a fresh container env (host-side `*_VISIBLE_DEVICES`
   do not apply). Mapping checked on a16-19: burning idx 4,5,6,7 lit exactly rocm-smi GPU 4,5,6,7.
@@ -44,9 +57,9 @@ bash $G/gpuburn.sh <target> build                       # slim image yihou-gpubu
   every container labelled `yihou-gpuburn=1` on that host. `docker stop` sends SIGTERM, the loop exits
   in < 1 s, `--rm` removes the container a moment later.
 - Tuning env goes in front of the command and is forwarded to every target type:
-  `BURN_N=8192 bash $G/gpuburn.sh crusoe:309040 start all`. `BURN_N` matrix size (default 16384,
-  matrices 6·N² bytes), `BURN_BURST_MS` (GPU time per queued burst, default 200; `mm/burst` in the start
-  line = matmuls per burst, calibrated from it), `BURN_POLL_S` (default 0.05), `GPUBURN_IMAGE`.
+  `BURN_LOAD=hbm_stream bash $G/gpuburn.sh crusoe:309040 start all`. `BURN_N` matrix size (default 20480,
+  matrices 6·N² bytes, `gemm_bf16` only), `BURN_LOAD` (one of the five names), `BURN_BURST_MS` (GPU time per queued burst, default 200; `ops/burst` in the start
+  line = ops per burst, calibrated from the measured `op_ms`), `BURN_POLL_S` (default 0.05), `GPUBURN_IMAGE`.
 
 Sample output (MI300X):
 ```
@@ -54,8 +67,8 @@ $ bash $G/gpuburn.sh local start 2,3
 host=smc300x-ccs-aus-a16-19 image=yihou-gpuburn:rocm7.14
 g2: started
 g3: started
-g2: gpuburn: AMD Instinct MI300X N=16384 mm/burst=15
-g3: gpuburn: AMD Instinct MI300X N=16384 mm/burst=15
+g2: gpuburn: AMD Instinct MI300X load=gather_scatter op_ms=36.76 ops/burst=5
+g3: gpuburn: AMD Instinct MI300X load=gemm_bf16 op_ms=13.02 ops/burst=15
 $ bash $G/gpuburn.sh local status          # burn containers only, then one line per GPU, then KFD PIDs
 yihou-gpuburn-g3  Up 30 seconds  yihou-gpuburn:rocm7.14
 yihou-gpuburn-g3 cpu=0.28% mem=787.3MiB / 4GiB
@@ -89,6 +102,11 @@ shipped inline (base64 env), so any torch image works and no bind mount is neede
 | N=16384 (~14 ms per matmul) | N=8192 eager: 19% CPU (kernel launch/completion rate) |
 | `event.query()` + `sleep` | `Event(blocking=True).synchronize()` / `synchronize()` spin a core |
 | `TORCH_BLAS_PREFER_HIPBLASLT=0` (rocBLAS) | +345 MB host RSS |
+| every kernel long (>= ~5-12 ms; measure CPU as a 60 s average, never one `docker stats` sample) | host CPU ∝ kernels/s: the ROCr thread does a KFD ioctl per kernel completion (~0.33 ms CPU each on a16-19); 3 ms kernels cost 7-21% |
+| `hbm_stream` reduction numel < 2^31 | fp32 read 32x (2^35 elements): 64% CPU; c128 x127: 13.9% vs 6.3% |
+| `hbm_stream` per-row sum (`dim=-1`) | global `.sum()` adds a kernel per op (9.9% vs 6.3% CPU, MI355X) |
+| `hbm_stream` not via `sum(dim=0)` or stride-0 `bmm` | those re-read cached data (6.2 / 13 TB/s "bandwidth" > HBM peak): not an HBM load |
+| do not trust a load as HBM-bound unless bytes/time < HBM peak (MI300X 5.3, MI355X 8 TB/s) | |
 
 ## Common mistakes
 
@@ -98,6 +116,8 @@ shipped inline (base64 env), so any torch image works and no bind mount is neede
   `docker inspect` to fail before reusing the name.
 - crusoe: start only after the machine-pool `granted` message; `spur exec` is non-root, so check
   `docker ps` works on that node (`burn_host.sh` exits with "docker not usable" otherwise).
+- Assigning loads per GPU in a loop: zsh arrays are 1-indexed, so `L=(a b c); ${L[$i]}` with i=0 is
+  empty and that GPU silently gets a random load. Run such loops under `bash -c '...'`.
 - Shared hosts: burn only GPUs you hold (check `status` first, see above).
 
 ## Files

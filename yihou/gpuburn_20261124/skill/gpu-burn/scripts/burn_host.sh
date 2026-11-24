@@ -6,7 +6,7 @@
 #   burn_host.sh build             build the slim image yihou-gpuburn:rocm7.14 (~4.3 GB, needs internet)
 # One container per GPU: yihou-gpuburn-g<idx>. The burner (gpuburn.py) is embedded below as
 # base64 (__GPUBURN_B64__ is filled in by gpuburn.sh) and passed via env, so no bind mount is needed.
-# Env: BURN_N, BURN_BURST_MS, BURN_POLL_S passed through to the container if set.
+# Env: BURN_LOAD, BURN_N, BURN_BURST_MS, BURN_POLL_S passed through to the container if set.
 set -u
 ACT=${1:-status}; GPUS=${2:-}; IMG=${3:-${GPUBURN_IMAGE:-}}
 PREFIX=yihou-gpuburn-g
@@ -39,7 +39,7 @@ start)
       --device /dev/kfd --device /dev/dri --group-add video --security-opt seccomp=unconfined \
       --cpus 1 --memory 4g --stop-timeout 15 \
       -e HIP_VISIBLE_DEVICES="$g" -e GPUBURN_B64="$B64" \
-      ${BURN_N:+-e BURN_N=$BURN_N} ${BURN_BURST_MS:+-e BURN_BURST_MS=$BURN_BURST_MS} ${BURN_POLL_S:+-e BURN_POLL_S=$BURN_POLL_S} \
+      ${BURN_LOAD:+-e BURN_LOAD=$BURN_LOAD} ${BURN_N:+-e BURN_N=$BURN_N} ${BURN_BURST_MS:+-e BURN_BURST_MS=$BURN_BURST_MS} ${BURN_POLL_S:+-e BURN_POLL_S=$BURN_POLL_S} \
       --entrypoint python3 "$IMG" -c 'import base64,os;exec(compile(base64.b64decode(os.environ["GPUBURN_B64"]),"gpuburn.py","exec"))' \
       >/dev/null && echo "g$g: started" || echo "g$g: FAILED to start"
   done

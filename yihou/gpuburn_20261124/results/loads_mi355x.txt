@@ -1,0 +1,115 @@
+== crsuse2-m2m-v3-182 2026-11-24T12:31:06Z
+yihou-gpuburn-g0 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=attention op_ms=24.86 ops/burst=8
+yihou-gpuburn-g1 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=gemm_bf16 op_ms=6.49 ops/burst=31
+yihou-gpuburn-g2 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=gemm_fp64 op_ms=15.33 ops/burst=13
+yihou-gpuburn-g3 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=hbm_stream op_ms=5.70 ops/burst=35
+yihou-gpuburn-g4 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=attention op_ms=22.41 ops/burst=9
+yihou-gpuburn-g5 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=gather_scatter op_ms=35.52 ops/burst=6
+yihou-gpuburn-g6 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=attention op_ms=24.61 ops/burst=8
+yihou-gpuburn-g7 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=hbm_stream op_ms=6.13 ops/burst=33
+12:31:06 g0=100%/1276W g1=100%/1400W g2=100%/1269W g3=100%/1158W g4=100%/1358W g5=100%/771W g6=100%/1307W g7=100%/1063W 
+12:31:12 g0=100%/1282W g1=100%/1401W g2=100%/1286W g3=100%/1161W g4=100%/1351W g5=100%/760W g6=100%/1309W g7=100%/1068W 
+12:31:17 g0=100%/1298W g1=100%/1400W g2=100%/1281W g3=100%/1161W g4=100%/1367W g5=100%/773W g6=100%/1325W g7=100%/1065W 
+12:31:22 g0=100%/1298W g1=100%/1401W g2=100%/1278W g3=100%/1161W g4=100%/1361W g5=100%/773W g6=100%/1326W g7=100%/1064W 
+12:31:27 g0=100%/1278W g1=100%/1400W g2=100%/1282W g3=100%/1159W g4=100%/1349W g5=100%/760W g6=100%/1334W g7=100%/1065W 
+12:31:32 g0=100%/1289W g1=100%/1400W g2=100%/1279W g3=100%/1162W g4=100%/1356W g5=100%/773W g6=100%/1327W g7=100%/1059W 
+12:31:37 g0=100%/1288W g1=100%/1401W g2=100%/1278W g3=100%/1162W g4=100%/1376W g5=100%/764W g6=100%/1328W g7=100%/1065W 
+12:31:42 g0=100%/1284W g1=100%/1400W g2=100%/1273W g3=100%/1164W g4=100%/1367W g5=100%/763W g6=100%/1321W g7=100%/1064W 
+12:31:47 g0=100%/1276W g1=100%/1400W g2=100%/1278W g3=100%/1161W g4=100%/1353W g5=100%/777W g6=100%/1327W g7=100%/1066W 
+12:31:52 g0=100%/1290W g1=100%/1401W g2=100%/1280W g3=100%/1159W g4=100%/1359W g5=100%/760W g6=100%/1331W g7=100%/1067W 
+12:31:57 g0=100%/1280W g1=100%/1400W g2=100%/1280W g3=100%/1163W g4=100%/1374W g5=100%/762W g6=100%/1329W g7=100%/1069W 
+12:32:02 g0=100%/1284W g1=100%/1400W g2=100%/1281W g3=100%/1164W g4=100%/1368W g5=100%/778W g6=100%/1330W g7=100%/1063W 
+yihou-gpuburn-g0 cpu=0.07% mem=741.7MiB / 4GiB;yihou-gpuburn-g1 cpu=0.19% mem=1.638GiB / 4GiB;yihou-gpuburn-g2 cpu=0.07% mem=737MiB / 4GiB;yihou-gpuburn-g3 cpu=0.18% mem=738.2MiB / 4GiB;yihou-gpuburn-g4 cpu=0.08% mem=729.6MiB / 4GiB;yihou-gpuburn-g5 cpu=0.06% mem=786.1MiB / 4GiB;yihou-gpuburn-g6 cpu=0.07% mem=729.6MiB / 4GiB;yihou-gpuburn-g7 cpu=16.03% mem=730.9MiB / 4GiB;
+yihou-gpuburn-g0 cpu=0.06% mem=741.7MiB / 4GiB;yihou-gpuburn-g1 cpu=0.18% mem=1.638GiB / 4GiB;yihou-gpuburn-g2 cpu=0.07% mem=737MiB / 4GiB;yihou-gpuburn-g3 cpu=0.17% mem=738.2MiB / 4GiB;yihou-gpuburn-g4 cpu=0.08% mem=729.6MiB / 4GiB;yihou-gpuburn-g5 cpu=0.05% mem=786.1MiB / 4GiB;yihou-gpuburn-g6 cpu=0.07% mem=729.6MiB / 4GiB;yihou-gpuburn-g7 cpu=7.84% mem=730.9MiB / 4GiB;
+yihou-gpuburn-g0 cpu=0.06% mem=741.7MiB / 4GiB;yihou-gpuburn-g1 cpu=0.20% mem=1.638GiB / 4GiB;yihou-gpuburn-g2 cpu=0.06% mem=737MiB / 4GiB;yihou-gpuburn-g3 cpu=0.17% mem=738.2MiB / 4GiB;yihou-gpuburn-g4 cpu=0.07% mem=729.6MiB / 4GiB;yihou-gpuburn-g5 cpu=0.05% mem=786.1MiB / 4GiB;yihou-gpuburn-g6 cpu=0.07% mem=729.6MiB / 4GiB;yihou-gpuburn-g7 cpu=0.17% mem=730.9MiB / 4GiB;
+GPU[0]=5.0GB GPU[1]=2.6GB GPU[2]=2.3GB GPU[3]=1.5GB GPU[4]=5.0GB GPU[5]=8.0GB GPU[6]=5.0GB GPU[7]=1.5GB 
+ 12:32:29 up 5 days, 10:34,  0 user,  load average: 1.47, 3.47, 3.74
+--- slim image yihou-gpuburn:rocm7.14 built on node
+== crsuse2-m2m-v3-182 2026-11-24T12:36:56Z
+yihou-gpuburn-g0 yihou-gpuburn:rocm7.14 load=gemm_bf16 op_ms=6.07 ops/burst=33
+yihou-gpuburn-g1 yihou-gpuburn:rocm7.14 load=gemm_fp64 op_ms=15.73 ops/burst=13
+yihou-gpuburn-g2 yihou-gpuburn:rocm7.14 load=hbm_stream op_ms=5.92 ops/burst=34
+yihou-gpuburn-g3 yihou-gpuburn:rocm7.14 load=attention op_ms=14.37 ops/burst=14
+yihou-gpuburn-g4 yihou-gpuburn:rocm7.14 load=gather_scatter op_ms=36.58 ops/burst=5
+yihou-gpuburn-g5 yihou-gpuburn:rocm7.14 load=gemm_fp64 op_ms=15.19 ops/burst=13
+yihou-gpuburn-g6 yihou-gpuburn:rocm7.14 load=gemm_fp64 op_ms=15.44 ops/burst=13
+yihou-gpuburn-g7 yihou-gpuburn:rocm7.14 load=gather_scatter op_ms=36.58 ops/burst=5
+12:36:56 g0=100%/1398W g1=100%/1302W g2=100%/1106W g3=100%/1398W g4=100%/750W g5=100%/1282W g6=100%/1293W g7=100%/751W 
+12:37:01 g0=100%/1396W g1=100%/1307W g2=100%/1109W g3=100%/1395W g4=100%/772W g5=100%/1275W g6=100%/1287W g7=100%/751W 
+12:37:06 g0=100%/1396W g1=100%/1292W g2=100%/1108W g3=100%/1389W g4=100%/751W g5=100%/1273W g6=100%/1308W g7=100%/744W 
+12:37:12 g0=100%/1400W g1=100%/1306W g2=100%/1111W g3=100%/1399W g4=100%/776W g5=100%/1267W g6=100%/1291W g7=100%/761W 
+12:37:17 g0=100%/1399W g1=100%/1305W g2=100%/1108W g3=100%/1400W g4=100%/751W g5=100%/1278W g6=100%/1287W g7=100%/740W 
+12:37:22 g0=100%/1400W g1=100%/1299W g2=100%/1107W g3=100%/1394W g4=100%/773W g5=100%/1284W g6=100%/1288W g7=100%/758W 
+12:37:27 g0=100%/1401W g1=100%/1302W g2=100%/1105W g3=100%/1370W g4=100%/751W g5=100%/1264W g6=100%/1287W g7=100%/733W 
+12:37:32 g0=100%/1398W g1=100%/1305W g2=100%/1105W g3=100%/1380W g4=100%/772W g5=100%/1289W g6=100%/1290W g7=100%/752W 
+12:37:37 g0=100%/1400W g1=100%/1309W g2=100%/1111W g3=100%/1398W g4=100%/754W g5=100%/1293W g6=100%/1284W g7=100%/760W 
+12:37:42 g0=100%/1396W g1=100%/1303W g2=100%/1104W g3=100%/1396W g4=100%/764W g5=100%/1280W g6=100%/1292W g7=100%/739W 
+12:37:47 g0=100%/1400W g1=100%/1302W g2=100%/1111W g3=100%/1398W g4=100%/762W g5=100%/1278W g6=100%/1289W g7=100%/757W 
+12:37:52 g0=100%/1400W g1=100%/1298W g2=100%/1108W g3=100%/1385W g4=100%/763W g5=100%/1272W g6=100%/1293W g7=100%/734W 
+yihou-gpuburn-g0 cpu=0.20% mem=1.234GiB / 4GiB;yihou-gpuburn-g1 cpu=0.06% mem=696.2MiB / 4GiB;yihou-gpuburn-g2 cpu=33.76% mem=679.4MiB / 4GiB;yihou-gpuburn-g3 cpu=8.31% mem=676.6MiB / 4GiB;yihou-gpuburn-g4 cpu=0.05% mem=732MiB / 4GiB;yihou-gpuburn-g5 cpu=0.07% mem=696.6MiB / 4GiB;yihou-gpuburn-g6 cpu=0.07% mem=696.3MiB / 4GiB;yihou-gpuburn-g7 cpu=0.05% mem=731.9MiB / 4GiB;
+yihou-gpuburn-g0 cpu=0.19% mem=1.234GiB / 4GiB;yihou-gpuburn-g1 cpu=0.06% mem=696.2MiB / 4GiB;yihou-gpuburn-g2 cpu=0.17% mem=679.4MiB / 4GiB;yihou-gpuburn-g3 cpu=0.10% mem=676.6MiB / 4GiB;yihou-gpuburn-g4 cpu=0.05% mem=732MiB / 4GiB;yihou-gpuburn-g5 cpu=0.06% mem=696.6MiB / 4GiB;yihou-gpuburn-g6 cpu=0.07% mem=696.3MiB / 4GiB;yihou-gpuburn-g7 cpu=0.04% mem=731.9MiB / 4GiB;
+yihou-gpuburn-g0 cpu=27.11% mem=1.234GiB / 4GiB;yihou-gpuburn-g1 cpu=0.07% mem=696.2MiB / 4GiB;yihou-gpuburn-g2 cpu=0.17% mem=679.4MiB / 4GiB;yihou-gpuburn-g3 cpu=12.79% mem=676.6MiB / 4GiB;yihou-gpuburn-g4 cpu=0.06% mem=732MiB / 4GiB;yihou-gpuburn-g5 cpu=0.07% mem=696.6MiB / 4GiB;yihou-gpuburn-g6 cpu=0.07% mem=696.3MiB / 4GiB;yihou-gpuburn-g7 cpu=0.04% mem=731.9MiB / 4GiB;
+GPU[0]=2.5GB GPU[1]=2.3GB GPU[2]=1.5GB GPU[3]=4.8GB GPU[4]=8.0GB GPU[5]=2.3GB GPU[6]=2.3GB GPU[7]=8.0GB 
+ 12:38:18 up 5 days, 10:39,  0 user,  load average: 0.96, 2.15, 3.10
+yihou-gpuburn-g0 load=gemm_bf16 cpu60s=5.00%
+yihou-gpuburn-g1 load=gemm_fp64 cpu60s=2.35%
+yihou-gpuburn-g2 load=hbm_stream cpu60s=11.09%
+yihou-gpuburn-g3 load=attention cpu60s=1.93%
+yihou-gpuburn-g4 load=gather_scatter cpu60s=1.77%
+yihou-gpuburn-g5 load=gemm_fp64 cpu60s=2.80%
+yihou-gpuburn-g6 load=gemm_fp64 cpu60s=2.26%
+yihou-gpuburn-g7 load=gather_scatter cpu60s=2.33%
+--- after gemm_bf16 N=20480 on g0
+yihou-gpuburn-g0 load=gemm_bf16 cpu60s=2.42%
+yihou-gpuburn-g1 load=gemm_fp64 cpu60s=2.39%
+yihou-gpuburn-g2 load=hbm_stream cpu60s=9.87%
+yihou-gpuburn-g3 load=attention cpu60s=2.10%
+yihou-gpuburn-g4 load=gather_scatter cpu60s=2.29%
+yihou-gpuburn-g5 load=gemm_fp64 cpu60s=2.32%
+yihou-gpuburn-g6 load=gemm_fp64 cpu60s=2.31%
+yihou-gpuburn-g7 load=gather_scatter cpu60s=1.80%
+8
+--- g2 hbm repeat=127
+yihou-gpuburn-g2 load=hbm_stream cpu60s=13.89%
+8
+--- g2 hbm per-row sums
+yihou-gpuburn-g2 load=hbm_stream cpu60s=6.32%
+8
+--- probe_bmm on g2 (MI355X)
+strides (0, 32768, 1)
+bmm stride0 A 1GiB N=8 R=16                        1.34 ms   12.80 TB/s-equiv  vram=1.1GiB
+bmm stride0 A 1GiB N=8 R=64                        5.18 ms   13.27 TB/s-equiv  vram=1.1GiB
+bmm stride0 A 1GiB N=32 R=16                       1.47 ms   11.70 TB/s-equiv  vram=1.2GiB
+bmm stride0 A 1GiB N=32 R=64                       5.44 ms   12.63 TB/s-equiv  vram=1.2GiB
+rows-sum c128 x31 (current)                        5.25 ms    6.34 TB/s-equiv  vram=2.2GiB
+--- FINAL code: g0-4 public sgl-dev rocm7.2.4 forced, g5-7 slim random
+== crsuse2-m2m-v3-182 2026-11-24T12:47:52Z
+yihou-gpuburn-g0 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=gemm_bf16 op_ms=12.96 ops/burst=15
+yihou-gpuburn-g1 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=gemm_fp64 op_ms=15.50 ops/burst=13
+yihou-gpuburn-g2 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=hbm_stream op_ms=5.24 ops/burst=38
+yihou-gpuburn-g3 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=attention op_ms=25.25 ops/burst=8
+yihou-gpuburn-g4 sgl-dev:v0.5.23-rocm724-mi35x-20261111 load=gather_scatter op_ms=36.54 ops/burst=5
+yihou-gpuburn-g5 yihou-gpuburn:rocm7.14 load=gemm_bf16 op_ms=12.08 ops/burst=17
+yihou-gpuburn-g6 yihou-gpuburn:rocm7.14 load=gather_scatter op_ms=35.61 ops/burst=6
+yihou-gpuburn-g7 yihou-gpuburn:rocm7.14 load=gemm_bf16 op_ms=11.68 ops/burst=17
+12:47:52 g0=100%/1373W g1=100%/1300W g2=100%/1197W g3=100%/1288W g4=100%/767W g5=100%/1382W g6=100%/774W g7=100%/1394W 
+12:47:57 g0=100%/1381W g1=100%/1298W g2=100%/1198W g3=100%/1288W g4=100%/775W g5=100%/1380W g6=100%/759W g7=100%/1394W 
+12:48:02 g0=100%/1381W g1=100%/1298W g2=100%/1197W g3=100%/1299W g4=100%/770W g5=100%/1370W g6=100%/776W g7=100%/1388W 
+12:48:07 g0=100%/1375W g1=100%/1299W g2=100%/1197W g3=100%/1295W g4=100%/752W g5=100%/1384W g6=100%/761W g7=100%/1377W 
+12:48:12 g0=100%/1372W g1=100%/1299W g2=100%/1196W g3=100%/1286W g4=100%/749W g5=100%/1374W g6=100%/777W g7=100%/1385W 
+12:48:17 g0=100%/1372W g1=100%/1300W g2=100%/1197W g3=100%/1288W g4=100%/752W g5=100%/1369W g6=100%/753W g7=100%/1371W 
+12:48:22 g0=100%/1374W g1=100%/1315W g2=100%/1197W g3=100%/1290W g4=100%/753W g5=100%/1380W g6=100%/766W g7=100%/1372W 
+12:48:28 g0=100%/1382W g1=100%/1306W g2=100%/1198W g3=100%/1281W g4=100%/762W g5=100%/1374W g6=100%/750W g7=100%/1395W 
+12:48:33 g0=100%/1382W g1=100%/1301W g2=100%/1199W g3=100%/1295W g4=100%/768W g5=100%/1378W g6=100%/771W g7=100%/1391W 
+12:48:38 g0=100%/1382W g1=100%/1301W g2=100%/1199W g3=100%/1292W g4=100%/775W g5=100%/1385W g6=100%/753W g7=100%/1379W 
+12:48:43 g0=100%/1377W g1=100%/1300W g2=100%/1199W g3=100%/1281W g4=100%/757W g5=100%/1384W g6=100%/775W g7=100%/1384W 
+12:48:48 g0=100%/1372W g1=100%/1307W g2=100%/1198W g3=100%/1286W g4=100%/754W g5=100%/1374W g6=100%/758W g7=100%/1371W 
+yihou-gpuburn-g0 load=gemm_bf16 cpu60s=2.18%
+yihou-gpuburn-g1 load=gemm_fp64 cpu60s=1.78%
+yihou-gpuburn-g2 load=hbm_stream cpu60s=5.08%
+yihou-gpuburn-g3 load=attention cpu60s=0.80%
+yihou-gpuburn-g4 load=gather_scatter cpu60s=1.22%
+yihou-gpuburn-g5 load=gemm_bf16 cpu60s=2.66%
+yihou-gpuburn-g6 load=gather_scatter cpu60s=2.18%
+yihou-gpuburn-g7 load=gemm_bf16 cpu60s=2.78%
+8

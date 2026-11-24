@@ -12,7 +12,7 @@ TARGET=$1; shift
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 B64=$(base64 -w0 "$HERE/gpuburn.py")
 PAYLOAD=$(sed "s|__GPUBURN_B64__|$B64|" "$HERE/burn_host.sh")
-ENVS=""; for v in BURN_N BURN_BURST_MS BURN_POLL_S GPUBURN_IMAGE; do
+ENVS=""; for v in BURN_LOAD BURN_N BURN_BURST_MS BURN_POLL_S GPUBURN_IMAGE; do
   [ -n "${!v:-}" ] && ENVS+="$v=$(printf '%q' "${!v}") "; done
 ARGS=$(printf '%q ' "$@")
 case "$TARGET" in

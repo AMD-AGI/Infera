@@ -1,0 +1,14 @@
+hbm read-sum expand R=4 (4GiB)                 4.38 ms  vram=4.0GiB
+   check sum correct ratio 1.0
+hbm read-sum expand R=16 (4GiB)               17.26 ms  vram=4.0GiB
+   check sum correct ratio 1.0
+hbm triad 4GiB arrays                          3.08 ms  vram=12.0GiB
+gather 2^27 int32                              4.07 ms  vram=12.0GiB
+scatter-add 2^27 int32                         5.43 ms  vram=6.5GiB
+gather 2^28 int32                              7.86 ms  vram=8.0GiB
+scatter-add 2^28 int32                        10.82 ms  vram=8.0GiB
+sdpa B8 H32 S8192 D128                        17.18 ms  vram=8.0GiB
+fp32 4GiB expand(32) sum  [2^35 elems]          32.39 ms
+fp32 4GiB expand(1) sum   [2^30 elems]           0.99 ms
+c128 1GiB expand(31) sum  [<2^31 elems, 31GiB]     7.74 ms
+c128 1GiB expand(63) sum  [>2^31 elems]         15.54 ms

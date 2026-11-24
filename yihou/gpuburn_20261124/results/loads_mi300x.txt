@@ -1,0 +1,210 @@
+== smc300x-ccs-aus-a16-19 2026-11-24T12:07:42Z image=yihou-gpuburn:rocm7.14
+host=smc300x-ccs-aus-a16-19 image=yihou-gpuburn:rocm7.14
+g3: gpuburn: AMD Instinct MI300X load=gemm_bf16 op_ms=13.29 ops/burst=15
+host=smc300x-ccs-aus-a16-19 image=yihou-gpuburn:rocm7.14
+g4: gpuburn: AMD Instinct MI300X load=gemm_fp64 op_ms=15.57 ops/burst=13
+host=smc300x-ccs-aus-a16-19 image=yihou-gpuburn:rocm7.14
+g5: gpuburn: AMD Instinct MI300X load=hbm_stream op_ms=3.05 ops/burst=66
+host=smc300x-ccs-aus-a16-19 image=yihou-gpuburn:rocm7.14
+g6: gpuburn: AMD Instinct MI300X load=attention op_ms=4.67 ops/burst=43
+host=smc300x-ccs-aus-a16-19 image=yihou-gpuburn:rocm7.14
+g7: gpuburn: AMD Instinct MI300X load=gather_scatter op_ms=4.75 ops/burst=42
+      1 g3=100%/747.0W g4=100%/747.0W g5=100%/751.0W g6=100%/749.0W g7=100%/749.0W 
+      1 g3=100%/750.0W g4=100%/749.0W g5=100%/750.0W g6=100%/749.0W g7=100%/744.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/748.0W g6=100%/749.0W g7=100%/745.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/749.0W g6=100%/749.0W g7=100%/742.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/749.0W g6=100%/749.0W g7=100%/747.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/751.0W g7=100%/735.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/751.0W g6=100%/749.0W g7=100%/746.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/751.0W g6=100%/749.0W g7=100%/747.0W 
+      1 g3=100%/751.0W g4=100%/750.0W g5=100%/750.0W g6=100%/749.0W g7=100%/737.0W 
+      1 g3=100%/751.0W g4=100%/750.0W g5=100%/750.0W g6=100%/751.0W g7=100%/745.0W 
+      1 g3=100%/751.0W g4=100%/750.0W g5=100%/751.0W g6=100%/749.0W g7=100%/742.0W 
+      1 g3=100%/751.0W g4=100%/750.0W g5=100%/751.0W g6=100%/751.0W g7=100%/745.0W 
+g3 load=gemm_bf16 op_ms=13.29 ops/burst=15 cpu%=2.3 rss=1195MB vram=2.6GB
+g4 load=gemm_fp64 op_ms=15.57 ops/burst=13 cpu%=2.7 rss=1242MB vram=2.6GB
+g5 load=hbm_stream op_ms=3.05 ops/burst=66 cpu%=21.3 rss=1119MB vram=13.7GB
+g6 load=attention op_ms=4.67 ops/burst=43 cpu%=8.0 rss=1095MB vram=1.9GB
+g7 load=gather_scatter op_ms=4.75 ops/burst=42 cpu%=14.1 rss=1155MB vram=3.3GB
+--- BURN_GRAPH=1
+== smc300x-ccs-aus-a16-19 2026-11-24T12:10:51Z image=yihou-gpuburn:rocm7.14
+g3: gpuburn: AMD Instinct MI300X load=gemm_bf16 op_ms=13.26 ops/burst=15
+g4: gpuburn: AMD Instinct MI300X load=gemm_fp64 op_ms=15.48 ops/burst=13
+g5: gpuburn: AMD Instinct MI300X load=hbm_stream op_ms=3.06 ops/burst=65
+g6: gpuburn: AMD Instinct MI300X load=attention op_ms=4.67 ops/burst=43
+g7: gpuburn: AMD Instinct MI300X load=gather_scatter op_ms=4.75 ops/burst=42
+      1 g3=100%/749.0W g4=100%/747.0W g5=100%/749.0W g6=100%/751.0W g7=100%/737.0W 
+      1 g3=100%/750.0W g4=100%/746.0W g5=100%/750.0W g6=100%/750.0W g7=100%/741.0W 
+      1 g3=100%/750.0W g4=100%/749.0W g5=100%/750.0W g6=100%/751.0W g7=100%/738.0W 
+      1 g3=100%/750.0W g4=100%/750.0W g5=100%/749.0W g6=100%/749.0W g7=100%/741.0W 
+      1 g3=100%/750.0W g4=100%/750.0W g5=100%/751.0W g6=100%/750.0W g7=100%/747.0W 
+      1 g3=100%/750.0W g4=100%/750.0W g5=100%/751.0W g6=100%/751.0W g7=100%/740.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/751.0W g6=100%/751.0W g7=100%/743.0W 
+      1 g3=100%/751.0W g4=100%/747.0W g5=100%/751.0W g6=100%/749.0W g7=100%/743.0W 
+      1 g3=100%/751.0W g4=100%/750.0W g5=100%/750.0W g6=100%/751.0W g7=100%/747.0W 
+      1 g3=100%/751.0W g4=100%/751.0W g5=100%/749.0W g6=100%/751.0W g7=100%/744.0W 
+      1 g3=100%/751.0W g4=100%/751.0W g5=100%/749.0W g6=100%/751.0W g7=100%/747.0W 
+      1 g3=97%/750.0W g4=97%/750.0W g5=77%/626.0W g6=89%/698.0W g7=91%/680.0W 
+g3 load=gemm_bf16 op_ms=13.26 ops/burst=15 cpu%=109.3 rss=1376MB vram=2.9GB
+g4 load=gemm_fp64 op_ms=15.48 ops/burst=13 cpu%=110.0 rss=1430MB vram=2.9GB
+g5 load=hbm_stream op_ms=3.06 ops/burst=65 cpu%=110.7 rss=1299MB vram=13.9GB
+g6 load=attention op_ms=4.67 ops/burst=43 cpu%=111.5 rss=1278MB vram=2.1GB
+g7 load=gather_scatter op_ms=4.75 ops/burst=42 cpu%=112.2 rss=1338MB vram=3.5GB
+--- v2 sizes (long kernels)
+== smc300x-ccs-aus-a16-19 2026-11-24T12:14:25Z image=yihou-gpuburn:rocm7.14
+g3: gpuburn: AMD Instinct MI300X load=gemm_bf16 op_ms=13.19 ops/burst=15
+g4: gpuburn: AMD Instinct MI300X load=gemm_fp64 op_ms=15.34 ops/burst=13
+g5: gpuburn: AMD Instinct MI300X load=hbm_stream op_ms=32.36 ops/burst=6
+g6: gpuburn: AMD Instinct MI300X load=attention op_ms=34.93 ops/burst=6
+g7: gpuburn: AMD Instinct MI300X load=gather_scatter op_ms=36.75 ops/burst=5
+      1 g3=100%/747.0W g4=100%/749.0W g5=100%/749.0W g6=100%/750.0W g7=100%/703.0W 
+      1 g3=100%/749.0W g4=100%/751.0W g5=100%/750.0W g6=100%/750.0W g7=100%/693.0W 
+      1 g3=100%/750.0W g4=100%/750.0W g5=100%/750.0W g6=100%/750.0W g7=100%/683.0W 
+      1 g3=100%/750.0W g4=100%/750.0W g5=100%/750.0W g6=100%/750.0W g7=100%/693.0W 
+      1 g3=100%/750.0W g4=100%/750.0W g5=100%/750.0W g6=100%/750.0W g7=100%/694.0W 
+      1 g3=100%/750.0W g4=100%/750.0W g5=100%/751.0W g6=100%/750.0W g7=100%/699.0W 
+      1 g3=100%/750.0W g4=100%/750.0W g5=100%/751.0W g6=100%/751.0W g7=100%/693.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/752.0W g6=100%/750.0W g7=100%/697.0W 
+      1 g3=100%/751.0W g4=100%/746.0W g5=100%/750.0W g6=100%/750.0W g7=100%/694.0W 
+      1 g3=100%/751.0W g4=100%/750.0W g5=100%/749.0W g6=100%/748.0W g7=100%/701.0W 
+      1 g3=100%/751.0W g4=100%/751.0W g5=100%/751.0W g6=100%/750.0W g7=100%/705.0W 
+      1 g3=99%/747.0W g4=99%/746.0W g5=99%/747.0W g6=100%/750.0W g7=99%/675.0W 
+g3 load=gemm_bf16 op_ms=13.19 ops/burst=15 cpu%=2.5 rss=1199MB vram=2.6GB
+g4 load=gemm_fp64 op_ms=15.34 ops/burst=13 cpu%=2.7 rss=1243MB vram=2.6GB
+g5 load=hbm_stream op_ms=32.36 ops/burst=6 cpu%=63.7 rss=1095MB vram=5.1GB
+g6 load=attention op_ms=34.93 ops/burst=6 cpu%=1.0 rss=1092MB vram=5.1GB
+g7 load=gather_scatter op_ms=36.75 ops/burst=5 cpu%=2.0 rss=1158MB vram=8.4GB
+hbm_stream c128: busy/W: 750.0/100/ 750.0/100/ 507.0/51/ 750.0/100/ 751.0/100/ 750.0/100/  cpu%=7.2 vram=1.9GB
+g5: gpuburn: AMD Instinct MI300X load=hbm_stream op_ms=7.77 ops/burst=26
+hbm c128 x31 .sum() | busy histogram (count value):  1 93 1 98 28 100  | cpu%=9.9
+g5: gpuburn: AMD Instinct MI300X load=hbm_stream op_ms=5.17 ops/burst=39
+hbm c128 x31 .sum(0,out) | busy histogram (count value):  1 94 29 100  | cpu%=5.5
+--- v3 final sizes
+== smc300x-ccs-aus-a16-19 2026-11-24T12:20:41Z image=yihou-gpuburn:rocm7.14
+g3: gpuburn: AMD Instinct MI300X load=gemm_bf16 op_ms=13.02 ops/burst=15
+g4: gpuburn: AMD Instinct MI300X load=gemm_fp64 op_ms=15.44 ops/burst=13
+g5: gpuburn: AMD Instinct MI300X load=hbm_stream op_ms=7.75 ops/burst=26
+g6: gpuburn: AMD Instinct MI300X load=attention op_ms=34.96 ops/burst=6
+g7: gpuburn: AMD Instinct MI300X load=gather_scatter op_ms=36.76 ops/burst=5
+      1 g3=100%/749.0W g4=100%/751.0W g5=100%/751.0W g6=100%/750.0W g7=100%/691.0W 
+      1 g3=100%/750.0W g4=100%/747.0W g5=100%/750.0W g6=100%/750.0W g7=100%/690.0W 
+      1 g3=100%/750.0W g4=100%/750.0W g5=100%/750.0W g6=100%/750.0W g7=100%/695.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/747.0W g7=100%/677.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/751.0W g7=100%/689.0W 
+      2 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/751.0W g7=100%/703.0W 
+      1 g3=100%/751.0W g4=100%/747.0W g5=100%/750.0W g6=100%/750.0W g7=100%/704.0W 
+      1 g3=100%/751.0W g4=100%/750.0W g5=100%/749.0W g6=100%/750.0W g7=100%/703.0W 
+      1 g3=100%/751.0W g4=100%/750.0W g5=100%/750.0W g6=100%/750.0W g7=100%/702.0W 
+      1 g3=100%/751.0W g4=100%/751.0W g5=100%/750.0W g6=100%/750.0W g7=100%/681.0W 
+      1 g3=100%/751.0W g4=100%/751.0W g5=100%/750.0W g6=100%/750.0W g7=100%/687.0W 
+g3 load=gemm_bf16 op_ms=13.02 ops/burst=15 cpu%=2.4 rss=1196MB vram=2.6GB
+g4 load=gemm_fp64 op_ms=15.44 ops/burst=13 cpu%=2.6 rss=1244MB vram=2.6GB
+g5 load=hbm_stream op_ms=7.75 ops/burst=26 cpu%=8.4 rss=1099MB vram=1.9GB
+g6 load=attention op_ms=34.96 ops/burst=6 cpu%=0.9 rss=1096MB vram=5.1GB
+g7 load=gather_scatter op_ms=36.76 ops/burst=5 cpu%=2.0 rss=1158MB vram=8.4GB
+--- v3 final sizes
+== smc300x-ccs-aus-a16-19 2026-11-24T12:22:26Z image=lmsysorg/sglang-rocm:v0.5.22-rocm720-mi30x-20261018
+g3: gpuburn: AMD Instinct MI300X load=gemm_bf16 op_ms=13.26 ops/burst=15
+g4: gpuburn: AMD Instinct MI300X load=gemm_fp64 op_ms=15.72 ops/burst=13
+g5: gpuburn: AMD Instinct MI300X load=hbm_stream op_ms=11.31 ops/burst=18
+g6: gpuburn: AMD Instinct MI300X load=attention op_ms=54.28 ops/burst=4
+g7: gpuburn: AMD Instinct MI300X load=gather_scatter op_ms=36.82 ops/burst=5
+      1 g3=100%/748.0W g4=100%/749.0W g5=100%/749.0W g6=100%/750.0W g7=100%/684.0W 
+      1 g3=100%/749.0W g4=100%/747.0W g5=100%/750.0W g6=100%/747.0W g7=100%/697.0W 
+      1 g3=100%/750.0W g4=100%/749.0W g5=100%/749.0W g6=100%/749.0W g7=100%/686.0W 
+      1 g3=100%/750.0W g4=100%/750.0W g5=100%/751.0W g6=100%/750.0W g7=100%/692.0W 
+      1 g3=100%/750.0W g4=100%/750.0W g5=100%/752.0W g6=100%/750.0W g7=100%/694.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/750.0W g7=100%/692.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/751.0W g7=100%/693.0W 
+      1 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/751.0W g7=100%/694.0W 
+      1 g3=100%/751.0W g4=100%/746.0W g5=100%/751.0W g6=100%/750.0W g7=100%/696.0W 
+      1 g3=100%/751.0W g4=100%/750.0W g5=100%/750.0W g6=100%/751.0W g7=100%/703.0W 
+      1 g3=89%/739.0W g4=29%/405.0W g5=19%/323.0W g6=66%/595.0W g7=43%/400.0W 
+      1 g3=99%/748.0W g4=100%/747.0W g5=99%/746.0W g6=99%/746.0W g7=99%/684.0W 
+g3 load=gemm_bf16 op_ms=13.26 ops/burst=15 cpu%=2.5 rss=1497MB vram=2.6GB
+g4 load=gemm_fp64 op_ms=15.72 ops/burst=13 cpu%=2.1 rss=1203MB vram=2.6GB
+g5 load=hbm_stream op_ms=11.31 ops/burst=18 cpu%=6.1 rss=1112MB vram=1.9GB
+g6 load=attention op_ms=54.28 ops/burst=4 cpu%=0.2 rss=1104MB vram=5.3GB
+g7 load=gather_scatter op_ms=36.82 ops/burst=5 cpu%=1.5 rss=1151MB vram=8.4GB
+--- v3 sglang rerun (time-ordered)
+== smc300x-ccs-aus-a16-19 2026-11-24T12:24:26Z image=lmsysorg/sglang-rocm:v0.5.22-rocm720-mi30x-20261018
+g3: gpuburn: AMD Instinct MI300X load=gemm_bf16 op_ms=13.36 ops/burst=15
+g4: gpuburn: AMD Instinct MI300X load=gemm_fp64 op_ms=15.60 ops/burst=13
+g5: gpuburn: AMD Instinct MI300X load=hbm_stream op_ms=7.89 ops/burst=25
+g6: gpuburn: AMD Instinct MI300X load=attention op_ms=54.20 ops/burst=4
+g7: gpuburn: AMD Instinct MI300X load=gather_scatter op_ms=36.77 ops/burst=5
+ 1	12:25:01 g3=100%/750.0W g4=100%/751.0W g5=100%/749.0W g6=100%/751.0W g7=100%/689.0W 
+ 2	12:25:07 g3=100%/751.0W g4=100%/750.0W g5=100%/750.0W g6=100%/750.0W g7=100%/694.0W 
+ 3	12:25:13 g3=100%/750.0W g4=100%/747.0W g5=100%/751.0W g6=100%/751.0W g7=100%/688.0W 
+ 4	12:25:18 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/748.0W g7=100%/694.0W 
+ 5	12:25:23 g3=100%/751.0W g4=100%/749.0W g5=100%/749.0W g6=100%/751.0W g7=100%/700.0W 
+ 6	12:25:29 g3=100%/750.0W g4=100%/750.0W g5=100%/751.0W g6=100%/750.0W g7=100%/700.0W 
+ 7	12:25:34 g3=100%/749.0W g4=100%/751.0W g5=100%/749.0W g6=100%/750.0W g7=100%/691.0W 
+ 8	12:25:40 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/750.0W g7=100%/689.0W 
+ 9	12:25:45 g3=100%/750.0W g4=100%/750.0W g5=100%/752.0W g6=100%/750.0W g7=100%/689.0W 
+10	12:25:51 g3=100%/750.0W g4=100%/751.0W g5=100%/749.0W g6=100%/750.0W g7=100%/693.0W 
+11	12:25:56 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/750.0W g7=100%/692.0W 
+12	12:26:01 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/749.0W g7=100%/696.0W 
+g3 load=gemm_bf16 op_ms=13.36 ops/burst=15 cpu%=2.5 rss=1502MB vram=2.6GB
+g4 load=gemm_fp64 op_ms=15.60 ops/burst=13 cpu%=2.1 rss=1205MB vram=2.6GB
+g5 load=hbm_stream op_ms=7.89 ops/burst=25 cpu%=8.0 rss=1110MB vram=1.9GB
+g6 load=attention op_ms=54.20 ops/burst=4 cpu%=0.2 rss=1103MB vram=5.3GB
+g7 load=gather_scatter op_ms=36.77 ops/burst=5 cpu%=1.5 rss=1153MB vram=8.4GB
+g3: load=gemm_fp64
+g4: load=gemm_bf16
+g5: load=gather_scatter
+g6: load=gather_scatter
+g7: load=gather_scatter
+g3: load=hbm_stream
+g4: load=gemm_bf16
+g5: load=hbm_stream
+g6: load=gemm_fp64
+g7: load=gather_scatter
+--- FINAL code
+== smc300x-ccs-aus-a16-19 2026-11-24T12:50:40Z image=yihou-gpuburn:rocm7.14
+g3: gpuburn: AMD Instinct MI300X load=gemm_bf16 op_ms=27.09 ops/burst=7
+g4: gpuburn: AMD Instinct MI300X load=gemm_fp64 op_ms=15.56 ops/burst=13
+g5: gpuburn: AMD Instinct MI300X load=hbm_stream op_ms=8.30 ops/burst=24
+g6: gpuburn: AMD Instinct MI300X load=attention op_ms=34.91 ops/burst=6
+g7: gpuburn: AMD Instinct MI300X load=gather_scatter op_ms=36.77 ops/burst=5
+ 1	12:51:13 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/750.0W g7=100%/684.0W 
+ 2	12:51:18 g3=100%/751.0W g4=100%/751.0W g5=100%/749.0W g6=100%/750.0W g7=100%/682.0W 
+ 3	12:51:24 g3=100%/751.0W g4=100%/751.0W g5=100%/749.0W g6=100%/750.0W g7=100%/685.0W 
+ 4	12:51:29 g3=100%/751.0W g4=100%/751.0W g5=100%/749.0W g6=99%/743.0W g7=94%/658.0W 
+ 5	12:51:34 g3=100%/751.0W g4=100%/751.0W g5=100%/749.0W g6=100%/750.0W g7=100%/702.0W 
+ 6	12:51:40 g3=100%/751.0W g4=100%/751.0W g5=100%/750.0W g6=100%/750.0W g7=100%/701.0W 
+ 7	12:51:45 g3=100%/750.0W g4=100%/750.0W g5=100%/749.0W g6=100%/750.0W g7=100%/693.0W 
+ 8	12:51:51 g3=100%/751.0W g4=100%/750.0W g5=100%/750.0W g6=100%/750.0W g7=100%/703.0W 
+ 9	12:51:56 g3=100%/751.0W g4=100%/751.0W g5=100%/750.0W g6=100%/745.0W g7=100%/690.0W 
+10	12:52:02 g3=100%/743.0W g4=100%/751.0W g5=100%/751.0W g6=100%/748.0W g7=100%/700.0W 
+11	12:52:07 g3=100%/751.0W g4=100%/747.0W g5=100%/750.0W g6=100%/751.0W g7=100%/700.0W 
+12	12:52:13 g3=100%/751.0W g4=100%/750.0W g5=100%/750.0W g6=100%/748.0W g7=100%/708.0W 
+g3 load=gemm_bf16 op_ms=27.09 ops/burst=7 cpu%=1.1 rss=1191MB vram=3.5GB
+g4 load=gemm_fp64 op_ms=15.56 ops/burst=13 cpu%=2.7 rss=1242MB vram=2.6GB
+g5 load=hbm_stream op_ms=8.30 ops/burst=24 cpu%=3.3 rss=1101MB vram=1.9GB
+g6 load=attention op_ms=34.91 ops/burst=6 cpu%=1.0 rss=1094MB vram=5.1GB
+g7 load=gather_scatter op_ms=36.77 ops/burst=5 cpu%=2.0 rss=1155MB vram=8.4GB
+--- FINAL code
+== smc300x-ccs-aus-a16-19 2026-11-24T12:52:25Z image=lmsysorg/sglang-rocm:v0.5.22-rocm720-mi30x-20261018
+g3: gpuburn: AMD Instinct MI300X load=gemm_bf16 op_ms=26.55 ops/burst=8
+g4: gpuburn: AMD Instinct MI300X load=gemm_fp64 op_ms=15.63 ops/burst=13
+g5: gpuburn: AMD Instinct MI300X load=hbm_stream op_ms=8.39 ops/burst=24
+g6: gpuburn: AMD Instinct MI300X load=attention op_ms=54.56 ops/burst=4
+g7: gpuburn: AMD Instinct MI300X load=gather_scatter op_ms=36.84 ops/burst=5
+ 1	12:53:00 g3=100%/750.0W g4=100%/750.0W g5=100%/751.0W g6=100%/750.0W g7=100%/690.0W 
+ 2	12:53:05 g3=100%/750.0W g4=100%/747.0W g5=100%/750.0W g6=100%/750.0W g7=100%/692.0W 
+ 3	12:53:11 g3=100%/751.0W g4=100%/751.0W g5=100%/750.0W g6=100%/750.0W g7=100%/691.0W 
+ 4	12:53:16 g3=100%/750.0W g4=100%/751.0W g5=100%/750.0W g6=100%/750.0W g7=100%/694.0W 
+ 5	12:53:22 g3=100%/750.0W g4=100%/751.0W g5=100%/749.0W g6=100%/750.0W g7=100%/694.0W 
+ 6	12:53:27 g3=100%/747.0W g4=100%/751.0W g5=100%/750.0W g6=100%/751.0W g7=100%/695.0W 
+ 7	12:53:33 g3=100%/750.0W g4=100%/751.0W g5=100%/749.0W g6=100%/750.0W g7=100%/697.0W 
+ 8	12:53:38 g3=100%/750.0W g4=100%/750.0W g5=100%/750.0W g6=100%/750.0W g7=100%/693.0W 
+ 9	12:53:43 g3=100%/750.0W g4=100%/751.0W g5=100%/751.0W g6=100%/750.0W g7=100%/689.0W 
+10	12:53:49 g3=100%/751.0W g4=100%/750.0W g5=100%/751.0W g6=100%/750.0W g7=100%/693.0W 
+11	12:53:54 g3=100%/750.0W g4=100%/750.0W g5=100%/750.0W g6=100%/750.0W g7=100%/689.0W 
+12	12:54:00 g3=100%/750.0W g4=100%/751.0W g5=100%/752.0W g6=100%/750.0W g7=100%/694.0W 
+g3 load=gemm_bf16 op_ms=26.55 ops/burst=8 cpu%=1.5 rss=1504MB vram=3.5GB
+g4 load=gemm_fp64 op_ms=15.63 ops/burst=13 cpu%=2.1 rss=1206MB vram=2.6GB
+g5 load=hbm_stream op_ms=8.39 ops/burst=24 cpu%=3.5 rss=1110MB vram=1.9GB
+g6 load=attention op_ms=54.56 ops/burst=4 cpu%=0.2 rss=1099MB vram=5.3GB
+g7 load=gather_scatter op_ms=36.84 ops/burst=5 cpu%=1.6 rss=1157MB vram=8.4GB

@@ -165,3 +165,78 @@ Suggested measurements (ordered, each one variable; not run):
 - Consequence (derived from the definition, not measured): one stream of back-to-back GEMMs with no host gaps
   should read ~100%; even a tiny kernel keeps it at 100%, so "100% use" does not imply max power/TFLOPS.
   If the goal is power/thermal load too, check `amd-smi metric` power vs TBP, not just use %.
+
+## 5. Per-kernel wakeups of the ROCr async thread (leader observation 2026-11-24; source reading only)
+
+Observation (leader, first-hand): back-to-back kernels on one stream, main thread polls one event with
+`query()`+`sleep(50 ms)`, `ROCPROFILER_REGISTER_ENABLED=0`; CPU ~0.3 ms per kernel on MI300X (7.14 slim, 7.2.x sglang)
+and MI355X (7.2.4); strace at ~310 kernels/s: ~520 AMDKFD ioctls/s (~1.7 per kernel), all from the
+`Runtime::AsyncEventsLoop` thread.
+
+### 5.1 What CLR does per kernel dispatch (tags rocm-7.2.4 and therock-7.14.1) [1st]
+
+- Direct dispatch is on by default on Linux: 7.2.4 `hipamd/src/hip_context.cpp:46-54` (`kDirectDispatch=true` on Linux,
+  `AMD_DIRECT_DISPATCH` flag default false in `rocclr/utils/flags.hpp:182` is overridden); 7.14.1 `flags.hpp:172`
+  `AMD_DIRECT_DISPATCH` default `IS_LINUX`.
+- A kernel's AQL packet gets a completion signal only if the command has a timestamp (profiling) or the caller asks:
+  `rocvirtual.cpp:1126-1128` (7.2.4) `attachSignal = timestamp_ != nullptr || attach_signal; packet->completion_signal =
+  Barriers().ActiveSignal(...)`. Otherwise `ActiveSignal(..., attach_signal=false)` returns handle 0 (`rocvirtual.cpp:484-495`).
+- Per-dispatch signals come from a recycled ring (`ROC_SIGNAL_POOL_SIZE`, default 64, `flags.hpp:224` 7.2.4 / `:214`
+  7.14.1). With active wait on (HIP default, `hip_context.cpp` `SetActiveWait(true)`), they are created
+  `HSA_AMD_SIGNAL_AMD_GPU_ONLY`, i.e. **no KFD event, no interrupt**: 7.2.4 `rocvirtual.cpp:437-454`
+  (`interrupt |= !AMD_DIRECT_DISPATCH || !ActiveWait()`), 7.14.1 `rocvirtual.cpp:540`.
+- An interrupt signal **plus** `hsa_amd_signal_async_handler` is attached only when
+  `enqueHandler = (Callback() != nullptr || GetBatchHead() != nullptr) && !CpuWaitRequested()`:
+  7.2.4 `rocvirtual.cpp:543-571, 597-621`; 7.14.1 `rocvirtual.cpp:641-712`. `GetBatchHead()` is set only for
+  markers / `CL_COMMAND_TASK` / internal type-0 commands with `batch_flush_` (`rocclr/platform/command.cpp:392-405`, 7.2.4),
+  plus one forced marker every `DEBUG_CLR_MAX_BATCH_SIZE` (default 1000) commands (`commandqueue.cpp:144-152`).
+  Markers come from hipEventRecord, hipStreamWaitEvent, stream/device sync (`HostQueue::finish`, `commandqueue.cpp:172-210`),
+  hipLaunchHostFunc (callback), etc.
+- => By source, a plain `hipLaunchKernel` / `hipModuleLaunchKernel` on a default stream does **not** get an interrupt
+  signal or an async handler in 7.2.4 / 7.14.1. One wakeup per kernel therefore implies either (a) a marker/callback per
+  kernel issued by something above HIP (torch op internals, hipBLASLt, a library calling hipEventRecord/hipStreamWaitEvent per
+  call), or (b) a ROCr-internal handler, or (c) spurious wakes (sec. 3a cause B). Which one it is was not established.
+
+### 5.2 ROCr-internal per-dispatch handler candidate: scratch "use once" [1st code, applicability unknown]
+
+- Every AQL queue registers `DynamicQueueEventsHandler` on `amd_queue_.queue_inactive_signal` (an InterruptSignal) and
+  `ExceptionHandler` on `exception_signal_`: therock-7.14.1 `core/runtime/amd_aql_queue.cpp:315-330`.
+- CP raises that signal when a dispatch needs more scratch than the queue has (`error_code & 0x401`, `HandleInsufficientScratch`)
+  and, for "use once" large scratch, again after the dispatch to reclaim it (`error_code == 512`, "Large scratch reclaim")
+  (`amd_aql_queue.cpp:1255-1290`). A kernel whose scratch need exceeds the single limit therefore costs **two** async-thread
+  wakeups per dispatch (allocate + reclaim) — consistent in count with ~1.7 ioctls/kernel, but only if the kernels use
+  large scratch, which is unverified.
+- Env vars (ROCr `core/util/flag.h`, 7.2.4 / therock-7.14.1):
+  `HSA_SCRATCH_SINGLE_LIMIT` (default 140 MiB, `flag.h:69,130` / `:72,151`), `HSA_SCRATCH_SINGLE_LIMIT_ASYNC`
+  (default 0 -> agent threshold; 3 GB/XCC constant), `HSA_ENABLE_SCRATCH_ASYNC_RECLAIM` (default on; `=0` off),
+  `HSA_NO_SCRATCH_RECLAIM` (default off; vllm/sglang images set `=1`), `HSA_SCRATCH_MEM`, `HSA_ENABLE_SCRATCH_ALT`.
+  Raising `HSA_SCRATCH_SINGLE_LIMIT` above the kernels' scratch need keeps scratch resident -> one interrupt only at first use.
+
+### 5.3 Env vars / APIs relevant to per-kernel completion interrupts [1st, flags.hpp of each tag]
+
+| knob | default | effect (per source) |
+|---|---|---|
+| `AMD_DIRECT_DISPATCH` | on (Linux) | `=0`: MT path, `CreateSignal` forces `interrupt=true` for every signal (`rocvirtual.cpp:442`, 7.2.4) — more interrupts, matches leader's 324% |
+| `hipSetDeviceFlags(hipDeviceScheduleBlockingSync)` | off | `ActiveWait=false` -> every per-dispatch signal created with an interrupt (`rocvirtual.cpp:442` / 7.14.1 `:540`) — more interrupts, avoid |
+| `ROC_SIGNAL_POOL_SIZE` | 64 | ring size only |
+| `DEBUG_CLR_MAX_BATCH_SIZE` | 1000 | forced marker (+async handler) every N commands |
+| `DEBUG_CLR_BATCH_CPU_SYNC_SIZE` | 16 | finish() marker CPU-wait threshold |
+| `DEBUG_HIP_BLOCK_SYNC` | 50 | forces CPU wait in finish() when >N async handlers queued |
+| `GPU_FORCE_QUEUE_PROFILING` | false | `=1` gives every command a timestamp -> signal on every dispatch (`commandqueue.cpp:46`) — avoid |
+| `HSA_ENABLE_INTERRUPT` | 1 | `=0` removes KFD events entirely; async thread then polls (no sleep on 7.2.x/7.14.1, sec. 3a) — avoid |
+| `hipStreamCreateWithFlags`, `hipExtLaunchKernel` flags | — | no code path found that changes the completion-signal choice |
+
+No knob was found that suppresses a handler that CLR/ROCr *does* register (marker/callback/scratch); the lever is to
+not create the trigger.
+
+### 5.4 Measurements that would identify the trigger (not run)
+
+1. `AMD_LOG_LEVEL=4 AMD_LOG_MASK=0x22` (LOG_CMD|LOG_SIG, `rocclr/utils/debug.hpp:50,54`): count `Set Handler: handle(...)`
+   lines (logged at every CLR async-handler registration, `rocvirtual.cpp:619-623` 7.2.4) and marker commands per kernel.
+   ~1 per kernel => (a) CLR markers; ~0 => ROCr-internal or spurious.
+2. gdb on the ROCr thread, breakpoints with counts: `rocr::AMD::AqlQueue::DynamicQueueEventsHandler<false>` (scratch, 5.2),
+   `rocr::AMD::AqlQueue::ExceptionHandler`, `roc::VirtualGPU::HsaAmdSignalHandler` (CLR marker/callback). None hit while ioctls
+   continue => spurious wake / event-age re-prime (3a cause B; fixed by c06ea68a59, in therock-10.0+).
+3. If (5.2) hits: rerun with `HSA_SCRATCH_SINGLE_LIMIT` raised (e.g. 4 GiB) — one variable.
+4. If (a): `ltrace -e hipEventRecord+hipStreamWaitEvent+hipLaunchHostFunc` or `AMD_LOG_MASK=0x1` (API) on the main thread to
+   find the per-kernel API call.
