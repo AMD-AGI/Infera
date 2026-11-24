@@ -103,6 +103,18 @@ def _pad(x: int, multiple: int) -> int:
     return -(-x // multiple) * multiple if multiple > 1 else x
 
 
+def moe_intermediate(mc) -> int:
+    """A routed expert's real intermediate width, before any sharding.
+
+    A latent MoE writes ``moe_ffn_hidden_size`` in residual-width equivalents
+    (same FLOPs and weight bytes at ``hidden_size``); its experts run at
+    ``moe_latent_hidden_size``, so their intermediate is wider by hidden / latent.
+    """
+    ffn = int(mc.moe_ffn_hidden_size or mc.ffn_hidden_size)
+    latent = int(getattr(mc, "moe_latent_hidden_size", 0) or 0)
+    return ffn * int(mc.hidden_size) // latent if latent else ffn
+
+
 def attention_ranks(mp, tokens: int) -> tuple[int, int]:
     """``(TP ranks attention heads are split over, tokens one rank attends)``."""
     tp = max(1, int(mp.tensor_model_parallel_size or 1))
@@ -260,13 +272,16 @@ def _moe(
     hidden = int(mc.hidden_size)
     experts = int(mc.num_experts)
     topk = int(mc.moe_router_topk or 1)
-    ffn = _pad(max(1, int(mc.moe_ffn_hidden_size or mc.ffn_hidden_size) // max(1, tp // ep)), pad)
+    # Latent MoE (Kimi-K3): the experts run on a narrower projection of the residual,
+    # and ``moe_ffn_hidden_size`` is in residual-width equivalents: the real
+    # intermediate is wider by hidden / latent.
+    latent = int(getattr(mc, "moe_latent_hidden_size", 0) or 0)
+    width = _pad(latent or hidden, pad)
+    ffn = moe_intermediate(mc)
+    ffn = _pad(max(1, ffn // max(1, tp // ep)), pad)
     local = max(1, experts // ep)
     rows = max(1, math.ceil(tokens * topk / experts))
     gate_up = 2 * ffn if mc.swiglu else ffn
-    # Latent MoE (Kimi-K3): the experts run on a narrower projection of the residual.
-    latent = int(getattr(mc, "moe_latent_hidden_size", 0) or 0)
-    width = _pad(latent or hidden, pad)
     out = [GemmShape("moe_router", tokens, experts, hidden, router_dt)]
     if latent:
         out.append(GemmShape("moe_latent_down", tokens, latent, hidden, linear_dt))

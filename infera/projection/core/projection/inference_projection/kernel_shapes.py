@@ -562,9 +562,7 @@ def _mlp_side(cfg, tokens: int, c: lp.Counts) -> list[tuple[Kernel, int]]:
         experts, topk = int(mc.num_experts), int(mc.moe_router_topk or 1)
         local = max(1, experts // ep)
         pad = gemm_shapes.moe_pad(cfg)
-        ffn = gemm_shapes._pad(
-            max(1, int(mc.moe_ffn_hidden_size or mc.ffn_hidden_size) // max(1, tp // ep)), pad
-        )
+        ffn = gemm_shapes._pad(max(1, gemm_shapes.moe_intermediate(mc) // max(1, tp // ep)), pad)
         rows = max(1, math.ceil(tokens * topk * local / experts))
         width = int(getattr(mc, "moe_latent_hidden_size", 0) or 0) or int(mc.hidden_size)
         padded = gemm_shapes._pad(width, pad)

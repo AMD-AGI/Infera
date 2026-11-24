@@ -391,6 +391,16 @@ def test_a_latent_moe_runs_its_experts_on_the_latent():
     assert ops["moe_latent_down"][0][1]["n"] == 1024 and ops["moe_latent_up"][0][1]["k"] == 1024
 
 
+def test_a_latent_moe_expert_keeps_the_weights_its_residual_width_equivalent_states():
+    # Muse Spark's shape at a quarter: 4096 x 4096 experts on a 4096 latent of an 8192
+    # residual, written as moe_ffn 2048 at the residual width.
+    mc = _moe(hidden_size=8192, moe_ffn_hidden_size=2048, moe_latent_hidden_size=4096)
+    ops = _kernels(_cfg(mc, tp=4, ep=4), decode=[100] * 8)
+    up, down = ops["moe_gate_up"][0][1], ops["moe_down"][0][1]
+    assert (up["n"], up["k"]) == (2 * 4096, 4096) and (down["n"], down["k"]) == (4096, 4096)
+    assert up["n"] * up["k"] + down["n"] * down["k"] == 3 * 8192 * 2048
+
+
 def test_quantized_activations_are_cast_in_front_of_each_low_precision_gemm():
     cfg = _cfg(_moe(), tp=8, ep=8)
     cfg.request_config = SimpleNamespace(
