@@ -11,3 +11,5 @@
 ## 2026-11-24T11:52:47Z final: all 4 mission steps done; crusoe node released 11:53Z; skill installed ~/.claude/skills/gpu-burn; commit 1cb5fbc42. Timers removed.
 ## 2026-11-24T12:27:22Z phase 2: 5 loads pass on MI300X (slim+sglang); crusoe r-1124202624-82b6 requested; no teammates active.
 ## 2026-11-24T12:28:03Z poll: on path (MI300X done, MI355X pending job). No active teammates; watchdog to be spawned at grant.
+## 2026-11-24T12:55:31Z phase 2 DONE: MI300X+MI355X pass; node released; skill installed; commit 2d26266eb. researcher: per-kernel wakeup question pending.
+## 2026-11-24T12:59:53Z closed: researcher §5 tested (scratch limit: no effect); watchdog2 items explained; timers removed.

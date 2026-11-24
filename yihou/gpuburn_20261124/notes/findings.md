@@ -43,3 +43,8 @@ per-row sum 6.3% (5.1% final run); c128 x127 13.9%; stride-0 bmm 13 TB/s = cache
 Phase-1 MI355X "0.2-0.5% CPU" was from instantaneous docker stats samples: unreliable (60 s average for same kernels: 5%).
 MI300X final (slim + sglang): 23/24 samples all 100%, one 94-99%; CPU gemm_bf16 1.1-1.5, fp64 2.1-2.7, hbm 3.3-3.5,
 attention 0.2-1.0, gather 1.6-2.0 %. Node cleaned (image rmi, /tmp files), released ~12:51Z.
+- Researcher survey §5 (source read): plain launches get no interrupt signal; per-kernel wake source unidentified.
+  Tested hypothesis (b) HSA_SCRATCH_SINGLE_LIMIT=4294967296 on MI300X (bash, one variable, 60 s): hbm_stream 4.06 -> 3.63%,
+  gemm_bf16 1.03 -> 1.03% -> no material effect; not adopted. Wake source left open (next step if needed:
+  AMD_LOG_LEVEL=4 AMD_LOG_MASK=0x22 "Set Handler" count per kernel, or gdb hit counts on the two handlers).
+- Watchdog2 items: GPU5 772 W = gather_scatter (expected ~760 W on MI355X); pool gpu_use=0% was the grant-time sample.

@@ -208,3 +208,12 @@ g4 load=gemm_fp64 op_ms=15.63 ops/burst=13 cpu%=2.1 rss=1206MB vram=2.6GB
 g5 load=hbm_stream op_ms=8.39 ops/burst=24 cpu%=3.5 rss=1110MB vram=1.9GB
 g6 load=attention op_ms=54.56 ops/burst=4 cpu%=0.2 rss=1099MB vram=5.3GB
 g7 load=gather_scatter op_ms=36.84 ops/burst=5 cpu%=1.6 rss=1157MB vram=8.4GB
+g4 BURN_LOAD=hbm_stream  cpu60=3.26% busy=100
+g5 BURN_LOAD=hbm_stream  cpu60=3.26% busy=100
+g6 BURN_LOAD=gemm_bf16  cpu60=1.03% busy=100
+g7 BURN_LOAD=gemm_bf16  cpu60=1.08% busy=100
+NOTE: 4 rows above (g4-g7 HSA_SCRATCH test) INVALID: zsh passed '-e VAR' as one word, env not set.
+g4 BURN_LOAD=hbm_stream  cpu60=4.06% busy=100
+g5 BURN_LOAD=hbm_stream HSA_SCRATCH_SINGLE_LIMIT=4294967296  cpu60=3.63% busy=100
+g6 BURN_LOAD=gemm_bf16  cpu60=1.03% busy=100
+g7 BURN_LOAD=gemm_bf16 HSA_SCRATCH_SINGLE_LIMIT=4294967296  cpu60=1.03% busy=100
