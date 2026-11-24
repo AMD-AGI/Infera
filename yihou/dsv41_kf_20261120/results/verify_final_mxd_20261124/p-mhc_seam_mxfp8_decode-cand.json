@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "generated_by": "run_performance.sh",
+  "environment": {
+    "node": "crsuse2-m2m-v3-222",
+    "gpu_arch": "gfx950",
+    "gpu_count": 1,
+    "tp_size": 1,
+    "container": "yihou-dsv41kf-ws (ephemeral, --rm)",
+    "image_id": "sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32",
+    "premise_checked_against": "self (not independently confirmed)"
+  },
+  "started_at": "2026-11-24T21:37:20Z",
+  "impl": "candidate",
+  "impl_path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/final_mxd/impl/mhc_seam_mxfp8_decode-8d6fb62.py",
+  "operators": [
+    {
+      "operator_id": "mhc_seam_mxfp8_decode",
+      "ran": true,
+      "failure": null,
+      "weighted_mean_ms": 0.014027372701093554,
+      "shapes": [
+        {
+          "case_id": "D_T180",
+          "uuid": "00c714014a5b0528",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.013297200202941895,
+            0.01306160818785429,
+            0.012943609617650509,
+            0.0127435103058815,
+            0.012678508646786213
+          ],
+          "weighted_mean_ms": 0.012944887392222881,
+          "median_ms": 0.012943609617650509,
+          "rsd": 0.017248171784062575
+        },
+        {
+          "case_id": "D_T258",
+          "uuid": "ff2ac9d718baf398",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.01382339745759964,
+            0.013629687018692493,
+            0.013508899137377739,
+            0.013452502898871899,
+            0.013326411135494709
+          ],
+          "weighted_mean_ms": 0.013548179529607296,
+          "median_ms": 0.013508899137377739,
+          "rsd": 0.012450462355793128
+        },
+        {
+          "case_id": "D_T318",
+          "uuid": "c609cf5238606f50",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.015126471407711506,
+            0.014931480400264263,
+            0.014643487520515919,
+            0.014524091966450214,
+            0.014469190500676632
+          ],
+          "weighted_mean_ms": 0.014738944359123707,
+          "median_ms": 0.014643487520515919,
+          "rsd": 0.017037362706267056
+        },
+        {
+          "case_id": "D_T384",
+          "uuid": "18b1ce452c96f620",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.015155677683651447,
+            0.014944281429052353,
+            0.014807782135903835,
+            0.01474068034440279,
+            0.014738976024091244
+          ],
+          "weighted_mean_ms": 0.014877479523420334,
+          "median_ms": 0.014807782135903835,
+          "rsd": 0.010611212147734693
+        }
+      ]
+    }
+  ],
+  "protocol": {
+    "groups": 5,
+    "iters_per_group": 100,
+    "warmup": 20,
+    "timing": "cuda_graph_replay"
+  },
+  "correctness_report": null,
+  "noise_floor": 1.0488,
+  "finished_at": "2026-11-24T21:37:24Z",
+  "impl_read": {
+    "path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/final_mxd/impl/mhc_seam_mxfp8_decode-8d6fb62.py",
+    "sha256": "7e3f12529fbe35ba8ac837337e1ba5adc7acaa52ce4f48234e64e41ab1221460",
+    "bytes": 66424,
+    "loaded_by": "exec_of_file_contents"
+  }
+}

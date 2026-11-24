@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "generated_by": "run_performance.sh",
+  "environment": {
+    "node": "crsuse2-m2m-v3-222",
+    "gpu_arch": "gfx950",
+    "gpu_count": 1,
+    "tp_size": 1,
+    "container": "yihou-dsv41kf-ws (ephemeral, --rm)",
+    "image_id": "sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32",
+    "premise_checked_against": "self (not independently confirmed)"
+  },
+  "started_at": "2026-11-24T17:57:02Z",
+  "impl": "baseline",
+  "impl_path": null,
+  "operators": [
+    {
+      "operator_id": "mhc_seam_bf16_decode",
+      "ran": true,
+      "failure": null,
+      "weighted_mean_ms": 0.0402175469789654,
+      "shapes": [
+        {
+          "case_id": "D_T180",
+          "uuid": "9efad7c4ea5ed19e",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.03327731043100357,
+            0.03283932339400053,
+            0.03257842268794775,
+            0.03251513000577688,
+            0.03264482133090496
+          ],
+          "weighted_mean_ms": 0.03277100156992674,
+          "median_ms": 0.03264482133090496,
+          "rsd": 0.008406752040204562
+        },
+        {
+          "case_id": "D_T258",
+          "uuid": "7b28029a2b034fb6",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.04102430306375027,
+            0.0405659107491374,
+            0.04039580933749676,
+            0.04048501141369343,
+            0.04046941176056862
+          ],
+          "weighted_mean_ms": 0.040588089264929295,
+          "median_ms": 0.04048501141369343,
+          "rsd": 0.005536160368895804
+        },
+        {
+          "case_id": "D_T318",
+          "uuid": "5961b9e3c4ba33f6",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.04387294873595238,
+            0.04320397041738033,
+            0.043005067855119705,
+            0.04295947030186653,
+            0.043091471306979656
+          ],
+          "weighted_mean_ms": 0.04322658572345972,
+          "median_ms": 0.043091471306979656,
+          "rsd": 0.007721137000828768
+        },
+        {
+          "case_id": "D_T384",
+          "uuid": "dd165af3150461dd",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.04478194750845432,
+            0.04432904999703169,
+            0.0441862503066659,
+            0.0440523587167263,
+            0.04407295025885105
+          ],
+          "weighted_mean_ms": 0.04428451135754585,
+          "median_ms": 0.0441862503066659,
+          "rsd": 0.006040092809846152
+        }
+      ]
+    }
+  ],
+  "protocol": {
+    "groups": 5,
+    "iters_per_group": 100,
+    "warmup": 20,
+    "timing": "cuda_graph_replay"
+  },
+  "correctness_report": null,
+  "noise_floor": 1.0238,
+  "finished_at": "2026-11-24T17:57:06Z",
+  "impl_read": null
+}

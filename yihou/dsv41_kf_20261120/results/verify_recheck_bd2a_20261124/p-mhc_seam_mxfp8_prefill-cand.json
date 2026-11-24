@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "generated_by": "run_performance.sh",
+  "environment": {
+    "node": "crsuse2-m2m-v3-222",
+    "gpu_arch": "gfx950",
+    "gpu_count": 1,
+    "tp_size": 1,
+    "container": "yihou-dsv41kf-ws (ephemeral, --rm)",
+    "image_id": "sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32",
+    "premise_checked_against": "self (not independently confirmed)"
+  },
+  "started_at": "2026-11-24T21:31:29Z",
+  "impl": "candidate",
+  "impl_path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/recheck_bd2a/impl/mhc_seam_mxfp8_prefill-bd2a52a.py",
+  "operators": [
+    {
+      "operator_id": "mhc_seam_mxfp8_prefill",
+      "ran": true,
+      "failure": "CompilationError('def _seam_out_kernel(part, sxx, hc_scale, hc_base, nw, out, T, S, G, rms_eps, pre_eps, sk_eps, post_mult,\\n                     norm_eps, repeat, s0, s1, s2, s3, H: tl.constexpr, BTG: tl.constexpr, BTN: tl.constexpr,\\n                     CN: tl.constexpr, SB: tl.constexpr, SP: tl.constexpr):\\n    # Launch B of the Triton seam. Programs [0, G): gates + Sinkhorn of BTG tokens from the fixed-order sum of\\n    # the split partials -> bf16 [post*s0 | comb*s1 | next_pre*s2]. Programs [G, ...): RMSNorm of the bf16 layer\\n    # input in the norm slot (in place), group-32 MXFP8 quantisation -> q as bf16 and e8m0 bytes * s3 as bf16.\\n    pid = tl.program_id(0)\\n    T64 = T.to(tl.int64)\\n    n = T64 * (4 * H)\\n    small = n + 2 * T64 * H\\n    if pid < G:\\n        _seam_gate_part(pid, part, hc_scale, hc_base, out, T, T64, S, small, rms_eps, pre_eps, sk_eps,\\n                        post_mult, repeat, s0, s1, s2, H, BTG, SB)\\n    else:\\n        _seam_norm_part(pid - G, sxx, nw, out, T, T64, S, n, small, norm_eps, s3, H, BTN, CN, SP)\\n', <ast.Name object at 0x7aad388b70d0>, 'AttributeError(\"\\'NoneType\\' object has no attribute \\'startswith\\'\")')",
+      "weighted_mean_ms": null,
+      "shapes": []
+    }
+  ],
+  "protocol": {
+    "groups": 5,
+    "iters_per_group": 100,
+    "warmup": 20,
+    "timing": "cuda_graph_replay"
+  },
+  "correctness_report": null,
+  "noise_floor": 1.01,
+  "finished_at": "2026-11-24T21:31:33Z",
+  "impl_read": {
+    "path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/recheck_bd2a/impl/mhc_seam_mxfp8_prefill-bd2a52a.py",
+    "sha256": "f5a7e6199e55c92f9716c677eb16c146a6135aa48a22bcd2929e86633577b0c8",
+    "bytes": 42718,
+    "loaded_by": "exec_of_file_contents"
+  }
+}

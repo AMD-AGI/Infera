@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "generated_by": "run_correctness.sh",
+  "environment": {
+    "node": "crsuse2-m2m-v3-222",
+    "gpu_arch": "gfx950",
+    "gpu_count": 1,
+    "tp_size": 1,
+    "container": "yihou-dsv41kf-ws (ephemeral, --rm)",
+    "image_id": "sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32",
+    "premise_checked_against": "self (not independently confirmed)"
+  },
+  "started_at": "2026-11-24T18:56:45Z",
+  "impl": "candidate",
+  "impl_path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/best2/impl/mhc_seam_bf16_prefill-7473ad4.py",
+  "operators": [
+    {
+      "operator_id": "mhc_seam_bf16_prefill",
+      "ran": true,
+      "failure": null,
+      "passed": true,
+      "gates": {
+        "snr_db": 30.0,
+        "extra": [
+          {
+            "name": "no_nan",
+            "tolerance": null
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "case_id": "P_T1280",
+          "uuid": "0ce347b0bc00f6f5",
+          "snr_db": 87.18589782714844,
+          "allclose": null,
+          "extra": {
+            "no_nan": true
+          },
+          "passed": true,
+          "failure": null
+        },
+        {
+          "case_id": "P_T4121",
+          "uuid": "49050b26ed2b148f",
+          "snr_db": 88.3187198638916,
+          "allclose": null,
+          "extra": {
+            "no_nan": true
+          },
+          "passed": true,
+          "failure": null
+        },
+        {
+          "case_id": "P_T16384",
+          "uuid": "f1720ed143247cfa",
+          "snr_db": 87.98542976379395,
+          "allclose": null,
+          "extra": {
+            "no_nan": true
+          },
+          "passed": true,
+          "failure": null
+        }
+      ]
+    }
+  ],
+  "passed": true,
+  "finished_at": "2026-11-24T18:56:54Z",
+  "impl_read": {
+    "path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/best2/impl/mhc_seam_bf16_prefill-7473ad4.py",
+    "sha256": "9080765556cb0a215cc4b7efe597a3d9dc0a9d10a1ac64170a9840050f83bd44",
+    "bytes": 29404,
+    "loaded_by": "exec_of_file_contents"
+  }
+}

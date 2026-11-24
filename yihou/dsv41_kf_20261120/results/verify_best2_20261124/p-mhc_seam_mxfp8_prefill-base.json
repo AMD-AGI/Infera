@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "generated_by": "run_performance.sh",
+  "environment": {
+    "node": "crsuse2-m2m-v3-222",
+    "gpu_arch": "gfx950",
+    "gpu_count": 1,
+    "tp_size": 1,
+    "container": "yihou-dsv41kf-ws (ephemeral, --rm)",
+    "image_id": "sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32",
+    "premise_checked_against": "self (not independently confirmed)"
+  },
+  "started_at": "2026-11-24T18:58:22Z",
+  "impl": "baseline",
+  "impl_path": null,
+  "operators": [
+    {
+      "operator_id": "mhc_seam_mxfp8_prefill",
+      "ran": true,
+      "failure": null,
+      "weighted_mean_ms": 0.6069862029204766,
+      "shapes": [
+        {
+          "case_id": "P_T1280",
+          "uuid": "ceaf7e718a6f04ed",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.1374644599854946,
+            0.1362990727648139,
+            0.13614887837320566,
+            0.13627486769109964,
+            0.13615517411381006
+          ],
+          "weighted_mean_ms": 0.13646849058568478,
+          "median_ms": 0.13627486769109964,
+          "rsd": 0.0036762363942683834
+        },
+        {
+          "case_id": "P_T4121",
+          "uuid": "c1e228bacb3dccbc",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.43757920153439045,
+            0.4358535213395953,
+            0.43504342902451754,
+            0.43573433067649603,
+            0.4355770302936435
+          ],
+          "weighted_mean_ms": 0.43595750257372856,
+          "median_ms": 0.43573433067649603,
+          "rsd": 0.0019654051331551153
+        },
+        {
+          "case_id": "P_T16384",
+          "uuid": "6004b74d6e32d259",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            1.2511386023834348,
+            1.2484788335859776,
+            1.2471901485696435,
+            1.2480841437354684,
+            1.247771349735558
+          ],
+          "weighted_mean_ms": 1.2485326156020164,
+          "median_ms": 1.2480841437354684,
+          "rsd": 0.001096845466704011
+        }
+      ]
+    }
+  ],
+  "protocol": {
+    "groups": 5,
+    "iters_per_group": 100,
+    "warmup": 20,
+    "timing": "cuda_graph_replay"
+  },
+  "correctness_report": null,
+  "noise_floor": 1.0104,
+  "finished_at": "2026-11-24T18:58:27Z",
+  "impl_read": null
+}
