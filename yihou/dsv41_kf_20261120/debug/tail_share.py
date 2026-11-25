@@ -5,7 +5,9 @@ import importlib.util, json, sys, pathlib, torch
 ws = pathlib.Path(sys.argv[1]); op = sys.argv[2]
 d = json.load(open(ws / f"definitions/mhc/{op}.json"))
 src = pathlib.Path(sys.argv[3]).read_text() if len(sys.argv) > 3 else d["baseline"]
-p = pathlib.Path("/tmp/kf_tail_share_base.py"); p.write_text(src)
+import tempfile
+# Private 0700 dir from mkdtemp (unpredictable name, owner-only): nothing another user drops in /tmp is imported.
+p = pathlib.Path(tempfile.mkdtemp(prefix="kf_tail_share_")) / "base.py"; p.write_text(src)
 spec = importlib.util.spec_from_file_location("kf_base", p); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 calls = {"n": 0}
 orig = getattr(m, "_pack_tail_kernel", None)
