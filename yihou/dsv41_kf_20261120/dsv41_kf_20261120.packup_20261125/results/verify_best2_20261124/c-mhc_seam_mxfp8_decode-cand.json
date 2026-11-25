@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "generated_by": "run_correctness.sh",
+  "environment": {
+    "node": "crsuse2-m2m-v3-222",
+    "gpu_arch": "gfx950",
+    "gpu_count": 1,
+    "tp_size": 1,
+    "container": "yihou-dsv41kf-ws (ephemeral, --rm)",
+    "image_id": "sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32",
+    "premise_checked_against": "self (not independently confirmed)"
+  },
+  "started_at": "2026-11-24T18:57:26Z",
+  "impl": "candidate",
+  "impl_path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/best2/impl/mhc_seam_mxfp8_decode-c07f101.py",
+  "operators": [
+    {
+      "operator_id": "mhc_seam_mxfp8_decode",
+      "ran": true,
+      "failure": null,
+      "passed": true,
+      "gates": {
+        "snr_db": 30.0,
+        "extra": [
+          {
+            "name": "no_nan",
+            "tolerance": null
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "case_id": "D_T180",
+          "uuid": "00c714014a5b0528",
+          "snr_db": 84.01267051696777,
+          "allclose": null,
+          "extra": {
+            "no_nan": true
+          },
+          "passed": true,
+          "failure": null
+        },
+        {
+          "case_id": "D_T258",
+          "uuid": "ff2ac9d718baf398",
+          "snr_db": 80.92623710632324,
+          "allclose": null,
+          "extra": {
+            "no_nan": true
+          },
+          "passed": true,
+          "failure": null
+        },
+        {
+          "case_id": "D_T318",
+          "uuid": "c609cf5238606f50",
+          "snr_db": 110.5265998840332,
+          "allclose": null,
+          "extra": {
+            "no_nan": true
+          },
+          "passed": true,
+          "failure": null
+        },
+        {
+          "case_id": "D_T384",
+          "uuid": "18b1ce452c96f620",
+          "snr_db": 87.3798942565918,
+          "allclose": null,
+          "extra": {
+            "no_nan": true
+          },
+          "passed": true,
+          "failure": null
+        }
+      ]
+    }
+  ],
+  "passed": true,
+  "finished_at": "2026-11-24T18:58:01Z",
+  "impl_read": {
+    "path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/best2/impl/mhc_seam_mxfp8_decode-c07f101.py",
+    "sha256": "8db4c41297f3e686848a6993f164ad04f7442353c9cce8d7eef85f31e38bfa55",
+    "bytes": 39190,
+    "loaded_by": "exec_of_file_contents"
+  }
+}

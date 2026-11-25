@@ -1,0 +1,9 @@
+note: this run's environment record is the workset's own, so gpu_arch agree by construction and were not independently confirmed. That is expected when a workset is measured where it was built. Pass --environment <this run's environment.yaml> for a comparison between two documents.
+[aiter] import [module_aiter_core] under /usr/local/lib/python3.12/dist-packages/aiter/jit/module_aiter_core.so
+W1124 21:36:46.063133     607 queue_controller.cpp:170] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 665260704 (priority and CU-mask from the descriptor are not preserved)
+W1124 21:36:51.004226     607 queue_controller.cpp:170] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 665260704 (priority and CU-mask from the descriptor are not preserved)
+[aiter] [pid=607 pname=MainProcess] start build [module_mega_mhc_packed_h5120_d72c025066d6] under /usr/local/lib/python3.12/dist-packages/aiter/jit/build/module_mega_mhc_packed_h5120_d72c025066d6
+[aiter] Current hipcc not support: -mllvm -amdgpu-coerce-illegal-types=1, skip it.
+[aiter] [pid=607 pname=MainProcess] [32mfinish build [module_mega_mhc_packed_h5120_d72c025066d6], cost 27.9s [0m
+[aiter] import [module_mega_mhc_packed_h5120_d72c025066d6] under /usr/local/lib/python3.12/dist-packages/aiter/jit/module_mega_mhc_packed_h5120_d72c025066d6.so
+{"impl": "candidate", "operators": 1, "passed": true}

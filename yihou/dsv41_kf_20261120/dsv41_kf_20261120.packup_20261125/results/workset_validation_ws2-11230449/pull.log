@@ -1,0 +1,86 @@
+docker.io/vllm/vllm-openai-rocm@sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32: Pulling from vllm/vllm-openai-rocm
+891b3b9be0f4: Pulling fs layer
+2c1ce468d9f3: Pulling fs layer
+462b3346dab5: Pulling fs layer
+a492e16c010f: Pulling fs layer
+2c1ce468d9f3: Pulling fs layer
+4339754f4cbd: Pulling fs layer
+806633aa7c4f: Pulling fs layer
+1edd0ee0dc69: Pulling fs layer
+49dca424ec83: Pulling fs layer
+cc9384703e06: Pulling fs layer
+84ecf87833f5: Pulling fs layer
+cc01a98e16bd: Pulling fs layer
+5a04a0ee44f2: Pulling fs layer
+6eeb1ef164de: Pulling fs layer
+e8de5ad9ccf6: Pulling fs layer
+887d1dfdb721: Pulling fs layer
+facda9a6aa2a: Pulling fs layer
+6b241998bb96: Pulling fs layer
+d1ae88723970: Pulling fs layer
+e5d15a7af40d: Pulling fs layer
+fa1c686acebd: Pulling fs layer
+a1b9084c6d06: Pulling fs layer
+3f2c00e66932: Pulling fs layer
+e6c31a438b8c: Pulling fs layer
+51ea24c42a2f: Pulling fs layer
+074bde985cac: Pulling fs layer
+61366f526ce5: Pulling fs layer
+0bd59a61c2db: Pulling fs layer
+d2112a87b02f: Pulling fs layer
+65510e495c80: Pulling fs layer
+6b0c8cc4cb30: Pulling fs layer
+2c1ce468d9f3: Pulling fs layer
+d95da45f07e0: Pulling fs layer
+e54ad229d016: Pulling fs layer
+84ecf87833f5: Already exists
+462b3346dab5: Already exists
+806633aa7c4f: Already exists
+3f2c00e66932: Already exists
+6b241998bb96: Already exists
+65510e495c80: Already exists
+51ea24c42a2f: Already exists
+d95da45f07e0: Already exists
+1edd0ee0dc69: Already exists
+49dca424ec83: Already exists
+61366f526ce5: Already exists
+2c1ce468d9f3: Already exists
+6b0c8cc4cb30: Already exists
+e6c31a438b8c: Already exists
+891b3b9be0f4: Already exists
+6eeb1ef164de: Already exists
+cc01a98e16bd: Download complete
+a492e16c010f: Download complete
+facda9a6aa2a: Download complete
+cc9384703e06: Download complete
+e8de5ad9ccf6: Download complete
+4339754f4cbd: Download complete
+a1b9084c6d06: Download complete
+e5d15a7af40d: Download complete
+d2112a87b02f: Download complete
+074bde985cac: Download complete
+d1ae88723970: Download complete
+0bd59a61c2db: Download complete
+fa1c686acebd: Download complete
+5a04a0ee44f2: Download complete
+887d1dfdb721: Download complete
+e54ad229d016: Download complete
+e54ad229d016: Pull complete
+a1b9084c6d06: Pull complete
+cc01a98e16bd: Pull complete
+facda9a6aa2a: Pull complete
+cc9384703e06: Pull complete
+e8de5ad9ccf6: Pull complete
+4339754f4cbd: Pull complete
+e5d15a7af40d: Pull complete
+5a04a0ee44f2: Pull complete
+887d1dfdb721: Pull complete
+d2112a87b02f: Pull complete
+d1ae88723970: Pull complete
+fa1c686acebd: Pull complete
+a492e16c010f: Pull complete
+074bde985cac: Pull complete
+0bd59a61c2db: Pull complete
+Digest: sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32
+Status: Downloaded newer image for vllm/vllm-openai-rocm@sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32
+docker.io/vllm/vllm-openai-rocm@sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32

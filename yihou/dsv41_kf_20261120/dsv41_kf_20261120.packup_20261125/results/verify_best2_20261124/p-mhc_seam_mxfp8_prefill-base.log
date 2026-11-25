@@ -1,0 +1,8 @@
+note: this run's environment record is the workset's own, so gpu_arch agree by construction and were not independently confirmed. That is expected when a workset is measured where it was built. Pass --environment <this run's environment.yaml> for a comparison between two documents.
+[aiter] import [module_aiter_core] under /usr/local/lib/python3.12/dist-packages/aiter/jit/module_aiter_core.so
+W1124 18:58:26.175576    3022 queue_controller.cpp:170] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 214253888 (priority and CU-mask from the descriptor are not preserved)
+W1124 18:58:26.280052    3022 queue_controller.cpp:170] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 214253888 (priority and CU-mask from the descriptor are not preserved)
+[aiter] import [module_mega_mhc_stream_h5120] under /usr/local/lib/python3.12/dist-packages/aiter/jit/module_mega_mhc_stream_h5120.so
+W1124 18:58:26.420205    3022 queue_controller.cpp:170] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 214253888 (priority and CU-mask from the descriptor are not preserved)
+W1124 18:58:26.486937    3022 queue_controller.cpp:170] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 214253888 (priority and CU-mask from the descriptor are not preserved)
+{"impl": "baseline", "operators": 1, "passed": true}
