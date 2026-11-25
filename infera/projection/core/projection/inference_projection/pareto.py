@@ -1212,8 +1212,16 @@ def project_point(task: dict[str, Any]) -> ParetoPoint:
 
         parsed, overrides = build_parser().parse_known_args(task["argv"])
         buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            res = launch_projection_from_cli(parsed, overrides)
+        try:
+            with contextlib.redirect_stdout(buf):
+                res = launch_projection_from_cli(parsed, overrides)
+        finally:
+            log_dir = os.environ.get("INFERASIM_PARETO_POINT_LOGS")
+            if log_dir:
+                os.makedirs(log_dir, exist_ok=True)
+                name = re.sub(r"[^\w.=-]+", "_", f"{pt.parallelism}_c{pt.concurrency}_{pt.knobs}")
+                with open(os.path.join(log_dir, f"{name}.log"), "w") as f:
+                    f.write(buf.getvalue())
         if pt.mode == "benchmark" and not res.get("calibrated"):
             pt.feasible = False
             pt.reason = "anchor did not calibrate the projection"
