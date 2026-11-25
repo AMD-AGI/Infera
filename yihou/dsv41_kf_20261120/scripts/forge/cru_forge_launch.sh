@@ -15,6 +15,8 @@ for spec in "$@"; do
   FORGE_ROOT=$FR bash "$FR/prep_campaign.sh" "$OP" >/dev/null
   MODE=$MODE0; [ "$MODE" = auto ] && { [ -f "$C/engine/forge_experiments/run_state.json" ] && MODE=resume || MODE=fresh; }
   case "$MODE" in fresh) ARGS="" ;; resume) ARGS="--resume" ;; *) echo "bad mode $MODE"; exit 2 ;; esac
+  # a fresh campaign takes the per-op brief with prior-round results when one is staged (forge/prior/program_<op>.md)
+  [ "$MODE" = fresh ] && [ -f "$FR/prior/program_$OP.md" ] && ARGS="--program-md-file $FR/prior/program_$OP.md"
   docker inspect "yihou-dsv41kf-forge-$OP" >/dev/null 2>&1 && { echo "$OP already running"; continue; }
   mkdir -p "$C/logs"
   docker run -d --rm --name "yihou-dsv41kf-forge-$OP" --network host --ipc host --user "$(id -u):$(id -g)" \
