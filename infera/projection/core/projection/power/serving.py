@@ -207,6 +207,8 @@ class PoolLoad:
     idle_ms: float = 0.0
     prefill_comm_share: float = 0.0
     decode_comm_share: float = 0.0
+    # Offered load over capacity, when the busy time is not proportional to it.
+    offered_fraction: float | None = None
 
     @property
     def window_ms(self) -> float:
@@ -284,6 +286,16 @@ def serving_loads(perf: Any, inference_config: Any) -> list[PoolLoad]:
     if "offered_request_rate" in extras and not extras.get("saturated"):
         busy = _clamp01(float(extras.get("utilization", 1.0) or 0.0))
     prefill_frac = min(busy, busy * prompt_tps / prefill_tps) if prefill_tps > 0 else 0.0
+    offered = None
+    if "des_utilization" in extras:
+        offered = busy
+        # A light load still steps the engine for every request in flight, and a
+        # small decode batch streams the same weights as a full one, so the
+        # engine is busy far longer than offered/capacity suggests.  The DES
+        # replays the arrivals and measures that busy time directly.
+        busy = _clamp01(float(extras["des_utilization"]))
+        rate = float(extras.get("offered_request_rate", 0.0) or 0.0)
+        prefill_frac = min(busy, rate * input_len / prefill_tps) if prefill_tps > 0 else 0.0
     return [
         PoolLoad(
             name="engine",
@@ -293,6 +305,7 @@ def serving_loads(perf: Any, inference_config: Any) -> list[PoolLoad]:
             idle_ms=WINDOW_MS * (1.0 - busy),
             prefill_comm_share=prefill_comm,
             decode_comm_share=decode_comm,
+            offered_fraction=offered,
         )
     ]
 
@@ -426,9 +439,16 @@ class ServingPowerReport:
         h = min((p.headroom(capped) for p in self.pools), default=1.0)
         return h if math.isfinite(h) else 1.0
 
+    def _offered(self) -> float | None:
+        fracs = [p.load.offered_fraction for p in self.pools if p.load.offered_fraction is not None]
+        return min(fracs) if fracs else None
+
     @property
     def load_fraction(self) -> float:
         """Share of the uncapped capacity the offered load uses (1 = saturated)."""
+        offered = self._offered()
+        if offered is not None:
+            return min(1.0, offered)
         return min(1.0, 1.0 / self._headroom(False))
 
     @property
@@ -439,6 +459,8 @@ class ServingPowerReport:
     @property
     def delivered_fraction(self) -> float:
         """Share of the uncapped capacity actually served under the cap."""
+        if self._offered() is not None:
+            return self.load_fraction * min(1.0, self._headroom(True))
         return min(self.load_fraction, 1.0 / self._headroom(False) * self._headroom(True))
 
     def _gpus_doing(self, kind: str) -> int:
@@ -548,6 +570,7 @@ class ServingPowerReport:
             "capped_itl_ms": self.capped_itl_ms,
             "capped_decode_tps_per_gpu": self.capped_decode_tps_per_gpu,
             "capped_total_tps_per_gpu": self.capped_total_tps_per_gpu,
+            "delivered_decode_tps_per_gpu": self.delivered_decode_tps / self.num_gpus if self.num_gpus else 0.0,
             "joules_per_output_token": self.joules_per_output_token,
             "joules_per_total_token": self.joules_per_total_token,
             "tokens_per_joule_per_gpu": self.tokens_per_joule_per_gpu,

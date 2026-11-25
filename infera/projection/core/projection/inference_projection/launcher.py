@@ -447,6 +447,48 @@ def _project_power(args, inference_config, perf, recorder):
     return report
 
 
+def _project_power_des(args, inference_config, projector, perf, recorder, des):
+    """Serving power re-solved with the DES duty cycle and its mean decode batch."""
+    from infera.projection.core.projection.power.serving import ServingFootprintRecorder
+
+    point = des.get("point") if isinstance(des, dict) else None
+    if point is None or not getattr(point, "makespan_ms", 0):
+        return None
+    req = inference_config.request_config
+    batch = max(1, round(float((point.packing or {}).get("avg_decode_reqs", 0.0) or 1.0)))
+    ctx = int(req.input_seq_len) + int(req.output_seq_len) // 2
+    decode_rec = ServingFootprintRecorder.for_projector(
+        projector, getattr(args, "gpu_arch", None), getattr(args, "gpu_clock_mhz", None)
+    )
+    with decode_rec:
+        projector.decode_step_latency_ms(batch, ctx)
+    footprints = dict(recorder.footprints()) if recorder is not None else {}
+    if decode_rec.recorders["decode"].num_ops:
+        footprints["decode"] = decode_rec.footprints()["decode"]
+    perf.extras["des_utilization"] = float(point.utilization)
+    print(
+        f"[inferasim:Power] DES duty cycle: busy {point.utilization * 100:.0f}%, "
+        f"mean decode batch {batch}; re-solving serving power"
+    )
+    from infera.projection.core.projection.power.projector import PowerConfig
+    from infera.projection.core.projection.power.serving import project_serving_power
+
+    clock = getattr(args, "gpu_clock_mhz", None) or os.getenv("INFERASIM_GPU_CLOCK_MHZ")
+    report = project_serving_power(
+        perf,
+        inference_config,
+        gpu_arch=getattr(args, "gpu_arch", None),
+        config=PowerConfig.from_yaml(getattr(args, "power_config", None)),
+        footprints=footprints or None,
+        cap_w=getattr(args, "power_cap_w", None),
+        cap_mode=getattr(args, "power_cap_mode", None),
+        base_clock_mhz=float(clock) if clock else None,
+    )
+    if report is not None:
+        report.print()
+    return report
+
+
 def _scaling_bench_paths(args) -> list:
     """Extra benchmark artifacts for the TP-scaling fit (repeatable or comma-sep)."""
     raw = getattr(args, "load_benchmark_scaling", None) or []
@@ -1294,6 +1336,8 @@ def launch_projection_from_cli(args, overrides):
                 )
             _print_des(des)
             results["des"] = des
+            if power_on and not getattr(perf, "is_disaggregated", False):
+                results["power"] = _project_power_des(args, inference_config, projector, perf, recorder, des)
             if mix_path:
                 from . import step_mix
 
