@@ -27,9 +27,9 @@
    needs before capture (any new buffer must be allocated there, not inside the captured call).
 5. Correctness in-engine: workset `run_correctness.sh --impl` on the merged module + a short GSM8K-style smoke on the PD
    stack (bitwise is not expected; same gates as the workset, SNR >= 30 dB).
-6. e2e A/B on the PD stack (same node, same image, AgentX fast, golden acceptance, one variable): baseline vs overlay,
-   both roles. Expected ceiling from the profile: prefill mHC share 4.5% and decode 2.4% of GPU kernel time, so a 1.3x
-   seam gives at most ~1% prefill / ~0.6% decode kernel time — likely inside run-to-run noise; plan >=2 runs per arm.
+6. Hand-off to the PD leader (e2e is the leader's, not the kf teammate's): the merged module, its overlay recipe and the
+   expected ceiling. Expected ceiling from the profile: prefill mHC share 4.5% and decode 2.4% of GPU kernel time, so a 1.3x
+   seam gives at most ~1% prefill / ~0.6% decode kernel time — likely inside run-to-run noise (the leader decides whether an A/B is worth a run).
 
 ## Submission constraint (InferenceX, read 11-24)
 The pinned image must run unpatched (waiver otherwise); an official result needs the change upstream in aiter (and a
