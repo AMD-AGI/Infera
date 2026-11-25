@@ -26,15 +26,18 @@ the kernel, workset, notes or handoff. If the selected KB cannot be read, report
 that missing dependency before making kernel edits.
 
 
-## Prior rounds: start from them (read before planning round 1)
+## Goal of this campaign: >= 2x on the Mega-MHC kernel itself (user, 2026-11-25)
 
-Earlier campaigns on this same seam already found real kernel gains. Read these files first, port the best ideas into
-`aiter/ops/mega_mhc.py`, and build on them instead of rediscovering them. They are reference copies outside the
-workspace: read them, do not import them.
+The measured target is the HIP Mega-MHC seam kernel (`mega_mhc` and its embedded HIP source), on every case, and
+especially the live shapes (decode T180-384; prefill T16384, the live 16k-token step).
 
-- `/shared_nfs/yihou/dsv41_kf_20261120/forge/prior/round2_mxfp8_decode_8d6fb62.py` — previous round's final candidate (correctness passed under this workset's own scripts). Independently
-  measured, kernel-only: D_T180-384: zero-copy baseline 0.0166-0.0195 ms; this file 0.0129-0.0150 ms (~1.3x). It was written against an older harness whose `run()` packed outputs with a torch.cat
-  copy; that copy is gone from the current baseline, so keep the current `run()` packing and take only the kernel-side
-  ideas (launch configuration, fusion, HIP-source changes, Triton replacements).
-
-Their recorded Forge scores are not comparable with this run (different baseline); only this run's gate decides.
+Rules for this campaign:
+- `run()`, `_pack*`, `_SIDE`, `_weights`, `_packed`, `_load_tail_kernels` and the two Triton packing kernels are
+  measurement harness: do NOT change, fuse, move or remove them. vLLM has no packing; a speedup obtained by touching
+  them is discarded in review (the previous round's decode "1.3x" was exactly that: fusing the packing tail into the
+  HIP kernel, ~1.0-1.1x on the kernel itself).
+- Everything inside `mega_mhc(...)` and the HIP source it compiles is yours: tiling, split-K, wave/CU mapping,
+  Sinkhorn iteration scheme, fusion of internal stages, memory layout of internal scratch, launch configuration.
+  The function signature, return values and numerics gates stay as they are.
+- Previous round's final for this op: `/shared_nfs/yihou/dsv41_kf_20261120/forge/prior/round3_mxfp8_decode_2622958.py`, kernel-only 1.03-1.11x. Its kernel-side changes are a
+  starting point, its packing-side changes are not.
