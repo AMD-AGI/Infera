@@ -614,6 +614,10 @@ def _pack(big, small):
     return _t.cat([b.reshape(-1) for b in big] + [(x.float() * ((n / x.numel()) ** 0.5)).to(_t.bfloat16).reshape(-1) for x in small])
 
 
+# The harness execs this baseline from the Definition string, and Triton's @jit needs its kernels in a real file
+# (inspect.getsource). The two small packing kernels are therefore written to a temp file once and imported; when this
+# module itself is a file (Forge's engine checkout) the same path works unchanged.
+_TAIL_SRC = r'''
 import triton
 import triton.language as tl
 
@@ -656,7 +660,27 @@ def _mxfp8_pack_kernel(q, post, comb, nxt, sc, out_q, out_tail, NQ, T4, NS, s0, 
         d = tl.load(sc + tl.maximum(i - 6 * T4, 0), mask=m3, other=0).to(tl.float32)
         v = tl.where(m0, a * s0, tl.where(m1, b * s1, tl.where(m2, c * s2, d * s3)))
         tl.store(out_tail + i, v.to(tl.bfloat16, fp_downcast_rounding="rtne"), mask=i < 6 * T4 + NS)
+'''
 
+
+def _load_tail_kernels():
+    import hashlib, importlib.util, os, tempfile
+    d = os.path.join(tempfile.gettempdir(), "mhc_ws_tail_kernels")
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, "tail_%s.py" % hashlib.sha1(_TAIL_SRC.encode()).hexdigest()[:16])
+    if not os.path.exists(path):
+        tmp = path + ".%d.tmp" % os.getpid()
+        with open(tmp, "w") as f:
+            f.write(_TAIL_SRC)
+        os.replace(tmp, path)
+    spec = importlib.util.spec_from_file_location("mhc_ws_tail_kernels", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod._pack_tail_kernel, mod._mxfp8_pack_kernel
+
+
+_pack_tail_kernel, _mxfp8_pack_kernel = _load_tail_kernels()
+import triton
 
 def _packed(fn):
     key = (fn.data_ptr(), tuple(fn.shape))
