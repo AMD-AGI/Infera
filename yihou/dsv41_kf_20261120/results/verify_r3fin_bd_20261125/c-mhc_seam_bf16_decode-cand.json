@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "generated_by": "run_correctness.sh",
+  "environment": {
+    "node": "crsuse2-m2m-v3-140",
+    "gpu_arch": "gfx950",
+    "gpu_count": 1,
+    "tp_size": 1,
+    "container": "yihou-dsv41kf-ws (ephemeral, --rm)",
+    "image_id": "sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32",
+    "premise_checked_against": "self (not independently confirmed)"
+  },
+  "started_at": "2026-11-25T11:02:21Z",
+  "impl": "candidate",
+  "impl_path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/r3fin_bd/impl/mhc_seam_bf16_decode-b9bab23.py",
+  "operators": [
+    {
+      "operator_id": "mhc_seam_bf16_decode",
+      "ran": true,
+      "failure": null,
+      "passed": true,
+      "gates": {
+        "snr_db": 30.0,
+        "extra": [
+          {
+            "name": "no_nan",
+            "tolerance": null
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "case_id": "D_T180",
+          "uuid": "9efad7c4ea5ed19e",
+          "snr_db": 64.39910411834717,
+          "allclose": null,
+          "extra": {
+            "no_nan": true
+          },
+          "passed": true,
+          "failure": null
+        },
+        {
+          "case_id": "D_T258",
+          "uuid": "7b28029a2b034fb6",
+          "snr_db": 63.99038791656494,
+          "allclose": null,
+          "extra": {
+            "no_nan": true
+          },
+          "passed": true,
+          "failure": null
+        },
+        {
+          "case_id": "D_T318",
+          "uuid": "5961b9e3c4ba33f6",
+          "snr_db": 64.3174695968628,
+          "allclose": null,
+          "extra": {
+            "no_nan": true
+          },
+          "passed": true,
+          "failure": null
+        },
+        {
+          "case_id": "D_T384",
+          "uuid": "dd165af3150461dd",
+          "snr_db": 64.78677272796631,
+          "allclose": null,
+          "extra": {
+            "no_nan": true
+          },
+          "passed": true,
+          "failure": null
+        }
+      ]
+    }
+  ],
+  "passed": true,
+  "finished_at": "2026-11-25T11:02:56Z",
+  "impl_read": {
+    "path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/r3fin_bd/impl/mhc_seam_bf16_decode-b9bab23.py",
+    "sha256": "6ab8c3c94ee53d0b740ab66ae0262d635708bb1290dbd6cfebddc007e2c884b7",
+    "bytes": 59533,
+    "loaded_by": "exec_of_file_contents"
+  }
+}

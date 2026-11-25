@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "generated_by": "run_performance.sh",
+  "environment": {
+    "node": "crsuse2-m2m-v3-140",
+    "gpu_arch": "gfx950",
+    "gpu_count": 1,
+    "tp_size": 1,
+    "container": "yihou-dsv41kf-ws (ephemeral, --rm)",
+    "image_id": "sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32",
+    "premise_checked_against": "self (not independently confirmed)"
+  },
+  "started_at": "2026-11-25T11:02:41Z",
+  "impl": "candidate",
+  "impl_path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/r3fin_mp/impl/mhc_seam_mxfp8_prefill-3ba92f5.py",
+  "operators": [
+    {
+      "operator_id": "mhc_seam_mxfp8_prefill",
+      "ran": true,
+      "failure": null,
+      "weighted_mean_ms": 0.1927284070601066,
+      "shapes": [
+        {
+          "case_id": "P_T1280",
+          "uuid": "ceaf7e718a6f04ed",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.04620783030986786,
+            0.044510746374726295,
+            0.04246627911925316,
+            0.041827792301774025,
+            0.041636889800429344
+          ],
+          "weighted_mean_ms": 0.043329907581210136,
+          "median_ms": 0.04246627911925316,
+          "rsd": 0.04069370680350469
+        },
+        {
+          "case_id": "P_T4121",
+          "uuid": "c1e228bacb3dccbc",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.11747309006750584,
+            0.11416713241487741,
+            0.11375933885574341,
+            0.11386763770133257,
+            0.11372193694114685
+          ],
+          "weighted_mean_ms": 0.11459782719612122,
+          "median_ms": 0.11386763770133257,
+          "rsd": 0.012618932004122818
+        },
+        {
+          "case_id": "P_T16384",
+          "uuid": "6004b74d6e32d259",
+          "groups": 5,
+          "iters_total": 500,
+          "per_group_ms": [
+            0.4254768881946802,
+            0.4204509733244777,
+            0.41856458876281977,
+            0.4183898912742734,
+            0.4184050904586911
+          ],
+          "weighted_mean_ms": 0.42025748640298843,
+          "median_ms": 0.41856458876281977,
+          "rsd": 0.006478586098615905
+        }
+      ]
+    }
+  ],
+  "protocol": {
+    "groups": 5,
+    "iters_per_group": 100,
+    "warmup": 20,
+    "timing": "cuda_graph_replay"
+  },
+  "correctness_report": null,
+  "noise_floor": 1.1152,
+  "finished_at": "2026-11-25T11:02:45Z",
+  "impl_read": {
+    "path": "/shared_nfs/yihou/dsv41_kf_20261120/verify/r3fin_mp/impl/mhc_seam_mxfp8_prefill-3ba92f5.py",
+    "sha256": "35450da15cf563b0e500343e4aa57843786167762b3a4aabe246d458bc70c8a2",
+    "bytes": 66147,
+    "loaded_by": "exec_of_file_contents"
+  }
+}

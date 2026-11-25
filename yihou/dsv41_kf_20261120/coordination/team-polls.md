@@ -21,3 +21,154 @@
 - 2026-11-22T10:12Z poll: no node held (r-1122172115-ce13 released after kfp-b); hot_ops.md delivered; next = mHC workset (P+D), machine for Forge to be decided with user.
 - 2026-11-22T10:36Z poll: no node held; workset plan fixed (e2e-flow build_workset method, 2 Mega-MHC seam ops, ref = vllm torch mHC + rms_norm + mxfp8 quant, real hc weights); writing definitions (CPU).
 - 2026-11-22T15:23Z poll: mHC workset built (2 ops x 7 live shapes; harness verbatim; MI300X smoke: bf16 SNR 87-96 dB except P_T4121 5.06 dB on gfx942 - to recheck on gfx950; mxfp8 needs gfx950). Validation node r-1122232113-b083 job 304289 pending (until 16:21Z). User: Forge on crusoe, 2 ops in parallel. Sources: AKLR main 766a200e, Hyperloom AKLR 7d51b4af.
+- 2026-11-23T04:42Z poll: mission unchanged; workset + Forge kit ready; crusoe r-1123124216-8726 waiting; no containers.
+- 2026-11-23T09:28Z poll: Forge blocked on openai (login unreachable; r-1123141636-dc33 not yet seen by manager). State + resume launcher ready (forge_cru). No node, no containers.
+- 2026-11-23T09:56Z poll: 2nd sighting Forge blocked (openai login unreachable since 11-22 10:03Z; r-1123141636-dc33 unseen). Intervention: user informed with options at 06:20Z; no valid local alternative (a16-19 is gfx942, workset/claims are gfx950). Waiting.
+- 2026-11-23T10:16Z poll: unchanged, Forge waits for openai (login unreachable); no node, no containers.
+- 2026-11-23T10:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T10:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T11:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T11:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T11:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T12:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T12:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T12:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T13:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T13:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T13:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T14:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T14:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T14:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T15:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T15:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T15:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T16:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T16:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T16:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T17:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T17:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T17:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T18:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T18:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T18:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T19:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T19:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T19:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T20:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T20:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T20:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T21:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T21:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T21:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T22:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T22:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T22:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T23:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T23:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-23T23:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T00:16Z poll: unchanged, Forge waits for openai (request past its end time, never seen by manager); no node, no containers.
+- 2026-11-24T00:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T00:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T01:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T01:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T01:57Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T02:16Z poll: openai request extended to 11-25 00:13 CST; still blocked (openai login down); no node, no containers.
+- 2026-11-24T02:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T02:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T03:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T03:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T03:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T04:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T04:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T04:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T05:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T05:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T05:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T06:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T06:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T06:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T07:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T07:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T07:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T08:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T08:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T08:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T09:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T09:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T09:56Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T10:16Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T10:36Z poll: unchanged, Forge waits for openai; no node, no containers.
+- 2026-11-24T10:57Z poll: openai query still failing (squeue rc=255); r-1123141636-dc33 queued, not seen by manager; no node held, no yihou-dsv41kf-* containers. Forge waits for openai.
+- 2026-11-24T11:16Z poll: openai query still failing (squeue rc=255); r-1123141636-dc33 queued, not seen by manager; no node, no containers. Forge waits for openai.
+- 2026-11-24T11:36Z poll: openai query still failing (squeue rc=255); r-1123141636-dc33 queued, not seen by manager; no node, no containers. Forge waits for openai.
+- 2026-11-24T11:56Z poll: openai query still failing (squeue rc=255); r-1123141636-dc33 queued, not seen by manager; no node, no containers. Forge waits for openai.
+- 2026-11-24T12:16Z poll: openai query still failing (squeue rc=255); r-1123141636-dc33 queued, not seen by manager; no node, no containers. Forge waits for openai.
+- 2026-11-24T12:36Z poll: openai query still failing (squeue rc=255); r-1123141636-dc33 queued, not seen by manager; no node, no containers. Forge waits for openai.
+- 2026-11-24T12:56Z poll: openai query still failing (squeue rc=255); r-1123141636-dc33 queued, not seen by manager; no node, no containers. Forge waits for openai.
+- 2026-11-24T13:16Z poll: openai query still failing (squeue rc=255); r-1123141636-dc33 queued, not seen by manager; no node, no containers. Forge waits for openai.
+- 2026-11-24T13:36Z poll: openai query still failing (squeue rc=255); r-1123141636-dc33 queued, not seen by manager; no node, no containers. Forge waits for openai.
+- 2026-11-24T13:56Z poll: openai query still failing (squeue rc=255); r-1123141636-dc33 queued, not seen by manager; no node, no containers. Forge waits for openai.
+- 2026-11-24T14:16Z poll: openai query still failing (squeue rc=255); r-1123141636-dc33 queued, not seen by manager; no node, no containers. Forge waits for openai.
+- 2026-11-24T14:26Z user: widen to all nodes; filed crusoe r-1124222612-e32f (burst-p2 x1 8h). Plan on grant: Forge resume GPU0,1 + gpu-burn GPU4-7.
+- 2026-11-24T14:47Z poll: crusoe 309219 (bf16 pair, iter 2) + 309224 (mxfp8 pair) running, burn 4-7, node gpu_use 100%. mxfp8_prefill resume failed rc=1 ('resume state has no pristine per-case timings' — it had been stopped during baseline); state moved to runs/mhc_seam_mxfp8_prefill/aborted_20261124/, restarted fresh on 309224 GPU1. agentx 26c9 pending QOSGrpNodeLimit; openai query failing.
+- 2026-11-24T14:53:48Z consolidated: all 4 Forge campaigns on oai 309224 (GPU0-3), burn 4-7; bf16 pair resumed into iter 3/4. Released burst e32f (309219) + agentx 26c9. Peers (0a, muse-3e, aiopt-10, ef) hold no crusoe jobs; pool manager will not record priority from a peer message (needs the user).
+- 2026-11-24T14:56:19Z poll: only 309224 (oai) held, 8 containers up; bf16_decode iter 4, bf16_prefill iter 3, mxfp8_decode iter 1, mxfp8_prefill baseline; best 1.000x all. Released openai dc33 (one-node policy; campaigns already on crusoe oai).
+- 2026-11-24T15:17:26Z poll: FOUND every Forge iteration REVERT_INTEGRITY (WorkspaceSafetyError: new non-ignored files forge_experiments/llm_usage.json) -> no candidate ever measured (bf16 4 iters, mxfp8 1 each). Root cause: our engine workspaces lacked the ignore list Forge examples write (forge_experiments/ etc). Fixed live via .git/info/exclude in all 4 engines + prep_campaign.sh (08268f2eb). Verify next iterations measure candidates.
+- 2026-11-24T15:36:14Z poll: 309224 only; best bf16_d 1.0115x (iter6), bf16_p 1.000 (iter6), mxfp8_d 1.000 (iter4), mxfp8_p 1.0100 (iter3). openai dc33 release pending (cluster unreachable).
+- 2026-11-24T15:56:05Z poll: 309224 only; iters 7/7/5/5, best 1.0115/1.000/1.000/1.0100. No new milestone.
+- 2026-11-24T16:16:05Z poll: 309224 only; iters 8/8/6/6, best 1.0232/1.000/1.000/1.0100.
+- 2026-11-24T16:36:22Z poll: 309224 only; bf16_prefill first KEEP 1.0129x (iter 9); iters 9/10/8/6, best 1.0232/1.0129/1.000/1.0100.
+- 2026-11-24T16:56:08Z poll: 309224 only; iters 10/11/10/7, best 1.0232/1.0129/1.000/1.0100. mxfp8_decode: 0 KEEP in 9 iterations (first sighting, record only).
+- 2026-11-24T17:20:27Z poll (2nd sighting mxfp8_decode no KEEP -> intervened): ROOT CAUSE the workset driver timed the Definition baseline, not the edited file — it loads <ws>/../aiter/ops/mega_mhc.py only when its workset dir is named .infera_forge_workset (or E2E_FORGE_IMPL/--impl); ours lived in runs/<op>/ws. All prior KEEPs (1.01-1.02x) were noise. Old runs moved to forge/runs_invalid_driver_20261124/. prep_campaign.sh now follows agent-sys-kernel-forge 30_run_forge.sh (workset inside engine as .infera_forge_workset + prepare_forge_workspace.py). Relaunched all 4 fresh 17:19Z, 4.5 h.
+- 2026-11-24T17:37:23Z poll: 309224 only; 4 restarted campaigns in the Analysis Agent phase (profiling per case, files updated within 3 min); no gate result yet.
+- 2026-11-24T17:56:54Z poll: 309224; 4 campaigns iter 1-2. Started independent verify 'warm1' of the 4 warm-start commits on GPU 7 (burn g7 stopped; restart after): workset run_correctness + run_performance (eager and cuda_graph_replay), baseline vs --impl. Out: /shared_nfs/yihou/dsv41_kf_20261120/verify/warm1.
+- 2026-11-24T18:16:21Z poll: 309224; bf16_d 2.705 (iter1), bf16_p 2.959 (iter2), mxfp8_d 3.484 (iter2), mxfp8_p 1.046 (iter1) — Forge scores dominated by the workset output-pack artefact (verify warm1); awaiting user decision on rebasing the workset baseline to zero-copy.
+- 2026-11-24T18:36:07Z poll: 309224; bf16_d 2.705 (iter3), bf16_p 2.959 (iter2, long iter), mxfp8_d 3.925 (iter3), mxfp8_p 3.318 (iter3); awaiting user on workset rebase.
+- 2026-11-24T18:56:23Z poll: 309224; bests bf16_d 3bcef62 2.705, bf16_p 7473ad4 2.959, mxfp8_d c07f101 3.925, mxfp8_p bd2a52a 3.379. Started verify best2 (3 new commits) on GPU 7 (burn g7 paused).
+- 2026-11-24T19:16:11Z poll: 309224; iters 5/3/4/4; bf16_decode no KEEP since warm start (4 iters); bf16_prefill iter 3 long (~40 min). awaiting user on workset rebase.
+- 2026-11-24T19:36:09Z poll (2nd sighting bf16_decode no KEEP -> looked): iters 1-4 NO_CHANGES; agent plans: Triton rewrite / stream changes / Gluon owned path all slower or failed kill gates, keep canonical HIP kernel + tail. Some in-session gates ALLOWed ~2.98x (vs 2.705 best) yet the sessions ended without submitting — not explained. No action taken.
+- 2026-11-24T19:56:09Z poll: 309224; iters 5/4/7/6; best 2.705/2.959/4.325/3.379 (Forge). bf16_decode iter 5 and bf16_prefill iter 4 long-running.
+- 2026-11-24T20:16:07Z poll: 309224 (ends 22:28Z, manager asked; replied no extension, campaigns end ~21:50Z); iters 7/5/7/6; best 3.378/2.959/4.325/3.379.
+- 2026-11-24T20:36:42Z poll: 309224; mxfp8_decode 4.442x (iter7 KEEP); iters 7/5/8/7; best 3.378/2.959/4.442/3.519.
+- 2026-11-24T20:56:08Z poll: 309224; bf16_decode 3.670x (iter7 KEEP); iters 8/6/8/9; best 3.670/2.959/4.442/3.519; ~55 min left in campaigns.
+- 2026-11-24T21:16:07Z poll: 309224; iters 8/6/9/9; best 3.670/2.959/4.489/3.519.
+- 2026-11-24T21:38:11Z poll: all 4 campaigns done; verified finals; node 309224 released.
+- 2026-11-24T21:56:02Z poll: no pool requests/nodes held; Forge round done + verified; waiting for user (workset zero-copy rebase rerun vs vLLM integration/e2e A/B).
+- 2026-11-24T22:16:02Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-24T22:36:01Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-24T22:56:02Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-24T23:16:01Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-24T23:36:03Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-24T23:56:02Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T00:16:03Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T00:36:01Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T00:56:24Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T01:16:01Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T01:36:03Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T01:56:02Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T02:16:02Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T02:36:01Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T02:56:02Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T03:16:02Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T03:36:02Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T03:56:03Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T04:16:03Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T04:36:02Z poll: no requests/nodes; waiting for user decision.
+- 2026-11-25T04:56:02Z poll: no requests/nodes; status+options sent to user (recommend workset zero-copy rebase + Forge rerun).
+- 2026-11-25T05:18:24Z poll: 310683 (oai) only; round 3 measuring baselines (started 05:13Z); 8 containers (4 forge + 4 burn).
+- 2026-11-25T05:36:08Z poll: 310683 only; round 3: bf16 pair in iter 1 (1.000x), mxfp8 pair still in analysis.
+- 2026-11-25T05:56:08Z poll: 310683 only; round 3 all in iter 1 (1.000x).
+- 2026-11-25T06:16:07Z poll: 310683 only; round 3 all still iter 1 (1.000x) after ~1 h (first sighting, record only).
+- 2026-11-25T06:41:06Z poll: v3-246 excluded (manager confirms sclk 93-101 MHz, low-power state); waiting for replacement oai node; no containers.
+- 2026-11-25T06:56:05Z poll: 310862 (v3-001) only; round 3 started 06:45Z, in analysis; node healthy.
+- 2026-11-25T07:16:04Z poll: 310862 only; round 3 early (iter 1 / analysis).
+- 2026-11-25T07:36:06Z poll: 310862 only; round 3 bf16_prefill 1.237x (iter 1 KEEP), others iter 1.
+- 2026-11-25T07:56:03Z poll: 310862 only; prior-brief round 3 in analysis (started 07:43Z).
+- 2026-11-25T08:16:04Z poll: 310862 only; round 3 (prior briefs + warm starts): bf16_d 1.117 (restarted 08:11Z), bf16_p 1.180, mxfp8_p 1.258, mxfp8_d 1.000.
+- 2026-11-25T08:49:36Z poll: 311081 (v3-140) only; anchors fixed; round 3 running.
+- 2026-11-25T09:01:05Z poll: 311081 only; bf16_d iter 1 (1.000x, no warm start this time), others analysis; burn 85 ops/s healthy. KB PR #11 (concurrent-start anchor trap).
+- 2026-11-25T09:35:23Z poll: 311081 only; round 3: bf16_d 1.289, bf16_p 1.224 (iter 2), mxfp8_d 1.347, mxfp8_p 1.178 (iter 1); integration plan draft committed. GPUs 4-5 idle pending user (burn 4-7 vs 6-7).
+- 2026-11-25T09:55:26Z poll: 311081 only; round 3 iter 2 (1.289/1.224/1.370/1.257); burn on 5-7 (GPU4 refused by gpu-burn precheck, unresolved).
+- 2026-11-25T10:15:24Z poll: 311081 only; round 3 running; mid-run verify r3mid_* on GPU 4 in progress.
+- 2026-11-25T10:35:22Z poll: 311081 only; round 3 bests 1.307/1.259/1.370/1.328 (Forge); mid-run verify: decode pair ~1.3x real, prefill gain only at T4121.
+- 2026-11-25T10:55:23Z poll: 311081 only; bf16_p done (1.312 Forge); others finishing by ~11:25Z. Correction posted: decode gains mostly harness tail.

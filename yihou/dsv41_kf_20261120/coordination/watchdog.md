@@ -4,3 +4,94 @@
 - 2026-11-22T09:33Z kfp-b: 4 agg engines loading weights (~5 min), 0 errors, GPUs idle (load phase, pool excused until 09:45Z).
 - 2026-11-22T09:43Z kfp-b: 4 engines ready (781 s), smoke OK, AgentX c512 started 09:41Z; 30090 readiness-port bind errors are benign (one shared port, 'serving without one'). Windows at +1200 s (~10:01Z).
 - 2026-11-22T09:52Z kfp-b: AgentX running, 8 GPUs busy, acceptance 3.52 (golden), err-lines only the benign 30090 bind; windows ~10:01Z.
+- 2026-11-23T04:53Z Forge campaigns started (bf16 decode GPU0, bf16 prefill GPU1); watchdog cron eea351ea.
+- 2026-11-24T14:44:27Z watchdog: 309219+309224 RUNNING, all 4 forge + 8 burn containers up; bf16_decode iter 3, bf16_prefill iter 2 (best 1.000x); mxfp8 pair in baseline. agentx pending.
+- 2026-11-24T15:00:17Z watchdog: 309224 RUNNING, 8 containers; iters bf16_d 4, bf16_p 3, mxfp8_d 1, mxfp8_p 1; best 1.000x.
+- 2026-11-24T15:10:29Z gpu-burn switched to v2 on 309224 GPUs 4-7 (busy 100%); v2 bug: no writable /tmp on crusoe -> fixed by GPU_STRESS_SCRATCH_DIR.
+- 2026-11-24T15:20:35Z watchdog: 309224 RUNNING, 8 containers. After the exclude fix mxfp8 iter 2 now measures candidates in-session (decode 0.999-1.001x, prefill 1.001x; blocked as not faster). bf16 iter 5 still in progress (started before fix). best 1.000x all.
+- 2026-11-24T15:30:39Z watchdog: first KEEPs after the fix: bf16_decode iter 5 1.0115x (SNR 80 dB), mxfp8_prefill iter 2 1.0100x (SNR 81.4 dB) (Forge search scores, not yet independently re-measured). bf16_prefill iter 5, mxfp8_decode iter 3 at 1.000x. 8 containers up.
+- 2026-11-24T15:41:41Z watchdog: 309224 RUNNING, 8 containers; best bf16_d 1.0115, bf16_p 1.000, mxfp8_d 1.000, mxfp8_p 1.0100 (iter 6/6/4/4). No change.
+- 2026-11-24T15:50:19Z watchdog: 309224 RUNNING, 8 containers; iters 7/7/4/4, best unchanged (1.0115/1.000/1.000/1.0100).
+- 2026-11-24T16:00:18Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 7/7/5/5).
+- 2026-11-24T16:10:23Z watchdog: 309224 RUNNING, 8 containers; bf16_decode new best 1.0232x (iter 7 KEEP); iters 8/8/6/5; others unchanged.
+- 2026-11-24T16:20:19Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 8/8/6/6).
+- 2026-11-24T16:30:20Z watchdog: 309224 RUNNING, 8 containers; iters 9/9/7/6, best unchanged.
+- 2026-11-24T16:40:36Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 9/10/8/6); mxfp8_prefill iter 6 active (log updated 16:40, candidates 0.975-0.98x blocked).
+- 2026-11-24T16:50:21Z watchdog: 309224 RUNNING, 8 containers; iters 10/11/9/7, best unchanged.
+- 2026-11-24T17:00:23Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 10/11/10/7).
+- 2026-11-24T17:10:19Z watchdog: 309224 RUNNING, 8 containers; iters 10/12/11/8, best unchanged.
+- 2026-11-24T17:21:47Z watchdog: 309224 RUNNING, 8 containers; 4 fresh campaigns in startup (2 min in, normal codex-probe noise); baseline pending.
+- 2026-11-24T17:31:40Z watchdog: 309224 RUNNING, 8 containers; 4 campaigns past baseline (17:22-17:23Z), iteration 1 planning (logs quiet ~8 min, as in earlier runs).
+- 2026-11-24T17:41:38Z watchdog: 309224 RUNNING, 8 containers. Restarted campaigns warm-started from Forge's experience KB (forge/home/.cache/hyperloom/knowledge: champion rewrite-mega_mhc-31774ddf64d1, recorded by the invalid runs as 1.0232x) and the corrected driver measured it at: bf16_decode 2.705x (0.0497->0.0186 ms), bf16_prefill 2.189x (0.5052->0.2028), mxfp8_decode 1.142x (0.0619->0.0563), mxfp8_prefill 1.046x (0.6567->0.6361). Forge numbers, unverified; need independent re-measure (correctness + perf) of the warm-start commit.
+- 2026-11-24T17:50:18Z watchdog: 309224 RUNNING, 8 containers; all 4 in iteration 1 (best 2.705/2.189/1.142/1.046 from warm start).
+- 2026-11-24T18:01:01Z verify warm1 done: all 4 pass correctness. bf16 ~2.0-2.8x is the workset's output-pack copy removed (harness artefact, HIP kernel unchanged); mxfp8 ~1.00x (Forge 1.14/1.05 not reproduced). results/verify_warm1_20261124/SUMMARY.md. burn g7 restarted.
+- 2026-11-24T18:01:34Z watchdog: 309224 RUNNING, 8 containers; bf16_prefill iter 1 KEEP 2.959x (vs warm 2.189x, i.e. ~1.35x over the zero-copy anchor; Forge score, unverified). Others still iter 1.
+- 2026-11-24T18:10:22Z watchdog: 309224 RUNNING, 8 containers; mxfp8_decode iter 1 KEEP 3.484x (Forge score, unverified). Others unchanged.
+- 2026-11-24T18:20:24Z watchdog: 309224 RUNNING, 8 containers; unchanged (all iter 2; 2.705/2.959/3.484/2.834).
+- 2026-11-24T18:30:22Z watchdog: 309224 RUNNING, 8 containers; mxfp8_prefill iter 2 KEEP 3.318x (Forge score). Others unchanged.
+- 2026-11-24T18:40:20Z watchdog: 309224 RUNNING, 8 containers; all iter 3, best unchanged (2.705/2.959/3.925/3.318).
+- 2026-11-24T18:50:19Z watchdog: 309224 RUNNING, 8 containers; unchanged (iter 3 all).
+- 2026-11-24T18:59:59Z verify best2: bf16_p 7473ad4 pass, only T4121 beyond zero-copy anchor (1.56x); mxfp8_d c07f101 pass 3.3-3.6x vs packed baseline; mxfp8_p bd2a52a FAILS P_T1280 (Triton CompilationError) in our harness run, no perf. results/verify_best2_20261124/. burn g7 restarted.
+- 2026-11-24T19:00:22Z watchdog: 309224 RUNNING, 8 containers; mxfp8_decode 4.036x (iter3 KEEP); iters 4/3/4/4; others unchanged.
+- 2026-11-24T19:10:23Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 4/3/4/4).
+- 2026-11-24T19:20:19Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 5/3/4/4).
+- 2026-11-24T19:30:18Z watchdog: 309224 RUNNING, 8 containers; mxfp8_decode 4.136x (iter4 KEEP); iters 5/4/5/6.
+- 2026-11-24T19:40:17Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 5/4/5/6).
+- 2026-11-24T19:50:19Z watchdog: 309224 RUNNING, 8 containers; mxfp8_decode 4.325x (iter6 KEEP); iters 5/4/7/6.
+- 2026-11-24T20:00:20Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 5/4/7/6).
+- 2026-11-24T20:10:30Z watchdog: 309224 RUNNING, 8 containers; bf16_decode 3.378x (iter5 KEEP), iters 7/4/7/6.
+- 2026-11-24T20:21:05Z watchdog: 309224 RUNNING, 8 containers; mxfp8_prefill 3.519x (iter6 KEEP); iters 7/5/7/7.
+- 2026-11-24T20:30:23Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 7/5/7/7).
+- 2026-11-24T20:40:38Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 7/5/8/7).
+- 2026-11-24T20:50:20Z watchdog: 309224 RUNNING, 8 containers; best unchanged (iters 7/5/8/8).
+- 2026-11-24T21:00:19Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 8/6/8/9).
+- 2026-11-24T21:10:19Z watchdog: 309224 RUNNING, 8 containers; mxfp8_decode 4.489x (iter8 KEEP); iters 8/6/9/9.
+- 2026-11-24T21:20:18Z watchdog: 309224 RUNNING, 8 containers; unchanged (iters 8/6/9/9).
+- 2026-11-24T21:30:55Z watchdog: bf16_decode, bf16_prefill, mxfp8_prefill ended rc=0 (best 3da442a 3.789x / 7473ad4 2.959x / 7c324b6 3.578x); mxfp8_decode still running (589dcd8 4.489x). Verify final3b (GPU1: bf16_d 3da442a, mxfp8_p 7c324b6) + recheck_bd2a (GPU2) started.
+- 2026-11-24T21:33:15Z verify final3b: bf16_decode 3da442a pass (SNR ~64 dB), 0.0125-0.0137 ms vs packed base 0.033-0.045 (2.6-3.3x) and vs zero-copy warm start 0.016-0.018 (~1.3x); mxfp8_prefill 7c324b6 pass, 0.043/0.112/0.43 ms vs base 0.137/0.435/1.295 (3.0-3.9x), no zero-copy anchor measured for mxfp8. recheck bd2a52a: P_T1280 CompilationError reproduced (deterministic).
+- 2026-11-24T21:38:11Z campaigns all ended rc=0; verify final_mxd: mxfp8_decode 8d6fb62 pass, 0.0129-0.0150 ms vs packed base 0.048-0.062 (3.7-4.2x). Burners stopped, 0 yihou containers, released r-1124222832-efda.
+- 2026-11-25T05:15:21Z zero-copy workset (mhc_ws4) validated on 310683: all pass; bf16 D 0.0154-0.0177 ms, P 0.0464/0.1641/0.3694; mxfp8 D 0.0166-0.0199, P 0.0629/0.1894/0.4422. (ws2 failed: Triton @jit needs a file -> tail kernels materialised to a temp file.) Forge round 3 launched fresh 5.5 h 05:13Z GPUs 0-3; burn 4-7.
+- 2026-11-25T05:24:44Z watchdog: 310683 RUNNING, 8 containers; round 3 past baseline (05:15Z), analysis phase, no warm-start line this time.
+- 2026-11-25T05:34:41Z watchdog: 310683 RUNNING, 8 containers; bf16_prefill in iteration 1 (1.000x), others still in analysis.
+- 2026-11-25T05:44:44Z watchdog: 310683 RUNNING, 8 containers; bf16_d/bf16_p/mxfp8_p iter 1 (1.000x), mxfp8_d analysis.
+- 2026-11-25T05:54:40Z watchdog: 310683 RUNNING, 8 containers; all 4 in iteration 1 (1.000x).
+- 2026-11-25T06:04:41Z watchdog: 310683 RUNNING, 8 containers; unchanged (all iter 1, 1.000x).
+- 2026-11-25T06:14:42Z watchdog: 310683 RUNNING, 8 containers; all iter 1 (1.000x), iteration 1 long (~45 min).
+- 2026-11-25T06:24:40Z watchdog: 310683 RUNNING, 8 containers; unchanged (all iter 1).
+- 2026-11-25T06:35:17Z watchdog: 310683 RUNNING, 8 containers; all iter 1 (>1 h).
+- 2026-11-25T06:40:43Z NODE DEGRADED: v3-246 (310683) all GPUs ~400x slower from 05:31-05:36Z (gpu-burn g4 83->0.2 ops/s, 1400->350 W; mHC 0.017->3.6-6 ms; rocm-smi low-power warning). Round 3 since then invalid (all candidates 0.0006-0.003x vs pre-degradation baseline). Stopped all containers, runs -> forge/runs_round3a_v3-246_degraded_20261125, excluded node; manager re-acquires. Relaunch fresh on the new node.
+- 2026-11-25T06:46:27Z v3-001 (310862): ws4 validation pass, timings match v3-246 pre-degradation; gemm_bf16 burn op_ms 11.7-12.0 (healthy). Round 3 relaunched fresh 4.5 h on GPUs 0-3; burn 4-7 gemm_bf16.
+- 2026-11-25T06:50:33Z watchdog: 310862 RUNNING; burn g4-g7 82-85 ops/s @1388-1401 W (healthy); round 3 in baseline/analysis.
+- 2026-11-25T07:01:21Z watchdog: 310862 RUNNING; burn 80-82 ops/s @1256-1400 W (healthy); round 3 still in analysis.
+- 2026-11-25T07:10:31Z watchdog: 310862 RUNNING; burn 83-86 ops/s @1385-1401 W; bf16_prefill iter 1, others analysis.
+- 2026-11-25T07:20:32Z watchdog: 310862 RUNNING; burn 82-84 ops/s @1393-1400 W; all 4 in iter 1 (1.000x).
+- 2026-11-25T07:30:32Z watchdog: 310862 RUNNING; burn 82-85 ops/s @1387-1400 W; bf16_prefill iter 1 KEEP 1.237x vs zero-copy baseline (Forge score); others iter 1.
+- 2026-11-25T07:40:32Z watchdog: 310862 RUNNING; burn 82-85 ops/s @1394-1399 W; unchanged (1.000/1.237/1.000/1.000).
+- 2026-11-25T07:44:10Z user idea: feed prior results. Round 3 restarted 07:43Z fresh 3.4 h with per-op briefs scripts/forge/prior/program_<op>.md (prior round-2 finals + round-3a bests as reference files in forge/prior/, measured kernel-only gains). Round-3a (no prior; KB key changed to pack_tail so no warm start) kept in runs_round3b_v3-001_noprior_20261125: bf16_d 1.126, bf16_p 1.237, mxfp8_p 1.152.
+- 2026-11-25T07:50:34Z watchdog: 310862 RUNNING; burn 81-84 ops/s @1363-1389 W; prior-brief round 3 in startup/baseline.
+- 2026-11-25T08:00:32Z watchdog: 310862 RUNNING; burn 81-85 ops/s @1270-1400 W; round 3 still in analysis.
+- 2026-11-25T08:11:38Z watchdog: burn 83-86 ops/s healthy. Warm starts now apply (KB key pack_tail from round 3a): bf16_p 1.180x, mxfp8_p 1.258x, mxfp8_d none. bf16_decode anchor WRONG: baseline measured 0.0455 ms at 07:45 (validation 0.015-0.018, round3a 0.017) -> warm start scored 2.40x for 0.0190 ms. Restarted bf16_decode fresh 3.0 h 08:11Z (old run -> runs_round3c_bf16_decode_badanchor_20261125).
+- 2026-11-25T08:15:08Z bf16_decode re-anchored: baseline 0.017 ms (08:14Z); warm start 1.117x (0.0151 ms, round-3a a529888 fused tail).
+- 2026-11-25T08:20:30Z watchdog: 310862 RUNNING; burn 82-85 ops/s @1255-1400 W; unchanged (bf16_d analysis, others iter 1).
+- 2026-11-25T08:32:19Z NODE DEGRADED AGAIN: v3-001 (310862) all burn GPUs 83->0.2 ops/s, 1400->350 W between 08:27:00 and 08:29Z; amd-smi: GPU4 sclk ~2400 MHz, THROTTLE_STATUS N/A (not a clock throttle); 9 KFD procs, no oversubscription seen. Cause unknown. Same signature as v3-246 05:33Z. Stopped all, runs -> runs_round3d_v3-001_degraded_20261125, excluded.
+- 2026-11-25T08:41:06Z v3-140 (311081): Forge round 3 fresh 2.8 h from 08:36Z (prior briefs, KB warm starts), burn gemm_bf16 on 6-7 only (one variable vs degraded nodes: 2 burn GPUs instead of 4). Burn op_ms 11.8-12.0.
+- 2026-11-25T08:49:36Z prefill anchors wrong again under concurrent start (0.3319/0.3537 vs 0.19/0.23); restarted bf16_p, then mxfp8_p alone -> 0.1902 / 0.2322 (correct). Launcher now staggers. Burn 6-7 ~85 ops/s healthy.
+- 2026-11-25T08:51:13Z watchdog: 311081 RUNNING; burn 83 ops/s @1399-1400 W; all 4 in analysis (anchors 0.017/0.190/0.0192/0.232).
+- 2026-11-25T09:01:30Z watchdog: 311081 healthy (85 ops/s); bf16_d iter 1, others analysis. Resume point written to CLAUDE.md (user restarts session).
+- 2026-11-25T09:12:53Z session handover (old kf session stopped; this session now owns kf). Crons rebuilt. 311081 healthy (burn 85 ops/s @1400 W). Round 3: bf16_d 1.000 (iter1), bf16_p 1.200, mxfp8_d 1.347, mxfp8_p 1.178 (warm starts, Forge scores). o11y ledger: campaign, 2 hotops, 2 incidents, 2 findings.
+- 2026-11-25T09:21:55Z watchdog: 311081 RUNNING; burn 84 ops/s @1400 W; unchanged (1.000/1.200/1.347/1.178, all iter 1).
+- 2026-11-25T09:32:08Z watchdog: 311081 RUNNING; burn 84-85 ops/s @1359-1393 W; bf16_d 1.289 (iter1 KEEP), bf16_p 1.224 (iter1 KEEP), mxfp8_d 1.347, mxfp8_p 1.178.
+- 2026-11-25T09:41:51Z watchdog: 311081 RUNNING; burn 84 ops/s @1400 W; unchanged (1.289/1.224/1.370/1.178).
+- 2026-11-25T09:52:02Z watchdog: 311081 healthy; mxfp8_p 1.257x (iter1 KEEP). Pool util scan 25% < 50% policy -> burn restored on GPUs 4-5 too (original user setting 4-7).
+- 2026-11-25T10:01:52Z watchdog: 311081 RUNNING; burn g5-g7 83-85 ops/s @1361-1400 W; unchanged (1.307/1.224/1.370/1.257).
+- 2026-11-25T10:12:22Z watchdog: 311081 RUNNING; burn g5-7 83-85 ops/s; unchanged best (bf16_p now iter 3).
+- 2026-11-25T10:14:56Z mid-run independent re-measure of current round-3 bests on idle GPU 4 (serial, one op per tag r3mid_*): bf16_d 4cbea2d, bf16_p 03788a1, mxfp8_d a8150ba, mxfp8_p ab350c7.
+- 2026-11-25T10:19:16Z r3mid verify (vs zero-copy baseline, graph replay): bf16_d 4cbea2d 1.28-1.34x (SNR ~64 dB); bf16_p 03788a1 1.08/1.57/1.00; mxfp8_d a8150ba 1.30-1.38x; mxfp8_p ab350c7 1.01/1.59/1.00. All pass correctness.
+- 2026-11-25T10:21:52Z watchdog: 311081 RUNNING; burn g5-7 83-84 ops/s; bf16_p 1.259 (iter3 KEEP); others unchanged.
+- 2026-11-25T10:31:54Z watchdog: 311081 RUNNING; burn g5-7 84-85 ops/s; mxfp8_p 1.328 (iter4 KEEP).
+- 2026-11-25T10:41:53Z watchdog: 311081 RUNNING; burn g5-7 83-85 ops/s; unchanged bests; bf16_d iter 4 long.
+- 2026-11-25T10:45:16Z FINDING: zero-copy baseline still carries a harness Triton tail launch = 13-19% of decode run(); round-3 decode candidates (1.3x vs ws4) are ~1.00-1.08x vs baseline-without-tail. results/tail_share_20261125/.
+- 2026-11-25T10:52:02Z watchdog: 311081 healthy (burn 85 ops/s). bf16_prefill loop complete (4 iters, final 50bcc69 1.312x Forge, $45.96 LLM), finalizing; mxfp8_d 1.468x (iter5 KEEP); bf16_d 1.307, mxfp8_p 1.328.
+- 2026-11-25T11:02:00Z finals: bf16_d b9bab23 1.327, bf16_p 50bcc69 1.312, mxfp8_p 3ba92f5 1.328 (rc=0); mxfp8_d still running (2622958 1.468). Verify r3fin_bd/bp/mp started on GPUs 2/3/1 (one op per tag, parallel on separate GPUs).
+- 2026-11-25T11:03:45Z r3fin verify (graph replay vs ws4 incl. tail): bf16_d b9bab23 1.29-1.32x (SNR ~64); bf16_p 50bcc69 1.32/1.59/1.00; mxfp8_p 3ba92f5 1.21/1.61/1.02. All pass. Decode ratio includes the harness tail (13-19%).
+- 2026-11-25T11:14:04Z mxfp8_d final 2622958: 1.38-1.50x incl tail; vs no-tail baseline 1.03-1.11x; pass (min SNR 55.7). Burn stopped, 0 containers, released r-1125130539-4fea. Forge watchdog cron deleted.
