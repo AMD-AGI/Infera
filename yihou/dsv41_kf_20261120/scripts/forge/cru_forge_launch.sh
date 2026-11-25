@@ -26,4 +26,10 @@ for spec in "$@"; do
     "export PATH=$FR/home/.local/bin:$FR/pyuser/bin:\$PATH; python3 -m pip install --user -q -e $FR/hyperloom[forge] > $C/logs/pip.log 2>&1; \
      unset E2E_FORGE_IMPL; sh $C/engine/.infera_forge_workset/operators/$OP/run_forge.sh $ARGS --workspace $C/engine --gpu 0 --max-hours $H --model 'Claude-Opus-5.5[1m]' \
        >> $C/logs/forge.log 2>&1; echo \"forge rc=\$? ($MODE)\" >> $C/logs/forge.log" >/dev/null && echo "started $OP ($MODE) on GPU $G"
+  # Stagger: baselines measured while other campaigns start (JIT, profiling) came out 1.6-2.7x too slow on 11-25 and
+  # inflated every speedup; wait until this campaign has its baseline (max 15 min) before starting the next.
+  if [ "$MODE" = fresh ]; then
+    for _ in $(seq 90); do grep -qs baseline_measured "$C/engine/forge_experiments/events.jsonl" && break; sleep 10; done
+    grep -hs baseline_measured "$C/engine/forge_experiments/events.jsonl" | tail -1
+  fi
 done
