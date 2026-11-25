@@ -159,6 +159,29 @@ def test_idle_engine_pays_more_energy_per_token():
     assert light.joules_per_output_token > busy.joules_per_output_token
 
 
+def test_des_duty_cycle_keeps_offered_load_for_delivered_tokens():
+    # 2 req/s of 1000-token prompts; capacity says 25% busy, the DES says 70%.
+    extras = {
+        "offered_request_rate": 2.0,
+        "utilization": 0.25,
+        "saturated": False,
+        "des_utilization": 0.7,
+    }
+    (pool,) = serving_loads(_perf(extras=extras), _config())
+    assert pool.idle_ms == pytest.approx(300.0)
+    assert pool.prefill_ms == pytest.approx(25.0)
+    assert pool.decode_ms == pytest.approx(675.0)
+    cfg = _config()
+    analytic = dict(extras)
+    del analytic["des_utilization"]
+    light = project_serving_power(_perf(extras=analytic), cfg, gpu_arch="mi355x", cap_w=10_000)
+    des = project_serving_power(_perf(extras=extras), cfg, gpu_arch="mi355x", cap_w=10_000)
+    assert des.load_fraction == pytest.approx(0.25)
+    assert des.delivered_decode_tps == pytest.approx(light.delivered_decode_tps)
+    assert des.avg_power_w > light.avg_power_w
+    assert des.joules_per_output_token > light.joules_per_output_token
+
+
 def test_disaggregated_decode_per_gpu_counts_decode_pool_only():
     r = project_serving_power(_disagg_perf(), _config(), gpu_arch="mi355x", cap_w=10_000)
     assert r.num_gpus == 16
