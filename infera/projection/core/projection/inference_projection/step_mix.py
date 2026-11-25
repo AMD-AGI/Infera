@@ -608,19 +608,60 @@ def cost_step_factor(speedups, projector, pool: str, q_len: int, cost) -> float:
     return memo[key]
 
 
+#: The kernel-report ops that ``fusion.PATTERNS`` fold into a neighbour at the fusion
+#: ceiling: the norms (add_rmsnorm), RoPE (rope_kvstore), the expert permute
+#: (moe_routing) and the activations (moe_expert, act_quant).
+FUSED_AT_CEILING = frozenset(
+    {"rmsnorm", "moe_latent_rmsnorm", "rope", "moe_align", "moe_silu_and_mul", "silu_and_mul"}
+)
+
+
+def _levers(projector) -> tuple:
+    from .ceiling import LEVERS
+
+    at = getattr(projector, "_at_ceiling", None)
+    return tuple(lv for lv in LEVERS if at is not None and at(lv)) if callable(at) else ()
+
+
+def ceiling_us(timed, levers, calibration=None) -> float:
+    """A calibrated step's kernel time with ``levers`` at their physical best, as the
+    ceiling bound prices the uncalibrated stack: fused kernels cost nothing,
+    collectives hide behind the step's compute up to that compute, and a prefill
+    attention slower than its estimate runs at the estimate."""
+    compute = comm = 0.0
+    for row, t, n in timed:
+        if "fusion" in levers and row.get("op") in FUSED_AT_CEILING:
+            continue
+        us = (t or 0.0) * n
+        if "kernel" in levers and row.get("op") == "attn_prefill" and calibration is not None:
+            f = calibration.factor(row)
+            if f is not None and f > 1.0:
+                us /= f
+        if row.get("kind") == "collective":
+            comm += us
+        else:
+            compute += us
+    if "overlap" in levers:
+        comm = max(0.0, comm - compute)
+    return compute + comm
+
+
 def cost_step_ms(calibration, projector, pool: str, q_len: int, cost) -> float:
     """A DES step priced as ``cost`` on the calibrated stack: its kernels' calibrated
-    time, the engine's kernels, and the stack's measured gap between them."""
+    time, the engine's kernels, and the stack's measured gap between them. Under the
+    ceiling bound its levers act on those terms (``ceiling_us``; launch drops the gap)."""
     memo = calibration.__dict__.setdefault("_cost_ms", {})
-    key = (id(projector), pool, tuple(cost))
+    levers = _levers(projector)
+    key = (id(projector), pool, tuple(cost), levers)
     if key in memo:
         return memo[key]
     trace = _cost_trace(calibration, projector, pool, q_len, calibration)
     cfg = projector.cfg
     step = step_of_cost(cfg, cost, q_len)
     timed = _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step)
-    us = sum((t or 0.0) * n for _, t, n in timed)
-    memo[key] = (us + calibration.step_gap_us(pool, cost[0])) / 1000.0
+    us = ceiling_us(timed, levers, calibration)
+    gap = 0.0 if "launch" in levers else calibration.step_gap_us(pool, cost[0])
+    memo[key] = (us + gap) / 1000.0
     return memo[key]
 
 

@@ -147,6 +147,30 @@ def test_with_steps_a_step_costs_its_calibrated_kernels_and_the_gap():
         assert b > sm.cost_step_ms(plain, p, "engine", 1, cost)  # factors and the fill count
 
 
+def test_the_ceiling_s_levers_act_on_a_calibrated_step():
+    rows = [
+        ({"kind": "gemm", "op": "attn_qkv"}, 100.0, 1),
+        ({"kind": "norm", "op": "rmsnorm"}, 10.0, 2),
+        ({"kind": "collective", "op": "tp_allreduce"}, 30.0, 1),
+        ({"kind": "attention", "op": "attn_prefill"}, 40.0, 1),
+    ]
+    cal = kc.Calibration.parse({"schema": kc.SCHEMA, "factors": [{"op": "attn_prefill", "factor": 4.0}]})
+    assert sm.ceiling_us(rows, ()) == 190.0
+    assert sm.ceiling_us(rows, ("fusion",)) == 170.0
+    assert sm.ceiling_us(rows, ("overlap",)) == 160.0  # hidden behind 160 us of compute
+    assert sm.ceiling_us(rows, ("kernel",), cal) == 160.0  # prefill attention at its estimate
+    assert sm.ceiling_us(rows[2:3], ("overlap",)) == 30.0  # nothing to hide behind
+
+    p = _Timed(_cfg())
+    gapped = kc.Calibration.parse({**CAL, "steps": STEPS})
+    cost = ("mixed", 2, 256, 512, 256, 1)
+    today = sm.cost_step_ms(gapped, p, "engine", 1, cost)
+    p._at_ceiling = lambda lever: lever == "launch"
+    assert sm.cost_step_ms(gapped, p, "engine", 1, cost) == pytest.approx(today - 0.4)
+    p._at_ceiling = lambda lever: lever in ("launch", "fusion")
+    assert sm.cost_step_ms(gapped, p, "engine", 1, cost) < today - 0.4
+
+
 def test_engine_kernels_become_tasks():
     p = _Timed(_cfg())
     trace, _ = _replay(p)
