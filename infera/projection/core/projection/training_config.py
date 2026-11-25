@@ -586,6 +586,13 @@ class InferenceRequestConfig:
     # point is that no engine has been started yet.
     kv_pool_tokens: int | None = None
 
+    # SGLang's ``--swa-full-tokens-ratio`` on a hybrid sliding-window model. The
+    # engine splits its KV memory into a full-attention pool and a windowed-layer
+    # pool this many times its size, so the ratio sets how many tokens of
+    # context -- live or cached -- the full pool holds. ``None`` is SGLang's
+    # default, 0.8.
+    swa_full_tokens_ratio: float | None = None
+
     # ---- Precision ----
     weight_dtype: str = "bf16"  # weights kept resident (bf16 | fp8 | ...)
     kv_cache_dtype: str = "bf16"  # KV cache precision (bf16 | fp8 | int8 | ...)

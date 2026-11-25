@@ -555,6 +555,10 @@ KNOBS: dict[str, tuple[str, Any]] = {
         lambda v: ["--des-client-think-ms", str(float(v))],
     ),
     "block": ("KV block size in tokens", lambda v: ["--kv-block-size", str(int(v))]),
+    "swaratio": (
+        "windowed-layer KV pool per full-pool token (--swa-full-tokens-ratio)",
+        lambda v: ["--swa-full-tokens-ratio", str(float(v))],
+    ),
 }
 
 
@@ -674,6 +678,7 @@ class ParetoPoint:
     input_tput_per_gpu: float = 0.0
     cost_per_mtok: float = 0.0
     prefix_hit_rate: float = 0.0
+    prefix_cache_tokens: float = 0.0
     memory_per_gpu_gb: float = 0.0
     kv_tiers: str = ""
     spec_tokens_per_step: float = 1.0
@@ -1153,6 +1158,9 @@ def _fill_metrics(pt: ParetoPoint, res: dict[str, Any], gpu_cost_per_hour: float
         pt.cost_per_mtok = gpu_cost_per_hour / (pt.total_tput_per_gpu * 3600.0) * 1e6
     pfx = getattr(des, "prefix", None) or {}
     pt.prefix_hit_rate = float(pfx.get("block_hit_rate") or 0.0)
+    pt.prefix_cache_tokens = float(pfx.get("cache_blocks") or 0.0) * float(
+        pfx.get("block_size") or 0.0
+    )
     tiers = pfx.get("tiers")
     if isinstance(tiers, dict):
         pt.kv_tiers = json.dumps(tiers, sort_keys=True)

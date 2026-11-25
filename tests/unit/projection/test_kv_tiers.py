@@ -264,3 +264,35 @@ def test_tier_spec_parsing_and_defaults():
     t = KvTier("dram", 1.0, 64.0, 0.0)
     assert t.capacity_blocks(1024**2, 512) == 2
     assert t.block_load_ms(1024**2, 512) == pytest.approx(512 * 1024**2 / 64e9 * 1e3)
+
+
+def _swa_cfg(ratio=None, engine="sglang", window=2048, frac=0.75):
+    from types import SimpleNamespace
+
+    from infera.projection.core.projection.training_config import InferenceRequestConfig
+
+    req = InferenceRequestConfig(serving_engine=engine, swa_full_tokens_ratio=ratio)
+    mc = SimpleNamespace(
+        sink_sliding_window=window, sink_window_even_layers_only=False, sink_window_layer_fraction=frac
+    )
+    return SimpleNamespace(request_config=req, model_config=mc)
+
+
+def test_sglang_splits_a_hybrid_window_model_s_kv_into_two_pools(monkeypatch):
+    from types import SimpleNamespace
+
+    from infera.projection.core.projection.inference_projection import kv_tiers as kt
+    from infera.projection.core.projection.inference_projection import memory
+
+    assert kt.swa_pools(_swa_cfg()) == (0.8, 2048, 0.75)
+    assert kt.swa_pools(_swa_cfg(ratio=0.2)) == (0.2, 2048, 0.75)
+    assert kt.swa_pools(_swa_cfg(engine="vllm")) is None
+    assert kt.swa_pools(_swa_cfg(frac=1.0)) is None
+    assert kt.swa_pools(_swa_cfg(window=0)) is None
+
+    mem = SimpleNamespace(hbm_capacity_bytes=1_000_000, weight_bytes=0, activation_bytes=0)
+    monkeypatch.setattr(memory, "project_inference_memory", lambda *a, **k: mem)
+    monkeypatch.setattr(kt, "kv_bytes_per_token", lambda cfg: 100.0)  # every layer at full
+    assert kt.hbm_kv_pool_tokens(_swa_cfg(engine="vllm"), 1.0) == 10_000
+    # A full-pool token costs the full quarter and 0.2 of the windowed three quarters.
+    assert kt.hbm_kv_pool_tokens(_swa_cfg(ratio=0.2), 1.0) == int(1_000_000 // (100.0 * 0.4))

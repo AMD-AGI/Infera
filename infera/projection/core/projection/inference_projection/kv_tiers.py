@@ -218,9 +218,39 @@ def hbm_kv_pool_tokens(inference_config, hbm_gb: float | None) -> int:
         usable = int(usable * float(frac))
     free = usable - mem.weight_bytes - mem.activation_bytes
     bpt = kv_bytes_per_token(inference_config)
+    split = swa_pools(inference_config)
+    if split is not None:
+        ratio, _, frac = split
+        # A full-pool token carries the full layers' KV and ``ratio`` of a
+        # windowed-pool token, whose layers are ``frac`` of the stack.
+        bpt *= (1.0 - frac) + ratio * frac
     if free <= 0 or bpt <= 0:
         return 0
     return int(free // bpt)
+
+
+#: SGLang's default ``--swa-full-tokens-ratio``.
+SGLANG_SWA_FULL_TOKENS_RATIO = 0.8
+
+
+def swa_pools(inference_config) -> tuple[float, int, float] | None:
+    """``(ratio, window, windowed-layer fraction)`` when the engine keeps a hybrid
+    sliding-window model's windowed layers in a pool of their own, ``ratio`` times
+    the full-attention pool's tokens, as SGLang does; ``None`` otherwise."""
+    req = inference_config.request_config
+    mc = getattr(inference_config, "model_config", None)
+    if mc is None or not hasattr(req, "resolved_sliding_window"):
+        return None
+    window = req.resolved_sliding_window(getattr(mc, "sink_sliding_window", 0))
+    frac = req.resolved_sliding_window_fraction(
+        getattr(mc, "sink_window_even_layers_only", False),
+        getattr(mc, "sink_window_layer_fraction", 0.0),
+    )
+    ratio = getattr(req, "swa_full_tokens_ratio", None)
+    sglang = "sglang" in str(getattr(req, "serving_engine", "") or "").lower()
+    if window <= 0 or not 0.0 < frac < 1.0 or (ratio is None and not sglang):
+        return None
+    return (SGLANG_SWA_FULL_TOKENS_RATIO if ratio is None else float(ratio)), window, frac
 
 
 def describe(

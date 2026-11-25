@@ -62,6 +62,7 @@ _ARG_TO_FIELD = {
     "kv_offload_bw_gbps": "kv_offload_bw_gbps",
     "workload_resident_tokens": "workload_resident_tokens",
     "kv_pool_tokens": "kv_pool_tokens",
+    "swa_full_tokens_ratio": "swa_full_tokens_ratio",
     "max_num_batched_tokens": "max_num_batched_tokens",
     "max_num_seqs": "max_num_seqs",
     "prefill_decode_interval": "prefill_decode_interval",
@@ -1141,10 +1142,15 @@ def launch_projection_from_cli(args, overrides):
             dcp = decode_context_parallel_size(inference_config)
             bpt = kv_bytes_per_token(inference_config) / dcp if kv_tiers else 0.0
             if (kv_tiers or getattr(args, "des_kv_pool_from_memory", False)) and not des_kv_tokens:
-                des_kv_tokens = hbm_kv_pool_tokens(inference_config, hbm_gb) * dcp
+                if req.kv_pool_tokens:
+                    des_kv_tokens = int(req.kv_pool_tokens)
+                    origin = "the engine's reported pool"
+                else:
+                    des_kv_tokens = hbm_kv_pool_tokens(inference_config, hbm_gb) * dcp
+                    origin = "the memory projection"
                 if des_kv_tokens:
                     print(
-                        f"[inferasim:Inference] DES KV pool from the memory projection: "
+                        f"[inferasim:Inference] DES KV pool from {origin}: "
                         f"{des_kv_tokens} tokens per replica"
                     )
                     if not des_kv_blocks:

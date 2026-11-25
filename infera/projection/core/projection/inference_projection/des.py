@@ -65,6 +65,7 @@ import json
 import math
 import os
 import random
+from collections import OrderedDict
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -459,6 +460,24 @@ def _resident_cap(
     biased = sum(c * c for c in ctx) / max(1, sum(ctx))
     fits = int(kv_cache_tokens / max(1.0, biased))
     return max(1, min(fits, max_running if max_running > 0 else fits))
+
+
+def _swa_cache(inference_config, kv_cache_tokens: int, block_size: int) -> dict[str, int]:
+    """The windowed-layer pool a hybrid sliding-window model's prefix cache also
+    needs (see :class:`_BlockCache`), in blocks: ``ratio`` times the full pool,
+    less the trailing window each running request holds in it."""
+    from .kv_tiers import swa_pools
+
+    split = swa_pools(inference_config)
+    if split is None or kv_cache_tokens <= 0 or block_size <= 0:
+        return {}
+    ratio, window, _ = split
+    running = inference_config.request_config.resolved_max_concurrency() * window
+    free = max(0.0, ratio * kv_cache_tokens - running)
+    return {
+        "swa_window_blocks": -(-window // block_size),
+        "swa_cache_blocks": max(1, int(free // block_size)),
+    }
 
 
 def _free_cache_blocks(
@@ -1540,9 +1559,19 @@ class _BlockCache:
 
     Blocks are content-addressed over their prefix, so a block id implies its
     predecessor and the parent recorded on first insert is stable.
+
+    A hybrid sliding-window model under SGLang keeps its windowed layers' KV in
+    a second, smaller pool (``swa_capacity_blocks``), which reclaims least
+    recently used blocks on its own and leaves the full-attention KV in place.
+    A cached prefix is only usable up to a point whose last ``window_blocks``
+    blocks still have that windowed KV, since the next token attends to them.
+    A request keeps windowed KV only for its trailing window, so that is what
+    an insert leaves resident.
     """
 
-    def __init__(self, capacity_blocks: int = 0) -> None:
+    def __init__(
+        self, capacity_blocks: int = 0, window_blocks: int = 0, swa_capacity_blocks: int = 0
+    ) -> None:
         self.capacity = int(capacity_blocks or 0)  # 0 = unbounded
         self._parent: dict[int, int | None] = {}
         self._children: dict[int, int] = {}  # resident children; 0 => a leaf
@@ -1553,6 +1582,10 @@ class _BlockCache:
         self._leaves: list[tuple[int, int]] = []
         self._tick = 0
         self.evictions = 0
+        self.window = int(window_blocks or 0) if swa_capacity_blocks else 0
+        self.swa_capacity = int(swa_capacity_blocks or 0)
+        self._swa: OrderedDict[int, None] = OrderedDict()
+        self.swa_evictions = 0
 
     def prefix_match(self, blocks: list[int]) -> int:
         """Number of leading blocks already resident (contiguous from the head)."""
@@ -1562,6 +1595,14 @@ class _BlockCache:
                 m += 1
             else:
                 break
+        if self.window <= 0:
+            return m
+        # Back off to the last point whose trailing window has its windowed KV.
+        while m > 0:
+            gone = [i for i in range(max(0, m - self.window), m) if blocks[i] not in self._swa]
+            if not gone:
+                break
+            m = gone[-1]
         return m
 
     def insert(self, blocks: list[int]) -> None:
@@ -1583,6 +1624,13 @@ class _BlockCache:
                     self._children[prev] += 1
                 heapq.heappush(self._leaves, (self._tick, b))
             prev = b
+        if self.window > 0:
+            for b in blocks[-self.window :]:
+                self._swa[b] = None
+                self._swa.move_to_end(b)
+            while len(self._swa) > self.swa_capacity:
+                self._swa.popitem(last=False)
+                self.swa_evictions += 1
         self._evict()
 
     def _evict(self) -> None:
@@ -1608,6 +1656,7 @@ class _BlockCache:
             p = self._parent.pop(victim)
             del self._children[victim]
             del self._access[victim]
+            self._swa.pop(victim, None)
             self.evictions += 1
             if p is not None and p in self._children:
                 self._children[p] -= 1
@@ -1958,6 +2007,8 @@ def _route_and_warm(
     resident_cap: int = 0,
     lower_tiers: Sequence[int] = (),
     tier_names: Sequence[str] = (),
+    swa_window_blocks: int = 0,
+    swa_cache_blocks: int = 0,
 ) -> tuple[list[list[_Req]], dict[str, float]]:
     """Route requests across instances and derive per-request prefix-cache hits
     from a content-addressed block cache (as real serving engines do).
@@ -2008,7 +2059,9 @@ def _route_and_warm(
     """
     per_inst: list[list[_Req]] = [[] for _ in range(num_instances)]
     caches = [
-        _TieredBlockCache(cache_blocks, lower_tiers) if lower_tiers else _BlockCache(cache_blocks)
+        _TieredBlockCache(cache_blocks, lower_tiers)
+        if lower_tiers
+        else _BlockCache(cache_blocks, swa_window_blocks, swa_cache_blocks)
         for _ in range(num_instances)
     ]
     tier_hits = [0] * (1 + len(lower_tiers))
@@ -2159,6 +2212,8 @@ def _route_and_warm(
         "block_size": float(block_size),
         "cache_blocks": float(cache_blocks),
         "evictions": float(sum(c.evictions for c in caches)),
+        "swa_cache_blocks": float(swa_cache_blocks if not lower_tiers else 0),
+        "swa_evictions": float(sum(getattr(c, "swa_evictions", 0) for c in caches)),
         "block_hit_rate": (blocks_hit / blocks_total) if blocks_total else 0.0,
         "hit_rate": (hits / n) if n else 0.0,
         "avg_cached_tokens": (cached_total / n) if n else 0.0,
@@ -3071,6 +3126,7 @@ def simulate_multi_instance(
             ),
             lower_tiers=lower_tier_blocks,
             tier_names=tier_names,
+            **_swa_cache(inference_config, kv_cache_tokens, bs),
         )
         prefix_summary["routing"] = (
             float(_ROUTING_POLICIES.index(routing)) if routing in _ROUTING_POLICIES else -1.0

@@ -649,6 +649,15 @@ def _add_inference_args(parser):
         "you want when validating against a deployment that is already "
         "running. Default: unset, and the pool is predicted.",
     )
+    parser.add_argument(
+        "--swa-full-tokens-ratio",
+        type=float,
+        default=None,
+        help="SGLang's --swa-full-tokens-ratio for a hybrid sliding-window "
+        "model: the windowed layers' KV pool as a fraction of the full-attention "
+        "pool, which splits the KV memory between them and so sizes how much "
+        "context the prefix cache can hold. Default: SGLang's 0.8.",
+    )
     # ---- Feature B: custom collective ops ----
     coll = parser.add_argument_group("inference collectives (feature B)")
     coll.add_argument(
