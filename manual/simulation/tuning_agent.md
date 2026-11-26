@@ -232,6 +232,9 @@ agentic fleet should not be ranked on decode throughput.
 | `joules_per_output_token` | GPU energy per generated token (alias `min_energy_per_token`) *(minimize)* |
 | `joules_per_total_token` | GPU energy per prompt-plus-generated token *(minimize)* |
 | `tokens_per_joule_per_gpu` | tokens per GPU joule (alias `max_tokens_per_joule`) |
+| `output_tokens_per_joule` | generated tokens per GPU joule, i.e. perf/W (alias `perf_per_watt`) |
+| `tokens_per_dollar` | generated tokens per $ of GPU-hour cost (alias `perf_per_dollar`; needs `cost:`) |
+| `perf_per_watt_per_dollar` | perf/W per $/GPU-hour (needs `cost:`) |
 
 Metrics marked *(minimize)* are negated internally, so scoring is always
 "higher is better" regardless of direction.
@@ -269,6 +272,34 @@ power cannot fit the cap even at the lowest clock is rejected. With
 Because prefill is compute-bound and decode memory-bound, a tight cap mostly
 costs TTFT, so a TTFT SLO is usually the first constraint a cap tightens. See
 `infera/projection/examples/tuning/target_cluster_mi355x_inference_power.yaml`.
+
+### Perf/W and perf/W/$ — the cap as a knob
+
+List the caps the tuner may choose between, and price the GPU-hour:
+
+```yaml
+target_cluster:
+  gpu_arch: mi355x
+  power_config: my_fitted_profile.yaml
+  power_cap_candidates_w: [800, 1000, 1200, 1400]   # never above power_cap_w
+  weight_dtypes: [bf16, fp8]      # optional: the precisions you can serve
+cost:                             # your prices; none are built in
+  gpu_hour_usd: 2.0               # or gpu_capex_usd + amortization_years (+ utilization, capex_overhead)
+  electricity_usd_per_kwh: 0.10
+  pue: 1.3
+optimization:
+  mode: inference
+  objective: perf_per_watt_per_dollar   # perf | perf_per_watt | perf_per_dollar
+```
+
+Each trial runs one serving projection and solves power at every candidate cap
+(`--power-cap-sweep-w`), along with the capped TTFT and inter-token latency at
+that cap. For each efficiency objective, the trial keeps the best cap whose capped
+latency still meets the SLO and records it in `power_cap_choice_w`. Throughput
+stays at the trial's own cap. The final report adds a **BEST PER OBJECTIVE**
+table, also written to `inference_summary.json` as `best_by_objective`.
+Memory-bound decode loses little throughput under a lower cap, so perf/W
+usually picks a lower cap than throughput does, as far as the TTFT budget allows.
 
 ## Latency SLOs — the constraint that makes it useful
 
