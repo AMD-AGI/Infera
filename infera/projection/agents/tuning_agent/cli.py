@@ -152,6 +152,36 @@ def _setup_op_bringup(args, agent_cfg, arch, evaluator, scratchpad, eval_mode: s
     return ob
 
 
+def best_serving_by_objective(history: History) -> dict[str, dict]:
+    """Best legal serving trial and the cap it chose, for perf, perf/W, perf/$ and perf/W/$."""
+    from .inference_tuning import EFFICIENCY_OBJECTIVES, score_result
+
+    out: dict[str, dict] = {}
+    for objective in EFFICIENCY_OBJECTIVES:
+        scored = [
+            (score_result(t.result, objective), t) for t in history.trials if t.result.get("legal")
+        ]
+        scored = [(s, t) for s, t in scored if s is not None]
+        if not scored:
+            continue
+        _, t = max(scored, key=lambda st: st[0])
+        c = t.config
+        out[objective] = {
+            "value": t.result.get(objective),
+            "cap_w": (t.result.get("power_cap_choice_w") or {}).get(objective),
+            "trial": t.idx,
+            "signature": (
+                f"TP={c.get('tp')} PP={c.get('pp')} EP={c.get('ep')} batch={c.get('batch_size')} "
+                f"w={c.get('weight_dtype')} kv={c.get('kv_cache_dtype')}"
+            ),
+            "config": c,
+            "decode_throughput_tps_per_gpu": t.result.get("decode_throughput_tps_per_gpu"),
+            "ttft_ms": t.result.get("ttft_ms"),
+            "itl_ms": t.result.get("itl_ms"),
+        }
+    return out
+
+
 def _run_inference(args, agent_cfg, arch, config_root) -> int:
     """Inference / serving tuning loop.
 
@@ -285,11 +315,21 @@ def _run_inference(args, agent_cfg, arch, config_root) -> int:
     print(f"  → memory/GPU         = {r.memory_per_gpu_gb} GB (KV {r.kv_cache_gb} GB)")
     print(f"  → max concurrency    = {r.max_concurrent_sequences} sequences")
 
+    by_objective = best_serving_by_objective(history)
+    if by_objective:
+        print("\n=== BEST PER OBJECTIVE ===")
+        for name, rec in by_objective.items():
+            print(
+                f"  {name:<30s} = {rec['value']:.6g} at cap {rec['cap_w']} W  "
+                f"trial #{rec['trial']} {rec['signature']}"
+            )
+
     summary = {
         "mode": "inference",
         "objective": objective,
         "best_config": best.config,
         "best_result": best.result,
+        "best_by_objective": by_objective,
         "trials_total": len(history.trials),
         **({"op_bringup": op_bringup.summary()} if op_bringup else {}),
     }

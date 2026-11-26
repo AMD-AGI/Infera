@@ -32,6 +32,7 @@ from infera.projection.agents.tuning_agent.evaluator import (
     _power_flags,
 )
 from infera.projection.agents.tuning_agent.inference_tuning import (
+    COST_OBJECTIVES,
     POWER_OBJECTIVES,
     parse_inference_metrics,
 )
@@ -286,7 +287,8 @@ def test_printed_report_parses_back(capsys):
     assert m["capped_ttft_ms"] == pytest.approx(r.capped_ttft_ms, abs=0.01)
     assert m["joules_per_output_token"] == pytest.approx(r.joules_per_output_token, abs=1e-4)
     assert m["power_feasible"] is True
-    for obj in POWER_OBJECTIVES:
+    # The $ objectives are priced by the tuner from its cost: section.
+    for obj in POWER_OBJECTIVES - set(COST_OBJECTIVES):
         assert m.get(obj) is not None, f"{obj} is not populated by the power block"
     # The power block must not shadow the uncapped serving metrics.
     for key in ("ttft_ms", "itl_ms", "decode_throughput_tps_per_gpu"):

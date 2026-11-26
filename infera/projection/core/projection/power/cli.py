@@ -20,6 +20,7 @@ def power_requested(args) -> bool:
         getattr(args, "power_report", False)
         or getattr(args, "power_config", None)
         or getattr(args, "power_cap_w", None)
+        or getattr(args, "power_cap_sweep_w", None)
     )
 
 
@@ -64,6 +65,18 @@ def add_power_projection_args(parser) -> None:
         help=(
             "How the cap is enforced: 'instantaneous' (default) caps prefill and decode\n"
             "separately; 'average' caps only the time-averaged power.\n"
+        ),
+    )
+    parser.add_argument(
+        "--power-cap-sweep-w",
+        type=float,
+        nargs="+",
+        default=None,
+        help=(
+            "Also solve the power model at each of these per-GPU caps (W) and print one\n"
+            "'Cap Sweep' line per cap: output tokens/s, average power, tokens/J, capped\n"
+            "latency and, with a cost: section in --power-config, cost per GPU-hour,\n"
+            "tokens/$ and perf/W/$.\n"
         ),
     )
 

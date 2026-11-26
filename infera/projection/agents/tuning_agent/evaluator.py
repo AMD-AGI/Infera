@@ -97,6 +97,14 @@ class EvalResult:
     joules_per_output_token: float | None = None
     joules_per_total_token: float | None = None
     tokens_per_joule_per_gpu: float | None = None
+    # Perf/W and perf/W/$ on output tokens; with power_cap_candidates_w each
+    # one is at the cap it chose (power_cap_choice_w), among caps meeting the SLO.
+    output_tokens_per_joule: float | None = None
+    gpu_hour_usd: float | None = None
+    tokens_per_dollar: float | None = None
+    perf_per_watt_per_dollar: float | None = None
+    power_cap_choice_w: dict = field(default_factory=dict)
+    cap_sweep: list = field(default_factory=list)
     uncapped_ttft_ms: float | None = None
     uncapped_itl_ms: float | None = None
     uncapped_decode_throughput_tps_per_gpu: float | None = None
@@ -769,7 +777,78 @@ def _power_flags(agent_cfg: AgentConfig) -> list[str]:
         flags += ["--power-config", str(tc.power_config)]
     if getattr(tc, "power_cap_mode", None):
         flags += ["--power-cap-mode", str(tc.power_cap_mode)]
+    caps = _candidate_caps(tc)
+    if caps:
+        flags += ["--power-cap-sweep-w", *[f"{c:g}" for c in caps]]
     return flags
+
+
+def _candidate_caps(tc) -> list[float]:
+    """Candidate caps the tuner may pick, never above the cluster's own cap."""
+    caps = [float(c) for c in getattr(tc, "power_cap_candidates_w", None) or []]
+    limit = getattr(tc, "power_cap_w", None)
+    return sorted({c for c in caps if not limit or c <= float(limit)})
+
+
+def _apply_efficiency(result: EvalResult, agent_cfg: AgentConfig) -> None:
+    """Perf/W, perf/$ and perf/W/$, each at the candidate cap that maximizes it.
+
+    Rows are the trial's own cap plus every feasible ``Cap Sweep`` cap whose
+    capped TTFT and inter-token latency still meet the SLO. Throughput stays
+    at the trial's own cap, the highest one allowed.
+    """
+    from infera.projection.core.projection.power.cost import CostModel
+
+    if result.avg_power_w is None:
+        return
+    tc = agent_cfg.target_cluster
+    cost = CostModel.from_dict(getattr(tc, "cost", None))
+    rows = []
+    if result.joules_per_output_token:
+        rows.append(
+            {
+                "cap_w": result.power_cap_w,
+                "tokens_per_s_per_gpu": result.avg_power_w / result.joules_per_output_token,
+                "avg_power_w": result.avg_power_w,
+                "first_token_ms": result.ttft_ms,
+                "step_ms": result.itl_ms,
+                "feasible": result.power_feasible is not False,
+            }
+        )
+    rows += list(result.cap_sweep or [])
+    slo = getattr(agent_cfg.optimization, "slo", None) or {}
+    ttft_slo = slo.get("ttft_ms")
+    itl_slo = slo.get("itl_ms") or slo.get("tpot_ms")
+
+    def meets(r: dict) -> bool:
+        if not r.get("feasible") or not r.get("avg_power_w"):
+            return False
+        if (
+            ttft_slo
+            and r.get("first_token_ms") is not None
+            and r["first_token_ms"] > float(ttft_slo)
+        ):
+            return False
+        return not (itl_slo and r.get("step_ms") is not None and r["step_ms"] > float(itl_slo))
+
+    rows = [
+        {**r, **cost.metrics(r["tokens_per_s_per_gpu"], r["avg_power_w"])} for r in rows if meets(r)
+    ]
+    if not rows:
+        return
+    result.cap_sweep = rows
+    result.power_cap_choice_w["decode_throughput_tps_per_gpu"] = result.power_cap_w
+    for objective, metric in (
+        ("output_tokens_per_joule", "tokens_per_joule"),
+        ("tokens_per_dollar", "tokens_per_dollar"),
+        ("perf_per_watt_per_dollar", "perf_per_watt_per_dollar"),
+    ):
+        scored = [r for r in rows if r.get(metric) is not None]
+        if scored:
+            best = max(scored, key=lambda r: r[metric])
+            setattr(result, objective, best[metric])
+            result.power_cap_choice_w[objective] = best["cap_w"]
+    result.gpu_hour_usd = rows[0].get("gpu_hour_usd")
 
 
 def _apply_power(result: EvalResult, agent_cfg: AgentConfig) -> None:
@@ -1220,6 +1299,8 @@ class Evaluator:
         if misses:
             result.legal = False
             result.reason = "misses latency SLO: " + ", ".join(misses)
+            return result
+        _apply_efficiency(result, self.cfg)
         return result
 
     # ── internal ──────────────────────────────────────────────────────────

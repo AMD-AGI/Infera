@@ -440,6 +440,7 @@ def _project_power(args, inference_config, perf, recorder):
         footprints=recorder.footprints() if recorder is not None else None,
         cap_w=getattr(args, "power_cap_w", None),
         cap_mode=getattr(args, "power_cap_mode", None),
+        cap_sweep_w=getattr(args, "power_cap_sweep_w", None),
         base_clock_mhz=float(clock) if clock else None,
     )
     if report is not None:
@@ -482,6 +483,7 @@ def _project_power_des(args, inference_config, projector, perf, recorder, des):
         footprints=footprints or None,
         cap_w=getattr(args, "power_cap_w", None),
         cap_mode=getattr(args, "power_cap_mode", None),
+        cap_sweep_w=getattr(args, "power_cap_sweep_w", None),
         base_clock_mhz=float(clock) if clock else None,
     )
     if report is not None:
@@ -1337,7 +1339,9 @@ def launch_projection_from_cli(args, overrides):
             _print_des(des)
             results["des"] = des
             if power_on and not getattr(perf, "is_disaggregated", False):
-                results["power"] = _project_power_des(args, inference_config, projector, perf, recorder, des)
+                results["power"] = _project_power_des(
+                    args, inference_config, projector, perf, recorder, des
+                )
             if mix_path:
                 from . import step_mix
 
