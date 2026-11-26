@@ -1,0 +1,11 @@
+{
+  "python": "3.12.16",
+  "hostname": "smci355-ccs-aus-n03-33.prov.aus.ccs.cpe.ice.amd.com",
+  "torch": "2.13.0+rocm10.0.0",
+  "hip": "7.15.26333",
+  "device_count": 2,
+  "device_name": "AMD Instinct MI355X",
+  "vllm": "0.34.0rc1.dev897+g9c1d45c21",
+  "aiter_file": "/usr/local/lib/python3.12/dist-packages/aiter/__init__.py",
+  "rocm_version_file": ""
+}

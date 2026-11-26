@@ -1,0 +1,34 @@
+{
+  "run": "conc446",
+  "pid": 3868961,
+  "time": "2026-11-25T16:16:58+0000",
+  "distinct_calls": 280,
+  "api_calls": 306,
+  "module_calls": 86,
+  "op_calls": 395,
+  "apis": [
+    "vllm._aiter_ops.rocm_aiter_ops.fused_moe",
+    "vllm._aiter_ops.rocm_aiter_ops.fused_moe_supports_gate_mode",
+    "vllm._aiter_ops.rocm_aiter_ops.get_aiter_activation_type",
+    "vllm._aiter_ops.rocm_aiter_ops.get_moe_dispatch_policy",
+    "vllm._aiter_ops.rocm_aiter_ops.mhc_mega_post_pre_delayed_rms_norm",
+    "vllm._aiter_ops.rocm_aiter_ops.mhc_mega_post_pre_delayed_rms_norm_mxfp8",
+    "vllm._aiter_ops.rocm_aiter_ops.mhc_post",
+    "vllm._aiter_ops.rocm_aiter_ops.triton_sparse_mla_fwd"
+  ],
+  "ops": [
+    "_C::fused_deepseek_v4_qnorm_rope_kv_rope_full_cache_fp8_insert",
+    "_C::rms_norm",
+    "aiter::_mega_mhc_stream_h5120",
+    "vllm::hc_collapse_triton",
+    "vllm::mhc_post_aiter",
+    "vllm::mhc_pre_delayed_tilelang",
+    "vllm::moe_forward_shared",
+    "vllm::rocm_dsv41_mxfp8_wo_a_bmm",
+    "vllm::rocm_mxfp8_block32_gemm",
+    "vllm::rocm_mxfp8_block32_gemm_quant",
+    "vllm::rocm_unquantized_gemm"
+  ],
+  "aiter_bindings_proxied": 101,
+  "rank": 1
+}

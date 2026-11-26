@@ -1,0 +1,9 @@
+{
+ "conc": 446,
+ "isl": 173000,
+ "headline": "forwards 96.564 ms  roll-up 90.328 ms  ratio 0.935  16211.6 tok/s",
+ "full_ms": 89.80542649514973,
+ "draft_ms": 6.758614000864327,
+ "report": "/out/iterations/shapeA_u173k_c446_r2/dsv41_flash_mtp_isl173000_conc446_tp1_dp2_fp8_e4m3_20261125.md",
+ "shapes": "/out/iterations/shapeA_u173k_c446_r2/aklr_export/rank0/operator_shapes.conc446.json"
+}
