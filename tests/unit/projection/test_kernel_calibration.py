@@ -149,16 +149,17 @@ def test_with_steps_a_step_costs_its_calibrated_kernels_and_the_gap():
 
 def test_the_ceiling_s_levers_act_on_a_calibrated_step():
     rows = [
-        ({"kind": "gemm", "op": "attn_qkv"}, 100.0, 1),
-        ({"kind": "norm", "op": "rmsnorm"}, 10.0, 2),
-        ({"kind": "collective", "op": "tp_allreduce"}, 30.0, 1),
-        ({"kind": "attention", "op": "attn_prefill"}, 40.0, 1),
+        ({"kind": "gemm", "op": "attn_qkv", "floor_us": 60.0}, 100.0, 1),
+        ({"kind": "norm", "op": "rmsnorm", "floor_us": 1.0}, 10.0, 2),
+        ({"kind": "collective", "op": "tp_allreduce", "floor_us": 20.0}, 30.0, 1),
+        ({"kind": "attention", "op": "attn_prefill", "floor_us": 25.0}, 40.0, 1),
+        ({"kind": "engine", "op": "engine_fill"}, 50.0, 1),
     ]
-    cal = kc.Calibration.parse({"schema": kc.SCHEMA, "factors": [{"op": "attn_prefill", "factor": 4.0}]})
-    assert sm.ceiling_us(rows, ()) == 190.0
-    assert sm.ceiling_us(rows, ("fusion",)) == 170.0
-    assert sm.ceiling_us(rows, ("overlap",)) == 160.0  # hidden behind 160 us of compute
-    assert sm.ceiling_us(rows, ("kernel",), cal) == 160.0  # prefill attention at its estimate
+    assert sm.ceiling_us(rows, ()) == 240.0
+    assert sm.ceiling_us(rows, ("fusion",)) == 220.0
+    assert sm.ceiling_us(rows, ("overlap",)) == 210.0  # hidden behind 210 us of compute
+    # Every kernel at its floor; the engine's unmodelled kernels cost nothing.
+    assert sm.ceiling_us(rows, ("kernel",)) == 107.0
     assert sm.ceiling_us(rows[2:3], ("overlap",)) == 30.0  # nothing to hide behind
 
     p = _Timed(_cfg())
@@ -173,10 +174,35 @@ def test_the_ceiling_s_levers_act_on_a_calibrated_step():
 
 def test_a_step_s_price_does_not_depend_on_an_earlier_query_length():
     cost = ("decode", 2, 512)
-    fresh = sm.cost_step_ms(kc.Calibration.parse({**CAL, "steps": STEPS}), _Timed(_cfg()), "engine", 2, cost)
+    fresh = sm.cost_step_ms(
+        kc.Calibration.parse({**CAL, "steps": STEPS}), _Timed(_cfg()), "engine", 2, cost
+    )
     cal, p = kc.Calibration.parse({**CAL, "steps": STEPS}), _Timed(_cfg())
     one = sm.cost_step_ms(cal, p, "engine", 1, cost)
     assert sm.cost_step_ms(cal, p, "engine", 2, cost) == pytest.approx(fresh) != one
+
+
+def test_no_kernel_beats_its_floor_and_the_ceiling_prices_floors_without_a_profile():
+    """The floor is the dtype's datasheet peak or peak HBM bandwidth, so it sits
+    under every estimate, and an uncalibrated DES at the kernel ceiling uses it."""
+    from infera.projection.core.projection.inference_projection import des
+
+    p = _Timed(_cfg())
+    trace, _ = _replay(p)
+    rows = [r for r in trace.kernels() if r["kind"] != "engine" and r["est_us"]]
+    assert rows and all(r["floor_us"] is not None for r in rows if r["kind"] == "gemm")
+    roofline = [r for r in rows if r["est_source"] == "roofline"]
+    assert roofline
+    for r in roofline:
+        assert r["floor_us"] is not None and r["floor_us"] <= r["est_us"] + 1e-3, r["op"]
+    p._at_ceiling = lambda lever: False
+    assert des._floor_pricing(p) is None
+    p._at_ceiling = lambda lever: lever == "kernel"
+    floor = des._floor_pricing(p)
+    assert floor is des._floor_pricing(p) and floor.prices_steps
+    cost = ("mixed", 2, 256, 512, 256, 1)
+    priced = sm.cost_step_ms(kc.Calibration.parse({**CAL, "steps": STEPS}), p, "engine", 1, cost)
+    assert 0 < sm.cost_step_ms(floor, p, "engine", 1, cost) < priced
 
 
 def test_engine_kernels_become_tasks():

@@ -1584,8 +1584,8 @@ def _add_inference_args(parser):
         choices=["expected", "ceiling"],
         default=None,
         help="expected (default): the stack as it runs today. ceiling: the same "
-        "deployment with each --ceiling-levers lever at its physical best and "
-        "Origami's kernels, an upper bound no measurement should beat. Simulate mode only.",
+        "deployment with each --ceiling-levers lever at its physical best, an upper "
+        "bound no measurement should beat. Simulate mode only.",
     )
     kern.add_argument(
         "--ceiling-levers",
@@ -1593,8 +1593,9 @@ def _add_inference_args(parser):
         default=None,
         help="Comma-separated levers the ceiling applies (default all): overlap "
         "(comm hidden behind compute), fusion (no element-wise HBM round trips), "
-        "launch (no step/kernel overhead or mixed-step penalty), kernel (no "
-        "measured prefill slowdown).",
+        "launch (no step/kernel overhead or mixed-step penalty), kernel (every "
+        "kernel at its FLOP or HBM floor, collectives at raw link bandwidth), "
+        "cache (the prefix cache keeps every prefix it has seen).",
     )
     kern.add_argument(
         "--headroom",

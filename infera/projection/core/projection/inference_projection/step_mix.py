@@ -530,6 +530,7 @@ def _timed(trace, pool, cfg, stages, draft, step) -> list:
                         "op": k.op,
                         "dtype": k.dtype,
                         **dict(k.dims),
+                        "floor_us": trace.floor(pool, k),
                     },
                     us,
                     m,
@@ -548,6 +549,7 @@ def _timed(trace, pool, cfg, stages, draft, step) -> list:
                             "op": k.op,
                             "dtype": k.dtype,
                             **dict(k.dims),
+                            "floor_us": trace.floor(dpool, k),
                         },
                         us,
                         m * c,
@@ -623,20 +625,17 @@ def _levers(projector) -> tuple:
     return tuple(lv for lv in LEVERS if at is not None and at(lv)) if callable(at) else ()
 
 
-def ceiling_us(timed, levers, calibration=None) -> float:
-    """A calibrated step's kernel time with ``levers`` at their physical best, as the
-    ceiling bound prices the uncalibrated stack: fused kernels cost nothing,
-    collectives hide behind the step's compute up to that compute, and a prefill
-    attention slower than its estimate runs at the estimate."""
+def ceiling_us(timed, levers) -> float:
+    """A step's kernel time with ``levers`` at their physical best: fused kernels cost
+    nothing, every kernel runs at its physical floor (``Timer.floor_us``; the engine's
+    kernels and any whose traffic isn't known cost nothing), and collectives hide
+    behind the step's compute up to that compute."""
     compute = comm = 0.0
     for row, t, n in timed:
         if "fusion" in levers and row.get("op") in FUSED_AT_CEILING:
             continue
-        us = (t or 0.0) * n
-        if "kernel" in levers and row.get("op") == "attn_prefill" and calibration is not None:
-            f = calibration.factor(row)
-            if f is not None and f > 1.0:
-                us /= f
+        us = row.get("floor_us") if "kernel" in levers else t
+        us = (us or 0.0) * n
         if row.get("kind") == "collective":
             comm += us
         else:
@@ -649,7 +648,8 @@ def ceiling_us(timed, levers, calibration=None) -> float:
 def cost_step_ms(calibration, projector, pool: str, q_len: int, cost) -> float:
     """A DES step priced as ``cost`` on the calibrated stack: its kernels' calibrated
     time, the engine's kernels, and the stack's measured gap between them. Under the
-    ceiling bound its levers act on those terms (``ceiling_us``; launch drops the gap)."""
+    ceiling bound its levers act on those terms (``ceiling_us``; launch drops the gap).
+    An empty calibration prices the ceiling's kernel floors without a profile."""
     memo = calibration.__dict__.setdefault("_cost_ms", {})
     levers = _levers(projector)
     key = (id(projector), pool, q_len, tuple(cost), levers)
@@ -659,7 +659,7 @@ def cost_step_ms(calibration, projector, pool: str, q_len: int, cost) -> float:
     cfg = projector.cfg
     step = step_of_cost(cfg, cost, q_len)
     timed = _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step)
-    us = ceiling_us(timed, levers, calibration)
+    us = ceiling_us(timed, levers)
     gap = 0.0 if "launch" in levers else calibration.step_gap_us(pool, cost[0])
     memo[key] = (us + gap) / 1000.0
     return memo[key]

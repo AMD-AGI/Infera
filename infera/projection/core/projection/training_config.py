@@ -988,9 +988,9 @@ class InferenceRequestConfig:
     # "expected" prices the stack as it runs today, and is what calibration
     # fits. "ceiling" prices the same deployment with each lever in
     # ``ceiling_levers`` at its physical best, so a measurement above it is a
-    # modelling error rather than a better kernel. Kernels stay Origami's.
+    # modelling error rather than a better kernel.
     projection_bound: str = "expected"
-    ceiling_levers: tuple = ("overlap", "fusion", "launch", "kernel")
+    ceiling_levers: tuple = ("overlap", "fusion", "launch", "kernel", "cache")
 
     def at_ceiling(self, lever: str) -> bool:
         """Whether ``lever`` is priced at its physical best in this projection."""

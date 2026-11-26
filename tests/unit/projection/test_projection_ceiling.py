@@ -100,8 +100,24 @@ def test_ceiling_refuses_a_measured_anchor():
     check_bound(InferenceRequestConfig(), benchmark=True)
 
 
+def test_the_cache_ceiling_drops_the_windowed_pool_limit():
+    from types import SimpleNamespace
+
+    from infera.projection.core.projection.inference_projection import des
+
+    req = InferenceRequestConfig(max_concurrency=4, swa_full_tokens_ratio=0.2)
+    model = SimpleNamespace(sink_sliding_window=128, sink_window_layer_fraction=0.75)
+    cfg = SimpleNamespace(request_config=req, model_config=model)
+    assert des._swa_cache(cfg, 1_000_000, 64)
+    req.projection_bound = "ceiling"
+    assert des._swa_cache(cfg, 1_000_000, 64) == {}
+    req.ceiling_levers = ("kernel",)
+    assert des._swa_cache(cfg, 1_000_000, 64)
+
+
 def test_bound_and_lever_names_are_checked():
     assert parse_levers("fusion, overlap,fusion") == ("fusion", "overlap")
+    assert "cache" in LEVERS and InferenceRequestConfig().ceiling_levers == LEVERS
     with pytest.raises(ValueError):
         parse_levers("overlap,kernels")
     with pytest.raises(ValueError):

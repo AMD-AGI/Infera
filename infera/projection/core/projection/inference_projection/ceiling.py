@@ -17,18 +17,22 @@ ceiling prices the same deployment with each lever at its physical best:
     HBM round trips go.
   * ``launch``  -- no per-step host overhead, per-kernel occupancy, launch
     floor or mixed-step penalty: graph-captured, persistent-kernel behaviour.
-  * ``kernel``  -- a measured prefill rate slower than the simulator does not
-    slow the ceiling down.
+  * ``kernel``  -- every kernel at its physical floor: its FLOPs at the dtype's
+    datasheet peak or its bytes at peak HBM bandwidth, whichever is longer, and
+    a collective's bytes over the links at their raw bandwidth. The engine's
+    unmodelled kernels cost nothing. Origami's and the SDPA simulator's
+    kernels price the expected bound; a measured kernel can beat them.
+  * ``cache``   -- the prefix cache keeps every prefix it has seen, so a
+    request misses only on what no earlier request sent.
 
-GEMM and attention kernels stay Origami's and the SDPA simulator's in both
-bounds. A measurement above the ceiling is a modelling error to fix, not a
-better kernel. The headroom, split by lever, is what a tuning loop has left to
-chase, and where.
+The DES prices each step from its kernels under these levers, so a measurement
+above the ceiling is a modelling error to fix, not a better kernel. The
+headroom, split by lever, is what a tuning loop has left to chase, and where.
 """
 
 from __future__ import annotations
 
-LEVERS = ("overlap", "fusion", "launch", "kernel")
+LEVERS = ("overlap", "fusion", "launch", "kernel", "cache")
 BOUNDS = ("expected", "ceiling")
 
 

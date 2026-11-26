@@ -68,7 +68,10 @@ import math
 from collections import Counter
 from dataclasses import dataclass
 
-from infera.projection.core.projection.simulation_backends.origami_backend import profile_peaks
+from infera.projection.core.projection.simulation_backends.origami_backend import (
+    profile_peaks,
+    spec_peak_tflops,
+)
 
 from . import gemm_shapes
 from . import layer_plan as lp
@@ -996,6 +999,7 @@ class Timer:
         self.clock = getattr(projector, "_gpu_clock", None)
         peak, bw = profile_peaks(self.arch, self.clock)
         self.bw = float(getattr(self.gemm, "hbm_bandwidth_gbps", None) or bw)
+        self.hbm_peak = max(self.bw, float(bw))
         self.peak = float(getattr(self.gemm, "peak_tflops_bf16", None) or peak)
         mp = getattr(getattr(projector, "cfg", None), "model_parallel_config", None)
         self.dp = max(1, int(getattr(mp, "attention_data_parallel_size", 1) or 1))
@@ -1079,6 +1083,35 @@ class Timer:
         if k.op == "logits_allgather":
             return float(_min_over_protocols(cm.run_allgather, c._args, msg, d["ranks"], ["tp"]))
         return None
+
+    def floor_us(self, k: Kernel) -> float | None:
+        """The least one call of ``k`` can take on this GPU, which no implementation
+        beats: its FLOPs at the dtype's datasheet peak or its bytes at peak HBM
+        bandwidth, whichever is longer; a collective's bytes over the links at their
+        raw bandwidth. ``None`` where the traffic isn't known."""
+        d = dict(k.dims)
+        if k.kind == "collective":
+            return self._comm_floor_us(k, d)
+        flops, nbytes = _traffic(k, d)
+        if not flops and not nbytes:
+            return None
+        peak = spec_peak_tflops(self.arch, k.dtype)
+        return 1e6 * max(nbytes / (self.hbm_peak * 1e9), flops / (peak * 1e12))
+
+    def _comm_floor_us(self, k: Kernel, d: dict) -> float | None:
+        args = getattr(self.comm, "_args", None)
+        if args is None or not d.get("bytes"):
+            return None
+        g = max(1, int(d.get("ranks") or getattr(self.comm, "tp", 1) or 1))
+        if g <= 1:
+            return 0.0
+        bw = float(getattr(args, "_raw_node_bw", args.node_bw / max(args.bw_eff, 1e-9)))
+        size = int(getattr(args, "node_size", g) or g)
+        if getattr(args, "node_topology", "") == "mesh" and g < size:
+            bw *= (g - 1) / (size - 1)
+        # An all-reduce moves each byte out and back; a gather, scatter or A2A once.
+        moved = 2.0 if k.op in ("tp_allreduce", "embed_allreduce") else 1.0
+        return 1e6 * moved * (g - 1) / g * float(d["bytes"]) / (bw * 1e9)
 
     def _roofline(self, k: Kernel, d: dict) -> tuple[float | None, str | None]:
         flops, nbytes = _traffic(k, d)
@@ -1295,6 +1328,8 @@ class KernelTrace(gemm_shapes.GemmTrace):
             row["est_us"] = None if us is None else round(us, 3)
             row["est_total_ms"] = None if us is None else round(us * n / 1000.0, 3)
             row["est_source"] = src
+            fl = self.floor(pool, k) if estimate else None
+            row["floor_us"] = None if fl is None else round(fl, 3)
             busy[pool] += (us or 0.0) * n
             out.append(row)
         out += self._extra_rows(busy)
@@ -1327,6 +1362,15 @@ class KernelTrace(gemm_shapes.GemmTrace):
                 if f is not None:
                     us, src = us * f, f"{src}+calibrated"
             memo[key] = (us, src)
+        return memo[key]
+
+    def floor(self, pool: str, k: Kernel) -> float | None:
+        """One call of ``k`` on ``pool`` at its physical floor (``Timer.floor_us``), memoised."""
+        memo = self.__dict__.setdefault("_floors", {})
+        key = (pool, k)
+        if key not in memo:
+            timer = self._timers.get(pool) or self._timers.get(pool.split("/", 1)[0])
+            memo[key] = timer.floor_us(k) if timer is not None else None
         return memo[key]
 
     def _extra_rows(self, busy: Counter) -> list[dict]:

@@ -1188,6 +1188,12 @@ def launch_projection_from_cli(args, overrides):
                 if pool_kv[0]:
                     des_kv_blocks = max(1, pool_kv[0] // des_bs)
                     des_shares_pool = True
+            if req.at_ceiling("cache") and (des_kv_blocks or des_shares_pool):
+                print(
+                    "[inferasim:Inference] ceiling cache lever: the DES prefix cache "
+                    "keeps every prefix it has seen"
+                )
+                des_kv_blocks, des_shares_pool = 0, False
             if getattr(split, "enabled", False) and kv_tiers:
                 # The tier sits under the prefill pool's cache, so a token's
                 # per-GPU footprint (what sizes the tier and its loads) is that

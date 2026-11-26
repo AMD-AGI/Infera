@@ -4180,6 +4180,15 @@ class InferencePerformanceProjector:
 
     def _analytic_decode_step_ms(self, batch: int, kv_len: int, q_len: int = 1) -> float:
         """The pure-simulate decode step, whatever mode the projector is in."""
+        if self._at_ceiling("kernel"):
+            from .des import _floor_pricing
+            from .step_mix import cost_step_ms
+
+            step = cost_step_ms(
+                _floor_pricing(self), self, "engine", q_len, ("decode", batch, kv_len)
+            )
+            step += self._decode_step_overhead_ms() + self._decode_occupancy_ms()
+            return max(step, self._decode_floor_ms(batch), self._launch_latency_floor_ms())
         ft = self._forward_times(batch, q_len, "decode", kv_len)
         per_token = ft.total_ms / max(1, q_len)
         draft = self._draft_overhead_ms(

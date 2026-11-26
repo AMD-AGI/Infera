@@ -112,6 +112,17 @@ def _pct(xs: list[float], p: float) -> float:
     return s[f] * (c - k) + s[c] * (k - f)
 
 
+def _floor_pricing(projector):
+    """Prices a step at its kernels' physical floors, when the ceiling's kernel lever is
+    on and no profile calibrates the step."""
+    at = getattr(projector, "_at_ceiling", None)
+    if not (callable(at) and at("kernel")):
+        return None
+    return projector.__dict__.setdefault(
+        "_floor_pricing", kernel_calibration.Calibration([], [], steps={})
+    )
+
+
 @dataclass
 class _Req:
     """One request's live scheduling state (vLLM-V1 style token accounting)."""
@@ -331,6 +342,8 @@ class _CostKernel:
 
     def _sped_up(self, v: float, cost: tuple) -> float:
         cal = kernel_calibration.active()
+        if cal is None:
+            cal = _floor_pricing(self._p)
         if cal is not None:
             from .step_mix import cost_step_ms
 
@@ -470,6 +483,8 @@ def _swa_cache(inference_config, kv_cache_tokens: int, block_size: int) -> dict[
 
     split = swa_pools(inference_config)
     if split is None or kv_cache_tokens <= 0 or block_size <= 0:
+        return {}
+    if inference_config.request_config.at_ceiling("cache"):
         return {}
     ratio, window, _ = split
     running = inference_config.request_config.resolved_max_concurrency() * window
