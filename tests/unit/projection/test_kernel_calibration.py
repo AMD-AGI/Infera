@@ -171,6 +171,14 @@ def test_the_ceiling_s_levers_act_on_a_calibrated_step():
     assert sm.cost_step_ms(gapped, p, "engine", 1, cost) < today - 0.4
 
 
+def test_a_step_s_price_does_not_depend_on_an_earlier_query_length():
+    cost = ("decode", 2, 512)
+    fresh = sm.cost_step_ms(kc.Calibration.parse({**CAL, "steps": STEPS}), _Timed(_cfg()), "engine", 2, cost)
+    cal, p = kc.Calibration.parse({**CAL, "steps": STEPS}), _Timed(_cfg())
+    one = sm.cost_step_ms(cal, p, "engine", 1, cost)
+    assert sm.cost_step_ms(cal, p, "engine", 2, cost) == pytest.approx(fresh) != one
+
+
 def test_engine_kernels_become_tasks():
     p = _Timed(_cfg())
     trace, _ = _replay(p)

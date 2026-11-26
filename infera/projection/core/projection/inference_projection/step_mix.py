@@ -584,7 +584,7 @@ def step_of_cost(cfg, cost, q_len: int = 1) -> ks.Step:
 
 def _cost_trace(owner, projector, pool: str, q_len: int, calibration) -> ks.KernelTrace:
     traces = owner.__dict__.setdefault("_traces", {})
-    key = (id(projector), pool)
+    key = (id(projector), pool, q_len)
     if key not in traces:
         t = ks.KernelTrace()
         t.bind(pool, projector, q_len)
@@ -596,7 +596,7 @@ def _cost_trace(owner, projector, pool: str, q_len: int, calibration) -> ks.Kern
 def cost_step_factor(speedups, projector, pool: str, q_len: int, cost) -> float:
     """How much a DES step priced as ``cost`` speeds up under ``speedups``."""
     memo = speedups.__dict__.setdefault("_cost_factors", {})
-    key = (id(projector), pool, tuple(cost))
+    key = (id(projector), pool, q_len, tuple(cost))
     if key in memo:
         return memo[key]
     trace = _cost_trace(speedups, projector, pool, q_len, getattr(speedups, "calibration", None))
@@ -652,7 +652,7 @@ def cost_step_ms(calibration, projector, pool: str, q_len: int, cost) -> float:
     ceiling bound its levers act on those terms (``ceiling_us``; launch drops the gap)."""
     memo = calibration.__dict__.setdefault("_cost_ms", {})
     levers = _levers(projector)
-    key = (id(projector), pool, tuple(cost), levers)
+    key = (id(projector), pool, q_len, tuple(cost), levers)
     if key in memo:
         return memo[key]
     trace = _cost_trace(calibration, projector, pool, q_len, calibration)
