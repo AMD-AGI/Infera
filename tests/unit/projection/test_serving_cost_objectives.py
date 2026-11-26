@@ -125,6 +125,28 @@ def test_ttft_slo_limits_how_low_the_cap_goes(capsys):
     assert all(c != 600.0 for c in tight.power_cap_choice_w.values())
 
 
+def test_weight_dtypes_restrict_the_search(tmp_path):
+    from infera.projection.agents.tuning_agent.inference_tuning import derive_inference_legality
+
+    tc = tmp_path / "tc.yaml"
+    tc.write_text("target_cluster:\n  name: c\n  weight_dtypes: [BF16, fp8]\n")
+    cluster = load_config(tc, tmp_path / "w.yaml").target_cluster
+    assert cluster.weight_dtypes == ["bf16", "fp8"]
+    arch = SimpleNamespace(
+        num_attention_heads=32,
+        hidden_size=4096,
+        num_layers=36,
+        is_moe=False,
+        num_experts=0,
+        index_topk=0,
+        checkpoint_weight_dtypes=None,
+        num_query_groups=8,
+        seq_length=4096,
+    )
+    assert derive_inference_legality(arch, cluster).weight_dtype == ["bf16", "fp8"]
+    assert "fp4" in derive_inference_legality(arch, TargetCluster(name="d")).weight_dtype
+
+
 def test_best_by_objective_and_aliases(tmp_path, capsys):
     h = History(path=tmp_path / "t.jsonl")
     h.add({"tp": 8, "pp": 1, "ep": 1, "batch_size": 64}, _scored(capsys))
