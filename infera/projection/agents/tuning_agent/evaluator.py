@@ -804,7 +804,8 @@ def _apply_efficiency(result: EvalResult, agent_cfg: AgentConfig) -> None:
     tc = agent_cfg.target_cluster
     cost = CostModel.from_dict(getattr(tc, "cost", None))
     rows = []
-    if result.joules_per_output_token:
+    swept = {r.get("cap_w") for r in result.cap_sweep or []}
+    if result.joules_per_output_token and result.power_cap_w not in swept:
         rows.append(
             {
                 "cap_w": result.power_cap_w,
@@ -845,10 +846,13 @@ def _apply_efficiency(result: EvalResult, agent_cfg: AgentConfig) -> None:
     ):
         scored = [r for r in rows if r.get(metric) is not None]
         if scored:
-            best = max(scored, key=lambda r: r[metric])
+            top = max(r[metric] for r in scored)
+            near = [r for r in scored if r[metric] >= top - abs(top) * 1e-4]
+            best = min(near, key=lambda r: r["avg_power_w"])
             setattr(result, objective, best[metric])
             result.power_cap_choice_w[objective] = best["cap_w"]
-    result.gpu_hour_usd = rows[0].get("gpu_hour_usd")
+    at_own = next((r for r in rows if r["cap_w"] == result.power_cap_w), rows[-1])
+    result.gpu_hour_usd = at_own.get("gpu_hour_usd")
 
 
 def _apply_power(result: EvalResult, agent_cfg: AgentConfig) -> None:
