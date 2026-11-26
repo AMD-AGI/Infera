@@ -95,6 +95,8 @@ class TargetCluster:
     power_cap_candidates_w: list[float] = field(default_factory=list)
     # GPU-hour cost for the $ objectives (see ``power/cost.py``).
     cost: dict[str, Any] = field(default_factory=dict)
+    # Serving weight precisions the search may pick (default: all it models).
+    weight_dtypes: list[str] | None = None
 
     @property
     def power_enabled(self) -> bool:
@@ -260,6 +262,7 @@ def load_config(
         power_cap_mode=tc_raw.get("power_cap_mode"),
         power_cap_candidates_w=[float(c) for c in tc_raw.get("power_cap_candidates_w") or []],
         cost=dict(raw.get("cost") or tc_raw.get("cost") or {}),
+        weight_dtypes=[str(d).lower() for d in tc_raw.get("weight_dtypes") or []] or None,
     )
 
     benchmark_host = BenchmarkHost(
