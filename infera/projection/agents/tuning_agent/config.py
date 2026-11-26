@@ -90,15 +90,24 @@ class TargetCluster:
     # ``inferasim inference --power-config``.
     power_config: str | None = None
     power_cap_mode: str | None = None  # "instantaneous" (default) | "average"
+    # Per-GPU caps the tuner may choose between: each efficiency objective
+    # keeps, per trial, the cap that scores best while still meeting the SLO.
+    power_cap_candidates_w: list[float] = field(default_factory=list)
+    # GPU-hour cost for the $ objectives (see ``power/cost.py``).
+    cost: dict[str, Any] = field(default_factory=dict)
 
     @property
     def power_enabled(self) -> bool:
-        return bool(self.power_cap_w or self.power_config)
+        return bool(
+            self.power_cap_w or self.power_config or self.power_cap_candidates_w or self.cost
+        )
 
     def power_prompt_dict(self) -> dict[str, Any]:
         return {
             "power_cap_w": self.power_cap_w,
             "power_cap_mode": self.power_cap_mode or "instantaneous",
+            "power_cap_candidates_w": self.power_cap_candidates_w or None,
+            "cost": self.cost or None,
         }
 
 
@@ -249,6 +258,8 @@ def load_config(
         power_cap_w=(float(tc_raw["power_cap_w"]) if tc_raw.get("power_cap_w") else None),
         power_config=_resolve_relative(tc_raw.get("power_config"), target_cluster_yaml),
         power_cap_mode=tc_raw.get("power_cap_mode"),
+        power_cap_candidates_w=[float(c) for c in tc_raw.get("power_cap_candidates_w") or []],
+        cost=dict(raw.get("cost") or tc_raw.get("cost") or {}),
     )
 
     benchmark_host = BenchmarkHost(
@@ -280,6 +291,16 @@ def load_config(
         ),
         axes={**OptimizationConfig().axes, **(opt_raw.get("axes") or {})},
     )
+    if mode == "inference":
+        from .inference_tuning import COST_OBJECTIVES, resolve_objective
+
+        cost = target_cluster.cost
+        if resolve_objective(optimization.objective) in COST_OBJECTIVES and not (
+            cost.get("gpu_hour_usd") or cost.get("gpu_capex_usd")
+        ):
+            raise ValueError(
+                f"objective '{optimization.objective}' needs cost.gpu_hour_usd or cost.gpu_capex_usd"
+            )
 
     llm = LLMConfig(
         base_url=str(llm_raw.get("base_url") or _from_env("OPENAI_API_BASE") or ""),

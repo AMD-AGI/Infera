@@ -1361,6 +1361,13 @@ _OBJECTIVE_ALIASES = {
     "min_joules_per_total_token": "joules_per_total_token",
     "max_tokens_per_joule": "tokens_per_joule_per_gpu",
     "tokens_per_joule": "tokens_per_joule_per_gpu",
+    # Perf, perf/W and perf/W/$ (output tokens). With power_cap_candidates_w
+    # each efficiency objective picks its own cap per trial.
+    "perf": "decode_throughput_tps_per_gpu",
+    "perf_per_watt": "output_tokens_per_joule",
+    "max_output_tokens_per_joule": "output_tokens_per_joule",
+    "perf_per_dollar": "tokens_per_dollar",
+    "max_tokens_per_dollar": "tokens_per_dollar",
 }
 
 # The catalogue the study sweeps, mapped to the InferenceX metric each answers.
@@ -1395,6 +1402,9 @@ INFERENCEX_OBJECTIVES = {
     "joules_per_output_token": "joules_per_output_token (GPU)",
     "joules_per_total_token": "joules_per_total_token (GPU)",
     "tokens_per_joule_per_gpu": "tokens per GPU joule",
+    "output_tokens_per_joule": "output tokens per GPU joule (perf/W)",
+    "tokens_per_dollar": "output tokens per $ of GPU-hour cost",
+    "perf_per_watt_per_dollar": "perf/W per $/GPU-hour",
 }
 
 # Objectives that need the power projection; asking for one turns it on.
@@ -1403,7 +1413,19 @@ POWER_OBJECTIVES = {
     "joules_per_output_token",
     "joules_per_total_token",
     "tokens_per_joule_per_gpu",
+    "output_tokens_per_joule",
+    "tokens_per_dollar",
+    "perf_per_watt_per_dollar",
 }
+
+# Ranked by ``best_by_objective``: perf, perf/W, perf/$ and perf/W/$.
+EFFICIENCY_OBJECTIVES = (
+    "decode_throughput_tps_per_gpu",
+    "output_tokens_per_joule",
+    "tokens_per_dollar",
+    "perf_per_watt_per_dollar",
+)
+COST_OBJECTIVES = ("tokens_per_dollar", "perf_per_watt_per_dollar")
 
 # Deliberately absent, because the serving projection reports none of them and
 # an objective that scores None reads as a failed search rather than a missing
@@ -1489,6 +1511,10 @@ _POWER_PATTERNS = {
     "tokens_per_joule_per_gpu": re.compile(rf"Tokens/J/GPU:\s*{_FLOAT}"),
 }
 _RE_POWER_FEASIBLE = re.compile(r"Power Feasible:\s*(yes|no)", re.IGNORECASE)
+_RE_CAP_SWEEP = re.compile(
+    rf"Cap Sweep: cap {_FLOAT} W \| tok/s/GPU {_FLOAT} \| avg {_FLOAT} W"
+    rf"(?:[^\n]*?\| first-token {_FLOAT} ms \| step {_FLOAT} ms)?[^\n]*"
+)
 
 
 def _f(m) -> float | None:
@@ -1553,6 +1579,21 @@ def parse_inference_metrics(stdout: str) -> dict[str, Any]:
             out[key] = _f(m)
     if m := _RE_POWER_FEASIBLE.search(stdout):
         out["power_feasible"] = m.group(1).lower() == "yes"
+    if out.get("joules_per_output_token"):
+        out["output_tokens_per_joule"] = 1.0 / out["joules_per_output_token"]
+    sweep = [
+        {
+            "cap_w": float(m.group(1)),
+            "tokens_per_s_per_gpu": float(m.group(2)),
+            "avg_power_w": float(m.group(3)),
+            "first_token_ms": float(m.group(4)) if m.group(4) else None,
+            "step_ms": float(m.group(5)) if m.group(5) else None,
+            "feasible": "infeasible" not in m.group(0),
+        }
+        for m in _RE_CAP_SWEEP.finditer(stdout)
+    ]
+    if sweep:
+        out["cap_sweep"] = sweep
     # Per-GPU and fleet forms the projector prints only one side of. Ranking on
     # a fleet total rewards spending more GPUs, so both are kept and named.
     gpus = out.get("replica_gpus") or 0

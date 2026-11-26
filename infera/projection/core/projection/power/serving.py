@@ -29,6 +29,7 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any
 
+from infera.projection.core.projection.power.cost import CostModel, cap_sweep, format_sweep_row
 from infera.projection.core.projection.power.footprint import OpRecorder, WorkloadFootprint
 from infera.projection.core.projection.power.infrastructure import (
     InfraConfig,
@@ -412,6 +413,8 @@ class ServingPowerReport:
     total_tps: float
     infra: InfraConfig
     capacity: list[dict[str, Any]] = field(default_factory=list)
+    cost: CostModel = field(default_factory=CostModel)
+    cap_sweep: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def num_gpus(self) -> int:
@@ -540,6 +543,14 @@ class ServingPowerReport:
         return self.delivered_total_tps / p if p > 0 else 0.0
 
     @property
+    def delivered_output_tps_per_gpu(self) -> float:
+        """Generated tokens per second per GPU of the deployment, under the cap."""
+        return self.delivered_decode_tps / self.num_gpus if self.num_gpus else 0.0
+
+    def efficiency(self) -> dict[str, float | None]:
+        return self.cost.metrics(self.delivered_output_tps_per_gpu, self.avg_power_w)
+
+    @property
     def num_nodes(self) -> int:
         return max(1, math.ceil(self.num_gpus / max(1, self.infra.gpus_per_node)))
 
@@ -570,7 +581,9 @@ class ServingPowerReport:
             "capped_itl_ms": self.capped_itl_ms,
             "capped_decode_tps_per_gpu": self.capped_decode_tps_per_gpu,
             "capped_total_tps_per_gpu": self.capped_total_tps_per_gpu,
-            "delivered_decode_tps_per_gpu": self.delivered_decode_tps / self.num_gpus if self.num_gpus else 0.0,
+            "delivered_decode_tps_per_gpu": self.delivered_decode_tps / self.num_gpus
+            if self.num_gpus
+            else 0.0,
             "joules_per_output_token": self.joules_per_output_token,
             "joules_per_total_token": self.joules_per_total_token,
             "tokens_per_joule_per_gpu": self.tokens_per_joule_per_gpu,
@@ -578,6 +591,9 @@ class ServingPowerReport:
             "warnings": self.warnings,
             "cluster": self.cluster().as_dict(),
             "capacity": self.capacity,
+            "cost": self.cost.as_dict() if self.cost.configured else None,
+            "efficiency": self.efficiency(),
+            "cap_sweep": self.cap_sweep,
         }
 
     def print(self) -> None:
@@ -634,6 +650,13 @@ class ServingPowerReport:
         print(f"  Energy / Output Token (GPU):     {self.joules_per_output_token:.4f} J")
         print(f"  Energy / Total Token (GPU):      {self.joules_per_total_token:.4f} J")
         print(f"  Tokens/J/GPU:                    {self.tokens_per_joule_per_gpu:.3f}")
+        if self.cost.configured:
+            eff = self.efficiency()
+            print(
+                f"  Cost/GPU-hour: ${eff['gpu_hour_usd']:.4f} (energy {eff['energy_share'] * 100:.1f}%) | "
+                f"Output Tokens/$: {eff['tokens_per_dollar']:,.0f} | Perf/W/$: "
+                f"{eff['perf_per_watt_per_dollar']:.5f}"
+            )
         print(
             f"  Node Power: {cp.node['node_w'] / 1000:.2f} kW | Cluster IT Power: "
             f"{cp.it_w / 1000:.1f} kW ({cp.num_nodes} nodes, {cp.switches} switches) | "
@@ -663,6 +686,10 @@ class ServingPowerReport:
                 f"  Best cap under budget: {best['gpu_cap_w']:.0f} W/GPU -> "
                 f"{best['cluster_tokens_per_s']:,.0f} tokens/s"
             )
+        if self.cap_sweep:
+            print("  Power cap sweep (per GPU, output tokens):")
+            for row in self.cap_sweep:
+                print(format_sweep_row(row, prefix="    "))
         print("=" * 100)
 
 
@@ -690,6 +717,7 @@ def project_serving_power(
     cap_mode: str | None = None,
     base_clock_mhz: float | None = None,
     gpus_per_node: int | None = None,
+    cap_sweep_w: list[float] | None = None,
 ) -> ServingPowerReport | None:
     """Per-GPU power of a serving projection under the cap, rolled up to the cluster."""
     config = config or PowerConfig()
@@ -736,7 +764,25 @@ def project_serving_power(
         decode_tps=float(perf.decode_throughput_tps),
         total_tps=_total_tps(perf, inference_config),
         infra=infra,
+        cost=CostModel.from_dict(config.cost, pue=infra.pue),
     )
+
+    sweep_caps = list(cap_sweep_w or config.cap_sweep_w or [])
+    if sweep_caps:
+
+        def at_sweep_cap(c: float) -> dict[str, Any]:
+            r = ServingPowerReport(
+                **{**report.__dict__, "pools": solve(c), "capacity": [], "cap_w": c}
+            )
+            return {
+                "tokens_per_s_per_gpu": r.delivered_output_tps_per_gpu,
+                "avg_power_w": r.avg_power_w,
+                "feasible": r.feasible,
+                "first_token_ms": r.capped_ttft_ms,
+                "step_ms": r.capped_itl_ms,
+            }
+
+        report.cap_sweep = cap_sweep(sweep_caps, at_sweep_cap, report.cost)
 
     cap_cfg = config.capacity or {}
     budget_kw = cap_cfg.get("facility_power_kw") or cap_cfg.get("it_power_kw")

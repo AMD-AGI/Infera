@@ -47,6 +47,8 @@ class PowerConfig:
     footprint_overrides: dict[str, Any] = field(default_factory=dict)
     infrastructure: dict[str, Any] = field(default_factory=dict)
     capacity: dict[str, Any] = field(default_factory=dict)
+    cost: dict[str, Any] = field(default_factory=dict)
+    cap_sweep_w: list[float] = field(default_factory=list)
 
     @classmethod
     def from_yaml(cls, path: str | None) -> PowerConfig:
@@ -73,6 +75,8 @@ class PowerConfig:
             footprint_overrides=dict(power.get("footprint", {}) or {}),
             infrastructure=dict(doc.get("infrastructure", {}) or {}),
             capacity=dict(doc.get("capacity", {}) or {}),
+            cost=dict(doc.get("cost", {}) or {}),
+            cap_sweep_w=[float(c) for c in power.get("cap_sweep_w", []) or []],
         )
         if doc.get("gpu_power_profiles"):
             # A fitted profile file passed directly as --power-config.
