@@ -1358,11 +1358,10 @@ class KernelTrace(gemm_shapes.GemmTrace):
             timer = self._timers.get(pool) or self._timers.get(pool.split("/", 1)[0])
             us, src = timer.us(k) if timer is not None else (None, None)
             if us is not None and self.calibration is not None:
-                f = self.calibration.factor(
-                    {"pool": pool, "kind": k.kind, "op": k.op, "dtype": k.dtype, **dict(k.dims)}
-                )
+                row = {"pool": pool, "kind": k.kind, "op": k.op, "dtype": k.dtype, **dict(k.dims)}
+                f = self.calibration.factor(row)
                 if f is not None:
-                    us, src = us * f, f"{src}+calibrated"
+                    us, src = max(us * f, self.calibration.min_us(row)), f"{src}+calibrated"
             memo[key] = (us, src)
         return memo[key]
 

@@ -26,7 +26,10 @@ both, and they carry to the stack's other deployments::
 A factor is measured over estimated time; it matches report rows as a kernel
 speedup does (:class:`kernel_speedups.Entry`: ``op``, optionally ``pool``,
 ``kind``, ``dtype``, ``dims`` and ``ranges``, the most specific match winning)
-and multiplies their time. An extra is a kernel the engine adds: it is charged
+and multiplies their time. An optional ``min_us`` is the measured time of one
+call where the kernel is bound by its launch, not its bytes (a norm over a few
+decode rows): a call costs at least that, so a profile of small steps does not
+multiply the cost of a prefill's large ones by the launch-bound ratio. An extra is a kernel the engine adds: it is charged
 ``share`` of the time of the kernels its pool's steps launch, and is listed as
 its own row.
 
@@ -68,6 +71,7 @@ class Calibration:
     extras: list[Extra]
     source: dict = field(default_factory=dict)
     steps: dict | None = None
+    mins: list[float] = field(default_factory=list)
 
     @property
     def prices_steps(self) -> bool:
@@ -90,13 +94,17 @@ class Calibration:
     def parse(cls, raw: dict) -> Calibration:
         if raw.get("schema") != SCHEMA:
             raise ValueError(f"not a kernel calibration file: schema {raw.get('schema')!r}")
-        factors = []
+        factors, mins = [], []
         for f in raw.get("factors") or []:
             v = float(f["factor"])
             if not math.isfinite(v) or v <= 0:
                 raise ValueError(
                     f"kernel calibration factor for {f.get('op')} must be positive: {v}"
                 )
+            lo = float(f.get("min_us") or 0.0)
+            if not math.isfinite(lo) or lo < 0:
+                raise ValueError(f"kernel calibration min_us for {f.get('op')} must be >= 0: {lo}")
+            mins.append(lo)
             factors.append(
                 Entry(
                     op=str(f["op"]),
@@ -124,14 +132,23 @@ class Calibration:
                     if not math.isfinite(v) or v < 0:
                         raise ValueError(f"kernel calibration {kind}_gap_us must be >= 0: {v}")
             steps = dict(steps)
-        return cls(factors, extras, dict(raw.get("source") or {}), steps)
+        return cls(factors, extras, dict(raw.get("source") or {}), steps, mins)
+
+    def _match(self, row: dict) -> int | None:
+        best, rank = None, -1
+        for i, e in enumerate(self.factors):
+            if e.matches(row) and e.specificity >= rank:
+                best, rank = i, e.specificity
+        return best
 
     def factor(self, row: dict) -> float | None:
-        best, rank = None, -1
-        for e in self.factors:
-            if e.matches(row) and e.specificity >= rank:
-                best, rank = e, e.specificity
-        return None if best is None else best.speedup
+        i = self._match(row)
+        return None if i is None else self.factors[i].speedup
+
+    def min_us(self, row: dict) -> float:
+        """The least one call of ``row`` costs (``min_us`` of its factor; 0 without one)."""
+        i = self._match(row)
+        return self.mins[i] if i is not None and i < len(self.mins) else 0.0
 
     def extras_for(self, pool: str) -> list[Extra]:
         base = pool.split("/", 1)[0]

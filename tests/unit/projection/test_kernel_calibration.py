@@ -80,6 +80,19 @@ def test_factors_scale_the_report_and_extras_take_a_share_of_each_pool():
     assert rows[0]["op"] in ("engine_fill", "moe_topk")  # the slow ones now rank first
 
 
+def test_a_launch_bound_call_costs_its_min_us_and_a_large_one_its_bytes():
+    raw = {"schema": kc.SCHEMA, "factors": [{"op": "rmsnorm", "factor": 1.0, "min_us": 7.0}]}
+    with pytest.raises(ValueError):
+        kc.Calibration.parse({"schema": kc.SCHEMA, "factors": [{"op": "x", "factor": 1, "min_us": -1}]})
+    plain = _by_op(_replay(_Timed(_cfg()))[0].kernels())["rmsnorm"]
+    trace = _replay(_Timed(_cfg()))[0]
+    trace.calibration = kc.Calibration.parse(raw)
+    assert trace.calibration.min_us({"op": "rmsnorm"}) == 7.0 and trace.calibration.min_us({"op": "x"}) == 0.0
+    before = {r["tokens"]: r["est_us"] for r in plain}
+    for r in _by_op(trace.kernels())["rmsnorm"]:
+        assert r["est_us"] == pytest.approx(max(7.0, before[r["tokens"]]), abs=1e-3)
+
+
 def test_a_speedup_buys_the_kernel_s_calibrated_share_of_the_step():
     p = _Timed(_cfg())
     trace, base = _replay(p)
