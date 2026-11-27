@@ -751,6 +751,7 @@ def step_kernels(cfg, step: Step, counts: lp.Counts | None = None) -> list[tuple
                 groups=g.groups,
                 topk=g.topk,
                 rows_per_expert=g.rows_per_expert,
+                **({"active": g.active} if g.active else {}),
             ),
             calls,
         )
@@ -1017,6 +1018,7 @@ class Timer:
                     d["groups"],
                     d["topk"],
                     d["rows_per_expert"],
+                    d.get("active", 0),
                 )
                 us = gemm_shapes._estimate_us(self.gemm, g)
                 return (us, "origami") if us is not None else self._roofline(k, d)
@@ -1133,7 +1135,7 @@ def _traffic(k: Kernel, d: dict) -> tuple[float, float]:
     a, op = _ACT_BYTES, k.op
     if k.kind == "gemm":
         m = d["rows_per_expert"] * d["groups"] if d["groups"] > 1 else d["m"]
-        w = d["n"] * d["k"] * d["groups"] * _bytes(k.dtype)
+        w = d["n"] * d["k"] * (d.get("active") or d["groups"]) * _bytes(k.dtype)
         return 2.0 * m * d["n"] * d["k"], w + m * (d["k"] + d["n"]) * a
     if op == "attn_decode_reduce":
         # Each partition's output plus its max and sum, merged into one row per head.

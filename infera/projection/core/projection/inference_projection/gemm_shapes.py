@@ -65,6 +65,8 @@ class GemmShape:
     groups: int = 1
     topk: int = 0
     rows_per_expert: int = 0
+    # Local experts at least one token routes to: the weights a grouped GEMM reads.
+    active: int = 0
 
 
 def _weight_dtype(cfg, field: str) -> str:
@@ -281,15 +283,16 @@ def _moe(
     ffn = _pad(max(1, ffn // max(1, tp // ep)), pad)
     local = max(1, experts // ep)
     rows = max(1, math.ceil(tokens * topk / experts))
+    active = max(1, min(local, math.ceil(local * (1.0 - (1.0 - min(1.0, topk / experts)) ** tokens))))
     gate_up = 2 * ffn if mc.swiglu else ffn
     out = [GemmShape("moe_router", tokens, experts, hidden, router_dt)]
     if latent:
         out.append(GemmShape("moe_latent_down", tokens, latent, hidden, linear_dt))
     out += [
         GemmShape(
-            "moe_gate_up" if mc.swiglu else "moe_up", tokens, gate_up, width, dt, local, topk, rows
+            "moe_gate_up" if mc.swiglu else "moe_up", tokens, gate_up, width, dt, local, topk, rows, active
         ),
-        GemmShape("moe_down", tokens, width, ffn, dt, local, topk, rows),
+        GemmShape("moe_down", tokens, width, ffn, dt, local, topk, rows, active),
     ]
     if latent:
         out.append(GemmShape("moe_latent_up", tokens, hidden, latent, linear_dt))
@@ -521,7 +524,7 @@ def _estimate_us(backend, g: GemmShape) -> float | None:
     m = g.rows_per_expert if g.groups > 1 else g.m
     try:
         return 1000.0 * float(
-            backend.simulate_gemm(m, g.n, g.k, g.dtype, batch=g.groups).forward_time_ms
+            backend.simulate_gemm(m, g.n, g.k, g.dtype, batch=g.active or g.groups).forward_time_ms
         )
     except Exception:
         return None
