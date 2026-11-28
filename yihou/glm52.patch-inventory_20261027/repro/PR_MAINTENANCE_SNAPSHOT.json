@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-11-28T15:09:12.994556+00:00",
+  "checked_at_utc": "2026-11-28T18:09:07.084456+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -791,10 +791,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-28T12:09:03Z",
+      "updatedAt": "2026-11-28T15:09:28Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "251106acfe218ed0b4d81e22f493c16c7dc9441f",
+      "headRefOid": "950213293afa3dc118c176e95caf9f360278905c",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -5172,8 +5172,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
