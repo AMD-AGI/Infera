@@ -160,7 +160,7 @@ R15（优化未生效，只测出节点差 ~3%）；并发峰值（c640 / c704 /
 `STOP_AFTER_SMOKE`、`PROFILE_SMOKE`（全新 16k 请求抓 profile）、`AUX_PRIO`、`SHEXP_PROBE`。
 
 **运行注意**：会话要在 tmux 里（ssh 断开会杀掉会话及其进程）；`monitor2_keepalive.sh` 要重启；hyperloom 每人同时 1 个作业；
-不要修改正在被作业执行的流水线脚本（复制成新文件）；agentx 账户只被批准用于编译作业。
+不要修改正在被作业执行的流水线脚本（复制成新文件）。（11-27 用户撤销了"agentx 账户只用于编译"的限制，见第 12 节 QOS 说明。）
 
 ## 10. 11-26 10:40 更新（交接给新窗口：先读本节，再读第 9 节）
 
@@ -187,3 +187,41 @@ R15（优化未生效，只测出节点差 ~3%）；并发峰值（c640 / c704 /
 
 **方法教训（用户批评过）**：一次只测一个变量；补测时若分量指标足以判断，不重跑基线（R17-B 丢失后本可只补跑 B）。
 R19 之后的候选：a4w4 单独、32k 步 + P 关 cudagraph（`arms/r16-p32k-nograph.sh`）、并发扫描；可用一个长作业在同节点串多个 arm。
+
+## 11. 11-26 – 11-29 汇总（Claude Code；逐轮流水账已精简，问题与排查见 `LESSONS.zh-CN.md`，复现见 `REPRODUCE.zh-CN.md`）
+
+### 11.1 稳定性
+- decode DP2 死锁：根因是 HIP 分段图执行器（LESSONS 1）；decode 用经典执行器（`DEBUG_HIP_GRAPH_CLASSIC_PATH=1`）后约 1/17 残留，流水线自动重部署。
+- KFD 撤队列：大块主机内存一律 HIP VMM + NUMA 交替（LESSONS 2）。
+
+### 11.2 已证实的吞吐改进（同节点 A/B，c768 除注明外）
+| 项 | 配置标签 | 同节点对照 | 机制证据 |
+|---|---|---|---|
+| shared expert 与 MoE 通信重叠（AUX_PRIO） | → b2 | +2.1%（R19，502,772 → 513,524） | 重叠 77%，P 满步 −3.5% |
+| a4w4（P） | b2 | 去掉后 −4.8%（R21，504,569 vs 480,579） | P 满步 351 vs 387 ms |
+| P FP4 dispatch（`instr/p_fp4_dispatch.py`） | b3 | +2.0%（R23，507,765 → 517,911） | P 满步 343 → 302 ms，通信占比 45% → 35% |
+| P FP8 combine（`instr/p_fp8_combine.py`） | b4 | +3.0%（R27b，527,580 → 543,620） | P 满步 −9.4%；MoE 输出相对误差 1.7%，门禁通过 |
+| 关会话绑定（`SESSION_AFFINITY=off`） | b5 | +1.3%（R31，540,088 → 547,088） | 两 rank 长等待 607/370 → 129/216 ms |
+| OffloadingConnector 替代 UMBP（会话绑定开） | b4 + offload | +1.1%（R29，546,161 → 552,048） | 现算 4.41% → 4.05% |
+| OffloadingConnector@HIP VMM（稳定版） | b5b（名字见 REPRODUCE 第 0 节） | 547,168（R36，单跑） | 命中构成与 torch 锁页版一致 |
+
+峰值并发 c768（c704 / c800 / c832 均更低）。**当前最好 ≈547k**（b5 或 b4 + offload@VMM，二者不能直接叠加），相对 AUS c640 基线 471,698 约 +16%。
+节点间同配置差约 1%，只认同节点对照。
+
+### 11.3 正在验证
+- **R40（334906，v3-015）：A = b6m（私有 CPU 层@VMM + router 负载上限 + 媒介感知 router）/ B = b4 + offload@VMM 严格绑定。** 目标是叠加 +1.1% 与 +1.3%。
+  事先预判：A 的现算回到约 4%，A ≈ B 或略高。router 改动：会话负载上限、KV 事件 medium 跟踪（`rust/router`，单测与全量测试通过）。
+- 已知不可叠加的组合与原因：LESSONS 3。
+
+### 11.4 下一步
+1. R40 判定；若成立，b6m 成为基线，再调负载上限参数（`router_bin/router_extra_args_r110 / r150`）。
+2. decode 死锁残留：rocgdb 现场 + ROCm issue。
+3. 改流水线：UMBP 启动失败按原配置重试并保留日志。
+4. 大项暂停：PP2（LESSONS 7）。
+
+### 11.5 工具（`scripts/`）
+- 流水线：`pipeline16.sh`（EXTRA_INSTR 挂载 instr 模块）、`pipeline17.sh`（+ EXTRA_MOUNTS、SMOKE_MIN_OK、ROUTER_CAP）、`pipeline18.sh`（+ ROUTER_BIN_DIR）；
+  `run_opt11/12.sbatch`（单跑）、`run_pair3/4/5.sbatch`（同节点 A/B）、`run_scan.sbatch`（并发扫描）、`run_gpu_script(2).sbatch`（单卡脚本）。
+- 分析：`pfull_run.sh` / `pfull_steps.py`（P 满步）、`kfd_evict_summary.py`、`trace_cat.py`、`compare_runs.py`。
+- 死锁 / 崩溃：`coll_trace`、`hang_bt.sh`、`hang_watch3.sh`、`graph_exec_probe.sh`、`fn_strings.py`、`instr/abrt_bt.c`、`crash_watch.sh`。
+- 构建：`build_router.sbatch`（`ROUTER_OUT` 选输出目录）、`build_instr_so.sh`、`build_umbp.sbatch`；watcher：`multi_watch2.sh`、`job_watch.sh`、`monitor2_keepalive.sh`。
