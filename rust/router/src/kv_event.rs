@@ -35,6 +35,20 @@ type RankViews = HashMap<i64, HashSet<u64>>;
 #[allow(clippy::type_complexity)]
 type RankMaps = HashMap<i64, HashMap<u64, u64>>;
 
+/// rank -> {router block hash -> media holding it (`medium_bit` mask)}. A block leaves the view only
+/// when the last medium holding it reports it removed, so a GPU eviction of a block the host tier
+/// still holds keeps it routable to that rank.
+type RankMedia = HashMap<i64, HashMap<u64, u8>>;
+
+/// One bit per KV medium; events without a medium are the device cache.
+fn medium_bit(medium: Option<&str>) -> u8 {
+    match medium {
+        None | Some("GPU") => 1,
+        Some("CPU") => 2,
+        Some(_) => 4,
+    }
+}
+
 /// Health of one rank's event chain.
 ///
 /// Per rank, not per worker, because the chains are: `--dp-size N` gives each
@@ -130,6 +144,7 @@ struct WorkerViews {
     block_size: usize,
     views: RankViews,
     maps: RankMaps,
+    media: RankMedia,
     health: HashMap<i64, ChainHealth>,
 }
 
@@ -139,6 +154,7 @@ impl WorkerViews {
             block_size: block_size.max(1),
             views: HashMap::new(),
             maps: HashMap::new(),
+            media: HashMap::new(),
             health: HashMap::new(),
         }
     }
@@ -153,9 +169,13 @@ enum Event {
         /// vLLM's `kv_cache_spec_kind`. `None` on SGLang and on vLLM builds
         /// predating the field; see `is_indexable_spec_kind`.
         spec_kind: Option<String>,
+        /// vLLM's `medium` (offload tier): None / "GPU" for the device prefix cache, "CPU" for the
+        /// OffloadingConnector's host tier (`self_describing_kv_events`). See `medium_bit`.
+        medium: Option<String>,
     },
     Removed {
         block_hashes: Vec<u64>,
+        medium: Option<String>,
     },
     Cleared,
 }
@@ -830,6 +850,7 @@ fn apply_events(
     let view = wv.views.entry(rank).or_default();
     // Split borrow: take the map for this rank too.
     let map = wv.maps.entry(rank).or_default();
+    let media = wv.media.entry(rank).or_default();
     let (mut orphaned, mut applied, mut cleared) = (0u64, 0u64, false);
     for ev in events {
         match ev {
@@ -838,6 +859,7 @@ fn apply_events(
                 parent_block_hash,
                 token_ids,
                 spec_kind,
+                medium,
             } => {
                 if !is_indexable_spec_kind(spec_kind.as_deref()) {
                     continue;
@@ -880,25 +902,39 @@ fn apply_events(
                     },
                 };
                 applied += 1;
+                let bit = medium_bit(medium.as_deref());
                 for i in 0..n {
                     let chunk = &token_ids[i * bs..(i + 1) * bs];
                     parent = hash_chunk(parent, chunk);
                     view.insert(parent);
+                    *media.entry(parent).or_insert(0) |= bit;
                     if aligned {
                         map.insert(block_hashes[i], parent);
                     }
                 }
             }
-            Event::Removed { block_hashes } => {
+            Event::Removed {
+                block_hashes,
+                medium,
+            } => {
+                let bit = medium_bit(medium.as_deref());
                 for wh in block_hashes {
-                    if let Some(rh) = map.remove(wh) {
+                    let Some(&rh) = map.get(wh) else { continue };
+                    // Blocks indexed before any media were tracked count as device-only.
+                    let left = media.get(&rh).copied().unwrap_or(1) & !bit;
+                    if left == 0 {
+                        map.remove(wh);
                         view.remove(&rh);
+                        media.remove(&rh);
+                    } else {
+                        media.insert(rh, left);
                     }
                 }
             }
             Event::Cleared => {
                 view.clear();
                 map.clear();
+                media.clear();
                 cleared = true;
                 // Drop what this batch counted *before* the clear along with
                 // the chain it described. The reset below only zeroes the
@@ -1019,10 +1055,12 @@ fn parse_event(ev: &rmpv::Value) -> Option<Event> {
             block_hashes: a.get(1).map(as_u64_vec).unwrap_or_default(),
             parent_block_hash: a.get(2).and_then(as_u64_any),
             token_ids: a.get(3).map(as_u32_vec).unwrap_or_default(),
+            medium: a.get(6).and_then(|v| v.as_str()).map(str::to_owned),
         }),
         // [tag, block_hashes, medium?]
         "BlockRemoved" => Some(Event::Removed {
             block_hashes: a.get(1).map(as_u64_vec).unwrap_or_default(),
+            medium: a.get(2).and_then(|v| v.as_str()).map(str::to_owned),
         }),
         "AllBlocksCleared" => Some(Event::Cleared),
         _ => None,
@@ -1082,9 +1120,11 @@ fn parse_event_map(ev: &rmpv::Value) -> Option<Event> {
             spec_kind: get("kv_cache_spec_kind")
                 .and_then(|v| v.as_str())
                 .map(str::to_owned),
+            medium: get("medium").and_then(|v| v.as_str()).map(str::to_owned),
         }),
         "BlockRemoved" => Some(Event::Removed {
             block_hashes: get("block_hashes").map(as_u64_vec).unwrap_or_default(),
+            medium: get("medium").and_then(|v| v.as_str()).map(str::to_owned),
         }),
         "AllBlocksCleared" => Some(Event::Cleared),
         _ => None,
@@ -1277,6 +1317,54 @@ mod tests {
     }
 
     #[test]
+    fn host_tier_copy_keeps_a_block_routable_after_its_gpu_eviction() {
+        // The OffloadingConnector's self-describing events announce the host-tier copy of a block
+        // (medium CPU). A GPU eviction of that block must leave it routable to the rank; it goes
+        // only when the host tier drops it too.
+        let c = KvEventClient::new();
+        c.on_worker_added(&worker("vllm", Some("tcp://127.0.0.1:6003"), 16, None));
+        let stored = |medium: &str| {
+            Mv::Array(vec![
+                Mv::String("BlockStored".into()),
+                ints(&[600, 601]),
+                Mv::Nil,
+                toks(&seq(1, 32)),
+                Mv::from(16i64),
+                Mv::Nil,
+                Mv::String(medium.into()),
+            ])
+        };
+        let removed = |medium: &str| {
+            Mv::Array(vec![
+                Mv::String("BlockRemoved".into()),
+                ints(&[600]),
+                Mv::String(medium.into()),
+            ])
+        };
+        let feed = |ev: Mv, ts: f64| {
+            feed_wire(
+                &c,
+                "vllm",
+                0,
+                &enc(Mv::Array(vec![Mv::from(ts), Mv::Array(vec![ev])])),
+            );
+        };
+        let q = crate::hasher::hash_request(&seq(1, 32), 16);
+        feed(stored("GPU"), 1.0);
+        feed(stored("CPU"), 2.0);
+        assert_eq!(c.prefix_hits("vllm", None, &q), 2);
+        feed(removed("GPU"), 3.0);
+        assert_eq!(
+            c.prefix_hits("vllm", None, &q),
+            2,
+            "host copy keeps the block"
+        );
+        feed(removed("CPU"), 4.0);
+        assert_eq!(c.prefix_hits("vllm", None, &q), 0, "gone from every medium");
+        c.shutdown();
+    }
+
+    #[test]
     fn decodes_vllm_map_event() {
         // Current vLLM (`vllm/distributed/kv_events.py`) makes its KVCacheEvent
         // base `msgspec.Struct(tag=True)` WITHOUT `array_like`, so events are
@@ -1409,6 +1497,7 @@ mod tests {
                     block_hashes: vec![111, 222],
                     parent_block_hash: None,
                     spec_kind: Some(kind.to_string()),
+                    medium: None,
                     token_ids: vec![1, 2, 3, 4, 5, 6, 7, 8],
                 }],
             );
@@ -1434,6 +1523,7 @@ mod tests {
                     block_hashes: vec![111, 222],
                     parent_block_hash: None,
                     spec_kind: Some(kind.to_string()),
+                    medium: None,
                     token_ids: vec![1, 2, 3, 4, 5, 6, 7, 8],
                 }],
             );
@@ -1459,6 +1549,7 @@ mod tests {
                 block_hashes: vec![111], // one hash for two blocks of tokens
                 parent_block_hash: None,
                 spec_kind: Some("mla_attention".to_string()),
+                medium: None,
                 token_ids: vec![1, 2, 3, 4, 5, 6, 7, 8],
             }],
         );
@@ -1475,6 +1566,7 @@ mod tests {
                 block_hashes: vec![222],
                 parent_block_hash: Some(111),
                 spec_kind: Some("mla_attention".to_string()),
+                medium: None,
                 token_ids: vec![9, 10, 11, 12],
             }],
         );
@@ -1501,6 +1593,7 @@ mod tests {
             block_hashes: hashes,
             parent_block_hash: parent,
             spec_kind: Some(kind.to_string()),
+            medium: None,
             token_ids: toks,
         };
         apply_events(
@@ -1566,6 +1659,7 @@ mod tests {
                 block_hashes: vec![111, 222],
                 parent_block_hash: None,
                 spec_kind: None,
+                medium: None,
                 token_ids: vec![1, 2, 3, 4, 5, 6, 7, 8],
             }],
         );
@@ -1593,6 +1687,7 @@ mod tests {
                 block_hashes: vec![111, 222],
                 parent_block_hash: None,
                 spec_kind: None,
+                medium: None,
                 token_ids: vec![1, 2, 3, 4, 5, 6, 7, 8],
             }],
         );
@@ -1604,6 +1699,7 @@ mod tests {
             0,
             &[Event::Removed {
                 block_hashes: vec![111],
+                medium: None,
             }],
         );
         assert_eq!(c.total_blocks("w"), 1);
@@ -1636,6 +1732,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(c.take_flush_request("w"), "an unanchored chain must ask");
@@ -1656,6 +1753,7 @@ mod tests {
                 parent_block_hash: Some(998),
                 token_ids: vec![5, 6, 7, 8],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(
@@ -1864,6 +1962,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(
@@ -1883,6 +1982,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(
@@ -1915,6 +2015,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         // The relay's next bucket write lands.
@@ -1943,6 +2044,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(c.take_flush_request("w"), "the orphaned batch asks");
@@ -1956,6 +2058,7 @@ mod tests {
             0,
             &[Event::Removed {
                 block_hashes: vec![777],
+                medium: None,
             }],
         );
         assert!(!c.take_flush_request("w"));
@@ -1971,6 +2074,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![5, 6, 7, 8],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(c.take_flush_request("w"));
@@ -1993,6 +2097,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(
@@ -2024,6 +2129,7 @@ mod tests {
                 parent_block_hash: None,
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert_eq!(c.total_blocks("w"), 3);
@@ -2058,6 +2164,7 @@ mod tests {
                 parent_block_hash: None,
                 token_ids: vec![1, 2, 3],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert_eq!(c.total_blocks("w"), 0, "nothing was indexed");
@@ -2071,6 +2178,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(
@@ -2112,6 +2220,7 @@ mod tests {
             parent_block_hash: Some(999),
             token_ids: vec![1, 2, 3, 4],
             spec_kind: None,
+            medium: None,
         }]
     }
 
@@ -2205,6 +2314,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(
@@ -2230,6 +2340,7 @@ mod tests {
                 parent_block_hash: None,
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert_eq!(c.total_blocks("w"), 1);
@@ -2256,6 +2367,7 @@ mod tests {
                 parent_block_hash: None,
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         // A later event racing its parent's eviction is ordinary, and flushing
@@ -2269,6 +2381,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![5, 6, 7, 8],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(
@@ -2290,6 +2403,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         // The flush landed by another route (a worker-side flush on startup, or
@@ -2328,6 +2442,7 @@ mod tests {
                 parent_block_hash: None,
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert_eq!(c.total_blocks("w"), 1);
@@ -2359,6 +2474,7 @@ mod tests {
                 parent_block_hash: None,
                 token_ids: vec![9, 9, 9, 9],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert_eq!(c.total_blocks("w"), 1);
@@ -2386,6 +2502,7 @@ mod tests {
                 parent_block_hash: None,
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         // Rank 1 joined after its own anchor was published to nobody.
@@ -2399,6 +2516,7 @@ mod tests {
                     parent_block_hash: Some(999),
                     token_ids: vec![5, 6, 7, 8],
                     spec_kind: None,
+                    medium: None,
                 }],
             );
         }
@@ -2428,6 +2546,7 @@ mod tests {
                 parent_block_hash: None,
                 token_ids: vec![1, 2, 3, 4],
                 spec_kind: None,
+                medium: None,
             }],
         );
         // Rank 0 clears -- its own accounting resets, and only its own.
@@ -2442,6 +2561,7 @@ mod tests {
                 parent_block_hash: Some(999),
                 token_ids: vec![5, 6, 7, 8],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(
@@ -2472,6 +2592,7 @@ mod tests {
                     parent_block_hash: Some(999),
                     token_ids: vec![1, 2, 3, 4],
                     spec_kind: None,
+                    medium: None,
                 },
                 Event::Cleared,
             ],
@@ -2492,6 +2613,7 @@ mod tests {
                 parent_block_hash: None,
                 token_ids: vec![5, 6, 7, 8],
                 spec_kind: None,
+                medium: None,
             }],
         );
         assert!(!c.take_flush_request("w"));
@@ -2511,6 +2633,7 @@ mod tests {
                 block_hashes: vec![1],
                 parent_block_hash: None,
                 spec_kind: None,
+                medium: None,
                 token_ids: vec![1, 2, 3, 4],
             }],
         );
