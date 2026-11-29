@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-11-29T15:09:07.166222+00:00",
+  "checked_at_utc": "2026-11-29T18:08:36.829416+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -791,10 +791,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-29T12:10:54Z",
+      "updatedAt": "2026-11-29T15:09:23Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "ba81ca5aa1a46d1a55bc19d2eaae4f981534b5fa",
+      "headRefOid": "891e3bec9a4277ab1babf2e76f26432919484d76",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -3687,7 +3687,7 @@
         "login": "eaglewangao-us",
         "name": ""
       },
-      "updatedAt": "2026-11-20T06:51:37Z",
+      "updatedAt": "2026-11-29T16:10:19Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "5818b0bf466c965c2dc8bc5aaa48810646fea32a",
@@ -3948,8 +3948,8 @@
       "baseRefOid": "2ccbdab65fb1fb4dab302f823b78cc575723d19b",
       "headRefName": "fix/eager-idle-active-attention-backend",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -5172,8 +5172,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
