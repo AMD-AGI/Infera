@@ -53,6 +53,9 @@ pub struct Sessions {
     ttl: Duration,
     capacity: usize,
     entries: Mutex<Entries>,
+    /// Load cap on pins (0 = off): see `with_load_cap`.
+    load_ratio: f64,
+    load_slack: f64,
 }
 
 impl Default for Sessions {
@@ -72,7 +75,42 @@ impl Sessions {
                 values: HashMap::new(),
                 swept: Instant::now(),
             }),
+            load_ratio: 0.0,
+            load_slack: 0.0,
         }
+    }
+
+    /// Re-pick a bound session like a new one when its target's load exceeds `ratio` times the least-loaded
+    /// other candidate's plus `slack` (the policy's load units, blocks for kv-aware). Pins keep a session's
+    /// prefix on one rank; without a cap, sessions whose contexts grow pile up on one rank and the DP peers
+    /// wait for it in every MoE collective. `ratio` 0 turns the cap off.
+    pub fn with_load_cap(mut self, ratio: f64, slack: f64) -> Self {
+        self.load_ratio = ratio;
+        self.load_slack = slack;
+        self
+    }
+
+    /// Whether `target` is over the load cap against the other candidates.
+    fn over_load_cap(
+        &self,
+        policy: &dyn Policy,
+        target: &RouteTarget,
+        candidates: &[Arc<Worker>],
+    ) -> bool {
+        if self.load_ratio <= 0.0 {
+            return false;
+        }
+        let key = target.route_key();
+        let Some(load) = policy.route_load(&key) else {
+            return false;
+        };
+        let least = expand_targets(candidates)
+            .iter()
+            .map(|t| t.route_key())
+            .filter(|k| *k != key)
+            .filter_map(|k| policy.route_load(&k))
+            .fold(f64::INFINITY, f64::min);
+        least.is_finite() && load > self.load_ratio * least + self.load_slack
     }
 
     pub fn metrics(&self) -> String {
@@ -192,6 +230,10 @@ impl Sessions {
                 .into_iter()
                 .find(|t| t.route_key() == old.route_key() && *t.worker == *old.worker)
         });
+        let rebalanced = target
+            .as_ref()
+            .is_some_and(|t| self.over_load_cap(policy, t, candidates));
+        let target = target.filter(|_| !rebalanced);
         let (pick, reason) = if let Some(target) = target {
             e.active += 1;
             let generation = e.generation;
@@ -202,7 +244,9 @@ impl Sessions {
             tracing::info!(?role, target=%pick.target.route_key(), reason="hit", "session affinity pick");
             return (pick, Some(lease));
         } else {
-            let reason = if expired {
+            let reason = if rebalanced {
+                "rebalanced"
+            } else if expired {
                 "expired"
             } else if e.target.is_some() {
                 "invalid"

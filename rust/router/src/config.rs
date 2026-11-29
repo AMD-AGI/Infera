@@ -70,6 +70,15 @@ pub struct Config {
     #[arg(long, default_value_t = 3600, value_parser = clap::value_parser!(u64).range(1..=86400))]
     pub session_affinity_ttl_seconds: u64,
 
+    /// Load cap on session pins (kv-aware only; 0 = off): a bound session is re-picked like a new one when its
+    /// target's load exceeds this multiple of the least-loaded candidate's plus `--session-affinity-load-slack`.
+    #[arg(long, default_value_t = 0.0, value_parser = parse_load_ratio)]
+    pub session_affinity_load_ratio: f64,
+
+    /// Load difference (blocks) below which a bound session never moves; see `--session-affinity-load-ratio`.
+    #[arg(long, default_value_t = 512.0, value_parser = parse_non_negative)]
+    pub session_affinity_load_slack: f64,
+
     /// Decode input-token demand routing (kv-aware only); off, shadow or on.
     #[arg(
         long,
@@ -318,6 +327,24 @@ impl Config {
     }
 }
 
+fn parse_load_ratio(raw: &str) -> Result<f64, String> {
+    let v: f64 = raw.parse().map_err(|e| format!("{e}"))?;
+    if v == 0.0 || (v.is_finite() && v >= 1.0) {
+        Ok(v)
+    } else {
+        Err("must be 0 (off) or a finite number >= 1".into())
+    }
+}
+
+fn parse_non_negative(raw: &str) -> Result<f64, String> {
+    let v: f64 = raw.parse().map_err(|e| format!("{e}"))?;
+    if v.is_finite() && v >= 0.0 {
+        Ok(v)
+    } else {
+        Err("must be a finite number >= 0".into())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -360,6 +387,25 @@ mod tests {
         let default = Config::try_parse_from(["infera-router"]).unwrap();
         assert_eq!(default.session_affinity, SessionAffinityMode::Off);
         assert_eq!(default.session_affinity_ttl_seconds, 3600);
+        assert_eq!(default.session_affinity_load_ratio, 0.0);
+        assert_eq!(default.session_affinity_load_slack, 512.0);
+        let capped = Config::try_parse_from([
+            "infera-router",
+            "--session-affinity-load-ratio",
+            "1.3",
+            "--session-affinity-load-slack",
+            "64",
+        ])
+        .unwrap();
+        assert_eq!(capped.session_affinity_load_ratio, 1.3);
+        assert_eq!(capped.session_affinity_load_slack, 64.0);
+        for bad in ["0.5", "-1", "inf", "nan"] {
+            assert!(
+                Config::try_parse_from(["infera-router", "--session-affinity-load-ratio", bad])
+                    .is_err(),
+                "{bad}"
+            );
+        }
         let both = Config::try_parse_from([
             "infera-router",
             "--session-affinity",

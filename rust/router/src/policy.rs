@@ -95,6 +95,12 @@ pub trait Policy: Send + Sync {
         self.pick_targets(std::slice::from_ref(target), request, role)
     }
 
+    /// The load term this policy routes on for `route_key`, if it keeps one (blocks in flight plus recent
+    /// dispatches for kv-aware). Session affinity's load cap compares targets with it.
+    fn route_load(&self, _route_key: &str) -> Option<f64> {
+        None
+    }
+
     /// Mark a request in-flight on `route_key` (increments the load term).
     fn on_request_started(&self, _route_key: &str, _blocks: &[u64]) {}
     /// Mark a request done on `route_key` (decrements the load term).
@@ -623,6 +629,10 @@ impl KvEventAwarePolicy {
 }
 
 impl Policy for KvEventAwarePolicy {
+    fn route_load(&self, route_key: &str) -> Option<f64> {
+        Some(self.load_of(route_key))
+    }
+
     fn pick_targets(&self, targets: &[RouteTarget], request: &Value, role: Role) -> Pick {
         self.pick_targets_with(targets, request, role, &RequestTokens::default())
     }
@@ -1022,6 +1032,50 @@ mod tests {
         assert_eq!(policy.active_len(&key), 2);
         drop(second_guard);
         assert_eq!(policy.active_len(&key), 0);
+    }
+
+    /// The load cap moves a pinned session off a rank that carries far more load than its peer,
+    /// and leaves it alone when the cap is off or the difference is under the slack.
+    #[test]
+    fn session_load_cap_moves_a_pin_off_an_overloaded_rank() {
+        use crate::session_affinity::{Mode, Sessions};
+        let pick = |sessions: &Sessions, policy: &KvEventAwarePolicy, workers: &[Arc<Worker>]| {
+            sessions.pick(
+                policy,
+                workers,
+                &json!({}),
+                &RequestTokens::default(),
+                Role::Prefill,
+                "m",
+                Some("s"),
+            )
+        };
+        for (ratio, slack, moves) in [(0.0, 0.0, false), (1.5, 2.0, true), (1.5, 100.0, false)] {
+            let sessions = Sessions::new(Mode::Prefill, std::time::Duration::from_secs(60), 16)
+                .with_load_cap(ratio, slack);
+            let kv = Arc::new(KvEventClient::new());
+            let policy = Arc::new(KvEventAwarePolicy::new(
+                kv,
+                BlockHasher::disabled(),
+                20.0,
+                None,
+                None,
+            ));
+            let workers = vec![worker("w", 16, Some(2))];
+            let (first, lease) = pick(&sessions, &policy, &workers);
+            let key = first.target.route_key();
+            drop(lease);
+            // Ten blocks in flight on the pinned rank, none on its peer.
+            let busy = ActiveGuard::start(policy.clone(), vec![(key.clone(), (1..=10).collect())]);
+            let (second, lease) = pick(&sessions, &policy, &workers);
+            assert_eq!(
+                second.target.route_key() != key,
+                moves,
+                "ratio {ratio} slack {slack}"
+            );
+            drop(lease);
+            drop(busy);
+        }
     }
 
     /// The router asks the worker to repair itself, rather than only logging.
