@@ -13,6 +13,15 @@ H=$W/holder
 node=$(hostname -s)
 mkdir -p "$H"/{q-any,q-each,q-$node,running,done,done-each-$node,logs}
 say() { echo "$(date -u +%FT%TZ) $node job ${SLURM_JOB_ID:-?}: $*" | tee -a "$H/holder.log"; }
+# Single-node mode (holder/SINGLE_NODE exists): only one node of the allocation runs items, the other is the user's.
+# The file names the node to use; if that node is not in this allocation, the first node of the allocation is used.
+# Every other node exits here, before touching any container.
+if [ -e "$H/SINGLE_NODE" ]; then
+    want=$(cat "$H/SINGLE_NODE")
+    alloc=$(scontrol show hostnames "${SLURM_JOB_NODELIST:-$node}" 2>/dev/null)
+    grep -qx "$want" <<< "$alloc" || want=$(head -1 <<< "$alloc")
+    if [[ "$node" != "$want" ]]; then say "single-node mode: $want runs the items; $node left to the user"; exit 0; fi
+fi
 # Our containers (vpd-*) are removed when the runner ends (job end / scancel), so the next job starts clean.
 trap 'docker ps -a --format "{{.Names}}" | grep -E "^vpd-" | xargs -r docker rm -f > /dev/null 2>&1' EXIT TERM INT
 say "runner up (amdgpu $(cat /sys/module/amdgpu/version 2>/dev/null))"

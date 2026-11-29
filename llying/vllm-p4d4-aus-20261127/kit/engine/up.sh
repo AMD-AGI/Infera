@@ -56,12 +56,20 @@ p_cmd="$infera $common --port $P_PORT --tensor-parallel-size 1 --pipeline-parall
  --max-num-seqs 64 --max-num-batched-tokens 4096 --long-prefill-token-threshold 2048 --gpu-memory-utilization 0.88
  --cache-aware-admission-window 128 --cache-aware-admission-threshold 0.0 --speculative-config '$spec'
  --kv-transfer-config '$p_kv' ${P_ARGS_X:-}"
-d_cmd="$infera $common --port $D_PORT --no-enable-kv-events --kv-events off --data-parallel-size 4 --tensor-parallel-size 1
+# Decode parallelism on its 4 GPUs (D_PARALLEL): dp4 (default: DP4 x TP1, MoE over the DP group), tp2dp2, tp4.
+case "${D_PARALLEL:-dp4}" in
+    dp4) d_par="--data-parallel-size 4 --tensor-parallel-size 1" ;;
+    tp2dp2) d_par="--data-parallel-size 2 --tensor-parallel-size 2" ;;
+    tp4) d_par="--data-parallel-size 1 --tensor-parallel-size 4" ;;
+    *) echo "unknown D_PARALLEL=$D_PARALLEL"; exit 1 ;;
+esac
+d_cmd="$infera $common --port $D_PORT --no-enable-kv-events --kv-events off $d_par
  --data-parallel-rpc-port 29620 --enable-prefix-caching --max-num-seqs 64 --max-num-batched-tokens 2048 --stream-interval 30
  --gpu-memory-utilization 0.95 --speculative-config '$d_spec' --kv-transfer-config '$d_kv' ${D_ARGS_X:-}"
 p_env="$mc_env MC_CUSTOM_TOPO_JSON=$RUN_DIR/config/topo-prefill.json VLLM_PP_LAYER_PARTITION=20,20,20,18 VLLM_KV_OFFLOAD_MAX_BATCH_DESCRIPTORS=512 ${P_ENV_X:-}"
 d_env="$mc_env MC_CUSTOM_TOPO_JSON=$RUN_DIR/config/topo-decode.json ${D_ENV_X:-}"
 {
+    echo "D_PARALLEL=${D_PARALLEL:-dp4} MTP_N=$MTP_N"
     echo "IMAGE=$IMAGE $(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null) IP=$IP GEM=$GEM HOST_LIBIONIC=$HOST_LIBIONIC GPU_NICS=$GPU_NICS SIM_AL=${SIM_AL:-real}"
     echo "PREFILL_ENV: $(echo $p_env)"; echo "PREFILL: $(echo $p_cmd)"
     echo "DECODE_ENV: $(echo $d_env)"; echo "DECODE: $(echo $d_cmd)"
