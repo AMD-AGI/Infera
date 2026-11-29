@@ -1,10 +1,10 @@
 # Pending handoff for the next user session
 
-Updated: **2026-11-28T21:08:54.393043+00:00**.
+Updated: **2026-11-29T00:09:54.551519+00:00**.
 
 These items remain open until supported by resolution evidence or an explicit exclusion under the [CI scope policy](CI_SCOPE_POLICY.md). Reporting them to the user does not resolve them; scope exclusion is not test success.
 
-## #45524: All three required checks pass on 5818b0bf. PD review and AWQ qualification remain open. The frozen result handler and PR PP chunk handler record events at distinct call sites. AMD passed three PP cases before a FlyDSL duplicate LLVM registration stopped PP1 NIXL warmup, leaving accuracy cases unexecuted. The head lacks the maintenance minimum for fresh Base runs.
+## #45524: All three required checks pass on 5818b0bf. PD review and AWQ qualification remain open. The frozen result handler and PR PP chunk handler record events at distinct call sites. AMD passed three PP cases before duplicate LLVM registration stopped FlyDSL during PP1 NIXL warmup, leaving accuracy cases unexecuted. A fresh Base run would require the maintenance minimum.
 
 Tracking key: `pr45524-external-ci-review`.
 
@@ -45,7 +45,7 @@ Next action: The owner archives the candidate and parent 8d72d2ea, image, and ra
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/44765473623/attempts/1)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/44765473872/job/136428385564)
 
-## #47897: Head d6cb51b6 preserves the production callers. Review, exact-source, image and raw-run archival, production Gluon dispatch, and long-context numerical coverage remain open. Historical isolated speedups and short-context GSM8K retain their original source and test scope.
+## #47897: Review, exact-source, image and raw-run archival, production Gluon dispatch, and long-context numerical coverage remain open on d6cb51b6. Historical isolated speedups and short-context GSM8K retain their original source and test scope.
 
 Tracking key: `pr47897-source-long-context`.
 
@@ -74,7 +74,7 @@ Next action: Preserve yu-depend/#46918 attribution, integrated-image qualificati
 - [Evidence](https://github.com/sgl-project/sglang/pull/49732)
 - [Evidence](https://github.com/sgl-project/sglang/pull/46918)
 
-## #47278: Historical and unrefreshed. Inherited approvals and the merge closed pre-merge review. The author reported A/B and cold-cache warmup. Prior checks established executable AST parity with the measured revision, parent routes for H32/H96/H128, H64 fallback at seq15, 16 splits at seq16 and two at seq128 on 256 CUs, and removal of unreachable variants. ROCm/triton#985 remains a suspected cause of the gated async-copy combination. The reviewer treated compiler follow-up as nonblocking.
+## #47278: Historical and unrefreshed. Inherited approvals and merge closed pre-merge review. The author reported A/B and cold-cache warmup. Prior checks established executable AST parity with the measured revision, parent routes for H32/H96/H128, H64 fallback at seq15, 16 splits at seq16 and two at seq128 on 256 CUs, and removal of unreachable variants. ROCm/triton#985 remains a suspected cause of the gated async-copy combination. The reviewer treated compiler follow-up as nonblocking.
 
 Tracking key: `pr47278-review-20261117`.
 
@@ -86,16 +86,16 @@ Next action: The owner archives source, image, and per-run A/B and numerical rec
 - [Evidence](https://github.com/sgl-project/sglang/blob/9602092ac908c2077a400abe7aa3d1a1b26a9220/python/sglang/kernels/ops/attention/dsa/triton_sparse_mla.py#L1618)
 - [Evidence](https://github.com/ROCm/triton/issues/985#issuecomment-6617640183)
 
-## #47276: This cycle reproduced false retry eligibility with both unapproved heads. Main 0b4e6db1 uses commit approval and pull_request_target cooldown history. The helper accepts outer gate success after Skip tests, pins an older gate digest, and queries pull_request history. Check-suite attempt links prevent the legacy launcher matcher from submitting these ineligible requests.
+## #47276: Main 888fd080 uses commit approval and pull_request_target cooldown history. The helper still accepts outer gate success after Skip tests, pins an older gate digest, and queries pull_request history. Inherited dry runs returned false eligibility on both unapproved heads. Check-suite attempt links keep these runs out of the launcher's legacy matcher.
 
 Tracking key: `pr47276-stale-gate-policy-drift`.
 
-Next action: The automation maintainer adds exact-commit bot status and executed gate-step checks before reservations, aligns event and cooldown handling, and tests PR-wide handler outcomes before enabling unattended retries for this workflow.
+Next action: The automation maintainer adds exact-commit bot status and executed gate-step checks before reservations, aligns event and cooldown handling, updates the supervisor's recovery selection, and tests PR-wide handler outcomes before enabling unattended retries for this workflow.
 
-- [Evidence](https://github.com/sgl-project/sglang/blob/0b4e6db13332bdc932a478ac0ab67ec6f0532212/.github/workflows/pr-test.yml#L199)
-- [Evidence](https://github.com/sgl-project/sglang/blob/0b4e6db13332bdc932a478ac0ab67ec6f0532212/.github/workflows/pr-gate.yml#L109)
-- [Evidence](https://github.com/sgl-project/sglang/blob/0b4e6db13332bdc932a478ac0ab67ec6f0532212/.github/workflows/pr-gate.yml#L144)
-- [Evidence](https://github.com/sgl-project/sglang/blob/0b4e6db13332bdc932a478ac0ab67ec6f0532212/scripts/ci/utils/slash_command_handler.py#L578)
+- [Evidence](https://github.com/sgl-project/sglang/blob/888fd08012199b28e89bdee100497439c473fbf9/.github/workflows/pr-test.yml#L199)
+- [Evidence](https://github.com/sgl-project/sglang/blob/888fd08012199b28e89bdee100497439c473fbf9/.github/workflows/pr-gate.yml#L109)
+- [Evidence](https://github.com/sgl-project/sglang/blob/888fd08012199b28e89bdee100497439c473fbf9/.github/workflows/pr-gate.yml#L144)
+- [Evidence](https://github.com/sgl-project/sglang/blob/888fd08012199b28e89bdee100497439c473fbf9/scripts/ci/utils/slash_command_handler.py#L578)
 
 ## #47897: Base 45555280464 attempt 1 on d6cb51b6 executed Skip tests and failed the required finish assertion. Closing checks found zero tests, builds, bot approvals, reservations, or later attempts. Inherited evidence records zero workflows started by the November 24 request on the superseded head.
 
@@ -108,16 +108,16 @@ Next action: An authorized maintainer posts /approve-ci while d6cb51b6 is curren
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/45555280464/job/139005836787)
 - [Evidence](https://github.com/sgl-project/sglang/pull/47897#issuecomment-7123846157)
 
-## #47897: Four production dispatch and scheduling functions at d6cb51b6 match main 0b4e6db1 by AST. Generic preshuffled gfx950 decode keeps the persistent Aiter schedule. Qualifying target verification calls Aiter directly. An inherited CPU test covers wrapper dispatch with mocks. Production Gluon engagement and transfer of the historical gain remain unverified.
+## #47897: Six production functions at d6cb51b6 match main 888fd080 by AST. Seven CPU predicate cases passed. The audited generic preshuffled gfx950 caller supplies the persistent Aiter schedule and qualifying target verification calls Aiter directly. Production Gluon engagement and transfer of the historical gain remain unverified.
 
 Tracking key: `pr47897-current-main-dispatch-engagement`.
 
-Next action: The owner and kernel reviewer archive a source- and image-pinned production dispatch trace covering plain decode and target verification. Preserve persistent scheduling, paired rows, tails, and fallback. Hand off performance-sensitive changes before publication.
+Next action: The owner and kernel reviewer archive a source- and image-pinned production dispatch trace for plain decode and target verification. Preserve persistent scheduling, paired rows, tails, and fallback. Hand off performance-sensitive changes before publication.
 
 - [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/python/sglang/kernels/ops/attention/dsa/paged_mqa_logits.py#L106)
 - [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/python/sglang/srt/layers/attention/dsa/dsa_indexer.py#L1646)
 - [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/python/sglang/srt/layers/attention/dsa/dsa_indexer_hip.py#L159)
-- [Evidence](https://github.com/sgl-project/sglang/commit/0b4e6db13332bdc932a478ac0ab67ec6f0532212)
+- [Evidence](https://github.com/sgl-project/sglang/commit/888fd08012199b28e89bdee100497439c473fbf9)
 
 ## #47276: Base 46022709382 attempt 1 on 783420b6 executed Skip tests and failed the required finish assertion. Closing checks found zero tests, builds, bot approvals, reservations, or later attempts. AMD Actions approval is separate.
 
@@ -129,13 +129,13 @@ Next action: An authorized maintainer posts /approve-ci while 783420b6 is curren
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46022709382/job/140586203268)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46022709382/job/140586275436)
 
-## #47276: The monokernel and fused indexer share the changed gfx950 JIT logits and top-k code. Fourteen fresh isolated CPU launch-selector checks passed on 783420b6. AMD attempt 1 requires Actions approval and has zero jobs. GPU execution and numerical coverage remain pending.
+## #47276: The monokernel and fused indexer share the changed gfx950 JIT logits and top-k code. Fourteen inherited isolated CPU launch-selector checks passed on 783420b6. The registered gfx950 tests map to base-b-test-1-gpu-small-amd-mi35x. AMD attempt 1 requires Actions approval and has zero jobs. GPU execution and numerical coverage remain pending.
 
 Tracking key: `pr47276-amd-monokernel-coverage`.
 
-Next action: The AMD maintainer clears the workflow's Actions approval and checks the MI35x suite for executed gfx950 cases. If CI lacks those cases, the kernel reviewer qualifies monokernel decode and target verification with the fused indexer disabled on approved hardware, including top-k against the standard path.
+Next action: The AMD maintainer clears Actions approval and checks MI35x logs for executed gfx950 cases. If CI lacks monokernel coverage, the kernel reviewer qualifies decode and target verification with the fused indexer disabled on approved hardware, including top-k against the standard path.
 
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46022715300/attempts/1)
+- [Evidence](https://github.com/sgl-project/sglang/blob/783420b63715a00d7af1449325651b17878b6934/.github/workflows/pr-test-amd.yml#L565)
 - [Evidence](https://github.com/sgl-project/sglang/blob/783420b63715a00d7af1449325651b17878b6934/python/sglang/srt/layers/attention/dsa/dsa_indexer_hip.py#L306)
 - [Evidence](https://github.com/sgl-project/sglang/blob/783420b63715a00d7af1449325651b17878b6934/test/registered/amd/test_dsa_gfx950_fused_indexer.py#L59)
-- [Evidence](https://github.com/sgl-project/sglang/blob/783420b63715a00d7af1449325651b17878b6934/python/sglang/kernels/ops/attention/dsa/hip_gfx950/loader.py#L49)
