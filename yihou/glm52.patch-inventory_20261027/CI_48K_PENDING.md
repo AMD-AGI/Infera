@@ -1,20 +1,19 @@
 # Pending handoff for the next user session
 
-Updated: **2026-11-29T00:09:54.551519+00:00**.
+Updated: **2026-11-29T03:08:00.103343+00:00**.
 
 These items remain open until supported by resolution evidence or an explicit exclusion under the [CI scope policy](CI_SCOPE_POLICY.md). Reporting them to the user does not resolve them; scope exclusion is not test success.
 
-## #45524: All three required checks pass on 5818b0bf. PD review and AWQ qualification remain open. The frozen result handler and PR PP chunk handler record events at distinct call sites. AMD passed three PP cases before duplicate LLVM registration stopped FlyDSL during PP1 NIXL warmup, leaving accuracy cases unexecuted. A fresh Base run would require the maintenance minimum.
+## #45524: All three required checks pass on 5818b0bf. PD review and AWQ qualification remain open. The frozen result handler and PR PP chunk handler record events at distinct call sites. AMD passed three PP cases before duplicate LLVM registration stopped FlyDSL during PP1 NIXL warmup, leaving accuracy cases unexecuted.
 
 Tracking key: `pr45524-external-ci-review`.
 
-Next action: The external author and requested PD maintainers own review. If fresh Base is required, the author integrates 30e076fa. The deployment owner qualifies AWQ and both producer-event call sites. The AMD runner owner can inspect FlyDSL if PP1 NIXL coverage is needed.
+Next action: The external author and requested PD maintainers own review. If fresh Base is needed, the author integrates 30e076fa and obtains commit approval. The deployment owner qualifies AWQ and both producer-event call sites. The AMD runner owner can inspect FlyDSL if PP1 NIXL coverage is needed.
 
 - [Evidence](https://github.com/sgl-project/sglang/pull/45524/checks)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/44509301536/job/135516407197)
 - [Evidence](https://github.com/sgl-project/sglang/blob/5818b0bf466c965c2dc8bc5aaa48810646fea32a/python/sglang/srt/disaggregation/prefill.py#L1606)
 - [Evidence](https://github.com/AMD-AGI/Infera/blob/fdbafb6065dae6d1c53936c7d2cf1f5022a514d0/deploy/docker/patches/sglang_disagg/v0522/patch_prefill_nonfinal_chunk_wait_event.py#L48)
-- [Evidence](https://github.com/sgl-project/sglang/compare/30e076faf23c579af47ffe04fdfd7e363d792bc7...5818b0bf466c965c2dc8bc5aaa48810646fea32a)
 
 ## #46918: Historical and unrefreshed. Base passed 36 functional jobs and two shards were cancelled before tests. The finish log attributes the aggregate result to cancellation. Cancellation policy and integration remain open. Scoped MI355X validation applies to 9763ef56.
 
@@ -59,7 +58,7 @@ Next action: Maintainers review the head. On approved hardware, the owner and ke
 
 Tracking key: `pr47872-new-head-ci-validation`.
 
-Next action: Resume on owner instruction. Preserve opt-in, fallback and tie cases, the 32k serving regression, and exact-source and long-context limits.
+Next action: Resume on owner instruction. Preserve opt-in behavior, fallback and tie cases, the 32k serving regression, and exact-source and long-context limits.
 
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/42722204156/attempts/1)
 - [Evidence](https://github.com/sgl-project/sglang/pull/47872/files)
@@ -83,21 +82,19 @@ Next action: The owner archives source, image, and per-run A/B and numerical rec
 - [Evidence](https://github.com/sgl-project/sglang/pull/47278#pullrequestreview-6052268784)
 - [Evidence](https://github.com/sgl-project/sglang/pull/47278#issuecomment-6947249189)
 - [Evidence](https://github.com/sgl-project/sglang/pull/47278#issuecomment-7043695032)
-- [Evidence](https://github.com/sgl-project/sglang/blob/9602092ac908c2077a400abe7aa3d1a1b26a9220/python/sglang/kernels/ops/attention/dsa/triton_sparse_mla.py#L1618)
 - [Evidence](https://github.com/ROCm/triton/issues/985#issuecomment-6617640183)
 
-## #47276: Main 888fd080 uses commit approval and pull_request_target cooldown history. The helper still accepts outer gate success after Skip tests, pins an older gate digest, and queries pull_request history. Inherited dry runs returned false eligibility on both unapproved heads. Check-suite attempt links keep these runs out of the launcher's legacy matcher.
+## #47276: Main d35f56e2 uses commit approval and pull_request_target cooldown history. The installed helper accepts outer gate success after Skip tests, pins an older gate digest, and queries pull_request history. Inherited dry runs returned false eligibility on both unapproved heads. Check-suite attempt links keep those runs out of the launcher's legacy matcher.
 
 Tracking key: `pr47276-stale-gate-policy-drift`.
 
-Next action: The automation maintainer adds exact-commit bot status and executed gate-step checks before reservations, aligns event and cooldown handling, updates the supervisor's recovery selection, and tests PR-wide handler outcomes before enabling unattended retries for this workflow.
+Next action: The automation maintainer adds exact-commit bot status and executed gate-step checks before reservations, aligns event and cooldown handling, updates the launcher's recovery selection, and verifies PR-wide handler outcomes before enabling unattended retries for this workflow.
 
-- [Evidence](https://github.com/sgl-project/sglang/blob/888fd08012199b28e89bdee100497439c473fbf9/.github/workflows/pr-test.yml#L199)
-- [Evidence](https://github.com/sgl-project/sglang/blob/888fd08012199b28e89bdee100497439c473fbf9/.github/workflows/pr-gate.yml#L109)
-- [Evidence](https://github.com/sgl-project/sglang/blob/888fd08012199b28e89bdee100497439c473fbf9/.github/workflows/pr-gate.yml#L144)
-- [Evidence](https://github.com/sgl-project/sglang/blob/888fd08012199b28e89bdee100497439c473fbf9/scripts/ci/utils/slash_command_handler.py#L578)
+- [Evidence](https://github.com/sgl-project/sglang/blob/d35f56e2d690528ebd30a40168c03de6c4e5ece1/.github/workflows/pr-test.yml#L199)
+- [Evidence](https://github.com/sgl-project/sglang/blob/d35f56e2d690528ebd30a40168c03de6c4e5ece1/.github/workflows/pr-gate.yml#L109)
+- [Evidence](https://github.com/sgl-project/sglang/blob/d35f56e2d690528ebd30a40168c03de6c4e5ece1/.github/workflows/pr-gate.yml#L144)
 
-## #47897: Base 45555280464 attempt 1 on d6cb51b6 executed Skip tests and failed the required finish assertion. Closing checks found zero tests, builds, bot approvals, reservations, or later attempts. Inherited evidence records zero workflows started by the November 24 request on the superseded head.
+## #47897: Base 45555280464 attempt 1 on d6cb51b6 executed Skip tests and failed the required finish assertion. Final checks found zero tests, builds, bot approvals, reservations, or later attempts. Inherited evidence records zero workflows started by the November 24 request on the superseded head.
 
 Tracking key: `pr47897-current-head-base`.
 
@@ -108,7 +105,7 @@ Next action: An authorized maintainer posts /approve-ci while d6cb51b6 is curren
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/45555280464/job/139005836787)
 - [Evidence](https://github.com/sgl-project/sglang/pull/47897#issuecomment-7123846157)
 
-## #47897: Six production functions at d6cb51b6 match main 888fd080 by AST. Seven CPU predicate cases passed. The audited generic preshuffled gfx950 caller supplies the persistent Aiter schedule and qualifying target verification calls Aiter directly. Production Gluon engagement and transfer of the historical gain remain unverified.
+## #47897: Inherited evidence matches six production functions at d6cb51b6 against main 888fd080 by AST and records seven passing CPU predicate cases. This cycle verified that the three relevant main source files are byte-identical at d35f56e2. The audited generic preshuffled gfx950 caller supplies the persistent Aiter schedule, and qualifying target verification calls Aiter directly. Production Gluon engagement and transfer of the historical gain remain unverified.
 
 Tracking key: `pr47897-current-main-dispatch-engagement`.
 
@@ -117,9 +114,9 @@ Next action: The owner and kernel reviewer archive a source- and image-pinned pr
 - [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/python/sglang/kernels/ops/attention/dsa/paged_mqa_logits.py#L106)
 - [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/python/sglang/srt/layers/attention/dsa/dsa_indexer.py#L1646)
 - [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/python/sglang/srt/layers/attention/dsa/dsa_indexer_hip.py#L159)
-- [Evidence](https://github.com/sgl-project/sglang/commit/888fd08012199b28e89bdee100497439c473fbf9)
+- [Evidence](https://github.com/sgl-project/sglang/commit/d35f56e2d690528ebd30a40168c03de6c4e5ece1)
 
-## #47276: Base 46022709382 attempt 1 on 783420b6 executed Skip tests and failed the required finish assertion. Closing checks found zero tests, builds, bot approvals, reservations, or later attempts. AMD Actions approval is separate.
+## #47276: Base 46022709382 attempt 1 on 783420b6 executed Skip tests and failed the required finish assertion. Final checks found zero tests, builds, bot approvals, reservations, or later attempts. AMD Actions approval is separate.
 
 Tracking key: `pr47276-current-head-base`.
 
@@ -129,13 +126,13 @@ Next action: An authorized maintainer posts /approve-ci while 783420b6 is curren
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46022709382/job/140586203268)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46022709382/job/140586275436)
 
-## #47276: The monokernel and fused indexer share the changed gfx950 JIT logits and top-k code. Fourteen inherited isolated CPU launch-selector checks passed on 783420b6. The registered gfx950 tests map to base-b-test-1-gpu-small-amd-mi35x. AMD attempt 1 requires Actions approval and has zero jobs. GPU execution and numerical coverage remain pending.
+## #47276: The monokernel and fused indexer share the changed gfx950 JIT logits and top-k code. Fourteen inherited isolated CPU launch-selector checks passed on 783420b6. AMD attempt 1 requires Actions approval and has zero jobs. The registered MI35x class can skip on JIT build failure and does not call hist_topk_paged directly.
 
 Tracking key: `pr47276-amd-monokernel-coverage`.
 
-Next action: The AMD maintainer clears Actions approval and checks MI35x logs for executed gfx950 cases. If CI lacks monokernel coverage, the kernel reviewer qualifies decode and target verification with the fused indexer disabled on approved hardware, including top-k against the standard path.
+Next action: The AMD maintainer clears Actions approval and checks MI35x logs for executed gfx950 cases. The kernel reviewer qualifies decode and target verification with --enable-amd-monokernel and the fused indexer disabled on approved hardware, confirms hist_topk_paged dispatch, and compares top-k with the standard path.
 
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46022715300/attempts/1)
 - [Evidence](https://github.com/sgl-project/sglang/blob/783420b63715a00d7af1449325651b17878b6934/.github/workflows/pr-test-amd.yml#L565)
-- [Evidence](https://github.com/sgl-project/sglang/blob/783420b63715a00d7af1449325651b17878b6934/python/sglang/srt/layers/attention/dsa/dsa_indexer_hip.py#L306)
-- [Evidence](https://github.com/sgl-project/sglang/blob/783420b63715a00d7af1449325651b17878b6934/test/registered/amd/test_dsa_gfx950_fused_indexer.py#L59)
+- [Evidence](https://github.com/sgl-project/sglang/blob/783420b63715a00d7af1449325651b17878b6934/python/sglang/srt/layers/attention/dsa/dsa_indexer_hip.py#L176)
+- [Evidence](https://github.com/sgl-project/sglang/blob/783420b63715a00d7af1449325651b17878b6934/test/registered/amd/test_dsa_gfx950_fused_indexer.py#L24)
