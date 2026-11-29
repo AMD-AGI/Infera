@@ -1,0 +1,8 @@
+GPU cache hit rate: 74.8%
+CPU/offload cache hit rate: 22.9%
+External cache hit rate: 22.9%
+GPU KV cache usage:  100.0%
+Theoretical cache hit rate: 95.8%
+Throughput per GPU: 19768 tok/s
+Total requests: 918
+ERROR: aiperf request error rate exceeded the benchmark limit: 103/1021 = 10.088% > 10.000%

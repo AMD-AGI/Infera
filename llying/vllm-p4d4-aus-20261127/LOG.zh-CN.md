@@ -2,6 +2,10 @@
 
 ## 11-29
 
+- 12:55 **C32 decode TP4 正式轮失败**：计分约 30 分钟时 decode 报 "HW Exception by GPU … reason: GPU Hang"，libhsa-runtime abort，worker 退出，错误率 10.09% 超限（fast 1200 s 没碰到）。
+  怀疑 TP 的 all-reduce 路径（AITER custom all-reduce + FULL cudagraph，DP4 从未走过；sglang mix 当初也因 AITER custom all-reduce 加了 `--disable-custom-all-reduce`），也可能是偶发硬件挂起。
+  C16 TP4 照常跑（也挂则基本确定是 TP4 路径）；之后加一轮 C32 TP4 + `--disable-custom-all-reduce`（23）。结果目录改名 `*-failed-gpuhang`。
+- 12:25 C16 DP4：10,581、p90 111.8（每 rank 1.2 个在跑，最忙 / 平均 1.60 / 2.00）；p90 ~112 时 mix（c10）14,780 更好 → DP4 下与 mix 的交接点在 p90 约 105。
 - 12:00 拿到 InferenceX 网站 GLM-5.2 的接口数据（`results/infx-dashboard/`）：交互性 p90 ≲ 100 时 P4D4 的吞吐/GPU 是 sglang mix 的 1.5–3 倍、ATOM PD 的约 2 倍；p90 150 以上只有 mix。交接点在 p90 约 110–150 → 在 C32 TP4 正式轮之后插入 C16 TP4（22），排在 3c 之前。
 - 03:53 C32 decode TP fast 跑通（都 0 / 1–2 错误）：TP4 18,998 tok/s/GPU、交互性 p90 108.5、ITL p50 8.1 ms；TP2×DP2 18,426、p90 95.7、ITL 9.4 ms → TP4 两个维度都更好（fast，计算类选择可粗筛），撤掉 TP2×DP2 的正式轮；C32 只比 DP4 / TP4 正式轮。
   TP4 在 C32 的交互性 p90 已接近 InferenceX mix 在并发 4 的 110.5。3a 开始（C128）。
