@@ -17,9 +17,10 @@
 | a02 | c1 | + D shared expert 放 aux 流（`VLLM_SHARED_EXPERTS_STREAM_TOKEN_THRESHOLD=65536 AUX_STREAM_PRIORITY=1`） | **543,140（+1.0%）** | 3.14 / 11.70 | 29.9（p90 28.0） | 采纳。D decode-only 步 101.2 → 99.8 ms，D 节奏 105.6 → 103.6 ms；P 不变 |
 | a03 | c2 | + P cudagraph NONE（c1 上） | 535,049（−1.5%） | 3.49 / 13.80 | 29.9（p90 28.0） | 不采纳。P KV 75.9 → 88.4 GiB；P 来源 GPU/UMBP/现算 70.29/25.38/4.33% → 74.14/21.43/4.43%：多出的 GPU 缓存只替代了 UMBP 命中，现算不降；P 每 token 速度不变（48.8k vs 49.1k tok/s/rank）。说明现算不受 GPU 层容量限制 |
 | a04 | c6 | c1 + D FP8 dispatch（MXFP8，逐字节精确）+ D FP8 combine 进图（GATE=1：gsm8k 0.965，needle 全对） | **582,319（+7.2%）** | 3.92 / 13.37 | 35.0（p90 31.4） | **采纳，新基线**。D 节奏 103.6 → 89.3 ms（−14%），decode-only dt = 25.2 + 0.279 ms×请求；D RCCL 27.3 → 9.4 ms/步；MoE stage-1 直接吃 MXFP8（554 → 408 µs）。P 节奏 272 → 276 ms，TTFT 上升 → P 负载变高 |
-| a05 | c7 | c6 + P MoE 分块 K=3（`p_moe_chunk`） | 门禁失败 | | | needle 16k/64k/128k 请求报错：P `hipErrorLaunchOutOfResources` / `HSA_STATUS_ERROR_OUT_OF_RESOURCES`（单元测试用替身专家未暴露）；排查中 |
+| a05 | c7 | c6 + P MoE 分块 K=3（`p_moe_chunk`） | 门禁失败 | | | needle 长 prompt 请求报错：P 显存耗尽（`record_stream` 让跨流块延迟释放，CPU 领先一整个 forward 时堆积 +28 GiB）→ HIP 队列 scratch 分配失败。修复版 `p_moe_chunk2.py`（不用 record_stream，+1.45 GiB），待测 |
 | a06 | c6 @ c832 | 并发重扫 | 中止 | | | 发现 P 的 JIT 问题后中止（结论会被 c8 覆盖） |
-| a07 | c8 | c6 + P FP4 dispatch 量化改为运行时 M 的 kernel（`p_fp4_dispatch2` + `mxfp4_quant_rt`，逐位一致） | 进行中 | | | |
+| a07 | c8 | c6 + P FP4 dispatch 量化改为运行时 M 的 kernel（`p_fp4_dispatch2` + `mxfp4_quant_rt`，逐位一致；GATE=1 通过） | 581,296（持平） | 3.41 / 13.37 | 34.5（p90 30.4） | 采纳（P 侧修复）。P GPU 并集忙碌 82–84% → 98%；P 节奏 276 → 215 ms，但每步 token 13.3k → 11.3k；P 排队仍约 40、排队时间 4.2 s（多半在等 UMBP 加载，待查）。c768 下 λ 由 D 决定，P 变快只反映在 TTFT p50 |
+| a08 | c8 @ c832 | 并发重扫 | 进行中 | | | P、D 都有余量（D KV 均值 0.70、p90 0.86） |
 
 ## a01 组件数据
 - P：满步 16,384 token，cadence 均值 271.6 ms（p50 264），每 rank 48.0k tok/s 现算；每步平均 3.1 个请求。
