@@ -1,0 +1,1 @@
+# mxfp4_dequant is a plain module (imported by p_fp4_dispatch); this file only lets pipeline16 mount it by name.
