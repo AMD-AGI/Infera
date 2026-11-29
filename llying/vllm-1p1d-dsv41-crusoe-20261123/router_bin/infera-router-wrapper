@@ -1,0 +1,4 @@
+#!/bin/sh
+# Mounted over /usr/local/bin/infera-router: run the locally built router (session-affinity load cap) with the
+# extra flags in /opt/vpd/router_extra_args (one line). See router_bin/README.
+exec /opt/vpd/infera-router "$@" $(cat /opt/vpd/router_extra_args 2>/dev/null)

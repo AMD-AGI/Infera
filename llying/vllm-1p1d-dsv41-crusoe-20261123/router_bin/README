@@ -1,0 +1,4 @@
+infera-router built from Infera-vllm-dsv41 (image commit 054985cc1; rust/router unchanged since) + the session-affinity
+load cap (--session-affinity-load-ratio / --session-affinity-load-slack), by build_router.sbatch.
+Use with pipeline17 (run_pair4 / run_opt12):
+  EXTRA_MOUNTS="$W/router_bin/infera-router:/opt/vpd/infera-router:ro $W/router_bin/infera-router-wrapper:/usr/local/bin/infera-router:ro $W/router_bin/router_extra_args_r125:/opt/vpd/router_extra_args:ro"
