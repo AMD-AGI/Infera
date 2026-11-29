@@ -17,6 +17,9 @@
 | a02 | c1 | + D shared expert 放 aux 流（`VLLM_SHARED_EXPERTS_STREAM_TOKEN_THRESHOLD=65536 AUX_STREAM_PRIORITY=1`） | **543,140（+1.0%）** | 3.14 / 11.70 | 29.9（p90 28.0） | 采纳。D decode-only 步 101.2 → 99.8 ms，D 节奏 105.6 → 103.6 ms；P 不变 |
 | a03 | c2 | + P cudagraph NONE（c1 上） | 535,049（−1.5%） | 3.49 / 13.80 | 29.9（p90 28.0） | 不采纳。P KV 75.9 → 88.4 GiB；P 来源 GPU/UMBP/现算 70.29/25.38/4.33% → 74.14/21.43/4.43%：多出的 GPU 缓存只替代了 UMBP 命中，现算不降；P 每 token 速度不变（48.8k vs 49.1k tok/s/rank）。说明现算不受 GPU 层容量限制 |
 | a04 | c6 | c1 + D FP8 dispatch（MXFP8，逐字节精确）+ D FP8 combine 进图（GATE=1：gsm8k 0.965，needle 全对） | **582,319（+7.2%）** | 3.92 / 13.37 | 35.0（p90 31.4） | **采纳，新基线**。D 节奏 103.6 → 89.3 ms（−14%），decode-only dt = 25.2 + 0.279 ms×请求；D RCCL 27.3 → 9.4 ms/步；MoE stage-1 直接吃 MXFP8（554 → 408 µs）。P 节奏 272 → 276 ms，TTFT 上升 → P 负载变高 |
+| a05 | c7 | c6 + P MoE 分块 K=3（`p_moe_chunk`） | 门禁失败 | | | needle 16k/64k/128k 请求报错：P `hipErrorLaunchOutOfResources` / `HSA_STATUS_ERROR_OUT_OF_RESOURCES`（单元测试用替身专家未暴露）；排查中 |
+| a06 | c6 @ c832 | 并发重扫 | 中止 | | | 发现 P 的 JIT 问题后中止（结论会被 c8 覆盖） |
+| a07 | c8 | c6 + P FP4 dispatch 量化改为运行时 M 的 kernel（`p_fp4_dispatch2` + `mxfp4_quant_rt`，逐位一致） | 进行中 | | | |
 
 ## a01 组件数据
 - P：满步 16,384 token，cadence 均值 271.6 ms（p50 264），每 rank 48.0k tok/s 现算；每步平均 3.1 个请求。
@@ -36,3 +39,9 @@
 3. D FP8 combine 进图（`instr/fp8_combine_g.py`，D RCCL 27% 的一半），单元测试中。
 4. P MoE 分块重叠 K=3（`instr/p_moe_chunk.py`）。
 5. UMBP lazy offload；P 准入（cache-aware admission / long-prefill threshold）；router 权重；并发重扫（c832/c896）。
+
+## P 空转的根因（11-29 13:00，a04 profile）
+- P 的 GPU 并集忙碌只有 82–84%（D 为 98%）；空闲几乎全是 >5 ms 的大空洞（5.3 s 窗口 12–19 个，共 0.8–0.86 s）。脚本 `scripts/trace_idle.py`、`trace_gaps_cpu.py`、`trace_gap_detail.py`、`trace_gap_next.py`。
+- 698 ms 落在 `vllm::moe_forward_shared` 内：约 125 ms 无子事件的 CPU 时间 + `hipModuleLoadDataEx`，之后启动的第一个 kernel 都是 aiter Triton `_dynamic_mxfp4_quant_kernel_asm_layout`（b3 的 P FP4 dispatch 用它量化激活）。
+- 该 kernel 把 `M`、`scaleM_pad` 声明为 `tl.constexpr`：每个新的 token 数重新编译（实测 109 ms / 次；非满步 token 数几乎不重复，计分 55 分钟后仍在编译）。crusoe 的 b3 起同样存在。
+- 修复：`instr/mxfp4_quant_rt.py` 取 aiter 源码、只把 M / scaleM_pad 改成运行时参数（逐位一致，0.09 ms / 次，`scripts/mxfp4_quant_rt_test.py`）；`instr/p_fp4_dispatch2.py` 用它。其余约 110 ms 空洞是 DP 两 rank 的 gloo send/recv（CPU 同步）。
