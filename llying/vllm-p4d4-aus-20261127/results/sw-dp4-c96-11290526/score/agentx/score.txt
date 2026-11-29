@@ -1,0 +1,9 @@
+06:53:25.786 INFO     Profiling metric coverage passed for 'profiling': TTFT=100.0%, inter-token latency=100.0% (required=95.0%). (records_manager.py:1990)
+GPU cache hit rate: 52.7%
+CPU/offload cache hit rate: 45.6%
+External cache hit rate: 45.6%
+GPU KV cache usage:  100.0%
+Theoretical cache hit rate: 96.8%
+Throughput per GPU: 56292 tok/s
+Total requests: 13,053
+Validated aiperf request error rate: 0/13053 = 0.000% <= 10.000%
