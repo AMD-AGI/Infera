@@ -1,0 +1,51 @@
+window 5298.8 ms, GPU busy 4648.0 ms (88%), steps ~200
+  comm            1514.5 ms     7.59 ms/step
+  other           1075.0 ms     5.39 ms/step
+  moe_gemm         915.6 ms     4.59 ms/step
+  dense_gemm       459.5 ms     2.30 ms/step
+  sparse_mla       278.5 ms     1.40 ms/step
+  moe_misc         151.9 ms     0.76 ms/step
+  indexer          124.8 ms     0.63 ms/step
+  quant            121.2 ms     0.61 ms/step
+  norm_rope          7.0 ms     0.04 ms/step
+top kernels:
+     1514.5 ms    1526x    992.4 us  ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>) [clone .kd]
+      411.2 ms     340x   1209.3 us  gemm2_a4w4_port_hmax8192_imax1152_bm128_bn128_bk128_atomic_bhoist_apf_spart4x2_bf16lds_v2_biasabi7.kd
+      276.2 ms     620x    445.4 us  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+      270.0 ms     280x    964.4 us  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+      173.5 ms     380x    456.6 us  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+      121.0 ms     240x    504.0 us  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+      100.1 ms     763x    131.2 us  void vllm::deepseek_v4_fused_ops::fusedDeepseekV4FullCacheKernel<c10::BFloat16, true, true, false>(c10::BFloat
+       95.4 ms     270x    353.2 us  _pa_mqa_logits_mxfp4_kernel_NUM_HEADS_32_HEAD_SIZE_128_PAGE_SIZE_64_BLOCK_KV_64_BLOCK_M_3_PRESHUFFLE_1_GATHER_
+       86.3 ms      38x   2271.2 us  _engram_lookup_kernel.kd
+       81.9 ms     160x    512.2 us  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+       75.2 ms     160x    470.2 us  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+       65.4 ms     160x    408.7 us  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPD
+       62.4 ms     144x    433.3 us  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPD
+       56.6 ms     479x    118.1 us  radix_topk_one_block_decode_mixed_k512_b1024_w64_v0_s0.kd
+       54.8 ms    2574x     21.3 us  _kernel.kd
+       54.1 ms     220x    245.8 us  bmm_a8w8_mxscale_t128x192x128_w1x4_nb2_sk1_bd1_b1_s32_32x32.kd
+       53.4 ms      80x    667.8 us  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd4_es2.kd
+       50.0 ms     180x    277.5 us  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x8_row_wb32x32_k8192.kd
+       48.5 ms     740x     65.6 us  _mxfp4_to_bf16_kernel.kd
+       44.8 ms     760x     59.0 us  void vllm::moe::topkGatingSoftplusSqrt<6, 384, 4, 8, 64, false, int, int, float>(float const*, bool const*, fl
+       42.7 ms     180x    237.2 us  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPDF16
+       41.9 ms     140x    299.3 us  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm64_nt_sep_xcd2.kd
+       41.7 ms     740x     56.4 us  _dynamic_mxfp4_quant_kernel_asm_layout.kd
+       40.0 ms     162x    246.8 us  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPDF16
+       36.0 ms     200x    180.0 us  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+       35.6 ms     288x    123.8 us  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+       34.9 ms     120x    290.7 us  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm32_nt_sep_bn128_xcd2.kd
+       31.2 ms      16x   1946.9 us  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x8_row_wb32x32_k6144.kd
+       27.2 ms     640x     42.5 us  _ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bN4opus5fp4_tELi32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0E
+       26.1 ms     720x     36.2 us  void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float
+       24.1 ms     140x    172.3 us  gemm2_a4w4_port_hmax8192_imax1152_bm64_bn256_bk128_nt_atomic_bhoist_apf_spart4x2_bf16lds_v2_biasabi7.kd
+       23.2 ms     100x    231.5 us  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+       22.2 ms      51x    435.6 us  _pa_mqa_logits_mxfp4_kernel_NUM_HEADS_32_HEAD_SIZE_128_PAGE_SIZE_64_BLOCK_KV_64_BLOCK_M_4_PRESHUFFLE_1_GATHER_
+       22.1 ms     763x     29.0 us  void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*
+       21.9 ms     180x    121.8 us  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x8_row_wb32x32_k2304.kd
+       20.1 ms     180x    111.5 us  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_
+       20.0 ms     380x     52.7 us  quant_kernel.kd
+       19.1 ms     120x    159.3 us  gemm2_a4w4_port_hmax8192_imax1152_bm32_bn256_bk128_nt_atomic_persist_cu256_bhoist_apf_spart4x2_bf16lds_v2_bias
+       18.9 ms     100x    188.6 us  _Z42gemm_a8w8_mxscale_bpreshuffle_wave8_kernelI56opus_gemm_a8w8_mxscale_bpreshuffle_wavetm1_traits_gfx950ILi25
+       18.8 ms    1313x     14.4 us  kernel.kd
