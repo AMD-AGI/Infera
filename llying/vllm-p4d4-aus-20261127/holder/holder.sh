@@ -19,7 +19,9 @@ say() { echo "$(date -u +%FT%TZ) $node job ${SLURM_JOB_ID:-?}: $*" | tee -a "$H/
 if [ -e "$H/SINGLE_NODE" ]; then
     want=$(cat "$H/SINGLE_NODE")
     alloc=$(scontrol show hostnames "${SLURM_JOB_NODELIST:-$node}" 2>/dev/null)
-    grep -qx "$want" <<< "$alloc" || want=$(head -1 <<< "$alloc")
+    # Not in this allocation: take the first node that is not the user's n04-29 (rule b), else the first node.
+    grep -qx "$want" <<< "$alloc" || want=$(grep -vx smci355-ccs-aus-n04-29 <<< "$alloc" | head -1)
+    [ -n "$want" ] || want=$(head -1 <<< "$alloc")
     if [[ "$node" != "$want" ]]; then say "single-node mode: $want runs the items; $node left to the user"; exit 0; fi
 fi
 # Our containers (vpd-*) are removed when the runner ends (job end / scancel), so the next job starts clean.
@@ -66,7 +68,15 @@ while [ ! -e "$H/STOP" ] && [ ! -e "$H/STOP-$node" ]; do
         continue
     fi
     item=$( (ls "$H/q-$node"/*.sh 2>/dev/null | sort; ls "$H/q-any"/*.sh 2>/dev/null | sort) | head -1)
-    if [ -z "$item" ]; then touch "$H/hb-$node"; sleep 15; continue; fi
+    if [ -z "$item" ]; then
+        touch "$H/hb-$node"
+        # HOLDER_EXIT_WHEN_EMPTY=1: end the runner (and so the job, releasing the node) after 10 empty minutes.
+        if [[ "${HOLDER_EXIT_WHEN_EMPTY:-0}" == 1 ]]; then
+            idle=$(( ${idle:-0} + 15 )); (( idle >= 600 )) && { say "queues empty for 10 min; exiting (job releases the node)"; break; }
+        fi
+        sleep 15; continue
+    fi
+    idle=0
     name=$(basename "$item" .sh)
     mv "$item" "$H/running/" 2>/dev/null || continue      # the other node took it
     echo "$node" > "$H/running/$name.node"
