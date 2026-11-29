@@ -2,6 +2,9 @@
 
 ## 11-29
 
+- 13:45 **n02-21 卡死**：12:55 C32 decode TP4 的 GPU Hang 之后，C16 TP4 启动时旧的 vpd-prefill 容器删不掉（docker 卡住），之后 `srun` 也进不去，Slurm 状态 MIXED+NOT_RESPONDING；
+  很可能 GPU 挂起拖垮了驱动、进程停在内核里，需要管理员重启。处理：暂停所有 decode TP4 测试（23 挪到 parked），3c 的 DP4 三轮留在队列；已请用户决定是否报管理员、剩下的 sweep 在哪里跑。
+  C16 TP4 结果目录改名 `*-failed-nodehang`。
 - 12:55 **C32 decode TP4 正式轮失败**：计分约 30 分钟时 decode 报 "HW Exception by GPU … reason: GPU Hang"，libhsa-runtime abort，worker 退出，错误率 10.09% 超限（fast 1200 s 没碰到）。
   怀疑 TP 的 all-reduce 路径（AITER custom all-reduce + FULL cudagraph，DP4 从未走过；sglang mix 当初也因 AITER custom all-reduce 加了 `--disable-custom-all-reduce`），也可能是偶发硬件挂起。
   C16 TP4 照常跑（也挂则基本确定是 TP4 路径）；之后加一轮 C32 TP4 + `--disable-custom-all-reduce`（23）。结果目录改名 `*-failed-gpuhang`。
