@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-11-29T00:11:00.656861+00:00",
+  "checked_at_utc": "2026-11-29T03:09:03.404028+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -701,8 +701,8 @@
       "baseRefOid": "e1cd0c55e553b3f9440f23835e9ac2777f2bfe92",
       "headRefName": "yihou/kf-triton-topk-gfx950",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -791,10 +791,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-28T21:10:13Z",
+      "updatedAt": "2026-11-29T00:11:17Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "02fc4c4c83147b86c768c46be4e622b25b9021b5",
+      "headRefOid": "8563d7d3b8991e70f149006dfe84655a97d6ea4a",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -1468,8 +1468,8 @@
       "baseRefOid": "7f00b8e55bac8f644e31e6de8d56c38bbba36d5a",
       "headRefName": "yihou/rocm-dsa-eager-idle-20261027",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1652,8 +1652,8 @@
       "baseRefOid": "b323e8e6e3aacfe606b11a2ef51ae73bc8b283a7",
       "headRefName": "fix/offloader-keep-is-shuffled",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -3869,7 +3869,7 @@
         "login": "YAMY1234",
         "name": "YAMY"
       },
-      "updatedAt": "2026-11-28T05:56:50Z",
+      "updatedAt": "2026-11-29T01:01:26Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "c16df13b6df72d7e66d22bcd8fc10419e26832ab",
@@ -3988,7 +3988,7 @@
       "number": 45337,
       "url": "https://github.com/sgl-project/sglang/pull/45337",
       "title": "[Feat] disaggregation: Support prefill_complete with a pipeline-parallel prefill and send its Success from the transfer worker",
-      "state": "OPEN",
+      "state": "MERGED",
       "isDraft": false,
       "owned": false,
       "author": {
@@ -3997,15 +3997,15 @@
         "login": "nvjullin",
         "name": ""
       },
-      "updatedAt": "2026-11-28T01:20:12Z",
-      "mergedAt": null,
-      "closedAt": null,
+      "updatedAt": "2026-11-29T00:46:44Z",
+      "mergedAt": "2026-11-29T00:46:44Z",
+      "closedAt": "2026-11-29T00:46:44Z",
       "headRefOid": "46d27d5f6649f88498fea2b7e3a655fb736f0b1b",
       "baseRefOid": "607e471c78371ec1638c5d601eef31dc8e025907",
       "headRefName": "late-reserve",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -4079,11 +4079,11 @@
           "login": "JustinTong0323"
         }
       ],
-      "unresolved_review_threads": 4,
+      "unresolved_review_threads": 0,
       "latest_check_counts": {
         "NEUTRAL": 1,
         "SKIPPED": 82,
-        "SUCCESS": 95
+        "SUCCESS": 96
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/45337/checks"
     },
@@ -5445,8 +5445,8 @@
       "baseRefOid": "8d229d96e00b3c02641fc12b7ee441c4f355bd25",
       "headRefName": "codex/dcp-pack-thread-device-2026-10-15",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -5505,8 +5505,8 @@
       "baseRefOid": "5212797880ec6e71b1b557ce73e8a46e262e05ae",
       "headRefName": "codex/glm52-pp-dcp",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -5662,8 +5662,8 @@
       "baseRefOid": "166b4ae7fcd78f7547e9e8fcc866f587b35b793d",
       "headRefName": "sunpan/full-pd-dcp-gather-grid-swap",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -6323,8 +6323,8 @@
       "baseRefOid": "e33cd0c3a10474c7a0f6efeb69ce2cf4b7a55021",
       "headRefName": "fix/issue-46829-bug-rocm-absorb-bmm-hand-confi",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -6412,8 +6412,8 @@
       "baseRefOid": "20a5b37510d25bec8df1d088659c0f085e687a0b",
       "headRefName": "glm52-mxfp4-moe-sort-fold",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "",
       "labels": [
         {
