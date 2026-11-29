@@ -12,6 +12,12 @@ node_ok() {
     shmfree=$(df -BG --output=avail /dev/shm | tail -1 | tr -dc 0-9)
     r="amdgpu=$(cat /sys/module/amdgpu/version) docker=$(curl -s -m 15 -o /dev/null -w %{http_code} --unix-socket /var/run/docker.sock http://localhost/images/json) run=$dk memavail_gb=$memavail shm_free_gb=$shmfree"
     echo "-- $r"
+    # Another of our jobs on this node (11-28: R28's resubmission landed on R27's node and its `wrap down` tore R27's
+    # containers down 45 min into the scored hour): the pipelines share container names and ports. Not the node's
+    # fault, so resubmit() only avoids it for this submission (NODE_BUSY_OURS) instead of excluding it for good.
+    local ours
+    ours=$(squeue -w "$h" -u "$(id -un)" -h -o %i 2>/dev/null | grep -vx "${SLURM_JOB_ID:-x}" | paste -sd, -)
+    if [[ -n "$ours" ]]; then NODE_BUSY_OURS=1; echo "== $h: our job(s) $ours already run here"; return 1; fi
     [[ "$r" == *docker=200* && "$r" == *run=ok* ]] || { echo "== $h: docker check failed"; return 1; }
     # UMBP 449 GB + two engines' Engram tables (2 x 189 GiB in /dev/shm) + engine and client processes.
     (( memavail >= 1100 && shmfree >= 450 )) || { echo "== $h: not enough free host memory / shm"; return 1; }
@@ -32,13 +38,18 @@ node_ok() {
 resubmit() {
     local script=$1 n=${RESUB:-0}
     (( n < 4 )) || { echo "== resubmitted $n times already; giving up"; return 0; }
-    grep -qx "$(hostname -s)" "$W/exclude_nodes.txt" || hostname -s >> "$W/exclude_nodes.txt"
+    [[ -n "${NODE_BUSY_OURS:-}" ]] || grep -qx "$(hostname -s)" "$W/exclude_nodes.txt" || hostname -s >> "$W/exclude_nodes.txt"
+    # Also avoid this node (busy with our own job) and every node our other jobs run on.
+    local avoid
+    avoid=$( (cat "$W/exclude_nodes.txt"; hostname -s; squeue -u "$(id -un)" -h -t R,CG -o %N 2>/dev/null) | grep -v '^$' | sort -u | paste -sd, -)
     # Drop this job's own scheduler and GPU variables so the new job gets fresh ones (SPUR_* stays: it names the
     # controller).
     local drop=() v
     for v in $(env | grep -oE '^(SLURM_[A-Z0-9_]+|ROCR_VISIBLE_DEVICES|CUDA_VISIBLE_DEVICES|GPU_DEVICE_ORDINAL|HIP_VISIBLE_DEVICES|PREFILL_GPUS|DECODE_GPUS)='); do
         drop+=(-u "${v%=}")
     done
-    ( cd "$W" && env "${drop[@]}" sbatch -J "${SLURM_JOB_NAME:-lyl-dsv41}" -x "$(paste -sd, exclude_nodes.txt)" \
+    # Keep the job's account / QOS (11-27: a burst job resubmitted without them fell back to the script's hyperloom header).
+    ( cd "$W" && env "${drop[@]}" sbatch -J "${SLURM_JOB_NAME:-lyl-dsv41}" -x "$avoid" \
+        ${SLURM_JOB_ACCOUNT:+-A "$SLURM_JOB_ACCOUNT"} ${SLURM_JOB_QOS:+-q "$SLURM_JOB_QOS"} \
         --export=ALL,RESUB=$((n + 1)) "$script" ) 2>&1 | sed 's/^/== /'
 }
