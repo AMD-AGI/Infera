@@ -1,0 +1,4 @@
+/perf_apps/liyingli/bench_agentx/vllm-p4d4-aus-20261127/results/repro-C1-full-11282102/score/samples.jsonl: 337 decode samples after 1500 s
+  busiest / mean running p50 1.19 p90 1.37; mean running per rank p50 17.2
+  KV usage max-rank p50 0.98 p90 1.00; min-rank p50 0.85
+  samples with a rank > 95% KV: 72%; waiting (all ranks) p50 11.0 p90 44.0

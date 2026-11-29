@@ -20,6 +20,12 @@ for step in ${STEPS//,/ }; do
     d=$out/$step
     mkdir -p "$d"
     bash "$K/down.sh"
+    # The previous deployment's VRAM can take a while to come back after its containers go: wait until every GPU is
+    # nearly empty (sysfs, no container needed), at most 10 minutes.
+    for i in $(seq 60); do
+        busy=$(for f in /sys/class/drm/card*/device/mem_info_vram_used; do echo $(( $(cat "$f") >> 30 )); done | awk '$1 > 4' | wc -l)
+        (( busy == 0 )) && break; sleep 10
+    done
     if [[ "$step" == eval ]]; then
         SIM_AL="" bash "$K/engine/up.sh" "$d" > "$d/up.log" 2>&1 || { echo "$(ts) $variant eval: deployment failed ($(tail -1 "$d/up.log"))"; rc=1; continue; }
         IMAGE=$IMAGE MTP_N=$MTP_N bash "$K/eval.sh" "$d/eval" "$(cat "$d/router_url")" "$CONC" "$murls" > "$d/eval.log" 2>&1 || rc=1
