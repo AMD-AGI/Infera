@@ -20,7 +20,7 @@
 | a05 | c7 | c6 + P MoE 分块 K=3（`p_moe_chunk`） | 门禁失败 | | | needle 长 prompt 请求报错：P 显存耗尽（`record_stream` 让跨流块延迟释放，CPU 领先一整个 forward 时堆积 +28 GiB）→ HIP 队列 scratch 分配失败。修复版 `p_moe_chunk2.py`（不用 record_stream，+1.45 GiB），待测 |
 | a06 | c6 @ c832 | 并发重扫 | 中止 | | | 发现 P 的 JIT 问题后中止（结论会被 c8 覆盖） |
 | a07 | c8 | c6 + P FP4 dispatch 量化改为运行时 M 的 kernel（`p_fp4_dispatch2` + `mxfp4_quant_rt`，逐位一致；GATE=1 通过） | 581,296（持平） | 3.41 / 13.37 | 34.5（p90 30.4） | 采纳（P 侧修复）。P GPU 并集忙碌 82–84% → 98%；P 节奏 276 → 215 ms，但每步 token 13.3k → 11.3k；P 排队仍约 40、排队时间 4.2 s（多半在等 UMBP 加载，待查）。c768 下 λ 由 D 决定，P 变快只反映在 TTFT p50 |
-| a08 | c8 @ c832 | 并发重扫 | 进行中 | | | P、D 都有余量（D KV 均值 0.70、p90 0.86） |
+| a08 | c8 @ c832 | 并发重扫 | 556,846（−4.2% vs c768） | 9.52 / 28.77 | 35.3（p90 30.2） | P 在 c832 饱和：P 每步 14.2k token（c768 为 11.3k）、TTFT 大涨、命中率 0.979 → 0.976；D 节奏 82.6 ms（请求堵在 P）。峰值仍在 c768 附近，**瓶颈回到 P** |
 
 ## a01 组件数据
 - P：满步 16,384 token，cadence 均值 271.6 ms（p50 264），每 rank 48.0k tok/s 现算；每步平均 3.1 个请求。
@@ -34,7 +34,15 @@
 - "加 KV 无用"判断不成立：P 实际命中 95.6%，离 trace 上限约 1 个百分点（≈ P 现算的 23%）。
 - AgentX 回放 trace 里录好的 token，D 生成的 KV 不会被下一轮复用（排除）。
 
-## 候选队列（按顺序叠加）
+## 当前最好（11-29 17:00）
+**c6 / c8 @ c768：≈582k tok/s/GPU**（a04 582,319、a07 581,296）；比 a01 b5 +8.3%，比 AUS c640 旧基线 +23%。c8 = c6 + P 量化重编译修复（数值相同，TTFT 更低），后续以 c8 为基线。
+
+## 下一步（37019）
+1. c9 = c8 + P MoE 分块 v2（`p_moe_chunk2`，K=3）@ c768，GATE=1；有效则扫 c800/c832。
+2. P 每 token 成本的其他项（P 现在是瓶颈）：P DP 两 rank 的 gloo 同步空洞（a04 profile 约 110 ms / 5.3 s）、FP4 dispatch 的反量化→再量化往返、P 准入 / long-prefill 阈值降 TTFT 尾部。
+3. 若 UMBP 成为瓶颈，备选：OffloadingConnector@HIP VMM + 会话绑定（crusoe R29 +1.1%）。
+
+## 候选队列（早期，按顺序叠加）
 1. a02 c1：D shared expert 重叠。
 2. a03 c2：P 关 cudagraph（+~15% P KV）。
 3. D FP8 combine 进图（`instr/fp8_combine_g.py`，D RCCL 27% 的一半），单元测试中。
