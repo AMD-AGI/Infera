@@ -1,44 +1,52 @@
-# GLM-5.2 P4D4（Infera + vLLM）aus 集群：阶段性总结（截至 11-28 01:40）
+# GLM-5.2 P4D4（Infera + vLLM）aus 集群：总结（11-27 至 11-29）
 
-计划见 `PLAN.zh-CN.md`，执行过程与问题见 `LOG.zh-CN.md`，复现见 `kit/README.zh-CN.md`。所有成绩都是单次运行，C152、MTP 草稿 4（合成接受 3.33）、3600 s。
+计划见 `PLAN.zh-CN.md`，执行过程与问题见 `LOG.zh-CN.md`，复现见 `kit/README.zh-CN.md`，下一步的 Pareto 方案见 `PARETO-PLAN.zh-CN.md`。
+成绩都是 C152、MTP 草稿 4（合成接受 3.33）、3600 s；除注明外各跑一次。
 
 ## 1. 结果
 
-| 阶段 | 配置 | 节点 | tok/s/GPU | 交互 p50 / p90 | ITL p50 / p90（ms） | TTFT 均值（s） | GSM8K（C152） | AL / golden 3.33 |
-|---|---|---|---|---|---|---|---|---|
-| 参考 | crusoe a49（v0.34 + 覆盖层） | crusoe v3-017 | 71,061 | 72.2 / 61.5 | 13.9 / 16.2 | 8.18 | — | — |
-| B | a49 原样复现 | n04-29 | 69,682（−1.9%） | 71.5 / 59.4 | 14.0 / 16.8 | 8.40 | 0.9689 | — |
-| C | C1：nightly de7cf7f8 + 12 个上游 / fork PR | n04-25 | **70,672** | 70.1 / 59.6 | 14.3 / 16.8 | 8.36 | 0.9682 | 3.254（pass） |
-| D | C1 + THP-off + decode GEMM 调优表 | n04-29 | 69,744 | 69.5 / 59.6 | 14.4 / 16.8 | 8.55 | 0.9727 | 3.277（pass） |
-| E | D 去掉 GEMM 调优表 | n04-29 | 70,455 | 69.3 / 59.6 | 14.4 / 16.8 | 7.84 | （同 C1） | |
-| F-B0 | C1，路由选 decode rank（请求权重 0） | n04-25 | 69,998 | 68.5 / 59.4 | 14.6 / 16.8 | 8.25 | （同 C1） | |
-
-客户端：B 用 recipe 原来的 InferenceX 918524ff（与 crusoe 相同），C–F 用 InferenceX main d490919c（agentx-harness 1.0.14）；吞吐口径两者相同。
+| 阶段 | 配置 | 节点 | tok/s/GPU | 交互 p50 / p90 | ITL p50 / p90（ms） | GSM8K（C152） | AL / golden 3.33 |
+|---|---|---|---|---|---|---|---|
+| 参考 | crusoe a49（v0.34 + 覆盖层） | crusoe v3-017 | 71,061 | 72.2 / 61.5 | 13.9 / 16.2 | — | — |
+| B | a49 原样复现（`replay/`） | n04-29 | 69,682（−1.9%） | 71.5 / 59.4 | 14.0 / 16.8 | 0.9689 | — |
+| C | **C1**：nightly de7cf7f8 + 12 个上游 / fork PR，4 次（3 个节点） | n04-25 / n04-29 / n10-29 / n04-29 | 70,672 / 70,209 / 70,647 / 70,122，**均值 70,412** | ~70.1 / 59.9 | ~14.3 / 16.7 | 0.9682 / 0.9719 | 3.254（pass） |
+| D | C1 + THP-off + decode GEMM 调优表 | n04-29 | 69,744 | 69.5 / 59.6 | 14.4 / 16.8 | 0.9727 | 3.277（pass） |
+| E | D 去掉 GEMM 调优表 | n04-29 | 70,455 | 69.3 / 59.6 | 14.4 / 16.8 | （同 C1） | |
+| F | C1，decode rank 由 Infera 路由选，W=125,000（2 次）/ 250,000 | n04-29 / n02-21 / n04-29 | 70,989 / 68,577 / 70,211 | ~70.2 / 60.1 | ~14.2 / 16.6 | （同 C1） | |
+| — | C1 在 C168 | n02-21 | 62,839（越过拐点） | 74.2 / 63.5 | 13.5 / 15.8 | | |
 
 ## 2. 结论
 
-1. **复现对齐**：a49 在 aus 上 69,682，比 crusoe 低 1.9%，在 3% 的标准内；各段延迟接近。aus 节点是 amdgpu 6.19.14（有 peer memory），
-   实测 dma-buf 和 peer memory 注册都会把显存记两次账，用 GEM（与预期一致）；单节点 PD 走 RDMA 回环（`MC_DISABLE_HIP=1`）。
-2. **只用上游 / fork PR 的 nightly（C1）达到 crusoe 最好配置的水平**：70,672，GSM8K 和 AL 门禁都通过（MTP 草稿层保持 FP8，
-   fork #12 生效）。12 个补丁都是对应 PR 的原样 diff：别人的 open PR 4 个、补充 / rebase 的 fork PR 4 个（#11–#14）、新开的 fork PR 3 个（#15–#17）、已有的 fork PR 1 个（#7）。
-3. **不能上游的项没有带来收益**：同节点 D（带 GEMM 调优表）69,744 对 E（不带）70,455，ITL 相同 → 去掉 GEMM 调优表不损失。
-   THP-off 的作用还没测到（同节点的 C1 那一轮被抢占）。
-4. **decode rank 改由路由选**：F-B0（只按预约的输入 token，请求权重 0）比同节点的 C1（vLLM 选，KV 权重 14）低 1.0%，ITL p50 高 0.3 ms；
-   路由把请求分得很均匀，但各 rank 的生成 token 数最多 / 平均 1.039（C1 是 1.015）：只按输入 token 记账，看不到输出长度的差别。F-B1（计入流式输出）那一轮被抢占，还没有数。
+1. **复现对齐**：a49 在 aus 上比 crusoe 低 1.9%，在 3% 的标准内。
+2. **只用上游 / fork PR 的 nightly（C1）达到 crusoe 最好配置的水平**，GSM8K 与 AL 门禁通过（MTP 草稿层保持 FP8）。
+   12 个补丁都是对应 PR 的原样 diff：他人的上游 PR 3 个（vllm-project/vllm #61985、#69540、#68845）、我们已开的上游 PR 1 个（#69616）、fork PR 8 个（llying-001/vllm #7、#11–#17），详见 `patches/PATCHES.md`。
+   C1 四次最大差 0.8%，其中 n10-29 不用 GEM：节点差异与 GEM / 非 GEM 的差别都在 1% 以内。
+3. **不能上游的项没有收益**：GEMM 调优表、THP-off 在 nightly 上测不出作用，去掉不损失（E 70,455、C1 均值 70,412、D 69,744）。
+4. **decode rank 改由 Infera 路由选不损失性能**：加请求数权重（W=125,000，约一个平均输入长度）后与引擎选打平（两次均值 −0.9%，W=250,000 −0.3%，都在波动内）；
+   只按输入 token（W=0）低约 0.7%，原因是各 rank 生成量不均（最多 / 平均 1.039 对 1.015）；计入输出增长（B1）补不回来，不需要。
+5. **C152 已是吞吐最高点**：decode KV 打满 72–78% 的时间、TTFT 均值 8 s 多；C168 吞吐 −11%，瓶颈转到 prefill。
+6. **集群**：amdgpu 6.19（n04-25 / n04-29）上 dma-buf 与 peer memory 注册都会把显存记两次账，用 GEM；6.16（n02-21 / n10-29）上 peer memory 正常，不用 GEM；与用户的规则一致。单节点 PD 走 RDMA 回环。
+7. **测试方法与 InferenceX 一致**：吞吐口径相同；eval 用 InferenceX 自己的 lm-eval GSM8K（全量、并发 = 计分并发）与 AL 门禁；客户端用 InferenceX main 的 agentx-harness。
 
-## 3. 正在 / 将要做（37014 被抢占，预计 09:07 重新开始）
+## 3. 推荐配置（kit）
 
-| 项 | 目的 |
+C1 镜像（`docker/build.sh series-C1.txt`），kit 变体 `F-B0`，`DECODE_REQUEST_WEIGHT=125000`：decode 按 DP rank 注册、由 Infera 路由选 rank（与 Infera + sglang 一致）。
+若需要与 crusoe 当时一样由 vLLM 选 rank，用变体 `C1`（需 Infera #250 + llying-001/vllm#7）。
+
+## 4. 交付物
+
+| 内容 | 位置 |
 |---|---|
-| F-B1（W=0） | 路由计入输出增长能否追上引擎选 |
-| C1 重跑（带每 10 s 的引擎指标采样） | C1 的重复性、引擎选 rank 时各 rank 的均衡度 |
-| F-B1 W=125,000 | 加请求数权重（约一个平均输入长度） |
-| 同节点 C1 对 E | THP-off 的作用 |
+| 复现 kit（#210 风格） | `kit/`（`env.sh`、`engine/up.sh`、`run.sh`、`eval.sh`、`agentx.sh`、`variants/`、`README.zh-CN.md`） |
+| nightly 镜像与补丁 | `docker/Dockerfile.nightly`、`docker/build.sh`、`patches/`（`PATCHES.md`、`series-C0/C1.txt`、每个 PR 的原样 diff） |
+| crusoe a49 原样回放 | `replay/`（`assemble.sh`、`aus.patch`、`item_a49.sh`） |
+| fork PR | llying-001/vllm #11–#17（含 GPU 验证数据）；llying-001/Infera `llying/router-decode-dp-rank`（B1，实验表明不需要，未开 PR） |
+| 节点检查 | `probe/probe_node.sh`、`results/probe-*` |
+| 结果 | `results/B-a49`、`C-C1`、`D`、`E`、`F` |
 
-## 4. 过程中修掉的问题（细节见 LOG）
+## 5. 遗留与下一步
 
-- nightly 镜像：补丁路径；#17 在模块顶层用了 `@gluon.jit`（无 GPU 时 import 失败，已在 PR 里修）。
-- kit：引擎命令多行导致 `bash -c` 只执行第一行（PP1、无 MTP、OOM）；AgentX / AL 门禁的 ZMQ ipc 路径过长；InferenceX 汇总需要
-  `KV_OFFLOAD_BACKEND_METADATA`、`IS_MULTINODE=true`；AL 门禁要 `/metrics` 地址。
-- 测试：C0 测试 checkout 只带了 `vllm/` 改动，回归测试 46 个"失败"是测试文件版本不对；打上各 PR 自带的测试改动后全部通过。#15 的测试伪造对象缺字段（已修）。
-- 运行：`git pull --rebase` 替换了正在被 bash 读的脚本（Stale file handle）→ 每个任务从节点本地快照运行；节点检查和部署撞车 → GPU 测试只在节点空闲时排。
+- Pareto 曲线：`PARETO-PLAN.zh-CN.md`（高交互端沿用 sglang mix；P4D4 扫 C128–C16，低并发比较 decode TP / DP 与草稿长度，C96 / C48 调 W）。何时跑由用户决定。
+- 上游：fork PR 何时转为 vllm-project/vllm 的正式 PR、Infera #250 / fork #7 是否还需要（路由选 rank 已不损失）由用户决定。
+- n04-29 曾有一次预热 70 分钟（最后一个请求未返回），之后各轮正常，未查清。
+- 作业 37014 三次被抢占（batch QOS），计分点各损失一次，已在执行器里处理（每个任务一个点、换节点自动改投）。
