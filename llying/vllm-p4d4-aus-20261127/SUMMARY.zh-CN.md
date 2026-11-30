@@ -44,9 +44,21 @@ C1 镜像（`docker/build.sh series-C1.txt`），kit 变体 `F-B0`，`DECODE_REQ
 | 节点检查 | `probe/probe_node.sh`、`results/probe-*` |
 | 结果 | `results/B-a49`、`C-C1`、`D`、`E`、`F` |
 
+## 4b. Pareto 扫点（11-29 至 11-30，方案 `PARETO-PLAN.zh-CN.md`，结果 `results/pareto/README.zh-CN.md`）
+
+| 并发 | C152 | C128 | C96 | C64 | C48 | C32 | C16 |
+|---|---|---|---|---|---|---|---|
+| tok/s/GPU | 70,989 | 65,496 | 56,611 | 43,508 | 31,673 | 22,500 | 10,581 |
+| 交互性 p90 | 60.1 | 61.4 | 74.6 | 81.9 | 90.8 | 97.5 | 111.8 |
+
+- 配置：F-B0、decode DP4、草稿 4；路由请求权重 W：C128 及以上 125,000，C96 及以下 1,000,000（不饱和段加大 W 让 rank 更均衡，C96 / C48 交互性 p90 +2.8% / +1.3%）。
+- 与 InferenceX 上的 sglang mix 交接在交互性 p90 约 100–105：以下 P4D4 吞吐/GPU 是 mix 的 1.5–3 倍，以上（C16 及更低）用 mix。
+- 草稿 5 / 6（C32）只换来交互性 p90 +1.5%、吞吐 +0.5–0.8%，在波动附近，沿用草稿 4。
+- decode TP4 正式轮出现 GPU Hang 并使 n02-21 卡死（需管理员处理），暂停。
+
 ## 5. 遗留与下一步
 
-- Pareto 曲线：`PARETO-PLAN.zh-CN.md`（高交互端沿用 sglang mix；P4D4 扫 C128–C16，低并发比较 decode TP / DP 与草稿长度，C96 / C48 调 W）。何时跑由用户决定。
+- n02-21：11-29 12:55 UTC 起 GPU Hang 后卡死、被 NHC drain，是否报管理员（附该时段内核日志）由用户决定；decode TP4 是否单独排查（`--disable-custom-all-reduce` 重试已备好，`holder/parked/`）由用户决定。
 - 上游：fork PR 何时转为 vllm-project/vllm 的正式 PR、Infera #250 / fork #7 是否还需要（路由选 rank 已不损失）由用户决定。
 - n04-29 曾有一次预热 70 分钟（最后一个请求未返回），之后各轮正常，未查清。
 - 作业 37014 三次被抢占（batch QOS），计分点各损失一次，已在执行器里处理（每个任务一个点、换节点自动改投）。

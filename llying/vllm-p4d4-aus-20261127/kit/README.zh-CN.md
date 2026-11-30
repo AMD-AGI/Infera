@@ -69,3 +69,18 @@ DECODE_REQUEST_WEIGHT=125000 bash run.sh F-B0 <输出目录>
 | E | n04-29 | 70,455 | 69.3 / 59.6 | | |
 | F-B0，W=125,000（2 次） | n04-29 / n02-21 | 70,989 / 68,577 | ~70.2 / 60.1 | | |
 | F-B0，W=250,000 | n04-29 | 70,211 | 70.4 / 60.1 | | |
+
+## 6. 扫 Pareto 曲线（结果见 `../results/pareto/README.zh-CN.md`）
+
+每个并发点重新部署（InferenceX 要求，不复用服务器、不 flush 缓存），只计分：
+
+```bash
+for c in 128 96 64 48 32; do
+  w=$([ $c -ge 128 ] && echo 125000 || echo 1000000)
+  CONC=$c STEPS=score DECODE_REQUEST_WEIGHT=$w bash run.sh F-B0 /tmp/p4d4-c$c
+done
+```
+
+- W：decode 饱和（C128 及以上）时 125,000；不饱和时加大到 1,000,000（近似只看请求数），各 rank 更均衡、交互性 p90 更高。
+- 草稿长度 `MTP_N`（golden AL 自动对应）：低并发试过 5 / 6，收益在波动附近，默认 4。换草稿长度要在其最高并发补跑 eval。
+- `D_PARALLEL=tp4|tp2dp2` 可切 decode 并行方式；TP4 在 3600 s 正式轮出现过 GPU Hang，暂不建议用。

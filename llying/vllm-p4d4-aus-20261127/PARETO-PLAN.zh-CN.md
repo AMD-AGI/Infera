@@ -1,5 +1,7 @@
 # GLM-5.2-MXFP4 AgentX Pareto 曲线方案（MI355X，Infera + vLLM P4D4 + sglang mix）
 
+> **已执行完（11-30 00:15）**：结果与最终曲线见 `results/pareto/README.zh-CN.md`。W：C128 及以上 125,000、C96 及以下 1,000,000；草稿 4（5 / 6 收益在波动附近）；decode TP4 因 GPU Hang 暂停；与 mix 交接在交互性 p90 约 100–105。
+
 11-29 讨论后的方案。坐标与 InferenceX 相同：**纵轴吞吐/GPU**（(输入 + 输出 token) / 时间跨度 / GPU 数），**横轴交互性 p90**（每请求输出速度的 p90，约 1/ITL）。
 
 ## 1. 曲线怎么组成
