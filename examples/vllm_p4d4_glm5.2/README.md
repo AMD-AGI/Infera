@@ -99,15 +99,18 @@ gave the same throughput where both work (within 1%).
 
 ## Validation status
 
-Image built from this branch on one 8×MI355X node:
+Image built from this kit's branch (`deploy/docker/Dockerfile.vllm.glm52`, 156 s on a warm node) on one
+8×MI355X node (amdgpu 6.16.13 with peer memory, so `GEM=0`), 2026-11-30, following the steps above:
 
 | item | result |
 |---|---|
-| `tests/unit` inside the image | pending |
-| correctness (`smoke.sh`, real MTP acceptance) | pending |
-| GSM8K (`eval.sh`, 1,319 questions, concurrency 152, real acceptance) | pending |
-| AL gate (`eval.sh`, MTP 4, golden 3.33) | pending |
-| AgentX C152, `SIM_ACCEPT_LEN=3.33` | pending |
+| `pytest -m "not slow and not integration"` (Python 3.10, as CI) | 3,100 passed, 176 skipped |
+| Rust router: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` | clean; 371 + 46 + 14 + 4 passed |
+| image: patch series, imports, the changed unit tests inside it | 11 / 11 patches applied (`/opt/vllm-patches/applied.txt`), 124 passed |
+| correctness (`smoke.sh`, real MTP acceptance) | 6/6 pass (66k-token prefix: 1.9 s repeated) |
+| GSM8K (`eval.sh`, 1,319 questions, concurrency 152, real acceptance) | 0.9704 strict / 0.9704 flexible (floor 0.90) |
+| AL gate (`eval.sh`, MTP 4) | 3.240 against golden 3.33 (ratio 0.973, pass) |
+| AgentX C152, `SIM_ACCEPT_LEN=3.33`, `DECODE_REQUEST_WEIGHT=125000`, 3600 s | **70,432 tok/s/GPU**, 16,394 requests (4.52/s), 0 failed; interactivity p50 / p90 69.6 / 59.9, E2E normalized p90 11.2; TTFT p50 / p90 4.9 / 17.8 s; ITL p50 / p90 14.4 / 16.7 ms |
 
 ## Reference numbers
 
