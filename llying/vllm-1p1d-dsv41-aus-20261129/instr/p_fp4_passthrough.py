@@ -24,20 +24,26 @@ One vLLM fix-up: the modular kernel takes K from a1q.size(-1), which is H/2 for 
 output (and the combine buffer) from it; AiterMxfp4Experts.moe_problem_size is wrapped to report 2*K for fp4x2 input
 (MoRI's own fp4 path, which doubles in workspace_shapes instead, is left alone).
 
-Numerics (scripts/p_fp4_passthrough_test.py): the MXFP4 codes/scales the experts get are the Triton quant's in both
-paths (dequant -> hip requant is value-preserving), so the MoE output is bit-identical to p_fp4_dispatch2's; see
-analysis/p-fp4-passthrough.zh-CN.md for the byte-level comparison and timings.
+Numerics (scripts/p_fp4_passthrough_test.py, 11-30). instr/mxfp4_dequant.py decodes E2M1 code 3 (1.5) as 2.0
+(`mag - 1` for mag 2..3), so p_fp4_dispatch(2) has been feeding the experts every element in the 1.25-1.75 x scale
+bin (12.6% of activation-like values) inflated by 1/3: activation rel. error 0.155 vs 0.147 for the same MXFP4 decoded
+correctly, MoE output 0.145 rel. away from this path. The earlier "value-preserving, rel. error 0.159 vs 0.174" checks
+used that same decoder as the reference. With a correct decode the round trip IS value- and code-preserving (aiter's
+hip requant of the decoded Triton MXFP4 returns the same codes, and the same scales except all-zero blocks), so the
+GEMM1 A bytes here are identical to "Triton quant -> AG -> correct dequant -> aiter quant" and the MoE output matches
+it within the experts' own run-to-run noise (GEMM2 accumulates with atomics: two identical calls differ by rel.
+~1e-3). So vs c14 this changes numerics: it removes the decode bug (the experts see the Triton quant's values, rel.
+error 0.147; aiter's own hip quant of the raw bf16 would give 0.153).
 
-Modes per MoE call, decided from dp_metadata's per-rank sizes (identical on both ranks, so the collectives always
-match) and static config: "pass" when the experts are AiterMxfp4Experts with use_mxfp4_w4a4_dsv4 (SiLU, w4a16, not
-MoRI, no static a1 scale), the dispatch group is AgRsAll2AllManager with 2 ranks, and tokens over both ranks >=
-max(513, VPD_P_FP4_PASS_MIN_TOKENS); "deq" (p_fp4_dispatch2's quant -> AG -> dequant, bf16 to the experts) for
-VPD_P_FP4_MIN_TOKENS (default 129) <= tokens < the pass bound; otherwise the stock bf16 path. Never under graph capture
-for "pass" (prefill runs eager). Composes with p_fp8_combine (combine untouched) and p_moe_chunk2 (which calls prepare
-per chunk with dp_metadata.local_sizes = the chunk's sizes; the experts lookup below does not depend on mk._prepare).
-Replaces p_fp4_dispatch2: run with VPD_P_FP4_DISPATCH2 unset (refuses to patch if it is active in the process).
-Loaded through p_fp4_passthrough.pth; does nothing unless VPD_P_FP4_PASSTHROUGH=1. Needs mxfp4_quant_rt and (for
-"deq") mxfp4_dequant mounted.
+Mode per MoE call, decided from dp_metadata's per-rank sizes (identical on both ranks, so the collectives always
+match) and static config: the passthrough when the experts are AiterMxfp4Experts with use_mxfp4_w4a4_dsv4 (SiLU,
+w4a16, not MoRI, no static a1 scale; found through FusedMoEKernelModularImpl.__init__, which tags the prepare/finalize
+with its experts, so it also works when p_moe_chunk2 calls prepare per chunk without mk._prepare), the dispatch group
+is AgRsAll2AllManager with 2 ranks, not capturing a graph (prefill runs eager), and tokens over both ranks (the
+chunk's, under p_moe_chunk2) in max(513, VPD_P_FP4_PASS_MIN_TOKENS)..VPD_P_FP4_MAX_TOKENS; otherwise the stock bf16
+path (<= 512 tokens the all-gather is a few MB). Composes with p_fp8_combine (combine untouched) and p_moe_chunk2.
+Replaces p_fp4_dispatch / p_fp4_dispatch2 (stays off if either is enabled in the process). Loaded through
+p_fp4_passthrough.pth; does nothing unless VPD_P_FP4_PASSTHROUGH=1. Needs mxfp4_quant_rt mounted.
 """
 
 import os
@@ -45,10 +51,11 @@ import sys
 import threading
 
 _ON = os.environ.get("VPD_P_FP4_PASSTHROUGH") == "1"
-_MIN = int(os.environ.get("VPD_P_FP4_MIN_TOKENS", "129"))
 _MAX = int(os.environ.get("VPD_P_FP4_MAX_TOKENS", str(1 << 62)))
 # <= 512 tokens aiter's dsv41 rows are BM16 inline-quant GEMM1s that read bf16 (an fp4 input gets the row rejected).
 _PASS_MIN = max(513, int(os.environ.get("VPD_P_FP4_PASS_MIN_TOKENS", "513")))
+# Test hook only (scripts/p_fp4_passthrough_test.py): True = p_fp4_dispatch2's quant -> AG -> mxfp4_dequant instead.
+_DEQ = False
 _A4W4_DSV4 = os.environ.get("VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4") == "1"
 _TARGET = "vllm.model_executor.layers.fused_moe.prepare_finalize.naive_dp_ep"
 _tls = threading.local()
@@ -119,7 +126,7 @@ def _patch_experts(cls):
 
 
 def _mode(self, a1, apply_router_weight_on_input, quant_config, defer_input_quant):
-    """('pass'|'deq', sizes) or (None, reason)."""
+    """('pass', sizes) or (None, reason); every input is identical on both ranks, so both take the same branch."""
     import torch
 
     if (not defer_input_quant or apply_router_weight_on_input or getattr(self, "_lora_context", None) is not None
@@ -135,21 +142,20 @@ def _mode(self, a1, apply_router_weight_on_input, quant_config, defer_input_quan
     except Exception:  # noqa: BLE001
         return None, "dp_metadata"
     total = sum(sizes) if sizes else a1.shape[0]
-    if not (_MIN <= total <= _MAX):
+    if not (_PASS_MIN <= total <= _MAX):
         return None, "tokens"
-    fe = getattr(self, "_vpd_fe", None)
-    if total < _PASS_MIN or torch.cuda.is_current_stream_capturing() or not _experts_ok(fe, quant_config):
-        return "deq", sizes
+    if torch.cuda.is_current_stream_capturing() or not _experts_ok(getattr(self, "_vpd_fe", None), quant_config):
+        return None, "experts/capture"
     try:
         mgr = get_ep_group().device_communicator.all2all_manager
         if type(mgr).__name__ != "AgRsAll2AllManager":
-            return "deq", sizes
+            return None, "all2all"
         group = mgr._get_comm_group(self.is_sequence_parallel)
-        if group.world_size != 2 or not sizes or sizes[group.rank_in_group] != a1.shape[0]:
-            return "deq", sizes
+        if group.world_size != 2 or not sizes or len(sizes) != 2 or sizes[group.rank_in_group] != a1.shape[0]:
+            return None, "group/sizes"
     except Exception:  # noqa: BLE001
-        return "deq", sizes
-    return "pass", list(sizes)
+        return None, "group"
+    return ("deq" if _DEQ else "pass"), list(sizes)
 
 
 def _patch(m):
@@ -218,7 +224,7 @@ def _patch(m):
     m._quantize_and_setup_dispatch = _quantize_and_setup_dispatch
     cls.prepare = prepare
     sys.stderr.write(f"[p_fp4_passthrough] patched {_TARGET} (+ FusedMoEKernelModularImpl.__init__) in pid {os.getpid()} "
-                     f"(deq tokens {_MIN}..{_PASS_MIN - 1}, pass tokens {_PASS_MIN}..{_MAX}, a4w4_dsv4 {_A4W4_DSV4})\n")
+                     f"(tokens {_PASS_MIN}..{_MAX}, a4w4_dsv4 {_A4W4_DSV4})\n")
 
 
 _d2 = sys.modules.get("p_fp4_dispatch2")

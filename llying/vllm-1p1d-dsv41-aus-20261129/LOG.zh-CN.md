@@ -110,6 +110,7 @@
 ## 待重点 review（我自主拍板的决定）
 | # | 决定 | 备选 | 理由 | 如何回退 |
 |---|---|---|---|---|
+| **R0（最重要）** | **发现正确性 bug：`instr/mxfp4_dequant.py` 把 FP4 编码 3（1.5）解码成 2.0**（`mag < 4` 分支用 `mag - 1`）。b3 起所有 P FP4 dispatch 配置（crusoe b3/b4/b5、本次 a01–d02）送进 P 专家的激活约 12.6% 偏大 1/3；门禁一直通过（gsm8k 0.96–0.98、needle 全对），吞吐数字不受影响（decode 合成接受率、输出长度由 trace 定），但数值不正确。修复：c15 起改用 P FP4 直通（`p_fp4_passthrough`，跳过反量化，P 满步再省 ~4%） | 只修反量化（1.5） | 直通既修正确性又更快 | — |
 | R1 | D 改回 HIP 默认分段图执行器（c14，去掉 `DEBUG_HIP_GRAPH_CLASSIC_PATH`） | 保留经典执行器（稳，D 每步 +4.3 ms） | +1.9%；死锁由流水线自动重部署兜底。统计：b07 无、b08 无、d02 预热 18 分钟死锁（`execute_dummy_batch timed out`，已自动重部署）→ 1/3，与 crusoe 1/4–1/5 吻合。性能配置可用；交付 / 长期运行需真正修复（HIP 分段执行器缺陷，hang dump 在 d02 日志） | arm 用 c11 而非 c14 |
 | R2 | UMBP 池 449 → 800 GB | 保持 449 GB；或 OffloadingConnector 路线 | 现算 4.8% → 3.7%，峰值推到 c832；起栈阶段规整 / 撤队列增多（计分窗口 0） | `UMBP_GB=449` |
 | R3 | P 关 cudagraph（c11 起） | 保留 PIECEWISE 图 | c832 起 GPU 前缀缓存是约束（+16% KV） | arm 去掉 `cudagraph_mode NONE` |
@@ -118,3 +119,8 @@
 | R6 | 每请求现算 / 主机内存压力：UMBP 800 + Engram 接近 TTM 上限（~1.2 TB / 1.62 TB） | 更小的池 | 收益大于起栈期规整代价 | 同 R2 |
 | R7 | 放弃两套栈同节点并行 | 缩小 UMBP 跑两套 | 配置不可比 | — |
 | R8 | n06-25 继续使用 | 换节点 | d01 慢是一次性问题：开局 2.29 TB 页缓存 → 回收 / 规整；d02 早期 P 满步 253 ms ≈ n10-29 b04 247 ms（d01 310 ms），起栈 919 → 360 s | — |
+
+## P FP4 直通（analysis/p-fp4-passthrough.zh-CN.md）
+- aiter 的 a4w4（>512 token 的 tuned 行是分离的 `per_1x32_mx_quant_hip` + `mxfp4_moe_sort_hip`）接受 fp4x2 + a1_scale，只做 scale 排序；旧注释"不安全"是错的。vLLM 侧需修 `AiterMxfp4Experts.moe_problem_size`（fp4 报 2K）。
+- 16k token / rank、K=3：MoE 层 5.65 → 5.40 ms（−0.26 ms），43 层约 −11 ms / 满步（~4%），峰值显存 −260 MiB。数值：相对 c14 变化 ~0.14（修 bug）→ GATE=1。
+- 新顺序：d03 = c15 @ c832（GATE=1）→ d04 = c16（c15 + UMBP lazy offload）。

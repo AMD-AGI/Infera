@@ -69,6 +69,22 @@ def routing(n, gen, dev, skew=0.6):
     return ids, w
 
 
+_LUT = {}
+
+
+def deq_ok(q, s):
+    """Reference MXFP4 -> bf16 (E2M1 LUT 0, .5, 1, 1.5, 2, 3, 4, 6; low nibble = even element; E8M0 2^(e-127))."""
+    q8, s8 = u8(q), u8(s)
+    lut = _LUT.get(q8.device)
+    if lut is None:
+        v = torch.tensor([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0], device=q8.device)
+        lut = _LUT[q8.device] = torch.cat([v, -v])
+    m, kb = q8.shape
+    codes = torch.stack([q8 & 0xF, q8 >> 4], dim=-1).reshape(m, 2 * kb).long()
+    sc = torch.exp2(s8[:m, : 2 * kb // 32].float() - 127.0).repeat_interleave(32, dim=1)
+    return (lut[codes] * sc).to(torch.bfloat16)
+
+
 def rel(a, ref):
     return ((a.float() - ref.float()).norm() / ref.float().norm().clamp_min(1e-30)).item()
 
@@ -139,8 +155,13 @@ def single():
     qh, sh = per_1x32_mx_quant_hip(x, quant_dtype=FP4, shuffle=False)
     qh, sh = u8(qh)[:, : H // 2], u8(sh)[: x.shape[0], : H // 32]
     qt, st = u8(qt), u8(st)
-    xt = mxfp4_to_bf16(qt, st, low_first=True)
-    xh = mxfp4_to_bf16(qh, sh, low_first=True)
+    xt = deq_ok(qt, st)
+    xh = deq_ok(qh, sh)
+    xb = mxfp4_to_bf16(qt, st, low_first=True)  # instr/mxfp4_dequant.py, what p_fp4_dispatch(2) feeds the experts
+    print(f"RESULT mxfp4_dequant.py vs reference decode: values equal {(xb == xt).float().mean().item():.6f}, rel err "
+          f"vs bf16 input {rel(xb, x):.4f} (reference decode {rel(xt, x):.4f}); per code: " + ", ".join(
+              f"{c}->{mxfp4_to_bf16(torch.full((1, 16), c * 17, dtype=torch.uint8, device=dev), torch.full((1, 1), 127, dtype=torch.uint8, device=dev))[0, 0].item():g}"
+              for c in range(8)), flush=True)
     qr, sr = per_1x32_mx_quant_hip(xt, quant_dtype=FP4, shuffle=False)
     qr, sr = u8(qr)[:, : H // 2], u8(sr)[: x.shape[0], : H // 32]
     nz = x.view(-1, 32).abs().amax(1) > 0
@@ -153,8 +174,8 @@ def single():
           ", ".join(f"{v}: {(d == v).sum().item()}" for v in torch.unique(d).tolist()), flush=True)
     print(f"RESULT roundtrip hip_quant(dequant(triton)): codes equal {torch.equal(qr, qt)}, scales equal "
           f"{torch.equal(sr, st)} (nonzero blocks {torch.equal(sr.view(-1)[nz], st.view(-1)[nz])}), values equal "
-          f"{torch.equal(mxfp4_to_bf16(qr, sr), xt)}", flush=True)
-    del x, qt, st, qh, sh, xt, xh, qr, sr
+          f"{torch.equal(deq_ok(qr, sr), xt)}", flush=True)
+    del x, qt, st, qh, sh, xt, xh, qr, sr, xb
     torch.cuda.empty_cache()
 
     # ---------------- B. experts ----------------
@@ -180,6 +201,9 @@ def single():
         r = o_g1(**kw)
         CAP["a_quant"] = u8(kw["a_quant"]).clone()
         CAP["m_ind"] = kw["m_indices"].clone()
+        CAP["eids"] = kw["sorted_expert_ids"].clone()
+        CAP["BM"] = kw["BM"]
+        CAP["a_scale"] = u8(kw["a_scale_sorted_shuffled"]).clone()
         CAP["inter"] = u8(kw["inter_sorted_quant"]).clone()
         CAP["ntok"] = kw["n_tokens"]
         CAP["inline"] = kw["inline_quant"]
@@ -201,34 +225,56 @@ def single():
         ids, w = routing(M, gen, dev)
         q, s = dynamic_mxfp4_quant(x)
         res = {}
-        for name in ("cur", "pass", "bf16"):
+        for name in ("old", "fixed", "pass", "stock", "stock2", "fixed2"):
             CAP.clear()
             CNT.update(qsort=0, sort=0)
             KN.clear()
-            if name == "cur":
+            if name == "old":  # p_fp4_dispatch2: mxfp4_dequant.py, aiter requantizes
                 out = moe(mxfp4_to_bf16(q, s, low_first=True), None, w, ids)
+            elif name in ("fixed", "fixed2"):  # same with a correct decode
+                out = moe(deq_ok(q, s), None, w, ids)
             elif name == "pass":
                 out = moe(q.view(FP4), s.view(E8M0), w, ids)
-            else:
+            else:  # bf16 dispatch: aiter quantizes the raw activations (hip per_1x32)
                 out = moe(x, None, w, ids)
             torch.cuda.synchronize()
             res[name] = (out.clone(), dict(CAP), dict(CNT))
-        oc, cc, nc = res["cur"]
+        of, cf, nf = res["fixed"]
         op, cp, np_ = res["pass"]
-        ob = res["bf16"][0]
-        valid = cc["m_ind"] < M
-        same_inter = torch.equal(cc["inter"][valid], cp["inter"][valid]) if "inter" in cp else False
-        eq = torch.equal(oc, op)
-        allok &= eq and np_["qsort"] == 0
-        print(f"RESULT experts M={M}: out equal {eq} (rel {rel(op, oc):.2e}); tok scales into sort equal "
-              f"{torch.equal(cc.get('tok_scale'), cp.get('tok_scale')) if 'tok_scale' in cp else 'n/a'}; gemm1 A equal "
-              f"{torch.equal(cc['a_quant'], cp['a_quant'])}; gemm1 out rows equal {same_inter}; aiter calls cur "
-              f"quant+sort {nc['qsort']} sort {nc['sort']} / pass quant+sort {np_['qsort']} sort {np_['sort']}; inline "
-              f"{cp.get('inline')}; kernels {KN.get('k', 'cached')}; rel(cur vs aiter-quant-of-bf16) {rel(oc, ob):.4f}",
-              flush=True)
-        del x, ids, w, q, s, res, oc, op, ob, cc, cp
+        oo, os_, os2 = res["old"][0], res["stock"][0], res["stock2"][0]
+        def rows(c):  # stage-1 output rows keyed by (expert, token): moe_sorting's order within an expert can vary
+            mi = c["m_ind"].long()
+            ex = c["eids"].long().repeat_interleave(c["BM"])[: mi.numel()]
+            v = mi < M
+            key = ex[v] * (M + 1) + mi[v]
+            return c["inter"][: mi.numel()][v][torch.argsort(key)]
+
+        cf2 = res["fixed2"][1]
+        if torch.equal(cf["m_ind"], cf2["m_ind"]):
+            v2 = cf["m_ind"] < M
+            det = f"fixed rerun (same order): rows equal {torch.equal(cf['inter'][: v2.numel()][v2], cf2['inter'][: v2.numel()][v2])}, out equal {torch.equal(of, res['fixed2'][0])}"
+        else:
+            det = f"fixed rerun: sort order differs, out equal {torch.equal(of, res['fixed2'][0])}"
+        same_order = torch.equal(cf["m_ind"], cp["m_ind"])
+        if same_order:  # positional: valid rows of the stage-1 output, and the sorted+shuffled A scales (32-row chunks)
+            v = cf["m_ind"] < M
+            nchunk = (v.nonzero().max().item() // 32 + 1) if v.any() else 0
+            sc_eq = torch.equal(cf["a_scale"].view(-1)[: nchunk * 32 * (H // 32)], cp["a_scale"].view(-1)[: nchunk * 32 * (H // 32)])
+            same_inter = f"same sort order, rows equal {torch.equal(cf['inter'][: v.numel()][v], cp['inter'][: v.numel()][v])}, sorted A scales equal {sc_eq}"
+        else:
+            same_inter = f"sort order differs (moe_sorting), keyed rows equal {torch.equal(rows(cf), rows(cp))}"
+        nzc = (cf["a_quant"] != cp["a_quant"])
+        neg0 = ((cf["a_quant"] ^ cp["a_quant"]) & ~((cf["a_quant"] ^ cp["a_quant"]) & 0x77)).bool()  # only sign bits differ
+        eq = torch.equal(of, op)
+        allok &= (rel(op, of) <= max(3 * rel(os2, os_), 2e-3)) and np_["qsort"] == 0 and np_["sort"] == 1
+        print(f"RESULT experts M={M}: pass==fixed {eq} (rel {rel(op, of):.1e}); gemm1 A bytes differing {nzc.sum().item()} "
+              f"(of which sign-of-zero only {(nzc & neg0).sum().item()}), gemm1 out rows equal {same_inter}; aiter calls "
+              f"fixed quant+sort {nf['qsort']} sort {nf['sort']} / pass quant+sort {np_['qsort']} sort {np_['sort']}; "
+              f"inline {cp.get('inline')}; kernels {KN.get('k', 'cached')} | rel vs stock: pass {rel(op, os_):.4f} old "
+              f"{rel(oo, os_):.4f}; {det}; stock rerun equal {torch.equal(os_, os2)} (rel {rel(os2, os_):.1e}); old vs pass {rel(oo, op):.4f}", flush=True)
+        del x, ids, w, q, s, res, of, op, oo, os_, os2, cf, cp
         torch.cuda.empty_cache()
-    print(f"RESULT experts all bit-exact and passthrough branch taken: {allok}", flush=True)
+    print(f"RESULT experts pass vs fixed within the kernels' run-to-run noise at every M and sort-only branch taken: {allok}", flush=True)
     afm.fused_dynamic_mxfp4_quant_moe_sort, afm.mxfp4_moe_sort_fwd = o_qs, o_sort
     aq.mxfp4_moe_sort_hip, g1m.flydsl_mxfp4_gemm1 = o_hip_sort, o_g1
     afm._make_mxfp4_metadata = o_make
@@ -338,10 +384,16 @@ def dual():
         with override_forward_context(ctx):
             return kern.apply(x, w13s, w2s, ids, w)
 
-    PASS_MIN, MIN = P._PASS_MIN, P._MIN
+    import mxfp4_dequant as MD
+
+    PASS_MIN, buggy = P._PASS_MIN, MD.mxfp4_to_bf16
 
     def set_mode(m):
-        P._PASS_MIN, P._MIN = {"pass": (PASS_MIN, MIN), "deq": (1 << 62, MIN), "stock": (1 << 62, 1 << 62)}[m]
+        """stock: bf16 AG, aiter quantizes; old: p_fp4_dispatch2 (mxfp4_dequant.py); fixed: same with a correct
+        decode; pass: p_fp4_passthrough."""
+        P._PASS_MIN = (1 << 62) if m == "stock" else PASS_MIN
+        P._DEQ = m in ("old", "fixed")
+        MD.mxfp4_to_bf16 = (lambda q, s, low_first=True: deq_ok(q, s)) if m == "fixed" else buggy
 
     cases = [(16384, 16384), (6000, 5000), (4100, 1), (2, 4200), (4500, 0), (0, 4500), (300, 200), (700, 0),
              (5003, 4097), (257, 256)]
@@ -355,22 +407,24 @@ def dual():
         for K in (1, 3):
             C._K = K
             outs = {}
-            for m in ("stock", "deq", "pass"):
-                set_mode(m)
+            for m in ("stock", "old", "fixed", "pass", "fixed2"):
+                set_mode(m[:5] if m == "fixed2" else m)
                 c0, n0 = C._st["chunked"], dict(P._st)
                 outs[m] = run(x, ids, w, sizes).clone()
                 torch.cuda.synchronize()
                 outs[m + "_info"] = (C._st["chunked"] > c0, P._st["n_pass"] - n0["n_pass"], P._st["n_deq"] - n0["n_deq"])
-            eq = torch.equal(outs["deq"], outs["pass"])
-            ok = all_ok(eq)
+            eq = torch.equal(outs["fixed"], outs["pass"])
+            r_pf, noise = rel(outs["pass"], outs["fixed"]), rel(outs["fixed2"], outs["fixed"])
+            ok = all_ok(eq or r_pf <= max(3 * noise, 2e-3))
             allok &= ok
-            ch, npas, ndeq = outs["pass_info"]
-            line.append(f"K{K}: {'chunked' if ch else 'plain'} pass-calls {npas} deq-calls {ndeq} pass==deq {eq} "
-                        f"(both ranks {ok}), rel(pass vs stock bf16 AG) {rel(outs['pass'], outs['stock']):.4f}")
+            ch, npas, _ = outs["pass_info"]
+            line.append(f"K{K}: {'chunked' if ch else 'plain'} pass-calls {npas} pass==fixed {eq} rel {r_pf:.1e} (fixed rerun rel {noise:.1e}; both ranks within noise {ok}); "
+                        f"rel vs stock: pass {rel(outs['pass'], outs['stock']):.4f} old {rel(outs['old'], outs['stock']):.4f}")
         print(f"RESULT dp2 rank {rank} sizes {sizes}: " + " | ".join(line), flush=True)
         dist.barrier()
+    set_mode("pass")
     if rank == 0:
-        print(f"RESULT dp2 all pass==deq: {allok}", flush=True)
+        print(f"RESULT dp2 all pass vs fixed within run-to-run noise: {allok}", flush=True)
 
     # timing: whole MoE layer (prepare: quant+AG[+dequant]; experts; finalize: fp8 combine), 16384 tokens/rank
     n = 16384
@@ -380,14 +434,14 @@ def dual():
     ids, w = routing(n, g, dev)
     for K in (1, 3):
         C._K = K
-        tm = {"deq": [], "pass": []}
-        for m in ("deq", "pass"):
+        tm = {"old": [], "pass": []}
+        for m in ("old", "pass"):
             set_mode(m)
             for i in range(3):
                 run(xs[i % 2], ids, w, sizes)
         torch.cuda.synchronize()
         for r in range(REPS):
-            for m in ("deq", "pass"):
+            for m in ("old", "pass"):
                 set_mode(m)
                 dist.barrier()
                 torch.cuda.synchronize()
@@ -398,9 +452,9 @@ def dual():
                 b.record()
                 torch.cuda.synchronize()
                 tm[m].append(a.elapsed_time(b) / LAYERS)
-        md_, mp = statistics.median(tm["deq"]), statistics.median(tm["pass"])
+        md_, mp = statistics.median(tm["old"]), statistics.median(tm["pass"])
         mem = {}
-        for m in ("deq", "pass"):
+        for m in ("old", "pass"):
             set_mode(m)
             torch.cuda.synchronize()
             torch.cuda.reset_peak_memory_stats()
@@ -408,9 +462,9 @@ def dual():
             run(xs[0], ids, w, sizes)
             torch.cuda.synchronize()
             mem[m] = (torch.cuda.max_memory_allocated() - base) / 2**20
-        print(f"RESULT dp2 timing rank {rank} K={K} 16384 tok/rank, MoE layer (median of {REPS}x{LAYERS}): deq "
+        print(f"RESULT dp2 timing rank {rank} K={K} 16384 tok/rank, MoE layer (median of {REPS}x{LAYERS}): old "
               f"{md_:.3f} ms, pass {mp:.3f} ms, saving {md_ - mp:.3f} ms ({(md_ - mp) / md_ * 100:.1f}%); peak extra "
-              f"memory deq {mem['deq']:.0f} MiB pass {mem['pass']:.0f} MiB", flush=True)
+              f"memory old {mem['old']:.0f} MiB pass {mem['pass']:.0f} MiB", flush=True)
         dist.barrier()
     dist.destroy_process_group()
 
