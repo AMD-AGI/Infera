@@ -6,8 +6,8 @@ Defined by the owner on **2026-11-25**: the previous follow-up shortlist excludi
 
 | PR | Current head | Base CI | Next action |
 |---|---|---|---|
-| [#46822](https://github.com/sgl-project/sglang/pull/46822) | `8970befee3e2` | [New run](https://github.com/sgl-project/sglang/actions/runs/46352941098) created by the push. The gate skipped tests pending commit approval. | A maintainer comments `/approve-ci`. The `run-ci` label is already present. |
-| [#45484](https://github.com/sgl-project/sglang/pull/45484) | `71e55ddc2c0c` | [Current run](https://github.com/sgl-project/sglang/actions/runs/45572742572) stopped at the approval gate before functional tests. | A maintainer comments `/approve-ci`. The `run-ci` label is already present. |
+| [#46822](https://github.com/sgl-project/sglang/pull/46822) | `8970befee3e2` | [Base attempt 2](https://github.com/sgl-project/sglang/actions/runs/46352941098/attempts/2) after Bingxu approved the current commit. 11 CPU shards passed. | [Base A GPU job](https://github.com/sgl-project/sglang/actions/runs/46352941098/job/141652249342) awaits a runner. Continue tracking the run. |
+| [#45484](https://github.com/sgl-project/sglang/pull/45484) | `71e55ddc2c0c` | [Base attempt 2](https://github.com/sgl-project/sglang/actions/runs/45572742572/attempts/2) after Bingxu approved the current commit. 12 CPU shards passed. | [Base A GPU job](https://github.com/sgl-project/sglang/actions/runs/45572742572/job/141652235513) awaits a runner. Continue tracking the run. |
 
 For #46822, merged SGLang main `8ccd7e56df87` into the existing PR branch, preserving the earlier maintainer merges. The conflict was in the idle-indexer test file. The resolution keeps main's reduced suite and the PR's ROCm eager-idle and active/capture checks. GitHub reports the new head mergeable. Scoped pre-commit and both CPU regression methods passed with the production Python extracted to isolate external imports for the CPU run. Full local pytest collection was blocked by missing `pybase64`. The prior Base failure was the missing GigaChat4 streaming-parser fixture, now present in main via [#53225](https://github.com/sgl-project/sglang/pull/53225).
 
