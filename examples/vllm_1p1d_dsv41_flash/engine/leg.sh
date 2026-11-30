@@ -14,6 +14,8 @@
 #                           prefill). golden = vLLM synthetic acceptance at GOLDEN_AL (3.51, InferenceX's
 #                           thinking_on K=5 value) — the AgentX scoring contract, decode leg only.
 #   UMBP=0|1                prefill: add UMBPStoreConnector (host-DRAM KV tier) next to Mooncake.
+#   SPEC_K (5)              DSpark draft length on both legs. With SPEC_MODE=golden, set GOLDEN_AL to the committed golden
+#                           AL for that draft length (InferenceX infx/golden_al_distribution: thinking_on 3:2.90 4:3.26 5:3.51).
 #   PORT_SHIFT (0)          added to the legs' fixed internal ports (DP RPC / master, VLLM_PORT, Mooncake bootstrap) so
 #                           two deployments can share a host (with their own CTR, UMBP_DIR and service ports).
 #   MR_MODE=gem|peermem     how Mooncake registers VRAM; set by the wrapper, see cluster/README.md.
@@ -55,9 +57,9 @@ LOG="$LOG_DIR/$ROLE.log"
 # Engram tables live in host memory, as at the c384 point; no --monokernel (the DP2 points were
 # tuned without it). Block size 128 is what the indexer and SparseMLA prefer.
 if [ "$SPEC_MODE" = "golden" ]; then
-  SPEC="{\"method\":\"dspark\",\"num_speculative_tokens\":5,\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"synthetic\",\"synthetic_acceptance_length\":${GOLDEN_AL:-3.51},\"enable_adaptive_verification\":false}"
+  SPEC="{\"method\":\"dspark\",\"num_speculative_tokens\":${SPEC_K:-5},\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"synthetic\",\"synthetic_acceptance_length\":${GOLDEN_AL:-3.51},\"enable_adaptive_verification\":false}"
 else
-  SPEC='{"method":"dspark","num_speculative_tokens":5,"draft_sample_method":"probabilistic","rejection_sample_method":"block","enable_adaptive_verification":false}'
+  SPEC='{"method":"dspark","num_speculative_tokens":'"${SPEC_K:-5}"',"draft_sample_method":"probabilistic","rejection_sample_method":"block","enable_adaptive_verification":false}'
 fi
 ARGS=(--model "$MODEL" --served-model-name "$SERVED" --language-model-only
       --tokenizer-mode deepseek_v41 --tool-call-parser deepseek_v41 --enable-auto-tool-choice
