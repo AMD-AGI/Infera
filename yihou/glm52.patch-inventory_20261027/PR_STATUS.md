@@ -1,5 +1,10 @@
 # GLM-5.2 patch upstreaming status
 
+## November 30 Base CI update
+
+[#46822](https://github.com/sgl-project/sglang/pull/46822) is conflict-free at `8970befee3e2` after merging main. Both #46822 and [#45484](https://github.com/sgl-project/sglang/pull/45484) have `run-ci` and need maintainer `/approve-ci` on the current heads. See [NEXT_TURN.md](NEXT_TURN.md) for the live-run links and validation.
+
+
 ## Next-turn collection — 2026-11-25
 
 See [NEXT_TURN.md](NEXT_TURN.md) for the seven-member collection, six published current-main rebases, current CI labels and exact-commit approval requirements. #47278 is merged/excluded; #47872 remains paused. #45484/#46822/#46819/#46826 lack run-ci. #47276/#47897 have the label but their rebased heads need fresh approval. External #45524 is unchanged. Eighteen source-isolated CPU tests and scoped repository hooks pass; no new GPU result is claimed.
