@@ -1,14 +1,14 @@
 # Pending handoff for the next user session
 
-Updated: **2026-11-29T21:09:25.287106+00:00**.
+Updated: **2026-11-30T00:10:53.442903+00:00**.
 
 These items remain open until supported by resolution evidence or an explicit exclusion under the [CI scope policy](CI_SCOPE_POLICY.md). Reporting them to the user does not resolve them; scope exclusion is not test success.
 
-## #45524: All three required checks pass on 5818b0bf. The existing bot approval still leaves REVIEW_REQUIRED. PD review and AWQ qualification remain open. The frozen result handler and PR PP chunk handler record events at different call sites. Matching archived AMD logs show three PP cases passed before duplicate LLVM registration stopped FlyDSL during PP1 NIXL warmup. The NIXL accuracy cases did not execute.
+## #45524: All three required checks pass on 5818b0bf. GitHub still reports REVIEW_REQUIRED after the bot review. PD review and AWQ qualification remain open. The frozen result handler and PR PP chunk handler record events at different call sites. The matching AMD log records three passing PP cases before duplicate LLVM registration stopped FlyDSL during PP1 NIXL warmup. The NIXL accuracy cases did not execute.
 
 Tracking key: `pr45524-external-ci-review`.
 
-Next action: The external author and requested PD maintainers own review. If fresh Base is needed, the author integrates 30e076fa and obtains commit approval. The deployment owner qualifies AWQ and both producer-event call sites. The AMD runner owner can inspect FlyDSL if PP1 NIXL coverage is needed.
+Next action: The external author and requested PD maintainers own review. If fresh Base is required, the author integrates 30e076fa and obtains commit approval. The deployment owner qualifies AWQ and both producer-event call sites. The AMD runner owner can inspect FlyDSL if PP1 NIXL coverage is needed.
 
 - [Evidence](https://github.com/sgl-project/sglang/pull/45524/checks)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/44509301536/job/135516407197)
@@ -35,7 +35,7 @@ Next action: Verify Base tests after commit approval. Maintainers review and coo
 - [Evidence](https://github.com/sgl-project/sglang/pull/47276/files)
 - [Evidence](https://github.com/sgl-project/sglang/pull/45307)
 
-## #47278: Historical and unrefreshed. Inherited Base and AMD passes on merged head 9602092a include 45 sparse-MLA and 13 disaggregation cases in matching AMD logs. Source, image, and raw artifact archival, plus independent numerical, layout, and replay coverage, remain open.
+## #47278: Historical and unrefreshed. Inherited Base and AMD passes on merged head 9602092a include 45 sparse-MLA and 13 disaggregation cases in matching AMD logs. Source, image, and raw artifact archival and independent numerical, layout, and replay coverage remain open.
 
 Tracking key: `pr47278-amd-validation-source`.
 
@@ -85,16 +85,16 @@ Next action: The owner archives source, image, and per-run A/B and numerical rec
 - [Evidence](https://github.com/sgl-project/sglang/pull/47278#issuecomment-7043695032)
 - [Evidence](https://github.com/ROCm/triton/issues/985#issuecomment-6617640183)
 
-## #47276: Main f1016500 requires commit approval for these authors and uses pull_request_target cooldown history. The installed helper's owner_requested path checks the outer gate conclusion and misses a successful Skip tests step. The stale-gate path pins an older gate digest and queries pull_request history. The launcher selects bare run and attempt URLs without a commit-approval guard.
+## #47276: Main f28309ee still requires commit approval and uses pull_request_target cooldown history. The helper's owner_requested path checks the gate job conclusion and misses a successful Skip tests step. The stale-gate path pins an older gate digest and queries pull_request history. The launcher accepts bare attempt URLs without a commit-approval guard.
 
 Tracking key: `pr47276-stale-gate-policy-drift`.
 
 Next action: The automation maintainer updates helper and launcher selection to check bot-recorded approval and executed gate steps before reserving, align event and cooldown queries with upstream, and verify PR-wide handler outcomes.
 
-- [Evidence](https://github.com/sgl-project/sglang/blob/f1016500efcd0f67f5be80ff87bdede6a4025447/.github/workflows/pr-test.yml#L199)
-- [Evidence](https://github.com/sgl-project/sglang/blob/f1016500efcd0f67f5be80ff87bdede6a4025447/.github/workflows/pr-gate.yml#L109)
-- [Evidence](https://github.com/sgl-project/sglang/blob/f1016500efcd0f67f5be80ff87bdede6a4025447/.github/workflows/pr-gate.yml#L144)
-- [Evidence](https://github.com/sgl-project/sglang/blob/f1016500efcd0f67f5be80ff87bdede6a4025447/scripts/ci/utils/run_ci_approval.py#L208)
+- [Evidence](https://github.com/sgl-project/sglang/blob/f28309eeaead0ffb5d2bacd0592bf73e72632196/.github/workflows/pr-test.yml#L199)
+- [Evidence](https://github.com/sgl-project/sglang/blob/f28309eeaead0ffb5d2bacd0592bf73e72632196/.github/workflows/pr-gate.yml#L109)
+- [Evidence](https://github.com/sgl-project/sglang/blob/f28309eeaead0ffb5d2bacd0592bf73e72632196/.github/workflows/pr-gate.yml#L144)
+- [Evidence](https://github.com/sgl-project/sglang/blob/f28309eeaead0ffb5d2bacd0592bf73e72632196/scripts/ci/utils/slash_command_handler.py#L575)
 
 ## #47897: Base 45555280464 attempt 1 on d6cb51b6 ran Skip tests and failed the required finish assertion. The live check found zero tests, builds, bot approval statuses, retry reservations, or later attempts. Inherited evidence shows the November 24 request on the superseded head started zero workflows.
 
@@ -107,17 +107,17 @@ Next action: An authorized maintainer posts /approve-ci while d6cb51b6 is curren
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/45555280464/job/139005836787)
 - [Evidence](https://github.com/sgl-project/sglang/pull/47897#issuecomment-7123846157)
 
-## #47897: Exact-head CPU launch checks selected paired Gluon at 6, 48, 84 and 96 rows and per-row Gluon at 1, 7, 47, 97, 126 and 128 rows for supported gfx950 inputs. The inherited routing audit shows ordinary 16 × 6 verify selects grouped Aiter at DCP1. Ordinary preshuffled decode and generic DCP2 verify select persistent Aiter. Inherited CPU partition arithmetic verified a 48-row fixture with width 1024, first-pair lengths 16385 and 32769, and a common-prefix mismatch on zero-based page 224. A workgroup-local decision leaves 512 valid columns unwritten. Inherited wrapper stubs matched the parent's Aiter fallback and call ABI. Pooled serving dispatch, numerics and latency remain open.
+## #47897: Inherited CPU launch checks selected paired Gluon at 6, 48, 84 and 96 rows and per-row Gluon at 1, 7, 47, 97, 126 and 128 rows. Ordinary 16 × 6 verify takes grouped Aiter at DCP1. Ordinary preshuffled decode and generic DCP2 verify take persistent Aiter. The isolated CPU dispatch test passed this cycle. The existing GPU test uses randomly different tables. The dedicated late-mismatch fixture uses 48 rows, width 1024, first-pair lengths 16385 and 32769, and a common-prefix mismatch at page 224. Inherited partition arithmetic shows a workgroup-local decision leaves 512 valid columns unwritten. Pooled serving dispatch, numerics, and latency remain open.
 
 Tracking key: `pr47897-current-main-dispatch-engagement`.
 
-Next action: On approved MI355X, compare exact base 5f241eb8 and head d6cb51b6 at observed pooled shapes. Trace IndexerKPool to _gluon_paged_mqa_logits_fused2 or _gluon_deepgemm_fp8_paged_mqa_logits_preshuffle and record warm timings. Include representative paired and per-row shapes and ordinary 96-row verify as an Aiter control. Run the late-mismatch fixture with replacement page index 1024 and at least 1025 allocated pages. Compare valid logits and top-k with Aiter, check tails and fallback, and archive source, image and raw runs.
+Next action: On approved MI355X, compare base 5f241eb8 and head d6cb51b6 at observed pooled shapes. Trace IndexerKPool to _gluon_paged_mqa_logits_fused2 or _gluon_deepgemm_fp8_paged_mqa_logits_preshuffle and record warm timings. Include representative paired and per-row shapes and ordinary 96-row verify as an Aiter control. Run the late-mismatch fixture with replacement page index 1024 and at least 1025 allocated pages. Compare valid logits and top-k with Aiter, check tails and fallback, and archive source, image, and raw runs.
 
 - [Evidence](https://github.com/sgl-project/sglang/pull/47897#discussion_r4729919473)
 - [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/python/sglang/srt/layers/attention/dsa/dsa_indexer_kpool.py#L1028)
 - [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/python/sglang/srt/layers/attention/dsa/dsa_indexer.py#L1646)
 - [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/python/sglang/kernels/ops/attention/dsa/gluon_paged_mqa_logits.py#L1890)
-- [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/python/sglang/kernels/ops/attention/dsa/gluon_paged_mqa_logits.py#L1328)
+- [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/test/registered/amd/test_dsa_gluon_paged_mqa_logits.py#L155)
 
 ## #47276: Base 46022709382 attempt 1 on 783420b6 ran Skip tests and failed the required finish assertion. The live check found zero tests, builds, bot approval statuses, retry reservations, or later attempts. AMD Actions approval is separate.
 
