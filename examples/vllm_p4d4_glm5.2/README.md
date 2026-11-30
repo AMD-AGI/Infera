@@ -134,6 +134,14 @@ llying-001/vllm#7.
 | C32 | 125,000 | 22,500 | 4,042 (1.12) | 110.1 / 97.5 | 53.1 | 1.0 / 2.1 s | 9.1 / 10.3 ms |
 | C16 | 125,000 | 10,581 | 2,235 (0.62) | 122.5 / 111.8 | 59.2 | 0.8 / 1.7 s | 8.2 / 8.9 ms |
 
+![Pareto: tokens/s/GPU against interactivity p90 (conventional, and E2E normalized), this kit against Infera + SGLang PD (PR #210) and InferenceX GLM-5.2 frontiers](pareto-p90.png)
+
+The figure uses the C152 run of the "Validation status" table and the points above (the better `W` at
+C96 / C48), against the Infera + SGLang PD baseline of PR #210 and the InferenceX site's FP4 frontiers
+(data up to 2026-11-25). Up to interactivity p90 ~100 (conventional) this kit is 1.5-3x the MI355X
+single-node SGLang line and above the MI355X ATOM PD line; under the E2E normalized metric its C152 / C128
+points move left (TTFT p90 17.8 s / 6.5 s), and from C32 down the MI355X SGLang line is level or higher.
+
 Accuracy of this configuration at C152 (real acceptance): GSM8K 0.9682 and
 0.9719 on two runs; AL gate 3.254 against golden 3.33 (ratio 0.977, pass).
 C152 is the throughput peak: some decode rank has its KV over 95% full 74-78% of the time,
