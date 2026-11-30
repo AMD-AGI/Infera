@@ -2,6 +2,9 @@
 
 ## 11-30
 
+- 16:00 PR #256 ready + Copilot review：4 条（AL 门禁只报告、无 render 组时 worker 退出、串行下发不遵守 prefill guard 模式、串行流丢 SSE 结束跟踪）都修了。第二轮指出 Mooncake 拓扑的 `cuda:<i>` 在 HIP 版本里匹配不上（应为 `hip:<i>`）：
+  确认属实（GPU 显存一直走全网卡 + #4540 同名网卡）；但改成 `hip:<i>` 把每张 GPU 钉在最近网卡后 C152 只剩 27,731、decode 182 次 KV 接收失败（ionic_k 只通 ionic_k）。改为拓扑只列主机内存（与已测配置等价），smoke 6/6、0 次接收失败，已在 PR 回复。
+- 13:10 PR #256：串行下发改为 `--vllm-mooncake-serial`（Rust、要求 http），去掉空闲连接超时与 Python tokenize（issue #257），补丁文件按内容命名，镜像按 digest 固定；Pareto 图加 #235；CI 全过，转 ready。
 - 05:40 **Infera recipe PR 验证**（37087，n06-33，GEM=0）：分支 `llying/vllm-p4d4-glm5.2`（main 3528a242 + #246 / #248 / #251 + tokenize 移出事件循环 + 空闲上游连接 + GEM connector + `Dockerfile.vllm.glm52` + `examples/vllm_p4d4_glm5.2`）。
   CI 同款：pytest 3,100 passed、Rust fmt / clippy / test 全过；镜像 156 s 构建、11 个补丁应用、镜像内单测 124 passed；示例：smoke 6/6、GSM8K C152 0.9704、AL 3.240（0.973，pass）；C152 计分进行中。`holder/KEEP`：跑完不释放节点。
 - 04:00 用户决定：(a) 关闭 Infera #250、fork #7，沿用路由选 rank（已关、分支 revert 209a4bd8）；(b) InferenceX 规定 GLM-5.2 只收 SGLang，vLLM 高交互端不做（`MODE=mix`、C2 两次提交已 revert，队列项移到 `holder/parked/withdrawn-1130/`）；

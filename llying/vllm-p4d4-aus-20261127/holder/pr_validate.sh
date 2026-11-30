@@ -43,7 +43,7 @@ image)
         tests/unit/router/test_kv_event_aware_policy.py tests/unit/router/test_vllm_mooncake_protocol.py tests/unit/server 2>&1 | tail -5' \
         > "$O/image-pytest.log" 2>&1; log "image pytest rc=$? $(tail -1 "$O/image-pytest.log")"
     ;;
-kit-eval|kit-score)
+kit-smoke|kit-eval|kit-score)
     docker image inspect "$TAG" > /dev/null 2>&1 || { log "no image $TAG"; exit 1; }
     K=$T/examples/vllm_p4d4_glm5.2
     IP=$(ip -o -4 route get 8.8.8.8 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
@@ -52,7 +52,11 @@ kit-eval|kit-score)
     mkdir -p "$WORK_DIR"
     bash "$K/engine/check_node.sh" > "$O/check_node.txt" 2>&1
     bash "$K/engine/down.sh" > /dev/null 2>&1
-    if [[ $step == kit-eval ]]; then
+    if [[ $step == kit-smoke ]]; then
+        RUN_ID=smoke SIM_ACCEPT_LEN= bash "$K/engine/up.sh" > "$O/up-smoke.log" 2>&1 || { log "up (smoke) failed: $(tail -2 "$O/up-smoke.log" | tr '\n' ' ')"; bash "$K/engine/down.sh" > /dev/null 2>&1; continue; }
+        log "up (real acceptance) ok; router args: $(docker inspect -f '{{join .Args " "}}' "${CTR:-glm52_p4d4}-router" | grep -o -- '--vllm-mooncake-serial')"
+        bash "$K/engine/smoke.sh" > "$O/smoke.log" 2>&1; log "smoke rc=$? $(tail -1 "$O/smoke.log")"
+    elif [[ $step == kit-eval ]]; then
         RUN_ID=eval SIM_ACCEPT_LEN= bash "$K/engine/up.sh" > "$O/up-eval.log" 2>&1 || { log "up (eval) failed: $(tail -2 "$O/up-eval.log" | tr '\n' ' ')"; bash "$K/engine/down.sh" > /dev/null 2>&1; continue; }
         log "up (real acceptance) ok"
         bash "$K/engine/smoke.sh" > "$O/smoke.log" 2>&1; log "smoke rc=$? $(tail -2 "$O/smoke.log" | tr '\n' ' ')"
