@@ -13,7 +13,7 @@ MODEL=$MODEL_MOUNT/DeepSeek-V4.1-Flash
 SERVED=deepseek-ai/DeepSeek-V4.1-Flash
 CTR=lyl-dsv41-pd
 INFERENCEX_DIR=$W/InferenceX
-NODE_CACHE=/scratch/liyingli/dsv41-cache
+NODE_CACHE=/scratch/liyingli/dsv41opt-cache
 HFC=/perf_apps/liyingli/bench_agentx/dsv41-infera-vllm-20261119/hf-cache
 ts() { date -u +%FT%TZ; }
 pull_image() {

@@ -13,7 +13,13 @@ export PREFILL_GPUS="${PREFILL_GPUS:-0,1}" DECODE_GPUS="${DECODE_GPUS:-4,5}"
 export INFERA_IMAGE="${INFERA_IMAGE:-$IMAGE}"
 export MODEL_MOUNT MODEL TOKENIZER="${TOKENIZER:-$MODEL}"
 export LOG_DIR="${LOG_DIR:-/tmp/dsv41_pd}"
-export MR_MODE=gem
+# amdgpu >= 6.19 -> GEM KV + dma-buf (the kit's cluster.gem.sh); 6.16 with peer memory -> peermem (cluster.peermem.sh).
+# AUS nodes mix both. Our arms preload the GEM allocator in decode (_d_classic_abrt.inc): on a peermem node revisit that.
+_v=$(cut -d. -f1,2 /sys/module/amdgpu/version 2>/dev/null)
+if [ -z "${MR_MODE:-}" ]; then
+  if [ "$(printf '%s\n6.19\n' "$_v" | sort -V | head -1)" = "6.19" ]; then export MR_MODE=gem; else export MR_MODE=peermem; fi
+fi
+echo "[cluster.aus] amdgpu $_v -> MR_MODE=$MR_MODE" >&2
 export RDMA_IB_DEVICES="${RDMA_IB_DEVICES:-ionic_0,ionic_1,ionic_2,ionic_3,ionic_4,ionic_5,ionic_6,ionic_7}"
 export RDMA_GPU_NICS="${RDMA_GPU_NICS:-$RDMA_IB_DEVICES}"
 export MC_GID_INDEX="${MC_GID_INDEX:-1}"

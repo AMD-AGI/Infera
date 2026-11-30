@@ -54,3 +54,10 @@
 - 698 ms 落在 `vllm::moe_forward_shared` 内：约 125 ms 无子事件的 CPU 时间 + `hipModuleLoadDataEx`，之后启动的第一个 kernel 都是 aiter Triton `_dynamic_mxfp4_quant_kernel_asm_layout`（b3 的 P FP4 dispatch 用它量化激活）。
 - 该 kernel 把 `M`、`scaleM_pad` 声明为 `tl.constexpr`：每个新的 token 数重新编译（实测 109 ms / 次；非满步 token 数几乎不重复，计分 55 分钟后仍在编译）。crusoe 的 b3 起同样存在。
 - 修复：`instr/mxfp4_quant_rt.py` 取 aiter 源码、只把 M / scaleM_pad 改成运行时参数（逐位一致，0.09 ms / 次，`scripts/mxfp4_quant_rt_test.py`）；`instr/p_fp4_dispatch2.py` 用它。其余约 110 ms 空洞是 DP 两 rank 的 gloo send/recv（CPU 同步）。
+
+## 换节点：n10-29（作业 37064，11-30 02:40 起）
+- 37014 于 11-29 17:50 结束；s09（c9 FAST 冒烟，GATE=1 通过，c768 负载 39 分钟无错误，P 显存平稳）。
+- n10-29：amdgpu 6.16.13 + peer memory → MR_MODE=peermem（`cluster.aus.sh` 按驱动版本自动选；`_d_classic_abrt.inc` 在 6.16 上不预加载 GEM 分配器）。
+- 节点上有 P4D4 遗留容器（vpd-*，11-28 起）：经用户同意删除 vpd-decode / vpd-etcd；vpd-prefill 内有卡在驱动里的僵尸进程（`Zl`，KFD 进程记录仍在），**GPU 1、2 各被占约 48% 显存**，需管理员 / 重启。改用 P = GPU 0,3、D = GPU 4,5。
+- 微基准（`scripts/node_bench.sh`）：RCCL 16k AG/RS pair 0,3 = 55.3 / 54.2 GB/s，pair 4,5 = 56.4 / 50.9 GB/s（crusoe 53.9 / 52.9）；bf16 GEMM 1,420–1,456 TFLOP/s。
+- b01 = c8 @ c768（GATE=1）作为本节点基线。
