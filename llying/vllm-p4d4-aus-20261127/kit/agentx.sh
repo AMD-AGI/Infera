@@ -2,8 +2,7 @@
 # One AgentX point against a running deployment with InferenceX's own client and scoring (InferenceX main d490919c:
 # `python3 -m infx.bench agentic` = agentx-harness replay of semianalysis_cc_traces_weka_062126, seed 42, 10 warmup
 # requests per lane, 3600 s, failed-request threshold 0.10; then process_agentic_result / validate_agentic_result).
-# tok/s/GPU = (input + output tokens of the successful profiled requests) / span / GPUs (P4D4: 8 = 4 prefill + 4 decode;
-# MODE=mix: MIX_TP).
+# tok/s/GPU = (input + output tokens of the successful profiled requests) / span / 8 GPUs (4 prefill + 4 decode).
 #   agentx.sh OUT_DIR ROUTER_URL CONC "ENGINE_METRICS_URLS"
 # Env: IMAGE, FAST (1 = InferenceX fast mode: 1200 s, 1 warmup per lane; a preflight, never a score), MTP_N (4).
 set -uo pipefail
@@ -12,36 +11,6 @@ K=$(cd "$(dirname "$0")" && pwd)
 out=${1:?out dir} url=${2:?router url} conc=${3:?conc} murls=${4:-}
 mkdir -p "$out/cache" && chmod -R 777 "$out"
 metrics="$url/metrics"; for m in $murls; do metrics+=",$m/metrics"; done
-# GPU shape for InferenceX's tok/s/GPU: P4D4 = 4 prefill + 4 decode GPUs; MODE=mix = one engine on MIX_TP GPUs.
-if [[ "${MODE:-pd}" == mix ]]; then
-    shape="IS_MULTINODE=false
-DISAGG=false
-TP=${MIX_TP:-4}
-EP_SIZE=1
-DP_ATTENTION=false
-GPU_COUNT=${MIX_TP:-4}
-ENABLE_AGENTX_POWER=0
-REQUIRE_POWER=0"
-    p2p=""
-else
-    shape="IS_MULTINODE=true
-DISAGG=true
-ENABLE_AGENTX_POWER=0
-REQUIRE_POWER=0
-PREFILL_NUM_WORKERS=1
-PREFILL_TP=1
-PREFILL_PP_SIZE=4
-PREFILL_EP=1
-PREFILL_DP_ATTN=false
-PREFILL_GPUS_PER_WORKER=4
-DECODE_NUM_WORKERS=1
-DECODE_TP=4
-DECODE_EP=1
-DECODE_DP_ATTN=$( [[ "${D_PARALLEL:-dp4}" == tp4 ]] && echo false || echo true )
-DECODE_GPUS_PER_WORKER=4"
-    p2p="KV_P2P_TRANSFER=mooncake
-"
-fi
 cat > "$out/runtime.env" <<EOF
 MODEL=$MODEL
 TOKENIZER=$MODEL
@@ -66,13 +35,28 @@ AIPERF_DYNAMO_SESSION_TIMEOUT_SECONDS=0
 IS_AGENTIC=1
 SCENARIO_TYPE=agentic-coding
 EVAL_ONLY=false
-$shape
+IS_MULTINODE=true
+DISAGG=true
+ENABLE_AGENTX_POWER=0
+REQUIRE_POWER=0
+PREFILL_NUM_WORKERS=1
+PREFILL_TP=1
+PREFILL_PP_SIZE=4
+PREFILL_EP=1
+PREFILL_DP_ATTN=false
+PREFILL_GPUS_PER_WORKER=4
+DECODE_NUM_WORKERS=1
+DECODE_TP=4
+DECODE_EP=1
+DECODE_DP_ATTN=$( [[ "${D_PARALLEL:-dp4}" == tp4 ]] && echo false || echo true )
+DECODE_GPUS_PER_WORKER=4
 SPEC_DECODING=mtp
 SIMULATE_ACC_LEN=$(golden_al "${MTP_N:-4}")
 KV_OFFLOADING=dram
 KV_OFFLOAD_BACKEND=vllm-native
 KV_OFFLOAD_BACKEND_METADATA={"name":"vllm-native"}
-$p2pTOTAL_CPU_DRAM_GB=$(awk '/MemTotal/ {print int($2 / 1048576)}' /proc/meminfo)
+KV_P2P_TRANSFER=mooncake
+TOTAL_CPU_DRAM_GB=$(awk '/MemTotal/ {print int($2 / 1048576)}' /proc/meminfo)
 RESULT_DIR=$out
 RESULT_FILENAME=agentx_conc$conc
 AGENTIC_OUTPUT_DIR=$out

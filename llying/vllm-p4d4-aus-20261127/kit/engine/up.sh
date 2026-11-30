@@ -6,9 +6,7 @@
 #   up.sh RUN_DIR
 # Env: kit/env.sh (site, model, image, GEM / libionic / NIC map) and a variant file (kit/variants/*.env, sourced by the
 #      caller) for the per-variant args; SIM_AL empty = real MTP acceptance (eval), else the golden AL (score).
-# MODE=mix (variants/mix-*.env): instead, one non-disaggregated engine, TP=MIX_TP on GPUs 0..MIX_TP-1, with the same
-#      model / numerics / MTP / prefix cache and the CPU KV tier, behind the same router (the high-interactivity end).
-# Writes RUN_DIR/{engine-config.txt,router_url,workers.json}; exit 0 when the router lists 1 prefill + 1 decode (mix: 1 mixed).
+# Writes RUN_DIR/{engine-config.txt,router_url,workers.json}; exit 0 when the router lists 1 prefill + 1 decode.
 set -uo pipefail
 K=$(cd "$(dirname "$0")/.." && pwd)
 . "$K/env.sh"
@@ -70,20 +68,6 @@ d_cmd="$infera $common --port $D_PORT --no-enable-kv-events --kv-events off $d_p
  --gpu-memory-utilization 0.95 --speculative-config '$d_spec' --kv-transfer-config '$d_kv' ${D_ARGS_X:-}"
 p_env="$mc_env MC_CUSTOM_TOPO_JSON=$RUN_DIR/config/topo-prefill.json VLLM_PP_LAYER_PARTITION=20,20,20,18 VLLM_KV_OFFLOAD_MAX_BATCH_DESCRIPTORS=512 ${P_ENV_X:-}"
 d_env="$mc_env MC_CUSTOM_TOPO_JSON=$RUN_DIR/config/topo-decode.json ${D_ENV_X:-}"
-MIX_TP=${MIX_TP:-4}
-MIX_GPUS=$(seq -s, 0 $((MIX_TP - 1)))
-m_kv="{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"cpu_bytes_to_use\":$CPU_BYTES,\"eviction_policy\":\"lru\"}}"
-m_cmd="$infera $common --port $P_PORT --tensor-parallel-size $MIX_TP --enable-prefix-caching --max-num-seqs 64
- --max-num-batched-tokens ${MIX_CHUNK:-8192} --gpu-memory-utilization 0.90 --stream-interval 30 --speculative-config '$d_spec'
- --kv-transfer-config '$m_kv' ${M_ARGS_X:-}"
-m_env="VLLM_HOST_IP=$IP INFERA_ENGINE_READY_TIMEOUT=3600 VLLM_HTTP_TIMEOUT_KEEP_ALIVE=120 VLLM_CHAT_TEMPLATE_RENDER_TIMEOUT=600
- VLLM_KV_OFFLOAD_MAX_BATCH_DESCRIPTORS=512 ${M_ENV_X:-}"
-if [[ "${MODE:-pd}" == mix ]]; then {
-    echo "MODE=mix MIX_TP=$MIX_TP GPUS=$MIX_GPUS MTP_N=$MTP_N"
-    echo "IMAGE=$IMAGE $(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null) IP=$IP SIM_AL=${SIM_AL:-real}"
-    echo "MIX_ENV: $(echo $m_env)"; echo "MIX: $(echo $m_cmd)"
-    echo "ROUTER: ${ROUTER_ARGS} ${ROUTER_ENV:-}"
-} > "$RUN_DIR/engine-config.txt"; else
 {
     echo "D_PARALLEL=${D_PARALLEL:-dp4} MTP_N=$MTP_N"
     echo "IMAGE=$IMAGE $(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null) IP=$IP GEM=$GEM HOST_LIBIONIC=$HOST_LIBIONIC GPU_NICS=$GPU_NICS SIM_AL=${SIM_AL:-real}"
@@ -91,9 +75,9 @@ if [[ "${MODE:-pd}" == mix ]]; then {
     echo "DECODE_ENV: $(echo $d_env)"; echo "DECODE: $(echo $d_cmd)"
     echo "ROUTER: ${ROUTER_ARGS} ${ROUTER_ENV:-} ${ROUTER_MOUNT_X:-}"
     echo "MOUNTS: engines [${ENGINE_MOUNT_X:-}] prefill [${P_MOUNT_X:-}] decode [${D_MOUNT_X:-}]"
-} > "$RUN_DIR/engine-config.txt"; fi
+} > "$RUN_DIR/engine-config.txt"
 
-docker rm -f vpd-etcd vpd-router vpd-prefill vpd-decode vpd-mix > /dev/null 2>&1
+docker rm -f vpd-etcd vpd-router vpd-prefill vpd-decode > /dev/null 2>&1
 pull_image quay.io/coreos/etcd:v3.5.14 > /dev/null
 docker run -d --name vpd-etcd --network host --entrypoint /usr/local/bin/etcd quay.io/coreos/etcd:v3.5.14 \
     --advertise-client-urls "http://$IP:$ETCD_PORT" --listen-client-urls "http://0.0.0.0:$ETCD_PORT" \
@@ -130,17 +114,11 @@ engine() {   # name gpus port env cmd mounts
         sleep 10
     done
 }
-if [[ "${MODE:-pd}" == mix ]]; then
-    engine vpd-mix "$MIX_GPUS" $P_PORT "$m_env" "$m_cmd" "${ENGINE_MOUNT_X:-}" || { echo "engine start failed: mix"; exit 1; }
-    want="mixed"
-else
-    engine vpd-prefill 0,1,2,3 $P_PORT "$p_env" "$p_cmd" "${ENGINE_MOUNT_X:-} ${P_MOUNT_X:-}" & p_pid=$!
-    sleep 30   # two containers creating the same named volume at once fail
-    engine vpd-decode 4,5,6,7 $D_PORT "$d_env" "$d_cmd" "${ENGINE_MOUNT_X:-} ${D_MOUNT_X:-}" & d_pid=$!
-    wait $p_pid; p_rc=$?; wait $d_pid; d_rc=$?
-    (( p_rc == 0 && d_rc == 0 )) || { echo "engine start failed: prefill rc=$p_rc decode rc=$d_rc"; exit 1; }
-    want="decode*prefill"
-fi
+engine vpd-prefill 0,1,2,3 $P_PORT "$p_env" "$p_cmd" "${ENGINE_MOUNT_X:-} ${P_MOUNT_X:-}" & p_pid=$!
+sleep 30   # two containers creating the same named volume at once fail
+engine vpd-decode 4,5,6,7 $D_PORT "$d_env" "$d_cmd" "${ENGINE_MOUNT_X:-} ${D_MOUNT_X:-}" & d_pid=$!
+wait $p_pid; p_rc=$?; wait $d_pid; d_rc=$?
+(( p_rc == 0 && d_rc == 0 )) || { echo "engine start failed: prefill rc=$p_rc decode rc=$d_rc"; exit 1; }
 renv=(); for kv in ${ROUTER_ENV:-}; do renv+=(-e "$kv"); done
 # ROUTER_MOUNT_X: src:dst mounts for the router only (stage F: a rebuilt infera-router and Infera's Python launcher).
 for mx in ${ROUTER_MOUNT_X:-}; do renv+=(-v "$mx"); done
@@ -152,10 +130,10 @@ nohup docker logs -f vpd-router > "$RUN_DIR/logs/vpd-router.log" 2>&1 &
 for i in $(seq 120); do
     [[ "$(docker inspect -f '{{.State.Running}}' vpd-router 2>/dev/null)" == true ]] || { echo "router exited"; docker logs --tail 20 vpd-router; exit 1; }
     modes=$(curl -sf -m 10 "http://$IP:$ROUTER_PORT/v1/workers" | python3 -c 'import json, sys; print(*sorted(w["disagg_mode"] for w in json.load(sys.stdin)["workers"]))' 2>/dev/null)
-    [[ "$modes" == "decode prefill" || "$modes" == "decode decode decode decode prefill" || ( "$want" == mixed && "$modes" == mixed ) ]] && break
+    [[ "$modes" == "decode prefill" || "$modes" == "decode decode decode decode prefill" ]] && break
     sleep 10
 done
 curl -sf -m 10 "http://$IP:$ROUTER_PORT/v1/workers" > "$RUN_DIR/workers.json"
 echo "http://$IP:$ROUTER_PORT" > "$RUN_DIR/router_url"
 echo "router workers: ${modes:-none}; ROUTER_URL=http://$IP:$ROUTER_PORT"
-[[ -n "${modes:-}" && "$modes" == $want ]]
+[[ -n "${modes:-}" && "$modes" == decode*prefill ]]

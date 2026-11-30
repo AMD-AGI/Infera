@@ -7,8 +7,6 @@ series=${1:?series} tag=${2:?tag}
 # One build per tag per node at a time; an item that needs the image waits here and reuses it.
 exec 9> "/tmp/lyl-build-${tag//[:\/]/_}.lock"; flock 9
 docker image inspect "$tag" > /dev/null 2>&1 && { echo "$(ts) $tag already on $(hostname -s)"; exit 0; }
-# Series C2 and later build the Infera side from the engine-LB-reverted checkout.
-[[ "$series" == series-C[01].txt || "$series" == series-none.txt ]] || { REF=$REF_C2; REF_COMMIT=$REF_COMMIT_C2; }
 [[ "$(git -C "$REF" rev-parse HEAD)" == "$REF_COMMIT" && -z "$(git -C "$REF" status --porcelain)" ]] \
     || { echo "$REF is not a clean checkout of $REF_COMMIT"; exit 1; }
 pull_image "$NIGHTLY_BASE" || { echo "pull of $NIGHTLY_BASE failed"; exit 1; }
