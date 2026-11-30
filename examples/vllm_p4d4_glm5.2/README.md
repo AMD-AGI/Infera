@@ -3,7 +3,7 @@
 Runnable kit for **GLM-5.2-MXFP4** served the infera way with **vLLM**,
 PD-disaggregated inside one 8×MI355X (gfx950) node: a **TP1 × PP4 prefill** on
 GPUs 0-3 with a **1.9 TB CPU KV tier**, a **DP4 decode** on GPUs 4-7, both with
-MTP, KV moved by **Mooncake RDMA loopback** (each GPU through its own ionic NIC,
+MTP, KV moved by **Mooncake RDMA loopback** (both ends of a transfer on the same ionic NIC,
 never HIP IPC), and the infera router in front (**kv-aware**, **session affinity
 on prefill picks**, **decode DP rank chosen by the router**). Tuned for the
 InferenceX AgentX agentic-coding replay.
@@ -65,7 +65,7 @@ given to `up.sh` alone still applies to them, and write `smoke/`, `eval/`,
 one node
 ├─ etcd, infera router :28300  ◀── clients
 ├─ prefill  GPUs 0-3  TP1×PP4, MTP 4, CPU KV tier 1.9 TB (LRU)
-│      ║  KV: Mooncake RDMA loopback, GPU i -> NIC i
+│      ║  KV: Mooncake RDMA loopback, same-named NIC on both ends
 └─ decode   GPUs 4-7  DP4×TP1 (MoE over the DP group), MTP 4, no offload
 ```
 
@@ -199,11 +199,16 @@ engines' memory; `up.sh` waits up to 15 minutes until no GPU holds more than
 4 GiB.
 
 **5. RDMA even inside the node.** `MC_DISABLE_HIP=1` keeps Mooncake off HIP
-IPC between the two engines; each GPU writes only through the NIC listed for
-it in `RDMA_DEVICES` (Mooncake#4540, `MC_RDMA_WRITE_PREFER_DEST_NIC=1`), which
-is what hosts where ionic_k reaches only ionic_k need. List the NICs in GPU
-order (`check_node.sh` prints both PCI paths). The host's libionic is mounted
-into every container so the provider matches the host kernel ABI.
+IPC between the two engines. GPU buffers are not pinned to a NIC; with
+`MC_RDMA_WRITE_PREFER_DEST_NIC=1` (Mooncake#4540) both ends of a write use the
+same-named NIC, which is what hosts where ionic_k reaches only ionic_k need.
+Pinning each GPU to its nearest NIC (Mooncake topology entries `hip:<i>`; note
+that Mooncake's HIP build names GPU locations `hip:`, not `cuda:`) leaves
+prefill and decode GPUs on NICs that cannot reach each other: at C152, KV
+transfers failed (182 failed receives) and throughput fell to 27,731 tok/s/GPU.
+Host buffers use the NICs of their socket (`RDMA_DEVICES`, GPU order;
+`check_node.sh` prints the PCI paths). The host's libionic is mounted into every
+container so the provider matches the host kernel ABI.
 
 **6. The MTP draft layer stays FP8.** vllm-project/vllm#61985 turns on the
 MXFP4 indexer cache for the draft layer too; llying-001/vllm#12 keeps it FP8,

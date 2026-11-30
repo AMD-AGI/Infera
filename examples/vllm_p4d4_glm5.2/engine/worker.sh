@@ -4,7 +4,7 @@
 #
 # Start one engine container: the TP1 x PP4 prefill on GPUs 0-3 (with a CPU KV
 # tier), or the DP4 decode on GPUs 4-7; both carry MTP. KV moves prefill ->
-# decode over Mooncake RDMA, each GPU through its own NIC.
+# decode over Mooncake RDMA loopback on the node's NICs.
 # This file carries the tuned recipe; site values come from env.sh. Normally
 # called by up.sh.
 #
@@ -16,24 +16,26 @@ load_run
 
 role="${1:-}"
 case "$role" in
-prefill) gpus=0,1,2,3 first=0 port="$PREFILL_PORT" ;;
-decode) gpus=4,5,6,7 first=4 port="$DECODE_PORT" ;;
+prefill) gpus=0,1,2,3 port="$PREFILL_PORT" ;;
+decode) gpus=4,5,6,7 port="$DECODE_PORT" ;;
 *) die "usage: worker.sh prefill|decode" ;;
 esac
 name="$CTR-$role"
 
-# Mooncake topology: GPU i of this engine writes through the NIC of host GPU
-# first + i only (on these hosts ionic_k reaches only ionic_k); host buffers
-# use the NICs of their socket.
+# Mooncake topology: host buffers use the NICs of their socket; GPU buffers
+# have no entry, so they may use any NIC, and with
+# MC_RDMA_WRITE_PREFER_DEST_NIC=1 (Mooncake#4540) both ends of a write use the
+# same-named NIC, which is all these hosts route (ionic_k reaches only ionic_k).
+# Pinning each GPU to its own NIC (hip:<i> entries) leaves prefill / decode
+# pairs on different NICs that cannot reach each other: at C152 KV transfers
+# failed and throughput fell from ~70k to 27.7k tok/s/GPU.
 mkdir -p "$RUN_DIR/config"
 topo="$RUN_DIR/config/topo-$role.json"
-python3 - "$topo" "$first" "$RDMA_DEVICES" <<'PY'
+python3 - "$topo" "$RDMA_DEVICES" <<'PY'
 import json, sys
-out, first, nics = sys.argv[1], int(sys.argv[2]), sys.argv[3].split(",")
-assert len(nics) == 8, "RDMA_DEVICES must list 8 NICs, one per GPU"
-t = {f"cuda:{i}": [[nics[first + i]], []] for i in range(4)}
-t.update({"cpu:0": [nics[:4], []], "cpu:1": [nics[4:], []]})
-json.dump(t, open(out, "w"), indent=1)
+out, nics = sys.argv[1], sys.argv[2].split(",")
+assert len(nics) == 8, "RDMA_DEVICES must list 8 NICs, GPU order 0..7"
+json.dump({"cpu:0": [nics[:4], []], "cpu:1": [nics[4:], []]}, open(out, "w"), indent=1)
 PY
 
 env=(
@@ -43,7 +45,7 @@ env=(
     # Loading the weights takes ~10 minutes; vLLM's 600 s default gives up first.
     VLLM_ENGINE_READY_TIMEOUT_S=3600 INFERA_ENGINE_READY_TIMEOUT=3600
     # Mooncake: RDMA even between the two engines of this node (never HIP IPC),
-    # each write through the NIC the destination GPU prefers (Mooncake#4540),
+    # both ends of a write on the same-named NIC (Mooncake#4540),
     # an RC ACK timeout that outlasts NIC stalls (#4541), and KV buffers
     # registered in chunks of at most 1 GiB.
     "MC_CUSTOM_TOPO_JSON=$topo" "MC_GID_INDEX=$MC_GID_INDEX" MC_DISABLE_HIP=1 MC_RDMA_WRITE_PREFER_DEST_NIC=1

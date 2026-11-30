@@ -28,8 +28,8 @@ export IMAGE="${IMAGE:-<infera-vllm-glm52-image>}"
 export WORK_DIR="${WORK_DIR:-<scratch-dir>}"
 
 # KV transfer: Mooncake RDMA, also between the two engines of this one node
-# (never HIP IPC). GPU i sends through RDMA_DEVICES[i] only, so list the NIC
-# nearest each GPU, in GPU order 0..7.
+# (never HIP IPC), over these NICs. List the NIC nearest each GPU, in GPU order
+# 0..7: the first four serve host buffers on socket 0, the last four socket 1.
 export RDMA_DEVICES="${RDMA_DEVICES:-ionic_0,ionic_1,ionic_2,ionic_3,ionic_4,ionic_5,ionic_6,ionic_7}"
 export MC_GID_INDEX="${MC_GID_INDEX:-1}"
 
