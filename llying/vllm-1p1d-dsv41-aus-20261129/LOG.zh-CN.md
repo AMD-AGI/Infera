@@ -119,6 +119,7 @@
 | R6 | 每请求现算 / 主机内存压力：UMBP 800 + Engram 接近 TTM 上限（~1.2 TB / 1.62 TB） | 更小的池 | 收益大于起栈期规整代价 | 同 R2 |
 | R7 | 放弃两套栈同节点并行 | 缩小 UMBP 跑两套 | 配置不可比 | — |
 | R9 | DSpark 草稿长度 k=5 → 4（AL 3.26，按黄金曲线）作为候选测试 | 保持 k=5 | InferenceX PR_REVIEW_CHECKLIST 明确允许任选支持的草稿长度（必须用该长度的黄金 AL）；D 是瓶颈，每请求每步少验证 1 个 token；收益取决于 D 每请求成本中按 token 计的比例，用 k=4 的 D 步斜率判断是否再测 k=3 | arm 不设 SPEC_K / GOLDEN_AL（默认 5 / 3.51） |
+| R10 | 37103 重新分到 n04-29：节点上有其他用户（yihou）8 个遗留容器（运行 9–14 小时，GPU 全空）→ `docker stop`（未删除，可 `docker start` 恢复） | 不动它们 | 用户授权处理分到节点上的遗留容器；用 stop 而非 rm，可逆且避免压测期间被干扰 | `docker start yihou-inproc-*` |
 | R8 | n06-25 继续使用 | 换节点 | d01 慢是一次性问题：开局 2.29 TB 页缓存 → 回收 / 规整；d02 早期 P 满步 253 ms ≈ n10-29 b04 247 ms（d01 310 ms），起栈 919 → 360 s | — |
 
 ## P FP4 直通（analysis/p-fp4-passthrough.zh-CN.md）
@@ -133,3 +134,6 @@
 ## 11-30 18:57 作业 37103 被抢占
 - Slurm 以 SIGTERM 取消了 d02 的作业步，37103 重新排队（PENDING，Resources）；用户的 37087 同时被抢占。aus 上我们可用的 QOS（batch / debug / normal / shared-low）都可被 perf / dcgpu 等抢占，batch 已是其中最高 → 保持 batch 排队。d02 重跑的结果丢失（第一次在预热死锁）。
 - 已撤掉绑定 n06-25 的 d03 / d04 衔接器。**37103 重新运行后的下一步**：按"节点交接"步骤准备（可能是新节点：停遗留容器、load 镜像、建缓存目录、HIP 编号确认空闲 GPU、node_bench）→ d03 = c15 @ c832（GATE=1，`EXTRA_INSTR="p_fp4_passthrough mxfp4_quant_rt p_fp8_combine fp8_combine_g d_fp8_dispatch p_moe_chunk2"`, UMBP_GB=800）→ d04 = c17（k=4, AL 3.26, GATE=1）。新节点上 c15 的结果同时作为该节点基线。
+
+## 11-30 19:35 37103 重新运行于 n04-29（6.19，GEM）
+- 停掉其他用户的遗留容器（R10），8 卡全空。d03 = c15 @ c832（GATE=1）19:37 启动，d04 = c17（k=4）已挂衔接。
