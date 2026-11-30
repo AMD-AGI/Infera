@@ -129,3 +129,7 @@
 ## vLLM 特性 / 上游 PR 调研（analysis/vllm-feature-survey.zh-CN.md）
 排名：① DSpark k=5→4/3（黄金 AL 3.26 / 2.90；规则允许任选草稿长度）② D 显存回收（decode `--max-num-batched-tokens` 4096 等）③ vllm#57523 DSV4.1 原生 KV 格式（528 B 记录 +9% KV；NVFP4 288 B +26%，需确认规则）④ vllm#66705 P 侧 shortest_prefill_first ⑤ D kernel 组合（#65742 单 kernel top-k、#68996 FlyDSL sparse-MLA decode、#69017 FlyDSL mHC）⑥ vllm#67800 + aiter#7997 sparse-MLA prefill 融合 RoPE / fp8 cast ⑦ UMBP 修复（#70776、#65597 异步加载、#70360）⑧ P PP2（上游已修大部分阻碍：#64051/#63617、#64642、#69577、#68559）⑨ aiter stage-2 epilogue 小改 ⑩ Engram（#64082 两条 leg 共享主机表，可释放 ~189 GiB 给 UMBP）。
 执行顺序：d03 c15（修 bug）→ d04 c17（k=4）→ 依结果 k=3 / D 显存回收 → UMBP lazy → #57523 528 B KV → #66705 / UMBP 修复 → kernel 组合；每项后重扫并发（可到 c928）。
+
+## 11-30 18:57 作业 37103 被抢占
+- Slurm 以 SIGTERM 取消了 d02 的作业步，37103 重新排队（PENDING，Resources）；用户的 37087 同时被抢占。aus 上我们可用的 QOS（batch / debug / normal / shared-low）都可被 perf / dcgpu 等抢占，batch 已是其中最高 → 保持 batch 排队。d02 重跑的结果丢失（第一次在预热死锁）。
+- 已撤掉绑定 n06-25 的 d03 / d04 衔接器。**37103 重新运行后的下一步**：按"节点交接"步骤准备（可能是新节点：停遗留容器、load 镜像、建缓存目录、HIP 编号确认空闲 GPU、node_bench）→ d03 = c15 @ c832（GATE=1，`EXTRA_INSTR="p_fp4_passthrough mxfp4_quant_rt p_fp8_combine fp8_combine_g d_fp8_dispatch p_moe_chunk2"`, UMBP_GB=800）→ d04 = c17（k=4, AL 3.26, GATE=1）。新节点上 c15 的结果同时作为该节点基线。
