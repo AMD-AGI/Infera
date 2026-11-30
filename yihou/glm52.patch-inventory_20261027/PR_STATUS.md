@@ -2,7 +2,7 @@
 
 ## November 30 Base CI update
 
-[#46822](https://github.com/sgl-project/sglang/pull/46822) is conflict-free at `8970befee3e2` after merging main. Bingxu approved the current heads of #46822 and [#45484](https://github.com/sgl-project/sglang/pull/45484). Base attempt 2 passed 11 and 12 CPU shards respectively, with each Base A GPU job waiting for a runner at the audit. See [NEXT_TURN.md](NEXT_TURN.md) for the live-run links and validation.
+[#46822](https://github.com/sgl-project/sglang/pull/46822) is conflict-free at `8970befee3e2` after merging main. Bingxu approved the current heads of #46822 and [#45484](https://github.com/sgl-project/sglang/pull/45484). Base attempt 2 passed 11 and 12 CPU shards respectively and both Base A single-GPU jobs passed. At 08:25 UTC each run had 17 Base B GPU jobs awaiting runners. See [NEXT_TURN.md](NEXT_TURN.md) for the live-run links and validation.
 
 
 ## Next-turn collection — 2026-11-25

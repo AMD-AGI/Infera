@@ -159,12 +159,12 @@
       "purpose": "Skip HIP DSA indexing when an eager DP rank has no tokens.",
       "owner": "yihou; delegate unassigned",
       "ready_action": "No remaining author-side promotion step; retain historical production equivalence.",
-      "merge_action": "Bingxu approved 8970befee3e2. Base run 46352941098 attempt 2 passed 11 CPU shards. GPU job 141652249342 awaits a runner. Preserve the active attempt and follow the Base conclusion and review.",
+      "merge_action": "Base run 46352941098 attempt 2 on 8970befee3e2 passed 11 CPU shards and Base A single GPU. At 08:25 UTC, 17 Base B GPU jobs awaited runners. Follow the active Base run and human review.",
       "evidence": "[glm52.dcp4-pd.packup_20261022](https://github.com/AMD-AGI/Infera/blob/dev/pd_opt/glm_5.2_agentx/yihou/glm52.dcp4-pd.packup_20261022/README.md) R16/R17 fault, R18 5/5 +40/40; later separate R24/R25 row-list bug covered by #45796; November 25 isolated CPU 4 tests +20 subtests; November 30 isolated CPU 2 tests.",
       "tests": [
         "PYTHONPATH=python python -m pytest -q test/registered/unit/layers/attention/test_dsa_indexer_idle.py"
       ],
-      "last_action": "2026-11-30: Merged main 8ccd7e56df87 and resolved the test conflict, preserving both maintainer merges. Pushed the signed merge commit. Scoped hooks and two import-isolated CPU regressions passed. Full pytest collection lacked pybase64. Follow-up at 05:39 UTC: verified successful commit approval by bingxche and executed Base CPU tests (11 passing shards).",
+      "last_action": "2026-11-30: Merged main 8ccd7e56df87 and resolved the test conflict, preserving both maintainer merges. Pushed the signed merge commit. Scoped hooks and two import-isolated CPU regressions passed. Full pytest collection lacked pybase64. Follow-up at 05:39 UTC: verified successful commit approval by bingxche and executed Base CPU tests (11 passing shards). Follow-up at 08:25 UTC: Base A single-GPU job passed and Base B GPU jobs queued.",
       "reviewed_activity_at": "2026-11-02T04:21:06Z"
     },
     "sgl-project/sglang#46824": {
@@ -207,14 +207,14 @@
       "purpose": "Preserve the Aiter is_shuffled weight tag through offload/onload.",
       "owner": "yihou; delegate unassigned",
       "ready_action": "No remaining author-side promotion step; CPU and exact-head MI355X onload regression already exist.",
-      "merge_action": "Bingxu approved 71e55ddc2c0c. Base run 45572742572 attempt 2 passed 12 CPU shards. GPU job 141652235513 awaits a runner. Preserve the active attempt and follow the Base conclusion and review.",
+      "merge_action": "Base run 45572742572 attempt 2 on 71e55ddc2c0c passed 12 CPU shards and Base A single GPU. At 08:25 UTC, 17 Base B GPU jobs awaited runners. Follow the active Base run and human review.",
       "evidence": "[glm52.v0521-offloaderv2.packup_20261015](https://github.com/AMD-AGI/Infera/blob/dev/pd_opt/glm_5.2_agentx/yihou/glm52.v0521-offloaderv2.packup_20261015/README.md) ofs0c/ofg3c/ofg2c 23/23 each; AST-equivalent port, CPU 3+2 and allocated MI355X two-onload-cycle test. Full-model rerun is not an automatic Ready gate.",
       "tests": [
         "PYTHONPATH=python python -m pytest -q test/registered/unit/utils/test_offloader.py",
         "# Existing GPU command; allocate a pool node if rerunning",
         "PYTHONPATH=python python test/registered/model_loading/test_offloader_shuffled_weights.py"
       ],
-      "last_action": "2026-11-30: Confirmed run-ci label is present and the current head lacks CI commit approval. Follow-up at 05:39 UTC: verified successful commit approval by bingxche and executed Base CPU tests (12 passing shards).",
+      "last_action": "2026-11-30: Confirmed run-ci label is present and the current head lacks CI commit approval. Follow-up at 05:39 UTC: verified successful commit approval by bingxche and executed Base CPU tests (12 passing shards). Follow-up at 08:25 UTC: Base A single-GPU job passed and Base B GPU jobs queued.",
       "reviewed_activity_at": "2026-11-02T04:21:05Z"
     },
     "kvcache-ai/Mooncake#5005": {
