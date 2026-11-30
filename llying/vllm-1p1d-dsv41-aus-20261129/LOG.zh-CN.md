@@ -110,11 +110,11 @@
 ## 待重点 review（我自主拍板的决定）
 | # | 决定 | 备选 | 理由 | 如何回退 |
 |---|---|---|---|---|
-| R1 | D 改回 HIP 默认分段图执行器（c14，去掉 `DEBUG_HIP_GRAPH_CLASSIC_PATH`） | 保留经典执行器（稳，D 每步 +4.3 ms） | +1.9%；死锁由流水线自动重部署兜底，至今 2/2 无死锁，持续统计 | arm 用 c11 而非 c14 |
+| R1 | D 改回 HIP 默认分段图执行器（c14，去掉 `DEBUG_HIP_GRAPH_CLASSIC_PATH`） | 保留经典执行器（稳，D 每步 +4.3 ms） | +1.9%；死锁由流水线自动重部署兜底。统计：b07 无、b08 无、d02 预热 18 分钟死锁（`execute_dummy_batch timed out`，已自动重部署）→ 1/3，与 crusoe 1/4–1/5 吻合。性能配置可用；交付 / 长期运行需真正修复（HIP 分段执行器缺陷，hang dump 在 d02 日志） | arm 用 c11 而非 c14 |
 | R2 | UMBP 池 449 → 800 GB | 保持 449 GB；或 OffloadingConnector 路线 | 现算 4.8% → 3.7%，峰值推到 c832；起栈阶段规整 / 撤队列增多（计分窗口 0） | `UMBP_GB=449` |
 | R3 | P 关 cudagraph（c11 起） | 保留 PIECEWISE 图 | c832 起 GPU 前缀缓存是约束（+16% KV） | arm 去掉 `cudagraph_mode NONE` |
 | R4 | P 的 FP4 dispatch 换成运行时 M 的量化 kernel（`p_fp4_dispatch2`，自写 aiter kernel 副本） | 等 aiter 上游修 constexpr | 逐位一致，P 空转 16% → 2%；应向 aiter 提 issue / PR | `EXTRA_INSTR` 换回 `p_fp4_dispatch` |
 | R5 | D MoE 通信 FP8（MXFP8 dispatch 精确 + FP8 combine 有 ~1.7–2% 相对误差）进图 | 只做精确的 dispatch | +7.2%；combine 的数值变化与 P 侧 b4 同类，门禁通过 | 去掉 `VPD_FP8_COMBINE_G` |
 | R6 | 每请求现算 / 主机内存压力：UMBP 800 + Engram 接近 TTM 上限（~1.2 TB / 1.62 TB） | 更小的池 | 收益大于起栈期规整代价 | 同 R2 |
 | R7 | 放弃两套栈同节点并行 | 缩小 UMBP 跑两套 | 配置不可比 | — |
-| R8 | n06-25 的结果只做同节点对照（该节点 Engram 查表慢 4.8 倍，原因待查） | 立即换节点 | 先用 d02 判断是否一次性问题 | 若 d02 仍慢：申请新节点 |
+| R8 | n06-25 继续使用 | 换节点 | d01 慢是一次性问题：开局 2.29 TB 页缓存 → 回收 / 规整；d02 早期 P 满步 253 ms ≈ n10-29 b04 247 ms（d01 310 ms），起栈 919 → 360 s | — |
