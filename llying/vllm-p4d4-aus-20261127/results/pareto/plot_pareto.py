@@ -33,6 +33,11 @@ refs = [  # (legend, color, marker, row filter)
     ("GB300 Dynamo + SGLang (InferenceX)", GREEN, "v",
      lambda r: r["hardware"] == "gb300" and r["framework"] == "dynamo-sglang"),
 ]
+# PR #235 (Infera + SGLang PD 4+4 on one node, 8 GPUs): its table's points; no per-request results were kept, so
+# conventional interactivity only (left panel).
+PR235 = [(106.8, 23530, "K5 C32"), (97.8, 32819, "K5 C48"), (81.6, 43245, "K5 C64"), (69.3, 50650, "K3 C88"),
+         (65.4, 53460, "K3 C104")]
+VIOLET = "#6250d6"
 AXES = [("intvty", "p90_intvty", "Interactivity p90 (tok/s/user, 1 / ITL)", 200),
         ("e2e_norm_intvty", "p90_e2e_norm_intvty", "E2E normalized interactivity p90 (tok/s/user, InferenceX default)", 140)]
 
@@ -63,6 +68,9 @@ for ax, (metric, api_key, xlabel, xmax) in zip(axes, AXES):
     s = frontier([point(sgl_dir / f"{d}.json", metric) for d, _ in sgl210])
     ax.plot(*zip(*s), "--o", color=ORANGE, ms=8, lw=2, mec=SURFACE, mew=2,
             label="Infera + SGLang v0.5.22 PD, MI355X (PR #210 baseline)", zorder=4)
+    if metric == "intvty":
+        ax.plot([p[0] for p in sorted(PR235)], [p[1] for p in sorted(PR235)], "-.P", color=VIOLET, ms=9, lw=2,
+                mec=SURFACE, mew=1.5, label="Infera + SGLang PD 4+4, 1 × MI355X node (PR #235)", zorder=4)
     o = [(*point(p, metric), lab) for lab, p in ours]
     o.sort()
     ax.plot([p[0] for p in o], [p[1] for p in o], "-o", color=BLUE, ms=9, lw=3, mec=SURFACE, mew=2,
@@ -90,10 +98,11 @@ fig.suptitle("GLM-5.2-MXFP4 agentic coding (InferenceX AgentX): tokens/s/GPU vs 
 fig.text(0.01, 0.01,
          "This PR: TP1×PP4 prefill + DP4 decode on 8 GPUs, MTP 4, forced acceptance 3.33, InferenceX d490919c client; C152 is the "
          "validation run of this PR's image; W = 1,000,000 at C96 / C48, 125,000 elsewhere.\n"
-         "PR #210: InferenceX 918524ff client, MTP 5, forced acceptance 3.61. InferenceX lines: FP4, Pareto frontier of each "
+         "PR #210: InferenceX 918524ff client, MTP 5, forced acceptance 3.61. PR #235 (left panel only, from its table): EAGLE K3 / K5, 2.99 / 3.61, draft MoE FP8.\n"
+         "InferenceX lines: FP4, Pareto frontier of each "
          f"hardware / framework, site data up to {latest}; lines without E2E normalized values on the site are left out of the right panel. "
          "3600 s per point everywhere.", fontsize=8, color=INK2)
-fig.tight_layout(rect=(0, 0.05, 1, 0.96))
+fig.tight_layout(rect=(0, 0.07, 1, 0.96))
 fig.savefig(f"{out}.png", dpi=110, facecolor=SURFACE)
 fig.savefig(f"{out}.svg", facecolor=SURFACE)
 print(f"wrote {out}.png / .svg")
