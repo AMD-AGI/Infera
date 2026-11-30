@@ -96,3 +96,7 @@
 - 37064（n10-29）17:09 UTC 到期；已提交 37103（`w/scripts/hold_node.sbatch`；起初设了 `--begin=16:20`，因会推迟可调度时间、降低优先级，已改为立即排队）。若提前分到：先跑 c11 @ c832 作为该节点基线，再与 n10-29 并行跑不同候选，直到 37064 到期。
 - 37103 分到后：① 直接停掉节点上非本任务的遗留容器（用户 11-30 授权）；② `docker load -i /perf_apps/liyingli/images/infera-vllm-dsv41_054985cc1e03-nightly-9c1d45c2.tar`；③ `mkdir -p /scratch/liyingli/dsv41opt-cache/agentx-runtime`；④ 驱动版本（`cluster.aus.sh` 自动选 gem / peermem）；⑤ `node_bench.sh`；⑥ 用 HIP 编号确认空闲 GPU（rocm-smi 编号不同）；⑦ 在当前最好配置上先跑一轮基线，再继续叠加。
 - 37064 上 b06 之后只再跑一轮（约 15:35 结束），之后不再起新轮。
+
+## n06-25（作业 37103，11-30 14:48 分到）
+- amdgpu 6.16.13（peermem），无遗留容器，8 卡全空。微基准：RCCL pair 0,1 = 56.4 / 54.5 GB/s，pair 4,5 = 56.3 / 53.7 GB/s；bf16 GEMM 1,457–1,473 TFLOP/s。
+- P = GPU 0,1，D = GPU 4,5。d01 = c11 + UMBP 800 GB @ c832（GATE=1）作为本节点基线，与 n10-29 的 b07 并行。37064 在 b07 之后不再起新轮（17:09 到期）。
