@@ -31,7 +31,9 @@
 ## 3. 推荐配置（kit）
 
 C1 镜像（`docker/build.sh series-C1.txt`），kit 变体 `F-B0`，`DECODE_REQUEST_WEIGHT=125000`：decode 按 DP rank 注册、由 Infera 路由选 rank（与 Infera + sglang 一致）。
-若需要与 crusoe 当时一样由 vLLM 选 rank，用变体 `C1`（需 Infera #250 + llying-001/vllm#7）。
+11-30：由 vLLM 选 rank 的路径（AMD-AGI/Infera#250、llying-001/vllm#7）已关闭，分支上 revert 了 #250 的提交；沿用一贯的路由选 rank。
+C1 镜像里仍带着这两处代码，但 F-B0 不开（不设 `INFERA_VLLM_DP_ENGINE_LB`、不传 `--data-parallel-lb-kv-weight`），结果就是路由选 rank 的。
+正式的复现 recipe 已整理成 Infera PR（`examples/vllm_p4d4_glm5.2` + `deploy/docker/Dockerfile.vllm.glm52`，镜像不含 #7）。
 
 ## 4. 交付物
 
@@ -59,6 +61,7 @@ C1 镜像（`docker/build.sh series-C1.txt`），kit 变体 `F-B0`，`DECODE_REQ
 ## 5. 遗留与下一步
 
 - n02-21：11-29 12:55 UTC 起 GPU Hang 后卡死、被 NHC drain，是否报管理员（附该时段内核日志）由用户决定；decode TP4 是否单独排查（`--disable-custom-all-reduce` 重试已备好，`holder/parked/`）由用户决定。
-- 上游：fork PR 何时转为 vllm-project/vllm 的正式 PR、Infera #250 / fork #7 是否还需要（路由选 rank 已不损失）由用户决定。
+- 上游：fork PR 何时转为 vllm-project/vllm 的正式 PR，用户看完 `patches/REVIEW.zh-CN.md` 后决定；#15 / #16 / #17 在 nightly 上还没有逐项 A/B。
+- InferenceX 规定 GLM-5.2 只接受 SGLang 提交（`docs/MODELS.md` "Engine submission policy"），本 recipe 只作内部参照；网站默认排名用 E2E normalized interactivity p90（`results/pareto` 有参考列）。
 - n04-29 曾有一次预热 70 分钟（最后一个请求未返回），之后各轮正常，未查清。
 - 作业 37014 三次被抢占（batch QOS），计分点各损失一次，已在执行器里处理（每个任务一个点、换节点自动改投）。

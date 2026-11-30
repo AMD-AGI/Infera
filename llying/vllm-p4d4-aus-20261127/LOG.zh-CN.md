@@ -2,6 +2,10 @@
 
 ## 11-30
 
+- 05:40 **Infera recipe PR 验证**（37087，n06-33，GEM=0）：分支 `llying/vllm-p4d4-glm5.2`（main 3528a242 + #246 / #248 / #251 + tokenize 移出事件循环 + 空闲上游连接 + GEM connector + `Dockerfile.vllm.glm52` + `examples/vllm_p4d4_glm5.2`）。
+  CI 同款：pytest 3,100 passed、Rust fmt / clippy / test 全过；镜像 156 s 构建、11 个补丁应用、镜像内单测 124 passed；示例：smoke 6/6、GSM8K C152 0.9704、AL 3.240（0.973，pass）；C152 计分进行中。`holder/KEEP`：跑完不释放节点。
+- 04:00 用户决定：(a) 关闭 Infera #250、fork #7，沿用路由选 rank（已关、分支 revert 209a4bd8）；(b) InferenceX 规定 GLM-5.2 只收 SGLang，vLLM 高交互端不做（`MODE=mix`、C2 两次提交已 revert，队列项移到 `holder/parked/withdrawn-1130/`）；
+  (c) Pareto 表补 E2E normalized p90（网站默认口径）作参考；(d) n02-21 不处理；(e) recipe 提成单个 Infera PR（镜像 + 示例 + 依赖的 infera 代码，并入 #246 / #248 / #251）。PR review 文档 `patches/REVIEW.zh-CN.md`。
 - 00:15 **sweep 完成**：C32 草稿 6 22,619、p90 99.0（草稿 5 22,685 / 99.0、草稿 4 22,500 / 97.5）→ 草稿长度收益在波动附近，沿用草稿 4，不补 eval。
   最终曲线、W 推荐、与 mix 交接写入 `results/pareto/README.zh-CN.md`、`SUMMARY`、`PARETO-PLAN`、`kit/README`。队列已空，37063 空 10 分钟后自动退出释放 n06-25。
 
