@@ -4745,7 +4745,19 @@ class InferencePerformanceProjector:
             "comm_decode_ep_a2a_ms": dec.ep_a2a_ms,
             "comm_decode_pp_p2p_ms": dec.pp_p2p_ms,
             "comm_decode_total_ms": dec.total_ms,
+            "comm_decode_collectives": self._decode_collectives(),
         }
+
+    def _decode_collectives(self) -> int:
+        """Collectives one decode step issues across the model (TP all-reduces and EP all-to-alls)."""
+        mp = self._view.model_parallel_config
+        tp = max(1, mp.tensor_model_parallel_size)
+        ep = max(1, getattr(mp, "expert_model_parallel_size", 1) or 1)
+        if tp == 1 and ep == 1:
+            return 0
+        dense = _dense_tp_allreduce_count(self._view) if tp > 1 else 0
+        moe = (_moe_tp_allreduce_count(self._view) if tp > 1 else 0) + (2 if ep > 1 else 0)
+        return int(self._n_dense * dense + self._n_moe * moe)
 
     # -- top level -------------------------------------------------------------
 
