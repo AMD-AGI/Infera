@@ -14,6 +14,8 @@
 #                           prefill). golden = vLLM synthetic acceptance at GOLDEN_AL (3.51, InferenceX's
 #                           thinking_on K=5 value) — the AgentX scoring contract, decode leg only.
 #   UMBP=0|1                prefill: add UMBPStoreConnector (host-DRAM KV tier) next to Mooncake.
+#   PORT_SHIFT (0)          added to the legs' fixed internal ports (DP RPC / master, VLLM_PORT, Mooncake bootstrap) so
+#                           two deployments can share a host (with their own CTR, UMBP_DIR and service ports).
 #   MR_MODE=gem|peermem     how Mooncake registers VRAM; set by the wrapper, see cluster/README.md.
 set -uo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; source "$DIR/../common.sh"
@@ -64,7 +66,7 @@ ARGS=(--model "$MODEL" --served-model-name "$SERVED" --language-model-only
       --attention-config '{"indexer_kv_dtype":"mxfp4","indexer_sparse_logits":true}'
       --block-size 128 --speculative-config "$SPEC" --max-model-len 1048576
       --disable-uvicorn-access-log
-      --tensor-parallel-size 1 --data-parallel-size "$DP" --data-parallel-rpc-port $((29610 + 2 * LEG))
+      --tensor-parallel-size 1 --data-parallel-size "$DP" --data-parallel-rpc-port $((29610 + 2 * LEG + ${PORT_SHIFT:-0}))
       --engram-config '{"cpu_offload":true}'
       --max-cudagraph-capture-size 1024 --max-num-batched-tokens 16384
       --kv-cache-dtype fp8_e4m3)
@@ -74,7 +76,7 @@ ARGS=(--model "$MODEL" --served-model-name "$SERVED" --language-model-only
 # dma-buf; peer memory must never touch those BOs. peermem mode: bare ibv_reg_mr through the
 # peer-memory module, dma-buf off. See cluster/README.md for which one your nodes need.
 MC_ENV=(MC_GID_INDEX="$MC_GID_INDEX" MC_DISABLE_HIP=1 MC_MAX_MR_SIZE=1073741824 MC_RDMA_NOTIFY_ENABLED=0
-        VLLM_MOONCAKE_BOOTSTRAP_PORT=$((28390 + LEG)) VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=1800)
+        VLLM_MOONCAKE_BOOTSTRAP_PORT=$((28390 + LEG + ${PORT_SHIFT:-0})) VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=1800)
 # MC_ENV_EXTRA: site Mooncake settings the recipe does not model (space-separated K=V), e.g. MC_IB_TIMEOUT=18.
 # shellcheck disable=SC2206
 [ -n "${MC_ENV_EXTRA:-}" ] && MC_ENV+=($MC_ENV_EXTRA)
@@ -158,7 +160,7 @@ ENGINE_ENV=(HIP_VISIBLE_DEVICES="$GPUS" CUDA_VISIBLE_DEVICES="$GPUS"
             VLLM_ROCM_USE_AITER=1 VLLM_ROCM_USE_AITER_MOE=1 VLLM_ROCM_QUICK_REDUCE_QUANTIZATION=NONE
             AITER_TRITON_LOG_LEVEL=ERROR VLLM_ROCM_USE_AITER_TRITON_SPARSE_MLA=True
             VLLM_USE_BREAKABLE_CUDAGRAPH=1 OMP_NUM_THREADS=1 VLLM_USE_RUST_FRONTEND=1 PYTHONUNBUFFERED=1
-            VLLM_HOST_IP="$MY_IP" VLLM_PORT=$((40000 + 2000 * LEG)) VLLM_DP_MASTER_PORT=$((29511 + 2 * LEG))
+            VLLM_HOST_IP="$MY_IP" VLLM_PORT=$((40000 + 2000 * LEG + ${PORT_SHIFT:-0})) VLLM_DP_MASTER_PORT=$((29511 + 2 * LEG + ${PORT_SHIFT:-0}))
             VLLM_ENGINE_READY_TIMEOUT_S="${READY_TIMEOUT:-3600}" INFERA_ENGINE_READY_TIMEOUT="${READY_TIMEOUT:-3600}"
             PYTHONHASHSEED=0
             VLLM_HTTP_TIMEOUT_KEEP_ALIVE=120 VLLM_CHAT_TEMPLATE_RENDER_TIMEOUT=600 PYTHONFAULTHANDLER=1
