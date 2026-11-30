@@ -1,10 +1,10 @@
 # Pending handoff for the next user session
 
-Updated: **2026-11-30T03:10:24.776577+00:00**.
+Updated: **2026-11-30T06:09:52.022646+00:00**.
 
 These items remain open until supported by resolution evidence or an explicit exclusion under the [CI scope policy](CI_SCOPE_POLICY.md). Reporting them to the user does not resolve them; scope exclusion is not test success.
 
-## #45524: All three required checks pass on 5818b0bf. GitHub still reports REVIEW_REQUIRED after the bot review. PD review and AWQ qualification remain open. The frozen result handler and PR PP chunk handler record events at different call sites. The matching AMD log records three passing PP cases before duplicate LLVM registration stopped FlyDSL during PP1 NIXL warmup. The NIXL accuracy cases did not execute.
+## #45524: All three required checks pass on 5818b0bf. GitHub requires human review after the bot approval. PD review and AWQ qualification remain open. The frozen result handler and PR PP chunk handler record events at different call sites. The matching AMD log records three passing PP cases before duplicate LLVM registration stopped FlyDSL during PP1 NIXL warmup. The NIXL accuracy cases did not execute.
 
 Tracking key: `pr45524-external-ci-review`.
 
@@ -85,29 +85,29 @@ Next action: The owner archives source, image, and per-run A/B and numerical rec
 - [Evidence](https://github.com/sgl-project/sglang/pull/47278#issuecomment-7043695032)
 - [Evidence](https://github.com/ROCm/triton/issues/985#issuecomment-6617640183)
 
-## #47276: Main 80dc25fd still uses commit approval and pull_request_target cooldown history. The installed owner_requested path reads the gate job conclusion and misses the executed Skip tests step. The stale-gate path pins an older gate digest and queries pull_request history. The launcher can select a bare attempt URL without verifying commit approval.
+## #47276: Main 476de359 still requires commit approval and uses pull_request_target cooldown history. The installed helper's owner_requested path can accept a green gate job that executed Skip tests. The stale-gate path pins an older gate digest and queries pull_request history. The launcher can select a bare attempt link without checking commit approval.
 
 Tracking key: `pr47276-stale-gate-policy-drift`.
 
 Next action: The automation maintainer updates helper and launcher selection to check bot-recorded approval and executed gate steps before reserving, align event and cooldown queries with upstream, and verify PR-wide handler outcomes.
 
-- [Evidence](https://github.com/sgl-project/sglang/blob/80dc25fdc0b3e8d8c52c53f8878b9c71189db0e6/.github/workflows/pr-test.yml#L199)
-- [Evidence](https://github.com/sgl-project/sglang/blob/80dc25fdc0b3e8d8c52c53f8878b9c71189db0e6/.github/workflows/pr-gate.yml#L109)
-- [Evidence](https://github.com/sgl-project/sglang/blob/80dc25fdc0b3e8d8c52c53f8878b9c71189db0e6/.github/workflows/pr-gate.yml#L144)
-- [Evidence](https://github.com/sgl-project/sglang/blob/80dc25fdc0b3e8d8c52c53f8878b9c71189db0e6/scripts/ci/utils/slash_command_handler.py#L420)
+- [Evidence](https://github.com/sgl-project/sglang/blob/476de359188a7ddd092a34dfc0f6bf63f3d5a7ab/.github/workflows/pr-test.yml#L199)
+- [Evidence](https://github.com/sgl-project/sglang/blob/476de359188a7ddd092a34dfc0f6bf63f3d5a7ab/.github/workflows/pr-gate.yml#L109)
+- [Evidence](https://github.com/sgl-project/sglang/blob/476de359188a7ddd092a34dfc0f6bf63f3d5a7ab/.github/workflows/pr-gate.yml#L144)
+- [Evidence](https://github.com/sgl-project/sglang/blob/476de359188a7ddd092a34dfc0f6bf63f3d5a7ab/scripts/ci/utils/slash_command_handler.py#L564)
 
-## #47897: Base 45555280464 attempt 1 on d6cb51b6 executed Skip tests and failed the required finish assertion. Fresh queries showed zero test or build jobs, no successful bot approval, no current-head retry reservation, and no later attempt. The November 24 request on the superseded head started zero workflows in the archived handler evidence.
+## #47897: Base 45555280464 attempt 1 on d6cb51b6 executed Skip tests and failed the required finish assertion. The latest snapshot has zero executed functional, build or JIT jobs, no bot approval, and no current-head retry reservation. The archived November 24 handler on the superseded head started zero workflows.
 
 Tracking key: `pr47897-current-head-base`.
 
-Next action: An authorized maintainer posts /approve-ci while d6cb51b6 is current. Verify the bot status, handler's full rerun, latest attempt, and actual Base test execution.
+Next action: An authorized maintainer posts /approve-ci on d6cb51b6. Verify the bot status, handler's full rerun, new attempt, and executed Base test steps.
 
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/45555280464/attempts/1)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/45555280464/job/139005783735)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/45555280464/job/139005836787)
 - [Evidence](https://github.com/sgl-project/sglang/pull/47897#issuecomment-7123846157)
 
-## #47897: Thirteen current-head CPU checks exercised the exact support predicate and wrapper with stubbed backends, including persistent and unsupported-input Aiter fallback. The direct IndexerKPool and generic Indexer dispatch functions match across 5f241eb8, d6cb51b6, and sampled main 80dc25fd. Inherited checks select paired Gluon for 48 rows and per-row Gluon for 97. Ordinary 16 × 6 verify takes grouped Aiter at DCP1. Production Gluon engagement, late-mismatch and tail numerics, and pooled latency remain open.
+## #47897: Eight CPU cases exercised IndexerKPool, precomputed pooled metadata, the exact base and head wrappers, and the Gluon host launch selector. Base routed all four cases to Aiter. The head selected paired Gluon for 48 real rows padded to 52, per-row Gluon for 97, and Aiter at 129 rows or on gfx942. The stubs received the expected pooled lengths and tables. Both caller functions and the pooled metadata method match across 5f241eb8, d6cb51b6, and main 476de359. Production engagement, late-mismatch and tail numerics, and pooled latency remain open.
 
 Tracking key: `pr47897-current-main-dispatch-engagement`.
 
@@ -119,11 +119,11 @@ Next action: On approved MI355X, compare base 5f241eb8 and head d6cb51b6 at obse
 - [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/python/sglang/kernels/ops/attention/dsa/gluon_paged_mqa_logits.py#L1890)
 - [Evidence](https://github.com/sgl-project/sglang/blob/d6cb51b6500fb5033b5a0fb8789ebd04acee59a7/test/registered/amd/test_dsa_gluon_paged_mqa_logits.py#L155)
 
-## #47276: Base 46022709382 attempt 1 on 783420b6 executed Skip tests and failed the required finish assertion. Fresh queries showed zero test or build jobs, no successful bot approval, no current-head retry reservation, and no later attempt. AMD Actions approval is separate.
+## #47276: Base 46022709382 attempt 1 on 783420b6 executed Skip tests and failed the required finish assertion. The latest snapshot has zero executed functional, build or JIT jobs, no bot approval, and no current-head retry reservation. AMD Actions approval is separate.
 
 Tracking key: `pr47276-current-head-base`.
 
-Next action: An authorized maintainer posts /approve-ci while 783420b6 is current. Verify the bot status, handler's full rerun, latest attempt, and actual Base test execution.
+Next action: An authorized maintainer posts /approve-ci on 783420b6. Verify the bot status, handler's full rerun, new attempt, and executed Base test steps.
 
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46022709382/attempts/1)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46022709382/job/140586203268)
