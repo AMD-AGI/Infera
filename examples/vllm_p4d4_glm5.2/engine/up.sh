@@ -55,16 +55,17 @@ wait_health "http://$NODE_IP:$DECODE_PORT/health" "$CTR-decode"
 
 echo "===== 3. router: kv-aware, session affinity on prefill picks, decode DP rank by demand ====="
 read -ra router_extra <<<"$ROUTER_EXTRA_ARGS"
-# INFERA_VLLM_MOONCAKE_SERIAL=1: the router posts the decode leg only after the
-# prefill has answered, so the decode never waits on KV of a failed prefill.
-docker run -d --name "$CTR-router" --network host --ulimit nofile=1048576:1048576 -v "$MODEL:$MODEL:ro" \
-    -e INFERA_VLLM_MOONCAKE_SERIAL=1 "$IMAGE" \
+# --vllm-mooncake-serial: the router posts the decode leg only after the prefill
+# has answered. The prefill reorders its queue (cache-aware admission); with both
+# legs at once the decode could hold KV for requests the prefill has not started
+# while the prefill holds finished KV the decode has not reserved.
+docker run -d --name "$CTR-router" --network host --ulimit nofile=1048576:1048576 -v "$MODEL:$MODEL:ro" "$IMAGE" \
     python3 -m infera.server --host 0.0.0.0 --port "$ROUTER_PORT" --router-backend rust \
     --discovery-backend etcd --etcd-endpoint "$NODE_IP:$ETCD_PORT" \
     --request-transport http --kv-event-transport zmq --router-tokenizer-path "$MODEL" \
     --router-policy kv-aware --kv-prefill-overlap-weight 20 --kv-decode-overlap-weight 2 \
     --session-affinity prefill --pd-prefill-guard-release completion --decode-input-demand on \
-    --decode-request-weight "$DECODE_REQUEST_WEIGHT" "${router_extra[@]}" >/dev/null
+    --decode-request-weight "$DECODE_REQUEST_WEIGHT" --vllm-mooncake-serial "${router_extra[@]}" >/dev/null
 wait_health "$ROUTER_URL/health" "$CTR-router"
 modes() {
     curl -sf -m 10 "$ROUTER_URL/v1/workers" | python3 -c \

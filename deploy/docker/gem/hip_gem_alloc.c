@@ -1,7 +1,8 @@
-// DRIVER619-20261113: torch.cuda.memory.CUDAPluggableAllocator backend that places HIP buffers meant for RDMA
-// registration (SGLang's KV pools) in amdgpu GEM BOs instead of KFD BOs.
+// torch.cuda.memory.CUDAPluggableAllocator backend that places HIP buffers meant for RDMA registration (an engine's KV
+// pools; vLLM through infera.engine.vllm.gem_mooncake) in amdgpu GEM BOs instead of KFD BOs.
 //
-// amdgpu-dkms 6.18.4 .. 7.1.9 (fixed upstream in torvalds/linux 9131cc85d0de) charges a KFD BO that an RDMA NIC pins
+// amdgpu-dkms 6.18.4 .. 7.1.9 (the amdgpu module reports 6.19 on these; fixed upstream in torvalds/linux 9131cc85d0de)
+// charges a KFD BO that an RDMA NIC pins
 // twice in the KFD allocation limit: once in kfd.vram_used, once in vram_pin_size. A BO created through the render
 // node and imported into the process with hipImportExternalMemory is not in kfd.vram_used (import_obj_create does not
 // reserve), so once pinned it is charged once. Each BO is pinned at allocation by a one-page dma-buf MR so KFD sees it

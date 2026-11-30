@@ -53,6 +53,8 @@ AIPERF_DYNAMO_SESSION_TIMEOUT_SECONDS=0
 IS_AGENTIC=1
 SCENARIO_TYPE=agentic-coding
 EVAL_ONLY=false
+# InferenceX counts a PD deployment's GPUs (prefill + decode workers) only in
+# its multinode mode, so a PD shape sets it even on one node.
 IS_MULTINODE=true
 DISAGG=true
 ENABLE_AGENTX_POWER=0

@@ -5,11 +5,12 @@
 ###############################################################################
 """vLLM's MooncakeConnector with its KV cache in amdgpu GEM buffer objects.
 
-amdgpu-dkms 6.16 .. 7.1 charges a KFD allocation pinned by an RDMA NIC through
-dma-buf twice in the KFD limit (fixed upstream in torvalds/linux 9131cc85d0de),
-and hosts without a peer-memory client can only register VRAM through dma-buf.
-There a large KV cache leaves the engine "out of memory" well below its
-utilization target. A GEM BO imported into the process is charged once.
+Some amdgpu releases charge a KFD allocation pinned by an RDMA NIC twice in the
+KFD limit (fixed upstream in torvalds/linux 9131cc85d0de): on MI355X hosts with
+amdgpu 6.19, through dma-buf and peer memory alike, and with 6.16 through dma-buf,
+the only path on hosts without a peer-memory client. There a large KV cache
+leaves the engine "out of memory" well below its utilization target. A GEM BO
+imported into the process is charged once.
 
 Select it with ``"kv_connector": "MooncakeConnector"`` and
 ``"kv_connector_module_path": "infera.engine.vllm.gem_mooncake"``; the class

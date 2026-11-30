@@ -47,7 +47,10 @@ env=(
     # an RC ACK timeout that outlasts NIC stalls (#4541), and KV buffers
     # registered in chunks of at most 1 GiB.
     "MC_CUSTOM_TOPO_JSON=$topo" "MC_GID_INDEX=$MC_GID_INDEX" MC_DISABLE_HIP=1 MC_RDMA_WRITE_PREFER_DEST_NIC=1
-    MC_IB_TIMEOUT=18 MC_MAX_MR_SIZE=1073741824 MC_HIP_KFD_PIN_FIX=0
+    MC_IB_TIMEOUT=18 MC_MAX_MR_SIZE=1073741824
+    # The GEM allocator refuses to start unless Mooncake's KFD pin workaround
+    # (a peer-memory registration) is off; harmless without GEM.
+    MC_HIP_KFD_PIN_FIX=0
     "MOONCAKE_DISABLE_HIP_DMABUF=$((1 - GEM))"
     "VLLM_MOONCAKE_BOOTSTRAP_PORT=$BOOTSTRAP_PORT" VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=1800
     # AgentX keeps connections idle between the turns of a session, and renders

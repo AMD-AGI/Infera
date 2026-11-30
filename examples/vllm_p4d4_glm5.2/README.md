@@ -95,7 +95,7 @@ gave the same throughput where both work (within 1%).
 | MTP | 4 draft tokens, so the transfer carries draft-layer KV | 4 draft tokens; `SIM_ACCEPT_LEN` forces InferenceX's golden acceptance for scoring |
 | numerics | MXFP4 indexer K cache and online FP8 per-channel dense projections on target layers 0-77; draft layer 78 at shipped precision | same |
 | decode kernels | | MXFP4 quantize before the MoE all-gather, one packed all-gather per layer, exact Triton DSA decode top-k (`VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH{,_PACK}`, `VLLM_ROCM_USE_TRITON_INDEXER_DECODE_TOPK`) |
-| router | Rust backend, `kv-aware` (prefill / decode overlap weights 20 / 2), `--session-affinity prefill`, `--pd-prefill-guard-release completion`, `--decode-input-demand on --decode-request-weight W`, serial Mooncake legs (`INFERA_VLLM_MOONCAKE_SERIAL=1`) | |
+| router | Rust backend, `kv-aware` (prefill / decode overlap weights 20 / 2), `--session-affinity prefill`, `--pd-prefill-guard-release completion`, `--decode-input-demand on --decode-request-weight W`, serial Mooncake legs (`--vllm-mooncake-serial`) | |
 
 ## Validation status
 
@@ -126,7 +126,7 @@ llying-001/vllm#7.
 
 | point | W | tok/s/GPU | requests (per s) | interactivity p50 / p90 | E2E normalized p90 | TTFT p50 / p90 | ITL p50 / p90 |
 |---|---|---|---|---|---|---|---|
-| C152 | 125,000 | 70,989 / 68,577 (two runs) | 16,436 (4.53) | 70.3 / 60.4 | 11.3 | 5.1 / 17.1 s | 14.2 / 16.6 ms |
+| C152 | 125,000 | 70,432 (this image; earlier 70,989 / 68,577) | 16,394 (4.52) | 69.6 / 59.9 | 11.2 | 4.9 / 17.8 s | 14.4 / 16.7 ms |
 | C128 | 125,000 | 65,496 | 15,392 (4.24) | 74.2 / 61.4 | 24.8 | 1.7 / 6.5 s | 13.5 / 16.3 ms |
 | C96 | 1,000,000 | 56,611 | 13,086 (3.61) | 79.5 / 74.6 | 37.6 | 1.3 / 3.2 s | 12.6 / 13.4 ms |
 | C64 | 125,000 | 43,508 | 9,444 (2.60) | 87.8 / 81.9 | 43.3 | 1.0 / 2.5 s | 11.4 / 12.2 ms |
@@ -134,12 +134,15 @@ llying-001/vllm#7.
 | C32 | 125,000 | 22,500 | 4,042 (1.12) | 110.1 / 97.5 | 53.1 | 1.0 / 2.1 s | 9.1 / 10.3 ms |
 | C16 | 125,000 | 10,581 | 2,235 (0.62) | 122.5 / 111.8 | 59.2 | 0.8 / 1.7 s | 8.2 / 8.9 ms |
 
-![Pareto: tokens/s/GPU against interactivity p90 (conventional, and E2E normalized), this kit against Infera + SGLang PD (PR #210) and InferenceX GLM-5.2 frontiers](pareto-p90.png)
+![Pareto: tokens/s/GPU against interactivity p90 (conventional, and E2E normalized), this kit against Infera + SGLang PD (PR #210, PR #235) and InferenceX GLM-5.2 frontiers](pareto-p90.png)
 
 The figure uses the C152 run of the "Validation status" table and the points above (the better `W` at
-C96 / C48), against the Infera + SGLang PD baseline of PR #210 and the InferenceX site's FP4 frontiers
+C96 / C48), against Infera + SGLang PD (the PR #210 baseline, and PR #235's one-node 4+4 in the left panel from its
+table) and the InferenceX site's FP4 frontiers
 (data up to 2026-11-25). Up to interactivity p90 ~100 (conventional) this kit is 1.5-3x the MI355X
-single-node SGLang line and above the MI355X ATOM PD line; under the E2E normalized metric its C152 / C128
+single-node SGLang line and above the MI355X ATOM PD line. Against PR #235 (SGLang 4+4 on one node, draft MoE
+in FP8) it is level at p90 ~82 (C64), higher below that (C96 and up, which #235 does not reach), and lower above
+it (at p90 ~98, 22,500 against 32,819); under the E2E normalized metric its C152 / C128
 points move left (TTFT p90 17.8 s / 6.5 s), and from C32 down the MI355X SGLang line is level or higher.
 
 Accuracy of this configuration at C152 (real acceptance): GSM8K 0.9682 and

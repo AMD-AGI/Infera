@@ -4,7 +4,7 @@
 # and DSv4 patch sets. This one needs a recent vLLM main (ROCm 10.0, the DSA sparse-MLA / indexer stack GLM-5.2
 # runs on) plus a GLM-5.2 patch series that does not apply to v0.25.1.
 #
-#   base      vllm/vllm-openai-rocm nightly of vLLM main de7cf7f8 (2026-11-27), pinned by tag
+#   base      vllm/vllm-openai-rocm nightly of vLLM main de7cf7f8 (2026-11-27), pinned by digest
 #   Mooncake  the transfer engine rebuilt from v0.3.14 + Mooncake#4540 / #4541 (scripts/build_mooncake_vllm.sh);
 #             the PyPI 0.3.14 wheel the base ships has neither
 #   GEM       amdgpu GEM KV allocator (gem/hip_gem_alloc.c), for hosts that charge dma-buf-pinned VRAM twice;
@@ -12,7 +12,8 @@
 #   infera    engine wrapper and router (Python + Rust)
 #   vLLM      patches/vllm_glm52/series.txt: each line one upstream or fork PR, byte-identical to `gh pr diff`,
 #             applied in order (vllm/ paths only). Status per patch: patch.upstream.status.md.
-ARG VLLM_BASE_IMAGE=vllm/vllm-openai-rocm:nightly-rocm100-de7cf7f8cb5dc47d2e65207e0fabbe2c8f0d73b3
+# Pinned by digest: nightly tags roll off Docker Hub. The tag is kept for readability.
+ARG VLLM_BASE_IMAGE=vllm/vllm-openai-rocm:nightly-rocm100-de7cf7f8cb5dc47d2e65207e0fabbe2c8f0d73b3@sha256:c520c1c71a0d83daebde2d9c17ba0c1b666526a8d041d13ea0fe03cc13a595bd
 FROM ${VLLM_BASE_IMAGE}
 
 ARG APT_MIRROR=
