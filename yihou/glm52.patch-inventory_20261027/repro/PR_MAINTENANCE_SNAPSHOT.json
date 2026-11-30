@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-11-30T15:14:39.114349+00:00",
+  "checked_at_utc": "2026-11-30T18:11:04.799269+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -805,10 +805,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T12:10:18Z",
+      "updatedAt": "2026-11-30T15:14:56Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "67e700a5dc3a202196b83b5243ac887b225c0bff",
+      "headRefOid": "0b233a7f99fd3112da014773af7812555e0ffa0b",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -1476,7 +1476,7 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T05:27:38Z",
+      "updatedAt": "2026-11-30T17:47:58Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "8970befee3e25111fb5eb7b53b889be5763f76cf",
@@ -1533,10 +1533,8 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "IN_PROGRESS": 1,
-        "QUEUED": 3,
         "SKIPPED": 32,
-        "SUCCESS": 50
+        "SUCCESS": 55
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/46822/checks"
     },
@@ -1661,15 +1659,15 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T05:27:47Z",
+      "updatedAt": "2026-11-30T15:34:45Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "71e55ddc2c0ce424e48ff6d159d8c8053293329c",
       "baseRefOid": "b323e8e6e3aacfe606b11a2ef51ae73bc8b283a7",
       "headRefName": "fix/offloader-keep-is-shuffled",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1722,8 +1720,7 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 8,
-        "QUEUED": 1,
+        "FAILURE": 10,
         "SKIPPED": 84,
         "SUCCESS": 79
       },
@@ -5189,8 +5186,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
