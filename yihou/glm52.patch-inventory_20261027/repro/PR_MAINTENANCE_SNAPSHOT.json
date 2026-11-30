@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-11-30T09:16:33.131113+00:00",
+  "checked_at_utc": "2026-11-30T12:10:02.438315+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -106,7 +106,7 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T04:30:50Z",
+      "updatedAt": "2026-11-30T12:07:50Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "fc0d568a2c15abc6e4e2edd8ef763434ad361858",
@@ -115,7 +115,7 @@
       "baseRefName": "main",
       "mergeable": "MERGEABLE",
       "mergeStateStatus": "BLOCKED",
-      "reviewDecision": "REVIEW_REQUIRED",
+      "reviewDecision": "APPROVED",
       "labels": [
         {
           "id": "LA_kwDOI7xefs8AAAABrQSz8g",
@@ -143,8 +143,10 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "SKIPPED": 1,
-        "SUCCESS": 75
+        "CANCELLED": 1,
+        "IN_PROGRESS": 1,
+        "SKIPPED": 2,
+        "SUCCESS": 77
       },
       "checks_url": "https://github.com/vllm-project/vllm/pull/69540/checks"
     },
@@ -803,10 +805,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T06:11:36Z",
+      "updatedAt": "2026-11-30T09:16:50Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "18b9f2ff09b643c01bd5bae048aa7cf8fc555413",
+      "headRefOid": "c0921a56e9469458b59da75c0babef0997159431",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -996,10 +998,10 @@
       "unresolved_review_threads": 1,
       "latest_check_counts": {
         "FAILURE": 2,
-        "IN_PROGRESS": 9,
-        "QUEUED": 5,
-        "SKIPPED": 52,
-        "SUCCESS": 23
+        "IN_PROGRESS": 1,
+        "QUEUED": 1,
+        "SKIPPED": 85,
+        "SUCCESS": 53
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/47276/checks"
     },
@@ -1354,8 +1356,8 @@
       "baseRefOid": "5f241eb8ba6cb43b5dde2d0e57f3ab1c482202ef",
       "headRefName": "yihou/rocm-dcp-pd-config-20261027",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1482,8 +1484,8 @@
       "baseRefOid": "8ccd7e56df8783bed59dbd57346ee7eba3f1dfd5",
       "headRefName": "yihou/rocm-dsa-eager-idle-20261027",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1533,9 +1535,9 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "IN_PROGRESS": 1,
-        "QUEUED": 13,
+        "QUEUED": 6,
         "SKIPPED": 32,
-        "SUCCESS": 34
+        "SUCCESS": 41
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/46822/checks"
     },
@@ -1625,8 +1627,8 @@
       "baseRefOid": "5f241eb8ba6cb43b5dde2d0e57f3ab1c482202ef",
       "headRefName": "yihou/glm52-dcp-pack-cache-20261027",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1667,8 +1669,8 @@
       "baseRefOid": "b323e8e6e3aacfe606b11a2ef51ae73bc8b283a7",
       "headRefName": "fix/offloader-keep-is-shuffled",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1721,10 +1723,10 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "IN_PROGRESS": 1,
-        "QUEUED": 13,
-        "SKIPPED": 82,
-        "SUCCESS": 74
+        "FAILURE": 3,
+        "QUEUED": 6,
+        "SKIPPED": 84,
+        "SUCCESS": 79
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/45484/checks"
     },
@@ -3964,8 +3966,8 @@
       "baseRefOid": "2ccbdab65fb1fb4dab302f823b78cc575723d19b",
       "headRefName": "fix/eager-idle-active-attention-backend",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -6339,8 +6341,8 @@
       "baseRefOid": "e33cd0c3a10474c7a0f6efeb69ce2cf4b7a55021",
       "headRefName": "fix/issue-46829-bug-rocm-absorb-bmm-hand-confi",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
