@@ -1,0 +1,165 @@
+# vLLM 补丁 review 文档（GLM-5.2 P4D4 recipe，nightly de7cf7f8）
+
+recipe 镜像（Infera `deploy/docker/Dockerfile.vllm.glm52`，即本目录的 `series-C1.txt` 去掉 #7）里的 11 个 vLLM 补丁，
+每个都是对应 PR 的 `gh pr diff` 原样（11-30 重新比对过）。本文给 review 用：每个 PR 解决什么、改了什么、怎么验证的、收益、风险和 review 要点、转上游前还缺什么。
+fork PR 指 llying-001/vllm 上的 draft PR，base 是 de7cf7f8（或它所叠加的补丁）。
+
+## 0. 总表
+
+| # | PR | 作者 | 内容 | 改数值？ | 单项收益（实测） | 改动量 | 建议 review 顺序 | 转上游方式 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [vllm#61985](https://github.com/vllm-project/vllm/pull/61985) | whx-sjtu | MXFP4 indexer K cache | **改**（indexer 量化） | v0.34 上成对约 +0.4–1.0%（扣除真实接受影响），KV +2.9% | +883 行 diff | 不需要我们 review（他人 PR） | 等作者合入 |
+| 2 | [fork#12](https://github.com/llying-001/vllm/pull/12) | 我们 | 叠在 #61985 上：MTP 草稿层保持 FP8 indexer cache | 让草稿回到原精度 | —（规则要求） | +17 / −1 | **1（最小）** | 给 #61985 作者提建议，或 #61985 合入后开 follow-up |
+| 3 | [fork#11](https://github.com/llying-001/vllm/pull/11) | NickLucche（#58710），我们 rebase | 去掉 AITER sparse-MLA 元数据里 `seq_lens` 的 D2H 同步 | 不改 | v0.34 上 sync skip 整项 +9.1%（GPU 忙碌 83–92% → 99.7%；当时含另一半同步，main 已去掉） | +131 / −3 | 3 | 请 #58710 作者 rebase（我们只解决了测试冲突） |
+| 4 | [vllm#69540](https://github.com/vllm-project/vllm/pull/69540) | dorado269 | CPU KV LRU 去掉 O(n) 堆重建 | 不改 | 与 #68845 合计 +0.3%（波动内），TTFT p90 4.07 → 3.73 s；1 TiB 层每小时 54 次共 110 s 的停顿消失 | +918 行 diff | 不需要 | 等作者；**注意 head 已从 `f4966668` 变到 `fc0d568a`**，镜像固定在前者 |
+| 5 | [vllm#68845](https://github.com/vllm-project/vllm/pull/68845) | Alex-ai-future | CPU 层命中区间合并 | 不改 | 见上（140k 命中准入 25 → 16 ms） | +58 行 diff | 不需要 | 等作者 |
+| 6 | [vllm#69616](https://github.com/vllm-project/vllm/pull/69616) | 我们（已在上游） | DP + EP + AITER 融合共享专家时共享专家每 token 只算一次 | 修正确性 | 正确性：GSM8K 0/200 → 196/200（DP4 + EP） | +90 / −2 | 已提交上游，等 reviewer | 已是上游 PR（REVIEW_REQUIRED） |
+| 7 | [fork#13](https://github.com/llying-001/vllm/pull/13) | 我们 | AITER custom AG/RS 能在 FULL CUDA graph 里用（去掉永远不成立的 `batch_descriptor.uniform` 检查） | 不改 | v0.34 上作为 U13 已采用，单项未单独测 | +8 / −4 | **2** | 直接开上游 PR（取代 fork#1） |
+| 8 | [fork#14](https://github.com/llying-001/vllm/pull/14) | lobo235（#60909 第一个提交），我们 cherry-pick | 长期锁页的主机缓冲按精确大小分配，含 CPU KV 层 | 不改 | 1.9 TB CPU 层的每块锁页内存不再被向上取整到 2 的幂；吞吐未单独测 | +427 / −26 | 4 | 和 #60909 作者商量：他最新 head 去掉了 KV offload 那一半，改走 #69254（注册内存）；我们需要这一半 |
+| 9 | [fork#15](https://github.com/llying-001/vllm/pull/15) | 我们 | MoE 分发前先量化成 MXFP4 再 all-gather | 不改（量化前后逐字节相同） | v0.34 +0.6%（hidden all-gather 20–29 → 5–8 µs） | +361 / −8 | **5（新路径，细看）** | 开上游 PR；先补 nightly 上的单项 A/B |
+| 10 | [fork#16](https://github.com/llying-001/vllm/pull/16) | 我们 | 叠在 #15 上：每层 MoE 的 4 次 all-gather 打包成 1 次 | 不改（逐位一致） | v0.34 +0.7%（中位步长 39.0 → 38.0 ms） | +564 | **6（新 kernel，细看）** | #15 合入后开 |
+| 11 | [fork#17](https://github.com/llying-001/vllm/pull/17) | 我们 | DSA indexer decode 的精确 Triton top-k | 不改选中的值（并列时选哪个可能不同） | v0.34 +1.4%（每次 105–186 → 约 70 µs）；716 万行生产数据逐行精确 | +709 / −9 | **7（新 kernel，最大，细看）** | 开上游 PR；先补 nightly 单项 A/B |
+
+不在镜像里：fork#7（vLLM 内部 DP 均衡的 KV 权重）11-30 已关闭，decode 的 DP rank 由 Infera 路由选。
+
+### 共同的验证（11 个补丁一起，C1 系列 = 本表 + 不生效的 #7）
+
+- 单测（C1 镜像，1 × MI355X）：#15–#17 的三个新测试文件 77 个通过；`test_naive_dp_ep_dbo.py` 10、`test_rocm_paged_mxfp4_indexer.py` 55、
+  `test_rocm_aiter_mla_sparse_metadata_sync.py` 83 个通过（原版 nightly 同样的文件也全过）。
+- 端到端：GLM-5.2-MXFP4 P4D4（prefill TP1 × PP4，decode DP4，MTP 4），InferenceX AgentX C152、3600 s，四次 70,672 / 70,209 / 70,647 / 70,122 tok/s/GPU，
+  最大差 0.8%，与 crusoe 上 v0.34 + 覆盖层的最好配置（71,061）持平。
+- 精度（InferenceX eval，真实接受，C152）：GSM8K 全量 0.9682 / 0.9719（阈值 0.90）；AL 门禁 3.254 / golden 3.33（0.977，通过）。
+- 11-30 Infera PR 的镜像（去掉 #7）：11 个补丁都能应用，镜像内相关单测通过；端到端复验见该 PR。
+
+**缺口（转上游前要补）**：#15 / #16 / #17 的单项收益是在 v0.34 覆盖层版本上测的，nightly 上只测了合起来的效果，没有逐项 A/B；
+上游 reviewer 多半会要单项数据（一个 PR 一组 on / off，同一节点、同一镜像，C152 各一轮即可）。
+
+## 1. #61985 + fork#12：MXFP4 indexer K cache，草稿层保持 FP8
+
+**问题**：GLM-5 / DSV3.2 的 DSA indexer K cache 用 FP8 时每 token 132 B；#61985 在 gfx950 上改成 MXFP4（68 B），decode KV 多约 2.9%，传输字节少约 2.8%。
+但 #61985 对 MTP 草稿层也生效：`DeepseekV32MTPModel` 在 `_ROCM_MXFP4_V32_ARCHS` 里，`DeepseekV32ROCmIndexerCache` 只看全局的
+`dsa_indexer_uses_fp4(vllm_config)`，没有配置能排除草稿。InferenceX 要求草稿保持发布时的精度。
+
+**fork#12 改了什么**（`models/deepseek_v32/amd/rocm.py`，17 行）：`mxfp4 = dsa_indexer_uses_fp4(...) and not is_draft`，
+`is_draft` = 正在构建的是 MTP 架构，或层号 ≥ 目标模型的 `num_hidden_layers`（GLM-5.2 是 `model.layers.78`）。下游已经按层的 `mxfp4` 标志走：
+`SparseAttnIndexer` / `RocmSparseAttnIndexer` 的选择、`fused_q`、`fused_norm_rope`、KV spec 的 head size。prefill 和 decode 用同一规则，所以 Mooncake 握手时比较的每层 KV spec 仍一致。
+
+**review 要点**：
+- 唯一剩下的全局判断是 `DeepseekV32IndexerMetadataBuilder.indexer_uses_fp4`（indexer.py:1059），ROCm 上只影响 prefill chunk 规划和一行日志，对 FP8 草稿组无害。请确认。
+- `is_draft` 的两种判断方式：用架构名还是层号，哪个更符合上游习惯。可以改成 attention config 里的开关（如 `indexer_kv_dtype_draft`，默认跟随 #61985），保留 #61985 现在的行为。
+
+**风险**：50–80 万 token 上下文下 MXFP4 打分的精度，#61985 只测到 128K；我们的 GSM8K / 8.6 万 token needle（32 / 32）通过，更长的没有专门测。
+
+## 2. fork#11（#58710 rebase）：去掉 `seq_lens` 的 D2H 同步
+
+**问题**：`rocm_aiter_mla_sparse.py:914-915` 在 `gpu_sync_allowed()` 下做 `seq_lens[:num_reqs].cpu()`，每步一次主机同步；异步调度被打断，GPU 忙碌只有 83–92%。
+
+**改了什么**：#58710 原作者的源码不变，用 `seq_lens_cpu_upper_bound` 作元数据的 key（余量 `2 × num_spec × max_concurrent_batches`）。
+我们只解决了测试冲突：main 新加的 `test_build_skips_metadata_aiter_ignores` 断言 persistent 元数据构建会读设备上的 `seq_lens`，有了精确的主机上界后不再成立，改成断言不读设备。
+
+**review 要点**：上界余量在 MTP + 异步调度下是否总够（不够会怎样：元数据按偏小的长度构建）。这是作者的逻辑，我们只验证了端到端结果。
+
+**转上游**：不是我们的 PR，建议在 #58710 下留言附 rebase 和 MI355X 数据，请作者更新。
+
+## 3. #69616：DP + EP 下融合共享专家只算一次
+
+已在上游（我们开的），描述里有完整的单测 / 端到端 / 根因。要点：AITER 融合共享专家时，共享专家列的标记按源 rank 的行号写，
+naive DP 的 all-gather 之后标记错位，导致一个 token 的共享专家在所有 rank 上都算或都不算（GSM8K 0/200）。修法是 dispatch 之后按本 rank 重新标记。
+**与 #16 的交互**：#16 的打包路径提前 return，必须同样调用 `_localize_shared_expert_ids`，#16 已处理且有测试。现在只等上游 reviewer。
+
+## 4. fork#13：AITER AG/RS 进 FULL CUDA graph
+
+**问题**：`CudaCommunicator._can_use_aiter_ag_rs` 要求 `ctx.batch_descriptor.uniform`，但 main 上没有任何地方设这个字段
+（forward context 拿到的是 `BatchDescriptor(num_tokens=...)`，FULL capture 不传 descriptor）。#68006 修了 capture 模式，但这个检查仍让 AITER AG/RS 快速路径永远不走，
+DP attention / naive DP MoE 的集合通信退回通用 all-gather / reduce-scatter。
+
+**改了什么**（`cuda_communicator.py`，+8 / −4）：去掉 descriptor 检查，保留"必须在 FULL graph 里"的要求；`sizes is None` 已保证各 rank token 数相同；加一次性日志说明走了快速路径。
+
+**review 要点**：
+- `sizes is None` 是否在所有调用方都等价于"各 rank token 数相同"（这是快速路径的前提）。
+- 是否有别的调用方依赖旧检查来排除某种情况。
+
+**缺口**：没有新单测（fork#1 的测试覆盖了这个 gate，可以精简后带上）；单项收益没单独测。
+
+## 5. fork#14（#60909 第一个提交）：锁页主机缓冲按精确大小分配
+
+**问题**：torch 的 caching host allocator 把每个锁页块向上取整到 2 的幂；ROCm 上 CPU KV 层用每个 tensor 私有的锁页缓冲（#57160），
+1.9 TB 的层按 2 的幂取整后会多占大量主机内存。#60909 的第一个提交（`15b5108c4`）连 KV offload 一起改成精确大小；作者最新 head（`eafac2f2`）去掉了 KV offload 那一半，改由 #69254（共享注册内存）解决。
+
+**改了什么**：原样 cherry-pick `15b5108c4` 到 de7cf7f8（无冲突）：新增 `utils/pinned_memory.py` 精确大小分配，`gpu_worker.py` 用 `empty_pinned(shape, torch.int8).zero_()`。
+
+**review 要点 / 取舍**：
+- 我们不用 #69254 的原因：注册内存在我们的 MI355X 主机上在页迁移时被 KFD evict 过；精确大小的 hipHostMalloc 就是 v0.34 recipe 里的 U26，验证过。
+- 两条路不要同时用在同一层。
+
+**转上游**：和 #60909 作者讨论保留 KV offload 那一半，或者 #60909 合入后单独开 follow-up。
+
+## 6. fork#15：MoE 分发前量化成 MXFP4
+
+**问题**：naive DP 分发（all-gather / reduce-scatter，不用 EP all2all kernel）时，AITER MXFP4 W4A4 MoE 先 gather BF16 再量化；每 token 传 2K 字节。
+
+**改了什么**：
+- `naive_dp_ep.py`：`MoEPrepareAndFinalizeNaiveDPEPModular.prepare` 在 gather 前用 AITER 的 per-1x32 量化（`shuffle=False`），把 FP4 值和 e8m0 scale 以 BF16 视图 gather 后再转回；融合共享专家的 id 本地化照旧在 gather 后做。
+- `rocm_aiter_moe.py`：`use_mxfp4_dispatch` / `quantize_mxfp4_for_dispatch`；`AiterExperts.workspace_shapes` 按打包后的输入宽度定输出（同 MoRI）。
+- `_aiter_ops.py` / `envs.py`：`VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH`（默认关），仅 AITER MoE + gfx950。
+
+**为什么不改数值**：量化按行进行，gather 前后量化结果逐字节相同；AITER 对已量化的 FP4 输入跳过再量化（MoRI 的 FP4 dispatch 已在用这个分支）。
+K = 6144 时每 token 3,264 B 对 12,288 B。
+
+**review 要点**：
+- 只在 128 < gather 后 token 数 ≤ 2048 时启用：AITER 按 token 数的下一个 2 的幂选 kernel，≤ 128 时用 block_m 16 的 kernel，只吃 BF16。这个窗口是否和 AITER 版本绑死，升级 AITER 时怎么办。
+- 判断只用各 DP rank 共享的值（DP chunk 大小之和、形状），保证所有 rank 走同一条路；请确认没有 rank 本地的判断混进来。
+- 其他前提：输入量化延迟（专家自己量化）、BF16 2-D 输入、hidden % 64 == 0、无 LoRA。
+
+**测试**：`tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py`（CPU：mock 集合通信 / 量化下的 prepare、回退、token 窗口、workspace 宽度；gfx950：gather 前量化与 gather 后量化逐字节一致）。
+
+## 7. fork#16：每层 MoE 一次打包 all-gather
+
+**问题**：decode 批量小，每次 all-gather 受延迟限制；FP4 分发后每层 MoE 仍有 4 次 gather（FP4 值、scale、topk ids、topk weights）。
+
+**改了什么**：
+- 新文件 `prepare_finalize/mxfp4_dispatch_pack.py`：每 token 一行 uint8（`[FP4 K/2 | scales K/32 | ids 4T | weights 4T]`，ids 4 字节对齐，行补齐到 16 字节以满足 AITER custom all-gather），
+  一个 Triton pack kernel、一个 Triton unpack kernel（AITER 融合 MoE 不接受行的跨距视图，所以要拆回连续）。
+- `naive_dp_ep.py`：MXFP4 路径里加 `_dispatch_packed_mxfp4`，提前 return 前仍调用 `_localize_shared_expert_ids`（#69616）。
+- `all2all.py`：`AgRsAll2AllManager.dispatch_packed` 用分发的 group 和 sizes gather 一个 tensor。
+- `VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK`（默认关，要求 FP4 dispatch 开）。
+
+**review 要点**：
+- 行布局和 16 字节对齐是否对所有 hidden size / topk 成立（回退条件：EP group 必须用 AG/RS manager、ids int32、weights fp32、hidden % 256 == 0）。
+- pack / unpack 都是逐位拷贝，专家看到的输入与 4 次 gather 时相同；v0.34 上 4 卡 eager 与 graph 回放都逐位一致。
+- CUDA graph 下的行为（v0.34 版本测过 graph 回放）。
+
+**测试**：`tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch_pack.py`（CPU：布局、拒绝条件、打包与不打包的 prepare 在 torch 参考实现上逐位一致、共享专家本地化仍被调用、无 AgRs manager 时回退；GPU：Triton pack / unpack 对参考实现，4 个 rank 不同大小）。
+
+**风险**：第一版（v0.34 上）用 Triton 量化不逐位一致、AITER 不接受跨距视图、4 卡卡住，修正版才通过；所以这个 PR 的 GPU 测试要重点跑。
+
+## 8. fork#17：DSA indexer decode 的精确 Triton top-k
+
+**问题**：AITER 的 decode top-k 每行一个 workgroup，一步的时间等于最长那行；几十万 token 的上下文下它主导 indexer 时间（每次 105–186 µs）。
+
+**改了什么**：新模块 `ops/rocm_triton_indexer_topk.py`（`use_triton_decode_top_k` 守卫 + `triton_decode_top_k`），接到两条 decode 路径：
+FP8 indexer cache（`ops/rocm_aiter_mla_sparse.py`，如 MTP 草稿层）和 MXFP4 indexer cache（`ops/rocm_paged_mxfp4_indexer.py::_dense_decode`，#61985）。开关 `VLLM_ROCM_USE_TRITON_INDEXER_DECODE_TOPK`（默认关）。
+四次 launch，形状只取决于行数（CUDA graph 安全）：
+1. est：每行 2048 个探针、每个 4 个 logit，二分出一个约留 4k 候选的阈值（向下取整，只会多留）；
+2. collect（Gluon）：持久网格扫一遍所有行，把 ≥ 阈值的 key 追加到每行的候选缓冲；
+3. select：在候选里精确找第 k 个；候选不够或溢出的行对整行做 4 轮 radix，所以结果永远是精确 top-k；
+4. sort：升序、-1 补齐，与 in-tree / AITER kernel 的顺序相同（sparse MLA kernel 的 KV 读取依赖这个顺序）。
+并列保护：生产 indexer logit 在长行上大量正好为 0，阈值落在这个值上时 est 只收大于它的，select 按行顺序补齐并列元素，避免溢出走慢路径。
+
+**review 要点**：
+- 守卫条件很多（未压缩层、无候选块、FP8 路径无 DCP、fp32 logits 单位列跨距且行跨距 / 宽度是 4 的倍数、logits < 2 GiB、≤ 128 行、每行一个 int32 长度、k 是 ≤ 2048 的 2 的幂、int32 输出单位跨距），不满足就走原来的 top-k；请确认守卫覆盖了所有调用场景。
+- 第 k 个值有并列时，选中哪几个并列元素可能和其他 kernel 不同（选中的值相同）；是否可接受。
+- 适配自 sglang 的 `triton_topk_transform.py`，许可证 / 署名是否需要说明。
+- 与 #61985 的 ShardQ decode-row 分片（`_decode_rank_rows`、`step_rows`）的配合。
+
+**测试**：`tests/kernels/attention/test_rocm_triton_indexer_topk.py`（CPU：守卫；gfx950：长行到 70 万、大部分为 0 的并列行上精确，最多 128 行的随机形状，CUDA graph 回放）。
+v0.34 上用影子比较对 716 万行生产 decode 数据逐行核对，没有不精确的行。
+
+**风险**：kernel 最大（688 行），Gluon 依赖 Triton 版本；nightly 上曾因模块顶层的 `@gluon.jit` 在无 GPU 时 import 失败，已改为 `if HAS_TRITON` 包起来。
+
+## 9. 建议的上游顺序
+
+1. 立即可做、改动小：fork#13 开上游 PR；fork#12 在 #61985 下给作者提建议。
+2. 留言请作者处理：#58710（附 rebase 与数据）、#60909（保留 KV offload 那一半）。
+3. 补 nightly 单项 A/B 后开上游：#15 → #16（叠加）、#17。
+4. 跟进 reviewer：#69616。
