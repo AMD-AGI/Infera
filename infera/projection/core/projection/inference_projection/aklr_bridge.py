@@ -424,6 +424,89 @@ def brief(target: Target, deployment: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+# ── what the model hands the campaign: its ceiling and the power brief ──────
+
+GUIDANCE_SUFFIX = ".model_guidance"
+_MODEL_SOURCE = "InferaSim projection"
+
+
+def kernel_cases(target: Target):
+    """Each workload's work per call, weighted by its share of the deployment's time."""
+    from infera.projection.core.projection.power.kernel_brief import KernelCase
+
+    out = []
+    for w in target.workloads:
+        if target.kind == "gemm":
+            flops, matrix = 2.0 * w.value * target.const_dims["n"] * target.const_dims["k"], True
+        else:
+            flops, matrix = 0.0, False
+        out.append(
+            KernelCase(
+                case_id=f"{target.var_axis}={w.value}",
+                flops=flops,
+                bytes=float(bytes_moved(target, w.value)),
+                dtype=target.dtype,
+                matrix=matrix,
+                weight=w.total_ms or 1.0,
+            )
+        )
+    return out
+
+
+def guidance(
+    target: Target,
+    deployment: dict,
+    *,
+    gpu: str,
+    objective: str = "auto",
+    cap_w: float | None = None,
+    fixed_us: float = 0.0,
+) -> dict:
+    """The campaign's ceiling (in the objective's units), its derivation, and its power brief."""
+    from infera.projection.core.projection.power import kernel_brief as kb
+    from infera.projection.core.projection.power.serving import _hardware_peaks
+    from infera.projection.core.projection.power.specs import resolve_power_profile
+
+    arch = str(deployment.get("gpu_arch") or gpu)
+    profile = resolve_power_profile(arch)
+    if profile is None:
+        raise ValueError(f"no power profile for {arch}")
+    peak, hbm = _hardware_peaks(arch, None)
+    hbm = float(deployment.get("peak_hbm_gbps") or hbm or profile.hbm_bandwidth_gbps or 0.0)
+    if peak is None or hbm <= 0:
+        raise ValueError(f"no public peaks for {arch}")
+    cap = float(cap_w or profile.tbp_w)
+    chars = kb.characterize(kernel_cases(target), profile, peak, hbm, cap, fixed_us=fixed_us)
+    chosen = kb.choose_objective(chars) if objective == "auto" else objective
+    return {
+        "objective": chosen,
+        "ceiling": kb.ceiling_document(chars, chosen, _MODEL_SOURCE),
+        "derivation": kb.ceiling_derivation(chars, chosen, profile, cap, fixed_us),
+        "power_brief": kb.power_brief_document(chars, chosen, cap_w=cap, gpu=arch, source=_MODEL_SOURCE),
+    }
+
+
+def guidance_dir(run_dir: str) -> str:
+    return os.path.normpath(run_dir) + GUIDANCE_SUFFIX
+
+
+def write_guidance(run_dir: str, docs: dict, *, power: bool) -> dict[str, str]:
+    """Write the guidance files beside ``run_dir``; the paths the campaign passes to KernelForge.
+
+    Not inside it: ``forge_task prepare`` refuses a run directory that is not empty.
+    """
+    folder = guidance_dir(run_dir)
+    os.makedirs(folder, exist_ok=True)
+    paths = {"ceiling_report": os.path.join(folder, "performance_ceiling.json")}
+    _write(paths["ceiling_report"], docs["ceiling"])
+    with open(os.path.join(folder, "performance_ceiling_analysis.md"), "w") as fh:
+        fh.write(docs["derivation"])
+    if power:
+        paths["power_brief"] = os.path.join(folder, "power_brief.json")
+        _write(paths["power_brief"], docs["power_brief"])
+    return paths
+
+
 # ── AKLR schemas (AKLR's code: run where AKLR and torch import) ──────────────
 
 
@@ -528,13 +611,17 @@ def campaign_script(
     anchor_start: bool = False,
     context: str = "",
     roofline: bool = True,
+    ceiling_report: str = "",
+    power_brief: str = "",
 ) -> str:
     """The shell commands of one target's campaign, from AKLR's checkout: prepare the task, then KernelForge's loop.
 
     AKLR starts a GEMM schema from torch; any other needs ``starting_kernel``. ``anchor_start`` scores against
     the starting kernel, for a schema AKLR's baseline cannot run. ``context`` (see ``brief``) is appended to
     the task's program.md and committed before the loop starts. ``roofline`` has KernelForge estimate each
-    case's achievable latency and judge the campaign's attainment against it.
+    case's achievable latency and judge the campaign's attainment against it. ``ceiling_report`` hands it the
+    model's ceiling instead, so no analyst runs; ``power_brief`` sets the bench objective and power regimes, and
+    anchors the scores on the loop's own first bench, which measures in the objective's units.
     """
     q = shlex.quote
     if _spec(target.kind, target.dtype).get("starting_kernel") and not starting_kernel:
@@ -560,8 +647,13 @@ def campaign_script(
         "--no-kb-warmstart",
         "--no-pr-kb",
     ]
-    if roofline:
+    if ceiling_report:
+        loop += ["--ceiling-report", q(ceiling_report)]
+    elif roofline:
         loop += ["--roofline-ceiling", "on"]
+    if power_brief:
+        # AKLR's baseline.json holds burst times; the last --baseline-json on the line wins.
+        loop += ["--power-brief", q(power_brief), "--baseline-json", "''"]
     ws = f"{q(run_dir)}/workspace"
     prep = [
         f"if [ ! -f {q(run_dir)}/baseline.json ]; then",
@@ -760,11 +852,26 @@ def _cmd_campaign(args) -> dict:
         starting = write_starting_kernel(
             target, os.path.splitext(os.path.abspath(args.out))[0] + "_start"
         )
+    run_dir = os.path.abspath(args.run_dir)
+    guide = {}
+    if args.ceiling == "model" or args.power_aware:
+        deployment = load_deployment(args.targets)
+        docs = guidance(
+            target,
+            deployment,
+            gpu=_load_doc(args.targets).get("gpu_target", "mi355x"),
+            objective=args.objective if args.power_aware else "burst",
+            cap_w=args.cap_w,
+            fixed_us=args.fixed_us,
+        )
+        guide = write_guidance(run_dir, docs, power=args.power_aware)
+        if args.ceiling != "model":
+            guide.pop("ceiling_report")
     text = campaign_script(
         target,
         aklr_root=os.path.abspath(args.aklr),
         schema_path=os.path.abspath(args.schema),
-        run_dir=os.path.abspath(args.run_dir),
+        run_dir=run_dir,
         hours=args.hours,
         model=args.model,
         language=args.language,
@@ -772,12 +879,13 @@ def _cmd_campaign(args) -> dict:
         starting_kernel=starting,
         anchor_start=args.anchor_start,
         context="" if args.no_brief else brief(target, load_deployment(args.targets)),
-        roofline=not args.no_roofline,
+        roofline=args.ceiling == "analyst" and not args.no_roofline,
+        **guide,
     )
     with open(args.out, "w") as fh:
         fh.write(text)
     os.chmod(args.out, 0o755)
-    return {"campaign": args.out}
+    return {"campaign": args.out, **guide}
 
 
 def _cmd_speedups(args) -> dict:
@@ -861,6 +969,28 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-roofline",
         action="store_true",
         help="skip KernelForge's per-case roofline ceiling (a profiler pass and an analyst session)",
+    )
+    c.add_argument(
+        "--ceiling",
+        choices=("model", "analyst", "off"),
+        default="model",
+        help="where the campaign's per-case ceiling comes from: this projection's work and power model "
+        "(default, no analyst session), KernelForge's analyst, or none",
+    )
+    c.add_argument(
+        "--power-aware",
+        action="store_true",
+        help="hand KernelForge a power brief: score on the objective the power model picks per target "
+        "(sustained time where the cap binds, EDP where it does not) and show each case's power regime",
+    )
+    c.add_argument("--objective", choices=("auto", "burst", "sustained", "energy", "edp"), default="auto")
+    c.add_argument("--cap-w", type=float, default=None, help="board power limit (default: the profile's TBP)")
+    c.add_argument(
+        "--fixed-us",
+        type=float,
+        default=0.0,
+        help="per-call cost no bandwidth removes (launch, first-load latency), from your own measurement; "
+        "added to every case's ceiling (default 0: the pure peak roofline)",
     )
     r = sub.add_parser(
         "speedups", help="kernels' measured speedups as an inferasim.kernel_speedups file"

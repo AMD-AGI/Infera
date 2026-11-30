@@ -101,6 +101,23 @@ def test_offered_load_below_capacity_leaves_the_engine_idle():
     assert pool.decode_ms == pytest.approx(225.0)
 
 
+def test_collective_latency_floor_raises_decode_comm_share():
+    extras = {"serving_continuous_batching": True, "comm_decode_total_ms": 0.5, "comm_decode_collectives": 128}
+    (off,) = serving_loads(_perf(extras=extras), _config())
+    (on,) = serving_loads(_perf(extras=extras), _config(), collective_latency_us=40.0)
+    assert off.decode_comm_share == pytest.approx(0.05)
+    # 128 collectives x 40 us = 5.12 ms of a 10 ms step.
+    assert on.decode_comm_share == pytest.approx(0.512)
+
+
+def test_collective_latency_floor_never_lowers_or_applies_without_collectives():
+    extras = {"serving_continuous_batching": True, "comm_decode_total_ms": 6.0, "comm_decode_collectives": 10}
+    (pool,) = serving_loads(_perf(extras=extras), _config(), collective_latency_us=40.0)
+    assert pool.decode_comm_share == pytest.approx(0.6)
+    (dp,) = serving_loads(_perf(), _config(), collective_latency_us=40.0)
+    assert dp.decode_comm_share == 0.0
+
+
 def test_saturated_load_ignores_utilization():
     extras = {"offered_request_rate": 50.0, "utilization": 0.25, "saturated": True}
     (pool,) = serving_loads(_perf(extras=extras), _config())

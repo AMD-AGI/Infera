@@ -60,6 +60,8 @@ class Phase:
     hbm: float = 0.0
     link: float = 0.0
     clock_sensitivity: float = 1.0
+    # Clocked dynamic power relative to the kernels the phase was projected with (see kernel_factors).
+    power_factor: float = 1.0
 
     def stretched_time_ms(self, s: float, s0: float = 1.0) -> float:
         """Duration at relative clock *s* of a phase timed at relative clock *s0*."""
@@ -169,7 +171,7 @@ class ParametricPowerModel:
         c = self.profile.coefficients
         s = max(s, 1e-6)
         stretch = phase.stretched_time_ms(s, s0) / phase.time_ms if phase.time_ms > 0 else 1.0
-        clocked = c.busy_w * _clamp01(phase.busy) + c.matrix_w * _clamp01(phase.matrix)
+        clocked = (c.busy_w * _clamp01(phase.busy) + c.matrix_w * _clamp01(phase.matrix)) * max(phase.power_factor, 0.0)
         unclocked = (c.hbm_w * _clamp01(phase.hbm) + c.link_w * _clamp01(phase.link)) / stretch
         return self.profile.idle_w + (s**self.profile.alpha) * clocked + unclocked
 

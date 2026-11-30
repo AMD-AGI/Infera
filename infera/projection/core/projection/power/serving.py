@@ -237,7 +237,18 @@ def _clamp01(x: float) -> float:
     return 0.0 if x < 0.0 else 1.0 if x > 1.0 else x
 
 
-def serving_loads(perf: Any, inference_config: Any) -> list[PoolLoad]:
+def collective_wait_share(share: float, collectives: float, latency_us: float, step_ms: float) -> float:
+    """Decode communication share, raised to the time *collectives* spend at a per-collective latency floor.
+
+    Priced by bytes, the small all-reduces of a tensor-parallel decode step look free; each one still costs at least
+    a launch-and-synchronize latency during which the GPU reports busy but draws little power.
+    """
+    if latency_us <= 0 or collectives <= 0 or step_ms <= 0:
+        return share
+    return max(share, min(MAX_COMM_SHARE, collectives * latency_us / 1000.0 / step_ms))
+
+
+def serving_loads(perf: Any, inference_config: Any, collective_latency_us: float = 0.0) -> list[PoolLoad]:
     """Per-pool GPU time split for the projected steady state."""
     req = inference_config.request_config
     extras = getattr(perf, "extras", None) or {}
@@ -248,8 +259,11 @@ def serving_loads(perf: Any, inference_config: Any) -> list[PoolLoad]:
     # Prompt tokens per second the deployment has to process to sustain its
     # generation rate; billed tokens, as the prefill throughput is.
     prompt_tps = decode_tps * input_len / output_len if output_len > 0 else prefill_tps
-    decode_comm = _share(
-        float(extras.get("comm_decode_total_ms", 0.0) or 0.0), float(perf.decode_step_latency_ms)
+    decode_comm = collective_wait_share(
+        _share(float(extras.get("comm_decode_total_ms", 0.0) or 0.0), float(perf.decode_step_latency_ms)),
+        float(extras.get("comm_decode_collectives", 0) or 0),
+        collective_latency_us,
+        float(perf.decode_step_latency_ms),
     )
 
     if perf.is_disaggregated:
@@ -742,7 +756,7 @@ def project_serving_power(
     cap = resolve_cap_w(config, cap_w, profile)
     mode = cap_mode or config.cap_mode
     s0 = min(1.0, float(base_clock_mhz) / profile.peak_clock_mhz) if base_clock_mhz else 1.0
-    loads = serving_loads(perf, inference_config)
+    loads = serving_loads(perf, inference_config, config.collective_latency_us)
     phases = [pool_phases(load, fps) for load in loads]
 
     def solve(c: float) -> list[PoolPower]:
