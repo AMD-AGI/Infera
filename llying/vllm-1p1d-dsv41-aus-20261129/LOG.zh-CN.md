@@ -60,4 +60,10 @@
 - n10-29：amdgpu 6.16.13 + peer memory → MR_MODE=peermem（`cluster.aus.sh` 按驱动版本自动选；`_d_classic_abrt.inc` 在 6.16 上不预加载 GEM 分配器）。
 - 节点上有 P4D4 遗留容器（vpd-*，11-28 起）：经用户同意删除 vpd-decode / vpd-etcd；vpd-prefill 内有卡在驱动里的僵尸进程（`Zl`，KFD 进程记录仍在），**GPU 1、2 各被占约 48% 显存**，需管理员 / 重启。改用 P = GPU 0,3、D = GPU 4,5。
 - 微基准（`scripts/node_bench.sh`）：RCCL 16k AG/RS pair 0,3 = 55.3 / 54.2 GB/s，pair 4,5 = 56.4 / 50.9 GB/s（crusoe 53.9 / 52.9）；bf16 GEMM 1,420–1,456 TFLOP/s。
-- b01 = c8 @ c768（GATE=1）作为本节点基线。
+- 两套栈同节点并行：放弃。每卡 GTT / TTM 全局上限 1.62 TB（内存一半），一套栈已用 ~1 TB 驱动管理的主机内存（UMBP 418 GiB + Engram 2×189 GiB），第二套放不下（除非缩小 UMBP，配置不可比）。kit `PORT_SHIFT`（默认 0）、`pipeline_aus2.sh` / `run_aus2.sh` 保留备用。
+- 遗留僵尸进程随后被内核回收，GPU 1、2 恢复空闲（rocm-smi 与 HIP 编号不同：HIP 0,3,4,5 = rocm-smi 1,3,4,7）。
+
+| 轮 | 配置 | 端到端 | TTFT p50/p90 | 交互 p50 | 备注 |
+|---|---|---|---|---|---|
+| b01 | c8 @ c768（GATE=1：gsm8k 0.980，needle 全对），peermem | **588,822** | 3.14 / 11.51 | 34.9 | n10-29 基线（同配置 n04-29 581,296，节点差 +1.3%） |
+| b02 | c9 = c8 + P MoE 分块 v2（K=3） | 进行中 | | | |
