@@ -71,7 +71,8 @@ while [ ! -e "$H/STOP" ] && [ ! -e "$H/STOP-$node" ]; do
     if [ -z "$item" ]; then
         touch "$H/hb-$node"
         # HOLDER_EXIT_WHEN_EMPTY=1: end the runner (and so the job, releasing the node) after 10 empty minutes.
-        if [[ "${HOLDER_EXIT_WHEN_EMPTY:-0}" == 1 ]]; then
+        # holder/KEEP: keep the node (and the job) even when the queues are empty.
+        if [[ "${HOLDER_EXIT_WHEN_EMPTY:-0}" == 1 && ! -e "$H/KEEP" ]]; then
             idle=$(( ${idle:-0} + 15 )); (( idle >= 600 )) && { say "queues empty for 10 min; exiting (job releases the node)"; break; }
         fi
         sleep 15; continue
