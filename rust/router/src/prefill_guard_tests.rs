@@ -320,3 +320,44 @@ async fn nats_prefill_holds_load_until_a_terminal_frame() {
         assert_eq!(*counts.finished.lock().unwrap(), ["p", "d"]);
     }
 }
+
+#[tokio::test]
+async fn serial_vllm_holds_prefill_load_until_decode_unless_completion_mode() {
+    for mode in [PrefillGuardRelease::Decode, PrefillGuardRelease::Completion] {
+        let reply = || async { axum::Json(serde_json::json!({"choices": []})) };
+        let (p_url, ps) =
+            server(axum::Router::new().route("/v1/completions", axum::routing::post(reply))).await;
+        let release = Arc::new(Notify::new());
+        let held = release.clone();
+        let (d_url, ds) = server(axum::Router::new().route(
+            "/v1/completions",
+            axum::routing::post(move || {
+                let held = held.clone();
+                async move {
+                    held.notified().await;
+                    axum::Json(serde_json::json!({"choices": []}))
+                }
+            }),
+        ))
+        .await;
+        let counts = Arc::new(Counts::default());
+        let st = state(mode);
+        let body: Map<String, Value> =
+            serde_json::from_value(serde_json::json!({"model": "model", "prompt": "x"})).unwrap();
+        let g = guard(counts.clone());
+        let (p, d) = (target(p_url), target(d_url));
+        let task = tokio::spawn(async move {
+            vllm_serial_pull(&st, &p, &d, "/v1/completions", body.clone(), body, false, g).await
+        });
+        // The prefill has answered and the decode is held open.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let p_released = counts.finished.lock().unwrap().iter().any(|x| x == "p");
+        assert_eq!(p_released, mode == PrefillGuardRelease::Completion);
+        release.notify_one();
+        assert_eq!(task.await.unwrap().status(), StatusCode::OK);
+        finished(&counts, "d").await;
+        finished(&counts, "p").await;
+        ps.abort();
+        ds.abort();
+    }
+}

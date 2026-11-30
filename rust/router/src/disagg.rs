@@ -413,7 +413,7 @@ async fn serial_pull(
         tracker.finish();
         return json_error(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string());
     }
-    serial_decode(state, d, path, d_body, stream, guard, tracker).await
+    serial_decode(state, d, path, d_body, stream, guard, tracker, false).await
 }
 
 /// vLLM Mooncake, serial: POST the prefill (one token, KV kept for the decode to pull) and wait
@@ -488,13 +488,17 @@ async fn vllm_serial_pull(
         tracker.finish();
         return json_error(status, &msg);
     }
-    drop(guard.take_first());
+    // Release the prefill's load now only in `--pd-prefill-guard-release completion` mode, as
+    // the concurrent path does; otherwise it is held until the decode ends.
+    drop(take_prefill_guard(state, &mut guard));
     drop(prefill_session);
-    serial_decode(state, d, path, d_body, stream, guard, tracker).await
+    serial_decode(state, d, path, d_body, stream, guard, tracker, true).await
 }
 
 /// The decode leg of a serial pull: unary, or the decode's SSE stream with the guard released
-/// when it ends.
+/// when it ends. `track_done` keeps the stream's SSE terminator tracking (a stream is complete
+/// only once its `[DONE]` arrived), as the concurrent vLLM path has; nothing listens for the end.
+#[allow(clippy::too_many_arguments)]
 async fn serial_decode(
     state: &AppState,
     d: &RouteTarget,
@@ -503,6 +507,7 @@ async fn serial_decode(
     stream: bool,
     guard: ActiveGuard,
     mut tracker: crate::metrics::RequestTracker,
+    track_done: bool,
 ) -> Response {
     dp::insert_body_rank(&mut d_body, d);
     let d_url = format!("{}{}", d.worker.url, path);
@@ -525,7 +530,7 @@ async fn serial_decode(
                     request_id: String::new(),
                     stall_warn: state.stream_stall_warn,
                 },
-                None,
+                track_done.then(|| oneshot::channel().0),
                 Some(tracker),
             )))
             .expect("stream response is valid"),

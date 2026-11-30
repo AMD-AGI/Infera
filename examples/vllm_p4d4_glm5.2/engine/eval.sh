@@ -55,6 +55,12 @@ if [[ "${SKIP_AL_GATE:-0}" != 1 ]]; then
         -e "AIPERF_SERVER_URL=$ROUTER_URL" -e "AIPERF_SERVER_METRICS_URLS=$metrics" \
         "$IMAGE" -c "$venv && python3 -m infx.bench.speedbench --output-dir '$out/al-gate' && python3 -m infx.bench al-gate" \
         2>&1 | tee "$out/al-gate.log" || a_rc=$?
+    # The gate itself is report-only (exits 0 below or above the band, or without
+    # counters): require its verdict.
+    verdict="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("status", "missing"))' \
+        "$out/al-gate/al_gate_al_gate.json" 2>/dev/null || echo missing)"
+    echo "AL gate verdict: $verdict"
+    [[ "$a_rc" != 0 || "$verdict" == pass ]] || a_rc=1
 fi
 echo "gsm8k_rc=$g_rc al_gate_rc=$a_rc" | tee "$out/eval-rc.txt"
 [[ "$g_rc" == 0 && "$a_rc" != [1-9]* ]]

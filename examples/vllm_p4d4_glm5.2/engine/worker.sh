@@ -127,7 +127,7 @@ mounts=(-v "$MODEL:$MODEL:ro" -v "$RUN_DIR/config:$RUN_DIR/config:ro" -v "$CTR-c
 # The image has no render group: add the host's group ids.
 groups=()
 for g in video render; do
-    gid="$(getent group "$g" | cut -d: -f3)"
+    gid="$(getent group "$g" | cut -d: -f3 || true)"
     [[ -z "$gid" ]] || groups+=(--group-add "$gid")
 done
 
