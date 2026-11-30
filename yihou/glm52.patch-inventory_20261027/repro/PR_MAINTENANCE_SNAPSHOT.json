@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-11-30T12:10:02.438315+00:00",
+  "checked_at_utc": "2026-11-30T15:14:39.114349+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -50,11 +50,11 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T04:30:50Z",
+      "updatedAt": "2026-11-30T12:11:32Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "4940c008456bd46bde1e4368cfe0008fa7c5178f",
-      "baseRefOid": "1b9e16f8bf271dbbf4690f4ded3ece12a4e962fe",
+      "headRefOid": "6c2ecd359a973168d24bc4403ad5959774d465d9",
+      "baseRefOid": "baf1dbedbdfdd45ef1f77740c7a9752b520998c0",
       "headRefName": "rocm-aiter-fa-skip-swa-chunk-meta",
       "baseRefName": "main",
       "mergeable": "MERGEABLE",
@@ -87,8 +87,9 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
+        "FAILURE": 2,
         "SKIPPED": 1,
-        "SUCCESS": 6
+        "SUCCESS": 96
       },
       "checks_url": "https://github.com/vllm-project/vllm/pull/69541/checks"
     },
@@ -97,7 +98,7 @@
       "number": 69540,
       "url": "https://github.com/vllm-project/vllm/pull/69540",
       "title": "[KV Offload] Remove O(n) heap compaction stalls in CPU LRU policy",
-      "state": "OPEN",
+      "state": "MERGED",
       "isDraft": false,
       "owned": true,
       "author": {
@@ -106,15 +107,15 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T12:07:50Z",
-      "mergedAt": null,
-      "closedAt": null,
+      "updatedAt": "2026-11-30T12:24:39Z",
+      "mergedAt": "2026-11-30T12:24:39Z",
+      "closedAt": "2026-11-30T12:24:39Z",
       "headRefOid": "fc0d568a2c15abc6e4e2edd8ef763434ad361858",
       "baseRefOid": "1b9e16f8bf271dbbf4690f4ded3ece12a4e962fe",
       "headRefName": "kv-offload-lru-no-heap-compaction",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "APPROVED",
       "labels": [
         {
@@ -144,9 +145,8 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "CANCELLED": 1,
-        "IN_PROGRESS": 1,
         "SKIPPED": 2,
-        "SUCCESS": 77
+        "SUCCESS": 80
       },
       "checks_url": "https://github.com/vllm-project/vllm/pull/69540/checks"
     },
@@ -635,11 +635,11 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-29T03:47:59Z",
+      "updatedAt": "2026-11-30T15:09:01Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "d6cb51b6500fb5033b5a0fb8789ebd04acee59a7",
-      "baseRefOid": "5f241eb8ba6cb43b5dde2d0e57f3ab1c482202ef",
+      "headRefOid": "8c69beb3b8557a01c4b204d3d5495bc11ade5d4d",
+      "baseRefOid": "82d51db75150c3d5061784b117e16b2ddd5f7ffb",
       "headRefName": "yihou/kf-gluon-indexer-logits-gfx950",
       "baseRefName": "main",
       "mergeable": "MERGEABLE",
@@ -689,8 +689,8 @@
       "unresolved_review_threads": 1,
       "latest_check_counts": {
         "FAILURE": 1,
-        "SKIPPED": 34,
-        "SUCCESS": 10
+        "SKIPPED": 37,
+        "SUCCESS": 11
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/47897/checks"
     },
@@ -805,10 +805,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T09:16:50Z",
+      "updatedAt": "2026-11-30T12:10:18Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "c0921a56e9469458b59da75c0babef0997159431",
+      "headRefOid": "67e700a5dc3a202196b83b5243ac887b225c0bff",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -998,10 +998,9 @@
       "unresolved_review_threads": 1,
       "latest_check_counts": {
         "FAILURE": 2,
-        "IN_PROGRESS": 1,
         "QUEUED": 1,
         "SKIPPED": 85,
-        "SUCCESS": 53
+        "SUCCESS": 54
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/47276/checks"
     },
@@ -1535,9 +1534,9 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "IN_PROGRESS": 1,
-        "QUEUED": 6,
+        "QUEUED": 3,
         "SKIPPED": 32,
-        "SUCCESS": 41
+        "SUCCESS": 50
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/46822/checks"
     },
@@ -1723,8 +1722,8 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 3,
-        "QUEUED": 6,
+        "FAILURE": 8,
+        "QUEUED": 1,
         "SKIPPED": 84,
         "SUCCESS": 79
       },
@@ -3966,8 +3965,8 @@
       "baseRefOid": "2ccbdab65fb1fb4dab302f823b78cc575723d19b",
       "headRefName": "fix/eager-idle-active-attention-backend",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -5190,8 +5189,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
