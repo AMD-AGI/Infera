@@ -118,9 +118,14 @@
 | R5 | D MoE 通信 FP8（MXFP8 dispatch 精确 + FP8 combine 有 ~1.7–2% 相对误差）进图 | 只做精确的 dispatch | +7.2%；combine 的数值变化与 P 侧 b4 同类，门禁通过 | 去掉 `VPD_FP8_COMBINE_G` |
 | R6 | 每请求现算 / 主机内存压力：UMBP 800 + Engram 接近 TTM 上限（~1.2 TB / 1.62 TB） | 更小的池 | 收益大于起栈期规整代价 | 同 R2 |
 | R7 | 放弃两套栈同节点并行 | 缩小 UMBP 跑两套 | 配置不可比 | — |
+| R9 | DSpark 草稿长度 k=5 → 4（AL 3.26，按黄金曲线）作为候选测试 | 保持 k=5 | InferenceX PR_REVIEW_CHECKLIST 明确允许任选支持的草稿长度（必须用该长度的黄金 AL）；D 是瓶颈，每请求每步少验证 1 个 token；收益取决于 D 每请求成本中按 token 计的比例，用 k=4 的 D 步斜率判断是否再测 k=3 | arm 不设 SPEC_K / GOLDEN_AL（默认 5 / 3.51） |
 | R8 | n06-25 继续使用 | 换节点 | d01 慢是一次性问题：开局 2.29 TB 页缓存 → 回收 / 规整；d02 早期 P 满步 253 ms ≈ n10-29 b04 247 ms（d01 310 ms），起栈 919 → 360 s | — |
 
 ## P FP4 直通（analysis/p-fp4-passthrough.zh-CN.md）
 - aiter 的 a4w4（>512 token 的 tuned 行是分离的 `per_1x32_mx_quant_hip` + `mxfp4_moe_sort_hip`）接受 fp4x2 + a1_scale，只做 scale 排序；旧注释"不安全"是错的。vLLM 侧需修 `AiterMxfp4Experts.moe_problem_size`（fp4 报 2K）。
 - 16k token / rank、K=3：MoE 层 5.65 → 5.40 ms（−0.26 ms），43 层约 −11 ms / 满步（~4%），峰值显存 −260 MiB。数值：相对 c14 变化 ~0.14（修 bug）→ GATE=1。
 - 新顺序：d03 = c15 @ c832（GATE=1）→ d04 = c16（c15 + UMBP lazy offload）。
+
+## vLLM 特性 / 上游 PR 调研（analysis/vllm-feature-survey.zh-CN.md）
+排名：① DSpark k=5→4/3（黄金 AL 3.26 / 2.90；规则允许任选草稿长度）② D 显存回收（decode `--max-num-batched-tokens` 4096 等）③ vllm#57523 DSV4.1 原生 KV 格式（528 B 记录 +9% KV；NVFP4 288 B +26%，需确认规则）④ vllm#66705 P 侧 shortest_prefill_first ⑤ D kernel 组合（#65742 单 kernel top-k、#68996 FlyDSL sparse-MLA decode、#69017 FlyDSL mHC）⑥ vllm#67800 + aiter#7997 sparse-MLA prefill 融合 RoPE / fp8 cast ⑦ UMBP 修复（#70776、#65597 异步加载、#70360）⑧ P PP2（上游已修大部分阻碍：#64051/#63617、#64642、#69577、#68559）⑨ aiter stage-2 epilogue 小改 ⑩ Engram（#64082 两条 leg 共享主机表，可释放 ~189 GiB 给 UMBP）。
+执行顺序：d03 c15（修 bug）→ d04 c17（k=4）→ 依结果 k=3 / D 显存回收 → UMBP lazy → #57523 528 B KV → #66705 / UMBP 修复 → kernel 组合；每项后重扫并发（可到 c928）。
