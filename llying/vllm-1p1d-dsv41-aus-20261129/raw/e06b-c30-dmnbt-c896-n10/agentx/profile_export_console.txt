@@ -1,0 +1,130 @@
+
+
+                                                       NVIDIA AIPerf | Error Summary                                                        
+┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┓
+┃ Code ┃                        Type ┃ Message                                                                                     ┃ Count ┃
+┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━┩
+│  N/A │ InvalidInferenceResultError │ InvalidInferenceResultError('Invalid inference result: No responses with actual content     │     1 │
+│      │                             │ were received from the server (only usage/metadata, null/empty data, or [DONE] markers)')   │       │
+└──────┴─────────────────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────┴───────┘
+
+
+                                                   NVIDIA AIPerf | LLM Metrics: Effective                                                   
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃                     Metric ┃            avg ┃    min ┃            max ┃            p99 ┃            p90 ┃            p50 ┃           std ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│      Effective Concurrency │         685.44 │   0.00 │         958.00 │         942.00 │         867.00 │         712.00 │        171.67 │
+│                 (requests) │                │        │                │                │                │                │               │
+│           Effective Decode │      20,318.01 │   0.00 │   3,901,679.18 │      39,729.15 │      23,584.34 │      21,562.55 │     15,299.86 │
+│    Throughput (tokens/sec) │                │        │                │                │                │                │               │
+│          Effective Prefill │   2,713,198.28 │   0.00 │   7,087,625.52 │   4,577,465.97 │   3,651,366.84 │   2,748,817.45 │    807,145.88 │
+│    Throughput (tokens/sec) │                │        │                │                │                │                │               │
+│           Effective Decode │         590.84 │   0.00 │         815.00 │         777.00 │         721.00 │         629.00 │        153.24 │
+│     Concurrency (requests) │                │        │                │                │                │                │               │
+│          Effective Prefill │          94.60 │   0.00 │         679.00 │         557.00 │         210.00 │          56.00 │        100.25 │
+│     Concurrency (requests) │                │        │                │                │                │                │               │
+│ Effective Total Throughput │   2,733,516.30 │   0.00 │   7,101,435.77 │   4,598,045.86 │   3,672,509.47 │   2,770,112.17 │    808,901.26 │
+│               (tokens/sec) │                │        │                │                │                │                │               │
+│           Effective Decode │          37.66 │   0.00 │     222,865.94 │         119.83 │          50.90 │          34.62 │         54.73 │
+│        Throughput Per User │                │        │                │                │                │                │               │
+│          (tokens/sec/user) │                │        │                │                │                │                │               │
+│          Effective Prefill │      47,623.62 │   0.00 │     151,473.40 │     105,561.65 │      83,798.55 │      48,112.00 │     27,018.32 │
+│        Throughput Per User │                │        │                │                │                │                │               │
+│          (tokens/sec/user) │                │        │                │                │                │                │               │
+│  Tokens In Flight (tokens) │ 111,690,953.16 │   0.00 │ 157,428,016.02 │ 147,122,243.19 │ 128,716,273.92 │ 120,538,618.70 │ 30,691,711.58 │
+│          Effective Latency │      31,913.19 │ 693.38 │   1,765,612.46 │     253,792.24 │      67,288.54 │      16,604.25 │     54,496.04 │
+│            (CO-aware) (ms) │                │        │                │                │                │                │               │
+└────────────────────────────┴────────────────┴────────┴────────────────┴────────────────┴────────────────┴────────────────┴───────────────┘
+                                                    NVIDIA AIPerf | LLM Metrics: Active                                                     
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━┓
+┃                               Metric ┃          avg ┃       min ┃          max ┃          p99 ┃          p90 ┃          p50 ┃        std ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━┩
+│             Active Decode Throughput │    20,381.54 │      0.00 │ 3,901,679.18 │    39,763.96 │    23,593.15 │    21,571.26 │  15,281.45 │
+│                         (tokens/sec) │              │           │              │              │              │              │            │
+│            Active Prefill Throughput │ 2,739,097.48 │ 39,446.09 │ 7,087,625.52 │ 4,583,306.08 │ 3,655,737.63 │ 2,756,997.69 │ 766,004.49 │
+│                         (tokens/sec) │              │           │              │              │              │              │            │
+│    Active Decode Throughput Per User │        37.77 │      0.00 │   222,865.94 │       120.08 │        50.98 │        34.63 │      54.77 │
+│                    (tokens/sec/user) │              │           │              │              │              │              │            │
+│   Active Prefill Throughput Per User │    48,078.21 │  3,090.29 │   151,473.40 │   105,656.37 │    83,904.44 │    48,493.25 │  26,741.39 │
+│                    (tokens/sec/user) │              │           │              │              │              │              │            │
+│ Active Total Throughput (tokens/sec) │ 2,741,145.20 │     38.14 │ 7,101,435.77 │ 4,599,660.12 │ 3,673,758.04 │ 2,772,382.28 │ 797,016.59 │
+└──────────────────────────────────────┴──────────────┴───────────┴──────────────┴──────────────┴──────────────┴──────────────┴────────────┘
+                                                  NVIDIA AIPerf | LLM Metrics: Usage                                                  
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━┓
+┃                                 Metric ┃              avg ┃    min ┃        max ┃        p99 ┃        p90 ┃       p50 ┃        std ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━┩
+│           Usage Prompt Tokens (tokens) │       126,319.64 │ 167.00 │ 950,840.00 │ 635,459.82 │ 267,663.20 │ 89,498.00 │ 128,416.82 │
+│       Usage Completion Tokens (tokens) │           946.96 │   1.00 │  59,902.00 │   8,399.90 │   2,142.00 │    412.00 │   1,844.31 │
+│        Usage Reasoning Tokens (tokens) │           464.16 │   0.00 │   7,105.00 │   2,259.00 │   1,093.00 │    300.00 │     479.25 │
+│            Usage Total Tokens (tokens) │       127,266.60 │ 184.00 │ 959,372.00 │ 637,062.18 │ 269,260.80 │ 90,406.00 │ 128,703.11 │
+│     Total Usage Prompt Tokens (tokens) │ 9,876,048,686.00 │    N/A │        N/A │        N/A │        N/A │       N/A │        N/A │
+│ Total Usage Completion Tokens (tokens) │    74,035,915.00 │    N/A │        N/A │        N/A │        N/A │       N/A │        N/A │
+│  Total Usage Reasoning Tokens (tokens) │    36,289,195.00 │    N/A │        N/A │        N/A │        N/A │       N/A │        N/A │
+│      Total Usage Total Tokens (tokens) │ 9,950,084,601.00 │    N/A │        N/A │        N/A │        N/A │       N/A │        N/A │
+└────────────────────────────────────────┴──────────────────┴────────┴────────────┴────────────┴────────────┴───────────┴────────────┘
+                                                        NVIDIA AIPerf | LLM Metrics                                                         
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━┓
+┃                                       Metric ┃          avg ┃      min ┃          max ┃        p99 ┃        p90 ┃       p50 ┃        std ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━┩
+│                     Time to First Token (ms) │     4,404.57 │   518.09 │    62,587.41 │  26,334.81 │   9,632.90 │  2,450.59 │   5,068.19 │
+│                    Time to Second Token (ms) │        93.69 │     0.00 │     2,152.58 │     233.61 │     115.05 │     95.03 │      46.65 │
+│              Time to First Output Token (ms) │    20,925.18 │ 1,073.78 │   169,101.07 │  85,810.88 │  45,470.14 │ 15,174.58 │  18,155.42 │
+│                         Request Latency (ms) │    31,912.06 │   692.55 │ 1,765,611.76 │ 253,791.44 │  67,290.36 │ 16,603.29 │  54,496.19 │
+│                         Decode Duration (ms) │    27,507.49 │     0.00 │ 1,763,698.38 │ 248,256.39 │  62,325.73 │ 11,781.75 │  54,140.36 │
+│                    Full Decode Duration (ms) │    27,508.64 │     0.03 │ 1,763,698.60 │ 248,257.36 │  62,327.20 │ 11,782.38 │  54,140.44 │
+│                     Inter Token Latency (ms) │        29.10 │     0.00 │       131.35 │      35.50 │      33.42 │     29.55 │       4.77 │
+│            Full-Response Inter Token Latency │        29.10 │     0.09 │       131.58 │      35.52 │      33.43 │     29.56 │       4.77 │
+│                                         (ms) │              │          │              │            │            │           │            │
+│             Output Token Throughput Per User │        39.67 │     7.61 │   118,625.53 │      77.21 │      39.21 │     33.84 │     617.15 │
+│                            (tokens/sec/user) │              │          │              │            │            │           │            │
+│                  E2E Output Token Throughput │        26.21 │     0.03 │       177.51 │      58.99 │      33.87 │     26.98 │      10.05 │
+│                            (tokens/sec/user) │              │          │              │            │            │           │            │
+│    Full-Response Output Token Throughput Per │        36.53 │     7.60 │    11,384.49 │      77.35 │      39.22 │     33.83 │      55.81 │
+│                                         User │              │          │              │            │            │           │            │
+│                            (tokens/sec/user) │              │          │              │            │            │           │            │
+│              Output Sequence Length (tokens) │       946.96 │     1.00 │    59,902.00 │   8,399.90 │   2,142.00 │    412.00 │   1,844.31 │
+│               Input Sequence Length (tokens) │   126,319.64 │   167.00 │   950,840.00 │ 635,459.82 │ 267,663.20 │ 89,498.00 │ 128,416.82 │
+│         Output Token Throughput (tokens/sec) │    20,339.52 │      N/A │          N/A │        N/A │        N/A │       N/A │        N/A │
+│          Input Token Throughput (tokens/sec) │ 2,713,198.28 │      N/A │          N/A │        N/A │        N/A │       N/A │        N/A │
+│            Request Throughput (requests/sec) │        21.48 │      N/A │          N/A │        N/A │        N/A │       N/A │        N/A │
+│         Completed Requests (Success + Error) │    78,184.00 │      N/A │          N/A │        N/A │        N/A │       N/A │        N/A │
+│                                   (requests) │              │          │              │            │            │           │            │
+│                       Request Error Rate (%) │         0.00 │      N/A │          N/A │        N/A │        N/A │       N/A │        N/A │
+│                     Request Count (requests) │    78,183.00 │      N/A │          N/A │        N/A │        N/A │       N/A │        N/A │
+│        Full Decode Duration (error-adjusted) │          N/A │     0.03 │          N/A │ 248,449.73 │  62,343.56 │ 11,783.22 │        N/A │
+│                                         (ms) │              │          │              │            │            │           │            │
+│             Request Latency (error-adjusted) │          N/A │   692.55 │          N/A │ 253,801.31 │  67,300.10 │ 16,603.30 │        N/A │
+│                                         (ms) │              │          │              │            │            │           │            │
+│         Time to First Token (error-adjusted) │          N/A │   518.09 │          N/A │  26,339.65 │   9,633.24 │  2,450.63 │        N/A │
+│                                         (ms) │              │          │              │            │            │           │            │
+│             Decode Duration (error-adjusted) │          N/A │     0.00 │          N/A │ 248,447.45 │  62,342.90 │ 11,782.94 │        N/A │
+│                                         (ms) │              │          │              │            │            │           │            │
+│            Full-Response Inter Token Latency │          N/A │     0.09 │          N/A │      35.53 │      33.43 │     29.56 │        N/A │
+│                             (error-adjusted) │              │          │              │            │            │           │            │
+│                                         (ms) │              │          │              │            │            │           │            │
+│         Inter Token Latency (error-adjusted) │          N/A │     0.00 │          N/A │      35.50 │      33.42 │     29.55 │        N/A │
+│                                         (ms) │              │          │              │            │            │           │            │
+│             Theoretical Prefix Cache Hit (%) │        96.70 │      N/A │          N/A │        N/A │        N/A │       N/A │        N/A │
+└──────────────────────────────────────────────┴──────────────┴──────────┴──────────────┴────────────┴────────────┴───────────┴────────────┘
+
+Token usage is reported but no prompt-cache read tokens were seen (usage.prompt_tokens_details.cached_tokens absent). If your server uses 
+prefix/KV caching, enable cache reporting so AIPerf can populate the prompt-cache metrics: vLLM --enable-prompt-tokens-details, SGLang 
+--enable-cache-report (TRT-LLM reports it by default).
+
+╭───────────────────────────────── Output Sequence Length Mismatch Warning ─────────────────────────────────╮
+│  1,330 of 78,183 requests (1.7%) have output length differing from requested by more than the threshold.  │
+│  Threshold (tokens): min(requested x 5%, 50)                                                              │
+│  Average mismatch: -0.6%                                                                                  │
+│                                                                                                           │
+│  Why: Server hit EOS token before reaching requested output length.                                       │
+│                                                                                                           │
+│  Fix Options:                                                                                             │
+│    - --extra-inputs ignore_eos:true - Generate until max_tokens (vLLM, TensorRT-LLM)                      │
+│    - --extra-inputs min_tokens:<N> - Set minimum output length (vLLM, TensorRT-LLM, SGLang)               │
+│    - --use-server-token-count - Use server-reported token counts if tokenizer mismatch suspected          │
+│                                                                                                           │
+│  Diagnostics:                                                                                             │
+│    - Review profile_export.jsonl -> osl_mismatch_diff_pct for per-request values                          │
+│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_PCT_THRESHOLD=5                                                  │
+│    - Adjust: AIPERF_METRICS_OSL_MISMATCH_MAX_TOKEN_THRESHOLD=50                                           │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
