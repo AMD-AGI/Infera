@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/perf_apps/liyingli/bench_agentx/dsv41-opt-20261129/w/scripts/compare_runs.py", line 107, in <module>
+    main()
+  File "/perf_apps/liyingli/bench_agentx/dsv41-opt-20261129/w/scripts/compare_runs.py", line 92, in main
+    gauges, hists = load(f"{d}/server_metrics_export.csv", portmap)
+  File "/perf_apps/liyingli/bench_agentx/dsv41-opt-20261129/w/scripts/compare_runs.py", line 46, in load
+    rows = list(csv.reader(line for line in open(path) if not line.startswith("#")))
+FileNotFoundError: [Errno 2] No such file or directory: './server_metrics_export.csv'
