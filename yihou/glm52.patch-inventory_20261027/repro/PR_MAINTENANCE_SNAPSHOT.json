@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-01T00:10:48.071669+00:00",
+  "checked_at_utc": "2026-12-01T03:11:07.728550+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -805,10 +805,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T21:08:10Z",
+      "updatedAt": "2026-12-01T00:11:04Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "0e40104e77397bdbf8116aaa55ef7274e1a65fb1",
+      "headRefOid": "7375aeb6706389bc605600610608f58201eb4f31",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -1381,7 +1381,7 @@
       "number": 46824,
       "url": "https://github.com/sgl-project/sglang/pull/46824",
       "title": "[Fix] disaggregation: Relayout DCP-sharded DSA draft KV with the target",
-      "state": "OPEN",
+      "state": "CLOSED",
       "isDraft": true,
       "owned": true,
       "author": {
@@ -1390,9 +1390,9 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-02T04:21:11Z",
+      "updatedAt": "2026-12-01T01:27:24Z",
       "mergedAt": null,
-      "closedAt": null,
+      "closedAt": "2026-12-01T01:27:24Z",
       "headRefOid": "1bcfc52149011aae08502e9da0620b0325492799",
       "baseRefOid": "e0c7992d0d48c8085655752de7a9f43bf1862bbc",
       "headRefName": "yihou/pd-dcp-sharded-draft-20261027",
@@ -1483,8 +1483,8 @@
       "baseRefOid": "8ccd7e56df8783bed59dbd57346ee7eba3f1dfd5",
       "headRefName": "yihou/rocm-dsa-eager-idle-20261027",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1666,8 +1666,8 @@
       "baseRefOid": "b323e8e6e3aacfe606b11a2ef51ae73bc8b283a7",
       "headRefName": "fix/offloader-keep-is-shuffled",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -5186,8 +5186,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -6337,8 +6337,8 @@
       "baseRefOid": "e33cd0c3a10474c7a0f6efeb69ce2cf4b7a55021",
       "headRefName": "fix/issue-46829-bug-rocm-absorb-bmm-hand-confi",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
