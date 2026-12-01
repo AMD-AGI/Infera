@@ -104,3 +104,27 @@ Hyperloom key `.secrets/hyperloom_api_key` — never print/log/commit.
   ws_v1_packed_20261124, runs_round2_20261124). Requests oai/agentx/burst filed; on the first grant: cru_workset_run.sh
   (baseline validation) -> cru_forge_launch.sh fresh 0-3 + gpu-burn 4-7; release the extra requests per node policy.
   Also asked: (a) packup all experiments, (b) add the "timed region is not the kernel" trap to the infera KB task.
+- 11-25 07:43Z round 3 restarted on 310862 (v3-001) with prior-round briefs (forge/prior/program_<op>.md, --program-md-file
+  on fresh runs). Forge's experience KB did not warm-start round 3: the kernel key became "pack_tail" (first Triton
+  kernel in the zero-copy baseline) instead of "mega_mhc". v3-246 (310683) degraded ~05:33Z (GPUs ~400x slower), excluded.
+- 11-25 08:35Z round 3 on v3-140 (311081), burn on 6-7 only. v3-001 (310862) degraded 08:27Z like v3-246 (cause unknown,
+  clocks ~2400 MHz, not a throttle). Concurrent fresh starts gave wrong baselines (bf16_d 0.0455 vs 0.017; prefill
+  0.33/0.35 vs 0.19/0.23 ms); restarted those alone -> correct. cru_forge_launch.sh now waits for each baseline.
+
+## RESUME POINT (2026-11-25 09:05Z, session restart requested by the user)
+- Node: crusoe oai job 311081 (crsuse2-m2m-v3-140), request r-1125130539-4fea, until 12:05Z. Burn gemm_bf16 on GPUs 6-7
+  (healthy ~85 ops/s @1400 W; reports /home/yihou/.local/state/yihou-gpu-stress/crsuse2-m2m-v3-140/). Excluded v3-246,
+  v3-001 (all-GPU ~400x slowdown, cause unknown).
+- Forge round 3 (zero-copy workset ws4 + prior briefs forge/prior/program_<op>.md), state /shared_nfs/yihou/dsv41_kf_20261120/forge/runs/:
+  GPU0 mxfp8_decode + GPU2 bf16_decode started 08:36Z (2.8 h); GPU3 bf16_prefill 08:43Z, GPU1 mxfp8_prefill 08:47Z (2.6 h).
+  Anchors checked OK: 0.0192 / 0.017 / 0.1902 / 0.2322 ms. At 09:05Z: bf16_d iter 1 (1.000x), others in analysis.
+- Crons to recreate after restart: mission re-read 10 min; leader poll :07/:27/:47; forge watchdog 10 min (node health =
+  burn ops/s; anchors vs ws4 validation; on campaign end -> cru_verify_impl.sh one op per tag, stop burn
+  `gpuburn.sh crusoe:311081 stop all`, release r-1125130539-4fea before 12:05Z).
+- Then: compare finals vs zero-copy validation (results/workset_validation_zc_ws4_v3001-11250645), report kernel-only gains,
+  next = vLLM integration plan + e2e A/B. Pack-up: dsv41_kf_20261120.packup_20261125/ (update with round 3 at the end).
+- KB PRs open: dorado269/infera_knowledge #10 (timed region / driver layout traps), #11 (concurrent-start anchor trap).
+- 11-25 ~11:50Z user: round-3 gains not enough -> continue Forge, target >= 2x (kernel-only, i.e. vs baseline without the
+  harness tail). Machine priority REVERSED: e2e (infera-dsv41-09 / 0a) first; kf requests crusoe only when e2e's needs are
+  met and hands a node over after its current round when e2e asks.
+- 11-25 15:58Z mHC round 4 CLOSED on user wrap-up (.stop 15:13Z, all rc=0); finals bf16_d 1fcd9fd, mxfp8_d 1d58a52, bf16_p 444f153, mxfp8_p 005083d — results/r4fin_20261125/SUMMARY.md (kernel-only decode 1.12-1.29x, live prefill ~1.00x; all four also edit harness run()). Burn stopped, 311461 released, forge watchdog cron deleted. Hand-off: research/mhc_vllm_integration_plan.md. NOW: idle, waiting for e2e (infera-dsv41-09) to assign the next hot op for Forge.

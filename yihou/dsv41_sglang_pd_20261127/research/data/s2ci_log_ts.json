@@ -1,0 +1,390 @@
+{
+ "label": "S2ci",
+ "window_s": 3640,
+ "t0": "11:01:49",
+ "t1": "12:02:29",
+ "prefill": {
+  "DP0": {
+   "batches": 2111,
+   "new_seq": 8796.0,
+   "uncached_tokens": 33666718.0,
+   "cached_tokens": 790598144.0,
+   "uncached_tok_per_s": 9249.1,
+   "cached_tok_per_s": 217197.3,
+   "batch_cache_hit": 0.9592,
+   "new_tokens_per_batch": {
+    "n": 2111,
+    "mean": 15948.232,
+    "p50": 16160.0,
+    "p90": 16384.0,
+    "max": 16384.0
+   },
+   "seconds_with_a_batch_frac": 0.579,
+   "queue_req": {
+    "n": 2111,
+    "mean": 13.435,
+    "p50": 14.0,
+    "p90": 19.0,
+    "max": 31.0
+   },
+   "pending_token": {
+    "n": 2111,
+    "mean": 1631187.006,
+    "p50": 1591211.0,
+    "p90": 2735863.0,
+    "max": 5416469.0
+   },
+   "bootstrap_req": null,
+   "inflight_req": null,
+   "running_req": {
+    "n": 2111,
+    "mean": 22.979,
+    "p50": 24.0,
+    "p90": 30.0,
+    "max": 39.0
+   },
+   "logged_input_tput": {
+    "n": 2111,
+    "mean": 9441.041,
+    "p50": 9362.52,
+    "p90": 10016.81,
+    "max": 33477.85
+   }
+  },
+  "DP1": {
+   "batches": 2107,
+   "new_seq": 8785.0,
+   "uncached_tokens": 32563488.0,
+   "cached_tokens": 873216512.0,
+   "uncached_tok_per_s": 8946.0,
+   "cached_tok_per_s": 239894.6,
+   "batch_cache_hit": 0.964,
+   "new_tokens_per_batch": {
+    "n": 2107,
+    "mean": 15454.907,
+    "p50": 16091.0,
+    "p90": 16384.0,
+    "max": 16384.0
+   },
+   "seconds_with_a_batch_frac": 0.578,
+   "queue_req": {
+    "n": 2107,
+    "mean": 16.118,
+    "p50": 17.0,
+    "p90": 22.0,
+    "max": 27.0
+   },
+   "pending_token": {
+    "n": 2107,
+    "mean": 3126946.68,
+    "p50": 3460120.0,
+    "p90": 3963083.0,
+    "max": 4962833.0
+   },
+   "bootstrap_req": null,
+   "inflight_req": null,
+   "running_req": {
+    "n": 2107,
+    "mean": 20.654,
+    "p50": 21.0,
+    "p90": 27.0,
+    "max": 43.0
+   },
+   "logged_input_tput": {
+    "n": 2107,
+    "mean": 9082.796,
+    "p50": 9317.77,
+    "p90": 9752.37,
+    "max": 39439.38
+   }
+  },
+  "DP2": {
+   "batches": 2104,
+   "new_seq": 8536.0,
+   "uncached_tokens": 32824261.0,
+   "cached_tokens": 925883392.0,
+   "uncached_tok_per_s": 9017.7,
+   "cached_tok_per_s": 254363.6,
+   "batch_cache_hit": 0.9658,
+   "new_tokens_per_batch": {
+    "n": 2104,
+    "mean": 15600.885,
+    "p50": 16123.0,
+    "p90": 16384.0,
+    "max": 16384.0
+   },
+   "seconds_with_a_batch_frac": 0.577,
+   "queue_req": {
+    "n": 2104,
+    "mean": 15.74,
+    "p50": 16.0,
+    "p90": 23.0,
+    "max": 29.0
+   },
+   "pending_token": {
+    "n": 2104,
+    "mean": 3121734.355,
+    "p50": 3459807.0,
+    "p90": 3976238.0,
+    "max": 4992713.0
+   },
+   "bootstrap_req": null,
+   "inflight_req": null,
+   "running_req": {
+    "n": 2104,
+    "mean": 20.23,
+    "p50": 20.0,
+    "p90": 28.0,
+    "max": 38.0
+   },
+   "logged_input_tput": {
+    "n": 2104,
+    "mean": 9161.65,
+    "p50": 9343.02,
+    "p90": 9828.5,
+    "max": 33693.12
+   }
+  },
+  "DP3": {
+   "batches": 2100,
+   "new_seq": 8433.0,
+   "uncached_tokens": 32697797.0,
+   "cached_tokens": 877542144.0,
+   "uncached_tok_per_s": 8982.9,
+   "cached_tok_per_s": 241083.0,
+   "batch_cache_hit": 0.9641,
+   "new_tokens_per_batch": {
+    "n": 2100,
+    "mean": 15570.38,
+    "p50": 16120.0,
+    "p90": 16384.0,
+    "max": 16384.0
+   },
+   "seconds_with_a_batch_frac": 0.576,
+   "queue_req": {
+    "n": 2100,
+    "mean": 18.613,
+    "p50": 20.0,
+    "p90": 26.0,
+    "max": 32.0
+   },
+   "pending_token": {
+    "n": 2100,
+    "mean": 3999444.047,
+    "p50": 4348077.0,
+    "p90": 5078925.0,
+    "max": 6576775.0
+   },
+   "bootstrap_req": null,
+   "inflight_req": null,
+   "running_req": {
+    "n": 2100,
+    "mean": 17.616,
+    "p50": 18.0,
+    "p90": 23.0,
+    "max": 41.0
+   },
+   "logged_input_tput": {
+    "n": 2100,
+    "mean": 9140.809,
+    "p50": 9327.33,
+    "p90": 9816.58,
+    "max": 33114.0
+   }
+  }
+ },
+ "decode": {
+  "DP0": {
+   "log_lines": 2110,
+   "running_req": {
+    "n": 2110,
+    "mean": 24.276,
+    "p50": 26.0,
+    "p90": 31.0,
+    "max": 42.0
+   },
+   "transfer_req": null,
+   "prealloc_req": null,
+   "retracted_req": null,
+   "queue_req": {
+    "n": 2110,
+    "mean": 15.572,
+    "p50": 16.0,
+    "p90": 22.0,
+    "max": 36.0
+   },
+   "gen_tput_tok_s": {
+    "n": 2110,
+    "mean": 1992.027,
+    "p50": 2097.33,
+    "p90": 2454.29,
+    "max": 2986.02
+   },
+   "accept_len": {
+    "n": 2110,
+    "mean": 3.51,
+    "p50": 3.51,
+    "p90": 3.6,
+    "max": 3.78
+   },
+   "full_token_usage": {
+    "n": 2110,
+    "mean": 0.156,
+    "p50": 0.17,
+    "p90": 0.22,
+    "max": 0.32
+   },
+   "step_ms_est": {
+    "n": 2110,
+    "mean": 59.144,
+    "p50": 42.532282266415876,
+    "p90": 46.273394745554754,
+    "max": 35500.0
+   }
+  },
+  "DP1": {
+   "log_lines": 2108,
+   "running_req": {
+    "n": 2108,
+    "mean": 21.341,
+    "p50": 22.0,
+    "p90": 27.0,
+    "max": 43.0
+   },
+   "transfer_req": null,
+   "prealloc_req": null,
+   "retracted_req": null,
+   "queue_req": {
+    "n": 2108,
+    "mean": 18.73,
+    "p50": 20.0,
+    "p90": 25.0,
+    "max": 31.0
+   },
+   "gen_tput_tok_s": {
+    "n": 2108,
+    "mean": 1822.683,
+    "p50": 1846.03,
+    "p90": 2234.13,
+    "max": 2924.6
+   },
+   "accept_len": {
+    "n": 2108,
+    "mean": 3.51,
+    "p50": 3.51,
+    "p90": 3.61,
+    "max": 3.78
+   },
+   "full_token_usage": {
+    "n": 2108,
+    "mean": 0.14,
+    "p50": 0.14,
+    "p90": 0.19,
+    "max": 0.28
+   },
+   "step_ms_est": {
+    "n": 2108,
+    "mean": 57.729,
+    "p50": 41.12546694540595,
+    "p90": 45.0726433156887,
+    "max": 35500.0
+   }
+  },
+  "DP2": {
+   "log_lines": 2108,
+   "running_req": {
+    "n": 2108,
+    "mean": 21.519,
+    "p50": 21.0,
+    "p90": 29.0,
+    "max": 40.0
+   },
+   "transfer_req": null,
+   "prealloc_req": null,
+   "retracted_req": null,
+   "queue_req": {
+    "n": 2108,
+    "mean": 17.813,
+    "p50": 18.0,
+    "p90": 26.0,
+    "max": 37.0
+   },
+   "gen_tput_tok_s": {
+    "n": 2108,
+    "mean": 1774.209,
+    "p50": 1760.46,
+    "p90": 2355.33,
+    "max": 2936.1
+   },
+   "accept_len": {
+    "n": 2108,
+    "mean": 3.51,
+    "p50": 3.51,
+    "p90": 3.61,
+    "max": 3.78
+   },
+   "full_token_usage": {
+    "n": 2108,
+    "mean": 0.153,
+    "p50": 0.16,
+    "p90": 0.22,
+    "max": 0.3
+   },
+   "step_ms_est": {
+    "n": 2108,
+    "mean": 59.164,
+    "p50": 42.5087294712307,
+    "p90": 46.54035381555533,
+    "max": 35500.0
+   }
+  },
+  "DP3": {
+   "log_lines": 2107,
+   "running_req": {
+    "n": 2107,
+    "mean": 20.55,
+    "p50": 21.0,
+    "p90": 26.0,
+    "max": 47.0
+   },
+   "transfer_req": null,
+   "prealloc_req": null,
+   "retracted_req": null,
+   "queue_req": {
+    "n": 2107,
+    "mean": 19.306,
+    "p50": 21.0,
+    "p90": 27.0,
+    "max": 33.0
+   },
+   "gen_tput_tok_s": {
+    "n": 2107,
+    "mean": 1568.342,
+    "p50": 1581.61,
+    "p90": 1971.05,
+    "max": 3167.19
+   },
+   "accept_len": {
+    "n": 2107,
+    "mean": 3.511,
+    "p50": 3.51,
+    "p90": 3.61,
+    "max": 3.78
+   },
+   "full_token_usage": {
+    "n": 2107,
+    "mean": 0.145,
+    "p50": 0.15,
+    "p90": 0.2,
+    "max": 0.35
+   },
+   "step_ms_est": {
+    "n": 2107,
+    "mean": 60.27,
+    "p50": 45.875644854737985,
+    "p90": 53.4045393858478,
+    "max": 29500.0
+   }
+  }
+ }
+}

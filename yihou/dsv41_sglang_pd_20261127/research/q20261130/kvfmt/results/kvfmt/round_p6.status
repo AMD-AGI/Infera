@@ -1,0 +1,13 @@
+2026-11-30T09:04:14Z k_p6_smoke2 p6 rc=1 --ISL 16384 --reps 2
+2026-11-30T09:09:08Z k_p6_smoke3 p6 rc=0 --ISL 16384 --reps 2
+2026-11-30T09:12:16Z k_p5ctl_p16k p5 rc=0 --ISL 16384 --reps 10
+2026-11-30T09:15:06Z k_p6_p16k p6 rc=0 --ISL 16384 --reps 10
+2026-11-30T09:18:00Z k_p6_trace_p16k p6 rc=0 --ISL 16384 --reps 3 --trace
+2026-11-30T09:20:45Z k_p5ctl_trace_p16k p5 rc=0 --ISL 16384 --reps 3 --trace
+2026-11-30T09:34:18Z sanity s_p5 p5 rc=0
+2026-11-30T09:37:32Z sanity s_p6 p6 rc=0
+2026-11-30T09:40:49Z k_p6b_p16k p6 rc=0 --ISL 16384 --reps 10
+2026-11-30T09:43:37Z k_p6b_trace_p16k p6 rc=0 --ISL 16384 --reps 3 --trace
+2026-11-30T09:46:21Z k_p5ctl_p16k_r2 p5 rc=0 --ISL 16384 --reps 10
+2026-11-30T09:49:04Z k_p6b_p16k_r2 p6 rc=0 --ISL 16384 --reps 10
+2026-11-30T09:52:36Z sanity s_p6b p6 rc=0

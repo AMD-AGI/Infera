@@ -54,3 +54,53 @@ N8. Precision / submission context (InferenceX, read 11-24).
 - Rules: target quantisation allowed under evals; draft must run as shipped; the pinned image runs unpatched (waiver
   needed). A Forge kernel reaches an official result only via upstream aiter/vLLM and a new image. Kernels keep the
   seam's I/O precision (bf16 out stays bf16, MXFP8 out stays MXFP8).
+
+N9. Two crusoe nodes slowed ~400x under our mix (2026-11-25).
+- What: v3-246 at ~05:33Z and v3-001 at 08:27Z: every GPU's gemm_bf16 burn dropped 83 -> 0.2 ops/s and 1400 -> 350 W
+  within ~90 s; Forge candidates then timed 300-1500x slower than the baseline. amd-smi on v3-001: sclk ~2400 MHz,
+  THROTTLE_STATUS N/A. Onset 20 min after start on one node, 1.7 h on the other.
+- Why: unknown (no BMC/dmesg access). Not a clock throttle by the reading available.
+- How: watch the burn's ops/s every 10 min; on a drop stop all containers, move runs aside, exclude the node. On the
+  third node (v3-140) only 2 burn GPUs run (6-7) instead of 4, one variable changed.
+
+N10. Concurrent Forge starts skew the baseline anchor.
+- What: 4 campaigns started together measured the pristine baseline 1.6-2.7x too slow in 3 of 8 starts; started alone
+  every anchor matched the workset validation. A slow anchor inflates every score (an unchanged warm start = 2.40x).
+- How: `cru_forge_launch.sh` waits for each campaign's `baseline_measured` before starting the next. KB PR
+  dorado269/infera_knowledge#11. Mechanism not isolated.
+
+N11. Forge's experience KB is keyed by the first kernel it sees.
+- The zero-copy baseline begins with a Triton packing kernel, so round 3 was keyed `pack_tail` instead of `mega_mhc`
+  and did not warm-start from rounds 1-2. Prior results are now fed through the campaign brief
+  (`--program-md-file`, `scripts/kf/forge/prior/program_<op>.md`, reference files in NFS `forge/prior/`).
+
+N12. The zero-copy baseline still timed a harness launch.
+- What: the ws4 baseline keeps one Triton launch that writes the small scaled outputs into the packed buffer; it is
+  13-20% of decode run(). Round-3 decode candidates fused that tail into the forked HIP kernel and scored ~1.3-1.5x;
+  against the baseline without the tail they are ~1.0-1.11x.
+- How (if mHC work continues): time only the HIP kernel (e.g. packing outside the timed region, compare in correctness
+  only), and before a campaign check that the bare baseline equals the in-model per-call time.
+
+N13. Forge candidates moved dispatch into the harness entry point (round 4).
+- What: all four round-4 finals edit `run()` (Triton two-launch path for some shapes, token-range pieces, first-call
+  build), although the brief declared `run()` off-limits; a brief cannot be changed mid-campaign.
+- How: judge finals by the kernel-only comparison (harness tail skipped on both sides, same GPU) and treat it as an upper
+  reference until the dispatch is moved behind `mega_mhc` and re-measured. Next time make the entry point a protected
+  file the gate rejects, not a sentence in the brief.
+
+N14. The mHC worksets did not cover the PD decode token range (found by main's in-process A/B, 2026-11-26).
+- What: the round-4 MXFP8 decode overlay (forked HIP kernel for the mid256/mid384 stream variants, 1.18-1.25x per
+  call on the ws4 workset) changed nothing in vLLM tool 3 at shape A (+0.39%, inside 1% noise): at T=1344/rank the
+  stock dispatch picks mid2048 for every mega_mhc call, so the fork never ran.
+- Why: the mHC worksets took T 180-384 from the kfp-b colocated decode proxy (30-64 req/rank); the PD decode runs
+  188-282 req/rank x 6 tokens = T 1128-1692. A kernel that dispatches on T makes the shape range part of the contract.
+- How: take workset cases from the deployment's own step shapes (step E captures at shape A), and check that each
+  case dispatches to the same variant/kernel as the deployment (kernel names in a trace, or the dispatch key).
+
+N15. Forge's KEEP threshold is its own --snr-threshold (default 30 dB), not the workset's gate (2026-11-26).
+- What: the sparse_mla_fp8_decode campaign (workset gate 18 dB; the production kernel scores 20.6 dB in the MXFP8
+  code domain) rejected every candidate as REVERT_VALIDATION, "SNR=20.6dB", although candidates matched the baseline.
+- Why: forge-loop's fresh-only `--snr-threshold` (kernelforge/evaluation/scoring.py DEFAULT_SNR_THRESHOLD_DB = 30.0)
+  decides KEEP; the generated launcher does not pass the workset's `gates.snr_db`.
+- How: pass `--snr-threshold <workset gate>` on fresh runs whenever the gate is below 30 dB (n02_forge_launch.sh
+  SNR_THRESHOLD=...); check campaign_config.json `snr_threshold` after launch.

@@ -1,0 +1,51 @@
+2026-11-30T10:23:32Z d_v4_smoke1 v4 rc=0 yihou-inproc-kvfmt-p7b ep2 --ISL 8192 --CONC 64 --full-step 8
+2026-11-30T10:23:34Z d_p7_smoke1 p7 rc=0 yihou-inproc-kvfmt-p7a ep2 --ISL 8192 --CONC 64 --full-step 8
+2026-11-30T10:28:13Z d_v4_128k v4 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 131072 --CONC 64 256 --full-step 32
+2026-11-30T10:28:30Z s_v4_128k v4 rc=0 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 131072 --CONC 64 256 --full-step 32
+2026-11-30T10:31:20Z d_p7_128k p7 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 131072 --CONC 64 256 --full-step 32
+2026-11-30T10:31:39Z s_p7_128k p7 rc=0 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 131072 --CONC 64 256 --full-step 32
+2026-11-30T10:31:41Z round2 launched
+2026-11-30T10:31:41Z d_v4_s1 v4 rc=2 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T10:31:41Z s_v4_s1 v4 rc=2 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T10:34:56Z d_v4_s1 v4 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T10:34:57Z d_p7_s1 p7 rc=2 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T10:35:43Z s_v4_s1 v4 rc=0 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T10:35:43Z s_p7_s1 p7 rc=2 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T10:37:47Z d_p7_s2 p7 rc=1 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 28600 --CONC 64 --full-step 32
+2026-11-30T10:39:14Z s_p7_s2 p7 rc=0 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 28600 --CONC 64 --full-step 32
+2026-11-30T10:40:33Z d_v4_s2 v4 rc=1 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 28600 --CONC 64 --full-step 32
+2026-11-30T10:43:40Z d_p7_s1b p7 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T10:44:10Z s_p7_s1b p7 rc=0 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T10:46:31Z d_p7_s2b p7 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 27000 --CONC 64 --full-step 32
+2026-11-30T10:47:40Z s_p7_s2b p7 rc=0 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 27000 --CONC 64 --full-step 32
+2026-11-30T10:49:23Z d_v4_s2b v4 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 27000 --CONC 64 --full-step 32
+2026-11-30T10:51:14Z s_v4_s2b v4 rc=0 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 27000 --CONC 64 --full-step 32
+2026-11-30T10:52:07Z d_v4_s3 v4 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 131072 --CONC 12 --full-step 32
+2026-11-30T10:54:19Z s_v4_s3 v4 rc=1 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 131072 --CONC 12 --full-step 32
+2026-11-30T10:54:57Z d_p7_s3 p7 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 131072 --CONC 12 --full-step 32
+2026-11-30T10:54:57Z queue yihou-inproc-kvfmt-p7a done
+2026-11-30T10:57:38Z s_p7_s3 p7 rc=1 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 131072 --CONC 12 --full-step 32
+2026-11-30T10:57:38Z queue yihou-inproc-kvfmt-p7b done
+2026-11-30T10:58:18Z hicache h_p7 p7 rc=0 yihou-inproc-kvfmt-p7b --max-total-tokens 262144
+2026-11-30T10:58:56Z hicache h_v4 v4 rc=0 yihou-inproc-kvfmt-p7b --max-total-tokens 262144
+2026-11-30T10:58:58Z sanity g_v4 v4  rc=0 yihou-inproc-kvfmt-p7a
+2026-11-30T11:02:36Z sanity g_p7 p7  rc=0 yihou-inproc-kvfmt-p7a
+2026-11-30T11:06:46Z sanity g_p7_ds p7 ds rc=0 yihou-inproc-kvfmt-p7a
+2026-11-30T11:10:31Z sanity g_v4_ds v4 ds rc=0 yihou-inproc-kvfmt-p7a
+2026-11-30T11:10:31Z round3 done
+2026-11-30T11:13:37Z d_p7_s1r p7 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T11:15:19Z hicache h_p7b p7 rc=0 yihou-inproc-kvfmt-p7b --max-total-tokens 262144 --port 32000
+2026-11-30T11:16:49Z d_v4_s1r v4 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T11:16:49Z queue yihou-inproc-kvfmt-p7a done
+2026-11-30T11:19:22Z hicache h_v4b v4 rc=0 yihou-inproc-kvfmt-p7b --max-total-tokens 262144 --port 32000
+2026-11-30T11:22:57Z s_p7_s1r p7 rc=0 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T11:26:25Z s_v4_s1r v4 rc=0 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args sglang_inproc/presets/dsv41_dspark.args --ISL 6900 --CONC 256 --full-step 32
+2026-11-30T11:26:25Z queue yihou-inproc-kvfmt-p7b done
+2026-11-30T11:26:25Z round4 done
+2026-11-30T11:29:08Z t_v4_s3 v4 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 131072 --CONC 12 --trace
+2026-11-30T11:29:12Z t_v4_s1 v4 rc=0 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 6900 --CONC 256 --trace
+2026-11-30T11:31:45Z t_p7_s3 p7 rc=0 yihou-inproc-kvfmt-p7a sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 131072 --CONC 12 --trace
+2026-11-30T11:31:45Z queue yihou-inproc-kvfmt-p7a done
+2026-11-30T11:31:48Z t_p7_s1 p7 rc=0 yihou-inproc-kvfmt-p7b sglang_inproc/presets/dsv41_p2_tp2_dpa2_ep2.args --ISL 6900 --CONC 256 --trace
+2026-11-30T11:31:48Z queue yihou-inproc-kvfmt-p7b done
+2026-11-30T11:31:48Z round5 done

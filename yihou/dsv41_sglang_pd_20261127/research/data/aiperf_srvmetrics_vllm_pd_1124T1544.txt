@@ -1,0 +1,584 @@
+28700 gauge infera_router_active_workers {} avg=2.0000 p50=2.0000 p90=2.0000 max=2.0000
+28700 gauge infera_request_inflight {'router': 'disagg'} avg=495.0097 p50=522.0000 p90=567.0000 max=678.0000
+31300 gauge vllm:kv_cache_usage_perc {'engine': '0'} avg=0.0344 p50=0.0281 p90=0.0658 max=0.3465
+31300 gauge vllm:kv_cache_usage_perc {'engine': '1'} avg=0.0330 p50=0.0265 p90=0.0637 max=0.2972
+31301 gauge vllm:kv_cache_usage_perc {'engine': '0'} avg=0.5962 p50=0.6502 p90=0.7254 max=0.8198
+31301 gauge vllm:kv_cache_usage_perc {'engine': '1'} avg=0.5930 p50=0.6443 p90=0.7150 max=0.8355
+31300 gauge vllm:num_requests_running {'engine': '0'} avg=3.4477 p50=3.0000 p90=8.0000 max=16.0000
+31300 gauge vllm:num_requests_running {'engine': '1'} avg=3.3480 p50=2.0000 p90=8.0000 max=15.0000
+31301 gauge vllm:num_requests_running {'engine': '0'} avg=208.6056 p50=225.0000 p90=254.0000 max=281.0000
+31301 gauge vllm:num_requests_running {'engine': '1'} avg=208.0979 p50=225.0000 p90=253.0000 max=282.0000
+31300 gauge vllm:num_requests_waiting {'engine': '0'} avg=28.5413 p50=15.0000 p90=76.0000 max=225.0000
+31300 gauge vllm:num_requests_waiting {'engine': '1'} avg=30.2743 p50=16.0000 p90=74.0000 max=244.0000
+31301 gauge vllm:num_requests_waiting {'engine': '0'} avg=3.7884 p50=3.0000 p90=8.0000 max=53.0000
+31301 gauge vllm:num_requests_waiting {'engine': '1'} avg=3.7565 p50=3.0000 p90=8.0000 max=59.0000
+31300 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '0', 'stage': 'completed_waiting'} avg=0.5205 p50=0.0000 p90=2.0000 max=18.0000
+31300 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '0', 'stage': 'in_progress'} avg=0.5760 p50=0.0000 p90=2.0000 max=31.0000
+31300 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '0', 'stage': 'waiting_to_start'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+31300 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '1', 'stage': 'completed_waiting'} avg=0.6418 p50=0.0000 p90=2.0000 max=29.0000
+31300 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '1', 'stage': 'in_progress'} avg=0.4911 p50=0.0000 p90=2.0000 max=29.0000
+31300 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '1', 'stage': 'waiting_to_start'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+31301 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '0', 'stage': 'completed_waiting'} avg=0.7504 p50=0.0000 p90=3.0000 max=15.0000
+31301 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '0', 'stage': 'in_progress'} avg=2.3068 p50=2.0000 p90=6.0000 max=51.0000
+31301 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '0', 'stage': 'waiting_to_start'} avg=0.7312 p50=0.0000 p90=3.0000 max=16.0000
+31301 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '1', 'stage': 'completed_waiting'} avg=0.7198 p50=0.0000 p90=3.0000 max=17.0000
+31301 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '1', 'stage': 'in_progress'} avg=2.3092 p50=2.0000 p90=6.0000 max=54.0000
+31301 gauge vllm:num_requests_kv_fetch_by_stage {'engine': '1', 'stage': 'waiting_to_start'} avg=0.7274 p50=0.0000 p90=3.0000 max=12.0000
+31300 gauge vllm:engine_sleep_state {'engine': '0', 'sleep_state': 'awake'} avg=1.0000 p50=1.0000 p90=1.0000 max=1.0000
+31300 gauge vllm:engine_sleep_state {'engine': '0', 'sleep_state': 'discard_all'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+31300 gauge vllm:engine_sleep_state {'engine': '0', 'sleep_state': 'weights_offloaded'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+31300 gauge vllm:engine_sleep_state {'engine': '1', 'sleep_state': 'awake'} avg=1.0000 p50=1.0000 p90=1.0000 max=1.0000
+31300 gauge vllm:engine_sleep_state {'engine': '1', 'sleep_state': 'discard_all'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+31300 gauge vllm:engine_sleep_state {'engine': '1', 'sleep_state': 'weights_offloaded'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+31301 gauge vllm:engine_sleep_state {'engine': '0', 'sleep_state': 'awake'} avg=1.0000 p50=1.0000 p90=1.0000 max=1.0000
+31301 gauge vllm:engine_sleep_state {'engine': '0', 'sleep_state': 'discard_all'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+31301 gauge vllm:engine_sleep_state {'engine': '0', 'sleep_state': 'weights_offloaded'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+31301 gauge vllm:engine_sleep_state {'engine': '1', 'sleep_state': 'awake'} avg=1.0000 p50=1.0000 p90=1.0000 max=1.0000
+31301 gauge vllm:engine_sleep_state {'engine': '1', 'sleep_state': 'discard_all'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+31301 gauge vllm:engine_sleep_state {'engine': '1', 'sleep_state': 'weights_offloaded'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+31300 gauge vllm:num_requests_waiting_by_reason {'engine': '0', 'reason': 'capacity'} avg=27.4448 p50=14.0000 p90=75.0000 max=225.0000
+31300 gauge vllm:num_requests_waiting_by_reason {'engine': '0', 'reason': 'deferred'} avg=1.0965 p50=1.0000 p90=3.0000 max=33.0000
+31300 gauge vllm:num_requests_waiting_by_reason {'engine': '1', 'reason': 'capacity'} avg=29.1414 p50=15.0000 p90=73.0000 max=237.0000
+31300 gauge vllm:num_requests_waiting_by_reason {'engine': '1', 'reason': 'deferred'} avg=1.1329 p50=1.0000 p90=3.0000 max=32.0000
+31301 gauge vllm:num_requests_waiting_by_reason {'engine': '0', 'reason': 'capacity'} avg=0.7312 p50=0.0000 p90=3.0000 max=16.0000
+31301 gauge vllm:num_requests_waiting_by_reason {'engine': '0', 'reason': 'deferred'} avg=3.0572 p50=2.0000 p90=7.0000 max=53.0000
+31301 gauge vllm:num_requests_waiting_by_reason {'engine': '1', 'reason': 'capacity'} avg=0.7274 p50=0.0000 p90=3.0000 max=12.0000
+31301 gauge vllm:num_requests_waiting_by_reason {'engine': '1', 'reason': 'deferred'} avg=3.0290 p50=2.0000 p90=7.0000 max=58.0000
+28700 gauge infera_active_workers {'disagg_mode': 'decode', 'model': 'deepseek-ai/DeepSeek-V4.1-Flash'} avg=1.0000 p50=1.0000 p90=1.0000 max=1.0000
+28700 gauge infera_active_workers {'disagg_mode': 'prefill', 'model': 'deepseek-ai/DeepSeek-V4.1-Flash'} avg=1.0000 p50=1.0000 p90=1.0000 max=1.0000
+28700 gauge infera_engine_kv_cache_usage {'disagg_mode': 'decode', 'engine': 'vllm', 'worker_id': '10.245.149.241:31301'} avg=0.5945 p50=0.6523 p90=0.7076 max=0.7857
+28700 gauge infera_engine_kv_cache_usage {'disagg_mode': 'prefill', 'engine': 'vllm', 'worker_id': '10.245.149.241:31300'} avg=0.0338 p50=0.0311 p90=0.0566 max=0.2431
+28700 counter infera_prefix_cache_blocks {'role': 'decode'} total=55465078.0000 rate=15236.5568
+28700 counter infera_prefix_cache_blocks {'role': 'prefill'} total=55465078.0000 rate=15236.5568
+28700 counter infera_prefix_cache_blocks_hit {'role': 'decode'} total=0.0000 rate=0.0000
+28700 counter infera_prefix_cache_blocks_hit {'role': 'prefill'} total=45649983.0000 rate=12540.2971
+28700 counter infera_router_picks {'role': 'decode', 'worker_id': '10.245.149.241:31301'} total=56241.0000 rate=15.4497
+28700 counter infera_router_picks {'role': 'prefill', 'worker_id': '10.245.149.241:31300'} total=56241.0000 rate=15.4497
+31300 counter http_requests {'handler': '/start_profile', 'method': 'POST', 'status': '2xx'} total=0.0000 rate=0.0000
+31300 counter http_requests {'handler': '/stop_profile', 'method': 'POST', 'status': '2xx'} total=0.0000 rate=0.0000
+31300 counter http_requests {'handler': '/v1/chat/completions', 'method': 'POST', 'status': '2xx'} total=56241.0000 rate=15.4498
+31301 counter http_requests {'handler': '/start_profile', 'method': 'POST', 'status': '2xx'} total=0.0000 rate=0.0000
+31301 counter http_requests {'handler': '/stop_profile', 'method': 'POST', 'status': '2xx'} total=0.0000 rate=0.0000
+31301 counter http_requests {'handler': '/v1/chat/completions', 'method': 'POST', 'status': '2xx'} total=56241.0000 rate=15.4497
+31300 counter vllm:corrupted_requests {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:corrupted_requests {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:corrupted_requests {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:corrupted_requests {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:estimated_flops_per_gpu {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:estimated_flops_per_gpu {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:estimated_flops_per_gpu {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:estimated_flops_per_gpu {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:estimated_read_bytes_per_gpu {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:estimated_read_bytes_per_gpu {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:estimated_read_bytes_per_gpu {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:estimated_read_bytes_per_gpu {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:estimated_write_bytes_per_gpu {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:estimated_write_bytes_per_gpu {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:estimated_write_bytes_per_gpu {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:estimated_write_bytes_per_gpu {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:external_prefix_cache_hits {'engine': '0'} total=532367488.0000 rate=146245.0063
+31300 counter vllm:external_prefix_cache_hits {'engine': '1'} total=438944384.0000 rate=120581.0378
+31301 counter vllm:external_prefix_cache_hits {'engine': '0'} total=3566625434.0000 rate=979770.9478
+31301 counter vllm:external_prefix_cache_hits {'engine': '1'} total=3536477540.0000 rate=971489.1613
+31300 counter vllm:external_prefix_cache_queries {'engine': '0'} total=670138485.0000 rate=184091.6457
+31300 counter vllm:external_prefix_cache_queries {'engine': '1'} total=581036681.0000 rate=159614.7680
+31301 counter vllm:external_prefix_cache_queries {'engine': '0'} total=3566653763.0000 rate=979778.7300
+31301 counter vllm:external_prefix_cache_queries {'engine': '1'} total=3536505452.0000 rate=971496.8288
+31300 counter vllm:generation_tokens {'engine': '0'} total=28840.0000 rate=7.9225
+31300 counter vllm:generation_tokens {'engine': '1'} total=27401.0000 rate=7.5272
+31301 counter vllm:generation_tokens {'engine': '0'} total=27190867.0000 rate=7469.4756
+31301 counter vllm:generation_tokens {'engine': '1'} total=27114407.0000 rate=7448.4716
+31300 counter vllm:mooncake_num_failed_recvs {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:mooncake_num_failed_recvs {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:mooncake_num_failed_recvs {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:mooncake_num_failed_recvs {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:mooncake_num_failed_transfers {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:mooncake_num_failed_transfers {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:mooncake_num_failed_transfers {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:mooncake_num_failed_transfers {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:mooncake_num_kv_expired_reqs {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:mooncake_num_kv_expired_reqs {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:mooncake_num_kv_expired_reqs {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:mooncake_num_kv_expired_reqs {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:nixl_num_failed_notifications {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:nixl_num_failed_notifications {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:nixl_num_failed_notifications {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:nixl_num_failed_notifications {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:nixl_num_failed_transfers {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:nixl_num_failed_transfers {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:nixl_num_failed_transfers {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:nixl_num_failed_transfers {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:nixl_num_kv_expired_reqs {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:nixl_num_kv_expired_reqs {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:nixl_num_kv_expired_reqs {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:nixl_num_kv_expired_reqs {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:nixl_num_notifications_after_expiry {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:nixl_num_notifications_after_expiry {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:nixl_num_notifications_after_expiry {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:nixl_num_notifications_after_expiry {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:num_preemptions {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:num_preemptions {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:num_preemptions {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:num_preemptions {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:prefix_cache_hits {'engine': '0'} total=3033048064.0000 rate=833199.1403
+31300 counter vllm:prefix_cache_hits {'engine': '1'} total=2818878976.0000 rate=774365.4204
+31301 counter vllm:prefix_cache_hits {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:prefix_cache_hits {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:prefix_cache_queries {'engine': '0'} total=3703186805.0000 rate=1017290.8563
+31300 counter vllm:prefix_cache_queries {'engine': '1'} total=3399916169.0000 rate=933980.3291
+31301 counter vllm:prefix_cache_queries {'engine': '0'} total=0.0000 rate=0.0000
+31301 counter vllm:prefix_cache_queries {'engine': '1'} total=0.0000 rate=0.0000
+31300 counter vllm:prompt_tokens {'engine': '0'} total=3703186805.0000 rate=1017290.8563
+31300 counter vllm:prompt_tokens {'engine': '1'} total=3399916169.0000 rate=933980.3291
+31301 counter vllm:prompt_tokens {'engine': '0'} total=3566653763.0000 rate=979778.7300
+31301 counter vllm:prompt_tokens {'engine': '1'} total=3536505452.0000 rate=971496.8288
+31300 counter vllm:prompt_tokens_cached {'engine': '0'} total=3565415552.0000 rate=979444.1466
+31300 counter vllm:prompt_tokens_cached {'engine': '1'} total=3257823360.0000 rate=894946.4583
+31301 counter vllm:prompt_tokens_cached {'engine': '0'} total=3566625434.0000 rate=979770.9478
+31301 counter vllm:prompt_tokens_cached {'engine': '1'} total=3536477540.0000 rate=971489.1613
+31300 counter vllm:spec_decode_num_accepted_tokens {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:spec_decode_num_accepted_tokens {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:spec_decode_num_accepted_tokens {'engine': '0'} total=19449582.0000 rate=5342.9035
+31301 counter vllm:spec_decode_num_accepted_tokens {'engine': '1'} total=19394221.0000 rate=5327.6955
+31300 counter vllm:spec_decode_num_draft_tokens {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:spec_decode_num_draft_tokens {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:spec_decode_num_draft_tokens {'engine': '0'} total=38887895.0000 rate=10682.7113
+31301 counter vllm:spec_decode_num_draft_tokens {'engine': '1'} total=38778235.0000 rate=10652.5871
+31300 counter vllm:spec_decode_num_drafts {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:spec_decode_num_drafts {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:spec_decode_num_drafts {'engine': '0'} total=7777579.0000 rate=2136.5423
+31301 counter vllm:spec_decode_num_drafts {'engine': '1'} total=7755647.0000 rate=2130.5174
+31300 counter vllm:spec_decode_num_verified_tokens {'engine': '0'} total=0.0000 rate=0.0000
+31300 counter vllm:spec_decode_num_verified_tokens {'engine': '1'} total=0.0000 rate=0.0000
+31301 counter vllm:spec_decode_num_verified_tokens {'engine': '0'} total=38887895.0000 rate=10682.7113
+31301 counter vllm:spec_decode_num_verified_tokens {'engine': '1'} total=38778235.0000 rate=10652.5871
+31300 counter vllm:prompt_tokens_by_source {'engine': '0', 'source': 'external_kv_transfer'} total=532367488.0000 rate=146245.0063
+31300 counter vllm:prompt_tokens_by_source {'engine': '0', 'source': 'local_cache_hit'} total=3033048064.0000 rate=833199.1403
+31300 counter vllm:prompt_tokens_by_source {'engine': '0', 'source': 'local_compute'} total=137771253.0000 rate=37846.7097
+31300 counter vllm:prompt_tokens_by_source {'engine': '1', 'source': 'external_kv_transfer'} total=438944384.0000 rate=120581.0378
+31300 counter vllm:prompt_tokens_by_source {'engine': '1', 'source': 'local_cache_hit'} total=2818878976.0000 rate=774365.4204
+31300 counter vllm:prompt_tokens_by_source {'engine': '1', 'source': 'local_compute'} total=142092809.0000 rate=39033.8708
+31301 counter vllm:prompt_tokens_by_source {'engine': '0', 'source': 'external_kv_transfer'} total=3566625434.0000 rate=979770.9478
+31301 counter vllm:prompt_tokens_by_source {'engine': '0', 'source': 'local_cache_hit'} total=0.0000 rate=0.0000
+31301 counter vllm:prompt_tokens_by_source {'engine': '0', 'source': 'local_compute'} total=28329.0000 rate=7.7821
+31301 counter vllm:prompt_tokens_by_source {'engine': '1', 'source': 'external_kv_transfer'} total=3536477540.0000 rate=971489.1613
+31301 counter vllm:prompt_tokens_by_source {'engine': '1', 'source': 'local_cache_hit'} total=0.0000 rate=0.0000
+31301 counter vllm:prompt_tokens_by_source {'engine': '1', 'source': 'local_compute'} total=27912.0000 rate=7.6676
+31300 counter vllm:prompt_tokens_cached_by_source {'engine': '0', 'source': 'device'} total=3033048064.0000 rate=833199.1403
+31300 counter vllm:prompt_tokens_cached_by_source {'engine': '0', 'source': 'disk'} total=0.0000 rate=0.0000
+31300 counter vllm:prompt_tokens_cached_by_source {'engine': '0', 'source': 'external_unspecified'} total=532367488.0000 rate=146245.0063
+31300 counter vllm:prompt_tokens_cached_by_source {'engine': '0', 'source': 'host'} total=0.0000 rate=0.0000
+31300 counter vllm:prompt_tokens_cached_by_source {'engine': '0', 'source': 'p2p'} total=0.0000 rate=0.0000
+31300 counter vllm:prompt_tokens_cached_by_source {'engine': '1', 'source': 'device'} total=2818878976.0000 rate=774365.4204
+31300 counter vllm:prompt_tokens_cached_by_source {'engine': '1', 'source': 'disk'} total=0.0000 rate=0.0000
+31300 counter vllm:prompt_tokens_cached_by_source {'engine': '1', 'source': 'external_unspecified'} total=438944384.0000 rate=120581.0378
+31300 counter vllm:prompt_tokens_cached_by_source {'engine': '1', 'source': 'host'} total=0.0000 rate=0.0000
+31300 counter vllm:prompt_tokens_cached_by_source {'engine': '1', 'source': 'p2p'} total=0.0000 rate=0.0000
+31301 counter vllm:prompt_tokens_cached_by_source {'engine': '0', 'source': 'device'} total=0.0000 rate=0.0000
+31301 counter vllm:prompt_tokens_cached_by_source {'engine': '0', 'source': 'disk'} total=0.0000 rate=0.0000
+31301 counter vllm:prompt_tokens_cached_by_source {'engine': '0', 'source': 'external_unspecified'} total=0.0000 rate=0.0000
+31301 counter vllm:prompt_tokens_cached_by_source {'engine': '0', 'source': 'host'} total=0.0000 rate=0.0000
+31301 counter vllm:prompt_tokens_cached_by_source {'engine': '0', 'source': 'p2p'} total=3566625434.0000 rate=979770.9478
+31301 counter vllm:prompt_tokens_cached_by_source {'engine': '1', 'source': 'device'} total=0.0000 rate=0.0000
+31301 counter vllm:prompt_tokens_cached_by_source {'engine': '1', 'source': 'disk'} total=0.0000 rate=0.0000
+31301 counter vllm:prompt_tokens_cached_by_source {'engine': '1', 'source': 'external_unspecified'} total=0.0000 rate=0.0000
+31301 counter vllm:prompt_tokens_cached_by_source {'engine': '1', 'source': 'host'} total=0.0000 rate=0.0000
+31301 counter vllm:prompt_tokens_cached_by_source {'engine': '1', 'source': 'p2p'} total=3536477540.0000 rate=971489.1613
+31301 counter vllm:spec_decode_num_accepted_tokens_per_pos {'engine': '0', 'position': '0'} total=7749250.0000 rate=2128.7601
+31301 counter vllm:spec_decode_num_accepted_tokens_per_pos {'engine': '0', 'position': '1'} total=7749250.0000 rate=2128.7601
+31301 counter vllm:spec_decode_num_accepted_tokens_per_pos {'engine': '0', 'position': '2'} total=3951082.0000 rate=1085.3832
+31301 counter vllm:spec_decode_num_accepted_tokens_per_pos {'engine': '0', 'position': '3'} total=0.0000 rate=0.0000
+31301 counter vllm:spec_decode_num_accepted_tokens_per_pos {'engine': '0', 'position': '4'} total=0.0000 rate=0.0000
+31301 counter vllm:spec_decode_num_accepted_tokens_per_pos {'engine': '1', 'position': '0'} total=7727735.0000 rate=2122.8498
+31301 counter vllm:spec_decode_num_accepted_tokens_per_pos {'engine': '1', 'position': '1'} total=7727735.0000 rate=2122.8498
+31301 counter vllm:spec_decode_num_accepted_tokens_per_pos {'engine': '1', 'position': '2'} total=3938751.0000 rate=1081.9958
+31301 counter vllm:spec_decode_num_accepted_tokens_per_pos {'engine': '1', 'position': '3'} total=0.0000 rate=0.0000
+31301 counter vllm:spec_decode_num_accepted_tokens_per_pos {'engine': '1', 'position': '4'} total=0.0000 rate=0.0000
+31301 counter vllm:spec_decode_num_verified_tokens_per_pos {'engine': '0', 'position': '0'} total=7777579.0000 rate=2136.5423
+31301 counter vllm:spec_decode_num_verified_tokens_per_pos {'engine': '0', 'position': '1'} total=7777579.0000 rate=2136.5423
+31301 counter vllm:spec_decode_num_verified_tokens_per_pos {'engine': '0', 'position': '2'} total=7777579.0000 rate=2136.5423
+31301 counter vllm:spec_decode_num_verified_tokens_per_pos {'engine': '0', 'position': '3'} total=7777579.0000 rate=2136.5423
+31301 counter vllm:spec_decode_num_verified_tokens_per_pos {'engine': '0', 'position': '4'} total=7777579.0000 rate=2136.5423
+31301 counter vllm:spec_decode_num_verified_tokens_per_pos {'engine': '1', 'position': '0'} total=7755647.0000 rate=2130.5174
+31301 counter vllm:spec_decode_num_verified_tokens_per_pos {'engine': '1', 'position': '1'} total=7755647.0000 rate=2130.5174
+31301 counter vllm:spec_decode_num_verified_tokens_per_pos {'engine': '1', 'position': '2'} total=7755647.0000 rate=2130.5174
+31301 counter vllm:spec_decode_num_verified_tokens_per_pos {'engine': '1', 'position': '3'} total=7755647.0000 rate=2130.5174
+31301 counter vllm:spec_decode_num_verified_tokens_per_pos {'engine': '1', 'position': '4'} total=7755647.0000 rate=2130.5174
+31300 counter vllm:umbp_transfer_bytes {'engine': '0', 'operation': 'load'} total=775127062528.0000 rate=212932729.2100
+31300 counter vllm:umbp_transfer_bytes {'engine': '0', 'operation': 'store'} total=4556082212864.0000 rate=1251587084.2210
+31300 counter vllm:umbp_transfer_bytes {'engine': '1', 'operation': 'load'} total=639103023104.0000 rate=175565991.0932
+31300 counter vllm:umbp_transfer_bytes {'engine': '1', 'operation': 'store'} total=4248689629184.0000 rate=1167144229.6929
+31300 counter vllm:umbp_transfer_completed {'engine': '0', 'operation': 'load'} total=4159121.0000 rate=1142.5391
+31300 counter vllm:umbp_transfer_completed {'engine': '0', 'operation': 'store'} total=24446698.0000 rate=6715.6759
+31300 counter vllm:umbp_transfer_completed {'engine': '1', 'operation': 'load'} total=3429253.0000 rate=942.0394
+31300 counter vllm:umbp_transfer_completed {'engine': '1', 'operation': 'store'} total=22797313.0000 rate=6262.5785
+31300 counter vllm:umbp_transfer_failed {'engine': '0', 'operation': 'load'} total=0.0000 rate=0.0000
+31300 counter vllm:umbp_transfer_failed {'engine': '0', 'operation': 'store'} total=0.0000 rate=0.0000
+31300 counter vllm:umbp_transfer_failed {'engine': '1', 'operation': 'load'} total=0.0000 rate=0.0000
+31300 counter vllm:umbp_transfer_failed {'engine': '1', 'operation': 'store'} total=0.0000 rate=0.0000
+31300 counter vllm:umbp_transfer_submitted {'engine': '0', 'operation': 'load'} total=4159121.0000 rate=1142.5391
+31300 counter vllm:umbp_transfer_submitted {'engine': '0', 'operation': 'store'} total=24446698.0000 rate=6715.6759
+31300 counter vllm:umbp_transfer_submitted {'engine': '1', 'operation': 'load'} total=3429253.0000 rate=942.0394
+31300 counter vllm:umbp_transfer_submitted {'engine': '1', 'operation': 'store'} total=22797313.0000 rate=6262.5785
+31300 counter vllm:request_success {'engine': '0', 'finished_reason': 'abort'} total=0.0000 rate=0.0000
+31300 counter vllm:request_success {'engine': '0', 'finished_reason': 'error'} total=0.0000 rate=0.0000
+31300 counter vllm:request_success {'engine': '0', 'finished_reason': 'length'} total=28840.0000 rate=7.9225
+31300 counter vllm:request_success {'engine': '0', 'finished_reason': 'repetition'} total=0.0000 rate=0.0000
+31300 counter vllm:request_success {'engine': '0', 'finished_reason': 'stop'} total=0.0000 rate=0.0000
+31300 counter vllm:request_success {'engine': '1', 'finished_reason': 'abort'} total=0.0000 rate=0.0000
+31300 counter vllm:request_success {'engine': '1', 'finished_reason': 'error'} total=0.0000 rate=0.0000
+31300 counter vllm:request_success {'engine': '1', 'finished_reason': 'length'} total=27401.0000 rate=7.5272
+31300 counter vllm:request_success {'engine': '1', 'finished_reason': 'repetition'} total=0.0000 rate=0.0000
+31300 counter vllm:request_success {'engine': '1', 'finished_reason': 'stop'} total=0.0000 rate=0.0000
+31301 counter vllm:request_success {'engine': '0', 'finished_reason': 'abort'} total=97.0000 rate=0.0266
+31301 counter vllm:request_success {'engine': '0', 'finished_reason': 'error'} total=0.0000 rate=0.0000
+31301 counter vllm:request_success {'engine': '0', 'finished_reason': 'length'} total=28232.0000 rate=7.7555
+31301 counter vllm:request_success {'engine': '0', 'finished_reason': 'repetition'} total=0.0000 rate=0.0000
+31301 counter vllm:request_success {'engine': '0', 'finished_reason': 'stop'} total=0.0000 rate=0.0000
+31301 counter vllm:request_success {'engine': '1', 'finished_reason': 'abort'} total=106.0000 rate=0.0291
+31301 counter vllm:request_success {'engine': '1', 'finished_reason': 'error'} total=0.0000 rate=0.0000
+31301 counter vllm:request_success {'engine': '1', 'finished_reason': 'length'} total=27806.0000 rate=7.6385
+31301 counter vllm:request_success {'engine': '1', 'finished_reason': 'repetition'} total=0.0000 rate=0.0000
+31301 counter vllm:request_success {'engine': '1', 'finished_reason': 'stop'} total=0.0000 rate=0.0000
+28700 counter infera_requests {'outcome': 'ok', 'router': 'disagg'} total=56038.0000 rate=15.3939
+28700 counter infera_requests {'outcome': 'stream_failed', 'router': 'disagg'} total=6.0000 rate=0.5926
+28700 counter infera_prompt_tokens {'prefill_worker': '10.245.149.241:31300', 'model': 'deepseek-ai/DeepSeek-V4.1-Flash', 'router': 'disagg'} total=7060301751.0000 rate=1939503.0615
+28700 counter infera_generation_tokens {'decode_worker': '10.245.149.241:31301', 'model': 'deepseek-ai/DeepSeek-V4.1-Flash', 'router': 'disagg'} total=53448102.0000 rate=14682.4826
+31300 histogram http_request_duration_highr_seconds {} count=56243 avg=4.5004 p50~2.2436 p90~10.3937 p99~28.3174 sum=253115.0415
+31301 histogram http_request_duration_highr_seconds {} count=56243 avg=27.5289 p50~12.1184 p90~66.0810 p99~196.0662 sum=1548306.7990
+28700 histogram infera_router_pick_cache_hits {'role': 'decode'} count=56241 avg=0.0000 p50~0.0000 p90~0.0000 p99~0.0000 sum=0.0000
+28700 histogram infera_router_pick_cache_hits {'role': 'prefill'} count=56241 avg=811.6851 p50~534.2641 p90~1873.1998 p99~4426.1009 sum=45649983.0000
+28700 histogram infera_router_pick_request_blocks {'role': 'decode'} count=56241 avg=986.2036 p50~693.0031 p90~2121.2800 p99~4468.8368 sum=55465078.0000
+28700 histogram infera_router_pick_request_blocks {'role': 'prefill'} count=56241 avg=986.2036 p50~691.9859 p90~2121.4079 p99~4473.0641 sum=55465078.0000
+31300 histogram http_request_duration_seconds {'handler': '/start_profile', 'method': 'POST'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram http_request_duration_seconds {'handler': '/stop_profile', 'method': 'POST'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram http_request_duration_seconds {'handler': '/v1/chat/completions', 'method': 'POST'} count=56241 avg=4.5001 p50~4.1732 p90~9.3141 p99~10.4708 sum=253092.0887
+31301 histogram http_request_duration_seconds {'handler': '/start_profile', 'method': 'POST'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram http_request_duration_seconds {'handler': '/stop_profile', 'method': 'POST'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram http_request_duration_seconds {'handler': '/v1/chat/completions', 'method': 'POST'} count=56241 avg=27.5298 p50~27.5303 p90~49.2039 p99~54.0804 sum=1548301.4610
+31300 histogram vllm:request_render_duration_seconds {'request_type': 'chat'} count=56241 avg=0.0009 p50~0.0006 p90~0.0020 p99~0.0046 sum=48.8069
+31301 histogram vllm:request_render_duration_seconds {'request_type': 'chat'} count=56241 avg=0.0008 p50~0.0006 p90~0.0018 p99~0.0043 sum=45.7362
+31300 histogram vllm:e2e_request_latency_seconds {'engine': '0'} count=28840 avg=4.2993 p50~2.2847 p90~10.9035 p99~22.9871 sum=123991.7038
+31300 histogram vllm:e2e_request_latency_seconds {'engine': '1'} count=27401 avg=4.7093 p50~2.3946 p90~10.4920 p99~35.2036 sum=129040.3375
+31301 histogram vllm:e2e_request_latency_seconds {'engine': '0'} count=28329 avg=27.3612 p50~11.4993 p90~60.0000 p99~233.0806 sum=775116.3012
+31301 histogram vllm:e2e_request_latency_seconds {'engine': '1'} count=27912 avg=27.6991 p50~11.8005 p90~61.3657 p99~251.3576 sum=773138.5692
+31300 histogram vllm:inter_token_latency_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:inter_token_latency_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:inter_token_latency_seconds {'engine': '0'} count=7749238 avg=0.0977 p50~0.1021 p90~0.1127 p99~0.1158 sum=756817.6148
+31301 histogram vllm:inter_token_latency_seconds {'engine': '1'} count=7727725 avg=0.0977 p50~0.1021 p90~0.1127 p99~0.1158 sum=754973.9589
+31300 histogram vllm:iteration_tokens_total {'engine': '0'} count=7680 avg=17942.7204 p50~12408.1070 p90~49194.6871 p99~64230.6887 sum=137800093.0000
+31300 histogram vllm:iteration_tokens_total {'engine': '1'} count=7424 avg=19143.3473 p50~12924.3681 p90~51838.4349 p99~66231.1215 sum=142120210.0000
+31301 histogram vllm:iteration_tokens_total {'engine': '0'} count=41540 avg=655.2527 p50~708.9048 p90~961.0818 p99~1016.8968 sum=27219196.0000
+31301 histogram vllm:iteration_tokens_total {'engine': '1'} count=41523 avg=653.6696 p50~707.3070 p90~959.9733 p99~1016.1056 sum=27142323.0000
+31300 histogram vllm:kv_block_idle_before_evict_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:kv_block_idle_before_evict_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:kv_block_idle_before_evict_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:kv_block_idle_before_evict_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:kv_block_lifetime_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:kv_block_lifetime_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:kv_block_lifetime_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:kv_block_lifetime_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:kv_block_reuse_gap_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:kv_block_reuse_gap_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:kv_block_reuse_gap_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:kv_block_reuse_gap_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:mooncake_bytes_transferred {'engine': '0'} count=12765 avg=431693300.6490 p50~300489456.5711 p90~1099489944.7403 p99~1630978296.4689 sum=5510564982784.0000
+31300 histogram vllm:mooncake_bytes_transferred {'engine': '1'} count=12251 avg=413275246.7501 p50~289970744.4887 p90~1044026282.9446 p99~1593713942.3210 sum=5063035047936.0000
+31301 histogram vllm:mooncake_bytes_transferred {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:mooncake_bytes_transferred {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:mooncake_num_descriptors {'engine': '0'} count=12765 avg=2080.4935 p50~1442.3714 p90~4727.4209 p99~8653.4728 sum=26557500.0000
+31300 histogram vllm:mooncake_num_descriptors {'engine': '1'} count=12251 avg=1996.3811 p50~1394.3633 p90~4433.6625 p99~8531.0183 sum=24457665.0000
+31301 histogram vllm:mooncake_num_descriptors {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:mooncake_num_descriptors {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:mooncake_xfer_time_seconds {'engine': '0'} count=12765 avg=0.0273 p50~0.0199 p90~0.0604 p99~0.1149 sum=347.8779
+31300 histogram vllm:mooncake_xfer_time_seconds {'engine': '1'} count=12251 avg=0.0265 p50~0.0196 p90~0.0579 p99~0.1078 sum=325.0261
+31301 histogram vllm:mooncake_xfer_time_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:mooncake_xfer_time_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:nixl_bytes_transferred {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:nixl_bytes_transferred {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:nixl_bytes_transferred {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:nixl_bytes_transferred {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:nixl_num_descriptors {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:nixl_num_descriptors {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:nixl_num_descriptors {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:nixl_num_descriptors {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:nixl_post_time_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:nixl_post_time_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:nixl_post_time_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:nixl_post_time_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:nixl_xfer_time_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:nixl_xfer_time_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:nixl_xfer_time_seconds {'engine': '0'} count=0 avg=None p50~None p90~None p99~None sum=None
+31301 histogram vllm:nixl_xfer_time_seconds {'engine': '1'} count=0 avg=None p50~None p90~None p99~None sum=None
+31300 histogram vllm:request_decode_time_seconds {'engine': '0'} count=28840 avg=0.0000 p50~0.0000 p90~0.0000 p99~0.0000 sum=0.0000
+31300 histogram vllm:request_decode_time_seconds {'engine': '1'} count=27401 avg=0.0000 p50~0.0000 p90~0.0000 p99~0.0000 sum=0.0000
+31301 histogram vllm:request_decode_time_seconds {'engine': '0'} count=28329 avg=26.7153 p50~10.9532 p90~60.0000 p99~232.5276 sum=756817.6148
+31301 histogram vllm:request_decode_time_seconds {'engine': '1'} count=27912 avg=27.0484 p50~11.1379 p90~60.5042 p99~250.7689 sum=754973.9589
+31300 histogram vllm:request_generation_tokens {'engine': '0'} count=28840 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=28840.0000
+31300 histogram vllm:request_generation_tokens {'engine': '1'} count=27401 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=27401.0000
+31301 histogram vllm:request_generation_tokens {'engine': '0'} count=28329 avg=959.8245 p50~407.1198 p90~2120.6538 p99~8732.2505 sum=27190867.0000
+31301 histogram vllm:request_generation_tokens {'engine': '1'} count=27912 avg=971.4247 p50~413.3957 p90~2211.3674 p99~8938.4323 sum=27114407.0000
+31300 histogram vllm:request_inference_time_seconds {'engine': '0'} count=28840 avg=0.7538 p50~0.6742 p90~1.1392 p99~2.2085 sum=21740.5999
+31300 histogram vllm:request_inference_time_seconds {'engine': '1'} count=27401 avg=0.7625 p50~0.6796 p90~1.1385 p99~2.2561 sum=20893.5016
+31301 histogram vllm:request_inference_time_seconds {'engine': '0'} count=28329 avg=26.9090 p50~11.1312 p90~60.0000 p99~232.7297 sum=762304.7702
+31301 histogram vllm:request_inference_time_seconds {'engine': '1'} count=27912 avg=27.2420 p50~11.3403 p90~60.7245 p99~250.9130 sum=760379.3649
+31300 histogram vllm:request_max_num_generation_tokens {'engine': '0'} count=28840 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=28840.0000
+31300 histogram vllm:request_max_num_generation_tokens {'engine': '1'} count=27401 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=27401.0000
+31301 histogram vllm:request_max_num_generation_tokens {'engine': '0'} count=28329 avg=959.8245 p50~407.1198 p90~2120.6538 p99~8732.2505 sum=27190867.0000
+31301 histogram vllm:request_max_num_generation_tokens {'engine': '1'} count=27912 avg=971.4247 p50~413.3921 p90~2211.3323 p99~8938.3563 sum=27114407.0000
+31300 histogram vllm:request_num_preemptions {'engine': '0'} count=28840 avg=0.0000 p50~0.0000 p90~0.0000 p99~0.0000 sum=0.0000
+31300 histogram vllm:request_num_preemptions {'engine': '1'} count=27401 avg=0.0000 p50~0.0000 p90~0.0000 p99~0.0000 sum=0.0000
+31301 histogram vllm:request_num_preemptions {'engine': '0'} count=28329 avg=0.0000 p50~0.0000 p90~0.0000 p99~0.0000 sum=0.0000
+31301 histogram vllm:request_num_preemptions {'engine': '1'} count=27912 avg=0.0000 p50~0.0000 p90~0.0000 p99~0.0000 sum=0.0000
+31300 histogram vllm:request_params_max_tokens {'engine': '0'} count=28840 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=28840.0000
+31300 histogram vllm:request_params_max_tokens {'engine': '1'} count=27401 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=27401.0000
+31301 histogram vllm:request_params_max_tokens {'engine': '0'} count=28329 avg=974.4507 p50~407.2253 p90~2138.8821 p99~8948.0844 sum=27605213.0000
+31301 histogram vllm:request_params_max_tokens {'engine': '1'} count=27912 avg=984.9992 p50~413.8875 p90~2242.3942 p99~9168.8888 sum=27493299.0000
+31300 histogram vllm:request_params_n {'engine': '0'} count=28840 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=28840.0000
+31300 histogram vllm:request_params_n {'engine': '1'} count=27401 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=27401.0000
+31301 histogram vllm:request_params_n {'engine': '0'} count=28329 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=28329.0000
+31301 histogram vllm:request_params_n {'engine': '1'} count=27912 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=27912.0000
+31300 histogram vllm:request_prefill_kv_computed_tokens {'engine': '0'} count=28840 avg=4778.0892 p50~1705.5917 p90~8052.3672 p99~62471.3999 sum=137800093.0000
+31300 histogram vllm:request_prefill_kv_computed_tokens {'engine': '1'} count=27401 avg=5186.6797 p50~1805.3539 p90~8565.1785 p99~66617.4704 sum=142120210.0000
+31301 histogram vllm:request_prefill_kv_computed_tokens {'engine': '0'} count=28329 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=28329.0000
+31301 histogram vllm:request_prefill_kv_computed_tokens {'engine': '1'} count=27912 avg=1.0000 p50~0.9000 p90~1.0000 p99~1.0000 sum=27912.0000
+31300 histogram vllm:request_prefill_time_seconds {'engine': '0'} count=28840 avg=0.7538 p50~0.6742 p90~1.1392 p99~2.2084 sum=21740.5999
+31300 histogram vllm:request_prefill_time_seconds {'engine': '1'} count=27401 avg=0.7625 p50~0.6796 p90~1.1384 p99~2.2560 sum=20893.5016
+31301 histogram vllm:request_prefill_time_seconds {'engine': '0'} count=28329 avg=0.1937 p50~0.1937 p90~0.2751 p99~0.2935 sum=5487.1554
+31301 histogram vllm:request_prefill_time_seconds {'engine': '1'} count=27912 avg=0.1937 p50~0.1935 p90~0.2759 p99~0.2945 sum=5405.4061
+31300 histogram vllm:request_prompt_tokens {'engine': '0'} count=28840 avg=128405.5355 p50~88249.7636 p90~295315.4166 p99~684252.0969 sum=3703215645.0000
+31300 histogram vllm:request_prompt_tokens {'engine': '1'} count=27401 avg=124081.0032 p50~84722.6292 p90~275093.7085 p99~644113.5307 sum=3399943570.0000
+31301 histogram vllm:request_prompt_tokens {'engine': '0'} count=28329 avg=125901.1530 p50~86118.8645 p90~275863.4357 p99~709921.4397 sum=3566653763.0000
+31301 histogram vllm:request_prompt_tokens {'engine': '1'} count=27912 avg=126701.9723 p50~86696.3946 p90~284301.3375 p99~687033.4697 sum=3536505452.0000
+31300 histogram vllm:request_queue_time_seconds {'engine': '0'} count=28840 avg=3.4639 p50~1.4603 p90~9.7126 p99~21.1775 sum=99899.2598
+31300 histogram vllm:request_queue_time_seconds {'engine': '1'} count=27401 avg=3.8811 p50~1.5557 p90~9.5881 p99~33.6094 sum=106344.6879
+31301 histogram vllm:request_queue_time_seconds {'engine': '0'} count=28329 avg=0.4413 p50~0.4317 p90~0.6084 p99~0.7353 sum=12500.8800
+31301 histogram vllm:request_queue_time_seconds {'engine': '1'} count=27912 avg=0.4457 p50~0.4337 p90~0.6087 p99~0.7260 sum=12440.1637
+31300 histogram vllm:request_time_per_output_token_seconds {'engine': '0'} count=28840 avg=0.0000 p50~0.0000 p90~0.0000 p99~0.0000 sum=0.0000
+31300 histogram vllm:request_time_per_output_token_seconds {'engine': '1'} count=27401 avg=0.0000 p50~0.0000 p90~0.0000 p99~0.0000 sum=0.0000
+31301 histogram vllm:request_time_per_output_token_seconds {'engine': '0'} count=28329 avg=0.0280 p50~0.0288 p90~0.0330 p99~0.0339 sum=792.0796
+31301 histogram vllm:request_time_per_output_token_seconds {'engine': '1'} count=27912 avg=0.0279 p50~0.0288 p90~0.0329 p99~0.0339 sum=778.3789
+31300 histogram vllm:time_to_first_token_seconds {'engine': '0'} count=28840 avg=4.2993 p50~2.3108 p90~10.9356 p99~22.8183 sum=123991.7038
+31300 histogram vllm:time_to_first_token_seconds {'engine': '1'} count=27401 avg=4.7093 p50~2.4089 p90~10.5132 p99~36.3248 sum=129040.3375
+31301 histogram vllm:time_to_first_token_seconds {'engine': '0'} count=28329 avg=0.6459 p50~0.6441 p90~0.8023 p99~0.9692 sum=18298.9129
+31301 histogram vllm:time_to_first_token_seconds {'engine': '1'} count=27912 avg=0.6508 p50~0.6449 p90~0.8033 p99~0.9651 sum=18164.1015
+28700 histogram vllm:e2e_request_latency_seconds {'engine': '0', 'worker_id': '10.245.149.241:31301'} count=28329 avg=27.3612 p50~11.6608 p90~60.0500 p99~234.6350 sum=775116.3012
+28700 histogram vllm:e2e_request_latency_seconds {'engine': '1', 'worker_id': '10.245.149.241:31301'} count=27912 avg=27.6991 p50~11.8772 p90~61.7750 p99~250.2341 sum=773138.5692
+28700 histogram vllm:inter_token_latency_seconds {'engine': '0', 'worker_id': '10.245.149.241:31301'} count=7749238 avg=0.0977 p50~0.1021 p90~0.1127 p99~0.1158 sum=756817.6148
+28700 histogram vllm:inter_token_latency_seconds {'engine': '1', 'worker_id': '10.245.149.241:31301'} count=7727725 avg=0.0977 p50~0.1021 p90~0.1127 p99~0.1158 sum=754973.9589
+28700 histogram vllm:request_decode_time_seconds {'engine': '0', 'worker_id': '10.245.149.241:31301'} count=28329 avg=26.7153 p50~11.0995 p90~60.0000 p99~234.0099 sum=756817.6148
+28700 histogram vllm:request_decode_time_seconds {'engine': '1', 'worker_id': '10.245.149.241:31301'} count=27912 avg=27.0484 p50~11.1725 p90~61.0750 p99~249.6030 sum=754973.9589
+28700 histogram vllm:request_generation_tokens {'engine': '0', 'worker_id': '10.245.149.241:31301'} count=28329 avg=959.8245 p50~407.3351 p90~2147.2020 p99~8684.9073 sum=27190867.0000
+28700 histogram vllm:request_generation_tokens {'engine': '1', 'worker_id': '10.245.149.241:31301'} count=27912 avg=971.4247 p50~410.2583 p90~2220.3142 p99~8928.0441 sum=27114407.0000
+28700 histogram vllm:request_max_num_generation_tokens {'engine': '0', 'worker_id': '10.245.149.241:31301'} count=28329 avg=959.8245 p50~407.3351 p90~2147.2020 p99~8684.9073 sum=27190867.0000
+28700 histogram vllm:request_max_num_generation_tokens {'engine': '1', 'worker_id': '10.245.149.241:31301'} count=27912 avg=971.4247 p50~410.2583 p90~2220.3142 p99~8928.0441 sum=27114407.0000
+28700 histogram vllm:request_prefill_time_seconds {'engine': '0', 'worker_id': '10.245.149.241:31301'} count=28329 avg=0.1937 p50~0.1937 p90~0.2756 p99~0.2940 sum=5487.1554
+28700 histogram vllm:request_prefill_time_seconds {'engine': '1', 'worker_id': '10.245.149.241:31301'} count=27912 avg=0.1937 p50~0.1935 p90~0.2764 p99~0.2951 sum=5405.4061
+28700 histogram vllm:request_prompt_tokens {'engine': '0', 'worker_id': '10.245.149.241:31301'} count=28329 avg=125901.1530 p50~85662.3858 p90~274558.9011 p99~729525.1093 sum=3566653763.0000
+28700 histogram vllm:request_prompt_tokens {'engine': '1', 'worker_id': '10.245.149.241:31301'} count=27912 avg=126701.9723 p50~86705.8106 p90~278401.5207 p99~697355.3961 sum=3536505452.0000
+28700 histogram vllm:request_queue_time_seconds {'engine': '0', 'worker_id': '10.245.149.241:31301'} count=28329 avg=0.4413 p50~0.4317 p90~0.6075 p99~0.7359 sum=12500.8800
+28700 histogram vllm:request_queue_time_seconds {'engine': '1', 'worker_id': '10.245.149.241:31301'} count=27912 avg=0.4457 p50~0.4330 p90~0.6118 p99~0.7357 sum=12440.1637
+28700 histogram vllm:time_to_first_token_seconds {'engine': '0', 'worker_id': '10.245.149.241:31301'} count=28329 avg=0.6459 p50~0.6447 p90~0.8033 p99~0.9647 sum=18298.9129
+28700 histogram vllm:time_to_first_token_seconds {'engine': '1', 'worker_id': '10.245.149.241:31301'} count=27912 avg=0.6508 p50~0.6459 p90~0.8048 p99~0.9650 sum=18164.1015
+28700 histogram infera_request_duration_seconds {'outcome': 'ok', 'router': 'disagg'} count=56038 avg=31.7503 p50~17.4053 p90~77.6431 p99~190.2330 sum=1779224.4031
+28700 histogram infera_request_duration_seconds {'outcome': 'stream_failed', 'router': 'disagg'} count=6 avg=285.4946 p50~285.4946 p90~465.8903 p99~506.4794 sum=1712.9678
+28700 histogram infera_input_sequence_tokens {'model': 'deepseek-ai/DeepSeek-V4.1-Flash', 'router': 'disagg'} count=56038 avg=125991.3229 p50~83390.5054 p90~262144.0000 p99~761555.6366 sum=7060301751.0000
+28700 histogram infera_output_sequence_tokens {'model': 'deepseek-ai/DeepSeek-V4.1-Flash', 'router': 'disagg'} count=56038 avg=953.7832 p50~370.0252 p90~2403.4157 p99~10749.2456 sum=53448102.0000
+28700 histogram infera_time_to_first_token_seconds {'prefill_worker': '10.245.149.241:31300', 'model': 'deepseek-ai/DeepSeek-V4.1-Flash', 'router': 'disagg'} count=56038 avg=5.1703 p50~2.8505 p90~11.5077 p99~27.6040 sum=289732.2322
+28700 histogram infera_inter_token_latency_seconds {'decode_worker': '10.245.149.241:31301', 'model': 'deepseek-ai/DeepSeek-V4.1-Flash', 'router': 'disagg'} count=55943 avg=0.0280 p50~0.0287 p90~0.0336 p99~0.0347 sum=1565.3844
+28700 unknown infera_router_session_active {'role': 'mixed'} count=None avg=0.0000 p50~None p90~None p99~None sum=None
+28700 unknown infera_router_session_hits_total {'role': 'mixed'} count=None avg=0.0000 p50~None p90~None p99~None sum=None
+28700 unknown infera_router_session_selected_total {'role': 'mixed'} count=None avg=0.0000 p50~None p90~None p99~None sum=None
+28700 unknown vllm:e2e_request_latency_seconds_count {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6572 p50~None p90~None p99~None sum=None
+28700 unknown vllm:e2e_request_latency_seconds_sum {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=480159.7735 p50~None p90~None p99~None sum=None
+28700 unknown vllm:generation_tokens_total {'engine': '0', 'worker_id': '10.245.149.241:31300'} count=None avg=18596.8253 p50~None p90~None p99~None sum=None
+28700 unknown vllm:inter_token_latency_seconds_count {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=0.0000 p50~None p90~None p99~None sum=None
+28700 unknown vllm:inter_token_latency_seconds_sum {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=0.0000 p50~None p90~None p99~None sum=None
+28700 unknown vllm:kv_cache_usage_perc {'engine': '0', 'worker_id': '10.245.149.241:31300'} count=None avg=0.0345 p50~None p90~None p99~None sum=None
+28700 unknown vllm:num_requests_running {'engine': '0', 'worker_id': '10.245.149.241:31300'} count=None avg=3.4461 p50~None p90~None p99~None sum=None
+28700 unknown vllm:num_requests_waiting {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=30.2486 p50~None p90~None p99~None sum=None
+28700 unknown vllm:prompt_tokens_total {'engine': '0', 'worker_id': '10.245.149.241:31300'} count=None avg=2433227541.1933 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_decode_time_seconds_count {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6573 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_decode_time_seconds_sum {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=0.0000 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_generation_tokens_count {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6571 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_generation_tokens_sum {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6571 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_max_num_generation_tokens_count {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6571 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_max_num_generation_tokens_sum {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6571 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_prefill_time_seconds_count {'engine': '0', 'worker_id': '10.245.149.241:31300'} count=None avg=18596.8260 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_prefill_time_seconds_sum {'engine': '0', 'worker_id': '10.245.149.241:31300'} count=None avg=16826.9529 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_prompt_tokens_count {'engine': '0', 'worker_id': '10.245.149.241:31300'} count=None avg=18596.8254 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_prompt_tokens_sum {'engine': '0', 'worker_id': '10.245.149.241:31300'} count=None avg=2433246148.2392 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_queue_time_seconds_count {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6573 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_queue_time_seconds_sum {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=462733.9234 p50~None p90~None p99~None sum=None
+28700 unknown vllm:time_to_first_token_seconds_count {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6571 p50~None p90~None p99~None sum=None
+28700 unknown vllm:time_to_first_token_seconds_sum {'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=480159.7732 p50~None p90~None p99~None sum=None
+28700 unknown vllm:e2e_request_latency_seconds_bucket {'engine': '1', 'le': '+Inf', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6572 p50~None p90~None p99~None sum=None
+28700 unknown vllm:inter_token_latency_seconds_bucket {'engine': '1', 'le': '+Inf', 'worker_id': '10.245.149.241:31300'} count=None avg=0.0000 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_decode_time_seconds_bucket {'engine': '1', 'le': '+Inf', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6573 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_generation_tokens_bucket {'engine': '1', 'le': '+Inf', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6571 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_max_num_generation_tokens_bucket {'engine': '1', 'le': '+Inf', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6571 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_prefill_time_seconds_bucket {'engine': '0', 'le': '+Inf', 'worker_id': '10.245.149.241:31300'} count=None avg=18596.8260 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_prompt_tokens_bucket {'engine': '0', 'le': '+Inf', 'worker_id': '10.245.149.241:31300'} count=None avg=18596.8254 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_queue_time_seconds_bucket {'engine': '1', 'le': '+Inf', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6573 p50~None p90~None p99~None sum=None
+28700 unknown vllm:time_to_first_token_seconds_bucket {'engine': '1', 'le': '+Inf', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6571 p50~None p90~None p99~None sum=None
+28700 unknown vllm:request_success_total {'finished_reason': 'length', 'engine': '1', 'worker_id': '10.245.149.241:31300'} count=None avg=17287.6571 p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': '_block_size_resolved', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': '_extensible_kv_cache_resolved', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'block_size', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'cache_dtype', 'Value': 'fp8_e4m3'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'cache_hit_alignment_tokens', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'effective_attention_block_size', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'enable_extensible_kv_cache', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'enable_mamba_shared_prefix_checkpoint', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'enable_prefix_caching', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'engine', 'Value': '1'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'gpu_memory_utilization', 'Value': '0.95'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'hash_block_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'is_attention_free', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_cache_dtype_skip_layers', 'Value': '[]'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_cache_layout', 'Value': 'BLHNC'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_cache_max_concurrency', 'Value': '36.42968559590543'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_cache_memory_bytes', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_cache_size_tokens', 'Value': '38199294'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_offloading_backend', 'Value': 'native'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_offloading_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_sharing_fast_prefill', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'mamba_block_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'mamba_cache_dtype', 'Value': 'auto'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'mamba_cache_mode', 'Value': 'none'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'mamba_page_size_padded', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'mamba_ssm_cache_dtype', 'Value': 'auto'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'num_cpu_blocks', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'num_gpu_blocks', 'Value': '448413'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'num_gpu_blocks_override', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'prefix_cache_retention_interval', 'Value': '0'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'prefix_caching_hash_algo', 'Value': 'sha256'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'prefix_match_unit', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'replayssm_buffer_len', 'Value': '16'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'simple_cpu_offload_num_blocks', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'skip_page_size_padded', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'sliding_window', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'swa_bounded_replay', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'use_kda_recoverssm', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'use_replayssm', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'user_specified_block_size', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': '_block_size_resolved', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': '_extensible_kv_cache_resolved', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'block_size', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'cache_dtype', 'Value': 'fp8_e4m3'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'cache_hit_alignment_tokens', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'effective_attention_block_size', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'enable_extensible_kv_cache', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'enable_mamba_shared_prefix_checkpoint', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'enable_prefix_caching', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'engine', 'Value': '0'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'gpu_memory_utilization', 'Value': '0.95'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'hash_block_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'is_attention_free', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_cache_dtype_skip_layers', 'Value': '[]'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_cache_layout', 'Value': 'BLHNC'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_cache_max_concurrency', 'Value': '36.42968559590543'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_cache_memory_bytes', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_cache_size_tokens', 'Value': '38199294'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_offloading_backend', 'Value': 'native'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_offloading_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'kv_sharing_fast_prefill', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'mamba_block_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'mamba_cache_dtype', 'Value': 'auto'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'mamba_cache_mode', 'Value': 'none'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'mamba_page_size_padded', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'mamba_ssm_cache_dtype', 'Value': 'auto'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'num_cpu_blocks', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'num_gpu_blocks', 'Value': '448413'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'num_gpu_blocks_override', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'prefix_cache_retention_interval', 'Value': '0'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'prefix_caching_hash_algo', 'Value': 'sha256'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'prefix_match_unit', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'replayssm_buffer_len', 'Value': '16'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'simple_cpu_offload_num_blocks', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'skip_page_size_padded', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'sliding_window', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'swa_bounded_replay', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'use_kda_recoverssm', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'use_replayssm', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31300 ? vllm:cache_config_info {'Key': 'user_specified_block_size', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': '_block_size_resolved', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': '_extensible_kv_cache_resolved', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'block_size', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'cache_dtype', 'Value': 'fp8_e4m3'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'cache_hit_alignment_tokens', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'effective_attention_block_size', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'enable_extensible_kv_cache', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'enable_mamba_shared_prefix_checkpoint', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'enable_prefix_caching', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'engine', 'Value': '0'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'gpu_memory_utilization', 'Value': '0.95'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'hash_block_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'is_attention_free', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_cache_dtype_skip_layers', 'Value': '[]'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_cache_layout', 'Value': 'BLHNC'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_cache_max_concurrency', 'Value': '38.83637988463726'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_cache_memory_bytes', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_cache_size_tokens', 'Value': '40722895'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_offloading_backend', 'Value': 'native'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_offloading_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_sharing_fast_prefill', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'mamba_block_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'mamba_cache_dtype', 'Value': 'auto'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'mamba_cache_mode', 'Value': 'none'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'mamba_page_size_padded', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'mamba_ssm_cache_dtype', 'Value': 'auto'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'num_cpu_blocks', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'num_gpu_blocks', 'Value': '478037'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'num_gpu_blocks_override', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'prefix_cache_retention_interval', 'Value': '0'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'prefix_caching_hash_algo', 'Value': 'sha256'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'prefix_match_unit', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'replayssm_buffer_len', 'Value': '16'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'simple_cpu_offload_num_blocks', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'skip_page_size_padded', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'sliding_window', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'swa_bounded_replay', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'use_kda_recoverssm', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'use_replayssm', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'user_specified_block_size', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': '_block_size_resolved', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': '_extensible_kv_cache_resolved', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'block_size', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'cache_dtype', 'Value': 'fp8_e4m3'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'cache_hit_alignment_tokens', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'effective_attention_block_size', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'enable_extensible_kv_cache', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'enable_mamba_shared_prefix_checkpoint', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'enable_prefix_caching', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'engine', 'Value': '1'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'gpu_memory_utilization', 'Value': '0.95'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'hash_block_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'is_attention_free', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_cache_dtype_skip_layers', 'Value': '[]'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_cache_layout', 'Value': 'BLHNC'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_cache_max_concurrency', 'Value': '38.83637988463726'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_cache_memory_bytes', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_cache_size_tokens', 'Value': '40722895'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_offloading_backend', 'Value': 'native'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_offloading_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'kv_sharing_fast_prefill', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'mamba_block_size', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'mamba_cache_dtype', 'Value': 'auto'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'mamba_cache_mode', 'Value': 'none'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'mamba_page_size_padded', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'mamba_ssm_cache_dtype', 'Value': 'auto'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'num_cpu_blocks', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'num_gpu_blocks', 'Value': '478037'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'num_gpu_blocks_override', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'prefix_cache_retention_interval', 'Value': '0'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'prefix_caching_hash_algo', 'Value': 'sha256'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'prefix_match_unit', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'replayssm_buffer_len', 'Value': '16'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'simple_cpu_offload_num_blocks', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'skip_page_size_padded', 'Value': 'None'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'sliding_window', 'Value': '128'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'swa_bounded_replay', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'use_kda_recoverssm', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'use_replayssm', 'Value': 'False'} count=None avg=None p50~None p90~None p99~None sum=None
+31301 ? vllm:cache_config_info {'Key': 'user_specified_block_size', 'Value': 'True'} count=None avg=None p50~None p90~None p99~None sum=None

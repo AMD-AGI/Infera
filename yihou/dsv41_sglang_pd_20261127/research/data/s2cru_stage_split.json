@@ -1,0 +1,240 @@
+[
+ {
+  "port": "6100",
+  "metric": "sglang:generation_tokens_histogram",
+  "stage": "",
+  "engine": "unified",
+  "count": 26615,
+  "mean": 967.0924666541424,
+  "p50_rank_range": [
+   399.7801,
+   399.7801
+  ],
+  "p90_rank_range": [
+   2270.7759,
+   2270.7759
+  ],
+  "ranks": 1
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:inter_token_latency_seconds",
+  "stage": "",
+  "engine": "unified",
+  "count": 25712529,
+  "mean": 0.012258138652950086,
+  "p50_rank_range": [
+   0.008,
+   0.008
+  ],
+  "p90_rank_range": [
+   0.0135,
+   0.0135
+  ],
+  "ranks": 1
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:prompt_tokens_histogram",
+  "stage": "",
+  "engine": "unified",
+  "count": 26615,
+  "mean": 135650.1095998497,
+  "p50_rank_range": [
+   100000.0,
+   100000.0
+  ],
+  "p90_rank_range": [
+   274421.2244,
+   274421.2244
+  ],
+  "ranks": 1
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:uncached_prompt_tokens_histogram",
+  "stage": "",
+  "engine": "unified",
+  "count": 26615,
+  "mean": 4881.4910013150475,
+  "p50_rank_range": [
+   1869.586,
+   1869.586
+  ],
+  "p90_rank_range": [
+   8118.3298,
+   8118.3298
+  ],
+  "ranks": 1
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:e2e_request_latency_seconds",
+  "stage": "",
+  "engine": "unified",
+  "count": 26615,
+  "mean": 21.08715933120421,
+  "p50_rank_range": [
+   6.6218,
+   6.6218
+  ],
+  "p90_rank_range": [
+   37.0407,
+   37.0407
+  ],
+  "ranks": 1
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:request_time_per_output_token_seconds",
+  "stage": "",
+  "engine": "unified",
+  "count": 26571,
+  "mean": 0.01139260848293252,
+  "p50_rank_range": [
+   0.0114,
+   0.0114
+  ],
+  "p90_rank_range": [
+   0.0137,
+   0.0137
+  ],
+  "ranks": 1
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:time_to_first_token_seconds",
+  "stage": "",
+  "engine": "unified",
+  "count": 26615,
+  "mean": 9.243792846139396,
+  "p50_rank_range": [
+   1.5607,
+   1.5607
+  ],
+  "p90_rank_range": [
+   3.9409,
+   3.9409
+  ],
+  "ranks": 1
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:prefill_delayer_wait_forward_passes",
+  "stage": "",
+  "engine": "unified",
+  "count": 8397,
+  "mean": 0.0,
+  "p50_rank_range": [
+   0.0,
+   0.0
+  ],
+  "p90_rank_range": [
+   0.0,
+   0.0
+  ],
+  "ranks": 4
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:prefill_delayer_wait_seconds",
+  "stage": "",
+  "engine": "unified",
+  "count": 8397,
+  "mean": 0.0,
+  "p50_rank_range": [
+   0.0,
+   0.0
+  ],
+  "p90_rank_range": [
+   0.0,
+   0.0
+  ],
+  "ranks": 4
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:queue_time_seconds",
+  "stage": "",
+  "engine": "unified",
+  "count": 26626,
+  "mean": 8.464598167204988,
+  "p50_rank_range": [
+   0.9223,
+   0.961
+  ],
+  "p90_rank_range": [
+   1.7271,
+   2.3468
+  ],
+  "ranks": 4
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:per_stage_req_latency_seconds",
+  "stage": "chunked_prefill",
+  "engine": "unified",
+  "count": 7968,
+  "mean": 1.4280975527108433,
+  "p50_rank_range": [
+   1.6088,
+   1.6365
+  ],
+  "p90_rank_range": [
+   1.9468,
+   1.9594
+  ],
+  "ranks": 4
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:per_stage_req_latency_seconds",
+  "stage": "prefill_forward",
+  "engine": "unified",
+  "count": 26615,
+  "mean": 1.069956002254368,
+  "p50_rank_range": [
+   0.5034,
+   0.5145
+  ],
+  "p90_rank_range": [
+   0.7656,
+   1.2752
+  ],
+  "ranks": 4
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:per_stage_req_latency_seconds",
+  "stage": "request_process",
+  "engine": "unified",
+  "count": 26666,
+  "mean": 6.591539788494714e-05,
+  "p50_rank_range": [
+   0.0001,
+   0.0001
+  ],
+  "p90_rank_range": [
+   0.0001,
+   0.0001
+  ],
+  "ranks": 4
+ },
+ {
+  "port": "6100",
+  "metric": "sglang:eviction_duration_seconds",
+  "stage": "",
+  "engine": "",
+  "count": 12353,
+  "mean": 0.0021146280255808303,
+  "p50_rank_range": [
+   0.0016,
+   0.0021
+  ],
+  "p90_rank_range": [
+   0.0024,
+   0.003
+  ],
+  "ranks": 4
+ }
+]

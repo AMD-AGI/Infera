@@ -1,0 +1,245 @@
+==== tables 200-324
+    """The rows of ``csvs`` this runtime can use: a hipBLASLt row's solution index belongs
+    to the ROCm in its ``rocm`` column, and a FlyDSL row needs an aiter that imports FlyDSL."""
+    import pandas as pd
+
+    from sglang.srt.utils.device import get_hip_version
+
+    rows = pd.concat(
+        [pd.read_csv(p, dtype={"rocm": str}) for p in csvs], ignore_index=True
+    )
+    if not _aiter_has_flydsl():
+        flydsl = uses_flydsl(rows, table.kernel_cols)
+        if flydsl.any():
+            logger.info(
+                "aiter %s: %d FlyDSL rows skipped; this aiter cannot import FlyDSL",
+                table.name,
+                int(flydsl.sum()),
+            )
+            rows = rows[~flydsl]
+    if "rocm" in rows.columns:
+        rocm = ".".join(map(str, get_hip_version()[:2]))
+        other = rows["rocm"].notna() & (rows["rocm"] != rocm)
+        if other.any():
+            logger.info(
+                "aiter %s: %d hipBLASLt rows of another ROCm skipped (this is ROCm %s)",
+                table.name,
+                int(other.sum()),
+                rocm,
+            )
+            rows = rows[~other]
+    return rows
+
+
+def intree_out_dir() -> str:
+    return os.path.join(tempfile.gettempdir(), f"sglang_aiter_intree_{os.getuid()}")
+
+
+def _write_atomic(df, out_dir: str, stem: str) -> str:
+    text = df.to_csv(index=False)
+    digest = hashlib.sha256(text.encode()).hexdigest()[:16]
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, f"{stem}.{digest}.csv")
+    if not os.path.exists(path):
+        tmp = f"{path}.{os.getpid()}.tmp"
+        with open(tmp, "w") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    return path
+
+
+def install_intree_table(
+    table: AiterTable, csvs: Sequence[str], out_dir: Optional[str] = None
+):
+    """Hand aiter its resolved ``table`` with the rows of ``csvs`` applied. Returns
+    ``({status: count}, the file aiter reads)``."""
+    import pandas as pd
+    from aiter.jit.core import AITER_CONFIGS
+
+    out_dir = out_dir or intree_out_dir()
+    base = getattr(AITER_CONFIGS, table.attr)
+    merged, stats = apply_intree_rows(
+        pd.read_csv(base),
+        read_intree_rows(table, csvs),
+        table.key_cols,
+        table.kernel_cols,
+    )
+    if stats[APPLIED] + stats[ADDED] == 0:
+        return stats, base
+    path = _write_atomic(merged, out_dir, table.name)
+    prev = os.environ.get(table.env)
+    # one path: aiter skips its own merge, which refuses duplicate keys
+    os.environ[table.env] = path
+    # get_config_file is lru-cached; drop a resolution made before the env change
+    cache_clear = getattr(type(AITER_CONFIGS).get_config_file, "cache_clear", None)
+    if cache_clear is not None:
+        cache_clear()
+    resolved = getattr(AITER_CONFIGS, table.attr)
+    if resolved != path:
+        if prev is None:
+            os.environ.pop(table.env, None)
+        else:
+            os.environ[table.env] = prev
+        if cache_clear is not None:
+            cache_clear()
+        raise RuntimeError(f"aiter resolved {resolved}, expected {path}")
+    return stats, path
+
+
+_report: Optional[dict] = None
+
+
+def install_aiter_tuned_tables() -> Optional[dict]:
+    """Idempotent; call before the first aiter GEMM or fused-MoE config lookup. Returns
+    ``{table: outcome}``, or None when aiter is off or missing."""
+    global _report
+    if _report is not None:
+        return _report
+    from sglang.srt.environ import envs
+    from sglang.srt.utils.device import is_hip
+
+    if not (is_hip() and envs.SGLANG_USE_AITER.get()):
+        return None
+    if not envs.SGLANG_AITER_INTREE_GEMM_TUNE.get():
+        return None
+    try:
+        import aiter  # noqa: F401
+    except ImportError:
+        return None
+    out_dir = intree_out_dir()
+    report = {}
+    for table in TABLES:
+        csvs = table.csv_paths()
+        if not csvs:
+            continue
+        user = os.environ.get(table.env)
+        if user and os.path.dirname(os.path.abspath(user)) != os.path.abspath(out_dir):
+            report[table.name] = f"user {table.env}"
+            continue
+        try:
+            report[table.name] = install_intree_table(table, csvs, out_dir)
+        except Exception as err:  # noqa: BLE001 - keep aiter's stock tables
+            report[table.name] = repr(err)
+            logger.warning("aiter in-tree table %s skipped: %r", table.name, err)
+    _report = report
+    logger.info("aiter in-tree tables: %s", report)
+    return report
+==== env 1050-1058
+    # Kill-switch for the gfx115x kernels (Quark int4 W4A16 GEMMs and row pad, target-verify
+    # attention, GDN prefill); each also falls back to the generic path where it does not apply.
+    SGLANG_DISABLE_GFX115_KERNELS = EnvBool(False)
+    # In-tree rows for aiter's GEMM and fused-MoE tuned tables (utils/aiter_tuned_tables.py)
+    # and DeepSeek-V4's in-tree Triton GEMM configs. 0 = use aiter as is.
+    SGLANG_AITER_INTREE_GEMM_TUNE = EnvBool(True)
+    # TODO(aiter#6030): remove once ROCm/aiter#6030 is in the aiter pin
+    SGLANG_AITER_INTREE_MHC_TILE_M16 = EnvBool(True)
+    # Fuse MiniMax-M3 main/index QK norm + RoPE with main KV and index-K cache
+==== intree dir
+srt/utils/aiter_tuned_configs:
+a8w8_blockscale_bpreshuffle
+a8w8_bpreshuffle
+bf16
+fmoe
+
+srt/utils/aiter_tuned_configs/a8w8_blockscale_bpreshuffle:
+deepseek_v4.csv
+minimax_m31_tp4.csv
+
+srt/utils/aiter_tuned_configs/a8w8_bpreshuffle:
+minimax_m31_tp4.csv
+
+srt/utils/aiter_tuned_configs/bf16:
+minimax_m31_tp4.csv
+
+srt/utils/aiter_tuned_configs/fmoe:
+minimax_m31_tp4_mxfp4.csv
+## srt/utils/aiter_tuned_configs/fmoe/minimax_m31_tp4_mxfp4.csv
+(15, 34)
+model_dim  inter_dim  expert  topk  q_dtype_a             
+6144       768        128     4     torch.bfloat16                                [4, 8, 16, 32, 64, 128, 256]
+                                    torch.float4_e2m1fn_x2    [256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+==== intree_tune
+"""In-tree copies of DeepSeek-V4 tuning changes that are not yet in the aiter pin.
+
+Three open aiter PRs only change *which* existing kernel aiter picks for a shape:
+
+* ROCm/aiter#6004 -- wqkv_a fp8 blockscale GEMM (N=2048, K=7168): cold-weight rows in
+  ``model_configs/dsv4_a8w8_blockscale_bpreshuffle_tuned_gemm.csv`` and the Triton
+  ``GEMM-A8W8_BLOCKSCALE_PRESHUFFLED-N=2048-K=7168.json``.
+* ROCm/aiter#6029 -- wq_b / wo_b fp8 blockscale GEMMs (N=8192 K=1536, N=7168 K=2048):
+  cold-weight rows in ``model_configs/a8w8_blockscale_bpreshuffle_tuned_gemm_dsv3.csv``
+  and the two matching Triton JSONs.
+* ROCm/aiter#6030 -- mHC fused post+pre on gfx950: tile_m=16 for the FP32 fn decode
+  GEMM (``aiter.ops.mhc.get_mhc_fused_post_pre_config``, Python only, bit-identical).
+
+The CSV rows of #6004 and #6029 are in ``utils/aiter_tuned_configs/`` with every other
+in-tree row.
+
+``install_aiter_intree_tune()`` registers the rest at DeepSeek-V4 model construction,
+before any GEMM / mHC config lookup:
+
+* Triton JSON: ``gemm_config_utils.load_config_json`` answers the three target paths
+  with the in-tree JSON (aiter has no search-path override for Triton configs).
+* mHC: ``aiter.ops.mhc.get_mhc_fused_post_pre_config`` is wrapped to force tile_m=16.
+
+Upstream-first: every item applies only while aiter still ships the exact pre-PR
+content (JSON = the recorded sha256; mHC = the old policy still picks tile_m=32 at
+decode M). When aiter has merged the PR, or re-tuned the shape some other way, the item
+is skipped and aiter's version is used, so upgrading the aiter pin switches over
+automatically and never fails at startup.
+"""
+
+from __future__ import annotations
+
+import functools
+import hashlib
+import inspect
+import json
+import logging
+import os
+from dataclasses import dataclass, field
+from typing import Callable, Dict, List, Optional
+
+from sglang.srt.utils.aiter_tuned_tables import (
+    APPLIED,
+    MISSING,
+    SUPERSEDED,
+    UPSTREAM,
+)
+
+logger = logging.getLogger(__name__)
+
+_CONFIG_DIR = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "aiter_intree_configs"
+)
+
+TRITON_CONFIG_NAME = "GEMM-A8W8_BLOCKSCALE_PRESHUFFLED"
+TRITON_ARCH = "gfx950"
+_INTREE_TRITON_DIR = os.path.join(
+    _CONFIG_DIR, "triton", TRITON_ARCH, "gemm_a8w8_blockscale_preshuffled"
+)
+# file -> (aiter PR, sha256 of the canonical JSON aiter shipped before the PR)
+INTREE_TRITON_JSON = {
+    # TODO(aiter#6004): remove once ROCm/aiter#6004 is in the aiter pin
+    "GEMM-A8W8_BLOCKSCALE_PRESHUFFLED-N=2048-K=7168.json": (
+        6004,
+        "df0cfb42d0e7fd18635950819cf49f85e8b1624c62a21466ac9cef34a5f96e83",
+    ),
+    # TODO(aiter#6029): remove once ROCm/aiter#6029 is in the aiter pin
+    "GEMM-A8W8_BLOCKSCALE_PRESHUFFLED-N=7168-K=2048.json": (
+        6029,
+        "b4c00199f522d29d9d157fd3d3d7a5342637db84ebd23a328f56ec052d446516",
+    ),
+    "GEMM-A8W8_BLOCKSCALE_PRESHUFFLED-N=8192-K=1536.json": (
+        6029,
+        "5f22d2e9da4d88d1b4fcf7b08e2b5c71dfa0372ed69fe7df0c10f0a89a9cdc70",
+    ),
+}
+
+# TODO(aiter#6030): remove once ROCm/aiter#6030 is in the aiter pin
+MHC_TILE_M16_MAX_M = 1024
+# Decode M where the pre-#6030 gfx950 policy picks tile_m=32 at DeepSeek-V4-Pro's
+==== dsv4 a4w4 grep
+srt/models/deepseek_common/attention_forward_methods/forward_mha_rocm.py
+srt/models/deepseek_common/attention_forward_methods/forward_mla_rocm.py
+srt/layers/quantization/mxfp4.py

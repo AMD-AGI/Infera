@@ -1,0 +1,44 @@
+127.0.0.1:6100 counter sglang:scheduler_idle_seconds {'dp_rank': '0', 'engine_type': 'unified'} total=5.2482 rate=0.0014
+127.0.0.1:6100 counter sglang:scheduler_idle_seconds {'dp_rank': '1', 'engine_type': 'unified'} total=5.3629 rate=0.0015
+127.0.0.1:6100 counter sglang:scheduler_idle_seconds {'dp_rank': '2', 'engine_type': 'unified'} total=5.3930 rate=0.0015
+127.0.0.1:6100 counter sglang:scheduler_idle_seconds {'dp_rank': '3', 'engine_type': 'unified'} total=5.3652 rate=0.0015
+127.0.0.1:6100 counter sglang:scheduler_iterations {'dp_rank': '0', 'engine_type': 'unified'} total=92023.0000 rate=25.2805
+127.0.0.1:6100 counter sglang:scheduler_iterations {'dp_rank': '1', 'engine_type': 'unified'} total=92022.0000 rate=25.2803
+127.0.0.1:6100 counter sglang:scheduler_iterations {'dp_rank': '2', 'engine_type': 'unified'} total=92022.0000 rate=25.2803
+127.0.0.1:6100 counter sglang:scheduler_iterations {'dp_rank': '3', 'engine_type': 'unified'} total=92022.0000 rate=25.2803
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'get_next_batch_to_run', 'dp_rank': '0', 'engine_type': 'unified', 'forward_overlap': 'none'} total=439.0782 rate=0.1206
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'get_next_batch_to_run', 'dp_rank': '1', 'engine_type': 'unified', 'forward_overlap': 'none'} total=440.1731 rate=0.1209
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'get_next_batch_to_run', 'dp_rank': '2', 'engine_type': 'unified', 'forward_overlap': 'none'} total=423.9865 rate=0.1165
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'get_next_batch_to_run', 'dp_rank': '3', 'engine_type': 'unified', 'forward_overlap': 'none'} total=420.8249 rate=0.1156
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'idle', 'dp_rank': '0', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.3152 rate=0.0001
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'idle', 'dp_rank': '1', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.3404 rate=0.0001
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'idle', 'dp_rank': '2', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.3447 rate=0.0001
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'idle', 'dp_rank': '3', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.3167 rate=0.0001
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'other', 'dp_rank': '0', 'engine_type': 'unified', 'forward_overlap': 'none'} total=5.4173 rate=0.0015
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'other', 'dp_rank': '1', 'engine_type': 'unified', 'forward_overlap': 'none'} total=4.8816 rate=0.0013
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'other', 'dp_rank': '2', 'engine_type': 'unified', 'forward_overlap': 'none'} total=5.1993 rate=0.0014
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'other', 'dp_rank': '3', 'engine_type': 'unified', 'forward_overlap': 'none'} total=4.8586 rate=0.0013
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_batch_result', 'dp_rank': '0', 'engine_type': 'unified', 'forward_overlap': 'none'} total=2701.9931 rate=0.7423
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_batch_result', 'dp_rank': '1', 'engine_type': 'unified', 'forward_overlap': 'none'} total=2713.8730 rate=0.7456
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_batch_result', 'dp_rank': '2', 'engine_type': 'unified', 'forward_overlap': 'none'} total=2695.1799 rate=0.7404
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_batch_result', 'dp_rank': '3', 'engine_type': 'unified', 'forward_overlap': 'none'} total=2703.7191 rate=0.7428
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_input_requests', 'dp_rank': '0', 'engine_type': 'unified', 'forward_overlap': 'none'} total=1.8063 rate=0.0005
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_input_requests', 'dp_rank': '1', 'engine_type': 'unified', 'forward_overlap': 'none'} total=1.4002 rate=0.0004
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_input_requests', 'dp_rank': '2', 'engine_type': 'unified', 'forward_overlap': 'none'} total=1.5694 rate=0.0004
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_input_requests', 'dp_rank': '3', 'engine_type': 'unified', 'forward_overlap': 'none'} total=1.3184 rate=0.0004
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_queue', 'dp_rank': '0', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.0000 rate=0.0000
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_queue', 'dp_rank': '1', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.0000 rate=0.0000
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_queue', 'dp_rank': '2', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.0000 rate=0.0000
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'process_queue', 'dp_rank': '3', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.0000 rate=0.0000
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'recv_requests', 'dp_rank': '0', 'engine_type': 'unified', 'forward_overlap': 'none'} total=5.1117 rate=0.0014
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'recv_requests', 'dp_rank': '1', 'engine_type': 'unified', 'forward_overlap': 'none'} total=4.4695 rate=0.0012
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'recv_requests', 'dp_rank': '2', 'engine_type': 'unified', 'forward_overlap': 'none'} total=4.7191 rate=0.0013
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'recv_requests', 'dp_rank': '3', 'engine_type': 'unified', 'forward_overlap': 'none'} total=4.3230 rate=0.0012
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'run_batch', 'dp_rank': '0', 'engine_type': 'unified', 'forward_overlap': 'none'} total=486.3496 rate=0.1336
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'run_batch', 'dp_rank': '1', 'engine_type': 'unified', 'forward_overlap': 'none'} total=474.9298 rate=0.1305
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'run_batch', 'dp_rank': '2', 'engine_type': 'unified', 'forward_overlap': 'none'} total=509.0730 rate=0.1399
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'run_batch', 'dp_rank': '3', 'engine_type': 'unified', 'forward_overlap': 'none'} total=504.7062 rate=0.1387
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'sanity_check_cache', 'dp_rank': '0', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.1221 rate=0.0000
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'sanity_check_cache', 'dp_rank': '1', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.1237 rate=0.0000
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'sanity_check_cache', 'dp_rank': '2', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.1216 rate=0.0000
+127.0.0.1:6100 counter sglang:scheduler_stage_seconds {'category': 'sanity_check_cache', 'dp_rank': '3', 'engine_type': 'unified', 'forward_overlap': 'none'} total=0.1267 rate=0.0000

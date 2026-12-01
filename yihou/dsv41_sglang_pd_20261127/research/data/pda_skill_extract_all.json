@@ -1,0 +1,79 @@
+{
+  "label": "PD-A-s3a10f-c256",
+  "rank": "DP0",
+  "prefill": {
+    "queue-req": {
+      "state": "1 prefill-input",
+      "mean": 1.7,
+      "median": 1.0,
+      "p95": 7,
+      "max": 27,
+      "n": 1256
+    },
+    "bootstrap-req": {
+      "state": "  handshake",
+      "mean": 0.1,
+      "median": 0.0,
+      "p95": 1,
+      "max": 4,
+      "n": 1256
+    },
+    "inflight-req": {
+      "state": "2 prefill-outbound(KV-send)",
+      "mean": 4.1,
+      "median": 4.0,
+      "p95": 8,
+      "max": 26,
+      "n": 1256
+    }
+  },
+  "prefill_steady_lines": 1256,
+  "decode": {
+    "running-req": {
+      "state": "5 decode-running",
+      "mean": 24.2,
+      "median": 24,
+      "p95": 31,
+      "max": 36,
+      "n": 671
+    },
+    "transfer-req": {
+      "state": "4 decode-transfer-in",
+      "mean": 11.0,
+      "median": 11,
+      "p95": 18,
+      "max": 39,
+      "n": 671
+    },
+    "prealloc-req": {
+      "state": "3 decode-admission",
+      "mean": 0,
+      "median": 0,
+      "p95": 0,
+      "max": 0,
+      "n": 671
+    },
+    "queue-req": {
+      "state": "  decode-input",
+      "mean": 0,
+      "median": 0,
+      "p95": 0,
+      "max": 0,
+      "n": 671
+    },
+    "retracted-req": {
+      "state": "  mem-retracted",
+      "mean": 0,
+      "median": 0,
+      "p95": 0,
+      "max": 0,
+      "n": 671
+    }
+  },
+  "decode_steady_lines": 671,
+  "rdma": {
+    "available": false,
+    "disabled_note": false
+  },
+  "transfer_errors": "none"
+}

@@ -1,0 +1,8 @@
+  52.59 ms/step  n/step=20  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+  34.89 ms/step  n/step=20  mfma_moe2_afp8_wfp4_bf16_cshuffle_t64x128x256_vscale_fix3_fp4opt_v1_pm1_abuffer
+   3.92 ms/step  n/step=40  void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float
+   1.80 ms/step  n/step=13  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   0.99 ms/step  n/step=7  mfma_moe1_silu_mul_afp8_wfp4_fp8_t64x256x256_pm1_fp8q_sort_async_gui_v2out_v33
+   0.97 ms/step  n/step=13  gemm2_a4w4_port_hmax8192_imax2304_bm32_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7
+   0.79 ms/step  n/step=40  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCA
+   0.65 ms/step  n/step=40  void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int

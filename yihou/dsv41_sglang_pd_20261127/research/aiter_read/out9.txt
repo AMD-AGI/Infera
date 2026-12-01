@@ -1,0 +1,4 @@
+aiter/configs/model_configs/dsv41_fp4_tuned_fmoe.csv {(32, 2, 'torch.float4_e2m1fn_x2'): (1, 32768, 16), (32, 3, 'torch.float4_e2m1fn_x2'): (1, 32768, 16), (96, 6, 'torch.float4_e2m1fn_x2'): (1, 32768, 16)}
+aiter/configs/model_configs/dsv41_fp8_tuned_fmoe.csv {(96, 6, 'torch.float8_e4m3fn'): (1, 16384, 13)}
+aiter/fused_moe.py:3616:        and os.environ.get("AITER_ONLINE_TUNE", "0") == "1"
+aiter/fused_moe_dp_shared_expert.py:458:    if cfg is None and os.environ.get("AITER_ONLINE_TUNE", "0") == "1":

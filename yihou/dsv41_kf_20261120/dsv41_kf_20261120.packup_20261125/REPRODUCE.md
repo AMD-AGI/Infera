@@ -66,3 +66,25 @@ GPU_STRESS_SCRATCH_DIR=/mnt/m2m_nobackup/yihou/gpu-stress-scratch bash ~/.claude
 bash $F/cru_verify_impl.sh <tag> <gpu> <op>:<commit> [...]    # one op per tag (same-op specs overwrite each other)
 ```
 Outputs `/shared_nfs/yihou/dsv41_kf_20261120/verify/<tag>/{c,p,g}-<op>-{base,cand}.json`; copies in `results/verify_*`.
+
+## 7. Step E: decode top-4 KernelForge (openai n02-21, ssh; 2026-11-26)
+Scripts: `scripts/kf/decode_top4/` (copied to the node as `$R/kit/kf/`, `R=/data/yihou/dsv41_kf_20261120`).
+```bash
+# 1. capture real decode inputs from one in-process vLLM decode forward per concurrency (main's tool 2, export-only)
+bash $R/kit/kf/n02_capture.sh cap1 0,1 "376 446 456 510 564"         # T 1128/1338/1368/1530/1692 per rank
+# 2. worksets from the capture (definitions/workloads in scripts/kf/decode_top4/ws/; data/ is node-only, ~43 GB captures)
+python3 build/make_ws_moe.py ...; python3 build/make_ws_indexer.py ...; python3 build/make_ws_sparse_mla.py ...
+python3 build/make_ws_gemm.py --family wq_b ...                      # per-family GEMM worksets (wq_b, wo_b), 5 T cases
+python3 <infera>/agent_sys/examples/llm_e2e_performance_optimization/e2e-flow/assets/lib/forge_export.py --workset <ws>/items/codes
+bash $R/kit/kf/n02_ws_validate.sh <ws codes> <tag> <gpu> <op>        # baseline correctness + eager/graph timing
+# 3. campaign checkout (engine git repo + .infera_forge_workset) and launch, one GPU per op
+bash $R/kit/kf/n02_prep_campaign.sh ...   (MoE: n02_prep_moe_campaign.sh)
+bash $R/kit/kf/n02_forge_launch.sh fresh 6 0:moe_experts_a8w4_decode 1:mxfp8_gemm_wq_b_decode 2:indexer_topk_mxfp4_decode
+#    briefs: scripts/kf/decode_top4/program_<op>.md (copied to $R/forge/prior/; snapshotted at fresh launch)
+# 4. independent re-measure of a Forge commit (same-session stock vs candidate on the workset's own instruments)
+bash $R/kit/kf/n02_remeasure.sh <op> <commit> <entry.py> <ws codes> <gpu> [<ws operator>]
+# 5. GEMM only: cold-weight check (rotate weight copies) and per-kernel times
+python3 debug/ws_kernel_profile.py <def.json> <data dir> <S> <T> [<candidate entry>] --rotate 4
+```
+Restore a campaign checkout from the pack: `git clone forge_bundles/runs_<op>.bundle <dir>`; the overlay of commit C is
+the diff of C against the stock aiter files in that checkout.

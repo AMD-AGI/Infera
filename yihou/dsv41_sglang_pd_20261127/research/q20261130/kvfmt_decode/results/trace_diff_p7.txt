@@ -1,0 +1,84 @@
+=== s3 (A=t_v4_s3, B=t_p7_s3)
+total GPU us: A 24548.2  B 26081.7  delta +1533.5
+  +1231.6  A  12875.9 x41   B  14107.4 x41   ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>)
+   -485.6  A    485.6 x38   B      0.0 x0    _sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_1_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0
+   +449.1  A      0.0 x0    B    449.1 x38   _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2
+   +232.3  A      0.0 x0    B    232.3 x40   void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)3, 
+   -232.3  A    232.3 x40   B      0.0 x0    void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, 
+   +158.0  A      0.0 x0    B    158.0 x38   _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8
+   -143.9  A    143.9 x38   B      0.0 x0    _gfx_sparse_decode_reduce_kernel
+    +92.5  A      0.0 x0    B     92.5 x18   void at::native::vectorized_elementwise_kernel<16, at::native::BinaryFunctor<bool, bool, bool, at::native::Bit
+    +73.6  A     11.5 x3    B     85.1 x12   void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::direct_copy_
+    +72.0  A      3.7 x1    B     75.7 x19   void at::native::vectorized_elementwise_kernel<4, at::native::compare_scalar_kernel<int>(at::TensorIteratorBas
+    +54.6  A      0.0 x0    B     54.6 x9    void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anon
+    +43.0  A      0.0 x0    B     43.0 x9    void at::native::reduce_kernel<512, 1, at::native::ReduceOp<int, at::native::func_wrapper_t<int, at::native::s
+    +28.0  A      0.0 x0    B     28.0 x9    _combined_to_csr_kernel
+    +26.7  A      0.0 x0    B     26.7 x9    void rocprim::ROCPRIM_400600_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400600_NS::default_config, rocprim
+    +25.9  A    113.4 x44   B    139.3 x44   Memcpy DtoD (Device -> Device)
+    -24.9  A     24.9 x9    B      0.0 x0    _mask_indices_by_length_kernel
+    -24.4  A    226.2 x40   B    201.8 x40   void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous n
+    -22.2  A     22.2 x2    B      0.0 x0    _sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0
+    +21.9  A      0.0 x0    B     21.9 x2    _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_0_HEAD_BLOCKS_2
+    -20.5  A   2692.5 x40   B   2672.0 x40   mfma_moe1_silu_mul_afp4_wfp4_bf16_t32x128x256_pm1_async_v33
+    -20.5  A    472.2 x40   B    451.7 x40   _gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_8_BLOCK_SIZE_N_16_BLOCK_SIZE_K_256_K_PACK_2_A_SCALE_K_GROUP_32_B_SCA
+    -19.4  A    160.2 x40   B    140.9 x40   void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, flo
+    -17.8  A    352.0 x40   B    334.1 x40   _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCA
+    +17.4  A      5.4 x3    B     22.7 x12   void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Sc
+    +16.4  A   1354.8 x40   B   1371.2 x40   mfma_moe2_afp4_wfp4_bf16_cshuffle_t32x128x256_vscale_fix3_fp4opt_v1_pm1_abuffer
+    +15.8  A      8.9 x4    B     24.7 x13   void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, 
+    -13.2  A    754.5 x80   B    741.3 x80   _hc_boundary_partial_kernel
+    -11.8  A    435.6 x40   B    423.8 x40   _gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_K_PACK_1_A_SCALE_K_GROUP_32_B_SC
+    -11.4  A    263.5 x40   B    252.1 x40   _gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_8_BLOCK_SIZE_N_16_BLOCK_SIZE_K_1024_K_PACK_2_A_SCALE_K_GROUP_32_B_SC
+    +10.5  A      0.0 x0    B     10.5 x3    void sglang::flash_c2_decode_kernel<(sglang::C2Mode)0, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayou
+    +10.2  A     77.7 x40   B     88.0 x40   void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Sc
+     +9.9  A    205.9 x40   B    215.8 x40   void aiter::allgather_vec<std::bfloat16_t, 2>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloa
+     -9.4  A      9.4 x3    B      0.0 x0    void sglang::flash_c2_decode_kernel<(sglang::C2Mode)0, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayou
+     +7.7  A    122.3 x40   B    130.0 x40   void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*
+     -7.0  A    117.4 x40   B    110.3 x40   _ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi4ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrde
+     -6.8  A    191.6 x40   B    184.8 x40   void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anon
+     +6.4  A    157.2 x48   B    163.6 x48   _router_gemv_split_k_kernel
+     +6.2  A    166.5 x40   B    172.8 x40   void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float
+     +5.8  A      0.0 x0    B      5.8 x2    _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_2
+     -5.2  A    115.8 x42   B    110.6 x42   _mxfp8_quant_kernel
+=== s1 (A=t_v4_s1, B=t_p7_s1)
+total GPU us: A 36410.9  B 39168.1  delta +2757.2
+  +1682.4  A   1391.3 x41   B   3073.7 x41   ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>)
+  -1570.5  A   1570.5 x40   B      0.0 x0    _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0
+  +1562.4  A   1101.8 x40   B   2664.1 x40   void aiter::allgather_vec<std::bfloat16_t, 2>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloa
+   +943.9  A      0.0 x0    B    943.9 x38   _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2
+   -242.1  A    242.1 x40   B      0.0 x0    void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, 
+   +227.7  A      0.0 x0    B    227.7 x40   void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)3, 
+    -84.0  A   8214.7 x40   B   8130.7 x40   mfma_moe2_afp4_wfp4_bf16_cshuffle_t32x128x256_vscale_fix3_fp4opt_v1_persist_cu256_abuffer
+    -71.5  A    728.0 x40   B    656.5 x40   _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCA
+    +71.1  A     14.8 x3    B     85.9 x12   void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::direct_copy_
+    +62.7  A      3.9 x1    B     66.6 x19   void at::native::vectorized_elementwise_kernel<4, at::native::compare_scalar_kernel<int>(at::TensorIteratorBas
+    +57.1  A      0.0 x0    B     57.1 x9    void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anon
+    +42.6  A      0.0 x0    B     42.6 x9    void at::native::reduce_kernel<512, 1, at::native::ReduceOp<int, at::native::func_wrapper_t<int, at::native::s
+    -42.0  A  14303.5 x40   B  14261.5 x40   mfma_moe1_silu_mul_afp4_wfp4_bf16_t32x128x256_pm1_async_v33
+    +39.7  A      0.0 x0    B     39.7 x18   void at::native::vectorized_elementwise_kernel<16, at::native::BinaryFunctor<bool, bool, bool, at::native::Bit
+    -35.4  A    930.5 x40   B    895.1 x40   _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCA
+    +29.3  A      0.0 x0    B     29.3 x9    void rocprim::ROCPRIM_400600_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400600_NS::default_config, rocprim
+    +28.4  A      0.0 x0    B     28.4 x9    _combined_to_csr_kernel
+    +27.8  A      0.0 x0    B     27.8 x2    _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_0_HEAD_BLOCKS_2
+    +24.6  A      6.6 x3    B     31.1 x12   void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Sc
+    -22.2  A     87.2 x40   B     65.0 x40   void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Sc
+    -20.9  A     20.9 x9    B      0.0 x0    _mask_indices_by_length_kernel
+    +13.6  A      8.3 x3    B     21.9 x12   void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, 
+    +11.8  A    280.8 x40   B    292.6 x40   void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous n
+    +11.8  A      0.0 x0    B     11.8 x3    void sglang::flash_c2_decode_kernel<(sglang::C2Mode)0, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayou
+     +9.4  A    161.0 x40   B    170.5 x40   _rmsnorm_fake_quant_fp8_kernel
+     -9.1  A      9.1 x3    B      0.0 x0    void sglang::flash_c2_decode_kernel<(sglang::C2Mode)0, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayou
+     -7.7  A    965.2 x80   B    957.5 x80   _hc_boundary_partial_kernel
+     -6.9  A    130.3 x40   B    123.4 x40   _silu_and_mul_clamp_kernel
+     -6.2  A    485.9 x40   B    479.6 x40   _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCA
+     +6.2  A    281.1 x40   B    287.3 x40   void aiter::fused_mx_quant_moe_sort_kernel<std::bfloat16_t, opus::fp4_t, 256, 32>(opus::fp4_t*, unsigned char*
+     -5.8  A    566.0 x40   B    560.2 x40   _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_S
+     +5.7  A     54.4 x2    B     60.0 x2    _engram_gather_kernel
+     +4.9  A    511.2 x40   B    516.1 x40   bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+     +4.6  A    162.8 x40   B    167.4 x40   void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, flo
+     -4.4  A      4.4 x1    B      0.0 x0    void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang:
+     -4.2  A    291.9 x40   B    287.7 x40   hgemm_bf16_t64x32x64x5_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+     +4.0  A    253.2 x40   B    257.2 x40   void aiter::fused_mx_quant_moe_sort_kernel<std::bfloat16_t, opus::fp4_t, 256, 16>(opus::fp4_t*, unsigned char*
+     +3.8  A      0.0 x0    B      3.8 x1    void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)3, false>(sglang:
+     +3.7  A     64.6 x8    B     68.3 x8    void sglang::topk_mode_1::topk_main_kernel<false, 2, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::To
+     +3.4  A    160.6 x42   B    164.0 x42   _mxfp8_quant_kernel

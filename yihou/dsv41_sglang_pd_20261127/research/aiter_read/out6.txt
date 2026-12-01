@@ -1,0 +1,432 @@
+==== fm 1500-1520
+            "uninitialized placeholder"
+        )
+    _validate_output_buffer_metadata(
+        output, (M, model_dim), dtype, hidden_states.device
+    )
+    _validate_output_buffer_no_overlap(output, hidden_states)
+    quant_type = quant_remap.get(quant_type, quant_type)
+    q_dtype_w = w1.dtype
+    q_dtype_a = resolve_activation_dtype(
+        quant_type,
+        q_dtype_w,
+        activation=activation,
+        gate_mode=gate_mode,
+        M=M,
+        hidden_dtype=hidden_states.dtype,
+        has_a1_scale=a1_scale is not None,
+        gate_up_interleave=getattr(w1, "gate_up_interleave", None),
+    )
+
+    if quant_dtype_a is not None:
+        q_dtype_a = quant_dtype_a
+==== fm 3302-3348
+def _flydsl_mxfp4_layout_is_compatible(q_dtype_a, gate_mode, gate_up_interleave=None):
+    if gate_up_interleave is not None:
+        return (gate_up_interleave is False and gate_mode == GateMode.SEPARATED) or (
+            gate_up_interleave is True and gate_mode == GateMode.INTERLEAVE
+        )
+    return (
+        q_dtype_a in (dtypes.bf16, dtypes.fp4x2) and gate_mode == GateMode.SEPARATED
+    ) or (q_dtype_a == dtypes.fp8 and gate_mode == GateMode.INTERLEAVE)
+
+
+def _is_cktile_mxfp4_stage2_name(kernel_name):
+    return kernel_name.startswith("cktile_") or (
+        kernel_name == "swiglu_mxfp4_bf16_cktile"
+    )
+
+
+def _can_reroute_mxfp4_to_flydsl(
+    *,
+    model_dim,
+    inter_dim,
+    dtype,
+    q_dtype_a,
+    q_dtype_w,
+    q_type,
+    activation,
+    is_shuffled,
+    use_g1u1,
+    doweight_stage1,
+    gate_mode,
+    gate_up_interleave=None,
+):
+    """Whether the heuristic FlyDSL path accepts this MXFP4 shape and layout."""
+    return (
+        dtype == dtypes.bf16
+        and q_type == QuantType.per_1x32
+        and q_dtype_w == dtypes.fp4x2
+        and q_dtype_a == dtypes.bf16
+        and activation == ActivationType.Swiglu
+        and inter_dim % 128 == 0
+        and model_dim % 256 == 0
+        and _flydsl_mxfp4_layout_is_compatible(q_dtype_a, gate_mode, gate_up_interleave)
+        and is_shuffled
+        and use_g1u1
+        and not doweight_stage1
+    )
+
+
+==== fm 3925-3945
+        q_dtype_a2 == dtypes.fp8
+        if q_dtype_a2 is not None
+        else os.environ.get("AITER_SITUV2_A4W4_FP8_INTER", "0") == "1"
+    )
+    if (
+        want_fp8_inter
+        and q_dtype_a == dtypes.fp4x2
+        and isinstance(kernelName2, str)
+        and kernelName2.startswith("flydsl_moe2_layout_afp4_")
+        and isinstance(kernelName1, str)
+        and kernelName1.startswith("flydsl_moe1_")
+    ):
+        kernelName2 = kernelName2.replace("_afp4_", "_afp8_", 1)
+
+    tag = f"({kernelName1=}, {kernelName2=})"
+    logger.info(
+        f"[fused_moe] using {'1stage' if run_1stage else '2stage'}{' xbf16' if run_1stage_xbf16 else ''} {'default' if cfg is None else tag} for {keys} "
+    )
+
+    def get_block_m() -> int:
+        if q_dtype_a == dtypes.fp8:
+==== tuner 4755-4772
+            act_type = eval(row["act_type"])
+            dtype = eval(row["dtype"])
+            q_dtype_a = eval(row["q_dtype_a"])
+            q_dtype_w = eval(row["q_dtype_w"])
+            q_type = eval(row["q_type"])
+            q_type = QuantType.per_1x128 if q_type == QuantType.per_128x128 else q_type
+            use_g1u1 = bool(row["use_g1u1"])
+            doweight_stage1 = bool(row["doweight_stage1"])
+            limit_env = os.environ.get("AITER_MXFP4_TUNE_SWIGLU_LIMIT")
+            swiglu_limit = None if limit_env in (None, "") else float(limit_env)
+            # fused_moe overrides the activation quant dtype at runtime for
+            # per_1x32 fp4-weight MoE (gate_mode defaults to SEPARATED, which
+            # run_config does not override): Silu -> fp4, Swiglu -> bf16/fp4 by M.
+            # The config's nominal q_dtype_a (e.g. a8w4=fp8) is ignored, so the
+            # kernel actually runs a4w4. Mirror that here so the reference and the
+            # kernel weight layout match (else outputs are uncorrelated).
+            # Source of truth: aiter/fused_moe.py q_dtype_a selection.
+            eff_q_dtype_a = q_dtype_a
+==== tuner 7030-7040
+        activation = {
+            "situv2": ActivationType.Situv2,
+            "swiglu": ActivationType.Swiglu,
+            "silu": ActivationType.Silu,
+        }[self._row_act(row)]
+        limit_env = os.environ.get("AITER_MXFP4_TUNE_SWIGLU_LIMIT")
+        swiglu_limit = None if limit_env in (None, "") else float(limit_env)
+        fast_scan = bool(getattr(args, "fast_scan", False))
+        # Never let a finalist retime erase a larger error already observed for
+        # this candidate during the coarse pass. `_err` holds the exact ratio;
+        # err1/err2 are the rounded display strings, so only fall back to them
+==== tuner main tail
+        "m_warp",
+        "n_warp",
+        "num_buffers",
+        "grouped_persistent_m",
+        "persistent_workers",
+        "kernelName1",
+        "kernelName2",
+        "us",
+        "tflops",
+        "bw",
+    ]
+    use_grouped = "--grouped-gemm" in sys.argv
+    use_mxfp4_flydsl = "--mxfp4-flydsl" in sys.argv
+    if use_grouped:
+        if get_gfx() != "gfx1250":
+            raise SystemExit("--grouped-gemm is only supported on gfx1250")
+        tuner = GroupedFmoeTuner(
+            "groupedFmoeTuner",
+            grouped_key,
+            grouped_result_list,
+            "grouped fmoe tuner",
+        )
+    elif use_mxfp4_flydsl:
+        tuner = Mxfp4FlydslTuner(
+            "mxfp4FlydslTuner", key, resultList, "mxfp4 a4w4 flydsl port fmoe tuner"
+        )
+    else:
+        tuner = FmoeTuner("fmoeTuner", key, resultList + ["nt"], "fmoe tuner")
+    args = tuner.parse_args()
+
+    if args.e2e_tune:
+        tuner.pre_process(args)
+        tuner.e2e_tune(args)
+    else:
+        tuner.run(args, False)
+==== base defaults
+42:        "errRatio": 0.05,
+43:        "batch": 100,
+51:        "timeout": 1800,
+52:        "warmup": 5,  # 5 warmup iters for profiling
+53:        "iters": 101,  # 101 run iters for profiling
+110:        defaults = self.get_arg_defaults()
+161:            default=defaults["errRatio"],
+171:            default=defaults["batch"],
+190:            default=defaults["warmup"],
+196:            default=defaults["iters"],
+213:    out["passed_err_ratio"] = out["err"] <= args.errRatio
+217:    out.loc[(out["err"] > args.errRatio) & ~invalid_time, "filter_reason"] = "err_ratio"
+596:        "tune_file": f"{AITER_CONFIG_FMOE}",
+597:        "untune_file": f"{AITER_ROOT_DIR}/aiter/configs/untuned_fmoe.csv",
+599:        "errRatio": 0.1,
+5464:                passed = profileDF["err"] <= args.errRatio
+5478:                & (profileDF["err"] <= args.errRatio)
+5525:                    "Error: please check errRatio, stage1 and stage2 should be valid together!"
+5589:                    f"no valid candidate found for {key}, please check the time or errRatio in all result file running with --profile_file"
+6048:            self.untunedf = self.get_untuned_gemm_list(args.untune_file)
+==== aiter_tuned_tables
+324 srt/utils/aiter_tuned_tables.py
+"""In-tree rows for aiter's tuned-config tables, for shapes the aiter pin lacks.
+
+``aiter_tuned_configs/<table>/<model>.csv`` holds rows in one table's columns, keyed by exact
+shape like aiter's ``model_configs/``, so they apply to whichever model runs that shape. A
+table whose ``AITER_CONFIG_*`` the user set is left alone.
+"""
+
+from __future__ import annotations
+
+import functools
+import glob
+import hashlib
+import logging
+import os
+import tempfile
+from typing import Optional, Sequence
+
+import msgspec
+
+logger = logging.getLogger(__name__)
+
+CONFIG_DIR = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "aiter_tuned_configs"
+)
+
+APPLIED, UPSTREAM, SUPERSEDED, MISSING, ADDED = (
+    "applied",
+    "upstream",
+    "superseded",
+    "missing",
+    "added",
+)
+
+
+class AiterTable(msgspec.Struct, frozen=True):
+    """One aiter tuned-config table: its in-tree folder, ``AITER_CONFIG_*`` variable, and
+    the columns that key a shape and name its kernel."""
+
+    name: str
+    env: str
+    key_cols: tuple
+    kernel_cols: tuple
+
+    @property
+    def attr(self) -> str:
+        """The ``AITER_CONFIGS`` property that resolves the table."""
+        return self.env + "_FILE"
+
+    def csv_paths(self) -> list:
+        return sorted(glob.glob(os.path.join(CONFIG_DIR, self.name, "*.csv")))
+
+
+_GEMM_KERNEL_COLS = ("libtype", "kernelId", "splitK", "kernelName")
+
+A8W8_BLOCKSCALE_BPRESHUFFLE = AiterTable(
+    name="a8w8_blockscale_bpreshuffle",
+    env="AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_BPRESHUFFLE",
+    key_cols=("gfx", "cu_num", "M", "N", "K"),
+    kernel_cols=_GEMM_KERNEL_COLS,
+)
+A8W8_BPRESHUFFLE = AiterTable(
+    name="a8w8_bpreshuffle",
+    env="AITER_CONFIG_GEMM_A8W8_BPRESHUFFLE",
+    key_cols=("gfx", "cu_num", "M", "N", "K", "q_dtype_w"),
+    kernel_cols=_GEMM_KERNEL_COLS,
+)
+GEMM_BF16 = AiterTable(
+    name="bf16",
+    env="AITER_CONFIG_GEMM_BF16",
+    key_cols=(
+        "gfx",
+        "cu_num",
+        "M",
+        "N",
+        "K",
+        "bias",
+        "dtype",
+        "outdtype",
+        "scaleAB",
+        "bpreshuffle",
+    ),
+    kernel_cols=("libtype", "solidx", "splitK", "kernelName"),
+)
+FMOE = AiterTable(
+    name="fmoe",
+    env="AITER_CONFIG_FMOE",
+    # without gfx, which aiter derives from cu_num for the rows of its default table
+    key_cols=(
+        "cu_num",
+        "token",
+        "model_dim",
+        "inter_dim",
+        "expert",
+        "topk",
+        "act_type",
+        "dtype",
+        "q_dtype_a",
+        "q_dtype_w",
+        "q_type",
+        "use_g1u1",
+        "doweight_stage1",
+    ),
+    kernel_cols=("block_m", "ksplit", "kernelName1", "kernelName2", "run_1stage"),
+)
+
+TABLES = (A8W8_BLOCKSCALE_BPRESHUFFLE, A8W8_BPRESHUFFLE, GEMM_BF16, FMOE)
+
+
+def _norm(v):
+    # a column with a missing value reads back as float: 256 and 256.0 are one key
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return str(v).strip()
+
+
+def norm_kernel(row, kernel_cols: Sequence[str]) -> tuple:
+    return tuple(_norm(row[c]) for c in kernel_cols)
+
+
+def row_keys(df, key_cols: Sequence[str]) -> list:
+    return list(zip(*(df[c].map(_norm) for c in key_cols)))
+
+
+def apply_intree_rows(table, intree, key_cols, kernel_cols):
+    """Apply the in-tree rows to ``table`` (aiter's resolved table).
+
+    A row with ``base_*`` columns replaces aiter's row only while aiter still picks that
+    base kernel; one without adds a shape aiter has no row for. Returns
+    ``(new_table, {status: count})``; no key appears twice, which aiter refuses to load.
+    """
+    stats = {APPLIED: 0, UPSTREAM: 0, SUPERSEDED: 0, MISSING: 0, ADDED: 0}
+    if any(c not in table.columns for c in [*key_cols, *kernel_cols]):
+        stats[MISSING] = len(intree)
+        return table, stats
+    table = table.copy()
+    index = {}
+    for i, key in enumerate(row_keys(table, key_cols)):
+        index.setdefault(key, []).append(table.index[i])
+    shared = [c for c in table.columns if c in intree.columns]
+    base_cols = ["base_" + c for c in kernel_cols]
+    has_base = all(c in intree.columns for c in base_cols)
+    added = []
+    for key, (_, row) in zip(row_keys(intree, key_cols), intree.iterrows()):
+        replaces = has_base and not row[base_cols].isna().any()
+        hits = index.get(key, [])
+        if key not in index and not replaces:
+            added.append(row[shared])
+            index[key] = []  # a second in-tree row for this key counts as missing
+            stats[ADDED] += 1
+            continue
+        if len(hits) != 1:
+            stats[MISSING] += 1
+            continue
+        current = norm_kernel(table.loc[hits[0]], kernel_cols)
+        if current == norm_kernel(row, kernel_cols):
+            stats[UPSTREAM] += 1
+        elif replaces and current == norm_kernel(
+            {c: row["base_" + c] for c in kernel_cols}, kernel_cols
+        ):
+            for c in shared:
+                table.at[hits[0], c] = row[c]
+            stats[APPLIED] += 1
+        else:
+            stats[SUPERSEDED] += 1
+    if added:
+        import pandas as pd
+
+        table = pd.concat([table, pd.DataFrame(added)], ignore_index=True)[
+            table.columns
+        ]
+    return table, stats
+
+
+@functools.cache
+def _aiter_has_flydsl() -> bool:
+    try:
+        import aiter.ops.flydsl  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def uses_flydsl(rows, kernel_cols):
+    """Rows whose kernel aiter builds with FlyDSL: libtype flydsl, or a flydsl_ kernel name."""
+    import pandas as pd
+
+    flydsl = (
+        rows["libtype"] == "flydsl"
+        if "libtype" in rows.columns
+        else pd.Series(False, index=rows.index)
+    )
+    for c in kernel_cols:
+        if "kernelName" in c and c in rows.columns:
+            flydsl = flydsl | rows[c].astype(str).str.startswith("flydsl_")
+    return flydsl
+
+
+def read_intree_rows(table: AiterTable, csvs: Sequence[str]):
+    """The rows of ``csvs`` this runtime can use: a hipBLASLt row's solution index belongs
+srt/environ.py:1053:    # In-tree rows for aiter's GEMM and fused-MoE tuned tables (utils/aiter_tuned_tables.py)
+srt/model_executor/model_runner.py:259:from sglang.srt.utils.aiter_tuned_tables import install_aiter_tuned_tables
+srt/model_executor/model_runner.py:1358:        install_aiter_tuned_tables()
+srt/models/deepseek_common/amd/aiter_intree_tune.py:42:from sglang.srt.utils.aiter_tuned_tables import (
+srt/utils/aiter_tuned_tables.py:290:def install_aiter_tuned_tables() -> Optional[dict]:
+==== runner 225-250
+                extra["beta"] = float(self.config.gemm1_alpha)
+            if self.config.gemm1_clamp_limit is not None:
+                extra["linear_beta"] = float(self.config.gemm1_clamp_limit)
+        elif is_gfx95 and quant_info.swiglu_limit > 0 and "gate_mode" in extra:
+            extra["swiglu_limit"] = quant_info.swiglu_limit
+        elif quant_info.swiglu_limit > 0:
+            # GateMode is only needed for the gpt-oss MXFP4 swiglu_limit path.
+            # Import lazily so models that don't use it (e.g. DeepSeek-V3 fp8,
+            # swiglu_limit==0) still run on aiter builds where this module
+            # lives elsewhere / is absent.
+            from aiter.ops.flydsl.moe_common import GateMode
+
+            # a gate_mode from fused_moe_kwargs wins; else gfx95 honors the weight layout,
+            # and SGLANG_USE_AITER_MOE_GU_ITLV=0 selects SEPARATED (gpt-oss MXFP4 layout)
+            extra.setdefault(
+                "gate_mode",
+                (
+                    GateMode.INTERLEAVE.value
+                    if (not is_gfx95 or self.config.gate_up_interleaved)
+                    and envs.SGLANG_USE_AITER_MOE_GU_ITLV.get()
+                    else GateMode.SEPARATED.value
+                ),
+            )
+            extra["swiglu_limit"] = quant_info.swiglu_limit
+        if self.config.no_combine:
+            extra["no_combine"] = True
+            AiterQuantType.PER_TOKEN,
+        )
+        is_w4a4 = weight_quant == AiterQuantType.PER_1X32
+        is_fp4_dispatch = hidden_states.dtype == torch.float4_e2m1fn_x2
+
+        # AITER fused_moe Clamped-SwiGLU is dispatched with
+        # gate_mode=INTERLEAVE, for which AITER picks a bf16/fp8 `q_dtype_a`
+        # Refer to https://github.com/ROCm/aiter/blob/a2617c366dc7271a1662ecda2023d19f6ccefcec/aiter/fused_moe.py#L406-L412
+        swiglu_interleave = quant_info.swiglu_limit > 0 and get_bool_env_var(
+            "SGLANG_USE_AITER_MOE_GU_ITLV", "true"
+        )
+
+        # MXFP8 dispatch already carries fp8 data with group-32 e8m0 scales,
+        # which is what per_1x32 wants, so hand it straight to fused_moe. Only
+        # fp8 dispatch's group-128/fp32 scales need the dequant round trip; it is
+        # distinguishable by scale dtype (fp32 there, e8m0 here).
+        is_mx_fp8_dispatch = (
+            a1_scale is not None

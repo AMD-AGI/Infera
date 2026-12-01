@@ -1,0 +1,133 @@
+# Mission: DeepSeek-V4.1-Flash + MI355X + SGLang PD — raise SGLang PD AgentX throughput to llying's latest vLLM PD number
+
+(User task, 2026-11-27 ~04:00Z, a NEW task; the vLLM PD / kf task is suspended, state in
+`../dsv41_vllm_pd_20261119/context_backup_20261127-0400.md`. Re-read this whole file every 10 minutes. Work in English;
+report to the user in Chinese.)
+
+## Task (user's words, translated)
+Stop the current work at once. Then:
+1. Search InferenceX PRs and releases for SGLang + DSv4.1 Flash performance.
+2. Using agent_sys and its knowledge base, optimise SGLang + PD + DSv4.1 iteratively until it matches llying's latest
+   optimised (vLLM PD) performance.
+3. First a detailed baseline comparison and analysis of the two (SGLang vs vLLM), from:
+   a. model structure; b. code analysis (LSP / serena); c. public material; e. InferenceX detailed metrics and data;
+   f. time-split statistics of the internal queues of vLLM / SGLang; g. every other resource available.
+4. End goal: SGLang performance equal to vLLM. Treat it as a brand-new task: back up the old context, rewrite the
+   mission, update the mod dashboard (o11y), then start optimising.
+
+## Target (to be pinned in phase 1 from first-hand data)
+- Reference = llying's LATEST optimised vLLM PD AgentX number on MI355X (known so far: llying 486,737 @ c640; our repro
+  489,954 tok/s/GPU, P2D2 1P1D a4w4 prefill MoE, crusoe v3-033). Phase 1 must check for anything newer from llying.
+- Starting points (ours, first-hand): SGLang #5034 colocated TP4 DPA4 EP4 c256 250,044 (crusoe) / 245,355 (openai);
+  SGLang PD-A P4D4 FAST-1200 screen 136,868 over 8 GPUs (P-bound reading, unverified).
+
+## Target pinned (2026-11-27 05:25Z, research/BASELINE.md)
+- Reference = llying R14 503,150 tok/s/GPU [FH, git LY/raw/pd1p1d-c704-r4-hipvmm-1125T1617]: vLLM PD 1P1D on 4 GPUs, c704;
+  same config over 3 nodes 486,815-503,150. llying's unpushed R19-B 513,524 (shared-expert overlap) seen in his crusoe log only.
+- SGLang PD start: PD-A 136,868 (FAST, 3.25% errors). Largest measured gap: per-P-GPU uncached prefill 10-17.5k vs vLLM 39-43k tok/s.
+
+- Progress 2026-11-30 17:11Z [FH]: best scored SGLang PD = r41c 98,561.6 tok/s/GPU (2P1D P2D2, 6 GPUs, c960, P5 aligned kernels + P7 vLLM
+  KV layout, HiCache on, cache_aware, P mem 0.85 / D 0.84). Prefill stall root cause = kernel scratch under VRAM pressure (fixed by mem
+  headroom). Next bottleneck = D early allocation (D KV full, running 124 -> 15/rank).
+
+- Progress 2026-11-30 19:57Z [FH]: new best = r44 143,293.9 tok/s/GPU (1P1D P2D2 on 4 GPUs, c640 = vLLM's shape and per-GPU concurrency;
+  P5+P7, HiCache on, P mem 0.85 / D 0.84, HSA_NO_SCRATCH_RECLAIM=1 on P and D). Remaining: D freezes from KFD queue eviction (USERPTR
+  Engram host table + host page migration) -> overlay e1_engram_gtt under test (r45e); D DP-rank imbalance.
+
+- Progress 2026-11-30 23:16Z [FH]: new best = r46b 165,825.7 tok/s/GPU (r44 config + Engram host table and HiCache host pool in GTT on P and D
+  (overlay e1_engram_gtt, HSA_USERPTR_FOR_PAGED_MEM=0) + D max-running 480); contract_ok, evicted_ms 0, no stalls. Remaining: D KV 0.89-0.96,
+  D prealloc skew to DP0 -> r47 (router decode power_of_two) on v3-160, result ~00:35Z; release node after.
+
+- Progress 2026-12-01 00:20Z [FH]: new best = r47 171,196.9 tok/s/GPU (r46b + router --decode-policy power_of_two), contract_ok, +3.2% vs r46b
+  (single runs; noise not measured). TTFT p90 44.8 s (r46b 93.3), ITL p50 15.8 ms (r46b 11.2). D ranks still herded (q15). Stack stopped
+  00:23Z. Next r48lr: 2P1D + p2c least_requests (use node tag "<node>r48l" - full tag must stay <= 41 chars).
+
+- Progress 2026-12-01 03:00Z [FH]: 2P1D r48m (r47 fix set + p2c least_requests, c960, 6 GPUs) = 106,931.1 tok/s/GPU (-37.5%/GPU vs r47).
+  least_requests balances the D ranks, but the single D (2 GPUs) is KV-full all run: ~170 transfer + 380-480 prealloc per rank, only 9-34
+  decoding. Multi-P with one D is D-bound here; next: r49 (1P1D + least_requests, running on v3-075), r50 staged (2P1D, D MR 320).
+
+## Phases
+1. Research + baseline analysis (a-g above) -> `research/BASELINE.md`: where vLLM PD gets its 2x over SGLang, per stage
+   (P, KV transfer, D, router, client), with first-hand numbers; candidate levers ranked.
+2. Plan: experiments in order, each with a measurable expectation; machines via the pool.
+3. Iterate: experiment -> diagnose -> change -> re-run (iterative-debug-loop, pd-agentx-tuning handbook, KB tasks/handoffs),
+   until SGLang PD >= the reference.
+
+## Rules (MUST at all times; user's rules, restated in full 2026-11-27 ~14:50Z)
+### General
+1. Inject this mission.md every 10 minutes so the mission never falls out of context (cron re-reads this file).
+2. Work as an agent team.
+   a. The leader runs a 20-minute poll to make sure teammates are on the right path and not missing information.
+   b. First time a poll finds an issue: only record it; intervene/discuss only if the teammate has not solved it by the next poll.
+   c. While a bench / service runs, one watchdog TEAMMATE checks service and bench progress every 10 minutes, so problems are seen and fixed early.
+3. Strictly follow the user-level CLAUDE.md; any deviation must be asked interactively.
+4. Research / gather information / analyse first, then plan, then create the sub-workspace (all temporary experiment activity inside it),
+   then CLAUDE.md (back up the old one), then work.
+5. Run in docker containers; do not operate the host directly.
+6. Use LSP and serena.
+7. Never delete any file whose path does not contain the substring "yihou".
+8. English for work; Chinese only for reports to the user.
+### Task related
+1. CUDA-graph capture can take ~30 min; wait, and watch the build/cache dirs to observe progress.
+2. Use the existing debug skills (iterative-debug-loop, systematic-debugging, pd-agentx-tuning handbook, ...).
+3. After every test round clean owned garbage on disk; create files only under yihou sub-dirs (e.g. /shared_nfs/yihou,
+   /mnt/m2m_nobackup/yihou); never HOME — so every deletion can be checked for "yihou".
+### Also (from this task)
+- Machines only via pool manager `machines-and-clusters-b1`; start only on "granted"; crusoe idle/util policy; crusoe docker runtime
+  dirs on /mnt/m2m_nobackup; crusoe denies --pid=host (use PD_PID_OFFSET); prefer openai over crusoe. Kill by PID/PGID only.
+- Perf phase: no correctness gates. Commits `git commit -s`, only when asked. Record facts in the o11y ledger.
+
+## User decisions
+- 2026-11-30 ~13:40Z: leftover containers we cannot reach (n04-29, v3-037): no permission -> ignore. Get multi-P 1D running with the
+  new aligned kernels (P5 MoE/attention alignment + P7 KV layout) and obtain the optimised throughput ASAP; on any problem plan and run the
+  debug/analysis autonomously (code via serena, traces, PRs/issues, web, KB). (Leader reading: HiCache-off allowed as a DIAGNOSTIC arm;
+  scored runs keep HiCache on.)
+- 2026-11-30 ~08:30Z: (1) switch SGLang's DSv4 KV storage format to vLLM's (512-byte e4m3 rows, RoPE inside, per-tensor scale) -
+  "a read/write kernel + some metadata/config"; in-process first (workflow dsv41-kv-format-vllm). (2) stop the running e2e tests and run
+  2P1D of P2D2 with gmu (mem-fraction-static) 0.92 right away (r30 on v3-120 + v3-188, go_np1d2.sh; conc 160/GPU = 960). (3) GSM8K
+  rarely - normally a few ping/curl/needle checks are enough.
+- 2026-11-30 ~06:40Z (operator line): (1) answer whether vLLM and SGLang still differ in transfer/communication KERNELS inside
+  MoE+mHC+comm (so the e2e gap does not reappear); (2) attention is the main visible gap (+32 ms/chunk in-process with P3) - analyse and
+  PORT to parity; (3) tune SGLang GEMM configs (workflow wf_037439a8-a4b on n04-29 GPUs 2-3). Queue knowledge -> yihou/further_knowledge/sglang_queue.md.
+- 2026-11-30 ~06:00Z: raise **P mem-fraction early** - a clean knob to tell whether capacity is the bottleneck (r25: 0.85 vs 0.90).
+  Also: research max-running-requests / cuda-graph-max-bs-decode per-TP/DP/DPA semantics (D must not be capped by them) -> q11; the
+  queue report must use SGLang's classic PD queues (#bootstrap/#prealloc/#transfer/#inflight/#queue/#running from the batch log lines)
+  and per-stage queue TIME distributions (KB + code), not /metrics gauge lengths -> q12. Capacity remedies from KB -> q9.
+- 2026-11-30 ~05:00Z: **TOP PRIORITY = fix SGLang prefill MoE to (almost) the same MoE kernel as vLLM, stage-1 perf on par**, verified
+  fast with the in-process tools (`yihou/inproc_bench_20261125`, SGLang + vLLM tool2 per-op), on the openai node if freed (user: use the
+  existing openai node) or a crusoe node (v3-030 job 349471 in use). Explain plainly: vs vLLM the EP strategy IS a cause (mask -> non-port
+  stage-1, tier mismatch); comm is not. Also: a teammate compares SGLang vs vLLM GPU/CPU KV cache (bytes/token, gmu, GPU/CPU token
+  capacity, KV metrics per phase with KB-grounded meaning) -> research/q20261130/q8_kv_cache.md. **All discussion is PD-only unless the
+  user says otherwise.**
+- 2026-11-30 ~04:20Z (corrected by the user ~04:30Z): (1) UMBP may be used ONLY IF the knowledge base (and its PRs) shows GLM-5.2 or Muse
+  also used UMBP. Checked 04:35Z: KB origin/main, all KB branches and KB PRs have no UMBP; GLM-5.2 used native HiCache L2 write_back with no
+  storage backend (260 GiB/rank), Muse hicache-size 310; infera repo has UMBP only in the projection model (PR #217). -> condition NOT met;
+  do not use UMBP without a new user decision. (2) SGLang should use **P2D2** (like vLLM's 1P1D on 4 GPUs) to reduce load-imbalance effects; if GPU count doubles,
+  concurrency must scale with it (per-GPU concurrency must match for a fair throughput comparison). (3) Investigate MoE slowness (EP strategy
+  vs un-ported comms), cache-hit gap vs vLLM, MTP config/simulated acceptance parity; audit un-packed experiments and packup quality.
+- 2026-11-29 ~10:30Z: **at most 3 crusoe nodes held at any time; prefer oai / hyperloom / agentx QoS; also use openai-cluster nodes.**
+  If a node's job ends before the next round can finish, release it and wait for the requests already filed (the pool handles
+  renewals). No keepalive runs. The pool's >=10% util rule is for machines in use, not a ban on requesting.
+- 2026-11-29 ~10:10Z: numerics changes from porting vLLM kernels into SGLang are OK only with correctness ensured (op-level error vs
+  reference + short e2e accuracy check, e.g. GSM8K via PD_ACC_N). TP2x2 P engines OK.
+- 2026-11-29 ~08:45Z: **HiCache MUST be enabled on SGLang** (P engines) in every run from now on. On DSv4.1 use
+  `--enable-hierarchical-cache --hicache-ratio <r>` (`--hicache-size` is rejected by DSv4 HiCache). Single-node measured +6.5%.
+- 2026-11-27 ~14:50Z: borrowing the GB300 Dynamo-SGLang PD recipe (many prefill instances, large-EP decode, HiCache host tier,
+  KV-aware routing, EPLB, ...) for MI355X is approved - push it.
+- 2026-11-27 ~15:05Z: KV transfer engine = Mooncake (as the KB pd_agentx_tuning handbook and llying). If Mooncake has problems, FIX
+  Mooncake (KB, code reading via LSP/serena, web, GitHub issues/PRs, traces, worktrees, llying's fix records). MoRI only with very strong
+  multi-source justification (MoRI major perf win / Mooncake bug that consistently cannot be fixed), discussed with the user first.
+- 2026-11-27 ~15:05Z: self-audit all old-era decisions; fix the wrong ones, list the doubtful ones for discussion (audit/AUDIT.md).
+- 2026-11-27 ~15:00Z: kf session removed from the fleet child list; o11y dashboard faults reported (debug/o11y_dashboard_fault_report_20261127.md).
+- 2026-11-27 ~14:50Z: c256 is a baseline only, not for tuning. Tune at c768 (c1024 acceptable, watch KV-size regression; c512 also OK).
+  No experiments at c256 unless there is a specific need.
+
+## Workspace
+`yihou/dsv41_sglang_pd_20261127/` (research notes scripts results configs coordination debug). Crusoe NFS
+`/shared_nfs/yihou/dsv41_vllm_pd_20261119/` (existing sgl kit, runs/) reused; node-local `/mnt/m2m_nobackup/yihou/...`.
+Prior SGLang material: `../dsv41_vllm_pd_20261119/{scripts/sgl,notes/ix,research/sglang.md,research/inferencex.md,resume.e2e.md}`.
+- 2026-11-30 23:55Z: v3-160 job 364974 has a hard slurm end at 00:53:10Z, so r47 must score before then (ETA 00:35Z). Pool request r-1201054806-03e5 is extended to 03:30Z; the renewal job can only be submitted after 364974 ends, may land on another (cold) node, and may hit JobLaunchFailure loops. r48 (2P1D, launch_r48_yihou.sh / launch_r48p_yihou.sh staged in the chain) waits for the pool's 'granted' on that renewal node.
+- 2026-12-01 00:40Z: agentx job 367737 is PENDING (QOSGrpNodeLimit). Burst backup r-1201083304-c415 filed (preemptible). r48lr runs on whichever node is granted first; the other is released at once.
+- 2026-12-01 00:55Z: r48lr on v3-030 lost (burst job 367863 ended 00:55:18Z, likely preemption) during warmup. Pool resubmits burst and refiles agentx; rerun r48lr (new node tag, e.g. <node>r48l) on whichever lands first, release the other. Pull image if cold. Add the new node tag to the stop15 case list (it matches v3*r48l only if the tag ends in r48l).
+- 2026-12-01 01:57Z: r48l (v3-171) hung at the warmup tail (1983/1985, 2 in flight, GPUs idle from 01:45Z, each P #inflight-req 1; cause unknown; logs in run dir s16-v3171r48l-...). Stopped 01:56Z ahead of the idle auto-release, then restarted as s16-v3171r48m-2p1d-cap2lr-mr480-m085d084 on the same job (stop with chain stop16_yihou.sh v3171r48m). ETA ~03:15Z; burst job limit ~03:55Z.
+- 2026-12-01 03:15Z: new 2P2D kit: s3_pd_npnd6.sh (2755bf1c, PD_ND decode engines; P pairs first, D pairs after) + chain go_npnd1.sh (be704610, <job> <node> <NP> <ND> [conc], tag NpMd, PD_PID_OFFSET_d1=60000). Launchers: r50 (2P1D D MR 320), r51 (2P2D c1280 + least_requests). stop18 covers r50/r51. Node requested for r51.

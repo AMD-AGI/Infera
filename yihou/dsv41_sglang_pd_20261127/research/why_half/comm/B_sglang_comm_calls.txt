@@ -1,0 +1,547 @@
+comm kernels per rank: [656, 656, 656, 656]
+
+=== step 1 step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqsq=268435456 c_sq  calls=82  matched rank steps [1, 1, 1, 2]  end-spread median 11.6 us max 71.8
+    # launch (rank0 innermost cpu ops)                               r0_us   r1_us   r2_us   r3_us   min_us  skew_us
+    0 scheduler.run_batch                                             1163     655     766      21       21     1142
+    1 scheduler.run_batch                                             3372    3563    3394    3122     3122      441
+    2 scheduler.run_batch                                             3350    3368    3982    3880     3350      633
+    3 scheduler.run_batch                                             3419    3614    3141    3422     3141      473
+    4 scheduler.run_batch                                             4497    4251    4608    3271     3271     1337
+    5 scheduler.run_batch                                           282140  277035  284871    3119     3119   281752
+    6 scheduler.run_batch                                             3314    3598    4168    3953     3314      854
+    7 scheduler.run_batch                                             3392    3345    3141    3502     3141      361
+    8 scheduler.run_batch                                             6331    3354    5902    3321     3321     3010
+    9 scheduler.run_batch                                             3255    3304    3143    3399     3143      256
+   10 scheduler.run_batch                                             3298    4450    4736    4546     3298     1438
+   11 scheduler.run_batch                                             3360    3299    3146    3245     3146      214
+   12 scheduler.run_batch                                             3326    4883    6926    5955     3326     3600
+   13 scheduler.run_batch                                             3580    3431    3150    3342     3150      430
+   14 scheduler.run_batch                                             3322    5862    4700    5349     3322     2540
+   15 scheduler.run_batch                                             3540    3146    3165    3335     3146      394
+   16 scheduler.run_batch                                             3340    3557    3525    4670     3340     1330
+   17 scheduler.run_batch                                            15606   10201   18150    3122     3122    15028
+   18 scheduler.run_batch                                             5737    5664    3216    3396     3216     2521
+   19 hipModuleLaunchKernel                                           3275    3200    3196    3453     3196      257
+   20 hipModuleLaunchKernel                                           5422    4055    5066    3286     3286     2136
+   21 hipModuleLaunchKernel                                           3213    3173    3237    3302     3173      129
+   22 hipModuleLaunchKernel                                           6194    6022    3245    4103     3245     2949
+   23 hipModuleLaunchKernel                                           3144    3325    3297    3337     3144      193
+   24 hipModuleLaunchKernel                                           3323    4678    6279    4203     3323     2956
+   25 hipModuleLaunchKernel                                           3501    3494    3143    3418     3143      358
+   26 hipModuleLaunchKernel                                           3332    4253    6042    6872     3332     3540
+   27 hipModuleLaunchKernel                                           3481    3286    3132    3274     3132      349
+   28 hipModuleLaunchKernel                                           4996    3322    4294    5726     3322     2404
+   29 hipModuleLaunchKernel                                          15533   10647   18253    3117     3117    15136
+   30 hipModuleLaunchKernel                                           6330    7604    3211    6039     3211     4393
+   31 hipModuleLaunchKernel                                           3201    3166    3315    3402     3166      236
+   32 hipModuleLaunchKernel                                           3309    3547    3858    3773     3309      549
+   33 hipModuleLaunchKernel                                           3332    3181    3130    3269     3130      202
+   34 hipModuleLaunchKernel                                           3332    6221    5215    6417     3332     3085
+   35 hipModuleLaunchKernel                                           3453    3170    3154    3180     3154      299
+   36 hipModuleLaunchKernel                                           6957    5366    3217    4665     3217     3740
+   37 hipModuleLaunchKernel                                           3158    3236    3227    3265     3158      108
+   38 hipModuleLaunchKernel                                           6904    7109    3223    6659     3223     3886
+   39 hipModuleLaunchKernel                                           3299    3144    3471    3251     3144      327
+   40 hipModuleLaunchKernel                                           3952    3894    3199    3723     3199      753
+   41 hipModuleLaunchKernel                                             72      83      77       9        9       75
+   42 hipModuleLaunchKernel                                            565     482     608      72       72      536
+   43 hipModuleLaunchKernel                                             66      83      99      87       66       33
+   44 hipModuleLaunchKernel                                            151     157     137      71       71       87
+   45 hipModuleLaunchKernel                                             65      62     123      85       62       61
+   46 hipModuleLaunchKernel                                            152     153     138      70       70       82
+   47 hipModuleLaunchKernel                                            129     119     114      69       69       60
+   48 hipModuleLaunchKernel                                            153     142     144      72       72       82
+   49 hipModuleLaunchKernel                                             65      65      97      85       65       32
+   50 hipModuleLaunchKernel                                            184     183     174      71       71      113
+   51 hipModuleLaunchKernel                                             86      65      80      84       65       21
+   52 hipModuleLaunchKernel                                            156     144     155      71       71       85
+   53 hipModuleLaunchKernel                                            108      91      68      82       68       40
+   54 hipModuleLaunchKernel                                            154     141     147      72       72       83
+   55 hipModuleLaunchKernel                                             65      96     143     141       65       78
+   56 hipModuleLaunchKernel                                            152     156     143      71       71       85
+   57 hipModuleLaunchKernel                                             77     112      68      85       68       45
+   58 hipModuleLaunchKernel                                            185     169     179      71       71      114
+   59 hipModuleLaunchKernel                                             96     128      67     102       67       61
+   60 hipModuleLaunchKernel                                            151     135     144      70       70       81
+   61 hipModuleLaunchKernel                                             80      92      68      97       68       29
+   62 hipModuleLaunchKernel                                            153     136     146      71       71       82
+   63 hipModuleLaunchKernel                                             66      95      82      77       66       29
+   64 hipModuleLaunchKernel                                            151     148     140      70       70       80
+   65 hipModuleLaunchKernel                                             84     127      68      82       68       59
+   66 hipModuleLaunchKernel                                            177     168     173      70       70      107
+   67 hipModuleLaunchKernel                                             64      74      93     105       64       41
+   68 hipModuleLaunchKernel                                            152     153     139      72       72       81
+   69 hipModuleLaunchKernel                                             65      68     107      95       65       42
+   70 hipModuleLaunchKernel                                            150     154     143      70       70       84
+   71 hipModuleLaunchKernel                                             94      90      67     101       67       34
+   72 hipModuleLaunchKernel                                            151     134     144      72       72       79
+   73 hipModuleLaunchKernel                                            118     104      94      68       68       51
+   74 hipModuleLaunchKernel                                            181     172     167      71       71      110
+   75 hipModuleLaunchKernel                                             97     112     102      68       68       44
+   76 hipModuleLaunchKernel                                            147     137     139      70       70       77
+   77 hipModuleLaunchKernel                                             63      73      77      77       63       14
+   78 hipModuleLaunchKernel                                            155     146     147      71       71       84
+   79 hipModuleLaunchKernel                                             64      89      83      75       64       26
+   80 hipModuleLaunchKernel                                            150     150     141      70       70       80
+   81 hipModuleLaunchKernel                                             73      88      85      68       68       20
+  group (parity, launch)                                               calls  r0_ms  min_ms  sum(max-min)_ms
+  (0, 'hipModuleLaunchKernel')                                              31   57.6    37.4    32.6
+  (0, 'scheduler.run_batch')                                                10   37.7    29.8    18.4
+  (1, 'hipModuleLaunchKernel')                                              32   50.3    36.0    18.5
+  (1, 'scheduler.run_batch')                                                 9  321.7    28.2   299.3
+  TOTAL own per rank ms: 467.2 455.0 470.5 162.9 ; sum(min) 131.4
+
+=== step 2 step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqsq=268435456 c_sq  calls=82  matched rank steps [2, 2, 2, 3]  end-spread median 10.3 us max 70.1
+    # launch (rank0 innermost cpu ops)                               r0_us   r1_us   r2_us   r3_us   min_us  skew_us
+    0 scheduler.run_batch                                               23     157     284     457       23      434
+    1 scheduler.run_batch                                             3159    3387    3385    3640     3159      481
+    2 scheduler.run_batch                                             3318    3324    3925    3834     3318      607
+    3 scheduler.run_batch                                             3338    3423    3132    3200     3132      291
+    4 scheduler.run_batch                                             4463    4334    4561    3286     3286     1275
+    5 scheduler.run_batch                                             8454    3123   11167   18290     3123    15167
+    6 scheduler.run_batch                                             3347    3806    4130    3429     3347      783
+    7 scheduler.run_batch                                             3426    3364    3151    3369     3151      275
+    8 scheduler.run_batch                                             6429    3328    5932    3531     3328     3100
+    9 scheduler.run_batch                                             3427    3439    3157    3572     3157      415
+   10 scheduler.run_batch                                             3314    4451    4797    4431     3314     1483
+   11 scheduler.run_batch                                             3542    3374    3156    3293     3156      386
+   12 scheduler.run_batch                                             3315    4874    6852    5856     3315     3538
+   13 scheduler.run_batch                                             3682    3450    3148    3485     3148      534
+   14 scheduler.run_batch                                             3299    5545    4328    5049     3299     2246
+   15 scheduler.run_batch                                             3398    3225    3144    3419     3144      275
+   16 scheduler.run_batch                                             3272    3649    3689    4518     3272     1246
+   17 scheduler.run_batch                                             8279    3117   10985   17730     3117    14613
+   18 scheduler.run_batch                                             5987    6103    3620    3288     3288     2815
+   19 hipModuleLaunchKernel                                           3254    3313    3141    3321     3141      181
+   20 hipModuleLaunchKernel                                           5504    3933    5121    3302     3302     2202
+   21 hipModuleLaunchKernel                                           3195    3274    3133    3332     3133      199
+   22 hipModuleLaunchKernel                                           6125    6017    3214    3979     3214     2911
+   23 hipModuleLaunchKernel                                           3239    3211    3138    3205     3138      101
+   24 hipModuleLaunchKernel                                           3334    4661    6324    3973     3334     2990
+   25 hipModuleLaunchKernel                                           3669    3472    3138    3517     3138      531
+   26 hipModuleLaunchKernel                                           3326    4153    6014    6655     3326     3329
+   27 hipModuleLaunchKernel                                           3531    3391    3137    3283     3137      394
+   28 hipModuleLaunchKernel                                           5068    3315    4361    5839     3315     2524
+   29 hipModuleLaunchKernel                                           8133    3130   10669   17661     3130    14531
+   30 hipModuleLaunchKernel                                           6472    7673    3211    5583     3211     4462
+   31 hipModuleLaunchKernel                                           3300    3161    3336    3213     3161      175
+   32 hipModuleLaunchKernel                                           3279    3417    3941    3685     3279      662
+   33 hipModuleLaunchKernel                                           3462    3373    3145    3386     3145      317
+   34 hipModuleLaunchKernel                                           3300    6046    5067    6351     3300     3051
+   35 hipModuleLaunchKernel                                           3500    3142    3242    3323     3142      359
+   36 hipModuleLaunchKernel                                           7019    5333    3227    4774     3227     3792
+   37 hipModuleLaunchKernel                                           3198    3172    3182    3158     3158       41
+   38 hipModuleLaunchKernel                                           6557    6898    3205    6469     3205     3693
+   39 hipModuleLaunchKernel                                           3219    3119    3312    3294     3119      193
+   40 hipModuleLaunchKernel                                           3799    3663    3199    3580     3199      600
+   41 hipModuleLaunchKernel                                             38      62      49      11       11       51
+   42 hipModuleLaunchKernel                                            123      42     160     279       42      237
+   43 hipModuleLaunchKernel                                             59      71      92      84       59       33
+   44 hipModuleLaunchKernel                                             46      48      43      41       41        8
+   45 hipModuleLaunchKernel                                             60      72      80      77       60       20
+   46 hipModuleLaunchKernel                                             45      46      45      40       40        6
+   47 hipModuleLaunchKernel                                            106      73      85      62       62       44
+   48 hipModuleLaunchKernel                                             52      41      42      45       41       11
+   49 hipModuleLaunchKernel                                             63      67      63      74       63       12
+   50 hipModuleLaunchKernel                                             55      41      43      49       41       14
+   51 hipModuleLaunchKernel                                             88      78      98      63       63       35
+   52 hipModuleLaunchKernel                                             50      42      42      45       42        9
+   53 hipModuleLaunchKernel                                             98      61      71      82       61       37
+   54 hipModuleLaunchKernel                                             51      42      43      46       42       10
+   55 hipModuleLaunchKernel                                             61      66      89     120       61       59
+   56 hipModuleLaunchKernel                                             47      51      47      40       40       11
+   57 hipModuleLaunchKernel                                             64     108      60      94       60       47
+   58 hipModuleLaunchKernel                                             58      41      43      54       41       17
+   59 hipModuleLaunchKernel                                             61      86      61      77       61       25
+   60 hipModuleLaunchKernel                                             56      41      42      50       41       15
+   61 hipModuleLaunchKernel                                             61      75      69      68       61       14
+   62 hipModuleLaunchKernel                                             44      43      44      40       40        4
+   63 hipModuleLaunchKernel                                             61      90      79      70       61       29
+   64 hipModuleLaunchKernel                                             47      46      47      40       40        7
+   65 hipModuleLaunchKernel                                             71     105      72      62       62       43
+   66 hipModuleLaunchKernel                                             44      41      43      46       41        5
+   67 hipModuleLaunchKernel                                             58      75      78      90       58       31
+   68 hipModuleLaunchKernel                                             46      54      45      40       40       13
+   69 hipModuleLaunchKernel                                             58      95     143     112       58       85
+   70 hipModuleLaunchKernel                                             44      53      48      40       40       13
+   71 hipModuleLaunchKernel                                             63      83      59      91       59       32
+   72 hipModuleLaunchKernel                                             54      42      41      49       41       13
+   73 hipModuleLaunchKernel                                             93      96      95      62       62       34
+   74 hipModuleLaunchKernel                                             48      42      43      45       42        7
+   75 hipModuleLaunchKernel                                            116     108      91      61       61       55
+   76 hipModuleLaunchKernel                                             54      41      45      49       41       13
+   77 hipModuleLaunchKernel                                             66      87      66      60       60       27
+   78 hipModuleLaunchKernel                                             53      44      42      54       42       12
+   79 hipModuleLaunchKernel                                             60      79      81      72       60       21
+   80 hipModuleLaunchKernel                                             48      48      49      40       40        9
+   81 hipModuleLaunchKernel                                             58      92      61      92       58       34
+  group (parity, launch)                                               calls  r0_ms  min_ms  sum(max-min)_ms
+  (0, 'hipModuleLaunchKernel')                                              31   54.9    36.7    30.7
+  (0, 'scheduler.run_batch')                                                10   36.8    29.8    17.5
+  (1, 'hipModuleLaunchKernel')                                              32   43.2    35.8    17.8
+  (1, 'scheduler.run_batch')                                                 9   40.7    28.3    32.4
+  TOTAL own per rank ms: 175.5 163.0 178.6 205.3 ; sum(min) 130.6
+
+=== step 3 step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqsq=268435456 c_sq  calls=82  matched rank steps [3, 3, 3, 4]  end-spread median 9.2 us max 71.8
+    # launch (rank0 innermost cpu ops)                               r0_us   r1_us   r2_us   r3_us   min_us  skew_us
+    0 scheduler.run_batch                                              144      22     319     374       22      351
+    1 scheduler.run_batch                                             3225    3142    3401    3416     3142      274
+    2 scheduler.run_batch                                             3321    3335    4087    3871     3321      766
+    3 scheduler.run_batch                                             3201    3295    3131    3160     3131      164
+    4 scheduler.run_batch                                             4479    4281    4518    3277     3277     1241
+    5 scheduler.run_batch                                             8139    3109   10870   18008     3109    14899
+    6 scheduler.run_batch                                             3287    3662    4203    3592     3287      916
+    7 scheduler.run_batch                                             3430    3435    3143    3338     3143      292
+    8 scheduler.run_batch                                             6457    3309    5988    3437     3309     3148
+    9 scheduler.run_batch                                             3369    3615    3130    3497     3130      485
+   10 scheduler.run_batch                                             3306    4692    4952    4766     3306     1647
+   11 scheduler.run_batch                                             3610    3368    3141    3306     3141      469
+   12 scheduler.run_batch                                             3346    4849    6842    5869     3346     3496
+   13 scheduler.run_batch                                             3460    3333    3138    3392     3138      322
+   14 scheduler.run_batch                                             3321    5806    4673    5325     3321     2485
+   15 scheduler.run_batch                                             3446    3222    3119    3185     3119      328
+   16 scheduler.run_batch                                             3322    3642    3658    4551     3322     1229
+   17 scheduler.run_batch                                             8402    3126   10882   17817     3126    14691
+   18 scheduler.run_batch                                             6081    6249    3737    3308     3308     2941
+   19 hipModuleLaunchKernel                                           3171    3314    3184    3331     3171      160
+   20 hipModuleLaunchKernel                                           5393    3905    5135    3284     3284     2109
+   21 hipModuleLaunchKernel                                           3248    3386    3134    3288     3134      252
+   22 hipModuleLaunchKernel                                           6124    5994    3204    3983     3204     2919
+   23 hipModuleLaunchKernel                                           3153    3281    3258    3175     3153      128
+   24 hipModuleLaunchKernel                                           3329    4828    6401    4192     3329     3072
+   25 hipModuleLaunchKernel                                           3510    3597    3140    3486     3140      457
+   26 hipModuleLaunchKernel                                           3343    4246    6100    6899     3343     3556
+   27 hipModuleLaunchKernel                                           3439    3335    3160    3270     3160      279
+   28 hipModuleLaunchKernel                                           5009    3307    4322    5769     3307     2461
+   29 hipModuleLaunchKernel                                           8037    3129   10587   17715     3129    14586
+   30 hipModuleLaunchKernel                                           6392    7608    3240    5555     3240     4368
+   31 hipModuleLaunchKernel                                           3311    3146    3233    3388     3146      242
+   32 hipModuleLaunchKernel                                           3331    3518    3818    3805     3331      487
+   33 hipModuleLaunchKernel                                           3395    3344    3139    3288     3139      256
+   34 hipModuleLaunchKernel                                           3326    5996    4940    6320     3326     2994
+   35 hipModuleLaunchKernel                                           3659    3212    3180    3298     3180      479
+   36 hipModuleLaunchKernel                                           6997    5447    3233    4785     3233     3764
+   37 hipModuleLaunchKernel                                           3199    3262    3177    3154     3154      108
+   38 hipModuleLaunchKernel                                           6839    7060    3229    6666     3229     3831
+   39 hipModuleLaunchKernel                                           3176    3231    3275    3180     3176       99
+   40 hipModuleLaunchKernel                                           3839    3813    3213    3602     3213      626
+   41 hipModuleLaunchKernel                                             43      93      50      11       11       83
+   42 hipModuleLaunchKernel                                            123      42     171     283       42      240
+   43 hipModuleLaunchKernel                                             59     102      98      81       59       43
+   44 hipModuleLaunchKernel                                             41      48      47      44       41        7
+   45 hipModuleLaunchKernel                                             62      70      89      66       62       27
+   46 hipModuleLaunchKernel                                             47      41      43      45       41        6
+   47 hipModuleLaunchKernel                                            106      62      80      65       62       43
+   48 hipModuleLaunchKernel                                             51      41      47      50       41        9
+   49 hipModuleLaunchKernel                                             63      68      91      62       62       29
+   50 hipModuleLaunchKernel                                             51      41      45      46       41        9
+   51 hipModuleLaunchKernel                                             95      71     101      63       63       37
+   52 hipModuleLaunchKernel                                             51      41      46      48       41       10
+   53 hipModuleLaunchKernel                                            102      60      74      76       60       41
+   54 hipModuleLaunchKernel                                             50      41      43      46       41        9
+   55 hipModuleLaunchKernel                                             58      68     121     137       58       79
+   56 hipModuleLaunchKernel                                             43      48      45      40       40        8
+   57 hipModuleLaunchKernel                                             71      97      60     105       60       45
+   58 hipModuleLaunchKernel                                             53      41      42      55       41       14
+   59 hipModuleLaunchKernel                                             89     122      60      98       60       63
+   60 hipModuleLaunchKernel                                             55      40      48      54       40       15
+   61 hipModuleLaunchKernel                                             58      71      63      75       58       17
+   62 hipModuleLaunchKernel                                             44      41      47      41       41        6
+   63 hipModuleLaunchKernel                                             62     127      97      66       62       65
+   64 hipModuleLaunchKernel                                             46      41      50      45       41        9
+   65 hipModuleLaunchKernel                                             71     103      70      61       61       42
+   66 hipModuleLaunchKernel                                             48      41      45      52       41       10
+   67 hipModuleLaunchKernel                                             57      83      59      99       57       42
+   68 hipModuleLaunchKernel                                             44      41      47      43       41        6
+   69 hipModuleLaunchKernel                                             60      64     106      87       60       46
+   70 hipModuleLaunchKernel                                             42      48      47      40       40        8
+   71 hipModuleLaunchKernel                                             82     102      60      96       60       43
+   72 hipModuleLaunchKernel                                             54      41      47      54       41       13
+   73 hipModuleLaunchKernel                                            111     111     108      61       61       50
+   74 hipModuleLaunchKernel                                             55      41      46      50       41       14
+   75 hipModuleLaunchKernel                                            116     113      99      62       62       54
+   76 hipModuleLaunchKernel                                             45      41      44      44       41        4
+   77 hipModuleLaunchKernel                                             76      82      79      62       62       21
+   78 hipModuleLaunchKernel                                             51      41      42      46       41       10
+   79 hipModuleLaunchKernel                                             61      62      74      77       61       16
+   80 hipModuleLaunchKernel                                             46      45      46      41       41        6
+   81 hipModuleLaunchKernel                                             59      96      67      86       59       37
+  group (parity, launch)                                               calls  r0_ms  min_ms  sum(max-min)_ms
+  (0, 'hipModuleLaunchKernel')                                              31   55.0    36.9    30.6
+  (0, 'scheduler.run_batch')                                                10   37.1    29.8    18.2
+  (1, 'hipModuleLaunchKernel')                                              32   42.9    35.9    18.0
+  (1, 'scheduler.run_batch')                                                 9   40.3    28.2    31.9
+  TOTAL own per rank ms: 175.2 164.1 179.0 205.7 ; sum(min) 130.8
+
+=== step 4 step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqsq=268435456 c_sq  calls=82  matched rank steps [4, 4, 4, 5]  end-spread median 10.0 us max 72.0
+    # launch (rank0 innermost cpu ops)                               r0_us   r1_us   r2_us   r3_us   min_us  skew_us
+    0 scheduler.run_batch                                               22      52     601     714       22      692
+    1 scheduler.run_batch                                             3199    3191    3591    3690     3191      499
+    2 scheduler.run_batch                                             3427    3293    4104    3887     3293      810
+    3 scheduler.run_batch                                             3534    3473    3143    3410     3143      391
+    4 scheduler.run_batch                                             4582    4402    4683    3308     3308     1375
+    5 scheduler.run_batch                                             8654    3122   11118   18380     3122    15258
+    6 scheduler.run_batch                                             3308    3708    4173    3613     3308      865
+    7 scheduler.run_batch                                             3386    3301    3138    3267     3138      248
+    8 scheduler.run_batch                                             6490    3304    5961    3599     3304     3186
+    9 scheduler.run_batch                                             3393    3459    3139    3431     3139      320
+   10 scheduler.run_batch                                             3278    4566    4729    4653     3278     1451
+   11 scheduler.run_batch                                             3558    3426    3143    3432     3143      414
+   12 scheduler.run_batch                                             3340    4825    6906    5929     3340     3567
+   13 scheduler.run_batch                                             3622    3405    3146    3330     3146      476
+   14 scheduler.run_batch                                             3333    5939    4733    5327     3333     2605
+   15 scheduler.run_batch                                             3520    3187    3178    3486     3178      342
+   16 scheduler.run_batch                                             3303    3625    3528    4478     3303     1175
+   17 scheduler.run_batch                                             8761    3119   11148   18224     3119    15104
+   18 scheduler.run_batch                                             6126    6242    3648    3286     3286     2955
+   19 hipModuleLaunchKernel                                           3211    3200    3193    3297     3193      104
+   20 hipModuleLaunchKernel                                           5463    4040    5251    3290     3290     2173
+   21 hipModuleLaunchKernel                                           3194    3445    3181    3365     3181      265
+   22 hipModuleLaunchKernel                                           6275    6053    3214    4097     3214     3061
+   23 hipModuleLaunchKernel                                           3151    3205    3205    3247     3151       96
+   24 hipModuleLaunchKernel                                           3322    4614    6290    4013     3322     2967
+   25 hipModuleLaunchKernel                                           3446    3281    3130    3376     3130      316
+   26 hipModuleLaunchKernel                                           3331    4157    6053    6873     3331     3542
+   27 hipModuleLaunchKernel                                           3555    3447    3242    3126     3126      429
+   28 hipModuleLaunchKernel                                           4925    3306    4360    5820     3306     2514
+   29 hipModuleLaunchKernel                                           8432    3127   10617   17916     3127    14788
+   30 hipModuleLaunchKernel                                           6394    7550    3233    5567     3233     4316
+   31 hipModuleLaunchKernel                                           3341    3151    3302    3297     3151      190
+   32 hipModuleLaunchKernel                                           3290    3446    3813    3674     3290      523
+   33 hipModuleLaunchKernel                                           3255    3248    3134    3493     3134      359
+   34 hipModuleLaunchKernel                                           3338    6079    4982    6338     3338     2999
+   35 hipModuleLaunchKernel                                           3492    3141    3231    3230     3141      350
+   36 hipModuleLaunchKernel                                           7052    5510    3223    4782     3223     3828
+   37 hipModuleLaunchKernel                                           3158    3197    3262    3395     3158      237
+   38 hipModuleLaunchKernel                                           6851    7016    3223    6662     3223     3793
+   39 hipModuleLaunchKernel                                           3193    3126    3253    3188     3126      127
+   40 hipModuleLaunchKernel                                           3902    3854    3197    3699     3197      705
+   41 hipModuleLaunchKernel                                             12      55      51      15       12       43
+   42 hipModuleLaunchKernel                                            121      42     165     276       42      234
+   43 hipModuleLaunchKernel                                             59      84      88      96       59       37
+   44 hipModuleLaunchKernel                                             44      50      43      40       40       10
+   45 hipModuleLaunchKernel                                             61      63      90      93       61       32
+   46 hipModuleLaunchKernel                                             48      42      42      48       42        6
+   47 hipModuleLaunchKernel                                             88      60      83      81       60       28
+   48 hipModuleLaunchKernel                                             52      40      44      47       40       11
+   49 hipModuleLaunchKernel                                             60      65      72      90       60       30
+   50 hipModuleLaunchKernel                                             45      52      49      41       41       11
+   51 hipModuleLaunchKernel                                             99      81      94      63       63       36
+   52 hipModuleLaunchKernel                                             50      41      43      46       41        8
+   53 hipModuleLaunchKernel                                             83      75      69      60       60       23
+   54 hipModuleLaunchKernel                                             53      40      44      47       40       12
+   55 hipModuleLaunchKernel                                             60      84     113     136       60       76
+   56 hipModuleLaunchKernel                                             43      49      45      40       40        9
+   57 hipModuleLaunchKernel                                             59      97      60      85       59       38
+   58 hipModuleLaunchKernel                                             54      41      44      49       41       13
+   59 hipModuleLaunchKernel                                             83     116      61     108       61       55
+   60 hipModuleLaunchKernel                                             56      40      47      53       40       16
+   61 hipModuleLaunchKernel                                             59      64      77      84       59       25
+   62 hipModuleLaunchKernel                                             43      46      46      40       40        6
+   63 hipModuleLaunchKernel                                             77     112     112      60       60       52
+   64 hipModuleLaunchKernel                                             53      40      46      48       40       12
+   65 hipModuleLaunchKernel                                            108     105      95      62       62       46
+   66 hipModuleLaunchKernel                                             50      40      49      52       40       11
+   67 hipModuleLaunchKernel                                             64      89      60     114       60       54
+   68 hipModuleLaunchKernel                                             59      40      48      53       40       18
+   69 hipModuleLaunchKernel                                             58      75     111     114       58       56
+   70 hipModuleLaunchKernel                                             43      48      46      40       40        8
+   71 hipModuleLaunchKernel                                             61      76      61      79       61       18
+   72 hipModuleLaunchKernel                                             58      41      48      54       41       17
+   73 hipModuleLaunchKernel                                             79      87      74      62       62       25
+   74 hipModuleLaunchKernel                                             52      41      43      46       41       12
+   75 hipModuleLaunchKernel                                             93     126      86      61       61       65
+   76 hipModuleLaunchKernel                                             49      42      45      44       42        7
+   77 hipModuleLaunchKernel                                             70      71      75      61       61       14
+   78 hipModuleLaunchKernel                                             51      42      42      47       42        9
+   79 hipModuleLaunchKernel                                             60      70      88      63       60       28
+   80 hipModuleLaunchKernel                                             45      41      42      42       41        4
+   81 hipModuleLaunchKernel                                             85     128      61      97       61       68
+  group (parity, launch)                                               calls  r0_ms  min_ms  sum(max-min)_ms
+  (0, 'hipModuleLaunchKernel')                                              31   55.2    36.8    30.9
+  (0, 'scheduler.run_batch')                                                10   37.2    29.8    18.7
+  (1, 'hipModuleLaunchKernel')                                              32   42.9    35.8    18.1
+  (1, 'scheduler.run_batch')                                                 9   41.6    28.3    33.1
+  TOTAL own per rank ms: 177.0 163.5 180.1 208.0 ; sum(min) 130.7
+
+=== step 5 step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqsq=268435456 c_sq  calls=82  matched rank steps [5, 5, 5, 6]  end-spread median 10.1 us max 81.8
+    # launch (rank0 innermost cpu ops)                               r0_us   r1_us   r2_us   r3_us   min_us  skew_us
+    0 scheduler.run_batch                                              292      22     593     427       22      570
+    1 scheduler.run_batch                                             3802    3107    3751    3475     3107      695
+    2 scheduler.run_batch                                             3400    3258    3958    3900     3258      700
+    3 scheduler.run_batch                                             3374    3587    3244    3135     3135      452
+    4 scheduler.run_batch                                             4507    4288    4586    3284     3284     1302
+    5 scheduler.run_batch                                             8052    3137   10803   17744     3137    14606
+    6 scheduler.run_batch                                             3310    3626    4123    3515     3310      814
+    7 scheduler.run_batch                                             3350    3386    3134    3187     3134      252
+    8 scheduler.run_batch                                             6436    3312    5849    3416     3312     3124
+    9 scheduler.run_batch                                             3273    3265    3144    3371     3144      228
+   10 scheduler.run_batch                                             3305    4594    4748    4658     3305     1443
+   11 scheduler.run_batch                                             3483    3345    3144    3347     3144      339
+   12 scheduler.run_batch                                             3316    4723    6740    5846     3316     3424
+   13 scheduler.run_batch                                             3697    3537    3138    3299     3138      559
+   14 scheduler.run_batch                                             3337    5996    4732    5325     3337     2659
+   15 scheduler.run_batch                                             3449    3125    3165    3475     3125      349
+   16 scheduler.run_batch                                             3314    3712    3671    4655     3314     1341
+   17 scheduler.run_batch                                             8202    3111   10726   17599     3111    14488
+   18 scheduler.run_batch                                             6077    6130    3484    3279     3279     2851
+   19 hipModuleLaunchKernel                                           3169    3189    3297    3376     3169      207
+   20 hipModuleLaunchKernel                                           5502    3958    5185    3294     3294     2208
+   21 hipModuleLaunchKernel                                           3425    3396    3135    3333     3135      289
+   22 hipModuleLaunchKernel                                           6243    6058    3217    4123     3217     3026
+   23 hipModuleLaunchKernel                                           3145    3146    3405    3227     3145      260
+   24 hipModuleLaunchKernel                                           3320    4732    6350    4124     3320     3030
+   25 hipModuleLaunchKernel                                           3694    3434    3140    3500     3140      553
+   26 hipModuleLaunchKernel                                           3328    4069    6012    6837     3328     3510
+   27 hipModuleLaunchKernel                                           3403    3275    3285    3148     3148      254
+   28 hipModuleLaunchKernel                                           4973    3307    4362    5805     3307     2498
+   29 hipModuleLaunchKernel                                           7885    3116   10448   17360     3116    14244
+   30 hipModuleLaunchKernel                                           6297    7429    3228    5352     3228     4201
+   31 hipModuleLaunchKernel                                           3152    3270    3286    3254     3152      134
+   32 hipModuleLaunchKernel                                           3286    3602    3939    3873     3286      653
+   33 hipModuleLaunchKernel                                           3322    3302    3111    3190     3111      211
+   34 hipModuleLaunchKernel                                           3343    6139    5009    6354     3343     3011
+   35 hipModuleLaunchKernel                                           3388    3163    3391    3129     3129      262
+   36 hipModuleLaunchKernel                                           7103    5541    3231    4825     3231     3872
+   37 hipModuleLaunchKernel                                           3217    3136    3275    3405     3136      270
+   38 hipModuleLaunchKernel                                           6873    7162    3224    6655     3224     3939
+   39 hipModuleLaunchKernel                                           3159    3201    3310    3208     3159      150
+   40 hipModuleLaunchKernel                                           3903    3957    3193    3749     3193      764
+   41 hipModuleLaunchKernel                                             38      62      53      10       10       52
+   42 hipModuleLaunchKernel                                            112      42     162     274       42      232
+   43 hipModuleLaunchKernel                                             60      94     116     116       60       56
+   44 hipModuleLaunchKernel                                             42      50      48      41       41        9
+   45 hipModuleLaunchKernel                                             71      63      80      75       63       17
+   46 hipModuleLaunchKernel                                             48      41      42      52       41       11
+   47 hipModuleLaunchKernel                                             78      62      85      76       62       23
+   48 hipModuleLaunchKernel                                             52      41      46      48       41       11
+   49 hipModuleLaunchKernel                                             58      91      88      98       58       40
+   50 hipModuleLaunchKernel                                             43      52      47      41       41       11
+   51 hipModuleLaunchKernel                                             72      87      90      62       62       28
+   52 hipModuleLaunchKernel                                             52      43      49      40       40       12
+   53 hipModuleLaunchKernel                                             79      79      61      60       60       19
+   54 hipModuleLaunchKernel                                             54      41      46      54       41       13
+   55 hipModuleLaunchKernel                                             60      62      93     118       60       58
+   56 hipModuleLaunchKernel                                             45      50      49      40       40       10
+   57 hipModuleLaunchKernel                                             58     107      61     108       58       50
+   58 hipModuleLaunchKernel                                             45      41      45      46       41        5
+   59 hipModuleLaunchKernel                                             88     109      60      79       60       49
+   60 hipModuleLaunchKernel                                             58      40      49      53       40       18
+   61 hipModuleLaunchKernel                                             58      81      60      84       58       26
+   62 hipModuleLaunchKernel                                             43      42      46      41       41        5
+   63 hipModuleLaunchKernel                                             72     110     104      62       62       48
+   64 hipModuleLaunchKernel                                             53      40      50      50       40       13
+   65 hipModuleLaunchKernel                                             82     117      74      62       62       55
+   66 hipModuleLaunchKernel                                             47      41      47      50       41        9
+   67 hipModuleLaunchKernel                                             63     114      61      99       61       53
+   68 hipModuleLaunchKernel                                             54      40      50      54       40       14
+   69 hipModuleLaunchKernel                                             58      83     122      92       58       64
+   70 hipModuleLaunchKernel                                             43      49      47      41       41        9
+   71 hipModuleLaunchKernel                                             92     108      61     121       61       59
+   72 hipModuleLaunchKernel                                             55      41      49      53       41       14
+   73 hipModuleLaunchKernel                                             79      93      92      61       61       32
+   74 hipModuleLaunchKernel                                             51      41      44      47       41       11
+   75 hipModuleLaunchKernel                                             88     122      97      61       61       61
+   76 hipModuleLaunchKernel                                             53      41      45      49       41       12
+   77 hipModuleLaunchKernel                                             59      79      67      72       59       20
+   78 hipModuleLaunchKernel                                             43      44      42      40       40        3
+   79 hipModuleLaunchKernel                                             61      74     112      66       61       51
+   80 hipModuleLaunchKernel                                             44      42      44      41       41        4
+   81 hipModuleLaunchKernel                                             64      90      61      83       61       30
+  group (parity, launch)                                               calls  r0_ms  min_ms  sum(max-min)_ms
+  (0, 'hipModuleLaunchKernel')                                              31   55.2    36.8    31.1
+  (0, 'scheduler.run_batch')                                                10   37.3    29.7    18.2
+  (1, 'hipModuleLaunchKernel')                                              32   42.4    35.8    17.7
+  (1, 'scheduler.run_batch')                                                 9   40.7    28.2    32.0
+  TOTAL own per rank ms: 175.6 163.6 179.5 204.9 ; sum(min) 130.5
+
+=== step 6 step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqsq=268435456 c_sq  calls=82  matched rank steps [6, 6, 6, 7]  end-spread median 10.1 us max 69.7
+    # launch (rank0 innermost cpu ops)                               r0_us   r1_us   r2_us   r3_us   min_us  skew_us
+    0 scheduler.run_batch                                               21      68     591     610       21      589
+    1 scheduler.run_batch                                             3157    3252    3462    3612     3157      455
+    2 scheduler.run_batch                                             3376    3314    3948    3890     3314      634
+    3 scheduler.run_batch                                             3200    3305    3143    3179     3143      162
+    4 scheduler.run_batch                                             4431    4181    4529    3266     3266     1263
+    5 scheduler.run_batch                                             8578    3122   11139   18208     3122    15086
+    6 scheduler.run_batch                                             3283    3792    4223    3615     3283      940
+    7 scheduler.run_batch                                             3500    3282    3142    3396     3142      358
+    8 scheduler.run_batch                                             6248    3321    5858    3369     3321     2928
+    9 scheduler.run_batch                                             3454    3609    3138    3566     3138      471
+   10 scheduler.run_batch                                             3324    4506    4805    4636     3324     1481
+   11 scheduler.run_batch                                             3520    3372    3144    3458     3144      376
+   12 scheduler.run_batch                                             3310    4672    6712    5795     3310     3403
+   13 scheduler.run_batch                                             3402    3190    3133    3184     3133      270
+   14 scheduler.run_batch                                             3320    5956    4795    5390     3320     2636
+   15 scheduler.run_batch                                             3341    3269    3142    3256     3142      200
+   16 scheduler.run_batch                                             3306    3635    3634    4690     3306     1384
+   17 scheduler.run_batch                                             8652    3113   11078   18111     3113    14997
+   18 scheduler.run_batch                                             6110    6174    3694    3286     3286     2888
+   19 hipModuleLaunchKernel                                           3170    3211    3417    3407     3170      247
+   20 hipModuleLaunchKernel                                           5557    4014    5114    3296     3296     2261
+   21 hipModuleLaunchKernel                                           3336    3349    3139    3455     3139      316
+   22 hipModuleLaunchKernel                                           6193    6065    3225    4220     3225     2968
+   23 hipModuleLaunchKernel                                           3177    3215    3341    3286     3177      164
+   24 hipModuleLaunchKernel                                           3333    4642    6342    4220     3333     3009
+   25 hipModuleLaunchKernel                                           3601    3524    3136    3550     3136      466
+   26 hipModuleLaunchKernel                                           3309    4131    6123    6841     3309     3532
+   27 hipModuleLaunchKernel                                           3506    3207    3135    3229     3135      371
+   28 hipModuleLaunchKernel                                           4946    3300    4424    5725     3300     2425
+   29 hipModuleLaunchKernel                                           8401    3113   11032   17837     3113    14724
+   30 hipModuleLaunchKernel                                           6055    7311    3217    5331     3217     4094
+   31 hipModuleLaunchKernel                                           3183    3130    3176    3222     3130       92
+   32 hipModuleLaunchKernel                                           3302    3562    3912    3747     3302      609
+   33 hipModuleLaunchKernel                                           3411    3248    3144    3264     3144      267
+   34 hipModuleLaunchKernel                                           3319    6127    5118    6446     3319     3127
+   35 hipModuleLaunchKernel                                           3516    3361    3228    3146     3146      370
+   36 hipModuleLaunchKernel                                           7085    5499    3208    4770     3208     3877
+   37 hipModuleLaunchKernel                                           3162    3211    3399    3339     3162      236
+   38 hipModuleLaunchKernel                                           7024    7245    3222    6709     3222     4023
+   39 hipModuleLaunchKernel                                           3192    3211    3525    3218     3192      333
+   40 hipModuleLaunchKernel                                           3881    3917    3182    3656     3182      735
+   41 hipModuleLaunchKernel                                             11      36      51      16       11       40
+   42 hipModuleLaunchKernel                                            116      42     165     275       42      232
+   43 hipModuleLaunchKernel                                             59     111     118     130       59       71
+   44 hipModuleLaunchKernel                                             42      50      48      43       42        8
+   45 hipModuleLaunchKernel                                             62      61      95     101       61       40
+   46 hipModuleLaunchKernel                                             45      42      41      46       41        4
+   47 hipModuleLaunchKernel                                             97      80      87      63       63       34
+   48 hipModuleLaunchKernel                                             51      41      46      49       41       10
+   49 hipModuleLaunchKernel                                             69      60      74      96       60       35
+   50 hipModuleLaunchKernel                                             49      41      44      43       41        8
+   51 hipModuleLaunchKernel                                             69      81     100      62       62       38
+   52 hipModuleLaunchKernel                                             49      41      46      47       41        8
+   53 hipModuleLaunchKernel                                            114     103      72      61       61       52
+   54 hipModuleLaunchKernel                                             50      41      43      46       41        9
+   55 hipModuleLaunchKernel                                             58      96     122     121       58       64
+   56 hipModuleLaunchKernel                                             43      48      44      40       40        8
+   57 hipModuleLaunchKernel                                             81     116      60      98       60       56
+   58 hipModuleLaunchKernel                                             55      42      42      50       42       13
+   59 hipModuleLaunchKernel                                             77     109      60      97       60       49
+   60 hipModuleLaunchKernel                                             55      41      46      55       41       14
+   61 hipModuleLaunchKernel                                             58      90      60      89       58       32
+   62 hipModuleLaunchKernel                                             44      42      42      40       40        3
+   63 hipModuleLaunchKernel                                             64     127      97      61       61       66
+   64 hipModuleLaunchKernel                                             52      41      47      50       41       10
+   65 hipModuleLaunchKernel                                             66     108      82      62       62       47
+   66 hipModuleLaunchKernel                                             43      41      45      47       41        6
+   67 hipModuleLaunchKernel                                             59      92      60      92       59       33
+   68 hipModuleLaunchKernel                                             50      42      46      52       42       10
+   69 hipModuleLaunchKernel                                             59      68     107      82       59       48
+   70 hipModuleLaunchKernel                                             43      51      46      40       40       11
+   71 hipModuleLaunchKernel                                             76      93      60     100       60       39
+   72 hipModuleLaunchKernel                                             58      40      45      56       40       18
+   73 hipModuleLaunchKernel                                             95     109      98      60       60       48
+   74 hipModuleLaunchKernel                                             51      41      46      52       41       11
+   75 hipModuleLaunchKernel                                             79     110      86      61       61       50
+   76 hipModuleLaunchKernel                                             48      41      43      48       41        7
+   77 hipModuleLaunchKernel                                             86      87      85      62       62       24
+   78 hipModuleLaunchKernel                                             48      44      40      47       40        8
+   79 hipModuleLaunchKernel                                             68      90      96      61       61       36
+   80 hipModuleLaunchKernel                                             53      42      44      48       42       11
+   81 hipModuleLaunchKernel                                             61     104      61      63       61       44
+  group (parity, launch)                                               calls  r0_ms  min_ms  sum(max-min)_ms
+  (0, 'hipModuleLaunchKernel')                                              31   55.0    36.7    31.1
+  (0, 'scheduler.run_batch')                                                10   36.7    29.8    18.1
+  (1, 'hipModuleLaunchKernel')                                              32   43.1    35.9    18.5
+  (1, 'scheduler.run_batch')                                                 9   40.8    28.2    32.4
+  TOTAL own per rank ms: 175.7 163.5 180.8 207.2 ; sum(min) 130.6

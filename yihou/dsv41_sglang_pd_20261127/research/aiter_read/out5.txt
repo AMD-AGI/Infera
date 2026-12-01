@@ -1,0 +1,164 @@
+==== 2stage log
+aiter/fused_moe.py:3941:        f"[fused_moe] using {'1stage' if run_1stage else '2stage'}{' xbf16' if run_1stage_xbf16 else ''} {'default' if cfg is None else tag} for {keys} "
+aiter/fused_moe_dp_shared_expert.py:507:        f"[fused_moe] using {'1stage' if run_1stage else '2stage'} {'default' if cfg is None else tag} for {keys} "
+aiter/ops/flydsl/comm_fused_moe_host.py:192:            raise TypeError(f"missing megakernel default for {field.name}")
+==== fused_moe resolve call sites
+999:def resolve_activation_dtype(
+1009:    gate_up_interleave: bool | None = None,
+1110:    swiglu_limit=None,
+1139:    ``swiglu_limit``. Clamped and unclamped stage-1 kernels have distinct AOT
+1212:            swiglu_limit=swiglu_limit,
+1248:        swiglu_limit=swiglu_limit,
+1298:    swiglu_limit: float | None = None,
+1359:    swiglu_limit: float | None = None,
+1408:        swiglu_limit=swiglu_limit,
+1442:    swiglu_limit: float | None = None,
+1508:    q_dtype_a = resolve_activation_dtype(
+1516:        gate_up_interleave=getattr(w1, "gate_up_interleave", None),
+1557:            swiglu_limit=swiglu_limit,
+1592:            gate_up_interleave=getattr(w1, "gate_up_interleave", None),
+1620:        activation, beta, linear_beta, swiglu_limit
+1646:            swiglu_limit=swiglu_limit,
+1649:            gate_up_interleave=getattr(w1, "gate_up_interleave", None),
+1743:                swiglu_limit=swiglu_limit,
+1974:            swiglu_limit=swiglu_limit,
+2318:    swiglu_limit: float | None,
+2325:    normalized_swiglu_limit = (
+2326:        swiglu_limit
+2330:    return situ_beta, situ_linear_beta, normalized_swiglu_limit
+2372:    swiglu_limit: float | None = None,
+2431:        swiglu_limit=swiglu_limit,
+2550:    swiglu_limit,
+2672:        swiglu_limit=swiglu_limit,
+2838:    swiglu_limit: float | None = None,
+2850:    runtime_swiglu_limit = _get_flydsl_moe_kernels().runtime_swiglu_limit(
+2851:        swiglu_limit, p1["act"]
+2918:        swiglu_limit=runtime_swiglu_limit,
+3302:def _flydsl_mxfp4_layout_is_compatible(q_dtype_a, gate_mode, gate_up_interleave=None):
+3304:        return (gate_up_interleave is False and gate_mode == GateMode.SEPARATED) or (
+3305:            gate_up_interleave is True and gate_mode == GateMode.INTERLEAVE
+3331:    gate_up_interleave=None,
+3372:    swiglu_limit=None,
+3374:    gate_up_interleave=None,
+3397:        gate_up_interleave=gate_up_interleave,
+3705:        elif swiglu_limit and expected_act not in ("silu", "swiglu"):
+3707:                f"MXMOE cannot apply swiglu_limit={swiglu_limit!r} to "
+4582:    swiglu_limit=None,
+4615:    config_situ_beta, config_situ_linear_beta, normalized_swiglu_limit = (
+4616:        _normalize_mxfp4_activation_params(activation, beta, linear_beta, swiglu_limit)
+4640:        swiglu_limit=swiglu_limit,
+4643:        gate_up_interleave=getattr(w1, "gate_up_interleave", None),
+4817:        # finite limit is configured (runtime_swiglu_limit in moe_kernels.py), and
+4820:        extra_stage1_args["swiglu_limit"] = swiglu_limit
+4822:        extra_stage1_args["swiglu_limit"] = normalized_swiglu_limit
+5217:    swiglu_limit=None,
+5342:            out = swiglu(gate, up, limit=swiglu_limit)
+5346:            if swiglu_limit:
+5347:                gate = gate.clamp(min=None, max=swiglu_limit)
+5348:                up = up.clamp(min=-swiglu_limit, max=swiglu_limit)
+==== tuner interleave/swiglu
+68:    runtime_swiglu_limit,
+973:            gate_mode=kparams.get("gate_mode", "separated"),
+1194:            gate_mode=kparams.get("gate_mode", "separated"),
+2363:        swiglu_limit=None,
+2390:            swiglu_limit=swiglu_limit,
+2659:        swiglu_limit=None,
+2675:            swiglu_limit=swiglu_limit,
+3753:                        "gate_mode": "interleave",
+4060:            # tile_n/waves/b_nt/gate_mode/xcd_swizzle/k_wave). v2 requires
+4079:                        "gate_mode": "interleave",
+4764:            swiglu_limit = None if limit_env in (None, "") else float(limit_env)
+4766:            # per_1x32 fp4-weight MoE (gate_mode defaults to SEPARATED, which
+4906:                    # mxfp8 (a8w8): gate-up interleaved fp8 weight; w1 scale uses the
+4907:                    # a16w4 interleave, w2 scale uses plain e8m0 (mirror
+5001:                    swiglu_limit=swiglu_limit,
+5029:                    swiglu_limit=swiglu_limit,
+6139:            swiglu_limit=None,
+6163:                swiglu_limit=swiglu_limit,
+6332:        gate_mode = str(row.get("gate_mode", "GateMode.SEPARATED"))
+6333:        layout = "gugu" if gate_mode.endswith("INTERLEAVE") else "gguu"
+6340:            "gate_mode": gate_mode,
+6479:            gate_mode = (
+6481:                if str(row.get("gate_mode", "")).endswith("INTERLEAVE")
+6497:                    gate_mode=gate_mode.value,
+6773:            # Name the shape in full: under --mp the workers' stdout interleaves,
+6881:        # True a4w4 runs the SEPARATED gate/up layout (gemm1 interleave=False),
+6882:        # so prepare weights/scales with is_guinterleave=False. The interleaved
+6883:        # a16w4/a8w4 layout (is_guinterleave=True) fed to the separated port
+6886:            data["w1_qt"], (16, 16), is_guinterleave=False, gate_up=True
+6889:            data["w1_scale"], expert, is_guinterleave=False, gate_up=True
+6892:            data["w2_qt"], (16, 16), is_guinterleave=False, gate_up=False
+6895:            data["w2_scale"], expert, is_guinterleave=False, gate_up=False
+6900:    def _port_e2e(data, kn1, kn2, topk, ne, h, dtype, swiglu_limit=None):
+6965:            swiglu_limit=swiglu_limit,
+6985:    def _torch_ref(data, topk, dtype, activation, swiglu_limit=None):
+6999:            swiglu_limit=swiglu_limit,
+7036:        swiglu_limit = None if limit_env in (None, "") else float(limit_env)
+7082:                    data, kn1, kn2, topk, ne, h, dtype, swiglu_limit=swiglu_limit
+7099:                data, kn1, kn2, topk, ne, h, dtype, swiglu_limit=swiglu_limit
+7102:                data, topk, dtype, activation, swiglu_limit=swiglu_limit
+7114:                data, kn1, kn2, topk, ne, h, dtype, swiglu_limit=swiglu_limit
+7184:                        job["swiglu_limit"] = runtime_swiglu_limit(
+7273:            swiglu_limit = None if limit_env in (None, "") else float(limit_env)
+7284:                swiglu_limit=swiglu_limit,
+7627:    grouped_key = key + ["gate_mode", "ep_fused"]
+                convert_int8_to_uint32_int4(
+                    shuffle_weight(w1_qt, (16, 16), use_int4=True)
+                )
+            )
+            w2_qt_shffle_ck = rearrange_4bit_elements(
+                convert_int8_to_uint32_int4(
+                    shuffle_weight(w2_qt, (16, 16), use_int4=True)
+                )
+            )
+        elif q_dtype_w == dtypes.fp4x2 and q_dtype_a == dtypes.fp4x2:
+            w1_qt_shffle_ck = shuffle_weight(w1_qt, (16, 16))
+            w2_qt_shffle_ck = shuffle_weight(w2_qt, (16, 16))
+        elif q_dtype_w == dtypes.fp4x2 and q_dtype_a == dtypes.fp8:
+            # a8w4 per_1x32 stage1 just support tune a1_cast now.
+            w1_qt_shffle_ck = shuffle_weight_a16w4(w1_qt, 16, True)
+            w1_scale_aiter = shuffle_scale_a16w4(w1_scale, expert, True)
+            w2_qt_shffle_ck = shuffle_weight_a16w4(w2_qt, 16, False)
+            w2_scale_aiter = shuffle_scale_a16w4(w2_scale, expert, False)
+        elif (
+            q_dtype_w == dtypes.fp8
+            and q_dtype_a == dtypes.fp8
+==== sglang interleave
+srt/arg_groups/model_overrides/gpt_oss.py:90:            # envs.SGLANG_USE_AITER_MOE_GU_ITLV.set(False)
+srt/environ.py:1094:    SGLANG_USE_AITER_MOE_GU_ITLV = EnvBool(True)
+srt/layers/moe/fused_moe_triton/layer.py:527:            gate_up_interleaved=gate_up_interleaved,
+srt/layers/moe/moe_runner/aiter.py:238:            # and SGLANG_USE_AITER_MOE_GU_ITLV=0 selects SEPARATED (gpt-oss MXFP4 layout)
+srt/layers/moe/moe_runner/aiter.py:244:                    and envs.SGLANG_USE_AITER_MOE_GU_ITLV.get()
+srt/layers/moe/moe_runner/aiter.py:477:        and envs.SGLANG_USE_AITER_MOE_GU_ITLV.get()
+srt/layers/moe/moe_runner/aiter.py:607:            "SGLANG_USE_AITER_MOE_GU_ITLV", "true"
+srt/layers/moe/moe_runner/triton.py:115:                gate_up_interleaved=self.config.gate_up_interleaved,
+srt/layers/moe/moe_runner/triton.py:217:            gate_up_interleaved=runner_config.gate_up_interleaved,
+srt/layers/moe/moe_runner/triton_utils/fused_moe.py:233:        gate_up_interleaved=gate_up_interleaved,
+srt/layers/moe/moe_runner/triton_utils/fused_moe.py:304:        gate_up_interleaved=gate_up_interleaved,
+srt/layers/moe/moe_runner/triton_utils/fused_moe.py:369:            gate_up_interleaved=moe_runner_config.gate_up_interleaved,
+srt/layers/moe/moe_runner/triton_utils/fused_moe.py:404:            gate_up_interleaved=moe_runner_config.gate_up_interleaved,
+srt/layers/moe/moe_runner/triton_utils/fused_moe.py:1234:        gate_up_interleaved=gate_up_interleaved,
+srt/layers/moe/token_dispatcher/moriep.py:921:            gate_up_interleaved=quant_config.get("gate_up_interleaved"),
+srt/layers/muse_spark/muse_spark_bf16_moe.py:227:            gate_up_interleaved=False,
+srt/layers/quantization/fp8.py:2039:                gu_intv = envs.SGLANG_USE_AITER_MOE_GU_ITLV.get()
+srt/layers/quantization/fp8.py:2255:                layer._aiter_gate_up_interleaved = False
+srt/layers/quantization/fp8.py:2316:                layer._aiter_gate_up_interleaved = False
+srt/layers/quantization/fp8.py:2328:                layer._aiter_gate_up_interleaved = False
+./srt/layers/moe/moe_runner/aiter.py:499:        bound = int(os.getenv("AITER_BF16_FP8_MOE_BOUND", "256"))
+./srt/layers/moe/moe_runner/aiter.py:503:            f"cannot (AITER_BF16_FP8_MOE_BOUND={bound}); set it to 0 to pin fp8 "
+./srt/utils/aiter_tuned_tables.py:86:    env="AITER_CONFIG_FMOE",
+deepseek.py
+deepseek_common
+deepseek_janus_pro.py
+deepseek_nextn.py
+deepseek_ocr.py
+deepseek_v2.py
+deepseek_v4.py
+deepseek_v41_vit.py
+deepseek_v4_boundary.py
+deepseek_v4_dspark.py
+deepseek_v4_mhc.py
+deepseek_v4_nextn.py
+deepseek_v4_platform_stage.py
+deepseek_v4_replay_tail.py
+deepseek_vl2.py

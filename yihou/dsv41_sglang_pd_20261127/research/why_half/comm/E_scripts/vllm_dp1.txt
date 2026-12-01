@@ -1,0 +1,96 @@
+# comm/vllm_traces/dp1_pp0_tp0_dcp0_ep1_rank0.1795543370446497967.pt.trace.json.gz
+# steps=10 names=['execute_context_4(16384)_generation_0(0)', 'execute_context_1(16384)_generation_0(0)', 'execute_context_1(16384)_generation_0(0)'] wall_ms=['370.0', '292.9', '314.4', '297.5', '308.9', '298.4', '303.8', '320.2', '330.1', '335.8']
+# kernel_sum_ms_per_step=308.6
+  124.55 ms     80.0 calls     1556.9 us/call  ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>) [clone .kd]
+   23.85 ms     20.0 calls     1192.5 us/call  gemm2_a4w4_port_hmax8192_imax1152_bm128_bn128_bk128_atomic_bhoist_apf_spart4x2_bf16lds_v2_biasabi7.kd
+   22.34 ms     24.0 calls      930.9 us/call  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   18.21 ms     20.0 calls      910.6 us/call  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   13.55 ms     20.0 calls      677.5 us/call  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   11.97 ms     20.0 calls      598.6 us/call  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   10.82 ms     20.0 calls      541.0 us/call  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+    8.49 ms     20.0 calls      424.5 us/call  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPDF16bPfS7_S6_PhS8_S7_S5_S5_S3_S7_Pjifffffi.kd
+    7.75 ms     40.0 calls      193.7 us/call  void vllm::deepseek_v4_fused_ops::fusedDeepseekV4FullCacheKernel<c10::BFloat16, true, true, false>(c10::BFloat16*, unsigned char*, long, long, c10::BFloat16 const*, unsigned char*, long const*, long c
+    7.73 ms     18.0 calls      429.4 us/call  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPDF16bPfS7_S6_PhS8_S7_S5_S5_S3_S7_Pjifffffi.kd
+    6.85 ms     20.0 calls      342.5 us/call  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+    5.72 ms     15.9 calls      359.9 us/call  _pa_mqa_logits_mxfp4_kernel_NUM_HEADS_32_HEAD_SIZE_128_PAGE_SIZE_64_BLOCK_KV_64_BLOCK_M_3_PRESHUFFLE_1_GATHER_0_BSCORE_0_BSCORE_BLOCK_8_DEPTH_1_UNROLL_1_M_CHUNK_0_MFMA_NONK_DIM_32_NUM_WARPS_1_HAS_KV_S
+    3.88 ms      2.0 calls     1940.3 us/call  _engram_lookup_kernel.kd
+    3.87 ms      2.0 calls     1933.9 us/call  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x8_row_wb32x32_k6144.kd
+    3.61 ms     20.0 calls      180.6 us/call  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+    2.97 ms    131.0 calls       22.7 us/call  _kernel.kd
+    2.77 ms     19.9 calls      139.0 us/call  radix_topk_one_block_decode_mixed_k512_b1024_w64_v0_s0.kd
+    2.69 ms     21.0 calls      127.9 us/call  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+    1.65 ms      6.0 calls      275.3 us/call  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm64_nt_sep_xcd2.kd
+    1.58 ms     40.0 calls       39.6 us/call  void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul>) [clone .
+    1.55 ms     20.0 calls       77.3 us/call  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_
+    1.46 ms     30.0 calls       48.6 us/call  _ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bN4opus5fp4_tELi32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill.kd
+    1.35 ms     30.0 calls       44.9 us/call  void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, false, false, true> >, aiter::MoeSortingMultiPhaseKernel_P23<aiter::M
+    1.35 ms     40.0 calls       33.7 us/call  void vllm::moe::topkGatingSoftplusSqrt<6, 384, 4, 8, 64, false, int, int, float>(float const*, bool const*, float*, int, int*, int*, int, int, int, bool, double, float const*, int const*, int const*, 
+    1.20 ms      4.0 calls      300.3 us/call  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm32_nt_sep_bn128_xcd2.kd
+    1.11 ms     65.5 calls       17.0 us/call  kernel.kd
+    0.97 ms      6.0 calls      162.0 us/call  gemm2_a4w4_port_hmax8192_imax1152_bm64_bn256_bk128_nt_atomic_bhoist_apf_spart4x2_bf16lds_v2_biasabi7.kd
+    0.95 ms     40.0 calls       23.8 us/call  _silu_and_mul_mxfp8_kernel.kd
+    0.95 ms      6.0 calls      158.2 us/call  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+    0.85 ms      2.0 calls      423.9 us/call  _fused_engram_post_wkv_kernel.kd
+    0.68 ms      4.0 calls      170.9 us/call  gemm2_a4w4_port_hmax8192_imax1152_bm32_bn256_bk128_nt_atomic_persist_cu256_bhoist_apf_spart4x2_bf16lds_v2_biasabi7.kd
+    0.63 ms     30.0 calls       20.9 us/call  void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int) [clone .kd]
+    0.52 ms      2.0 calls      258.2 us/call  _ZN5aiter15mhc_post_kernelIDF16bLi4ELi4ELi1024ELb1EEEvPT_S2_S2_PfS3_iiiii.kd
+    0.51 ms      9.0 calls       57.2 us/call  flydsl_mxpsh_128x256x128_F8_F8_B16_w2_x4_sk1_slrr_wb32x32.kd
+    0.51 ms      1.0 calls      514.4 us/call  void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#1
+    0.50 ms      6.0 calls       82.8 us/call  gemm2_a4w4_port_hmax8192_imax1152_bm16_bn256_bk128_nt_atomic_persist_cu256_bhoist_apf_spart4x2_bf16lds_v2_biasabi7.kd
+    0.47 ms      2.0 calls      235.4 us/call  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb0ELb0ELi32ELi0ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPDF16bPfS7_S6_PhS8_S7_S5_S5_S3_S7_Pjifffffi.kd
+    0.43 ms      3.0 calls      143.5 us/call  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT256x256x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_
+    0.28 ms      1.0 calls      276.6 us/call  hc_prenorm_gemm_block_m_tilelang_kernel.kd
+    0.27 ms      6.0 calls       44.6 us/call  bmm_a8w8_mxscale_t128x128x128_w1x4_nb4_sk1_bd2_xcd_b1_s32_32x32.kd
+    0.24 ms      8.0 calls       30.3 us/call  flydsl_mxpsh_96x128x256_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3.kd
+    0.23 ms      1.0 calls      233.4 us/call  mhc_pre_big_fuse_tilelang_kernel.kd
+    0.19 ms      6.0 calls       32.1 us/call  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi9ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPDF16bPfS7_S6_PhS8_S7_S5_S5_S3_S7_Pjifffffi.kd
+    0.19 ms      1.0 calls      192.2 us/call  _hc_head_reduce_store_kernel.kd
+    0.19 ms      6.0 calls       31.7 us/call  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi9ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPDF16bPfS7_S6_PhS8_S7_S5_S5_S3_S7_Pjifffffi.kd
+    0.18 ms      1.0 calls      182.7 us/call  _zero_kv_blocks_kernel.kd
+    0.18 ms     49.6 calls        3.6 us/call  void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<int>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<int>, std::array<char*, 2ul>) [clone .kd]
+    0.18 ms     12.0 calls       14.8 us/call  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+    0.17 ms      6.0 calls       29.1 us/call  bmm_a8w8_mxscale_t96x128x128_w1x2_nb4_sk1_bd3_xcd_b8_s32_32x32.kd
+    0.16 ms      4.0 calls       39.9 us/call  void at::native::vectorized_elementwise_kernel<8, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>) [clone .kd]
+    0.15 ms      6.0 calls       25.5 us/call  flydsl_mxpsh_96x128x128_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+    0.15 ms     10.2 calls       14.4 us/call  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x32x512_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_D
+    0.14 ms     13.5 calls       10.5 us/call  _compact_dense_row_to_ragged_kernel.kd
+    0.13 ms      0.9 calls      144.6 us/call  _pa_mqa_logits_mxfp4_kernel_NUM_HEADS_32_HEAD_SIZE_128_PAGE_SIZE_64_BLOCK_KV_64_BLOCK_M_4_PRESHUFFLE_1_GATHER_0_BSCORE_0_BSCORE_BLOCK_8_DEPTH_1_UNROLL_1_M_CHUNK_0_MFMA_NONK_DIM_32_NUM_WARPS_1_HAS_KV_S
+    0.13 ms     28.3 calls        4.5 us/call  void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>) [clone .kd]
+    0.13 ms      4.0 calls       31.3 us/call  hgemm_bf16_t64x32x256x3_ks1_w2x1x2_gm4_bias0_lnt_pft_0.kd
+    0.12 ms     14.0 calls        8.2 us/call  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+    0.12 ms     18.0 calls        6.4 us/call  void rocprim::ROCPRIM_400600_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400600_NS::default_config, rocprim::ROCPRIM_400600_NS::detail::merge_sort_block_merge_config_selector<int, at::cuda::cub::de
+    0.11 ms      4.0 calls       27.0 us/call  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x0_row_wb32x32_k1280.kd
+    0.11 ms     18.0 calls        5.9 us/call  void rocprim::ROCPRIM_400600_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400600_NS::default_config, rocprim::ROCPRIM_400600_NS::detail::merge_sort_block_merge_config_selector<int, at::cuda::cub::de
+    0.11 ms     26.3 calls        4.0 us/call  void rocprim::ROCPRIM_400600_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400600_NS::default_config, rocprim::ROCPRIM_400600_NS::detail::scan_config_selector<int>, rocprim::ROCPRIM_400600_NS::detail
+    0.11 ms      6.0 calls       17.5 us/call  bmm_a8w8_mxscale_t48x128x256_w1x4_nb6_sk1_bd2_b1_s32_32x32.kd
+    0.10 ms      2.0 calls       52.2 us/call  _ZN5aiter24add_rmsnorm_quant_kernelIDF16bDF16bLi256ELi24ELb0ELb0ELb1ELi1ELb0EEEvPT0_PT_PfS4_S4_S4_dbiiiiiiibb.kd
+    0.10 ms      3.0 calls       34.8 us/call  _q_rope_mxfp4_quant_kernel_HEAD_SIZE_128_ROPE_DIM_64_BLOCK_H_32_HAS_WEIGHTS_1.kd
+    0.10 ms     20.0 calls        5.2 us/call  void aiter::opus_moe_sorting_entry<aiter::MoeSortingClearWorkspaceKernel<aiter::MoeSortingClearWorkspaceProblem<false, 1024, 1> >, aiter::MoeSortingClearWorkspaceKernel<aiter::MoeSortingClearWorkspace
+    0.10 ms      9.0 calls       11.2 us/call  _compute_swa_indices_and_lens_kernel.kd
+    0.10 ms     20.0 calls        4.9 us/call  void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P1<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, false, false, true> >, aiter::MoeSortingMultiPhaseKernel_P1<aiter::Moe
+    0.09 ms      4.0 calls       23.7 us/call  bmm_a8w8_mxscale_t128x128x128_w1x4_nb4_sk1_bd2_nt_xcd_b8_s32_32x32.kd
+    0.09 ms      1.0 calls       89.9 us/call  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT256x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_
+    0.09 ms      5.0 calls       17.8 us/call  _fused_save_compress_norm_kernel.kd
+    0.09 ms      6.0 calls       14.9 us/call  bmm_a8w8_mxscale_t128x128x128_w4x2_nb4_sk1_b1_s32_32x32.kd
+    0.09 ms      4.5 calls       19.2 us/call  _prefill_topk_global_slots_kernel.kd
+    0.09 ms     18.0 calls        4.7 us/call  void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v1<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, false, false, true> >, aiter::MoeSortingMultiPhaseKernel_P0_v1<aiter
+    0.08 ms      4.0 calls       21.1 us/call  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi8ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPDF16bPfS7_S6_PhS8_S7_S5_S5_S3_S7_Pjifffffi.kd
+    0.08 ms      4.0 calls       20.7 us/call  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi8ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPDF16bPfS7_S6_PhS8_S7_S5_S5_S3_S7_Pjifffffi.kd
+    0.08 ms      6.0 calls       13.4 us/call  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+    0.08 ms     21.0 calls        3.7 us/call  void at::native::vectorized_elementwise_kernel<4, at::native::BUnaryFunctor<int, int, int, at::native::binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const
+    0.07 ms      6.0 calls       12.5 us/call  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPDF16bPfS7_S6_PhS8_S7_S5_S5_S3_S7_Pjifffffi.kd
+    0.07 ms      6.0 calls       12.4 us/call  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+    0.07 ms      6.3 calls       11.5 us/call  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_
+    0.07 ms      6.0 calls       11.6 us/call  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_PKfS5_S5_S3_iiPDF16bPfS7_S6_PhS8_S7_S5_S5_S3_S7_Pjifffffi.kd
+    0.07 ms     13.5 calls        5.1 us/call  _count_valid_row_entries_kernel.kd
+    0.07 ms     16.3 calls        4.1 us/call  void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<int> >(at::TensorIteratorBase&, at::native::CUDAFunctor_add<int> const&)::{lamb
+    0.06 ms     14.0 calls        4.5 us/call  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+    0.06 ms      5.5 calls       11.4 us/call  flydsl_mxpsh_96x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3.kd
+    0.06 ms      4.8 calls       12.8 us/call  void vllm::topKPerRowDecode512DeviceLengthAware<1024, false>(float const*, int const*, int*, int*, float*, int, int, int, int) [clone .kd]
+    0.06 ms      5.0 calls       12.3 us/call  _rope_plain_insert_kernel.kd
+    0.06 ms      4.0 calls       15.1 us/call  flydsl_mxpsh_64x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+    0.06 ms     16.3 calls        3.7 us/call  void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<int>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<int>, std::array<char*, 3ul>) [clone .kd]
+    0.06 ms      0.3 calls      198.7 us/call  _pa_mqa_logits_mxfp4_kernel_NUM_HEADS_32_HEAD_SIZE_128_PAGE_SIZE_128_BLOCK_KV_64_BLOCK_M_4_PRESHUFFLE_1_GATHER_0_BSCORE_1_BSCORE_BLOCK_8_DEPTH_1_UNROLL_1_M_CHUNK_0_MFMA_NONK_DIM_32_NUM_WARPS_1_HAS_KV_
+    0.06 ms     15.8 calls        3.6 us/call  void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#
+    0.06 ms      2.5 calls       22.4 us/call  void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool) [clone .kd]
+    0.05 ms      4.0 calls       13.2 us/call  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128.kd

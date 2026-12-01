@@ -1,0 +1,48 @@
+== s6-p16d8/p0 W3
+r0 batches=7102 new_seq/batch=2.69 new_tok/batch=15819 full_chunk_frac=0.82 cached/batch=164579 queue_req_avg=40.8 pending_tok_avg=11234756 pending_tok_per_queued=275207 running_avg=0.00 new_tok_total=112347738
+r1 batches=7110 new_seq/batch=2.48 new_tok/batch=15815 full_chunk_frac=0.86 cached/batch=169380 queue_req_avg=47.4 pending_tok_avg=12340342 pending_tok_per_queued=260417 running_avg=0.00 new_tok_total=112448197
+r2 batches=7104 new_seq/batch=2.50 new_tok/batch=15770 full_chunk_frac=0.85 cached/batch=169002 queue_req_avg=45.1 pending_tok_avg=11224219 pending_tok_per_queued=248945 running_avg=0.00 new_tok_total=112027405
+r3 batches=7125 new_seq/batch=2.45 new_tok/batch=15860 full_chunk_frac=0.87 cached/batch=163015 queue_req_avg=45.5 pending_tok_avg=12002990 pending_tok_per_queued=264034 running_avg=0.00 new_tok_total=113005533
+SPF log lines=224 shortest_uncached p10=377 p50=1511 p90=88333
+== s6-p16d8/p0 W1
+r0 batches=2990 new_seq/batch=2.33 new_tok/batch=16250 full_chunk_frac=0.92 cached/batch=153483 queue_req_avg=13.2 pending_tok_avg=5239398 pending_tok_per_queued=396191 running_avg=0.00 new_tok_total=48587936
+r1 batches=2992 new_seq/batch=2.46 new_tok/batch=16235 full_chunk_frac=0.90 cached/batch=175927 queue_req_avg=12.7 pending_tok_avg=4246526 pending_tok_per_queued=333174 running_avg=0.00 new_tok_total=48573774
+r2 batches=2990 new_seq/batch=2.21 new_tok/batch=16258 full_chunk_frac=0.93 cached/batch=174089 queue_req_avg=18.7 pending_tok_avg=6978162 pending_tok_per_queued=372205 running_avg=0.00 new_tok_total=48610915
+r3 batches=2991 new_seq/batch=2.46 new_tok/batch=16234 full_chunk_frac=0.89 cached/batch=171633 queue_req_avg=14.1 pending_tok_avg=3887459 pending_tok_per_queued=276277 running_avg=0.00 new_tok_total=48554958
+SPF log lines=95 shortest_uncached p10=453 p50=1882 p90=288340
+== s6-p16d8/p1 W3
+r0 batches=7205 new_seq/batch=2.42 new_tok/batch=15958 full_chunk_frac=0.88 cached/batch=161793 queue_req_avg=43.2 pending_tok_avg=11002372 pending_tok_per_queued=254926 running_avg=0.00 new_tok_total=114973860
+r1 batches=7067 new_seq/batch=2.47 new_tok/batch=15654 full_chunk_frac=0.85 cached/batch=150778 queue_req_avg=43.0 pending_tok_avg=10913578 pending_tok_per_queued=253833 running_avg=0.00 new_tok_total=110627860
+r2 batches=7176 new_seq/batch=2.25 new_tok/batch=15893 full_chunk_frac=0.90 cached/batch=152201 queue_req_avg=47.8 pending_tok_avg=10097118 pending_tok_per_queued=211202 running_avg=0.00 new_tok_total=114050902
+r3 batches=7153 new_seq/batch=2.33 new_tok/batch=15684 full_chunk_frac=0.87 cached/batch=147024 queue_req_avg=46.7 pending_tok_avg=11661922 pending_tok_per_queued=249978 running_avg=0.00 new_tok_total=112184957
+SPF log lines=223 shortest_uncached p10=430 p50=1938 p90=152436
+== s6-p16d8/p1 W1
+r0 batches=2988 new_seq/batch=2.13 new_tok/batch=16265 full_chunk_frac=0.94 cached/batch=157563 queue_req_avg=24.3 pending_tok_avg=7541599 pending_tok_per_queued=310664 running_avg=0.00 new_tok_total=48600627
+r1 batches=2968 new_seq/batch=2.55 new_tok/batch=16096 full_chunk_frac=0.86 cached/batch=168978 queue_req_avg=8.4 pending_tok_avg=2074189 pending_tok_per_queued=246366 running_avg=0.00 new_tok_total=47772306
+r2 batches=2991 new_seq/batch=2.25 new_tok/batch=16255 full_chunk_frac=0.92 cached/batch=158178 queue_req_avg=17.7 pending_tok_avg=6344444 pending_tok_per_queued=358089 running_avg=0.00 new_tok_total=48617257
+r3 batches=2989 new_seq/batch=2.39 new_tok/batch=16242 full_chunk_frac=0.91 cached/batch=165001 queue_req_avg=15.8 pending_tok_avg=4623427 pending_tok_per_queued=292338 running_avg=0.00 new_tok_total=48548166
+SPF log lines=92 shortest_uncached p10=467 p50=1800 p90=121944
+== s6-p16d8-b/p2 W3
+r0 batches=7080 new_seq/batch=2.44 new_tok/batch=15753 full_chunk_frac=0.86 cached/batch=150167 queue_req_avg=45.3 pending_tok_avg=12891642 pending_tok_per_queued=284537 running_avg=0.00 new_tok_total=111530656
+r1 batches=7161 new_seq/batch=2.33 new_tok/batch=15925 full_chunk_frac=0.89 cached/batch=139950 queue_req_avg=46.7 pending_tok_avg=12526521 pending_tok_per_queued=268109 running_avg=0.00 new_tok_total=114041823
+r2 batches=7140 new_seq/batch=2.41 new_tok/batch=15710 full_chunk_frac=0.87 cached/batch=144230 queue_req_avg=44.4 pending_tok_avg=10944695 pending_tok_per_queued=246300 running_avg=0.00 new_tok_total=112166319
+r3 batches=7079 new_seq/batch=2.32 new_tok/batch=15707 full_chunk_frac=0.87 cached/batch=145807 queue_req_avg=43.7 pending_tok_avg=11405800 pending_tok_per_queued=261106 running_avg=0.00 new_tok_total=111191505
+SPF log lines=222 shortest_uncached p10=436 p50=2103 p90=163347
+== s6-p16d8-b/p2 W1
+r0 batches=2979 new_seq/batch=2.40 new_tok/batch=16244 full_chunk_frac=0.92 cached/batch=164054 queue_req_avg=12.6 pending_tok_avg=4928316 pending_tok_per_queued=391265 running_avg=0.00 new_tok_total=48390583
+r1 batches=2979 new_seq/batch=2.20 new_tok/batch=16259 full_chunk_frac=0.92 cached/batch=176126 queue_req_avg=21.0 pending_tok_avg=5373063 pending_tok_per_queued=255423 running_avg=0.00 new_tok_total=48436555
+r2 batches=2979 new_seq/batch=2.28 new_tok/batch=16253 full_chunk_frac=0.93 cached/batch=150437 queue_req_avg=18.1 pending_tok_avg=5966258 pending_tok_per_queued=329700 running_avg=0.00 new_tok_total=48418818
+r3 batches=2979 new_seq/batch=2.60 new_tok/batch=16212 full_chunk_frac=0.86 cached/batch=164594 queue_req_avg=11.7 pending_tok_avg=4328079 pending_tok_per_queued=369246 running_avg=0.00 new_tok_total=48294759
+SPF log lines=92 shortest_uncached p10=392 p50=1884 p90=298777
+== s6-p16d8-c/p3 W3
+r0 batches=7056 new_seq/batch=2.29 new_tok/batch=15796 full_chunk_frac=0.89 cached/batch=151725 queue_req_avg=47.5 pending_tok_avg=11959223 pending_tok_per_queued=251707 running_avg=0.00 new_tok_total=111453476
+r1 batches=7031 new_seq/batch=2.43 new_tok/batch=15640 full_chunk_frac=0.86 cached/batch=153612 queue_req_avg=44.4 pending_tok_avg=8283952 pending_tok_per_queued=186591 running_avg=0.00 new_tok_total=109967184
+r2 batches=7165 new_seq/batch=2.43 new_tok/batch=15983 full_chunk_frac=0.88 cached/batch=140689 queue_req_avg=47.0 pending_tok_avg=13466441 pending_tok_per_queued=286341 running_avg=0.00 new_tok_total=114520423
+r3 batches=7095 new_seq/batch=2.37 new_tok/batch=15551 full_chunk_frac=0.86 cached/batch=148862 queue_req_avg=45.2 pending_tok_avg=11621309 pending_tok_per_queued=257129 running_avg=0.00 new_tok_total=110334891
+SPF log lines=222 shortest_uncached p10=394 p50=2119 p90=237703
+== s6-p16d8-c/p3 W1
+r0 batches=2986 new_seq/batch=2.27 new_tok/batch=16253 full_chunk_frac=0.92 cached/batch=165863 queue_req_avg=16.5 pending_tok_avg=4567362 pending_tok_per_queued=276681 running_avg=0.00 new_tok_total=48531318
+r1 batches=2986 new_seq/batch=2.30 new_tok/batch=16252 full_chunk_frac=0.91 cached/batch=155019 queue_req_avg=15.2 pending_tok_avg=4908964 pending_tok_per_queued=323566 running_avg=0.00 new_tok_total=48529114
+r2 batches=2986 new_seq/batch=2.40 new_tok/batch=16241 full_chunk_frac=0.90 cached/batch=148143 queue_req_avg=11.2 pending_tok_avg=4645090 pending_tok_per_queued=414482 running_avg=0.00 new_tok_total=48496114
+r3 batches=2985 new_seq/batch=2.11 new_tok/batch=16274 full_chunk_frac=0.94 cached/batch=141193 queue_req_avg=19.5 pending_tok_avg=7757883 pending_tok_per_queued=397994 running_avg=0.00 new_tok_total=48578707
+SPF log lines=93 shortest_uncached p10=465 p50=2473 p90=211190

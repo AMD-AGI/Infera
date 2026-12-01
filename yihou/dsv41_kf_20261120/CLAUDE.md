@@ -1,126 +1,65 @@
-# TASK (2026-11-20, REVISED 09:45Z) — DSv4.1-Flash Infera+vLLM PD profile (P and D) -> hot ops -> mHC (P+D) workset -> KernelForge
+# TASK (2026-11-25 16:40Z, plan step E) — KernelForge on the four DSv4.1-Flash decode hot ops
 
-Kernel teammate of the DSv4.1 PD project. Mission (MUST, re-read every 10 min): `mission.md` (this dir). Context: `HANDOFF.md`
-(incl. REVISION section). Colocated R2 is only an optional reference now.
+Kernel teammate of the DSv4.1 PD project. Mission (MUST, re-read every 10 min): `mission.md` (this dir).
+Assignment from main (infera-dsv41-09, 16:35Z), with the user's standing instruction (11-25 ~15:11Z: after the mHC wrap-up,
+wait for e2e and Forge the new hot ops):
 
-1. Profile a PD deployment (Infera router + vLLM P/D workers, Mooncake) of DSv4.1-Flash on MI355X under AgentX, BOTH roles,
-   with the Muse calibrated-profiler method: hot-op tables per role (% GPU kernel time, shapes, token stats per step,
-   graph mode per profile). Deliverable `results/hot_ops.md`; show where mHC ranks.
-2. Optimise mHC on BOTH prefill and decode token regimes: workset from live shapes (`workset/`) -> Hyperloom KernelForge
-   (skill agent-sys-kernel-forge, AKLR KB mandatory) -> vLLM integration plan.
+1. Build an operator workset (definitions / workloads / correctness / performance / forge task) for the agreed decode top-4
+   with the `workset/build/make_workset.py` pattern, from main's spec + call records; validate baselines on GPU.
+2. Run KernelForge (agent-sys-kernel-forge skill, AKLR KB mandatory). Main suggests #1 and #3 first (same fused_moe source).
+3. Independent re-measure of finals (correctness + kernel-only timing), hand-off to main for the e2e A/B.
 
-## Status / plan (update as work moves)
-- 09:10Z research done (prior-work report sent). Pool request r-1120170934-01b1 (openai batch x1, 14 h, job 36809 PENDING).
-- Kit: `pd/` = port of llying's Infera+vLLM stack (pd_run_v3 layout: NP prefill DP2 + ND decode DP2 engines, Rust kv-aware
-  router, Mooncake per-GPU NIC, image 9c1d45c2), entry `pd/scripts/pd_profile.sh` (AgentX fast, unscored, windows at
-  +WINDOW_AT_S, then AgentX stopped). Stage: `scripts/stage_pd.sh` -> /perf_apps/yihou/dsv41_kf_20261120/pd.
-  Profiler: `scripts/calib/` (hook ported to vLLM GPUModelRunner; node/kf_build.sh, kf_smoke.sh; analysis/vllm_table.py).
-- Plan: P1 node: copy prebuilt SDK (calib-build-a1619 on NFS) to node-local, 1-GPU smoke -> P2 profile A: 2P2D, decode DP2
-  CUDA graphs + golden 3.51 (if it stalls -> block acceptance), c768-ish -> P3 profile B: decode eager (graph-mode contrast)
-  -> P4 hot_ops.md -> P5 mHC workset (prefill + decode regimes) -> P6 Forge.
-- llying facts: DP4 decode + golden + graphs stalls; eager OK (43x 291,400); TP4 graphs OK (43t). DP2 decode engines
-  (pd_run_v3) never run by him. Record graph mode + per-step token/accept stats per profile (leader request).
-- FALLBACK (leader poll #75, adopted): if decode DP2 stalls or fails warmup, switch to llying's proven layouts (43x: decode
-  DP4 eager golden; 43t: decode TP4 graphs) — do not debug the DP2 layout; profiling is the goal.
-- Before the workset: re-read the mHC dispatch in 9c1d45c2 (source/vllm-9c1d45c2 = image source) and confirm the kernel
-  names from the live trace (the 60bd6dd2 facts below are for the colocated image).
+| # | operator_id | share of decode step | entry |
+|---|---|---|---|
+| 1 | moe_stage1_a8w4_decode | ~21% | aiter fused_moe stage 1 (FlyDSL `mfma_moe1_silu_mul_afp8_wfp4_*`), M=2T, E384 top6, w13 [384,2304,2560] fp4x2 |
+| 2 | mxfp8_block32_gemm_decode | ~12% | `vllm::rocm_mxfp8_block32_gemm(_quant)`, `rocm_dsv41_mxfp8_wo_a_bmm` (wq_b, wo_b, wo_a, wqkv_a, shared experts) |
+| 3 | moe_stage2_a4w4_decode | ~12% | aiter fused_moe stage 2 `gemm2_a4w4_*`, w2 [384,5120,576] fp4x2 |
+| 4 | indexer_topk_mxfp4_decode | ~5% | `_pa_mqa_logits_mxfp4_kernel` + `radix_topk_*` (k512/k2048), ctx 173k/192k |
 
-- 11-22 04:40Z RE-PLAN (user via pool manager): openai has no capacity -> crusoe. oai/agentx slots taken (leader, muse) ->
-  burst-p2 request r-1122123701-48e4 (8 h, preemptible). Kit is cluster-aware (pd/scripts/env.sh): crusoe = Mooncake TCP, no RDMA
-  container setup (leader: RDMA setup -> Triton Code 209 at warmup on crusoe), model /shared_nfs/models, node-local
-  /mnt/m2m_nobackup/yihou, leader's prebuilt agentx venv + hf_home RO. Staged: scripts/stage_crusoe.sh -> /shared_nfs/yihou/dsv41_kf_20261120.
-  Launch: scripts/cru_launch_profile.sh JOB TAG STOP_BY. crusoe idle rule: GPUs busy within 30 min of grant; answer pings.
-- Session stalls: 11-20 10:00Z-11-21 03:45Z and 11-21 13:43Z-11-22 04:30Z (permission prompts / no wakeups); both openai
-  requests expired un-granted.
+Shape cases per decode rank: T = 1128 / 1338 (primary) / 1368 / 1530 / 1692.
 
-- 11-22 10:05Z DONE: results/hot_ops.md (PD prefill kfp-a2 + colocated decode proxy kfp-b, user choice). mHC not hot:
-  prefill 4.5% (#7 bucket), decode 2.4% (#6). Live mHC shapes: results/mhc_shapes_kfp-b/ (decode T 174-384; prefill 16384).
-- NOW: mHC workset via e2e-flow build_workset method (agent_sys/examples/llm_e2e_performance_optimization/e2e-flow/assets/
-  build_workset.task: scaffold.py + package harness, never edit the harness). Ops: rocm_aiter_ops.mhc_mega_post_pre_delayed_rms_norm
-  (bf16) and _mxfp8; reference = vllm kernels/mhc/torch.py (post + pre_delayed) + rms_norm + mxfp8_e4m3_quantize; real hc weights
-  from the checkpoint (layers.N.hc_{attn,ffn}_{fn,scale,base}); eps: rms_norm_eps 1e-20, hc_eps 1e-6, post_alpha 2.0, sinkhorn 20.
-  GPU steps (ref==prod, baseline timing) batched into one short crusoe burst; Forge machine to be agreed with the user.
-
-- 11-23: workset done + validated on gfx950 (workset/mhc_ws, results/workset_validation_ws2-11230449). Forge started on crusoe
-  305442 04:52Z, idle-released 05:22Z after iter 1 (agent-paced rounds vs crusoe 30-min idle rule). State in
-  /perf_apps/yihou/dsv41_kf_20261120/forge_cru; resume with scripts/forge/oai_forge_launch.sh resume 6 0:mhc_seam_bf16_decode
-  1:mhc_seam_bf16_prefill, fresh for mxfp8 on 2,3. Waiting for openai r-1123141636-dc33 (openai login down).
-
-## Key facts (first-hand unless marked)
-- Image `vllm/vllm-openai-rocm:nightly-60bd6dd2...@sha256:67a3a0fb...` = vLLM commit 60bd6dd2 (2026-11-16), ROCm 10
-  (`rocm100` tag, leader environment.md), aiter 0.1.29. Source for code reads: `source/vllm-60bd6dd2/` (sparse clone).
-- mHC path on ROCm (code read @60bd6dd2): `models/deepseek_v41/amd/model.py` uses `MHCPreDelayedOp`/`MHCPostOp`;
-  fused seam = aiter HIP Mega-MHC (`aiter.ops.mega_mhc.mega_mhc`, one launch: post + gate proj + Sinkhorn + RMSNorm,
-  optional MXFP8 output) or Triton `mhc_fused_post_pre_delayed_rmsnorm` fallback (`mhc_fused_post_pre_delayed_prefers_unfused`).
-  Overlap aux stream only for <=128 tokens (`MHC_OVERLAP_MAX_TOKENS`, amd/mhc.py). hidden 5120, hc_mult 4, sinkhorn 20.
-- vLLM V1 runner: `vllm/v1/worker/gpu/model_runner.py` GPUModelRunner.execute_model (forward) / sample_tokens (sampling
-  + DSpark `speculator.propose`). TP1 x DP2 -> 2 engine processes with forwards.
-- Muse method: `/home/yihou/dev/git/infera.muse/yihou/muse_agentx_opt_20261027/research/calib_profiler/` (STUDY.md,
-  hook/sitecustomize.py, analysis/calib_table.py, staged fork source stage/rocprof-sdk-src.tar.gz @ae7c95f4 v35).
-  Team validated the fork on SGLang TP4 DSv4.1-Flash, ROCm 10. json-tool + window hook; graph replays attributed.
-- Leader kit (READ-ONLY, copy): `../dsv41_vllm_pd_20261119/scripts/kit`, config `configs/r2-dp2-umbp-c384.env`, gotchas
-  `../dsv41_vllm_pd_20261119.packup_20261120/notes.md`. AgentX venv/hf_home/stage under /perf_apps/yihou/dsv41_vllm_pd_20261119 (RO reuse).
-- mHC prior work: AKLR PR #88 (hidden 5120 Triton, sglang only); `../dsv41_vllm_pd_20261119/research/aklr_mhc.md`.
-
-## Names / paths
-Containers `yihou-dsv41kf-*`; NFS `/perf_apps/yihou/dsv41_kf_20261120`; node-local `/data/yihou/dsv41_kf_20261120`.
-Status line to leader: append-only `../dsv41_vllm_pd_20261119/coordination/kf_status.md`.
-Hyperloom key `.secrets/hyperloom_api_key` — never print/log/commit.
+## Key references
+- Main's spec: `../dsv41_vllm_pd_20261119/results/stepD_top4_20261125/{REPORT.md,workset_spec.yaml}` (READ-ONLY);
+  call records `tool2_shapeA/*/aklr_export/rank*/{calls.*.jsonl,operator_shapes.*.json}`.
+- Image `infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2` (vllm 0.34.0rc1.dev897+g9c1d45c21, torch 2.13 rocm10,
+  triton 3.8, flydsl 0.4.2), on openai n03-33.
+- Machines: openai n03-33 (job 36507, until ~02:42Z 11-26) GPUs 0-3 lent by main; GPUs 4-7 after vllm-tool2 ends (main
+  tells). More via pool (main: openai preferred; user 11-24: kf prefers crusoe; e2e has machine priority).
+- mHC lessons that apply here (notes N3-N13 in `dsv41_kf_20261120.packup_20261125/notes.md`): workset inside the engine
+  as `.infera_forge_workset`; time only the kernel (no harness copy in the timed region); bare baseline must equal the
+  in-model per-call time; stagger campaign starts; harness entry point must be gate-protected, not only "off-limits" in prose.
 
 ## Core principles
-- Profiling runs are UNSCORED (never score with the profiler env). One variable at a time. Prove knobs from the live process.
-- Delete only paths containing yihou, named literally; no recursive delete with a variable target. Docker only.
-- Suspend, don't conclude: hot-op claims cite the trace table; mark [F]/[A]/[I].
-- Crons: mission 10 min, leader poll 20 min (coordination/team-polls.md), watchdog 10 min while serving.
+- Delete only literal paths containing yihou; no recursive delete with a variable target; kill by PID. Docker only
+  (containers `yihou-dsv41kf-*`); files on n03-33 under /data/yihou/dsv41_kf_20261120.
+- Suspend, don't conclude: shares cite main's step-D tables; mark [F]/[A]/[I].
 - English in files, Chinese to the user. Commits `git commit -s`, only this workspace, never .secrets/.
-- 11-24 14:26Z user: request every available node. crusoe r-1124222612-e32f (burst-p2 x1, 8 h) filed beside openai dc33.
-  On a crusoe grant: GPU0,1 `cru_forge_launch.sh resume 6 0:mhc_seam_bf16_decode 1:mhc_seam_bf16_prefill`;
-  GPUs 4-7 `gpuburn.sh crusoe:<job> start 4,5,6,7` (gpu-burn skill) so the node is never idle; stop burn + release at end.
-- 11-24 14:40Z RUNNING: 309219 (burst, v3-012) GPU0 bf16_decode + GPU1 bf16_prefill (resumed iter 2); 309224 (oai, v3-222)
-  GPU0 mxfp8_decode + GPU1 mxfp8_prefill (moved across nodes via `cru_forge_launch.sh auto` = resume from NFS run_state);
-  GPUs 4-7 of both = gpu-burn. agentx r-1124222832-26c9 pending. Watchdog cron 10 min.
-- 11-24 15:00Z user node policy: one node whenever possible. Holding any crusoe oai/agentx node -> all 4 Forge campaigns on it
-  (GPU0-3 Forge, 4-7 gpu-burn), nothing else. ONLY when on burst QOS: hold two burst nodes, 2 campaigns each; if one is lost,
-  migrate its 2 campaigns to the other (cru_forge_launch.sh auto) and request a new burst node. Priority (user): dsv4.1-flash
-  e2e (infera-dsv41-0a) + kf are top; others should yield oai/agentx; e2e borrows my node when it has new work.
-  Resume only works once the baseline was measured (else move forge_experiments aside -> fresh).
-- 11-24 15:25Z user crusoe rule with e2e session infera-dsv41-0a: kf has priority; once kf's need is met 0a may hold any node
-  on any QOS. kf loses node -> re-request, wait 1 h; still none -> ask 0a to finish its current round and hand one node over
-  (pool lend), 0a re-submits for itself.
-- 11-24 15:30Z user: for kf, prefer crusoe nodes over the DCCS openai nodes (overrides mission.md item 4 "prefer openai").
-- 11-24 15:10Z gpu-burn skill v2 (timed experiments, containers yihou-gpu-stress-*): on crusoe it MUST get
-  GPU_STRESS_SCRATCH_DIR=/mnt/m2m_nobackup/yihou/gpu-stress-scratch (mkdir on the node first); without it the --read-only
-  container has no writable /tmp and torch import dies (dill tempfile.gettempdir FileNotFoundError). Start with
-  --duration up to the job end; reports under /home/yihou/.local/state/yihou-gpu-stress/<host>/ (crusoe NFS home).
-- 11-24 17:19Z Forge RESTARTED (all 4 fresh, 4.5 h, 309224 GPU0-3): first campaigns invalid — workset outside the engine,
-  so forge_driver.py timed the baseline (needs engine/.infera_forge_workset; see prep_campaign.sh). Old state in
-  forge/runs_invalid_driver_20261124/. Earlier "1.02x" KEEPs were noise.
-- 11-24 21:55Z Forge round 2 DONE (all rc=0), node released. Finals (independent workset re-measure, all correctness pass):
-  bf16_decode 3da442a, bf16_prefill 7473ad4, mxfp8_decode 8d6fb62, mxfp8_prefill 7c324b6; results/verify_*_20261124/.
-  CAVEAT: speedups vs the workset baseline include the workset's own output-pack copy (vLLM has none); only bf16 has a
-  zero-copy anchor (warm start). Open: rebase workset baseline to zero-copy (asked user), integration plan, e2e A/B.
-- 11-25 05:10Z user chose: rebase workset to zero-copy + Forge round 3. workset/mhc_ws2 (make_workset.baseline_source ->
-  build/baseline_zero_copy.py.txt = Forge cf4839e, no kernel change) staged to crusoe forge/ws (old ws/runs kept as
-  ws_v1_packed_20261124, runs_round2_20261124). Requests oai/agentx/burst filed; on the first grant: cru_workset_run.sh
-  (baseline validation) -> cru_forge_launch.sh fresh 0-3 + gpu-burn 4-7; release the extra requests per node policy.
-  Also asked: (a) packup all experiments, (b) add the "timed region is not the kernel" trap to the infera KB task.
-- 11-25 07:43Z round 3 restarted on 310862 (v3-001) with prior-round briefs (forge/prior/program_<op>.md, --program-md-file
-  on fresh runs). Forge's experience KB did not warm-start round 3: the kernel key became "pack_tail" (first Triton
-  kernel in the zero-copy baseline) instead of "mega_mhc". v3-246 (310683) degraded ~05:33Z (GPUs ~400x slower), excluded.
-- 11-25 08:35Z round 3 on v3-140 (311081), burn on 6-7 only. v3-001 (310862) degraded 08:27Z like v3-246 (cause unknown,
-  clocks ~2400 MHz, not a throttle). Concurrent fresh starts gave wrong baselines (bf16_d 0.0455 vs 0.017; prefill
-  0.33/0.35 vs 0.19/0.23 ms); restarted those alone -> correct. cru_forge_launch.sh now waits for each baseline.
+- Crons: mission 10 min, leader poll 20 min, Forge watchdog 10 min while campaigns run. Ledger: run_start/run_end,
+  campaign, kernel records (never `plan`).
+- Sub-workspace for this step: `decode_top4/` (research, build, results, debug, scripts).
 
-## RESUME POINT (2026-11-25 09:05Z, session restart requested by the user)
-- Node: crusoe oai job 311081 (crsuse2-m2m-v3-140), request r-1125130539-4fea, until 12:05Z. Burn gemm_bf16 on GPUs 6-7
-  (healthy ~85 ops/s @1400 W; reports /home/yihou/.local/state/yihou-gpu-stress/crsuse2-m2m-v3-140/). Excluded v3-246,
-  v3-001 (all-GPU ~400x slowdown, cause unknown).
-- Forge round 3 (zero-copy workset ws4 + prior briefs forge/prior/program_<op>.md), state /shared_nfs/yihou/dsv41_kf_20261120/forge/runs/:
-  GPU0 mxfp8_decode + GPU2 bf16_decode started 08:36Z (2.8 h); GPU3 bf16_prefill 08:43Z, GPU1 mxfp8_prefill 08:47Z (2.6 h).
-  Anchors checked OK: 0.0192 / 0.017 / 0.1902 / 0.2322 ms. At 09:05Z: bf16_d iter 1 (1.000x), others in analysis.
-- Crons to recreate after restart: mission re-read 10 min; leader poll :07/:27/:47; forge watchdog 10 min (node health =
-  burn ops/s; anchors vs ws4 validation; on campaign end -> cru_verify_impl.sh one op per tag, stop burn
-  `gpuburn.sh crusoe:311081 stop all`, release r-1125130539-4fea before 12:05Z).
-- Then: compare finals vs zero-copy validation (results/workset_validation_zc_ws4_v3001-11250645), report kernel-only gains,
-  next = vLLM integration plan + e2e A/B. Pack-up: dsv41_kf_20261120.packup_20261125/ (update with round 3 at the end).
-- KB PRs open: dorado269/infera_knowledge #10 (timed region / driver layout traps), #11 (concurrent-start anchor trap).
+## Status
+- 16:40Z start: read spec; n03-33 reachable, image present, GPUs 0-7 idle at check; yihou-inproc-v2a/b (main's) running.
+
+## Previous phase
+mHC seam rounds 1-4 closed 15:58Z (results/r4fin_20261125/SUMMARY.md; hand-off research/mhc_vllm_integration_plan.md).
+Old CLAUDE.md: `CLAUDE.mhc.20261125-1640.md.bak`.
+- 11-26 03:05Z RESTART on openai n02-21 (job 36943, 8 GPUs, lent by main): n03-33 requeued 18:31Z 11-25 while this session waited ~10 h on an rm permission prompt (incident in ledger). Sources streamed to decode_top4/source (aiter, vllm, flydsl from vllm 9c1d45c2 base; infera image only adds Mooncake-connector patches + router). Building infera-vllm-dsv41:0007cd8087f1 on n02-21 for main (log /data/yihou/dsv41_kf_20261120/logs/build_infera_0007cd808.log; then docker save to /perf_apps/yihou/dsv41_vllm_pd_20261119/images/).
+- 11-26 04:03Z Forge campaign moe_experts_a8w4_decode (#1+#3 merged) started on n02-21 GPU0, 8 h (scripts decode_top4/scripts/n02_forge_launch.sh, brief scripts/program_moe_experts_a8w4_decode.md). Workset decode_top4/ws_moe (data on node /data/yihou/dsv41_kf_20261120/work/ws_data/moe): baseline 48.8-49.2 dB vs torch ref (gate 40), graph 0.675-0.754 ms = in-model per call. Watchdog cron 5cff0a5b. Next: worksets #2 mxfp8 GEMM and #4 indexer from the same capture (cap1).
+- 11-26 04:13Z Forge campaign 2 mxfp8_block32_gemm_decode started n02-21 GPU1, 8 h. Workset decode_top4/ws_gemm (8 cases S1-S6 at T1338 + S1/S2 at T1692): 55.6 dB vs fp32 torch reference (gate 45; weights un-shuffled from vLLM's in-place (16,16) preshuffle), graph baseline wq_b 0.074, wo_b 0.073, wo_a 0.049, wqkv_a 0.024, shexp w13 0.048 / w2 0.024 ms = tool2 per-call. MoE anchor 0.7023 ms OK. Next: #4 indexer workset (kv cache 2.7 GB random-valid mxfp4, logits [T,524288] fp32, topk output -> compare sorted top-k logit values).
+- 11-26 04:20Z Forge campaign 3 indexer_topk_mxfp4_decode started GPU2, 8 h (ws decode_top4/ws_indexer; 143.7 dB vs torch ref; graph 0.587-0.832 ms incl harness gather+sort; tool2 per call ~0.61 -> harness share to measure). GEMM anchor 0.0687 ms vs validation S1 0.074 (check). Capture container stopped.
+- 11-26 05:07Z Forge campaign 4 sparse_mla_fp8_decode (step-D reserve op, ~4.3%) started n02-21 GPU3, 8 h. Capture cap3 (kf_capture KF_CAPTURE_ONLY=sparse_mla_fwd, calls 0/3/21) -> ws decode_top4/ws_sparse_mla, 7 cases (c2 x 5 T, c1/c0 @T1338), compacted random-valid fp8 KV pool (one allocation, one scale). Correctness: MXFP8 data-domain SNR 20.6-24.6 dB vs torch ref (dequant domain 29.1 dB, scale bytes 98.4% equal), gate 18. Graph baseline c2 0.092/0.107/0.109/0.118/0.051 (T1692 capture has fewer pages), c1 0.113, c0 0.046 ms = tool2 per call. Anchor 0.0933 (mean of cases; per-case within ~5% of validation).
+- 11-26 06:05Z mHC r4 overlay null in main's A/B (shape A T=1344 -> mid2048; forks cover mid256/384) -> bf16_d overlay dropped (notes N14). sparse_mla campaign GPU3 from 05:07Z (fork-built). mxscale tuner GPU5. cap3 stopped. GPU4 free.
+- 11-26 ~06:10Z ws_gemm_full (evaluation only, 50 cases: 10 GEMM ops x 5 T; backend switches with M per capture trees) prep/kernels/validation on GPU4. sparse-MLA T1692 case = known capture defect (0.05 ms, page count off): excluded from claims, stays in the sealed campaign.
+- 2026-11-26T06:15:38Z sparse_mla campaign relaunched (void first run: Forge default --snr-threshold 30 vs workset gate 18). Status: MoE 6 iters all REVERT_PERF (0.96-0.99x), GEMM 3 iters (1 KEEP 1.008x), indexer 3 iters REVERT_PERF (0.93-1.004x).
+- 2026-11-26T07:37:12Z user: emphasize target >= 2x (200%) to the campaigns 'next round if there is a parameter'. Forge has no live steering parameter (program md is snapshotted at fresh launch, immutable on resume); the goal (>=2x on every case, structural changes preferred, say so with arithmetic if a floor makes it impossible) is now in all four briefs (decode_top4/scripts/program_*.md + node forge/prior/) and takes effect on the next fresh campaign.
+- 2026-11-26T07:58:00Z main: combined tool-3 A/B/C on n02-21 GPUs 6,7 (A stock, B indexer_de75215+sparse_mla_cf7a767, C=B+moe_488c3ad), ~1.5 h; keep GPUs 6,7 free and overlay dirs unchanged. Future re-measures on GPU 4 only.
+- 2026-11-26T10:15Z handed-off overlays: indexer_656b7f4 (1.208x), sparse_mla_dc44081 (1.180x; later 74d89c0 = no gain); MoE 488c3ad dropped by main's A/B. GEMM none (best re-measured 1.022x). Tuner: no gain in 5 rows.
+- 2026-11-26T12:27Z ROUND 2 (main OK): n02-21 GPU0 MoE, GPU1 GEMM wq_b family (ws_gemm_wq_b), GPU2 indexer, fresh from stock, >=2x briefs, until ~18:20Z; GPU3 GEMM wo_b family after sparse_mla ends. Round-1 dirs in forge/runs_r1/. Pending: sparse_mla final + smla_check -> main A/B3 (with indexer_4707282).
+- 2026-11-26T13:14Z: sparse_mla FINAL aa2a608 (1.19-1.36x, output = stock) + indexer_4707282 in main's A/B3 (ROCR 6,7). GPU3 now GEMM wo_b family (r2). Round 2 on GPUs 0-3 until ~18:20Z; re-measures on GPUs 4-5.
+- 2026-11-26T15:00Z: KEPT by main: indexer_4707282 + sparse_mla_aa2a608 (-1.16% step p50). Next hand-offs: indexer r2 final (12a5f06 already 1.298x), GEMM wq_b da32733 optional, campaign finals ~18:00-18:20Z.
+- 2026-11-26T15:02Z plan (main): A/B takes ~1 h, job ends ~19:00Z. Send the indexer round-2 best by ~17:00Z if it clearly beats 4707282 (12a5f06 1.298x already does) so one A/B fits; campaign finals (~18:00-18:20Z) go packed (overlay + re-measure + output check) for A/B on the next node. Copy every overlay/log off n02-21 into the packup before ~18:50Z.
+- 2026-11-26T18:42Z: FINAL PACKUP done; round 2 closed. No kf containers running on n02-21.
+- 2026-11-27T03:12Z: o11y packup relay from main: nothing new since 18:42Z packup; ledger decision kf-n02-21-ended-20261126 (n02-21 job 36943 ended ~19:00Z 11-26). Stale waiter on n02-21 stopped. Idle, waiting for main's next node.
+- 2026-11-27T03:40Z: user rule: per-op gain < 1.5x is not sent to e2e A/B; f50972b/38b7969/67d82c2 withdrawn (main acked). Step-E packup completed: README 'Step E summary', overlays/README.md (+ moe_38b7969 tuned-fmoe csv row, unverified in-engine), all 7 worksets (no data) in scripts/kf/decode_top4/ws, REPRODUCE §7. Told main: no GPUs for kf on the crusoe node until new hot ops are named.
+- 2026-11-27T03:36Z: PAUSED by the user until further notice; mission/poll crons deleted. Restart only on the user's word.

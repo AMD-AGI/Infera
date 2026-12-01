@@ -116,6 +116,21 @@ def measure_step(args, f, layers, st, rank_print) -> StepResult:
     # Eager, as the server runs a prefill chunk: the reference the roll-up is checked against, and TTFT's sum.
     rank_print("  timing: full forward (eager)")
     full_ms = vb.bench_eager(f.step, args.reps, rounds=args.repeat)
+    if getattr(args, "trace", False):
+        # --trace (2026-11-30): kernel table + chrome trace of one eager forward of this chunk (rank 0 writes).
+        from torch.profiler import ProfilerActivity, profile
+        with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
+            f.step()
+            torch.cuda.synchronize()
+        _top, krows = vb.kernel_rows(prof)
+        rank_print(f"  trace: {len(krows)} distinct kernels, {sum(ms for ms, _ in krows.values()):.3f} ms")
+        if vb.world_rank() == 0:
+            out = Path(args.result_dir or ".")
+            with open(out / f"kernels_chunk{st.extend}.tsv", "w") as fh:
+                fh.write("ms\tcalls\tus_per_call\tkernel\n")
+                for name, (ms, c) in sorted(krows.items(), key=lambda kv: -kv[1][0]):
+                    fh.write(f"{ms:.4f}\t{c}\t{ms * 1000 / c:.2f}\t{name}\n")
+            prof.export_chrome_trace(str(out / f"trace_chunk{st.extend}.json"))
     inner = vb.graph_reps_for(st.extend)
     times, skipped = {}, {}
     recorded = set(saved)
@@ -254,6 +269,7 @@ def report(args, runner, layers, results):
 def make_parser():
     parser = mb.make_parser()
     parser.add_argument("--prefix-cache-hit", type=float, default=0.0, help="fraction of ISL already in the KV cache, 0..1")
+    parser.add_argument("--trace", action="store_true", help="also write a kernel table + chrome trace of one eager forward per chunk")
     return parser
 
 

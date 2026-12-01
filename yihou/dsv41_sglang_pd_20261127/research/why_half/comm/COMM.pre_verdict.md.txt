@@ -1,0 +1,177 @@
+# COMM - what SGLang P communication consists of, why vLLM's is cheaper, ROCm/aiter alternatives (DSv4.1-Flash, MI355X), 2026-11-29
+
+Synthesis of lenses A-E in this directory (`A_sgl_comm.md`, `B_vllm_comm_and_aligned_buckets.md`, `C_code_paths.md`,
+`D_alternatives.md`, `E_noncomm_gap.md`). Tags: [FH] = a lens read the trace / code line / log (pointer given, usually via the
+lens file); [2H] = arithmetic, inference or second-hand text. S = `debug/sglang_6be0d75/python/sglang/srt` (image
+v0.5.23-rocm10-mi35x-20261111), V = `../dsv41_vllm_pd_20261119/source/vllm/vllm` (7a62ca0).
+
+Inputs: SGLang P = run `s9-v3190-base2-c768f` (TP4 + DPA4 + EP4, moe a2a none, bounded replay ON, 16,384 tok/rank/step,
+traces `../traces_v3190/`, steady steps 2-6, 4 ranks). vLLM P = our repro of llying R4/R5 c640 a4w4p (DP2 x TP1, MoE-TP2 via
+AG/RS, traces `vllm_traces/dp{0,1}_*`, 13 full 16k rank-steps).
+
+**HiCache caveat (user rule: HiCache must be ON for SGLang).** The profiled SGLang P run had `enable_hierarchical_cache: False`
+[FH NFS `runs/s9-v3190-base2-c768f/p0/server.log` server_args; A §7, C header]. Every SGLang number below is from a config the
+user does not accept as baseline. All recommendations keep HiCache ON; the decomposition must be re-captured on a HiCache-on P
+before any A/B is judged against it.
+
+---
+
+## 1. Direct answer
+
+### 1.1 SGLang P communication (per full 16k step; mean over 4 ranks, steps 2-6)
+
+All comm = 82 `ncclDevKernel_Generic_1` kernels, 100% RCCL via pynccl (ctypes, no c10d op encloses the launches), single
+stream, ~0 overlap with compute (0.02-0.34 ms/step) [FH A §0, a_overlap.out]. No aiter custom AG/RS/AR, quick-reduce or MoRI
+kernel appears in the trace [FH D §0.1].
+
+| # | collective (RCCL primitive) | count/step | ms/step mean-over-ranks | transfer (sum of per-call min over ranks) | skew wait (mean - min) | bytes per call | code |
+|---|---|---|---|---|---|---|---|
+| 1 | encoder MoE dispatch: `tp_group.all_gatherv`, equal sizes -> one `ncclAllGather` | 20 (L0-19) | 86.3 | 62.8 (3.12-3.17 ms/call) | 23.5 (20.8 of it at L2/L8/L14) | own 16,384x5,120 bf16 = 167.8 MB to each of 3 peers; receive 503 MB; out 671 MB [2H] | `S/models/deepseek_common/moe_transport.py:174-187` -> `S/layers/dp_attention.py:928-967,1011-1032` -> `S/distributed/parallel_state.py:1465-1525` -> `pynccl.py:233-241` [FH A §1, C C5] |
+| 2 | encoder MoE combine: `tp_group.reduce_scatterv` = `ncclGroupStart` + 4 x `ncclReduce` + `ncclGroupEnd` (no equal-size collapse) | 20 | 92.0 | 65.7 (3.20-3.33 ms/call) | 26.3 (max-min 48.1, spread over all layers) | in 671 MB bf16, out 167.8 MB [2H] | `moe_transport.py:257-267` -> `parallel_state.py:1281-1310` -> `pynccl.py:261-278` [FH A §1, C C8] |
+| 3 | decoder-tail MoE AG + RSv (bounded-replay tail rows, L20-39) | 40 | 2.6 | 2.0 | 0.6 | rows not recorded; latency-bound 0.04-0.10 ms | same as 1/2 [FH A §3] |
+| 4 | input-ids gather (pre-forward) + late-layer ids gather (L20 boundary) | 2 | 0.3 | 0.03 | 0.3 | ~131 kB if int64 (dtype not checked) | `S/models/deepseek_v4.py:4592-4606, 3636-3641` [FH A §1] |
+| | **total** | **82** | **181.3** (r0 175, r1 164, r2 180, r3 205) | **130.6** | **50.7** | | [FH a_align.out TOTAL] |
+
+Not present at P [FH C §1 C1-C4, C6, C7, C10]: attention o-proj all-reduce (attn_tp = 1), attn-mHC fused all-reduce
+(`_can_fuse_attn_mhc` needs tp == attn_tp == 4), Engram collective (per_node shared table branch returns first), embedding /
+lm_head collectives, separate shared-expert collective (`SGLANG_DP_SHARED_EXPERT_LOCAL=1`: shared expert on local rows before the
+gather), MoE post-experts all-reduce (skipped via reduce_scatterv). CPU control plane (gloo / ZMQ) costs 2.5-3 ms GPU idle per
+step, not GPU comm [FH C C11, L6b].
+
+Why min-over-ranks is the transfer: after aligning steps by absolute time, collective end times agree across ranks to
+<= 0.07 ms, so a rank that arrives early waits inside the kernel; the shortest kernel of the 4 is the transfer [FH A §3]. Caveat:
+min can under-estimate transfer when the slowest-arriving rank's peers are already in (B §1 saw one 71 GB/s case in vLLM) [FH].
+
+Link rate: 167.8 MB per peer link in 3.13 ms = 53.6 GB/s per link per direction (AG; busbw 161 GB/s); RSv 51 GB/s
+[2H arithmetic]. llying's rccl-bench on one MI355X xGMI link: 53.9 / 52.9 GB/s [2H, `research/llying_latest.md:103-104`]. Assumes
+GPUs 0-3 are pairwise directly linked; topology not read [2H].
+
+Where the 50.7 ms skew comes from [FH positions, A §4 a_segments.out; mechanism 2H]:
+- Attention side (prev RSv end -> AG start): equal across ranks (max-min 0.15-0.42 ms) on 17 of 19 layers; at the KV-source /
+  compressor layers L2, L8, L14 max-min = 15.0 / 14.8 / 14.6 ms, rank order r1 > r0 > r2 > r3 every time, matching per-rank
+  context (r1 c_sk 335-400k ... r3 ~22k). Corroboration: per-rank comm + indexer is ~constant (202-216 ms) [FH B §0.7, E §1].
+- MoE side (AG end -> RSv start): per-rank MoE totals nearly equal (105.6-111.6 ms; GEMM max/min 1.065, E §2), but per-layer
+  max-min sums to 47.5 ms with the slowest rank changing per layer. Consistent with per-layer EP4 expert-load imbalance; per-rank
+  expert token counts were not recorded (expert_distribution_recorder off) [FH positions, 2H mechanism].
+
+### 1.2 vLLM P communication (per full 16k step on the full rank)
+
+| # | collective | count/step | ms/step | transfer vs skew | bytes per call | code |
+|---|---|---|---|---|---|---|
+| 1 | encoder MoE dispatch: `dp_group.all_gatherv([hidden bf16, topk_w fp32, topk_ids int32], sizes)`; non-uniform sizes -> grouped `ncclBroadcast` per root | 20 | ~59-60 (2.95-3.04 ms/call) | own - cross-rank min 0.7-2.7 ms/step total (13.3 once, partner 11,036 tok); the smaller rank absorbs the wait (its AG calls 5.6-12 ms) | send 168.6 MB (16,384 x 10,288 B) to 1 peer | `V/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py:219` -> `V/distributed/device_communicators/all2all.py:118-151` -> `cuda_communicator.py:942` -> `pynccl.py:347-380` [FH B §2a] |
+| 2 | encoder MoE combine: `dp_group.reduce_scatterv`; non-uniform -> grouped `ncclReduce`; uniform -> `ncclReduceScatter` | 20 | ~59-60 (2.94-3.05) | RS skew 14-82 us (MoE-TP gives both ranks identical MoE work) | receive 167.8 MB | `naive_dp_ep.py:280` -> `all2all.py:183` -> `cuda_communicator.py:596-713` -> `pynccl.py:410-445` [FH B §2a, C V4] |
+| 3 | decoder-tail AG + RS (hipGraphLaunch, piecewise graphs) | 40 | 0.3-7.4 | | tail rows | same [FH B §2] |
+| | **total** | **80** | **118.4-135.7, mean 124.4** | sum of per-call min 117.6-125.8 | | [FH B §2 table] |
+
+No attention / mHC / Engram GPU collective (TP1, sequence parallel hard-off on ROCm); DP batch coordination is gloo/CPU
+[FH C §2 V0-V7]. aiter custom AG/RS for the `dp` group only fires with uniform sizes under FULL cudagraph, so never on eager
+prefill; DBO not enabled in llying's command [FH C V3/V8, `vllm_traces/prefill.cmd`]. Hidden goes over the wire in bf16: the fp4
+quant kernel runs after the AG in kernel order [FH B §2a]. Effective rate 56-57 GB/s per direction on one xGMI link [2H].
+
+### 1.3 Why vLLM's comm is cheaper (structural, with numbers)
+
+1. **Not bytes per link, not link speed.** Both engines send each rank's own 167.8 MB to each peer per collective. vLLM: 1 peer,
+   1 link, 3.0 ms. SGLang: 3 peers, 3 links in parallel, 3.1-3.3 ms [2H on FH durations]. Transfer floor: SGLang 130.6 ms/step
+   vs vLLM 117.6-125.8 (mean ~122) -> floor gap ~9 ms [FH sums; A §3, B §2]. Of that, ~3 ms is RSv (grouped ncclReduce) being
+   ~5% slower than AG at the floor (65.7 vs 62.8 ms) and ~2 ms is more decoder-tail/ids calls [2H].
+2. **The gap is waiting for the slowest of 4 ranks.** SGLang mean comm 181.3 = floor 130.6 + skew 50.7; vLLM full rank: skew
+   0.7-2.7 ms/step. Of the +56.9 ms mean comm gap, ~48 ms is skew wait and ~9 ms floor [2H decomposition of FH numbers].
+3. **Why vLLM has almost no skew** [2H, positions FH]: (a) MoE-TP2 gives each rank half of every expert, so MoE work per token is
+   identical on both ranks -> RS skew 14-82 us; SGLang EP4 gives each rank 96 experts with per-layer load variance -> 26.3 ms
+   RSv skew. (b) vLLM's waiting rank is the partner with fewer tokens; the full rank that sets the step barely waits. SGLang runs
+   4 full ranks whose contexts differ 22k-400k, so the indexer at L2/L8/14 (context-dependent) makes the other 3 wait ~15 ms
+   each time -> 20.8 ms of AG skew. (c) max-of-2 vs max-of-4.
+4. **Neither engine overlaps comm with compute** (kernel sum = busy union: vLLM 310.4/310.3, SGLang 512.3/512.3) [FH B §4].
+   SGLang TBO is blocked for V4.1 (`assert not run_tbo` when `hc_pre_from_prev_sublayer`, `S/models/deepseek_v4.py:4629,
+   4645-4646`; validator `S/arg_groups/deepseek_v4_hook.py:428`); vLLM DBO exists but is off [FH C, D C2/C4].
+5. **Fairer critical-path view** [2H]: all SGLang ranks end each collective together, so step wall = floor + compute of whichever
+   rank is slowest per segment. On the least-waiting rank r1, comm is 163.5 ms (= 130.6 floor + ~33 MoE-side waits) and its
+   compute 348.3 ms; 163.5 + 348.3 = 511.8 = step [FH E §1]. Against vLLM's full rank (comm 124.4): comm +39, compute +162.
+   **Communication is the minority of the gap** (28% by mean-rank buckets, ~20% on the critical rank); the larger part is
+   compute (section 2), and part of what shows as "comm" on other ranks is r1's longer indexer.
+
+---
+
+## 2. Aligned per-bucket step table (one regex set: `B_scripts/buckets.py`; mean ms per 16k rank-step)
+
+vLLM 13 full rank-steps, SGLang 20 (4 ranks x steps 2-6). E's independent regex set (`E_scripts/ebucket.py`) agrees within a
+few ms (kernel sum 511.6 vs 307.2) [FH B §4, E §1].
+
+| bucket | vLLM | SGLang | delta | share of +201.9 kernel-sum gap | main kernels / cause [FH unless tagged] |
+|---|---|---|---|---|---|
+| GPU span (wall) | 323.1 | 514.9 | +191.8 | | |
+| kernel sum | 310.4 | 512.3 | +201.9 | 100% | |
+| comm | 124.4 | 181.3 | +56.9 | 28% | ~48 skew wait + ~9 floor [2H] (section 1.3) |
+| moe_routed | 51.7 | 96.1 | +44.4 | 22% | SGLang a8w4 `mfma_moe1_..._afp8_wfp4_bf16_t64` 2.59 + `mfma_moe2_..._afp8_wfp4` 1.68 ms/layer (aiter untuned token=32768 tier -> default kernel); vLLM a4w4 `gemm1/2_a4w4_port` ~2.0 ms/layer; equal routed FLOPs per rank (~6.96 TFLOP/layer, 2H) -> ~2x per FLOP. Cause: `S/models/deepseek_v4.py:3270-3272` forces MXFP8 activations for V4.1 [E §2] |
+| quant | 1.4 | 16.9 | +15.5 | 8% | 13.1 of it = `dynamic_per_group_scaled_quant` (fp8) inside `aiter::fused_moe_` (default stage 1 writes bf16, forcing a separate quant) -> MoE incl. quant ~109 vs ~53 [B §4, E §2] |
+| sparse_mla | 22.7 | 72.0 | +49.3 | 24% | SGLang OPUS `opus_mla_v4_prefill_a16w16` 3.52-3.58 ms x 20 after bf16 dequant of packed fp8 KV + separate inverse RoPE; vLLM aiter Gluon `_sparse_mla_fp8` 0.93 ms x 20-24 on plain fp8 KV, fp8 dots, inverse RoPE + MXFP8 out fused (~3.8x per call) [E §3] |
+| indexer | 10.6 (2.0-26.8) | 30.5 (3.0-56.4) | +19.9 | 10% | context-confounded (vLLM per-step context unknown); SGLang FlyDSL fp4 prefill + sglang topk vs vLLM Triton mxfp4 + radix_topk; no kernel-speed claim [E §5] |
+| mhc | 18.7 | 33.5 | +14.8 | 7% | SGLang `hc_boundary_prefill_kernel` + `_rmsnorm_sinkhorn` + partial (165 launches); vLLM aiter `mega_mhc_kernel` (one launch/seam, emits MXFP8). SGLang mega path gated on `is_sm100` (`S/models/deepseek_v4_mhc.py:705-710`) [E §4] |
+| dense_gemm | 58.5 | 59.2 | +0.7 | 0% | parity |
+| rope_kv_aux | 8.4 | 8.6 | +0.2 | 0% | parity |
+| engram | 4.7 | 5.4 | +0.7 | 0% | |
+| norm_act + elem_copy + other | 9.3 | 8.8 | -0.5 | 0% | vLLM "other" includes `_kernel.kd` 2.98 ms inside `rocm_mxfp8_block32_gemm_quant` |
+
+Comparability limits [FH B §4]: vLLM comm is the full rank's own (the waiting partner rank is not averaged in), SGLang averages
+all 4 ranks including waiting ones; contexts are not matched (indexer, sparse MLA); one capture each; SGLang with HiCache OFF.
+
+---
+
+## 3. Alternatives, ranked by expected ms/step (all expectations are [2H] hypotheses; nothing below has been A/B'd)
+
+HiCache stays ON in every A/B. KV-transfer engine stays Mooncake in every item; no item changes it except where flagged.
+
+### 3a. Communication levers
+
+| rank | lever | targets | expected saving ms/step [2H] | in our image? | risk / gate | A/B that tests it |
+|---|---|---|---|---|---|---|
+| 1 | Balance per-rank context across the 4 DP ranks (router / bootstrap-room assignment) so L2/8/14 indexer work is equal | AG skew at L2/8/14 | up to ~21 (20.8 ms mean-min at those 3 calls) | config/router logic (`follow_bootstrap_room` decides the rank [FH A §5]) | mechanism 2H; request mix dependent | same P, per-rank c_sk spread vs L2/8/14 AG skew over >= 50 steps; then balanced-dispatch A/B on step time |
+| 2 | Smaller MoE group: two TP2/DPA2/EP2 P engines per 4 GPUs (vLLM-like DP2; DeepSeek official guidance and IX GB300 N x DEP2 prefill) | skew (max-of-2), MoE load balance | part of the ~48 skew; floor per call unchanged on a full mesh | config only | per-GPU expert weights double -> less KV/HiCache device room; **HiCache must stay on -> capacity check first** | 1-node shape A/B at c768, HiCache on, same chunk; record step time + per-call min/mean |
+| 3 | MoE-TP over 4 ranks (`--ep-size 1`) or EPLB / redundant experts | RSv skew 26.3 (max-min 48.1) | up to ~26 | config; EPLB support for V4.1 on HIP not checked | aiter fp4 MoE tuning at N/4 unknown; LMSYS H20 TP-MoE +5.9% vs EP4 (Hopper) [FH D B3] | first enable expert distribution recorder to confirm imbalance; then `--ep-size 1` A/B |
+| 4 | fp8 / MXFP8 gather: `SGLANG_ENABLE_DP_GATHER_FP8=1` (needs sglang #51209 fix: plain path ends in CUDA-only `per_token_group_quant`, crashes on HIP), better: port sglang #51269 routed MXFP8 gather (fp8 rows + e8m0 scales + top-k in one gatherv; removes duplicated router/requant) | AG floor 62.8 | <= ~31 minus quant/dequant; #51269 body: DEP2 2xMI355X 16k step 375.0 -> 365.8 ms, agentic c256 +4.5%/+1.3% [FH D A1/A2] | env present but crashes on HIP; #51269 not in image (open PR, stacked on #51266) | lossy; #51209 path rounds twice (fp8 -> bf16 -> MXFP8) | one-P A/B with patch; perf-phase rule: bench directly |
+| 5 | Shared expert on a high-priority side stream overlapped with the gather (llying R15-R19 for vLLM: 0.62 ms GEMM fully hidden under a 3.07 ms AG microbench) | hides compute under comm | ~12 (0.6 ms x 20 MoE layers) | code change in `moe_transport.py:178-180` | HIP stream-to-queue mapping needs high priority (llying `AUX_STREAM_PRIORITY=1`) [FH D C1] | per-op microbench, then e2e |
+| 6 | Equal-size `reduce_scatterv` -> `ncclReduceScatter` (vLLM behaviour; 3-line patch `S/distributed/parallel_state.py:1294-1305`) | RSv floor | <= ~3 (RSv floor 65.7 vs AG floor 62.8) | patch | low | rccl-tests 4-GPU 671 MB bf16 grouped ncclReduce x4 vs ncclReduceScatter; then one-P A/B |
+| 7 | **MoRI-EP all-to-all** (`--moe-a2a-backend mori`, fp8/mxfp8 dispatch, fp8/fp4 combine) - **MoE a2a library, a different component from the KV-transfer engine; USER DECISION** | floor (tokens go only to expert owners) | uniform top-6/EP4: each remote rank hit with p = 1-(3/4)^6 = 0.822 -> 2.47 of 3 remote ranks -> ~0.82x bf16 bytes (~-23 ms floor), ~0.42x with fp8 dispatch; skew unchanged or worse | dispatcher present [FH `S/layers/moe/token_dispatcher/moriep.py:129-152,250-261`] | **blocked twice in this commit**: `--enable-decoder-swa-bounded-replay` on HIP requires `moe_a2a_backend == "none"` (`S/arg_groups/deepseek_v4_hook.py:478-500`); V4.1 with vision layers requires `none` unless `--language-model-only` (`S/models/deepseek_v4.py:4836-4850`; our P runs `language_model_only False`, vLLM passes it); chunk 16k needs `SGLANG_MORI_NUM_MAX_DISPATCH_TOKENS_PER_RANK>=16384`; dispatch buffer HBM vs HiCache | only after user decision: lift gates, one-P A/B |
+| 8 | MegaMoE on HIP (`--moe-a2a-backend megamoe`, aiter MegaMoEv2: dispatch + GEMM + combine fused) - **USER DECISION (MoE a2a component)** | floor + MoE compute | unknown | hook accepts HIP; V4.1+vision allows megamoe only on CUDA (`deepseek_v4.py:4843-4849`) | unvalidated | same gating as 7 |
+| 9 | Two-batch overlap (SGLang TBO; transport code exists `moe_transport.py:301-460`) | hide comm | up to most of the floor in principle | blocked for V4.1 and with DSpark capture [FH] | code work in V4.1 hc scheme | n/a until unblocked |
+| - | Do not apply at P at these sizes [FH D §2D]: aiter custom AR/AG/RS and fused AR+RMSNorm (no TP all-reduce at P; gatherv bypasses aiter; 168-671 MB vs 16 MB HIP custom cap), QuickReduce all-reduce (`ROCM_QUICK_REDUCE_QUANTIZATION=INT8` already set, no all-reduce at P), torch symm-mem (CUDA cc 9/10 table only), MSCCL++ (bypassed by gatherv), RCCL env tuning (floor already ~ single-link rccl-bench rate x 3 links). Quantized combine via QuickReduce or aiter quick reduce-scatter (ROCm/aiter PR #7444, 2H web) is not wired; lossy; unmeasured. |
+
+Discrepancy resolved here: D's MoRI byte estimate (2.29 remote ranks, 0.76x) subtracts 1 as if the own rank were always hit;
+the per-remote-rank form (A: 3 x 0.822 = 2.47, 0.82x) is the correct uniform-routing expectation [2H arithmetic].
+
+### 3b. Non-comm levers (larger than any comm lever; they also shrink skew because the slow rank sets the step)
+
+| rank | lever | expected ms/step [2H] | status | A/B |
+|---|---|---|---|---|
+| 1 | Routed MoE a4w4 (stop forcing `fp8_activations` for V4.1; tuned expert=96 rows ship) or tuned a8w4 token=32768 row with fused-quant stage 1 | up to ~57 (MoE +44 and MoE quant +13) | code/config; a4w4 is a numerics change the user should know about | per-op aiter fused_moe at M=65,536, E=96, inter 2304, topk 6: default a8w4 vs tuned a8w4 vs a4w4; then e2e |
+| 2 | Sparse MLA fp8 prefill: aiter `mla_sparse_prefill_v4` (OPUS a8w8, reads the existing V4 record) / `mla_sparse_prefill_v41` (a8w4), or try `SGLANG_OPT_HIP_OPUS_SPARSE_PREFILL=false`; Gluon fp8 needs a plain-fp8 KV pool (changes the record Mooncake moves -> user discussion) | up to ~49 + 6 (inverse RoPE) | presence of these ops in the SGLang image's aiter not checked | per-op bench at 16,384 q, top-k 512 + SWA 128 |
+| 3 | aiter `mega_mhc` on gfx950 (SGLang mega path is sm100-only) | up to ~15 + ~3 quant | `import aiter.ops.mega_mhc` in SGLang image not checked | per-op then e2e |
+| 4 | Indexer | unknown until matched-context bench | | FlyDSL fp4 prefill + sglang topk vs Triton mxfp4 + radix_topk at equal context |
+
+---
+
+## 4. Open questions and the measurement for each
+
+1. HiCache-on baseline: re-capture the same 4-rank P trace (profile_by_stage, CPU+GPU) on a HiCache-on SGLang P and re-run
+   `scripts/a_align.py` + `B_scripts/buckets.py`. Required before any decision (user rule).
+2. AG vs RS labels per call are inferred from order (no shapes in trace): one P profile with `record_shapes=True` or
+   `NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=COLL`; also shows whether the 4 grouped ncclReduce are one Generic kernel and the dtype of
+   the AG payload (confirms bf16 wire; `SGLANG_ENABLE_DP_GATHER_FP8` unset in kit scripts, run env not checked).
+3. Mechanism of the L2/8/14 AG skew (context-dependent indexer/compressor work): per-layer per-rank kernel time between
+   consecutive collectives (`a_segments.py` with kernel-name split) over more steps, or a context-balanced dispatch A/B.
+4. Mechanism of the MoE-side skew: per-rank, per-layer routed-token counts (`--expert-distribution-recorder-mode`) on the
+   same capture.
+5. True per-link rate and RS implementation cost: rccl-tests on one MI355X node, 168 MB/rank, 2 vs 4 GPUs, ncclAllGather,
+   ncclReduceScatter, grouped ncclReduce x4; plus `NCCL_DEBUG=INFO` for the image's RCCL version and algorithm choice; xGMI
+   topology among GPUs 0-3 (`rocm-smi --showtopo`).
+6. vLLM uniform-size path (16,384 on both ranks: ncclAllGather / ncclReduceScatter, possibly symm-mem) never occurred in the
+   profile window: longer P profile or forced-uniform bench.
+7. vLLM per-step context, to context-match indexer and sparse MLA: join vLLM `steplog-p/` with trace step times.
+8. Does our SGLang P pass `--language-model-only`? (server_args `language_model_only False` in the profiled run per C C9; gates
+   MoRI-EP / MegaMoE and the late-layer ids gather.)
+9. Do TP2/DPA2/EP2 P engines leave enough device KV + HiCache budget with HiCache on? Memory log of a DPA2 P boot.
+10. Net time and accuracy of fp8 / MXFP8 gather (#51209 fix or #51269 port): one-P A/B.
+11. Presence in the SGLang image's aiter of `mega_mhc`, `mla_sparse_prefill_v4`, `mla_sparse_prefill_v41`: python import check
+    inside the image.
+12. Public ROCm numbers for QuickReduce / MoRI-EP / MSCCL++ at 168 MB: not verified (WebSearch failed with an org-policy
+    error in lenses A and D).

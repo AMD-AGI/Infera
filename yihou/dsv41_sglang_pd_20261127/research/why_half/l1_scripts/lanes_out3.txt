@@ -1,0 +1,51 @@
+## vllm repro c640
+records=56038 span=3629.8s busy_lane_s=1788160 mean_inflight=492.6 conc=640 idle_lanes=147.4
+turn0 frac=0.125 turn0 ISL mean=20590 all ISL mean=125991
+agent_depth counts [(0, 21797), (1, 34241)]
+turn>0 records=49060 matched gaps n=48170 mean=23.10s p10=0.784 p50=2.324 p90=43.95 p99=300.0 sum=1112780 lane-s (=306.6 lanes)
+latency mean=31.91 p50=17.10; TTFT mean=5.33 p50=3.21
+TTFT>60s: n=16 (0.0003) sum=1017s of total 298681s
+TTFT>10s: n=7324 (0.1307) sum=127233s
+inflight per 10-min bin: [380.0, 541.0, 535.0, 530.0, 513.0, 475.0, 6.0]
+TTFT>60s ISL p10/p50/p90 = 464024/620191/825484; all ISL p50/p90 = 87860/266478
+TTFT>60s turn0 frac=0.125 depth1 frac=0.438
+TTFT>60s by start 10-min bin [(0, 16)]
+ISL bucket <50k: n=15188 TTFT mean=5.01 p50=2.92 p99=29.9 sum=76062
+ISL bucket 50-100k: n=15988 TTFT mean=4.86 p50=2.92 p99=26.8 sum=77680
+ISL bucket 100-200k: n=15823 TTFT mean=5.50 p50=3.42 p99=29.7 sum=87034
+ISL bucket 200-400k: n=6172 TTFT mean=6.17 p50=3.85 p99=34.4 sum=38112
+ISL bucket >=400k: n=2867 TTFT mean=6.90 p50=4.15 p99=37.9 sum=19793
+## sgl c1536
+records=156549 span=3629.9s busy_lane_s=3532814 mean_inflight=973.3 conc=1536 idle_lanes=562.7
+turn0 frac=0.121 turn0 ISL mean=19463 all ISL mean=123516
+agent_depth counts [(0, 62833), (1, 93716)]
+turn>0 records=137549 matched gaps n=135509 mean=21.11s p10=0.795 p50=2.346 p90=37.50 p99=300.0 sum=2861132 lane-s (=788.2 lanes)
+latency mean=22.57 p50=9.42; TTFT mean=6.02 p50=1.88
+TTFT>60s: n=1604 (0.0102) sum=505917s of total 942035s
+TTFT>10s: n=7968 (0.0509) sum=645727s
+inflight per 10-min bin: [815.0, 1129.0, 1045.0, 1011.0, 986.0, 890.0, 11.0]
+TTFT>60s ISL p10/p50/p90 = 2986/263977/520762; all ISL p50/p90 = 92058/257217
+TTFT>60s turn0 frac=0.262 depth1 frac=0.526
+TTFT>60s by start 10-min bin [(0, 396), (1, 276), (2, 302), (3, 224), (4, 272), (5, 134)]
+ISL bucket <50k: n=39873 TTFT mean=5.74 p50=1.88 p99=39.8 sum=228920
+ISL bucket 50-100k: n=43904 TTFT mean=3.06 p50=1.85 p99=21.6 sum=134512
+ISL bucket 100-200k: n=46472 TTFT mean=3.93 p50=1.88 p99=36.4 sum=182628
+ISL bucket 200-400k: n=20618 TTFT mean=8.74 p50=1.91 p99=185.4 sum=180287
+ISL bucket >=400k: n=5659 TTFT mean=38.11 p50=1.97 p99=878.8 sum=215688
+## sgl c2048
+records=165142 span=3629.9s busy_lane_s=4428506 mean_inflight=1220.0 conc=2048 idle_lanes=828.0
+turn0 frac=0.115 turn0 ISL mean=19618 all ISL mean=116288
+agent_depth counts [(0, 68468), (1, 96674)]
+turn>0 records=146157 matched gaps n=143682 mean=19.99s p10=0.786 p50=2.276 p90=33.60 p99=300.0 sum=2872819 lane-s (=791.4 lanes)
+latency mean=26.82 p50=9.66; TTFT mean=10.22 p50=1.87
+TTFT>60s: n=2546 (0.0154) sum=1236069s of total 1687562s
+TTFT>10s: n=8661 (0.0525) sum=1357809s
+inflight per 10-min bin: [1161.0, 1568.0, 1338.0, 1228.0, 1153.0, 923.0, 11.0]
+TTFT>60s ISL p10/p50/p90 = 2985/167161/355369; all ISL p50/p90 = 91885/237670
+TTFT>60s turn0 frac=0.252 depth1 frac=0.442
+TTFT>60s by start 10-min bin [(0, 1254), (1, 377), (2, 275), (3, 280), (4, 217), (5, 143)]
+ISL bucket <50k: n=41727 TTFT mean=10.03 p50=1.87 p99=147.2 sum=418343
+ISL bucket 50-100k: n=46973 TTFT mean=3.98 p50=1.84 p99=21.7 sum=186922
+ISL bucket 100-200k: n=51230 TTFT mean=7.08 p50=1.88 p99=131.8 sum=362742
+ISL bucket 200-400k: n=22491 TTFT mean=25.60 p50=1.91 p99=765.6 sum=575740
+ISL bucket >=400k: n=2702 TTFT mean=53.23 p50=1.96 p99=2168.4 sum=143814

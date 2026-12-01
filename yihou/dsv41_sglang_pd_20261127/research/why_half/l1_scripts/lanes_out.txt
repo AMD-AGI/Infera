@@ -1,0 +1,20 @@
+## vllm repro c640
+records=56038 span=3629.8s busy_lane_s=1788160 mean_inflight=492.6 conc=640 idle_lanes=147.4
+turn0 frac=0.125 turn0 ISL mean=20590 all ISL mean=125991
+agent_depth counts [(0, 21797), (1, 34241)]
+conversations=5298 consecutive-turn gaps n=34705 mean=-588.16s p10=-2374.659 p50=1.362 p90=28.59 p99=300.0 sum=-20412009 lane-s
+negative gaps (next turn issued before prev end) = 11590
+latency mean=31.91 p50=17.10; TTFT mean=5.33 p50=3.21
+TTFT>60s: n=16 (0.0003) sum=1017s of total 298681s
+TTFT>10s: n=7324 (0.1307) sum=127233s
+inflight per 10-min bin: [380.0, 541.0, 535.0, 530.0, 513.0, 475.0, 6.0]
+## sgl c1536
+records=156549 span=3629.9s busy_lane_s=3532814 mean_inflight=973.3 conc=1536 idle_lanes=562.7
+turn0 frac=0.121 turn0 ISL mean=19463 all ISL mean=123516
+agent_depth counts [(0, 62833), (1, 93716)]
+conversations=6466 consecutive-turn gaps n=46771 mean=-1395.33s p10=-2919.162 p50=-1527.587 p90=4.00 p99=182.5 sum=-65261148 lane-s
+negative gaps (next turn issued before prev end) = 35987
+latency mean=22.57 p50=9.42; TTFT mean=6.02 p50=1.88
+TTFT>60s: n=1604 (0.0102) sum=505917s of total 942035s
+TTFT>10s: n=7968 (0.0509) sum=645727s
+inflight per 10-min bin: [815.0, 1129.0, 1045.0, 1011.0, 986.0, 890.0, 11.0]

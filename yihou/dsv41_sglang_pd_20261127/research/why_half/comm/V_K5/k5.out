@@ -1,0 +1,70 @@
+## v3190p0-1795940093.4972203-TP-0-DP-0-EP-0-EXTEND.trace.json.
+ 0 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083068610 span= 565.5 ksum= 561.8 comm=234.0 moe=97.2 indexer=26.9 mhc=33.5 engram=5.4 smla=71.3 rope=8.6 dense=58.9 norm=2.4 quant=17.0 rest=6.5
+ 1 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083069176 span= 799.6 ksum= 797.6 comm=467.2 moe=97.7 indexer=29.0 mhc=33.3 engram=5.4 smla=71.2 rope=8.6 dense=58.8 norm=2.4 quant=17.2 rest=6.6
+ 2 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083069976 span= 509.3 ksum= 506.5 comm=175.5 moe=96.8 indexer=31.3 mhc=33.3 engram=5.4 smla=70.9 rope=8.6 dense=58.8 norm=2.4 quant=16.9 rest=6.7
+ 3 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083070485 span= 511.7 ksum= 509.0 comm=175.2 moe=97.1 indexer=33.3 mhc=33.3 engram=5.4 smla=71.4 rope=8.6 dense=58.8 norm=2.4 quant=16.9 rest=6.8
+ 4 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083070997 span= 515.6 ksum= 512.4 comm=177.0 moe=96.6 indexer=35.7 mhc=33.4 engram=5.5 smla=71.4 rope=8.7 dense=58.8 norm=2.4 quant=16.6 rest=6.5
+ 5 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083071513 span= 517.0 ksum= 514.5 comm=175.6 moe=96.7 indexer=38.5 mhc=33.4 engram=5.3 smla=71.5 rope=8.6 dense=58.9 norm=2.4 quant=17.1 rest=6.5
+ 6 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083072031 span= 520.9 ksum= 517.8 comm=175.7 moe=97.3 indexer=40.3 mhc=33.5 engram=5.3 smla=72.0 rope=8.6 dense=58.9 norm=2.4 quant=17.0 rest=6.7
+ 7 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083072552 span=2479.3 ksum= 522.5 comm=178.0 moe=97.1 indexer=43.5 mhc=33.4 engram=5.4 smla=71.6 rope=8.6 dense=59.1 norm=2.4 quant=16.8 rest=6.6
+## v3190p0-1795940093.4972203-TP-1-DP-1-EP-1-EXTEND.trace.json.
+ 0 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083068610 span= 565.4 ksum= 563.7 comm=224.6 moe=93.4 indexer=41.2 mhc=33.2 engram=5.4 smla=72.5 rope=8.5 dense=59.3 norm=2.4 quant=16.7 rest=6.6
+ 1 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083069176 span= 799.5 ksum= 797.2 comm=455.0 moe=93.8 indexer=44.5 mhc=32.9 engram=5.3 smla=72.5 rope=8.5 dense=59.2 norm=2.4 quant=16.6 rest=6.6
+ 2 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083069976 span= 509.3 ksum= 506.9 comm=163.0 moe=93.4 indexer=46.7 mhc=33.0 engram=5.4 smla=72.3 rope=8.5 dense=59.1 norm=2.4 quant=16.4 rest=6.7
+ 3 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083070485 span= 511.7 ksum= 508.9 comm=164.1 moe=93.0 indexer=48.6 mhc=32.9 engram=5.3 smla=71.9 rope=8.5 dense=58.9 norm=2.4 quant=16.5 rest=6.7
+ 4 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083070997 span= 515.6 ksum= 512.7 comm=163.5 moe=93.0 indexer=52.0 mhc=33.0 engram=5.3 smla=72.4 rope=8.5 dense=59.2 norm=2.4 quant=16.5 rest=6.8
+ 5 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083071513 span= 517.0 ksum= 513.8 comm=163.6 moe=92.6 indexer=52.8 mhc=33.1 engram=5.4 smla=72.8 rope=8.5 dense=59.2 norm=2.4 quant=16.4 rest=6.9
+ 6 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083072031 span= 520.9 ksum= 518.0 comm=163.5 moe=93.1 indexer=56.4 mhc=33.1 engram=5.3 smla=72.9 rope=8.5 dense=59.2 norm=2.4 quant=16.6 rest=7.0
+ 7 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083072552 span=2479.2 ksum= 522.1 comm=163.8 moe=92.8 indexer=60.5 mhc=33.0 engram=5.3 smla=72.9 rope=8.6 dense=59.2 norm=2.4 quant=16.7 rest=7.0
+## v3190p0-1795940093.4972203-TP-2-DP-2-EP-2-EXTEND.trace.json.
+ 0 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083068610 span= 565.4 ksum= 563.7 comm=238.5 moe=99.6 indexer=18.7 mhc=34.2 engram=5.5 smla=72.5 rope=9.0 dense=59.6 norm=2.4 quant=17.4 rest=6.2
+ 1 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083069176 span= 799.6 ksum= 797.1 comm=470.5 moe=99.8 indexer=20.8 mhc=34.1 engram=5.5 smla=72.2 rope=8.7 dense=59.5 norm=2.4 quant=17.3 rest=6.3
+ 2 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083069976 span= 509.3 ksum= 506.8 comm=178.6 moe=98.8 indexer=23.1 mhc=34.4 engram=5.4 smla=72.2 rope=8.9 dense=59.4 norm=2.4 quant=17.3 rest=6.3
+ 3 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083070485 span= 511.7 ksum= 509.2 comm=179.0 moe=98.5 indexer=25.1 mhc=34.2 engram=5.3 smla=72.8 rope=8.8 dense=59.3 norm=2.4 quant=17.3 rest=6.5
+ 4 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083070997 span= 515.6 ksum= 513.3 comm=180.1 moe=98.7 indexer=27.8 mhc=34.2 engram=5.5 smla=72.5 rope=8.8 dense=59.5 norm=2.4 quant=17.3 rest=6.6
+ 5 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083071513 span= 517.0 ksum= 514.8 comm=179.5 moe=98.9 indexer=29.7 mhc=34.2 engram=5.5 smla=72.5 rope=8.7 dense=59.3 norm=2.4 quant=17.6 rest=6.6
+ 6 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083072031 span= 520.9 ksum= 518.6 comm=180.8 moe=98.9 indexer=31.9 mhc=34.2 engram=5.4 smla=72.8 rope=8.7 dense=59.3 norm=2.4 quant=17.4 rest=6.7
+ 7 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083072552 span=2479.2 ksum= 522.8 comm=182.4 moe=98.6 indexer=34.2 mhc=34.2 engram=5.4 smla=72.9 rope=9.0 dense=59.4 norm=2.4 quant=17.5 rest=6.8
+## v3190p0-1795940093.4972203-TP-3-DP-3-EP-3-EXTEND.trace.json.
+ 0 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083068040 span= 569.4 ksum= 557.0 comm=161.2 moe=94.6 indexer=94.7 mhc=33.2 engram=5.4 smla=73.3 rope=8.8 dense=59.5 norm=2.4 quant=16.8 rest=7.0
+ 1 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083068610 span= 565.4 ksum= 555.7 comm=162.4 moe=94.8 indexer=92.6 mhc=33.3 engram=5.4 smla=73.1 rope=8.6 dense=59.6 norm=2.4 quant=16.4 rest=7.1
+ 2 step[EXTEND bs=2 toks=16384 c_sq=1 t0=5083069176 span= 799.6 ksum= 530.8 comm=162.9 moe=95.1 indexer=67.0 mhc=33.1 engram=5.4 smla=71.8 rope=8.9 dense=60.1 norm=2.4 quant=16.6 rest=7.6
+ 3 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083069976 span= 509.3 ksum= 506.9 comm=205.3 moe=96.3 indexer=3.0 mhc=33.2 engram=5.5 smla=70.9 rope=8.5 dense=59.5 norm=2.4 quant=17.0 rest=5.3
+ 4 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083070485 span= 511.7 ksum= 509.1 comm=205.7 moe=95.7 indexer=5.1 mhc=33.1 engram=5.4 smla=71.4 rope=8.6 dense=59.5 norm=2.4 quant=16.8 rest=5.3
+ 5 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083070997 span= 515.6 ksum= 513.2 comm=208.0 moe=95.5 indexer=7.3 mhc=33.2 engram=5.3 smla=71.2 rope=8.6 dense=59.6 norm=2.4 quant=16.6 rest=5.3
+ 6 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083071513 span= 517.0 ksum= 514.0 comm=204.9 moe=95.4 indexer=9.9 mhc=33.3 engram=5.5 smla=71.7 rope=8.6 dense=59.7 norm=2.4 quant=16.8 rest=5.8
+ 7 step[EXTEND bs=1 toks=16384 c_sq=1 t0=5083072031 span= 520.9 ksum= 518.4 comm=207.2 moe=95.5 indexer=11.8 mhc=33.3 engram=5.4 smla=71.8 rope=8.5 dense=59.8 norm=2.4 quant=16.7 rest=5.9
+## dp0_pp0_tp0_dcp0_ep0_rank0.1795543370451362163.pt.trace.json
+ 0 execute_context_3(16384)_generatio t0=4686338269 span= 368.8 ksum= 340.5 comm=126.8 moe=60.2 indexer=26.8 mhc=18.9 engram=4.5 smla=23.2 rope=8.5 dense=59.8 norm=1.1 quant=1.7 rest=9.1
+ 1 execute_context_5(8478)_generation t0=4686338642 span= 238.2 ksum= 238.0 comm=101.2 moe=50.7 indexer=10.8 mhc=12.6 engram=3.4 smla=11.9 rope=4.5 dense=35.1 norm=0.6 quant=1.3 rest=5.8
+ 2 execute_context_3(16384)_generatio t0=4686338882 span= 308.2 ksum= 307.9 comm=123.4 moe=48.9 indexer=11.3 mhc=18.3 engram=4.9 smla=23.2 rope=8.4 dense=58.6 norm=1.0 quant=1.2 rest=8.6
+ 3 execute_context_3(16384)_generatio t0=4686339194 span= 350.8 ksum= 299.9 comm=121.8 moe=44.3 indexer=10.1 mhc=18.4 engram=4.7 smla=23.2 rope=8.5 dense=58.9 norm=1.1 quant=1.1 rest=8.0
+ 4 execute_context_4(4634)_generation t0=4686339550 span= 127.0 ksum= 126.8 comm=40.4 moe=33.1 indexer=6.3 mhc=8.6 engram=3.0 smla=6.7 rope=2.6 dense=21.3 norm=0.4 quant=0.4 rest=4.1
+ 5 execute_context_2(3702)_generation t0=4686339679 span= 148.5 ksum=  91.2 comm=29.3 moe=23.9 indexer=1.8 mhc=4.6 engram=2.9 smla=5.2 rope=2.1 dense=17.9 norm=0.4 quant=0.2 rest=3.1
+ 6 execute_context_2(6957)_generation t0=4686339863 span= 387.8 ksum= 308.0 comm=174.4 moe=55.6 indexer=14.3 mhc=9.4 engram=3.4 smla=9.5 rope=3.8 dense=30.6 norm=0.6 quant=1.5 rest=5.0
+ 7 execute_context_3(6305)_generation t0=4686340253 span= 144.6 ksum= 144.4 comm=50.2 moe=33.4 indexer=6.3 mhc=8.8 engram=3.0 smla=8.7 rope=3.4 dense=25.2 norm=0.5 quant=0.5 rest=4.5
+ 8 execute_context_4(11036)_generatio t0=4686340411 span= 357.2 ksum= 327.8 comm=149.9 moe=65.9 indexer=19.3 mhc=13.0 engram=3.9 smla=15.6 rope=5.7 dense=45.1 norm=0.8 quant=1.9 rest=6.7
+ 9 execute_context_1(4032)_generation t0=4686340771 span= 293.8 ksum= 293.7 comm=195.9 moe=47.3 indexer=11.0 mhc=4.6 engram=3.2 smla=5.8 rope=2.2 dense=17.9 norm=0.4 quant=1.3 rest=4.0
+10 execute_context_5(7295)_generation t0=4686341066 span= 317.2 ksum= 317.0 comm=184.4 moe=57.2 indexer=9.4 mhc=9.4 engram=3.3 smla=10.6 rope=3.9 dense=31.3 norm=0.6 quant=1.6 rest=5.3
+11 execute_context_1(3940)_generation t0=4686341386 span= 299.3 ksum= 299.2 comm=211.9 moe=47.7 indexer=0.7 mhc=4.5 engram=4.0 smla=5.4 rope=2.2 dense=18.1 norm=0.4 quant=1.3 rest=3.0
+13 execute_context_1(2748)_generation t0=4686342003 span= 298.1 ksum= 298.0 comm=218.9 moe=45.2 indexer=3.1 mhc=4.3 engram=2.9 smla=4.1 rope=1.6 dense=13.5 norm=0.3 quant=1.2 rest=2.8
+15 execute_context_4(6750)_generation t0=4686342615 span= 320.0 ksum= 319.8 comm=188.9 moe=56.1 indexer=13.1 mhc=9.0 engram=3.3 smla=9.5 rope=3.6 dense=28.9 norm=0.6 quant=1.6 rest=5.3
+16 execute_context_5(8768)_generation t0=4686342937 span= 332.1 ksum= 332.0 comm=184.3 moe=60.2 indexer=9.2 mhc=12.8 engram=4.0 smla=12.3 rope=4.6 dense=36.4 norm=0.7 quant=1.7 rest=5.6
+17 execute_context_3(10286)_generatio t0=4686343271 span= 337.4 ksum= 337.3 comm=182.6 moe=63.5 indexer=3.8 mhc=13.5 engram=3.3 smla=13.3 rope=5.4 dense=43.6 norm=0.7 quant=1.9 rest=5.6
+## dp1_pp0_tp0_dcp0_ep1_rank0.1795543370446497967.pt.trace.json
+ 0 execute_context_5(8157)_generation t0=4686338277 span= 360.1 ksum= 338.6 comm=198.4 moe=60.1 indexer=9.7 mhc=10.8 engram=3.3 smla=11.6 rope=4.4 dense=32.9 norm=0.6 quant=1.7 rest=5.1
+ 1 execute_context_3(10827)_generatio t0=4686338640 span= 240.1 ksum= 239.9 comm=88.0 moe=50.6 indexer=11.3 mhc=13.7 engram=4.0 smla=14.5 rope=5.7 dense=43.5 norm=0.7 quant=1.3 rest=6.5
+ 2 execute_context_3(1840)_generation t0=4686338883 span= 307.2 ksum= 307.0 comm=228.5 moe=48.1 indexer=4.5 mhc=3.1 engram=2.6 smla=3.3 rope=1.3 dense=11.2 norm=0.3 quant=1.2 rest=2.9
+ 4 execute_context_2(3539)_generation t0=4686339550 span= 127.0 ksum= 126.9 comm=51.7 moe=33.0 indexer=4.5 mhc=4.8 engram=3.3 smla=5.1 rope=2.2 dense=18.2 norm=0.4 quant=0.4 rest=3.3
+ 6 execute_context_6(14712)_generatio t0=4686339926 span= 324.7 ksum= 308.2 comm=115.2 moe=55.7 indexer=18.6 mhc=18.0 engram=4.2 smla=20.8 rope=7.7 dense=57.4 norm=1.0 quant=1.5 rest=8.3
+ 7 execute_context_2(2208)_generation t0=4686340255 span= 142.5 ksum= 142.3 comm=78.2 moe=33.0 indexer=2.6 mhc=4.4 engram=2.6 smla=3.5 rope=1.5 dense=13.3 norm=0.3 quant=0.5 rest=2.6
+ 8 execute_context_4(16384)_generatio t0=4686340398 span= 370.0 ksum= 326.8 comm=135.7 moe=66.0 indexer=2.0 mhc=18.8 engram=4.7 smla=21.2 rope=8.5 dense=59.2 norm=1.1 quant=1.9 rest=7.6
+ 9 execute_context_1(16384)_generatio t0=4686340773 span= 292.7 ksum= 292.7 comm=121.4 moe=47.8 indexer=2.3 mhc=18.4 engram=4.8 smla=22.3 rope=8.2 dense=57.4 norm=1.1 quant=1.3 rest=7.6
+10 execute_context_1(16384)_generatio t0=4686341069 span= 314.3 ksum= 314.1 comm=127.6 moe=57.5 indexer=4.4 mhc=19.1 engram=4.6 smla=22.4 rope=8.5 dense=59.4 norm=1.0 quant=1.7 rest=7.8
+11 execute_context_1(16384)_generatio t0=4686341388 span= 297.4 ksum= 297.3 comm=121.5 moe=48.1 indexer=5.9 mhc=18.5 engram=4.6 smla=22.7 rope=8.2 dense=57.5 norm=1.1 quant=1.3 rest=7.9
+12 execute_context_1(16384)_generatio t0=4686341689 span= 308.7 ksum= 284.2 comm=118.4 moe=36.8 indexer=7.7 mhc=18.4 engram=4.8 smla=23.0 rope=8.3 dense=57.2 norm=1.1 quant=1.0 rest=7.7
+13 execute_context_1(16384)_generatio t0=4686342003 span= 298.3 ksum= 298.3 comm=120.8 moe=45.8 indexer=9.5 mhc=18.4 engram=4.8 smla=22.7 rope=8.2 dense=57.7 norm=1.1 quant=1.2 rest=8.2
+14 execute_context_1(16384)_generatio t0=4686342306 span= 303.6 ksum= 287.5 comm=118.4 moe=36.7 indexer=11.5 mhc=18.3 engram=4.8 smla=22.6 rope=8.3 dense=57.1 norm=1.1 quant=1.0 rest=7.9
+15 execute_context_1(16384)_generatio t0=4686342615 span= 320.2 ksum= 320.0 comm=126.3 moe=56.2 indexer=13.2 mhc=18.8 engram=4.7 smla=22.4 rope=8.4 dense=58.9 norm=1.1 quant=1.6 rest=8.5
+16 execute_context_1(16384)_generatio t0=4686342939 span= 330.0 ksum= 329.8 comm=128.5 moe=60.1 indexer=15.2 mhc=19.2 engram=4.8 smla=22.7 rope=8.4 dense=59.4 norm=1.1 quant=1.8 rest=8.6
+17 execute_context_5(16384)_generatio t0=4686343273 span= 335.8 ksum= 335.5 comm=126.7 moe=63.4 indexer=17.6 mhc=19.2 engram=4.8 smla=23.5 rope=8.5 dense=59.6 norm=1.0 quant=1.9 rest=9.2

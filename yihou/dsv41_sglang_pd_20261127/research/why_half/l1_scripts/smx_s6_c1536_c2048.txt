@@ -1,0 +1,735 @@
+######## s6-p16d8-c1536
+== GAUGES (profiling-window avg; per-rank list then sum)
+p0 num_running_reqs: ranks=[2.27, 2.48, 2.19, 2.33] sum_avg=9.28 p90s=[4.0, 4.0, 4.0, 4.0]
+p1 num_running_reqs: ranks=[2.2, 2.42, 2.25, 2.27] sum_avg=9.14 p90s=[4.0, 4.0, 4.0, 4.0]
+p2 num_running_reqs: ranks=[2.2, 2.42, 2.33, 2.45] sum_avg=9.41 p90s=[4.0, 4.0, 4.0, 4.0]
+p3 num_running_reqs: ranks=[2.26, 2.24, 2.33, 2.21] sum_avg=9.05 p90s=[4.0, 4.0, 4.0, 4.0]
+d0 num_running_reqs: ranks=[91.71, 96.85, 93.18, 94.2] sum_avg=375.94 p90s=[114.0, 121.0, 116.0, 118.0]
+d1 num_running_reqs: ranks=[90.8, 87.69, 88.63, 88.38] sum_avg=355.50 p90s=[113.0, 106.0, 111.0, 108.0]
+p0 num_queue_reqs: ranks=[12.28, 12.32, 15.97, 13.48] sum_avg=54.05 p90s=[18.0, 19.0, 23.0, 18.0]
+p1 num_queue_reqs: ranks=[18.36, 10.97, 15.91, 14.33] sum_avg=59.57 p90s=[27.0, 19.0, 22.0, 20.0]
+p2 num_queue_reqs: ranks=[13.89, 12.62, 14.16, 12.67] sum_avg=53.34 p90s=[22.0, 24.0, 23.0, 22.0]
+p3 num_queue_reqs: ranks=[11.75, 13.88, 9.47, 13.94] sum_avg=49.05 p90s=[21.0, 20.0, 15.0, 24.0]
+d0 num_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 num_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p0 num_prefill_inflight_queue_reqs: ranks=[2.55, 2.91, 2.36, 2.8] sum_avg=10.63 p90s=[4.0, 5.0, 4.0, 5.0]
+p1 num_prefill_inflight_queue_reqs: ranks=[2.37, 2.79, 2.46, 2.48] sum_avg=10.10 p90s=[4.0, 5.0, 4.0, 4.0]
+p2 num_prefill_inflight_queue_reqs: ranks=[2.34, 2.76, 2.53, 2.69] sum_avg=10.32 p90s=[4.0, 5.0, 4.0, 5.0]
+p3 num_prefill_inflight_queue_reqs: ranks=[2.48, 2.48, 2.59, 2.66] sum_avg=10.21 p90s=[4.0, 4.0, 5.0, 4.0]
+d0 num_prefill_inflight_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 num_prefill_inflight_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p0 num_prefill_bootstrap_queue_reqs: ranks=[0.42, 0.51, 0.32, 0.43] sum_avg=1.68 p90s=[1.0, 1.0, 1.0, 1.0]
+p1 num_prefill_bootstrap_queue_reqs: ranks=[0.38, 0.42, 0.36, 0.38] sum_avg=1.54 p90s=[1.0, 1.0, 1.0, 1.0]
+p2 num_prefill_bootstrap_queue_reqs: ranks=[0.39, 0.5, 0.43, 0.42] sum_avg=1.74 p90s=[1.0, 1.0, 1.0, 1.0]
+p3 num_prefill_bootstrap_queue_reqs: ranks=[0.47, 0.41, 0.44, 0.42] sum_avg=1.74 p90s=[1.0, 1.0, 1.0, 1.0]
+d0 num_prefill_bootstrap_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 num_prefill_bootstrap_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p0 num_decode_transfer_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 num_decode_transfer_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 num_decode_transfer_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 num_decode_transfer_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 num_decode_transfer_queue_reqs: ranks=[36.18, 36.14, 37.62, 38.09] sum_avg=148.03 p90s=[45.0, 49.0, 48.0, 48.0]
+d1 num_decode_transfer_queue_reqs: ranks=[35.49, 36.55, 35.92, 36.87] sum_avg=144.83 p90s=[45.0, 50.0, 47.0, 49.0]
+p0 num_decode_prealloc_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 num_decode_prealloc_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 num_decode_prealloc_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 num_decode_prealloc_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 num_decode_prealloc_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 num_decode_prealloc_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p0 num_decode_deferred_kv_release_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 num_decode_deferred_kv_release_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 num_decode_deferred_kv_release_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 num_decode_deferred_kv_release_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 num_decode_deferred_kv_release_reqs: ranks=[0.01, 0.0, 0.0, 0.0] sum_avg=0.01 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 num_decode_deferred_kv_release_reqs: ranks=[0.0, 0.0, 0.0, 0.01] sum_avg=0.01 p90s=[0.0, 0.0, 0.0, 0.0]
+p0 token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.08 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.08 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.08 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.08 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 token_usage: ranks=[0.32, 0.34, 0.33, 0.33] sum_avg=1.32 p90s=[0.4, 0.4, 0.4, 0.4]
+d1 token_usage: ranks=[0.32, 0.31, 0.31, 0.31] sum_avg=1.26 p90s=[0.4, 0.4, 0.4, 0.4]
+p0 full_token_usage: ranks=[0.01, 0.01, 0.01, 0.01] sum_avg=0.03 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 full_token_usage: ranks=[0.01, 0.01, 0.01, 0.01] sum_avg=0.03 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 full_token_usage: ranks=[0.01, 0.01, 0.01, 0.01] sum_avg=0.03 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 full_token_usage: ranks=[0.01, 0.01, 0.01, 0.01] sum_avg=0.03 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 full_token_usage: ranks=[0.25, 0.27, 0.27, 0.28] sum_avg=1.08 p90s=[0.3, 0.3, 0.3, 0.3]
+d1 full_token_usage: ranks=[0.26, 0.27, 0.25, 0.26] sum_avg=1.05 p90s=[0.3, 0.3, 0.3, 0.3]
+p0 swa_token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.07 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 swa_token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.07 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 swa_token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.07 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 swa_token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.07 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 swa_token_usage: ranks=[0.32, 0.34, 0.33, 0.33] sum_avg=1.31 p90s=[0.4, 0.4, 0.4, 0.4]
+d1 swa_token_usage: ranks=[0.32, 0.31, 0.31, 0.31] sum_avg=1.25 p90s=[0.4, 0.4, 0.4, 0.4]
+p0 gen_throughput: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 gen_throughput: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 gen_throughput: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 gen_throughput: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 gen_throughput: ranks=[5188.86, 5461.65, 5258.52, 5311.56] sum_avg=21220.59 p90s=[5974.3, 6247.0, 6154.1, 6184.5]
+d1 gen_throughput: ranks=[5370.11, 5196.59, 5244.54, 5234.56] sum_avg=21045.80 p90s=[6220.9, 5953.8, 6142.5, 6065.1]
+p0 spec_accept_length: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 spec_accept_length: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 spec_accept_length: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 spec_accept_length: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 spec_accept_length: ranks=[3.51, 3.51, 3.5, 3.51] sum_avg=14.02 p90s=[3.6, 3.6, 3.6, 3.6]
+d1 spec_accept_length: ranks=[3.51, 3.51, 3.51, 3.51] sum_avg=14.03 p90s=[3.6, 3.6, 3.6, 3.6]
+p0 cache_hit_rate: ranks=[0.62, 0.67, 0.6, 0.63] sum_avg=2.51 p90s=[1.0, 1.0, 1.0, 1.0]
+p1 cache_hit_rate: ranks=[0.6, 0.66, 0.62, 0.61] sum_avg=2.48 p90s=[1.0, 1.0, 1.0, 1.0]
+p2 cache_hit_rate: ranks=[0.6, 0.66, 0.63, 0.65] sum_avg=2.54 p90s=[1.0, 1.0, 1.0, 1.0]
+p3 cache_hit_rate: ranks=[0.63, 0.61, 0.63, 0.6] sum_avg=2.47 p90s=[1.0, 1.0, 1.0, 1.0]
+d0 cache_hit_rate: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 cache_hit_rate: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p0 kv_used_tokens: ranks=[590507.07, 652822.45, 589322.32, 643256.85] sum_avg=2475908.68 p90s=[1033216.0, 1064857.6, 1057740.8, 1093273.6]
+p1 kv_used_tokens: ranks=[616349.58, 634037.37, 585201.73, 599462.45] sum_avg=2435051.13 p90s=[1104332.8, 1101568.0, 1069670.4, 1086054.4]
+p2 kv_used_tokens: ranks=[580582.74, 652633.51, 592001.05, 615414.01] sum_avg=2440631.31 p90s=[1051392.0, 1198259.2, 1062656.0, 1123072.0]
+p3 kv_used_tokens: ranks=[590684.61, 574838.18, 569750.09, 594626.75] sum_avg=2329899.64 p90s=[1062860.8, 1003468.8, 1006080.0, 1034675.2]
+d0 kv_used_tokens: ranks=[23275885.15, 24612101.67, 25041320.97, 26166628.64] sum_avg=99095936.43 p90s=[27598745.6, 30563328.0, 30687232.0, 31758592.0]
+d1 kv_used_tokens: ranks=[24230053.87, 24927862.13, 23072545.72, 24057734.39] sum_avg=96288196.11 p90s=[29188608.0, 30098432.0, 28567552.0, 30317056.0]
+p0 max_total_num_tokens: ranks=[82510336.0, 82510336.0, 82510336.0, 82510336.0] sum_avg=330041344.00 p90s=[82510336.0, 82510336.0, 82510336.0, 82510336.0]
+p1 max_total_num_tokens: ranks=[82510336.0, 82510336.0, 82510336.0, 82510336.0] sum_avg=330041344.00 p90s=[82510336.0, 82510336.0, 82510336.0, 82510336.0]
+p2 max_total_num_tokens: ranks=[82510336.0, 82510336.0, 82510336.0, 82510336.0] sum_avg=330041344.00 p90s=[82510336.0, 82510336.0, 82510336.0, 82510336.0]
+p3 max_total_num_tokens: ranks=[82510336.0, 82510336.0, 82510336.0, 82510336.0] sum_avg=330041344.00 p90s=[82510336.0, 82510336.0, 82510336.0, 82510336.0]
+d0 max_total_num_tokens: ranks=[92113152.0, 92113152.0, 92113152.0, 92113152.0] sum_avg=368452608.00 p90s=[92113152.0, 92113152.0, 92113152.0, 92113152.0]
+d1 max_total_num_tokens: ranks=[92113152.0, 92113152.0, 92113152.0, 92113152.0] sum_avg=368452608.00 p90s=[92113152.0, 92113152.0, 92113152.0, 92113152.0]
+p0 routing_keys_active: ranks=[100.12] sum_avg=100.12 p90s=[123.0]
+p1 routing_keys_active: ranks=[104.41] sum_avg=104.41 p90s=[127.0]
+p2 routing_keys_active: ranks=[99.8] sum_avg=99.80 p90s=[127.0]
+p3 routing_keys_active: ranks=[94.12] sum_avg=94.12 p90s=[118.0]
+d0 routing_keys_active: ranks=[569.84] sum_avg=569.84 p90s=[669.9]
+d1 routing_keys_active: ranks=[543.63] sum_avg=543.63 p90s=[639.0]
+p0 num_unique_running_routing_keys: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 num_unique_running_routing_keys: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 num_unique_running_routing_keys: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 num_unique_running_routing_keys: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 num_unique_running_routing_keys: ranks=[91.75, 96.91, 93.18, 94.25] sum_avg=376.09 p90s=[114.0, 121.0, 116.0, 118.0]
+d1 num_unique_running_routing_keys: ranks=[90.8, 87.73, 88.68, 88.39] sum_avg=355.60 p90s=[113.0, 106.0, 111.0, 108.0]
+== COUNTERS (window total, summed rate) nonzero
+d0 cached_tokens [device] total=8.86266e+09 rate=2.43448e+06/s
+d0 cuda_graph_passes [decode_cuda_graph] total=242832 rate=66.7033/s
+d0 decode_deferred_kv_release [drained] total=114 rate=8.1028/s
+d0 generation_tokens [] total=7.61478e+07 rate=20917/s
+d0 http_requests [] total=89511 rate=24.5877/s
+d0 http_responses [200] total=89422 rate=24.5633/s
+d0 http_responses [400] total=113 rate=11.0069/s
+d0 num_aborted_requests [] total=130 rate=12.2278/s
+d0 num_requests [] total=78508 rate=21.5653/s
+d0 num_transfer_failed_reqs [] total=119 rate=8.1057/s
+d0 process_cpu_seconds [] total=8196.41 rate=2.2515/s
+d0 prompt_tokens [] total=9.77098e+09 rate=2.68398e+06/s
+d0 realtime_tokens [decode] total=7.64449e+07 rate=20998.6/s
+d0 scheduler_idle_seconds [] total=26.2772 rate=0.0073/s
+d0 scheduler_iterations [] total=363837 rate=99.942/s
+d0 scheduler_process_cpu_seconds [] total=15016.2 rate=4.1247/s
+d0 scheduler_stage_seconds [get_next_batch_to_run] total=611.542 rate=0.168/s
+d0 scheduler_stage_seconds [idle] total=7.9373 rate=0.0021/s
+d0 scheduler_stage_seconds [other] total=18.5439 rate=0.0051/s
+d0 scheduler_stage_seconds [process_batch_result] total=13051.3 rate=3.585/s
+d0 scheduler_stage_seconds [process_input_requests] total=16.4767 rate=0.0045/s
+d0 scheduler_stage_seconds [process_queue] total=146.435 rate=0.0402/s
+d0 scheduler_stage_seconds [recv_requests] total=25.6277 rate=0.0071/s
+d0 scheduler_stage_seconds [run_batch] total=681.986 rate=0.1874/s
+d0 scheduler_stage_seconds [sanity_check_cache] total=1.5799 rate=0.0004/s
+d0 spec_verify_calls [] total=2.17192e+07 rate=5966.04/s
+d1 cached_tokens [device] total=8.7827e+09 rate=2.41235e+06/s
+d1 cuda_graph_passes [decode_cuda_graph] total=255188 rate=70.0927/s
+d1 decode_deferred_kv_release [drained] total=115 rate=7.3586/s
+d1 generation_tokens [] total=7.62583e+07 rate=20945.9/s
+d1 http_requests [] total=89517 rate=24.5877/s
+d1 http_responses [200] total=89414 rate=24.5594/s
+d1 http_responses [400] total=137 rate=12.7197/s
+d1 num_aborted_requests [] total=137 rate=12.7197/s
+d1 num_requests [] total=78511 rate=21.5647/s
+d1 num_transfer_failed_reqs [] total=126 rate=7.3642/s
+d1 process_cpu_seconds [] total=7948.52 rate=2.1832/s
+d1 prompt_tokens [] total=9.69946e+09 rate=2.66416e+06/s
+d1 realtime_tokens [decode] total=7.65562e+07 rate=21027.7/s
+d1 scheduler_idle_seconds [] total=29.4867 rate=0.0082/s
+d1 scheduler_iterations [] total=359118 rate=98.6391/s
+d1 scheduler_process_cpu_seconds [] total=15044.3 rate=4.1322/s
+d1 scheduler_stage_seconds [get_next_batch_to_run] total=644.301 rate=0.1769/s
+d1 scheduler_stage_seconds [idle] total=7.7767 rate=0.0021/s
+d1 scheduler_stage_seconds [other] total=19.2957 rate=0.0053/s
+d1 scheduler_stage_seconds [process_batch_result] total=12979.1 rate=3.565/s
+d1 scheduler_stage_seconds [process_input_requests] total=16.3339 rate=0.0045/s
+d1 scheduler_stage_seconds [process_queue] total=145.743 rate=0.04/s
+d1 scheduler_stage_seconds [recv_requests] total=28.3865 rate=0.0077/s
+d1 scheduler_stage_seconds [run_batch] total=721.941 rate=0.1984/s
+d1 scheduler_stage_seconds [sanity_check_cache] total=1.6456 rate=0.0004/s
+d1 spec_verify_calls [] total=2.17188e+07 rate=5965.51/s
+p0 cached_tokens [device] total=4.4855e+09 rate=1.23204e+06/s
+p0 cuda_graph_passes [prefill_none] total=28005 rate=7.6922/s
+p0 evicted_tokens [] total=2.13375e+08 rate=61503.1/s
+p0 failed_session_recoveries [] total=1 rate=0.0003/s
+p0 generation_tokens [] total=39396 rate=10.821/s
+p0 http_requests [] total=50492 rate=13.8687/s
+p0 http_responses [200] total=50446 rate=13.8561/s
+p0 http_responses [400] total=41 rate=3.915/s
+p0 num_aborted_requests [] total=41 rate=3.915/s
+p0 num_bootstrap_failed_reqs [] total=8 rate=0.7888/s
+p0 num_requests [] total=39415 rate=10.8262/s
+p0 num_transfer_failed_reqs [] total=4 rate=0.002/s
+p0 prefill_effective_tokens [device_hit] total=4.4855e+09 rate=1.23204e+06/s
+p0 prefill_effective_tokens [input] total=4.36991e+08 rate=120029/s
+p0 process_cpu_seconds [] total=4674.01 rate=1.2838/s
+p0 prompt_tokens [] total=4.92738e+09 rate=1.35342e+06/s
+p0 realtime_tokens [prefill_cache] total=4.4855e+09 rate=1.23204e+06/s
+p0 realtime_tokens [prefill_compute] total=4.36991e+08 rate=120029/s
+p0 scheduler_idle_seconds [] total=68.8138 rate=0.0189/s
+p0 scheduler_iterations [] total=200025 rate=54.9414/s
+p0 scheduler_process_cpu_seconds [] total=33669.9 rate=9.2482/s
+p0 scheduler_stage_seconds [get_next_batch_to_run] total=1804.33 rate=0.4955/s
+p0 scheduler_stage_seconds [idle] total=9.8804 rate=0.0028/s
+p0 scheduler_stage_seconds [other] total=9.8523 rate=0.0027/s
+p0 scheduler_stage_seconds [process_batch_result] total=320.761 rate=0.0882/s
+p0 scheduler_stage_seconds [process_input_requests] total=54.928 rate=0.0151/s
+p0 scheduler_stage_seconds [process_queue] total=126.228 rate=0.0347/s
+p0 scheduler_stage_seconds [recv_requests] total=13.2104 rate=0.0036/s
+p0 scheduler_stage_seconds [run_batch] total=12218.9 rate=3.3562/s
+p0 scheduler_stage_seconds [sanity_check_cache] total=3.6797 rate=0.001/s
+p1 cached_tokens [device] total=4.45949e+09 rate=1.2249e+06/s
+p1 cuda_graph_passes [prefill_none] total=28100 rate=7.7183/s
+p1 evicted_tokens [] total=1.95658e+08 rate=57688.7/s
+p1 generation_tokens [] total=38632 rate=10.6111/s
+p1 http_requests [] total=49720 rate=13.6567/s
+p1 http_responses [200] total=49681 rate=13.646/s
+p1 http_responses [400] total=43 rate=4.0531/s
+p1 num_aborted_requests [] total=43 rate=4.0531/s
+p1 num_bootstrap_failed_reqs [] total=4 rate=0.3944/s
+p1 num_requests [] total=38647 rate=10.6153/s
+p1 num_transfer_failed_reqs [] total=1 rate=0.1174/s
+p1 prefill_effective_tokens [device_hit] total=4.45949e+09 rate=1.2249e+06/s
+p1 prefill_effective_tokens [input] total=4.37e+08 rate=120032/s
+p1 process_cpu_seconds [] total=4636.08 rate=1.2734/s
+p1 prompt_tokens [] total=4.8996e+09 rate=1.34578e+06/s
+p1 realtime_tokens [prefill_cache] total=4.45949e+09 rate=1.2249e+06/s
+p1 realtime_tokens [prefill_compute] total=4.37e+08 rate=120032/s
+p1 scheduler_idle_seconds [] total=90.7505 rate=0.0249/s
+p1 scheduler_iterations [] total=274711 rate=75.4555/s
+p1 scheduler_process_cpu_seconds [] total=33490.4 rate=9.1989/s
+p1 scheduler_stage_seconds [get_next_batch_to_run] total=1704.6 rate=0.4682/s
+p1 scheduler_stage_seconds [idle] total=13.9656 rate=0.0039/s
+p1 scheduler_stage_seconds [other] total=10.2597 rate=0.0028/s
+p1 scheduler_stage_seconds [process_batch_result] total=310.499 rate=0.0853/s
+p1 scheduler_stage_seconds [process_input_requests] total=49.7431 rate=0.0136/s
+p1 scheduler_stage_seconds [process_queue] total=121.189 rate=0.0333/s
+p1 scheduler_stage_seconds [recv_requests] total=13.8313 rate=0.0038/s
+p1 scheduler_stage_seconds [run_batch] total=12335.5 rate=3.3883/s
+p1 scheduler_stage_seconds [sanity_check_cache] total=5.1254 rate=0.0014/s
+p2 cached_tokens [device] total=4.50015e+09 rate=1.23621e+06/s
+p2 cuda_graph_passes [prefill_none] total=27801 rate=7.637/s
+p2 evicted_tokens [] total=2.04657e+08 rate=59616/s
+p2 generation_tokens [] total=40181 rate=11.0379/s
+p2 http_requests [] total=51270 rate=14.0841/s
+p2 http_responses [200] total=51236 rate=14.0747/s
+p2 http_responses [400] total=45 rate=4.3111/s
+p2 num_aborted_requests [] total=45 rate=4.3111/s
+p2 num_bootstrap_failed_reqs [] total=16 rate=1.6004/s
+p2 num_requests [] total=40207 rate=11.045/s
+p2 num_transfer_failed_reqs [] total=1 rate=0.1188/s
+p2 prefill_effective_tokens [device_hit] total=4.50015e+09 rate=1.23621e+06/s
+p2 prefill_effective_tokens [input] total=4.31961e+08 rate=118661/s
+p2 process_cpu_seconds [] total=4604.77 rate=1.265/s
+p2 prompt_tokens [] total=4.9413e+09 rate=1.35739e+06/s
+p2 realtime_tokens [prefill_cache] total=4.50015e+09 rate=1.23621e+06/s
+p2 realtime_tokens [prefill_compute] total=4.31961e+08 rate=118661/s
+p2 scheduler_idle_seconds [] total=91.6207 rate=0.0251/s
+p2 scheduler_iterations [] total=271130 rate=74.4803/s
+p2 scheduler_process_cpu_seconds [] total=33846.9 rate=9.2978/s
+p2 scheduler_stage_seconds [get_next_batch_to_run] total=1748.91 rate=0.4804/s
+p2 scheduler_stage_seconds [idle] total=14.1007 rate=0.0039/s
+p2 scheduler_stage_seconds [other] total=10.446 rate=0.0029/s
+p2 scheduler_stage_seconds [process_batch_result] total=342.512 rate=0.0941/s
+p2 scheduler_stage_seconds [process_input_requests] total=48.2968 rate=0.0133/s
+p2 scheduler_stage_seconds [process_queue] total=124.165 rate=0.0341/s
+p2 scheduler_stage_seconds [recv_requests] total=14.4377 rate=0.004/s
+p2 scheduler_stage_seconds [run_batch] total=12256.2 rate=3.3669/s
+p2 scheduler_stage_seconds [sanity_check_cache] total=5.2659 rate=0.0016/s
+p3 cached_tokens [device] total=4.20383e+09 rate=1.15472e+06/s
+p3 cuda_graph_passes [prefill_none] total=27982 rate=7.6862/s
+p3 evicted_tokens [] total=2.28401e+08 rate=63134.1/s
+p3 failed_session_recoveries [] total=1 rate=0.0003/s
+p3 generation_tokens [] total=38560 rate=10.5918/s
+p3 http_requests [] total=49659 rate=13.6404/s
+p3 http_responses [200] total=49614 rate=13.6281/s
+p3 http_responses [400] total=46 rate=4.4069/s
+p3 num_aborted_requests [] total=46 rate=4.4069/s
+p3 num_bootstrap_failed_reqs [] total=14 rate=1.4034/s
+p3 num_requests [] total=38584 rate=10.5984/s
+p3 num_transfer_failed_reqs [] total=3 rate=0.0017/s
+p3 prefill_effective_tokens [device_hit] total=4.20383e+09 rate=1.15472e+06/s
+p3 prefill_effective_tokens [input] total=4.33866e+08 rate=119176/s
+p3 process_cpu_seconds [] total=4566.45 rate=1.2543/s
+p3 prompt_tokens [] total=4.64301e+09 rate=1.27535e+06/s
+p3 realtime_tokens [prefill_cache] total=4.20383e+09 rate=1.15472e+06/s
+p3 realtime_tokens [prefill_compute] total=4.33866e+08 rate=119176/s
+p3 scheduler_idle_seconds [] total=137.895 rate=0.038/s
+p3 scheduler_iterations [] total=412928 rate=113.424/s
+p3 scheduler_process_cpu_seconds [] total=33253.1 rate=9.1341/s
+p3 scheduler_stage_seconds [get_next_batch_to_run] total=1818.15 rate=0.4995/s
+p3 scheduler_stage_seconds [idle] total=21.8259 rate=0.006/s
+p3 scheduler_stage_seconds [other] total=12.9503 rate=0.0036/s
+p3 scheduler_stage_seconds [process_batch_result] total=296.86 rate=0.0815/s
+p3 scheduler_stage_seconds [process_input_requests] total=51.887 rate=0.0142/s
+p3 scheduler_stage_seconds [process_queue] total=116.611 rate=0.032/s
+p3 scheduler_stage_seconds [recv_requests] total=16.9579 rate=0.0047/s
+p3 scheduler_stage_seconds [run_batch] total=12219 rate=3.3563/s
+p3 scheduler_stage_seconds [sanity_check_cache] total=7.9217 rate=0.0021/s
+== HISTOGRAMS (count, mean=sum/count, per-rank p50/p90 est)
+d0 decode_deferred_kv_release_seconds [] n=115 mean=0.2638 sum=30.3323 p50=['0.0006', '0.0005', '0.0006', '0.0005'] p90=['0.0513', '0.0008', '0.0010', '0.0007']
+d0 e2e_request_latency_seconds [] n=78508 mean=24.47 sum=1.92131e+06 p50=['', '9.3631'] p90=['', '43.8176']
+d0 generation_tokens_histogram [] n=78508 mean=969.9 sum=7.61478e+07 p50=['427.7877'] p90=['2255.4951']
+d0 inter_token_latency_seconds [] n=76069402 mean=0.01797 sum=1.36677e+06 p50=['0.0150'] p90=['0.0247']
+d0 kv_transfer_alloc_ms [] n=78471 mean=1.768 sum=138745 p50=['1.4021', '1.4164', '1.3215', '1.3908'] p90=['1.8094', '1.7881', '1.6596', '1.7384']
+d0 kv_transfer_bootstrap_ms [] n=78471 mean=0.07889 sum=6190.64 p50=['0.0593', '0.0558', '0.0529', '0.0573'] p90=['0.1220', '0.1119', '0.1065', '0.1143']
+d0 per_stage_req_latency_seconds [decode_bootstrap] n=78471 mean=0.001847 sum=144.936 p50=['0.0014', '0.0014', '0.0014', '0.0014'] p90=['0.0020', '0.0020', '0.0018', '0.0019']
+d0 per_stage_req_latency_seconds [decode_prepare] n=78471 mean=0.0001235 sum=9.6875 p50=['0.0001', '0.0001', '0.0001', '0.0001'] p90=['0.0002', '0.0002', '0.0002', '0.0002']
+d0 per_stage_req_latency_seconds [decode_transferred] n=78374 mean=5.626 sum=440955 p50=['1.3891', '1.4111', '1.3989', '1.3891'] p90=['2.5415', '2.3395', '2.3874', '2.4637']
+d0 per_stage_req_latency_seconds [decode_waiting] n=78374 mean=0.0001949 sum=15.2739 p50=['0.0002', '0.0002', '0.0002', '0.0002'] p90=['0.0004', '0.0004', '0.0003', '0.0004']
+d0 per_stage_req_latency_seconds [fake_output] n=78374 mean=0.0004771 sum=37.3925 p50=['0.0005', '0.0005', '0.0005', '0.0005'] p90=['0.0007', '0.0007', '0.0007', '0.0007']
+d0 prompt_tokens_histogram [] n=78508 mean=1.245e+05 sum=9.77098e+09 p50=['92123.6952'] p90=['264085.3403']
+d0 queue_time_seconds [] n=78374 mean=0.0001949 sum=15.2739 p50=['0.0002', '0.0002', '0.0002', '0.0002'] p90=['0.0004', '0.0004', '0.0003', '0.0004']
+d0 request_time_per_output_token_seconds [] n=78236 mean=0.01842 sum=1440.81 p50=['0.0180'] p90=['0.0212']
+d0 time_to_first_token_seconds [] n=78374 mean=5.827 sum=456681 p50=['', '1.5142'] p90=['', '3.0014']
+d0 uncached_prompt_tokens_histogram [] n=78508 mean=1.157e+04 sum=9.08322e+08 p50=['2000.0000'] p90=['11349.3373']
+d1 decode_deferred_kv_release_seconds [] n=116 mean=0.2647 sum=30.7044 p50=['0.0006', '0.0006', '0.0005', '0.0007'] p90=['0.0027', '0.0008', '0.0020', '0.0360']
+d1 e2e_request_latency_seconds [] n=78511 mean=23.26 sum=1.82613e+06 p50=['', '8.8299'] p90=['', '44.3166']
+d1 generation_tokens_histogram [] n=78511 mean=971.3 sum=7.62583e+07 p50=['418.8923'] p90=['2286.8413']
+d1 inter_token_latency_seconds [] n=76179969 mean=0.01698 sum=1.29318e+06 p50=['0.0161'] p90=['0.0235']
+d1 kv_transfer_alloc_ms [] n=78476 mean=1.425 sum=111827 p50=['1.4018', '1.4254', '1.3823', '1.3544'] p90=['1.7782', '1.8215', '1.7529', '1.7035']
+d1 kv_transfer_bootstrap_ms [] n=78476 mean=0.05646 sum=4430.74 p50=['0.0531', '0.0593', '0.0541', '0.0484'] p90=['0.1056', '0.1137', '0.1090', '0.1016']
+d1 per_stage_req_latency_seconds [decode_bootstrap] n=78476 mean=0.001481 sum=116.258 p50=['0.0015', '0.0015', '0.0014', '0.0014'] p90=['0.0019', '0.0020', '0.0019', '0.0018']
+d1 per_stage_req_latency_seconds [decode_prepare] n=78476 mean=0.0001209 sum=9.4894 p50=['0.0001', '0.0001', '0.0001', '0.0001'] p90=['0.0002', '0.0002', '0.0002', '0.0002']
+d1 per_stage_req_latency_seconds [decode_transferred] n=78366 mean=5.58 sum=437276 p50=['1.3955', '1.3935', '1.3930', '1.3891'] p90=['2.2503', '2.3638', '2.2704', '2.3894']
+d1 per_stage_req_latency_seconds [decode_waiting] n=78366 mean=0.0002117 sum=16.5884 p50=['0.0002', '0.0002', '0.0002', '0.0002'] p90=['0.0004', '0.0004', '0.0004', '0.0004']
+d1 per_stage_req_latency_seconds [fake_output] n=78366 mean=0.0005091 sum=39.8928 p50=['0.0005', '0.0005', '0.0005', '0.0005'] p90=['0.0007', '0.0008', '0.0008', '0.0007']
+d1 prompt_tokens_histogram [] n=78511 mean=1.235e+05 sum=9.69946e+09 p50=['92358.2060'] p90=['262663.4990']
+d1 queue_time_seconds [] n=78366 mean=0.0002117 sum=16.5884 p50=['0.0002', '0.0002', '0.0002', '0.0002'] p90=['0.0004', '0.0004', '0.0004', '0.0004']
+d1 request_time_per_output_token_seconds [] n=78221 mean=0.01744 sum=1364.3 p50=['0.0173'] p90=['0.0194']
+d1 time_to_first_token_seconds [] n=78366 mean=5.66 sum=443515 p50=['', '1.4959'] p90=['', '3.1531']
+d1 uncached_prompt_tokens_histogram [] n=78511 mean=1.168e+04 sum=9.16758e+08 p50=['2016.4817'] p90=['11517.5118']
+p0 e2e_request_latency_seconds [] n=39415 mean=6.586 sum=259575 p50=['', '1.7571'] p90=['', '2.9451']
+p0 eviction_duration_seconds [] n=14552 mean=0.001213 sum=17.6449 p50=['0.0010', '0.0011', '0.0010', '0.0010'] p90=['0.0019', '0.0019', '0.0019', '0.0019']
+p0 generation_tokens_histogram [] n=39415 mean=0.9995 sum=39396 p50=['1.0000'] p90=['1.0000']
+p0 kv_transfer_alloc_ms [] n=39379 mean=0.004421 sum=174.112 p50=['0.0058', '0.0037', '0.0048', '0.0040'] p90=['0.0058', '0.0099', '0.0048', '0.0105']
+p0 kv_transfer_bootstrap_ms [] n=39379 mean=154.2 sum=6.07268e+06 p50=['0.7912', '0.8508', '0.7025', '0.7940'] p90=['500.0000', '500.0000', '500.0000', '500.0000']
+p0 kv_transfer_latency_ms [] n=39379 mean=471.6 sum=1.857e+07 p50=['500.0000', '500.0000', '500.0000', '500.0000'] p90=['654.1975', '649.6842', '644.4123', '648.9429']
+p0 kv_transfer_speed_gb_s [] n=39379 mean=3.852 sum=151678 p50=['0.4271', '0.4494', '0.4546', '0.4419'] p90=['13.8731', '14.1573', '16.5559', '14.7255']
+p0 kv_transfer_total_mb [] n=39379 mean=216.2 sum=8.51407e+06 p50=['160.5613', '175.9878', '177.0849', '163.1376'] p90=['426.5156', '407.9078', '449.5904', '438.7761']
+p0 per_stage_req_latency_seconds [chunked_prefill] n=26578 mean=0.581 sum=15440.9 p50=['0.5100', '0.5094', '0.5096', '0.5107'] p90=['0.9604', '0.9352', '0.9388', '0.9430']
+p0 per_stage_req_latency_seconds [prefill_bootstrap] n=39457 mean=0.1541 sum=6080.08 p50=['0.0008', '0.0009', '0.0007', '0.0008'] p90=['0.4998', '0.4929', '0.4995', '0.4982']
+p0 per_stage_req_latency_seconds [prefill_forward] n=39398 mean=1.325 sum=52222 p50=['0.9927', '0.9940', '0.9972', '0.9962'] p90=['1.5170', '1.1722', '1.5172', '1.4180']
+p0 per_stage_req_latency_seconds [prefill_transfer_kv_cache] n=39379 mean=0.4699 sum=18504.2 p50=['0.4863', '0.4807', '0.4880', '0.4857'] p90=['0.5690', '0.5706', '0.5660', '0.5735']
+p0 prompt_tokens_histogram [] n=39415 mean=1.25e+05 sum=4.92738e+09 p50=['97827.9594'] p90=['256914.7079']
+p0 queue_time_seconds [] n=39407 mean=4.054 sum=159773 p50=['0.0164', '0.0153', '0.0169', '0.0147'] p90=['0.5930', '0.0291', '0.5405', '0.4408']
+p0 uncached_prompt_tokens_histogram [] n=39415 mean=1.121e+04 sum=4.41887e+08 p50=['2055.1602'] p90=['12301.5652']
+p1 e2e_request_latency_seconds [] n=38647 mean=7.107 sum=274653 p50=['', '1.6959'] p90=['', '3.1548']
+p1 eviction_duration_seconds [] n=13504 mean=0.001162 sum=15.6967 p50=['0.0009', '0.0010', '0.0010', '0.0010'] p90=['0.0018', '0.0019', '0.0019', '0.0019']
+p1 generation_tokens_histogram [] n=38647 mean=0.9996 sum=38632 p50=['0.9999'] p90=['0.9999']
+p1 kv_transfer_alloc_ms [] n=38630 mean=0.003966 sum=153.207 p50=['0.0058', '0.0047', '0.0047', '0.0050'] p90=['0.0058', '0.0047', '0.0047', '0.0050']
+p1 kv_transfer_bootstrap_ms [] n=38630 mean=145.2 sum=5.60903e+06 p50=['0.7131', '0.7973', '0.7199', '0.7697'] p90=['488.5015', '500.0000', '500.0000', '500.0000']
+p1 kv_transfer_latency_ms [] n=38630 mean=453 sum=1.75008e+07 p50=['500.0000', '500.0000', '500.0000', '500.0000'] p90=['653.2465', '640.7962', '649.2467', '636.8508']
+p1 kv_transfer_speed_gb_s [] n=38630 mean=3.553 sum=137238 p50=['0.4390', '0.4334', '0.4066', '0.4370'] p90=['12.5277', '12.8956', '12.7723', '14.1651']
+p1 kv_transfer_total_mb [] n=38630 mean=219.1 sum=8.46462e+06 p50=['170.6680', '162.7159', '159.7177', '165.4347'] p90=['457.9788', '410.9986', '433.5700', '455.9741']
+p1 per_stage_req_latency_seconds [chunked_prefill] n=26565 mean=0.5769 sum=15324.6 p50=['0.5095', '0.5092', '0.5095', '0.5084'] p90=['0.9122', '0.9253', '0.9424', '0.9430']
+p1 per_stage_req_latency_seconds [prefill_bootstrap] n=38685 mean=0.1452 sum=5617.78 p50=['0.0007', '0.0008', '0.0007', '0.0008'] p90=['0.4890', '0.4956', '0.5043', '0.4912']
+p1 per_stage_req_latency_seconds [prefill_forward] n=38635 mean=1.328 sum=51310.5 p50=['0.9911', '0.9931', '0.9964', '0.9948'] p90=['1.3895', '1.1794', '1.4620', '1.4453']
+p1 per_stage_req_latency_seconds [prefill_transfer_kv_cache] n=38630 mean=0.4515 sum=17442.4 p50=['0.4909', '0.4875', '0.4936', '0.4886'] p90=['0.5707', '0.5705', '0.5713', '0.5652']
+p1 prompt_tokens_histogram [] n=38647 mean=1.268e+05 sum=4.8996e+09 p50=['91989.3924'] p90=['268953.4636']
+p1 queue_time_seconds [] n=38642 mean=4.625 sum=178734 p50=['0.0193', '0.0146', '0.0159', '0.0149'] p90=['0.1772', '0.0291', '0.5414', '0.5502']
+p1 uncached_prompt_tokens_histogram [] n=38647 mean=1.139e+04 sum=4.40113e+08 p50=['2059.1531'] p90=['11847.0455']
+p2 e2e_request_latency_seconds [] n=40207 mean=6.338 sum=254837 p50=['', '1.8147'] p90=['', '3.1533']
+p2 eviction_duration_seconds [] n=14002 mean=0.001213 sum=16.9852 p50=['0.0010', '0.0010', '0.0011', '0.0010'] p90=['0.0019', '0.0019', '0.0019', '0.0019']
+p2 generation_tokens_histogram [] n=40207 mean=0.9994 sum=40181 p50=['1.0001'] p90=['1.0001']
+p2 kv_transfer_alloc_ms [] n=40179 mean=0.003947 sum=158.599 p50=['0.0051', '0.0046', '0.0059', '0.0045'] p90=['0.0051', '0.0046', '0.0059', '0.0045']
+p2 kv_transfer_bootstrap_ms [] n=40179 mean=156.7 sum=6.29408e+06 p50=['0.7438', '0.7836', '0.7602', '0.7643'] p90=['500.0000', '500.0000', '500.0000', '500.0000']
+p2 kv_transfer_latency_ms [] n=40179 mean=428 sum=1.71964e+07 p50=['500.0000', '500.0000', '500.0000', '500.0000'] p90=['644.9390', '627.2465', '632.3358', '632.9923']
+p2 kv_transfer_speed_gb_s [] n=40179 mean=3.594 sum=144389 p50=['0.4183', '0.4261', '0.4347', '0.4182'] p90=['11.1831', '11.0484', '15.1199', '13.7929']
+p2 kv_transfer_total_mb [] n=40179 mean=212.9 sum=8.55417e+06 p50=['166.6621', '143.5655', '156.8802', '133.1912'] p90=['453.0745', '459.7247', '432.0125', '440.4808']
+p2 per_stage_req_latency_seconds [chunked_prefill] n=26246 mean=0.5802 sum=15229.2 p50=['0.5137', '0.5138', '0.5131', '0.5141'] p90=['0.9403', '0.9274', '0.9367', '0.9267']
+p2 per_stage_req_latency_seconds [prefill_bootstrap] n=40242 mean=0.1566 sum=6299.89 p50=['0.0007', '0.0008', '0.0008', '0.0008'] p90=['0.4957', '0.4959', '0.5010', '0.5088']
+p2 per_stage_req_latency_seconds [prefill_forward] n=40184 mean=1.323 sum=53153.8 p50=['1.0074', '1.0121', '1.0076', '1.0129'] p90=['1.4503', '1.1905', '1.1851', '1.1867']
+p2 per_stage_req_latency_seconds [prefill_transfer_kv_cache] n=40179 mean=0.4264 sum=17131.8 p50=['0.5028', '0.4991', '0.4933', '0.4931'] p90=['0.6018', '0.6030', '0.5935', '0.5976']
+p2 prompt_tokens_histogram [] n=40207 mean=1.229e+05 sum=4.9413e+09 p50=['82946.1211'] p90=['270449.1769']
+p2 queue_time_seconds [] n=40181 mean=3.569 sum=143422 p50=['0.0183', '0.0128', '0.0151', '0.0163'] p90=['0.5735', '0.0313', '0.2759', '0.0286']
+p2 uncached_prompt_tokens_histogram [] n=40207 mean=1.097e+04 sum=4.41144e+08 p50=['1854.9278'] p90=['10162.2434']
+p3 e2e_request_latency_seconds [] n=38584 mean=6.322 sum=243929 p50=['', '1.7483'] p90=['', '3.0322']
+p3 eviction_duration_seconds [] n=15471 mean=0.001227 sum=18.9776 p50=['0.0011', '0.0010', '0.0010', '0.0011'] p90=['0.0019', '0.0019', '0.0019', '0.0019']
+p3 generation_tokens_histogram [] n=38584 mean=0.9994 sum=38560 p50=['1.0000'] p90=['1.0000']
+p3 kv_transfer_alloc_ms [] n=38552 mean=0.004324 sum=166.684 p50=['0.0037', '0.0060', '0.0047', '0.0058'] p90=['0.0097', '0.0060', '0.0047', '0.0058']
+p3 kv_transfer_bootstrap_ms [] n=38552 mean=155.2 sum=5.98208e+06 p50=['0.8123', '0.7702', '0.7604', '0.7420'] p90=['500.0000', '500.0000', '500.0000', '484.3833']
+p3 kv_transfer_latency_ms [] n=38552 mean=464.2 sum=1.78966e+07 p50=['500.0000', '500.0000', '500.0000', '500.0000'] p90=['645.6851', '645.4388', '642.7284', '646.3990']
+p3 kv_transfer_speed_gb_s [] n=38552 mean=3.83 sum=147666 p50=['0.4406', '0.4170', '0.4247', '0.4469'] p90=['13.6152', '12.7523', '16.2369', '15.9656']
+p3 kv_transfer_total_mb [] n=38552 mean=208.9 sum=8.05447e+06 p50=['165.8120', '161.2930', '151.0299', '157.8705'] p90=['436.6133', '412.6801', '415.1619', '431.7423']
+p3 per_stage_req_latency_seconds [chunked_prefill] n=26321 mean=0.5817 sum=15311.8 p50=['0.5107', '0.5099', '0.5100', '0.5101'] p90=['0.9438', '0.9419', '0.9468', '0.9283']
+p3 per_stage_req_latency_seconds [prefill_bootstrap] n=38625 mean=0.155 sum=5988.77 p50=['0.0008', '0.0008', '0.0008', '0.0007'] p90=['0.4989', '0.4953', '0.4920', '0.4939']
+p3 per_stage_req_latency_seconds [prefill_forward] n=38564 mean=1.326 sum=51139.7 p50=['0.9950', '0.9926', '1.0028', '0.9930'] p90=['1.4412', '1.4453', '1.4168', '1.3912']
+p3 per_stage_req_latency_seconds [prefill_transfer_kv_cache] n=38552 mean=0.4628 sum=17840.4 p50=['0.4914', '0.4940', '0.4887', '0.4884'] p90=['0.5755', '0.5739', '0.5659', '0.5773']
+p3 prompt_tokens_histogram [] n=38584 mean=1.203e+05 sum=4.64301e+09 p50=['90532.0994'] p90=['251597.1010']
+p3 queue_time_seconds [] n=38571 mean=3.673 sum=141658 p50=['0.0149', '0.0161', '0.0131', '0.0149'] p90=['0.5402', '0.5220', '0.5034', '0.5081']
+p3 uncached_prompt_tokens_histogram [] n=38584 mean=1.138e+04 sum=4.39182e+08 p50=['2084.0989'] p90=['12281.1351']
+######## s6-p16d8-c2048
+== GAUGES (profiling-window avg; per-rank list then sum)
+p0 num_running_reqs: ranks=[2.66, 2.46, 2.48, 2.43] sum_avg=10.03 p90s=[4.0, 4.0, 4.0, 4.0]
+p1 num_running_reqs: ranks=[2.4, 2.45, 2.23, 2.32] sum_avg=9.39 p90s=[4.0, 4.0, 4.0, 4.0]
+p2 num_running_reqs: ranks=[2.42, 2.32, 2.39, 2.3] sum_avg=9.42 p90s=[4.0, 4.0, 4.0, 4.0]
+p3 num_running_reqs: ranks=[2.26, 2.43, 2.41, 2.36] sum_avg=9.46 p90s=[4.0, 4.0, 4.0, 4.0]
+d0 num_running_reqs: ranks=[96.84, 98.53, 96.56, 98.01] sum_avg=389.94 p90s=[117.0, 117.0, 116.0, 117.0]
+d1 num_running_reqs: ranks=[97.28, 96.52, 94.97, 94.67] sum_avg=383.44 p90s=[116.0, 121.0, 112.0, 113.0]
+p0 num_queue_reqs: ranks=[40.74, 47.35, 45.08, 45.6] sum_avg=178.76 p90s=[58.0, 60.0, 56.0, 57.0]
+p1 num_queue_reqs: ranks=[43.5, 42.49, 48.0, 46.71] sum_avg=180.71 p90s=[57.0, 62.0, 61.0, 59.0]
+p2 num_queue_reqs: ranks=[45.15, 47.11, 44.6, 43.5] sum_avg=180.37 p90s=[59.0, 63.0, 66.0, 58.0]
+p3 num_queue_reqs: ranks=[47.38, 44.12, 47.64, 45.33] sum_avg=184.48 p90s=[58.0, 56.0, 59.0, 57.0]
+d0 num_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 num_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p0 num_prefill_inflight_queue_reqs: ranks=[2.95, 2.66, 2.68, 2.67] sum_avg=10.97 p90s=[5.0, 4.0, 5.0, 4.0]
+p1 num_prefill_inflight_queue_reqs: ranks=[2.68, 2.74, 2.37, 2.6] sum_avg=10.38 p90s=[4.0, 5.0, 4.0, 4.0]
+p2 num_prefill_inflight_queue_reqs: ranks=[2.61, 2.48, 2.5, 2.58] sum_avg=10.18 p90s=[5.0, 4.0, 4.0, 4.0]
+p3 num_prefill_inflight_queue_reqs: ranks=[2.34, 2.66, 2.58, 2.53] sum_avg=10.11 p90s=[4.0, 5.0, 4.0, 4.0]
+d0 num_prefill_inflight_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 num_prefill_inflight_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p0 num_prefill_bootstrap_queue_reqs: ranks=[0.69, 0.64, 0.84, 0.78] sum_avg=2.96 p90s=[2.0, 2.0, 2.0, 2.0]
+p1 num_prefill_bootstrap_queue_reqs: ranks=[0.71, 0.64, 0.58, 0.58] sum_avg=2.51 p90s=[2.0, 2.0, 2.0, 2.0]
+p2 num_prefill_bootstrap_queue_reqs: ranks=[0.7, 0.62, 0.62, 0.64] sum_avg=2.58 p90s=[2.0, 2.0, 2.0, 2.0]
+p3 num_prefill_bootstrap_queue_reqs: ranks=[0.63, 0.74, 0.72, 0.63] sum_avg=2.72 p90s=[2.0, 2.0, 2.0, 2.0]
+d0 num_prefill_bootstrap_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 num_prefill_bootstrap_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p0 num_decode_transfer_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 num_decode_transfer_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 num_decode_transfer_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 num_decode_transfer_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 num_decode_transfer_queue_reqs: ranks=[97.65, 108.44, 96.08, 95.09] sum_avg=397.26 p90s=[120.0, 130.0, 124.0, 122.0]
+d1 num_decode_transfer_queue_reqs: ranks=[100.75, 99.22, 100.34, 105.82] sum_avg=406.12 p90s=[122.0, 131.0, 127.0, 139.0]
+p0 num_decode_prealloc_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 num_decode_prealloc_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 num_decode_prealloc_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 num_decode_prealloc_queue_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 num_decode_prealloc_queue_reqs: ranks=[0.08, 0.0, 0.0, 0.0] sum_avg=0.09 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 num_decode_prealloc_queue_reqs: ranks=[0.0, 2.16, 0.11, 3.6] sum_avg=5.87 p90s=[0.0, 4.0, 0.0, 15.0]
+p0 num_decode_deferred_kv_release_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 num_decode_deferred_kv_release_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 num_decode_deferred_kv_release_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 num_decode_deferred_kv_release_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 num_decode_deferred_kv_release_reqs: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 num_decode_deferred_kv_release_reqs: ranks=[0.0, 0.0, 0.01, 0.0] sum_avg=0.01 p90s=[0.0, 0.0, 0.0, 0.0]
+p0 token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.08 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.08 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.08 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.08 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 token_usage: ranks=[0.42, 0.45, 0.41, 0.43] sum_avg=1.71 p90s=[0.5, 0.5, 0.5, 0.5]
+d1 token_usage: ranks=[0.45, 0.43, 0.43, 0.46] sum_avg=1.76 p90s=[0.5, 0.5, 0.5, 0.5]
+p0 full_token_usage: ranks=[0.01, 0.01, 0.01, 0.01] sum_avg=0.03 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 full_token_usage: ranks=[0.01, 0.01, 0.01, 0.01] sum_avg=0.03 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 full_token_usage: ranks=[0.01, 0.01, 0.01, 0.01] sum_avg=0.03 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 full_token_usage: ranks=[0.01, 0.01, 0.01, 0.01] sum_avg=0.03 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 full_token_usage: ranks=[0.4, 0.44, 0.38, 0.4] sum_avg=1.62 p90s=[0.5, 0.5, 0.4, 0.5]
+d1 full_token_usage: ranks=[0.43, 0.42, 0.41, 0.45] sum_avg=1.71 p90s=[0.5, 0.5, 0.5, 0.5]
+p0 swa_token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.07 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 swa_token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.07 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 swa_token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.07 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 swa_token_usage: ranks=[0.02, 0.02, 0.02, 0.02] sum_avg=0.07 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 swa_token_usage: ranks=[0.41, 0.42, 0.41, 0.41] sum_avg=1.65 p90s=[0.5, 0.5, 0.5, 0.5]
+d1 swa_token_usage: ranks=[0.41, 0.41, 0.41, 0.41] sum_avg=1.65 p90s=[0.5, 0.5, 0.5, 0.5]
+p0 gen_throughput: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 gen_throughput: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 gen_throughput: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 gen_throughput: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 gen_throughput: ranks=[5459.15, 5567.74, 5446.43, 5529.92] sum_avg=22003.23 p90s=[6282.1, 6277.5, 6243.6, 6254.1]
+d1 gen_throughput: ranks=[5571.3, 5518.9, 5451.83, 5432.6] sum_avg=21974.63 p90s=[6288.4, 6353.3, 6198.6, 6187.1]
+p0 spec_accept_length: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 spec_accept_length: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 spec_accept_length: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 spec_accept_length: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 spec_accept_length: ranks=[3.51, 3.51, 3.51, 3.51] sum_avg=14.05 p90s=[3.6, 3.6, 3.6, 3.6]
+d1 spec_accept_length: ranks=[3.51, 3.51, 3.51, 3.51] sum_avg=14.04 p90s=[3.6, 3.6, 3.6, 3.6]
+p0 cache_hit_rate: ranks=[0.68, 0.65, 0.64, 0.64] sum_avg=2.62 p90s=[1.0, 1.0, 1.0, 1.0]
+p1 cache_hit_rate: ranks=[0.62, 0.65, 0.6, 0.61] sum_avg=2.48 p90s=[1.0, 1.0, 1.0, 1.0]
+p2 cache_hit_rate: ranks=[0.63, 0.61, 0.62, 0.62] sum_avg=2.48 p90s=[1.0, 1.0, 1.0, 1.0]
+p3 cache_hit_rate: ranks=[0.6, 0.64, 0.62, 0.64] sum_avg=2.51 p90s=[1.0, 1.0, 1.0, 1.0]
+d0 cache_hit_rate: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d1 cache_hit_rate: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p0 kv_used_tokens: ranks=[576192.86, 596518.65, 588977.75, 591274.9] sum_avg=2352964.15 p90s=[990822.4, 1014784.0, 998400.0, 1008896.0]
+p1 kv_used_tokens: ranks=[594317.46, 547582.26, 577961.27, 560008.81] sum_avg=2279869.80 p90s=[1022310.4, 939724.8, 1023283.2, 945331.2]
+p2 kv_used_tokens: ranks=[554547.2, 537211.63, 521333.28, 549109.62] sum_avg=2162201.73 p90s=[940800.0, 929024.0, 903424.0, 941670.4]
+p3 kv_used_tokens: ranks=[556123.14, 551956.48, 525355.21, 543624.02] sum_avg=2177058.85 p90s=[963072.0, 949504.0, 886963.2, 929280.0]
+d0 kv_used_tokens: ranks=[36687311.7, 40802426.43, 35030638.8, 37141626.31] sum_avg=149662003.23 p90s=[42306560.0, 46415104.0, 40591360.0, 43132416.0]
+d1 kv_used_tokens: ranks=[39854235.14, 38489612.87, 37433080.0, 41299643.61] sum_avg=157076571.62 p90s=[46233344.0, 45324800.0, 43211008.0, 47206144.0]
+p0 max_total_num_tokens: ranks=[82510336.0, 82510336.0, 82510336.0, 82510336.0] sum_avg=330041344.00 p90s=[82510336.0, 82510336.0, 82510336.0, 82510336.0]
+p1 max_total_num_tokens: ranks=[82510336.0, 82510336.0, 82510336.0, 82510336.0] sum_avg=330041344.00 p90s=[82510336.0, 82510336.0, 82510336.0, 82510336.0]
+p2 max_total_num_tokens: ranks=[82510336.0, 82510336.0, 82510336.0, 82510336.0] sum_avg=330041344.00 p90s=[82510336.0, 82510336.0, 82510336.0, 82510336.0]
+p3 max_total_num_tokens: ranks=[82510336.0, 82510336.0, 82510336.0, 82510336.0] sum_avg=330041344.00 p90s=[82510336.0, 82510336.0, 82510336.0, 82510336.0]
+d0 max_total_num_tokens: ranks=[92113152.0, 92113152.0, 92113152.0, 92113152.0] sum_avg=368452608.00 p90s=[92113152.0, 92113152.0, 92113152.0, 92113152.0]
+d1 max_total_num_tokens: ranks=[92113152.0, 92113152.0, 92113152.0, 92113152.0] sum_avg=368452608.00 p90s=[92113152.0, 92113152.0, 92113152.0, 92113152.0]
+p0 routing_keys_active: ranks=[230.49] sum_avg=230.49 p90s=[284.0]
+p1 routing_keys_active: ranks=[228.01] sum_avg=228.01 p90s=[303.0]
+p2 routing_keys_active: ranks=[227.57] sum_avg=227.57 p90s=[294.0]
+p3 routing_keys_active: ranks=[232.65] sum_avg=232.65 p90s=[290.0]
+d0 routing_keys_active: ranks=[834.43] sum_avg=834.43 p90s=[957.0]
+d1 routing_keys_active: ranks=[842.38] sum_avg=842.38 p90s=[1058.7]
+p0 num_unique_running_routing_keys: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p1 num_unique_running_routing_keys: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p2 num_unique_running_routing_keys: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+p3 num_unique_running_routing_keys: ranks=[0.0, 0.0, 0.0, 0.0] sum_avg=0.00 p90s=[0.0, 0.0, 0.0, 0.0]
+d0 num_unique_running_routing_keys: ranks=[96.9, 98.59, 96.63, 98.1] sum_avg=390.22 p90s=[117.0, 117.0, 116.0, 117.0]
+d1 num_unique_running_routing_keys: ranks=[97.33, 96.59, 95.04, 94.72] sum_avg=383.67 p90s=[116.0, 121.0, 112.0, 113.0]
+== COUNTERS (window total, summed rate) nonzero
+d0 cached_tokens [device] total=8.76889e+09 rate=2.40859e+06/s
+d0 cuda_graph_passes [decode_cuda_graph] total=241942 rate=66.4553/s
+d0 decode_deferred_kv_release [drained] total=384 rate=0.1054/s
+d0 generation_tokens [] total=7.97476e+07 rate=21904.6/s
+d0 http_requests [] total=94441 rate=25.9405/s
+d0 http_responses [200] total=94084 rate=25.8424/s
+d0 http_responses [400] total=390 rate=0.1071/s
+d0 num_aborted_requests [] total=507 rate=0.1393/s
+d0 num_requests [] total=83078 rate=22.8194/s
+d0 num_transfer_failed_reqs [] total=384 rate=0.1054/s
+d0 process_cpu_seconds [] total=8637.8 rate=2.3726/s
+d0 prompt_tokens [] total=9.75045e+09 rate=2.6782e+06/s
+d0 realtime_tokens [decode] total=8.00619e+07 rate=21991/s
+d0 scheduler_idle_seconds [] total=27.2587 rate=0.0075/s
+d0 scheduler_iterations [] total=357537 rate=98.2062/s
+d0 scheduler_process_cpu_seconds [] total=15058 rate=4.1361/s
+d0 scheduler_stage_seconds [get_next_batch_to_run] total=586.471 rate=0.1612/s
+d0 scheduler_stage_seconds [idle] total=7.4213 rate=0.002/s
+d0 scheduler_stage_seconds [other] total=18.6922 rate=0.0052/s
+d0 scheduler_stage_seconds [process_batch_result] total=13069.6 rate=3.5899/s
+d0 scheduler_stage_seconds [process_input_requests] total=17.2456 rate=0.0048/s
+d0 scheduler_stage_seconds [process_queue] total=170.373 rate=0.0468/s
+d0 scheduler_stage_seconds [recv_requests] total=25.7414 rate=0.007/s
+d0 scheduler_stage_seconds [run_batch] total=665.787 rate=0.1828/s
+d0 scheduler_stage_seconds [sanity_check_cache] total=1.6107 rate=0.0004/s
+d0 spec_verify_calls [] total=2.27113e+07 rate=6238.21/s
+d1 cached_tokens [device] total=8.68288e+09 rate=2.38499e+06/s
+d1 cuda_graph_passes [decode_cuda_graph] total=245885 rate=67.5391/s
+d1 decode_deferred_kv_release [drained] total=408 rate=0.112/s
+d1 generation_tokens [] total=7.96516e+07 rate=21878.5/s
+d1 http_requests [] total=94418 rate=25.9346/s
+d1 http_responses [200] total=94073 rate=25.8398/s
+d1 http_responses [400] total=401 rate=0.1101/s
+d1 num_aborted_requests [] total=504 rate=0.1384/s
+d1 num_requests [] total=83076 rate=22.8191/s
+d1 num_transfer_failed_reqs [] total=409 rate=0.1123/s
+d1 process_cpu_seconds [] total=8467.74 rate=2.3259/s
+d1 prompt_tokens [] total=9.69453e+09 rate=2.66287e+06/s
+d1 realtime_tokens [decode] total=7.99659e+07 rate=21964.8/s
+d1 scheduler_idle_seconds [] total=27.1284 rate=0.0075/s
+d1 scheduler_iterations [] total=357020 rate=98.0655/s
+d1 scheduler_process_cpu_seconds [] total=15068.9 rate=4.139/s
+d1 scheduler_stage_seconds [get_next_batch_to_run] total=606.311 rate=0.1665/s
+d1 scheduler_stage_seconds [idle] total=7.2838 rate=0.002/s
+d1 scheduler_stage_seconds [other] total=18.9895 rate=0.0053/s
+d1 scheduler_stage_seconds [process_batch_result] total=13031.1 rate=3.5794/s
+d1 scheduler_stage_seconds [process_input_requests] total=16.9873 rate=0.0046/s
+d1 scheduler_stage_seconds [process_queue] total=173.657 rate=0.0476/s
+d1 scheduler_stage_seconds [recv_requests] total=27.9794 rate=0.0076/s
+d1 scheduler_stage_seconds [run_batch] total=679.141 rate=0.1865/s
+d1 scheduler_stage_seconds [sanity_check_cache] total=1.665 rate=0.0004/s
+d1 spec_verify_calls [] total=2.27062e+07 rate=6236.89/s
+p0 cached_tokens [device] total=4.73558e+09 rate=1.30059e+06/s
+p0 cuda_graph_passes [prefill_none] total=28543 rate=7.8392/s
+p0 evicted_tokens [] total=4.25311e+08 rate=116809/s
+p0 generation_tokens [] total=44587 rate=12.2455/s
+p0 http_requests [] total=56177 rate=15.4287/s
+p0 http_responses [200] total=56079 rate=15.4018/s
+p0 http_responses [400] total=100 rate=0.0275/s
+p0 num_aborted_requests [] total=100 rate=0.0275/s
+p0 num_bootstrap_failed_reqs [] total=103 rate=0.0283/s
+p0 num_requests [] total=44692 rate=12.2744/s
+p0 num_transfer_failed_reqs [] total=4 rate=0.0011/s
+p0 prefill_effective_tokens [device_hit] total=4.73558e+09 rate=1.30059e+06/s
+p0 prefill_effective_tokens [input] total=4.51455e+08 rate=123989/s
+p0 process_cpu_seconds [] total=4838.9 rate=1.329/s
+p0 prompt_tokens [] total=5.2101e+09 rate=1.43092e+06/s
+p0 realtime_tokens [prefill_cache] total=4.73558e+09 rate=1.30059e+06/s
+p0 realtime_tokens [prefill_compute] total=4.51455e+08 rate=123989/s
+p0 scheduler_idle_seconds [] total=30.1259 rate=0.0083/s
+p0 scheduler_iterations [] total=106789 rate=29.3287/s
+p0 scheduler_process_cpu_seconds [] total=40423.3 rate=11.1019/s
+p0 scheduler_stage_seconds [get_next_batch_to_run] total=2080.5 rate=0.5714/s
+p0 scheduler_stage_seconds [idle] total=4.2923 rate=0.0012/s
+p0 scheduler_stage_seconds [other] total=8.8725 rate=0.0023/s
+p0 scheduler_stage_seconds [process_batch_result] total=321.602 rate=0.0883/s
+p0 scheduler_stage_seconds [process_input_requests] total=60.7178 rate=0.0168/s
+p0 scheduler_stage_seconds [process_queue] total=170.579 rate=0.0468/s
+p0 scheduler_stage_seconds [recv_requests] total=12.9032 rate=0.0035/s
+p0 scheduler_stage_seconds [run_batch] total=11903.6 rate=3.2693/s
+p0 scheduler_stage_seconds [sanity_check_cache] total=1.7414 rate=0.0004/s
+p1 cached_tokens [device] total=4.3755e+09 rate=1.20175e+06/s
+p1 cuda_graph_passes [prefill_none] total=28701 rate=7.8828/s
+p1 evicted_tokens [] total=4.29511e+08 rate=117967/s
+p1 generation_tokens [] total=40215 rate=11.0452/s
+p1 http_requests [] total=51762 rate=14.2166/s
+p1 http_responses [200] total=51681 rate=14.1944/s
+p1 http_responses [400] total=100 rate=0.0275/s
+p1 num_aborted_requests [] total=100 rate=0.0275/s
+p1 num_bootstrap_failed_reqs [] total=75 rate=0.0205/s
+p1 num_requests [] total=40295 rate=11.0672/s
+p1 num_transfer_failed_reqs [] total=5 rate=0.0013/s
+p1 prefill_effective_tokens [device_hit] total=4.3755e+09 rate=1.20175e+06/s
+p1 prefill_effective_tokens [input] total=4.53426e+08 rate=124535/s
+p1 process_cpu_seconds [] total=4745.49 rate=1.3033/s
+p1 prompt_tokens [] total=4.84851e+09 rate=1.33166e+06/s
+p1 realtime_tokens [prefill_cache] total=4.3755e+09 rate=1.20175e+06/s
+p1 realtime_tokens [prefill_compute] total=4.53426e+08 rate=124535/s
+p1 scheduler_idle_seconds [] total=28.9393 rate=0.008/s
+p1 scheduler_iterations [] total=109501 rate=30.0748/s
+p1 scheduler_process_cpu_seconds [] total=42778.4 rate=11.7493/s
+p1 scheduler_stage_seconds [get_next_batch_to_run] total=2032.28 rate=0.5582/s
+p1 scheduler_stage_seconds [idle] total=4.2894 rate=0.0012/s
+p1 scheduler_stage_seconds [other] total=7.95 rate=0.0021/s
+p1 scheduler_stage_seconds [process_batch_result] total=305.078 rate=0.0839/s
+p1 scheduler_stage_seconds [process_input_requests] total=52.2033 rate=0.0143/s
+p1 scheduler_stage_seconds [process_queue] total=148.181 rate=0.0407/s
+p1 scheduler_stage_seconds [recv_requests] total=11.6325 rate=0.0032/s
+p1 scheduler_stage_seconds [run_batch] total=11998.3 rate=3.2954/s
+p1 scheduler_stage_seconds [sanity_check_cache] total=1.6659 rate=0.0004/s
+p2 cached_tokens [device] total=4.12781e+09 rate=1.1338e+06/s
+p2 cuda_graph_passes [prefill_none] total=28556 rate=7.8436/s
+p2 evicted_tokens [] total=4.26702e+08 rate=117204/s
+p2 failed_session_recoveries [] total=1 rate=0.0003/s
+p2 generation_tokens [] total=40262 rate=11.0589/s
+p2 http_requests [] total=51827 rate=14.2355/s
+p2 http_responses [200] total=51725 rate=14.2075/s
+p2 http_responses [400] total=116 rate=0.0319/s
+p2 num_aborted_requests [] total=116 rate=0.0319/s
+p2 num_bootstrap_failed_reqs [] total=76 rate=0.0209/s
+p2 num_requests [] total=40341 rate=11.0806/s
+p2 num_transfer_failed_reqs [] total=19 rate=0.1368/s
+p2 prefill_effective_tokens [device_hit] total=4.12781e+09 rate=1.1338e+06/s
+p2 prefill_effective_tokens [input] total=4.50471e+08 rate=123733/s
+p2 process_cpu_seconds [] total=4702.91 rate=1.2918/s
+p2 prompt_tokens [] total=4.60197e+09 rate=1.26404e+06/s
+p2 realtime_tokens [prefill_cache] total=4.12781e+09 rate=1.1338e+06/s
+p2 realtime_tokens [prefill_compute] total=4.50471e+08 rate=123733/s
+p2 scheduler_idle_seconds [] total=33.4903 rate=0.0093/s
+p2 scheduler_iterations [] total=117165 rate=32.1822/s
+p2 scheduler_process_cpu_seconds [] total=34677.9 rate=9.5251/s
+p2 scheduler_stage_seconds [get_next_batch_to_run] total=2042.62 rate=0.5611/s
+p2 scheduler_stage_seconds [idle] total=4.9285 rate=0.0013/s
+p2 scheduler_stage_seconds [other] total=8.0523 rate=0.0022/s
+p2 scheduler_stage_seconds [process_batch_result] total=291.781 rate=0.0801/s
+p2 scheduler_stage_seconds [process_input_requests] total=49.671 rate=0.0136/s
+p2 scheduler_stage_seconds [process_queue] total=135.678 rate=0.0372/s
+p2 scheduler_stage_seconds [recv_requests] total=11.9111 rate=0.0033/s
+p2 scheduler_stage_seconds [run_batch] total=12016.9 rate=3.3007/s
+p2 scheduler_stage_seconds [sanity_check_cache] total=1.9313 rate=0.0004/s
+p3 cached_tokens [device] total=4.21535e+09 rate=1.15789e+06/s
+p3 cuda_graph_passes [prefill_none] total=28447 rate=7.814/s
+p3 evicted_tokens [] total=4.25436e+08 rate=116861/s
+p3 generation_tokens [] total=40335 rate=11.0794/s
+p3 http_requests [] total=51901 rate=14.2564/s
+p3 http_responses [200] total=51785 rate=14.2245/s
+p3 http_responses [400] total=137 rate=0.0376/s
+p3 num_aborted_requests [] total=137 rate=0.0376/s
+p3 num_bootstrap_failed_reqs [] total=64 rate=0.0176/s
+p3 num_requests [] total=40401 rate=11.0976/s
+p3 num_transfer_failed_reqs [] total=2 rate=0.1142/s
+p3 prefill_effective_tokens [device_hit] total=4.21535e+09 rate=1.15789e+06/s
+p3 prefill_effective_tokens [input] total=4.4788e+08 rate=123026/s
+p3 process_cpu_seconds [] total=4705.42 rate=1.2926/s
+p3 prompt_tokens [] total=4.67189e+09 rate=1.2833e+06/s
+p3 realtime_tokens [prefill_cache] total=4.21535e+09 rate=1.15789e+06/s
+p3 realtime_tokens [prefill_compute] total=4.4788e+08 rate=123026/s
+p3 scheduler_idle_seconds [] total=29.8357 rate=0.0082/s
+p3 scheduler_iterations [] total=113301 rate=31.1222/s
+p3 scheduler_process_cpu_seconds [] total=33565 rate=9.2198/s
+p3 scheduler_stage_seconds [get_next_batch_to_run] total=2059.64 rate=0.5658/s
+p3 scheduler_stage_seconds [idle] total=4.4771 rate=0.0012/s
+p3 scheduler_stage_seconds [other] total=8.3241 rate=0.0023/s
+p3 scheduler_stage_seconds [process_batch_result] total=303.172 rate=0.0833/s
+p3 scheduler_stage_seconds [process_input_requests] total=54.5948 rate=0.015/s
+p3 scheduler_stage_seconds [process_queue] total=140.657 rate=0.0386/s
+p3 scheduler_stage_seconds [recv_requests] total=11.8907 rate=0.0032/s
+p3 scheduler_stage_seconds [run_batch] total=11977.5 rate=3.2901/s
+p3 scheduler_stage_seconds [sanity_check_cache] total=1.7542 rate=0.0004/s
+== HISTOGRAMS (count, mean=sum/count, per-rank p50/p90 est)
+d0 decode_deferred_kv_release_seconds [] n=384 mean=0.001895 sum=0.7278 p50=['0.0006', '0.0006', '0.0007', '0.0007'] p90=['0.0044', '0.0034', '0.0044', '0.0044']
+d0 e2e_request_latency_seconds [] n=83078 mean=34.57 sum=2.87236e+06 p50=['', '9.3642'] p90=['', '48.0309']
+d0 generation_tokens_histogram [] n=83078 mean=959.9 sum=7.97476e+07 p50=['406.7885'] p90=['2204.6887']
+d0 inter_token_latency_seconds [] n=79664891 mean=0.01779 sum=1.41723e+06 p50=['0.0162'] p90=['0.0244']
+d0 kv_transfer_alloc_ms [] n=83051 mean=5.704 sum=473720 p50=['1.4151', '1.3827', '1.4112', '1.3825'] p90=['1.8447', '1.7375', '1.7644', '1.7452']
+d0 kv_transfer_bootstrap_ms [] n=83051 mean=0.06513 sum=5409.31 p50=['0.0670', '0.0612', '0.0600', '0.0616'] p90=['0.1334', '0.1193', '0.1173', '0.1209']
+d0 per_stage_req_latency_seconds [decode_bootstrap] n=83051 mean=0.005769 sum=479.129 p50=['0.0015', '0.0014', '0.0015', '0.0014'] p90=['0.0022', '0.0019', '0.0019', '0.0019']
+d0 per_stage_req_latency_seconds [decode_prepare] n=83050 mean=0.0001225 sum=10.1755 p50=['0.0001', '0.0001', '0.0001', '0.0001'] p90=['0.0002', '0.0002', '0.0002', '0.0002']
+d0 per_stage_req_latency_seconds [decode_transferred] n=82694 mean=9.922 sum=820501 p50=['1.3687', '1.3778', '1.3891', '1.3891'] p90=['2.3329', '2.2503', '1.8819', '2.3034']
+d0 per_stage_req_latency_seconds [decode_waiting] n=82694 mean=0.0002328 sum=19.255 p50=['0.0002', '0.0002', '0.0002', '0.0002'] p90=['0.0004', '0.0004', '0.0004', '0.0004']
+d0 per_stage_req_latency_seconds [fake_output] n=82694 mean=0.000473 sum=39.115 p50=['0.0005', '0.0005', '0.0005', '0.0005'] p90=['0.0007', '0.0007', '0.0007', '0.0007']
+d0 prompt_tokens_histogram [] n=83078 mean=1.174e+05 sum=9.75045e+09 p50=['90332.2226'] p90=['238839.0658']
+d0 queue_time_seconds [] n=82694 mean=0.0002328 sum=19.255 p50=['0.0002', '0.0002', '0.0002', '0.0002'] p90=['0.0004', '0.0004', '0.0004', '0.0004']
+d0 request_time_per_output_token_seconds [] n=82539 mean=0.01817 sum=1500.04 p50=['0.0181'] p90=['0.0200']
+d0 time_to_first_token_seconds [] n=82694 mean=10.04 sum=830589 p50=['', '1.4787'] p90=['', '2.9534']
+d0 uncached_prompt_tokens_histogram [] n=83078 mean=1.181e+04 sum=9.81556e+08 p50=['2000.0000'] p90=['13104.2687']
+d1 decode_deferred_kv_release_seconds [] n=409 mean=0.07946 sum=32.4999 p50=['0.0009', '0.0008', '0.0009', '0.0009'] p90=['0.0074', '0.0072', '0.0554', '0.0080']
+d1 e2e_request_latency_seconds [] n=83076 mean=34.94 sum=2.90284e+06 p50=['', '9.7473'] p90=['', '49.7478']
+d1 generation_tokens_histogram [] n=83076 mean=958.8 sum=7.96516e+07 p50=['406.1219'] p90=['2156.2936']
+d1 inter_token_latency_seconds [] n=79568945 mean=0.01752 sum=1.39431e+06 p50=['0.0159'] p90=['0.0239']
+d1 kv_transfer_alloc_ms [] n=83024 mean=261.9 sum=2.17423e+07 p50=['1.3904', '1.4950', '1.4300', '1.5372'] p90=['1.7403', '1453.1003', '1.8079', '2996.4767']
+d1 kv_transfer_bootstrap_ms [] n=83024 mean=0.06499 sum=5395.91 p50=['0.0543', '0.0623', '0.0637', '0.0575'] p90=['0.1109', '0.1376', '0.1366', '0.1311']
+d1 per_stage_req_latency_seconds [decode_bootstrap] n=83024 mean=0.2619 sum=21747.7 p50=['0.0014', '0.0015', '0.0015', '0.0015'] p90=['0.0019', '1.3895', '0.0022', '2.7887']
+d1 per_stage_req_latency_seconds [decode_prepare] n=83024 mean=0.0001194 sum=9.9097 p50=['0.0001', '0.0001', '0.0001', '0.0001'] p90=['0.0002', '0.0002', '0.0002', '0.0002']
+d1 per_stage_req_latency_seconds [decode_transferred] n=82667 mean=9.834 sum=812972 p50=['1.3891', '1.3697', '1.3843', '1.3867'] p90=['2.2503', '1.8517', '2.4662', '2.2534']
+d1 per_stage_req_latency_seconds [decode_waiting] n=82667 mean=0.0002581 sum=21.3358 p50=['0.0002', '0.0003', '0.0003', '0.0002'] p90=['0.0005', '0.0005', '0.0005', '0.0005']
+d1 per_stage_req_latency_seconds [fake_output] n=82667 mean=0.0005072 sum=41.9258 p50=['0.0005', '0.0005', '0.0005', '0.0005'] p90=['0.0007', '0.0007', '0.0008', '0.0007']
+d1 prompt_tokens_histogram [] n=83076 mean=1.167e+05 sum=9.69453e+09 p50=['91249.1721'] p90=['240302.7036']
+d1 queue_time_seconds [] n=82667 mean=0.0002581 sum=21.3358 p50=['0.0002', '0.0003', '0.0003', '0.0002'] p90=['0.0005', '0.0005', '0.0005', '0.0005']
+d1 request_time_per_output_token_seconds [] n=82531 mean=0.01788 sum=1476.05 p50=['0.0178'] p90=['0.0203']
+d1 time_to_first_token_seconds [] n=82667 mean=10.21 sum=843800 p50=['', '1.5149'] p90=['', '5.3003']
+d1 uncached_prompt_tokens_histogram [] n=83076 mean=1.218e+04 sum=1.01164e+09 p50=['2057.1669'] p90=['13239.7810']
+p0 e2e_request_latency_seconds [] n=44692 mean=13.26 sum=592564 p50=['', '1.7762'] p90=['', '4.0779']
+p0 eviction_duration_seconds [] n=26640 mean=0.001202 sum=32.0157 p50=['0.0010', '0.0010', '0.0010', '0.0010'] p90=['0.0019', '0.0019', '0.0019', '0.0019']
+p0 generation_tokens_histogram [] n=44692 mean=0.9977 sum=44587 p50=['0.9985'] p90=['0.9985']
+p0 kv_transfer_alloc_ms [] n=44583 mean=0.004335 sum=193.26 p50=['0.0055', '0.0039', '0.0047', '0.0040'] p90=['0.0055', '0.0103', '0.0047', '0.0106']
+p0 kv_transfer_bootstrap_ms [] n=44583 mean=243.1 sum=1.08395e+07 p50=['0.9703', '0.8636', '0.8450', '0.8622'] p90=['502.7160', '506.8344', '519.4297', '521.3188']
+p0 kv_transfer_latency_ms [] n=44583 mean=400.7 sum=1.78638e+07 p50=['475.8076', '481.7459', '480.7500', '481.2970'] p90=['634.4132', '629.0215', '622.9918', '629.0230']
+p0 kv_transfer_speed_gb_s [] n=44583 mean=3.525 sum=157135 p50=['0.4285', '0.4573', '0.4772', '0.4535'] p90=['11.1157', '12.2266', '13.5724', '14.2989']
+p0 kv_transfer_total_mb [] n=44583 mean=203 sum=9.04894e+06 p50=['138.5123', '167.6191', '167.0278', '159.1198'] p90=['372.2822', '426.2492', '425.9803', '430.3080']
+p0 per_stage_req_latency_seconds [chunked_prefill] n=27548 mean=0.5738 sum=15807.3 p50=['0.5074', '0.5076', '0.5077', '0.5072'] p90=['0.9363', '0.9373', '0.9371', '0.9222']
+p0 per_stage_req_latency_seconds [prefill_bootstrap] n=44786 mean=0.2439 sum=10921.7 p50=['0.0010', '0.0009', '0.0009', '0.0009'] p90=['0.5071', '0.5051', '0.5229', '0.5181']
+p0 per_stage_req_latency_seconds [prefill_forward] n=44589 mean=1.268 sum=56559.7 p50=['0.9642', '0.9630', '0.9644', '0.9637'] p90=['1.1400', '1.1391', '1.1343', '1.1372']
+p0 per_stage_req_latency_seconds [prefill_transfer_kv_cache] n=44583 mean=0.3985 sum=17765.3 p50=['0.4715', '0.4775', '0.4743', '0.4735'] p90=['0.5464', '0.5525', '0.5293', '0.5335']
+p0 prompt_tokens_histogram [] n=44692 mean=1.166e+05 sum=5.2101e+09 p50=['90152.6802'] p90=['236622.6753']
+p0 queue_time_seconds [] n=44595 mean=6.733 sum=300279 p50=['0.0334', '0.0358', '0.0317', '0.0337'] p90=['0.0478', '0.4803', '0.0501', '0.0500']
+p0 uncached_prompt_tokens_histogram [] n=44692 mean=1.062e+04 sum=4.74522e+08 p50=['1859.6280'] p90=['11063.8941']
+p1 e2e_request_latency_seconds [] n=40295 mean=14.31 sum=576511 p50=['', '1.7992'] p90=['', '4.7186']
+p1 eviction_duration_seconds [] n=26918 mean=0.001158 sum=31.1606 p50=['0.0009', '0.0010', '0.0009', '0.0010'] p90=['0.0019', '0.0019', '0.0018', '0.0019']
+p1 generation_tokens_histogram [] n=40295 mean=0.998 sum=40215 p50=['0.9988'] p90=['0.9988']
+p1 kv_transfer_alloc_ms [] n=40210 mean=0.004009 sum=161.198 p50=['0.0056', '0.0047', '0.0048', '0.0050'] p90=['0.0056', '0.0047', '0.0048', '0.0050']
+p1 kv_transfer_bootstrap_ms [] n=40210 mean=228.5 sum=9.18995e+06 p50=['0.8584', '0.8379', '0.7373', '0.8640'] p90=['515.8525', '505.0385', '506.7035', '509.3345']
+p1 kv_transfer_latency_ms [] n=40210 mean=445.1 sum=1.78979e+07 p50=['482.5863', '484.6917', '485.3523', '482.4205'] p90=['641.6856', '632.8861', '635.0697', '630.2472']
+p1 kv_transfer_speed_gb_s [] n=40210 mean=2.98 sum=119838 p50=['0.4363', '0.4115', '0.4345', '0.4214'] p90=['10.5765', '9.2300', '11.7165', '11.0115']
+p1 kv_transfer_total_mb [] n=40210 mean=208.7 sum=8.39254e+06 p50=['167.3005', '146.6248', '179.8884', '159.1411'] p90=['435.8250', '406.8785', '447.1412', '430.0915']
+p1 per_stage_req_latency_seconds [chunked_prefill] n=27628 mean=0.5704 sum=15759.7 p50=['0.5057', '0.5056', '0.5067', '0.5065'] p90=['0.9422', '0.9295', '0.9261', '0.9278']
+p1 per_stage_req_latency_seconds [prefill_bootstrap] n=40381 mean=0.2293 sum=9258.94 p50=['0.0009', '0.0008', '0.0007', '0.0008'] p90=['0.5049', '0.5074', '0.5082', '0.5049']
+p1 per_stage_req_latency_seconds [prefill_forward] n=40220 mean=1.299 sum=52237.6 p50=['0.9620', '0.9675', '0.9672', '0.9591'] p90=['1.4192', '1.1404', '1.4293', '1.1349']
+p1 per_stage_req_latency_seconds [prefill_transfer_kv_cache] n=40210 mean=0.4433 sum=17825.7 p50=['0.4808', '0.4837', '0.4842', '0.4836'] p90=['0.5293', '0.5293', '0.5293', '0.5293']
+p1 prompt_tokens_histogram [] n=40295 mean=1.203e+05 sum=4.84851e+09 p50=['92877.1508'] p90=['251360.4957']
+p1 queue_time_seconds [] n=40224 mean=9.709 sum=390552 p50=['0.0324', '0.0300', '0.0306', '0.0335'] p90=['0.5944', '0.4200', '0.5727', '0.5340']
+p1 uncached_prompt_tokens_histogram [] n=40295 mean=1.174e+04 sum=4.73008e+08 p50=['2015.6363'] p90=['12903.2016']
+p2 e2e_request_latency_seconds [] n=40341 mean=14.6 sum=589156 p50=['', '1.7967'] p90=['', '4.5200']
+p2 eviction_duration_seconds [] n=26721 mean=0.001175 sum=31.3885 p50=['0.0010', '0.0010', '0.0010', '0.0010'] p90=['0.0019', '0.0019', '0.0019', '0.0019']
+p2 generation_tokens_histogram [] n=40341 mean=0.998 sum=40262 p50=['0.9987'] p90=['0.9987']
+p2 kv_transfer_alloc_ms [] n=40237 mean=0.004044 sum=162.729 p50=['0.0049', '0.0047', '0.0039', '0.0047'] p90=['0.0049', '0.0047', '0.0101', '0.0047']
+p2 kv_transfer_bootstrap_ms [] n=40237 mean=234.6 sum=9.43861e+06 p50=['0.8494', '0.7394', '0.8494', '0.7417'] p90=['512.6098', '509.4362', '513.6143', '515.1203']
+p2 kv_transfer_latency_ms [] n=40237 mean=420.2 sum=1.69074e+07 p50=['500.0000', '500.0000', '500.0000', '500.0000'] p90=['627.5058', '626.2570', '621.1308', '629.3430']
+p2 kv_transfer_speed_gb_s [] n=40237 mean=3.374 sum=135741 p50=['0.4166', '0.4021', '0.4423', '0.4297'] p90=['11.0222', '10.2041', '14.8051', '15.2526']
+p2 kv_transfer_total_mb [] n=40237 mean=198.8 sum=8.00039e+06 p50=['145.9997', '152.8751', '152.6421', '164.6470'] p90=['423.1177', '410.3556', '408.3143', '412.7493']
+p2 per_stage_req_latency_seconds [chunked_prefill] n=27448 mean=0.5748 sum=15778.2 p50=['0.5093', '0.5105', '0.5099', '0.5090'] p90=['0.9311', '0.9378', '0.9364', '0.9336']
+p2 per_stage_req_latency_seconds [prefill_bootstrap] n=40441 mean=0.2348 sum=9494.16 p50=['0.0009', '0.0007', '0.0009', '0.0007'] p90=['0.5107', '0.5076', '0.5079', '0.5117']
+p2 per_stage_req_latency_seconds [prefill_forward] n=40265 mean=1.302 sum=52421.6 p50=['0.9691', '0.9742', '0.9729', '0.9716'] p90=['1.1284', '1.4332', '1.1430', '1.1432']
+p2 per_stage_req_latency_seconds [prefill_transfer_kv_cache] n=40237 mean=0.4186 sum=16842.1 p50=['0.4874', '0.4917', '0.4767', '0.4822'] p90=['0.5577', '0.5550', '0.5398', '0.5577']
+p2 prompt_tokens_histogram [] n=40341 mean=1.141e+05 sum=4.60197e+09 p50=['88422.8568'] p90=['235275.5026']
+p2 queue_time_seconds [] n=40267 mean=10.11 sum=407238 p50=['0.0363', '0.0353', '0.0286', '0.0326'] p90=['0.5504', '0.5567', '0.5000', '0.5258']
+p2 uncached_prompt_tokens_histogram [] n=40341 mean=1.175e+04 sum=4.74161e+08 p50=['2019.2177'] p90=['12711.3572']
+p3 e2e_request_latency_seconds [] n=40401 mean=12.93 sum=522214 p50=['', '1.8078'] p90=['', '5.2370']
+p3 eviction_duration_seconds [] n=26627 mean=0.001192 sum=31.7336 p50=['0.0010', '0.0010', '0.0010', '0.0010'] p90=['0.0019', '0.0019', '0.0019', '0.0019']
+p3 generation_tokens_histogram [] n=40401 mean=0.9984 sum=40335 p50=['0.9991'] p90=['0.9991']
+p3 kv_transfer_alloc_ms [] n=40331 mean=0.004306 sum=173.683 p50=['0.0058', '0.0058', '0.0048', '0.0058'] p90=['0.0058', '0.0058', '0.0048', '0.0058']
+p3 kv_transfer_bootstrap_ms [] n=40331 mean=245.5 sum=9.90216e+06 p50=['0.8069', '0.8478', '0.8189', '0.7926'] p90=['508.3632', '514.4946', '516.7343', '504.5526']
+p3 kv_transfer_latency_ms [] n=40331 mean=411.7 sum=1.66028e+07 p50=['485.5352', '485.9328', '477.7021', '480.2634'] p90=['630.8392', '633.5464', '649.9128', '628.9917']
+p3 kv_transfer_speed_gb_s [] n=40331 mean=3.276 sum=132128 p50=['0.4444', '0.4155', '0.4114', '0.4315'] p90=['11.3910', '10.6156', '13.9652', '13.7332']
+p3 kv_transfer_total_mb [] n=40331 mean=201.8 sum=8.13934e+06 p50=['177.0848', '158.5892', '149.0984', '156.2701'] p90=['443.0617', '402.1563', '389.9394', '413.1595']
+p3 per_stage_req_latency_seconds [chunked_prefill] n=27290 mean=0.5795 sum=15813.3 p50=['0.5078', '0.5071', '0.5068', '0.5075'] p90=['0.9359', '0.9490', '0.9437', '0.9460']
+p3 per_stage_req_latency_seconds [prefill_bootstrap] n=40521 mean=0.2461 sum=9973.11 p50=['0.0008', '0.0009', '0.0008', '0.0008'] p90=['0.5088', '0.5088', '0.5043', '0.4988']
+p3 per_stage_req_latency_seconds [prefill_forward] n=40337 mean=1.305 sum=52649.6 p50=['0.9638', '0.9720', '0.9612', '0.9648'] p90=['1.4643', '1.3891', '1.3963', '1.4445']
+p3 per_stage_req_latency_seconds [prefill_transfer_kv_cache] n=40331 mean=0.41 sum=16533.8 p50=['0.4857', '0.4826', '0.4768', '0.4761'] p90=['0.5418', '0.5368', '0.5293', '0.5293']
+p3 prompt_tokens_histogram [] n=40401 mean=1.156e+05 sum=4.67189e+09 p50=['90736.1463'] p90=['234794.3847']
+p3 queue_time_seconds [] n=40341 mean=9.041 sum=364712 p50=['0.0339', '0.0267', '0.0364', '0.0346'] p90=['0.5653', '0.5625', '0.5535', '0.6912']
+p3 uncached_prompt_tokens_histogram [] n=40401 mean=1.13e+04 sum=4.56539e+08 p50=['2050.7226'] p90=['14413.8738']

@@ -1,0 +1,279 @@
+# traces_v3190/v3190p0-1795940093.4972203-TP-0-DP-0-EP-0-EXTEND.trace.json.gz  steps=7
+  22.06 ms/step   38.0 calls  p50   580.5 us  min   552.5 max   613.4  grid=(80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   8.49 ms/step   41.0 calls  p50   203.9 us  min   194.9 max   261.9  grid=(32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+   4.49 ms/step    2.0 calls  p50  2255.4 us  min  2187.5 max  2277.0  grid=(393216, 1, 1)  _engram_gather_kernel
+   2.97 ms/step   20.0 calls  p50   152.2 us  min   123.8 max   181.2  grid=(256, 256, 1)  _mxfp8_quant_kernel
+   1.11 ms/step    2.0 calls  p50   550.7 us  min   518.4 max   596.0  grid=(512, 80, 1)  _hc_boundary_partial_kernel
+   0.90 ms/step    2.0 calls  p50   450.4 us  min   444.8 max   462.0  grid=(65536, 1, 1)  _engram_gate_kernel
+   0.64 ms/step   20.0 calls  p50    31.1 us  min    30.0 max    42.4  grid=(16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+   0.52 ms/step    2.0 calls  p50   262.6 us  min   242.8 max   266.6  grid=(16384, 1, 1)  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, true>(std::bfloat16_t*, std::bflo
+   0.48 ms/step   40.0 calls  p50    12.0 us  min     9.9 max    14.0  grid=(4, 80, 1)  _hc_boundary_partial_kernel
+   0.29 ms/step    1.0 calls  p50   289.9 us  min   279.5 max   294.4  grid=(80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<false>(sglang::mhc_boundary_hip:
+   0.26 ms/step   40.0 calls  p50     6.5 us  min     6.2 max     7.0  grid=(256, 1, 1)  _rmsnorm_sinkhorn_kernel
+   0.16 ms/step    1.0 calls  p50   162.8 us  min   144.0 max   179.6  grid=(16384, 5, 1)  _hc_broadcast_kernel
+   0.16 ms/step    2.0 calls  p50    79.5 us  min    75.8 max    81.0  grid=(256, 192, 1)  _mxfp8_quant_kernel
+   0.09 ms/step   20.0 calls  p50     4.4 us  min     4.2 max     5.1  grid=(2, 256, 1)  _mxfp8_quant_kernel
+   0.09 ms/step   20.0 calls  p50     4.3 us  min     4.2 max     5.1  grid=(128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+   0.02 ms/step    4.0 calls  p50     5.2 us  min     4.6 max     6.1  grid=(128, 5, 1)  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfl
+   0.01 ms/step    1.0 calls  p50     8.5 us  min     7.3 max    12.8  grid=(512, 1, 1)  _engram_hash_kernel
+   0.00 ms/step    1.0 calls  p50     4.8 us  min     4.8 max     5.1  grid=(128, 5, 1)  _mhc_combine_kernel
+   0.00 ms/step    1.0 calls  p50     4.2 us  min     4.0 max     4.3  grid=(128, 1, 1)  void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, fal
+# total 42.74 ms/step
+     179.6  (16384, 5, 1)  _hc_broadcast_kernel
+       7.3  (512, 1, 1)  _engram_hash_kernel
+     289.9  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<false>(sglan
+     202.2  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.1  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     145.2  (256, 256, 1)  _mxfp8_quant_kernel
+     610.4  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     220.0  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     262.5  (16384, 1, 1)  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, true>(std::bf
+    2271.9  (393216, 1, 1)  _engram_gather_kernel
+      79.5  (256, 192, 1)  _mxfp8_quant_kernel
+     444.8  (65536, 1, 1)  _engram_gate_kernel
+     518.4  (512, 80, 1)  _hc_boundary_partial_kernel
+     238.9  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      39.8  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     154.5  (256, 256, 1)  _mxfp8_quant_kernel
+     579.3  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     201.6  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     573.2  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     202.8  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.2  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     155.0  (256, 256, 1)  _mxfp8_quant_kernel
+     572.2  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     200.5  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     591.1  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     204.1  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.1  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     133.5  (256, 256, 1)  _mxfp8_quant_kernel
+     586.2  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     212.4  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     577.6  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     206.1  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.2  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     156.7  (256, 256, 1)  _mxfp8_quant_kernel
+     589.1  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     211.0  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     592.8  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     204.2  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.5  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     129.8  (256, 256, 1)  _mxfp8_quant_kernel
+     564.4  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     200.5  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     568.4  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     204.5  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      30.9  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     155.1  (256, 256, 1)  _mxfp8_quant_kernel
+     581.6  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     206.6  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     593.8  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     203.0  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      30.8  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     129.9  (256, 256, 1)  _mxfp8_quant_kernel
+     568.5  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     206.2  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     572.6  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     204.3  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.4  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     158.7  (256, 256, 1)  _mxfp8_quant_kernel
+     568.9  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     198.0  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     580.7  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     203.7  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.0  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     176.2  (256, 256, 1)  _mxfp8_quant_kernel
+     602.9  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     206.6  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     581.6  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     203.9  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.7  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     161.9  (256, 256, 1)  _mxfp8_quant_kernel
+     568.3  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     202.4  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     570.2  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     202.7  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.5  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     178.2  (256, 256, 1)  _mxfp8_quant_kernel
+     599.1  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     210.8  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     587.3  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     201.9  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      30.5  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     168.6  (256, 256, 1)  _mxfp8_quant_kernel
+     568.7  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     204.4  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     567.2  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     203.0  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.0  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     177.7  (256, 256, 1)  _mxfp8_quant_kernel
+     582.9  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     207.7  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     265.1  (16384, 1, 1)  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, true>(std::bf
+    2264.4  (393216, 1, 1)  _engram_gather_kernel
+      81.0  (256, 192, 1)  _mxfp8_quant_kernel
+     449.2  (65536, 1, 1)  _engram_gate_kernel
+     534.9  (512, 80, 1)  _hc_boundary_partial_kernel
+     243.8  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      39.7  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     176.6  (256, 256, 1)  _mxfp8_quant_kernel
+     570.5  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     199.2  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     582.2  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     205.5  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.3  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     173.4  (256, 256, 1)  _mxfp8_quant_kernel
+     584.6  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     214.3  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     574.7  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     202.8  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      30.9  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     147.0  (256, 256, 1)  _mxfp8_quant_kernel
+     578.8  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     202.2  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     584.6  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     207.6  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.2  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     134.8  (256, 256, 1)  _mxfp8_quant_kernel
+     577.9  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     212.8  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     574.3  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     204.8  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.1  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     175.2  (256, 256, 1)  _mxfp8_quant_kernel
+     587.6  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     206.5  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     576.2  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     205.8  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      31.2  (16384, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+     146.4  (256, 256, 1)  _mxfp8_quant_kernel
+     590.4  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     209.2  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+     573.3  (80, 16, 1)  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang
+     202.8  (32768, 1, 1)  _rmsnorm_sinkhorn_kernel
+      13.9  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       5.0  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       5.0  (2, 256, 1)  _mxfp8_quant_kernel
+      13.0  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.8  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.6  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.8  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.6  (2, 256, 1)  _mxfp8_quant_kernel
+      11.8  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.4  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.3  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.4  (2, 256, 1)  _mxfp8_quant_kernel
+      12.1  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.3  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.4  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.6  (2, 256, 1)  _mxfp8_quant_kernel
+      11.7  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.5  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.2  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.3  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.7  (2, 256, 1)  _mxfp8_quant_kernel
+      12.0  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.7  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.2  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.7  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.4  (2, 256, 1)  _mxfp8_quant_kernel
+      11.9  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.1  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.7  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.3  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.6  (2, 256, 1)  _mxfp8_quant_kernel
+      11.9  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.3  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.4  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.5  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.3  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.3  (2, 256, 1)  _mxfp8_quant_kernel
+      11.7  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.3  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.4  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.5  (2, 256, 1)  _mxfp8_quant_kernel
+      11.9  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.5  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.4  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.7  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.4  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.5  (2, 256, 1)  _mxfp8_quant_kernel
+      11.7  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.2  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.3  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.3  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.4  (2, 256, 1)  _mxfp8_quant_kernel
+      11.7  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.3  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.5  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.5  (2, 256, 1)  _mxfp8_quant_kernel
+      11.7  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.2  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.3  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.6  (2, 256, 1)  _mxfp8_quant_kernel
+      12.0  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.5  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.4  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.4  (2, 256, 1)  _mxfp8_quant_kernel
+      11.7  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.2  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.4  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.4  (2, 256, 1)  _mxfp8_quant_kernel
+      11.6  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.4  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.4  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.4  (2, 256, 1)  _mxfp8_quant_kernel
+      11.6  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.5  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+      11.2  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.4  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.3  (2, 256, 1)  _mxfp8_quant_kernel
+      11.8  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.4  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.8  (128, 5, 1)  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::b
+      10.6  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.4  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.3  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.4  (2, 256, 1)  _mxfp8_quant_kernel
+      11.8  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       5.0  (128, 5, 1)  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::b
+      10.3  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.6  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.3  (2, 256, 1)  _mxfp8_quant_kernel
+      11.8  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.5  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.6  (128, 5, 1)  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::b
+      10.2  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.7  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       4.2  (128, 1, 1)  _rmsnorm_fake_quant_fp8_kernel
+       4.5  (2, 256, 1)  _mxfp8_quant_kernel
+      11.9  (4, 80, 1)  _hc_boundary_partial_kernel
+       6.2  (256, 1, 1)  _rmsnorm_sinkhorn_kernel
+       5.7  (128, 5, 1)  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::b
+       4.8  (128, 5, 1)  _mhc_combine_kernel
+       4.1  (128, 1, 1)  void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t,

@@ -1,0 +1,5 @@
+PD-A steady minutes 5-9,12-19 (bench minute index; 10-11 = KV-transfer failure stall, 0-4 ramp, 20 tail)
+DP0 P uncached tok/s 15871.2 P queue 2.2 P inflight 5.0 D running 24.3 D transfer 11.0 D gen tok/s 2716.3
+DP1 P uncached tok/s 16937.0 P queue 4.1 P inflight 4.2 D running 19.4 D transfer 9.7 D gen tok/s 2171.7
+DP2 P uncached tok/s 12520.0 P queue 0.9 P inflight 5.3 D running 24.8 D transfer 9.9 D gen tok/s 2768.0
+DP3 P uncached tok/s 16322.3 P queue 3.9 P inflight 4.4 D running 23.3 D transfer 9.8 D gen tok/s 2605.4

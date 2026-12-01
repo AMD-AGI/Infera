@@ -1,0 +1,752 @@
+==== fused_moe 999-1110
+def resolve_activation_dtype(
+    quant_type: QuantType | int,
+    q_dtype_w: torch.dtype,
+    *,
+    activation: ActivationType | int = ActivationType.Silu,
+    gate_mode: GateMode | str = GateMode.SEPARATED,
+    M: int | None = None,
+    hidden_dtype: torch.dtype | None = None,
+    has_a1_scale: bool = False,
+    gfx: str | None = None,
+    gate_up_interleave: bool | None = None,
+) -> torch.dtype | None:
+    """The activation dtype fused_moe() quantizes its input to.
+
+    Lets a caller that produces the activations itself -- an all-to-all
+    dispatch, a fused epilogue -- emit that dtype directly rather than one
+    fused_moe() converts.
+
+    `M` is the token count. Omit it when the dtype has to be chosen before any
+    token exists: the result is then None wherever the answer would have needed
+    M, and the caller should fall back to bf16, which fused_moe() accepts from
+    any path.
+
+    `q_dtype_w` is `w1.dtype`; `hidden_dtype` / `has_a1_scale` only matter for
+    the per_1x128 fp8 passthrough.
+    """
+    quant_type = QuantType(quant_type)
+    quant_type = quant_remap.get(quant_type, quant_type)
+    activation = ActivationType(activation)
+    gate_mode = GateMode(gate_mode)
+    gfx = get_gfx_runtime() if gfx is None else gfx
+
+    q_dtype_a = q_dtype_w if q_dtype_w != torch.uint32 else dtypes.fp8
+    # If input is already FP8-quantized (e.g. from FP8 dispatch) with block scale,
+    # use FP8 as activation dtype to skip redundant re-quantization
+    if (
+        quant_type == QuantType.per_1x128
+        and hidden_dtype == dtypes.fp8
+        and has_a1_scale
+    ):
+        q_dtype_a = dtypes.fp8
+    bf16_fp8_bound = int(os.environ.get("AITER_BF16_FP8_MOE_BOUND", "256"))
+    if quant_type == QuantType.per_1x32 and q_dtype_w == dtypes.i4x2:
+        # a16wi4: bf16 activations, int4 weights with groupwise scale
+        q_dtype_a = dtypes.bf16
+    elif quant_type == QuantType.per_1x32 and q_dtype_w == dtypes.fp8:
+        # mxfp8: both activation and weight are fp8 (per-1x32 e8m0 microscale).
+        q_dtype_a = dtypes.fp8
+    elif quant_type == QuantType.per_1x32:
+        if activation == ActivationType.Situv2:
+            # SiTUv2 defaults to a16w4 (bf16 activation x mxfp4 weight) on the
+            # mixed_moe kernels. AITER_SITUV2_A8W4 / AITER_SITUV2_A4W4 select the
+            # fp8 / fp4 activation instead; each has its own tuned config
+            # (kimik3_{a8w4,a4w4}_tuned_fmoe.csv). Tested before the INTERLEAVE
+            # branch below, which would otherwise claim SiTUv2 and pick the
+            # activation dtype itself.
+            if os.environ.get("AITER_SITUV2_A8W4", "0") == "1":
+                q_dtype_a = dtypes.fp8
+            elif os.environ.get("AITER_SITUV2_A4W4", "0") == "1":
+                q_dtype_a = dtypes.fp4x2
+            else:
+                q_dtype_a = dtypes.bf16
+        elif activation == ActivationType.Swiglu and gate_mode == GateMode.SEPARATED:
+            q_dtype_a = _bound_split(
+                M, _SWIGLU_MXFP4_BF16_BOUND, dtypes.bf16, dtypes.fp4x2
+            )
+        elif activation == ActivationType.Relu2:
+            q_dtype_a = dtypes.bf16
+        elif activation == ActivationType.Swiglu or gate_mode == GateMode.INTERLEAVE:
+            if gfx != "gfx950" or gate_up_interleave is False:
+                q_dtype_a = dtypes.bf16
+            else:
+                q_dtype_a = _bound_split(M, bf16_fp8_bound, dtypes.bf16, dtypes.fp8)
+        else:
+            q_dtype_a = dtypes.fp4x2
+
+    if gfx == "gfx1250":
+        if os.environ.get("AITER_FORCE_A8W4", "0") in ("1"):
+            q_dtype_a = dtypes.fp8
+        else:
+            q_dtype_a = dtypes.fp4x2
+
+    return q_dtype_a
+
+
+def fused_moe(
+    hidden_states,
+    w1,  # [expert(local_expert:EP), inter_dim*2, dim] N,K
+    w2,  # [expert(local_expert:EP), dim, inter_dim]
+    topk_weight,
+    topk_ids,
+    expert_mask: torch.Tensor | None = None,  # EP
+    activation=ActivationType.Silu,
+    quant_type=QuantType.No,
+    doweight_stage1=False,
+    # following for quant
+    w1_scale: torch.Tensor | None = None,  # [expert(local_expert:EP), inter_dim, 1]
+    w2_scale: torch.Tensor | None = None,  # [expert(local_expert:EP), model_dim, 1]
+    a1_scale: torch.Tensor | None = None,  # [expert(local_expert:EP), 1, model_dim]
+    a2_scale: torch.Tensor | None = None,  # [expert(local_expert:EP), 1, inter_dim]
+    # following for tuning
+    block_size_M=None,
+    num_local_tokens: torch.Tensor | None = None,
+    moe_sorting_dispatch_policy=0,
+    dtype=None,
+    # following for cktile support
+    hidden_pad=0,
+    intermediate_pad=0,
+    bias1=None,
+    bias2=None,
+    splitk=0,
+    swiglu_limit=None,
+==== fused_moe 3350-3640
+def get_2stage_cfgs(
+    token,
+    model_dim,
+    inter_dim,
+    expert,
+    topk,
+    dtype,
+    q_dtype_a,
+    q_dtype_w,
+    q_type,
+    use_g1u1,
+    activation,
+    doweight_stage1,
+    hidden_pad,
+    intermediate_pad,
+    is_shuffled=True,
+    gate_mode=GateMode.SEPARATED.value,
+    is_ep=False,
+    has_stage1_bias=False,
+    has_stage2_bias=False,
+    situ_beta=1.0,
+    situ_linear_beta=1.0,
+    swiglu_limit=None,
+    opus_weights_shuffled=None,
+    gate_up_interleave=None,
+    config_file=None,
+    _disable_inline_sort=False,
+    q_dtype_a2=None,
+    input_dtype=None,
+    has_stage2_scatter=False,
+    has_activation_scales=False,
+    has_num_local_tokens=False,
+):
+    gate_mode = GateMode(gate_mode)
+    cktile_mxfp4_unsafe = q_dtype_w == dtypes.fp4x2 and inter_dim % 256 != 0
+    flydsl_can_take_over = _can_reroute_mxfp4_to_flydsl(
+        model_dim=model_dim,
+        inter_dim=inter_dim,
+        dtype=dtype,
+        q_dtype_a=q_dtype_a,
+        q_dtype_w=q_dtype_w,
+        q_type=q_type,
+        activation=activation,
+        is_shuffled=bool(opus_weights_shuffled),
+        use_g1u1=use_g1u1,
+        doweight_stage1=doweight_stage1,
+        gate_mode=gate_mode,
+        gate_up_interleave=gate_up_interleave,
+    )
+    if activation == ActivationType.Relu2:
+        if use_g1u1:
+            raise NotImplementedError(
+                "ActivationType.Relu2 is gate-only (non-gated) and does not "
+                "support use_g1u1=True; pass use_g1u1=False."
+            )
+        if doweight_stage1:
+            raise NotImplementedError(
+                "ActivationType.Relu2 CK-Tile stage1 instances are generated "
+                "with MulRoutedWeight=False; doweight_stage1=True is not "
+                "supported and would silently drop routed weights."
+            )
+        if has_stage1_bias or has_stage2_bias:
+            raise NotImplementedError(
+                "ActivationType.Relu2 CK-Tile path does not support "
+                "per-expert bias (has_stage1_bias/has_stage2_bias); the "
+                "returned metadata hardcodes has_bias=False."
+            )
+        if gate_mode != GateMode.SEPARATED:
+            raise NotImplementedError(
+                "ActivationType.Relu2 CK-Tile stage1 instance "
+                "(kFFN_gemm1_gate_only) only supports the gate-only/"
+                f"separated weight layout; gate_mode={gate_mode.value!r} "
+                "is not supported."
+            )
+    # Configs are keyed on (gfx, cu_num, ...) so archs that share a cu_num
+    # (e.g. gfx950 vs gfx1250, both report 256 CU) don't collide. Legacy CSVs
+    # without a `gfx` column are backfilled from cu_num at load time via
+    # ``_ensure_gfx_column`` (see gfx_from_cu_num).
+    _INDEX_COLS = [
+        "gfx",
+        "cu_num",
+        "token",
+        "model_dim",
+        "inter_dim",
+        "expert",
+        "topk",
+        "act_type",
+        "dtype",
+        "q_dtype_a",
+        "q_dtype_w",
+        "q_type",
+        "use_g1u1",
+        "doweight_stage1",
+    ]
+    if config_file is not None:
+        _INDEX_COLS.extend(
+            ["shared_expert_id", "hidden_pad", "intermediate_pad", "gate_mode"]
+        )
+
+    def _ensure_gfx_column(df):
+        """Guarantee a usable `gfx` column, migrating legacy cu_num-only CSVs."""
+        if "gfx" not in df.columns:
+            df = df.copy()
+            df["gfx"] = df["cu_num"].map(gfx_from_cu_num)
+            return df
+        # Backfill placeholder/missing gfx (e.g. 0 filled when merging a config
+        # that lacks the column against ones that have it).
+        bad = df["gfx"].isna() | df["gfx"].astype(str).isin(["0", "", "nan", "None"])
+        if bad.any():
+            df = df.copy()
+            df.loc[bad, "gfx"] = df.loc[bad, "cu_num"].map(gfx_from_cu_num)
+        return df
+
+    def get_cfg_2stages(tune_file):
+        import pandas as pd
+
+        df = pd.read_csv(tune_file)
+        df = _ensure_gfx_column(df)
+        if "_tag" in df.columns:
+            df = df[df["_tag"].fillna("") != "flydsl_fallback"]
+
+        # Primary dict: keep original act_type for exact-match lookup.
+        df_primary = df.copy()
+        dup_mask = df_primary.duplicated(subset=_INDEX_COLS, keep="first")
+        if dup_mask.any():
+            if config_file is not None:
+                raise ValueError(f"Duplicate dedicated FHMoE rows in {tune_file}")
+            logger.warning(
+                f"[fused_moe] duplicate tuned rows (primary) in {tune_file}; "
+                f"keeping first match for {int(dup_mask.sum())} rows"
+            )
+            df_primary = df_primary.loc[~dup_mask]
+        primary = df_primary.set_index(_INDEX_COLS).to_dict("index")
+
+        if config_file is not None:
+            return primary, {}
+
+        # Fallback dict: disable act_type so any activation can match.
+        df_fallback = df.copy()
+        if "kernelName1" in df_fallback.columns:
+            is_ck2stages = (
+                df_fallback["kernelName1"]
+                .fillna("")
+                .astype(str)
+                .str.contains("moe_ck2stages")
+            )
+            df_fallback = df_fallback.loc[~is_ck2stages]
+        for column in ("kernelName1", "kernelName2"):
+            if column in df_fallback.columns:
+                is_mxfp4 = df_fallback[column].map(_is_mxfp4_kname)
+                df_fallback = df_fallback.loc[~is_mxfp4]
+        if "act_type" in df_fallback.columns:
+            df_fallback["act_type"] = _ACT_TYPE_DISABLED_KEY
+        dup_mask = df_fallback.duplicated(subset=_INDEX_COLS, keep="first")
+        if dup_mask.any():
+            logger.warning(
+                f"[fused_moe] duplicate tuned rows after disabling act_type in {tune_file}; "
+                f"keeping first match for {int(dup_mask.sum())} rows"
+            )
+            df_fallback = df_fallback.loc[~dup_mask]
+        fallback = df_fallback.set_index(_INDEX_COLS).to_dict("index")
+
+        return primary, fallback
+
+    global cfg_2stages
+    tune_file = config_file or AITER_CONFIGS.AITER_CONFIG_FMOE_FILE
+    config_path = os.path.dirname(tune_file)
+    untune_file = os.path.join(config_path, "untuned_fmoe.csv")
+    profile_file = os.path.join(config_path, "profile_fmoe.csv")
+    if config_file is None:
+        if cfg_2stages is None:
+            cfg_2stages = get_cfg_2stages(tune_file)
+        active_cfg_2stages = cfg_2stages
+    else:
+        active_cfg_2stages = cfg_2stages_by_file.get(tune_file)
+        if active_cfg_2stages is None:
+            active_cfg_2stages = get_cfg_2stages(tune_file)
+            cfg_2stages_by_file[tune_file] = active_cfg_2stages
+    cu_num = get_cu_num()
+    gfx = get_gfx_runtime()
+    keys = (
+        gfx,
+        cu_num,
+        token,
+        model_dim,
+        inter_dim,
+        expert,
+        topk,
+        activation,
+        str(dtype),
+        str(q_dtype_a),
+        str(q_dtype_w),
+        str(q_type),
+        use_g1u1,
+        doweight_stage1,
+    )
+    keys_disabled = (
+        gfx,
+        cu_num,
+        token,
+        model_dim,
+        inter_dim,
+        expert,
+        topk,
+        _ACT_TYPE_DISABLED_KEY,
+        str(dtype),
+        str(q_dtype_a),
+        str(q_dtype_w),
+        str(q_type),
+        use_g1u1,
+        doweight_stage1,
+    )
+    if config_file is not None:
+        fhmoe_keys = (expert - 1, hidden_pad, intermediate_pad, str(gate_mode))
+        keys += fhmoe_keys
+        keys_disabled += fhmoe_keys
+
+    def MainFunc():
+        with open(untune_file, "a") as f:
+            if os.path.getsize(untune_file) == 0:
+                f.write(
+                    "token,model_dim,inter_dim,expert,topk,act_type,dtype,q_dtype_a,q_dtype_w,q_type,use_g1u1,doweight_stage1"
+                )
+            q_dtype_ws = q_dtype_w if q_dtype_w != torch.uint32 else "torch.int4"
+            f.write(
+                f"\n{token},{model_dim},{inter_dim},{expert},{topk},{activation},{dtype},{q_dtype_a},{q_dtype_ws},{q_type},{int(use_g1u1)},{int(doweight_stage1)}"
+            )
+        logger.info("\033[34m Start tuning fmoe")
+        os.system(
+            f"{PY} {AITER_CSRC_DIR}/ck_gemm_moe_2stages_codegen/gemm_moe_tune.py -i {untune_file} -o {tune_file} -o2 {profile_file} --last"
+        )
+
+    def FinalFunc():
+        logger.info(
+            f"[Hint] tuned configs are saved in {tune_file}, you can set AITER_CONFIG_FMOE to this file to use tuned configs"
+        )
+        logger.info("\033[0m")
+
+    def _lookup_cfg(c2s):
+        if not c2s:
+            return None
+        primary, fallback = c2s
+        lookup_keys = keys[:7] + (str(activation),) + keys[8:]
+        result = primary.get(lookup_keys, None)
+        if result is None and config_file is None:
+            result = fallback.get(keys_disabled, None)
+        # Tier fallback: if current tier not found, try smaller tiers in descending order
+        if result is None and config_file is None and token > _PADDED_M_TIERS[0]:
+            tier_idx = _PADDED_M_TIERS.index(token) if token in _PADDED_M_TIERS else -1
+            for fallback_tier in reversed(_PADDED_M_TIERS[:tier_idx]):
+                # keys layout: (gfx, cu_num, token, ...); replace token (idx 2).
+                keys_fb = lookup_keys[:2] + (fallback_tier,) + lookup_keys[3:]
+                keys_fb_disabled = (
+                    keys_disabled[:2] + (fallback_tier,) + keys_disabled[3:]
+                )
+                result = primary.get(keys_fb, None)
+                if result is None:
+                    result = fallback.get(keys_fb_disabled, None)
+                if result is not None:
+                    break
+        return result
+
+    cfg = _lookup_cfg(active_cfg_2stages)
+    if (
+        cfg is None
+        and config_file is None
+        and os.environ.get("AITER_ONLINE_TUNE", "0") == "1"
+    ):
+        lock_name = re.sub(r"[^\w.\-]", "_", str(keys))
+        lock_path = os.path.join(bd_dir, f"lock_fmoe_tune_{lock_name}")
+        mp_lock(lock_path, MainFunc=MainFunc, FinalFunc=FinalFunc)
+        cfg_2stages = get_cfg_2stages(tune_file)
+        cfg = _lookup_cfg(cfg_2stages)
+        if cfg is None:
+            logger.warning(f"Fmoe tuning not support for {keys}")
+
+    if cfg is not None:
+        kn1 = str(cfg.get("kernelName1", "") or "").strip()
+        kn2 = str(cfg.get("kernelName2", "") or "").strip()
+        has_opus = kn1.startswith("opus_") or kn2.startswith("opus_")
+        if opus_weights_shuffled is None:
+            opus_weights_shuffled = is_shuffled
+        if has_opus and not opus_weights_shuffled:
+            cfg = None
+            logger.warning(
+                f"[fused_moe] discarding Opus tuned config for {keys}: "
+                "both w1 and w2 must be marked is_shuffled=True; using default "
+                "heuristics"
+            )
+        elif kn1.startswith("opus_") and activation not in (
+            ActivationType.Silu,
+==== core 150-340
+    "AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_GROUP32",
+    f"{AITER_ROOT_DIR}/aiter/configs/a8w8_blockscale_group32_tuned_gemm.csv",
+)
+# E8M0 block-scale GEMM rows (1x32/32x32 and 1x128/128x128) for (16, 16)-
+# preshuffled weights, keyed on the w_scale block as well.
+AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_MXSCALE_BPRESHUFFLE = os.getenv(
+    "AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_MXSCALE_BPRESHUFFLE",
+    f"{AITER_ROOT_DIR}/aiter/configs/a8w8_blockscale_mxscale_bpreshuffle_tuned_gemm.csv",
+)
+
+AITER_CONFIG_FMOE = os.getenv(
+    "AITER_CONFIG_FMOE",
+    f"{AITER_ROOT_DIR}/aiter/configs/tuned_fmoe.csv",
+)
+
+AITER_CONFIG_FHMOE = os.getenv(
+    "AITER_CONFIG_FHMOE",
+    f"{AITER_ROOT_DIR}/aiter/configs/tuned_fhmoe.csv",
+)
+
+AITER_CONFIG_GROUPED_FMOE = os.getenv(
+    "AITER_CONFIG_GROUPED_FMOE",
+    f"{AITER_ROOT_DIR}/aiter/configs/tuned_grouped_fmoe.csv",
+)
+
+AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_BPRESHUFFLE = os.getenv(
+    "AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_BPRESHUFFLE",
+    f"{AITER_ROOT_DIR}/aiter/configs/a8w8_blockscale_bpreshuffle_tuned_gemm.csv",
+)
+
+AITER_CONFIG_GEMM_A8W8_MXFP8_BPRESHUFFLE = os.getenv(
+    "AITER_CONFIG_GEMM_A8W8_MXFP8_BPRESHUFFLE",
+    f"{AITER_ROOT_DIR}/aiter/configs/a8w8_mxfp8_bpreshuffle_tuned_gemm.csv",
+)
+
+AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_ABPRESHUFFLE = os.getenv(
+    "AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_ABPRESHUFFLE",
+    f"{AITER_ROOT_DIR}/aiter/configs/a8w8_blockscale_abpreshuffle_tuned_gemm.csv",
+)
+
+AITER_CONFIG_A8W8_BATCHED_GEMM = os.getenv(
+    "AITER_CONFIG_A8W8_BATCHED_GEMM",
+    f"{AITER_ROOT_DIR}/aiter/configs/a8w8_tuned_batched_gemm.csv",
+)
+
+AITER_CONFIG_BF16_BATCHED_GEMM = os.getenv(
+    "AITER_CONFIG_BF16_BATCHED_GEMM",
+    f"{AITER_ROOT_DIR}/aiter/configs/bf16_tuned_batched_gemm.csv",
+)
+
+# fp8 e8m0 mxscale (block-scale) batched-GEMM tuned config. Its own family
+# (scale type baked into the filename, matching the a8w8_/bf16_ split) so a
+# future fp32 rowwise-scale variant lands in a separate CSV and never collides
+# on key. Within the family the e8m0 weight-scale block (32x32, 128x128, 1x32
+# or 1x128) is the w_scale_block key column. The per-model tuned data
+# currently lives under model_configs/ (e.g.
+# dsv4_batched_gemm_a8w8_blockscale_mxscale_tuned.csv), merged in at runtime by
+# get_config_file; this canonical path may not exist on disk.
+AITER_CONFIG_BATCHED_GEMM_A8W8_BLOCKSCALE_MXSCALE = os.getenv(
+    "AITER_CONFIG_BATCHED_GEMM_A8W8_BLOCKSCALE_MXSCALE",
+    f"{AITER_ROOT_DIR}/aiter/configs/batched_gemm_a8w8_blockscale_mxscale_tuned.csv",
+)
+
+# Separate configs for (16,16)-preshuffled B let both weight layouts coexist.
+AITER_CONFIG_BATCHED_GEMM_A8W8_BLOCKSCALE_MXSCALE_BPRESHUFFLE = os.getenv(
+    "AITER_CONFIG_BATCHED_GEMM_A8W8_BLOCKSCALE_MXSCALE_BPRESHUFFLE",
+    f"{AITER_ROOT_DIR}/aiter/configs/"
+    "batched_gemm_a8w8_blockscale_mxscale_bpreshuffle_tuned.csv",
+)
+
+AITER_CONFIG_GEMM_BF16 = os.getenv(
+    "AITER_CONFIG_GEMM_BF16",
+    f"{AITER_ROOT_DIR}/aiter/configs/bf16_tuned_gemm.csv",
+)
+
+# Per-model tuned rows live under model_configs/
+# (qwenimage_vae_bf16_tuned_conv3d.csv, wan21_vae_bf16_tuned_conv3d.csv) and
+# get merged into this canonical file by get_config_file. It ships header-only.
+AITER_CONFIG_CONV3D_BF16 = os.getenv(
+    "AITER_CONFIG_CONV3D_BF16",
+    f"{AITER_ROOT_DIR}/aiter/configs/bf16_tuned_conv3d.csv",
+)
+
+# K5 opt BV tuned config. Per-model tuned rows live under model_configs/
+# (qwen3_5_*_chunk_gdn_h_opt_tuned.csv) and get merged into this canonical file by
+# get_config_file. It ships header-only: with no per-model table present
+# get_config_file returns this path as-is, and the opt AOT reads it, so it has to
+# be a readable csv rather than a missing path.
+AITER_CONFIG_GDN_K5_OPT = os.getenv(
+    "AITER_CONFIG_GDN_K5_OPT",
+    f"{AITER_ROOT_DIR}/aiter/configs/chunk_gdn_h_opt_tuned.csv",
+)
+
+AITER_CONFIG_IQ2R_GLM53 = os.getenv(
+    "AITER_CONFIG_IQ2R_GLM53",
+    f"{AITER_ROOT_DIR}/aiter/configs/iq2r_glm53_tuned.csv",
+)
+
+AITER_CONFIG_DISPATCH_COMBINE_INTRANODE = os.getenv(
+    "AITER_CONFIG_DISPATCH_COMBINE_INTRANODE",
+    f"{AITER_ROOT_DIR}/aiter/configs/tuned_dispatch_combine_intranode.csv",
+)
+
+
+class AITER_CONFIG:
+    @property
+    def AITER_CONFIG_GEMM_A4W4_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_GEMM_A4W4",
+            AITER_CONFIG_GEMM_A4W4,
+            "a4w4_blockscale_tuned_gemm",
+        )
+
+    @property
+    def AITER_CONFIG_GEMM_A6W6_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_GEMM_A6W6",
+            AITER_CONFIG_GEMM_A6W6,
+            "a6w6_blockscale_tuned_gemm",
+        )
+
+    @property
+    def AITER_CONFIG_GEMM_A6W4_ASM_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_GEMM_A6W4_ASM",
+            AITER_CONFIG_GEMM_A6W4_ASM,
+            "a6w4_asm_tuned_gemm",
+        )
+
+    @property
+    def AITER_CONFIG_GEMM_A4W6_ASM_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_GEMM_A4W6_ASM",
+            AITER_CONFIG_GEMM_A4W6_ASM,
+            "a4w6_asm_tuned_gemm",
+        )
+
+    @property
+    def AITER_CONFIG_GEMM_A8W8_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_GEMM_A8W8", AITER_CONFIG_GEMM_A8W8, "a8w8_tuned_gemm"
+        )
+
+    @property
+    def AITER_CONFIG_GEMM_A8W8_BPRESHUFFLE_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_GEMM_A8W8_BPRESHUFFLE",
+            AITER_CONFIG_GEMM_A8W8_BPRESHUFFLE,
+            "a8w8_bpreshuffle_tuned_gemm",
+        )
+
+    @property
+    def AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_GEMM_A8W8_BLOCKSCALE",
+            AITER_CONFIG_GEMM_A8W8_BLOCKSCALE,
+            "a8w8_blockscale_tuned_gemm",
+        )
+
+    @property
+    def AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_GROUP32_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_GROUP32",
+            AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_GROUP32,
+            "a8w8_blockscale_group32_tuned_gemm",
+        )
+
+    @property
+    def AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_MXSCALE_BPRESHUFFLE_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_MXSCALE_BPRESHUFFLE",
+            AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_MXSCALE_BPRESHUFFLE,
+            "a8w8_blockscale_mxscale_bpreshuffle_tuned_gemm",
+        )
+
+    @property
+    def AITER_CONFIG_FMOE_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_FMOE", AITER_CONFIG_FMOE, "tuned_fmoe"
+        )
+
+    @property
+    def AITER_CONFIG_FHMOE_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_FHMOE", AITER_CONFIG_FHMOE, "tuned_fhmoe"
+        )
+
+    @property
+    def AITER_CONFIG_GROUPED_FMOE_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_GROUPED_FMOE",
+==== core get_config_file
+205:# currently lives under model_configs/ (e.g.
+225:# Per-model tuned rows live under model_configs/
+233:# K5 opt BV tuned config. Per-model tuned rows live under model_configs/
+429:        # The name carries _bpreshuffle_ between mxscale and tuned, so the glob
+496:            f"model_configs/ scan.\n"
+506:        # Auto-dedup: globally determine best row (lowest 'us') per shape
+569:            # caught, so families that never grow a model_configs/ sibling
+666:    def get_config_file(self, env_name, default_file, tuned_file_name):
+672:            model_config_dir = Path(f"{AITER_ROOT_DIR}/aiter/configs/model_configs/")
+675:                for p in model_config_dir.glob(f"*{tuned_file_name}*.csv")
+682:                # families that never grow a model_configs/ sibling are the only
+692:                    f"merge tuned file under model_configs/ and configs/ {tuned_files}"
+904:    global _LAST_AUTO_MAX_JOBS
+1214:                        ["git", "config", "--global", "advice.detachedHead", "false"]
+1236:                                "--global",
+1246:                                "--global",
+1682:        # glob (e.g. "*_device.cu") to a list of additional flags that
+2137:    global _pybind_develop_hooks_cache
+==== dsv41 csv
+## aiter/configs/model_configs/dsv41_fp4_tuned_fmoe.csv
+136 aiter/configs/model_configs/dsv41_fp4_tuned_fmoe.csv
+gfx,cu_num,token,model_dim,inter_dim,expert,topk,act_type,dtype,q_dtype_a,q_dtype_w,q_type,use_g1u1,doweight_stage1,block_m,ksplit,us1,kernelName1,err1,us2,kernelName2,err2,us,run_1stage,xbf16,flat,tflops,bw
+gfx950,256,1,5120,2304,32,2,ActivationType.Silu,torch.bfloat16,torch.float4_e2m1fn_x2,torch.float4_e2m1fn_x2,QuantType.per_1x32,1,0,32,0,10.2203,flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w3_bnt0_kw4_fp4,0.9%,10.1234,flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_atomic_persist_sbm32,1.2%,20.3437,0,0,0,6.96,55667.23
+gfx950,256,2,5120,2304,32,2,ActivationType.Silu,torch.bfloat16,torch.float4_e2m1fn_x2,torch.float4_e2m1fn_x2,QuantType.per_1x32,1,0,32,0,14.4205,flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w3_bnt0_kw4_fp4,0.9%,11.1471,flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_reduce_sbm32,1.1%,25.5676,0,0,0,11.07,44294.06
+## aiter/configs/model_configs/dsv41_fp4_untuned_fmoe.csv
+40 aiter/configs/model_configs/dsv41_fp4_untuned_fmoe.csv
+token,model_dim,inter_dim,expert,topk,act_type,dtype,q_dtype_a,q_dtype_w,q_type,use_g1u1,doweight_stage1
+1,5120,640,384,6,ActivationType.Silu,torch.bfloat16,torch.float4_e2m1fn_x2,torch.float4_e2m1fn_x2,QuantType.per_1x32,1,0
+2,5120,640,384,6,ActivationType.Silu,torch.bfloat16,torch.float4_e2m1fn_x2,torch.float4_e2m1fn_x2,QuantType.per_1x32,1,0
+## M values / keys in dsv41_fp4_tuned
+aiter/configs/model_configs/dsv41_fp4_tuned_fmoe.csv (135, 28) ['gfx', 'cu_num', 'token', 'model_dim', 'inter_dim', 'expert', 'topk', 'act_type', 'dtype', 'q_dtype_a', 'q_dtype_w', 'q_type', 'use_g1u1', 'doweight_stage1', 'block_m', 'ksplit', 'us1', 'kernelName1', 'err1', 'us2', 'kernelName2', 'err2', 'us', 'run_1stage', 'xbf16', 'flat', 'tflops', 'bw']
+        gfx  cu_num  token  model_dim  inter_dim  expert  topk             act_type           dtype               q_dtype_a               q_dtype_w              q_type  use_g1u1  doweight_stage1  block_m                                                kernelName1                                                  kernelName2         us
+0    gfx950     256      1       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32      flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w3_bnt0_kw4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_atomic_per...    20.3437
+1    gfx950     256      2       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32      flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w3_bnt0_kw4_fp4   flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_reduce_sbm32    25.5676
+2    gfx950     256      4       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32           flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w4_kw2_fp4   flydsl_moe2_layout_afp4_wfp4_bf16_t32x256x256_reduce_sbm32    36.8236
+3    gfx950     256      8       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32               flydsl_moe1_afp4_wfp4_bf16_t32x64x256_w2_fp4                flydsl_moe2_afp4_wfp4_bf16_t32x128x256_reduce    47.3973
+4    gfx950     256     16       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32               flydsl_moe1_afp4_wfp4_bf16_t32x64x256_w3_fp4                flydsl_moe2_afp4_wfp4_bf16_t32x128x256_atomic    67.1576
+5    gfx950     256     32       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32              flydsl_moe1_afp4_wfp4_bf16_t32x128x256_w4_fp4                flydsl_moe2_afp4_wfp4_bf16_t32x128x256_reduce    88.4778
+6    gfx950     256     64       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32           flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w3_kw4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_reduce_nt_...   103.8178
+7    gfx950     256    128       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32           flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w4_kw4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x128_reduce_nt_...   106.6859
+8    gfx950     256    256       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32           flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w2_kw4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_atomic_nt_...   109.7263
+9    gfx950     256    512       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32              flydsl_moe1_afp4_wfp4_bf16_t32x128x256_w4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_reduce_nt_...   114.4210
+10   gfx950     256   1024       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64              flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w3_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x256_reduce_nt_...   124.4774
+11   gfx950     256   2048       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128                flydsl_moe1_afp4_wfp4_bf16_t128x128x256_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t128x256x256_reduce_nt...   166.1011
+12   gfx950     256   4096       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128           flydsl_moe1_afp4_wfp4_bf16_t128x128x256_bnt0_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t128x256x256_reduce_sb...   278.1066
+13   gfx950     256   8192       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64    flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w2_bnt0_xcd4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x256_atomic_per...   486.9435
+14   gfx950     256  16384       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64    flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w4_bnt0_xcd4_fp4   flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_atomic_sbm64   876.9906
+15   gfx950     256  32768       5120       2304      32     2  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64    flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w3_bnt0_xcd4_fp4   flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_atomic_sbm64  1676.5236
+16   gfx950     256      1       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32      flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w4_bnt0_kw4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_atomic_nt_...    21.0175
+17   gfx950     256      2       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32      flydsl_moe1_afp4_wfp4_bf16_t32x64x256_w3_bnt0_kw4_fp4   flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_reduce_sbm32    28.6781
+18   gfx950     256      4       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32         flydsl_moe1_afp4_wfp4_bf16_t32x128x256_w4_xcd4_fp4           flydsl_moe2_afp4_wfp4_bf16_t32x128x256_reduce_bnt2    46.2823
+19   gfx950     256      8       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32           flydsl_moe1_afp4_wfp4_bf16_t32x64x256_w4_kw2_fp4                flydsl_moe2_afp4_wfp4_bf16_t32x128x256_atomic    68.3809
+20   gfx950     256     16       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32              flydsl_moe1_afp4_wfp4_bf16_t32x128x256_w3_fp4                flydsl_moe2_afp4_wfp4_bf16_t32x256x256_atomic    80.7468
+21   gfx950     256     32       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32           flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w4_kw4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_atomic_nt_...   103.2309
+22   gfx950     256     64       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32           flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w4_kw4_fp4           flydsl_moe2_afp4_wfp4_bf16_t32x128x256_atomic_bnt2   106.7141
+23   gfx950     256    128       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32           flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w3_kw4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_reduce_nt_...   107.1472
+24   gfx950     256    256       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32           flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w3_kw4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x256_atomic_nt_...   113.1077
+25   gfx950     256    512       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64              flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w2_fp4                flydsl_moe2_afp4_wfp4_bf16_t64x128x256_atomic   128.6027
+26   gfx950     256   1024       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128                flydsl_moe1_afp4_wfp4_bf16_t128x128x256_fp4    flydsl_moe2_afp4_wfp4_bf16_t64x128x256_atomic_bnt2_sbm128   159.3525
+27   gfx950     256   2048       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128            flydsl_moe1_afp4_wfp4_bf16_t128x128x256_w2_xcd4    flydsl_moe2_afp4_wfp4_bf16_t64x128x256_atomic_bnt2_sbm128   252.5132
+28   gfx950     256   4096       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64    flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w2_bnt0_xcd4_fp4           flydsl_moe2_afp4_wfp4_bf16_t64x128x256_atomic_bnt2   406.8284
+29   gfx950     256   8192       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64    flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w2_bnt0_xcd4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x256_atomic_per...   668.9905
+30   gfx950     256  16384       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64    flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w4_bnt0_xcd4_fp4           flydsl_moe2_afp4_wfp4_bf16_t64x128x256_atomic_bnt2  1290.7641
+31   gfx950     256  32768       5120       2304      32     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64    flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w3_bnt0_xcd4_fp4           flydsl_moe2_afp4_wfp4_bf16_t64x128x256_atomic_bnt2  2438.3394
+32   gfx950     256      1       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16               flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt   flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_sbm16    18.2894
+33   gfx950     256      2       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd4   flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_sbm16    19.8613
+34   gfx950     256      4       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16               flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...    26.5561
+35   gfx950     256      8       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16                   flydsl_mxmoe_g1_a4w4_16x128x256_f16in_nt  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...    42.0290
+36   gfx950     256     16       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16               flydsl_mxmoe_g1_a4w4_16x256x256_f16in_hpf_nt   flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_sbm16    71.6339
+37   gfx950     256     32       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16              flydsl_mxmoe_g1_a4w4_16x128x256_f16in_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...   125.3190
+38   gfx950     256     64       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16                   flydsl_mxmoe_g1_a4w4_16x128x256_f16in_nt  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...   203.8522
+39   gfx950     256    128       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_nt_...   280.7103
+40   gfx950     256    256       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_reduce_nt_...   302.6034
+41   gfx950     256    512       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_per...   322.3888
+42   gfx950     256   1024       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32                flydsl_mxmoe_g1_a4w4_32x128x256_nt_kw2_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t32x256x128_atomic_per...   337.0362
+43   gfx950     256   2048       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64                    flydsl_mxmoe_g1_a4w4_64x256x256_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_atomic_per...   377.2891
+44   gfx950     256   4096       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64                       flydsl_mxmoe_g1_a4w4_64x256x256_xcd4   flydsl_moe2_layout_afp4_wfp4_bf16_t64x128x128_atomic_sbm64   522.9601
+45   gfx950     256   8192       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64                       flydsl_mxmoe_g1_a4w4_64x256x256_xcd2   flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_reduce_sbm64   777.1513
+46   gfx950     256  16384       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64                       flydsl_mxmoe_g1_a4w4_64x256x256_xcd2   flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_reduce_sbm64  1266.5370
+47   gfx950     256  32768       5120        640     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128                      flydsl_mxmoe_g1_a4w4_128x256x256_xcd4  flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_reduce_sb...  2336.8151
+48   gfx950     256      1       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32           flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w4_kw4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x128_atomic_nt_...    16.4994
+49   gfx950     256      2       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32      flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w3_bnt0_kw4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x128_atomic_nt_...    17.9289
+50   gfx950     256      4       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32      flydsl_moe1_afp4_wfp4_bf16_t32x32x256_w4_bnt0_kw4_fp4   flydsl_moe2_layout_afp4_wfp4_bf16_t32x256x128_atomic_sbm32    20.4483
+51   gfx950     256      8       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd4  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...    25.4594
+52   gfx950     256     16       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x256x256_f16in_hpf_nt_xcd4  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...    41.7050
+53   gfx950     256     32       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16                   flydsl_mxmoe_g1_a4w4_16x128x256_f16in_nt   flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_sbm16    60.5249
+54   gfx950     256     64       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2   flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_sbm16    86.5754
+55   gfx950     256    128       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16                   flydsl_mxmoe_g1_a4w4_16x128x256_f16in_nt   flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_sbm16   105.7823
+56   gfx950     256    256       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2   flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_sbm16   110.9747
+57   gfx950     256    512       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32           flydsl_moe1_afp4_wfp4_bf16_t32x64x256_w4_kw2_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x256x128_atomic_per...   120.1270
+58   gfx950     256   1024       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32              flydsl_moe1_afp4_wfp4_bf16_t32x128x256_w3_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t32x128x128_atomic_per...   127.3260
+59   gfx950     256   2048       5120        640     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64              flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t64x128x128_atomic_nt_...   147.7381
+..      ...     ...    ...        ...        ...     ...   ...                  ...             ...                     ...                     ...                 ...       ...              ...      ...                                                        ...                                                          ...        ...
+75   gfx950     256   2048       5120       2304      96     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128        flydsl_moe1_afp4_wfp4_bf16_t128x128x256_w4_bnt0_fp4               flydsl_moe2_afp4_wfp4_bf16_t128x128x256_atomic   535.5757
+76   gfx950     256   4096       5120       2304      96     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128           flydsl_moe1_afp4_wfp4_bf16_t128x128x256_bnt0_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t64x128x256_atomic_per...   743.5089
+77   gfx950     256   8192       5120       2304      96     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64    flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w3_bnt0_xcd4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x256_atomic_per...  1337.2408
+78   gfx950     256  16384       5120       2304      96     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64    flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w4_bnt0_xcd4_fp4   flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_atomic_sbm64  2469.2460
+79   gfx950     256  32768       5120       2304      96     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128   flydsl_moe1_afp4_wfp4_bf16_t128x128x256_w2_bnt0_xcd4_fp4  flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x256_atomic_sb...  4632.0902
+80   gfx950     256      1       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16               flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...    19.8290
+81   gfx950     256      2       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16               flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt   flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_sbm16    21.2018
+82   gfx950     256      4       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16               flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt  flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_nt_...    24.9426
+83   gfx950     256      8       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16               flydsl_mxmoe_g1_a4w4_16x256x256_f16in_hpf_nt  flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_nt_...    39.9502
+84   gfx950     256     16       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd4  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_per...    65.9656
+85   gfx950     256     32       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2   flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_sbm16   100.7899
+86   gfx950     256     64       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16              flydsl_mxmoe_g1_a4w4_16x256x256_f16in_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_nt_...   152.9322
+87   gfx950     256    128       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...   182.0389
+88   gfx950     256    256       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_nt_...   187.7905
+89   gfx950     256    512       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32              flydsl_mxmoe_g1_a4w4_32x64x256_nt_kw2_xcd4_w2  flydsl_moe2_layout_afp4_wfp4_bf16_t32x256x128_atomic_nt_...   199.2486
+90   gfx950     256   1024       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32                    flydsl_mxmoe_g1_a4w4_32x256x256_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t32x256x128_atomic_nt_...   218.9525
+91   gfx950     256   2048       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64                    flydsl_mxmoe_g1_a4w4_64x256x256_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_atomic_nt_...   251.7480
+92   gfx950     256   4096       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128                      flydsl_mxmoe_g1_a4w4_128x256x256_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t128x256x128_reduce_nt...   345.2216
+93   gfx950     256   8192       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128                      flydsl_mxmoe_g1_a4w4_128x256x256_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_reduce_sb...   538.1738
+94   gfx950     256  16384       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128                      flydsl_mxmoe_g1_a4w4_128x256x256_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_atomic_sb...   920.0663
+95   gfx950     256  32768       5120       1152     128     3  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128                      flydsl_mxmoe_g1_a4w4_128x256x256_xcd4  flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_atomic_sb...  1691.6900
+96   gfx950     256      1       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16               flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt   flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_sbm16    20.4314
+97   gfx950     256      2       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16               flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt  flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_nt_...    25.1389
+98   gfx950     256      4       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16               flydsl_mxmoe_g1_a4w4_16x256x256_f16in_hpf_nt  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...    40.5164
+99   gfx950     256      8       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x256x256_f16in_hpf_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_per...    71.7726
+100  gfx950     256     16       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd4  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...   133.6524
+101  gfx950     256     32       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd4  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...   213.4036
+102  gfx950     256     64       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_atomic_nt_...   339.0943
+103  gfx950     256    128       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_nt_...   459.1621
+104  gfx950     256    256       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x256x128_atomic_per...   525.8798
+105  gfx950     256    512       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       16          flydsl_mxmoe_g1_a4w4_16x128x256_f16in_hpf_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t16x128x128_reduce_nt_...   535.2594
+106  gfx950     256   1024       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32                    flydsl_mxmoe_g1_a4w4_32x128x256_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t32x256x128_atomic_per...   587.9330
+107  gfx950     256   2048       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64                    flydsl_mxmoe_g1_a4w4_64x256x256_nt_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_atomic_nt_...   660.1792
+108  gfx950     256   4096       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128                      flydsl_mxmoe_g1_a4w4_128x256x256_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_atomic_nt...   854.5795
+109  gfx950     256   8192       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64                       flydsl_mxmoe_g1_a4w4_64x256x256_xcd2   flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_atomic_sbm64  1178.4115
+110  gfx950     256  16384       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128                      flydsl_mxmoe_g1_a4w4_128x256x256_xcd4  flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_atomic_sb...  1847.0189
+111  gfx950     256  32768       5120       1152     384     6  ActivationType.Silu  torch.bfloat16  torch.float4_e2m1fn_x2  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128                      flydsl_mxmoe_g1_a4w4_128x256x256_xcd2  flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_atomic_sb...  3253.4182
+112  gfx950     256      1       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32       flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w2_gui_kw4_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...    22.0198
+113  gfx950     256      2       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32       flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w4_gui_kw2_fp8   flydsl_moe2_layout_afp8_wfp4_bf16_t32x128x128_reduce_sbm32    32.1334
+114  gfx950     256      4       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32          flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x128x128_reduce_nt_...    50.5184
+115  gfx950     256      8       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32          flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w2_gui_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...    91.5048
+116  gfx950     256     16       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32          flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w2_gui_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...   170.6500
+117  gfx950     256     32       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32       flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...   323.6701
+118  gfx950     256     64       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32       flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...   541.0463
+119  gfx950     256    128       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32       flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...   552.8799
+120  gfx950     256    256       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32          flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...   565.5051
+121  gfx950     256    512       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32          flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...   559.7601
+122  gfx950     256   1024       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32          flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w4_gui_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...   603.5012
+123  gfx950     256   2048       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       64          flydsl_moe1_afp8_wfp4_bf16_t64x256x256_w3_gui_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t64x256x128_atomic_nt_...   672.0779
+124  gfx950     256   4096       5120       1152     385     7  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0      128            flydsl_moe1_afp8_wfp4_bf16_t128x256x256_gui_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t128x256x128_atomic_nt...  1119.7432
+125  gfx950     256      1       5120       1152     129     4  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32       flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w4_gui_kw4_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x128x128_atomic_nt_...    20.7062
+126  gfx950     256      2       5120       1152     129     4  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32  flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_bnt0_gui_kw2_fp8   flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_reduce_sbm32    26.7567
+127  gfx950     256      4       5120       1152     129     4  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32      flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_bnt0_gui_fp8   flydsl_moe2_layout_afp8_wfp4_bf16_t32x128x128_reduce_sbm32    37.7962
+128  gfx950     256      8       5120       1152     129     4  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32          flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8   flydsl_moe2_layout_afp8_wfp4_bf16_t32x128x128_reduce_sbm32    61.0300
+129  gfx950     256     16       5120       1152     129     4  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32       flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w4_gui_kw2_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x128x128_atomic_nt_...   105.3696
+130  gfx950     256     32       5120       1152     129     4  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32          flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w4_gui_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...   193.7279
+131  gfx950     256     64       5120       1152     129     4  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32       flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x128x128_reduce_nt_...   201.1408
+132  gfx950     256    128       5120       1152     129     4  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32       flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...   204.0676
+133  gfx950     256    256       5120       1152     129     4  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32       flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...   207.4423
+134  gfx950     256    512       5120       1152     129     4  ActivationType.Silu  torch.bfloat16     torch.float8_e4m3fn  torch.float4_e2m1fn_x2  QuantType.per_1x32         1                0       32          flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w2_gui_fp8  flydsl_moe2_layout_afp8_wfp4_bf16_t32x256x128_atomic_nt_...   212.4818
+aiter/configs/tuned_fmoe.csv (617, 26) ['cu_num', 'token', 'model_dim', 'inter_dim', 'expert', 'topk', 'act_type', 'dtype', 'q_dtype_a', 'q_dtype_w', 'q_type', 'use_g1u1', 'doweight_stage1', 'block_m', 'ksplit', 'us1', 'kernelName1', 'err1', 'us2', 'kernelName2', 'err2', 'us', 'run_1stage', 'tflops', 'bw', '_tag']

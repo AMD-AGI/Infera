@@ -1,0 +1,410 @@
+==== default log
+==== base_tuner args
+        self.parser.add_argument(
+            "--verbose", "-v", action="store_true", help="more info"
+        )
+        self.parser.add_argument(
+            "-i",
+            "--untune_file",
+            default=defaults["untune_file"],
+            dest="untune_file",
+        self.parser.add_argument(
+            "-o",
+            "--tune_file",
+            default=defaults["tune_file"],
+            dest="tune_file",
+        self.parser.add_argument(
+            "--mp",
+            type=int,
+            default=torch.cuda.device_count(),
+            help="Tuning on multiple GPUs using multiple processes",
+        self.parser.add_argument(
+            "-k",
+            "--splitK",
+            action="store_true",
+            required=False,
+        self.parser.add_argument(
+            "--shape_grouped",
+            action="store_true",
+            default=False,
+            required=False,
+        self.parser.add_argument(
+            "--sort",
+            type=dtypes.str2bool,
+            default=defaults.get("sort", False),
+            required=False,
+        self.parser.add_argument(
+            "--errRatio",
+            type=float,
+            default=defaults["errRatio"],
+            help="Tolerable error ratio (default 0.05). During tuning, kernels "
+        self.parser.add_argument(
+            "--batch",
+            type=int,
+            default=defaults["batch"],
+            help="split untuned shapes to batches to tune",
+        self.parser.add_argument(
+            "--all",
+            action="store_true",
+            required=False,
+            help="retune all shapes in tune_file if tune file and untune file are the same, or retune shapes in untune file if tune file and untune file are dif
+        self.parser.add_argument(
+            "-o2",
+            "--profile_file",
+            default=defaults["profile_file"],
+            required=False,
+        self.parser.add_argument(
+            "--warmup",
+            type=int,
+            default=defaults["warmup"],
+            help="warmup iters for profiling",
+        self.parser.add_argument(
+            "--iters",
+            type=int,
+            default=defaults["iters"],
+            help="run iters for profiling",
+        self.parser.add_argument(
+            "--timeout",
+            type=int,
+            default=defaults["timeout"],
+            help="per-task watchdog in seconds; a lost task (dead worker) is "
+        self.parser.add_argument(
+            "--run_config",
+            nargs="?",
+            const=True,
+            default=False,
+        self.parser.add_argument(
+            "--e2e_tune",
+            action="store_true",
+            required=False,
+            help="Run e2e tuning as an alternative to main tuning, using production-op benchmark as the indicator",
+        self.parser.add_argument(
+            "--compare",
+            action="store_true",
+            required=False,
+            help="Run production-op benchmark before and after tuning, print compare results, and keep a compare candidate CSV.",
+        self.parser.add_argument(
+            "--update_improved",
+            action="store_true",
+            required=False,
+            help="With --compare, update the final tuned CSV for shapes improved by at least --min_improvement_pct, or when pre-run has no valid baseline but po
+        self.parser.add_argument(
+            "--min_improvement_pct",
+            dest="min_improvement_pct",
+            type=float,
+            default=defaults.get("min_improvement_pct", 3.0),
+==== moe_tune args
+    def _clear_op_caches(self):
+        import aiter.fused_moe as fmoe_module
+
+        if hasattr(fmoe_module, "cfg_2stages"):
+            fmoe_module.cfg_2stages = None
+        if hasattr(fmoe_module, "get_2stage_cfgs"):
+            fmoe_module.get_2stage_cfgs.cache_clear()
+
+    def _setup_specific_arguments(self):
+
+        self.parser.add_argument(
+            "--last",
+            action="store_true",
+            required=False,
+            help="Only last kernel is tuned, if not, only kernels that are not in the tuned_fmoe.csv are tuned",
+        )
+        self.parser.add_argument(
+            "--grouped-gemm",
+            action="store_true",
+            required=False,
+            help="On gfx1250, tune the FlyDSL grouped-GEMM MoE path instead of the normal fmoe tuner.",
+        )
+        self.parser.add_argument(
+            "--mxfp4-flydsl",
+            action="store_true",
+            required=False,
+            help="Tune the FlyDSL mxfp4 a4w4 port as a coupled (g1, g2) unit instead of the normal fmoe tuner.",
+        )
+        self.parser.add_argument(
+            "--mxfp4-search-mode",
+            choices=("prune", "full"),
+            help="GEMM1 search mode: prune by M_est (default) or search all legal "
+            "variants (full); requires --mxfp4-flydsl.",
+        )
+
+    def parse_args(self) -> argparse.Namespace:
+        args = super().parse_args()
+        if getattr(args, "fast_scan", False) and not self.SUPPORTS_FAST_SCAN:
+            self.parser.error("--fast-scan requires --mxfp4-flydsl")
+        if not hasattr(args, "fast_scan"):
+            args.fast_scan = False
+        # None distinguishes an omitted mode from an explicit prune request.
+        if args.mxfp4_search_mode is not None and (
+            not args.mxfp4_flydsl
+            or args.grouped_gemm
+            or not isinstance(self, Mxfp4FlydslTuner)
+        ):
+            self.parser.error(
+                "--mxfp4-search-mode requires --mxfp4-flydsl without --grouped-gemm"
+            )
+        args.mxfp4_search_mode = args.mxfp4_search_mode or "prune"
+        return args
+
+    def _require_supported_fast_scan(self, args):
+        if getattr(args, "fast_scan", False) and not self.SUPPORTS_FAST_SCAN:
+            raise ValueError("--fast-scan requires --mxfp4-flydsl")
+
+    @staticmethod
+    def weight_quant(
+        weight,
+        qType,
+7607:if __name__ == "__main__":
+7608-    key = [
+7609-        "gfx",
+7610-        "cu_num",
+7611-        "token",
+7612-        "model_dim",
+7613-        "inter_dim",
+7614-        "expert",
+7615-        "topk",
+7616-        "act_type",
+7617-        "dtype",
+7618-        "q_dtype_a",
+7619-        "q_dtype_w",
+7620-        "q_type",
+7621-        "use_g1u1",
+7622-        "doweight_stage1",
+7623-    ]
+7624-    # ep_fused is part of the shape identity (gemm2 doing the EP scatter shifts
+7625-    # the stage2 tile optimum), so it must be in the dedup key or the write-back
+7626-    # collapses an ep_fused row into the generic one for the same shape.
+7627-    grouped_key = key + ["gate_mode", "ep_fused"]
+7628-    resultList = [
+7629-        "block_m",
+7630-        "ksplit",
+7631-        "us1",
+7632-        "kernelName1",
+7633-        "err1",
+7634-        "us2",
+7635-        "kernelName2",
+7636-        "err2",
+7637-        "us",
+7638-        "run_1stage",
+7639-        "xbf16",
+7640-        # 1 if FLAT 1stage (manifest flat); else 0.
+7641-        "flat",
+7642-        "tflops",
+7643-        "bw",
+7644-    ]
+7645-    grouped_result_list = [
+7646-        "max_m",
+7647-        "tile_m",
+==== sglang
+    BF16 = "bf16"
+
+
+class AiterDispatchChoice(NamedTuple):
+    format: AiterDispatchFormat
+    reason: str
+    # Worth a warning: config can lift it. The rest follow from hardware or model.
+    actionable: bool = False
+
+
+@functools.cache
+def _aiter_dispatch_dtype_api():
+    """AITER's `resolve_activation_dtype`, on builds that expose it."""
+    try:
+        from aiter import dtypes
+        from aiter.fused_moe import resolve_activation_dtype
+        from aiter.ops.flydsl.moe_common import GateMode
+    except ImportError:
+        return None
+
+    # (quant type, dtype AITER resolves to) -> wire format. Both fp8 rows carry
+    # the same payload and differ only in scale layout, which is why the quant
+    # type has to be part of the key. Both fp8 variants appear because AITER
+    # returns the weight dtype itself for per_1x128. Anything absent -- per_Token
+    # fp8 above all -- has no MoRI format.
+    fp8 = (torch.float8_e4m3fn, torch.float8_e4m3fnuz)
+    wire_format = {
+        **{(AiterQuantType.PER_128X128, d): AiterDispatchFormat.FP8 for d in fp8},
+        **{(AiterQuantType.PER_1X32, d): AiterDispatchFormat.MXFP8 for d in fp8},
+        (AiterQuantType.PER_1X32, dtypes.fp4x2): AiterDispatchFormat.MXFP4,
+    }
+    return resolve_activation_dtype, GateMode, dtypes.bf16, wire_format
+
+
+def resolve_aiter_dispatch_format(
+    quant_type: Optional[AiterQuantType],
+    weight_dtype: Optional[torch.dtype],
+    runner_config: Optional[MoeRunnerConfig] = None,
+    swiglu_limit: Optional[float] = None,
+    gate_up_interleaved: Optional[bool] = None,
+    use_mxfp8: bool = False,
+) -> AiterDispatchChoice:
+    """Which activation format AITER's fused_moe will consume for this layer.
+
+    AITER's answer can depend on the token count M, but a dispatch format is
+    fixed when the all-to-all buffers are sized, so M is not passed and AITER
+    returns None wherever it would have mattered. Anything not committed to a
+    format answers BF16, which the receive path always accepts.
+    """
+    if quant_type is None or weight_dtype is None:
+        return AiterDispatchChoice(
+            AiterDispatchFormat.BF16, "quant method did not report the MoE numerics"
+        )
+
+    api = _aiter_dispatch_dtype_api()
+    if api is None:
+        return AiterDispatchChoice(
+            AiterDispatchFormat.BF16,
+            "AITER does not expose resolve_activation_dtype; upgrade it to let "
+            "the dispatch format follow what the MoE consumes",
+            actionable=True,
+        )
+    resolve_activation_dtype, GateMode, aiter_bf16, wire_format = api
+
+    if runner_config is None:
+        return AiterDispatchChoice(
+            AiterDispatchFormat.BF16, "quant method did not report the runner config"
+        )
+    swiglu_limit = aiter_swiglu_oai_limit(runner_config) or swiglu_limit or 0.0
+    interleave = (
+        bool(swiglu_limit > 0)
+        and (not is_gfx95_supported() or runner_config.gate_up_interleaved)
+        and envs.SGLANG_USE_AITER_MOE_GU_ITLV.get()
+    )
+    if gate_up_interleaved is not None:
+        interleave = gate_up_interleaved
+    if runner_config.activation == "situ":
+        interleave = False
+
+    activation = _aiter_activation(runner_config)
+    if use_mxfp8 and is_gfx95_supported():
+        from aiter import ActivationType
+
+        activation = ActivationType.Swiglu
+
+    q_dtype_a = resolve_activation_dtype(
+        _aiter_quant_type(quant_type),
+        weight_dtype,
+        activation=activation,
+        gate_mode=GateMode.INTERLEAVE if interleave else GateMode.SEPARATED,
+    )
+    if q_dtype_a is None:
+        # bf16 where fp8 was wanted costs a quantize on the receive side; fp8
+        # where bf16 was wanted raises, or returns garbage at small M.
+        bound = int(os.getenv("AITER_BF16_FP8_MOE_BOUND", "256"))
+        return AiterDispatchChoice(
+            AiterDispatchFormat.BF16,
+            "MoE activation dtype varies with batch size and a dispatch format "
+            f"cannot (AITER_BF16_FP8_MOE_BOUND={bound}); set it to 0 to pin fp8 "
+            "and allow mxfp8 dispatch",
+            actionable=True,
+        )
+    if q_dtype_a == aiter_bf16:
+        return AiterDispatchChoice(AiterDispatchFormat.BF16, "MoE consumes bf16")
+
+    fmt = wire_format.get((quant_type, q_dtype_a))
+    if fmt is None:
+        return AiterDispatchChoice(
+            AiterDispatchFormat.BF16,
+            f"no MoRI wire format carries {q_dtype_a} for {quant_type.value}",
+        )
+    return AiterDispatchChoice(fmt, f"MoE consumes {q_dtype_a} ({quant_type.value})")
+
+
+def _resolve_mori_quant_type(
+    dispatch_a1_dtype: torch.dtype,
+    dispatch_scale: Optional[torch.Tensor],
+    weight_quant: AiterQuantType,
+) -> AiterQuantType:
+    """Pick the activation quant_type for AITER when the dispatch path may have
+    pre-quantized hidden_states. Mirrors the original MoriEPMoE.run_moe_core
+    decision tree."""
+    is_fp8_quant = weight_quant in (
+        AiterQuantType.PER_128X128,
+        AiterQuantType.PER_TOKEN,
+    )
+    is_w4a4 = weight_quant == AiterQuantType.PER_1X32
+    is_fp4_dispatch = dispatch_a1_dtype == torch.float4_e2m1fn_x2
+    has_dispatch_scale = dispatch_scale is not None
+
+    if is_w4a4:
+        # W4A4 weights always run as per_1x32; FP8 dispatch is upscaled to BF16
+        # before this point so dispatch_scale won't conflict.
+        return AiterQuantType.PER_1X32
+    if is_fp8_quant:
+        return weight_quant
+    # BF16 weights: lift to the dispatch-side quant type when scales are provided.
+    if has_dispatch_scale and is_fp4_dispatch:
+        return AiterQuantType.PER_1X32
+    if has_dispatch_scale and not is_fp4_dispatch:
+        return AiterQuantType.PER_128X128
+    return AiterQuantType.NONE
+
+
+def _pre_permute_deepep_to_aiter(
+    dispatch_output: Union[
+        DeepEPNormalDispatchOutput,
+        DeepEPLLDispatchOutput,
+        MoriEPNormalDispatchOutput,
+        MoriEPLLDispatchOutput,
+    ],
+    quant_info: AiterMoeQuantInfo,
+    runner_config: MoeRunnerConfig,
+    running_state: dict,
+) -> AiterRunnerInput:
+    is_mori = _is_mori_dispatch_output(dispatch_output)
+    SGLANG_ROCM_DISABLE_AITER_TOPK_GATING = EnvBool(False)
+    # Set this to 1 to stop sglang from clearing an inherited
+    # ROCPROFILER_REGISTER_LIBRARY.
+    SGLANG_ROCM_KEEP_INHERITED_ROCPROFILER_REGISTER = EnvBool(False)
+    SGLANG_ROCM_DISABLE_LINEARQUANT = EnvBool(False)
+    USE_ROCM_AITER_ROPE_BACKEND = EnvStr("0")
+    # Enable dual-stream MoE (shared experts vs routed experts) on the
+    # ROCm/AITER path. Requires GPU_MAX_HW_QUEUES>=5 to avoid HW-queue serialization.
+    SGLANG_ROCM_USE_MULTI_STREAM = EnvBool(False)
+    SGLANG_ROCM_SMALLM_MOE = EnvBool(True)
+    SGLANG_ROCM_SMALLM_FP8_BS = EnvBool(True)
+    # Quark MXFP4 dense linear on gfx95: use AITER's preshuffled ASM/CK FP4 GEMM
+    # (shared a4w4 tuned CSVs) instead of the Triton gemm_afp4wfp4 path.
+    SGLANG_ROCM_USE_AITER_FP4_ASM_GEMM = EnvBool(False)
+    # Fold the KDA [f_a|b] tail into the wide [q,k,v,g] projection so the whole
+    # in-proj is one GEMM. Decode is bandwidth bound there, so the 144 extra
+    # output columns ride along nearly free.
+    SGLANG_ROCM_K3_FUSE_KDA_INPROJ = EnvBool(True)
+    SGLANG_ROCM_K3_FUSE_KDA_INPROJ_MAX_TOKENS = EnvInt(256)
+    # Kimi-K3 fused KDA decode on ROCm: "gfx950" (in-tree kernel) or "aiter";
+    # any other value keeps the unfused decode.
+    # one Triton pass; the Ulysses gathered projections are then kept in FP8 only. Needs SGLANG_ROCM_MUSE_DENSE_FP8;
+    # =0 keeps BF16 hipBLASLt.
+    SGLANG_ROCM_MUSE_PREFILL_DENSE_FP8 = EnvBool(True)
+    # Greedy / simulated target verify keeps the logits vocab-sharded: each rank all-gathers its per-row
+    # softcapped argmax ([rows, 2]), not the full logits.
+    SGLANG_ROCM_MUSE_SHARDED_GREEDY_LOGITS = EnvBool(True)
+    # DSpark sampling accept on ROCm: split the vocabulary over CTAs, with the softmax folded in.
+    SGLANG_ROCM_DSPARK_SPLIT_ACCEPT = EnvBool(True)
+    # ROCm Muse Spark model (sglang.srt.rocm_muse_spark): fused QKV projection /
+    # QK norm / RoPE / FP8 cache write, QK norm / RoPE / cache write, unpooler +
+    # FFN-boundary fusion, compact A4 verify MoE, a4w4 prefill MoE, sequence-
+    # parallel prefill, Ulysses attention, tuned verify-width dense GEMMs, shared
+    # and joint router/pooler projections.
+    SGLANG_ROCM_MUSE_FUSED_QKV_CACHE = EnvBool(True)
+    SGLANG_ROCM_MUSE_QK_ROPE_CACHE = EnvBool(True)
+    SGLANG_ROCM_MUSE_FUSED_UNPOOL_BOUNDARY = EnvBool(True)
+    SGLANG_ROCM_MUSE_COMPACT_A4_VERIFY = EnvBool(True)
+    SGLANG_ROCM_MUSE_A4W4_MOE = EnvBool(True)
+    SGLANG_ROCM_MUSE_PREFILL_SP = EnvBool(True)
+    SGLANG_ROCM_MUSE_PREFILL_ULYSSES = EnvBool(True)
+    # Ulysses keeps the attention output gate on the token shard: the QKV all-to-all carries only q|k|v and the
+    # per-head norm-gate runs after the output all-to-all (same kernel, same values); =0 sends the gate along.
+    SGLANG_ROCM_MUSE_ULYSSES_LOCAL_GATE = EnvBool(True)
+    # Ulysses all-to-alls in row chunks on a side stream, overlapped with the chunks' QKV / O projections
+    # (needs SGLANG_ROCM_MUSE_ULYSSES_LOCAL_GATE).
+    SGLANG_ROCM_MUSE_ULYSSES_PIPELINE = EnvBool(True)
+    # TP4 compact A4 verify: one kernel runs the MoE finalize and pushes the all-reduce over xGMI (bitwise the
+    # FlyDSL finalize + aiter two-stage all-reduce).
+    SGLANG_ROCM_MUSE_FINALIZE_AR_PUSH = EnvBool(True)
+    SGLANG_ROCM_MUSE_DENSE_TUNED = EnvBool(True)
+    SGLANG_ROCM_MUSE_SHARED_ROUTER_POOLER = EnvBool(True)
+1167:    # (shared a4w4 tuned CSVs) instead of the Triton gemm_afp4wfp4 path.
+2320:    # FFN-boundary fusion, compact A4 verify MoE, a4w4 prefill MoE, sequence-
+2327:    SGLANG_ROCM_MUSE_A4W4_MOE = EnvBool(True)

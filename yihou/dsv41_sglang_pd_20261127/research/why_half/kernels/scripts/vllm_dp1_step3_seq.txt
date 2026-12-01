@@ -1,0 +1,498 @@
+# execute_context_1(16384)_generation_0(0) dur=297.5 ms
+     1.72   1888.6us  grid=[0, 0, 0] blk=[0, 0, 0]  _engram_lookup_kernel.kd
+     3.77   1891.5us  grid=[0, 0, 0] blk=[0, 0, 0]  _engram_lookup_kernel.kd
+     6.19    277.0us  grid=[0, 0, 0] blk=[0, 0, 0]  hc_prenorm_gemm_block_m_tilelang_kernel.kd
+     6.46    234.7us  grid=[0, 0, 0] blk=[0, 0, 0]  mhc_pre_big_fuse_tilelang_kernel.kd
+     6.79    132.9us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+     6.97    660.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+     8.00    488.0us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+     8.48    581.4us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+     9.14    543.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+     9.68    433.3us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    10.11     80.2us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+    10.23    355.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+    10.64    186.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+    14.03    841.8us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+    19.06    260.0us  grid=[16384, 1, 1] blk=[256, 1, 1]  _ZN5aiter15mhc_post_kernelIDF16bLi4ELi4ELi1024ELb1EEEvPT_S2_S2_PfS3_iiiii.kd
+    19.38   1914.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x8_row_wb32x32_k6144.kd
+    21.30    417.9us  grid=[0, 0, 0] blk=[0, 0, 0]  _fused_engram_post_wkv_kernel.kd
+    21.72    241.4us  grid=[512, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb0ELb0ELi32ELi0ELi2EEEvPKDF16bS3
+    21.96    148.3us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+    22.16    777.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+    23.35    540.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+    23.89    606.1us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+    24.57    541.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+    25.11    413.6us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    25.53     76.3us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+    25.65    335.0us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+    26.02    177.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+    29.41    849.4us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+    34.44    439.7us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    34.88    124.5us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+    35.00    134.4us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT256x256x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+    35.14     27.8us  grid=[0, 0, 0] blk=[0, 0, 0]  hgemm_bf16_t64x32x256x3_ks1_w2x1x2_gm4_bias0_lnt_pft_0.kd
+    35.23    655.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+    36.29      8.3us  grid=[0, 0, 0] blk=[0, 0, 0]  hgemm_bf16_t64x128x64x4_ks1_w2x4x1_gm0_bias0_lnt_pft_0.kd
+    36.32     98.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w2_x4_sk1_slrr_wb32x32.kd
+    38.52   1171.9us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+    39.69    557.4us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+    40.31    511.3us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+    40.83    421.1us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    41.25     76.1us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+    41.36    337.6us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+    41.74    177.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+    45.14    853.6us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+    50.17    435.2us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    50.61    125.5us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+    50.78    656.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+    51.80   1168.3us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+    52.97    600.8us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+    53.64    542.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+    54.18    422.5us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    54.60     76.0us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+    54.72    336.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+    55.10    178.5us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+    58.49    875.0us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+    63.54    445.5us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    63.99    124.6us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+    64.16    665.6us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+    65.20   1173.5us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+    66.37    587.0us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+    67.03    526.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+    67.56    422.1us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    67.98     76.3us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+    68.10    350.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+    68.49    183.9us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+    71.89    847.3us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+    76.91    428.1us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    77.34    125.0us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+    77.51    667.0us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+    78.55   1171.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+    79.73    606.7us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+    80.41    551.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+    80.96    421.4us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    81.38     76.8us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+    81.50    338.0us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+    81.88    177.3us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+    85.27    865.0us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+    90.29    434.8us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    90.72    124.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+    90.90    663.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+    91.92   1178.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+    93.10    597.6us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+    93.77    535.6us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+    94.30    425.8us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+    94.73     76.4us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+    94.85    338.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+    95.23    177.6us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+    98.61    881.4us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   103.68    418.7us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   104.10    125.9us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   104.27    664.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   105.32   1230.9us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   106.55    620.2us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   107.25    548.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   107.79    429.8us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   108.22     77.9us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   108.34    351.0us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   108.74    184.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   112.13    876.1us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   117.17    439.6us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   117.61    124.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   117.73    133.3us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT256x256x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   117.87     27.2us  grid=[0, 0, 0] blk=[0, 0, 0]  hgemm_bf16_t64x32x256x3_ks1_w2x1x2_gm4_bias0_lnt_pft_0.kd
+   117.96    648.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   118.99      8.2us  grid=[0, 0, 0] blk=[0, 0, 0]  hgemm_bf16_t64x128x64x4_ks1_w2x4x1_gm0_bias0_lnt_pft_0.kd
+   119.02     90.3us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w2_x4_sk1_slrr_wb32x32.kd
+   121.10   1241.5us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   122.34    565.1us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   122.97    502.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   123.48    416.8us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   123.89     74.0us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   124.01    331.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   124.38    175.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   127.79    880.8us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   132.85    414.8us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   133.27    125.0us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   133.44    672.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   134.48   1157.3us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   135.64    593.7us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   136.31    545.6us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   136.85    422.9us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   137.28     76.2us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   137.39    340.6us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   137.78    179.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   141.17    872.2us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   146.22    441.1us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   146.66    124.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   146.83    668.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   147.86   1191.0us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   149.05    614.2us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   149.74    548.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   150.29    427.8us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   150.71     76.8us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   150.83    345.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   151.22    182.0us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   154.65    883.4us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   159.70    417.7us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   160.12    125.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   160.29    664.0us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   161.35   1219.0us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   162.57    606.1us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   163.25    536.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   163.78    420.1us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   164.20     77.8us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   164.32    346.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   164.71    180.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   168.12    856.6us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   173.17    438.1us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   173.61    125.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   173.78    660.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   174.80   1189.8us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   175.99    600.0us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   176.66    544.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   177.21    426.6us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   177.63     77.4us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   177.75    346.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   178.14    181.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   181.56    861.0us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   186.63    427.0us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   187.05    125.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   187.23    660.6us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   188.26   1176.3us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   189.43    620.4us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   190.13    562.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   190.69    428.8us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   191.12     78.8us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   191.24    355.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   191.64    186.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   195.04    855.2us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   200.08    272.0us  grid=[16384, 1, 1] blk=[256, 1, 1]  _ZN5aiter15mhc_post_kernelIDF16bLi4ELi4ELi1024ELb1EEEvPT_S2_S2_PfS3_iiiii.kd
+   200.41   1913.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x8_row_wb32x32_k6144.kd
+   202.32    420.9us  grid=[0, 0, 0] blk=[0, 0, 0]  _fused_engram_post_wkv_kernel.kd
+   202.74    240.9us  grid=[512, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb0ELb0ELi32ELi0ELi2EEEvPKDF16bS3
+   202.98    153.9us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   203.13    168.1us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT256x256x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   203.30     30.6us  grid=[0, 0, 0] blk=[0, 0, 0]  hgemm_bf16_t64x32x256x3_ks1_w2x1x2_gm4_bias0_lnt_pft_0.kd
+   203.40    803.6us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   204.64      8.8us  grid=[0, 0, 0] blk=[0, 0, 0]  hgemm_bf16_t64x128x64x4_ks1_w2x4x1_gm0_bias0_lnt_pft_0.kd
+   204.67    105.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w2_x4_sk1_slrr_wb32x32.kd
+   206.78   1188.1us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   207.97    542.2us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   208.58    497.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   209.08    422.2us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   209.50     75.0us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   209.62    326.3us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   209.99    173.0us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   213.38    872.9us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   218.41    437.8us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   218.85    124.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   219.02    658.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   220.05   1251.0us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   221.30    624.8us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   222.00    534.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   222.53    426.3us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   222.96     77.4us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   223.08    350.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   223.47    184.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   226.86    845.1us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   231.92    439.5us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   232.36    123.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   232.53    663.5us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   233.57   1168.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   234.73    598.4us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   235.40    547.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   235.95    426.7us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   236.38     76.1us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   236.49    340.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   236.88    177.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   240.27    845.7us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   245.29    439.8us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   245.73    124.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   245.91    660.7us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   246.93   1186.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   248.11    605.6us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   248.78    548.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   249.33    425.0us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   249.76     76.9us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   249.88    345.5us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   250.26    183.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   253.67    867.1us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   258.74    429.7us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   259.17    125.0us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   259.34    668.2us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   260.39   1236.5us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   261.63    628.3us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   262.33    549.1us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   262.88    421.2us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   263.30     78.1us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   263.42    344.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   263.81    182.4us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   267.22    854.8us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   272.26    445.3us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   272.70    125.6us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   272.88    662.5us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_mxpsh_128x256x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32.kd
+   273.90   1152.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_64_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_1.kd
+   275.05    588.0us  grid=[0, 0, 0] blk=[0, 0, 0]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_bd1_xcd_b8_s32_32x32.kd
+   275.71    540.6us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_2x8_row_wb32x32_k8192.kd
+   276.25    433.4us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb0ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   276.68     77.4us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT192x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   276.80    349.9us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_4x4_row_wb32x32_k5120.kd
+   277.20    185.0us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_3x4_row_wb32x32_k2304.kd
+   280.59    864.2us  grid=[0, 0, 0] blk=[0, 0, 0]  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm128_cached_sep_xcd2_es2.kd
+   285.63    427.0us  grid=[1024, 1, 1] blk=[256, 1, 1]  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi11ELb1ELb1ELb0ELi16ELi3584ELi2EEEvPKDF16
+   286.06    125.8us  grid=[0, 0, 0] blk=[0, 0, 0]  flydsl_bpreshuffle_mxfp8_8w_256x256x128_F8_F8_B16_1x4_row_wb32x32_k5120.kd
+   286.19     89.4us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT256x128x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   286.28     41.2us  grid=[0, 0, 0] blk=[0, 0, 0]  hgemm_bf16_t64x32x256x3_ks1_w2x1x2_gm4_bias0_lnt_pft_0.kd
+   286.40      6.8us  grid=[0, 0, 0] blk=[0, 0, 0]  hgemm_bf16_t64x128x64x4_ks1_w2x4x1_gm0_bias0_lnt_pft_0.kd
+   286.45     12.4us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   286.46      8.2us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   286.48     12.2us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   286.50     10.0us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   286.53      4.7us  grid=None blk=None  hgemm_bf16_t16x16x128x5_ks1_w1x1x1_gm0_bias0_lnt_pft_0.kd
+   286.54      5.4us  grid=None blk=None  flydsl_mxpsh_64x32x256_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3.kd
+   286.62      8.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   286.62      4.8us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   286.63     14.4us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   286.65     17.8us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   286.67     13.4us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   286.68     12.7us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   286.70      7.4us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   286.71      9.0us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   286.78    137.6us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   287.04     11.8us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   287.05      8.4us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   287.07     11.7us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   287.09      8.6us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   287.10      4.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   287.10     13.2us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   287.12     17.7us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   287.14     12.9us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   287.16     11.6us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   287.17      7.0us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   287.18      9.2us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   287.26    129.9us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   287.50     11.3us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   287.52      8.3us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   287.53     12.8us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   287.56      8.5us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   287.56      4.6us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   287.57     13.6us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   287.59     17.0us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   287.60     12.4us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   287.62     11.7us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   287.64      7.0us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   287.64      9.1us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   287.72    138.6us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   287.98     11.8us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   287.99      8.3us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   288.01     11.8us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   288.03      8.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   288.04      4.5us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   288.05     13.1us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   288.06     17.1us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   288.08     12.4us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   288.10     12.1us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   288.10     22.6us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   288.12      7.8us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   288.20    179.7us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   288.52     11.8us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   288.53      8.3us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   288.56     14.2us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   288.56      9.3us  grid=None blk=None  flydsl_mxpsh_64x32x256_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3.kd
+   288.64      8.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   288.65      4.6us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   288.65     13.4us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   288.67     17.6us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   288.69     12.7us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   288.71     11.6us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   288.72      6.9us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   288.73      9.2us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   288.81    154.1us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   289.09     11.6us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   289.10      8.2us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   289.12     14.1us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   289.14      8.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   289.15      4.5us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   289.16     13.3us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   289.17     17.6us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   289.19     12.4us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   289.21     11.9us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   289.23      6.9us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   289.23      9.1us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   289.31    145.0us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   289.58     11.2us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   289.59      8.4us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   289.61     11.8us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   289.63      8.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   289.64      4.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   289.64     14.0us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   289.66     17.4us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   289.68     12.5us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   289.69     11.6us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   289.71      7.1us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   289.72      9.1us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   289.79    146.6us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   290.06     11.2us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   290.07      8.3us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   290.09     11.8us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   290.11      8.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   290.12      4.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   290.12     13.7us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   290.14     17.2us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   290.16     12.0us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   290.18     19.4us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   290.18     21.0us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   290.20      6.8us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   290.27    181.7us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   290.60     11.3us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   290.61      8.0us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   290.64     14.0us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   290.64      9.4us  grid=None blk=None  flydsl_mxpsh_64x32x256_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3.kd
+   290.71      7.6us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   290.72      4.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   290.72     13.2us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   290.74     17.3us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   290.76     12.9us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   290.77     11.4us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   290.79      6.9us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   290.80      9.1us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   290.89    147.2us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   291.16     11.5us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   291.17      8.8us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   291.19     12.2us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   291.22      9.3us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   291.22      4.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   291.23     13.9us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   291.25     18.2us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   291.27     12.6us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   291.28     11.6us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   291.30      7.0us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   291.31      9.1us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   291.38    178.8us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   291.70     11.3us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   291.71      8.3us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   291.73     12.7us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   291.75      8.1us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   291.76      4.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   291.77     13.6us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   291.78     17.2us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   291.80     12.8us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   291.82     11.7us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   291.83      7.0us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   291.84      9.0us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   291.92    166.5us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   292.21     11.2us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   292.22      8.2us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   292.24     12.0us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   292.26      8.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   292.27      4.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   292.28     13.2us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   292.29     17.4us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   292.31     11.8us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   292.33     19.4us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   292.33     20.9us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   292.35      6.9us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   292.43    180.2us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   292.74     11.6us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   292.75      8.0us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   292.78     13.6us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   292.79      8.3us  grid=None blk=None  flydsl_mxpsh_64x32x256_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3.kd
+   292.85      8.0us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   292.86      4.7us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   292.86     13.3us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   292.88     17.3us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   292.90     12.7us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   292.92     11.3us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   292.93      6.8us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   292.94      9.0us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   293.04    167.8us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   293.33     11.4us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   293.34      8.1us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   293.36     12.0us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   293.38      8.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   293.39      4.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   293.40     13.5us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   293.41     17.9us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   293.43     12.4us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   293.45     11.5us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   293.46      7.0us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   293.47      8.9us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   293.55    170.1us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   293.85     11.7us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   293.86      8.2us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   293.88     11.8us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   293.90      8.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   293.91      4.3us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   293.91     13.4us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   293.93     17.0us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   293.95     12.2us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   293.97     11.4us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   293.98      6.8us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   293.99      8.8us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   294.07    180.1us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   294.38     11.6us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   294.39      8.0us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   294.41     12.0us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   294.43      8.3us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   294.44      4.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   294.44     13.4us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   294.46     17.3us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   294.48     11.6us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   294.50     19.4us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   294.50     20.8us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   294.52      6.9us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   294.60    183.2us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   294.92     11.9us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   294.93      8.2us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   294.96     13.6us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   294.96      8.8us  grid=None blk=None  flydsl_mxpsh_64x32x256_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3.kd
+   295.02      8.1us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   295.03      4.3us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   295.04     13.6us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   295.06     17.6us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   295.07     11.9us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   295.09     11.4us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   295.10      6.9us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   295.11      9.0us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   295.20    165.6us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   295.50      5.5us  grid=None blk=None  _ZN5aiter15mhc_post_kernelIDF16bLi4ELi4ELi1024ELb0EEEvPT_S2_S2_PfS3_iiiii.kd
+   295.51     12.0us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   295.52      8.2us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   295.54     11.6us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   295.56      8.2us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   295.57      4.3us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   295.57     13.4us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   295.59     17.6us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   295.61     12.4us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   295.63     11.6us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   295.64      6.8us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   295.65      8.9us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   295.73    170.4us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   296.02      4.8us  grid=None blk=None  _ZN5aiter15mhc_post_kernelIDF16bLi4ELi4ELi1024ELb0EEEvPT_S2_S2_PfS3_iiiii.kd
+   296.03     12.1us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   296.05      8.3us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   296.06     12.0us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   296.09      8.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   296.09      4.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   296.10     13.2us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   296.12     17.1us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   296.13     12.2us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   296.15     11.3us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   296.17      7.0us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   296.17      9.1us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   296.25    176.5us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   296.56      4.9us  grid=None blk=None  _ZN5aiter15mhc_post_kernelIDF16bLi4ELi4ELi1024ELb0EEEvPT_S2_S2_PfS3_iiiii.kd
+   296.57     12.2us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb1ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   296.58      8.2us  grid=None blk=None  flydsl_mxpsh_32x32x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf7.kd
+   296.60     11.8us  grid=None blk=None  flydsl_mxpsh_128x128x128_F8_F8_B16_w0_x4_sk1_slrr_wb32x32_pf3_nt.kd
+   296.62      8.1us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_fp8_BLOCK_H_32_ROPE_TAIL_0_LAZY_LOG2_8_ADDR64_1_HEAD_BLOCKS_2.kd
+   296.63      4.4us  grid=[0, 0, 0] blk=[0, 0, 0]  _sparse_mla_reduce_BLOCK_M_1_HEAD_SIZE_512_NUM_SPLITS_8.kd
+   296.64     13.6us  grid=None blk=None  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32.kd
+   296.65     16.9us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   296.67     12.5us  grid=None blk=None  _ZN5aiter12_GLOBAL__N_115mega_mhc_kernelILi5120ELi4ELb0ELb1ELb0ELi16ELi0ELi2EEEvPKDF16bS3_
+   296.69     11.6us  grid=None blk=None  flydsl_mxpsh_48x64x512_F8_F8_B16_w4_x4_sk1_slrr_wb32x32_pf3.kd
+   296.70      6.9us  grid=None blk=None  flydsl_mxpsh_48x64x256_F8_F8_B16_w2_x4_sk1_slrr_wb32x32_pf3.kd
+   296.71      9.0us  grid=None blk=None  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   296.79    180.9us  grid=None blk=None  gemm1_a4w4_port_fp4_h5120_i1152_ne384_bm16_iq_hpf_sep_native_scale_bn128_xcd2.kd
+   297.10      4.1us  grid=None blk=None  _ZN5aiter15mhc_post_kernelIDF16bLi4ELi4ELi1024ELb0EEEvPT_S2_S2_PfS3_iiiii.kd

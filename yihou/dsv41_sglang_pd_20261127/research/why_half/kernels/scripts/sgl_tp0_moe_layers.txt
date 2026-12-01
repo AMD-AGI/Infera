@@ -1,0 +1,7 @@
+step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqs s1:n40  2586.1us( 51.7ms) s2:n40  1701.4us( 34.0ms) q:n60   328.9us(  6.6ms) sortP23:n40   189.8us(  3.8ms) gate:n40    75.9us(  1.5ms)
+step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqs s1:n40  2591.9us( 51.8ms) s2:n40  1703.5us( 34.1ms) q:n60   327.2us(  6.5ms) sortP23:n40   188.8us(  3.8ms) gate:n40    76.1us(  1.5ms)
+step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqs s1:n40  2583.5us( 51.7ms) s2:n40  1682.2us( 33.6ms) q:n60   326.1us(  6.5ms) sortP23:n40   189.1us(  3.8ms) gate:n40    75.9us(  1.5ms)
+step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqs s1:n40  2593.5us( 51.9ms) s2:n40  1688.4us( 33.8ms) q:n60   325.6us(  6.5ms) sortP23:n40   188.6us(  3.8ms) gate:n40    76.0us(  1.5ms)
+step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqs s1:n40  2583.7us( 51.7ms) s2:n40  1679.5us( 33.6ms) q:n60   327.0us(  6.5ms) sortP23:n40   188.0us(  3.8ms) gate:n40    76.0us(  1.5ms)
+step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqs s1:n40  2580.5us( 51.6ms) s2:n40  1684.7us( 33.7ms) q:n60   325.1us(  6.5ms) sortP23:n40   187.1us(  3.7ms) gate:n40    76.0us(  1.5ms)
+step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqs s1:n40  2603.1us( 52.1ms) s2:n40  1682.3us( 33.6ms) q:n60   325.4us(  6.5ms) sortP23:n40   189.9us(  3.8ms) gate:n40    76.1us(  1.5ms)

@@ -64,6 +64,23 @@ def measure_step(args, mr, layers, ops, context, step, n, rank_print, tp_rank) -
     full_ms = sglang_bench.bench_eager(
         lambda: mr.model.forward(fb.input_ids, fb.positions, fb), args.reps, rounds=args.repeat
     )
+    if getattr(args, "trace", False):
+        # --trace (2026-11-30): kernel-level breakdown of one eager full forward of this chunk (torch profiler, CPU+CUDA),
+        # top kernels printed per rank, kernel table + chrome trace written by rank 0. Timing of the ops continues as usual.
+        from torch.profiler import ProfilerActivity, profile
+        with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
+            mr.model.forward(fb.input_ids, fb.positions, fb)
+            torch.cuda.synchronize()
+        top, rows = sglang_bench.kernel_rows(prof)
+        total = sum(ms for ms, _ in rows.values())
+        rank_print(f"  trace: {len(rows)} distinct kernels, {total:.3f} ms")
+        if tp_rank == 0:
+            out = Path(args.result_dir or ".")
+            with open(out / f"kernels_chunk{n}.tsv", "w") as fh:
+                fh.write("ms\tcalls\tus_per_call\tkernel\n")
+                for name, (ms, c) in sorted(rows.items(), key=lambda kv: -kv[1][0]):
+                    fh.write(f"{ms:.4f}\t{c}\t{ms * 1000 / c:.2f}\t{name}\n")
+            prof.export_chrome_trace(str(out / f"trace_chunk{n}.json"))
 
     inner = sglang_bench.graph_reps_for(step.extend)
     times, skipped = {}, {}
@@ -294,6 +311,7 @@ def make_parser():
     parser = model_bench.make_parser()
     parser.add_argument("--prefix-cache-hit", type=float, default=0.0, help="fraction of ISL already in the KV cache, 0..1")
     parser.add_argument("--result-dir", default=None, help="directory for the report/export (default: cwd)")
+    parser.add_argument("--trace", action="store_true", help="also write a kernel table + chrome trace of one eager forward per chunk")
     return parser
 
 

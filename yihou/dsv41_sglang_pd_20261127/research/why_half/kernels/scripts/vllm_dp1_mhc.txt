@@ -1,0 +1,116 @@
+# comm/vllm_traces/dp1_pp0_tp0_dcp0_ep1_rank0.1795543370446497967.pt.trace.json.gz  steps=10
+   8.49 ms/step   20.0 calls  p50   425.4 us  min   399.7 max   462.6  grid=(1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+   7.73 ms/step   18.0 calls  p50   431.1 us  min   412.8 max   445.5  grid=(1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+   3.88 ms/step    2.0 calls  p50  1954.3 us  min  1836.6 max  2080.9  grid=(0, 0, 0)  _engram_lookup_kernel.kd
+   0.85 ms/step    2.0 calls  p50   423.6 us  min   411.9 max   433.0  grid=(0, 0, 0)  _fused_engram_post_wkv_kernel.kd
+   0.52 ms/step    2.0 calls  p50   255.2 us  min   250.6 max   272.0  grid=(16384, 1, 1)  aiter::mhc_post_kernel
+   0.47 ms/step    2.0 calls  p50   236.5 us  min   224.8 max   246.0  grid=(512, 1, 1)  mega_mhc<5120,var=11,Lb1ELb0ELb0ELi32ELi0ELi2EE>
+   0.28 ms/step    1.0 calls  p50   277.1 us  min   274.4 max   277.7  grid=(0, 0, 0)  hc_prenorm_gemm_block_m_tilelang_kernel.kd
+   0.23 ms/step    1.0 calls  p50   233.3 us  min   231.9 max   235.2  grid=(0, 0, 0)  mhc_pre_big_fuse_tilelang_kernel.kd
+   0.19 ms/step    6.0 calls  p50    32.0 us  min    31.0 max    35.1  grid=()  mega_mhc<5120,var=9,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+   0.19 ms/step    1.0 calls  p50   192.8 us  min   183.1 max   200.7  grid=(0, 0, 0)  _hc_head_reduce_store_kernel.kd
+   0.19 ms/step    6.0 calls  p50    31.6 us  min    30.7 max    33.6  grid=()  mega_mhc<5120,var=9,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+   0.10 ms/step    2.0 calls  p50    52.2 us  min    49.5 max    55.6  grid=(16384, 1, 1)  _ZN5aiter24add_rmsnorm_quant_kernelIDF16bDF16bLi256ELi24ELb0ELb0ELb1ELi1ELb0EEEvPT0_PT_PfS
+   0.08 ms/step    4.0 calls  p50    21.1 us  min    20.3 max    22.4  grid=()  mega_mhc<5120,var=8,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+   0.08 ms/step    4.0 calls  p50    20.6 us  min    20.0 max    21.5  grid=()  mega_mhc<5120,var=8,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+   0.07 ms/step    6.0 calls  p50    12.5 us  min    11.4 max    13.4  grid=()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+   0.07 ms/step    6.0 calls  p50    11.6 us  min    11.1 max    12.6  grid=()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+   0.04 ms/step    4.0 calls  p50     9.5 us  min     8.7 max    11.1  grid=()  mega_mhc<5120,var=1,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+   0.04 ms/step    4.0 calls  p50     9.4 us  min     8.6 max    10.8  grid=()  mega_mhc<5120,var=1,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+   0.03 ms/step    4.0 calls  p50     9.0 us  min     3.6 max    12.0  grid=()  aiter::mhc_post_kernel
+# total 23.54 ms/step
+    1995.3  (0, 0, 0)  _engram_lookup_kernel.kd
+    1997.0  (0, 0, 0)  _engram_lookup_kernel.kd
+     277.1  (0, 0, 0)  hc_prenorm_gemm_block_m_tilelang_kernel.kd
+     232.5  (0, 0, 0)  mhc_pre_big_fuse_tilelang_kernel.kd
+      52.3  (16384, 1, 1)  _ZN5aiter24add_rmsnorm_quant_kernelIDF16bDF16bLi256ELi24ELb0ELb0ELb1EL
+     448.4  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     263.6  (16384, 1, 1)  aiter::mhc_post_kernel
+     422.8  (0, 0, 0)  _fused_engram_post_wkv_kernel.kd
+     230.6  (512, 1, 1)  mega_mhc<5120,var=11,Lb1ELb0ELb0ELi32ELi0ELi2EE>
+     413.3  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     434.5  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     424.6  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     422.6  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     423.4  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     431.1  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     427.9  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     419.0  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     424.6  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     444.1  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     426.4  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     418.4  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     428.2  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     432.2  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     414.6  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     424.9  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     423.4  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     436.2  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     424.6  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     416.2  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     423.2  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     434.8  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     420.3  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     417.7  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     420.2  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     264.2  (16384, 1, 1)  aiter::mhc_post_kernel
+     426.4  (0, 0, 0)  _fused_engram_post_wkv_kernel.kd
+     239.7  (512, 1, 1)  mega_mhc<5120,var=11,Lb1ELb0ELb0ELi32ELi0ELi2EE>
+     406.5  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     425.1  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     427.7  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     431.0  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     415.6  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     428.7  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     426.8  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     432.0  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     419.8  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     421.2  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+     420.2  (1024, 1, 1)  mega_mhc<5120,var=11,Lb0ELb1ELb0ELi16ELi3584ELi2EE>
+     440.2  (1024, 1, 1)  mega_mhc<5120,var=11,Lb1ELb1ELb0ELi16ELi3584ELi2EE>
+      12.6  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      13.4  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.8  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      13.0  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.1  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.7  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.8  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.3  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.6  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.6  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.6  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.6  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.3  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.3  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.4  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.1  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.3  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      13.4  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.8  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.8  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.4  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.2  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.2  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.0  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.4  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.7  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.3  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.3  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.6  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.3  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.6  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      11.9  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+      11.6  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.8  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+       5.4  ()  aiter::mhc_post_kernel
+      12.0  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.4  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+       4.8  ()  aiter::mhc_post_kernel
+      12.2  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      13.1  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+       4.8  ()  aiter::mhc_post_kernel
+      12.2  ()  mega_mhc<5120,var=4,Lb1ELb1ELb0ELi16ELi0ELi2EE>
+      12.9  ()  mega_mhc<5120,var=4,Lb0ELb1ELb0ELi16ELi0ELi2EE>
+       4.1  ()  aiter::mhc_post_kernel
+     198.6  (0, 0, 0)  _hc_head_reduce_store_kernel.kd
+      51.9  (16384, 1, 1)  _ZN5aiter24add_rmsnorm_quant_kernelIDF16bDF16bLi256ELi24ELb0ELb0ELb1EL

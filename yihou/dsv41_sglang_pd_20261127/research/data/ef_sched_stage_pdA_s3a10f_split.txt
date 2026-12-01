@@ -1,0 +1,8 @@
+('decode', '0') sum=1240s idle=10s iters=80779 process_batch_result=86.5% run_batch=8.3% get_next_batch_to_run=4.1%
+('decode', '1') sum=1240s idle=0s iters=80773 process_batch_result=86.4% run_batch=8.2% get_next_batch_to_run=4.2%
+('decode', '2') sum=1240s idle=9s iters=80781 process_batch_result=86.9% run_batch=7.9% get_next_batch_to_run=4.1%
+('decode', '3') sum=1240s idle=10s iters=80774 process_batch_result=87.1% run_batch=7.6% get_next_batch_to_run=4.3%
+('prefill', '0') sum=1240s idle=39s iters=124950 process_batch_result=67.2% run_batch=17.6% get_next_batch_to_run=13.1% process_queue=0.7% idle=0.5%
+('prefill', '1') sum=1240s idle=40s iters=124952 process_batch_result=67.0% run_batch=18.0% get_next_batch_to_run=13.0% process_queue=0.6% idle=0.5%
+('prefill', '2') sum=1240s idle=39s iters=124953 process_batch_result=67.9% run_batch=15.8% get_next_batch_to_run=14.1% process_queue=0.7% idle=0.6%
+('prefill', '3') sum=1240s idle=40s iters=124955 process_batch_result=67.8% run_batch=15.2% get_next_batch_to_run=15.0% process_queue=0.6% idle=0.6%

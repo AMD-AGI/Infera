@@ -1,0 +1,11 @@
+rank step E_ctx wall idx_logits idx_topk idx_aux moe_aq mxfp8_q silu gating sort meta  [ms; logits calls; topk calls]
+dp1 0 74752 370 1.02 0.91 0.56 1.91 3.09 0.96 1.37 2.87 1.27  23 24  execute_context_4(16384)_generation_0(0)
+dp1 1 11039 293 1.06 1.12 0.43 1.32 3.07 0.95 1.34 2.14 1.25  11 16  execute_context_1(16384)_generation_0(0)
+dp1 2 27423 314 2.50 1.79 0.43 1.65 3.09 0.95 1.35 2.64 1.27  14 19  execute_context_1(16384)_generation_0(0)
+dp1 3 43807 298 3.77 2.04 0.44 1.32 3.07 0.95 1.34 2.16 1.27  17 18  execute_context_1(16384)_generation_0(0)
+dp1 4 60191 309 5.10 2.52 0.41 0.95 3.05 0.95 1.33 1.72 1.19  20 21  execute_context_1(16384)_generation_0(0)
+dp1 5 76575 298 6.48 2.93 0.44 1.21 3.06 0.96 1.34 2.11 1.30  23 24  execute_context_1(16384)_generation_0(0)
+dp1 6 92959 304 7.92 3.48 0.42 0.96 3.05 0.96 1.32 1.74 1.20  26 27  execute_context_1(16384)_generation_0(0)
+dp1 7 109343 320 9.24 3.85 0.43 1.61 3.07 0.96 1.34 2.60 1.33  29 30  execute_context_1(16384)_generation_0(0)
+dp1 8 125727 330 10.63 4.48 0.50 1.76 3.07 0.95 1.36 2.83 1.32  32 34  execute_context_1(16384)_generation_0(0)
+dp1 9 821023 336 12.13 5.37 0.61 1.89 3.11 0.94 1.37 2.92 1.41  52 54  execute_context_5(16384)_generation_0(0)

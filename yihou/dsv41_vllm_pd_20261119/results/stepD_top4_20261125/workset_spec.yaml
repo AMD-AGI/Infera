@@ -74,7 +74,7 @@ operators:
   missing_fields: [definition, workload, entrypoints, reference, baseline, forge]
   rank: 3
   shapes:
-    axes_note: M_experts_in = 2T, topk=6, w2 [384,5120,576] fp4x2 (N=5120, K=1152 per rank), act fp4 a4w4
+    axes_note: M_experts_in = 2T, topk=6, w2 [384,5120,576] fp4x2 (N=5120, K=1152 per rank), act fp8 e4m3 + e8m0 scales (inter_states [40640,1152] at T=1338, "a8" in the kernel symbol; "a4w4" in the port name is misleading — kf first-hand 2026-11-26)
     cases: *T
   calls_per_step: 40
   kernel: gemm2_a4w4_port_hmax8192_imax1152_bm64_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7

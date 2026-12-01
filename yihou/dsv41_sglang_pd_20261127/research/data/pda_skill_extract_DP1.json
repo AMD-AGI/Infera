@@ -1,0 +1,79 @@
+{
+  "label": "PD-A-DP1",
+  "rank": "DP1",
+  "prefill": {
+    "queue-req": {
+      "state": "1 prefill-input",
+      "mean": 3.0,
+      "median": 3.0,
+      "p95": 8,
+      "max": 19,
+      "n": 1210
+    },
+    "bootstrap-req": {
+      "state": "  handshake",
+      "mean": 0.1,
+      "median": 0.0,
+      "p95": 1,
+      "max": 3,
+      "n": 1210
+    },
+    "inflight-req": {
+      "state": "2 prefill-outbound(KV-send)",
+      "mean": 3.4,
+      "median": 3.0,
+      "p95": 7,
+      "max": 19,
+      "n": 1210
+    }
+  },
+  "prefill_steady_lines": 1210,
+  "decode": {
+    "running-req": {
+      "state": "5 decode-running",
+      "mean": 21.4,
+      "median": 21,
+      "p95": 30,
+      "max": 34,
+      "n": 517
+    },
+    "transfer-req": {
+      "state": "4 decode-transfer-in",
+      "mean": 9.5,
+      "median": 9,
+      "p95": 15,
+      "max": 29,
+      "n": 517
+    },
+    "prealloc-req": {
+      "state": "3 decode-admission",
+      "mean": 0,
+      "median": 0,
+      "p95": 0,
+      "max": 0,
+      "n": 517
+    },
+    "queue-req": {
+      "state": "  decode-input",
+      "mean": 0,
+      "median": 0,
+      "p95": 0,
+      "max": 0,
+      "n": 517
+    },
+    "retracted-req": {
+      "state": "  mem-retracted",
+      "mean": 0,
+      "median": 0,
+      "p95": 0,
+      "max": 0,
+      "n": 517
+    }
+  },
+  "decode_steady_lines": 517,
+  "rdma": {
+    "available": false,
+    "disabled_note": false
+  },
+  "transfer_errors": "none"
+}

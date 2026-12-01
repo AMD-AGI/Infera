@@ -1,0 +1,31 @@
+[2026-11-30 11:18:03 DP1 TP1 PID4093212] DSV4 pool sizes: full=32486912, swa=917760, c4=8121728, c128=253804, c4_state=0, c128_state=0
+[2026-11-30 11:18:03 DP1 TP1 PID4093212] DSV4 pool sizes: full=262144, swa=917760, c4=65536, c128=2048, c4_state=0, c128_state=0
+[2026-11-30 11:18:03 DP0 TP0 PID4093211] DSV4 pool sizes: full=32486912, swa=917760, c4=8121728, c128=253804, c4_state=0, c128_state=0
+[2026-11-30 11:18:03 DP0 TP0 PID4093211] DSV4 pool sizes: full=262144, swa=917760, c4=65536, c128=2048, c4_state=0, c128_state=0
+[2026-11-30 11:18:16 DP0 TP0 PID4093211] [P7 hicache] pool=deepseek_v4_c1 kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=10496 dev_n=10496 calls=1 tokens=10496
+[2026-11-30 11:18:16 DP0 TP0 PID4093211] [P7 hicache] pool=deepseek_v4_c1_indexer kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=10496 dev_n=10496 calls=1 tokens=10496
+[2026-11-30 11:18:16 DP0 TP0 PID4093211] [P7 hicache] pool=deepseek_v4_c1_indexer_scale kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=10496 dev_n=10496 calls=1 tokens=10496
+[2026-11-30 11:18:16 DP0 TP0 PID4093211] [P7 hicache] pool=deepseek_v4_c2 kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=10496 dev_n=10496 calls=1 tokens=10496
+[2026-11-30 11:18:16 DP0 TP0 PID4093211] [P7 hicache] pool=deepseek_v4_c2_indexer kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=10496 dev_n=10496 calls=1 tokens=10496
+[2026-11-30 11:18:16 DP0 TP0 PID4093211] [P7 hicache] pool=deepseek_v4_c2_indexer_scale kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=10496 dev_n=10496 calls=1 tokens=10496
+[2026-11-30 11:18:16 DP0 TP0 PID4093211] [P7 hicache] pool=swa kind=backup aligned=True page_aligned_only=False slot_page_size=256 host_n=256 dev_n=256 calls=1 tokens=256
+[2026-11-30 11:18:19 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c1 kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[2026-11-30 11:18:19 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c1_indexer kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[2026-11-30 11:18:19 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c1_indexer_scale kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[2026-11-30 11:18:19 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c2 kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[2026-11-30 11:18:19 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c2_indexer kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[2026-11-30 11:18:19 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c2_indexer_scale kind=backup aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[2026-11-30 11:18:19 DP1 TP1 PID4093212] [P7 hicache] pool=swa kind=backup aligned=True page_aligned_only=False slot_page_size=256 host_n=512 dev_n=512 calls=1 tokens=512
+[probe] r1_insert_A cached [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+[2026-11-30 11:18:30 DP1 TP1 PID4093212] [P7 hicache] pool=swa kind=load aligned=True page_aligned_only=False slot_page_size=256 host_n=256 dev_n=256 calls=1 tokens=256
+[2026-11-30 11:18:30 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c2 kind=load aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[2026-11-30 11:18:30 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c2_indexer kind=load aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[2026-11-30 11:18:30 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c2_indexer_scale kind=load aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[2026-11-30 11:18:30 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c1 kind=load aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[2026-11-30 11:18:30 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c1_indexer kind=load aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[2026-11-30 11:18:30 DP1 TP1 PID4093212] [P7 hicache] pool=deepseek_v4_c1_indexer_scale kind=load aligned=True page_aligned_only=True slot_page_size=256 host_n=16384 dev_n=16384 calls=1 tokens=16384
+[probe] r2_reuse_A_suffix37 cached [0, 16384, 0, 5120, 23296, 19456, 7424, 19200, 29696, 16384, 29440, 28928, 16384, 16384, 3840, 23040, 16384, 12032, 15104, 19200, 22016, 16384, 16640, 26624]
+[probe] r3_insert_B cached [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+[probe] r4_reuse_B cached [23296, 16384, 8960, 14336, 16384, 14080, 26368, 16384, 13312, 16384, 16384, 14592, 16384, 16384, 20224, 0, 6400, 16384, 19968, 11776, 0, 16384, 27392, 12032]
+[probe] r5_reuse_A_after_B cached [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+[probe] r6_reuse_A_again_suffix101 cached [10496, 27392, 10752, 15104, 23296, 19456, 7424, 19200, 29696, 28160, 29440, 28928, 28672, 16384, 13056, 29440, 22016, 12032, 15104, 19200, 22016, 26112, 16640, 26624]

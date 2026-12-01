@@ -1,4 +1,4 @@
-# mHC seam: vLLM integration plan (draft 2026-11-25, finals of Forge round 3 pending)
+# mHC seam: vLLM integration plan (2026-11-25, Forge round 4 finals)
 
 ## Call path in the serving image (code read, vLLM 9c1d45c2 [F])
 - `vllm/model_executor/layers/mhc.py:427` (`MHCPreDelayedOp.forward_hip`) -> `rocm_aiter_ops.mhc_mega_post_pre_delayed_rms_norm`
@@ -35,6 +35,22 @@
 The pinned image must run unpatched (waiver otherwise); an official result needs the change upstream in aiter (and a
 new vLLM nightly image). An overlay is valid for our A/B only.
 
+## Candidates to integrate (round 4, `results/r4fin_20261125/SUMMARY.md`)
+| op | final (NFS forge/runs/<op>/engine) | kernel-only at live shapes | file |
+|---|---|---|---|
+| bf16 decode (FFN seam) | 1fcd9fd | 1.12-1.29x (T180-384) | `results/verify_r4fin_bd_20261125/impl/` |
+| MXFP8 decode (attn seam) | 1d58a52 | 1.20-1.29x | `results/verify_r4fin_md_20261125/impl/` |
+| bf16 prefill | 444f153 | 1.01x at T16384 (1.35/1.71x at T1280/4121) | `results/verify_r4fin_bp_20261125/impl/` |
+| MXFP8 prefill | 005083d | 1.00x at T16384 (1.11/1.54x at T1280/4121) | `results/verify_r4fin_mp_20261125/impl/` |
+
+Extra step 0 for these finals: each also changes dispatch inside the harness `run()` (Triton two-launch path for some
+shapes, token-range pieces, first-call build). Move that logic behind `mega_mhc(...)` (keyed on num_tokens / out_dtype)
+before steps 1-6, then re-run the workset correctness + kernel-only timing on the merged module. Prefill at the live
+T16384 shows no gain, so a decode-only overlay is the smaller change.
+Security: the candidates load Triton sources by writing them to a shared `tempfile.gettempdir()` path and importing an
+existing file there without ownership/content checks (`mhc_ws_tail_kernels`, and in 005083d also `mhc_ws_seam_kernels`).
+Any Triton path moved into the serving module must ship as a normal package file (no runtime temp-file import).
+
 ## Open
-- Which round-3 finals pass independent re-measure (pending ~11:30Z).
+- Whether the merged module keeps the per-op kernel-only gains (not measured yet).
 - Whether a decode-regime and a prefill-regime candidate conflict in the same function.

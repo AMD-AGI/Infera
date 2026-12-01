@@ -1,0 +1,255 @@
+285579b6211b0da30f35b91a890c29c823597cd1 Sat Oct 17 11:58:28 2026 -0400
+35:from aiter.jit.core import AITER_CONFIGS, AITER_CSRC_DIR, PY, bd_dir, mp_lock
+93:    "at least one routed row per expert on average". Measured on kimi-k3 a4w4
+380:#     adaptive-aux sort (a4w4, atomic)          no         parameter not threaded yet
+381:#     grouped a4w4/a8w4 (gfx1250)               no         callee has no out param
+594:        # adaptive (fused) sort emits the a4w4 extras (m_indices + reverse_sorted)
+999:def resolve_activation_dtype(
+1050:            # mixed_moe kernels. AITER_SITUV2_A8W4 / AITER_SITUV2_A4W4 select the
+1052:            # (kimik3_{a8w4,a4w4}_tuned_fmoe.csv). Tested before the INTERLEAVE
+1057:            elif os.environ.get("AITER_SITUV2_A4W4", "0") == "1":
+1794:    # The a4w4 aux-sort families already fuse activation quantization into GEMM1,
+1821:        # routes get reverse_sorted = -1). The MXMOE a4w4 port would silently
+1828:                "MXFP4 a4w4 FlyDSL port does not support expert-parallel yet "
+2210:cfg_2stages = None
+2211:cfg_2stages_by_file = {}
+2524:def _mxfp4_a4w4_stage1(
+2680:def _mxfp4_a4w4_stage2(
+2819:def _mxfp4_a4w4_stage1_fw(
+2893:    inter_sorted_quant, inter_sorted_scale = _mxfp4_a4w4_stage1(
+2935:def _mxfp4_a4w4_stage2_fw(
+3008:    out = _mxfp4_a4w4_stage2(
+3286:            _mxfp4_a4w4_stage1_fw,
+3290:        stage2=functools.partial(_mxfp4_a4w4_stage2_fw, kernelName2=kernel_name2),
+3350:def get_2stage_cfgs(
+3463:    def get_cfg_2stages(tune_file):
+3514:    global cfg_2stages
+3515:    tune_file = config_file or AITER_CONFIGS.AITER_CONFIG_FMOE_FILE
+3517:    untune_file = os.path.join(config_path, "untuned_fmoe.csv")
+3520:        if cfg_2stages is None:
+3521:            cfg_2stages = get_cfg_2stages(tune_file)
+3522:        active_cfg_2stages = cfg_2stages
+3524:        active_cfg_2stages = cfg_2stages_by_file.get(tune_file)
+3525:        if active_cfg_2stages is None:
+3526:            active_cfg_2stages = get_cfg_2stages(tune_file)
+3527:            cfg_2stages_by_file[tune_file] = active_cfg_2stages
+3584:            f"[Hint] tuned configs are saved in {tune_file}, you can set AITER_CONFIG_FMOE to this file to use tuned configs"
+3612:    cfg = _lookup_cfg(active_cfg_2stages)
+3621:        cfg_2stages = get_cfg_2stages(tune_file)
+3622:        cfg = _lookup_cfg(cfg_2stages)
+3927:        else os.environ.get("AITER_SITUV2_A4W4_FP8_INTER", "0") == "1"
+3952:        # any a4w4 kernelName to the port; the bound interleave flag picks the
+4284:        _kn1 = f"flydsl_mxmoe_g1_a4w4_{_bm}x256x256_situv2{_g1_sfx}"
+4303:        #   "fp4"  => a4w4 fp4/fp4
+4650:        getattr(metadata.stage1, "func", metadata.stage1) is _mxfp4_a4w4_stage1_fw
+4653:        # only inline-quant ("_f16in") a4w4 variant, and that kernel reads raw
+4821:    elif stage1_func is _mxfp4_a4w4_stage1_fw:
+4828:    elif stage1_func is _mxfp4_a4w4_stage1_fw:
+4861:        stage2_func is _mxfp4_a4w4_stage2_fw
+4904:        stage1_func is _mxfp4_a4w4_stage1_fw
+----JIT_CORE
+160:AITER_CONFIG_FMOE = os.getenv(
+161:    "AITER_CONFIG_FMOE",
+162:    f"{AITER_ROOT_DIR}/aiter/configs/tuned_fmoe.csv",
+206:# dsv4_batched_gemm_a8w8_blockscale_mxscale_tuned.csv), merged in at runtime by
+227:# get merged into this canonical file by get_config_file. It ships header-only.
+234:# (qwen3_5_*_chunk_gdn_h_opt_tuned.csv) and get merged into this canonical file by
+326:    def AITER_CONFIG_FMOE_FILE(self):
+328:            "AITER_CONFIG_FMOE", AITER_CONFIG_FMOE, "tuned_fmoe"
+438:        self, merge_df, source_pairs, merge_name: str, env_name: str | None = None
+440:        """Reject duplicate shapes in `merge_df`, keyed on the columns of the
+444:        `source_pairs` is [(path, df)] in the same row order as `merge_df`, so
+445:        the write-back can map merged rows back to their originating file.
+447:        Shared by the multi-file merge and the single-file path: one CSV on its
+452:        has_tag = "_tag" in merge_df.columns
+454:            merge_df["_tag"] = merge_df["_tag"].fillna("")
+460:        untuned_name = "untuned".join(merge_name.rsplit("tuned", 1))
+473:        if "gfx" in merge_df.columns and "gfx" not in keys:
+476:        # Only key on columns actually present in the merged frame. Most
+480:        dedup_keys = [k for k in dedup_keys if k in merge_df.columns]
+483:        duplicated_mask = merge_df.duplicated(subset=dedup_keys, keep=False)
+488:        dup_rows = merge_df[duplicated_mask].sort_values(dedup_keys)
+490:            f"Found {dup_count} duplicate shape entries during merge of "
+491:            f"'{merge_name}' (dedup key: {dedup_keys}).\n"
+498:        if "us" not in merge_df.columns:
+508:            merge_df.sort_values("us", kind="stable")
+519:            file_rows = merge_df.iloc[start:end]
+562:    def update_config_files(
+563:        self, file_path: str, merge_name: str, env_name: str | None = None
+567:            # Nothing to merge, but the lone CSV can still hold two rows with
+568:            # the same shape key. The merge is the only other place this is
+589:                        df, [(single, df)], merge_name, env_name
+593:        ## merge config files
+608:                f"when merging '{merge_name}'."
+624:                        # a cu_num stay distinguishable after the merge.
+633:        merge_df = (
+639:        # to keep merge_df's row order aligned with the per-file slices.
+641:            merge_df,
+643:            merge_name,
+652:        new_file_path = str(config_path / f"{merge_name}.csv")
+657:            merge_df.to_csv(tmp_file_path, index=False)
+----CONFIGS
+__init__.py
+a4w4_blockscale_tuned_gemm.csv
+a4w4_blockscale_untuned_gemm.csv
+a4w6_asm_tuned_gemm.csv
+a4w6_asm_untuned_gemm.csv
+a6w4_asm_tuned_gemm.csv
+a6w4_asm_untuned_gemm.csv
+a6w6_blockscale_tuned_gemm.csv
+a6w6_blockscale_untuned_gemm.csv
+a8w8_blockscale_bpreshuffle_tuned_gemm.csv
+a8w8_blockscale_bpreshuffle_untuned_gemm.csv
+a8w8_blockscale_group32_tuned_gemm.csv
+a8w8_blockscale_group32_untuned_gemm.csv
+a8w8_blockscale_mxscale_bpreshuffle_tuned_gemm.csv
+a8w8_blockscale_mxscale_bpreshuffle_untuned_gemm.csv
+a8w8_blockscale_tuned_gemm.csv
+a8w8_blockscale_untuned_gemm.csv
+a8w8_bpreshuffle_tuned_gemm.csv
+a8w8_bpreshuffle_untuned_gemm.csv
+a8w8_mxfp8_bpreshuffle_untuned_gemm.csv
+a8w8_tuned_batched_gemm.csv
+a8w8_tuned_gemm.csv
+a8w8_untuned_batched_gemm.csv
+a8w8_untuned_gemm.csv
+asm_a8w8_gemm.csv
+batched_gemm_a8w8_blockscale_mxscale_bpreshuffle_tuned.csv
+batched_gemm_a8w8_blockscale_mxscale_bpreshuffle_untuned.csv
+bf16_tuned_batched_gemm.csv
+bf16_tuned_conv3d.csv
+bf16_tuned_gemm.csv
+bf16_untuned_batched_gemm.csv
+bf16_untuned_conv3d.csv
+bf16_untuned_gemm.csv
+chunk_gdn_h_opt_tuned.csv
+chunk_gdn_h_opt_untuned.csv
+iq2r_glm53_tuned.csv
+iq2r_glm53_untuned.csv
+model_configs
+mxfp8fp4_asm_tuned_gemm.csv
+mxfp8fp4_asm_untuned_gemm.csv
+tuned_dispatch_combine_intranode.csv
+tuned_fhmoe.csv
+tuned_fmoe.csv
+tuned_grouped_fmoe.csv
+untuned_fhmoe.csv
+untuned_fmoe.csv
+untuned_grouped_fmoe.csv
+README.md
+a8w8_blockscale_bpreshuffle_tuned_gemm_dsv3.csv
+a8w8_blockscale_bpreshuffle_tuned_gemm_dsv4.csv
+a8w8_blockscale_bpreshuffle_tuned_gemm_glm5.2.csv
+a8w8_blockscale_bpreshuffle_tuned_gemm_mm2.5.csv
+a8w8_blockscale_bpreshuffle_tuned_gemm_qwen3.5_397b.csv
+a8w8_blockscale_bpreshuffle_tuned_gemm_qwen38_27b.csv
+a8w8_blockscale_bpreshuffle_tuned_gemm_qwen3_235b.csv
+a8w8_blockscale_bpreshuffle_untuned_gemm_dsv3.csv
+a8w8_blockscale_bpreshuffle_untuned_gemm_mm2.5.csv
+a8w8_blockscale_bpreshuffle_untuned_gemm_qwen3.5_397b.csv
+a8w8_blockscale_bpreshuffle_untuned_gemm_qwen38_27b.csv
+a8w8_blockscale_bpreshuffle_untuned_gemm_qwen3_235b.csv
+a8w8_blockscale_tuned_fmoe_ds_v3.csv
+a8w8_blockscale_tuned_fmoe_glm5.csv
+a8w8_blockscale_tuned_fmoe_glm5_1.csv
+a8w8_blockscale_tuned_fmoe_glm5_3_flash_gfx950.csv
+a8w8_blockscale_tuned_fmoe_glm5_3_flash_shared_gfx942.csv
+a8w8_blockscale_tuned_fmoe_glm5_3_flash_shared_gfx950.csv
+a8w8_blockscale_tuned_fmoe_minimax-m2_5.csv
+a8w8_blockscale_tuned_fmoe_qwen3_235b.csv
+a8w8_blockscale_tuned_fmoe_qwen3_5_397b.csv
+a8w8_blockscale_tuned_gemm_ds_v3.csv
+a8w8_blockscale_tuned_gemm_gemma4_31b.csv
+a8w8_blockscale_tuned_gemm_glm5.2.csv
+a8w8_blockscale_tuned_gemm_glm5_1.csv
+a8w8_blockscale_tuned_gemm_glm5_3_flash.csv
+a8w8_blockscale_tuned_gemm_qwen36_27b.csv
+a8w8_blockscale_tuned_gemm_qwen38_27b.csv
+a8w8_blockscale_tuned_gemm_qwen3_14b.csv
+a8w8_blockscale_tuned_gemm_qwen3_235b.csv
+a8w8_blockscale_tuned_gemm_qwen3_5_122b_a10b.csv
+a8w8_blockscale_tuned_gemm_qwen3_5_397b_a13b.csv
+a8w8_blockscale_tuned_gemm_qwen3_next_80b_a3b.csv
+a8w8_blockscale_tuned_gemm_qwen3_vl_235b.csv
+a8w8_blockscale_tuned_gemm_qwen3_vl_32b.csv
+a8w8_blockscale_untuned_fmoe_ds_v3.csv
+a8w8_blockscale_untuned_fmoe_glm5.csv
+a8w8_blockscale_untuned_fmoe_glm5_3_flash_gfx950.csv
+a8w8_blockscale_untuned_fmoe_glm5_3_flash_shared_gfx942.csv
+a8w8_blockscale_untuned_fmoe_glm5_3_flash_shared_gfx950.csv
+a8w8_blockscale_untuned_fmoe_minimax-m2_5.csv
+a8w8_blockscale_untuned_fmoe_qwen3_235b.csv
+a8w8_blockscale_untuned_fmoe_qwen3_5_397b.csv
+a8w8_blockscale_untuned_gemm_ds_v3.csv
+a8w8_blockscale_untuned_gemm_glm5_3_flash.csv
+a8w8_blockscale_untuned_gemm_qwen38_27b.csv
+a8w8_blockscale_untuned_gemm_qwen3_235b.csv
+a8w8_blockscale_untuned_gemm_qwen3_next_80b_a3b.csv
+a8w8_bpreshuffle_tuned_gemm_glm47.csv
+a8w8_bpreshuffle_tuned_gemm_glm5.2.csv
+a8w8_bpreshuffle_tuned_gemm_glm5_3_flash.csv
+a8w8_bpreshuffle_tuned_gemm_kimik3.csv
+a8w8_bpreshuffle_tuned_gemm_minimax_m3.csv
+a8w8_bpreshuffle_tuned_gemm_qwen3_5_397b_a17b_mxfp4_attnfp8.csv
+a8w8_bpreshuffle_untuned_gemm_glm47.csv
+a8w8_bpreshuffle_untuned_gemm_glm5.2.csv
+a8w8_bpreshuffle_untuned_gemm_glm5_3_flash.csv
+a8w8_bpreshuffle_untuned_gemm_kimik3.csv
+a8w8_bpreshuffle_untuned_gemm_minimax_m3.csv
+dsr1_a8w8_tuned_batched_gemm.csv
+dsr1_a8w8_tuned_gemm.csv
+dsr1_bf16_tuned_gemm.csv
+dsv3_a4w4_blockscale_tuned_gemm.csv
+dsv3_a4w4_blockscale_untuned_gemm.csv
+dsv3_a8w8_bpreshuffle_tuned_gemm.csv
+dsv3_bf16_tuned_gemm.csv
+dsv3_bf16_untuned_gemm.csv
+dsv3_fp4_tuned_fmoe.csv
+dsv3_fp4_untuned_fmoe.csv
+dsv41_a8w8_blockscale_group32_tuned_gemm.csv
+dsv41_a8w8_blockscale_mxscale_bpreshuffle_tuned_gemm.csv
+dsv41_bf16_tuned_gemm.csv
+dsv41_fp4_tuned_fmoe.csv
+dsv41_fp4_untuned_fmoe.csv
+dsv41_fp8_tuned_fmoe.csv
+dsv41_fp8_untuned_fmoe.csv
+dsv4_a8w8_blockscale_abpreshuffle_tuned_gemm.csv
+dsv4_a8w8_blockscale_bpreshuffle_tuned_gemm.csv
+dsv4_a8w8_blockscale_mxscale_bpreshuffle_tuned_gemm.csv
+----TUNERS
+README.md
+gemm_moe_ck2stages.cu
+gemm_moe_ck2stages.h
+gemm_moe_ck2stages_common.cuh
+gemm_moe_ck2stages_common.py
+gemm_moe_ck2stages_common_blockscale.cuh
+gemm_moe_ck2stages_common_mxfp4.cuh
+gemm_moe_ck2stages_common_mxfp4_bns.cuh
+gemm_moe_tune.py
+gen_instances.py
+mxfp4_v2_tune_utils.py
+./csrc/ck_gemm_moe_2stages_codegen/gemm_moe_tune.py
+./csrc/ck_gemm_moe_2stages_codegen/mxfp4_v2_tune_utils.py
+./op_tests/tuners/tune_comm_fused_moe.py
+./op_tests/tuners/tune_fhmoe.py
+./op_tests/tuning_tests/test_fhmoe_tuner.py
+./.claude/skills/flydsl-kernel-authoring
+./.claude/skills/flydsl-kernel-code-cleanup
+./.github/instructions/aiter-ops-flydsl.instructions.md
+./aiter/aot/flydsl
+./aiter/jit/flydsl_cache
+./aiter/ops/flydsl
+./aiter/ops/flydsl/causal_conv1d_flydsl.py
+./csrc/flydsl_conv3d
+./op_tests/flydsl_tests
+./op_tests/flydsl_tests/bench_flydsl_gemm_a16wfp4.py
+./op_tests/flydsl_tests/test_flydsl_gemm_a16wfp4.py
+./op_tests/flydsl_tests/test_flydsl_grouped_gemm.py
+./op_tests/flydsl_tests/test_flydsl_moe.py
+./op_tests/multigpu_tests/test_flydsl_quick_allreduce_int4.py
+./op_tests/op_benchmarks/flydsl
+./op_tests/test_flydsl_batched_gemm.py
+./op_tests/test_flydsl_causal_conv1d_update.py
+./op_tests/test_flydsl_compress_attn.py
+./op_tests/test_flydsl_conv_implicit.py
+./op_tests/test_flydsl_dcp_topk_merge.py

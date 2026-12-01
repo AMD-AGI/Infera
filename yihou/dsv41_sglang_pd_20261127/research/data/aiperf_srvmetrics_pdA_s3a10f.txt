@@ -1,0 +1,183 @@
+6100 gauge sglang:cache_hit_rate {'dp_rank': '0', 'engine_type': 'prefill'} avg=0.7512 p50=0.9440 p90=0.9875 max=0.9997
+6100 gauge sglang:cache_hit_rate {'dp_rank': '1', 'engine_type': 'prefill'} avg=0.7823 p50=0.9302 p90=0.9855 max=0.9997
+6100 gauge sglang:cache_hit_rate {'dp_rank': '2', 'engine_type': 'prefill'} avg=0.8656 p50=0.9695 p90=0.9911 max=0.9996
+6100 gauge sglang:cache_hit_rate {'dp_rank': '3', 'engine_type': 'prefill'} avg=0.7876 p50=0.9305 p90=0.9859 max=0.9981
+6200 gauge sglang:cache_hit_rate {'dp_rank': '0', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:cache_hit_rate {'dp_rank': '1', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:cache_hit_rate {'dp_rank': '2', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:cache_hit_rate {'dp_rank': '3', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6100 gauge sglang:full_token_usage {'dp_rank': '0', 'engine_type': 'prefill'} avg=0.0290 p50=0.0251 p90=0.0566 max=0.2213
+6100 gauge sglang:full_token_usage {'dp_rank': '1', 'engine_type': 'prefill'} avg=0.0289 p50=0.0277 p90=0.0556 max=0.1593
+6100 gauge sglang:full_token_usage {'dp_rank': '2', 'engine_type': 'prefill'} avg=0.0296 p50=0.0265 p90=0.0605 max=0.2160
+6100 gauge sglang:full_token_usage {'dp_rank': '3', 'engine_type': 'prefill'} avg=0.0257 p50=0.0206 p90=0.0552 max=0.1688
+6200 gauge sglang:full_token_usage {'dp_rank': '0', 'engine_type': 'decode'} avg=0.1809 p50=0.2060 p90=0.2824 max=0.4483
+6200 gauge sglang:full_token_usage {'dp_rank': '1', 'engine_type': 'decode'} avg=0.1740 p50=0.1913 p90=0.2708 max=0.3741
+6200 gauge sglang:full_token_usage {'dp_rank': '2', 'engine_type': 'decode'} avg=0.1815 p50=0.1892 p90=0.2981 max=0.3674
+6200 gauge sglang:full_token_usage {'dp_rank': '3', 'engine_type': 'decode'} avg=0.1717 p50=0.1840 p90=0.2795 max=0.3553
+6100 gauge sglang:num_decode_prealloc_queue_reqs {'dp_rank': '0', 'engine_type': 'prefill'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6100 gauge sglang:num_decode_prealloc_queue_reqs {'dp_rank': '1', 'engine_type': 'prefill'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6100 gauge sglang:num_decode_prealloc_queue_reqs {'dp_rank': '2', 'engine_type': 'prefill'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6100 gauge sglang:num_decode_prealloc_queue_reqs {'dp_rank': '3', 'engine_type': 'prefill'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_decode_prealloc_queue_reqs {'dp_rank': '0', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_decode_prealloc_queue_reqs {'dp_rank': '1', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_decode_prealloc_queue_reqs {'dp_rank': '2', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_decode_prealloc_queue_reqs {'dp_rank': '3', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6100 gauge sglang:num_decode_transfer_queue_reqs {'dp_rank': '0', 'engine_type': 'prefill'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6100 gauge sglang:num_decode_transfer_queue_reqs {'dp_rank': '1', 'engine_type': 'prefill'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6100 gauge sglang:num_decode_transfer_queue_reqs {'dp_rank': '2', 'engine_type': 'prefill'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6100 gauge sglang:num_decode_transfer_queue_reqs {'dp_rank': '3', 'engine_type': 'prefill'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_decode_transfer_queue_reqs {'dp_rank': '0', 'engine_type': 'decode'} avg=8.5317 p50=9.0000 p90=15.0000 max=43.0000
+6200 gauge sglang:num_decode_transfer_queue_reqs {'dp_rank': '1', 'engine_type': 'decode'} avg=7.4221 p50=7.0000 p90=13.0000 max=40.0000
+6200 gauge sglang:num_decode_transfer_queue_reqs {'dp_rank': '2', 'engine_type': 'decode'} avg=7.9160 p50=8.0000 p90=13.0000 max=42.0000
+6200 gauge sglang:num_decode_transfer_queue_reqs {'dp_rank': '3', 'engine_type': 'decode'} avg=7.7914 p50=8.0000 p90=13.0000 max=43.0000
+6100 gauge sglang:num_prefill_bootstrap_queue_reqs {'dp_rank': '0', 'engine_type': 'prefill'} avg=0.2916 p50=0.0000 p90=1.0000 max=4.0000
+6100 gauge sglang:num_prefill_bootstrap_queue_reqs {'dp_rank': '1', 'engine_type': 'prefill'} avg=0.0695 p50=0.0000 p90=0.0000 max=3.0000
+6100 gauge sglang:num_prefill_bootstrap_queue_reqs {'dp_rank': '2', 'engine_type': 'prefill'} avg=0.0854 p50=0.0000 p90=0.0000 max=5.0000
+6100 gauge sglang:num_prefill_bootstrap_queue_reqs {'dp_rank': '3', 'engine_type': 'prefill'} avg=0.1461 p50=0.0000 p90=1.0000 max=4.0000
+6200 gauge sglang:num_prefill_bootstrap_queue_reqs {'dp_rank': '0', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_prefill_bootstrap_queue_reqs {'dp_rank': '1', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_prefill_bootstrap_queue_reqs {'dp_rank': '2', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_prefill_bootstrap_queue_reqs {'dp_rank': '3', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6100 gauge sglang:num_prefill_inflight_queue_reqs {'dp_rank': '0', 'engine_type': 'prefill'} avg=3.9476 p50=4.0000 p90=7.0000 max=26.0000
+6100 gauge sglang:num_prefill_inflight_queue_reqs {'dp_rank': '1', 'engine_type': 'prefill'} avg=3.2943 p50=3.0000 p90=6.0000 max=19.0000
+6100 gauge sglang:num_prefill_inflight_queue_reqs {'dp_rank': '2', 'engine_type': 'prefill'} avg=4.1748 p50=4.0000 p90=8.0000 max=19.0000
+6100 gauge sglang:num_prefill_inflight_queue_reqs {'dp_rank': '3', 'engine_type': 'prefill'} avg=3.4844 p50=3.0000 p90=6.0000 max=21.0000
+6200 gauge sglang:num_prefill_inflight_queue_reqs {'dp_rank': '0', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_prefill_inflight_queue_reqs {'dp_rank': '1', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_prefill_inflight_queue_reqs {'dp_rank': '2', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_prefill_inflight_queue_reqs {'dp_rank': '3', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6100 gauge sglang:num_queue_reqs {'dp_rank': '0', 'engine_type': 'prefill'} avg=1.7771 p50=1.0000 p90=5.0000 max=27.0000
+6100 gauge sglang:num_queue_reqs {'dp_rank': '1', 'engine_type': 'prefill'} avg=2.8759 p50=2.0000 p90=7.0000 max=19.0000
+6100 gauge sglang:num_queue_reqs {'dp_rank': '2', 'engine_type': 'prefill'} avg=0.6512 p50=0.0000 p90=2.0000 max=18.0000
+6100 gauge sglang:num_queue_reqs {'dp_rank': '3', 'engine_type': 'prefill'} avg=2.7089 p50=1.0000 p90=8.0000 max=24.0000
+6200 gauge sglang:num_queue_reqs {'dp_rank': '0', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_queue_reqs {'dp_rank': '1', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_queue_reqs {'dp_rank': '2', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6200 gauge sglang:num_queue_reqs {'dp_rank': '3', 'engine_type': 'decode'} avg=0.0000 p50=0.0000 p90=0.0000 max=0.0000
+6100 gauge sglang:num_running_reqs {'dp_rank': '0', 'engine_type': 'prefill'} avg=2.8099 p50=3.0000 p90=5.0000 max=19.0000
+6100 gauge sglang:num_running_reqs {'dp_rank': '1', 'engine_type': 'prefill'} avg=2.6039 p50=2.0000 p90=5.0000 max=15.0000
+6100 gauge sglang:num_running_reqs {'dp_rank': '2', 'engine_type': 'prefill'} avg=2.8144 p50=2.0000 p90=5.0000 max=14.0000
+6100 gauge sglang:num_running_reqs {'dp_rank': '3', 'engine_type': 'prefill'} avg=2.6509 p50=3.0000 p90=5.0000 max=19.0000
+6200 gauge sglang:num_running_reqs {'dp_rank': '0', 'engine_type': 'decode'} avg=20.4380 p50=23.0000 p90=30.0000 max=36.0000
+6200 gauge sglang:num_running_reqs {'dp_rank': '1', 'engine_type': 'decode'} avg=16.5035 p50=17.0000 p90=26.0000 max=34.0000
+6200 gauge sglang:num_running_reqs {'dp_rank': '2', 'engine_type': 'decode'} avg=20.3171 p50=22.0000 p90=30.0000 max=39.0000
+6200 gauge sglang:num_running_reqs {'dp_rank': '3', 'engine_type': 'decode'} avg=19.2833 p50=20.0000 p90=29.0000 max=37.0000
+6100 gauge sglang:token_usage {'dp_rank': '0', 'engine_type': 'prefill'} avg=0.0290 p50=0.0300 p90=0.0600 max=0.2200
+6100 gauge sglang:token_usage {'dp_rank': '1', 'engine_type': 'prefill'} avg=0.0292 p50=0.0300 p90=0.0600 max=0.1600
+6100 gauge sglang:token_usage {'dp_rank': '2', 'engine_type': 'prefill'} avg=0.0299 p50=0.0300 p90=0.0600 max=0.2200
+6100 gauge sglang:token_usage {'dp_rank': '3', 'engine_type': 'prefill'} avg=0.0254 p50=0.0200 p90=0.0600 max=0.1700
+6200 gauge sglang:token_usage {'dp_rank': '0', 'engine_type': 'decode'} avg=0.1808 p50=0.2100 p90=0.2800 max=0.4500
+6200 gauge sglang:token_usage {'dp_rank': '1', 'engine_type': 'decode'} avg=0.1742 p50=0.1900 p90=0.2700 max=0.3700
+6200 gauge sglang:token_usage {'dp_rank': '2', 'engine_type': 'decode'} avg=0.1814 p50=0.1900 p90=0.3000 max=0.3700
+6200 gauge sglang:token_usage {'dp_rank': '3', 'engine_type': 'decode'} avg=0.1714 p50=0.1800 p90=0.2800 max=0.3600
+6100 counter sglang:num_transfer_failed_reqs {'dp_rank': '1', 'engine_type': 'prefill'} total=350.0000 rate=0.5398
+6200 counter sglang:num_transfer_failed_reqs {'dp_rank': '0', 'engine_type': 'decode'} total=0.0000 rate=0.0000
+6200 counter sglang:num_transfer_failed_reqs {'dp_rank': '1', 'engine_type': 'decode'} total=352.0000 rate=0.2839
+6200 counter sglang:num_transfer_failed_reqs {'dp_rank': '2', 'engine_type': 'decode'} total=0.0000 rate=0.0000
+6200 counter sglang:num_transfer_failed_reqs {'dp_rank': '3', 'engine_type': 'decode'} total=0.0000 rate=0.0000
+6100 counter sglang:scheduler_idle_seconds {'dp_rank': '0', 'engine_type': 'prefill'} total=38.9739 rate=0.0314
+6100 counter sglang:scheduler_idle_seconds {'dp_rank': '1', 'engine_type': 'prefill'} total=39.7574 rate=0.0321
+6100 counter sglang:scheduler_idle_seconds {'dp_rank': '2', 'engine_type': 'prefill'} total=39.1922 rate=0.0316
+6100 counter sglang:scheduler_idle_seconds {'dp_rank': '3', 'engine_type': 'prefill'} total=39.8602 rate=0.0321
+6200 counter sglang:scheduler_idle_seconds {'dp_rank': '0', 'engine_type': 'decode'} total=10.1200 rate=0.0082
+6200 counter sglang:scheduler_idle_seconds {'dp_rank': '1', 'engine_type': 'decode'} total=0.0641 rate=0.0001
+6200 counter sglang:scheduler_idle_seconds {'dp_rank': '2', 'engine_type': 'decode'} total=8.9658 rate=0.0072
+6200 counter sglang:scheduler_idle_seconds {'dp_rank': '3', 'engine_type': 'decode'} total=10.1152 rate=0.0082
+6100 counter sglang:scheduler_iterations {'dp_rank': '0', 'engine_type': 'prefill'} total=124950.0000 rate=100.7493
+6100 counter sglang:scheduler_iterations {'dp_rank': '1', 'engine_type': 'prefill'} total=124952.0000 rate=100.7510
+6100 counter sglang:scheduler_iterations {'dp_rank': '2', 'engine_type': 'prefill'} total=124953.0000 rate=100.7518
+6100 counter sglang:scheduler_iterations {'dp_rank': '3', 'engine_type': 'prefill'} total=124955.0000 rate=100.7534
+6200 counter sglang:scheduler_iterations {'dp_rank': '0', 'engine_type': 'decode'} total=80779.0000 rate=65.1401
+6200 counter sglang:scheduler_iterations {'dp_rank': '1', 'engine_type': 'decode'} total=80773.0000 rate=65.1352
+6200 counter sglang:scheduler_iterations {'dp_rank': '2', 'engine_type': 'decode'} total=80781.0000 rate=65.1417
+6200 counter sglang:scheduler_iterations {'dp_rank': '3', 'engine_type': 'decode'} total=80774.0000 rate=65.1360
+6200 histogram sglang:time_to_first_token_seconds {'engine_type': 'decode', 'is_streaming': 'false'} count=0 avg=None p50~None p90~None p99~None sum=None
+6200 histogram sglang:time_to_first_token_seconds {'engine_type': 'decode', 'is_streaming': 'true'} count=10486 avg=4.1464 p50~2.3231 p90~3.3879 p99~68.1851 sum=43479.3484
+6100 histogram sglang:dp_attention_sync_wait_seconds {'dp_rank': '0', 'engine_type': 'prefill'} count=0 avg=None p50~None p90~None p99~None sum=None
+6100 histogram sglang:dp_attention_sync_wait_seconds {'dp_rank': '1', 'engine_type': 'prefill'} count=0 avg=None p50~None p90~None p99~None sum=None
+6100 histogram sglang:dp_attention_sync_wait_seconds {'dp_rank': '2', 'engine_type': 'prefill'} count=0 avg=None p50~None p90~None p99~None sum=None
+6100 histogram sglang:dp_attention_sync_wait_seconds {'dp_rank': '3', 'engine_type': 'prefill'} count=0 avg=None p50~None p90~None p99~None sum=None
+6200 histogram sglang:dp_attention_sync_wait_seconds {'dp_rank': '0', 'engine_type': 'decode'} count=0 avg=None p50~None p90~None p99~None sum=None
+6200 histogram sglang:dp_attention_sync_wait_seconds {'dp_rank': '1', 'engine_type': 'decode'} count=0 avg=None p50~None p90~None p99~None sum=None
+6200 histogram sglang:dp_attention_sync_wait_seconds {'dp_rank': '2', 'engine_type': 'decode'} count=0 avg=None p50~None p90~None p99~None sum=None
+6200 histogram sglang:dp_attention_sync_wait_seconds {'dp_rank': '3', 'engine_type': 'decode'} count=0 avg=None p50~None p90~None p99~None sum=None
+6100 histogram sglang:dp_attention_token_imbalance_ratio {'dp_rank': '0', 'engine_type': 'prefill'} count=0 avg=None p50~None p90~None p99~None sum=None
+6100 histogram sglang:dp_attention_token_imbalance_ratio {'dp_rank': '1', 'engine_type': 'prefill'} count=0 avg=None p50~None p90~None p99~None sum=None
+6100 histogram sglang:dp_attention_token_imbalance_ratio {'dp_rank': '2', 'engine_type': 'prefill'} count=0 avg=None p50~None p90~None p99~None sum=None
+6100 histogram sglang:dp_attention_token_imbalance_ratio {'dp_rank': '3', 'engine_type': 'prefill'} count=0 avg=None p50~None p90~None p99~None sum=None
+6200 histogram sglang:dp_attention_token_imbalance_ratio {'dp_rank': '0', 'engine_type': 'decode'} count=0 avg=None p50~None p90~None p99~None sum=None
+6200 histogram sglang:dp_attention_token_imbalance_ratio {'dp_rank': '1', 'engine_type': 'decode'} count=0 avg=None p50~None p90~None p99~None sum=None
+6200 histogram sglang:dp_attention_token_imbalance_ratio {'dp_rank': '2', 'engine_type': 'decode'} count=0 avg=None p50~None p90~None p99~None sum=None
+6200 histogram sglang:dp_attention_token_imbalance_ratio {'dp_rank': '3', 'engine_type': 'decode'} count=0 avg=None p50~None p90~None p99~None sum=None
+6100 histogram sglang:kv_transfer_alloc_ms {'dp_rank': '0', 'engine_type': 'prefill'} count=2902 avg=0.0036 p50~0.0048 p90~0.0048 p99~0.0048 sum=10.4042
+6100 histogram sglang:kv_transfer_alloc_ms {'dp_rank': '1', 'engine_type': 'prefill'} count=2091 avg=0.0045 p50~0.0036 p90~0.0100 p99~0.0114 sum=9.3722
+6100 histogram sglang:kv_transfer_alloc_ms {'dp_rank': '2', 'engine_type': 'prefill'} count=3047 avg=0.0037 p50~0.0052 p90~0.0052 p99~0.0052 sum=11.2795
+6100 histogram sglang:kv_transfer_alloc_ms {'dp_rank': '3', 'engine_type': 'prefill'} count=2446 avg=0.0033 p50~0.0041 p90~0.0041 p99~0.0041 sum=8.0374
+6200 histogram sglang:kv_transfer_alloc_ms {'dp_rank': '0', 'engine_type': 'decode'} count=2707 avg=1.1213 p50~0.9052 p90~1.4195 p99~3.2137 sum=3035.2449
+6200 histogram sglang:kv_transfer_alloc_ms {'dp_rank': '1', 'engine_type': 'decode'} count=2706 avg=1.1223 p50~0.9220 p90~1.5316 p99~3.4389 sum=3036.9126
+6200 histogram sglang:kv_transfer_alloc_ms {'dp_rank': '2', 'engine_type': 'decode'} count=2706 avg=1.1149 p50~0.9275 p90~1.4837 p99~2.6567 sum=3017.0499
+6200 histogram sglang:kv_transfer_alloc_ms {'dp_rank': '3', 'engine_type': 'decode'} count=2707 avg=0.9730 p50~0.8300 p90~1.0595 p99~2.3033 sum=2633.9163
+6100 histogram sglang:kv_transfer_bootstrap_ms {'dp_rank': '0', 'engine_type': 'prefill'} count=2902 avg=155.9460 p50~0.8167 p90~4.0346 p99~895.9407 sum=452555.3836
+6100 histogram sglang:kv_transfer_bootstrap_ms {'dp_rank': '1', 'engine_type': 'prefill'} count=2091 avg=81.0625 p50~0.8097 p90~4.2654 p99~986.3929 sum=169501.7819
+6100 histogram sglang:kv_transfer_bootstrap_ms {'dp_rank': '2', 'engine_type': 'prefill'} count=3047 avg=124.0154 p50~0.8302 p90~4.3275 p99~964.5323 sum=377874.9774
+6100 histogram sglang:kv_transfer_bootstrap_ms {'dp_rank': '3', 'engine_type': 'prefill'} count=2446 avg=111.4786 p50~0.8018 p90~4.6392 p99~967.8634 sum=272676.6943
+6200 histogram sglang:kv_transfer_bootstrap_ms {'dp_rank': '0', 'engine_type': 'decode'} count=2707 avg=0.0559 p50~0.0467 p90~0.0861 p99~0.0949 sum=151.2651
+6200 histogram sglang:kv_transfer_bootstrap_ms {'dp_rank': '1', 'engine_type': 'decode'} count=2706 avg=0.0901 p50~0.0435 p90~0.1664 p99~0.1941 sum=243.8924
+6200 histogram sglang:kv_transfer_bootstrap_ms {'dp_rank': '2', 'engine_type': 'decode'} count=2706 avg=0.0580 p50~0.0474 p90~0.0875 p99~0.0965 sum=156.8503
+6200 histogram sglang:kv_transfer_bootstrap_ms {'dp_rank': '3', 'engine_type': 'decode'} count=2707 avg=0.0513 p50~0.0437 p90~0.0760 p99~0.0833 sum=138.9814
+6100 histogram sglang:kv_transfer_latency_ms {'dp_rank': '0', 'engine_type': 'prefill'} count=2902 avg=762.6799 p50~809.3213 p90~1092.0737 p99~2372.7910 sum=2213297.0889
+6100 histogram sglang:kv_transfer_latency_ms {'dp_rank': '1', 'engine_type': 'prefill'} count=2091 avg=796.4221 p50~845.4260 p90~1047.6179 p99~2124.8238 sum=1665318.6656
+6100 histogram sglang:kv_transfer_latency_ms {'dp_rank': '2', 'engine_type': 'prefill'} count=3047 avg=770.4445 p50~803.9177 p90~1049.2196 p99~2158.7176 sum=2347544.5075
+6100 histogram sglang:kv_transfer_latency_ms {'dp_rank': '3', 'engine_type': 'prefill'} count=2446 avg=803.1918 p50~845.9676 p90~1097.9171 p99~2114.6129 sum=1964607.2478
+6100 histogram sglang:kv_transfer_speed_gb_s {'dp_rank': '0', 'engine_type': 'prefill'} count=2902 avg=2.4474 p50~0.2654 p90~5.8503 p99~42.6751 sum=7102.4705
+6100 histogram sglang:kv_transfer_speed_gb_s {'dp_rank': '1', 'engine_type': 'prefill'} count=2091 avg=2.4356 p50~0.2775 p90~5.1781 p99~50.0000 sum=5092.7794
+6100 histogram sglang:kv_transfer_speed_gb_s {'dp_rank': '2', 'engine_type': 'prefill'} count=3047 avg=2.2262 p50~0.2624 p90~5.0710 p99~34.5862 sum=6783.2676
+6100 histogram sglang:kv_transfer_speed_gb_s {'dp_rank': '3', 'engine_type': 'prefill'} count=2446 avg=1.8688 p50~0.2241 p90~4.0773 p99~37.7950 sum=4571.0845
+6100 histogram sglang:kv_transfer_total_mb {'dp_rank': '0', 'engine_type': 'prefill'} count=2902 avg=217.8216 p50~158.1158 p90~374.7322 p99~697.7399 sum=632118.1639
+6100 histogram sglang:kv_transfer_total_mb {'dp_rank': '1', 'engine_type': 'prefill'} count=2091 avg=238.1567 p50~171.0328 p90~500.0000 p99~1000.0000 sum=497985.7034
+6100 histogram sglang:kv_transfer_total_mb {'dp_rank': '2', 'engine_type': 'prefill'} count=3047 avg=218.0412 p50~153.6878 p90~404.5058 p99~911.0202 sum=664371.6719
+6100 histogram sglang:kv_transfer_total_mb {'dp_rank': '3', 'engine_type': 'prefill'} count=2446 avg=211.5259 p50~146.3362 p90~376.2767 p99~1000.0000 sum=517392.4370
+6100 histogram sglang:queue_time_seconds {'dp_rank': '0', 'engine_type': 'prefill'} count=2902 avg=0.7694 p50~0.0085 p90~0.0281 p99~18.2152 sum=2232.6594
+6100 histogram sglang:queue_time_seconds {'dp_rank': '1', 'engine_type': 'prefill'} count=2443 avg=1.4300 p50~0.0099 p90~0.8805 p99~36.5044 sum=3493.5616
+6100 histogram sglang:queue_time_seconds {'dp_rank': '2', 'engine_type': 'prefill'} count=3047 avg=0.2715 p50~0.0074 p90~0.0253 p99~7.8889 sum=827.3749
+6100 histogram sglang:queue_time_seconds {'dp_rank': '3', 'engine_type': 'prefill'} count=2446 avg=1.3795 p50~0.0086 p90~0.6616 p99~34.9564 sum=3374.2585
+6200 histogram sglang:queue_time_seconds {'dp_rank': '0', 'engine_type': 'decode'} count=2710 avg=0.0002 p50~0.0002 p90~0.0004 p99~0.0005 sum=0.5681
+6200 histogram sglang:queue_time_seconds {'dp_rank': '1', 'engine_type': 'decode'} count=2357 avg=0.0002 p50~0.0002 p90~0.0005 p99~0.0006 sum=0.5310
+6200 histogram sglang:queue_time_seconds {'dp_rank': '2', 'engine_type': 'decode'} count=2709 avg=0.0002 p50~0.0002 p90~0.0004 p99~0.0004 sum=0.4975
+6200 histogram sglang:queue_time_seconds {'dp_rank': '3', 'engine_type': 'decode'} count=2710 avg=0.0002 p50~0.0002 p90~0.0003 p99~0.0004 sum=0.4526
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '0', 'engine_type': 'prefill', 'stage': 'chunked_prefill'} count=846 avg=1.2510 p50~0.9649 p90~1.9432 p99~2.9925 sum=1058.3397
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '0', 'engine_type': 'prefill', 'stage': 'prefill_bootstrap'} count=2902 avg=0.1559 p50~0.0008 p90~0.0041 p99~1.0223 sum=452.5658
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '0', 'engine_type': 'prefill', 'stage': 'prefill_forward'} count=2902 avg=2.0029 p50~1.7253 p90~2.4016 p99~9.2148 sum=5812.3167
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '0', 'engine_type': 'prefill', 'stage': 'prefill_transfer_kv_cache'} count=2902 avg=0.7595 p50~0.8667 p90~1.0832 p99~2.0876 sum=2203.9562
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '1', 'engine_type': 'prefill', 'stage': 'chunked_prefill'} count=998 avg=1.2642 p50~0.9316 p90~1.8570 p99~2.8990 sum=1261.6665
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '1', 'engine_type': 'prefill', 'stage': 'prefill_bootstrap'} count=2443 avg=0.0740 p50~0.0007 p90~0.0039 p99~0.9551 sum=180.7075
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '1', 'engine_type': 'prefill', 'stage': 'prefill_forward'} count=2442 avg=2.1815 p50~1.7565 p90~2.5873 p99~8.0329 sum=5327.3414
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '1', 'engine_type': 'prefill', 'stage': 'prefill_transfer_kv_cache'} count=2091 avg=0.7939 p50~0.8644 p90~1.1170 p99~1.9991 sum=1660.0336
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '2', 'engine_type': 'prefill', 'stage': 'chunked_prefill'} count=590 avg=1.1894 p50~0.9972 p90~1.9500 p99~3.1253 sum=701.7294
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '2', 'engine_type': 'prefill', 'stage': 'prefill_bootstrap'} count=3047 avg=0.1240 p50~0.0008 p90~0.0042 p99~1.0334 sum=377.8863
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '2', 'engine_type': 'prefill', 'stage': 'prefill_forward'} count=3047 avg=1.8520 p50~1.7374 p90~2.1953 p99~6.6172 sum=5642.8934
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '2', 'engine_type': 'prefill', 'stage': 'prefill_transfer_kv_cache'} count=3047 avg=0.7671 p50~0.8690 p90~1.0724 p99~2.0243 sum=2337.2897
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '3', 'engine_type': 'prefill', 'stage': 'chunked_prefill'} count=859 avg=1.2198 p50~0.9573 p90~1.8530 p99~2.7915 sum=1047.8066
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '3', 'engine_type': 'prefill', 'stage': 'prefill_bootstrap'} count=2446 avg=0.1115 p50~0.0007 p90~0.0041 p99~1.0013 sum=272.6847
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '3', 'engine_type': 'prefill', 'stage': 'prefill_forward'} count=2446 avg=2.1048 p50~1.7562 p90~2.4222 p99~8.1275 sum=5148.3495
+6100 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '3', 'engine_type': 'prefill', 'stage': 'prefill_transfer_kv_cache'} count=2446 avg=0.8007 p50~0.8730 p90~1.0857 p99~2.1095 sum=1958.5563
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '0', 'engine_type': 'decode', 'stage': 'decode_bootstrap'} count=2707 avg=0.0012 p50~0.0010 p90~0.0014 p99~0.0032 sum=3.1865
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '0', 'engine_type': 'decode', 'stage': 'decode_prepare'} count=2707 avg=0.0001 p50~0.0001 p90~0.0003 p99~0.0003 sum=0.3807
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '0', 'engine_type': 'decode', 'stage': 'decode_transferred'} count=2710 avg=3.8987 p50~2.3239 p90~4.0750 p99~40.5556 sum=10565.3640
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '0', 'engine_type': 'decode', 'stage': 'decode_waiting'} count=2710 avg=0.0002 p50~0.0002 p90~0.0004 p99~0.0005 sum=0.5681
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '0', 'engine_type': 'decode', 'stage': 'fake_output'} count=2710 avg=0.0006 p50~0.0006 p90~0.0009 p99~0.0014 sum=1.5567
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '1', 'engine_type': 'decode', 'stage': 'decode_bootstrap'} count=2706 avg=0.0012 p50~0.0010 p90~0.0015 p99~0.0041 sum=3.2808
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '1', 'engine_type': 'decode', 'stage': 'decode_prepare'} count=2706 avg=0.0002 p50~0.0002 p90~0.0003 p99~0.0003 sum=0.4309
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '1', 'engine_type': 'decode', 'stage': 'decode_transferred'} count=2357 avg=3.4255 p50~2.2761 p90~3.7675 p99~36.2626 sum=8073.8684
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '1', 'engine_type': 'decode', 'stage': 'decode_waiting'} count=2357 avg=0.0002 p50~0.0002 p90~0.0005 p99~0.0006 sum=0.5310
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '1', 'engine_type': 'decode', 'stage': 'fake_output'} count=2357 avg=0.0006 p50~0.0005 p90~0.0009 p99~0.0012 sum=1.2991
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '2', 'engine_type': 'decode', 'stage': 'decode_bootstrap'} count=2706 avg=0.0012 p50~0.0010 p90~0.0015 p99~0.0032 sum=3.1739
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '2', 'engine_type': 'decode', 'stage': 'decode_prepare'} count=2706 avg=0.0001 p50~0.0001 p90~0.0002 p99~0.0003 sum=0.4012
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '2', 'engine_type': 'decode', 'stage': 'decode_transferred'} count=2709 avg=3.6162 p50~2.3516 p90~3.9365 p99~36.2101 sum=9796.2741
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '2', 'engine_type': 'decode', 'stage': 'decode_waiting'} count=2709 avg=0.0002 p50~0.0002 p90~0.0004 p99~0.0004 sum=0.4975
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '2', 'engine_type': 'decode', 'stage': 'fake_output'} count=2709 avg=0.0005 p50~0.0005 p90~0.0008 p99~0.0008 sum=1.3484
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '3', 'engine_type': 'decode', 'stage': 'decode_bootstrap'} count=2707 avg=0.0010 p50~0.0009 p90~0.0011 p99~0.0026 sum=2.7729
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '3', 'engine_type': 'decode', 'stage': 'decode_prepare'} count=2707 avg=0.0001 p50~0.0001 p90~0.0002 p99~0.0002 sum=0.3075
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '3', 'engine_type': 'decode', 'stage': 'decode_transferred'} count=2710 avg=3.5890 p50~2.2633 p90~3.8585 p99~35.7841 sum=9726.2997
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '3', 'engine_type': 'decode', 'stage': 'decode_waiting'} count=2710 avg=0.0002 p50~0.0002 p90~0.0003 p99~0.0004 sum=0.4526
+6200 histogram sglang:per_stage_req_latency_seconds {'dp_rank': '3', 'engine_type': 'decode', 'stage': 'fake_output'} count=2710 avg=0.0005 p50~0.0005 p90~0.0007 p99~0.0008 sum=1.2471

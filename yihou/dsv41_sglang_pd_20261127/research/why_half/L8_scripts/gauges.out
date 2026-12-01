@@ -1,0 +1,216 @@
+########## W1_c1536_tail
+  p0 wait: r0 mean=13.2 p50=13 p95=20 max=22 | r1 mean=12.7 p50=11 p95=21 max=25 | r2 mean=18.6 p50=18 p95=26 max=28 | r3 mean=14.1 p50=15 p95=19 max=22
+  p0 run: r0 mean=2.3 p50=2 p95=4 max=6 | r1 mean=2.4 p50=2 p95=5 max=8 | r2 mean=2.1 p50=2 p95=4 max=5 | r3 mean=2.4 p50=2 p95=4 max=6
+  p0 infl: r0 mean=2.3 p50=2 p95=5 max=6 | r1 mean=2.5 p50=2 p95=5 max=8 | r2 mean=2.0 p50=2 p95=4 max=6 | r3 mean=2.5 p50=2 p95=5 max=8
+  p0 wait rank-spread(max-min) mean=10.4 p95=16; samples with a rank at 0 while another >=5: 0/291; samples with some rank run==0 & wait>0: 0/291
+  p1 wait: r0 mean=24.1 p50=23 p95=34 max=35 | r1 mean=8.4 p50=9 p95=14 max=18 | r2 mean=17.6 p50=18 p95=23 max=25 | r3 mean=15.7 p50=16 p95=24 max=27
+  p1 run: r0 mean=2.2 p50=2 p95=4 max=6 | r1 mean=2.6 p50=2 p95=5 max=7 | r2 mean=2.3 p50=2 p95=4 max=6 | r3 mean=2.4 p50=2 p95=4 max=6
+  p1 infl: r0 mean=2.1 p50=2 p95=5 max=7 | r1 mean=2.8 p50=3 p95=6 max=7 | r2 mean=2.3 p50=2 p95=5 max=6 | r3 mean=2.5 p50=2 p95=5 max=7
+  p1 wait rank-spread(max-min) mean=16.5 p95=29; samples with a rank at 0 while another >=5: 12/291; samples with some rank run==0 & wait>0: 0/291
+  p2 wait: r0 mean=12.5 p50=13 p95=19 max=22 | r1 mean=20.9 p50=21 p95=28 max=33 | r2 mean=18.0 p50=18 p95=26 max=30 | r3 mean=11.6 p50=12 p95=19 max=21
+  p2 run: r0 mean=2.3 p50=2 p95=4 max=6 | r1 mean=2.1 p50=2 p95=4 max=6 | r2 mean=2.3 p50=2 p95=5 max=8 | r3 mean=2.7 p50=2 p95=5 max=7
+  p2 infl: r0 mean=2.4 p50=2 p95=5 max=7 | r1 mean=2.1 p50=2 p95=4 max=7 | r2 mean=2.3 p50=2 p95=5 max=9 | r3 mean=2.8 p50=3 p95=6 max=8
+  p2 wait rank-spread(max-min) mean=11.6 p95=18; samples with a rank at 0 while another >=5: 0/291; samples with some rank run==0 & wait>0: 0/291
+  p3 wait: r0 mean=16.5 p50=15 p95=26 max=30 | r1 mean=15.2 p50=16 p95=20 max=22 | r2 mean=11.1 p50=11 p95=19 max=23 | r3 mean=19.5 p50=21 p95=27 max=29
+  p3 run: r0 mean=2.3 p50=2 p95=4 max=6 | r1 mean=2.2 p50=2 p95=4 max=7 | r2 mean=2.4 p50=2 p95=4 max=7 | r3 mean=2.1 p50=2 p95=4 max=6
+  p3 infl: r0 mean=2.2 p50=2 p95=4 max=7 | r1 mean=2.3 p50=2 p95=5 max=8 | r2 mean=2.5 p50=2 p95=5 max=8 | r3 mean=2.0 p50=2 p95=4 max=7
+  p3 wait rank-spread(max-min) mean=10.4 p95=21; samples with a rank at 0 while another >=5: 0/291; samples with some rank run==0 & wait>0: 0/291
+  d0 run: r0 mean=90.4 p50=92 p95=105 max=114 | r1 mean=94.2 p50=95 p95=110 max=119 | r2 mean=95.9 p50=98 p95=109 max=117 | r3 mean=93.7 p50=95 p95=108 max=118
+  d0 xfer: r0 mean=40.3 p50=40 p95=48 max=52 | r1 mean=41.9 p50=44 p95=54 max=60 | r2 mean=39.4 p50=40 p95=48 max=51 | r3 mean=42.7 p50=42 p95=52 max=59
+  d0 prea: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d0 wait: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d0 tok: r0 mean=0.3 p50=0 p95=0 max=0 | r1 mean=0.3 p50=0 p95=0 max=0 | r2 mean=0.3 p50=0 p95=0 max=0 | r3 mean=0.3 p50=0 p95=0 max=0
+  d0 gen: r0 mean=5193.1 p50=5227 p95=5997 max=6314 | r1 mean=5409.7 p50=5449 p95=6151 max=6428 | r2 mean=5502.6 p50=5588 p95=6137 max=6437 | r3 mean=5371.3 p50=5428 p95=6085 max=6427
+  d0 run rank-spread(max-min) mean=17.3 p95=28; samples with a rank at 0 while another >=5: 0/291; 
+  d1 run: r0 mean=89.2 p50=90 p95=106 max=119 | r1 mean=88.6 p50=89 p95=105 max=112 | r2 mean=87.4 p50=88 p95=101 max=109 | r3 mean=90.3 p50=91 p95=107 max=116
+  d1 xfer: r0 mean=36.6 p50=36 p95=44 max=47 | r1 mean=39.6 p50=41 p95=53 max=58 | r2 mean=40.6 p50=41 p95=49 max=53 | r3 mean=42.1 p50=40 p95=57 max=60
+  d1 prea: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d1 wait: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d1 tok: r0 mean=0.3 p50=0 p95=0 max=0 | r1 mean=0.3 p50=0 p95=0 max=0 | r2 mean=0.3 p50=0 p95=0 max=0 | r3 mean=0.3 p50=0 p95=0 max=0
+  d1 gen: r0 mean=5329.4 p50=5426 p95=6092 max=6415 | r1 mean=5292.0 p50=5392 p95=6035 max=6504 | r2 mean=5239.7 p50=5253 p95=5900 max=6346 | r3 mean=5383.7 p50=5441 p95=6104 max=6435
+  d1 run rank-spread(max-min) mean=16.5 p95=29; samples with a rank at 0 while another >=5: 0/291; 
+  SUM p0 wait: mean=58.7 p50=57 p95=77 max=87 n=291
+  SUM p0 run: mean=9.2 p50=9 p95=13 max=16 n=291
+  SUM p0 infl: mean=9.4 p50=9 p95=14 max=17 n=291
+  SUM p1 wait: mean=65.8 p50=67 p95=79 max=84 n=291
+  SUM p1 run: mean=9.4 p50=9 p95=14 max=17 n=291
+  SUM p1 infl: mean=9.8 p50=10 p95=15 max=20 n=291
+  SUM p2 wait: mean=63.0 p50=58 p95=84 max=94 n=291
+  SUM p2 run: mean=9.4 p50=9 p95=14 max=18 n=291
+  SUM p2 infl: mean=9.6 p50=10 p95=15 max=18 n=291
+  SUM p3 wait: mean=62.2 p50=67 p95=79 max=84 n=291
+  SUM p3 run: mean=8.9 p50=9 p95=13 max=17 n=291
+  SUM p3 infl: mean=8.9 p50=9 p95=14 max=19 n=291
+  SUM d0 run: mean=374.2 p50=380 p95=407 max=431 n=291
+  SUM d0 xfer: mean=164.3 p50=168 p95=189 max=207 n=291
+  SUM d0 prea: mean=0.0 p50=0 p95=0 max=0 n=291
+  SUM d0 gen: mean=21476.8 p50=21758 p95=22791 max=23440 n=291
+  SUM d1 run: mean=355.4 p50=357 p95=393 max=410 n=291
+  SUM d1 xfer: mean=158.9 p50=156 p95=200 max=208 n=291
+  SUM d1 prea: mean=0.0 p50=0 p95=0 max=0 n=291
+  SUM d1 gen: mean=21244.8 p50=21377 p95=22787 max=23532 n=291
+########## W2_c2048_warm
+  p0 wait: r0 mean=33.7 p50=23 p95=95 max=127 | r1 mean=31.3 p50=25 p95=94 max=124 | r2 mean=27.7 p50=20 p95=90 max=127 | r3 mean=31.9 p50=22 p95=91 max=126
+  p0 run: r0 mean=1.2 p50=1 p95=3 max=6 | r1 mean=1.3 p50=1 p95=3 max=7 | r2 mean=1.2 p50=1 p95=3 max=11 | r3 mean=1.3 p50=1 p95=3 max=9
+  p0 infl: r0 mean=2.5 p50=0 p95=21 max=49 | r1 mean=5.6 p50=0 p95=43 max=70 | r2 mean=6.7 p50=0 p95=54 max=65 | r3 mean=3.6 p50=0 p95=32 max=44
+  p0 wait rank-spread(max-min) mean=8.7 p95=36; samples with a rank at 0 while another >=5: 18/355; samples with some rank run==0 & wait>0: 0/355
+  p1 wait: r0 mean=30.1 p50=23 p95=89 max=127 | r1 mean=27.8 p50=18 p95=83 max=126 | r2 mean=27.5 p50=17 p95=89 max=126 | r3 mean=27.9 p50=20 p95=82 max=120
+  p1 run: r0 mean=1.2 p50=1 p95=3 max=9 | r1 mean=1.2 p50=1 p95=3 max=10 | r2 mean=1.2 p50=1 p95=3 max=7 | r3 mean=1.2 p50=1 p95=3 max=6
+  p1 infl: r0 mean=5.4 p50=0 p95=43 max=55 | r1 mean=4.1 p50=0 p95=34 max=61 | r2 mean=4.6 p50=0 p95=37 max=61 | r3 mean=5.7 p50=0 p95=46 max=70
+  p1 wait rank-spread(max-min) mean=5.6 p95=13; samples with a rank at 0 while another >=5: 8/355; samples with some rank run==0 & wait>0: 0/355
+  p2 wait: r0 mean=25.6 p50=17 p95=92 max=128 | r1 mean=26.8 p50=19 p95=91 max=128 | r2 mean=22.6 p50=13 p95=81 max=121 | r3 mean=25.0 p50=15 p95=91 max=127
+  p2 run: r0 mean=1.3 p50=1 p95=3 max=11 | r1 mean=1.2 p50=1 p95=2 max=10 | r2 mean=1.2 p50=1 p95=3 max=11 | r3 mean=1.3 p50=1 p95=3 max=11
+  p2 infl: r0 mean=11.1 p50=0 p95=84 max=96 | r1 mean=10.4 p50=0 p95=76 max=94 | r2 mean=12.0 p50=0 p95=89 max=93 | r3 mean=12.9 p50=0 p95=97 max=104
+  p2 wait rank-spread(max-min) mean=6.9 p95=20; samples with a rank at 0 while another >=5: 10/355; samples with some rank run==0 & wait>0: 0/355
+  p3 wait: r0 mean=34.5 p50=27 p95=92 max=126 | r1 mean=36.3 p50=31 p95=94 max=126 | r2 mean=29.6 p50=24 p95=77 max=125 | r3 mean=33.0 p50=26 p95=90 max=126
+  p3 run: r0 mean=1.3 p50=1 p95=3 max=10 | r1 mean=1.3 p50=1 p95=3 max=10 | r2 mean=1.3 p50=1 p95=3 max=8 | r3 mean=1.3 p50=1 p95=3 max=7
+  p3 infl: r0 mean=4.0 p50=0 p95=34 max=46 | r1 mean=3.6 p50=0 p95=34 max=44 | r2 mean=5.9 p50=0 p95=40 max=128 | r3 mean=4.3 p50=0 p95=32 max=85
+  p3 wait rank-spread(max-min) mean=7.9 p95=22; samples with a rank at 0 while another >=5: 0/355; samples with some rank run==0 & wait>0: 0/355
+  d0 run: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d0 xfer: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d0 prea: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d0 wait: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d0 tok: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d0 gen: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d0 run rank-spread(max-min) mean=0.0 p95=0; samples with a rank at 0 while another >=5: 0/353; 
+  d1 run: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d1 xfer: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d1 prea: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d1 wait: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d1 tok: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d1 gen: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d1 run rank-spread(max-min) mean=0.0 p95=0; samples with a rank at 0 while another >=5: 0/355; 
+  SUM p0 wait: mean=124.5 p50=92 p95=374 max=504 n=355
+  SUM p0 run: mean=5.0 p50=4 p95=13 max=31 n=355
+  SUM p0 infl: mean=18.4 p50=1 p95=142 max=194 n=355
+  SUM p1 wait: mean=113.4 p50=79 p95=339 max=499 n=355
+  SUM p1 run: mean=4.8 p50=4 p95=11 max=32 n=355
+  SUM p1 infl: mean=19.8 p50=1 p95=156 max=234 n=355
+  SUM p2 wait: mean=100.0 p50=66 p95=355 max=504 n=355
+  SUM p2 run: mean=5.0 p50=4 p95=9 max=41 n=355
+  SUM p2 infl: mean=46.4 p50=1 p95=342 max=364 n=355
+  SUM p3 wait: mean=133.4 p50=108 p95=353 max=503 n=355
+  SUM p3 run: mean=5.3 p50=4 p95=12 max=35 n=355
+  SUM p3 infl: mean=17.8 p50=1 p95=141 max=214 n=355
+  SUM d0 run: mean=0.0 p50=0 p95=0 max=0 n=353
+  SUM d0 xfer: mean=0.0 p50=0 p95=0 max=0 n=353
+  SUM d0 prea: mean=0.0 p50=0 p95=0 max=0 n=353
+  SUM d0 gen: mean=0.0 p50=0 p95=0 max=0 n=353
+  SUM d1 run: mean=0.0 p50=0 p95=0 max=0 n=355
+  SUM d1 xfer: mean=0.0 p50=0 p95=0 max=0 n=355
+  SUM d1 prea: mean=0.0 p50=0 p95=0 max=0 n=355
+  SUM d1 gen: mean=0.0 p50=0 p95=0 max=0 n=355
+########## W3_c2048_prof
+  p0 wait: r0 mean=40.7 p50=41 p95=67 max=73 | r1 mean=47.4 p50=50 p95=72 max=76 | r2 mean=45.1 p50=50 p95=57 max=71 | r3 mean=45.6 p50=51 p95=58 max=61
+  p0 run: r0 mean=2.7 p50=3 p95=5 max=8 | r1 mean=2.4 p50=2 p95=5 max=6 | r2 mean=2.5 p50=2 p95=5 max=7 | r3 mean=2.5 p50=2 p95=5 max=8
+  p0 infl: r0 mean=3.0 p50=3 p95=6 max=16 | r1 mean=2.7 p50=3 p95=5 max=30 | r2 mean=2.7 p50=3 p95=5 max=31 | r3 mean=2.7 p50=2 p95=5 max=43
+  p0 wait rank-spread(max-min) mean=11.7 p95=21; samples with a rank at 0 while another >=5: 4/663; samples with some rank run==0 & wait>0: 0/663
+  p1 wait: r0 mean=43.5 p50=47 p95=61 max=66 | r1 mean=42.5 p50=44 p95=67 max=75 | r2 mean=48.0 p50=50 p95=67 max=76 | r3 mean=46.7 p50=50 p95=63 max=66
+  p1 run: r0 mean=2.4 p50=2 p95=5 max=7 | r1 mean=2.4 p50=2 p95=5 max=7 | r2 mean=2.2 p50=2 p95=4 max=6 | r3 mean=2.4 p50=2 p95=5 max=8
+  p1 infl: r0 mean=2.7 p50=2 p95=5 max=43 | r1 mean=2.7 p50=2 p95=5 max=22 | r2 mean=2.4 p50=2 p95=5 max=29 | r3 mean=2.6 p50=2 p95=5 max=41
+  p1 wait rank-spread(max-min) mean=10.0 p95=18; samples with a rank at 0 while another >=5: 1/663; samples with some rank run==0 & wait>0: 0/663
+  p2 wait: r0 mean=45.2 p50=46 p95=64 max=74 | r1 mean=47.1 p50=48 p95=66 max=71 | r2 mean=44.6 p50=46 p95=72 max=78 | r3 mean=43.5 p50=46 p95=60 max=66
+  p2 run: r0 mean=2.4 p50=2 p95=5 max=6 | r1 mean=2.3 p50=2 p95=4 max=7 | r2 mean=2.4 p50=2 p95=5 max=7 | r3 mean=2.3 p50=2 p95=4 max=7
+  p2 infl: r0 mean=2.6 p50=2 p95=5 max=16 | r1 mean=2.5 p50=2 p95=5 max=26 | r2 mean=2.5 p50=2 p95=5 max=20 | r3 mean=2.6 p50=2 p95=5 max=35
+  p2 wait rank-spread(max-min) mean=11.7 p95=20; samples with a rank at 0 while another >=5: 2/663; samples with some rank run==0 & wait>0: 0/663
+  p3 wait: r0 mean=47.4 p50=51 p95=61 max=68 | r1 mean=44.2 p50=48 p95=59 max=64 | r2 mean=47.7 p50=51 p95=61 max=67 | r3 mean=45.4 p50=48 p95=61 max=67
+  p3 run: r0 mean=2.3 p50=2 p95=4 max=7 | r1 mean=2.5 p50=2 p95=5 max=8 | r2 mean=2.4 p50=2 p95=4 max=8 | r3 mean=2.3 p50=2 p95=4 max=8
+  p3 infl: r0 mean=2.3 p50=2 p95=5 max=12 | r1 mean=2.7 p50=3 p95=5 max=33 | r2 mean=2.6 p50=3 p95=5 max=23 | r3 mean=2.6 p50=2 p95=5 max=36
+  p3 wait rank-spread(max-min) mean=8.4 p95=15; samples with a rank at 0 while another >=5: 4/663; samples with some rank run==0 & wait>0: 0/663
+  d0 run: r0 mean=97.1 p50=101 p95=121 max=134 | r1 mean=98.7 p50=101 p95=120 max=133 | r2 mean=96.8 p50=100 p95=120 max=135 | r3 mean=98.3 p50=101 p95=122 max=143
+  d0 xfer: r0 mean=97.6 p50=102 p95=130 max=173 | r1 mean=108.5 p50=118 p95=138 max=155 | r2 mean=96.1 p50=100 p95=132 max=151 | r3 mean=95.1 p50=100 p95=128 max=177
+  d0 prea: r0 mean=0.1 p50=0 p95=0 max=14 | r1 mean=0.0 p50=0 p95=0 max=3 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=1
+  d0 wait: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d0 tok: r0 mean=0.4 p50=0 p95=0 max=1 | r1 mean=0.5 p50=0 p95=1 max=1 | r2 mean=0.4 p50=0 p95=0 max=1 | r3 mean=0.4 p50=0 p95=0 max=1
+  d0 gen: r0 mean=5471.0 p50=5620 p95=6440 max=6831 | r1 mean=5577.2 p50=5693 p95=6386 max=6917 | r2 mean=5464.2 p50=5522 p95=6391 max=6893 | r3 mean=5555.0 p50=5636 p95=6429 max=6711
+  d0 run rank-spread(max-min) mean=16.8 p95=31; samples with a rank at 0 while another >=5: 0/663; 
+  d1 run: r0 mean=97.6 p50=100 p95=124 max=149 | r1 mean=96.9 p50=98 p95=127 max=143 | r2 mean=95.3 p50=98 p95=119 max=136 | r3 mean=95.0 p50=99 p95=116 max=134
+  d1 xfer: r0 mean=100.7 p50=106 p95=137 max=155 | r1 mean=99.2 p50=102 p95=149 max=186 | r2 mean=100.3 p50=104 p95=140 max=189 | r3 mean=105.9 p50=108 p95=145 max=170
+  d1 prea: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=2.2 p50=0 p95=19 max=51 | r2 mean=0.1 p50=0 p95=0 max=13 | r3 mean=3.7 p50=0 p95=33 max=71
+  d1 wait: r0 mean=0.0 p50=0 p95=0 max=0 | r1 mean=0.0 p50=0 p95=0 max=0 | r2 mean=0.0 p50=0 p95=0 max=0 | r3 mean=0.0 p50=0 p95=0 max=0
+  d1 tok: r0 mean=0.4 p50=0 p95=1 max=1 | r1 mean=0.4 p50=0 p95=1 max=1 | r2 mean=0.4 p50=0 p95=1 max=1 | r3 mean=0.5 p50=0 p95=1 max=1
+  d1 gen: r0 mean=5582.5 p50=5707 p95=6415 max=6902 | r1 mean=5544.4 p50=5622 p95=6516 max=7160 | r2 mean=5472.0 p50=5554 p95=6379 max=6762 | r3 mean=5457.2 p50=5613 p95=6299 max=6646
+  d1 run rank-spread(max-min) mean=16.9 p95=31; samples with a rank at 0 while another >=5: 0/663; 
+  SUM p0 wait: mean=178.8 p50=196 p95=249 max=263 n=663
+  SUM p0 run: mean=10.0 p50=10 p95=15 max=21 n=663
+  SUM p0 infl: mean=11.2 p50=11 p95=16 max=111 n=663
+  SUM p1 wait: mean=180.7 p50=194 p95=255 max=275 n=663
+  SUM p1 run: mean=9.4 p50=9 p95=14 max=18 n=663
+  SUM p1 infl: mean=10.4 p50=10 p95=15 max=126 n=663
+  SUM p2 wait: mean=180.5 p50=184 p95=261 max=277 n=663
+  SUM p2 run: mean=9.4 p50=9 p95=14 max=18 n=663
+  SUM p2 infl: mean=10.2 p50=10 p95=15 max=82 n=663
+  SUM p3 wait: mean=184.5 p50=200 p95=243 max=254 n=663
+  SUM p3 run: mean=9.5 p50=9 p95=14 max=26 n=663
+  SUM p3 infl: mean=10.2 p50=10 p95=15 max=104 n=663
+  SUM d0 run: mean=390.9 p50=406 p95=466 max=491 n=663
+  SUM d0 xfer: mean=397.3 p50=424 p95=529 max=656 n=663
+  SUM d0 prea: mean=0.1 p50=0 p95=0 max=14 n=663
+  SUM d0 gen: mean=22067.5 p50=22606 p95=24372 max=25426 n=663
+  SUM d1 run: mean=384.7 p50=396 p95=470 max=536 n=663
+  SUM d1 xfer: mean=406.2 p50=419 p95=575 max=700 n=663
+  SUM d1 prea: mean=5.9 p50=0 p95=53 max=95 n=663
+  SUM d1 gen: mean=22056.1 p50=22564 p95=24406 max=25490 n=663
+########## per-minute W3 (engine sums, minute mean)
+min p0.wait p0.infl p1.wait p1.infl p2.wait p2.infl p3.wait p3.infl d0.xfer d0.run d1.xfer d1.run
+0 6 9 2 8 2 8 4 9 30 105 34 102
+1 1 10 1 10 0 8 2 7 27 195 27 192
+2 1 9 2 9 3 8 2 8 30 238 28 224
+3 3 10 2 10 2 9 2 9 34 226 33 225
+4 19 12 18 10 24 10 17 10 69 228 72 258
+5 243 37 235 41 264 22 226 24 553 418 587 420
+6 256 15 263 12 266 12 246 12 544 415 583 402
+7 251 13 269 10 264 11 245 12 533 408 584 412
+8 259 11 258 12 263 10 246 11 524 408 584 412
+9 243 11 252 11 253 12 242 12 519 405 552 432
+10 224 12 254 11 245 12 234 12 503 396 539 438
+11 214 11 243 10 231 12 212 10 480 411 504 448
+12 202 12 225 8 224 10 200 12 457 417 475 468
+13 195 11 206 9 209 9 194 11 433 418 452 463
+14 189 11 200 10 194 10 184 12 418 397 430 480
+15 185 11 197 12 185 11 167 13 400 428 418 518
+16 174 14 190 9 191 10 163 12 388 438 415 469
+17 161 13 198 8 187 11 167 9 379 439 415 443
+18 163 11 197 11 176 9 172 11 377 412 414 447
+19 154 14 197 10 173 11 178 10 379 431 406 421
+20 152 13 193 10 180 12 173 11 378 466 404 400
+21 150 10 183 10 178 9 175 10 373 457 392 421
+22 160 12 177 10 175 11 192 10 379 447 406 414
+23 157 12 178 11 178 10 195 8 375 467 412 437
+24 156 12 175 9 172 11 186 10 370 468 400 429
+25 160 11 161 10 170 9 184 9 368 439 386 424
+26 165 11 159 10 166 9 182 8 366 431 382 420
+27 173 14 171 9 169 12 184 9 384 422 392 403
+28 178 11 170 10 166 10 184 10 388 407 392 391
+29 180 11 168 11 170 9 194 11 389 422 402 392
+30 177 10 167 12 181 11 193 9 386 419 409 378
+31 180 11 166 10 180 10 196 10 397 395 405 404
+32 179 10 164 12 185 10 191 8 400 401 398 392
+33 183 11 170 11 170 9 201 8 401 416 399 375
+34 185 10 176 11 169 8 199 9 405 417 402 398
+35 189 11 180 11 177 10 201 9 413 452 413 365
+36 191 11 171 12 178 10 199 10 413 442 404 395
+37 197 10 170 11 181 11 205 10 420 423 414 392
+38 200 10 170 9 179 11 209 9 423 402 412 394
+39 201 8 180 11 178 13 210 9 424 404 423 399
+40 201 11 191 8 178 10 211 9 438 398 419 410
+41 203 9 192 12 180 11 208 12 443 401 422 408
+42 204 9 191 10 183 9 209 10 441 394 422 388
+43 202 9 201 11 185 9 203 11 446 380 423 392
+44 204 11 205 10 188 11 207 13 489 366 452 376
+45 200 9 200 8 190 8 201 11 448 473 419 383
+46 211 10 202 9 186 16 197 11 449 457 430 371
+47 207 10 199 10 195 12 199 10 447 429 429 365
+48 202 9 196 10 196 8 199 9 440 390 426 371
+49 197 9 202 9 205 7 201 9 436 374 440 389
+50 205 9 210 9 204 9 202 10 446 370 450 371
+51 206 11 206 9 209 11 209 8 451 380 454 361
+52 207 10 200 10 213 9 216 10 449 372 459 373
+53 209 11 202 10 216 9 208 11 452 356 459 395
+54 202 10 207 8 218 8 210 11 453 366 457 376
+55 202 11 207 8 210 10 212 11 449 364 457 387
+56 207 10 209 8 203 9 210 8 448 377 451 367
+57 209 10 205 8 212 9 211 10 448 365 459 367
+58 209 9 202 9 218 9 215 9 458 374 458 333
+59 215 8 201 9 218 9 219 8 458 356 463 331
+60 81 1 71 0 75 1 78 1 181 74 187 64

@@ -1,0 +1,8 @@
+DP0 all-backlog n 638 tok/s p50 17518 p90 19531 gap_ms p50 922 p90 1012 cached-tok/batch p50 259840
+DP0 full-chunk>=16000 n 470 tok/s p50 17603 p90 19635 gap_ms p50 925 p90 1016 cached-tok/batch p50 202752
+DP1 all-backlog n 871 tok/s p50 17757 p90 24716 gap_ms p50 913 p90 1010 cached-tok/batch p50 204800
+DP1 full-chunk>=16000 n 684 tok/s p50 17804 p90 25652 gap_ms p50 913 p90 1016 cached-tok/batch p50 147968
+DP2 all-backlog n 291 tok/s p50 17224 p90 18774 gap_ms p50 932 p90 1035 cached-tok/batch p50 292096
+DP2 full-chunk>=16000 n 180 tok/s p50 17352 p90 19278 gap_ms p50 937 p90 1016 cached-tok/batch p50 212736
+DP3 all-backlog n 719 tok/s p50 17478 p90 19527 gap_ms p50 925 p90 1012 cached-tok/batch p50 180992
+DP3 full-chunk>=16000 n 570 tok/s p50 17550 p90 19625 gap_ms p50 925 p90 1013 cached-tok/batch p50 147712

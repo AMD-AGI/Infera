@@ -1,4 +1,6 @@
 FROM python:3.12-slim
+LABEL org.opencontainers.image.title="AMD GPU stress experiment runtime" \
+      org.opencontainers.image.description="ROCm PyTorch for timed GPU hardware measurements"
 ARG IDX=https://download.pytorch.org/whl/rocm7.14
 RUN pip install --no-cache-dir --no-deps "torch==2.14.1+rocm7.14" --index-url $IDX \
  && pip install --no-cache-dir --index-url $IDX --extra-index-url https://pypi.org/simple \

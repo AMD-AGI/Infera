@@ -1,0 +1,541 @@
+==== core 320-332
+            "AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_MXSCALE_BPRESHUFFLE",
+            AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_MXSCALE_BPRESHUFFLE,
+            "a8w8_blockscale_mxscale_bpreshuffle_tuned_gemm",
+        )
+
+    @property
+    def AITER_CONFIG_FMOE_FILE(self):
+        return self.get_config_file(
+            "AITER_CONFIG_FMOE", AITER_CONFIG_FMOE, "tuned_fmoe"
+        )
+
+    @property
+    def AITER_CONFIG_FHMOE_FILE(self):
+==== core 562-720
+    def update_config_files(
+        self, file_path: str, merge_name: str, env_name: str | None = None
+    ):
+        path_list = file_path.split(os.pathsep) if file_path else []
+        if len(path_list) <= 1:
+            # Nothing to merge, but the lone CSV can still hold two rows with
+            # the same shape key. The merge is the only other place this is
+            # caught, so families that never grow a model_configs/ sibling
+            # would otherwise never have their tuned data validated at all.
+            import pandas as pd
+
+            single = path_list[0] if path_list else None
+            if single and os.path.exists(single):
+                try:
+                    df = pd.read_csv(single)
+                except (OSError, UnicodeError, ValueError, pd.errors.ParserError):
+                    # This path previously handed the file back unread, so an
+                    # unparseable CSV surfaced from the op's own loader. Keep
+                    # that: the duplicate check must not turn into a new way
+                    # for a malformed table to fail, and earlier.
+                    logger.warning(
+                        f"Could not parse {single} for the duplicate-shape "
+                        "check; leaving it to the caller."
+                    )
+                    df = None
+                if df is not None and not df.empty:
+                    self._raise_on_duplicate_shapes(
+                        df, [(single, df)], merge_name, env_name
+                    )
+            return file_path
+        source_pairs = []
+        ## merge config files
+        ##example: AITER_CONFIG_GEMM_A4W4="/path1:/path2"
+        import pandas as pd
+
+        for i, path in enumerate(path_list):
+            if not os.path.exists(path):
+                logger.info(f"path {i + 1}: {path} (not exist)")
+                continue
+
+            df = pd.read_csv(path)
+            source_pairs.append((path, df))
+
+        if not source_pairs:
+            raise FileNotFoundError(
+                f"No existing config files found in '{file_path}' "
+                f"when merging '{merge_name}'."
+            )
+
+        _FILL_DEFAULTS = {"xbf16": 0, "run_1stage": 0, "ksplit": 0}
+        all_cols = list(source_pairs[0][1].columns)
+        for _, df in source_pairs[1:]:
+            for c in df.columns:
+                if c not in all_cols:
+                    insert_before = "tflops" if "tflops" in all_cols else all_cols[-1]
+                    all_cols.insert(all_cols.index(insert_before), c)
+        for i, (path, df) in enumerate(source_pairs):
+            for c in all_cols:
+                if c not in df.columns:
+                    if c == "gfx" and "cu_num" in df.columns:
+                        # Legacy config without a gfx column: infer the arch from
+                        # cu_num (256->gfx950, 80/304->gfx942) so archs that share
+                        # a cu_num stay distinguishable after the merge.
+                        from aiter.jit.utils.chip_info import gfx_from_cu_num
+
+                        df[c] = df["cu_num"].map(gfx_from_cu_num)
+                    else:
+                        df[c] = _FILL_DEFAULTS.get(c, 0)
+            source_pairs[i] = (path, df[all_cols])
+
+        non_empty = [df for _, df in source_pairs if not df.empty]
+        merge_df = (
+            pd.concat(non_empty, ignore_index=True)
+            if non_empty
+            else source_pairs[0][1].iloc[0:0].copy()
+        )
+        # Empty sources were dropped from `non_empty` above, so pass only those
+        # to keep merge_df's row order aligned with the per-file slices.
+        self._raise_on_duplicate_shapes(
+            merge_df,
+            [(p, d) for p, d in source_pairs if not d.empty],
+            merge_name,
+            env_name,
+        )
+        import tempfile
+        from pathlib import Path
+
+        config_path = Path(tempfile.gettempdir()) / "aiter_configs"
+        if not config_path.exists():
+            config_path.mkdir(parents=True, exist_ok=True)
+        new_file_path = str(config_path / f"{merge_name}.csv")
+        lock_path = f"{new_file_path}.lock"
+        tmp_file_path = f"{new_file_path}.tmp"
+
+        def write_config():
+            merge_df.to_csv(tmp_file_path, index=False)
+            os.replace(tmp_file_path, new_file_path)
+
+        mp_lock(lock_path, write_config)
+        return new_file_path
+
+    # Cache is keyed on (self, env_name, ...); this object is a
+    # process-lifetime singleton, so the retained reference is not a leak.
+    @functools.lru_cache(maxsize=64)  # noqa: B019
+    def get_config_file(self, env_name, default_file, tuned_file_name):
+        config_env_file = (os.getenv(env_name) or "").strip()
+        # default_file = f"{AITER_ROOT_DIR}/aiter/configs/{tuned_file_name}.csv"
+        from pathlib import Path
+
+        if not config_env_file:
+            model_config_dir = Path(f"{AITER_ROOT_DIR}/aiter/configs/model_configs/")
+            op_tuned_file_list = [
+                p
+                for p in model_config_dir.glob(f"*{tuned_file_name}*.csv")
+                if (p.is_file() and "untuned" not in p.name)
+            ]
+
+            if not op_tuned_file_list:
+                # No per-model table to merge with, so the canonical CSV is used
+                # as-is -- still run the duplicate-shape check on it, otherwise
+                # families that never grow a model_configs/ sibling are the only
+                # ones whose tuned data is never validated.
+                config_file = self.update_config_files(
+                    default_file, tuned_file_name, env_name
+                )
+            else:
+                tuned_files = os.pathsep.join(
+                    [default_file] + [str(p) for p in op_tuned_file_list]
+                )
+                logger.info(
+                    f"merge tuned file under model_configs/ and configs/ {tuned_files}"
+                )
+                config_file = self.update_config_files(
+                    tuned_files, tuned_file_name, env_name
+                )
+        else:
+            config_file = self.update_config_files(
+                config_env_file, tuned_file_name, env_name
+            )
+            # print(f"get config file from environment ", config_file)
+        return config_file
+
+
+AITER_CONFIGS = AITER_CONFIG()
+# config_env end here
+
+find_aiter = importlib.util.find_spec("aiter")
+if find_aiter is not None:
+    if find_aiter.submodule_search_locations:
+        package_path = find_aiter.submodule_search_locations[0]
+    elif find_aiter.origin:
+        package_path = find_aiter.origin
+    package_path = os.path.dirname(package_path)
+    package_parent_path = os.path.dirname(package_path)
+
+    try:
+        with open(f"{this_dir}/../install_mode", "r") as f:
+            # develop mode
+            isDevelopMode = f.read().strip() == "develop"
+==== tiers/default log
+2270:_PADDED_M_TIERS = [32768, 131072]
+2273:def get_padded_M(M):
+3318:def _can_reroute_mxfp4_to_flydsl(
+_PADDED_M_TIERS = [32768, 131072]
+
+
+def get_padded_M(M):
+    """Map runtime M to a tuning bucket.
+
+    Values below 32768 use the next power of two, 32768..131071 use the 32768
+def get_padded_M(M):
+    """Map runtime M to a tuning bucket.
+
+    Values below 32768 use the next power of two, 32768..131071 use the 32768
+    tier, and values from 131072 upward use the 131072 tier. Individual model
+    contracts may impose a stricter maximum before lookup.
+    """
+    if M < _PADDED_M_TIERS[0]:
+        return nextPow2(M)
+    for tier in reversed(_PADDED_M_TIERS):
+        if M >= tier:
+            return tier
+    return _PADDED_M_TIERS[0]
+
+
+@dataclass
+class MOEMetadata:
+    stage1: Callable | None
+    stage2: Callable | None
+    block_m: int
+    ksplit: int
+    run_1stage: bool = False
+    has_bias: bool = False
+    use_non_temporal_load: bool = True
+    fuse_quant: str = ""
+    stage2_has_bias: bool = False
+==== dsv41 summaries
+## aiter/configs/model_configs/dsv41_fp4_tuned_fmoe.csv (135, 28)
+   ('gfx950', 256, 5120, 1152, 128, 3, 'ActivationType.Silu', 'torch.float4_e2m1fn_x2', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+      M=4096 bm=128 us=345.2216 k1=flydsl_mxmoe_g1_a4w4_128x256x256_xcd2 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t128x256x128_reduce_nt_sbm128
+      M=8192 bm=128 us=538.1738 k1=flydsl_mxmoe_g1_a4w4_128x256x256_xcd2 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_reduce_sbm128
+      M=16384 bm=128 us=920.0663 k1=flydsl_mxmoe_g1_a4w4_128x256x256_xcd2 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_atomic_sbm128
+      M=32768 bm=128 us=1691.69 k1=flydsl_mxmoe_g1_a4w4_128x256x256_xcd4 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_atomic_sbm128
+   ('gfx950', 256, 5120, 1152, 129, 4, 'ActivationType.Silu', 'torch.float8_e4m3fn', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+   ('gfx950', 256, 5120, 1152, 384, 6, 'ActivationType.Silu', 'torch.float4_e2m1fn_x2', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+      M=4096 bm=128 us=854.5795 k1=flydsl_mxmoe_g1_a4w4_128x256x256_xcd2 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_atomic_nt_sbm128
+      M=8192 bm=64 us=1178.4115 k1=flydsl_mxmoe_g1_a4w4_64x256x256_xcd2 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_atomic_sbm64
+      M=16384 bm=128 us=1847.0189 k1=flydsl_mxmoe_g1_a4w4_128x256x256_xcd4 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_atomic_sbm128
+      M=32768 bm=128 us=3253.4182 k1=flydsl_mxmoe_g1_a4w4_128x256x256_xcd2 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_atomic_sbm128
+   ('gfx950', 256, 5120, 1152, 385, 7, 'ActivationType.Silu', 'torch.float8_e4m3fn', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
+      M=4096 bm=128 us=1119.7432 k1=flydsl_moe1_afp8_wfp4_bf16_t128x256x256_gui_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t128x256x128_atomic_nt_sbm128
+   ('gfx950', 256, 5120, 2304, 32, 2, 'ActivationType.Silu', 'torch.float4_e2m1fn_x2', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+      M=4096 bm=128 us=278.1066 k1=flydsl_moe1_afp4_wfp4_bf16_t128x128x256_bnt0_fp4 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t128x256x256_reduce_sbm128
+      M=8192 bm=64 us=486.9435 k1=flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w2_bnt0_xcd4_fp4 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x256_atomic_persist_sbm64
+      M=16384 bm=64 us=876.9906 k1=flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w4_bnt0_xcd4_fp4 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_atomic_sbm64
+      M=32768 bm=64 us=1676.5236 k1=flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w3_bnt0_xcd4_fp4 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_atomic_sbm64
+   ('gfx950', 256, 5120, 2304, 32, 3, 'ActivationType.Silu', 'torch.float4_e2m1fn_x2', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+      M=4096 bm=64 us=406.8284 k1=flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w2_bnt0_xcd4_fp4 k2=flydsl_moe2_afp4_wfp4_bf16_t64x128x256_atomic_bnt2
+      M=8192 bm=64 us=668.9905 k1=flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w2_bnt0_xcd4_fp4 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x256_atomic_persist_sbm64
+      M=16384 bm=64 us=1290.7641 k1=flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w4_bnt0_xcd4_fp4 k2=flydsl_moe2_afp4_wfp4_bf16_t64x128x256_atomic_bnt2
+      M=32768 bm=64 us=2438.3394 k1=flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w3_bnt0_xcd4_fp4 k2=flydsl_moe2_afp4_wfp4_bf16_t64x128x256_atomic_bnt2
+   ('gfx950', 256, 5120, 2304, 96, 6, 'ActivationType.Silu', 'torch.float4_e2m1fn_x2', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+      M=4096 bm=128 us=743.5089 k1=flydsl_moe1_afp4_wfp4_bf16_t128x128x256_bnt0_fp4 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t64x128x256_atomic_persist_sbm128
+      M=8192 bm=64 us=1337.2408 k1=flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w3_bnt0_xcd4_fp4 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x256_atomic_persist_sbm64
+      M=16384 bm=64 us=2469.246 k1=flydsl_moe1_afp4_wfp4_bf16_t64x128x256_w4_bnt0_xcd4_fp4 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t64x256x128_atomic_sbm64
+      M=32768 bm=128 us=4632.0902 k1=flydsl_moe1_afp4_wfp4_bf16_t128x128x256_w2_bnt0_xcd4_fp4 k2=flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x256_atomic_sbm128
+## aiter/configs/model_configs/dsv41_fp4_untuned_fmoe.csv (39, 12)
+   (5120, 1152, 129, 4, 'ActivationType.Silu', 'torch.float8_e4m3fn', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+   (5120, 1152, 385, 7, 'ActivationType.Silu', 'torch.float8_e4m3fn', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
+## aiter/configs/model_configs/dsv41_fp8_tuned_fmoe.csv (77, 29)
+   ('gfx950', 256, 5120, 1152, 128, 3, 'ActivationType.Silu', 'torch.float8_e4m3fn', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+      M=4096 bm=128 us=379.0112 k1=flydsl_moe1_afp8_wfp4_bf16_t128x128x256_w4_gui_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t128x256x128_reduce_nt_sbm128
+      M=8192 bm=64 us=632.9374 k1=flydsl_moe1_afp8_wfp4_bf16_t64x256x256_w4_bnt0_gui_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t64x256x128_reduce_sbm64
+      M=16384 bm=128 us=1112.238 k1=flydsl_moe1_afp8_wfp4_bf16_t128x256x256_w2_bnt0_gui_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t64x256x128_reduce_sbm128
+      M=32768 bm=64 us=2054.2397 k1=flydsl_moe1_afp8_wfp4_bf16_t64x128x256_w2_bnt0_gui_xcd4_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t64x256x128_atomic_sbm64
+   ('gfx950', 256, 5120, 1152, 384, 6, 'ActivationType.Silu', 'torch.float8_e4m3fn', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+      M=4096 bm=64 us=712.906 k1=flydsl_moe1_afp8_wfp4_bf16_t64x128x256_w4_gui_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t64x256x128_atomic_nt_sbm64
+      M=8192 bm=128 us=1186.8734 k1=flydsl_moe1_afp8_wfp4_bf16_t128x128x256_bnt0_gui_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t64x128x128_atomic_sbm128
+      M=16384 bm=128 us=2157.5385 k1=flydsl_moe1_afp8_wfp4_bf16_t128x128x256_w3_bnt0_gui_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t64x256x128_atomic_sbm128
+      M=32768 bm=128 us=4086.0297 k1=flydsl_moe1_afp8_wfp4_bf16_t128x128x256_w3_bnt0_gui_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t64x256x128_atomic_sbm128
+   ('gfx950', 256, 5120, 2304, 96, 6, 'ActivationType.Silu', 'torch.float8_e4m3fn', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 4, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384]
+      M=4096 bm=64 us=968.005 k1=flydsl_moe1_afp8_wfp4_bf16_t64x128x256_w3_bnt0_gui_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t64x256x128_atomic_sbm64
+      M=8192 bm=128 us=1644.313 k1=flydsl_moe1_afp8_wfp4_bf16_t128x256x256_w2_bnt0_gui_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t64x256x128_atomic_sbm128
+      M=16384 bm=128 us=3114.4964 k1=flydsl_moe1_afp8_wfp4_bf16_t128x256x256_w3_bnt0_gui_fp8 k2=flydsl_moe2_layout_afp8_wfp4_bf16_t64x256x128_atomic_sbm128
+## aiter/configs/model_configs/dsv41_fp8_untuned_fmoe.csv (80, 12)
+   (5120, 1152, 128, 3, 'ActivationType.Silu', 'torch.float8_e4m3fn', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+   (5120, 1152, 384, 6, 'ActivationType.Silu', 'torch.float8_e4m3fn', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+   (5120, 2304, 96, 6, 'ActivationType.Silu', 'torch.float8_e4m3fn', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
+## aiter/configs/tuned_fmoe.csv (617, 26)
+   (80, 7168, 2048, 33, 10, 'ActivationType.Silu', 'torch.float8_e4m3fnuz', 'torch.float8_e4m3fnuz', 'QuantType.per_1x128', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
+   (80, 7168, 2048, 33, 10, 'ActivationType.Silu', 'torch.float8_e4m3fnuz', 'torch.float8_e4m3fnuz', 'QuantType.per_Token', 1, 0) tokens= [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
+## aiter/configs/untuned_fmoe.csv (13, 12)
+==== tuner
+# CK GEMM MoE 2-Stages Codegen or asm 1-stage Tune
+
+1. Install aiter:
+`cd $aiter_path`
+`python3 setup.py develop`
+
+2. Add MoE shapes in `aiter/configs/untuned_fmoe.csv`
+    |**token**|**model_dim**|**inter_dim**|**expert**|**topk**|**act_type**|**dtype**|**q_dtype_a**|**q_dtype_w**|**q_type**|**use_g1u1**|**doweight_stage1**|
+    |---------|-------------|-------------|----------|--------|------------|---------|-------------|-------------|----------|------------|-------------------|
+    |1024     |4096         |14336        |8         |2       |ActivationType.Silu|dtypes.bf16|dtypes.fp8|dtypes.fp8|QuantType.per_Token|True|True|
+
+
+3. Start tuning:
+Run the following cmd to start tuning, please wait a few minutes as it will build moe 2-stages kernels via jit:
+`python3 csrc/ck_gemm_moe_2stages_codegen/gemm_moe_tune.py -i aiter/configs/untuned_fmoe.csv -o aiter/configs/tuned_fmoe.csv`
+You can find the results of this tuning in `aiter/configs/tuned_fmoe.csv`, like this:
+    |**cu_num**|**token**|**model_dim**|**inter_dim**|**expert**|**topk**|**act_type**|**dtype**|**q_dtype_a**|**q_dtype_w**|**q_type**|**use_g1u1**|**doweight_stage1**|**block_m**|**ksplit**|**us1**|**kernelName1**|**err1**|**us2**|**kernelName2**|**err2**|**us**|**run_1stage**|**tflops**|**bw**|
+    |----------|---------|-------------|-------------|----------|--------|------------|---------|-------------|-------------|----------|------------|-------------------|-----------|----------|-------|---------------|--------|-------|---------------|--------|------|--------------|----------|------|
+    |80        |1024     |4096         |14336        |8         |2       |ActivationType.Silu|dtypes.bf16|dtypes.fp8|dtypes.fp8|QuantType.per_Token|True|True|64|0|45.23|kernel_stage1|0.5%|38.67|kernel_stage2|0.3%|83.90|0|125.4|89.5|
+
+    `cu_num` means the number of compute units, and it is used to distinguish between graphics.
+    `run_1stage` indicates whether to run fused 1-stage kernel (1) or 2-stages kernels (0).
+
+4. Build tuned kernels and test:
+Test the performance, modify the test instance in `op_tests/test_moe.py` or `python3 op_tests/test_moe_2stage.py` and run it, please wait a few minutes as it will build moe tuned kernels in `aiter/configs/tuned_fmoe.csv` via jit:
+`python3 op_tests/test_moe.py` or `python3 op_tests/test_moe_2stage.py`
+If you have built moe kernels before tuning new MoE shapes, please add `AITER_REBUILD=1` before your test cmd, such as `AITER_REBUILD=1 python3 op_tests/test_moe.py`. It will rebuild kernels from `AITER_CONFIG_FMOE`, the default one will be results merged from `aiter/configs/tuned_fmoe.csv` and tuned fmoe csv under `aiter/configs/model_configs/xx_tuned_fmoe_xx.csv`, the merged result is stored in `/tmp/aiter_configs/tuned_fmoe.csv`.
+
+## More Options
+
+### Tuning Scope
+
+#### `--mxfp4-flydsl` and `--mxfp4-search-mode`
+
+The dedicated gfx950 A4W4 MXMOE tuner prunes legal GEMM1 candidates by default
+using `M_est = ceil(token * topk / expert)`, before generating routing data.
+It keeps overlapping BM families: BM16 for `M_est < 16`, BM32 for
+`4 <= M_est <= 128`, BM64 for `M_est >= 16`, and BM128 for `M_est >= 64`.
+Above `M_est = 32`, BM32 keeps only 4-wave, `k_wave=1`, non-NT candidates.
+Above `M_est = 64`, BM64 keeps only non-NT candidates. All legal BN,
+`xcd_swizzle`, and BM16 `prefetch_hidden` choices remain available.
+
+`--mxfp4-search-mode {prune,full}` selects the GEMM1 search mode. It defaults
+to `prune`; `full` enumerates every statically supported GEMM1 candidate:
+
+```bash
+python3 csrc/ck_gemm_moe_2stages_codegen/gemm_moe_tune.py \
+  -i <untuned.csv> -o <tuned.csv> --mxfp4-flydsl --mxfp4-search-mode prune
+
+python3 csrc/ck_gemm_moe_2stages_codegen/gemm_moe_tune.py \
+  -i <untuned.csv> -o <tuned.csv> --mxfp4-flydsl --mxfp4-search-mode full
+```
+
+Switching the mode alone does not re-tune shapes already written to the output
+CSV: `pre_process` skips them by shape key, and the search mode does not change
+that dedup rule. To re-check tuned shapes with full search, either add `--all`
+to re-tune and overwrite them, or point `-o` at a new file to keep the pruned
+results for comparison:
+
+```bash
+python3 csrc/ck_gemm_moe_2stages_codegen/gemm_moe_tune.py \
+  -i <untuned.csv> -o <tuned.csv> --mxfp4-flydsl --mxfp4-search-mode full --all
+
+python3 csrc/ck_gemm_moe_2stages_codegen/gemm_moe_tune.py \
+  -i <untuned.csv> -o <tuned_full.csv> --mxfp4-flydsl --mxfp4-search-mode full
+```
+
+An explicit `--mxfp4-search-mode` requires `--mxfp4-flydsl` and cannot be
+combined with `--grouped-gemm`. Both serial and multi-GPU shape workers use the same choice.
+When pruning removes candidates, the tuner prints one summary containing the
+pid, the shape fields that identify the row, `M_est`, the legal G1 count, and
+the retained G1 count, even without `--verbose`. The pid and shape fields keep
+the line attributable when `--mp` workers interleave their stdout.
+Full search and shapes with no removed candidates omit that summary.
+
+Pruning reduces candidate evaluation work and is expected to shorten tuning
+wall time. The actual wall time of `full` and `prune` has not been compared, so
+no measured speedup is reported. The performance of the selected kernels and
+winner retention on unseen shapes require separate validation; use full search
+to investigate those shapes. GEMM2 enumeration and the same-BM pairing rule are
+55:from aiter.ops.flydsl.moe_common import (
+58:    get_flydsl_activation_name,
+60:from aiter.ops.flydsl.moe_kernels import (
+61:    flydsl_moe_stage1,
+62:    flydsl_moe_stage2,
+63:    get_flydsl_stage1_kernels,
+64:    get_flydsl_stage1_kernels_int4_bf16,
+65:    get_flydsl_stage2_kernels,
+66:    get_flydsl_stage2_kernels_int4_bf16,
+67:    get_flydsl_stage2_v2_kernels,
+70:from aiter.ops.flydsl.mxfp4_kname import (
+102:    get_opus_a8w4_stage2_kernels,
+103:    opus_a8w4_stage1_instances_for_shape,
+237:    Same numerics as ``aiter/bench_stage2_a8w4.py`` for a8w4 activations.
+248:    e8m0_biased = torch.clamp(exp_field - 8, min=0)
+290:        1 - 2 * (x * y).sum() / torch.clamp((x * x + y * y).sum(), min=1e-12)
+615:        self.parser.add_argument(
+621:        self.parser.add_argument(
+627:        self.parser.add_argument(
+628:            "--mxfp4-flydsl",
+633:        self.parser.add_argument(
+637:            "variants (full); requires --mxfp4-flydsl.",
+643:            self.parser.error("--fast-scan requires --mxfp4-flydsl")
+648:            not args.mxfp4_flydsl
+653:                "--mxfp4-search-mode requires --mxfp4-flydsl without --grouped-gemm"
+660:            raise ValueError("--fast-scan requires --mxfp4-flydsl")
+928:    def run_flydsl_stage1_out(
+950:        result = flydsl_moe_stage1(
+963:            act=get_flydsl_activation_name(act_type),
+1009:        from aiter.ops.opus.moe_stage1_a8w4 import opus_moe_stage1_a8w4_fwd
+1011:        out, _out_scale = opus_moe_stage1_a8w4_fwd(
+1030:    def run_flydsl_stage2_out(
+1032:        w2_shuffled_flydsl,
+1037:        w2_scale_shuffled_flydsl,
+1060:        return flydsl_moe_stage2(
+1062:            w2=w2_shuffled_flydsl,
+1075:            w2_scale=w2_scale_shuffled_flydsl,
+1099:        # aiter/fused_moe.py:_flydsl_stage1_wrapper -> flydsl_moe_stage1(
+1128:        # The a8w4 a_scale_one=True variant uses an unscaled bf16->fp8 cast.
+1149:    def run_flydsl_v2_stage1_out(
+1168:        # Time ONLY the runtime v2 gemm1 kernel: flydsl_moe_stage1(v2_output_layout=True).
+1170:        out, _scale = flydsl_moe_stage1(
+1184:            act=get_flydsl_activation_name(act_type),
+1245:    def run_flydsl_v2_stage2_out(
+1263:        from aiter.ops.flydsl.kernels.mxmoe_dispatcher import mxfp4_moe_gemm2
+1339:            from aiter.ops.flydsl.moe_kernels import _run_moe_reduction
+1382:        compare against the kernel's sorted output directly (so run_flydsl_stage1_out
+1432:        # opus a8w4 stage2 (gfx950 decode family). kparams from
+1433:        # get_opus_a8w4_stage2_kernels: kid + kernel_block_m (B_M) + route_out.
+1436:        from aiter.ops.opus.moe_stage2_a8w4 import (
+1437:            opus_moe_stage2_a8w4_fwd,
+1463:        return opus_moe_stage2_a8w4_fwd(
+1737:        ):  # a16w4 / a8w4 / mxfp8 (runtime fuses the fp8 a-quant)
+1938:            # a8w4 per_1x32 stage1 just support tune a1_cast now.
+1973:            w1_qt_shffle_flydsl = (
+1980:            w2_qt_shffle_flydsl = (
+1987:            w1_scale_flydsl = (
+1990:            w2_scale_flydsl = (
+2002:            w1_qt_shffle_flydsl = w1_qt_shffle_ck
+2003:            w2_qt_shffle_flydsl = w2_qt_shffle_ck
+2004:            w1_scale_flydsl = w1_scale_aiter
+2005:            w2_scale_flydsl = w2_scale_aiter
+2067:                "w1_qt_shffle_flydsl": w1_qt_shffle_flydsl,
+2068:                "w2_qt_shffle_flydsl": w2_qt_shffle_flydsl,
+2069:                "w1_scale_flydsl": w1_scale_flydsl,
+2070:                "w2_scale_flydsl": w2_scale_flydsl,
+2075:                    torch.clamp(
+2092:            # a8w4: a1_scale is dummy non-None -> torch_moe_stage1's per_1x32
+2144:                # layout; build that once here (untimed) so run_flydsl_stage2_out stays
+2215:                "w1_qt_shffle_flydsl": w1_qt_shffle_flydsl,
+2216:                "w2_qt_shffle_flydsl": w2_qt_shffle_flydsl,
+2217:                "w1_scale_flydsl": w1_scale_flydsl,
+2218:                "w2_scale_flydsl": w2_scale_flydsl,
+2222:                    torch.clamp(
+2687:            #   fp8       -> a8w4  (MX-FP8 block quant)
+3170:            # per_1x32 + fp4x2 is a8w4 (MX-FP8 act + MX-FP4 weight); no ASM kernel exists
+3268:        _is_a8w4 = (
+3274:        if _is_a8w4:
+3295:        # cases are covered by FlyDSL (or the a8w4 CK-Tile path above).
+3553:            cktile_s1_name = f"cktile_a8w4_bm{blockM}"
+7684 csrc/ck_gemm_moe_2stages_codegen/gemm_moe_tune.py
+111:        self.parser.add_argument(
+114:        self.parser.add_argument(
+122:        self.parser.add_argument(
+130:        self.parser.add_argument(
+136:        self.parser.add_argument(
+143:        self.parser.add_argument(
+151:        self.parser.add_argument(
+158:        self.parser.add_argument(
+168:        self.parser.add_argument(
+174:        self.parser.add_argument(
+180:        self.parser.add_argument(
+187:        self.parser.add_argument(
+193:        self.parser.add_argument(
+199:        self.parser.add_argument(
+207:        self.parser.add_argument(
+217:        self.parser.add_argument(
+223:        self.parser.add_argument(
+229:        self.parser.add_argument(
+235:        self.parser.add_argument(
+__pycache__
+aiter_types.py
+base_tuner.py
+dtypes.py
+fp4_utils.py
+graph_alloc.py
+mp_tuner.py
+mx_types.py
+pretune.py
+triton
+==== sglang
+./kernels/ops/moe/mxfp4_compact_a4_moe.py:12:Weights are read either as stored in the checkpoint or in aiter's FlyDSL a4w4 preshuffle layout (``shuffled``), so a
+./kernels/ops/moe/mxfp4_compact_a4_moe.py:229:    Weights and scales are uint8 [E, N, K] views, as stored or (``shuffled``) in the a4w4 preshuffle layout.
+./kernels/ops/moe/smallm_moe_gfx950/__init__.py:89:    instead of MXFP4 a4w4); GSM8K matches within run-to-run noise.
+./multimodal_gen/runtime/layers/quantization/mxfp4.py:28:        from aiter.ops.gemm_op_a4w4 import gemm_a4w4
+./multimodal_gen/runtime/layers/quantization/mxfp4.py:36:        gemm_a4w4 = None
+./multimodal_gen/runtime/layers/quantization/mxfp4.py:38:# The gemm_a4w4 ASM kernel has degraded precision when the output
+./multimodal_gen/runtime/layers/quantization/mxfp4.py:44:if _is_hip and gemm_a4w4 is not None and dynamic_mxfp4_quant is not None:
+./multimodal_gen/runtime/layers/quantization/mxfp4.py:52:        return gemm_a4w4(x_fp4, weight, x_scale, weight_scale)
+./multimodal_gen/runtime/layers/quantization/mxfp4.py:217:        if any(fn is None for fn in (dynamic_mxfp4_quant, shuffle_weight, gemm_a4w4)):
+./srt/environ.py:1167:    # (shared a4w4 tuned CSVs) instead of the Triton gemm_afp4wfp4 path.
+./srt/environ.py:2320:    # FFN-boundary fusion, compact A4 verify MoE, a4w4 prefill MoE, sequence-
+./srt/layers/moe/moe_runner/aiter.py:417:    """AITER's `resolve_activation_dtype`, on builds that expose it."""
+./srt/layers/moe/moe_runner/aiter.py:420:        from aiter.fused_moe import resolve_activation_dtype
+./srt/layers/moe/moe_runner/aiter.py:436:    return resolve_activation_dtype, GateMode, dtypes.bf16, wire_format
+./srt/layers/moe/moe_runner/aiter.py:463:            "AITER does not expose resolve_activation_dtype; upgrade it to let "
+./srt/layers/moe/moe_runner/aiter.py:467:    resolve_activation_dtype, GateMode, aiter_bf16, wire_format = api
+./srt/layers/moe/moe_runner/aiter.py:490:    q_dtype_a = resolve_activation_dtype(
+./srt/layers/quantization/mxfp4.py:153:    a8w4 = get_bool_env_var("AITER_SITUV2_A8W4", "false")
+./srt/layers/quantization/mxfp4.py:154:    a4w4 = get_bool_env_var("AITER_SITUV2_A4W4", "false")
+./srt/layers/quantization/mxfp4.py:155:    return a8w4 or not a4w4
+./srt/layers/quantization/mxfp4.py:161:    return is_gfx95_supported() and get_bool_env_var("AITER_SITUV2_A8W4", "false")
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:37:# Workaround: gemm_a4w4's untuned ASM heuristic returns wrong rows 1..M-1 for
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:44:# a4w4_blockscale_tuned_gemm CSVs.
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:75:    """Pad and swizzle row-major (M, K/32) E8M0 activation scales for gemm_a4w4."""
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:95:    """Adapt an already-quantized ``(x_fp4, x_scales)`` activation for gemm_a4w4."""
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:107:    # row-major (M, K/32) order, which gemm_a4w4 cannot read directly.
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:112:# (V_WMMA_SCALE_F32_32X16X128_F4, e.g. gfx1250) the a4w4 (fp4 x fp4) linear GEMM
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:165:    from aiter import gemm_a4w4 as _gemm_a4w4_orig
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:282:    def _aiter_gemm_a4w4(
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:289:        return _gemm_a4w4_orig(
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:298:    def _aiter_gemm_a4w4_fake(
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:313:        op_name="aiter_gemm_a4w4",
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:314:        op_func=_aiter_gemm_a4w4,
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:316:        fake_impl=_aiter_gemm_a4w4_fake,
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:319:    def gemm_a4w4(x, w, x_scales, w_scales, output_dtype_ref):
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:320:        return torch.ops.sglang.aiter_gemm_a4w4(
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:888:            y = gemm_a4w4(
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:983:    has a tuned config for (N, K). All other batches run the ASM ``gemm_a4w4``.
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:997:        # gemm_a4w4 and the preshuffled scales read whole 256x256 tiles.
+./srt/layers/quantization/quark/schemes/quark_w4a4_mxfp4.py:1027:        from aiter import gemm_a4w4, per_1x32_f4_quant_hip
+sed: invalid option -- '6'
+Usage: sed [OPTION]... {script-only-if-no-other-script} [input-file]...
+
+  -n, --quiet, --silent
+                 suppress automatic printing of pattern space
+      --debug
+                 annotate program execution
+  -e script, --expression=script
+                 add the script to the commands to be executed
+  -f script-file, --file=script-file
+                 add the contents of script-file to the commands to be executed
+  --follow-symlinks
+                 follow symlinks when processing in place
+  -i[SUFFIX], --in-place[=SUFFIX]
+                 edit files in place (makes backup if SUFFIX supplied)
+  -l N, --line-length=N
+                 specify the desired line-wrap length for the `l' command
+  --posix
+                 disable all GNU extensions.
+  -E, -r, --regexp-extended
+                 use extended regular expressions in the script
+                 (for portability use POSIX -E).
+  -s, --separate
+                 consider files as separate rather than as a single,
+                 continuous long stream.
+      --sandbox
+                 operate in sandbox mode (disable e/r/w commands).
+  -u, --unbuffered
+                 load minimal amounts of data from the input files and flush
+                 the output buffers more often
+  -z, --null-data
+                 separate lines by NUL characters
+      --help     display this help and exit
+      --version  output version information and exit
+
+If no -e, --expression, -f, or --file option is given, then the first
+non-option argument is taken as the sed script to interpret.  All
+remaining arguments are names of input files; if no input files are
+specified, then the standard input is read.
+
+GNU sed home page: <https://www.gnu.org/software/sed/>.
+General help using GNU software: <https://www.gnu.org/gethelp/>.

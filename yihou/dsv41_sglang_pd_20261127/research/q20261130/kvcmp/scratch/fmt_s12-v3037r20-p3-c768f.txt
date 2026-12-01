@@ -1,0 +1,281 @@
+token_usage warmup 6100 n=4 mean(avg)=0.019 mean(p50)=0.020 max(p90)=0.020 max(max)=0.140 sum(avg)=0.077
+token_usage warmup 6200 n=4 mean(avg)=0.274 mean(p50)=0.412 max(p90)=0.420 max(max)=0.430 sum(avg)=1.096
+token_usage profiling 6100 n=4 mean(avg)=0.020 mean(p50)=0.020 max(p90)=0.020 max(max)=0.060 sum(avg)=0.080
+token_usage profiling 6200 n=4 mean(avg)=0.287 mean(p50)=0.343 max(p90)=0.390 max(max)=0.410 sum(avg)=1.147
+full_token_usage warmup 6100 n=4 mean(avg)=0.003 mean(p50)=0.002 max(p90)=0.007 max(max)=0.137 sum(avg)=0.012
+full_token_usage warmup 6200 n=4 mean(avg)=0.274 mean(p50)=0.412 max(p90)=0.422 max(max)=0.434 sum(avg)=1.095
+full_token_usage profiling 6100 n=4 mean(avg)=0.008 mean(p50)=0.007 max(p90)=0.015 max(max)=0.062 sum(avg)=0.033
+full_token_usage profiling 6200 n=4 mean(avg)=0.281 mean(p50)=0.341 max(p90)=0.385 max(max)=0.411 sum(avg)=1.123
+swa_token_usage warmup 6100 n=4 mean(avg)=0.017 mean(p50)=0.018 max(p90)=0.018 max(max)=0.040 sum(avg)=0.066
+swa_token_usage warmup 6200 n=4 mean(avg)=0.156 mean(p50)=0.235 max(p90)=0.243 max(max)=0.277 sum(avg)=0.625
+swa_token_usage profiling 6100 n=4 mean(avg)=0.020 mean(p50)=0.020 max(p90)=0.021 max(max)=0.031 sum(avg)=0.079
+swa_token_usage profiling 6200 n=4 mean(avg)=0.229 mean(p50)=0.262 max(p90)=0.308 max(max)=0.381 sum(avg)=0.915
+window_token_usage warmup 6100 n=4 window=window_128 mean(avg)=0.017 mean(p50)=0.018 max(p90)=0.018 max(max)=0.040 sum(avg)=0.066
+window_token_usage warmup 6200 n=4 window=window_128 mean(avg)=0.156 mean(p50)=0.235 max(p90)=0.243 max(max)=0.277 sum(avg)=0.625
+window_token_usage profiling 6100 n=4 window=window_128 mean(avg)=0.020 mean(p50)=0.020 max(p90)=0.021 max(max)=0.031 sum(avg)=0.079
+window_token_usage profiling 6200 n=4 window=window_128 mean(avg)=0.229 mean(p50)=0.262 max(p90)=0.308 max(max)=0.381 sum(avg)=0.915
+num_used_tokens warmup 6100 n=4 mean(avg)=244.2k mean(p50)=161.2k max(p90)=609.3k max(max)=11.29M sum(avg)=976.9k
+num_used_tokens warmup 6200 n=4 mean(avg)=25.21M mean(p50)=37.97M max(p90)=38.84M max(max)=39.98M sum(avg)=100.85M
+num_used_tokens profiling 6100 n=4 mean(avg)=674.0k mean(p50)=605.8k max(p90)=1.24M max(max)=5.09M sum(avg)=2.70M
+num_used_tokens profiling 6200 n=4 mean(avg)=25.86M mean(p50)=31.44M max(p90)=35.47M max(max)=37.83M sum(avg)=103.43M
+kv_used_tokens warmup 6100 n=4 mean(avg)=244.2k mean(p50)=161.2k max(p90)=609.3k max(max)=11.29M sum(avg)=976.9k
+kv_used_tokens warmup 6200 n=4 mean(avg)=25.21M mean(p50)=37.97M max(p90)=38.84M max(max)=39.98M sum(avg)=100.85M
+kv_used_tokens profiling 6100 n=4 mean(avg)=674.0k mean(p50)=605.8k max(p90)=1.24M max(max)=5.09M sum(avg)=2.70M
+kv_used_tokens profiling 6200 n=4 mean(avg)=25.86M mean(p50)=31.44M max(p90)=35.47M max(max)=37.83M sum(avg)=103.43M
+kv_available_tokens warmup 6100 n=4 mean(avg)=54.26M mean(p50)=53.72M max(p90)=77.53M max(max)=82.51M sum(avg)=217.04M
+kv_available_tokens warmup 6200 n=4 mean(avg)=66.90M mean(p50)=54.14M max(p90)=92.11M max(max)=92.11M sum(avg)=267.60M
+kv_available_tokens profiling 6100 n=4 mean(avg)=9.14M mean(p50)=7.32M max(p90)=23.44M max(max)=27.42M sum(avg)=36.58M
+kv_available_tokens profiling 6200 n=4 mean(avg)=66.26M mean(p50)=60.67M max(p90)=85.06M max(max)=92.11M sum(avg)=265.02M
+kv_evictable_tokens warmup 6100 n=4 mean(avg)=28.01M mean(p50)=28.58M max(p90)=52.77M max(max)=56.59M sum(avg)=112.02M
+kv_evictable_tokens warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+kv_evictable_tokens profiling 6100 n=4 mean(avg)=72.69M mean(p50)=74.47M max(p90)=82.09M max(max)=82.49M sum(avg)=290.77M
+kv_evictable_tokens profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+swa_used_tokens warmup 6100 n=4 mean(avg)=16.1k mean(p50)=17.2k max(p90)=17.7k max(max)=38.7k sum(avg)=64.2k
+swa_used_tokens warmup 6200 n=4 mean(avg)=46.6k mean(p50)=70.1k max(p90)=72.4k max(max)=82.7k sum(avg)=186.4k
+swa_used_tokens profiling 6100 n=4 mean(avg)=19.1k mean(p50)=19.2k max(p90)=20.7k max(max)=29.7k sum(avg)=76.6k
+swa_used_tokens profiling 6200 n=4 mean(avg)=68.1k mean(p50)=78.1k max(p90)=91.9k max(max)=113.7k sum(avg)=272.5k
+swa_available_tokens warmup 6100 n=4 mean(avg)=452.1k mean(p50)=448.6k max(p90)=855.2k max(max)=968.4k sum(avg)=1.81M
+swa_available_tokens warmup 6200 n=4 mean(avg)=251.4k mean(p50)=227.9k max(p90)=298.0k max(max)=298.0k sum(avg)=1.01M
+swa_available_tokens profiling 6100 n=4 mean(avg)=10.5k mean(p50)=10.6k max(p90)=14.3k max(max)=30.5k sum(avg)=41.9k
+swa_available_tokens profiling 6200 n=4 mean(avg)=229.8k mean(p50)=219.9k max(p90)=267.8k max(max)=298.0k sum(avg)=919.4k
+swa_evictable_tokens warmup 6100 n=4 mean(avg)=500.3k mean(p50)=502.7k max(p90)=933.7k max(max)=952.1k sum(avg)=2.00M
+swa_evictable_tokens warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+swa_evictable_tokens profiling 6100 n=4 mean(avg)=938.8k mean(p50)=938.6k max(p90)=943.4k max(max)=952.1k sum(avg)=3.76M
+swa_evictable_tokens profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+window_used_tokens warmup 6100 n=4 window=window_128 mean(avg)=16.1k mean(p50)=17.2k max(p90)=17.7k max(max)=38.7k sum(avg)=64.2k
+window_used_tokens warmup 6200 n=4 window=window_128 mean(avg)=46.6k mean(p50)=70.1k max(p90)=72.4k max(max)=82.7k sum(avg)=186.4k
+window_used_tokens profiling 6100 n=4 window=window_128 mean(avg)=19.1k mean(p50)=19.2k max(p90)=20.7k max(max)=29.7k sum(avg)=76.6k
+window_used_tokens profiling 6200 n=4 window=window_128 mean(avg)=68.1k mean(p50)=78.1k max(p90)=91.9k max(max)=113.7k sum(avg)=272.5k
+window_available_tokens warmup 6100 n=4 window=window_128 mean(avg)=452.1k mean(p50)=448.6k max(p90)=855.2k max(max)=968.4k sum(avg)=1.81M
+window_available_tokens warmup 6200 n=4 window=window_128 mean(avg)=251.4k mean(p50)=227.9k max(p90)=298.0k max(max)=298.0k sum(avg)=1.01M
+window_available_tokens profiling 6100 n=4 window=window_128 mean(avg)=10.5k mean(p50)=10.6k max(p90)=14.3k max(max)=30.5k sum(avg)=41.9k
+window_available_tokens profiling 6200 n=4 window=window_128 mean(avg)=229.8k mean(p50)=219.9k max(p90)=267.8k max(max)=298.0k sum(avg)=919.4k
+window_evictable_tokens warmup 6100 n=4 window=window_128 mean(avg)=500.3k mean(p50)=502.7k max(p90)=933.7k max(max)=952.1k sum(avg)=2.00M
+window_evictable_tokens warmup 6200 n=4 window=window_128 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+window_evictable_tokens profiling 6100 n=4 window=window_128 mean(avg)=938.8k mean(p50)=938.6k max(p90)=943.4k max(max)=952.1k sum(avg)=3.76M
+window_evictable_tokens profiling 6200 n=4 window=window_128 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+hicache_host_used_tokens warmup 6100 n=4 mean(avg)=28.23M mean(p50)=28.78M max(p90)=52.87M max(max)=56.60M sum(avg)=112.94M
+hicache_host_used_tokens profiling 6100 n=4 mean(avg)=74.95M mean(p50)=75.20M max(p90)=90.50M max(max)=94.06M sum(avg)=299.81M
+hicache_host_total_tokens warmup 6100 n=4 mean(avg)=123.77M mean(p50)=123.77M max(p90)=123.77M max(max)=123.77M sum(avg)=495.06M
+hicache_host_total_tokens profiling 6100 n=4 mean(avg)=123.77M mean(p50)=123.77M max(p90)=123.77M max(max)=123.77M sum(avg)=495.06M
+max_total_num_tokens warmup 6100 n=4 mean(avg)=82.51M mean(p50)=82.51M max(p90)=82.51M max(max)=82.51M sum(avg)=330.04M
+max_total_num_tokens warmup 6200 n=4 mean(avg)=92.11M mean(p50)=92.11M max(p90)=92.11M max(max)=92.11M sum(avg)=368.45M
+max_total_num_tokens profiling 6100 n=4 mean(avg)=82.51M mean(p50)=82.51M max(p90)=82.51M max(max)=82.51M sum(avg)=330.04M
+max_total_num_tokens profiling 6200 n=4 mean(avg)=92.11M mean(p50)=92.11M max(p90)=92.11M max(max)=92.11M sum(avg)=368.45M
+max_total_num_tokens_swa warmup 6100 n=4 mean(avg)=968.4k mean(p50)=968.4k max(p90)=968.4k max(max)=968.4k sum(avg)=3.87M
+max_total_num_tokens_swa warmup 6200 n=4 mean(avg)=298.0k mean(p50)=298.0k max(p90)=298.0k max(max)=298.0k sum(avg)=1.19M
+max_total_num_tokens_swa profiling 6100 n=4 mean(avg)=968.4k mean(p50)=968.4k max(p90)=968.4k max(max)=968.4k sum(avg)=3.87M
+max_total_num_tokens_swa profiling 6200 n=4 mean(avg)=298.0k mean(p50)=298.0k max(p90)=298.0k max(max)=298.0k sum(avg)=1.19M
+max_total_num_tokens_window warmup 6100 n=4 window=window_128 mean(avg)=968.4k mean(p50)=968.4k max(p90)=968.4k max(max)=968.4k sum(avg)=3.87M
+max_total_num_tokens_window warmup 6200 n=4 window=window_128 mean(avg)=298.0k mean(p50)=298.0k max(p90)=298.0k max(max)=298.0k sum(avg)=1.19M
+max_total_num_tokens_window profiling 6100 n=4 window=window_128 mean(avg)=968.4k mean(p50)=968.4k max(p90)=968.4k max(max)=968.4k sum(avg)=3.87M
+max_total_num_tokens_window profiling 6200 n=4 window=window_128 mean(avg)=298.0k mean(p50)=298.0k max(p90)=298.0k max(max)=298.0k sum(avg)=1.19M
+num_running_reqs warmup 6100 n=4 mean(avg)=1.104 mean(p50)=1.000 max(p90)=1.000 max(max)=15.0 sum(avg)=4.416
+num_running_reqs warmup 6200 n=4 mean(avg)=0.840 mean(p50)=1.250 max(p90)=2.000 max(max)=4.000 sum(avg)=3.362
+num_running_reqs profiling 6100 n=4 mean(avg)=2.806 mean(p50)=3.000 max(p90)=5.000 max(max)=11.0 sum(avg)=11.2
+num_running_reqs profiling 6200 n=4 mean(avg)=38.4 mean(p50)=38.8 max(p90)=53.0 max(max)=82.0 sum(avg)=153.6
+num_queue_reqs warmup 6100 n=4 mean(avg)=50.0 mean(p50)=35.2 max(p90)=132.0 max(max)=206.0 sum(avg)=199.9
+num_queue_reqs warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_queue_reqs profiling 6100 n=4 mean(avg)=85.9 mean(p50)=108.8 max(p90)=124.0 max(max)=130.0 sum(avg)=343.4
+num_queue_reqs profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_prefill_bootstrap_queue_reqs warmup 6100 n=4 mean(avg)=0.002 mean(p50)=0.000 max(p90)=0.000 max(max)=2.000 sum(avg)=0.009
+num_prefill_bootstrap_queue_reqs warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_prefill_bootstrap_queue_reqs profiling 6100 n=4 mean(avg)=0.200 mean(p50)=0.000 max(p90)=1.000 max(max)=13.0 sum(avg)=0.799
+num_prefill_bootstrap_queue_reqs profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_prefill_inflight_queue_reqs warmup 6100 n=4 mean(avg)=0.283 mean(p50)=0.000 max(p90)=1.000 max(max)=35.0 sum(avg)=1.132
+num_prefill_inflight_queue_reqs warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_prefill_inflight_queue_reqs profiling 6100 n=4 mean(avg)=2.607 mean(p50)=2.500 max(p90)=5.000 max(max)=18.0 sum(avg)=10.4
+num_prefill_inflight_queue_reqs profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_prealloc_queue_reqs warmup 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_prealloc_queue_reqs warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_prealloc_queue_reqs profiling 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_prealloc_queue_reqs profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_transfer_queue_reqs warmup 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_transfer_queue_reqs warmup 6200 n=4 mean(avg)=119.0 mean(p50)=179.0 max(p90)=184.0 max(max)=205.0 sum(avg)=476.0
+num_decode_transfer_queue_reqs profiling 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_transfer_queue_reqs profiling 6200 n=4 mean(avg)=91.8 mean(p50)=115.2 max(p90)=141.0 max(max)=149.0 sum(avg)=367.2
+num_decode_host_receive_queue_reqs warmup 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_host_receive_queue_reqs warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_host_receive_queue_reqs profiling 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_host_receive_queue_reqs profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_deferred_kv_release_reqs warmup 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_deferred_kv_release_reqs warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_deferred_kv_release_reqs profiling 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_decode_deferred_kv_release_reqs profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+prealloc_full_token_usage warmup 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+prealloc_full_token_usage warmup 6200 n=4 mean(avg)=0.274 mean(p50)=0.412 max(p90)=0.422 max(max)=0.434 sum(avg)=1.095
+prealloc_full_token_usage profiling 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+prealloc_full_token_usage profiling 6200 n=4 mean(avg)=0.220 mean(p50)=0.279 max(p90)=0.317 max(max)=0.331 sum(avg)=0.881
+prealloc_swa_token_usage warmup 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+prealloc_swa_token_usage warmup 6200 n=4 mean(avg)=0.154 mean(p50)=0.232 max(p90)=0.241 max(max)=0.265 sum(avg)=0.618
+prealloc_swa_token_usage profiling 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+prealloc_swa_token_usage profiling 6200 n=4 mean(avg)=0.115 mean(p50)=0.145 max(p90)=0.175 max(max)=0.186 sum(avg)=0.461
+prealloc_window_token_usage warmup 6200 n=4 window=window_128 mean(avg)=0.154 mean(p50)=0.232 max(p90)=0.241 max(max)=0.265 sum(avg)=0.618
+prealloc_window_token_usage profiling 6200 n=4 window=window_128 mean(avg)=0.115 mean(p50)=0.145 max(p90)=0.175 max(max)=0.186 sum(avg)=0.461
+pending_prealloc_token_usage warmup 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+pending_prealloc_token_usage warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+pending_prealloc_token_usage profiling 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+pending_prealloc_token_usage profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+cache_hit_rate warmup 6100 n=4 mean(avg)=0.010 mean(p50)=0.000 max(p90)=0.000 max(max)=0.997 sum(avg)=0.038
+cache_hit_rate warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+cache_hit_rate profiling 6100 n=4 mean(avg)=0.688 mean(p50)=0.890 max(p90)=0.969 max(max)=0.993 sum(avg)=2.753
+cache_hit_rate profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+kv_cache_memory_usage_gb warmup 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+kv_cache_memory_usage_gb warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+kv_cache_memory_usage_gb profiling 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+kv_cache_memory_usage_gb profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_pages warmup 6100 n=4 mean(avg)=322.3k mean(p50)=322.3k max(p90)=322.3k max(max)=322.3k sum(avg)=1.29M
+num_pages warmup 6200 n=4 mean(avg)=359.8k mean(p50)=359.8k max(p90)=359.8k max(max)=359.8k sum(avg)=1.44M
+num_pages profiling 6100 n=4 mean(avg)=322.3k mean(p50)=322.3k max(p90)=322.3k max(max)=322.3k sum(avg)=1.29M
+num_pages profiling 6200 n=4 mean(avg)=359.8k mean(p50)=359.8k max(p90)=359.8k max(max)=359.8k sum(avg)=1.44M
+page_size warmup 6100 n=4 mean(avg)=256.0 mean(p50)=256.0 max(p90)=256.0 max(max)=256.0 sum(avg)=1.0k
+page_size warmup 6200 n=4 mean(avg)=256.0 mean(p50)=256.0 max(p90)=256.0 max(max)=256.0 sum(avg)=1.0k
+page_size profiling 6100 n=4 mean(avg)=256.0 mean(p50)=256.0 max(p90)=256.0 max(max)=256.0 sum(avg)=1.0k
+page_size profiling 6200 n=4 mean(avg)=256.0 mean(p50)=256.0 max(p90)=256.0 max(max)=256.0 sum(avg)=1.0k
+decode_sum_seq_lens warmup 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+decode_sum_seq_lens warmup 6200 n=4 mean(avg)=1.2k mean(p50)=1.2k max(p90)=1.8k max(max)=4.2k sum(avg)=4.7k
+decode_sum_seq_lens profiling 6100 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+decode_sum_seq_lens profiling 6200 n=4 mean(avg)=5.56M mean(p50)=5.44M max(p90)=8.49M max(max)=14.97M sum(avg)=22.25M
+num_retracted_reqs warmup 6100 n=1 pid=425 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs warmup 6100 n=1 pid=426 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs warmup 6100 n=1 pid=427 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs warmup 6100 n=1 pid=428 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs warmup 6200 n=1 pid=30426 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs warmup 6200 n=1 pid=30427 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs warmup 6200 n=1 pid=30428 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs warmup 6200 n=1 pid=30429 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs profiling 6100 n=1 pid=425 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs profiling 6100 n=1 pid=426 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs profiling 6100 n=1 pid=427 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs profiling 6100 n=1 pid=428 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs profiling 6200 n=1 pid=30426 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs profiling 6200 n=1 pid=30427 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs profiling 6200 n=1 pid=30428 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_retracted_reqs profiling 6200 n=1 pid=30429 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs warmup 6100 n=1 pid=425 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs warmup 6100 n=1 pid=426 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs warmup 6100 n=1 pid=427 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs warmup 6100 n=1 pid=428 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs warmup 6200 n=1 pid=30426 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs warmup 6200 n=1 pid=30427 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs warmup 6200 n=1 pid=30428 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs warmup 6200 n=1 pid=30429 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs profiling 6100 n=1 pid=425 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs profiling 6100 n=1 pid=426 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs profiling 6100 n=1 pid=427 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs profiling 6100 n=1 pid=428 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs profiling 6200 n=1 pid=30426 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs profiling 6200 n=1 pid=30427 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs profiling 6200 n=1 pid=30428 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+num_paused_reqs profiling 6200 n=1 pid=30429 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+new_token_ratio warmup 6100 n=4 mean(avg)=0.210 mean(p50)=0.210 max(p90)=0.210 max(max)=0.210 sum(avg)=0.840
+new_token_ratio warmup 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+new_token_ratio profiling 6100 n=4 mean(avg)=0.210 mean(p50)=0.210 max(p90)=0.210 max(max)=0.210 sum(avg)=0.840
+new_token_ratio profiling 6200 n=4 mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+cached_tokens warmup 6100 n=1 cache_source=device sum(total)=77.48M per-dp=[77.48M]
+cached_tokens warmup 6200 n=1 cache_source=device sum(total)=77.47M per-dp=[77.47M]
+cached_tokens profiling 6100 n=1 cache_source=device sum(total)=1.865G per-dp=[1.865G]
+cached_tokens profiling 6100 n=1 cache_source=host sum(total)=18.06M per-dp=[18.06M]
+cached_tokens profiling 6200 n=1 cache_source=device sum(total)=1.865G per-dp=[1.865G]
+cached_tokens profiling 6200 n=1 cache_source=host sum(total)=18.06M per-dp=[18.06M]
+prompt_tokens warmup 6100 n=1 is_streaming=false sum(total)=151.8k per-dp=[151.8k]
+prompt_tokens warmup 6100 n=1 is_streaming=true sum(total)=302.20M per-dp=[302.20M]
+prompt_tokens warmup 6200 n=1 is_streaming=false sum(total)=151.8k per-dp=[151.8k]
+prompt_tokens warmup 6200 n=1 is_streaming=true sum(total)=302.20M per-dp=[302.20M]
+prompt_tokens profiling 6100 n=1 is_streaming=false sum(total)=0.000 per-dp=[0.000]
+prompt_tokens profiling 6100 n=1 is_streaming=true sum(total)=2.071G per-dp=[2.071G]
+prompt_tokens profiling 6200 n=1 is_streaming=false sum(total)=0.000 per-dp=[0.000]
+prompt_tokens profiling 6200 n=1 is_streaming=true sum(total)=2.145G per-dp=[2.145G]
+evicted_tokens warmup 6100 n=4 URC sum(total)=33.5k per-dp=[17.2k 5.6k 2.6k 8.2k]
+evicted_tokens profiling 6100 n=4 URC sum(total)=43.49M per-dp=[11.00M 10.74M 9.90M 11.86M]
+hicache_backup_tokens warmup 6100 n=4 URC,pool=kv sum(total)=223.79M per-dp=[56.54M 55.58M 55.08M 56.59M]
+hicache_backup_tokens warmup 6100 n=4 URC,pool=swa sum(total)=3.97M per-dp=[1.02M 984.6k 970.0k 997.9k]
+hicache_backup_tokens profiling 6100 n=4 URC,pool=kv sum(total)=148.76M per-dp=[36.80M 37.49M 36.91M 37.56M]
+hicache_backup_tokens profiling 6100 n=4 URC,pool=swa sum(total)=7.32M per-dp=[1.81M 1.79M 1.92M 1.80M]
+hicache_backup_bytes warmup 6100 n=4 URC sum(total)=56710.365G per-dp=[14330.789G 14084.286G 13955.513G 14339.776G]
+hicache_backup_bytes profiling 6100 n=4 URC sum(total)=38399.083G per-dp=[9499.252G 9667.699G 9543.661G 9688.471G]
+hicache_dropped_tokens warmup 6100 n=4 URC,pool=kv,reason=host_pressure sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+hicache_dropped_tokens warmup 6100 n=4 URC,pool=kv,reason=write_through_unbacked_eviction sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+hicache_dropped_tokens profiling 6100 n=4 URC,pool=kv,reason=host_pressure sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+hicache_dropped_tokens profiling 6100 n=4 URC,pool=kv,reason=write_through_unbacked_eviction sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+load_back_tokens profiling 6100 n=4 URC,pool=kv sum(total)=27.6k per-dp=[7.2k 7.4k 6.1k 6.9k]
+load_back_tokens profiling 6100 n=4 URC,pool=swa sum(total)=36.6k per-dp=[9.0k 10.5k 7.7k 9.5k]
+load_back_bytes profiling 6100 n=4 URC sum(total)=12.415G per-dp=[3.139G 3.433G 2.691G 3.152G]
+prefill_effective_tokens warmup 6100 n=4 mode=device_hit sum(total)=77.49M per-dp=[18.46M 19.21M 19.00M 20.83M]
+prefill_effective_tokens warmup 6100 n=4 mode=host_hit sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+prefill_effective_tokens warmup 6100 n=4 mode=input sum(total)=224.87M per-dp=[56.84M 55.87M 55.31M 56.84M]
+prefill_effective_tokens warmup 6100 n=4 mode=storage_hit sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+prefill_effective_tokens warmup 6200 n=4 mode=device_hit sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+prefill_effective_tokens warmup 6200 n=4 mode=host_hit sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+prefill_effective_tokens warmup 6200 n=4 mode=input sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+prefill_effective_tokens warmup 6200 n=4 mode=storage_hit sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+prefill_effective_tokens profiling 6100 n=4 mode=device_hit sum(total)=1.865G per-dp=[430.22M 437.79M 517.55M 479.03M]
+prefill_effective_tokens profiling 6100 n=4 mode=host_hit sum(total)=18.11M per-dp=[4.84M 4.86M 4.05M 4.37M]
+prefill_effective_tokens profiling 6100 n=4 mode=input sum(total)=161.05M per-dp=[40.24M 40.28M 40.24M 40.29M]
+prefill_effective_tokens profiling 6100 n=4 mode=storage_hit sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+prefill_effective_tokens profiling 6200 n=4 mode=device_hit sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+prefill_effective_tokens profiling 6200 n=4 mode=host_hit sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+prefill_effective_tokens profiling 6200 n=4 mode=input sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+prefill_effective_tokens profiling 6200 n=4 mode=storage_hit sum(total)=0.000 per-dp=[0.000 0.000 0.000 0.000]
+generation_tokens warmup 6100 n=1 is_streaming=false sum(total)=200.0 per-dp=[200.0]
+generation_tokens warmup 6100 n=1 is_streaming=true sum(total)=1.6k per-dp=[1.6k]
+generation_tokens warmup 6200 n=1 is_streaming=false sum(total)=48.5k per-dp=[48.5k]
+generation_tokens warmup 6200 n=1 is_streaming=true sum(total)=1.6k per-dp=[1.6k]
+generation_tokens profiling 6100 n=1 is_streaming=false sum(total)=0.000 per-dp=[0.000]
+generation_tokens profiling 6100 n=1 is_streaming=true sum(total)=18.2k per-dp=[18.2k]
+generation_tokens profiling 6200 n=1 is_streaming=false sum(total)=0.000 per-dp=[0.000]
+generation_tokens profiling 6200 n=1 is_streaming=true sum(total)=17.14M per-dp=[17.14M]
+kv_transfer_latency_ms warmup 6100 n=4 count=1.8k sum=810.3k avg=455.2 p50(mean)=469.2 p99(max)=2.1k
+kv_transfer_latency_ms profiling 6100 n=4 count=18.2k sum=4.20M avg=231.4 p50(mean)=224.8 p99(max)=822.7
+kv_transfer_total_mb warmup 6100 n=4 count=1.8k sum=509.1k avg=286.0 p50(mean)=226.0 p99(max)=1.2k
+kv_transfer_total_mb profiling 6100 n=4 count=18.2k sum=3.58M avg=196.9 p50(mean)=151.8 p99(max)=1.0k
+kv_transfer_speed_gb_s warmup 6100 n=4 count=1.8k sum=15.9k avg=8.951 p50(mean)=0.544 p99(max)=63.8
+kv_transfer_speed_gb_s profiling 6100 n=4 count=18.2k sum=157.2k avg=8.655 p50(mean)=3.552 p99(max)=52.0
+kv_transfer_bootstrap_ms warmup 6100 n=4 count=1.8k sum=83.8k avg=47.1 p50(mean)=11.9 p99(max)=719.3
+kv_transfer_bootstrap_ms warmup 6200 n=4 count=1.8k sum=101.2 avg=0.057 p50(mean)=0.047 p99(max)=0.098
+kv_transfer_bootstrap_ms profiling 6100 n=4 count=18.2k sum=967.3k avg=53.2 p50(mean)=0.757 p99(max)=771.0
+kv_transfer_bootstrap_ms profiling 6200 n=4 count=18.6k sum=1.2k avg=0.063 p50(mean)=0.061 p99(max)=0.154
+kv_transfer_alloc_ms warmup 6100 n=4 count=1.8k sum=2.472 avg=0.001 p50(mean)=0.001 p99(max)=0.004
+kv_transfer_alloc_ms warmup 6200 n=4 count=1.8k sum=1.6k avg=0.905 p50(mean)=0.819 p99(max)=3.859
+kv_transfer_alloc_ms profiling 6100 n=4 count=18.2k sum=65.8 avg=0.004 p50(mean)=0.004 p99(max)=0.011
+kv_transfer_alloc_ms profiling 6200 n=4 count=18.6k sum=21.3k avg=1.143 p50(mean)=1.056 p99(max)=3.150
+eviction_duration_seconds warmup 6100 n=4 URC count=47.0 sum=0.040 avg=0.001 p50(mean)=0.001 p99(max)=0.003
+eviction_duration_seconds profiling 6100 n=4 URC count=3.5k sum=5.151 avg=0.001 p50(mean)=0.001 p99(max)=0.007
+hicache_backup_duration_seconds warmup 6100 n=4 URC count=13.8k sum=50.6 avg=0.004 p50(mean)=0.004 p99(max)=0.005
+hicache_backup_duration_seconds profiling 6100 n=4 URC count=10.3k sum=37.9 avg=0.004 p50(mean)=0.004 p99(max)=0.005
+load_back_duration_seconds profiling 6100 n=4 URC count=132.0 sum=1.662 avg=0.013 p50(mean)=0.012 p99(max)=0.041
+queue_time_seconds warmup 6100 n=4 count=1.8k sum=382.9k avg=214.7 p50(mean)=104.5 p99(max)=1.2k
+queue_time_seconds warmup 6200 n=4 count=1.8k sum=0.330 avg=0.000 p50(mean)=0.000 p99(max)=0.000
+queue_time_seconds profiling 6100 n=4 count=18.2k sum=142.7k avg=7.842 p50(mean)=0.073 p99(max)=293.6
+queue_time_seconds profiling 6200 n=4 count=18.2k sum=4.355 avg=0.000 p50(mean)=0.000 p99(max)=0.000
+num_transfer_failed_reqs profiling 6100 n=4 sum(total)=7.000 per-dp=[0.000 4.000 0.000 3.000]
+num_transfer_failed_reqs profiling 6200 n=4 sum(total)=389.0 per-dp=[122.0 89.0 92.0 86.0]
+num_bootstrap_failed_reqs profiling 6100 n=4 sum(total)=72.0 per-dp=[16.0 23.0 15.0 18.0]
+graph_memory_usage_gb warmup 6100 n=4 phase=decode mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb warmup 6100 n=4 phase=draft_decode mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb warmup 6100 n=4 phase=draft_extend mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb warmup 6100 n=4 phase=draft_prefill mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb warmup 6100 n=4 phase=prefill mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb warmup 6100 n=4 phase=target_verify mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb warmup 6200 n=4 phase=decode mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb warmup 6200 n=4 phase=draft_decode mean(avg)=0.893 mean(p50)=0.893 max(p90)=0.893 max(max)=0.893 sum(avg)=3.570
+graph_memory_usage_gb warmup 6200 n=4 phase=draft_extend mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb warmup 6200 n=4 phase=draft_prefill mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb warmup 6200 n=4 phase=prefill mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb warmup 6200 n=4 phase=target_verify mean(avg)=13.8 mean(p50)=13.8 max(p90)=13.8 max(max)=13.8 sum(avg)=55.4
+graph_memory_usage_gb profiling 6100 n=4 phase=decode mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb profiling 6100 n=4 phase=draft_decode mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb profiling 6100 n=4 phase=draft_extend mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb profiling 6100 n=4 phase=draft_prefill mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb profiling 6100 n=4 phase=prefill mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb profiling 6100 n=4 phase=target_verify mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb profiling 6200 n=4 phase=decode mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb profiling 6200 n=4 phase=draft_decode mean(avg)=0.893 mean(p50)=0.893 max(p90)=0.893 max(max)=0.893 sum(avg)=3.570
+graph_memory_usage_gb profiling 6200 n=4 phase=draft_extend mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb profiling 6200 n=4 phase=draft_prefill mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb profiling 6200 n=4 phase=prefill mean(avg)=0.000 mean(p50)=0.000 max(p90)=0.000 max(max)=0.000 sum(avg)=0.000
+graph_memory_usage_gb profiling 6200 n=4 phase=target_verify mean(avg)=13.8 mean(p50)=13.8 max(p90)=13.8 max(max)=13.8 sum(avg)=55.4
+weight_memory_usage_gb warmup 6100 n=4 mean(avg)=83.9 mean(p50)=83.9 max(p90)=83.9 max(max)=83.9 sum(avg)=335.6
+weight_memory_usage_gb warmup 6200 n=4 mean(avg)=83.9 mean(p50)=83.9 max(p90)=83.9 max(max)=83.9 sum(avg)=335.6
+weight_memory_usage_gb profiling 6100 n=4 mean(avg)=83.9 mean(p50)=83.9 max(p90)=83.9 max(max)=83.9 sum(avg)=335.6
+weight_memory_usage_gb profiling 6200 n=4 mean(avg)=83.9 mean(p50)=83.9 max(p90)=83.9 max(max)=83.9 sum(avg)=335.6

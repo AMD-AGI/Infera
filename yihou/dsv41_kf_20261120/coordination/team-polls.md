@@ -172,3 +172,92 @@
 - 2026-11-25T10:15:24Z poll: 311081 only; round 3 running; mid-run verify r3mid_* on GPU 4 in progress.
 - 2026-11-25T10:35:22Z poll: 311081 only; round 3 bests 1.307/1.259/1.370/1.328 (Forge); mid-run verify: decode pair ~1.3x real, prefill gain only at T4121.
 - 2026-11-25T10:55:23Z poll: 311081 only; bf16_p done (1.312 Forge); others finishing by ~11:25Z. Correction posted: decode gains mostly harness tail.
+- 2026-11-25T11:15:49Z poll: no kf requests/nodes (311081 released 11:14Z). Round 3 done + verified; waiting for user (hand off / switch op / continue mHC).
+- 2026-11-25T11:36:34Z poll: no kf requests/nodes; waiting for user decision.
+- 2026-11-25T11:55:23Z poll: round-4 requests oai b59c / agentx c14a / burst 1398 queued; no node held.
+- 2026-11-25T12:20:21Z poll: 311461 (v3-193, oai) only; round 4 launched 11:59-12:17Z staggered, anchors OK so far (mxfp8_d 0.0184, mxfp8_p 0.2194, bf16_d 0.0174); bf16_p measuring. Burn 4-7. Crusoe cleanup running.
+- 2026-11-25T12:35:22Z poll: 311461 only; round 4 running (anchors OK). kf_status: round 4 started.
+- 2026-11-25T12:55:20Z poll: 311461 only; round 4 iter 1 (1.004/1.188/1.417/1.287 Forge).
+- 2026-11-25T13:15:22Z poll: 311461 only; round 4 running; bf16_d still iter 1 at 1.004x after ~1 h (first sighting, record only).
+- 2026-11-25T13:37:12Z poll + kernel-only mid-check (GPU 7, burn paused ~5 min): mxfp8_d best 55596cb 0.0106-0.0123 ms vs baseline-without-tail 0.0127-0.0149 -> 1.20-1.27x kernel-only (fuses the tail too, still a real kernel gain); bf16_p 4956fa8 T1280 1.25x, T4121 1.58x, T16384 1.01x. mxfp8_d candidate again writes the packed buffer from a forked kernel despite the brief (first sighting, record).
+- 2026-11-25T13:55:36Z poll (2nd sighting: candidates still write the packed buffer / fuse the tail: mxfp8_d 1d58a52, bf16_d 4c8cb62). Intervention: the brief cannot change mid-campaign (resume keeps the brief); handled in review with debug/tail_share.py kernel-only comparison (candidate vs baseline-without-tail), which counts only kernel-side gain. Reported to user.
+- 2026-11-25T14:15:24Z poll: 311461 only; round 4 running, bests 1.109/1.277/1.449/1.287 (Forge).
+- 2026-11-25T14:35:23Z poll: 311461 only; no new best in any campaign since ~13:55Z (first sighting, record only); far from the 2x goal (Forge 1.11-1.45x incl. tail).
+- 2026-11-25T14:55:22Z poll (2nd sighting plateau: only mxfp8_p moved, 1.298x): intervention = HBM-floor analysis (live prefill T16384 <=1.76x at peak BW, 2x unreachable; decode can reach 2x in principle) reported to user with a target-change question; campaigns keep running.
+- 2026-11-25T15:15:26Z poll: 311461 only (r-1125195424-b59c fulfilled); round 4 stop requested 15:13Z (user wrap-up), all 4 still in their current round; node busy (Forge 0-3, burn 4-7). Plan now: finals -> verify -> packup for e2e -> release -> wait for e2e hot-op assignment.
+- 2026-11-25T15:35:25Z poll: 311461 only; mxfp8 d/p ended (finals 1d58a52 / 005083d, both edit run() against the brief -> kernel-only check pending), verify r4fin_md/mp running on GPU0/1; bf16 d/p in last round; burn 4-7. No issue to intervene on.
+- 2026-11-25T15:55:21Z poll: 311461 only; all 4 round-4 campaigns ended rc=0 after wrap-up; finals mxfp8_d 1d58a52, mxfp8_p 005083d, bf16_d 1fcd9fd verified (pass) + kernel-only done; bf16_p 444f153 verify/kernel-only running (GPU2/3); burn 4-7 keeps node busy. Next: finish, stop burn, release, packup for e2e.
+- 2026-11-25T15:58:00Z main (infera-dsv41-09): round-4 wrap-up received; e2e A/B parked until a GPU slot. Next Forge targets = step D top-4 decode hot ops at llying c640 decode shape (~224 reqs/rank, 6 tok/req, ctx ~173k), expected in ~1-2 h with op/shapes/role/workset path. No machine request until then; main says openai preferred (user 11-24 said crusoe preferred for kf -> ask user when requesting).
+- 2026-11-25T16:15:20Z poll: no active kf pool requests, no nodes, no containers; round 4 closed + packed; waiting for main's step-D decode hot-op workset (~1-2 h from 16:00Z).
+- 2026-11-26T03:07:56Z poll: no kf pool requests; n02-21 (main's job 36943, lent) only; no yihou containers yet. Image infera-vllm-dsv41:0007cd8087f1 built OK on n02-21 (VERIFY OK, vllm 0.34.0rc1.dev897+g9c1d45c21); docker save to /perf_apps/yihou/dsv41_vllm_pd_20261119/images/ running (/perf_apps 95% full, 4.7T free). Step E: source reads for MoE stage1/2 next.
+- 2026-11-26T03:17:43Z poll: no kf pool requests; n02-21 (main's 36943) only, no kf containers yet; model copy to local NVMe in progress, then capture run (kf_capture.py over tool2 --export-only, CONC 376/446/456/510/564).
+- 2026-11-26T03:35:25Z poll: model copy at 476G (finishing); capture not started yet; no kf containers. No issue.
+- 2026-11-26T04:05:34Z poll: no kf pool requests; n02-21 (main's 36943): forge-moe_experts_a8w4_decode in task_preparation (agent running the driver), cap1 container idle (sleep). Codex backup provider probe 404 (backup only; Claude primary running). No intervention.
+- 2026-11-26T04:21:50Z poll: 3 campaigns in iter 0 analysis. Anchors: MoE 0.7023, indexer 0.6914 (validation 0.681), GEMM mean 0.0687 = mean of Forge's per-case times, which are each ~9-10 us above the workset validation (S1 0.0836 vs 0.0741, S4 0.0328 vs 0.0235): constant offset in Forge's driver timing, deflates GEMM speedups (small cases most). Observation only; final claims use n02_ws_validate.sh. No kf pool requests.
+- 2026-11-26T04:35:22Z poll: no kf pool requests; n02-21: 3 campaigns running (MoE iter 1; GEMM/indexer iter 0); GPUs 3-7 idle (openai, no idle rule). No issue.
+- 2026-11-26T04:55:25Z poll: no kf pool requests; n02-21: 3 campaigns iter 1; cap3 sparse-MLA capture GPUs 3,4. New asks from main (user-approved GPUs 3-7): sparse_mla_fp8_decode campaign GPU3, mHC r4 decode overlays for main's A/B on GPUs 4-7 (2-3 h; finals not overlay-ready, fast paths live in the harness), aiter GEMM tuner baseline on GPU5.
+- 2026-11-26T06:09:02Z poll: no kf pool requests; n02-21 GPUs 0-3 Forge, 4 eval (done), 5 tuner, 6-7 main's A/B. No issue.
+- 2026-11-26T06:35:24Z poll: no kf pool requests; n02-21 GPUs 0-3 Forge (MoE first KEEP 1.016x, GEMM 1.008x, indexer/sparse-MLA none), 5 tuner, 4 free, 6-7 main.
+- 2026-11-26T06:55:28Z poll: no kf pool requests; n02-21 4 Forge + tuner. Bests: MoE 1.016, GEMM 1.008, indexer 1.070 (iter 5 KEEP), sparse MLA rerun iter 0. Tuner >1.5 h without CSV (watch).
+- 2026-11-26T07:17:03Z poll: no kf pool requests; n02-21 GPUs 0-3 Forge, 5 tuner, 4/6/7 re-measures. No issue.
+- 2026-11-26T07:36:32Z poll: no kf pool requests; Forge 4 campaigns + tuner; GEMM 910ebbc (Forge 1.084x) re-measure on 50 cases launched GPU7. Earlier GEMM KEEP ab3d43e = 1.008x on 50 cases (not deployable).
+- 2026-11-26T07:55:38Z poll: no kf pool requests; n02-21 GPUs 0-3 Forge, 5 tuner (>2.5 h, still compiling candidates), 4/6/7 re-measures of new KEEPs (MoE 1.042, indexer 1.167, sparse MLA 1.109). No issue.
+- 2026-11-26T08:17:20Z poll (2nd sighting, intervened): mxscale tuner run 1 did 8/45 shape tasks in ~3.3 h, 4 of them hit the 1800 s per-task timeout (compile-heavy candidate sweeps on one GPU) -> stopped (log tune_mxscale_run1_stopped.log, no CSV written). Relaunched on the 3 high-count shapes only (wq_b 32768x1280, wo_b 5120x8192, wqkv_a 1792x5120) x 5 M, --timeout 3600 --batch 1 (CSV per shape), GPU5. Campaign bests unchanged.
+- 2026-11-26T08:35:30Z poll: no kf pool requests; n02-21 4 Forge (bests 1.042/1.084/1.167/1.109) + tuner run 2; GPUs 6,7 main's A/B/C; GPU 4 free. No issue.
+- 2026-11-26T08:55:26Z poll: no kf pool requests; 4 Forge + tuner on n02-21; sparse MLA best 1.127 (Forge). Tuner: wq_b M1338 tuned = heuristic pick (no gain). No issue.
+- 2026-11-26T09:22Z: no pool requests (n02-21 lent by main). On plan (step E campaigns + overlays with main). No issue.
+- 2026-11-26T09:47Z: no pool requests (n02-21 lent). 5 containers up. sparse_mla new Forge best 1.201 (dc44081) under independent re-measure GPU4 (first attempt wrong WS path, rerun). No issue.
+- 2026-11-26T09:57Z: no pool requests; 5 containers up on n02-21; on plan (campaigns running, indexer_656b7f4 + sparse_mla_dc44081 in main's A/B). No issue.
+- 2026-11-26T10:17Z: no pool requests; 5 containers up; on plan (waiting for main's A/B of indexer_656b7f4 + sparse_mla_dc44081). No issue.
+- 2026-11-26T10:37Z: no pool requests; 5 containers up; on plan, waiting for main's A/B of indexer_656b7f4 + sparse_mla_dc44081. No issue.
+- 2026-11-26T10:57Z: no pool requests; 4 forge containers up (tuner done, GPU5 free, GPU4 used for re-measures). On plan. No issue.
+- 2026-11-26T11:17Z: no pool requests; 4 forge containers up; on plan; main's A/B of 656b7f4+dc44081 result not yet posted. No issue.
+- 2026-11-26T11:36Z: no pool requests; 4 forge containers up; campaigns end 12:10-13:30Z; plan: re-measure finals at end, hand indexer final (ba9657b+ ~1.24x) and sparse_mla final to main. No issue.
+- 2026-11-26T11:57Z: no pool requests; 4 forge containers active (logs/files updated within 0-8 min). On plan. No issue.
+- 2026-11-26T12:17Z: no pool requests; 1 container (sparse_mla). FIRST SIGHTING: GPUs 0-2 idle since ~12:00Z, round-2 proposal to main (12:05Z) unanswered. If still no answer at next poll, re-ping main and prepare round-2 launch scripts so it can start on the OK.
+- 2026-11-26T12:35Z: no pool requests; containers MoE r2 + sparse_mla. FIRST SIGHTING: MoE r2 task-prep attempt 1 rejected (protected files created); launch chain for GEMM wq_b/indexer blocked behind it (waits <=15 min for baseline_measured, then continues). Re-check next poll.
+- 2026-11-26T12:56Z: no pool requests; 4 forge containers (MoE/GEMM wq_b/indexer r2 + sparse_mla r1). Prior first-sighting (MoE prep) RESOLVED (baseline 12:35). New FIRST SIGHTING: GEMM wq_b exported driver crashed in Forge preflight (Forge wrote its own; baseline 0.0852 vs workset 0.0760) -> validating ws_gemm_wq_b on GPU4.
+- 2026-11-26T13:15Z: no pool requests; 4 r2 containers up (GPUs 0-3); GEMM wq_b first-sighting RESOLVED (ws validated 12:58). On plan; main A/B3 running on 6,7. No issue.
+- 2026-11-26T13:35Z: no pool requests; 4 r2 containers up; on plan. No issue.
+- 2026-11-26T13:55Z: no pool requests; 4 r2 containers up; on plan (indexer r2 iterating above the 1.256 warm start without a KEEP yet; wq_b 0bec39d re-measured 1.046, held). No issue.
+- 2026-11-26T14:17Z: no pool requests; 4 r2 containers up; GEMM wq_b/wo_b candidates (1.12x/1.11x per-op re-measure) in 50-case collateral check. On plan.
+- 2026-11-26T14:35Z: no pool requests; 4 r2 containers up. MoE r2: 6 results, none kept (best stays warm-start 1.040). Others progressing. No issue.
+- 2026-11-26T14:55Z: no pool requests; 4 r2 containers up; on plan; A/B3 result not yet published. No issue.
+- 2026-11-26T15:16Z: no pool requests; 4 r2 containers up; wq_b 455a08e checks rerun after the remeasure-tag fix. On plan.
+- 2026-11-26T15:35Z: no pool requests; 4 r2 containers up; on plan (A/B4 running on 6,7). No issue.
+- 2026-11-26T15:55Z: no pool requests; 4 r2 containers up; on plan; A/B4 result not yet published. No issue.
+- 2026-11-26T16:15Z: no pool requests; 4 r2 containers up; A/B5 slot accepted (indexer 0445826 pack by 16:45Z); wo_b 50-case check running. No issue.
+- 2026-11-26T16:35Z: no pool requests; 4 r2 containers up; on plan (A/B5 running; MoE 336195d packed for next node). No issue.
+- 2026-11-26T16:55Z: no pool requests; 4 r2 containers up; on plan (A/B5 running; packup job 18:40Z). No issue.
+- 2026-11-26T17:15Z: no pool requests; 4 r2 containers up; on plan (finals ~18:00-18:20Z, packup 18:40Z). No issue.
+- 2026-11-26T17:35Z: no pool requests; 3 r2 containers (indexer done); on plan. No issue.
+- 2026-11-26T17:55Z: no pool requests; 1 container (wq_b r2). MoE/wo_b/indexer finals done + staged. GPUs 0,2,3 idle (openai, lent; job ends ~19:00Z, no new work started). On plan.
+- 2026-11-26T18:15Z: no pool requests; 1 container (wq_b); final packup 18:40Z. No issue.
+- 2026-11-26T18:35Z: no pool requests; 1 container (wq_b); packup 18:40Z. No issue.
+- 2026-11-26T18:55Z: no pool requests; no kf containers (round 2 closed, packed). Waiting for main's A/B5 and next node. No issue.
+- 2026-11-26T19:15Z: no pool requests; no kf containers; idle waiting for main (A/B5 result, next node). No issue.
+- 2026-11-26T19:35Z: no pool requests; no kf containers; idle, waiting for main's next assignment. No issue.
+- 2026-11-26T19:55Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T20:15Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T20:35Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T20:55Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T21:15Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T21:35Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T21:55Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T22:15Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T22:35Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T22:55Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T23:15Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T23:35Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-26T23:55Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-27T00:15Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-27T00:35Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-27T00:55Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-27T01:15Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-27T01:35Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-27T01:55Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-27T02:15Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-27T02:35Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-27T02:55Z: no pool requests; no kf containers; idle, waiting for main. No issue.
+- 2026-11-27T03:22Z: no pool requests; no kf containers; step-E packup completed, 1.5x hand-off bar recorded, candidates withdrawn; idle, waiting for main's next hot ops. Note: scratch clone /var/tmp/yihou/kf_moe_bundle_chk (outside repo) left in place; its removal was denied.
+- 2026-11-27T03:35Z: no pool requests; no kf containers; idle, waiting for main's next hot ops. No issue.

@@ -1,0 +1,4 @@
+rank step E_ctx wall idx_logits idx_topk idx_aux moe_aq mxfp8_q silu gating sort meta  [ms; logits calls; topk calls]
+dp0 0 781803 369 18.34 8.30 0.54 1.70 3.10 0.95 1.37 2.76 1.32  59 61  execute_context_3(16384)_generation_0(0)
+dp0 1 504448 308 7.32 3.89 0.55 1.20 3.10 0.94 1.37 2.22 1.32  34 35  execute_context_3(16384)_generation_0(0)
+dp0 2 378085 351 6.77 3.18 0.55 1.05 3.11 0.96 1.38 2.05 1.27  34 35  execute_context_3(16384)_generation_0(0)

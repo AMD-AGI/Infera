@@ -1,0 +1,49 @@
+
+##### SGLang P (TP4 DPA4 EP4) steady 16k rank-steps: 20 rank-steps
+rk st   span   busy   ksum      comm moe_route   indexer       mhc    engram sparse_ml rope_kv_a dense_gem  norm_act     quant elem_copy     other
+ 0  2  509.3  506.5  506.5     175.5      96.8      31.3      33.3       5.4      70.9       8.6      58.8       2.4      16.9       6.1       0.7
+ 0  3  511.7  509.0  509.0     175.2      97.1      33.3      33.3       5.4      71.4       8.6      58.8       2.4      16.9       6.1       0.7
+ 0  4  515.6  512.5  512.5     177.0      96.6      35.7      33.4       5.5      71.4       8.7      58.8       2.4      16.6       6.0       0.5
+ 0  5  517.0  514.5  514.5     175.6      96.7      38.5      33.4       5.3      71.5       8.6      58.9       2.4      17.1       6.1       0.5
+ 0  6  520.9  517.8  517.8     175.7      97.3      40.3      33.5       5.3      72.0       8.6      58.9       2.4      17.0       6.2       0.5
+ 1  2  509.3  507.0  507.0     163.0      93.4      46.7      33.0       5.4      72.3       8.5      59.1       2.4      16.4       6.2       0.6
+ 1  3  511.7  508.9  508.9     164.1      93.0      48.6      32.9       5.3      71.9       8.5      58.9       2.4      16.5       6.2       0.6
+ 1  4  515.6  512.7  512.7     163.5      93.0      52.0      33.0       5.3      72.4       8.5      59.2       2.4      16.5       6.2       0.6
+ 1  5  517.0  513.8  513.8     163.6      92.6      52.8      33.1       5.4      72.8       8.5      59.2       2.4      16.4       6.3       0.6
+ 1  6  520.9  518.1  518.1     163.5      93.1      56.4      33.1       5.3      72.9       8.5      59.2       2.4      16.6       6.4       0.6
+ 2  2  509.3  506.9  506.9     178.6      98.8      23.1      34.4       5.4      72.2       8.9      59.4       2.4      17.3       5.9       0.5
+ 2  3  511.7  509.3  509.3     179.0      98.5      25.1      34.2       5.3      72.8       8.8      59.3       2.4      17.3       5.9       0.6
+ 2  4  515.6  513.4  513.4     180.1      98.7      27.8      34.2       5.5      72.5       8.8      59.5       2.4      17.3       6.0       0.6
+ 2  5  517.0  514.9  514.9     179.5      98.9      29.7      34.2       5.5      72.5       8.7      59.3       2.4      17.6       6.1       0.6
+ 2  6  520.9  518.7  518.7     180.8      98.9      31.9      34.2       5.4      72.8       8.7      59.3       2.4      17.4       6.1       0.7
+ 3  3  509.3  507.0  507.0     205.3      96.3       3.0      33.2       5.5      70.9       8.5      59.5       2.4      17.0       5.1       0.3
+ 3  4  511.7  509.1  509.1     205.7      95.7       5.1      33.1       5.4      71.4       8.6      59.5       2.4      16.8       5.1       0.3
+ 3  5  515.6  513.2  513.2     208.0      95.5       7.3      33.2       5.3      71.2       8.6      59.6       2.4      16.6       5.1       0.3
+ 3  6  517.0  514.1  514.1     204.9      95.4       9.9      33.3       5.5      71.7       8.6      59.7       2.4      16.8       5.4       0.4
+ 3  7  520.9  518.4  518.4     207.2      95.5      11.8      33.3       5.4      71.8       8.5      59.8       2.4      16.7       5.6       0.4
+MEAN   514.9  512.3  512.3     181.3      96.1      30.5      33.5       5.4      72.0       8.6      59.2       2.4      16.9       5.9       0.5
+top unbucketed ('other') names, ms per rank-step, with launching cpu op:
+      0.15  _pad_page_table_kernel   [op: scheduler.run_batch]
+      0.12  _combined_to_csr_kernel   [op: scheduler.run_batch]
+      0.06  _page_table_from_req_to_token_kernel   [op: scheduler.run_batch]
+      0.05  void compute_cuda_kernel<long>(long const*, long const*, long*, long, long)   [op: aten::repeat_interleave > aten::repeat_interleave]
+      0.05  void compute_cuda_kernel<int>(int const*, long const*, int*, long, long)   [op: aten::repeat_interleave > aten::repeat_interleave]
+      0.03  _sparse_buffers_kernel   [op: scheduler.run_batch]
+      0.03  _candidate_block_scores_kernel   [op: hipModuleLaunchKernel]
+      0.02  _mask_indices_by_length_kernel   [op: hipModuleLaunchKernel]
+      0.02  _map_compact_selection_kernel   [op: hipModuleLaunchKernel]
+      0.00  _candidate_page8_table_kernel   [op: hipModuleLaunchKernel]
+      0.00  _candidate_lengths_kernel   [op: hipModuleLaunchKernel]
+bucket members (top 6 per bucket, ms per rank-step):
+  [comm] 181.29 ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>)
+  [moe_routed] 51.31 mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_ | 33.51 mfma_moe2_afp8_wfp4_bf16_cshuffle_t64x128x256_vscale_fix3_fp | 3.86 void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPha | 2.72 mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_a | 1.66 void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat1 | 1.48 gemm2_a4w4_port_hmax8192_imax2304_bm32_nt_atomic_a8_bhoist_a
+  [indexer] 22.18 pa_mqa_logits_fp4_prefill_kernel_0 | 7.81 void sglang::topk_mode_1::topk_main_kernel<false, 2, (sglang | 0.26 _index_q_rope_pack_kernel | 0.17 pa_mqa_logits_fp4_rowgroup_kernel_0 | 0.10 void sglang::topk_mode_1::topk_main_kernel<false, 1, (sglang | 0.00 void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang
+  [mhc] 22.08 void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<tr | 8.79 _rmsnorm_sinkhorn_kernel | 1.60 _hc_boundary_partial_kernel | 0.51 void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, tru | 0.29 void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<fa | 0.16 _hc_broadcast_kernel
+  [engram] 4.47 _engram_gather_kernel | 0.90 _engram_gate_kernel | 0.01 _engram_hash_kernel
+  [sparse_mla] 70.99 void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_ | 0.75 _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MA | 0.12 void sglang::flash_c2_decode_kernel<(sglang::C2Mode)2, 512l, | 0.11 _init_compressed_attn_metadata_kernel
+  [rope_kv_aux] 6.09 _ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512EL | 2.02 void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l | 0.30 _dequantize_k_cache_paged_kernel | 0.08 _build_swa_token_ids_kernel | 0.07 _combine_topk_swa_indices_kernel | 0.03 void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long
+  [dense_gemm] 15.94 flydsl_mxfp8_gemm_256x256_x4_k1280 | 10.40 bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_ | 9.44 flydsl_mxfp8_gemm_256x256_x4_k8192 | 9.18 flydsl_mxfp8_gemm_256x256_x4_k5120 | 4.29 Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI | 3.74 flydsl_mxfp8_gemm_256x256_x4_k6144
+  [norm_act] 1.66 _silu_and_mul_clamp_kernel | 0.73 _rmsnorm_fake_quant_fp8_kernel | 0.00 void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::b
+  [quant] 13.11 _ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li | 3.16 _mxfp8_quant_kernel | 0.63 _scale_layout_kernel
+  [elem_copy] 1.59 void at::native::vectorized_elementwise_kernel<8, at::native | 1.54 void at::native::elementwise_kernel_manual_unroll<128, 8, at | 0.65 void at::native::elementwise_kernel_manual_unroll<128, 4, at | 0.37 _prefill_schedule_prep_kernel | 0.26 _prefill_row_plan_kernel | 0.22 void (anonymous namespace)::elementwise_kernel_with_index_gr
+  [other] 0.15 _pad_page_table_kernel | 0.12 _combined_to_csr_kernel | 0.06 _page_table_from_req_to_token_kernel | 0.05 void compute_cuda_kernel<long>(long const*, long const*, lon | 0.05 void compute_cuda_kernel<int>(int const*, long const*, int*, | 0.03 _sparse_buffers_kernel

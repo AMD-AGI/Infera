@@ -15,6 +15,8 @@ for spec in "$@"; do
   FORGE_ROOT=$FR bash "$FR/prep_campaign.sh" "$OP" >/dev/null
   MODE=$MODE0; [ "$MODE" = auto ] && { [ -f "$C/engine/forge_experiments/run_state.json" ] && MODE=resume || MODE=fresh; }
   case "$MODE" in fresh) ARGS="" ;; resume) ARGS="--resume" ;; *) echo "bad mode $MODE"; exit 2 ;; esac
+  # a fresh campaign takes the per-op brief with prior-round results when one is staged (forge/prior/program_<op>.md)
+  [ "$MODE" = fresh ] && [ -f "$FR/prior/program_$OP.md" ] && ARGS="--program-md-file $FR/prior/program_$OP.md"
   docker inspect "yihou-dsv41kf-forge-$OP" >/dev/null 2>&1 && { echo "$OP already running"; continue; }
   mkdir -p "$C/logs"
   docker run -d --rm --name "yihou-dsv41kf-forge-$OP" --network host --ipc host --user "$(id -u):$(id -g)" \
@@ -24,4 +26,10 @@ for spec in "$@"; do
     "export PATH=$FR/home/.local/bin:$FR/pyuser/bin:\$PATH; python3 -m pip install --user -q -e $FR/hyperloom[forge] > $C/logs/pip.log 2>&1; \
      unset E2E_FORGE_IMPL; sh $C/engine/.infera_forge_workset/operators/$OP/run_forge.sh $ARGS --workspace $C/engine --gpu 0 --max-hours $H --model 'Claude-Opus-5.5[1m]' \
        >> $C/logs/forge.log 2>&1; echo \"forge rc=\$? ($MODE)\" >> $C/logs/forge.log" >/dev/null && echo "started $OP ($MODE) on GPU $G"
+  # Stagger: baselines measured while other campaigns start (JIT, profiling) came out 1.6-2.7x too slow on 11-25 and
+  # inflated every speedup; wait until this campaign has its baseline (max 15 min) before starting the next.
+  if [ "$MODE" = fresh ]; then
+    for _ in $(seq 90); do grep -qs baseline_measured "$C/engine/forge_experiments/events.jsonl" && break; sleep 10; done
+    grep -hs baseline_measured "$C/engine/forge_experiments/events.jsonl" | tail -1
+  fi
 done

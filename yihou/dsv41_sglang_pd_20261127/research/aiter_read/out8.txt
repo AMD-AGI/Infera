@@ -1,0 +1,158 @@
+==== tuner 4730-4810
+                        s2_ref_kwargs,
+                        (None),
+                        0.01,
+                        0.01,
+                        s2_compare_fn,
+                    )
+                )
+
+        return tasks_flydsl
+
+    def run_config(self, args, target_fused_moe=None, config_string=""):
+        from aiter.fused_moe import fused_moe, fused_topk
+        from aiter.test_common import checkAllclose, run_perftest
+
+        if target_fused_moe is None:
+            target_fused_moe = fused_moe
+        untunedf = self.untunedf
+        results = []
+        for i in range(len(untunedf)):
+            row = untunedf.iloc[i]
+            token = int(row["token"])
+            model_dim = int(row["model_dim"])
+            inter_dim = int(row["inter_dim"])
+            expert = int(row["expert"])
+            topk = int(row["topk"])
+            act_type = eval(row["act_type"])
+            dtype = eval(row["dtype"])
+            q_dtype_a = eval(row["q_dtype_a"])
+            q_dtype_w = eval(row["q_dtype_w"])
+            q_type = eval(row["q_type"])
+            q_type = QuantType.per_1x128 if q_type == QuantType.per_128x128 else q_type
+            use_g1u1 = bool(row["use_g1u1"])
+            doweight_stage1 = bool(row["doweight_stage1"])
+            limit_env = os.environ.get("AITER_MXFP4_TUNE_SWIGLU_LIMIT")
+            swiglu_limit = None if limit_env in (None, "") else float(limit_env)
+            # fused_moe overrides the activation quant dtype at runtime for
+            # per_1x32 fp4-weight MoE (gate_mode defaults to SEPARATED, which
+            # run_config does not override): Silu -> fp4, Swiglu -> bf16/fp4 by M.
+            # The config's nominal q_dtype_a (e.g. a8w4=fp8) is ignored, so the
+            # kernel actually runs a4w4. Mirror that here so the reference and the
+            # kernel weight layout match (else outputs are uncorrelated).
+            # Source of truth: aiter/fused_moe.py q_dtype_a selection.
+            eff_q_dtype_a = q_dtype_a
+            if q_type == QuantType.per_1x32 and q_dtype_w == dtypes.fp4x2:
+                if act_type == ActivationType.Swiglu:
+                    eff_q_dtype_a = dtypes.bf16 if token < 256 else dtypes.fp4x2
+                else:
+                    eff_q_dtype_a = dtypes.fp4x2
+            shape_str = (
+                f"({token}, {model_dim}, {inter_dim}, E={expert}, topk={topk}, "
+                f"{row['act_type']}, {row['dtype']}, {row['q_dtype_a']}, "
+                f"{row['q_dtype_w']}, {row['q_type']}, g1u1={use_g1u1}, "
+                f"dw_s1={doweight_stage1})"
+            )
+            allowed_err_ratio, allowed_err_ratio_desc = (
+                self._get_run_config_err_ratio_limit(row, args)
+            )
+            kernel_us = None
+            if "us" in row and pd.notna(row["us"]):
+                try:
+                    kernel_us = float(row["us"])
+                except (TypeError, ValueError):
+                    kernel_us = None
+            try:
+                torch.manual_seed(0)
+                hidden = (
+                    torch.randn((token, model_dim), dtype=dtype, device="cuda") / 10
+                )
+                if use_g1u1:
+                    w1 = (
+                        torch.randn(
+                            (expert, inter_dim * 2, model_dim),
+                            dtype=dtype,
+                            device="cuda",
+                        )
+                        / 10
+                    )
+                else:
+                    w1 = (
+                        torch.randn(
+                            (expert, inter_dim, model_dim), dtype=dtype, device="cuda"
+==== which class at 4755
+590: class FmoeTuner(TunerCommon):
+4740:     def run_config(self, args, target_fused_moe=None, config_string=""):
+301:class Mxfp4AccuracyError(RuntimeError):
+590:class FmoeTuner(TunerCommon):
+6312:class GroupedFmoeTuner(FmoeTuner):
+6582:class Mxfp4FlydslTuner(FmoeTuner):
+==== core 498-530
+        if "us" not in merge_df.columns:
+            raise RuntimeError(
+                dup_header + "No 'us' column to determine best performing entry. "
+                "Please remove duplicates manually.\n"
+                + env_hint
+                + f"Duplicate rows:\n{dup_rows.to_string(index=False)}"
+            )
+
+        # Auto-dedup: globally determine best row (lowest 'us') per shape
+        best_row_index = set(
+            merge_df.sort_values("us", kind="stable")
+            .drop_duplicates(subset=dedup_keys, keep="first")
+            .index
+        )
+
+        saved_files = []
+        failed_files = []
+        offset = 0
+        for src_path, src_df in source_pairs:
+            start, end = offset, offset + len(src_df)
+            offset = end
+            file_rows = merge_df.iloc[start:end]
+            new_src_df = file_rows[file_rows.index.isin(best_row_index)].reset_index(
+                drop=True
+            )
+            if len(new_src_df) < len(src_df):
+                try:
+                    new_src_df.to_csv(src_path, index=False)
+                except OSError as exc:
+                    # A read-only install or container cannot take the rewrite.
+                    # Letting that escape would replace the diagnostic below
+                    # with a bare PermissionError, dropping the dedup key and
+                    # the env var hint exactly where they are needed most, and
+==== git log dsv41 csv
+356c53dac [CK] Add dsv41 some MoE tuning configs (#5967)
+45c5ad065 [FlyDSL] [Config] gfx950 A8W4 fused_moe configs for DSv4.1 TP-sharded experts (#6125)
+1e047384f add fmoe tunings (#5904)
+236
+                                                                          12
+gfx                                                                   gfx950
+cu_num                                                                   256
+token                                                                  16384
+model_dim                                                               5120
+inter_dim                                                               2304
+expert                                                                    96
+topk                                                                       6
+act_type                                                 ActivationType.Silu
+dtype                                                         torch.bfloat16
+q_dtype_a                                                torch.float8_e4m3fn
+q_dtype_w                                             torch.float4_e2m1fn_x2
+q_type                                                    QuantType.per_1x32
+use_g1u1                                                                   1
+doweight_stage1                                                            0
+block_m                                                                  128
+ksplit                                                                     0
+us1                                                                1907.0246
+kernelName1          flydsl_moe1_afp8_wfp4_bf16_t128x256x256_w3_bnt0_gui_fp8
+err1                                                                    0.0%
+us2                                                                1207.4718
+kernelName2      flydsl_moe2_layout_afp8_wfp4_bf16_t64x256x128_atomic_sbm128
+err2                                                                    0.0%
+us                                                                 3114.4964
+run_1stage                                                                 0
+xbf16                                                                      0
+flat                                                                       0
+tflops                                                               2234.02
+bw                                                                   1171.63
+nt                                                                         0

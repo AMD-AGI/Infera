@@ -1,0 +1,34 @@
+records 187815 Counter({'profiling': 165142, 'warmup': 22673}) cancelled 0 with error key 442
+profiling n 165142 ttft sum s 1687562
+== by estimated uncached tokens (perfect-cache delta within conversation)
+  unc[0,2000): n=151407 ttft mean=10.2s p50=1.87 p90=4.4 p99=182.6 >100s=1950 (1.29%) ttft-sum-share=91.5%
+  unc[2000,8000): n=9826 ttft mean=7.3s p50=1.88 p90=3.3 p99=55.5 >100s=78 (0.79%) ttft-sum-share=4.3%
+  unc[8000,16384): n=1743 ttft mean=10.0s p50=2.04 p90=6.2 p99=163.5 >100s=22 (1.26%) ttft-sum-share=1.0%
+  unc[16384,32768): n=1150 ttft mean=12.3s p50=3.99 p90=12.6 p99=163.4 >100s=18 (1.57%) ttft-sum-share=0.8%
+  unc[32768,65536): n=588 ttft mean=9.9s p50=2.74 p90=10.2 p99=110.5 >100s=6 (1.02%) ttft-sum-share=0.3%
+  unc[65536,1000000000000.0): n=409 ttft mean=81.6s p50=9.88 p90=73.9 p99=1776.4 >100s=35 (8.56%) ttft-sum-share=2.0%
+== by turn index
+  turn[0,1): n=18985 ttft mean=22.5s p50=2.01 p90=10.1 p99=613.0 >100s=542 (2.85%) ttft-sum-share=25.4%
+  turn[1,2): n=5945 ttft mean=14.5s p50=2.00 p90=11.3 p99=311.9 >100s=93 (1.56%) ttft-sum-share=5.1%
+  turn[2,6): n=20908 ttft mean=4.5s p50=1.85 p90=4.2 p99=25.4 >100s=100 (0.48%) ttft-sum-share=5.5%
+  turn[6,21): n=52973 ttft mean=5.9s p50=1.85 p90=3.6 p99=44.6 >100s=360 (0.68%) ttft-sum-share=18.4%
+  turn[21,1000000000): n=66331 ttft mean=11.6s p50=1.86 p90=2.4 p99=242.2 >100s=1014 (1.53%) ttft-sum-share=45.6%
+== by ISL
+  isl[0,32768): n=23112 ttft mean=14.0s p50=1.90 p90=4.9 p99=350.2 >100s=404 (1.75%) ttft-sum-share=19.2%
+  isl[32768,65536): n=34742 ttft mean=4.5s p50=1.84 p90=4.5 p99=17.5 >100s=115 (0.33%) ttft-sum-share=9.4%
+  isl[65536,131072): n=51785 ttft mean=4.7s p50=1.85 p90=4.5 p99=33.9 >100s=294 (0.57%) ttft-sum-share=14.3%
+  isl[131072,262144): n=42956 ttft mean=9.8s p50=1.88 p90=4.7 p99=255.5 >100s=662 (1.54%) ttft-sum-share=24.9%
+  isl[262144,1000000000000.0): n=12528 ttft mean=43.5s p50=1.93 p90=7.2 p99=1281.7 >100s=634 (5.06%) ttft-sum-share=32.3%
+== by source_kind / agent_depth
+  kind=weka_flat: n=19787 ttft mean=19.5s p50=1.90 p90=8.0 p99=532.5 >100s=516 (2.61%) ttft-sum-share=22.8%
+  kind=weka_main: n=68468 ttft mean=12.1s p50=1.89 p90=6.2 p99=261.4 >100s=1160 (1.69%) ttft-sum-share=49.2%
+  kind=weka_subagent: n=76887 ttft mean=6.2s p50=1.85 p90=3.3 p99=24.0 >100s=433 (0.56%) ttft-sum-share=28.0%
+  depth=0: n=68468 ttft mean=12.1s p50=1.89 p90=6.2 p99=261.4 >100s=1160 (1.69%) ttft-sum-share=49.2%
+  depth=1: n=96674 ttft mean=8.9s p50=1.86 p90=4.0 p99=93.9 >100s=949 (0.98%) ttft-sum-share=50.8%
+== TTFT>100s requests: n 2109 unc p10/p50/p90 0 0 893 turn p50 18 isl p50 167162
+== TTFT<=100s requests: unc p10/p50/p90 0 0 1409
+profiling span s 3629.856510341
+lane-seconds in request=4428506 (avg in-flight 1220); in TTFT=1687562 (avg 465 lanes); credit->start mean=0.001s p99=0.004
+lanes held by TTFT>100s requests during their TTFT: avg 331
+inter-request gap within session: n=22546 mean=956.58s p50=943.46 p90=1001.57 p99=1799.10
+avg in-flight per minute: 0:237 1:424 2:520 3:515 4:542 5:1923 6:1899 7:1874 8:1868 9:1807 10:1773 11:1732 12:1667 13:1605 14:1538 15:1568 16:1505 17:1464 18:1419 19:1404 20:1408 21:1390 22:1381 23:1404 24:1387 25:1325 26:1295 27:1278 28:1252 29:1263 30:1243 31:1240 32:1221 33:1208 34:1230 35:1245 36:1250 37:1234 38:1204 39:1200 40:1210 41:1211 42:1176 43:1153 44:1170 45:1210 46:1166 47:1127 48:1061 49:1049 50:1026 51:1019 52:1010 53:989 54:970 55:947 56:904 57:865 58:796 59:701 60:106

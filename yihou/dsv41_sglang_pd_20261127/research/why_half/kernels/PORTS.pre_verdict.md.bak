@@ -1,0 +1,123 @@
+# PORTS: bringing vLLM's faster DSv4.1-Flash prefill kernels into SGLang (MI355X, P leg), 2026-11-29
+
+Synthesis of the six lens files in this directory: `comm.md`, `moe.md`, `sparse_mla.md`, `dense_gemm.md`, `mhc.md`,
+`quant_indexer_other.md`. Tags: [FH] = read by a lens author or by me (pointer given); [2H] = arithmetic, fit,
+extrapolation, or a statement taken from a PR body. Every "expected ms" below is a hypothesis until the named
+microbench / e2e A/B is run. Savings are NOT additive (shared items, and comm skew depends on compute balance, sec. 5).
+
+Caveat on every number: the SGLang profile is `traces_v3190` with HiCache OFF. HiCache must stay ON, so the first
+measurement of the whole plan is a HiCache-ON SGLang P profile (sec. 2, step 0).
+
+## 0. Bottom line
+
+- Matched-load gap per 16k step is ~+150 ms [2H; COMM K5 gives ~154]. By category (de-duplicated): sparse MLA ~+48
+  (up to ~+55), comm ~+45, routed MoE ~+30-40 (includes MoE quant+sort ~12 and router-on-gathered-rows ~3), mHC
+  ~+15, quant/indexer/other ~+7 net of the MoE overlap, dense GEMM ~+0.7 (parity).
+- vLLM has no faster comm kernel: both use RCCL `ncclDevKernel_Generic_1` at ~53-57 GB/s per link [FH comm.md]. The
+  comm gap is skew (~48 ms) plus a small floor (~9 ms), so "porting" there means changing order/bytes/balance.
+- The three big kernel ports, all with the kernel already shipping in some aiter:
+  1. Routed MoE: stop the a8w4 default-kernel path (no tuned token=32768 row) -> a4w4 via env, or add a tuned a8w4
+     row. Hours of effort. ~30-50 ms hypothesis.
+  2. Sparse MLA: replace OPUS a16w16 (3.8 ms/call) with aiter Gluon `_sparse_mla_fp8` (vLLM, 1.17 ms/call) on an e4m3
+     workspace, or OPUS a8w8 v4. ~1-2 days. Up to ~48 ms.
+  3. mHC: replace SGLang's 2-launch seam (580 + 204 us) with aiter `mega_mhc` (one launch, ~428 us in vLLM). 1-2
+     days. Up to ~14.6 ms.
+- Blocking unknown for 2 and 3 (and several small items): whether the SGLang image's aiter 285579b62 exports these ops.
+  One import probe in the image settles it (sec. 2 step 0). Not done: no compute node in this workflow.
+
+## 1. Per-category table
+
+| category | vLLM implementation [FH] | SGLang 6be0d75 implementation [FH] | gap ms/step (matched) | best port option | expected ms saved [2H] | effort | risk |
+|---|---|---|---|---|---|---|---|
+| comm (MoE AG + RS) | RCCL via pynccl, DP2 x MoE-TP2: one `all_gatherv` [bf16 hidden + topk w/ids] -> ncclAllGather; combine `_reduce_scatterv` collapses equal sizes -> ncclReduceScatter (`cuda_communicator.py:605,623-625,713`). Router/top-k and shared expert run on local rows BEFORE the AG. 80 calls/step, 124.4 ms at peer ~5k tok | RCCL via pynccl, TP4+DPA4+EP4: `dp_gather_replicate` all_gatherv bf16 (`parallel_state.py:1465-1495`); `reduce_scatterv` has no equal-size collapse -> grouped 4x ncclReduce (`parallel_state.py:1290-1311`, confirmed by me). Router/top-k after the AG on 4x rows; shared expert serial. 82 calls, 181.3 ms | ~+45 (measured +56.9 unmatched; skew ~48 + floor ~9) | P4 shared expert on prio side stream overlapping AG; P2 RS equal-size collapse; P3 #51266+#51269 routed MXFP8 gather; P1 context-balanced DP assignment (not a kernel) | P4 ~11.5; P2 <=3; P3 ~9 (PR measured, DEP2) to ~37 (byte arithmetic); P1 up to ~21 | P2 tiny; P4 small; P3/P1 medium | P4 HW-queue mapping (GPU_MAX_HW_QUEUES=5); P3 conflicts with a4w4 payload; P1 may cost prefix locality |
+| routed MoE | a4w4 (`VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1`, P only), aiter "MXFP4 a4w4 FlyDSL port" `gemm1_a4w4_port_..._i1152` + `gemm2_a4w4_port_...`, MoE-TP2 (384 experts, inter 1152), one fp4 input quant, no intermediate quant | a8w4 forced (`deepseek_v4.py:3272` `fp8_activations = model_type=="deepseek_v41"`, confirmed by me), INTERLEAVE (`SGLANG_USE_AITER_MOE_GU_ITLV` default True, `environ.py:1094`), EP4 (96 local, inter 2304), M=65,536 -> token=32768 tier has no tuned a8w4 row -> "2stage default" `mfma_moe1/2_afp8_wfp4` + separate 444 us intermediate fp8 quant | ~+30-40 (GEMM +18..26, quant +11, sort +3..4, router +3, tail -2..-4) | O1 `SGLANG_USE_AITER_MOE_GU_ITLV=0` on P -> SEPARATED -> a4w4 tuned E=96 rows (`dsv41_fp4_tuned_fmoe.csv` tokens 1..32768 in 285579b62); fallback O2 add a tuned/copied a8w4 token=32768 row | O1 up to ~45-50; O2 ~30-35 | O1 hours; O2(b) minutes, O2(a) one tuning run | O1: numerics a8w4->a4w4, unverified `gate_up_interleave` attr and swiglu clamp on non-port `flydsl_moe1_afp4`, FlyDSL JIT warm-up; O2 low |
+| sparse MLA (full layers) | aiter Gluon `_sparse_mla_fp8_BLOCK_H_64_...` via `rocm_aiter_ops.triton_sparse_mla_fwd` -> `aiter.ops.triton.attention.sparse_mla.sparse_mla_fwd`; plain unit-scale e4m3 512-wide KV with RoPE in row, fp8 dots, inverse RoPE + MXFP8 out fused. L2-19 1.17 ms/call, 22.3-23.2 ms/step | aiter OPUS `opus_mla_v4_prefill_a16w16` (`SGLANG_OPT_HIP_OPUS_SPARSE_PREFILL=true`) after bf16 dequant of the V4 packed record; separate `aiter::inverse_rope_group_quant` 6.1 ms. L2-19 3.76-3.82 ms/call, 70.4-71.6 ms/step | ~+48 (up to ~+55 with inverse-rope quant) | P3 Gluon `sparse_mla_fwd` on an e4m3 workspace gathered from the V4 record (no KV pool change); P2 OPUS a8w8 v4 (`pa_sparse_prefill_fp8_opus`) via repack, closest numerics; P0 env A/B first | P3 ~48 (+<=6 with MXFP8 out); P2 0-35 unanchored; P0 unknown | P3 ~1 day; P2 1-2 days; P0 none | P3 numerics (unit-scale e4m3 KV incl. RoPE, fp8 dots) + Gluon/Triton availability in image; P2 q-quant only |
+| dense GEMM | `RocmDotScaledMxfp8LinearKernel` -> aiter `gemm_a8w8_blockscale_bpreshuffle` (FlyDSL `flydsl_mxpsh_*`), CSV-tuned | `--fp8-gemm-backend aiter`; M>=2048 in-tree FlyDSL `mxfp8_flydsl_gfx95.py` (bm256) + per-call `_scale_layout_kernel`; preshuffle off | ~+0.7 total (wq_b +2.1, router +2.7, wo_a/wo_b/shared negative) | O1 aiter preshuffle for wq_b only (shape allowlist); O1b block_m=128; router via #51269 (counted in comm) | ~2.1 | ~30 LOC | low; aiter gate `aiter.ops.flydsl.batched_gemm_a8w8` presence unverified |
+| mHC | stock aiter `mega_mhc_kernel<5120,...>` one launch per seam (post + gate GEMM + Sinkhorn + collapse + RMSNorm + MXFP8 out), ~428 us; 18.7 ms/step | HIP JIT `hc_boundary_prefill_kernel<true>` 580 us + Triton `_rmsnorm_sinkhorn_kernel` 204 us per seam; IEEE fp32, bitwise-stable; 33.4 ms/step. SGLang's mega path is CUDA/deep_gemm only | ~+14.7 (+0.7 Engram) | P1 call aiter `mega_mhc` from `forward_hc_pre_from_prev_fused_boundary` for M>=1024 eager seams, env-gated; overlay only mega_mhc files if missing | up to ~14.6 | 1-2 days | not bitwise vs current (bf16 hi/lo operands); MXFP8 scale rounding equality unverified; graph tail excluded at first |
+| quant / indexer / other | dense quant Triton [4x512] tile, 3.07 ms; silu `_silu_and_mul_mxfp8` 32x256 tile 0.95 ms; indexer Gluon `paged_mxfp4_mqa_logits` + FlyDSL `radix_topk`; metadata 1.27 ms | `_mxfp8_quant_kernel` grid (M/64,K/32) + `_scale_layout_kernel` 4.53 ms; `_silu_and_mul_clamp` row-per-program 1.66 ms; indexer FlyDSL `pa_mqa_logits_fp4_prefill` + JIT topk_v2, schedule rebuilt per chunk; metadata 3.9 ms incl. unidentified per-layer arange/ge/masked_fill_ 1.75 ms | ~+19 at E 60-80k, of which ~12 (MoE quant+sort) is in the MoE row; net ~+7 (indexer +1.6-2.3, grows to ~+6-8 at E~240k [extrapolated]) | Q1 dense quant retile; Q2 silu 2D tile; Q11 find/remove masked_fill; Q3 indexer schedule reuse + upstream #50512; Q4 logits budget env | Q1 1.5-2.2; Q2 ~0.7; Q11 <=1.75; Q3 0.3-1.5; Q4 unknown | S each | low; Q1 must keep SGLang's NaN-safe scale form |
+
+Accounting check [2H]: 48 + 45 + 35 + 0.7 + 15.4 + 7 ~= 151 vs ~154 in COMM K5. COMM K5 listed MoE as ~+18 plus quant
+~+12.5 separately; `moe.md` folds quant/sort/router into its +30-40, so the two are consistent within the fit spread,
+not independent confirmations.
+
+## 2. Ranked porting plan
+
+Ranking = expected ms per unit effort, with blockers first. "In image" = runs on
+`lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111` (SGLang 6be0d75, aiter 285579b62) with env/config or a local
+SGLang patch; "aiter overlay" = files from the vLLM image's aiter 0.1.29; "PR" = upstream SGLang PR not in the image.
+
+Common test protocol (all items): (a) op microbench in the SGLang image at the 16k-row shape, current kernel vs
+candidate (and vLLM's kernel where it exists), rocprof per-kernel time + max-abs / rel-err vs a reference; (b) only if
+(a) wins: same-node single-node P-leg e2e A/B, HiCache ON, Mooncake unchanged, c768 (memory: tune at c768), >=2
+repeats, P step time from a profile + tok/s/GPU. No correctness gates in the perf phase (memory), but numerics
+changes are listed for the user.
+
+### Step 0 (prerequisite, minutes, no code)
+- 0a. Import probe in the SGLang image (GPU-less container is enough): `aiter.ops.mega_mhc`,
+  `aiter.ops.triton.attention.sparse_mla` (+ Gluon `sparse_mla_fp8` compile on gfx950), `pa_sparse_prefill_fp8_opus` /
+  `mla_sparse_prefill_v4` / `_v41`, `aiter.ops.flydsl.batched_gemm_a8w8`, `aiter.ops.topk.top_k_per_row_decode`,
+  `pa_mqa_logits_mxfp4`, `custom_all_gatherv`, `fused_moe` per_1x32 pre-quantized input; and `pip show amd-aiter` in the
+  vLLM image `infera-vllm-dsv41:054985cc1e03`. Decides "in image" vs "aiter overlay" for items 2, 3, 7, 9.
+- 0b. HiCache-ON SGLang P profile at c768 (4 ranks, >=8 full steps). Replaces the HiCache-OFF baseline of every row.
+
+### Ranked items
+
+| rank | item (category) | expected ms [2H] | effort | where | depends on | first experiment |
+|---|---|---|---|---|---|---|
+| 1 | MoE O2(b)+O1 op bench together: copy the token=16384 a8w4 row as a 32768 row; and `SGLANG_USE_AITER_MOE_GU_ITLV=0` on P (a4w4 E=96 tuned rows) | O2 ~30-35; O1 ~45-50 | hours | in image (env / CSV via in-tree `srt/utils/aiter_tuned_configs/fmoe/` or `AITER_CONFIG_FMOE`) | 0b; a4w4 numerics = user note | `aiter.fused_moe` M=65,536 x 5120 bf16, expert_mask 96/384, topk 6, real swiglu_limit: default vs O2(b) vs O1; check P boot log shows `flydsl_moe1_afp4_*` for O1; then e2e A/B |
+| 2 | Sparse MLA P0 env A/B, then P3 Gluon `sparse_mla_fwd` on e4m3 workspace (fallback P2 OPUS a8w8) | P0 unknown; P3 ~48 (+<=6) | P0 none; P3 ~1 day | P0 in image; P3 in image or aiter overlay (0a) | 0a | 16k q rows, top-k 512 + SWA 128: OPUS a16w16 vs aiter_sparse vs Gluon fp8 (target ~0.52 ms L0-1, ~1.17 ms L2-19, plus gather) vs OPUS a8w8; then e2e A/B |
+| 3 | Comm P2 equal-size reduce_scatterv -> ncclReduceScatter (~3 lines after `parallel_state.py:1299`) | <=3 | tiny | SGLang patch; no upstream PR seen | none | `comm_scripts/comm_microbench.py` (draft, not run) rs_bf16 vs rs_grouped, 4 GPUs, 4x16384x5120, NCCL_DEBUG=INFO |
+| 4 | Comm P4 shared expert on priority side stream overlapping the AG (`moe_transport.py:179-180`) | ~11.5 if fully hidden | small (~20 lines) | SGLang patch | none | microbench ag + shexp prio-1 vs prio0 vs serial; e2e profile must show the GEMMs on another HW queue overlapping RCCL |
+| 5 | mHC P1 aiter `mega_mhc` for eager M>=1024 seams, env-gated | up to ~14.6 | 1-2 days | in image or overlay of mega_mhc only (0a) | 0a | T=16384, H=5120, hc=4, real weights: current pair vs mega_mhc bf16/mxfp8, with/without post; SNR of residual_out/post/comb/next_pre; 0-row case; then e2e A/B with `kernels/scripts/mhc_calls.py` |
+| 6 | Quant Q1 dense MXFP8 quant retile + Q2 silu 2D tile | ~2.2 + ~0.7 | S | SGLang Triton patch (or cherry-pick open #53023 for quant + FlyDSL SwiGLU) | none | op bench [16384,8192]/[16384,1024]/[16384,5120] byte-exact vs current; M=16384 D=2304 silu |
+| 7 | Comm P3 + MoE O4 + dense O2 + quant Q9 = one item: cherry-pick #51266 + #51269 (route + MXFP8 quant on local rows, one grouped gatherv) | ~9 (PR, DEP2) up to ~37 comm + ~4 router/top-k | medium | PR (not in image; aiter deps claimed in 285579b62 [2H]) | decide after item 1: incompatible as-is with a4w4 (payload would need fp4) | microbench ag_mxfp8 vs ag_bf16; trace shows router/topk with 16,384-row grids before gatherv; e2e A/B |
+| 8 | Quant Q11 locate per-layer arange/ge/masked_fill_ (1.75 ms) | <=1.75 | S once found | SGLang patch | 2-step `with_stack` profile | per-step metadata time |
+| 9 | Dense O1/O1b wq_b on aiter `flydsl_mxpsh` (shape allowlist) or block_m=128 | ~2.1 | ~5-30 LOC | in image (gate unverified, 0a) | 0a | M=16384 wq_b real weights: in-tree bm256 vs bm128 vs aiter preshuffle; port only if >50 us/call win |
+| 10 | Indexer Q3 schedule reuse + upstream #50512, Q4 logits budget 2048->512 | 0.3-1.5 (grows with context); Q4 unknown | S-M / XS | SGLang patch / env | 0b (context mix with HiCache ON) | per-step indexer aux at E 60k/240k |
+| 11 | Comm P1 context-balanced DP-rank assignment (not a kernel; largest single comm item) | up to ~21 | medium | router/scheduler code | 0b | per-rank c_sk vs L2/8/14 AG skew over >=50 steps HiCache ON, then dispatch A/B |
+| 12 | Smaller: comm P7 aiter custom gather for tail calls (<=2), mHC P2 boundary tuning (<=9, superseded if P1 works), Q5 radix top-k (0.3-1.3), Q10 MoE sort, Engram P5 (~0.7) | each <=2 except mHC P2 | S-M | mixed | 0a | per-op benches as in the lens files |
+
+Not recommended now: MoE O3 (vLLM's exact port kernels need MoE-TP4; CSV suggests ~4.7 vs ~2.5 ms/layer for EP4 a4w4
+[2H]); dense O3 global preshuffle (SGLang's in-tree kernel already wins on wo_b/shared/engram [FH dense_gemm.md]).
+
+## 3. Cannot be ported freely / needs the user's decision
+
+1. MoE all-to-all libraries: MoRI-EP / aiter MegaMoE (comm P8, MoE O6). Dispatchers are in the image but gated off
+   (needs `--language-model-only`, drops bounded replay on HIP+DPA per `deepseek_v4_hook.py:478-500` [FH comm.md]).
+   llying measured vLLM EP2 + MegaMoE P at +35% step time [2H]. Listed only.
+2. Anything that changes KV bytes Mooncake moves or the HiCache host layout: sparse-MLA P4 (uniform fp8 KV pool),
+   P5 via `SGLANG_DSV4_KV_LAYOUT=v41`, indexer Q6 (preshuffled index-K pool for vLLM's Gluon logits). P3/P2 deliberately
+   avoid this by gathering into a workspace.
+3. Numerics changes the user should know about (no gates in the perf phase): MoE a8w4->a4w4 (O1); unit-scale e4m3 KV
+   incl. RoPE with fp8 dots (sparse P3); q fp8 quant (sparse P2); mega_mhc bf16 hi/lo vs bitwise fp32 boundary
+   (keep the old path for batch-invariant mode); INT4 quantized reduce-scatter (comm P6).
+4. aiter source bump: comm P6 needs ROCm/aiter #7444 (open). Any op missing in 285579b62 per step 0a becomes a
+   partial overlay from aiter 0.1.29 (prefer overlaying single modules over a full bump).
+5. Engine shape: comm P5 (2x TP2/DPA2 P engines per 4 GPUs) doubles expert weights per GPU vs EP4, reducing HBM for
+   KV/HiCache; needs a capacity check and user agreement.
+6. KV transfer engine stays Mooncake; MoRI (KV) not touched by any item above.
+
+## 4. Open questions and the measurement for each
+
+| # | question | measurement |
+|---|---|---|
+| 1 | Which candidate ops exist in SGLang image aiter 285579b62; which aiter the vLLM image ran | step 0a import probe + `pip show amd-aiter` in both images |
+| 2 | How comm skew and per-category times move with HiCache ON | step 0b HiCache-ON P profile at c768 |
+| 3 | Does `SGLANG_USE_AITER_MOE_GU_ITLV=0` really yield a4w4 (gate_up_interleave attr, swiglu clamp on `flydsl_moe1_afp4`) and its masked-EP time | P boot log fused_moe line + item-1 op bench rel-err vs bf16 reference |
+| 4 | vLLM MoE time at truly matched load (both DP ranks 16k) | balanced vLLM P profile or vLLM-shape op bench at M=32,768 |
+| 5 | Real 16k-shape times for sparse P0/P1/P2/P3/P5 | item-2 op bench |
+| 6 | Whether SGLang's wo_a fp8 path can take Gluon kernel MXFP8 output (removes 6.1 ms inverse_rope_group_quant) | read SGLang wo_a input contract + op bench |
+| 7 | ncclReduceScatter vs 4x grouped ncclReduce at 671 MB/4 ranks; RCCL version in image | `comm_microbench.py` with NCCL_DEBUG=INFO |
+| 8 | Why #51269 measured -9.2 ms is ~1/3 of byte arithmetic; whether it survives with a4w4 | ag_mxfp8 microbench + profile on PR branch |
+| 9 | Does the shared-expert side stream hide under a 4-rank AG with GPU_MAX_HW_QUEUES=5 | item-4 e2e profile (queue ids) |
+| 10 | Source of SGLang's per-layer arange/ge/masked_fill_ | 2-step `with_stack` profile |
+| 11 | Indexer gap above E=126k (vLLM not measured there) | op bench at matched (rows, width) E=30/60/120/240k |
+| 12 | Live state of #51209/#51266/#51269/#53023/#53097/aiter #7444 and any newer DSv4 ROCm work after 2026-11-20 | WebSearch was blocked by org policy for the lens agents; check with gh outside the workflow |
+
+## 5. Interactions (why savings do not add)
+
+- Router/top-k-before-gather appears in four lenses (comm P3, MoE O4, dense O2, quant Q9); count once (item 7).
+- MoE quant+sort (~12 ms) is in both the MoE and quant rows; counted once in sec. 0.
+- a4w4 (item 1, O1) and #51269's MXFP8 gather payload (item 7) conflict; pick the MoE precision first.
+- Comm skew (~48 ms) is waiting for the slowest rank; shrinking per-rank compute (items 1, 2, 5) may shrink or shift
+  skew. Only an e2e profile after each change shows the net [2H].

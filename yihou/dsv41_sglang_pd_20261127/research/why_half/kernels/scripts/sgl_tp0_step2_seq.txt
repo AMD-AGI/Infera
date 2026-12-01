@@ -1,0 +1,479 @@
+# step[EXTEND bs=1 toks=16384 c_sq=16384 c_sqsq=268435456 c_sqsk=3774889984 c_sk=2 dur=509.3 ms
+     3.75     12.8us  grid=[512, 1, 1] blk=[256, 1, 1]  _engram_hash_kernel
+     3.94    279.5us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<false>(sglang::mhc_boundary_hip:
+     4.48    129.4us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+     4.64    783.5us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+     5.77   1396.7us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+     7.49    514.5us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+     8.17    467.6us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+     8.63    597.8us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+     9.44    320.7us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+     9.85    170.8us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+    13.26    218.2us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+    13.48     76.1us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+    14.00   2722.4us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+    22.36    265.2us  grid=[16384, 1, 1] blk=[256, 1, 1]  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, true>(std::bfloat16_t*, std::bflo
+    22.63   2262.9us  grid=[393216, 1, 1] blk=[256, 1, 1]  _engram_gather_kernel
+    24.97   1854.1us  grid=[6400, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k6144
+    26.83    448.3us  grid=[65536, 1, 1] blk=[256, 1, 1]  _engram_gate_kernel
+    28.07    155.2us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+    28.27    857.0us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+    29.24   1436.4us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+    31.00    507.2us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+    31.67    467.7us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+    32.13    577.3us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+    32.93    317.3us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+    33.33    164.2us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+    36.91    215.3us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+    37.12     76.4us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+    37.64   2365.4us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+    46.55    579.3us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+    47.34    132.9us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+    47.51    758.1us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+    48.38    140.3us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT256x256x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+    48.57      9.8us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x64x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGS
+    48.62     96.6us  grid=[1024, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+    48.80     48.0us  grid=[256, 1, 1] blk=[256, 1, 1]  hgemm_bf16_t64x32x256x3_ks1_w2x1x2_gm4_bias0_lnt_pft_0
+    59.98   3594.4us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+    63.86    496.9us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+    64.50    463.3us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+    64.96    552.5us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+    65.72    308.7us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+    66.10    158.2us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+    74.79    212.9us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+    75.01     75.9us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+    75.52   2781.7us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+    84.03    575.2us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+    84.81    133.4us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+    84.98    758.4us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+    85.84   3714.9us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+    89.86    513.0us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+    90.54    469.5us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+    91.01    570.3us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+    91.79    316.4us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+    92.19    163.4us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+    95.86    209.7us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+    96.07     75.8us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+    96.57   1521.6us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   106.10    579.4us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   106.89    131.9us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   107.06    767.3us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   107.93   3884.4us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   112.10    515.9us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   112.76    470.7us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   113.23    580.7us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   114.03    323.7us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   114.44    168.0us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   118.11    210.8us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   118.33     75.9us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   118.85   3125.9us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   127.85    576.4us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   128.64    132.2us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   128.80    765.2us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   129.67   3670.9us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   133.65    508.8us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   134.32    466.8us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   134.79    568.8us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   135.57    313.7us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   135.96    162.4us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   139.75    210.8us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   139.96     76.0us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   140.48   3780.5us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   150.45    583.9us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   151.24    132.9us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   151.41    764.6us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   152.28   3598.4us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   156.16    504.0us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   156.81    467.4us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   157.28    583.9us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   158.07    317.8us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   158.48    163.8us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   162.40    209.7us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   162.61     75.8us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   163.13   3327.3us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   172.40    573.1us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   173.19    131.6us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   173.35    764.0us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   174.22   3765.6us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   178.28    517.4us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   178.97    467.7us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   179.44    581.0us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   180.23    318.8us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   180.63    163.0us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   184.27    209.9us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   184.48     75.9us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   185.00   2882.6us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   193.52    583.0us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   194.31    133.2us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   194.48    764.0us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   195.36    140.2us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT256x256x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   195.54     10.3us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x64x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGS
+   195.59     94.9us  grid=[1024, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   195.76     45.8us  grid=[256, 1, 1] blk=[256, 1, 1]  hgemm_bf16_t64x32x256x3_ks1_w2x1x2_gm4_bias0_lnt_pft_0
+   206.60   3586.0us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   210.47    503.1us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   211.12    467.4us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   211.58    569.0us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   212.36    315.6us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   212.76    160.4us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   221.27    213.3us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   221.49     77.2us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   222.00   1871.9us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   231.73    569.0us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   232.50    131.9us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   232.67    765.5us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   233.54   3792.2us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   237.64    511.1us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   238.32    469.2us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   238.79    592.6us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   239.59    326.9us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   240.00    167.6us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   243.51    208.2us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   243.72     75.3us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   244.23   1890.1us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   253.45    579.2us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   254.24    134.2us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   254.41    773.9us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   255.29   3824.9us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   259.40    512.8us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   260.05    469.4us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   260.52    595.6us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   261.33    326.6us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   261.75    168.9us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   265.19    211.8us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   265.40     76.0us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   265.91   1743.8us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   275.53    575.4us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   276.31    133.6us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   276.48    780.1us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   277.36   3757.3us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   281.42    510.8us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   282.10    470.7us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   282.57    586.6us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   283.37    316.6us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   283.77    163.2us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   287.25    208.8us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   287.46     75.2us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   287.99   3339.1us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   297.28    576.8us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   298.06    132.0us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   298.23    781.5us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   299.11   3697.4us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   303.10    506.8us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   303.74    466.7us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   304.21    565.1us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   304.99    313.7us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   305.38    162.7us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   309.29    209.1us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   309.50     74.6us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   310.04   3665.9us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   319.80    569.0us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   320.58    130.2us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   320.74    773.1us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   321.62   3635.4us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   325.56    502.1us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   326.23    467.5us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   326.69    587.2us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   327.49    315.2us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   327.89    163.0us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   331.66    210.0us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   331.87     74.4us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   332.39   2245.8us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   341.79    266.2us  grid=[16384, 1, 1] blk=[256, 1, 1]  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, true>(std::bfloat16_t*, std::bflo
+   342.06   2248.2us  grid=[393216, 1, 1] blk=[256, 1, 1]  _engram_gather_kernel
+   344.40   1887.4us  grid=[6400, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k6144
+   346.29    450.1us  grid=[65536, 1, 1] blk=[256, 1, 1]  _engram_gate_kernel
+   347.60    157.4us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   347.80    884.1us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   348.81    147.1us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT256x256x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AG
+   349.01     10.7us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x64x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGS
+   349.06     98.3us  grid=[1024, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   349.24     47.0us  grid=[256, 1, 1] blk=[256, 1, 1]  hgemm_bf16_t64x32x256x3_ks1_w2x1x2_gm4_bias0_lnt_pft_0
+   359.92   3632.7us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   363.86    502.9us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   364.50    464.0us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   364.96    567.5us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   365.74    312.4us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   366.13    160.5us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   374.50    214.9us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   374.72     77.2us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   375.27   2134.1us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   385.90    585.3us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   386.70    132.5us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   386.87    781.3us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   387.75   3795.7us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   391.84    508.8us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   392.49    473.7us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   392.96    583.0us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   393.77    327.8us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   394.18    170.6us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   397.73    214.8us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   397.95     75.9us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   398.47   2730.7us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   406.80    572.6us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   407.58    132.8us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   407.75    776.1us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   408.63   3697.2us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   412.62    511.7us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   413.31    468.0us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   413.77    576.0us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   414.56    313.0us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   414.95    162.5us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   418.66    215.2us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   418.88     75.8us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   419.40   3752.0us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   429.29    580.7us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   430.08    132.2us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   430.25    783.2us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   431.13   3765.5us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   435.19    509.2us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   435.84    468.0us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   436.31    584.5us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   437.11    326.3us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   437.53    166.8us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   441.27    210.0us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   441.48     76.2us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   442.00   1344.5us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   451.87    573.0us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   452.66    133.2us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   452.82    779.2us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   453.71   3785.9us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   457.80    521.1us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   458.48    469.6us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   458.95    591.6us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   459.76    331.7us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   460.18    171.3us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   463.63    211.2us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   463.84     76.2us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   464.40   2046.9us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   474.95    578.3us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   475.74    133.4us  grid=[448, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   475.91    781.7us  grid=[8192, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k1280
+   476.80   3881.4us  grid=[16384, 1, 1] blk=[512, 1, 1]  void opus_mla_v4_prefill_a16w16_16mx8_32nx1_kernel<opus_mla_v4_prefill_a16w16_16mx8_32nx1_
+   480.97    520.8us  grid=[2048, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t256x256x128_w1x4_nb2_sk1_b8_s32_32x32_bd1_xcd
+   481.63    476.5us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k8192
+   482.10    586.8us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   482.91    326.9us  grid=[1152, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k5120
+   483.32    166.9us  grid=[1280, 1, 1] blk=[512, 1, 1]  flydsl_mxfp8_gemm_256x256_x4_k2304
+   486.79    211.3us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT384x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   487.00     76.2us  grid=[65536, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   487.51   2398.6us  grid=[36, 6528, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t64x128x256_pm1_async_gui_v33
+   495.83    571.6us  grid=[80, 16, 1] blk=[512, 1, 1]  void sglang::mhc_boundary_hip::hc_boundary_prefill_kernel<true>(sglang::mhc_boundary_hip::
+   496.63     86.1us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x128x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS
+   496.75     10.1us  grid=[65536, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x64x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGS
+   496.84     11.2us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   496.85     13.4us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   496.89      6.4us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   496.90      5.1us  grid=[4, 8, 1] blk=[256, 1, 1]  hgemm_bf16_t32x32x64x8_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   497.14     39.0us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   497.18     13.5us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   497.20     21.4us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   497.24     18.6us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   497.27     11.2us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   497.42     10.1us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   497.43      7.6us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   497.46    126.2us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   497.73     11.2us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   497.75     14.1us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   497.77     39.1us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   497.81     12.5us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   497.83     21.2us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   497.87     16.6us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   497.89     11.0us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   497.96      9.8us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   497.97      6.6us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   498.00    136.9us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   498.29     10.8us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   498.31     13.4us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   498.33     38.2us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   498.37     12.6us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   498.39     22.2us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   498.43     18.7us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   498.45     11.0us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   498.52     10.0us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   498.53      6.6us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   498.56    109.4us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   498.86     10.8us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   498.87     13.4us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   498.89     38.0us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   498.93     13.1us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   498.95     21.2us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   498.99     16.5us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   499.01     11.1us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   499.09     10.2us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   499.10      6.6us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   499.13    143.5us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   499.44     11.0us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   499.45     13.8us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   499.49      6.3us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   499.50      5.2us  grid=[4, 8, 1] blk=[256, 1, 1]  hgemm_bf16_t32x32x64x8_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   499.55     37.9us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   499.59     12.9us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   499.61     22.6us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   499.65     19.0us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   499.67     11.4us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   499.76     10.1us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   499.77      7.0us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   499.79    125.6us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   500.10     10.9us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   500.11     14.2us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   500.13     37.5us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   500.17     13.6us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   500.19     21.1us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   500.23     16.5us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   500.25     11.0us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   500.33      9.8us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   500.34      6.8us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   500.37    118.2us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   500.67     11.0us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   500.69     13.7us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   500.71     37.2us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   500.75     12.6us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   500.76     22.6us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   500.80     18.9us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   500.83     11.2us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   500.90     10.0us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   500.91      6.6us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   500.94    141.9us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   501.25     10.9us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   501.26     13.7us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   501.28     37.5us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   501.32     12.9us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   501.34     21.0us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   501.38     16.5us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   501.40     10.8us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   501.47      9.9us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   501.48      6.6us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   501.51    148.8us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   501.83     11.2us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   501.84     13.6us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   501.88      6.2us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   501.89      5.2us  grid=[4, 8, 1] blk=[256, 1, 1]  hgemm_bf16_t32x32x64x8_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   501.94     37.5us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   501.98     12.6us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   502.00     22.2us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   502.04     18.6us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   502.06     11.5us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   502.15      9.7us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   502.16      7.0us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   502.18    133.4us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   502.48     11.1us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   502.49     13.6us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   502.51     37.8us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   502.55     12.5us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   502.57     21.1us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   502.61     16.6us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   502.63     10.9us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   502.71      9.8us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   502.72      6.7us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   502.75    141.8us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   503.06     11.0us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   503.07     13.3us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   503.09     37.1us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   503.13     12.4us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   503.15     22.1us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   503.19     18.8us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   503.21     11.2us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   503.28     10.1us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   503.29      7.5us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   503.32    142.6us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   503.63     11.0us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   503.64     13.4us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   503.66     37.0us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   503.70     12.7us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   503.72     21.2us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   503.76     16.5us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   503.78     10.8us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   503.85      9.9us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   503.86      6.7us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   503.89    133.4us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   504.20     11.0us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   504.21     13.3us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   504.25      6.2us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   504.26      5.3us  grid=[4, 8, 1] blk=[256, 1, 1]  hgemm_bf16_t32x32x64x8_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   504.31     36.8us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   504.35     12.5us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   504.37     22.4us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   504.41     18.6us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   504.44     11.0us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   504.51     10.1us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   504.52      6.6us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   504.54    152.0us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   504.87     10.9us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   504.88     13.4us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   504.90     37.1us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   504.94     13.0us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   504.96     20.7us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   505.00     16.2us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   505.02     10.9us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   505.09      9.8us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   505.10      6.8us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   505.13    169.1us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   505.47     11.2us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   505.49     13.5us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   505.51     36.8us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   505.55     12.7us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   505.57     22.0us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   505.61     18.2us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   505.63     10.6us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   505.70     10.0us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   505.71      6.6us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   505.73    141.8us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   506.04     11.2us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   506.06     13.3us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   506.08     36.8us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   506.12     12.8us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   506.14     20.5us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   506.17     16.5us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   506.20     10.9us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   506.27     10.2us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   506.28      6.5us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   506.31    132.8us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   506.64     11.0us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   506.65     13.1us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   506.69      6.2us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   506.70      4.9us  grid=[4, 8, 1] blk=[256, 1, 1]  hgemm_bf16_t32x32x64x8_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   506.75     36.0us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   506.79     12.4us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   506.80     22.6us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   506.84     18.6us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   506.87     10.8us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   506.94      9.9us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   506.95      7.1us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   506.98    111.8us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   507.27      5.4us  grid=[128, 5, 1] blk=[256, 1, 1]  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfl
+   507.31     11.1us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   507.33     13.8us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   507.35     36.4us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   507.39     12.4us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   507.40     20.8us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   507.44     16.5us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   507.46     10.9us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   507.54      9.7us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   507.55      6.9us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   507.58    144.7us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   507.87      4.9us  grid=[128, 5, 1] blk=[256, 1, 1]  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfl
+   507.91     11.3us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   507.92     13.3us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   507.94     36.7us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   507.98     13.2us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   508.00     22.5us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   508.04     18.0us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   508.06     10.9us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   508.14     10.1us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   508.15      6.6us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   508.18    151.4us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   508.48      5.0us  grid=[128, 5, 1] blk=[256, 1, 1]  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfl
+   508.51     11.0us  grid=[224, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   508.53     13.2us  grid=[256, 1, 1] blk=[512, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_
+   508.55     36.5us  grid=[128, 1, 2] blk=[512, 1, 1]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPAR
+   508.59     14.0us  grid=[256, 1, 1] blk=[256, 1, 1]  bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_b8_s32_32x32_xcd
+   508.61     20.7us  grid=[480, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   508.65     16.3us  grid=[432, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SC
+   508.67     10.9us  grid=[160, 1, 1] blk=[256, 1, 1]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SC
+   508.74      9.8us  grid=[64, 4, 1] blk=[256, 1, 1]  hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+   508.75      6.9us  grid=[512, 1, 1] blk=[64, 1, 1]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 
+   508.78    154.4us  grid=[36, 480, 1] blk=[256, 1, 1]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33
+   509.08      6.0us  grid=[128, 5, 1] blk=[256, 1, 1]  void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfl
+   509.09      5.1us  grid=[128, 5, 1] blk=[256, 1, 1]  _mhc_combine_kernel
+   509.12    196.1us  grid=[129280, 1, 1] blk=[256, 1, 1]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x16x128_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGS

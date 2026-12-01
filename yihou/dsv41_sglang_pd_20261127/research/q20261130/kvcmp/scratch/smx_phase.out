@@ -1,0 +1,262 @@
+===== warmup_metrics
+infera_engine_kv_cache_usage :28700/metrics {'disagg_mode': 'decode', 'engine': 'vllm', 'worker_id': '10.245.149.241:31301'} {'avg': 0.0026, 'p50': 0.0, 'p90': 0.0075, 'max': 0.1572}
+infera_engine_kv_cache_usage :28700/metrics {'disagg_mode': 'prefill', 'engine': 'vllm', 'worker_id': '10.245.149.241:31300'} {'avg': 0.0976, 'p50': 0.0143, 'p90': 0.1848, 'max': 0.9524}
+infera_prefix_cache_blocks :28700/metrics {} {'total': 9807890.0, 'rate': 4476.0503}
+infera_prefix_cache_blocks :28700/metrics {} {'total': 9807890.0, 'rate': 4476.0503}
+infera_prefix_cache_blocks_hit :28700/metrics {} {'total': 0.0, 'rate': 0.0}
+infera_prefix_cache_blocks_hit :28700/metrics {} {'total': 8125202.0, 'rate': 3708.1179}
+vllm:external_prefix_cache_hits :31300/metrics {'engine': '0'} {'total': 1312182784.0, 'rate': 598835.2984}
+vllm:external_prefix_cache_hits :31300/metrics {'engine': '1'} {'total': 429807616.0, 'rate': 196149.4809}
+vllm:external_prefix_cache_hits :31301/metrics {'engine': '0'} {'total': 699758745.0, 'rate': 319340.3585}
+vllm:external_prefix_cache_hits :31301/metrics {'engine': '1'} {'total': 556095232.0, 'rate': 253778.3944}
+vllm:external_prefix_cache_queries :31300/metrics {'engine': '0'} {'total': 1435785660.0, 'rate': 655243.4193}
+vllm:external_prefix_cache_queries :31300/metrics {'engine': '1'} {'total': 527227791.0, 'rate': 240608.7135}
+vllm:external_prefix_cache_queries :31301/metrics {'engine': '0'} {'total': 699762822.0, 'rate': 319342.2191}
+vllm:external_prefix_cache_queries :31301/metrics {'engine': '1'} {'total': 556098240.0, 'rate': 253779.7671}
+vllm:kv_cache_usage_perc :28700/metrics {'engine': '0', 'worker_id': '10.245.149.241:31300'} {'avg': 0.0815, 'p50': 0.0139, 'p90': 0.2023, 'max': 0.9326}
+vllm:kv_cache_usage_perc :28700/metrics {'engine': '0', 'worker_id': '10.245.149.241:31301'} {'avg': 0.0, 'p50': 0.0, 'p90': 0.0, 'max': 0.0}
+vllm:kv_cache_usage_perc :28700/metrics {'engine': '1', 'worker_id': '10.245.149.241:31300'} {'avg': 0.0062, 'p50': 0.0062, 'p90': 0.0062, 'max': 0.0062}
+vllm:kv_cache_usage_perc :28700/metrics {'engine': '1', 'worker_id': '10.245.149.241:31301'} {'avg': 0.0, 'p50': 0.0, 'p90': 0.0, 'max': 0.0}
+vllm:kv_cache_usage_perc :31300/metrics {'engine': '0'} {'avg': 0.0815, 'p50': 0.0138, 'p90': 0.2023, 'max': 0.9407}
+vllm:kv_cache_usage_perc :31300/metrics {'engine': '1'} {'avg': 0.1136, 'p50': 0.014, 'p90': 0.246, 'max': 0.9775}
+vllm:kv_cache_usage_perc :31301/metrics {'engine': '0'} {'avg': 0.0027, 'p50': 0.0, 'p90': 0.0084, 'max': 0.1555}
+vllm:kv_cache_usage_perc :31301/metrics {'engine': '1'} {'avg': 0.0024, 'p50': 0.0, 'p90': 0.0073, 'max': 0.1736}
+vllm:mooncake_bytes_transferred :31300/metrics {'engine': '0'} {'avg': 384914558.7243, 'count': 2408, 'sum': 926874257408.0}
+vllm:mooncake_bytes_transferred :31300/metrics {'engine': '1'} {'avg': 398274532.8335, 'count': 2337, 'sum': 930767583232.0}
+vllm:mooncake_bytes_transferred :31301/metrics {'engine': '0'} {'count': 0}
+vllm:mooncake_bytes_transferred :31301/metrics {'engine': '1'} {'count': 0}
+vllm:mooncake_xfer_time_seconds :31300/metrics {'engine': '0'} {'avg': 0.0379, 'count': 2408, 'sum': 91.1834}
+vllm:mooncake_xfer_time_seconds :31300/metrics {'engine': '1'} {'avg': 0.0332, 'count': 2337, 'sum': 77.5131}
+vllm:mooncake_xfer_time_seconds :31301/metrics {'engine': '0'} {'count': 0}
+vllm:mooncake_xfer_time_seconds :31301/metrics {'engine': '1'} {'count': 0}
+vllm:num_preemptions :31300/metrics {'engine': '0'} {'total': 0.0, 'rate': 0.0}
+vllm:num_preemptions :31300/metrics {'engine': '1'} {'total': 0.0, 'rate': 0.0}
+vllm:num_preemptions :31301/metrics {'engine': '0'} {'total': 0.0, 'rate': 0.0}
+vllm:num_preemptions :31301/metrics {'engine': '1'} {'total': 0.0, 'rate': 0.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '0', 'stage': 'completed_waiting'} {'avg': 12.174, 'p50': 0.0, 'p90': 14.0, 'max': 250.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '0', 'stage': 'in_progress'} {'avg': 2.729, 'p50': 0.0, 'p90': 0.0, 'max': 253.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '0', 'stage': 'waiting_to_start'} {'avg': 0.0099, 'p50': 0.0, 'p90': 0.0, 'max': 2.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '1', 'stage': 'completed_waiting'} {'avg': 24.7429, 'p50': 0.0, 'p90': 39.0, 'max': 276.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '1', 'stage': 'in_progress'} {'avg': 1.7319, 'p50': 0.0, 'p90': 0.0, 'max': 277.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '1', 'stage': 'waiting_to_start'} {'avg': 0.1578, 'p50': 0.0, 'p90': 0.0, 'max': 2.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '0', 'stage': 'completed_waiting'} {'avg': 0.0231, 'p50': 0.0, 'p90': 0.0, 'max': 12.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '0', 'stage': 'in_progress'} {'avg': 0.7366, 'p50': 0.0, 'p90': 2.0, 'max': 59.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '0', 'stage': 'waiting_to_start'} {'avg': 0.002, 'p50': 0.0, 'p90': 0.0, 'max': 5.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '1', 'stage': 'completed_waiting'} {'avg': 0.019, 'p50': 0.0, 'p90': 0.0, 'max': 5.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '1', 'stage': 'in_progress'} {'avg': 0.6267, 'p50': 0.0, 'p90': 2.0, 'max': 59.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '1', 'stage': 'waiting_to_start'} {'avg': 0.0027, 'p50': 0.0, 'p90': 0.0, 'max': 7.0}
+vllm:num_requests_running :28700/metrics {'engine': '0', 'worker_id': '10.245.149.241:31300'} {'avg': 1.7325, 'p50': 1.0, 'p90': 4.0, 'max': 17.0}
+vllm:num_requests_running :28700/metrics {'engine': '0', 'worker_id': '10.245.149.241:31301'} {'avg': 0.0, 'p50': 0.0, 'p90': 0.0, 'max': 0.0}
+vllm:num_requests_running :28700/metrics {'engine': '1', 'worker_id': '10.245.149.241:31300'} {'avg': 1.0, 'p50': 1.0, 'p90': 1.0, 'max': 1.0}
+vllm:num_requests_running :28700/metrics {'engine': '1', 'worker_id': '10.245.149.241:31301'} {'avg': 0.0, 'p50': 0.0, 'p90': 0.0, 'max': 0.0}
+vllm:num_requests_running :31300/metrics {'engine': '0'} {'avg': 1.7228, 'p50': 1.0, 'p90': 4.0, 'max': 17.0}
+vllm:num_requests_running :31300/metrics {'engine': '1'} {'avg': 1.5114, 'p50': 1.0, 'p90': 2.0, 'max': 14.0}
+vllm:num_requests_running :31301/metrics {'engine': '0'} {'avg': 0.1127, 'p50': 0.0, 'p90': 0.0, 'max': 6.0}
+vllm:num_requests_running :31301/metrics {'engine': '1'} {'avg': 0.095, 'p50': 0.0, 'p90': 0.0, 'max': 53.0}
+vllm:num_requests_waiting :28700/metrics {'engine': '0', 'worker_id': '10.245.149.241:31300'} {'avg': 11.0, 'p50': 11.0, 'p90': 11.0, 'max': 11.0}
+vllm:num_requests_waiting :28700/metrics {'engine': '0', 'worker_id': '10.245.149.241:31301'} {'avg': 0.0, 'p50': 0.0, 'p90': 0.0, 'max': 0.0}
+vllm:num_requests_waiting :28700/metrics {'engine': '1', 'worker_id': '10.245.149.241:31300'} {'avg': 184.733, 'p50': 191.0, 'p90': 395.0, 'max': 452.0}
+vllm:num_requests_waiting :28700/metrics {'engine': '1', 'worker_id': '10.245.149.241:31301'} {'avg': 0.0, 'p50': 0.0, 'p90': 0.0, 'max': 0.0}
+vllm:num_requests_waiting :31300/metrics {'engine': '0'} {'avg': 182.4285, 'p50': 183.0, 'p90': 362.0, 'max': 493.0}
+vllm:num_requests_waiting :31300/metrics {'engine': '1'} {'avg': 184.601, 'p50': 190.0, 'p90': 395.0, 'max': 452.0}
+vllm:num_requests_waiting :31301/metrics {'engine': '0'} {'avg': 0.7617, 'p50': 0.0, 'p90': 3.0, 'max': 59.0}
+vllm:num_requests_waiting :31301/metrics {'engine': '1'} {'avg': 0.6484, 'p50': 0.0, 'p90': 2.0, 'max': 59.0}
+vllm:num_requests_waiting_by_reason :31300/metrics {'engine': '0', 'reason': 'capacity'} {'avg': 167.5207, 'p50': 142.0, 'p90': 352.0, 'max': 491.0}
+vllm:num_requests_waiting_by_reason :31300/metrics {'engine': '0', 'reason': 'deferred'} {'avg': 14.9078, 'p50': 0.0, 'p90': 29.0, 'max': 253.0}
+vllm:num_requests_waiting_by_reason :31300/metrics {'engine': '1', 'reason': 'capacity'} {'avg': 158.0637, 'p50': 127.0, 'p90': 380.0, 'max': 452.0}
+vllm:num_requests_waiting_by_reason :31300/metrics {'engine': '1', 'reason': 'deferred'} {'avg': 26.5373, 'p50': 0.0, 'p90': 53.5, 'max': 277.0}
+vllm:num_requests_waiting_by_reason :31301/metrics {'engine': '0', 'reason': 'capacity'} {'avg': 0.002, 'p50': 0.0, 'p90': 0.0, 'max': 5.0}
+vllm:num_requests_waiting_by_reason :31301/metrics {'engine': '0', 'reason': 'deferred'} {'avg': 0.7597, 'p50': 0.0, 'p90': 3.0, 'max': 59.0}
+vllm:num_requests_waiting_by_reason :31301/metrics {'engine': '1', 'reason': 'capacity'} {'avg': 0.0027, 'p50': 0.0, 'p90': 0.0, 'max': 7.0}
+vllm:num_requests_waiting_by_reason :31301/metrics {'engine': '1', 'reason': 'deferred'} {'avg': 0.6457, 'p50': 0.0, 'p90': 2.0, 'max': 59.0}
+vllm:prefix_cache_hits :31300/metrics {'engine': '0'} {'total': 361418752.0, 'rate': 164939.1448}
+vllm:prefix_cache_hits :31300/metrics {'engine': '1'} {'total': 315072256.0, 'rate': 143788.1907}
+vllm:prefix_cache_hits :31301/metrics {'engine': '0'} {'total': 0.0, 'rate': 0.0}
+vllm:prefix_cache_hits :31301/metrics {'engine': '1'} {'total': 0.0, 'rate': 0.0}
+vllm:prefix_cache_queries :31300/metrics {'engine': '0'} {'total': 1797204412.0, 'rate': 820182.5641}
+vllm:prefix_cache_queries :31300/metrics {'engine': '1'} {'total': 842300047.0, 'rate': 384396.9043}
+vllm:prefix_cache_queries :31301/metrics {'engine': '0'} {'total': 0.0, 'rate': 0.0}
+vllm:prefix_cache_queries :31301/metrics {'engine': '1'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '0', 'source': 'external_kv_transfer'} {'total': 198410112.0, 'rate': 90547.5823}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '0', 'source': 'local_cache_hit'} {'total': 333696000.0, 'rate': 152287.4299}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '0', 'source': 'local_compute'} {'total': 94129852.0, 'rate': 42957.6418}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '1', 'source': 'external_kv_transfer'} {'total': 221260928.0, 'rate': 100975.9124}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '1', 'source': 'local_cache_hit'} {'total': 314799616.0, 'rate': 143663.7672}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '1', 'source': 'local_compute'} {'total': 93557469.0, 'rate': 42696.4258}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '0', 'source': 'external_kv_transfer'} {'total': 699758745.0, 'rate': 319340.3585}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '0', 'source': 'local_cache_hit'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '0', 'source': 'local_compute'} {'total': 4077.0, 'rate': 1.8606}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '1', 'source': 'external_kv_transfer'} {'total': 556095232.0, 'rate': 253778.3944}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '1', 'source': 'local_cache_hit'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '1', 'source': 'local_compute'} {'total': 3008.0, 'rate': 1.3727}
+vllm:prompt_tokens_cached :31300/metrics {'engine': '0'} {'total': 532106112.0, 'rate': 242835.0122}
+vllm:prompt_tokens_cached :31300/metrics {'engine': '1'} {'total': 536060544.0, 'rate': 244639.6796}
+vllm:prompt_tokens_cached :31301/metrics {'engine': '0'} {'total': 699758745.0, 'rate': 319340.3585}
+vllm:prompt_tokens_cached :31301/metrics {'engine': '1'} {'total': 556095232.0, 'rate': 253778.3944}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '0', 'source': 'device'} {'total': 361418752.0, 'rate': 164939.1448}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '0', 'source': 'disk'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '0', 'source': 'external_unspecified'} {'total': 1312182784.0, 'rate': 598835.2984}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '0', 'source': 'host'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '0', 'source': 'p2p'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '1', 'source': 'device'} {'total': 315072256.0, 'rate': 143788.1907}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '1', 'source': 'disk'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '1', 'source': 'external_unspecified'} {'total': 429807616.0, 'rate': 196149.4809}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '1', 'source': 'host'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '1', 'source': 'p2p'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '0', 'source': 'device'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '0', 'source': 'disk'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '0', 'source': 'external_unspecified'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '0', 'source': 'host'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '0', 'source': 'p2p'} {'total': 699758745.0, 'rate': 319340.3585}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '1', 'source': 'device'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '1', 'source': 'disk'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '1', 'source': 'external_unspecified'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '1', 'source': 'host'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '1', 'source': 'p2p'} {'total': 556095232.0, 'rate': 253778.3944}
+vllm:request_num_preemptions :31300/metrics {'engine': '0'} {'avg': 0.0, 'count': 3667, 'sum': 0.0}
+vllm:request_num_preemptions :31300/metrics {'engine': '1'} {'avg': 0.0, 'count': 3418, 'sum': 0.0}
+vllm:request_num_preemptions :31301/metrics {'engine': '0'} {'avg': 0.0, 'count': 4077, 'sum': 0.0}
+vllm:request_num_preemptions :31301/metrics {'engine': '1'} {'avg': 0.0, 'count': 3008, 'sum': 0.0}
+vllm:umbp_transfer_bytes :31300/metrics {'engine': '0', 'operation': 'load'} {'total': 288885123072.0, 'rate': 132446939.2659}
+vllm:umbp_transfer_bytes :31300/metrics {'engine': '0', 'operation': 'store'} {'total': 582934503424.0, 'rate': 266031349.8687}
+vllm:umbp_transfer_bytes :31300/metrics {'engine': '1', 'operation': 'load'} {'total': 322155911168.0, 'rate': 148929256.1383}
+vllm:umbp_transfer_bytes :31300/metrics {'engine': '1', 'operation': 'store'} {'total': 581527238656.0, 'rate': 266453344.7496}
+vllm:umbp_transfer_completed :31300/metrics {'engine': '0', 'operation': 'load'} {'total': 1550079.0, 'rate': 710.6743}
+vllm:umbp_transfer_completed :31300/metrics {'engine': '0', 'operation': 'store'} {'total': 3127868.0, 'rate': 1427.4519}
+vllm:umbp_transfer_completed :31300/metrics {'engine': '1', 'operation': 'load'} {'total': 1728601.0, 'rate': 799.1139}
+vllm:umbp_transfer_completed :31300/metrics {'engine': '1', 'operation': 'store'} {'total': 3120317.0, 'rate': 1429.7162}
+vllm:umbp_transfer_failed :31300/metrics {'engine': '0', 'operation': 'load'} {'total': 8701349.0, 'rate': 3989.361}
+vllm:umbp_transfer_failed :31300/metrics {'engine': '0', 'operation': 'store'} {'total': 380891.0, 'rate': 173.8256}
+vllm:umbp_transfer_failed :31300/metrics {'engine': '1', 'operation': 'load'} {'total': 1629271.0, 'rate': 753.1947}
+vllm:umbp_transfer_failed :31300/metrics {'engine': '1', 'operation': 'store'} {'total': 23515.0, 'rate': 10.7745}
+vllm:umbp_transfer_submitted :31300/metrics {'engine': '0', 'operation': 'load'} {'total': 10251066.0, 'rate': 4699.8693}
+vllm:umbp_transfer_submitted :31300/metrics {'engine': '0', 'operation': 'store'} {'total': 3508759.0, 'rate': 1601.2775}
+vllm:umbp_transfer_submitted :31300/metrics {'engine': '1', 'operation': 'load'} {'total': 3357868.0, 'rate': 1552.3067}
+vllm:umbp_transfer_submitted :31300/metrics {'engine': '1', 'operation': 'store'} {'total': 3143832.0, 'rate': 1440.4907}
+keys sample ['http_request_duration_highr_seconds', 'http_request_duration_seconds', 'http_requests', 'infera_active_workers', 'infera_engine_kv_cache_usage']
+===== metrics
+infera_engine_kv_cache_usage :28700/metrics {'disagg_mode': 'decode', 'engine': 'vllm', 'worker_id': '10.245.149.241:31301'} {'avg': 0.5945, 'p50': 0.6523, 'p90': 0.7076, 'max': 0.7857}
+infera_engine_kv_cache_usage :28700/metrics {'disagg_mode': 'prefill', 'engine': 'vllm', 'worker_id': '10.245.149.241:31300'} {'avg': 0.0338, 'p50': 0.0311, 'p90': 0.0566, 'max': 0.2431}
+infera_prefix_cache_blocks :28700/metrics {} {'total': 55465078.0, 'rate': 15236.5568}
+infera_prefix_cache_blocks :28700/metrics {} {'total': 55465078.0, 'rate': 15236.5568}
+infera_prefix_cache_blocks_hit :28700/metrics {} {'total': 0.0, 'rate': 0.0}
+infera_prefix_cache_blocks_hit :28700/metrics {} {'total': 45649983.0, 'rate': 12540.2971}
+vllm:external_prefix_cache_hits :31300/metrics {'engine': '0'} {'total': 532367488.0, 'rate': 146245.0063}
+vllm:external_prefix_cache_hits :31300/metrics {'engine': '1'} {'total': 438944384.0, 'rate': 120581.0378}
+vllm:external_prefix_cache_hits :31301/metrics {'engine': '0'} {'total': 3566625434.0, 'rate': 979770.9478}
+vllm:external_prefix_cache_hits :31301/metrics {'engine': '1'} {'total': 3536477540.0, 'rate': 971489.1613}
+vllm:external_prefix_cache_queries :31300/metrics {'engine': '0'} {'total': 670138485.0, 'rate': 184091.6457}
+vllm:external_prefix_cache_queries :31300/metrics {'engine': '1'} {'total': 581036681.0, 'rate': 159614.768}
+vllm:external_prefix_cache_queries :31301/metrics {'engine': '0'} {'total': 3566653763.0, 'rate': 979778.73}
+vllm:external_prefix_cache_queries :31301/metrics {'engine': '1'} {'total': 3536505452.0, 'rate': 971496.8288}
+vllm:kv_cache_usage_perc :28700/metrics {'engine': '0', 'worker_id': '10.245.149.241:31300'} {'avg': 0.0345, 'p50': 0.0281, 'p90': 0.066, 'max': 0.3465}
+vllm:kv_cache_usage_perc :31300/metrics {'engine': '0'} {'avg': 0.0344, 'p50': 0.0281, 'p90': 0.0658, 'max': 0.3465}
+vllm:kv_cache_usage_perc :31300/metrics {'engine': '1'} {'avg': 0.033, 'p50': 0.0265, 'p90': 0.0637, 'max': 0.2972}
+vllm:kv_cache_usage_perc :31301/metrics {'engine': '0'} {'avg': 0.5962, 'p50': 0.6502, 'p90': 0.7254, 'max': 0.8198}
+vllm:kv_cache_usage_perc :31301/metrics {'engine': '1'} {'avg': 0.593, 'p50': 0.6443, 'p90': 0.715, 'max': 0.8355}
+vllm:mooncake_bytes_transferred :31300/metrics {'engine': '0'} {'avg': 431693300.649, 'count': 12765, 'sum': 5510564982784.0}
+vllm:mooncake_bytes_transferred :31300/metrics {'engine': '1'} {'avg': 413275246.7501, 'count': 12251, 'sum': 5063035047936.0}
+vllm:mooncake_bytes_transferred :31301/metrics {'engine': '0'} {'count': 0}
+vllm:mooncake_bytes_transferred :31301/metrics {'engine': '1'} {'count': 0}
+vllm:mooncake_xfer_time_seconds :31300/metrics {'engine': '0'} {'avg': 0.0273, 'count': 12765, 'sum': 347.8779}
+vllm:mooncake_xfer_time_seconds :31300/metrics {'engine': '1'} {'avg': 0.0265, 'count': 12251, 'sum': 325.0261}
+vllm:mooncake_xfer_time_seconds :31301/metrics {'engine': '0'} {'count': 0}
+vllm:mooncake_xfer_time_seconds :31301/metrics {'engine': '1'} {'count': 0}
+vllm:num_preemptions :31300/metrics {'engine': '0'} {'total': 0.0, 'rate': 0.0}
+vllm:num_preemptions :31300/metrics {'engine': '1'} {'total': 0.0, 'rate': 0.0}
+vllm:num_preemptions :31301/metrics {'engine': '0'} {'total': 0.0, 'rate': 0.0}
+vllm:num_preemptions :31301/metrics {'engine': '1'} {'total': 0.0, 'rate': 0.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '0', 'stage': 'completed_waiting'} {'avg': 0.5205, 'p50': 0.0, 'p90': 2.0, 'max': 18.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '0', 'stage': 'in_progress'} {'avg': 0.576, 'p50': 0.0, 'p90': 2.0, 'max': 31.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '0', 'stage': 'waiting_to_start'} {'avg': 0.0, 'p50': 0.0, 'p90': 0.0, 'max': 0.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '1', 'stage': 'completed_waiting'} {'avg': 0.6418, 'p50': 0.0, 'p90': 2.0, 'max': 29.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '1', 'stage': 'in_progress'} {'avg': 0.4911, 'p50': 0.0, 'p90': 2.0, 'max': 29.0}
+vllm:num_requests_kv_fetch_by_stage :31300/metrics {'engine': '1', 'stage': 'waiting_to_start'} {'avg': 0.0, 'p50': 0.0, 'p90': 0.0, 'max': 0.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '0', 'stage': 'completed_waiting'} {'avg': 0.7504, 'p50': 0.0, 'p90': 3.0, 'max': 15.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '0', 'stage': 'in_progress'} {'avg': 2.3068, 'p50': 2.0, 'p90': 6.0, 'max': 51.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '0', 'stage': 'waiting_to_start'} {'avg': 0.7312, 'p50': 0.0, 'p90': 3.0, 'max': 16.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '1', 'stage': 'completed_waiting'} {'avg': 0.7198, 'p50': 0.0, 'p90': 3.0, 'max': 17.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '1', 'stage': 'in_progress'} {'avg': 2.3092, 'p50': 2.0, 'p90': 6.0, 'max': 54.0}
+vllm:num_requests_kv_fetch_by_stage :31301/metrics {'engine': '1', 'stage': 'waiting_to_start'} {'avg': 0.7274, 'p50': 0.0, 'p90': 3.0, 'max': 12.0}
+vllm:num_requests_running :28700/metrics {'engine': '0', 'worker_id': '10.245.149.241:31300'} {'avg': 3.4461, 'p50': 3.0, 'p90': 8.0, 'max': 16.0}
+vllm:num_requests_running :31300/metrics {'engine': '0'} {'avg': 3.4477, 'p50': 3.0, 'p90': 8.0, 'max': 16.0}
+vllm:num_requests_running :31300/metrics {'engine': '1'} {'avg': 3.348, 'p50': 2.0, 'p90': 8.0, 'max': 15.0}
+vllm:num_requests_running :31301/metrics {'engine': '0'} {'avg': 208.6056, 'p50': 225.0, 'p90': 254.0, 'max': 281.0}
+vllm:num_requests_running :31301/metrics {'engine': '1'} {'avg': 208.0979, 'p50': 225.0, 'p90': 253.0, 'max': 282.0}
+vllm:num_requests_waiting :28700/metrics {'engine': '1', 'worker_id': '10.245.149.241:31300'} {'avg': 30.2486, 'p50': 16.0, 'p90': 74.0, 'max': 244.0}
+vllm:num_requests_waiting :31300/metrics {'engine': '0'} {'avg': 28.5413, 'p50': 15.0, 'p90': 76.0, 'max': 225.0}
+vllm:num_requests_waiting :31300/metrics {'engine': '1'} {'avg': 30.2743, 'p50': 16.0, 'p90': 74.0, 'max': 244.0}
+vllm:num_requests_waiting :31301/metrics {'engine': '0'} {'avg': 3.7884, 'p50': 3.0, 'p90': 8.0, 'max': 53.0}
+vllm:num_requests_waiting :31301/metrics {'engine': '1'} {'avg': 3.7565, 'p50': 3.0, 'p90': 8.0, 'max': 59.0}
+vllm:num_requests_waiting_by_reason :31300/metrics {'engine': '0', 'reason': 'capacity'} {'avg': 27.4448, 'p50': 14.0, 'p90': 75.0, 'max': 225.0}
+vllm:num_requests_waiting_by_reason :31300/metrics {'engine': '0', 'reason': 'deferred'} {'avg': 1.0965, 'p50': 1.0, 'p90': 3.0, 'max': 33.0}
+vllm:num_requests_waiting_by_reason :31300/metrics {'engine': '1', 'reason': 'capacity'} {'avg': 29.1414, 'p50': 15.0, 'p90': 73.0, 'max': 237.0}
+vllm:num_requests_waiting_by_reason :31300/metrics {'engine': '1', 'reason': 'deferred'} {'avg': 1.1329, 'p50': 1.0, 'p90': 3.0, 'max': 32.0}
+vllm:num_requests_waiting_by_reason :31301/metrics {'engine': '0', 'reason': 'capacity'} {'avg': 0.7312, 'p50': 0.0, 'p90': 3.0, 'max': 16.0}
+vllm:num_requests_waiting_by_reason :31301/metrics {'engine': '0', 'reason': 'deferred'} {'avg': 3.0572, 'p50': 2.0, 'p90': 7.0, 'max': 53.0}
+vllm:num_requests_waiting_by_reason :31301/metrics {'engine': '1', 'reason': 'capacity'} {'avg': 0.7274, 'p50': 0.0, 'p90': 3.0, 'max': 12.0}
+vllm:num_requests_waiting_by_reason :31301/metrics {'engine': '1', 'reason': 'deferred'} {'avg': 3.029, 'p50': 2.0, 'p90': 7.0, 'max': 58.0}
+vllm:prefix_cache_hits :31300/metrics {'engine': '0'} {'total': 3033048064.0, 'rate': 833199.1403}
+vllm:prefix_cache_hits :31300/metrics {'engine': '1'} {'total': 2818878976.0, 'rate': 774365.4204}
+vllm:prefix_cache_hits :31301/metrics {'engine': '0'} {'total': 0.0, 'rate': 0.0}
+vllm:prefix_cache_hits :31301/metrics {'engine': '1'} {'total': 0.0, 'rate': 0.0}
+vllm:prefix_cache_queries :31300/metrics {'engine': '0'} {'total': 3703186805.0, 'rate': 1017290.8563}
+vllm:prefix_cache_queries :31300/metrics {'engine': '1'} {'total': 3399916169.0, 'rate': 933980.3291}
+vllm:prefix_cache_queries :31301/metrics {'engine': '0'} {'total': 0.0, 'rate': 0.0}
+vllm:prefix_cache_queries :31301/metrics {'engine': '1'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '0', 'source': 'external_kv_transfer'} {'total': 532367488.0, 'rate': 146245.0063}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '0', 'source': 'local_cache_hit'} {'total': 3033048064.0, 'rate': 833199.1403}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '0', 'source': 'local_compute'} {'total': 137771253.0, 'rate': 37846.7097}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '1', 'source': 'external_kv_transfer'} {'total': 438944384.0, 'rate': 120581.0378}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '1', 'source': 'local_cache_hit'} {'total': 2818878976.0, 'rate': 774365.4204}
+vllm:prompt_tokens_by_source :31300/metrics {'engine': '1', 'source': 'local_compute'} {'total': 142092809.0, 'rate': 39033.8708}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '0', 'source': 'external_kv_transfer'} {'total': 3566625434.0, 'rate': 979770.9478}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '0', 'source': 'local_cache_hit'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '0', 'source': 'local_compute'} {'total': 28329.0, 'rate': 7.7821}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '1', 'source': 'external_kv_transfer'} {'total': 3536477540.0, 'rate': 971489.1613}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '1', 'source': 'local_cache_hit'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_by_source :31301/metrics {'engine': '1', 'source': 'local_compute'} {'total': 27912.0, 'rate': 7.6676}
+vllm:prompt_tokens_cached :31300/metrics {'engine': '0'} {'total': 3565415552.0, 'rate': 979444.1466}
+vllm:prompt_tokens_cached :31300/metrics {'engine': '1'} {'total': 3257823360.0, 'rate': 894946.4583}
+vllm:prompt_tokens_cached :31301/metrics {'engine': '0'} {'total': 3566625434.0, 'rate': 979770.9478}
+vllm:prompt_tokens_cached :31301/metrics {'engine': '1'} {'total': 3536477540.0, 'rate': 971489.1613}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '0', 'source': 'device'} {'total': 3033048064.0, 'rate': 833199.1403}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '0', 'source': 'disk'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '0', 'source': 'external_unspecified'} {'total': 532367488.0, 'rate': 146245.0063}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '0', 'source': 'host'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '0', 'source': 'p2p'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '1', 'source': 'device'} {'total': 2818878976.0, 'rate': 774365.4204}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '1', 'source': 'disk'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '1', 'source': 'external_unspecified'} {'total': 438944384.0, 'rate': 120581.0378}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '1', 'source': 'host'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31300/metrics {'engine': '1', 'source': 'p2p'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '0', 'source': 'device'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '0', 'source': 'disk'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '0', 'source': 'external_unspecified'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '0', 'source': 'host'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '0', 'source': 'p2p'} {'total': 3566625434.0, 'rate': 979770.9478}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '1', 'source': 'device'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '1', 'source': 'disk'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '1', 'source': 'external_unspecified'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '1', 'source': 'host'} {'total': 0.0, 'rate': 0.0}
+vllm:prompt_tokens_cached_by_source :31301/metrics {'engine': '1', 'source': 'p2p'} {'total': 3536477540.0, 'rate': 971489.1613}
+vllm:request_num_preemptions :31300/metrics {'engine': '0'} {'avg': 0.0, 'count': 28840, 'sum': 0.0}
+vllm:request_num_preemptions :31300/metrics {'engine': '1'} {'avg': 0.0, 'count': 27401, 'sum': 0.0}
+vllm:request_num_preemptions :31301/metrics {'engine': '0'} {'avg': 0.0, 'count': 28329, 'sum': 0.0}
+vllm:request_num_preemptions :31301/metrics {'engine': '1'} {'avg': 0.0, 'count': 27912, 'sum': 0.0}
+vllm:umbp_transfer_bytes :31300/metrics {'engine': '0', 'operation': 'load'} {'total': 775127062528.0, 'rate': 212932729.21}
+vllm:umbp_transfer_bytes :31300/metrics {'engine': '0', 'operation': 'store'} {'total': 4556082212864.0, 'rate': 1251587084.221}
+vllm:umbp_transfer_bytes :31300/metrics {'engine': '1', 'operation': 'load'} {'total': 639103023104.0, 'rate': 175565991.0932}
+vllm:umbp_transfer_bytes :31300/metrics {'engine': '1', 'operation': 'store'} {'total': 4248689629184.0, 'rate': 1167144229.6929}
+vllm:umbp_transfer_completed :31300/metrics {'engine': '0', 'operation': 'load'} {'total': 4159121.0, 'rate': 1142.5391}
+vllm:umbp_transfer_completed :31300/metrics {'engine': '0', 'operation': 'store'} {'total': 24446698.0, 'rate': 6715.6759}
+vllm:umbp_transfer_completed :31300/metrics {'engine': '1', 'operation': 'load'} {'total': 3429253.0, 'rate': 942.0394}
+vllm:umbp_transfer_completed :31300/metrics {'engine': '1', 'operation': 'store'} {'total': 22797313.0, 'rate': 6262.5785}
+vllm:umbp_transfer_failed :31300/metrics {'engine': '0', 'operation': 'load'} {'total': 0.0, 'rate': 0.0}
+vllm:umbp_transfer_failed :31300/metrics {'engine': '0', 'operation': 'store'} {'total': 0.0, 'rate': 0.0}
+vllm:umbp_transfer_failed :31300/metrics {'engine': '1', 'operation': 'load'} {'total': 0.0, 'rate': 0.0}
+vllm:umbp_transfer_failed :31300/metrics {'engine': '1', 'operation': 'store'} {'total': 0.0, 'rate': 0.0}
+vllm:umbp_transfer_submitted :31300/metrics {'engine': '0', 'operation': 'load'} {'total': 4159121.0, 'rate': 1142.5391}
+vllm:umbp_transfer_submitted :31300/metrics {'engine': '0', 'operation': 'store'} {'total': 24446698.0, 'rate': 6715.6759}
+vllm:umbp_transfer_submitted :31300/metrics {'engine': '1', 'operation': 'load'} {'total': 3429253.0, 'rate': 942.0394}
+vllm:umbp_transfer_submitted :31300/metrics {'engine': '1', 'operation': 'store'} {'total': 22797313.0, 'rate': 6262.5785}

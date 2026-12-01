@@ -1,0 +1,743 @@
+===== p0
+  sglang:cached_tokens_total {'cache_source': 'device', 'engine_type': 'prefill'} delta=5102223616 after=5102223616
+  sglang:failed_session_recoveries_total {} delta=1 after=1
+  sglang:generation_tokens_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=9
+  sglang:generation_tokens_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=43519 after=43519
+  sglang:num_aborted_requests_total {'engine_type': 'prefill'} delta=46 after=46
+  sglang:num_requests_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=9
+  sglang:num_requests_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=43538 after=43538
+  sglang:prompt_tokens_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=68
+  sglang:prompt_tokens_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=5677010505 after=5677010505
+  sglang:routing_keys_active {} delta=0 after=0
+  r0 sglang:eviction_duration_seconds[] n=3491 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r1 sglang:eviction_duration_seconds[] n=3591 mean=0.0013 p50=0.001 p90=0.002 p99=0.003
+  r2 sglang:eviction_duration_seconds[] n=3662 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r3 sglang:eviction_duration_seconds[] n=3812 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r0 sglang:kv_transfer_alloc_ms[] n=10522 mean=0.0043 p50=0.500 p90=0.900 p99=0.990
+  r1 sglang:kv_transfer_alloc_ms[] n=12050 mean=0.0045 p50=0.500 p90=0.900 p99=0.990
+  r2 sglang:kv_transfer_alloc_ms[] n=10043 mean=0.0038 p50=0.500 p90=0.900 p99=0.990
+  r3 sglang:kv_transfer_alloc_ms[] n=10887 mean=0.0048 p50=0.500 p90=0.900 p99=0.990
+  r0 sglang:kv_transfer_bootstrap_ms[] n=10522 mean=719.8838 p50=0.887 p90=648.339 p99=2500.000
+  r1 sglang:kv_transfer_bootstrap_ms[] n=12050 mean=642.1184 p50=0.921 p90=634.250 p99=2500.000
+  r2 sglang:kv_transfer_bootstrap_ms[] n=10043 mean=717.1501 p50=0.825 p90=665.376 p99=2500.000
+  r3 sglang:kv_transfer_bootstrap_ms[] n=10887 mean=600.7769 p50=0.888 p90=659.283 p99=2500.000
+  r0 sglang:kv_transfer_latency_ms[] n=10522 mean=2148.6362 p50=543.249 p90=970.538 p99=5000.000
+  r1 sglang:kv_transfer_latency_ms[] n=12050 mean=1930.0366 p50=542.047 p90=965.151 p99=5000.000
+  r2 sglang:kv_transfer_latency_ms[] n=10043 mean=2222.6430 p50=557.237 p90=977.974 p99=5000.000
+  r3 sglang:kv_transfer_latency_ms[] n=10887 mean=1876.6926 p50=545.345 p90=966.831 p99=5000.000
+  r0 sglang:kv_transfer_speed_gb_s[] n=10522 mean=3.4006 p50=0.422 p90=13.782 p99=43.363
+  r1 sglang:kv_transfer_speed_gb_s[] n=12050 mean=3.5531 p50=0.450 p90=15.110 p99=40.478
+  r2 sglang:kv_transfer_speed_gb_s[] n=10043 mean=3.7696 p50=0.442 p90=15.718 p99=45.818
+  r3 sglang:kv_transfer_speed_gb_s[] n=10887 mean=3.5881 p50=0.436 p90=14.656 p99=43.098
+  r0 sglang:kv_transfer_total_mb[] n=10522 mean=219.7970 p50=257.052 p90=484.279 p99=949.164
+  r1 sglang:kv_transfer_total_mb[] n=12050 mean=222.2551 p50=266.272 p90=481.883 p99=964.139
+  r2 sglang:kv_transfer_total_mb[] n=10043 mean=235.0747 p50=265.685 p90=488.925 p99=994.088
+  r3 sglang:kv_transfer_total_mb[] n=10887 mean=222.1938 p50=256.052 p90=483.754 p99=948.479
+  r0 sglang:num_bootstrap_failed_reqs_total[] delta=3.000
+  r1 sglang:num_bootstrap_failed_reqs_total[] delta=5.000
+  r2 sglang:num_bootstrap_failed_reqs_total[] delta=6.000
+  r3 sglang:num_bootstrap_failed_reqs_total[] delta=3.000
+  r2 sglang:num_transfer_failed_reqs_total[] delta=1.000
+  r3 sglang:num_transfer_failed_reqs_total[] delta=16.000
+  r0 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8534 mean=0.6170 p50=0.474 p90=1.088 p99=1.891
+  r0 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=10532 mean=0.7193 p50=0.001 p90=0.475 p99=23.763
+  r0 sglang:per_stage_req_latency_seconds[prefill_forward] n=10522 mean=1.5009 p50=1.146 p90=2.099 p99=13.412
+  r0 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=10522 mean=2.1471 p50=0.424 p90=0.823 p99=53.494
+  r1 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8622 mean=0.6120 p50=0.471 p90=1.057 p99=1.930
+  r1 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=12069 mean=0.6413 p50=0.001 p90=0.473 p99=18.406
+  r1 sglang:per_stage_req_latency_seconds[prefill_forward] n=12052 mean=1.4492 p50=1.140 p90=1.828 p99=13.218
+  r1 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=12050 mean=1.9277 p50=0.415 p90=0.812 p99=43.614
+  r2 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8586 mean=0.6096 p50=0.471 p90=1.058 p99=1.874
+  r2 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=10063 mean=0.7160 p50=0.001 p90=0.478 p99=22.943
+  r2 sglang:per_stage_req_latency_seconds[prefill_forward] n=10044 mean=1.5298 p50=1.146 p90=2.135 p99=13.706
+  r2 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=10043 mean=2.2211 p50=0.427 p90=0.836 p99=55.428
+  r3 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8916 mean=0.6042 p50=0.469 p90=1.050 p99=1.909
+  r3 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=10916 mean=0.5994 p50=0.001 p90=0.474 p99=17.336
+  r3 sglang:per_stage_req_latency_seconds[prefill_forward] n=10903 mean=1.5211 p50=1.145 p90=2.033 p99=14.564
+  r3 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=10887 mean=1.8748 p50=0.419 p90=0.808 p99=51.212
+  r0 sglang:prefill_effective_tokens_total[device_hit] delta=1197955328.000
+  r0 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r0 sglang:prefill_effective_tokens_total[input] delta=140558863.000
+  r0 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[device_hit] delta=1410259712.000
+  r1 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[input] delta=141663845.000
+  r1 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[device_hit] delta=1235807744.000
+  r2 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[input] delta=141340975.000
+  r2 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[device_hit] delta=1258200832.000
+  r3 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[input] delta=146327511.000
+  r3 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r0 sglang:queue_time_seconds[] n=10523 mean=6.7625 p50=0.029 p90=1.802 p99=229.425
+  r1 sglang:queue_time_seconds[] n=12056 mean=5.8719 p50=0.028 p90=0.746 p99=171.268
+  r2 sglang:queue_time_seconds[] n=10046 mean=7.0349 p50=0.030 p90=1.893 p99=184.841
+  r3 sglang:queue_time_seconds[] n=10905 mean=7.3364 p50=0.029 p90=1.230 p99=212.073
+  r0 sglang:realtime_tokens_total[prefill_cache] delta=1197955328.000
+  r0 sglang:realtime_tokens_total[prefill_compute] delta=140558863.000
+  r1 sglang:realtime_tokens_total[prefill_cache] delta=1410259712.000
+  r1 sglang:realtime_tokens_total[prefill_compute] delta=141663845.000
+  r2 sglang:realtime_tokens_total[prefill_cache] delta=1235807744.000
+  r2 sglang:realtime_tokens_total[prefill_compute] delta=141340975.000
+  r3 sglang:realtime_tokens_total[prefill_cache] delta=1258200832.000
+  r3 sglang:realtime_tokens_total[prefill_compute] delta=146327511.000
+  r0 sglang:scheduler_idle_seconds_total[] delta=823.050
+  r1 sglang:scheduler_idle_seconds_total[] delta=822.026
+  r2 sglang:scheduler_idle_seconds_total[] delta=822.685
+  r3 sglang:scheduler_idle_seconds_total[] delta=822.429
+  r0 sglang:scheduler_iterations_total[] delta=1981189.000
+  r1 sglang:scheduler_iterations_total[] delta=1981187.000
+  r2 sglang:scheduler_iterations_total[] delta=1981186.000
+  r3 sglang:scheduler_iterations_total[] delta=1981187.000
+  r0 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1319.203
+  r0 sglang:scheduler_stage_seconds_total[idle] delta=108.333
+  r0 sglang:scheduler_stage_seconds_total[other] delta=33.373
+  r0 sglang:scheduler_stage_seconds_total[process_batch_result] delta=166.734
+  r0 sglang:scheduler_stage_seconds_total[process_input_requests] delta=18.490
+  r0 sglang:scheduler_stage_seconds_total[process_queue] delta=39.180
+  r0 sglang:scheduler_stage_seconds_total[recv_requests] delta=42.402
+  r0 sglang:scheduler_stage_seconds_total[run_batch] delta=4047.277
+  r0 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=45.563
+  r1 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1293.442
+  r1 sglang:scheduler_stage_seconds_total[idle] delta=113.186
+  r1 sglang:scheduler_stage_seconds_total[other] delta=33.927
+  r1 sglang:scheduler_stage_seconds_total[process_batch_result] delta=169.140
+  r1 sglang:scheduler_stage_seconds_total[process_input_requests] delta=20.098
+  r1 sglang:scheduler_stage_seconds_total[process_queue] delta=50.712
+  r1 sglang:scheduler_stage_seconds_total[recv_requests] delta=43.510
+  r1 sglang:scheduler_stage_seconds_total[run_batch] delta=4049.248
+  r1 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=47.023
+  r2 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1330.464
+  r2 sglang:scheduler_stage_seconds_total[idle] delta=107.409
+  r2 sglang:scheduler_stage_seconds_total[other] delta=32.317
+  r2 sglang:scheduler_stage_seconds_total[process_batch_result] delta=153.365
+  r2 sglang:scheduler_stage_seconds_total[process_input_requests] delta=15.868
+  r2 sglang:scheduler_stage_seconds_total[process_queue] delta=36.308
+  r2 sglang:scheduler_stage_seconds_total[recv_requests] delta=41.053
+  r2 sglang:scheduler_stage_seconds_total[run_batch] delta=4058.801
+  r2 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=44.972
+  r3 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1305.820
+  r3 sglang:scheduler_stage_seconds_total[idle] delta=110.212
+  r3 sglang:scheduler_stage_seconds_total[other] delta=33.934
+  r3 sglang:scheduler_stage_seconds_total[process_batch_result] delta=102.621
+  r3 sglang:scheduler_stage_seconds_total[process_input_requests] delta=18.460
+  r3 sglang:scheduler_stage_seconds_total[process_queue] delta=42.103
+  r3 sglang:scheduler_stage_seconds_total[recv_requests] delta=43.135
+  r3 sglang:scheduler_stage_seconds_total[run_batch] delta=4118.838
+  r3 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=45.706
+===== p1
+  sglang:cached_tokens_total {'cache_source': 'device', 'engine_type': 'prefill'} delta=5058769408 after=5058769408
+  sglang:failed_session_recoveries_total {} delta=0 after=0
+  sglang:generation_tokens_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=8
+  sglang:generation_tokens_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=42631 after=42631
+  sglang:num_aborted_requests_total {'engine_type': 'prefill'} delta=44 after=44
+  sglang:num_requests_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=8
+  sglang:num_requests_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=42646 after=42646
+  sglang:prompt_tokens_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=32
+  sglang:prompt_tokens_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=5613278332 after=5613278332
+  sglang:routing_keys_active {} delta=0 after=0
+  r0 sglang:eviction_duration_seconds[] n=3454 mean=0.0011 p50=0.001 p90=0.002 p99=0.003
+  r1 sglang:eviction_duration_seconds[] n=3436 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r2 sglang:eviction_duration_seconds[] n=3350 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r3 sglang:eviction_duration_seconds[] n=3268 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r0 sglang:kv_transfer_alloc_ms[] n=10075 mean=0.0045 p50=0.500 p90=0.900 p99=0.990
+  r1 sglang:kv_transfer_alloc_ms[] n=11644 mean=0.0037 p50=0.500 p90=0.900 p99=0.990
+  r2 sglang:kv_transfer_alloc_ms[] n=10310 mean=0.0037 p50=0.500 p90=0.900 p99=0.990
+  r3 sglang:kv_transfer_alloc_ms[] n=10600 mean=0.0039 p50=0.500 p90=0.900 p99=0.990
+  r0 sglang:kv_transfer_bootstrap_ms[] n=10075 mean=804.7807 p50=0.833 p90=641.124 p99=2500.000
+  r1 sglang:kv_transfer_bootstrap_ms[] n=11644 mean=611.5183 p50=0.881 p90=624.697 p99=2500.000
+  r2 sglang:kv_transfer_bootstrap_ms[] n=10310 mean=716.9103 p50=0.835 p90=628.342 p99=2500.000
+  r3 sglang:kv_transfer_bootstrap_ms[] n=10600 mean=713.6444 p50=0.864 p90=622.030 p99=2500.000
+  r0 sglang:kv_transfer_latency_ms[] n=10075 mean=2391.2058 p50=554.689 p90=976.502 p99=5000.000
+  r1 sglang:kv_transfer_latency_ms[] n=11644 mean=1981.5363 p50=543.277 p90=965.850 p99=5000.000
+  r2 sglang:kv_transfer_latency_ms[] n=10310 mean=2355.1241 p50=557.011 p90=969.494 p99=5000.000
+  r3 sglang:kv_transfer_latency_ms[] n=10600 mean=2561.6653 p50=548.268 p90=970.243 p99=5000.000
+  r0 sglang:kv_transfer_speed_gb_s[] n=10075 mean=3.3133 p50=0.431 p90=12.277 p99=44.736
+  r1 sglang:kv_transfer_speed_gb_s[] n=11644 mean=3.3344 p50=0.431 p90=13.267 p99=42.721
+  r2 sglang:kv_transfer_speed_gb_s[] n=10310 mean=3.3325 p50=0.410 p90=12.590 p99=45.963
+  r3 sglang:kv_transfer_speed_gb_s[] n=10600 mean=3.4982 p50=0.433 p90=13.851 p99=45.253
+  r0 sglang:kv_transfer_total_mb[] n=10075 mean=237.6563 p50=267.155 p90=496.556 p99=993.728
+  r1 sglang:kv_transfer_total_mb[] n=11644 mean=212.9442 p50=245.171 p90=475.546 p99=942.848
+  r2 sglang:kv_transfer_total_mb[] n=10310 mean=229.7927 p50=255.981 p90=495.470 p99=1700.800
+  r3 sglang:kv_transfer_total_mb[] n=10600 mean=228.2402 p50=249.878 p90=494.293 p99=946.708
+  r0 sglang:num_bootstrap_failed_reqs_total[] delta=4.000
+  r1 sglang:num_bootstrap_failed_reqs_total[] delta=1.000
+  r2 sglang:num_bootstrap_failed_reqs_total[] delta=3.000
+  r3 sglang:num_bootstrap_failed_reqs_total[] delta=4.000
+  r0 sglang:num_transfer_failed_reqs_total[] delta=2.000
+  r0 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8451 mean=0.5988 p50=0.465 p90=1.017 p99=1.894
+  r0 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=10089 mean=0.8040 p50=0.001 p90=0.474 p99=24.637
+  r0 sglang:per_stage_req_latency_seconds[prefill_forward] n=10078 mean=1.5248 p50=1.136 p90=2.002 p99=14.349
+  r0 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=10075 mean=2.3896 p50=0.428 p90=0.837 p99=64.888
+  r1 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8356 mean=0.6050 p50=0.467 p90=1.031 p99=1.875
+  r1 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=11649 mean=0.6113 p50=0.001 p90=0.471 p99=19.289
+  r1 sglang:per_stage_req_latency_seconds[prefill_forward] n=11644 mean=1.4638 p50=1.131 p90=1.767 p99=13.648
+  r1 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=11644 mean=1.9797 p50=0.421 p90=0.812 p99=52.958
+  r2 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8399 mean=0.6058 p50=0.468 p90=1.054 p99=1.830
+  r2 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=10325 mean=0.7162 p50=0.001 p90=0.471 p99=23.462
+  r2 sglang:per_stage_req_latency_seconds[prefill_forward] n=10312 mean=1.5223 p50=1.138 p90=2.006 p99=13.915
+  r2 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=10310 mean=2.3537 p50=0.430 p90=0.821 p99=59.949
+  r3 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8208 mean=0.6113 p50=0.469 p90=1.063 p99=1.953
+  r3 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=10621 mean=0.7125 p50=0.001 p90=0.467 p99=25.738
+  r3 sglang:per_stage_req_latency_seconds[prefill_forward] n=10600 mean=1.5089 p50=1.136 p90=1.981 p99=14.042
+  r3 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=10600 mean=2.5599 p50=0.425 p90=0.821 p99=65.750
+  r0 sglang:prefill_effective_tokens_total[device_hit] delta=1257911552.000
+  r0 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r0 sglang:prefill_effective_tokens_total[input] delta=139345179.000
+  r0 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[device_hit] delta=1291386880.000
+  r1 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[input] delta=137673343.000
+  r1 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[device_hit] delta=1238746624.000
+  r2 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[input] delta=138624282.000
+  r2 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[device_hit] delta=1270724352.000
+  r3 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[input] delta=135753221.000
+  r3 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r0 sglang:queue_time_seconds[] n=10080 mean=8.0008 p50=0.030 p90=0.994 p99=203.529
+  r1 sglang:queue_time_seconds[] n=11646 mean=5.7997 p50=0.026 p90=0.694 p99=165.170
+  r2 sglang:queue_time_seconds[] n=10313 mean=7.5671 p50=0.029 p90=1.688 p99=240.692
+  r3 sglang:queue_time_seconds[] n=10602 mean=6.8819 p50=0.028 p90=1.495 p99=188.642
+  r0 sglang:realtime_tokens_total[prefill_cache] delta=1257911552.000
+  r0 sglang:realtime_tokens_total[prefill_compute] delta=139345179.000
+  r1 sglang:realtime_tokens_total[prefill_cache] delta=1291386880.000
+  r1 sglang:realtime_tokens_total[prefill_compute] delta=137673343.000
+  r2 sglang:realtime_tokens_total[prefill_cache] delta=1238746624.000
+  r2 sglang:realtime_tokens_total[prefill_compute] delta=138624282.000
+  r3 sglang:realtime_tokens_total[prefill_cache] delta=1270724352.000
+  r3 sglang:realtime_tokens_total[prefill_compute] delta=135753221.000
+  r0 sglang:scheduler_idle_seconds_total[] delta=879.271
+  r1 sglang:scheduler_idle_seconds_total[] delta=879.533
+  r2 sglang:scheduler_idle_seconds_total[] delta=880.027
+  r3 sglang:scheduler_idle_seconds_total[] delta=880.377
+  r0 sglang:scheduler_iterations_total[] delta=2211452.000
+  r1 sglang:scheduler_iterations_total[] delta=2211446.000
+  r2 sglang:scheduler_iterations_total[] delta=2211446.000
+  r3 sglang:scheduler_iterations_total[] delta=2211450.000
+  r0 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1340.359
+  r0 sglang:scheduler_stage_seconds_total[idle] delta=121.273
+  r0 sglang:scheduler_stage_seconds_total[other] delta=36.016
+  r0 sglang:scheduler_stage_seconds_total[process_batch_result] delta=183.798
+  r0 sglang:scheduler_stage_seconds_total[process_input_requests] delta=16.317
+  r0 sglang:scheduler_stage_seconds_total[process_queue] delta=40.500
+  r0 sglang:scheduler_stage_seconds_total[recv_requests] delta=46.489
+  r0 sglang:scheduler_stage_seconds_total[run_batch] delta=3986.296
+  r0 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=50.480
+  r1 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1308.527
+  r1 sglang:scheduler_stage_seconds_total[idle] delta=124.094
+  r1 sglang:scheduler_stage_seconds_total[other] delta=35.979
+  r1 sglang:scheduler_stage_seconds_total[process_batch_result] delta=211.438
+  r1 sglang:scheduler_stage_seconds_total[process_input_requests] delta=17.501
+  r1 sglang:scheduler_stage_seconds_total[process_queue] delta=45.123
+  r1 sglang:scheduler_stage_seconds_total[recv_requests] delta=46.241
+  r1 sglang:scheduler_stage_seconds_total[run_batch] delta=3982.030
+  r1 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=50.615
+  r2 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1372.385
+  r2 sglang:scheduler_stage_seconds_total[idle] delta=124.110
+  r2 sglang:scheduler_stage_seconds_total[other] delta=35.704
+  r2 sglang:scheduler_stage_seconds_total[process_batch_result] delta=168.324
+  r2 sglang:scheduler_stage_seconds_total[process_input_requests] delta=16.341
+  r2 sglang:scheduler_stage_seconds_total[process_queue] delta=39.265
+  r2 sglang:scheduler_stage_seconds_total[recv_requests] delta=46.149
+  r2 sglang:scheduler_stage_seconds_total[run_batch] delta=3969.722
+  r2 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=49.517
+  r3 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1345.356
+  r3 sglang:scheduler_stage_seconds_total[idle] delta=121.754
+  r3 sglang:scheduler_stage_seconds_total[other] delta=36.070
+  r3 sglang:scheduler_stage_seconds_total[process_batch_result] delta=205.678
+  r3 sglang:scheduler_stage_seconds_total[process_input_requests] delta=18.190
+  r3 sglang:scheduler_stage_seconds_total[process_queue] delta=41.412
+  r3 sglang:scheduler_stage_seconds_total[recv_requests] delta=47.506
+  r3 sglang:scheduler_stage_seconds_total[run_batch] delta=3955.161
+  r3 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=50.385
+===== p2
+  sglang:cached_tokens_total {'cache_source': 'device', 'engine_type': 'prefill'} delta=5112169472 after=5112169472
+  sglang:failed_session_recoveries_total {} delta=0 after=0
+  sglang:generation_tokens_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=8
+  sglang:generation_tokens_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=44116 after=44116
+  sglang:num_aborted_requests_total {'engine_type': 'prefill'} delta=50 after=50
+  sglang:num_requests_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=8
+  sglang:num_requests_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=44142 after=44142
+  sglang:prompt_tokens_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=32
+  sglang:prompt_tokens_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=5682042571 after=5682042571
+  sglang:routing_keys_active {} delta=0 after=0
+  r0 sglang:eviction_duration_seconds[] n=3571 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r1 sglang:eviction_duration_seconds[] n=3222 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r2 sglang:eviction_duration_seconds[] n=3738 mean=0.0013 p50=0.001 p90=0.002 p99=0.003
+  r3 sglang:eviction_duration_seconds[] n=3475 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r0 sglang:kv_transfer_alloc_ms[] n=9997 mean=0.0040 p50=0.500 p90=0.900 p99=0.990
+  r1 sglang:kv_transfer_alloc_ms[] n=11605 mean=0.0036 p50=0.500 p90=0.900 p99=0.990
+  r2 sglang:kv_transfer_alloc_ms[] n=10910 mean=0.0045 p50=0.500 p90=0.900 p99=0.990
+  r3 sglang:kv_transfer_alloc_ms[] n=11602 mean=0.0035 p50=0.500 p90=0.900 p99=0.990
+  r0 sglang:kv_transfer_bootstrap_ms[] n=9997 mean=661.4198 p50=0.855 p90=701.542 p99=2500.000
+  r1 sglang:kv_transfer_bootstrap_ms[] n=11605 mean=680.6174 p50=0.884 p90=690.074 p99=2500.000
+  r2 sglang:kv_transfer_bootstrap_ms[] n=10910 mean=674.2324 p50=0.866 p90=692.937 p99=2500.000
+  r3 sglang:kv_transfer_bootstrap_ms[] n=11602 mean=609.5880 p50=0.867 p90=698.611 p99=2500.000
+  r0 sglang:kv_transfer_latency_ms[] n=9997 mean=2254.9372 p50=622.148 p90=978.547 p99=5000.000
+  r1 sglang:kv_transfer_latency_ms[] n=11605 mean=2214.3391 p50=604.821 p90=971.083 p99=5000.000
+  r2 sglang:kv_transfer_latency_ms[] n=10910 mean=2145.1253 p50=597.141 p90=972.959 p99=5000.000
+  r3 sglang:kv_transfer_latency_ms[] n=11602 mean=2106.1185 p50=590.799 p90=964.695 p99=5000.000
+  r0 sglang:kv_transfer_speed_gb_s[] n=9997 mean=3.0379 p50=0.411 p90=10.890 p99=43.753
+  r1 sglang:kv_transfer_speed_gb_s[] n=11605 mean=3.1389 p50=0.429 p90=10.804 p99=42.922
+  r2 sglang:kv_transfer_speed_gb_s[] n=10910 mean=3.8079 p50=0.433 p90=15.734 p99=45.627
+  r3 sglang:kv_transfer_speed_gb_s[] n=11602 mean=3.7232 p50=0.428 p90=14.231 p99=46.799
+  r0 sglang:kv_transfer_total_mb[] n=9997 mean=230.1206 p50=255.783 p90=496.348 p99=959.491
+  r1 sglang:kv_transfer_total_mb[] n=11605 mean=225.6705 p50=220.197 p90=497.166 p99=1032.479
+  r2 sglang:kv_transfer_total_mb[] n=10910 mean=221.0641 p50=249.440 p90=485.045 p99=2184.516
+  r3 sglang:kv_transfer_total_mb[] n=11602 mean=212.1476 p50=216.444 p90=489.231 p99=995.386
+  r0 sglang:num_bootstrap_failed_reqs_total[] delta=4.000
+  r1 sglang:num_bootstrap_failed_reqs_total[] delta=10.000
+  r2 sglang:num_bootstrap_failed_reqs_total[] delta=6.000
+  r3 sglang:num_bootstrap_failed_reqs_total[] delta=3.000
+  r2 sglang:num_transfer_failed_reqs_total[] delta=2.000
+  r0 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8615 mean=0.6133 p50=0.478 p90=1.048 p99=1.944
+  r0 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=10010 mean=0.6606 p50=0.001 p90=0.485 p99=23.427
+  r0 sglang:per_stage_req_latency_seconds[prefill_forward] n=9997 mean=1.5623 p50=1.144 p90=2.092 p99=14.479
+  r0 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=9997 mean=2.2531 p50=0.440 p90=0.836 p99=54.689
+  r1 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8182 mean=0.6145 p50=0.478 p90=1.036 p99=1.958
+  r1 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=11627 mean=0.6795 p50=0.001 p90=0.484 p99=22.028
+  r1 sglang:per_stage_req_latency_seconds[prefill_forward] n=11606 mean=1.4584 p50=1.136 p90=1.800 p99=13.105
+  r1 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=11605 mean=2.2123 p50=0.433 p90=0.822 p99=58.432
+  r2 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8741 mean=0.6058 p50=0.476 p90=1.037 p99=1.862
+  r2 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=10932 mean=0.6732 p50=0.001 p90=0.480 p99=21.787
+  r2 sglang:per_stage_req_latency_seconds[prefill_forward] n=10912 mean=1.5082 p50=1.140 p90=1.968 p99=13.636
+  r2 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=10910 mean=2.1433 p50=0.428 p90=0.824 p99=54.136
+  r3 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8516 mean=0.6031 p50=0.477 p90=1.025 p99=1.839
+  r3 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=11618 mean=0.6088 p50=0.001 p90=0.485 p99=20.493
+  r3 sglang:per_stage_req_latency_seconds[prefill_forward] n=11604 mean=1.4764 p50=1.138 p90=1.802 p99=13.793
+  r3 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=11602 mean=2.1043 p50=0.427 p90=0.809 p99=57.599
+  r0 sglang:prefill_effective_tokens_total[device_hit] delta=1197756160.000
+  r0 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r0 sglang:prefill_effective_tokens_total[input] delta=141836590.000
+  r0 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[device_hit] delta=1383330560.000
+  r1 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[input] delta=135212114.000
+  r1 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[device_hit] delta=1253088768.000
+  r2 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[input] delta=143814195.000
+  r2 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[device_hit] delta=1277993984.000
+  r3 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[input] delta=139827329.000
+  r3 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r0 sglang:queue_time_seconds[] n=9999 mean=7.5970 p50=0.031 p90=1.922 p99=254.254
+  r1 sglang:queue_time_seconds[] n=11607 mean=4.7846 p50=0.021 p90=0.509 p99=127.648
+  r2 sglang:queue_time_seconds[] n=10914 mean=6.6192 p50=0.027 p90=1.038 p99=198.068
+  r3 sglang:queue_time_seconds[] n=11606 mean=6.1782 p50=0.029 p90=0.734 p99=176.958
+  r0 sglang:realtime_tokens_total[prefill_cache] delta=1197756160.000
+  r0 sglang:realtime_tokens_total[prefill_compute] delta=141836590.000
+  r1 sglang:realtime_tokens_total[prefill_cache] delta=1383330560.000
+  r1 sglang:realtime_tokens_total[prefill_compute] delta=135212114.000
+  r2 sglang:realtime_tokens_total[prefill_cache] delta=1253088768.000
+  r2 sglang:realtime_tokens_total[prefill_compute] delta=143814195.000
+  r3 sglang:realtime_tokens_total[prefill_cache] delta=1277993984.000
+  r3 sglang:realtime_tokens_total[prefill_compute] delta=139827329.000
+  r0 sglang:scheduler_idle_seconds_total[] delta=830.171
+  r1 sglang:scheduler_idle_seconds_total[] delta=829.908
+  r2 sglang:scheduler_idle_seconds_total[] delta=829.836
+  r3 sglang:scheduler_idle_seconds_total[] delta=829.391
+  r0 sglang:scheduler_iterations_total[] delta=2097351.000
+  r1 sglang:scheduler_iterations_total[] delta=2097350.000
+  r2 sglang:scheduler_iterations_total[] delta=2097350.000
+  r3 sglang:scheduler_iterations_total[] delta=2097351.000
+  r0 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1296.674
+  r0 sglang:scheduler_stage_seconds_total[idle] delta=113.403
+  r0 sglang:scheduler_stage_seconds_total[other] delta=34.305
+  r0 sglang:scheduler_stage_seconds_total[process_batch_result] delta=143.131
+  r0 sglang:scheduler_stage_seconds_total[process_input_requests] delta=15.639
+  r0 sglang:scheduler_stage_seconds_total[process_queue] delta=41.317
+  r0 sglang:scheduler_stage_seconds_total[recv_requests] delta=44.858
+  r0 sglang:scheduler_stage_seconds_total[run_batch] delta=4084.454
+  r0 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=47.443
+  r1 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1335.224
+  r1 sglang:scheduler_stage_seconds_total[idle] delta=121.417
+  r1 sglang:scheduler_stage_seconds_total[other] delta=35.054
+  r1 sglang:scheduler_stage_seconds_total[process_batch_result] delta=205.181
+  r1 sglang:scheduler_stage_seconds_total[process_input_requests] delta=16.400
+  r1 sglang:scheduler_stage_seconds_total[process_queue] delta=43.723
+  r1 sglang:scheduler_stage_seconds_total[recv_requests] delta=45.041
+  r1 sglang:scheduler_stage_seconds_total[run_batch] delta=3970.137
+  r1 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=49.054
+  r2 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1287.189
+  r2 sglang:scheduler_stage_seconds_total[idle] delta=120.011
+  r2 sglang:scheduler_stage_seconds_total[other] delta=35.012
+  r2 sglang:scheduler_stage_seconds_total[process_batch_result] delta=122.307
+  r2 sglang:scheduler_stage_seconds_total[process_input_requests] delta=17.669
+  r2 sglang:scheduler_stage_seconds_total[process_queue] delta=41.586
+  r2 sglang:scheduler_stage_seconds_total[recv_requests] delta=45.269
+  r2 sglang:scheduler_stage_seconds_total[run_batch] delta=4103.188
+  r2 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=48.994
+  r3 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1314.427
+  r3 sglang:scheduler_stage_seconds_total[idle] delta=115.351
+  r3 sglang:scheduler_stage_seconds_total[other] delta=34.186
+  r3 sglang:scheduler_stage_seconds_total[process_batch_result] delta=168.683
+  r3 sglang:scheduler_stage_seconds_total[process_input_requests] delta=16.259
+  r3 sglang:scheduler_stage_seconds_total[process_queue] delta=40.484
+  r3 sglang:scheduler_stage_seconds_total[recv_requests] delta=44.238
+  r3 sglang:scheduler_stage_seconds_total[run_batch] delta=4039.814
+  r3 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=47.780
+===== d0
+  sglang:cached_tokens_total {'cache_source': 'device', 'engine_type': 'decode'} delta=10100786944 after=10100786944
+  sglang:failed_session_recoveries_total {} delta=0 after=0
+  sglang:generation_tokens_total {'engine_type': 'decode', 'is_streaming': 'false'} delta=0 after=96
+  sglang:generation_tokens_total {'engine_type': 'decode', 'is_streaming': 'true'} delta=76156282 after=76156282
+  sglang:num_aborted_requests_total {'engine_type': 'decode'} delta=227 after=227
+  sglang:num_requests_total {'engine_type': 'decode', 'is_streaming': 'false'} delta=0 after=9
+  sglang:num_requests_total {'engine_type': 'decode', 'is_streaming': 'true'} delta=87011 after=87011
+  sglang:prompt_tokens_total {'engine_type': 'decode', 'is_streaming': 'false'} delta=0 after=68
+  sglang:prompt_tokens_total {'engine_type': 'decode', 'is_streaming': 'true'} delta=11265375785 after=11265375785
+  sglang:routing_keys_active {} delta=0 after=0
+  r0 sglang:decode_deferred_kv_release_seconds[] n=37 mean=0.8259 p50=0.001 p90=0.083 p99=48.900
+  r1 sglang:decode_deferred_kv_release_seconds[] n=35 mean=0.0015 p50=0.001 p90=0.006 p99=0.010
+  r2 sglang:decode_deferred_kv_release_seconds[] n=27 mean=0.0023 p50=0.001 p90=0.006 p99=0.039
+  r3 sglang:decode_deferred_kv_release_seconds[] n=35 mean=0.0010 p50=0.001 p90=0.001 p99=0.009
+  r0 sglang:kv_transfer_alloc_ms[] n=21752 mean=262.0448 p50=1.507 p90=1.995 p99=2500.000
+  r1 sglang:kv_transfer_alloc_ms[] n=21753 mean=100.9915 p50=1.479 p90=1.960 p99=2500.000
+  r2 sglang:kv_transfer_alloc_ms[] n=21753 mean=105.4681 p50=1.481 p90=1.956 p99=2500.000
+  r3 sglang:kv_transfer_alloc_ms[] n=21753 mean=340.0713 p50=1.494 p90=1.975 p99=2500.000
+  r0 sglang:kv_transfer_bootstrap_ms[] n=21752 mean=0.2426 p50=0.507 p90=0.913 p99=8.777
+  r1 sglang:kv_transfer_bootstrap_ms[] n=21753 mean=0.2360 p50=0.507 p90=0.912 p99=6.868
+  r2 sglang:kv_transfer_bootstrap_ms[] n=21753 mean=0.2764 p50=0.507 p90=0.912 p99=10.204
+  r3 sglang:kv_transfer_bootstrap_ms[] n=21753 mean=0.2009 p50=0.507 p90=0.912 p99=5.271
+  r0 sglang:num_transfer_failed_reqs_total[] delta=37.000
+  r1 sglang:num_transfer_failed_reqs_total[] delta=35.000
+  r2 sglang:num_transfer_failed_reqs_total[] delta=27.000
+  r3 sglang:num_transfer_failed_reqs_total[] delta=35.000
+  r0 sglang:per_stage_req_latency_seconds[decode_bootstrap] n=21752 mean=0.2623 p50=0.001 p90=0.002 p99=13.759
+  r0 sglang:per_stage_req_latency_seconds[decode_prepare] n=21752 mean=0.0001 p50=0.001 p90=0.001 p99=0.001
+  r0 sglang:per_stage_req_latency_seconds[decode_transferred] n=21715 mean=10.4219 p50=1.562 p90=14.102 p99=205.646
+  r0 sglang:per_stage_req_latency_seconds[decode_waiting] n=21715 mean=0.0002 p50=0.001 p90=0.001 p99=0.001
+  r0 sglang:per_stage_req_latency_seconds[fake_output] n=21715 mean=0.0015 p50=0.001 p90=0.001 p99=0.001
+  r1 sglang:per_stage_req_latency_seconds[decode_bootstrap] n=21753 mean=0.1012 p50=0.001 p90=0.002 p99=6.321
+  r1 sglang:per_stage_req_latency_seconds[decode_prepare] n=21753 mean=0.0001 p50=0.001 p90=0.001 p99=0.001
+  r1 sglang:per_stage_req_latency_seconds[decode_transferred] n=21718 mean=8.4897 p50=1.535 p90=5.482 p99=200.736
+  r1 sglang:per_stage_req_latency_seconds[decode_waiting] n=21718 mean=0.0002 p50=0.001 p90=0.001 p99=0.001
+  r1 sglang:per_stage_req_latency_seconds[fake_output] n=21718 mean=0.0005 p50=0.001 p90=0.001 p99=0.001
+  r2 sglang:per_stage_req_latency_seconds[decode_bootstrap] n=21753 mean=0.1057 p50=0.001 p90=0.002 p99=4.411
+  r2 sglang:per_stage_req_latency_seconds[decode_prepare] n=21753 mean=0.0001 p50=0.001 p90=0.001 p99=0.001
+  r2 sglang:per_stage_req_latency_seconds[decode_transferred] n=21726 mean=9.1255 p50=1.546 p90=6.966 p99=193.606
+  r2 sglang:per_stage_req_latency_seconds[decode_waiting] n=21726 mean=0.0002 p50=0.001 p90=0.001 p99=0.001
+  r2 sglang:per_stage_req_latency_seconds[fake_output] n=21726 mean=0.0016 p50=0.001 p90=0.001 p99=0.001
+  r3 sglang:per_stage_req_latency_seconds[decode_bootstrap] n=21753 mean=0.3403 p50=0.001 p90=0.002 p99=16.323
+  r3 sglang:per_stage_req_latency_seconds[decode_prepare] n=21753 mean=0.0001 p50=0.001 p90=0.001 p99=0.001
+  r3 sglang:per_stage_req_latency_seconds[decode_transferred] n=21718 mean=10.4139 p50=1.550 p90=13.835 p99=206.999
+  r3 sglang:per_stage_req_latency_seconds[decode_waiting] n=21718 mean=0.0002 p50=0.001 p90=0.001 p99=0.001
+  r3 sglang:per_stage_req_latency_seconds[fake_output] n=21718 mean=0.0015 p50=0.001 p90=0.001 p99=0.001
+  r0 sglang:prefill_effective_tokens_total[device_hit] delta=0.000
+  r0 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r0 sglang:prefill_effective_tokens_total[input] delta=0.000
+  r0 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[device_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[input] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[device_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[input] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[device_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[input] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r0 sglang:queue_time_seconds[] n=21715 mean=0.0002 p50=0.001 p90=0.001 p99=0.001
+  r1 sglang:queue_time_seconds[] n=21718 mean=0.0002 p50=0.001 p90=0.001 p99=0.001
+  r2 sglang:queue_time_seconds[] n=21726 mean=0.0002 p50=0.001 p90=0.001 p99=0.001
+  r3 sglang:queue_time_seconds[] n=21718 mean=0.0002 p50=0.001 p90=0.001 p99=0.001
+  r0 sglang:realtime_tokens_total[decode] delta=18714004.000
+  r1 sglang:realtime_tokens_total[decode] delta=19670616.000
+  r2 sglang:realtime_tokens_total[decode] delta=18926388.000
+  r3 sglang:realtime_tokens_total[decode] delta=19133917.000
+  r0 sglang:scheduler_idle_seconds_total[] delta=785.703
+  r1 sglang:scheduler_idle_seconds_total[] delta=754.746
+  r2 sglang:scheduler_idle_seconds_total[] delta=799.517
+  r3 sglang:scheduler_idle_seconds_total[] delta=736.793
+  r0 sglang:scheduler_iterations_total[] delta=4823271.000
+  r1 sglang:scheduler_iterations_total[] delta=4823268.000
+  r2 sglang:scheduler_iterations_total[] delta=4823269.000
+  r3 sglang:scheduler_iterations_total[] delta=4823269.000
+  r0 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1607.845
+  r0 sglang:scheduler_stage_seconds_total[idle] delta=317.433
+  r0 sglang:scheduler_stage_seconds_total[other] delta=84.946
+  r0 sglang:scheduler_stage_seconds_total[process_batch_result] delta=3259.922
+  r0 sglang:scheduler_stage_seconds_total[process_input_requests] delta=13.009
+  r0 sglang:scheduler_stage_seconds_total[process_queue] delta=214.404
+  r0 sglang:scheduler_stage_seconds_total[recv_requests] delta=104.339
+  r0 sglang:scheduler_stage_seconds_total[run_batch] delta=178.238
+  r0 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=40.979
+  r1 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1642.206
+  r1 sglang:scheduler_stage_seconds_total[idle] delta=323.444
+  r1 sglang:scheduler_stage_seconds_total[other] delta=85.819
+  r1 sglang:scheduler_stage_seconds_total[process_batch_result] delta=3264.310
+  r1 sglang:scheduler_stage_seconds_total[process_input_requests] delta=13.042
+  r1 sglang:scheduler_stage_seconds_total[process_queue] delta=173.292
+  r1 sglang:scheduler_stage_seconds_total[recv_requests] delta=104.508
+  r1 sglang:scheduler_stage_seconds_total[run_batch] delta=171.080
+  r1 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=43.416
+  r2 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1665.073
+  r2 sglang:scheduler_stage_seconds_total[idle] delta=313.577
+  r2 sglang:scheduler_stage_seconds_total[other] delta=79.667
+  r2 sglang:scheduler_stage_seconds_total[process_batch_result] delta=3262.989
+  r2 sglang:scheduler_stage_seconds_total[process_input_requests] delta=12.568
+  r2 sglang:scheduler_stage_seconds_total[process_queue] delta=181.426
+  r2 sglang:scheduler_stage_seconds_total[recv_requests] delta=98.297
+  r2 sglang:scheduler_stage_seconds_total[run_batch] delta=166.505
+  r2 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=40.678
+  r3 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1555.376
+  r3 sglang:scheduler_stage_seconds_total[idle] delta=316.235
+  r3 sglang:scheduler_stage_seconds_total[other] delta=81.376
+  r3 sglang:scheduler_stage_seconds_total[process_batch_result] delta=3264.383
+  r3 sglang:scheduler_stage_seconds_total[process_input_requests] delta=12.799
+  r3 sglang:scheduler_stage_seconds_total[process_queue] delta=282.337
+  r3 sglang:scheduler_stage_seconds_total[recv_requests] delta=100.780
+  r3 sglang:scheduler_stage_seconds_total[run_batch] delta=166.214
+  r3 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=41.683
+===== p3
+  sglang:cached_tokens_total {'cache_source': 'device', 'engine_type': 'prefill'} delta=4859052288 after=4859052288
+  sglang:failed_session_recoveries_total {} delta=1 after=1
+  sglang:generation_tokens_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=8
+  sglang:generation_tokens_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=43507 after=43507
+  sglang:num_aborted_requests_total {'engine_type': 'prefill'} delta=47 after=47
+  sglang:num_requests_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=8
+  sglang:num_requests_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=43531 after=43531
+  sglang:prompt_tokens_total {'engine_type': 'prefill', 'is_streaming': 'false'} delta=0 after=32
+  sglang:prompt_tokens_total {'engine_type': 'prefill', 'is_streaming': 'true'} delta=5451933638 after=5451933638
+  sglang:routing_keys_active {} delta=0 after=0
+  r0 sglang:eviction_duration_seconds[] n=4043 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r1 sglang:eviction_duration_seconds[] n=3828 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r2 sglang:eviction_duration_seconds[] n=3886 mean=0.0012 p50=0.001 p90=0.002 p99=0.003
+  r3 sglang:eviction_duration_seconds[] n=3724 mean=0.0013 p50=0.001 p90=0.002 p99=0.003
+  r0 sglang:kv_transfer_alloc_ms[] n=10847 mean=0.0043 p50=0.500 p90=0.900 p99=0.990
+  r1 sglang:kv_transfer_alloc_ms[] n=10828 mean=0.0045 p50=0.500 p90=0.900 p99=0.990
+  r2 sglang:kv_transfer_alloc_ms[] n=11251 mean=0.0037 p50=0.500 p90=0.900 p99=0.990
+  r3 sglang:kv_transfer_alloc_ms[] n=10573 mean=0.0044 p50=0.500 p90=0.900 p99=0.990
+  r0 sglang:kv_transfer_bootstrap_ms[] n=10847 mean=849.9374 p50=0.915 p90=711.817 p99=2500.000
+  r1 sglang:kv_transfer_bootstrap_ms[] n=10828 mean=853.7396 p50=0.885 p90=701.420 p99=2500.000
+  r2 sglang:kv_transfer_bootstrap_ms[] n=11251 mean=749.7820 p50=0.875 p90=697.650 p99=2500.000
+  r3 sglang:kv_transfer_bootstrap_ms[] n=10573 mean=838.0004 p50=0.869 p90=672.830 p99=2500.000
+  r0 sglang:kv_transfer_latency_ms[] n=10847 mean=754.3513 p50=563.455 p90=972.853 p99=5000.000
+  r1 sglang:kv_transfer_latency_ms[] n=10828 mean=767.6729 p50=570.857 p90=973.610 p99=5000.000
+  r2 sglang:kv_transfer_latency_ms[] n=11251 mean=727.4582 p50=550.313 p90=964.638 p99=5000.000
+  r3 sglang:kv_transfer_latency_ms[] n=10573 mean=915.9266 p50=548.451 p90=979.387 p99=5000.000
+  r0 sglang:kv_transfer_speed_gb_s[] n=10847 mean=3.2449 p50=0.434 p90=13.372 p99=41.898
+  r1 sglang:kv_transfer_speed_gb_s[] n=10828 mean=3.0908 p50=0.412 p90=12.211 p99=42.799
+  r2 sglang:kv_transfer_speed_gb_s[] n=11251 mean=3.8327 p50=0.425 p90=15.920 p99=45.860
+  r3 sglang:kv_transfer_speed_gb_s[] n=10573 mean=3.6934 p50=0.434 p90=15.209 p99=44.773
+  r0 sglang:kv_transfer_total_mb[] n=10847 mean=224.4846 p50=256.242 p90=484.300 p99=985.337
+  r1 sglang:kv_transfer_total_mb[] n=10828 mean=217.6947 p50=257.817 p90=487.345 p99=973.436
+  r2 sglang:kv_transfer_total_mb[] n=11251 mean=208.2746 p50=241.856 p90=478.876 p99=933.067
+  r3 sglang:kv_transfer_total_mb[] n=10573 mean=216.1797 p50=243.869 p90=479.841 p99=982.247
+  r0 sglang:num_bootstrap_failed_reqs_total[] delta=10.000
+  r1 sglang:num_bootstrap_failed_reqs_total[] delta=2.000
+  r2 sglang:num_bootstrap_failed_reqs_total[] delta=2.000
+  r3 sglang:num_bootstrap_failed_reqs_total[] delta=6.000
+  r3 sglang:num_transfer_failed_reqs_total[] delta=8.000
+  r0 sglang:per_stage_req_latency_seconds[chunked_prefill] n=9073 mean=0.6078 p50=0.469 p90=1.060 p99=1.909
+  r0 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=10867 mean=0.8485 p50=0.001 p90=0.495 p99=25.619
+  r0 sglang:per_stage_req_latency_seconds[prefill_forward] n=10850 mean=1.4940 p50=1.145 p90=2.102 p99=13.132
+  r0 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=10847 mean=0.7523 p50=0.426 p90=0.834 p99=9.453
+  r1 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8916 mean=0.6129 p50=0.470 p90=1.074 p99=1.955
+  r1 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=10841 mean=0.8528 p50=0.001 p90=0.487 p99=26.940
+  r1 sglang:per_stage_req_latency_seconds[prefill_forward] n=10828 mean=1.5029 p50=1.147 p90=2.172 p99=12.766
+  r1 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=10828 mean=0.7658 p50=0.430 p90=0.834 p99=10.056
+  r2 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8887 mean=0.6104 p50=0.469 p90=1.067 p99=1.901
+  r2 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=11266 mean=0.7490 p50=0.001 p90=0.485 p99=23.205
+  r2 sglang:per_stage_req_latency_seconds[prefill_forward] n=11252 mean=1.4899 p50=1.146 p90=2.039 p99=12.734
+  r2 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=11251 mean=0.7257 p50=0.420 p90=0.817 p99=10.365
+  r3 sglang:per_stage_req_latency_seconds[chunked_prefill] n=8836 mean=0.6070 p50=0.468 p90=1.050 p99=1.885
+  r3 sglang:per_stage_req_latency_seconds[prefill_bootstrap] n=10598 mean=0.8363 p50=0.001 p90=0.482 p99=24.771
+  r3 sglang:per_stage_req_latency_seconds[prefill_forward] n=10581 mean=1.5139 p50=1.143 p90=2.083 p99=13.237
+  r3 sglang:per_stage_req_latency_seconds[prefill_transfer_kv_cache] n=10573 mean=0.9141 p50=0.423 p90=0.872 p99=13.572
+  r0 sglang:prefill_effective_tokens_total[device_hit] delta=1263885568.000
+  r0 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r0 sglang:prefill_effective_tokens_total[input] delta=149221164.000
+  r0 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[device_hit] delta=1216030208.000
+  r1 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[input] delta=146704554.000
+  r1 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[device_hit] delta=1202427904.000
+  r2 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[input] delta=145946322.000
+  r2 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[device_hit] delta=1176708608.000
+  r3 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[input] delta=145693896.000
+  r3 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r0 sglang:queue_time_seconds[] n=10851 mean=7.6950 p50=0.029 p90=2.154 p99=240.763
+  r1 sglang:queue_time_seconds[] n=10830 mean=8.3987 p50=0.030 p90=1.745 p99=240.185
+  r2 sglang:queue_time_seconds[] n=11253 mean=6.5922 p50=0.025 p90=1.545 p99=227.310
+  r3 sglang:queue_time_seconds[] n=10584 mean=7.2529 p50=0.026 p90=1.736 p99=221.241
+  r0 sglang:realtime_tokens_total[prefill_cache] delta=1263885568.000
+  r0 sglang:realtime_tokens_total[prefill_compute] delta=149221164.000
+  r1 sglang:realtime_tokens_total[prefill_cache] delta=1216030208.000
+  r1 sglang:realtime_tokens_total[prefill_compute] delta=146704554.000
+  r2 sglang:realtime_tokens_total[prefill_cache] delta=1202427904.000
+  r2 sglang:realtime_tokens_total[prefill_compute] delta=145946322.000
+  r3 sglang:realtime_tokens_total[prefill_cache] delta=1176708608.000
+  r3 sglang:realtime_tokens_total[prefill_compute] delta=145693896.000
+  r0 sglang:scheduler_idle_seconds_total[] delta=719.456
+  r1 sglang:scheduler_idle_seconds_total[] delta=719.479
+  r2 sglang:scheduler_idle_seconds_total[] delta=720.569
+  r3 sglang:scheduler_idle_seconds_total[] delta=718.381
+  r0 sglang:scheduler_iterations_total[] delta=1885120.000
+  r1 sglang:scheduler_iterations_total[] delta=1885118.000
+  r2 sglang:scheduler_iterations_total[] delta=1885118.000
+  r3 sglang:scheduler_iterations_total[] delta=1885118.000
+  r0 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1175.545
+  r0 sglang:scheduler_stage_seconds_total[idle] delta=102.780
+  r0 sglang:scheduler_stage_seconds_total[other] delta=31.387
+  r0 sglang:scheduler_stage_seconds_total[process_batch_result] delta=106.518
+  r0 sglang:scheduler_stage_seconds_total[process_input_requests] delta=18.299
+  r0 sglang:scheduler_stage_seconds_total[process_queue] delta=43.412
+  r0 sglang:scheduler_stage_seconds_total[recv_requests] delta=41.050
+  r0 sglang:scheduler_stage_seconds_total[run_batch] delta=4259.672
+  r0 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=42.829
+  r1 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1244.057
+  r1 sglang:scheduler_stage_seconds_total[idle] delta=113.472
+  r1 sglang:scheduler_stage_seconds_total[other] delta=33.006
+  r1 sglang:scheduler_stage_seconds_total[process_batch_result] delta=137.314
+  r1 sglang:scheduler_stage_seconds_total[process_input_requests] delta=17.717
+  r1 sglang:scheduler_stage_seconds_total[process_queue] delta=39.344
+  r1 sglang:scheduler_stage_seconds_total[recv_requests] delta=42.418
+  r1 sglang:scheduler_stage_seconds_total[run_batch] delta=4149.187
+  r1 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=44.974
+  r2 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1260.338
+  r2 sglang:scheduler_stage_seconds_total[idle] delta=103.198
+  r2 sglang:scheduler_stage_seconds_total[other] delta=30.908
+  r2 sglang:scheduler_stage_seconds_total[process_batch_result] delta=137.918
+  r2 sglang:scheduler_stage_seconds_total[process_input_requests] delta=16.147
+  r2 sglang:scheduler_stage_seconds_total[process_queue] delta=37.052
+  r2 sglang:scheduler_stage_seconds_total[recv_requests] delta=39.609
+  r2 sglang:scheduler_stage_seconds_total[run_batch] delta=4153.709
+  r2 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=42.620
+  r3 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1264.509
+  r3 sglang:scheduler_stage_seconds_total[idle] delta=104.617
+  r3 sglang:scheduler_stage_seconds_total[other] delta=30.221
+  r3 sglang:scheduler_stage_seconds_total[process_batch_result] delta=155.686
+  r3 sglang:scheduler_stage_seconds_total[process_input_requests] delta=16.885
+  r3 sglang:scheduler_stage_seconds_total[process_queue] delta=37.588
+  r3 sglang:scheduler_stage_seconds_total[recv_requests] delta=39.482
+  r3 sglang:scheduler_stage_seconds_total[run_batch] delta=4129.955
+  r3 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=42.555
+===== d1
+  sglang:cached_tokens_total {'cache_source': 'device', 'engine_type': 'decode'} delta=10027822848 after=10027822848
+  sglang:failed_session_recoveries_total {} delta=0 after=0
+  sglang:generation_tokens_total {'engine_type': 'decode', 'is_streaming': 'false'} delta=0 after=64
+  sglang:generation_tokens_total {'engine_type': 'decode', 'is_streaming': 'true'} delta=76266840 after=76266840
+  sglang:num_aborted_requests_total {'engine_type': 'decode'} delta=243 after=243
+  sglang:num_requests_total {'engine_type': 'decode', 'is_streaming': 'false'} delta=0 after=8
+  sglang:num_requests_total {'engine_type': 'decode', 'is_streaming': 'true'} delta=87012 after=87012
+  sglang:prompt_tokens_total {'engine_type': 'decode', 'is_streaming': 'false'} delta=0 after=32
+  sglang:prompt_tokens_total {'engine_type': 'decode', 'is_streaming': 'true'} delta=11218038642 after=11218038642
+  sglang:routing_keys_active {} delta=0 after=0
+  r0 sglang:decode_deferred_kv_release_seconds[] n=26 mean=0.0029 p50=0.001 p90=0.015 p99=0.047
+  r1 sglang:decode_deferred_kv_release_seconds[] n=37 mean=0.0098 p50=0.001 p90=0.001 p99=0.352
+  r2 sglang:decode_deferred_kv_release_seconds[] n=30 mean=0.0013 p50=0.001 p90=0.004 p99=0.044
+  r3 sglang:decode_deferred_kv_release_seconds[] n=52 mean=0.5946 p50=0.001 p90=0.085 p99=44.400
+  r0 sglang:kv_transfer_alloc_ms[] n=21753 mean=71.5219 p50=1.484 p90=1.954 p99=2500.000
+  r1 sglang:kv_transfer_alloc_ms[] n=21753 mean=232.3795 p50=1.504 p90=1.981 p99=2500.000
+  r2 sglang:kv_transfer_alloc_ms[] n=21753 mean=436.4366 p50=1.503 p90=1.979 p99=2500.000
+  r3 sglang:kv_transfer_alloc_ms[] n=21753 mean=618.9934 p50=1.510 p90=1.981 p99=2500.000
+  r0 sglang:kv_transfer_bootstrap_ms[] n=21753 mean=0.0813 p50=0.503 p90=0.905 p99=0.996
+  r1 sglang:kv_transfer_bootstrap_ms[] n=21753 mean=0.0917 p50=0.503 p90=0.905 p99=0.995
+  r2 sglang:kv_transfer_bootstrap_ms[] n=21753 mean=0.0971 p50=0.503 p90=0.905 p99=0.996
+  r3 sglang:kv_transfer_bootstrap_ms[] n=21753 mean=0.0790 p50=0.503 p90=0.905 p99=0.996
+  r0 sglang:num_transfer_failed_reqs_total[] delta=26.000
+  r1 sglang:num_transfer_failed_reqs_total[] delta=37.000
+  r2 sglang:num_transfer_failed_reqs_total[] delta=30.000
+  r3 sglang:num_transfer_failed_reqs_total[] delta=52.000
+  r0 sglang:per_stage_req_latency_seconds[decode_bootstrap] n=21753 mean=0.0716 p50=0.001 p90=0.002 p99=3.238
+  r0 sglang:per_stage_req_latency_seconds[decode_prepare] n=21753 mean=0.0001 p50=0.001 p90=0.001 p99=0.001
+  r0 sglang:per_stage_req_latency_seconds[decode_transferred] n=21727 mean=9.6097 p50=1.516 p90=7.704 p99=242.992
+  r0 sglang:per_stage_req_latency_seconds[decode_waiting] n=21727 mean=0.0002 p50=0.001 p90=0.001 p99=0.001
+  r0 sglang:per_stage_req_latency_seconds[fake_output] n=21727 mean=0.0006 p50=0.001 p90=0.001 p99=0.001
+  r1 sglang:per_stage_req_latency_seconds[decode_bootstrap] n=21753 mean=0.2325 p50=0.001 p90=0.002 p99=6.853
+  r1 sglang:per_stage_req_latency_seconds[decode_prepare] n=21753 mean=0.0001 p50=0.001 p90=0.001 p99=0.001
+  r1 sglang:per_stage_req_latency_seconds[decode_transferred] n=21716 mean=11.4558 p50=1.533 p90=14.671 p99=239.142
+  r1 sglang:per_stage_req_latency_seconds[decode_waiting] n=21716 mean=0.0005 p50=0.001 p90=0.001 p99=0.003
+  r1 sglang:per_stage_req_latency_seconds[fake_output] n=21716 mean=0.0026 p50=0.001 p90=0.001 p99=0.006
+  r2 sglang:per_stage_req_latency_seconds[decode_bootstrap] n=21753 mean=0.4365 p50=0.001 p90=0.002 p99=13.584
+  r2 sglang:per_stage_req_latency_seconds[decode_prepare] n=21753 mean=0.0001 p50=0.001 p90=0.001 p99=0.001
+  r2 sglang:per_stage_req_latency_seconds[decode_transferred] n=21723 mean=11.2586 p50=1.525 p90=14.859 p99=228.181
+  r2 sglang:per_stage_req_latency_seconds[decode_waiting] n=21723 mean=0.0005 p50=0.001 p90=0.001 p99=0.019
+  r2 sglang:per_stage_req_latency_seconds[fake_output] n=21723 mean=0.0009 p50=0.001 p90=0.001 p99=0.019
+  r3 sglang:per_stage_req_latency_seconds[decode_bootstrap] n=21753 mean=0.6191 p50=0.001 p90=0.002 p99=19.863
+  r3 sglang:per_stage_req_latency_seconds[decode_prepare] n=21753 mean=0.0001 p50=0.001 p90=0.001 p99=0.001
+  r3 sglang:per_stage_req_latency_seconds[decode_transferred] n=21701 mean=11.6777 p50=1.529 p90=14.753 p99=244.704
+  r3 sglang:per_stage_req_latency_seconds[decode_waiting] n=21701 mean=0.0004 p50=0.001 p90=0.001 p99=0.002
+  r3 sglang:per_stage_req_latency_seconds[fake_output] n=21701 mean=0.0008 p50=0.001 p90=0.001 p99=0.003
+  r0 sglang:prefill_effective_tokens_total[device_hit] delta=0.000
+  r0 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r0 sglang:prefill_effective_tokens_total[input] delta=0.000
+  r0 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[device_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[input] delta=0.000
+  r1 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[device_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[input] delta=0.000
+  r2 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[device_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[host_hit] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[input] delta=0.000
+  r3 sglang:prefill_effective_tokens_total[storage_hit] delta=0.000
+  r0 sglang:queue_time_seconds[] n=21727 mean=0.0002 p50=0.001 p90=0.001 p99=0.001
+  r1 sglang:queue_time_seconds[] n=21716 mean=0.0005 p50=0.001 p90=0.001 p99=0.005
+  r2 sglang:queue_time_seconds[] n=21723 mean=0.0005 p50=0.001 p90=0.001 p99=0.010
+  r3 sglang:queue_time_seconds[] n=21701 mean=0.0004 p50=0.001 p90=0.001 p99=0.005
+  r0 sglang:realtime_tokens_total[decode] delta=19538694.000
+  r1 sglang:realtime_tokens_total[decode] delta=18900619.000
+  r2 sglang:realtime_tokens_total[decode] delta=19075328.000
+  r3 sglang:realtime_tokens_total[decode] delta=19041571.000
+  r0 sglang:scheduler_idle_seconds_total[] delta=815.772
+  r1 sglang:scheduler_idle_seconds_total[] delta=723.293
+  r2 sglang:scheduler_idle_seconds_total[] delta=758.730
+  r3 sglang:scheduler_idle_seconds_total[] delta=755.996
+  r0 sglang:scheduler_iterations_total[] delta=4960558.000
+  r1 sglang:scheduler_iterations_total[] delta=4960559.000
+  r2 sglang:scheduler_iterations_total[] delta=4960559.000
+  r3 sglang:scheduler_iterations_total[] delta=4960559.000
+  r0 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1587.167
+  r0 sglang:scheduler_stage_seconds_total[idle] delta=327.382
+  r0 sglang:scheduler_stage_seconds_total[other] delta=84.835
+  r0 sglang:scheduler_stage_seconds_total[process_batch_result] delta=3250.456
+  r0 sglang:scheduler_stage_seconds_total[process_input_requests] delta=12.865
+  r0 sglang:scheduler_stage_seconds_total[process_queue] delta=223.137
+  r0 sglang:scheduler_stage_seconds_total[recv_requests] delta=106.408
+  r0 sglang:scheduler_stage_seconds_total[run_batch] delta=181.188
+  r0 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=47.822
+  r1 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1591.341
+  r1 sglang:scheduler_stage_seconds_total[idle] delta=331.149
+  r1 sglang:scheduler_stage_seconds_total[other] delta=82.703
+  r1 sglang:scheduler_stage_seconds_total[process_batch_result] delta=3239.792
+  r1 sglang:scheduler_stage_seconds_total[process_input_requests] delta=13.052
+  r1 sglang:scheduler_stage_seconds_total[process_queue] delta=227.716
+  r1 sglang:scheduler_stage_seconds_total[recv_requests] delta=104.273
+  r1 sglang:scheduler_stage_seconds_total[run_batch] delta=190.422
+  r1 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=40.818
+  r2 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1589.689
+  r2 sglang:scheduler_stage_seconds_total[idle] delta=337.164
+  r2 sglang:scheduler_stage_seconds_total[other] delta=85.107
+  r2 sglang:scheduler_stage_seconds_total[process_batch_result] delta=3243.669
+  r2 sglang:scheduler_stage_seconds_total[process_input_requests] delta=13.554
+  r2 sglang:scheduler_stage_seconds_total[process_queue] delta=225.653
+  r2 sglang:scheduler_stage_seconds_total[recv_requests] delta=104.813
+  r2 sglang:scheduler_stage_seconds_total[run_batch] delta=177.551
+  r2 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=44.066
+  r3 sglang:scheduler_stage_seconds_total[get_next_batch_to_run] delta=1566.481
+  r3 sglang:scheduler_stage_seconds_total[idle] delta=326.035
+  r3 sglang:scheduler_stage_seconds_total[other] delta=82.539
+  r3 sglang:scheduler_stage_seconds_total[process_batch_result] delta=3245.191
+  r3 sglang:scheduler_stage_seconds_total[process_input_requests] delta=12.536
+  r3 sglang:scheduler_stage_seconds_total[process_queue] delta=267.657
+  r3 sglang:scheduler_stage_seconds_total[recv_requests] delta=104.627
+  r3 sglang:scheduler_stage_seconds_total[run_batch] delta=172.780
+  r3 sglang:scheduler_stage_seconds_total[sanity_check_cache] delta=43.421
