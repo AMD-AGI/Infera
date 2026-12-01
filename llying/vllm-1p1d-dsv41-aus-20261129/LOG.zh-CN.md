@@ -201,3 +201,9 @@
 - MODELS.md 中"KV cache FP8 allowed, FP4 only if native checkpoint ships it"表属于 **Kimi K3.1 Pro week-1** 精度策略；未找到 DSV4.1 专门的 KV 精度规则；通用条款：低精度目标计算须通过 private evals，且为生产中使用的优化。→ NVFP4 KV：非明令禁止也无明确许可，正式提交前需 InferenceX 书面确认 + 正确性测试（门禁 + KVV）。
 - KV offload 主机内存上限：MI355X 4/8 卡 ≤ 1.5 TB（UMBP 800 GB 合规）。
 - 主机 KV 层 vs SGLang HiCache 的实现 / 搬运效率对比与量化：派 agent（analysis/host-kv-tier-vs-hicache.zh-CN.md）。
+
+## 主机 KV 层 vs SGLang HiCache（analysis/host-kv-tier-vs-hicache.zh-CN.md）
+- 带宽不是瓶颈：每 P rank UMBP 读 0.39 GB/s、写 1.26 GB/s（<3% PCIe）；每请求加载 39.7 MB 但"加载中"~136 ms（每步轮询一次 + gRPC + 锁）。请求等 UMBP ~0.27 s，占 P 排队 ~12%；~88% 排队是 P 算力。
+- **写穿约 91% 为重复写**（每 rank 6,776 块/s ≈ 86.7 万 tok/s，为新算 token 的 19 倍；新请求保存水位从 0 起，GPU 命中块每轮再存）。MORI 跳过已存在 key 的拷贝，但每次仍有 gRPC + 服务端独占写锁，阻塞两 rank 的加载 / 查询。
+- UMBP 拷贝不走 vLLM kernel（MORI GatherFragmentsKernel，在同一 GPU 的 CU 上，估计 P GPU 1–1.5%，未实测，可用 `UMBP_HBM_COPY_DEBUG=1` / rocprofv3 量）。OffloadingConnector 在 ROCm 用 hipMemcpyBatchAsync 并按 key 去重；HiCache 在 ROCm 也用 CU kernel，优势在按层重叠加载与写策略（vLLM 对 DSV4.1 禁用按层重叠）。
+- 选项：① 去重复写（存前查驻留 / touch，或 lazy c16）→ 写调用 −90%；② c25 提前加载 + 步内检测完成；③ OffloadingConnector 同节点 A/B；不值得：拷贝引擎、更大片段、按层加载、page-first。c832 下 D 为限制，预计主要改善 TTFT（吞吐 ≤1%）。lazy 改为叠在 c20 / c22 上（待 e01 / e02 定基线）。
