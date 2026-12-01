@@ -1,19 +1,20 @@
 # Pending handoff for the next user session
 
-Updated: **2026-11-30T21:06:41.871883+00:00**.
+Updated: **2026-12-01T00:09:33.868981+00:00**.
 
 These items remain open until supported by resolution evidence or an explicit exclusion under the [CI scope policy](CI_SCOPE_POLICY.md). Reporting them to the user does not resolve them; scope exclusion is not test success.
 
-## #45524: All three required checks pass on 5818b0bf. Human PD review, AWQ qualification and equivalence across the frozen and PR producer-event call sites remain open. The archived AMD log records three PP passes before duplicate LLVM registration stopped FlyDSL in PP1 NIXL warmup. NIXL accuracy cases did not execute.
+## #45524: All three displayed required checks pass on 5818b0bf. Human PD review, AWQ qualification and equivalence of the frozen and PR producer-event call sites remain open. The archived AMD log records three PP passes before duplicate LLVM registration stopped FlyDSL in PP1 NIXL warmup. NIXL accuracy cases did not execute. This head lacks 30e076fa, which current CI requires for new Base execution.
 
 Tracking key: `pr45524-external-ci-review`.
 
-Next action: The external author and PD maintainers own review and any required integration and commit approval. The deployment owner qualifies AWQ and both call sites. The AMD runner owner investigates FlyDSL if PP1 NIXL coverage is required.
+Next action: The external author and PD maintainers own review. If fresh Base is required, integrate the minimum commit and get maintainer approval for the new head. The deployment owner qualifies AWQ and both call sites. The AMD runner owner investigates FlyDSL if PP1 NIXL coverage is required.
 
 - [Evidence](https://github.com/sgl-project/sglang/pull/45524/checks)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/44509301536/job/135516407197)
 - [Evidence](https://github.com/sgl-project/sglang/blob/5818b0bf466c965c2dc8bc5aaa48810646fea32a/python/sglang/srt/disaggregation/prefill.py#L1606)
 - [Evidence](https://github.com/AMD-AGI/Infera/blob/fdbafb6065dae6d1c53936c7d2cf1f5022a514d0/deploy/docker/patches/sglang_disagg/v0522/patch_prefill_nonfinal_chunk_wait_event.py#L48)
+- [Evidence](https://github.com/sgl-project/sglang/issues/21065)
 
 ## #46918: Historical and unrefreshed. Base passed 36 functional jobs and two shards were cancelled before tests. The finish log attributes the result to cancellation. Cancellation policy and integration remain open. Scoped MI355X evidence applies to 9763ef56.
 
@@ -63,11 +64,11 @@ Next action: Resume on owner instruction. Preserve opt-in behavior, fallback and
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/42722204156/attempts/1)
 - [Evidence](https://github.com/sgl-project/sglang/pull/47872/files)
 
-## #49732: Historical and unrefreshed. Base attempt 3 passed 31 functional jobs. The copied entry carried maintainer review and integrated-image qualification. The curated handoff records a November 17 merge. Isolated configuration checks and 9763ef56 GPU evidence have narrow module and source coverage.
+## #49732: Historical and unrefreshed. Archived Base attempt 3 passed 31 functional jobs. The curated handoff records the November 17 merge. Integrated-image qualification remains open. Isolated configuration checks and 9763ef56 GPU evidence cover a limited module and source scope.
 
 Tracking key: `pr49732-base-review-validation`.
 
-Next action: Preserve yu-depend and #46918 attribution, integrated-image qualification and exact-source numerical evidence. Reconcile the lifecycle if active tracking resumes.
+Next action: Preserve yu-depend and #46918 attribution. The deployment owner qualifies the integrated image and archives exact-source numerical evidence.
 
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/42974439450/attempts/3)
 - [Evidence](https://github.com/sgl-project/sglang/pull/49732)
@@ -84,15 +85,15 @@ Next action: The owner archives source, image and per-run A/B and numerical reco
 - [Evidence](https://github.com/sgl-project/sglang/pull/47278#issuecomment-7043695032)
 - [Evidence](https://github.com/ROCm/triton/issues/985#issuecomment-6617640183)
 
-## #47276: Main 3282525f still uses pull_request_target, commit approval and pull_request_target cooldown history. The installed helper matches target runs by head, branch and fork, while its stale-gate path pins an older policy digest and queries pull_request history. The helper and launcher can accept a successful gate job that executed Skip tests or miss a deterministic setup blocker.
+## #47276: Main 64f2f82a uses pull_request_target, commit approval and pull_request_target cooldown history. The helper matches target runs by head, branch and fork, but its stale-gate path pins a mismatched digest and queries pull_request. Its owner_requested path can accept a gate job that executed Skip tests or miss the deterministic scanner failure. The launcher can invoke the same helper.
 
 Tracking key: `pr47276-stale-gate-policy-drift`.
 
 Next action: The automation maintainer verifies bot approval and executed gate steps, detects known source blockers before reservation, aligns cooldown queries with pull_request_target and verifies PR-wide handler outcomes before unattended recovery resumes on affected attempts.
 
-- [Evidence](https://github.com/sgl-project/sglang/blob/3282525fb740da4c1fbde59bcbba2b5249a08e3b/.github/workflows/pr-test.yml#L199)
-- [Evidence](https://github.com/sgl-project/sglang/blob/3282525fb740da4c1fbde59bcbba2b5249a08e3b/.github/workflows/pr-gate.yml#L144)
-- [Evidence](https://github.com/sgl-project/sglang/blob/3282525fb740da4c1fbde59bcbba2b5249a08e3b/scripts/ci/utils/slash_command_handler.py#L470)
+- [Evidence](https://github.com/sgl-project/sglang/blob/64f2f82a2c42563a978e045ecbc9240cc15bccb3/.github/workflows/pr-test.yml#L197-L200)
+- [Evidence](https://github.com/sgl-project/sglang/blob/64f2f82a2c42563a978e045ecbc9240cc15bccb3/.github/workflows/pr-gate.yml#L137-L145)
+- [Evidence](https://github.com/sgl-project/sglang/blob/64f2f82a2c42563a978e045ecbc9240cc15bccb3/scripts/ci/utils/slash_command_handler.py#L470)
 
 ## #47897: Base 46446821819 attempt 1 on 8c69beb3 executed Skip tests and failed its finish assertion because this commit lacks approval. Zero functional, build or JIT jobs ran. The scanner is present. The separate Lint run reports action_required with zero jobs.
 
@@ -116,11 +117,11 @@ Next action: On approved MI355X, trace IndexerKPool into both Gluon launchers an
 - [Evidence](https://github.com/sgl-project/sglang/blob/8c69beb3b8557a01c4b204d3d5495bc11ade5d4d/python/sglang/kernels/ops/attention/dsa/gluon_paged_mqa_logits.py#L1890)
 - [Evidence](https://github.com/sgl-project/sglang/blob/8c69beb3b8557a01c4b204d3d5495bc11ade5d4d/test/registered/amd/test_dsa_gluon_paged_mqa_logits.py#L155)
 
-## #47276: Approved Base attempt 2 on 783420b6 failed at Check changes because the checkout lacks scripts/ci/hf_repo_scan.py. Zero functional, build or JIT jobs ran. Signed integration 4905a7b4 remains local. AMD attempt 2 still has a queued eight-GPU fabric shard with no runner or steps. Publishing now would cancel that run.
+## #47276: Approved Base attempt 2 on 783420b6 failed before tests because the checkout lacks scripts/ci/hf_repo_scan.py. Signed integration 4905a7b4 passed a fresh CPU scanner check. AMD attempt 2 still has a queued eight-GPU fabric shard without an assigned runner or steps. Publishing would cancel that run.
 
 Tracking key: `pr47276-current-head-base`.
 
-Next action: Once AMD is terminal, verify the result, live PR, remote branch and scanner prerequisite. Publish the validated integration with an exact lease if it remains applicable, obtain maintainer approval for that commit and verify the handler and executed Base steps.
+Next action: When AMD is terminal, verify the result, current fork and head, and scanner prerequisite. Publish the validated integration with an exact lease if applicable, obtain maintainer approval and verify the handler and executed Base steps.
 
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46022709382/job/141737536997)
 - [Evidence](https://github.com/sgl-project/sglang/commit/daa0aebbbfde030e2208deb7c05a3e3d0a2fbea4)
