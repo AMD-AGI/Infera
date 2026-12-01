@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-11-30T21:07:52.241059+00:00",
+  "checked_at_utc": "2026-12-01T00:10:48.071669+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -642,8 +642,8 @@
       "baseRefOid": "82d51db75150c3d5061784b117e16b2ddd5f7ffb",
       "headRefName": "yihou/kf-gluon-indexer-logits-gfx950",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -805,10 +805,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T18:11:20Z",
+      "updatedAt": "2026-11-30T21:08:10Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "2b33e1e58b23d7e4f3fc9469028088dbf8de0b85",
+      "headRefOid": "0e40104e77397bdbf8116aaa55ef7274e1a65fb1",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -3366,7 +3366,7 @@
       "latest_check_counts": {
         "FAILURE": 1,
         "SKIPPED": 11,
-        "SUCCESS": 6
+        "SUCCESS": 5
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/18/checks"
     },
@@ -3413,7 +3413,7 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "SKIPPED": 5,
-        "SUCCESS": 12
+        "SUCCESS": 11
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/15/checks"
     },
@@ -3507,7 +3507,7 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "SKIPPED": 7,
-        "SUCCESS": 11
+        "SUCCESS": 10
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/4/checks"
     },
@@ -3890,8 +3890,8 @@
       "baseRefOid": "f3ff5320e9265f9aa5f7367a4caf9670344ef362",
       "headRefName": "pp-fix/mooncake-transfer-room-parallel",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -3962,8 +3962,8 @@
       "baseRefOid": "2ccbdab65fb1fb4dab302f823b78cc575723d19b",
       "headRefName": "fix/eager-idle-active-attention-backend",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
