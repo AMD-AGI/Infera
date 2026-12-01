@@ -26,17 +26,27 @@ from __future__ import annotations
 import math
 import os
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from infera.projection.core.projection.power.cost import CostModel, cap_sweep, format_sweep_row
+from infera.projection.core.projection.power.fleet import (
+    FleetConfig,
+    GPUUnit,
+    rebase_units,
+    units_from_spread,
+)
 from infera.projection.core.projection.power.footprint import OpRecorder, WorkloadFootprint
 from infera.projection.core.projection.power.infrastructure import (
     InfraConfig,
     capacity_plan,
     cluster_power,
 )
-from infera.projection.core.projection.power.model import Phase, PowerSolution
+from infera.projection.core.projection.power.model import (
+    ParametricPowerModel,
+    Phase,
+    PowerSolution,
+)
 from infera.projection.core.projection.power.projector import PowerConfig, resolve_cap_w
 from infera.projection.core.projection.power.registry import get_power_model
 from infera.projection.core.projection.power.specs import GPUPowerProfile, resolve_power_profile
@@ -210,6 +220,8 @@ class PoolLoad:
     decode_comm_share: float = 0.0
     # Offered load over capacity, when the busy time is not proportional to it.
     offered_fraction: float | None = None
+    # GPUs of one replica: they advance together, at the pace of the slowest.
+    group_gpus: int = 1
 
     @property
     def window_ms(self) -> float:
@@ -277,6 +289,7 @@ def serving_loads(perf: Any, inference_config: Any, collective_latency_us: float
             PoolLoad(
                 name="prefill",
                 gpus=int(perf.prefill_replica_gpus) * p_reps,
+                group_gpus=int(perf.prefill_replica_gpus),
                 prefill_ms=WINDOW_MS * busy,
                 idle_ms=WINDOW_MS * (1.0 - busy),
                 prefill_comm_share=prefill_comm,
@@ -286,6 +299,7 @@ def serving_loads(perf: Any, inference_config: Any, collective_latency_us: float
             PoolLoad(
                 name="decode",
                 gpus=int(perf.decode_replica_gpus) * d_reps,
+                group_gpus=int(perf.decode_replica_gpus),
                 decode_ms=WINDOW_MS,
                 decode_comm_share=decode_comm,
             ),
@@ -315,6 +329,7 @@ def serving_loads(perf: Any, inference_config: Any, collective_latency_us: float
         PoolLoad(
             name="engine",
             gpus=int(perf.replica_gpus),
+            group_gpus=int(perf.replica_gpus),
             prefill_ms=WINDOW_MS * prefill_frac,
             decode_ms=WINDOW_MS * (busy - prefill_frac),
             idle_ms=WINDOW_MS * (1.0 - busy),
@@ -395,23 +410,103 @@ class PoolPower:
         }
 
 
-def _solve_pool(model, load: PoolLoad, phases, cap_w, cap_mode, s0, idle_w) -> PoolPower:
-    sol = model.solve(phases, cap_w=cap_w, cap_mode=cap_mode, base_clock_fraction=s0)
+def _pool_terms(sol: PowerSolution):
+    """Busy time before and after the cap, busy energy and the stretch per kind of one GPU's solution."""
     busy = [r for r in sol.phases if r.name != "idle"]
-    base_busy_ms = sum(r.base_time_ms for r in busy)
-    capped_busy_ms = sum(r.time_ms for r in busy)
-    busy_energy_j = sum(r.energy_j for r in busy)
-    # Idle time absorbs a stretched busy period until there is none left; past
-    # that the pool falls behind.
-    window_ms = max(load.window_ms, capped_busy_ms)
-    idle_j = idle_w * max(0.0, window_ms - capped_busy_ms) / 1000.0
-    avg = (busy_energy_j + idle_j) * 1000.0 / window_ms if window_ms > 0 else idle_w
     stretch = {}
     for kind in SERVING_PHASES:
         rs = [r for r in busy if r.name.startswith(kind + "-")]
         base = sum(r.base_time_ms for r in rs)
         stretch[kind] = sum(r.time_ms for r in rs) / base if base > 0 else 1.0
+    return (
+        sum(r.base_time_ms for r in busy),
+        sum(r.time_ms for r in busy),
+        sum(r.energy_j for r in busy),
+        stretch,
+    )
+
+
+def _solve_pool(model, load: PoolLoad, phases, cap_w, cap_mode, s0, idle_w) -> PoolPower:
+    sol = model.solve(phases, cap_w=cap_w, cap_mode=cap_mode, base_clock_fraction=s0)
+    base_busy_ms, capped_busy_ms, busy_energy_j, stretch = _pool_terms(sol)
+    # Idle time absorbs a stretched busy period until there is none left; past
+    # that the pool falls behind.
+    window_ms = max(load.window_ms, capped_busy_ms)
+    idle_j = idle_w * max(0.0, window_ms - capped_busy_ms) / 1000.0
+    avg = (busy_energy_j + idle_j) * 1000.0 / window_ms if window_ms > 0 else idle_w
     return PoolPower(load, sol, avg, base_busy_ms, capped_busy_ms, stretch)
+
+
+# Replicas of one GPU differ independently; this many representative GPUs stand for a pool of them.
+_MAX_REPLICA_UNITS = 16
+
+
+def pool_units(fleet: FleetConfig, load: PoolLoad, profile: GPUPowerProfile) -> list[GPUUnit]:
+    """The GPUs that stand for one pool: one replica's GPUs, or representative single-GPU replicas."""
+    if fleet.units or fleet.unit_clocks_mhz:
+        return fleet.group_units(load.group_gpus, profile.alpha, profile.tbp_w - profile.idle_w)
+    n = load.group_gpus if load.group_gpus > 1 else min(max(load.gpus, 1), _MAX_REPLICA_UNITS)
+    return rebase_units(units_from_spread(fleet.clocked_power_spread, n, fleet.thermal), fleet.reference)
+
+
+def _solve_pool_fleet(
+    fleet: FleetConfig, profile: GPUPowerProfile, load: PoolLoad, phases, cap_w, cap_mode, s0
+) -> PoolPower:
+    """One pool whose GPUs differ in clocked power, static power and cooling.
+
+    A replica that spans several GPUs steps at the pace of its slowest GPU; the others wait, busy but doing no
+    work.  Single-GPU replicas each run at their own pace and the pool delivers the mean of their rates.  A GPU
+    with a thermal path is also held to the average power it can sustain over the window, idle time included.
+    """
+    units = pool_units(fleet, load, profile)
+    models = [ParametricPowerModel(u.profile(profile)) for u in units]
+    sols = []
+    for u, m in zip(units, models):
+        limit = u.thermal.sustainable_power_w if u.thermal else None
+        sols.append(
+            m.solve(
+                phases,
+                cap_w=cap_w,
+                cap_mode=cap_mode,
+                base_clock_fraction=s0,
+                average_limit_w=limit if limit is not None and math.isfinite(limit) else None,
+            )
+        )
+    terms = [_pool_terms(s) for s in sols]
+    base_busy_ms = terms[0][0]
+    synchronous = load.group_gpus > 1
+    if synchronous:
+        slowest = max(range(len(units)), key=lambda i: terms[i][1])
+        capped_busy_ms, stretch, rep = terms[slowest][1], terms[slowest][3], sols[slowest]
+    else:
+        # Mean rate over the replicas: harmonic mean of their busy times.
+        rate = sum(base_busy_ms / t[1] for t in terms if t[1] > 0) / len(terms)
+        capped_busy_ms = base_busy_ms / rate if rate > 0 else base_busy_ms
+        stretch = {}
+        for kind in SERVING_PHASES:
+            inv = sum(1.0 / t[3][kind] for t in terms) / len(terms)
+            stretch[kind] = 1.0 / inv if inv > 0 else 1.0
+        rep = sorted(sols, key=lambda s: s.iteration_ms)[len(sols) // 2]
+    wait = Phase("wait", 1.0, busy=fleet.wait_busy, clock_sensitivity=0.0)
+    powers = []
+    for m, sol, t in zip(models, sols, terms):
+        own_busy_ms, busy_j = t[1], t[2]
+        # In a replica that spans GPUs, a GPU that is done early waits for the slowest one.
+        wait_ms = max(0.0, capped_busy_ms - own_busy_ms) if synchronous else 0.0
+        s = sol.effective_clock_fraction
+        wait_j = m.phase_power_w(wait, s, s) * wait_ms / 1000.0
+        window_ms = max(load.window_ms, own_busy_ms + wait_ms)
+        idle_j = m.profile.idle_w * max(0.0, window_ms - own_busy_ms - wait_ms) / 1000.0
+        powers.append((busy_j + wait_j + idle_j) * 1000.0 / window_ms if window_ms > 0 else m.profile.idle_w)
+    avg = sum(powers) / len(powers)
+    limited = sum(1 for s in sols if s.average_limited)
+    if limited:
+        rep = replace(
+            rep,
+            warnings=list(rep.warnings)
+            + [f"{load.name}: {limited} of {len(units)} GPUs are limited by temperature, not by the cap"],
+        )
+    return PoolPower(load, rep, avg, base_busy_ms, capped_busy_ms, stretch)
 
 
 @dataclass
@@ -732,8 +827,13 @@ def project_serving_power(
     base_clock_mhz: float | None = None,
     gpus_per_node: int | None = None,
     cap_sweep_w: list[float] | None = None,
+    hardware_calibration: dict[str, Any] | None = None,
 ) -> ServingPowerReport | None:
-    """Per-GPU power of a serving projection under the cap, rolled up to the cluster."""
+    """Per-GPU power of a serving projection under the cap, rolled up to the cluster.
+
+    ``hardware_calibration`` is a benchmark's calibration payload; with ``power.fleet.from_calibration`` its
+    per-GPU clocks describe how the GPUs differ.
+    """
     config = config or PowerConfig()
     arch = config.gpu_arch or gpu_arch
     profile = resolve_power_profile(arch, config.profile_files, config.profile_overrides)
@@ -759,7 +859,21 @@ def project_serving_power(
     loads = serving_loads(perf, inference_config, config.collective_latency_us)
     phases = [pool_phases(load, fps) for load in loads]
 
+    fleet = FleetConfig.from_dict(config.fleet)
+    # The projection ran at the median GPU's clock, so the reference GPU stays the median one.
+    reference = fleet.reference
+    if fleet.use_calibration(hardware_calibration):
+        fleet.reference = reference
+    if fleet.configured and (config.model or "parametric").lower() != "parametric":
+        print("[inferasim:Power] WARNING: power.fleet needs the parametric power model; ignoring it.")
+        fleet = FleetConfig()
+
     def solve(c: float) -> list[PoolPower]:
+        if fleet.configured:
+            return [
+                _solve_pool_fleet(fleet, profile, load, ph, c, mode, s0)
+                for load, ph in zip(loads, phases)
+            ]
         return [
             _solve_pool(model, load, ph, c, mode, s0, profile.idle_w)
             for load, ph in zip(loads, phases)

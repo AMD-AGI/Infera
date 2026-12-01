@@ -14,9 +14,25 @@ Entry points:
 * :func:`fit_power_profile` / :func:`load_telemetry` -- calibrate the model to
   measured telemetry.
 * :func:`measure_window` -- validated GPU power and energy over a load window.
+* :class:`ThrottleWindow` -- share of a load window the firmware throttled each
+  GPU, by reason (power limit, temperature).
+* :func:`solve_group` / ``power.fleet`` -- GPUs that differ in clocked power,
+  static power and cooling; a replica spanning GPUs runs at its slowest one.
 * :func:`capacity_plan` -- cluster throughput under a facility power budget.
 """
 
+from infera.projection.core.projection.power.fleet import (
+    FleetConfig,
+    GPUUnit,
+    GroupSolution,
+    ThermalPath,
+    clocked_factors,
+    fit_thermal_path,
+    fit_thermal_transient,
+    solve_group,
+    units_from_clocks,
+    units_from_spread,
+)
 from infera.projection.core.projection.power.footprint import (
     IterationBreakdown,
     OpRecorder,
@@ -61,6 +77,13 @@ from infera.projection.core.projection.power.telemetry import (
     load_telemetry_files,
     make_telemetry_sampler,
 )
+from infera.projection.core.projection.power.throttle import (
+    ThrottleCounters,
+    ThrottleShares,
+    ThrottleWindow,
+    make_throttle_readers,
+    throttle_shares,
+)
 from infera.projection.core.projection.power.window import (
     MeasurementWindow,
     WindowMeasurement,
@@ -68,7 +91,22 @@ from infera.projection.core.projection.power.window import (
 )
 
 __all__ = [
+    "FleetConfig",
     "GPUPowerProfile",
+    "GPUUnit",
+    "GroupSolution",
+    "ThermalPath",
+    "ThrottleCounters",
+    "ThrottleShares",
+    "ThrottleWindow",
+    "clocked_factors",
+    "fit_thermal_path",
+    "fit_thermal_transient",
+    "make_throttle_readers",
+    "solve_group",
+    "throttle_shares",
+    "units_from_clocks",
+    "units_from_spread",
     "InfraConfig",
     "IterationBreakdown",
     "MeasurementWindow",

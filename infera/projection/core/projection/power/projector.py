@@ -51,6 +51,8 @@ class PowerConfig:
     cap_sweep_w: list[float] = field(default_factory=list)
     # Per-collective latency floor of tensor-parallel decode (serving); 0 prices collectives by bytes only.
     collective_latency_us: float = 0.0
+    # GPU-to-GPU variation and thermal limits (see fleet.FleetConfig).
+    fleet: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def from_yaml(cls, path: str | None) -> PowerConfig:
@@ -80,6 +82,7 @@ class PowerConfig:
             cost=dict(doc.get("cost", {}) or {}),
             cap_sweep_w=[float(c) for c in power.get("cap_sweep_w", []) or []],
             collective_latency_us=float(power.get("collective_latency_us", 0.0) or 0.0),
+            fleet=dict(power.get("fleet", {}) or {}),
         )
         if doc.get("gpu_power_profiles"):
             # A fitted profile file passed directly as --power-config.

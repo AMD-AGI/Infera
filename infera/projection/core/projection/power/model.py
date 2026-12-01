@@ -107,6 +107,9 @@ class PowerSolution:
     base_clock_fraction: float = 1.0
     feasible: bool = True
     warnings: list[str] = field(default_factory=list)
+    # Limit on the average power (thermal), and whether it lowered the clock below what the cap needs.
+    average_limit_w: float | None = None
+    average_limited: bool = False
 
     @property
     def slowdown(self) -> float:
@@ -138,6 +141,8 @@ class PowerSolution:
             "energy_per_iteration_j": self.energy_per_iteration_j,
             "effective_clock_fraction": self.effective_clock_fraction,
             "feasible": self.feasible,
+            "average_limit_w": self.average_limit_w,
+            "average_limited": self.average_limited,
             "warnings": list(self.warnings),
             "phases": [p.as_dict() for p in self.phases],
         }
@@ -204,11 +209,17 @@ class ParametricPowerModel:
         cap_w: float | None = None,
         cap_mode: str = "instantaneous",
         base_clock_fraction: float = 1.0,
+        average_limit_w: float | None = None,
     ) -> PowerSolution:
         """Clock per phase that keeps board power under *cap_w* (default: TBP).
 
         *base_clock_fraction* is the relative clock the phase durations were
         projected at; it is also the highest clock the solve will pick.
+
+        *average_limit_w* is a second limit on the average power over the
+        phases, for limits that act on a long window whatever *cap_mode* says:
+        the power a GPU can sustain thermally.  When the capped average exceeds
+        it, one clock ceiling is lowered over all phases until the average fits.
         """
         if cap_mode not in ("instantaneous", "average"):
             raise ValueError(f"unknown cap_mode '{cap_mode}'")
@@ -232,12 +243,30 @@ class ParametricPowerModel:
         else:
             s = _bisect_clock(lambda s: self._average_power(phases, s, s0) <= cap, s_min, s0)
             clocks = [s] * len(phases)
+        warnings: list[str] = []
+        feasible = True
+        average_limited = False
+        if average_limit_w is not None and phases:
+
+            def average_at(ceiling: float) -> float:
+                rs = self._evaluate(phases, [min(c, ceiling) for c in clocks], s0)
+                tt = sum(r.time_ms for r in rs)
+                return sum(r.energy_j for r in rs) * 1000.0 / tt if tt > 0 else self.profile.idle_w
+
+            if average_at(s0) > average_limit_w * 1.001:
+                average_limited = True
+                ceiling = _bisect_clock(lambda s: average_at(s) <= average_limit_w, s_min, s0)
+                clocks = [min(c, ceiling) for c in clocks]
+                if average_at(ceiling) > average_limit_w * 1.001:
+                    feasible = False
+                    warnings.append(
+                        f"average power exceeds the {average_limit_w:.0f} W average limit "
+                        "even at the minimum clock"
+                    )
         capped = self._evaluate(phases, clocks, s0)
         t = sum(r.time_ms for r in capped)
         avg = sum(r.energy_j for r in capped) * 1000.0 / t if t > 0 else self.profile.idle_w
 
-        warnings: list[str] = []
-        feasible = True
         if cap < self.profile.idle_w:
             feasible = False
             warnings.append(f"cap {cap:.0f} W is below idle power {self.profile.idle_w:.0f} W")
@@ -264,4 +293,6 @@ class ParametricPowerModel:
             base_clock_fraction=s0,
             feasible=feasible,
             warnings=warnings,
+            average_limit_w=average_limit_w,
+            average_limited=average_limited,
         )

@@ -306,6 +306,31 @@ def _add_performance_args(parser):
             "Example: --gpu-clock-mhz 1500\n"
         ),
     )
+    parser.add_argument(
+        "--hbm-bandwidth-gbps",
+        type=float,
+        required=False,
+        default=None,
+        help=(
+            "Peak HBM bandwidth (GB/s) to simulate with instead of the --gpu-arch\n"
+            "profile's: a bandwidth measured on the target GPUs, given as the\n"
+            "peak-equivalent the profilers scale against (as a benchmark's hardware\n"
+            "calibration reports it). Also INFERASIM_HBM_BANDWIDTH_GBPS.\n"
+        ),
+    )
+    parser.add_argument(
+        "--hw-calibration",
+        type=str,
+        required=False,
+        default=None,
+        help=(
+            "Hardware calibration of the target GPUs (JSON: the calibration payload\n"
+            "of a benchmark run, or a benchmark file that carries it). Simulates at\n"
+            "the measured compute clock and HBM bandwidth unless --gpu-clock-mhz /\n"
+            "--hbm-bandwidth-gbps are given, and hands the per-GPU clocks to\n"
+            "power.fleet (from_calibration: true) to price GPU-to-GPU variation.\n"
+        ),
+    )
     _add_pipeline_schedule_algorithm_arg(parser)
     # Projection-specific overrides.
     parser.add_argument(

@@ -102,6 +102,24 @@ def resolve_clock_mhz(gpu_clock_mhz: int | None = None) -> int | None:
     return int(env) if env else None
 
 
+def resolve_hbm_bandwidth_gbps(gpu_arch: str | None = None) -> float | None:
+    """The peak HBM bandwidth to simulate with (GB/s).
+
+    ``INFERASIM_HBM_BANDWIDTH_GBPS`` when set -- a bandwidth measured on the target GPUs, as the peak-equivalent
+    the profilers scale their fractions against (``--hbm-bandwidth-gbps`` / ``--hw-calibration``) -- else the
+    architecture profile's.  ``None`` for an architecture without a profile.
+    """
+    env = os.getenv("INFERASIM_HBM_BANDWIDTH_GBPS")
+    if env:
+        value = float(env)
+        if value <= 0:
+            raise ValueError(f"INFERASIM_HBM_BANDWIDTH_GBPS must be positive, got {env!r}")
+        return value
+    arch = (gpu_arch or os.getenv("INFERASIM_GPU_ARCH", "mi300x")).lower().strip()
+    profile = _KNOWN_PROFILES.get(arch)
+    return profile.hbm_bandwidth_gbps if profile is not None else None
+
+
 def _profile_arch(gpu_arch: str | None) -> str:
     """``gpu_arch`` (or ``INFERASIM_GPU_ARCH``) if it has a profile, else ``mi300x``."""
     arch = (gpu_arch or os.getenv("INFERASIM_GPU_ARCH", "mi300x")).lower().strip()
@@ -157,7 +175,7 @@ def profile_peaks(
     gpu_arch: str | None = None, gpu_clock_mhz: int | None = None, dtype: str = "bf16"
 ) -> tuple[float, float]:
     """``(dtype_peak_tflops, peak HBM GB/s)`` of ``gpu_arch``; bandwidth does not scale with the clock."""
-    hbm = _KNOWN_PROFILES[_profile_arch(gpu_arch)].hbm_bandwidth_gbps
+    hbm = resolve_hbm_bandwidth_gbps(_profile_arch(gpu_arch))
     return dtype_peak_tflops(gpu_arch, dtype, gpu_clock_mhz), hbm
 
 
@@ -470,14 +488,12 @@ class OrigamiGEMMBackend(GEMMSimulationBackend):
     def hbm_bandwidth_gbps(self) -> float | None:
         """Peak HBM bandwidth for the target architecture (GB/s).
 
-        Resolved from the arch profile (``_KNOWN_PROFILES``) or the
-        ``INFERASIM_GPU_ARCH`` env var.  Returns ``None`` only when no
+        A measured bandwidth (``INFERASIM_HBM_BANDWIDTH_GBPS``) when one is
+        given, else the arch profile's (``_KNOWN_PROFILES``, arch from
+        ``INFERASIM_GPU_ARCH`` if not set).  Returns ``None`` only when no
         architecture could be determined.
         """
-        arch = self._gpu_arch or os.getenv("INFERASIM_GPU_ARCH", "mi300x")
-        arch = arch.lower().strip()
-        profile = _KNOWN_PROFILES.get(arch)
-        return profile.hbm_bandwidth_gbps if profile is not None else None
+        return resolve_hbm_bandwidth_gbps(self._gpu_arch)
 
     @property
     def peak_tflops_bf16(self) -> float:

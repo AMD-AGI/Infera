@@ -175,12 +175,14 @@ def _get_hardware_spec(
     arch = gpu_arch or os.getenv("INFERASIM_GPU_ARCH", "mi300x")
     arch = arch.lower().strip()
     spec = _HW_PROFILES.get(arch, _HW_PROFILES["mi300x"])
+    measured_bw = os.getenv("INFERASIM_HBM_BANDWIDTH_GBPS")
     bf16, fp16, fp8 = (dtype_peak_tflops(arch, d, gpu_clock_mhz) for d in ("bf16", "fp16", "fp8"))
     return GPUHardwareSpec(
         peak_tflops_bf16=bf16,
         peak_tflops_fp16=fp16,
         peak_tflops_fp8=fp8,
-        hbm_bandwidth_gbps=spec.hbm_bandwidth_gbps,  # BW doesn't change with clock
+        # BW doesn't change with clock; a measured one replaces the profile's.
+        hbm_bandwidth_gbps=float(measured_bw) if measured_bw else spec.hbm_bandwidth_gbps,
         n_cu=spec.n_cu,
         n_xcd=spec.n_xcd,
     )

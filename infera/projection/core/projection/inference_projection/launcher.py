@@ -442,6 +442,7 @@ def _project_power(args, inference_config, perf, recorder):
         cap_mode=getattr(args, "power_cap_mode", None),
         cap_sweep_w=getattr(args, "power_cap_sweep_w", None),
         base_clock_mhz=float(clock) if clock else None,
+        hardware_calibration=getattr(args, "hw_calibration_payload", None),
     )
     if report is not None:
         report.print()
@@ -485,6 +486,7 @@ def _project_power_des(args, inference_config, projector, perf, recorder, des):
         cap_mode=getattr(args, "power_cap_mode", None),
         cap_sweep_w=getattr(args, "power_cap_sweep_w", None),
         base_clock_mhz=float(clock) if clock else None,
+        hardware_calibration=getattr(args, "hw_calibration_payload", None),
     )
     if report is not None:
         report.print()
@@ -857,6 +859,11 @@ def launch_projection_from_cli(args, overrides):
         agent.ensure_ops(cfg_path)
 
     config, _unknown = load_config(args, overrides or [])
+    # Measured compute clock and HBM bandwidth of the target GPUs, before any backend is built.
+    from infera.projection.core.projection.hardware_calibration import apply_hardware_calibration
+
+    _calibration = apply_hardware_calibration(args)
+    args.hw_calibration_payload = _calibration.payload if _calibration is not None else None
     if getattr(args, "ep_dispatch", None):
         os.environ["INFERASIM_EP_DISPATCH"] = args.ep_dispatch
 

@@ -292,6 +292,53 @@ rocm-smi CSV logs work too; with one log per host, GPU ids are prefixed with the
 file name. Point `INFERASIM_POWER_PROFILE_DIR` at the fitted YAMLs, or list them
 under `power.profile_files`.
 
+`power-sample` also reads the firmware's throttle counters at both ends of the
+load window and prints, per GPU, the share of the window the clock was held
+down by the power limit and by temperature (`Throttle GPU 3: Throttled: power
+limit 97% | thermal 0% | 81 C`). A run that shows a protective throttle
+(regulator temperature, PROCHOT: "clamped to the clock floor") is not in a
+steady state the model describes.
+
+### GPU-to-GPU variation and temperature
+
+GPUs of one model differ: at the same limit one holds a higher clock than its
+neighbour. A tensor-parallel replica advances at the pace of its slowest GPU;
+single-GPU replicas each go at their own pace. Describe the spread under
+`power.fleet` and the pools are solved per GPU:
+
+```yaml
+power:
+  fleet:
+    clocked_power_spread: 0.03   # std of log(clocked-power factor) over GPUs
+    thermal: {inlet_c: 35, resistance_c_per_w: 0.06, limit_c: 100}   # limits a GPU's average power
+    # or measured GPUs: clocks held under the same binding limit and load
+    unit_clocks_mhz: {gpu0: 2000, gpu1: 1920}
+    unit_idle_w: {gpu0: 100, gpu1: 115}
+    from_calibration: true       # or the per-GPU clocks of --hw-calibration
+```
+
+A pool whose replicas span several GPUs takes the busy time of its slowest GPU
+and lets the others wait; a pool of single-GPU replicas gets the mean rate. The
+report warns when GPUs are limited by temperature rather than by the cap. The
+values above are placeholders, not measurements.
+
+### Use a hardware calibration
+
+A benchmark-mode run of the training projector measures, on the GPUs at hand,
+the clock they hold under the workload's largest GEMMs and their sustained
+memory bandwidth (STREAM, or the bandwidth of the workload's memory-bound
+kernels from `rocprofv3` counters). Hand its saved calibration to the serving
+projection and the same two inputs replace the profile's:
+
+```bash
+--hw-calibration bench_calibration.json      # base clock (median GPU) and HBM bandwidth (slowest GPU)
+--hbm-bandwidth-gbps 3000                    # or the bandwidth alone; also INFERASIM_HBM_BANDWIDTH_GBPS
+```
+
+An explicit `--gpu-clock-mhz` or `--hbm-bandwidth-gbps` wins over the
+calibration. With `power.fleet.from_calibration`, the per-GPU clocks of the
+calibration also set the GPU-to-GPU spread.
+
 ## Next steps
 
 - The means look plausible but you need a tail: [Simulation runs](simulation_runs.md).
