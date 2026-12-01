@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-01T12:09:59.992891+00:00",
+  "checked_at_utc": "2026-12-01T15:10:54.314722+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -642,8 +642,8 @@
       "baseRefOid": "82d51db75150c3d5061784b117e16b2ddd5f7ffb",
       "headRefName": "yihou/kf-gluon-indexer-logits-gfx950",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -715,8 +715,8 @@
       "baseRefOid": "e1cd0c55e553b3f9440f23835e9ac2777f2bfe92",
       "headRefName": "yihou/kf-triton-topk-gfx950",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -805,10 +805,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-01T09:15:53Z",
+      "updatedAt": "2026-12-01T12:10:18Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "28aefff130f4eb25e1899fff7ac0d93f6313e920",
+      "headRefOid": "e5dc22552210e987d4ead35cf36c8b904b9c489e",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -920,7 +920,7 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-01T09:08:45Z",
+      "updatedAt": "2026-12-01T13:32:54Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "4905a7b41f27f8340a87a2650ef2a0ed6c5488e9",
@@ -997,9 +997,10 @@
       ],
       "unresolved_review_threads": 1,
       "latest_check_counts": {
-        "FAILURE": 1,
-        "SKIPPED": 37,
-        "SUCCESS": 11
+        "IN_PROGRESS": 1,
+        "QUEUED": 22,
+        "SKIPPED": 47,
+        "SUCCESS": 62
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/47276/checks"
     },
@@ -2935,7 +2936,7 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "SKIPPED": 7,
-        "SUCCESS": 21
+        "SUCCESS": 20
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/59/checks"
     },
@@ -2982,7 +2983,7 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "SKIPPED": 13,
-        "SUCCESS": 15
+        "SUCCESS": 14
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/58/checks"
     },
@@ -3088,7 +3089,7 @@
       "latest_check_counts": {
         "FAILURE": 2,
         "SKIPPED": 7,
-        "SUCCESS": 12
+        "SUCCESS": 11
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/34/checks"
     },
@@ -3135,7 +3136,7 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "SKIPPED": 7,
-        "SUCCESS": 21
+        "SUCCESS": 20
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/33/checks"
     },
@@ -3703,8 +3704,8 @@
       "baseRefOid": "f9dacff70159864f5d15ba16cb5b3006fc6ea8c4",
       "headRefName": "fix-pp-prefill-kv-send-wait",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -3770,8 +3771,8 @@
       "baseRefOid": "a09c1a096c6b888932bdc813fd37d0b3e38a6e02",
       "headRefName": "amd-dsa-logits-hist-slot",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -5454,8 +5455,8 @@
       "baseRefOid": "8d229d96e00b3c02641fc12b7ee441c4f355bd25",
       "headRefName": "codex/dcp-pack-thread-device-2026-10-15",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
