@@ -125,6 +125,7 @@
 | R10 | 37103 重新分到 n04-29：节点上有其他用户（yihou）8 个遗留容器（运行 9–14 小时，GPU 全空）→ `docker stop`（未删除，可 `docker start` 恢复） | 不动它们 | 用户授权处理分到节点上的遗留容器；用 stop 而非 rm，可逆且避免压测期间被干扰 | `docker start yihou-inproc-*` |
 | R11 | 新节点第一轮视为预热、不参与比较；d03 结果作废，c15 在 d05 重跑 | 直接采用 d03 | P 慢 ~30%（Engram 查表 ×15），与 n06 第一轮相同现象 | — |
 | R12 | 死锁 6 轮 2 次（d02、d05）→ 后续新候选系列在经典执行器（c18 = c17 + classic）上做 A/B，最终最佳配置再用分段执行器取最高成绩 | 一直用分段执行器 | 每次死锁多 ~40 min（期望 ~12% 实验时间）；经典执行器对所有候选影响相同，A/B 成立 | 用 c17 系 |
+| R13 | decode（及待测的 prefill）加 `ROCPROFILER_REGISTER_ENABLED=0` 作为死锁修法并保留分段执行器 | 一直用经典执行器 | 复现 2/2 → 0/59k；性能不付 4.3 ms；代价是 torch profiler 无 GPU trace（性能剖析用 c18 / 不加该变量的单独轮次） | arm 用 c17 / c18 |
 | R8 | n06-25 继续使用 | 换节点 | d01 慢是一次性问题：开局 2.29 TB 页缓存 → 回收 / 规整；d02 早期 P 满步 253 ms ≈ n10-29 b04 247 ms（d01 310 ms），起栈 919 → 360 s | — |
 
 ## P FP4 直通（analysis/p-fp4-passthrough.zh-CN.md）
@@ -174,3 +175,10 @@
 ## 12-01 03:17 d06 重跑再次失败 → 实验改用经典执行器
 - d06 重部署后重跑 AgentX 第 13 分钟又失败（rc=1，0/511），流水线只自动重试一次 → 无结果。分段执行器死锁 **4/8**（含重跑）。
 - 停掉刚启动的 d07（c19，分段执行器）。改为经典执行器系列：d07 = c18（k=4 + classic）@ c896（03:19 起），d08 = c21（c18 + decode max-num-batched-tokens 4096）@ c896。最终最佳配置待死锁修好或在最后单独用分段执行器取最高成绩（R12）。
+
+## 12-01 03:58 37103 再次被抢占；decode 死锁根因（analysis/decode-deadlock.zh-CN.md）
+- d07（c18 k=4 classic @ c896）随抢占丢失；37103 排队（Priority）。
+- **死锁根因（候选，已复现）**：torch 2.13+rocm10 在每个 vLLM 进程注册 rocprofiler-sdk；镜像 `ROCPROFILER_QUEUE_INTERPOSITION=0` → 每个 HW 队列是 ROCr InterceptQueue，其完成信号处理会让分段执行器复用的信号挂住（rocm-systems PR #15544 / issue #16486，同一 runtime commit）。三次死锁（d02/d05/d06）同一形态：一 rank 卡在 rocprofiler 的 hipGraphLaunch 包装 → GraphExecSegmented，或已启动的图不完成；对端在下一步 gloo 同步等待。步级日志：分段执行器下 dummy 步启动阻塞 90–130 ms 每轮 ~800 次（经典 3–25 次）。
+- 复现（n04-29 GPU 2,3 / 6,7，analysis/dlk/）：默认 2/2 挂住；`ROCPROFILER_REGISTER_ENABLED=0` 0 次 / ~59k 步；经典执行器 0 / 37k。
+- **修法**：decode 加 `ROCPROFILER_REGISTER_ENABLED=0`（c20 = c17 + 该变量，保留分段执行器）。代价：decode 的 torch profiler 没有 GPU kernel trace。副作用：拦截环会丢掉队列优先级 → 我们的高优先级 aux 流 / 通信流此前可能都未生效；c22 = c20 + prefill 也关（可能让 P 的分块重叠 / shared expert 重叠真正生效）。
+- **37103 重新运行后**：（新节点）node_prime → c20 @ c832（GATE=1，PROFILE_AT=0）验证死锁与吞吐（对照 d04 626,934）→ c22（P 也关）→ k=4 并发重扫 / decode max-num-batched-tokens 4096 → 调研清单其余项。
