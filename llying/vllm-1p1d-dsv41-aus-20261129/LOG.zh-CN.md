@@ -195,3 +195,9 @@
 ## 12-01 07:28 37103 运行于 n01-29（6.16.13，peermem）
 - 开局页缓存仅 29 GB（内存干净）→ 未跑 node_prime；8 卡全空；停掉 1 个其他用户的遗留容器（R14）。微基准：RCCL pair 0,1 = 56.4 / 54.2 GB/s，pair 4,5 = 56.3 / 54.2；bf16 GEMM 1,328–1,389 TFLOP/s。
 - e01 = c20（decode 关 rocprofiler，分段执行器，k=4）@ c832（GATE=1，PROFILE_AT=0）07:32 启动；e02 = c22（P 也关）已挂衔接。
+
+## 规则核实（12-01 08:00，InferenceX bd334b4f）
+- B300 Dynamo-vLLM 828k（disagg-variants.yaml）与单节点 B300 / GB300 vLLM recipe 都是 **fp8 KV**；仓库里只有 TileRT GB300 DSV4.1 recipe 用 `nvfp4_ds_mla`。
+- MODELS.md 中"KV cache FP8 allowed, FP4 only if native checkpoint ships it"表属于 **Kimi K3.1 Pro week-1** 精度策略；未找到 DSV4.1 专门的 KV 精度规则；通用条款：低精度目标计算须通过 private evals，且为生产中使用的优化。→ NVFP4 KV：非明令禁止也无明确许可，正式提交前需 InferenceX 书面确认 + 正确性测试（门禁 + KVV）。
+- KV offload 主机内存上限：MI355X 4/8 卡 ≤ 1.5 TB（UMBP 800 GB 合规）。
+- 主机 KV 层 vs SGLang HiCache 的实现 / 搬运效率对比与量化：派 agent（analysis/host-kv-tier-vs-hicache.zh-CN.md）。
