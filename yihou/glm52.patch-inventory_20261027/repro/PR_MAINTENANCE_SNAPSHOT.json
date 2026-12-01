@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-01T15:10:54.314722+00:00",
+  "checked_at_utc": "2026-12-01T18:14:16.891047+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -87,9 +87,8 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "PENDING": 1,
         "SKIPPED": 1,
-        "SUCCESS": 99
+        "SUCCESS": 102
       },
       "checks_url": "https://github.com/vllm-project/vllm/pull/69541/checks"
     },
@@ -715,8 +714,8 @@
       "baseRefOid": "e1cd0c55e553b3f9440f23835e9ac2777f2bfe92",
       "headRefName": "yihou/kf-triton-topk-gfx950",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -805,10 +804,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-01T12:10:18Z",
+      "updatedAt": "2026-12-01T15:11:12Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "e5dc22552210e987d4ead35cf36c8b904b9c489e",
+      "headRefOid": "fd470237756d0ccc627b0a16646a665311e86eff",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -997,10 +996,10 @@
       ],
       "unresolved_review_threads": 1,
       "latest_check_counts": {
-        "IN_PROGRESS": 1,
-        "QUEUED": 22,
-        "SKIPPED": 47,
-        "SUCCESS": 62
+        "FAILURE": 6,
+        "QUEUED": 4,
+        "SKIPPED": 50,
+        "SUCCESS": 75
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/47276/checks"
     },
@@ -2889,7 +2888,7 @@
       "latest_check_counts": {
         "CANCELLED": 2,
         "SKIPPED": 21,
-        "SUCCESS": 16
+        "SUCCESS": 15
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/79/checks"
     },
@@ -3886,8 +3885,8 @@
       "baseRefOid": "f3ff5320e9265f9aa5f7367a4caf9670344ef362",
       "headRefName": "pp-fix/mooncake-transfer-room-parallel",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -5182,8 +5181,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
