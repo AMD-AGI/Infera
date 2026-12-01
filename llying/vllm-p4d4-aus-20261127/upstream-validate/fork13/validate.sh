@@ -72,7 +72,8 @@ bench() {   # bench NAME PORT OUTDIR N IN OUTLEN
         --save-result --save-detailed --result-dir /out --result-filename bench.json > "$out/bench.log" 2>&1
 }
 decode_ab() {   # decode_ab TAG: the 104 x 64K/4K decode-dominated bench on both engines at once
-    bench f13-a 28101 "$O/$1/a" 104 65536 4096 104 & bench f13-b 28201 "$O/$1/b" 104 65536 4096 104 & wait
+    # wait for the two benches only: the `docker logs -f` followers started by up() never exit
+    bench f13-a 28101 "$O/$1/a" 104 65536 4096 104 & p1=$!; bench f13-b 28201 "$O/$1/b" 104 65536 4096 104 & p2=$!; wait $p1 $p2
     for s in a b; do
         r=$(python3 "$D/decode_window.py" "$O/$1/$s/bench.json" 2>/dev/null)
         log "$1 ${ARM[$s]}: $r"
@@ -114,7 +115,7 @@ r1|r2)
     if [[ $step == r2 ]]; then
         for c in 4 16 32 64 128; do
             n=$(( c * 10 < 64 ? 64 : c * 10 ))
-            bench f13-a 28101 "$O/1k1k-c$c/a" $n 1024 1024 $c & bench f13-b 28201 "$O/1k1k-c$c/b" $n 1024 1024 $c & wait
+            bench f13-a 28101 "$O/1k1k-c$c/a" $n 1024 1024 $c & p1=$!; bench f13-b 28201 "$O/1k1k-c$c/b" $n 1024 1024 $c & p2=$!; wait $p1 $p2
             for s in a b; do
                 log "1k1k c$c ${ARM[$s]}: $(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("tpot_p50 %.2f ms, itl_p50 %.2f, ttft_p50 %.0f ms, out_tok/s %.0f, failed %d" % (d["median_tpot_ms"], d["median_itl_ms"], d["median_ttft_ms"], d["output_throughput"], d.get("failed", 0)))' "$O/1k1k-c$c/$s/bench.json" 2>&1)"
             done
