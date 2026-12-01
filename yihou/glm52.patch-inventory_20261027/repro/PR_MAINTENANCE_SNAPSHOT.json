@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-01T03:11:07.728550+00:00",
+  "checked_at_utc": "2026-12-01T06:12:07.304941+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -50,11 +50,11 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T12:11:32Z",
+      "updatedAt": "2026-12-01T05:40:18Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "6c2ecd359a973168d24bc4403ad5959774d465d9",
-      "baseRefOid": "baf1dbedbdfdd45ef1f77740c7a9752b520998c0",
+      "headRefOid": "3281afcf80a6ac2761a0bd10385781b5a069447d",
+      "baseRefOid": "55298a8a22e668e34839c4137c4b18b4fd75d4e6",
       "headRefName": "rocm-aiter-fa-skip-swa-chunk-meta",
       "baseRefName": "main",
       "mergeable": "MERGEABLE",
@@ -87,9 +87,8 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 2,
         "SKIPPED": 1,
-        "SUCCESS": 96
+        "SUCCESS": 10
       },
       "checks_url": "https://github.com/vllm-project/vllm/pull/69541/checks"
     },
@@ -805,10 +804,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-01T00:11:04Z",
+      "updatedAt": "2026-12-01T03:11:23Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "7375aeb6706389bc605600610608f58201eb4f31",
+      "headRefOid": "a2f341f85952d2e0ee8a742cfd42db25c0cfc6a7",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -1476,7 +1475,7 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T17:47:58Z",
+      "updatedAt": "2026-12-01T06:11:04Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "8970befee3e25111fb5eb7b53b889be5763f76cf",
@@ -1485,7 +1484,7 @@
       "baseRefName": "main",
       "mergeable": "MERGEABLE",
       "mergeStateStatus": "BLOCKED",
-      "reviewDecision": "REVIEW_REQUIRED",
+      "reviewDecision": "APPROVED",
       "labels": [
         {
           "id": "LA_kwDOLCAjRs8AAAABzIix0g",
@@ -1513,10 +1512,6 @@
         {
           "__typename": "User",
           "login": "kkHuang-amd"
-        },
-        {
-          "__typename": "User",
-          "login": "HaiShaw"
         },
         {
           "__typename": "User",
@@ -1659,11 +1654,11 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T15:34:45Z",
+      "updatedAt": "2026-12-01T05:20:42Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "71e55ddc2c0ce424e48ff6d159d8c8053293329c",
-      "baseRefOid": "b323e8e6e3aacfe606b11a2ef51ae73bc8b283a7",
+      "headRefOid": "33e0b7c9642cdd2929b1057db1ae85264ad17c2f",
+      "baseRefOid": "c006cc6a87aabf70d5bde4b48a6aa531e624ec08",
       "headRefName": "fix/offloader-keep-is-shuffled",
       "baseRefName": "main",
       "mergeable": "MERGEABLE",
@@ -1720,9 +1715,9 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 10,
-        "SKIPPED": 84,
-        "SUCCESS": 79
+        "FAILURE": 5,
+        "SKIPPED": 36,
+        "SUCCESS": 26
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/45484/checks"
     },
@@ -3223,7 +3218,7 @@
       "latest_check_counts": {
         "FAILURE": 2,
         "SKIPPED": 5,
-        "SUCCESS": 3
+        "SUCCESS": 2
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/29/checks"
     },
@@ -3271,7 +3266,7 @@
       "latest_check_counts": {
         "FAILURE": 2,
         "SKIPPED": 7,
-        "SUCCESS": 27
+        "SUCCESS": 26
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/25/checks"
     },
@@ -3314,7 +3309,7 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "SKIPPED": 6,
-        "SUCCESS": 14
+        "SUCCESS": 13
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/19/checks"
     },
