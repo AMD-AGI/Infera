@@ -14,7 +14,7 @@ fork PR 指 llying-001/vllm 上的 draft PR，base 是 de7cf7f8（或它所叠�
 | 4 | [vllm#69540](https://github.com/vllm-project/vllm/pull/69540) | dorado269 | CPU KV LRU 去掉 O(n) 堆重建 | 不改 | 与 #68845 合计 +0.3%（波动内），TTFT p90 4.07 → 3.73 s；1 TiB 层每小时 54 次共 110 s 的停顿消失 | +918 行 diff | 不需要 | 等作者；**注意 head 已从 `f4966668` 变到 `fc0d568a`**，镜像固定在前者 |
 | 5 | [vllm#68845](https://github.com/vllm-project/vllm/pull/68845) | Alex-ai-future | CPU 层命中区间合并 | 不改 | 见上（140k 命中准入 25 → 16 ms） | +58 行 diff | 不需要 | 等作者 |
 | 6 | [vllm#69616](https://github.com/vllm-project/vllm/pull/69616) | 我们（已在上游） | DP + EP + AITER 融合共享专家时共享专家每 token 只算一次 | 修正确性 | 正确性：GSM8K 0/200 → 196/200（DP4 + EP） | +90 / −2 | 已提交上游，等 reviewer | 已是上游 PR（REVIEW_REQUIRED） |
-| 7 | [fork#13](https://github.com/llying-001/vllm/pull/13) | 我们 | AITER custom AG/RS 能在 FULL CUDA graph 里用（去掉永远不成立的 `batch_descriptor.uniform` 检查） | 不改 | v0.34 上作为 U13 已采用，单项未单独测 | +8 / −4 | **2** | 直接开上游 PR（取代 fork#1） |
+| 7 | [fork#13](https://github.com/llying-001/vllm/pull/13) | 我们 | 恢复 #48247 的 uniform decode 判断：Model Runner V2 捕获 FULL graph 时把 `BatchDescriptor.uniform` 传下去，AITER DP AG/RS 只用于 uniform decode 的 FULL graph（12-01 重写；镜像里是旧版） | 不改 | v0.34 上作为 U13 已采用，单项未单独测 | +16 / −2（另加测试 82 行） | **2** | 直接开上游 PR（取代 fork#1） |
 | 8 | [fork#14](https://github.com/llying-001/vllm/pull/14) | lobo235（#60909 第一个提交），我们 cherry-pick | 长期锁页的主机缓冲按精确大小分配，含 CPU KV 层 | 不改 | 1.9 TB CPU 层的每块锁页内存不再被向上取整到 2 的幂；吞吐未单独测 | +427 / −26 | 4 | 和 #60909 作者商量：他最新 head 去掉了 KV offload 那一半，改走 #69254（注册内存）；我们需要这一半 |
 | 9 | [fork#15](https://github.com/llying-001/vllm/pull/15) | 我们 | MoE 分发前先量化成 MXFP4 再 all-gather | 不改（量化前后逐字节相同） | v0.34 +0.6%（hidden all-gather 20–29 → 5–8 µs） | +361 / −8 | **5（新路径，细看）** | 开上游 PR；先补 nightly 上的单项 A/B |
 | 10 | [fork#16](https://github.com/llying-001/vllm/pull/16) | 我们 | 叠在 #15 上：每层 MoE 的 4 次 all-gather 打包成 1 次 | 不改（逐位一致） | v0.34 +0.7%（中位步长 39.0 → 38.0 ms） | +564 | **6（新 kernel，细看）** | #15 合入后开 |
@@ -67,19 +67,43 @@ fork PR 指 llying-001/vllm 上的 draft PR，base 是 de7cf7f8（或它所叠�
 naive DP 的 all-gather 之后标记错位，导致一个 token 的共享专家在所有 rank 上都算或都不算（GSM8K 0/200）。修法是 dispatch 之后按本 rank 重新标记。
 **与 #16 的交互**：#16 的打包路径提前 return，必须同样调用 `_localize_shared_expert_ids`，#16 已处理且有测试。现在只等上游 reviewer。
 
-## 4. fork#13：AITER AG/RS 进 FULL CUDA graph
+## 4. fork#13：恢复 AITER DP AG/RS 的 uniform decode 判断（12-01 重写）
 
-**问题**：`CudaCommunicator._can_use_aiter_ag_rs` 要求 `ctx.batch_descriptor.uniform`，但 main 上没有任何地方设这个字段
-（forward context 拿到的是 `BatchDescriptor(num_tokens=...)`，FULL capture 不传 descriptor）。#68006 修了 capture 模式，但这个检查仍让 AITER AG/RS 快速路径永远不走，
-DP attention / naive DP MoE 的集合通信退回通用 all-gather / reduce-scatter。
+**来历**：[vllm#48247](https://github.com/vllm-project/vllm/pull/48247)（9-11 合入）给 DP 组加了 AITER 自定义 all-gather / reduce-scatter，
+PR 描述写明 *"Only activated under uniform batches and on the DP process group"*：只在 **uniform decode 的 FULL CUDA graph** 里用，混合 batch 仍走 NCCL/RCCL
+（作者的 trace 截图对比了这两种情况；为什么只限 decode，PR 和 review 里没有讨论，推测是 decode 的小消息受延迟限制、自定义 AG/RS 收益最大，1k/1k TPOT −3%）。
+判断条件是 `_can_use_aiter_ag_rs` 里的 `cudagraph_runtime_mode == FULL and batch_descriptor.uniform`。
 
-**改了什么**（`cuda_communicator.py`，+8 / −4）：去掉 descriptor 检查，保留"必须在 FULL graph 里"的要求；`sizes is None` 已保证各 rank token 数相同；加一次性日志说明走了快速路径。
+**问题**：当时 Model Runner V1 的 `CudagraphDispatcher` 在 FULL 模式下遇到 uniform decode batch 会设 `BatchDescriptor.uniform=True`
+（MTP 草稿器 dispatch 时不传 uniform，所以草稿前向一直走 RCCL）。11-07 [#63373](https://github.com/vllm-project/vllm/pull/63373) 删掉 V1 后，
+Model Runner V2 把 uniform 记在自己的 `BatchExecutionDescriptor.uniform_token_count`，树里没有任何地方再设 `BatchDescriptor.uniform`，
+而且捕获 FULL graph 时 forward context 里的 `batch_descriptor` 是 None（`cudagraph_utils.py` 只给 PIECEWISE 建）。
+collective 的判断只在捕获时执行一次（回放不跑 Python），所以这个快速路径在 main 上从来没被捕获进 graph：重构造成的退化。
+
+**旧版 fork#13（11-27，镜像里用的版本）**：直接删掉 uniform 检查。在 `FULL_DECODE_ONLY` 下（GLM-5.2 在 ROCm 上就是，日志
+"Overriding to FULL_DECODE_ONLY"）主模型效果相同，但在纯 `FULL` 模式下会把混合 batch 的 FULL graph 也放进来，比 #48247 的设计范围大；
+草稿前向（speculator 传的 `BatchDescriptor` 不带 uniform）也会用上 AITER AG/RS。
+
+**新版（12-01，`5d1e5979`）**：恢复原意，不放宽条件。
+- `vllm/v1/worker/gpu/cudagraph_utils.py`（+11）：捕获 FULL graph 时也传 `BatchDescriptor(num_tokens, num_reqs, uniform=desc.uniform_token_count is not None, num_active_loras)`。
+  它不是 graph 的 key（FULL graph 由 manager 按自己的 desc 管理），只是告诉各层这个 graph 是哪类 batch；eager 运行本来就传 `BatchDescriptor(num_tokens)`。
+- `cuda_communicator.py`：判断逻辑不变，只改了 docstring（各 rank token 数相同 + uniform decode 的 FULL graph）。
+- 测试 `tests/v1/cudagraph/test_cudagraph_manager.py::test_capture_batch_descriptor_marks_uniform_decode`：FULL uniform → `uniform=True`，FULL 混合 → False，PIECEWISE 不变。
+
+**对 CUDA 和其他模型的影响**：
+- `_can_use_aiter_ag_rs` 只在 ROCm + AITER custom all-reduce + DP 组（world size 2 / 4 / 8）时可能为真，CUDA 不受影响。
+- 捕获 FULL graph 时 forward context 多了一个 `batch_descriptor`。读它的地方：PIECEWISE / breakable graph wrapper（按运行模式过滤，FULL 时不动作）、
+  `routed_experts_capturer`（无 DP 时用 `num_tokens`，与 eager 时的取值一致）、gemma3n / gemma4 cross-decoder 与 DSV4.1 replay 层（只在 PIECEWISE 里用）。
+  V1 时代 FULL 前向本来就带 descriptor，所以这是回到原来的状态。
 
 **review 要点**：
-- `sizes is None` 是否在所有调用方都等价于"各 rank token 数相同"（这是快速路径的前提）。
-- 是否有别的调用方依赖旧检查来排除某种情况。
+- 在 FULL 捕获时传 descriptor，还是给 forward context 单独加一个 "uniform decode" 字段：前者复用已有、语义对口的字段（`uniform` 的定义就是"每个请求 token 数相同"），后者更隔离但多一个字段。
+- 草稿前向：#48247 时代草稿走 RCCL，新版保持这一点；是否要让 speculator 的 decode 步（每请求 1 个 token，也是 uniform）也打开，可以另议。
 
-**缺口**：没有新单测（fork#1 的测试覆盖了这个 gate，可以精简后带上）；单项收益没单独测。
+**对 recipe 的影响**：Infera #256 的镜像用的是旧版（head `741a4cab`，状态表已记录）。换成新版时，主模型行为不变（`FULL_DECODE_ONLY`），
+草稿前向会从 AITER AG/RS 回到 RCCL（GLM-5.2 草稿只有 1 层，影响应很小），需要一轮 C152 确认。
+
+**缺口**：单项收益没在 nightly 上单独测（v0.34 上作为 U13 已采用）；新版单测待在计算节点上跑（12-01 37087 被抢占，已排队）。
 
 ## 5. fork#14（#60909 第一个提交）：锁页主机缓冲按精确大小分配
 
@@ -159,7 +183,7 @@ v0.34 上用影子比较对 716 万行生产 decode 数据逐行核对，没有�
 
 ## 9. 建议的上游顺序
 
-1. 立即可做、改动小：fork#13 开上游 PR；fork#12 在 #61985 下给作者提建议。
+1. 立即可做、改动小：fork#13（12-01 重写版，单测通过后）开上游 PR；fork#12 在 #61985 下给作者提建议。
 2. 留言请作者处理：#58710（附 rebase 与数据）、#60909（保留 KV offload 那一半）。
 3. 补 nightly 单项 A/B 后开上游：#15 → #16（叠加）、#17。
 4. 跟进 reviewer：#69616。
