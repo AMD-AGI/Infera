@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-01T06:12:07.304941+00:00",
+  "checked_at_utc": "2026-12-01T09:15:36.610572+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -50,11 +50,11 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-01T05:40:18Z",
+      "updatedAt": "2026-12-01T08:41:15Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "3281afcf80a6ac2761a0bd10385781b5a069447d",
-      "baseRefOid": "55298a8a22e668e34839c4137c4b18b4fd75d4e6",
+      "headRefOid": "c03ed7b540cbcb7f03e74eb11eb25ff4f0298468",
+      "baseRefOid": "203b1554d011d6cc8c7ea07c8a413340f149b70a",
       "headRefName": "rocm-aiter-fa-skip-swa-chunk-meta",
       "baseRefName": "main",
       "mergeable": "MERGEABLE",
@@ -87,8 +87,9 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
+        "PENDING": 1,
         "SKIPPED": 1,
-        "SUCCESS": 10
+        "SUCCESS": 32
       },
       "checks_url": "https://github.com/vllm-project/vllm/pull/69541/checks"
     },
@@ -804,10 +805,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-01T03:11:23Z",
+      "updatedAt": "2026-12-01T06:12:23Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "a2f341f85952d2e0ee8a742cfd42db25c0cfc6a7",
+      "headRefOid": "2b118181e8435de8c3919d14ba932cd12c8814ae",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -919,11 +920,11 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-30T08:59:49Z",
+      "updatedAt": "2026-12-01T09:08:45Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "783420b63715a00d7af1449325651b17878b6934",
-      "baseRefOid": "5f241eb8ba6cb43b5dde2d0e57f3ab1c482202ef",
+      "headRefOid": "4905a7b41f27f8340a87a2650ef2a0ed6c5488e9",
+      "baseRefOid": "5d521f0d2a2be2b89e813776b07d1a826e1f5014",
       "headRefName": "yihou/kf-fused-indexer-gfx950",
       "baseRefName": "main",
       "mergeable": "MERGEABLE",
@@ -996,10 +997,9 @@
       ],
       "unresolved_review_threads": 1,
       "latest_check_counts": {
-        "FAILURE": 2,
-        "QUEUED": 1,
-        "SKIPPED": 85,
-        "SUCCESS": 54
+        "FAILURE": 1,
+        "SKIPPED": 37,
+        "SUCCESS": 11
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/47276/checks"
     },
@@ -1466,7 +1466,7 @@
       "number": 46822,
       "url": "https://github.com/sgl-project/sglang/pull/46822",
       "title": "[Fix] [AMD] dsa: Skip the indexer on eager idle ranks",
-      "state": "OPEN",
+      "state": "MERGED",
       "isDraft": false,
       "owned": true,
       "author": {
@@ -1475,15 +1475,15 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-01T06:11:04Z",
-      "mergedAt": null,
-      "closedAt": null,
+      "updatedAt": "2026-12-01T06:12:09Z",
+      "mergedAt": "2026-12-01T06:12:09Z",
+      "closedAt": "2026-12-01T06:12:09Z",
       "headRefOid": "8970befee3e25111fb5eb7b53b889be5763f76cf",
       "baseRefOid": "8ccd7e56df8783bed59dbd57346ee7eba3f1dfd5",
       "headRefName": "yihou/rocm-dsa-eager-idle-20261027",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "APPROVED",
       "labels": [
         {
@@ -1529,7 +1529,7 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "SKIPPED": 32,
-        "SUCCESS": 55
+        "SUCCESS": 56
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/46822/checks"
     },
@@ -1661,8 +1661,8 @@
       "baseRefOid": "c006cc6a87aabf70d5bde4b48a6aa531e624ec08",
       "headRefName": "fix/offloader-keep-is-shuffled",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
