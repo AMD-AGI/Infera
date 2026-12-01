@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-01T09:15:36.610572+00:00",
+  "checked_at_utc": "2026-12-01T12:09:59.992891+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -89,7 +89,7 @@
       "latest_check_counts": {
         "PENDING": 1,
         "SKIPPED": 1,
-        "SUCCESS": 32
+        "SUCCESS": 99
       },
       "checks_url": "https://github.com/vllm-project/vllm/pull/69541/checks"
     },
@@ -805,10 +805,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-01T06:12:23Z",
+      "updatedAt": "2026-12-01T09:15:53Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "2b118181e8435de8c3919d14ba932cd12c8814ae",
+      "headRefOid": "28aefff130f4eb25e1899fff7ac0d93f6313e920",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -3183,7 +3183,7 @@
       "latest_check_counts": {
         "FAILURE": 3,
         "SKIPPED": 5,
-        "SUCCESS": 12
+        "SUCCESS": 11
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/31/checks"
     },
@@ -3696,7 +3696,7 @@
         "login": "eaglewangao-us",
         "name": ""
       },
-      "updatedAt": "2026-11-29T16:10:19Z",
+      "updatedAt": "2026-12-01T11:36:37Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "5818b0bf466c965c2dc8bc5aaa48810646fea32a",
@@ -5454,8 +5454,8 @@
       "baseRefOid": "8d229d96e00b3c02641fc12b7ee441c4f355bd25",
       "headRefName": "codex/dcp-pack-thread-device-2026-10-15",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -6332,8 +6332,8 @@
       "baseRefOid": "e33cd0c3a10474c7a0f6efeb69ce2cf4b7a55021",
       "headRefName": "fix/issue-46829-bug-rocm-absorb-bmm-hand-confi",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
