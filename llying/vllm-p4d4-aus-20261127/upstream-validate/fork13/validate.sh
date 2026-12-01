@@ -22,6 +22,11 @@ mkdir -p "$O"; chmod 777 "$O"
 log() { echo "$(date -u +%FT%TZ) $(hostname -s): $*" | tee -a "$O/summary.txt"; }
 STEPS=${1:-unit r1 r2 branches}
 log "steps: $STEPS; PR $(git -C "$PR" rev-parse --short HEAD) on $BASE"
+# This is an exclusive allocation: containers still running here are other jobs' leftovers holding GPU memory.
+left=$(docker ps -q); if [[ -n "$left" ]]; then
+    log "removing leftover containers: $(docker ps --format '{{.Names}} ({{.Image}}, {{.Status}})' | tr '\n' ';')"
+    docker rm -f $left > /dev/null 2>&1
+fi
 
 . "$W/site/env.sh"   # pull_image: anonymous retry when the stored Docker Hub token has expired
 pull_image "$IMAGE" > "$O/pull.log" 2>&1 || { log "pull failed"; exit 1; }
