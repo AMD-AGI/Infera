@@ -119,3 +119,9 @@
 - 14:55 提交 37019（2 节点、24 h、`afterany:37014`），因为 QOS 单作业最长 24 h；用户在问为什么又提交了一个作业，取不取消由用户决定。
 - 14:00 核对测试方法：吞吐的计法与 InferenceX 一致（a49 复算 ≈ 71,07x）；eval 不一致（应该是全量 GSM8K 1,319 题、并发等于计分并发、阈值 0.90，外加 AL 门禁），客户端 918524ff 比 main 落后 3 个月。详见 PLAN 第 9 节。
 - 13:50 集群信息：aus 节点混有 amdgpu 6.16.13 / 6.19.14；网卡和 crusoe 一样是 ionic_0..7、GID index 1；模型在 `/perf_apps/data/models/GLM-5.2-MXFP4`；docker 以 root 运行，读不了 /home（NFS root-squash），所有挂载路径都放在 /perf_apps 下；节点上没有 /scratch。
+
+### 12-01 19:45 UTC fork #13 上游 draft、各分支单测修复
+- 分支单测作业 37182 / 37192：#15 新接线测试的 mock 缺 `moe_config`（修，c7ff0dfd1），#16 rebase（66a220463），#17 ruff 0.17.2 超长行（格式化，77bf3640b），重跑后 #15 38/38、#16 69/69、#17 22/22，lint 全过；四个 fork 分支已推。
+- fork #13：上游 draft PR vllm-project/vllm#71125（rebase 到 main 6b013f57，加 Co-Authored-By 与 Signed-off-by）。待重点 review：PR 描述与逐行代码，由你确认后转 ready。
+- #15/#16/#17 的性能 A/B（同一镜像同一代码，只差开关；GLM-5.2 DP4 MTP3）：作业 37196（#15/#16）、37197（#17，含 MXFP4 索引路径）；#14 单测作业 37198。
+- 脚本：`upstream-validate/feat/validate.sh`；`branches/unit.sh` 加 `ONLY=` 过滤和 fork14 条目。

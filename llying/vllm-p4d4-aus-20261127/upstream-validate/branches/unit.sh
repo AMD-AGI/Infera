@@ -14,6 +14,7 @@ gids=(); for g in video render; do gid=$(getent group "$g" | cut -d: -f3 || true
 # name | worktree | base of the branch's own commits | test files
 while IFS='|' read -r -u 3 name wt base tests; do
     [[ -z "$name" || "$name" == \#* ]] && continue
+    [[ -z "${ONLY:-}" || " $ONLY " == *" $name "* ]] || continue   # ONLY="a b": run just these items
     git -C "$U/$wt" diff de7cf7f8c HEAD -- vllm > "$O/$name.vllm.diff"
     # "-nopatch": the branch's tests on the unpatched image (new cases are expected to fail there)
     [[ "$name" == *-nopatch ]] && : > "$O/$name.vllm.diff"
@@ -39,6 +40,8 @@ fork15|vllm-fork15|ccc5b8f06|tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.p
 fork16|vllm-fork16|ac6c5df56|tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch_pack.py tests/kernels/moe/test_naive_dp_ep_dbo.py
 fork17|vllm-fork17|ccc5b8f06|tests/kernels/attention/test_rocm_triton_indexer_topk.py
 fork13-upstream-lint|vllm-fork13-main|origin/main|
+fork14-nopatch|vllm-fork14|de7cf7f8c|tests/utils_/test_pinned_memory.py tests/v1/kv_offload/cpu/test_gpu_worker.py tests/model_executor/model_loader/test_device_loading_context.py
+fork14|vllm-fork14|de7cf7f8c|tests/utils_/test_pinned_memory.py tests/v1/kv_offload/cpu/test_gpu_worker.py tests/model_executor/model_loader/test_device_loading_context.py
 LIST
 # fork #13 on the nightly of its upstream base (217c2e30): unpatched and with the PR's three files
 I2=vllm/vllm-openai-rocm:nightly-217c2e30eac02c272966b9606c5f3368fd4d08a2

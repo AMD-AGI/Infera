@@ -58,7 +58,14 @@ vllm serve GLM-5.2-MXFP4 --trust-remote-code --data-parallel-size 4 --tensor-par
 
 **Unit tests** (in the same image):
 
-__UNIT__
+`pytest tests/distributed/test_aiter_ag_rs_gate.py tests/v1/cudagraph/test_cudagraph_manager.py`:
+
+| | passed | failed |
+|---|---|---|
+| nightly | 47 | 10: the 9 new cases, and `test_capture_default_model_state_clears_input_ids` |
+| nightly + this PR | 56 | 1: `test_capture_default_model_state_clears_input_ids` |
+
+`test_capture_default_model_state_clears_input_ids` fails the same way with and without this PR (`VllmConfig` cannot infer the device type in this test environment); it is not touched here. `ruff check` / `ruff format --check` (v0.17.2) pass on the changed files.
 
 ## Details
 
@@ -82,3 +89,5 @@ AI assistance (Claude) was used to write this change, its tests and this descrip
 - [x] **Code Quality and Style:** Keeps code and comments clear and concise, and updates relevant documentation and examples.
 - [x] **Pull Request Contents:** Includes a brief summary and relevant links, supports claims with evidence, explains root causes and implementation trade-offs, and follows the contributing guide.
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
