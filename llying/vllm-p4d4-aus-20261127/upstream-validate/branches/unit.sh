@@ -8,7 +8,8 @@ U=/perf_apps/liyingli/bench_agentx/upstream
 IMAGE=vllm/vllm-openai-rocm:nightly-rocm100-de7cf7f8cb5dc47d2e65207e0fabbe2c8f0d73b3
 O=${OUT:-$W/results/branch-unit-$(date -u +%m%d%H%M)}; mkdir -p "$O"
 log() { echo "$(date -u +%FT%TZ) $(hostname -s): $*" | tee -a "$O/summary.txt"; }
-docker image inspect "$IMAGE" > /dev/null 2>&1 || docker pull -q "$IMAGE" > "$O/pull.log" 2>&1 || { log "pull failed"; exit 1; }
+. "$W/site/env.sh"   # pull_image: anonymous retry when the stored Docker Hub token has expired
+pull_image "$IMAGE" > "$O/pull.log" 2>&1 && pull_image python:3.12 >> "$O/pull.log" 2>&1 || { log "pull failed"; exit 1; }
 gids=(); for g in video render; do gid=$(getent group "$g" | cut -d: -f3 || true); [[ -n "$gid" ]] && gids+=(--group-add "$gid"); done
 # name | worktree | base of the branch's own commits | test files
 while IFS='|' read -r name wt base tests; do
