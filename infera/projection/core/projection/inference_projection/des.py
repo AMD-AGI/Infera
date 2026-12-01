@@ -382,7 +382,11 @@ class _CostKernel:
         self.eager_work = None
         self.eager_graph_lead_ms = 0.0
         self._eager_local_token_ms = 0.0
-        if profile and profile.eager_device_scale is not None and self._dp > 1:
+        if (
+            profile
+            and profile.eager_device_scale is not None
+            and (self._dp > 1 or getattr(projector, "_measured_mode", False))
+        ):
             host, layers = projector.eager_host_work(self._mixed_dispatch_floor_ms)
             self.eager_work = host * profile.eager_host_scale, layers
             self.eager_graph_lead_ms = profile.eager_after_graph_lead_ms

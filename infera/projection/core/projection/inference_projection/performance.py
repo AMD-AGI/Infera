@@ -3455,8 +3455,8 @@ class InferencePerformanceProjector:
 
     def eager_host_work(self, mixed_floor_ms: float) -> tuple[float, int]:
         """Nominal CPU submission work and layer count for an eager round."""
-        if self._prefill_profile is None or self._measured_mode:
-            raise ValueError("Eager dispatch overlap requires an analytical prefill step profile")
+        if self._prefill_profile is None:
+            raise ValueError("Eager dispatch overlap requires a prefill step profile")
         layers = max(1, self._n_dense + self._n_moe)
         profile = self._prefill_profile
         host_ms = layers * profile.launches_per_layer * profile.host_us_per_launch / 1000.0
@@ -4277,10 +4277,10 @@ class InferencePerformanceProjector:
         concurrent decodes (``num_decode == 0`` → a pure prefill-chunk step).
 
         ``prefill_batch`` chunks of ``chunk_tokens`` ride the step together, one
-        per attention-DP rank. The analytical `device_only` path exposes GPU
-        service before host submission is scheduled by DES."""
-        if device_only and (self._prefill_profile is None or self._measured_mode):
-            raise ValueError("GPU-only step cost requires an analytical prefill step profile")
+        per attention-DP rank. The `device_only` path exposes GPU service before
+        host submission is scheduled by DES."""
+        if device_only and getattr(self, "_prefill_profile", None) is None:
+            raise ValueError("GPU-only step cost requires a prefill step profile")
         penalty = self._mixed_batch_penalty()
         ov = self._decode_step_overhead_ms()
         chunk_tokens = max(1, int(chunk_tokens))
@@ -4319,6 +4319,15 @@ class InferencePerformanceProjector:
                 if many is not None and one is not None:
                     own = self._measured_prefill_tokens_ms(chunk_tokens, prefill_kv_len)
                     prefill_piece = max(own, own + many[0] - one[0])
+            elif pb > 1:
+                own = self._measured_prefill_tokens_ms(chunk_tokens, prefill_kv_len)
+                many = self._forward_times(
+                    pb, chunk_tokens, "prefill", max(1, prefill_kv_len)
+                ).total_ms
+                one = self._forward_times(
+                    1, chunk_tokens, "prefill", max(1, prefill_kv_len)
+                ).total_ms
+                prefill_piece = max(own, own + many - one)
             dec_piece = d_ms * spec
             pp = (
                 self._restore_pp_ms(max(1, num_decode), chunk_tokens)
@@ -4326,6 +4335,10 @@ class InferencePerformanceProjector:
                 else 0.0
             )
             step = (prefill_piece + dec_piece) * (1.0 + penalty) + ov + pp
+            prefill_profile = getattr(self, "_prefill_profile", None)
+            if prefill_profile is not None and not device_only:
+                layers = max(1, self._n_dense + self._n_moe)
+                step = prefill_profile.wall_from_device_ms(layers, step)
             return self._fused_mixed(step, num_decode, q_len, pb, chunk_tokens)
         shared_tp_ar = (
             self._comm is not None and self._n_moe > 0 and self._comm.uses_prefill_tp_ar_profile

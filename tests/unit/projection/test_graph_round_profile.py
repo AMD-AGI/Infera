@@ -190,3 +190,56 @@ def test_one_token_prefill_append_can_use_decode_graph_without_changing_ttft_eve
     assert tail["step_ms"] == 10
     assert tail["num_prefill_reqs"] == 1
     assert result.steps[mixed + 2]["step_ms"] == 7
+
+
+def test_measured_mode_supports_parallel_dp_prefill_and_eager_dispatch():
+    from infera.projection.core.projection.inference_projection.performance import (
+        InferencePerformanceProjector,
+        PhaseForwardTimes,
+    )
+    from infera.projection.core.projection.inference_projection.step_cost import PrefillStepProfile
+
+    proj = object.__new__(InferencePerformanceProjector)
+    proj.cfg = SimpleNamespace(
+        request_config=InferenceRequestConfig(cudagraph_mode="full"),
+        model_parallel_config=SimpleNamespace(
+            tensor_model_parallel_size=8,
+            expert_model_parallel_size=8,
+            attention_data_parallel_size=4,
+            pipeline_model_parallel_size=1,
+        ),
+    )
+    proj._meas_whole = {"decode": [(1, 8.0), (16, 10.0)], "prefill": [(1, 200.0)]}
+    proj._meas_layer = {}
+    proj._meas_prefill_fixed_ms = 20.0
+    proj._meas_prefill_rate_ms_per_tok = 0.025
+    proj._restore_layout_moved = False
+    proj._n_dense = 0
+    proj._n_moe = 40
+    proj._prefill_profile = PrefillStepProfile(launches_per_layer=50.0, host_us_per_launch=50.0, compute_scale=1.0)
+    proj._graph_round_profile = GraphRoundProfile(
+        capture_sizes=(1, 2, 4, 8, 16), eager_device_scale=1.0, eager_handoff_ms=5.0
+    )
+    proj._mixed_batch_penalty = lambda: 0.0
+    proj._decode_step_overhead_ms = lambda: 0.0
+    proj._measured_decode_step_ms = lambda b, ctx: 10.0
+    proj._measured_verify_step_scale = lambda b, ctx, d_ms: 1.0
+    proj._restore_pp_ms = lambda b, tok: 0.0
+    proj._fused_mixed = lambda step, *a: step
+    # Analytical delta for 4 parallel DP ranks vs 1 rank: +100 ms MoE/EP work.
+    proj._forward_times = lambda pb, q, phase, kv: SimpleNamespace(
+        total_ms=50.0 + (pb - 1) * (100.0 / 3.0)
+    )
+
+    # Own rank at 8000 tokens = 20 + 0.025 * 8000 = 220 ms; 4 ranks add +100 ms -> 320 ms + 10 ms decode = 330 ms.
+    dev_ms = proj.mixed_step_latency_ms(8, 8000, 8000, 8000, 1, prefill_batch=4, device_only=True)
+    assert dev_ms == pytest.approx(330.0)
+    # Without device_only, isolated prefill wraps device time with host launch pipeline (host=100 ms < 330 ms).
+    wall_ms = proj.mixed_step_latency_ms(8, 8000, 8000, 8000, 1, prefill_batch=4, device_only=False)
+    assert wall_ms == pytest.approx(330.0 + 100.0 / 40.0)
+    assert proj.eager_host_work(0.0) == (100.0, 40)
+
+    # Verify _CostKernel enables eager_work in _measured_mode even for DP=1.
+    proj.cfg.model_parallel_config.attention_data_parallel_size = 1
+    kernel = _CostKernel(proj, q_len=1)
+    assert kernel.eager_work == (100.0, 40)
