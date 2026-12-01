@@ -1,5 +1,10 @@
 # GLM-5.2 patch upstreaming status
 
+## December 1 Base CI update
+
+[#46822](https://github.com/sgl-project/sglang/pull/46822) passed Base on `8970befee3e2` and awaits review. [#45484](https://github.com/sgl-project/sglang/pull/45484) now includes the SGLang main fix #53107 at head `33e0b7c9642c`. Base run 46570886783 is tied to the new head and requires maintainer `/approve-ci`. See [NEXT_TURN.md](NEXT_TURN.md) for run links and evidence.
+
+
 ## November 30 Base CI update
 
 [#46822](https://github.com/sgl-project/sglang/pull/46822) is conflict-free at `8970befee3e2` after merging main. Bingxu approved the current heads of #46822 and [#45484](https://github.com/sgl-project/sglang/pull/45484). Base attempt 2 passed 11 and 12 CPU shards respectively and both Base A single-GPU jobs passed. At 08:25 UTC each run had 17 Base B GPU jobs awaiting runners. See [NEXT_TURN.md](NEXT_TURN.md) for the live-run links and validation.

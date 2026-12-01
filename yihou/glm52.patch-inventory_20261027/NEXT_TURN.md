@@ -2,6 +2,15 @@
 
 Defined by the owner on **2026-11-25**: the previous follow-up shortlist excluding #47278 and owner-paused #47872. The collection contains six owned PRs plus external/read-only #45524. #46824 remains a retirement candidate outside this collection.
 
+## December 1 update for #46822 and #45484
+
+| PR | Current head | Base CI | Next action |
+|---|---|---|---|
+| [#46822](https://github.com/sgl-project/sglang/pull/46822) | `8970befee3e2` | [Base attempt 2](https://github.com/sgl-project/sglang/actions/runs/46352941098/attempts/2) passed with 12 Base A, 17 Base B, and 6 Base C jobs. | Human review and approval. |
+| [#45484](https://github.com/sgl-project/sglang/pull/45484) | `33e0b7c9642c` | [New Base run](https://github.com/sgl-project/sglang/actions/runs/46570886783) was created for the signed merge of main `c006cc6a87aa`. | A maintainer comments `/approve-ci` for this commit. The PR already has `run-ci`. |
+
+On #45484's [previous Base attempt](https://github.com/sgl-project/sglang/actions/runs/45572742572/attempts/2), the split draft-extend test hit a stale `act_quant` argument in the KPool indexer on the tested checkout. One Base B job failed during tests and seven others failed their fail-fast checks before tests. [SGLang #53107](https://github.com/sgl-project/sglang/pull/53107) removes the stale argument and is included in the merge. All three offloader PR files are byte-identical to the previous head. Scoped pre-commit and three CPU tests using the isolated production functions passed.
+
 ## November 30 update for #46822 and #45484
 
 | PR | Current head | Base CI | Next action |
