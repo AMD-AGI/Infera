@@ -15,12 +15,14 @@ gids=(); for g in video render; do gid=$(getent group "$g" | cut -d: -f3 || true
 while IFS='|' read -r name wt base tests; do
     [[ -z "$name" || "$name" == \#* ]] && continue
     git -C "$U/$wt" diff de7cf7f8c HEAD -- vllm > "$O/$name.vllm.diff"
+    # "-nopatch": the branch's tests on the unpatched image (new cases are expected to fail there)
+    [[ "$name" == *-nopatch ]] && : > "$O/$name.vllm.diff"
     files=$(git -C "$U/$wt" diff --name-only "$base" HEAD -- '*.py' | tr '\n' ' ')
     docker run --rm --device /dev/kfd --device /dev/dri "${gids[@]}" --security-opt seccomp=unconfined \
         -v "$U/$wt:/src:ro" -v "$O/$name.vllm.diff:/p.diff:ro" --entrypoint bash "$IMAGE" -c "
         SP=\$(python3 -c 'import os, vllm; print(os.path.dirname(os.path.dirname(vllm.__file__)))')
-        cd \$SP && git apply --include='vllm/*' /p.diff || { echo 'APPLY FAILED'; exit 3; }
-        pip install -q pytest pytest-asyncio >/dev/null 2>&1; cp -r /src/tests /tmp/tests; cd /tmp
+        cd \$SP && { [ ! -s /p.diff ] || git apply --include='vllm/*' /p.diff; } || { echo 'APPLY FAILED'; exit 3; }
+        pip install -q pytest pytest-asyncio tblib >/dev/null 2>&1; cp -r /src/tests /tmp/tests; cd /tmp
         python3 -m pytest -q -p no:cacheprovider $tests 2>&1 | tail -12" > "$O/$name.pytest.log" 2>&1
     log "$name pytest rc=$? $(tail -1 "$O/$name.pytest.log")"
     if [[ -n "$files" ]]; then
@@ -30,6 +32,7 @@ while IFS='|' read -r name wt base tests; do
         log "$name lint rc=$? $(tail -1 "$O/$name.lint.log")"
     fi
 done <<'LIST'
+fork13-nopatch|vllm-fork13|de7cf7f8c|tests/v1/cudagraph/test_cudagraph_manager.py tests/distributed/test_aiter_ag_rs_gate.py
 fork13-de7cf7f8|vllm-fork13|de7cf7f8c|tests/v1/cudagraph/test_cudagraph_manager.py tests/distributed/test_aiter_ag_rs_gate.py
 fork12|vllm-fork12|a7ec12ed9|tests/models/deepseek_v32/test_rocm_mtp_draft_indexer_cache.py
 fork15|vllm-fork15|ccc5b8f06|tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py tests/kernels/moe/test_naive_dp_ep_dbo.py
