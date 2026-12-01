@@ -199,3 +199,20 @@ v0.34 上用影子比较对 716 万行生产 decode 数据逐行核对，没有�
 2. 留言请作者处理：#58710（附 rebase 与数据）、#60909（保留 KV offload 那一半）。
 3. 补 nightly 单项 A/B 后开上游：#15 → #16（叠加）、#17。
 4. 跟进 reviewer：#69616。
+
+## 10. 12-01 深度 review（逐个 PR：逻辑、实现、改动覆盖到的其他路径、单测、性能）
+
+进行中；每项的结论、发现的问题和处理放在这里，验证结果出来后补数据。
+
+| PR | 结论 | 发现的问题 / 处理 |
+|---|---|---|
+| fork#13 | 重写为"捕获 uniform FULL graph 时才走 AITER AG/RS"（第 4 节） | 上游式验证进行中：作业 37162（nightly 217c2e30 对 nightly + PR，GLM-5.2 DP4 MTP3） |
+| fork#12（#61985 的补充） | 运行时正确：草稿层判定（MTP 架构名，或层号 ≥ 目标 `num_hidden_layers`）对 GLM-5.x / DeepSeek-V3.2 的 MTP 层成立；草稿层走 `SparseAttnIndexer`（`use_fp4_cache` 默认 False），只有 metadata builder 的 `indexer_uses_fp4` 是全局的，它只影响 `fused_mqa_topk` 的 prefill 分块资格（FP4 时不用 fused，对 FP8 草稿组是保守的），ROCm 上无害 | **没有单测** → 要补；已在 #61985 建议作者做成可选项（默认跟随目标层），等回复后按作者的方向改 |
+| fork#11（#58710 rebase） | 逻辑成立：key 只看 clamp 到 topk 的 seq / context；当所有 live 请求 `上界 context − slack ≥ topk` 时真实值也 ≥ topk，clamp 后与精确值相同；无 spec 时上界精确 | 作者的 PR，测试充分；已留言请作者 rebase |
+| fork#15（MXFP4 dispatch） | **发现一个真问题**：是否走 MXFP4 dispatch 只看 quant config 和 AITER 开关，没看实际的 experts。gfx950 上开了 AITER MoE 时，如果某层的 MXFP4 W4A4 experts 不是 AITER（例如 `--moe-backend emulation` 或 Quark 方案回退到的 OCP-MX emulation experts，它们也是 modular、延迟量化），会收到被当成 BF16 读的打包 FP4 → 结果错误 | 已修（fork 分支本地提交 `ac6c5df5`）：modular kernel 在 experts 是 `AiterExperts` 时给 prepare 打标记（与现有 `defer_globalize` 同样的接线方式），prepare 必须有标记才走 MXFP4 dispatch；加测试（其他 experts 走 BF16；modular kernel 只对 AiterExperts 打标记）。另：token 窗口（129–2048）绑定 AITER 的 kernel 选择，GPU 上补"预量化输入与 BF16 输入的 fused MoE 输出逐位一致"的测试（待做） |
+| fork#16（打包 dispatch） | 打包路径与不打包路径语义一致（LoRA 时不走、非 AgRs manager 回退、仍做共享专家本地化、`is_sequence_parallel` 透传） | 继承 #15 的 experts 判定问题，#15 修好后 rebase |
+| fork#17（Triton top-k） | 两处接入点的守卫正确 | **发现一处不一致**：ShardQ decode 行分片时各 TP rank 的本地行数不同，守卫按本地行数判断，步长超过 128 行时可能有的 rank 走 Triton、有的走原 kernel；两者都精确，但第 k 个值并列时可能选不同元素，同一步的 ranks 结果不一致。已修（本地提交 `642acf0e`）：守卫也按整步行数（`step_rows`，与 `_topk` 选 kernel 的方式一致）；加测试 |
+| fork#14（#60909 第一个提交） | 待细看 | — |
+| #69616（我们的上游 PR） | 已有完整验证 | — |
+
+格式：本地 ruff 是 0.15，vLLM 用 0.17.2（格式结果不同），各分支提交前在计算节点上跑 vLLM 的 pre-commit。
