@@ -4,7 +4,8 @@
 # i.e. the C0 stack + the PR) bind-mounted; both arms run that same code and differ only in the PR's env flag
 # (off = the PR's default). GLM-5.2-MXFP4 `vllm serve`, DP4 x TP1, MTP 3, fp8 KV, FULL_DECODE_ONLY.
 #   WT=<worktree> validate.sh "ROUND ..."   ROUND = name:cfgA:cfgB[:opt,...], cfgA on GPUs 0-3, cfgB on 4-7
-#   cfg: off | f15 | f16 (= f15 + pack) | f17     opt: eval (GSM8K + AL gate on both), 1k1k (conc sweep), mx (MXFP4 indexer K cache)
+#   cfg: off | f15 | f16 (= f15 + pack) | f17     opt: eval (GSM8K + AL gate on both), 1k1k (conc sweep), mx (MXFP4 indexer K cache),
+#        skew (decode bench inputs uniform in 64K x [0.05, 1.95], outputs fixed: same mean, rows of very different lengths)
 set -uo pipefail
 D=$(cd "$(dirname "$0")" && pwd)
 W=/perf_apps/liyingli/bench_agentx/vllm-p4d4-aus-20261127
@@ -16,6 +17,9 @@ SERVED=glm5.2-mxfp4
 O=${OUT:-$W/results/feat-ab-$(basename "$PR")-$(date -u +%m%d%H%M)}
 mkdir -p "$O"; chmod 777 "$O"
 log() { echo "$(date -u +%FT%TZ) $(hostname -s): $*" | tee -a "$O/summary.txt"; }
+# scancel / preemption stop this script but not the engine containers: remove them on the way out.
+trap 'docker rm -f ft-a ft-b > /dev/null 2>&1' EXIT
+trap 'exit 143' TERM INT
 declare -A CFG=([off]="" [f15]="VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1"
     [f16]="VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1 VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK=1"
     [f17]="VLLM_ROCM_USE_TRITON_INDEXER_DECODE_TOPK=1")
@@ -71,7 +75,7 @@ bench() {   # bench PORT OUTDIR N IN OUTLEN CONC
     mkdir -p "$2"; chmod 777 "$2"
     docker run --rm --network host -v "$2:/out" -v "$MODEL:$MODEL:ro" --entrypoint vllm "$IMAGE" bench serve \
         --backend vllm --base-url "http://127.0.0.1:$1" --endpoint /v1/completions --model "$SERVED" --tokenizer "$MODEL" \
-        --trust-remote-code --dataset-name random --random-input-len "$4" --random-output-len "$5" --random-range-ratio 0 \
+        --trust-remote-code --dataset-name random --random-input-len "$4" --random-output-len "$5" --random-range-ratio "${RRR:-0}" \
         --num-prompts "$3" --max-concurrency "$6" --ignore-eos --seed "${SEED:-0}" --percentile-metrics ttft,tpot,itl,e2el \
         --save-result --save-detailed --result-dir /out --result-filename bench.json > "$2/bench.log" 2>&1
 }
@@ -81,6 +85,8 @@ down() { docker rm -f ft-a ft-b > /dev/null 2>&1; for i in $(seq 90); do
 
 for round in $1; do
     IFS=: read -r R ca cb opts <<< "$round"; opts=",${opts:-},"
+    # Preemption requeues the job with the same OUT: finished rounds are kept.
+    [[ -e "$O/$R.done" ]] && { log "$R already done"; continue; }
     mx=0; [[ $opts == *,mx,* ]] && mx=1
     declare -A ARM=([a]=$ca [b]=$cb)
     down
@@ -90,14 +96,19 @@ for round in $1; do
     if [[ $opts == *,eval,* ]]; then
         for s in a b; do
             port=$([[ $s == a ]] && echo 28101 || echo 28201); e="$O/$R-eval-${ARM[$s]}"
+            ls "$e"/al-gate/*.json > /dev/null 2>&1 && grep -q "strict-match" "$e/gsm8k.log" 2>/dev/null && { log "$R eval ${ARM[$s]} kept from an earlier attempt"; continue; }
             MTP_N=3 IMAGE=$IMAGE bash "$W/kit/eval.sh" "$e" "http://127.0.0.1:$port" 64 "http://127.0.0.1:$port" > "$e.log" 2>&1
             log "$R eval ${ARM[$s]}: $(tail -1 "$e.log") $(grep -a -h -E 'exact_match,strict' "$e/gsm8k.log" | tail -1) AL $(grep -a -h -o '"acceptance_length": [0-9.]*\|"status": "[a-z-]*"' "$e"/al-gate/*.json 2>/dev/null | tr '\n' ' ')"
         done
     fi
-    bench 28101 "$O/$R-decode/a" 104 65536 4096 104 & p1=$!; bench 28201 "$O/$R-decode/b" 104 65536 4096 104 & p2=$!; wait $p1 $p2
+    rrr=0; [[ $opts == *,skew,* ]] && rrr='{"input": 0.95, "output": 0}'
+    if [[ -s "$O/$R-decode/a/bench.json" && -s "$O/$R-decode/b/bench.json" ]]; then log "$R decode kept from an earlier attempt"; else
+    RRR=$rrr bench 28101 "$O/$R-decode/a" 104 65536 4096 104 & p1=$!; RRR=$rrr bench 28201 "$O/$R-decode/b" 104 65536 4096 104 & p2=$!; wait $p1 $p2
     for s in a b; do log "$R decode ${ARM[$s]}: $(python3 "$D/decode_window.py" "$O/$R-decode/$s/bench.json" 2>&1 | tail -1)"; done
+    fi
     if [[ $opts == *,1k1k,* ]]; then
         for c in 16 64 128; do
+            [[ -s "$O/$R-1k1k-c$c/a/bench.json" && -s "$O/$R-1k1k-c$c/b/bench.json" ]] && continue
             n=$(( c * 10 ))
             bench 28101 "$O/$R-1k1k-c$c/a" $n 1024 1024 $c & p1=$!; bench 28201 "$O/$R-1k1k-c$c/b" $n 1024 1024 $c & p2=$!; wait $p1 $p2
             for s in a b; do
@@ -107,5 +118,6 @@ for round in $1; do
     fi
     for s in a b; do docker logs ft-$s 2>&1 | gzip > "$O/$R-ft-$s.full.log.gz"; done
     down
+    touch "$O/$R.done"
 done
 log done

@@ -125,3 +125,8 @@
 - fork #13：上游 draft PR vllm-project/vllm#71125（rebase 到 main 6b013f57，加 Co-Authored-By 与 Signed-off-by）。待重点 review：PR 描述与逐行代码，由你确认后转 ready。
 - #15/#16/#17 的性能 A/B（同一镜像同一代码，只差开关；GLM-5.2 DP4 MTP3）：作业 37196（#15/#16）、37197（#17，含 MXFP4 索引路径）；#14 单测作业 37198。
 - 脚本：`upstream-validate/feat/validate.sh`；`branches/unit.sh` 加 `ONLY=` 过滤和 fork14 条目。
+
+### 12-01 23:40 UTC #17 性能复核：不符合预期
+- 服务 A/B（只差开关）：等长 64K +2.2%/+1.6%，FP8 索引 +1.8%，不等长 3K–125K +0.9%，1k/1k −0.3%~+3.8%（ITL，正值=变慢）。精度两侧都过。
+- kernel bench（results/topk-bench-12012318）：Triton 每次约 52 µs 固定成本，只有 400K 长行混在 ≥64 行时才赢。
+- 待重点 review：#17 当初 +1.4% 是 AgentX 单次，落在运行间噪声（3.5%）内。已排 AgentX C152 开/关交替 2×2 A/B（作业 37213）；如果仍无收益，建议配方关掉 #17（README 的参考数字需按新配置重测）。
