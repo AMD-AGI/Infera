@@ -14,7 +14,7 @@ fork PR 指 llying-001/vllm 上的 draft PR，base 是 de7cf7f8（或它所叠�
 | 4 | [vllm#69540](https://github.com/vllm-project/vllm/pull/69540) | dorado269 | CPU KV LRU 去掉 O(n) 堆重建 | 不改 | 与 #68845 合计 +0.3%（波动内），TTFT p90 4.07 → 3.73 s；1 TiB 层每小时 54 次共 110 s 的停顿消失 | +918 行 diff | 不需要 | 等作者；**注意 head 已从 `f4966668` 变到 `fc0d568a`**，镜像固定在前者 |
 | 5 | [vllm#68845](https://github.com/vllm-project/vllm/pull/68845) | Alex-ai-future | CPU 层命中区间合并 | 不改 | 见上（140k 命中准入 25 → 16 ms） | +58 行 diff | 不需要 | 等作者 |
 | 6 | [vllm#69616](https://github.com/vllm-project/vllm/pull/69616) | 我们（已在上游） | DP + EP + AITER 融合共享专家时共享专家每 token 只算一次 | 修正确性 | 正确性：GSM8K 0/200 → 196/200（DP4 + EP） | +90 / −2 | 已提交上游，等 reviewer | 已是上游 PR（REVIEW_REQUIRED） |
-| 7 | [fork#13](https://github.com/llying-001/vllm/pull/13) | 我们 | 恢复 #48247 的判断：AITER DP AG/RS 只用于"为 uniform batch 捕获的 FULL graph"，判断依据改成捕获时的 descriptor，覆盖所有 graph manager（主模型、草稿、DBO）和所有 cudagraph 模式（12-01 重写；镜像里是旧版） | 不改 | v0.34 上作为 U13 已采用，单项未单独测 | +43 / −6（另加测试 2 个） | **2** | 直接开上游 PR（取代 fork#1） |
+| 7 | [fork#13](https://github.com/llying-001/vllm/pull/13) | 我们 | 恢复 #48247 的判断：AITER DP AG/RS 只用于"为 uniform batch 捕获的 FULL graph"，判断依据改成捕获时的 descriptor，覆盖所有 graph manager（主模型、草稿、DBO）和所有 cudagraph 模式（12-01 重写；镜像里是旧版） | 不改 | GLM-5.2 聚合 decode（DP4 MTP3，64K 入）单项 A/B：每步 −2.0% 至 −3.1%（main），−2.7%（v0.34）；P4D4 里没有单独对照 | +43 / −6（另加测试 2 个） | **2** | 直接开上游 PR（取代 fork#1） |
 | 8 | [fork#14](https://github.com/llying-001/vllm/pull/14) | lobo235（#60909 第一个提交），我们 cherry-pick | 长期锁页的主机缓冲按精确大小分配，含 CPU KV 层 | 不改 | 1.9 TB CPU 层的每块锁页内存不再被向上取整到 2 的幂；吞吐未单独测 | +427 / −26 | 4 | 和 #60909 作者商量：他最新 head 去掉了 KV offload 那一半，改走 #69254（注册内存）；我们需要这一半 |
 | 9 | [fork#15](https://github.com/llying-001/vllm/pull/15) | 我们 | MoE 分发前先量化成 MXFP4 再 all-gather | 不改（量化前后逐字节相同） | v0.34 +0.6%（hidden all-gather 20–29 → 5–8 µs） | +361 / −8 | **5（新路径，细看）** | 开上游 PR；先补 nightly 上的单项 A/B |
 | 10 | [fork#16](https://github.com/llying-001/vllm/pull/16) | 我们 | 叠在 #15 上：每层 MoE 的 4 次 all-gather 打包成 1 次 | 不改（逐位一致） | v0.34 +0.7%（中位步长 39.0 → 38.0 ms） | +564 | **6（新 kernel，细看）** | #15 合入后开 |
@@ -113,7 +113,9 @@ collective 的判断只在捕获时执行一次（回放不跑 Python），所�
 **对 recipe 的影响**：Infera #256 的镜像用的是旧版（head `741a4cab`，状态表已记录）。我们跑的是 `FULL_DECODE_ONLY`，FULL graph 都是 uniform decode，
 新旧两版选的 collective 应相同（主模型和草稿的 decode 步都走 AITER）；换镜像时跑一轮 smoke + C152 确认。
 
-**缺口**：单项收益没在 nightly 上单独测（v0.34 上作为 U13 已采用）；新版单测待在计算节点上跑（12-01 37087 被抢占，已排队）。
+**已有的单项数据**（11-18/19，A 线，`upstream-vllm-20261117/PR-U13-aiter-agrs-full-capture.md`）：GLM-5.2-MXFP4 聚合 decode，DP4 TP1 MTP3，104 请求 × 64K 入 / 4K 出，纯 decode 每步 p50：main + U13 51.76 / 51.21 ms 对 main 52.83 / 52.76 ms（−2.0% 至 −3.1%，同时跑两对），v0.34 上 −2.7%；trace 每步通信 6.10 对 7.8–10.2 ms，每次 hidden AG / RS 约 34 µs 替代 50–65 µs 的 RCCL（每步 156 次）。P4D4（Infera PD）里只确认生效，没有单独对照。
+
+**缺口**：上面的数据是旧版（删检查）在 11-18 的 main 上测的，新版要在最新 nightly 上重测；新版单测待在计算节点上跑（12-01 37087 被抢占，已排队）。
 
 ## 5. fork#14（#60909 第一个提交）：锁页主机缓冲按精确大小分配
 
