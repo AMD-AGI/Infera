@@ -1,0 +1,228 @@
+diff --git a/tests/distributed/test_aiter_ag_rs_gate.py b/tests/distributed/test_aiter_ag_rs_gate.py
+new file mode 100644
+index 000000000..82eb6b957
+--- /dev/null
++++ b/tests/distributed/test_aiter_ag_rs_gate.py
+@@ -0,0 +1,54 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""When the ROCm AITER custom all-gather / reduce-scatter may run on the DP group:
++equal token counts on every rank, inside the capture of a FULL CUDA graph for a
++uniform batch. CPU only: the communicator and forward context are stand-ins."""
++
++from types import SimpleNamespace
++
++import pytest
++
++import vllm.forward_context as forward_context
++from vllm.config.compilation import CUDAGraphMode
++from vllm.distributed.device_communicators.cuda_communicator import CudaCommunicator
++
++
++def _comm(enabled: bool = True) -> SimpleNamespace:
++    return SimpleNamespace(
++        use_aiter_ag_rs=enabled,
++        aiter_ar_comm=SimpleNamespace(disabled=False),
++        unique_name="dp:0",
++    )
++
++
++@pytest.mark.parametrize(
++    ("mode", "uniform", "sizes", "expected"),
++    [
++        (CUDAGraphMode.FULL, True, None, True),
++        (CUDAGraphMode.FULL, False, None, False),  # mixed-batch FULL graph
++        (CUDAGraphMode.FULL, True, [3, 4], False),  # unequal per-rank sizes
++        (CUDAGraphMode.PIECEWISE, True, None, False),
++        (CUDAGraphMode.NONE, True, None, False),  # eager / warmup
++    ],
++)
++def test_gate(monkeypatch, mode, uniform, sizes, expected):
++    monkeypatch.setattr(
++        forward_context,
++        "get_forward_context",
++        lambda: SimpleNamespace(cudagraph_runtime_mode=mode),
++    )
++    with forward_context.full_cudagraph_capture(uniform=uniform):
++        assert CudaCommunicator._can_use_aiter_ag_rs(_comm(), sizes) is expected
++    assert not forward_context.capturing_uniform_full_cudagraph()
++
++
++def test_gate_off_without_aiter(monkeypatch):
++    monkeypatch.setattr(
++        forward_context,
++        "get_forward_context",
++        lambda: SimpleNamespace(cudagraph_runtime_mode=CUDAGraphMode.FULL),
++    )
++    with forward_context.full_cudagraph_capture(uniform=True):
++        assert (
++            CudaCommunicator._can_use_aiter_ag_rs(_comm(enabled=False), None) is False
++        )
+diff --git a/tests/v1/cudagraph/test_cudagraph_manager.py b/tests/v1/cudagraph/test_cudagraph_manager.py
+index 1fbc72b49..b2dd07ce5 100644
+--- a/tests/v1/cudagraph/test_cudagraph_manager.py
++++ b/tests/v1/cudagraph/test_cudagraph_manager.py
+@@ -134,6 +134,60 @@ def test_full_capture_sets_graph_pool_id_before_cuda_graph(monkeypatch):
+     mock_cuda_graph.assert_called_once()
+ 
+ 
++@pytest.mark.parametrize("uniform_token_count", [1, 5, None])
++def test_full_capture_marks_uniform_batches(monkeypatch, uniform_token_count):
++    """Each FULL capture says whether its batch is uniform (decode / decode with
++    spec tokens) and clears the mark afterwards; warmup runs are unmarked."""
++    from vllm.forward_context import capturing_uniform_full_cudagraph
++
++    monkeypatch.setattr(
++        gpu_cudagraph_utils,
++        "get_pp_group",
++        lambda: SimpleNamespace(is_first_rank=True, is_last_rank=True),
++    )
++    monkeypatch.setattr(
++        gpu_cudagraph_utils.current_platform, "get_global_graph_pool", lambda: object()
++    )
++    manager = gpu_cudagraph_utils.CudaGraphManager(
++        vllm_config=_create_vllm_config(),
++        device=torch.device("cpu"),
++        cudagraph_mode=CUDAGraphMode.FULL,
++        decode_query_lens={1: 4},
++    )
++    desc = BatchExecutionDescriptor(
++        cg_mode=CUDAGraphMode.FULL,
++        num_tokens=4,
++        num_reqs=4,
++        uniform_token_count=uniform_token_count,
++    )
++    manager._capture_descs[CUDAGraphMode.FULL] = [desc]
++    seen = []
++
++    def create_forward_fn(desc, warmup):
++        return lambda mode: seen.append((mode, capturing_uniform_full_cudagraph()))
++
++    @contextmanager
++    def fake_graph_capture(*args, **kwargs):
++        yield SimpleNamespace(stream=MagicMock())
++
++    with (
++        patch.object(gpu_cudagraph_utils, "graph_capture", fake_graph_capture),
++        patch.object(gpu_cudagraph_utils, "current_stream", return_value=MagicMock()),
++        patch.object(gpu_cudagraph_utils, "get_offloader", lambda: MagicMock()),
++        patch.object(gpu_cudagraph_utils.torch.cuda, "CUDAGraph"),
++        patch.object(
++            gpu_cudagraph_utils.torch.cuda, "graph", return_value=nullcontext()
++        ),
++    ):
++        manager.capture(create_forward_fn)
++
++    assert seen == [
++        (CUDAGraphMode.NONE, False),
++        (CUDAGraphMode.FULL, uniform_token_count is not None),
++    ]
++    assert not capturing_uniform_full_cudagraph()
++
++
+ def test_piecewise_capture_uses_pcp_dummy_slot_mappings():
+     num_reqs = 32
+     num_tokens = 56
+diff --git a/vllm/distributed/device_communicators/cuda_communicator.py b/vllm/distributed/device_communicators/cuda_communicator.py
+index 11c8de67d..21c2911ef 100644
+--- a/vllm/distributed/device_communicators/cuda_communicator.py
++++ b/vllm/distributed/device_communicators/cuda_communicator.py
+@@ -884,8 +884,8 @@ class CudaCommunicator(DeviceCommunicatorBase):
+         """Whether the AITER custom AG/RS fast path may run for this collective.
+ 
+         Requires:
+-        - uniform batches
+-        - FULL CUDAgraphs
++        - the same token count on every rank (sizes is None)
++        - the capture of a FULL CUDA graph for a uniform batch
+         """
+         if (
+             not self.use_aiter_ag_rs
+@@ -897,16 +897,22 @@ class CudaCommunicator(DeviceCommunicatorBase):
+             return False
+ 
+         from vllm.config.compilation import CUDAGraphMode
+-        from vllm.forward_context import get_forward_context
++        from vllm.forward_context import (
++            capturing_uniform_full_cudagraph,
++            get_forward_context,
++        )
+ 
+         try:
+             ctx = get_forward_context()
+         except AssertionError:
+             return False
+-        if ctx.cudagraph_runtime_mode != CUDAGraphMode.FULL:
++        if (
++            ctx.cudagraph_runtime_mode != CUDAGraphMode.FULL
++            or not capturing_uniform_full_cudagraph()
++        ):
+             return False
+-        bd = ctx.batch_descriptor
+-        return bd is not None and bd.uniform
++        logger.info_once("Using AITER custom AG/RS for group %s.", self.unique_name)
++        return True
+ 
+     def suspend(self) -> None:
+         from .flashinfer_all_reduce import checkpoint_prepare_fi_ar_workspaces
+diff --git a/vllm/forward_context.py b/vllm/forward_context.py
+index eb25b32a6..4ca92fec4 100644
+--- a/vllm/forward_context.py
++++ b/vllm/forward_context.py
+@@ -214,6 +214,29 @@ def is_forward_context_available() -> bool:
+     return _forward_context is not None
+ 
+ 
++# Whether the FULL CUDA graph being captured is for a uniform batch (every
++# request has the same token count). A module global, not a ContextVar, so DBO
++# microbatch threads in the same capture see it.
++_capturing_uniform_full_cudagraph: bool = False
++
++
++@contextmanager
++def full_cudagraph_capture(uniform: bool):
++    """Mark the FULL CUDA graph captured inside as uniform or not."""
++    global _capturing_uniform_full_cudagraph
++    prev = _capturing_uniform_full_cudagraph
++    _capturing_uniform_full_cudagraph = uniform
++    try:
++        yield
++    finally:
++        _capturing_uniform_full_cudagraph = prev
++
++
++def capturing_uniform_full_cudagraph() -> bool:
++    """Whether a FULL CUDA graph for a uniform batch is being captured."""
++    return _capturing_uniform_full_cudagraph
++
++
+ def in_piecewise_cudagraph() -> bool:
+     """Whether the current forward runs in piecewise cudagraph mode (graph
+     segments separated by eager breaks), at capture or replay time."""
+diff --git a/vllm/v1/worker/gpu/cudagraph_utils.py b/vllm/v1/worker/gpu/cudagraph_utils.py
+index fe2fbfdbf..f06d921f1 100644
+--- a/vllm/v1/worker/gpu/cudagraph_utils.py
++++ b/vllm/v1/worker/gpu/cudagraph_utils.py
+@@ -35,7 +35,11 @@ from vllm.distributed.parallel_state import (
+     graph_capture,
+     is_global_first_rank,
+ )
+-from vllm.forward_context import BatchDescriptor, set_forward_context
++from vllm.forward_context import (
++    BatchDescriptor,
++    full_cudagraph_capture,
++    set_forward_context,
++)
+ from vllm.logger import init_logger
+ from vllm.model_executor.models.interfaces import requires_raw_input_tokens
+ from vllm.model_executor.offloader.base import get_offloader
+@@ -536,6 +540,9 @@ class CudaGraphManager:
+                             torch.cuda.graph(
+                                 graph, pool, stream=self._capture_stream(desc)
+                             ),
++                            full_cudagraph_capture(
++                                uniform=desc.uniform_token_count is not None
++                            ),
+                         ):
+                             forward_fn(CUDAGraphMode.FULL)
+                             # Join offloader's copy stream after forward to avoid
