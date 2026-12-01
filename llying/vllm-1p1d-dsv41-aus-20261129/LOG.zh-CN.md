@@ -259,3 +259,10 @@
 ## 12-01 20:18 37103 第四次被抢占
 - e07（c30 @ c928，n10-29）预热中被抢占，无结果；e08（c31 lazy）衔接已撤。重新运行后：（新节点则 node_prime）→ e07 = c30 @ c928 → e08 = c31（lazy）@ c896（与 c30 同节点对照）。
 - 抢占记录：11-30 18:57、12-01 03:58、17:21、20:18（batch QOS，被 perf / dcgpu 等抢占）。
+
+## D kernel 回移植准备（analysis/decode-kernel-backports.zh-CN.md，未上 GPU）
+- vllm#65742 单 kernel top-k：快照里仍只在 CUDA 启用，我们 decode 用 HIP `topkGatingSoftplusSqrt`（0.88 ms / 步）；运行时模块 `instr/d_topk_single.py`（`VPD_D_TOPK1=1`），预计 −0.65 ms / 步（~0.8%），数值只在近似并列时不同 → c32（GATE=1）。
+- vllm#68996 FlyDSL fp8 sparse-MLA decode：正是我们的路径，但 aiter#8366 已关闭未合入、需 FlyDSL ≥ 0.5（镜像 0.4.2），可能编译不过；模块 `instr/d_smla_flydsl.py` 编译失败会回退 Triton；预计 −0.5 ms / 步 → c33（先跑单测）。
+- vllm#69017 FlyDSL mHC：未实现（aiter#8373 关闭未合入；只在 ≤1024 行启用，我们每 rank ~1,300 行）。
+- 两项合计约 −1.1 ms / 步（~1.4%），都接近 0.5% 噪声 → 以 D 步拟合斜率判断。
+- 节点回来后的顺序：node_prime → e07 c30 @ c928 → e08 c31 lazy @ c896 → 单测（GPU 2/3/6/7）→ c32 → c33（若可编译）。
