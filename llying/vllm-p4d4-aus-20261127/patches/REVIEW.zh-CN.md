@@ -206,7 +206,7 @@ v0.34 上用影子比较对 716 万行生产 decode 数据逐行核对，没有�
 
 | PR | 结论 | 发现的问题 / 处理 |
 |---|---|---|
-| fork#13 | 重写为"捕获 uniform FULL graph 时才走 AITER AG/RS"（第 4 节） | 上游式验证进行中：作业 37162（nightly 217c2e30 对 nightly + PR，GLM-5.2 DP4 MTP3） |
+| fork#13 | 重写为"捕获 uniform FULL graph 时才走 AITER AG/RS"（第 4 节） | **上游式验证通过**（12-01，nightly 217c2e30 对 nightly + PR，只差本 PR 的 3 个文件，GLM-5.2 DP4 MTP3，同一节点两半同时跑）：日志只有 PR 一侧出现 AITER AG/RS；GSM8K 0.9697 / 0.9651（±0.0047），AL 门禁 2.916 / 2.939 都通过；长上下文 decode（104 × 64K / 4K）每步 p50 53.31 → 52.05 ms（−2.4%）、换边后 53.36 → 51.59 ms（−3.3%）；1k/1k 并发 4–128 ITL −3.2% 至 −6.8%、吞吐 +2.9% 至 +6.4%。单测：217c2e30 上新测试的调用签名已按 main 改过，结果待作业 37182 |
 | fork#12（#61985 的补充） | 运行时正确：草稿层判定（MTP 架构名，或层号 ≥ 目标 `num_hidden_layers`）对 GLM-5.x / DeepSeek-V3.2 的 MTP 层成立；草稿层走 `SparseAttnIndexer`（`use_fp4_cache` 默认 False），只有 metadata builder 的 `indexer_uses_fp4` 是全局的，它只影响 `fused_mqa_topk` 的 prefill 分块资格（FP4 时不用 fused，对 FP8 草稿组是保守的），ROCm 上无害 | **没有单测** → 要补；已在 #61985 建议作者做成可选项（默认跟随目标层），等回复后按作者的方向改 |
 | fork#11（#58710 rebase） | 逻辑成立：key 只看 clamp 到 topk 的 seq / context；当所有 live 请求 `上界 context − slack ≥ topk` 时真实值也 ≥ topk，clamp 后与精确值相同；无 spec 时上界精确 | 作者的 PR，测试充分；已留言请作者 rebase |
 | fork#15（MXFP4 dispatch） | **发现一个真问题**：是否走 MXFP4 dispatch 只看 quant config 和 AITER 开关，没看实际的 experts。gfx950 上开了 AITER MoE 时，如果某层的 MXFP4 W4A4 experts 不是 AITER（例如 `--moe-backend emulation` 或 Quark 方案回退到的 OCP-MX emulation experts，它们也是 modular、延迟量化），会收到被当成 BF16 读的打包 FP4 → 结果错误 | 已修（fork 分支本地提交 `ac6c5df5`）：modular kernel 在 experts 是 `AiterExperts` 时给 prepare 打标记（与现有 `defer_globalize` 同样的接线方式），prepare 必须有标记才走 MXFP4 dispatch；加测试（其他 experts 走 BF16；modular kernel 只对 AiterExperts 打标记）。另：token 窗口（129–2048）绑定 AITER 的 kernel 选择，GPU 上补"预量化输入与 BF16 输入的 fused MoE 输出逐位一致"的测试（待做） |
