@@ -7,14 +7,54 @@
 ## Claims
 
 - The AITER custom AG/RS is captured again into FULL graphs of uniform batches on ROCm DP groups (main model and speculative draft decode steps); mixed-batch / varlen FULL graphs keep NCCL/RCCL, as #48247 intended.
-- __PERF_CLAIM__
+- GLM-5.2-MXFP4 DP4 with MTP on MI355X: decode step time −2.4% / −3.3% (two runs, GPU halves swapped) on a long-context decode batch; 1k/1k ITL −3% to −7% and output throughput +3% to +6% at concurrency 4–128. GSM8K and the MTP acceptance-length gate unchanged.
 - No change on CUDA, in eager / PIECEWISE execution, or on non-DP groups.
 
 ## Validation
 
 All on one 8×MI355X node, image `vllm/vllm-openai-rocm:nightly-217c2e30eac02c272966b9606c5f3368fd4d08a2`, whose copies of the three changed files match this PR's base (md5-checked); the PR arm bind-mounts this PR's versions of those files, nothing else differs. GLM-5.2-MXFP4, `vllm serve` with DP4 × TP1, MTP 3, fp8 KV cache, prefix caching (FULL_DECODE_ONLY, the model's default on ROCm); `VLLM_ROCM_USE_AITER=1`.
 
-__VALIDATION_TABLES__
+Both arms run side by side, one per half of the node (GPUs 0–3 / 4–7); the second round swaps the halves. Each arm logs `Using AITER custom AG/RS for group dp:0.` once with this PR and never without it.
+
+**Accuracy** (real acceptance; InferenceX `infx.bench eval` GSM8K, full 1,319 questions, 5-shot, concurrency 64; InferenceX acceptance-length gate, golden 2.99 for 3 draft tokens):
+
+| | GSM8K strict / flexible | Acceptance length (ratio to golden) |
+|---|---|---|
+| nightly | 0.9697 / 0.9697 | 2.916 (0.975, pass) |
+| nightly + this PR | 0.9651 / 0.9651 | 2.939 (0.983, pass) |
+
+(GSM8K standard error ±0.0047.)
+
+**Long-context decode** (`vllm bench serve`, random, 104 requests × 65,536 in / 4,096 out at once, `--ignore-eos`; step time = per-request ITLs inside the window where all 104 requests are decoding, ~95K steps per arm):
+
+| round | nightly p50 / p90 | nightly + this PR p50 / p90 | p50 change |
+|---|---|---|---|
+| 1 (PR on GPUs 4–7) | 53.31 / 53.99 ms | 52.05 / 52.83 ms | −2.4% |
+| 2 (PR on GPUs 0–3) | 53.36 / 53.77 ms | 51.59 / 52.40 ms | −3.3% |
+
+**1k/1k** (`vllm bench serve`, random 1,024 in / 1,024 out, `--ignore-eos`, 10 × concurrency prompts (64 at c4), both arms at once, round 2 placement, single runs; 0 failed requests):
+
+| concurrency | TPOT p50 (ms) | ITL p50 (ms) | output tok/s |
+|---|---|---|---|
+| 4 | 18.22 → 18.96 | 24.07 → 23.09 (−4.1%) | 206 → 212 (+2.9%) |
+| 16 | 26.46 → 26.00 | 29.67 → 28.32 (−4.6%) | 604 → 641 (+6.1%) |
+| 32 | 34.22 → 30.53 | 35.65 → 34.16 (−4.2%) | 969 → 1029 (+6.2%) |
+| 64 | 41.78 → 40.41 | 43.68 → 40.70 (−6.8%) | 1517 → 1614 (+6.4%) |
+| 128 | 57.55 → 54.73 | 53.44 → 51.73 (−3.2%) | 2301 → 2370 (+3.0%) |
+
+(nightly → nightly + this PR.) With MTP, TPOT also moves with acceptance on random prompts: at c4 the mean TPOT is 18.05 → 17.66 ms with acceptance 1.34 vs 1.31; ITL is the per-step time.
+
+<details>
+<summary>Server command (both arms; the PR arm adds three read-only bind mounts)</summary>
+
+```bash
+VLLM_ROCM_USE_AITER=1 VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS=1 \
+vllm serve GLM-5.2-MXFP4 --trust-remote-code --data-parallel-size 4 --tensor-parallel-size 1 \
+  --kv-cache-dtype fp8_e4m3 --enable-prefix-caching --block-size 64 --max-num-seqs 128 \
+  --max-num-batched-tokens 8192 --speculative-config '{"method":"mtp","num_speculative_tokens":3}' \
+  --reasoning-parser glm45 --tool-call-parser glm47 --enable-auto-tool-choice
+```
+</details>
 
 **Unit tests** (in the same image):
 
