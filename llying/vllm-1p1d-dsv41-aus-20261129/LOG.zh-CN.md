@@ -34,7 +34,10 @@
 - "加 KV 无用"判断不成立：P 实际命中 95.6%，离 trace 上限约 1 个百分点（≈ P 现算的 23%）。
 - AgentX 回放 trace 里录好的 token，D 生成的 KV 不会被下一轮复用（排除）。
 
-## 当前最好（12-01 02:10）
+## 当前最好（12-01 09:35）
+**e01：c20（k=4 + 分段执行器 + decode 关 rocprofiler）+ UMBP 800 GB @ c832，654,623 tok/s/GPU**（n01-29）。
+
+## 旧：当前最好（12-01 02:10）
 **k=4（c17）+ UMBP 800 GB @ c832：626,934 tok/s/GPU**（n04-29，该节点 P 偏慢；同节点 k=5 为 599,242，+4.6%）。n10-29 上 k=5 最好 625,537（b08 c864）。
 
 ## 旧：当前最好（11-30 15:15）
@@ -207,3 +210,9 @@
 - **写穿约 91% 为重复写**（每 rank 6,776 块/s ≈ 86.7 万 tok/s，为新算 token 的 19 倍；新请求保存水位从 0 起，GPU 命中块每轮再存）。MORI 跳过已存在 key 的拷贝，但每次仍有 gRPC + 服务端独占写锁，阻塞两 rank 的加载 / 查询。
 - UMBP 拷贝不走 vLLM kernel（MORI GatherFragmentsKernel，在同一 GPU 的 CU 上，估计 P GPU 1–1.5%，未实测，可用 `UMBP_HBM_COPY_DEBUG=1` / rocprofv3 量）。OffloadingConnector 在 ROCm 用 hipMemcpyBatchAsync 并按 key 去重；HiCache 在 ROCm 也用 CU kernel，优势在按层重叠加载与写策略（vLLM 对 DSV4.1 禁用按层重叠）。
 - 选项：① 去重复写（存前查驻留 / touch，或 lazy c16）→ 写调用 −90%；② c25 提前加载 + 步内检测完成；③ OffloadingConnector 同节点 A/B；不值得：拷贝引擎、更大片段、按层加载、page-first。c832 下 D 为限制，预计主要改善 TTFT（吞吐 ≤1%）。lazy 改为叠在 c20 / c22 上（待 e01 / e02 定基线）。
+
+## e01：c20 @ c832（n01-29，节点基线）
+- **654,623 tok/s/GPU**（TTFT 2.34 / 7.53 s，交互 34.4，命中 0.982；门禁 gsm8k 0.985、needle 全对）。**无死锁**（预热 40 min + 计分 1 h；死锁修法 1/1）。decode.log 无 `queue-intercept`（prefill 仍有 8 行，e02 处理）。
+- 组件：P 满步拟合 268 ms @0.5 Mtok（节点健康）；D decode-only 20.7 + 0.243 ms×请求，节奏 83.7 ms；D KV 均值 0.75 / p90 0.89；P 排队均值 26。
+- 不能全部归因于修法：d04 所在 n04-29 的 P 被 Engram 查表拖慢；e01 作为 n01-29 上 c20 的基线。dummy 步 90–130 ms 计数 1,380（d04 832），与 agent 预测不符（口径待查），但死锁未发生。
+- 相对：b5 复现 +21.7%，crusoe 547k +19.7%，AUS c640 旧基线 471,698 +38.8%。

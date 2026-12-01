@@ -1,0 +1,5 @@
+whole run (07:32:19-09:33:35, 7276 s): 6 evictions >= 500 ms, 22.5 s in all; compact_stall 1189, thp_fault_alloc 30008, pgmigrate_success 2017058
+  pid 1685412: 2 evictions, 5.9 s (0.08% of the window), longest 5.4 s, first 07:34:01
+  pid 1685429: 2 evictions, 5.8 s (0.08% of the window), longest 5.3 s, first 07:33:57
+  pid 1685413: 1 evictions, 5.4 s (0.07% of the window), longest 5.4 s, first 07:34:09
+  pid 1685430: 1 evictions, 5.4 s (0.07% of the window), longest 5.4 s, first 07:34:09
