@@ -126,6 +126,7 @@
 | R11 | 新节点第一轮视为预热、不参与比较；d03 结果作废，c15 在 d05 重跑 | 直接采用 d03 | P 慢 ~30%（Engram 查表 ×15），与 n06 第一轮相同现象 | — |
 | R12 | 死锁 6 轮 2 次（d02、d05）→ 后续新候选系列在经典执行器（c18 = c17 + classic）上做 A/B，最终最佳配置再用分段执行器取最高成绩 | 一直用分段执行器 | 每次死锁多 ~40 min（期望 ~12% 实验时间）；经典执行器对所有候选影响相同，A/B 成立 | 用 c17 系 |
 | R13 | decode（及待测的 prefill）加 `ROCPROFILER_REGISTER_ENABLED=0` 作为死锁修法并保留分段执行器 | 一直用经典执行器 | 复现 2/2 → 0/59k；性能不付 4.3 ms；代价是 torch profiler 无 GPU trace（性能剖析用 c18 / 不加该变量的单独轮次） | arm 用 c17 / c18 |
+| R14 | n01-29 上停掉其他用户（yixingx）1 个遗留容器（运行 10 h），未删除 | 不动 | 同 R10 | `docker start yixingx_e4_n01-29_30000` |
 | R8 | n06-25 继续使用 | 换节点 | d01 慢是一次性问题：开局 2.29 TB 页缓存 → 回收 / 规整；d02 早期 P 满步 253 ms ≈ n10-29 b04 247 ms（d01 310 ms），起栈 919 → 360 s | — |
 
 ## P FP4 直通（analysis/p-fp4-passthrough.zh-CN.md）
@@ -190,3 +191,7 @@
 - #70776 touch_gpu_hits：已移植（c26），可能因 MORI 缺 `batch_touch` 自动关闭（起栈时会打印能力）。#70360 不移植（无加载失败）。
 - 提醒：这些属于引擎补丁，正式提交需上游合入或豁免（PR_REVIEW_CHECKLIST:79），与现有 instr 补丁同类。
 - **37103 重新运行后的顺序**：node_prime → c20 @ c832（GATE=1，PROFILE_AT=0；死锁修法 + 新节点基线）→ c22（P 也关 rocprofiler）→ c23 SPF（GATE=1）→ c25 early load → 依结果叠加 → k=4 并发重扫 / decode max-num-batched-tokens 4096。
+
+## 12-01 07:28 37103 运行于 n01-29（6.16.13，peermem）
+- 开局页缓存仅 29 GB（内存干净）→ 未跑 node_prime；8 卡全空；停掉 1 个其他用户的遗留容器（R14）。微基准：RCCL pair 0,1 = 56.4 / 54.2 GB/s，pair 4,5 = 56.3 / 54.2；bf16 GEMM 1,328–1,389 TFLOP/s。
+- e01 = c20（decode 关 rocprofiler，分段执行器，k=4）@ c832（GATE=1，PROFILE_AT=0）07:32 启动；e02 = c22（P 也关）已挂衔接。
