@@ -182,3 +182,11 @@
 - 复现（n04-29 GPU 2,3 / 6,7，analysis/dlk/）：默认 2/2 挂住；`ROCPROFILER_REGISTER_ENABLED=0` 0 次 / ~59k 步；经典执行器 0 / 37k。
 - **修法**：decode 加 `ROCPROFILER_REGISTER_ENABLED=0`（c20 = c17 + 该变量，保留分段执行器）。代价：decode 的 torch profiler 没有 GPU kernel trace。副作用：拦截环会丢掉队列优先级 → 我们的高优先级 aux 流 / 通信流此前可能都未生效；c22 = c20 + prefill 也关（可能让 P 的分块重叠 / shared expert 重叠真正生效）。
 - **37103 重新运行后**：（新节点）node_prime → c20 @ c832（GATE=1，PROFILE_AT=0）验证死锁与吞吐（对照 d04 626,934）→ c22（P 也关）→ k=4 并发重扫 / decode max-num-batched-tokens 4096 → 调研清单其余项。
+
+## 回移植准备（analysis/backports.zh-CN.md，12-01 06:00，未上 GPU）
+- #57523：文件覆盖已备（w/instr/ovl57523/）。**528 B 记录对我们无效**（fp8_e4m3 已是 512 B / token，换 528 B 反而 +3%）；NVFP4 288 B 压缩记录估计 KV +33%，但会关掉 AITER sparse MLA（D decode 改 Triton tile、P prefill 先 gather 成 bf16），且需 InferenceX 书面确认 FP4 KV 规则 → 放最后（c27）。
+- #66705 shortest_prefill_first：改写为读 UMBP 命中 + 防饿死（`VPD_P_SPF=1`，c23；lookahead 版 c24）。CPU 单测 14 项通过。
+- #65597：快照已是异步 UMBP 加载；补的是"批满时也提前开始加载"（`VPD_UMBP_EARLY=1` + `--max-num-inflight-kv-loads`，c25）。
+- #70776 touch_gpu_hits：已移植（c26），可能因 MORI 缺 `batch_touch` 自动关闭（起栈时会打印能力）。#70360 不移植（无加载失败）。
+- 提醒：这些属于引擎补丁，正式提交需上游合入或豁免（PR_REVIEW_CHECKLIST:79），与现有 instr 补丁同类。
+- **37103 重新运行后的顺序**：node_prime → c20 @ c832（GATE=1，PROFILE_AT=0；死锁修法 + 新节点基线）→ c22（P 也关 rocprofiler）→ c23 SPF（GATE=1）→ c25 early load → 依结果叠加 → k=4 并发重扫 / decode max-num-batched-tokens 4096。
