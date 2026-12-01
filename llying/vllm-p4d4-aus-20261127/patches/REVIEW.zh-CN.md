@@ -14,7 +14,7 @@ fork PR 指 llying-001/vllm 上的 draft PR，base 是 de7cf7f8（或它所叠�
 | 4 | [vllm#69540](https://github.com/vllm-project/vllm/pull/69540) | dorado269 | CPU KV LRU 去掉 O(n) 堆重建 | 不改 | 与 #68845 合计 +0.3%（波动内），TTFT p90 4.07 → 3.73 s；1 TiB 层每小时 54 次共 110 s 的停顿消失 | +918 行 diff | 不需要 | 等作者；**注意 head 已从 `f4966668` 变到 `fc0d568a`**，镜像固定在前者 |
 | 5 | [vllm#68845](https://github.com/vllm-project/vllm/pull/68845) | Alex-ai-future | CPU 层命中区间合并 | 不改 | 见上（140k 命中准入 25 → 16 ms） | +58 行 diff | 不需要 | 等作者 |
 | 6 | [vllm#69616](https://github.com/vllm-project/vllm/pull/69616) | 我们（已在上游） | DP + EP + AITER 融合共享专家时共享专家每 token 只算一次 | 修正确性 | 正确性：GSM8K 0/200 → 196/200（DP4 + EP） | +90 / −2 | 已提交上游，等 reviewer | 已是上游 PR（REVIEW_REQUIRED） |
-| 7 | [fork#13](https://github.com/llying-001/vllm/pull/13) | 我们 | 恢复 #48247 的 uniform decode 判断：Model Runner V2 捕获 FULL graph 时把 `BatchDescriptor.uniform` 传下去，AITER DP AG/RS 只用于 uniform decode 的 FULL graph（12-01 重写；镜像里是旧版） | 不改 | v0.34 上作为 U13 已采用，单项未单独测 | +16 / −2（另加测试 82 行） | **2** | 直接开上游 PR（取代 fork#1） |
+| 7 | [fork#13](https://github.com/llying-001/vllm/pull/13) | 我们 | 恢复 #48247 的判断：AITER DP AG/RS 只用于"为 uniform batch 捕获的 FULL graph"，判断依据改成捕获时的 descriptor，覆盖所有 graph manager（主模型、草稿、DBO）和所有 cudagraph 模式（12-01 重写；镜像里是旧版） | 不改 | v0.34 上作为 U13 已采用，单项未单独测 | +43 / −6（另加测试 2 个） | **2** | 直接开上游 PR（取代 fork#1） |
 | 8 | [fork#14](https://github.com/llying-001/vllm/pull/14) | lobo235（#60909 第一个提交），我们 cherry-pick | 长期锁页的主机缓冲按精确大小分配，含 CPU KV 层 | 不改 | 1.9 TB CPU 层的每块锁页内存不再被向上取整到 2 的幂；吞吐未单独测 | +427 / −26 | 4 | 和 #60909 作者商量：他最新 head 去掉了 KV offload 那一半，改走 #69254（注册内存）；我们需要这一半 |
 | 9 | [fork#15](https://github.com/llying-001/vllm/pull/15) | 我们 | MoE 分发前先量化成 MXFP4 再 all-gather | 不改（量化前后逐字节相同） | v0.34 +0.6%（hidden all-gather 20–29 → 5–8 µs） | +361 / −8 | **5（新路径，细看）** | 开上游 PR；先补 nightly 上的单项 A/B |
 | 10 | [fork#16](https://github.com/llying-001/vllm/pull/16) | 我们 | 叠在 #15 上：每层 MoE 的 4 次 all-gather 打包成 1 次 | 不改（逐位一致） | v0.34 +0.7%（中位步长 39.0 → 38.0 ms） | +564 | **6（新 kernel，细看）** | #15 合入后开 |
@@ -84,24 +84,34 @@ collective 的判断只在捕获时执行一次（回放不跑 Python），所�
 "Overriding to FULL_DECODE_ONLY"）主模型效果相同，但在纯 `FULL` 模式下会把混合 batch 的 FULL graph 也放进来，比 #48247 的设计范围大；
 草稿前向（speculator 传的 `BatchDescriptor` 不带 uniform）也会用上 AITER AG/RS。
 
-**新版（12-01，`5d1e5979`）**：恢复原意，不放宽条件。
-- `vllm/v1/worker/gpu/cudagraph_utils.py`（+11）：捕获 FULL graph 时也传 `BatchDescriptor(num_tokens, num_reqs, uniform=desc.uniform_token_count is not None, num_active_loras)`。
-  它不是 graph 的 key（FULL graph 由 manager 按自己的 desc 管理），只是告诉各层这个 graph 是哪类 batch；eager 运行本来就传 `BatchDescriptor(num_tokens)`。
-- `cuda_communicator.py`：判断逻辑不变，只改了 docstring（各 rank token 数相同 + uniform decode 的 FULL graph）。
-- 测试 `tests/v1/cudagraph/test_cudagraph_manager.py::test_capture_batch_descriptor_marks_uniform_decode`：FULL uniform → `uniform=True`，FULL 混合 → False，PIECEWISE 不变。
+**新版（12-01，`51253780`）**：恢复原意，不放宽条件，而且对所有模式成立。
+- 判断只在捕获 FULL graph 时做一次（回放不跑 Python），所以直接看"正在捕获的是什么 graph"：
+  `CudaGraphManager.capture`（所有 graph manager 的基类：主模型、各 speculator、DBO 微批、DFlash / DSV4.1 replay 等）在每次 FULL 捕获外面
+  标记它是否为 uniform batch（`desc.uniform_token_count is not None`，即 decode 或带 spec token 的 decode），`_can_use_aiter_ag_rs` 读这个标记。
+  - `vllm/forward_context.py`（+26）：`full_cudagraph_capture(uniform)` 上下文和 `capturing_uniform_full_cudagraph()`；用模块全局变量而不是 ContextVar，因为 DBO 微批线程也在同一次捕获里。
+  - `vllm/v1/worker/gpu/cudagraph_utils.py`（+9）：FULL 捕获时进入这个上下文。
+  - `cuda_communicator.py`：`cudagraph_runtime_mode == FULL` 之外，原来的 `batch_descriptor.uniform` 换成这个标记。
+- 结果：
+  - uniform decode 的 FULL graph（主模型、草稿的 decode 步）用 AITER AG/RS；混合 batch 和变长（varlen）decode 的 FULL graph 仍走 NCCL/RCCL，与 #48247 一致；eager / PIECEWISE 不变。
+  - 不依赖 `batch_descriptor`，所以不需要改主模型和 5 个 speculator 各自建 descriptor 的地方，也不改 graph 的 key 和 forward context 里的 descriptor。
+  - 各 DP rank 捕获的 descriptor 相同，所以选的 collective 一致（AG/RS 是集合通信，ranks 不一致会卡死）。
+  - 不经过 `CudaGraphManager` 的 FULL 捕获（旧的 `CUDAGraphWrapper`）不会被标记，保守地走 RCCL。
+- 测试：
+  - `tests/v1/cudagraph/test_cudagraph_manager.py::test_full_capture_marks_uniform_batches`：uniform（1 token）、带 spec token 的 uniform（5 token）、混合，各自的标记；warmup 不标记；捕获完复位。
+  - `tests/distributed/test_aiter_ag_rs_gate.py`：FULL / PIECEWISE / NONE，各 rank token 数相同 / 不同，AITER 未启用。
 
-**对 CUDA 和其他模型的影响**：
-- `_can_use_aiter_ag_rs` 只在 ROCm + AITER custom all-reduce + DP 组（world size 2 / 4 / 8）时可能为真，CUDA 不受影响。
-- 捕获 FULL graph 时 forward context 多了一个 `batch_descriptor`。读它的地方：PIECEWISE / breakable graph wrapper（按运行模式过滤，FULL 时不动作）、
-  `routed_experts_capturer`（无 DP 时用 `num_tokens`，与 eager 时的取值一致）、gemma3n / gemma4 cross-decoder 与 DSV4.1 replay 层（只在 PIECEWISE 里用）。
-  V1 时代 FULL 前向本来就带 descriptor，所以这是回到原来的状态。
+（12-01 的第一个重写版 `5d1e5979` 在主模型 FULL 捕获时传 `BatchDescriptor(uniform=...)`，但 speculator 各自建 descriptor 不带 uniform，草稿会退回 RCCL，
+要逐个改 5 个 speculator 才能覆盖，容易漏，所以换成上面的做法。）
+
+**对 CUDA 和其他模型的影响**：`_can_use_aiter_ag_rs` 只在 ROCm + AITER custom all-reduce + DP 组（world size 2 / 4 / 8）时可能为真，CUDA 不受影响；
+其他 ROCm 模型只要用 DP 组的 AG/RS，在 uniform decode 的 FULL graph 里都会走 AITER（这正是 #48247 的设计，main 上因退化没生效）。
 
 **review 要点**：
-- 在 FULL 捕获时传 descriptor，还是给 forward context 单独加一个 "uniform decode" 字段：前者复用已有、语义对口的字段（`uniform` 的定义就是"每个请求 token 数相同"），后者更隔离但多一个字段。
-- 草稿前向：#48247 时代草稿走 RCCL，新版保持这一点；是否要让 speculator 的 decode 步（每请求 1 个 token，也是 uniform）也打开，可以另议。
+- 用"捕获上下文"做判断，还是让各处在 forward context 里正确设置 `batch_descriptor.uniform`：前者一处改动覆盖所有 manager，后者语义上更"标准"但要改很多处。
+- 模块全局变量的线程安全：捕获在每个进程里串行进行，DBO 线程只读。
 
-**对 recipe 的影响**：Infera #256 的镜像用的是旧版（head `741a4cab`，状态表已记录）。换成新版时，主模型行为不变（`FULL_DECODE_ONLY`），
-草稿前向会从 AITER AG/RS 回到 RCCL（GLM-5.2 草稿只有 1 层，影响应很小），需要一轮 C152 确认。
+**对 recipe 的影响**：Infera #256 的镜像用的是旧版（head `741a4cab`，状态表已记录）。我们跑的是 `FULL_DECODE_ONLY`，FULL graph 都是 uniform decode，
+新旧两版选的 collective 应相同（主模型和草稿的 decode 步都走 AITER）；换镜像时跑一轮 smoke + C152 确认。
 
 **缺口**：单项收益没在 nightly 上单独测（v0.34 上作为 U13 已采用）；新版单测待在计算节点上跑（12-01 37087 被抢占，已排队）。
 

@@ -11,7 +11,7 @@ docker image inspect "$IMG" > /dev/null 2>&1 || bash "$W/docker/build.sh" series
 echo "image $IMG commit $(git -C "$SRC" rev-parse --short HEAD)" > "$O/summary.txt"
 docker run --rm -v "$SRC:/src:ro" --entrypoint bash "$IMG" -c '
 SP=$(python3 -c "import os, vllm; print(os.path.dirname(os.path.dirname(vllm.__file__)))")
-for f in vllm/v1/worker/gpu/cudagraph_utils.py vllm/distributed/device_communicators/cuda_communicator.py; do cp /src/$f $SP/$f; done
+for f in vllm/forward_context.py vllm/v1/worker/gpu/cudagraph_utils.py vllm/distributed/device_communicators/cuda_communicator.py; do cp /src/$f $SP/$f; done
 pip install -q pytest pytest-asyncio >/dev/null 2>&1; cp -r /src/tests /tmp/tests; cd /tmp
-python3 -m pytest -q -p no:cacheprovider tests/v1/cudagraph/test_cudagraph_manager.py 2>&1 | tail -15' > "$O/pytest.log" 2>&1
+python3 -m pytest -q -p no:cacheprovider tests/v1/cudagraph/test_cudagraph_manager.py tests/distributed/test_aiter_ag_rs_gate.py 2>&1 | tail -15' > "$O/pytest.log" 2>&1
 echo "rc=$? $(tail -1 "$O/pytest.log")" | tee -a "$O/summary.txt"
