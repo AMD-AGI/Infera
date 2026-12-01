@@ -6,6 +6,7 @@
 #   validate.sh [STEPS]   STEPS default "unit r1 r2"
 #   unit  pytest the PR's two test files on main (expected: new cases fail) and with the PR
 #   r1    main on GPUs 0-3 + PR on 4-7: GSM8K (1,319, InferenceX eval) on both, then the 104 x 64K/4K decode bench on both
+#   branches  unit tests + ruff 0.17.2 for the other fork PR branches (../branches/unit.sh)
 #   r2    swapped GPU halves: decode bench again, then a 1k/1k sweep (conc 4 16 32 64 128) on both at once
 set -uo pipefail
 D=$(cd "$(dirname "$0")" && pwd)
@@ -19,7 +20,7 @@ FILES="vllm/forward_context.py vllm/v1/worker/gpu/cudagraph_utils.py vllm/distri
 O=${OUT:-$W/results/fork13v2-validate-$(date -u +%m%d%H%M)}
 mkdir -p "$O"; chmod 777 "$O"
 log() { echo "$(date -u +%FT%TZ) $(hostname -s): $*" | tee -a "$O/summary.txt"; }
-STEPS=${1:-unit r1 r2}
+STEPS=${1:-unit r1 r2 branches}
 log "steps: $STEPS; PR $(git -C "$PR" rev-parse --short HEAD) on $BASE"
 
 docker image inspect "$IMAGE" > /dev/null 2>&1 || docker pull -q "$IMAGE" > "$O/pull.log" 2>&1 || { log "pull failed"; exit 1; }
@@ -82,6 +83,9 @@ down() { docker rm -f f13-a f13-b > /dev/null 2>&1; for i in $(seq 90); do
 declare -A ARM
 
 for step in $STEPS; do case $step in
+branches)
+    OUT=$O/branches bash "$D/../branches/unit.sh" > "$O/branches.log" 2>&1
+    log "branches: $(grep -c 'rc=0' "$O/branches/summary.txt" 2>/dev/null) ok lines; see branches/summary.txt" ;;
 unit)
     for arm in main pr; do
         m=(); [[ $arm == pr ]] && read -ra m <<< "$OVERLAY"
