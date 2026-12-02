@@ -13,14 +13,16 @@
 |---|---|---|---|---|
 | c30 @ c896 基线 | 各节点自己的基线 | 两边各自 | — | — |
 | c30 @ c928 | 推高并发 | crusoe | 完成（A/020） | 680,089（与基线跨轮，待 040 对照） |
-| c31 | UMBP lazy offload @ c896 | crusoe | 排队（A/030） | |
-| k01 | c30 + SPF lookahead | crusoe | 完成（B/020） | 661,359（待 040 对照） |
-| k02 | c30 + P sparse MLA 融合 Q RoPE | crusoe | 完成（B/030） | 670,834（P 满步 262 ms） |
+| c31 | UMBP lazy offload @ c896 | crusoe | 进行中（crusoe, v3-059, A/030 13:40 UTC 起；对照 A/040 基线重跑） | |
+| k01 | c30 + SPF lookahead | crusoe | 完成（B/020）；筛选复测进行中（C/020） | 661,359（待 B/040 对照）；SPF 生效：known 56 万 vs unknown 5 万，TTFT p90 5.03 s |
+| k02 | c30 + P sparse MLA 融合 Q RoPE | crusoe | 完成（B/030）；筛选复测进行中（C/030） | 670,834（P 满步 262 ms，待 B/040 对照） |
 | k04 | P Engram 主机行预取 | crusoe | 搁置（单测：EARLY=1 更差） | |
-| k05 | k01 + k02 | crusoe | 排队（C/040） | |
-| k06 | decode GMU 0.96 @ c928 | crusoe | 排队（D） | |
+| k05 | k01 + k02 | crusoe | 进行中（crusoe 队列 C/040 @ c896、D/030 @ c928、D/040 @ c960，已排队待节点，12-02 14:40 UTC） | |
+| k06 | decode GMU 0.96 @ c928 | crusoe | 进行中（crusoe 队列 D/020，已排队待节点，12-02 14:50 UTC） | |
 | c32 | D 单 kernel top-k（vllm#65742） | AUS | 计划（不占位） | |
 | c33 | D FlyDSL sparse MLA（vllm#68996） | AUS | 计划（不占位；先单测，可能编译不过） | |
 | OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定 | AUS | 计划（不占位） | |
+| k03 | UMBP touch_gpu_hits（vllm#70776） | crusoe | 放弃 | 镜像 MoRI 1.2.3.post1 无 batch_touch，补丁自动关闭 |
+| --max-model-len 收紧 | survey #2c | crusoe | 放弃 | 全量 trace in+out 最大 996,579，>512K 占 11% |
 | NVFP4 KV | #57523 的 288 B 记录 | 无人 | 待用户确认规则 | |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
