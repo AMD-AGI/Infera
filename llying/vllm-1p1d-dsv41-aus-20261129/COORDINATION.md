@@ -18,7 +18,7 @@
 | k02 | c30 + P sparse MLA 融合 Q RoPE | crusoe | 完成（B/030）；筛选复测进行中（A/060，v3-059） | B：670,834 vs 658,755（+1.8%）但 P 满步未降（262 vs 260 ms），暂不认定，A/060 复核 |
 | k04 | P Engram 主机行预取 | crusoe | 搁置（单测：EARLY=1 更差） | |
 | k05 | k01 + k02 | crusoe | 进行中（crusoe 队列 A/070 @ c896（v3-059）、D/030 @ c928、D/040 @ c960，已排队待节点，12-02 14:40 UTC） | |
-| k06 | decode GMU 0.96 @ c928 | crusoe | 进行中（crusoe 队列 D/020，已排队待节点，12-02 14:50 UTC） | |
+| k06 | decode GMU 0.96 @ c928 | crusoe | 放弃（D/020，v3-018） | 窗口 −0.3%：D KV +3% 但 c928 下 D 受每步计算限制（~350 请求 / rank） |
 | c32 | D 单 kernel top-k（vllm#65742） | crusoe | 进行中（crusoe 队列 A/080（v3-059），与 c33 合测为 k07，12-02 15:55 UTC） | 单测 PASS（v3-199）：每步 −0.24~−0.26 ms |
 | c33 | D FlyDSL sparse MLA（vllm#68996） | crusoe | 进行中（crusoe 队列 A/080（v3-059），与 c32 合测为 k07，12-02 15:55 UTC） | 单测 PASS（v3-199，FlyDSL 0.4.2 可编译）：每步 −0.49 ms @1300 行 ~ −0.81 ms @2048 行；比 Triton 更接近 fp64 |
 | OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定 | AUS | 计划（不占位） | |
