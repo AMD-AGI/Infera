@@ -152,19 +152,19 @@
       "reviewed_activity_at": "2026-11-02T04:22:19Z"
     },
     "sgl-project/sglang#46822": {
-      "assessed_at": "2026-12-01",
+      "assessed_at": "2026-12-02",
       "reviewed_head": "8970befee3e25111fb5eb7b53b889be5763f76cf",
       "priority": "P2",
       "deployment": "NOT ADDED TO LLR37: separate DCP/eager-idle fault repair.",
       "purpose": "Skip HIP DSA indexing when an eager DP rank has no tokens.",
       "owner": "yihou; delegate unassigned",
-      "ready_action": "No remaining author-side promotion step; retain historical production equivalence.",
-      "merge_action": "Current head 8970befee3e2 passed Base run 46352941098 attempt 2 with A12/B17/C6. Human review and approval remain.",
+      "ready_action": "Merged upstream.",
+      "merge_action": "Merged on December 1 at 06:12 UTC as 6fa2c6dc94 after Base success and review approvals.",
       "evidence": "[glm52.dcp4-pd.packup_20261022](https://github.com/AMD-AGI/Infera/blob/dev/pd_opt/glm_5.2_agentx/yihou/glm52.dcp4-pd.packup_20261022/README.md) R16/R17 fault, R18 5/5 +40/40; later separate R24/R25 row-list bug covered by #45796; November 25 isolated CPU 4 tests +20 subtests; November 30 isolated CPU 2 tests.",
       "tests": [
         "PYTHONPATH=python python -m pytest -q test/registered/unit/layers/attention/test_dsa_indexer_idle.py"
       ],
-      "last_action": "2026-11-30: Merged main 8ccd7e56df87 and resolved the test conflict, preserving both maintainer merges. Pushed the signed merge commit. Scoped hooks and two import-isolated CPU regressions passed. Full pytest collection lacked pybase64. Follow-up at 05:39 UTC: verified successful commit approval by bingxche and executed Base CPU tests (11 passing shards). Follow-up at 08:25 UTC: Base A single-GPU job passed and Base B GPU jobs queued. December 1 audit confirmed full Base success on the same head.",
+      "last_action": "December 2 audit verified the merge by HaiShaw and the code approvals by HaiShaw and RolaoDenthu.",
       "reviewed_activity_at": "2026-11-02T04:21:06Z"
     },
     "sgl-project/sglang#46824": {
@@ -200,21 +200,21 @@
       "reviewed_activity_at": "2026-11-02T04:23:15Z"
     },
     "sgl-project/sglang#45484": {
-      "assessed_at": "2026-12-01",
-      "reviewed_head": "33e0b7c9642cdd2929b1057db1ae85264ad17c2f",
+      "assessed_at": "2026-12-02",
+      "reviewed_head": "d1645410a659e31f5879ae0bc617c1ce1e225681",
       "priority": "P2",
       "deployment": "NOT IN LLR37: OffloaderV2 weight offload is not HiCache.",
       "purpose": "Preserve the Aiter is_shuffled weight tag through offload/onload.",
       "owner": "yihou; delegate unassigned",
       "ready_action": "No remaining author-side promotion step. Historical MI355X onload coverage and current CPU validation are recorded separately.",
-      "merge_action": "Maintainer /approve-ci for 33e0b7c9642c, then track Base run 46570886783 and human review.",
+      "merge_action": "Maintainer /approve-ci for d1645410a659, then track Base run 46811404737 and human review.",
       "evidence": "[glm52.v0521-offloaderv2.packup_20261015](https://github.com/AMD-AGI/Infera/blob/dev/pd_opt/glm_5.2_agentx/yihou/glm52.v0521-offloaderv2.packup_20261015/README.md) ofs0c/ofg3c/ofg2c 23/23 each; AST-equivalent port, CPU 3+2 and allocated MI355X two-onload-cycle test. Full-model rerun is not an automatic Ready gate.",
       "tests": [
         "PYTHONPATH=python python -m pytest -q test/registered/unit/utils/test_offloader.py",
         "# Existing GPU command; allocate a pool node if rerunning",
         "PYTHONPATH=python python test/registered/model_loading/test_offloader_shuffled_weights.py"
       ],
-      "last_action": "December 1: previous Base attempt 2 failed its split draft-extend test on the stale KPool act_quant argument. Merged current main c006cc6a87aa, which includes #53107. Scoped hooks and three import-isolated CPU tests passed and the three offloader PR files remain byte-identical to the previous head. Pushed signed merge 33e0b7c9642c.",
+      "last_action": "December 2 audit identified MUSA signature and raw-config read failures in the previous Base A. Rebased the three signed offloader commits onto 18e91d62d52e with #54315 and pushed with an exact lease. Scoped hooks, three isolated offloader CPU tests, and source checks covering both MUSA failures passed.",
       "reviewed_activity_at": "2026-11-02T04:21:05Z"
     },
     "kvcache-ai/Mooncake#5005": {

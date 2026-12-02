@@ -2,6 +2,15 @@
 
 Defined by the owner on **2026-11-25**: the previous follow-up shortlist excluding #47278 and owner-paused #47872. The collection contains six owned PRs plus external/read-only #45524. #46824 remains a retirement candidate outside this collection.
 
+## December 2 update for #46822 and #45484
+
+| PR | Current state | Base CI / next action |
+|---|---|---|
+| [#46822](https://github.com/sgl-project/sglang/pull/46822) | Merged by HaiShaw on December 1 at 06:12 UTC, commit `6fa2c6dc94` | Base passed on `8970befee3e2`. HaiShaw and RolaoDenthu approved the code. |
+| [#45484](https://github.com/sgl-project/sglang/pull/45484) | Ready at `d1645410a659`, rebased on main `18e91d62d52e` | [New Base run](https://github.com/sgl-project/sglang/actions/runs/46811404737) requires maintainer `/approve-ci` for this commit. The PR has `run-ci`. |
+
+The previous #45484 [Base attempt](https://github.com/sgl-project/sglang/actions/runs/46570886783/attempts/2) failed two CPU tests in Base A. The MUSA FlashAttention public signature differed from the parent backend, and the global-config ratchet flagged a raw `disable_chunked_prefix_cache` read. Merged upstream [#54315](https://github.com/sgl-project/sglang/pull/54315) fixes both. The rebase keeps the three signed offloader commits and the same three PR file blobs. Scoped pre-commit and three isolated offloader CPU tests passed. Source checks verified all three affected MUSA signatures match the parent and the existing CI scanner finds no raw-config reads in that MUSA module.
+
 ## December 1 update for #46822 and #45484
 
 | PR | Current head | Base CI | Next action |

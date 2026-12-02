@@ -1,5 +1,10 @@
 # GLM-5.2 patch upstreaming status
 
+## December 2 Base CI update
+
+[#46822](https://github.com/sgl-project/sglang/pull/46822) is merged. [#45484](https://github.com/sgl-project/sglang/pull/45484) was rebased to `d1645410a659`, which includes upstream #54315 for the two MUSA failures in the previous Base run. New Base run 46811404737 needs CI approval for the rebased commit. See [NEXT_TURN.md](NEXT_TURN.md) for the evidence.
+
+
 ## December 1 Base CI update
 
 [#46822](https://github.com/sgl-project/sglang/pull/46822) passed Base on `8970befee3e2` and awaits review. [#45484](https://github.com/sgl-project/sglang/pull/45484) now includes the SGLang main fix #53107 at head `33e0b7c9642c`. Base run 46570886783 is tied to the new head and requires maintainer `/approve-ci`. See [NEXT_TURN.md](NEXT_TURN.md) for run links and evidence.
