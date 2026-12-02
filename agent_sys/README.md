@@ -15,8 +15,8 @@ sh agent_sys/install.sh --check    # what is installed; changes nothing
 
 It registers this checkout's `agent_sys/` as the Claude Code marketplace `agent-sys`, installs its plugins
 (they run in place, so they track the checkout), builds the o11y runtime (a venv under
-`$AGENT_SYS_HOME`, default `~/.infera_agent_sys`), and then asks before each post-install step: the
-permission rule for the o11y door's tools, the o11y shortcuts, and the third-party status line
+`$AGENT_SYS_HOME`, default `~/.infera_agent_sys`), and asks before each remaining step: agent_sys's
+Python dependencies if missing, the permission rule for the o11y door's tools, the o11y shortcuts, and the third-party status line
 [claude-dashboard](https://github.com/uppinote20/claude-dashboard). It never deletes a file.
 
 | Plugin | What it adds |
@@ -26,11 +26,11 @@ permission rule for the o11y door's tools, the o11y shortcuts, and the third-par
 | `agent-sys-kernel-registry` | `kernel-artifacts`: a Git-backed registry of optimized kernels and their test history |
 | `agent-sys-o11y-door`, `agent-sys-o11y`, `agent-sys-o11y-dash` | the run ledger, timed kick / packup prompts, the analysis jobs and the dashboard ([`o11y/`](o11y/README.md)) |
 
-Needs Claude Code's `claude` CLI, `git`, `uv` (for the o11y venv) and a `python3` with agent_sys's
-dependencies (`pip install -e agent_sys`; the installer checks). Useful options: `--hook` (keyword hint),
-`--mode explicit` (the entry skills engage only when you name agent_sys), `--yes` (post-install steps
-without asking), `--repo` (this repository only), `--migrate` (from the older symlink / `agent-sys-local`
-install), `--uninstall`; `sh agent_sys/install.sh -h` lists them all. Details:
+Needs Claude Code's `claude` CLI, `git`, `python3` and `uv` (for the o11y venv); if `python3` lacks
+agent_sys's dependencies, the installer offers `pip install -e agent_sys`. Useful options: `--hook`
+(keyword hint), `--mode explicit` (the entry skills engage only when you name agent_sys), `--yes` (the
+asked steps without asking), `--repo` (install for the git repository holding this checkout instead of
+for your user), `--uninstall`; `sh agent_sys/install.sh -h` lists them all. Details:
 [`tools/skill/README.md`](tools/skill/README.md#install).
 
 ## 2. Connect the knowledge base

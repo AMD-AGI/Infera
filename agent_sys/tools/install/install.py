@@ -9,8 +9,10 @@
   sh agent_sys/install.sh --remote <git url> [--user <name>] [--clone <dir>]
                                            configure the shared knowledge repo now
   sh agent_sys/install.sh --check          report what is installed; change nothing
-  sh agent_sys/install.sh --repo           for this repository only (Claude Code's local scope; in a
-                                           git worktree that is the main checkout's, shared by all)
+  sh agent_sys/install.sh --repo           install only for the git repository that holds this checkout
+                                           (Claude Code's local scope) instead of for your user; in a git
+                                           worktree Claude Code keeps that in the main checkout, shared by
+                                           all its worktrees. Not the knowledge repo: that is --remote
   sh agent_sys/install.sh --migrate        move an older install (o11y's agent-sys-local plugins)
   sh agent_sys/install.sh --uninstall      uninstall the plugins (their data is kept)
   options: --no-o11y  --no-post  --yes  --dashboard yes|no
@@ -90,18 +92,30 @@ def report(ctx: Ctx, res: subprocess.CompletedProcess, done: str, what: str) -> 
     print(f"  FAILED   {what}: {lines[-1] if lines else f'rc={res.returncode}'}")
 
 
-def section_python() -> bool:
-    print(f"== python ({shutil.which('python3') or 'python3 NOT FOUND'})")
-    probe = subprocess.run(
-        [sys.executable, "-c", f"import {DEPS}"], capture_output=True, check=False
-    )
-    if probe.returncode == 0:
+def section_python(a: argparse.Namespace) -> bool:
+    """agent_sys's own dependencies, for astk (the skills' toolkit) and the kernel-registry CLI:
+    `pip install -e agent_sys` into this python3, asked first (or --yes)."""
+    print(f"== python ({sys.executable})")
+
+    def ready() -> bool:
+        probe = [sys.executable, "-c", f"import {DEPS}"]
+        return subprocess.run(probe, capture_output=True, check=False).returncode == 0
+
+    if ready():
         print("  ok       pyyaml, ruamel.yaml, jsonschema, markdown-it-py, pydantic, packaging")
         return True
-    print("  MISSING  agent_sys dependencies — astk's package/handoff/remote commands and the")
-    print("           kernel-registry CLI need them:")
-    print("           pip install pyyaml ruamel.yaml jsonschema markdown-it-py pydantic packaging")
-    print(f"           (or: pip install -e {AGENT_SYS})")
+    cmd = [sys.executable, "-m", "pip", "install", "-e", str(AGENT_SYS)]
+    print(
+        "  missing  agent_sys's dependencies (astk's package/handoff/remote commands, kernel-registry)"
+    )
+    if a.check or not post.decide(a, "them", f"Install them now ({' '.join(cmd)})?"):
+        print(f"           {' '.join(cmd)}")
+        return False
+    res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if ready():
+        print(f"  installed agent_sys (editable, {AGENT_SYS}) and its dependencies")
+        return True
+    print(f"  FAILED   {' '.join(cmd)}: {(res.stderr or res.stdout).strip()[-300:]}")
     return False
 
 
@@ -382,7 +396,10 @@ def parser() -> argparse.ArgumentParser:
         prog="install.sh", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     p.add_argument(
-        "--repo", action="store_true", help="install for this repository only (local scope)"
+        "--repo",
+        action="store_true",
+        help="install only for the git repository that holds this checkout (Claude Code's local scope), "
+        "not for your user; unrelated to the knowledge repo (--remote)",
     )
     hook = p.add_mutually_exclusive_group()
     hook.add_argument(
@@ -409,7 +426,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--yes",
         action="store_true",
-        help="post-install: add the permission rule and shortcuts without asking",
+        help="install python deps, add the permission rule and shortcuts without asking",
     )
     p.add_argument(
         "--no-o11y", action="store_true", help="leave out the o11y plugins and their steps"
@@ -430,7 +447,7 @@ def main(argv: list[str] | None = None) -> int:
     ctx = Ctx(a)
     if a.uninstall:
         return uninstall(ctx)
-    deps_ok = section_python()
+    deps_ok = section_python(a)
     if a.mode and not a.check:
         s.save(trigger=a.mode)
     trigger = s.load()["trigger"]

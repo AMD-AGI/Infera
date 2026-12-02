@@ -520,3 +520,80 @@ def test_dashboard_survives_an_unreadable_plugin_registry(env, tmp_path):
 def test_old_installer_path_forwards():
     res = _run(["sh", str(SKILL / "install.sh"), "--help"], os.environ)
     assert res.returncode == 0 and "--migrate" in res.stdout
+
+
+# -- dependencies, --repo, --remote ------------------------------------------ #
+
+
+def test_missing_dependencies_are_reported_and_offered(env, tmp_path):
+    """A python3 without agent_sys's dependencies: --check names the fix; no terminal installs nothing."""
+    venv = tmp_path / "venv"  # a python3 without them
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv)], check=True)
+    bin_dir = Path(env["PATH"])
+    (bin_dir / "python3").unlink()
+    (bin_dir / "python3").write_text(f'#!/bin/sh\nexec {venv}/bin/python3 "$@"\n')
+    (bin_dir / "python3").chmod(0o755)
+    check = _install(env, "--check")
+    assert check.returncode == 0 and "missing  agent_sys's dependencies" in check.stdout
+    assert f"-m pip install -e {AGENT_SYS}" in check.stdout
+    res = _install(env, "--no-post", "--remote", "/nowhere")  # the knowledge repo needs them
+    assert "skipped  not a terminal" in res.stdout and res.returncode == 1
+
+
+def test_repo_installs_for_the_repository_that_holds_the_checkout(env, tmp_path):
+    """--repo = Claude Code's local scope for the repository holding this checkout (not the knowledge repo)."""
+    repo = tmp_path / "repo"
+    skip = shutil.ignore_patterns("node_modules", ".build", "__pycache__", ".venv", ".ruff_cache")
+    shutil.copytree(AGENT_SYS, repo / "agent_sys", ignore=skip, symlinks=True)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    res = _run(
+        ["sh", str(repo / "agent_sys" / "install.sh"), "--repo", "--yes", "--dashboard", "no"], env
+    )
+    assert res.returncode == 0, res.stdout + res.stderr
+    calls = _calls(env)
+    assert f"plugin marketplace add --scope local {repo / 'agent_sys'}" in calls
+    assert all("--scope local" in c for c in calls if " install " in f" {c} ")
+    local = json.loads((repo / ".claude" / "settings.local.json").read_text())
+    assert local["permissions"]["allow"] == [DOOR_RULE]
+    assert not (
+        Path(env["CLAUDE_CONFIG_DIR"]) / "settings.json"
+    ).exists()  # the user's settings untouched
+
+
+def _bare(tmp_path: Path) -> Path:
+    """A knowledge repo: a bare remote with one commit on main."""
+    bare, seed = tmp_path / "knowledge.git", tmp_path / "seed"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+    subprocess.run(["git", "clone", "-q", str(bare), str(seed)], check=True)
+    (seed / "README.md").write_text("knowledge\n")
+    for cmd in (
+        ["add", "-A"],
+        ["commit", "-q", "-m", "init"],
+        ["push", "-q", "origin", "HEAD:main"],
+    ):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-C", str(seed), *cmd],
+            check=True,
+        )
+    return bare
+
+
+def test_remote_configures_the_knowledge_repo(env, tmp_path):
+    bare, clone = _bare(tmp_path), tmp_path / "clone"
+    res = _install(
+        env, "--no-post", "--remote", str(bare), "--user", "alice", "--clone", str(clone)
+    )
+    assert res.returncode == 0, res.stdout + res.stderr
+    config = json.loads(Path(env["INFERA_AGENT_SYS_CONFIG"]).read_text())
+    assert (
+        config["url"] == str(bare) and config["user"] == "alice" and Path(config["clone"]) == clone
+    )
+    assert (clone / "README.md").read_text() == "knowledge\n"
+    status = _install(env, "--check").stdout  # later runs show it
+    assert f"url: {bare}" in status or str(bare) in status.split("== knowledge repo")[1]
+    bad = _install(
+        env, "--no-post", "--remote", str(tmp_path / "none.git"), "--clone", str(tmp_path / "c2")
+    )
+    assert (
+        bad.returncode != 0 and "== knowledge repo" in bad.stdout
+    )  # its exit code is the installer's

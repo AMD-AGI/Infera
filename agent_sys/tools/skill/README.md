@@ -71,10 +71,13 @@ runs on its own.
 The installer never deletes a file. An older install (skills linked into `~/.claude/skills/`, a
 `settings.json` hint hook, o11y's own marketplace) is reported with the command that removes it;
 `--hook` moves the older hint hook into the plugin, `--migrate` uninstalls the older o11y plugins
-(their data kept). `--repo` installs for one repository (Claude Code's local scope; in a git worktree
-that is the main checkout's `.claude/settings.local.json`, shared by every worktree).
-Requirements: Claude Code's `claude` CLI, `python3` that can import `pyyaml`, `ruamel.yaml`,
-`jsonschema`, `markdown-it-py` (agent_sys's own dependencies), `git`, and `uv` for the o11y runtime.
+(their data kept). `--repo` installs for the git repository that holds this checkout instead of for
+your user (Claude Code's local scope; in a git worktree Claude Code keeps it in the main checkout's
+`.claude/settings.local.json`, shared by every worktree); it has nothing to do with the knowledge repo,
+which is `--remote`.
+Requirements: Claude Code's `claude` CLI, `git`, `uv` for the o11y runtime, and `python3`; when it lacks
+agent_sys's own dependencies (`pyyaml`, `ruamel.yaml`, `jsonschema`, `markdown-it-py`, …) the installer
+offers `pip install -e agent_sys` (asked first, or `--yes`).
 
 ## Layout
 
