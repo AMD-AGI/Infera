@@ -10,6 +10,7 @@ starting the agent_sys runtime, and share them through a team knowledge repo.
 | `agent-sys-prior-work` | find tasks and handoffs in the shared knowledge repo relevant to a request; read, judge, report | the repo URL, once |
 | `agent-sys-kernel-forge` | prepare, supervise, resume and review a Hyperloom Forge campaign from an Infera workset or native AKLR schema; reference the external AKLR KB | missing model/budget/resources before a costly campaign |
 | `agent-sys-task-from-history` | work done interactively should become a re-runnable task — preferably ONE large decoupled task | the scope; where to store it (3 suggestions); back it up? |
+| `experiment-result-packup` | an experiment, bench or debug effort reached a milestone: pack it into a self-contained reproduction kit beside the work (`<name>.packup_<date>/`); the base of `agent-sys-handoff-packup` | big files and logs |
 | `agent-sys-handoff-packup` | a result should become a handoff agent_sys accepts; calls skill 1 if no task exists | where to store it (3 suggestions); big files and logs; back it up? |
 | `agent-sys-task-runner` | try, debug or learn a task/package in Claude Code; recommends ultracode and runs the graph as a Workflow | the run dir and `--var`s; back up the handoffs? |
 | `agent-sys-o11y-writer` | record a fleet's goals, runs, results, plans, machines, campaigns and incidents through the o11y door; register child sessions | — |
