@@ -48,7 +48,7 @@ while :; do
         set +u
         cd "$W"
         name=${base%.sh}
-        export RUN="cr-${name}-$(date -u +%m%dT%H%M)"
+        export RUN="cr-${QUEUE}-${name}-$(date -u +%m%dT%H%M)"
         source "$Q/running/$base"
         export RUN
         # Snapshot the pipeline and env.sh, so editing them during the run cannot change this run.

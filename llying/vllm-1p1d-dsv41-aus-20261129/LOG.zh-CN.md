@@ -298,3 +298,10 @@ k01 = c30 + `p_spf`（`VPD_P_SPF=1 VPD_P_SPF_LOOKAHEAD=1`）：e03（c28，无 l
 - **c30 门禁通过（cr-001-c30-gate-1202T0839）**：gsm8k 0.980，needle 16k/64k/128k 32/32，kv-aware 8/8。起栈 429 s；KV token / rank：P 45,693,601、D 63,094,487（AUS e06b 6,309 万，一致）；P 可用 KV 93.1 GiB，D 96.47 GiB。
   运行期核对：两条 leg `installTransport, type=rdma`（ionic_3 回环）；`num_speculative_tokens: 4`；decode `max_num_batched_tokens: 4096`；`[p_fp4_passthrough] … mode pass`、`[p_fp8_combine]`、`[fp8_combine_g]`、`[d_fp8_dispatch]`、`[p_moe_chunk2] K=3`、`[aux_prio] priority -1`；P / D 都有 `ROCPROFILER_REGISTER_ENABLED=0`，无 `queue-intercept`；UMBP 池 762,939 MiB 在 HIP VMM（NUMA 交替）。`synthetic_acceptance_length 3.26` 在 golden 重启后出现，由 002（FAST AgentX）核对。
 - **k02 单测 PASS**（`scripts/p_smla_rope_test.sh`，v3-117 GPU 3）：SWA 逐位一致；CSA MXFP8 输出最大绝对误差 1.6e-2、相对 L2 3–4e-5、行余弦 ≥ 0.99999；回退路径与原路径一致。计时 16k token / rank：每层 −203 µs（CSA）/ −247 µs（SWA），×43 ≈ **−8.7 ~ −10.6 ms / P 满步（~3.5%）**。k02 门禁在 burst1/005，计分排在队列 B 030。
+- **门禁全部通过（v3-117，每个约 8 分钟）**：
+  - c31（UMBP lazy）：gsm8k 0.960、needle 全对、kv-aware 8/8；P 日志 `lazy_offload: True`。
+  - k01（SPF + lookahead）：gsm8k 0.975、needle 全对；`[p_spf] patched … lookahead True x8`，门禁期间 `known` 128–228（e03 无 lookahead 时恒为 0）→ 排序有依据。
+  - k02（P sparse MLA 融合 Q RoPE）：gsm8k 0.985、needle 全对；两 rank `fused Q RoPE sparse_mla_fwd from vendored /opt/vpd/aiter7997-b7c8a1cc`，满步 `q (16384, 64, 512) … MXFP8 out True` 走融合路径（仅 profile 空跑保留原路径）。
+  - 002（c30 FAST AgentX c256，链路检查）：rc=0，10,876/11,417 请求；与 B 基线重复，是多余的一轮（教训：链路检查由正式基线的前几分钟承担，burst 只给新改动做门禁）。
+- 队列 A 首次提交（377246）分到 burst 所在的 v3-117，节点检查按设计拒绝（同用户作业共用容器名 / 端口），但自动重提交缺 `-t` 失败；已修（沿用原作业时限），重提为 377382（v3-059）。
+- 方法说明：同一队列内各候选都是"c30 + 单项"对同节点基线比较，**不累加**；有效项之后合成一轮组合，再在组合上重扫并发。

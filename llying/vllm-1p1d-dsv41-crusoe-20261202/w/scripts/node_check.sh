@@ -57,7 +57,9 @@ resubmit() {
         drop+=(-u "${v%=}")
     done
     # Keep the job's account / QOS (11-27: a burst job resubmitted without them fell back to the script's hyperloom header).
-    ( cd "$W" && env "${drop[@]}" sbatch -J "${SLURM_JOB_NAME:-lyl-dsv41}" -x "$avoid" \
+    # spur requires a time limit on every submission (12-02: A's resubmission failed without one): keep this job's.
+    local tl; tl=$(squeue -h -j "${SLURM_JOB_ID:-0}" -o %l 2>/dev/null | tr -d ' '); [[ -z "$tl" || "$tl" == UNLIMITED ]] && tl=12:00:00
+    ( cd "$W" && env "${drop[@]}" sbatch -J "${SLURM_JOB_NAME:-lyl-dsv41}" -x "$avoid" -t "$tl" \
         ${SLURM_JOB_ACCOUNT:+-A "$SLURM_JOB_ACCOUNT"} ${SLURM_JOB_QOS:+-q "$SLURM_JOB_QOS"} \
         --export=ALL,RESUB=$((n + 1)) "$script" ) 2>&1 | sed 's/^/== /'
 }
