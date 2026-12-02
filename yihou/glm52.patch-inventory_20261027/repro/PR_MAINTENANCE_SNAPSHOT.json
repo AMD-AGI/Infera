@@ -1,7 +1,132 @@
 {
-  "checked_at_utc": "2026-12-02T03:10:08.777105+00:00",
+  "checked_at_utc": "2026-12-02T06:17:16.916287+00:00",
   "author": "dorado269",
   "prs": [
+    {
+      "repo": "SemiAnalysisAI/InferenceX",
+      "number": 5331,
+      "url": "https://github.com/SemiAnalysisAI/InferenceX/pull/5331",
+      "title": "[AMD][AgentX] DeepSeek-V4.1-Flash SGLang 2P1D on MI355X / [AMD][AgentX] 新增 MI355X 上的 DeepSeek-V4.1-Flash SGLang 2P1D 配方",
+      "state": "OPEN",
+      "isDraft": true,
+      "owned": true,
+      "author": {
+        "id": "U_kgDOETNnUQ",
+        "is_bot": false,
+        "login": "dorado269",
+        "name": ""
+      },
+      "updatedAt": "2026-12-02T05:12:45Z",
+      "mergedAt": null,
+      "closedAt": null,
+      "headRefOid": "0bb04b2720ecc573e68af99f02dd94480ed20d8e",
+      "baseRefOid": "129ca31a89430fc3c23199699b737a7b3df957d0",
+      "headRefName": "yihou/mi355x-dsv41flash-sglang-2p1d",
+      "baseRefName": "main",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
+      "reviewDecision": "",
+      "labels": [],
+      "assignees": [],
+      "reviewRequests": [],
+      "unresolved_review_threads": 0,
+      "latest_check_counts": {
+        "SKIPPED": 3,
+        "SUCCESS": 3
+      },
+      "checks_url": "https://github.com/SemiAnalysisAI/InferenceX/pull/5331/checks"
+    },
+    {
+      "repo": "sgl-project/sglang",
+      "number": 54589,
+      "url": "https://github.com/sgl-project/sglang/pull/54589",
+      "title": "[Doc] [AMD] cookbook: Add DeepSeek-V4.1 Flash single-node PD on MI355X",
+      "state": "OPEN",
+      "isDraft": true,
+      "owned": true,
+      "author": {
+        "id": "U_kgDOETNnUQ",
+        "is_bot": false,
+        "login": "dorado269",
+        "name": ""
+      },
+      "updatedAt": "2026-12-02T05:11:25Z",
+      "mergedAt": null,
+      "closedAt": null,
+      "headRefOid": "87269c9defdff469d31b8c7a1493efe96ee8e8c4",
+      "baseRefOid": "fcf43983d947ed7fbc1fd6d518c7a5c5c12b5f1d",
+      "headRefName": "yihou/dsv41-mi355x-pd-cookbook",
+      "baseRefName": "main",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "labels": [
+        {
+          "id": "LA_kwDOLCAjRs8AAAABfbLsmQ",
+          "name": "documentation",
+          "description": "Improvements or additions to documentation",
+          "color": "0075ca"
+        }
+      ],
+      "assignees": [],
+      "reviewRequests": [],
+      "unresolved_review_threads": 0,
+      "latest_check_counts": {
+        "NEUTRAL": 1,
+        "SKIPPED": 38,
+        "SUCCESS": 11
+      },
+      "checks_url": "https://github.com/sgl-project/sglang/pull/54589/checks"
+    },
+    {
+      "repo": "sgl-project/sglang",
+      "number": 54588,
+      "url": "https://github.com/sgl-project/sglang/pull/54588",
+      "title": "[Fix] [AMD] engram: Allocate rank-local host shards in HIP GTT",
+      "state": "OPEN",
+      "isDraft": true,
+      "owned": true,
+      "author": {
+        "id": "U_kgDOETNnUQ",
+        "is_bot": false,
+        "login": "dorado269",
+        "name": ""
+      },
+      "updatedAt": "2026-12-02T05:17:34Z",
+      "mergedAt": null,
+      "closedAt": null,
+      "headRefOid": "bbb1e729f9f879db37bb424b615075af5035d50c",
+      "baseRefOid": "fcf43983d947ed7fbc1fd6d518c7a5c5c12b5f1d",
+      "headRefName": "yihou/rocm-engram-gtt",
+      "baseRefName": "main",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "labels": [
+        {
+          "id": "LA_kwDOLCAjRs8AAAABfbLsmQ",
+          "name": "documentation",
+          "description": "Improvements or additions to documentation",
+          "color": "0075ca"
+        },
+        {
+          "id": "LA_kwDOLCAjRs8AAAAB8_qayg",
+          "name": "hicache",
+          "description": "Hierarchical Caching for SGLang",
+          "color": "c5def5"
+        }
+      ],
+      "assignees": [],
+      "reviewRequests": [],
+      "unresolved_review_threads": 0,
+      "latest_check_counts": {
+        "FAILURE": 1,
+        "NEUTRAL": 1,
+        "SKIPPED": 37,
+        "SUCCESS": 12
+      },
+      "checks_url": "https://github.com/sgl-project/sglang/pull/54588/checks"
+    },
     {
       "repo": "AMD-AGI/Infera",
       "number": 254,
@@ -642,8 +767,8 @@
       "baseRefOid": "82d51db75150c3d5061784b117e16b2ddd5f7ffb",
       "headRefName": "yihou/kf-gluon-indexer-logits-gfx950",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -715,8 +840,8 @@
       "baseRefOid": "e1cd0c55e553b3f9440f23835e9ac2777f2bfe92",
       "headRefName": "yihou/kf-triton-topk-gfx950",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -805,10 +930,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-02T00:09:37Z",
+      "updatedAt": "2026-12-02T03:10:26Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "b039fcc1006b4ba41cde22b413d0a3042aa6fb09",
+      "headRefOid": "1824e1cce576501a4b3448a6c519ec80371980fe",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -927,8 +1052,8 @@
       "baseRefOid": "5d521f0d2a2be2b89e813776b07d1a826e1f5014",
       "headRefName": "yihou/kf-fused-indexer-gfx950",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1655,15 +1780,15 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-01T05:20:42Z",
+      "updatedAt": "2026-12-02T04:57:21Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "33e0b7c9642cdd2929b1057db1ae85264ad17c2f",
-      "baseRefOid": "c006cc6a87aabf70d5bde4b48a6aa531e624ec08",
+      "headRefOid": "d1645410a659e31f5879ae0bc617c1ce1e225681",
+      "baseRefOid": "18e91d62d52eed0f721d9897622e682849c73aae",
       "headRefName": "fix/offloader-keep-is-shuffled",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1716,9 +1841,11 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 5,
-        "SKIPPED": 36,
-        "SUCCESS": 26
+        "FAILURE": 2,
+        "IN_PROGRESS": 2,
+        "QUEUED": 4,
+        "SKIPPED": 87,
+        "SUCCESS": 62
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/45484/checks"
     },
@@ -3704,8 +3831,8 @@
       "baseRefOid": "ea3c3b83646fb2ed0a59270af42137994387bfef",
       "headRefName": "fix-pp-prefill-kv-send-wait",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -3771,8 +3898,8 @@
       "baseRefOid": "a09c1a096c6b888932bdc813fd37d0b3e38a6e02",
       "headRefName": "amd-dsa-logits-hist-slot",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -3984,10 +4111,9 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "IN_PROGRESS": 2,
-        "QUEUED": 5,
+        "QUEUED": 8,
         "SKIPPED": 83,
-        "SUCCESS": 79
+        "SUCCESS": 84
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/42163/checks"
     },
@@ -4012,8 +4138,8 @@
       "baseRefOid": "2ccbdab65fb1fb4dab302f823b78cc575723d19b",
       "headRefName": "fix/eager-idle-active-attention-backend",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -5569,8 +5695,8 @@
       "baseRefOid": "5212797880ec6e71b1b557ce73e8a46e262e05ae",
       "headRefName": "codex/glm52-pp-dcp",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -5726,8 +5852,8 @@
       "baseRefOid": "166b4ae7fcd78f7547e9e8fcc866f587b35b793d",
       "headRefName": "sunpan/full-pd-dcp-gather-grid-swap",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -5965,8 +6091,8 @@
       "baseRefOid": "5ac32ada54371cf24525dfeeb814b3e432df6eb9",
       "headRefName": "llying/cookbook-glm52-mi355x-infera-pd",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
