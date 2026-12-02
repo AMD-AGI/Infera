@@ -41,7 +41,7 @@ grep -q "^prep ok" "logs/job-$JOB-prep.log" || { echo "== node_prep failed; endi
 cache=$(free -g | awk '/Mem:/ {print $6}')
 if (( cache > ${PRIME_ABOVE_GB:-500} )); then
     others=$(squeue -w "$(hostname -s)" -h -o %i 2>/dev/null | grep -vcx "$JOB")
-    keep=300; (( others > 0 )) && keep=$(( $(awk '/MemAvailable/ {print int($2/1048576)}' /proc/meminfo) - 1200 )); (( keep < 300 )) && keep=300
+    keep=300
     echo "-- $(ts) page cache ${cache} GB -> node_prime (keep ${keep} GB free, other jobs ${others})"
     bash scripts/node_prime.sh "$keep" > "logs/job-$JOB-prime.log" 2>&1
     tail -3 "logs/job-$JOB-prime.log"

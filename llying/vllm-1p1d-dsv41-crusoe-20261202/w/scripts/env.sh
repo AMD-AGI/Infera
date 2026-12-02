@@ -20,7 +20,7 @@ SERVED=deepseek-ai/DeepSeek-V4.1-Flash
 CTR=${CTR:-lyl-dsv41-pd}
 INFERENCEX_DIR=$W/InferenceX
 HFC=$NODE_ROOT/hf
-HF_TRACE_SRC=/shared_nfs/huggingface_models/hub/datasets--semianalysisai--cc-traces-weka-062126
+HF_TRACE_SRC=/shared_nfs/liyingli/home-offload/.cache/agentx-decrad/hf/hub/datasets--semianalysisai--cc-traces-weka-062126  # full copy (rev 23f152f6); the /shared_nfs/huggingface_models entry is a 9 KB stub
 GSM8K_PARQUET=/shared_nfs/huggingface_models/hub/datasets--openai--gsm8k/snapshots/740312add88f781978c0658806c59bc2815b9866/main/test-00000-of-00001.parquet
 ts() { date -u +%FT%TZ; }
 # Docker Hub pulls with a stale login token fail even for public images: retry anonymously.

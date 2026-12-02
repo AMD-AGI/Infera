@@ -49,8 +49,9 @@ fi
 echo "$(ts) GSM8K: $(wc -l < "$W/data/gsm8k_test.jsonl") rows"
 
 # AgentX trace dataset: copy the shared HF cache entry to the node-local HF home (no Hub download at run time).
-if [[ ! -d "$HFC/hub/$(basename "$HF_TRACE_SRC")/snapshots" ]]; then
-    mkdir -p "$HFC/hub" && cp -a "$HF_TRACE_SRC" "$HFC/hub/" || fail "trace dataset copy failed"
+tr_dst=$HFC/hub/$(basename "$HF_TRACE_SRC")
+if ! ls "$tr_dst"/snapshots/*/traces.jsonl > /dev/null 2>&1; then
+    rm -rf "$tr_dst"; mkdir -p "$HFC/hub" && cp -aL "$HF_TRACE_SRC" "$HFC/hub/" || fail "trace dataset copy failed"
 fi
 echo "$(ts) trace dataset: $(du -sh "$HFC/hub/$(basename "$HF_TRACE_SRC")" | cut -f1)"
 echo "$(ts) node: MemTotal $(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo) GiB, MemAvailable $(awk '/MemAvailable/ {print int($2/1048576)}' /proc/meminfo) GiB," \
