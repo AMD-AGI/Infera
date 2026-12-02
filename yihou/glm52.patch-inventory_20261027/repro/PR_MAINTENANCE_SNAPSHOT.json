@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-01T21:11:14.648211+00:00",
+  "checked_at_utc": "2026-12-02T00:09:21.574014+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -87,6 +87,7 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
+        "FAILURE": 2,
         "SKIPPED": 1,
         "SUCCESS": 102
       },
@@ -318,8 +319,8 @@
       "baseRefOid": "e183c415bdfc5995f6288b1651e1c320c6a74015",
       "headRefName": "muse-mi355x-cookbook-c58",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -804,10 +805,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-01T18:14:33Z",
+      "updatedAt": "2026-12-01T21:11:30Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "de9964788732530b895ef3cde995e24183018f20",
+      "headRefOid": "8c1d0c625b4995370d38ab147d3df463611653b5",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -1742,8 +1743,8 @@
       "baseRefOid": "f1ba723c647ecb33a800fca168d939e1a68ee9b5",
       "headRefName": "fix/eager-idle-active-backend-metadata",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -2754,7 +2755,7 @@
       "latest_check_counts": {
         "FAILURE": 2,
         "SKIPPED": 15,
-        "SUCCESS": 7
+        "SUCCESS": 6
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/87/checks"
     },
@@ -3878,22 +3879,34 @@
         "login": "YAMY1234",
         "name": "YAMY"
       },
-      "updatedAt": "2026-11-29T01:01:26Z",
+      "updatedAt": "2026-12-01T22:35:16Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "c16df13b6df72d7e66d22bcd8fc10419e26832ab",
-      "baseRefOid": "f3ff5320e9265f9aa5f7367a4caf9670344ef362",
+      "headRefOid": "b2bab60f9840387b970ada19eca3c7b59444463c",
+      "baseRefOid": "5662525288a825353772626890963e9622cd38b9",
       "headRefName": "pp-fix/mooncake-transfer-room-parallel",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
+        {
+          "id": "LA_kwDOLCAjRs8AAAACEVxxlA",
+          "name": "npu",
+          "description": "",
+          "color": "2C236A"
+        },
         {
           "id": "LA_kwDOLCAjRs8AAAACKVYhQw",
           "name": "run-ci",
           "description": "CI: run the baseline test suite on this PR",
           "color": "9FE30D"
+        },
+        {
+          "id": "LA_kwDOLCAjRs8AAAACPJdhEA",
+          "name": "diffusion",
+          "description": "SGLang Diffusion",
+          "color": "c2e0c6"
         },
         {
           "id": "LA_kwDOLCAjRs8AAAAC-kkxWg",
@@ -3927,12 +3940,54 @@
         {
           "__typename": "User",
           "login": "sogalin"
+        },
+        {
+          "__typename": "User",
+          "login": "ping1jing2"
+        },
+        {
+          "__typename": "User",
+          "login": "iforgetmyname"
+        },
+        {
+          "__typename": "User",
+          "login": "whybeyoung"
+        },
+        {
+          "__typename": "User",
+          "login": "mickqian"
+        },
+        {
+          "__typename": "User",
+          "login": "yichiche"
+        },
+        {
+          "__typename": "User",
+          "login": "AgainstEntropy"
+        },
+        {
+          "__typename": "User",
+          "login": "BBuf"
+        },
+        {
+          "__typename": "User",
+          "login": "kevin-mii"
+        },
+        {
+          "__typename": "User",
+          "login": "niehen6174"
+        },
+        {
+          "__typename": "User",
+          "login": "rwang5203"
         }
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "SKIPPED": 82,
-        "SUCCESS": 95
+        "IN_PROGRESS": 4,
+        "QUEUED": 17,
+        "SKIPPED": 83,
+        "SUCCESS": 65
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/42163/checks"
     },
@@ -5181,8 +5236,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -5847,8 +5902,8 @@
       "baseRefOid": "b960aa903aad354fb2e484041e5e33e3eb061e9b",
       "headRefName": "llying/pp-missing-layer-aiter-gfx95",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
