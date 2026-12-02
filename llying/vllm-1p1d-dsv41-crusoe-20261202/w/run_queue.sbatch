@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+#SBATCH -J lyl-dsv41-q
+#SBATCH -p amd-spur-v2
+#SBATCH -N 1
+#SBATCH --gres gpu:4
+#SBATCH -c 118
+#SBATCH --mem 1200G
+#SBATCH -D /tmp
+#SBATCH -o /shared_nfs/liyingli/vllm-pd-dpsk/w/logs/job-%j.out
+# One job = one node = one queue (crusoe: 4 GPUs = half a node, no idle holding). Node checks -> node_prep (weights to
+# NVMe, image, trace dataset, RDMA preflight) -> node_prime when the page cache is large -> node_bench -> the entries of
+# queue/$QUEUE one after another (scripts/queue_loop.sh) -> exit when the queue is empty. P = the two lower GPUs of the
+# job, D = the two higher. Account / QOS / time on the command line:
+#   sbatch -A amd-agentx -q amd-agentx-qos -t 2-00:00:00 -J lyl-dsv41-q-<queue> -x "$(paste -sd, exclude_nodes.txt)" \
+#       --export=ALL,QUEUE=<queue> run_queue.sbatch
+#   burst (preemptible, bring-up / gate checks): -A amd-hyperloom -q amd-burst-qos -t 6:00:00
+W=/shared_nfs/liyingli/vllm-pd-dpsk/w
+cd "$W" || { echo "node $(hostname -s) does not see $W"; exit 0; }
+source scripts/env.sh
+source scripts/node_check.sh
+JOB=$SLURM_JOB_ID
+echo "== $(ts) job $JOB ($SLURM_JOB_NAME, ${SLURM_JOB_ACCOUNT:-?}/${SLURM_JOB_QOS:-?}, resubmission ${RESUB:-0}) on $(hostname -s): QUEUE=${QUEUE:-} ROCR_VISIBLE_DEVICES=${ROCR_VISIBLE_DEVICES:-}"
+[[ -n "${QUEUE:-}" && -d $W/queue/$QUEUE ]] || { echo "== no queue dir queue/${QUEUE:-}; ending the job"; exit 0; }
+mapfile -t g < <(tr ',' '\n' <<<"${ROCR_VISIBLE_DEVICES:-${CUDA_VISIBLE_DEVICES:-${GPU_DEVICE_ORDINAL:-}}}" | grep -E '^[0-7]$' | sort -n)
+(( ${#g[@]} == 4 )) || { echo "== the job did not name 4 GPUs (${g[*]:-none}); ending the job"; exit 0; }
+export PREFILL_GPUS="${g[0]},${g[1]}" DECODE_GPUS="${g[2]},${g[3]}"
+echo "-- prefill GPUs $PREFILL_GPUS, decode GPUs $DECODE_GPUS; co-tenants: $(squeue -w "$(hostname -s)" -h -o '%i:%u:%b:%C' 2>/dev/null | tr '\n' ' ')"
+if ! node_ok; then
+    resubmit "$W/run_queue.sbatch"
+    echo "== node refused; ending the job"; exit 0
+fi
+rm_ours() { docker ps -a --format '{{.Names}}' | grep -E '^lyl-dsv41' | xargs -r docker rm -f > /dev/null 2>&1; rm -rf /dev/shm/lyl-dsv41-umbp; }
+trap rm_ours EXIT TERM INT
+
+bash scripts/node_prep.sh > "logs/job-$JOB-prep.log" 2>&1
+tail -1 "logs/job-$JOB-prep.log"
+grep -q "^prep ok" "logs/job-$JOB-prep.log" || { echo "== node_prep failed; ending the job"; exit 0; }
+
+# Large page cache at start made the first run on a fresh node 15-40% slower on AUS (LOG: node_prime). Prime only our
+# share when another job is on the node (never squeeze a co-tenant).
+cache=$(free -g | awk '/Mem:/ {print $6}')
+if (( cache > ${PRIME_ABOVE_GB:-500} )); then
+    others=$(squeue -w "$(hostname -s)" -h -o %i 2>/dev/null | grep -vcx "$JOB")
+    keep=300; (( others > 0 )) && keep=$(( $(awk '/MemAvailable/ {print int($2/1048576)}' /proc/meminfo) - 1200 )); (( keep < 300 )) && keep=300
+    echo "-- $(ts) page cache ${cache} GB -> node_prime (keep ${keep} GB free, other jobs ${others})"
+    bash scripts/node_prime.sh "$keep" > "logs/job-$JOB-prime.log" 2>&1
+    tail -3 "logs/job-$JOB-prime.log"
+fi
+((${NODE_BENCH:-1})) && { PAIRS="$PREFILL_GPUS $DECODE_GPUS" GEMM_GPUS="$PREFILL_GPUS,$DECODE_GPUS" bash scripts/node_bench.sh "logs/job-$JOB-bench.txt"; grep -E "GB/s|TFLOP" "logs/job-$JOB-bench.txt" | head -12; }
+
+cp scripts/queue_loop.sh "/tmp/queue_loop-$JOB.sh"
+bash "/tmp/queue_loop-$JOB.sh" "$QUEUE"
+echo "== $(ts) queue loop ended"
+exit 0

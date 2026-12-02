@@ -1,0 +1,474 @@
+--- /perf_apps/liyingli/bench_agentx/vllm-src-9c1d45c2/vllm/models/deepseek_v41/attention.py	2026-11-19 05:58:44.000000000 +0000
++++ vllm/models/deepseek_v41/attention.py	2026-12-01 04:46:11.013013100 +0000
+@@ -200,7 +200,18 @@
+ # V4 record: 448 fp8 NoPE + 64 bf16 RoPE plus 7 UE8M0 scales of 64 dims and a
+ # pad byte (584 B, 576 B pages). The Ampere kernels decode the V4.1 records
+ # too (nvidia/specialized_decode/ampere).
+-def _use_v41_mxfp8_kv_record() -> bool:
++def _use_v41_mxfp8_kv_record(vllm_config: VllmConfig | None = None) -> bool:
++    # vllm#57523 backport: gfx950 writes the V4.1 records unless aiter serves
++    # attention (or legacy Mono); the effective backend decision lives in the
++    # ROCm module.
++    if current_platform.is_rocm():
++        from vllm.models.deepseek_v41.amd.rocm import _rocm_v41_mxfp8_kv_record
++
++        if vllm_config is None:
++            from vllm.config import get_current_vllm_config
++
++            vllm_config = get_current_vllm_config()
++        return _rocm_v41_mxfp8_kv_record(vllm_config)
+     if current_platform.is_device_capability_family(100):
+         return True
+     if not current_platform.is_cuda():
+@@ -289,6 +300,9 @@
+     # bf16 / per-tensor fp8 KV row. Backends can override the instance hook when
+     # a single attention class dispatches across arch-specific layouts.
+     use_fp8_ds_mla_layout: ClassVar[bool] = True
++    # Whether this layer's kernel decodes an NVFP4 compressed cache. Only that
++    # record changes width; the sliding-window one stays fp8.
++    reads_nvfp4_compressed_cache: ClassVar[bool] = False
+     # The compressor of kv-source layers; a platform subclass swaps in one
+     # that writes its compressed KV record with its own kernel.
+     compressor_cls: ClassVar[type[DeepseekCompressor]] = DeepseekCompressor
+@@ -607,7 +621,7 @@
+             cache_config,
+             self.packed_kv_cache_dtype,
+         )
+-        self.kv_mxfp8 = _use_v41_mxfp8_kv_record()
++        self.kv_mxfp8 = _use_v41_mxfp8_kv_record(vllm_config)
+         self.swa_bytes_per_token = 528 if self.kv_mxfp8 else 584
+         # nvfp4_ds_mla keeps the MXFP8 sliding-window record and stores the
+         # compressed cache as NVFP4 (256 B of e2m1 pairs + 32 e4m3 scales).
+@@ -618,7 +632,9 @@
+         # sum. V4 needs its 576 B TMA stride; V4.1's is on the SWA block
+         # stride, and 512 is free (its pages are already 512 B multiples).
+         self.kv_page_alignment = 512 if self.kv_mxfp8 else 576
+-        if self.kv_cache_dtype == "nvfp4_ds_mla" and not self.kv_mxfp8:
++        if self.kv_cache_dtype == "nvfp4_ds_mla" and not (
++            self.kv_mxfp8 or self.reads_nvfp4_compressed_cache
++        ):
+             raise ValueError(
+                 "nvfp4_ds_mla needs the V4.1 KV records, which FlashMLA "
+                 "decodes only on SM100."
+@@ -1372,9 +1388,8 @@
+             "fp8_ds_mla",
+             "nvfp4_ds_mla",
+         )
+-        page_alignment = (
+-            576 if uses_fp8_ds_mla_layout and not _use_v41_mxfp8_kv_record() else 512
+-        )
++        v41_record = uses_fp8_ds_mla_layout and _use_v41_mxfp8_kv_record(vllm_config)
++        page_alignment = 576 if uses_fp8_ds_mla_layout and not v41_record else 512
+         spec = MLAAttentionSpec(
+             block_size=self.cache_config.block_size,
+             num_kv_heads=1,
+@@ -1390,12 +1405,7 @@
+             # DeepGEMM's paged sparse logits need a 256B-aligned block stride;
+             # V4 records keep their TMA stride (V4.1's is on the SWA spec).
+             block_stride_alignment=(
+-                math.lcm(
+-                    256,
+-                    1
+-                    if uses_fp8_ds_mla_layout and _use_v41_mxfp8_kv_record()
+-                    else page_alignment,
+-                )
++                math.lcm(256, 1 if v41_record else page_alignment)
+                 if self.sparse_logits
+                 and not self.rocm_mxfp4
+                 and not current_platform.is_device_capability_family(90)
+--- /perf_apps/liyingli/bench_agentx/vllm-src-9c1d45c2/vllm/models/deepseek_v4/common/ops/fused_indexer_q.py	2026-11-19 05:58:44.000000000 +0000
++++ vllm/models/deepseek_v4/common/ops/fused_indexer_q.py	2026-12-01 04:46:10.958465200 +0000
+@@ -35,8 +35,29 @@
+     return cos, sin
+ 
+ 
++if current_platform.is_rocm():
++    from vllm.platforms.rocm import _ON_GFX950
++else:
++    _ON_GFX950 = False
++
++# v_cvt_scalef32_pk_fp4_f32 is a gfx950 instruction, so the branch below is
++# narrower than "is this ROCm".
++_PACK_FP4_ON_GFX950: tl.constexpr = tl.constexpr(_ON_GFX950)
++
++
+ @triton.jit
+ def _fp32x2_to_fp4x2(x_lo, x_hi):
++    if _PACK_FP4_ON_GFX950:
++        # gfx950 packs the low nibble first and writes only the low byte; its
++        # E8M0 scale operand of 1.0 leaves the value alone.
++        return tl.inline_asm_elementwise(
++            "v_cvt_scalef32_pk_fp4_f32 $0, $1, $2, $3",
++            constraints="=v,v,v,v",
++            args=[x_lo, x_hi, tl.full(x_lo.shape, 1.0, tl.float32)],
++            dtype=tl.uint32,
++            is_pure=True,
++            pack=1,
++        ).to(tl.uint8)
+     # NOTE: $1 is high nibble, $2 is low nibble
+     return tl.inline_asm_elementwise(
+         """
+--- /perf_apps/liyingli/bench_agentx/vllm-src-9c1d45c2/vllm/models/deepseek_v41/amd/rocm.py	2026-11-19 05:58:44.000000000 +0000
++++ vllm/models/deepseek_v41/amd/rocm.py	2026-12-01 04:46:10.993312800 +0000
+@@ -106,9 +106,33 @@
+             "Triton sparse attention."
+         )
+         return False
++    # The aiter kernel decodes only the 584 B V4 record.
++    if kv_cache_dtype == "nvfp4_ds_mla":
++        logger.warning_once(
++            "VLLM_ROCM_USE_AITER_TRITON_SPARSE_MLA is ignored with the "
++            "nvfp4_ds_mla KV cache; DeepSeek V4 keeps the Triton sparse attention."
++        )
++        return False
+     return True
+ 
+ 
++def _rocm_v41_mxfp8_kv_record(vllm_config: VllmConfig) -> bool:
++    has_kv_transfer = vllm_config.kv_transfer_config is not None
++    cache_dtype = vllm_config.cache_config.cache_dtype
++    # Transfer peers need one record regardless of decode flags. Legacy Mono
++    # uses its FFN-only path when attention has the V4.1 record.
++    mono = (
++        vllm_config.kernel_config.monokernel
++        and not has_kv_transfer
++        and cache_dtype != "nvfp4_ds_mla"
++    )
++    return (
++        _ON_GFX950
++        and not mono
++        and not _aiter_sparse_mla_enabled(has_kv_transfer, cache_dtype)
++    )
++
++
+ def _build_indptr_from_lengths(lengths: torch.Tensor) -> torch.Tensor:
+     lengths = lengths.to(dtype=torch.int32).contiguous()
+     indptr = torch.zeros(lengths.shape[0] + 1, dtype=torch.int32, device=lengths.device)
+@@ -381,7 +405,8 @@
+             device=self.device,
+         )
+         self._use_aiter_sparse_mla = _aiter_sparse_mla_enabled(
+-            kv_connector_may_load_foreign_kv(self.vllm_config)
++            kv_connector_may_load_foreign_kv(self.vllm_config),
++            self.vllm_config.cache_config.cache_dtype,
+         )
+ 
+     def build(
+@@ -540,6 +565,7 @@
+     supported_kv_cache_dtypes: ClassVar[list[CacheDType]] = [
+         *DeepseekV4SparseMLABackend.supported_kv_cache_dtypes,
+         "fp8_e4m3",
++        "nvfp4_ds_mla",  # V4.1 fp8 SWA cache + NVFP4 compressed cache (vllm#57523)
+     ]
+ 
+     @classmethod
+@@ -574,6 +600,8 @@
+ 
+     backend_cls = DeepseekV41ROCMAiterMLASparseBackend
+     swa_backend_cls = DeepseekV41ROCMAiterSparseSWABackend
++    # Only the gfx950 sparse decode tile reads the NVFP4 compressed record.
++    reads_nvfp4_compressed_cache: ClassVar[bool] = _ON_GFX950
+ 
+     def _indexer_cls(
+         self, k_cache: DeepseekV4IndexerCache | None
+@@ -622,7 +650,7 @@
+                     "are not supported."
+                 )
+         self._use_aiter_sparse_mla = _aiter_sparse_mla_enabled(
+-            self._has_foreign_kv_writer
++            self._has_foreign_kv_writer, self.kv_cache_dtype
+         )
+         self._plain_fp8_kv = self.kv_cache_torch_dtype == torch.float8_e4m3fn
+         if self._plain_fp8_kv:
+--- /perf_apps/liyingli/bench_agentx/vllm-src-9c1d45c2/vllm/v1/attention/ops/rocm_aiter_mla_sparse.py	2026-11-19 05:58:44.000000000 +0000
++++ vllm/v1/attention/ops/rocm_aiter_mla_sparse.py	2026-12-01 04:46:11.037147000 +0000
+@@ -2314,6 +2314,12 @@
+ 
+ _DSV4_SPARSE_NOPE_DIM = 448
+ _DSV4_SPARSE_ROPE_DIM = 64
++# V4 record: 448 fp8 NoPE + 64 bf16 RoPE, scales in a separate page region.
++_V4_BYTES_PER_TOKEN = 584
++# V4.1 NVFP4 compressed record: 256 packed e2m1 bytes then 32 e4m3 scales.
++_V41_NVFP4_BYTES_PER_TOKEN = 288
++# V4.1 MXFP8 record: 512 e4m3 bytes (RoPE included) then 16 UE8M0 scales of 32.
++_V41_MXFP8_BYTES_PER_TOKEN = 528
+ 
+ 
+ def _validate_sparse_dims(
+@@ -2762,6 +2768,7 @@
+     CHUNK_SIZE: tl.constexpr,
+     BLOCK_K: tl.constexpr,
+     IS_FNUZ: tl.constexpr,
++    QUANT_BLOCK: tl.constexpr,
+ ):
+     offsets = CHUNK_START + tl.arange(0, CHUNK_SIZE)
+     x_uint8 = tl.load(
+@@ -2769,14 +2776,16 @@
+         mask=valid[:, None],
+         other=0,
+     )
+-    scale_offsets = CHUNK_START // 64 + tl.arange(0, CHUNK_SIZE // 64)
++    scale_offsets = CHUNK_START // QUANT_BLOCK + tl.arange(0, CHUNK_SIZE // QUANT_BLOCK)
+     encoded_scales = tl.load(
+         token_scale_ptr[:, None] + scale_offsets[None, :],
+         mask=valid[:, None],
+         other=127,
+     )
+     scales = _decode_e8m0_scales_triton(encoded_scales)
+-    scales = tl.broadcast_to(scales[:, :, None], (BLOCK_K, CHUNK_SIZE // 64, 64))
++    scales = tl.broadcast_to(
++        scales[:, :, None], (BLOCK_K, CHUNK_SIZE // QUANT_BLOCK, QUANT_BLOCK)
++    )
+     scales = tl.reshape(scales, (BLOCK_K, CHUNK_SIZE))
+     if IS_FNUZ:
+         x_f32 = x_uint8.to(tl.float8e4b8, bitcast=True).to(tl.bfloat16).to(tl.float32)
+@@ -2831,6 +2840,51 @@
+ 
+ 
+ @triton.jit
++def _load_v41_nvfp4_gfx950_chunk(
++    token_data_ptr,
++    token_scale_ptr,
++    valid,
++    CHUNK_START: tl.constexpr,
++    CHUNK_SIZE: tl.constexpr,
++    BLOCK_K: tl.constexpr,
++):
++    """One chunk of a V4.1 NVFP4 row: e2m1 pairs plus an e4m3 scale per 16 dims.
++    V4.1 RoPEs before quantizing, so there is no bf16 tail to splice in.
++    """
++    byte_offsets = CHUNK_START // 2 + tl.arange(0, CHUNK_SIZE // 2)
++    packed = tl.load(
++        token_data_ptr[:, None] + byte_offsets[None, :],
++        mask=valid[:, None],
++        other=0,
++    )
++    # A 16-dim tile starts on an even dim, so byte j never splits a scale.
++    scale_offsets = CHUNK_START // 16 + tl.arange(0, CHUNK_SIZE // 16)
++    encoded_scales = tl.load(
++        token_scale_ptr[:, None] + scale_offsets[None, :],
++        mask=valid[:, None],
++        other=0,
++    )
++    scales = encoded_scales.to(tl.float8e4nv, bitcast=True).to(tl.float32)
++    scales = tl.broadcast_to(scales[:, :, None], (BLOCK_K, CHUNK_SIZE // 16, 8))
++    scales = tl.reshape(scales, (BLOCK_K, CHUNK_SIZE // 2))
++    # The instruction's scale operand is E8M0, so this record's e4m3 scale is
++    # applied separately; its destination is a register pair, hence int64.
++    converted = tl.inline_asm_elementwise(
++        "v_cvt_scalef32_pk_f32_fp4 $0, $1, $2",
++        "=v,v,v",
++        [packed.to(tl.int32), tl.full(packed.shape, 1.0, tl.float32)],
++        dtype=tl.int64,
++        is_pure=True,
++        pack=1,
++    )
++    even = (converted & 0xFFFFFFFF).to(tl.int32).to(tl.float32, bitcast=True)
++    odd = (converted >> 32).to(tl.int32).to(tl.float32, bitcast=True)
++    value = tl.interleave(even * scales, odd * scales).to(tl.bfloat16)
++    zero = tl.zeros((BLOCK_K, CHUNK_SIZE), dtype=tl.bfloat16)
++    return tl.where(valid[:, None], value, zero)
++
++
++@triton.jit
+ def _sparse_attn_decode_ragged_kernel(
+     q_ptr,
+     main_cache_ptr,
+@@ -3324,48 +3378,57 @@
+     BLOCK_K: tl.constexpr,
+     IS_FNUZ: tl.constexpr,
+     TRUST_EXTRA_CACHE_NAN_FREE: tl.constexpr,
++    RECORD: tl.constexpr,
+ ):
+     safe_slot = tl.where(valid, slot, 0)
+     block_idx = safe_slot // BLOCK_SIZE
+     pos_in_block = safe_slot % BLOCK_SIZE
+     cache_block_ptr = cache_ptr + block_idx.to(tl.int64) * cache_stride0
+-    token_data_ptr = cache_block_ptr + pos_in_block * 576
+-    token_scale_ptr = cache_block_ptr + BLOCK_SIZE * 576 + pos_in_block * 8
+-    k_nope_0a = _load_fp8_ds_mla_gfx950_nope_exact_chunk(
+-        token_data_ptr,
+-        token_scale_ptr,
+-        valid,
+-        0,
+-        128,
+-        BLOCK_K,
+-        IS_FNUZ,
+-    )
+-    k_nope_0b = _load_fp8_ds_mla_gfx950_nope_exact_chunk(
+-        token_data_ptr,
+-        token_scale_ptr,
+-        valid,
+-        128,
+-        128,
+-        BLOCK_K,
+-        IS_FNUZ,
+-    )
+-    k_nope_1 = _load_fp8_ds_mla_gfx950_nope_exact_chunk(
+-        token_data_ptr,
+-        token_scale_ptr,
+-        valid,
+-        256,
+-        128,
+-        BLOCK_K,
+-        IS_FNUZ,
+-    )
+-    k_tail = _load_fp8_ds_mla_gfx950_tail128(
+-        token_data_ptr,
+-        token_scale_ptr,
+-        valid,
+-        NOPE_DIM,
+-        BLOCK_K,
+-        IS_FNUZ,
+-    )
++    # RECORD is the per-token byte width the KV-cache spec publishes. The V4.1
++    # records interleave each token's scales after its own data; the V4 page
++    # puts its whole data region ahead of its whole scale region.
++    if RECORD == 288:
++        token_data_ptr = cache_block_ptr + pos_in_block * 288
++        token_scale_ptr = token_data_ptr + 256
++        k_nope_0a = _load_v41_nvfp4_gfx950_chunk(
++            token_data_ptr, token_scale_ptr, valid, 0, 128, BLOCK_K
++        )
++        k_nope_0b = _load_v41_nvfp4_gfx950_chunk(
++            token_data_ptr, token_scale_ptr, valid, 128, 128, BLOCK_K
++        )
++        k_nope_1 = _load_v41_nvfp4_gfx950_chunk(
++            token_data_ptr, token_scale_ptr, valid, 256, 128, BLOCK_K
++        )
++        k_tail = _load_v41_nvfp4_gfx950_chunk(
++            token_data_ptr, token_scale_ptr, valid, 384, 128, BLOCK_K
++        )
++    else:
++        # V4 and V4.1 differ only in the scale granularity and what sits in the
++        # last chunk: V4.1 quantized the RoPE dims, V4 kept them in bf16.
++        QUANT: tl.constexpr = 32 if RECORD == 528 else 64
++        if RECORD == 528:
++            token_data_ptr = cache_block_ptr + pos_in_block * 528
++            token_scale_ptr = token_data_ptr + 512
++        else:
++            token_data_ptr = cache_block_ptr + pos_in_block * 576
++            token_scale_ptr = cache_block_ptr + BLOCK_SIZE * 576 + pos_in_block * 8
++        k_nope_0a = _load_fp8_ds_mla_gfx950_nope_exact_chunk(
++            token_data_ptr, token_scale_ptr, valid, 0, 128, BLOCK_K, IS_FNUZ, QUANT
++        )
++        k_nope_0b = _load_fp8_ds_mla_gfx950_nope_exact_chunk(
++            token_data_ptr, token_scale_ptr, valid, 128, 128, BLOCK_K, IS_FNUZ, QUANT
++        )
++        k_nope_1 = _load_fp8_ds_mla_gfx950_nope_exact_chunk(
++            token_data_ptr, token_scale_ptr, valid, 256, 128, BLOCK_K, IS_FNUZ, QUANT
++        )
++        if RECORD == 528:
++            k_tail = _load_fp8_ds_mla_gfx950_nope_exact_chunk(
++                token_data_ptr, token_scale_ptr, valid, 384, 128, BLOCK_K, IS_FNUZ, 32
++            )
++        else:
++            k_tail = _load_fp8_ds_mla_gfx950_tail128(
++                token_data_ptr, token_scale_ptr, valid, NOPE_DIM, BLOCK_K, IS_FNUZ
++            )
+     if not TRUST_EXTRA_CACHE_NAN_FREE:
+         zero = tl.zeros((BLOCK_K, 128), dtype=tl.bfloat16)
+         k_nope_0a = tl.where(k_nope_0a == k_nope_0a, k_nope_0a, zero)
+@@ -3431,6 +3494,8 @@
+     ROPE_DIM: tl.constexpr,
+     IS_FNUZ_MAIN: tl.constexpr,
+     IS_FNUZ_EXTRA: tl.constexpr,
++    MAIN_RECORD: tl.constexpr,
++    EXTRA_RECORD: tl.constexpr,
+     TRUST_EXTRA_CACHE_NAN_FREE: tl.constexpr,
+     ADAPTIVE_SPLITS: tl.constexpr,
+     ONE_WAVE_SPLITS: tl.constexpr,
+@@ -3555,6 +3620,7 @@
+             BLOCK_K,
+             IS_FNUZ_MAIN,
+             False,
++            MAIN_RECORD,
+         )
+ 
+     if HAS_EXTRA:
+@@ -3609,6 +3675,7 @@
+                 BLOCK_K,
+                 IS_FNUZ_EXTRA,
+                 TRUST_EXTRA_CACHE_NAN_FREE,
++                EXTRA_RECORD,
+             )
+             (
+                 m_i,
+@@ -3636,6 +3703,7 @@
+                 BLOCK_K,
+                 IS_FNUZ_EXTRA,
+                 TRUST_EXTRA_CACHE_NAN_FREE,
++                EXTRA_RECORD,
+             )
+         for tail_idx in tl.static_range(2):
+             tail_start = extra_hi_full + tail_idx * BLOCK_K
+@@ -3674,6 +3742,7 @@
+                     BLOCK_K,
+                     IS_FNUZ_EXTRA,
+                     TRUST_EXTRA_CACHE_NAN_FREE,
++                    EXTRA_RECORD,
+                 )
+ 
+     pm_base = (query_idx * NUM_SPLITS + split_id) * num_heads + head_offsets
+@@ -4542,6 +4611,15 @@
+     nope_block = triton.next_power_of_2(nope_head_dim)
+     comb_dim = nope_head_dim + rope_head_dim
+     is_fnuz = current_platform.is_fp8_fnuz()
++    # The record width is what the KV-cache spec publishes for this layer. Only
++    # the gfx950 tile reads the V4.1 records; the other kernels address the V4
++    # one by a fixed stride and split its bf16 RoPE tail off before the dot.
++    main_record = main_cache.shape[-1]
++    extra_record = extra_cache.shape[-1] if has_extra else main_record
++    v41_records = (_V41_NVFP4_BYTES_PER_TOKEN, _V41_MXFP8_BYTES_PER_TOKEN)
++    assert _ON_GFX950 or (
++        main_record not in v41_records and extra_record not in v41_records
++    ), "the V4.1 KV records need the gfx950 sparse decode path"
+ 
+     if not (_ON_GFX942 or _ON_GFX950):  # Fallback path for un-tuned architectures.
+         block_k = 16 if head_dim >= 256 else 32
+@@ -4623,6 +4701,15 @@
+     )
+ 
+     if _ON_GFX950:
++        # Any other width would take the V4 branch and read the wrong scales.
++        assert main_record in (_V41_MXFP8_BYTES_PER_TOKEN, _V4_BYTES_PER_TOKEN), (
++            f"unsupported sliding-window KV record width {main_record}"
++        )
++        assert extra_record in (
++            _V41_NVFP4_BYTES_PER_TOKEN,
++            _V41_MXFP8_BYTES_PER_TOKEN,
++            _V4_BYTES_PER_TOKEN,
++        ), f"unsupported compressed KV record width {extra_record}"
+         _sparse_attn_decode_gfx950_partial_kernel[
+             (num_queries, num_splits, heads_blocks)
+         ](
+@@ -4649,8 +4736,11 @@
+             HAS_EXTRA=has_extra,
+             NOPE_DIM=nope_head_dim,
+             ROPE_DIM=rope_head_dim,
+-            IS_FNUZ_MAIN=is_fnuz,
++            # The V4.1 MXFP8 record is e4m3fn on every platform.
++            IS_FNUZ_MAIN=is_fnuz and main_record != _V41_MXFP8_BYTES_PER_TOKEN,
+             IS_FNUZ_EXTRA=False,
++            MAIN_RECORD=main_record,
++            EXTRA_RECORD=extra_record,
+             TRUST_EXTRA_CACHE_NAN_FREE=extra_cache_nan_free,
+             ADAPTIVE_SPLITS=adaptive_splits,
+             ONE_WAVE_SPLITS=one_wave_splits,
+--- /perf_apps/liyingli/bench_agentx/vllm-src-9c1d45c2/vllm/models/deepseek_v41/common/ops/cache_utils.py	2026-11-19 05:58:44.000000000 +0000
++++ vllm/models/deepseek_v41/common/ops/cache_utils.py	2026-12-01 04:46:11.001763300 +0000
+@@ -613,7 +613,13 @@
+         return
+ 
+     if k_cache.shape[-1] == V41_BYTES_PER_TOKEN:
+-        _dequantize_and_gather_k_mxfp8_kernel[(num_reqs, NUM_WORKERS)](
++        # On ROCm the grid follows the gather length, as for the V4 record.
++        mxfp8_workers = (
++            gather_num_workers(max_gather_len)
++            if current_platform.is_rocm()
++            else NUM_WORKERS
++        )
++        _dequantize_and_gather_k_mxfp8_kernel[(num_reqs, mxfp8_workers)](
+             out,
+             out.stride(0),
+             out.stride(1),

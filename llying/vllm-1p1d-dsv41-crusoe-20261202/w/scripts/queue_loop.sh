@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# queue_loop.sh QUEUE: run the numbered entries of $W/queue/QUEUE/ one after another on THIS node (one job = one node, so
+# every entry of a queue is a same-node comparison and the baseline runs once per queue). Started by run_queue.sbatch,
+# which copies this file to /tmp first (bash reads a script while running it, so the original can be edited meanwhile).
+#
+# Entry = $W/queue/QUEUE/NNN-<name>.sh, claimed in name order at the moment the previous entry ends, so later entries can
+# be added, edited, reordered or deleted while earlier ones run. An entry is sourced in a subshell; it sets the run's
+# variables (ARM, CONC, GATE, UMBP_GB, EXTRA_INSTR, SESSION_AFFINITY, ... plus RUN, and EST_MIN: minutes it needs,
+# default 170) and may define entry_main() to run something other than the pipeline (unit tests, microbenchmarks).
+#   claimed : queue/QUEUE/running/NNN-<name>.sh   finished: queue/QUEUE/done/NNN-<name>.sh (+ "# rc=... node=... job=...")
+#   skipped : an entry whose EST_MIN exceeds the job's remaining time stays pending; the loop ends.
+#   pause   : a file queue/QUEUE/PAUSE makes the loop end after the current entry; STOP ends it now (between steps).
+# Ends when no entry is pending: no idle node is held (crusoe rule). Every step goes to $W/logs/summary.log and
+# $W/logs/queue-QUEUE.log.
+set -uo pipefail
+QUEUE=${1:?QUEUE}
+source /shared_nfs/liyingli/vllm-pd-dpsk/w/scripts/env.sh
+Q=$W/queue/$QUEUE
+mkdir -p "$Q/running" "$Q/done" "$W/logs"
+JOB=${SLURM_JOB_ID:-nojob}
+H=$(hostname -s)
+QLOG=$W/logs/queue-$QUEUE.log
+qsay() { echo "$(ts) [queue $QUEUE job $JOB $H] $*" | tee -a "$QLOG" >> "$W/logs/summary.log"; }
+time_left_min() {
+    # squeue %L: [days-]hours:minutes:seconds or minutes:seconds
+    local l d=0 h=0 m=0
+    l=$(squeue -h -j "$JOB" -o %L 2>/dev/null | tr -d ' ')
+    [[ -z "$l" || "$l" == INVALID || "$l" == UNLIMITED ]] && { echo 99999; return; }
+    [[ "$l" == *-* ]] && { d=${l%%-*}; l=${l#*-}; }
+    IFS=: read -r a b c <<<"$l"
+    if [[ -n "${c:-}" ]]; then h=$a; m=$b; else m=$a; fi
+    echo $(( 10#$d * 1440 + 10#$h * 60 + 10#$m ))
+}
+n=0
+while :; do
+    [[ -e $Q/STOP || -e $Q/PAUSE ]] && { qsay "PAUSE/STOP file present: ending"; break; }
+    next=$(ls "$Q"/[0-9]*.sh 2>/dev/null | sort | head -1)
+    [[ -z "$next" ]] && { qsay "queue empty after $n entries: ending the job"; break; }
+    base=$(basename "$next")
+    est=$(bash -c "source '$next' >/dev/null 2>&1; echo \${EST_MIN:-170}")
+    left=$(time_left_min)
+    if (( left < est + 10 )); then qsay "next entry $base needs ${est} min, job has ${left} min left: ending"; break; fi
+    mv "$next" "$Q/running/$base" || { qsay "could not claim $base"; sleep 5; continue; }
+    n=$((n + 1))
+    qsay "START $base (est ${est} min, ${left} min left)"
+    t0=$SECONDS
+    (
+        set +u
+        cd "$W"
+        name=${base%.sh}
+        export RUN="cr-${name}-$(date -u +%m%dT%H%M)"
+        source "$Q/running/$base"
+        export RUN
+        # Snapshot the pipeline and env.sh, so editing them during the run cannot change this run.
+        snap=$W/logs/snap/$RUN; mkdir -p "$snap"
+        cp "$W/scripts/pipeline_cr.sh" "$W/scripts/env.sh" "$snap/"
+        cp "$Q/running/$base" "$snap/entry.sh"
+        docker ps -a --format '{{.Names}}' | grep -E '^lyl-dsv41' | xargs -r docker rm -f > /dev/null 2>&1
+        rm -rf /dev/shm/lyl-dsv41-umbp
+        export AX_RETRY_S=${AX_RETRY_S:-0}
+        if declare -F entry_main > /dev/null; then
+            entry_main
+        else
+            bash "$snap/pipeline_cr.sh"
+        fi
+        rc=$?
+        docker ps -a --format '{{.Names}}' | grep -E '^lyl-dsv41' | xargs -r docker rm -f > /dev/null 2>&1
+        rm -rf /dev/shm/lyl-dsv41-umbp
+        echo "$RUN" > "$Q/running/$base.run"
+        exit $rc
+    ) > "$W/logs/queue-$QUEUE-${base%.sh}.out" 2>&1
+    rc=$?
+    run=$(cat "$Q/running/$base.run" 2>/dev/null); rm -f "$Q/running/$base.run"
+    { cat "$Q/running/$base"; echo "# rc=$rc node=$H job=$JOB run=$run start=$(date -u -d "-$((SECONDS - t0)) sec" +%FT%TZ) min=$(( (SECONDS - t0) / 60 ))"; } > "$Q/done/$base"
+    rm -f "$Q/running/$base"
+    qsay "END $base rc=$rc run=$run in $(( (SECONDS - t0) / 60 )) min"
+    [[ -e $Q/STOP ]] && { qsay "STOP file present: ending"; break; }
+done

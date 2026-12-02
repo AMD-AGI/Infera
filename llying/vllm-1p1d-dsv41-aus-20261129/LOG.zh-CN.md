@@ -139,6 +139,9 @@
 | R12 | 死锁 6 轮 2 次（d02、d05）→ 后续新候选系列在经典执行器（c18 = c17 + classic）上做 A/B，最终最佳配置再用分段执行器取最高成绩 | 一直用分段执行器 | 每次死锁多 ~40 min（期望 ~12% 实验时间）；经典执行器对所有候选影响相同，A/B 成立 | 用 c17 系 |
 | R13 | decode（及待测的 prefill）加 `ROCPROFILER_REGISTER_ENABLED=0` 作为死锁修法并保留分段执行器 | 一直用经典执行器 | 复现 2/2 → 0/59k；性能不付 4.3 ms；代价是 torch profiler 无 GPU trace（性能剖析用 c18 / 不加该变量的单独轮次） | arm 用 c17 / c18 |
 | R14 | n01-29 上停掉其他用户（yixingx）1 个遗留容器（运行 10 h），未删除 | 不动 | 同 R10 | `docker start yixingx_e4_n01-29_30000` |
+| R15（crusoe） | crusoe 上 UMBP 仍用 800 GB（与 AUS 最好配置一致） | 按半节点 1200G 申请缩到 ~600 GB | 节点 MemTotal 2.88 TB、GTT 上限 1375 GiB/卡，800 GB + Engram ≈ 1,123 GiB 放得下；整栈主机内存 ~1.25 TB 略超 `--mem 1200G`（docker 容器不受作业 cgroup 约束）；InferenceX 上限 1.5 TB 合规 | 队列条目设 `UMBP_GB=600` |
+| R16（crusoe） | 遗留容器：仅在节点上没有其他作业时 `docker stop`（不删）；有其他作业则拒绝该节点 | 一律停止 | crusoe 半节点共享，容器可能属于同机作业 | — |
+| R17（crusoe） | P / D 用作业分到的 4 卡：低两张给 P、高两张给 D（多半同一 socket） | AUS 的 P 0,1 / D 4,5 跨 socket | 半节点作业拿不到跨 socket 的卡；只做同节点对照，不影响结论 | — |
 | R8 | n06-25 继续使用 | 换节点 | d01 慢是一次性问题：开局 2.29 TB 页缓存 → 回收 / 规整；d02 早期 P 满步 253 ms ≈ n10-29 b04 247 ms（d01 310 ms），起栈 919 → 360 s | — |
 
 ## P FP4 直通（analysis/p-fp4-passthrough.zh-CN.md）
@@ -266,3 +269,25 @@
 - vllm#69017 FlyDSL mHC：未实现（aiter#8373 关闭未合入；只在 ≤1024 行启用，我们每 rank ~1,300 行）。
 - 两项合计约 −1.1 ms / 步（~1.4%），都接近 0.5% 噪声 → 以 D 步拟合斜率判断。
 - 节点回来后的顺序：node_prime → e07 c30 @ c928 → e08 c31 lazy @ c896 → 单测（GPU 2/3/6/7）→ c32 → c33（若可编译）。
+
+---
+# crusoe 接续（2026-12-02 起，集群 crusoe spur，crsuse2-m2m-v3-*）
+分工（见 HANDOFF 第 6 节）：crusoe 做 c30 @ c928、c31（UMBP lazy）@ c896 及后续候选；AUS 做 D kernel 回移植（c32 / c33）。crusoe 新增的 arm 命名为 `k01…`（避免与 AUS 的 c3x 冲突）。**跨集群 / 跨节点的绝对值不比较，只认同节点对照。**
+
+## crusoe 环境
+- 工作目录 `/shared_nfs/liyingli/vllm-pd-dpsk/w`（本目录 scripts / arms / instr 的移植版，绝对路径已替换）；仓库镜像 `llying/vllm-1p1d-dsv41-crusoe-20261202/w/`（`scripts/sync_repo_cr.sh` 同步）。
+- 节点：MI355X VM，amdgpu 6.16.13 无 peer memory → **GEM 模式**（`_d_classic_abrt.inc` 改为先看 `MR_MODE=gem`，否则在 6.16 上会漏掉 decode 的 GEM 分配器）；MemTotal 2.88 TB，每卡 GTT 上限 1375 GiB（UMBP 800 GB + Engram 2×189 GiB ≈ 1,123 GiB 放得下）。
+- RDMA：每节点 8 条 ionic，各自独立路由，只能用一条回环网卡（ionic_<首个 D GPU>，P/D 两条 leg 都走它，kit `cluster.crusoe.sh` 的做法）。`pipeline_cr.sh` 新增检查：两条 leg 的 Mooncake 必须是 `installTransport, type=rdma`，否则不跑 AgentX。
+- 包装 `scripts/cluster.cr.sh`（kit crusoe 值 + AUS 包装的路径与附加项），流水线 `scripts/pipeline_cr.sh` = `pipeline_aus.sh` + crusoe IP + RDMA 检查 + `STOP_AFTER_GATE`（只跑 smoke + gsm8k / needle + kv-aware）。
+- 调度：crusoe 不允许占住空节点，每作业 4 卡（`--gres gpu:4 -c 118 --mem 1200G`）。**队列执行器** `run_queue.sbatch` + `scripts/queue_loop.sh`：一个作业 = 一个节点 = 一个队列目录 `w/queue/<Q>/NNN-<名>.sh`，前一条结束时才领取下一条（后面的条目可随时改 / 加 / 删），队列空则作业结束；同队列各条目天然是同节点对照，基线每节点只跑一次。节点检查 → node_prep（权重拷到 NVMe、镜像、trace 数据集拷到本地 HF 缓存、RDMA preflight）→ 页缓存 >500 GB 时 node_prime → node_bench → 队列。
+- QOS：burst（`-A amd-hyperloom -q amd-burst-qos`，可被抢占，用于调通 / 门禁）；agentx（`-A amd-agentx -q amd-agentx-qos`，每人 2 作业，最长 5 天）；hyperloom（每人 1 作业，实测最长 12 h）。
+- 只停（`docker stop`，不删）"节点上无其他作业时"的遗留容器；有其他作业时容器可能属于对方，拒绝该节点。
+
+## crusoe 队列（12-02 提交）
+| 队列 / 作业 | QOS | 条目 |
+|---|---|---|
+| burst1 / 377245 | burst 6 h | 001 c30 门禁（STOP_AFTER_GATE）→ 002 c30 FAST AgentX c256 600 s（链路检查，不计成绩）→ 003 c31 门禁 → 004 k01 门禁 |
+| A / 377246 | agentx 2 天 | 010 c30 @ c896 基线（GATE=1）→ 020 c30 @ c928 → 030 c31 lazy @ c896 |
+| B / 377248 | hyperloom 12 h | 010 c30 @ c896 基线 → 020 k01（c30 + SPF + UMBP lookahead）@ c896 |
+
+k01 = c30 + `p_spf`（`VPD_P_SPF=1 VPD_P_SPF_LOOKAHEAD=1`）：e03（c28，无 lookahead）因排队时 UMBP 命中未知从未重排；lookahead 在请求进入窗口时提前发 UMBP 查询。预期 c896（P 排队均值 34）下 P 排队 / TTFT p50 降低 → 闭环吞吐。看 p_spf 统计（known > 0、重排次数）、la_* 计数、`batch_exists got no reply` 告警、TTFT p90（防饿死）。

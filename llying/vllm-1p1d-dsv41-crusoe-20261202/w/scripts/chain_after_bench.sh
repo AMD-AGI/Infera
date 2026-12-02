@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Wait until node_bench.sh wrote "done", then run_aus.sh with the given env (same as chain_next.sh).
+W=/shared_nfs/liyingli/vllm-pd-dpsk/w
+name=$1; shift
+until grep -q "== .* done" $W/logs/node-bench-n04-29.txt 2>/dev/null; do sleep 20; done
+srun --jobid=37014 --overlap -w smci355-ccs-aus-n04-29 -N1 env "$@" RUN=$name bash $W/scripts/run_aus.sh > $W/logs/$name.out 2>&1
