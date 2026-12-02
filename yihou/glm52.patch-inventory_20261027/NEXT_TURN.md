@@ -8,7 +8,7 @@ RolaoDenthu approved `d1645410a659` at 04:56 UTC. [Base attempt 2](https://githu
 
 The same assertion [failed on unmodified main](https://github.com/sgl-project/sglang/actions/runs/46813623758/job/143229919586). Upstream [#54597](https://github.com/sgl-project/sglang/pull/54597) uses the non-speculative algorithm in that fixture. The local signed candidate `9cd7cefd7e12` rebases the three unchanged offloader files onto main `6985110496c2` and includes #54597. Three isolated offloader CPU tests passed.
 
-Keep the published head while [AMD attempt 2](https://github.com/sgl-project/sglang/actions/runs/46811408778/attempts/2) is active. At 07:14 UTC 13 AMD jobs had successful test steps and three GPU jobs awaited runners, including the MI35x shard that registers the offloader regression. Once that run finishes, check the live head and publish the prepared rebase. The new head will need CI approval before Base tests resume.
+Keep the published head while [AMD attempt 2](https://github.com/sgl-project/sglang/actions/runs/46811408778/attempts/2) is active. At 07:14 UTC 13 AMD jobs had successful test steps and three GPU jobs awaited runners, including the MI35x shard that registers the offloader regression. After AMD finishes, reassess the live head, targeted reproduction, and current main CI before publishing. Do not use AMD completion alone as a trigger to replace the approved commit. The new head would require separate CI approval. The exact failing test ran and passed on the upstream fix source [d92a48ac](https://github.com/sgl-project/sglang/actions/runs/46818989685/job/143247877924). The rebased offloader candidate has not run full Base.
 
 ## December 2 update for #46822 and #45484
 
