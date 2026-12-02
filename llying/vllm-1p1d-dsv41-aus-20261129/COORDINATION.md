@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | c30 @ c896 基线 | 各节点自己的基线 | 两边各自 | — | — |
 | c30 @ c928 | 推高并发 | crusoe | 完成（A/020） | 680,089（与基线跨轮，待 040 对照） |
-| c31 | UMBP lazy offload @ c896 | crusoe | 进行中（crusoe, v3-059, A/030 13:40 UTC 起；对照 A/040 基线重跑） | |
+| c31 | UMBP lazy offload @ c896 | crusoe | 放弃（A/030，v3-059） | 195,655（崩塌）：前缀命中 0.981→0.918，未写入即逐出导致重算，P 饱和、D 饿死 |
 | k01 | c30 + SPF lookahead | crusoe | 完成（B/020）；筛选复测进行中（C/020） | 661,359（待 B/040 对照）；SPF 生效：known 56 万 vs unknown 5 万，TTFT p90 5.03 s |
 | k02 | c30 + P sparse MLA 融合 Q RoPE | crusoe | 完成（B/030）；筛选复测进行中（C/030） | 670,834（P 满步 262 ms，待 B/040 对照） |
 | k04 | P Engram 主机行预取 | crusoe | 搁置（单测：EARLY=1 更差） | |

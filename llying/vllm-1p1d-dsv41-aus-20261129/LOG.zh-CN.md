@@ -380,3 +380,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - **c33 单测 PASS**（D fp8 sparse MLA → aiter#8366 FlyDSL kernel，镜像 FlyDSL 0.4.2 可编译）：对 fp64 max rel 0.0018（Triton 0.024），图回放 = eager；1.09–1.11×，**−0.49 ms @1,300 行、−0.81 ms @2,048 行 / 步**。
 - 两者合为 **k07**（不同 kernel、收益可加，单独各在噪声边缘），排入队列 C/045（GATE=1），以 D decode-only 拟合判断；COORDINATION 已认领。
 - 段错误教训：c32 / c33 都用 `PARENT=${PARENT:-c30}`，组合时设 PARENT=c32 再 source c33 会让 c32 递归 source 自己 → k07 改为显式写 c33 的几行。
+
+## 12-02 15:56 A/030 c31（c30 + UMBP lazy offload）@ c896，v3-059：**195,655，崩塌 → 放弃**
+- TTFT p50 / p90 198 / 222 s；服务端前缀命中 0.981 → **0.918**；P 每 rank 在跑 1.8 个请求、排队 536（P KV 使用率 3%），P 每步仍满 16,384 token 但每步只处理 1.8 个请求 → 每请求现算量暴增；D 每 rank 仅 ~26–30 个请求（饿死，KV 7%）。
+- 机理：lazy 只在 GPU 逐出时才写入 UMBP，大量块未写入即丢失，下一轮只能重算（现算 ~2% → ~8%，P 计算量数倍）→ P 饱和、闭环吞吐 −70%。与 analysis/host-kv-tier-vs-hicache 提到的风险一致；"约 91% 写穿是重复写"的去重需改成"存前查驻留"而非 lazy。
+- 无需 A/040 对照即可判定（差距远超节点差）。
