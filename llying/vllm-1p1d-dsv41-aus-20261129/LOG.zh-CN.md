@@ -305,3 +305,8 @@ k01 = c30 + `p_spf`（`VPD_P_SPF=1 VPD_P_SPF_LOOKAHEAD=1`）：e03（c28，无 l
   - 002（c30 FAST AgentX c256，链路检查）：rc=0，10,876/11,417 请求；与 B 基线重复，是多余的一轮（教训：链路检查由正式基线的前几分钟承担，burst 只给新改动做门禁）。
 - 队列 A 首次提交（377246）分到 burst 所在的 v3-117，节点检查按设计拒绝（同用户作业共用容器名 / 端口），但自动重提交缺 `-t` 失败；已修（沿用原作业时限），重提为 377382（v3-059）。
 - 方法说明：同一队列内各候选都是"c30 + 单项"对同节点基线比较，**不累加**；有效项之后合成一轮组合，再在组合上重扫并发。
+
+## 12-02 burst2（377454，v3-117）：k03 探针、trace 长度、显存拆账
+- **k03（c30 + UMBP touch_gpu_hits，vllm#70776）作废**：镜像 MoRI 1.2.3.post1 `batch_touch=False batch_touch_and_check=False batch_prefetch=False` → 补丁自动关闭（计数全 0）。依赖新 MoRI 的 UMBP 修复（#70776、#70360、#65597 的服务端部分）在当前镜像都不可用。`TOUCH_VIA_LOOKUP`（用 batch_exists 代替）需先证实该版本查询会刷新 LRU，暂不排。
+- **`--max-model-len` 不能收紧（排除 survey #2c）**：全量 trace 98,827 请求，in+out 最大 996,579、p99.9 963,792、p99 864,977、p50 143,030；>512K 11,093 条（11%）、>768K 2,371 条。survey 里的"最大 49.6 万"来自 702 条抽样。`scripts/trace_isl.py`（subagent 组的嵌套 requests 要递归）。
+- **显存拆账（k90，c30 + DEBUG 日志，只起栈）**：P 每 rank 权重 150.58 GiB、非 torch 24.7 GiB、峰值激活 5.19 GiB、图 0、KV 93.1 GiB；D 权重 150.15 GiB、非 torch 20.4–20.9 GiB、峰值激活 6.06–6.54 GiB、图 4.96 GiB、KV 96.47 GiB。初始化时非 torch 仅 ~4 GiB（HIP 上下文），其余在加载 / profile 阶段出现（RCCL、aiter workspace、Mooncake 等，需逐阶段 rocm-smi 才能再拆，暂缓）。vLLM 提示开图显存估计时 D 的 GMU 0.95 ≈ 无估计时 0.93：D GMU 0.96 可 +~2.9 GiB KV（+3%），b06 的 0.97 曾在运行中 OOM；c896 下 D KV p90 0.868 不受限 → 视 A/020（c928）结果再定。
