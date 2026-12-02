@@ -291,3 +291,10 @@
 | B / 377248 | hyperloom 12 h | 010 c30 @ c896 基线 → 020 k01（c30 + SPF + UMBP lookahead）@ c896 |
 
 k01 = c30 + `p_spf`（`VPD_P_SPF=1 VPD_P_SPF_LOOKAHEAD=1`）：e03（c28，无 lookahead）因排队时 UMBP 命中未知从未重排；lookahead 在请求进入窗口时提前发 UMBP 查询。预期 c896（P 排队均值 34）下 P 排队 / TTFT p50 降低 → 闭环吞吐。看 p_spf 统计（known > 0、重排次数）、la_* 计数、`batch_exists got no reply` 告警、TTFT p90（防饿死）。
+
+## 12-02 burst 调通（作业 377293，crsuse2-m2m-v3-117，P GPU 1,2 / D GPU 3,5）
+- 前三次未跑起来：① /shared_nfs/huggingface_models 里的 trace 数据集只是 9 KB 空壳 → 改用 `home-offload/.cache/agentx-decrad/hf` 的完整副本（同版本 23f152f6，1.8 GB），node_prep 拷到节点本地；② 运行中原地改 node_prep.sh 导致脚本读坏（以后一律"写临时文件再 mv"）；③ **node_prime 在 `--mem 1200G` 的作业 cgroup 里触碰 ~1.2 TB → 作业 OOM**（AUS 是整机作业所以没遇到）。修法：node_prime 最多触碰 1000 GB（仍会逼掉全局页缓存；引擎的 HIP VMM 池在 docker 的 cgroup，不受作业限制）。burst 改用 `-A amd-agentx`（amd-hyperloom 账户的作业数被用户其他作业占满）。
+- 节点：开局页缓存 1,158 GB → node_prime 后空闲 1,601 GB；RCCL pair 1,2 AG/RS 54.6 / 52.7 GB/s，pair 3,5 54.7 / 53.2 GB/s；bf16 GEMM 1,462–1,495 TFLOP/s（与 AUS / 旧 crusoe 相当）。
+- **c30 门禁通过（cr-001-c30-gate-1202T0839）**：gsm8k 0.980，needle 16k/64k/128k 32/32，kv-aware 8/8。起栈 429 s；KV token / rank：P 45,693,601、D 63,094,487（AUS e06b 6,309 万，一致）；P 可用 KV 93.1 GiB，D 96.47 GiB。
+  运行期核对：两条 leg `installTransport, type=rdma`（ionic_3 回环）；`num_speculative_tokens: 4`；decode `max_num_batched_tokens: 4096`；`[p_fp4_passthrough] … mode pass`、`[p_fp8_combine]`、`[fp8_combine_g]`、`[d_fp8_dispatch]`、`[p_moe_chunk2] K=3`、`[aux_prio] priority -1`；P / D 都有 `ROCPROFILER_REGISTER_ENABLED=0`，无 `queue-intercept`；UMBP 池 762,939 MiB 在 HIP VMM（NUMA 交替）。`synthetic_acceptance_length 3.26` 在 golden 重启后出现，由 002（FAST AgentX）核对。
+- **k02 单测 PASS**（`scripts/p_smla_rope_test.sh`，v3-117 GPU 3）：SWA 逐位一致；CSA MXFP8 输出最大绝对误差 1.6e-2、相对 L2 3–4e-5、行余弦 ≥ 0.99999；回退路径与原路径一致。计时 16k token / rank：每层 −203 µs（CSA）/ −247 µs（SWA），×43 ≈ **−8.7 ~ −10.6 ms / P 满步（~3.5%）**。k02 门禁在 burst1/005，计分排在队列 B 030。
