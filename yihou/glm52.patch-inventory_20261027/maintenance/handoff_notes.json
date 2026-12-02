@@ -207,14 +207,14 @@
       "purpose": "Preserve the Aiter is_shuffled weight tag through offload/onload.",
       "owner": "yihou; delegate unassigned",
       "ready_action": "No remaining author-side promotion step. Historical MI355X onload coverage and current CPU validation are recorded separately.",
-      "merge_action": "Maintainer /approve-ci for d1645410a659, then track Base run 46811404737 and human review.",
+      "merge_action": "Keep d1645410a659 while AMD run 46811408778 attempt 2 has three queued jobs, including the single-GPU offloader coverage. On completion, check the live head and publish the signed rebase 9cd7cefd7e12 with upstream #54597. Obtain CI approval of the new head, then track Base and human review.",
       "evidence": "[glm52.v0521-offloaderv2.packup_20261015](https://github.com/AMD-AGI/Infera/blob/dev/pd_opt/glm_5.2_agentx/yihou/glm52.v0521-offloaderv2.packup_20261015/README.md) ofs0c/ofg3c/ofg2c 23/23 each; AST-equivalent port, CPU 3+2 and allocated MI355X two-onload-cycle test. Full-model rerun is not an automatic Ready gate.",
       "tests": [
         "PYTHONPATH=python python -m pytest -q test/registered/unit/utils/test_offloader.py",
         "# Existing GPU command; allocate a pool node if rerunning",
         "PYTHONPATH=python python test/registered/model_loading/test_offloader_shuffled_weights.py"
       ],
-      "last_action": "December 2 audit identified MUSA signature and raw-config read failures in the previous Base A. Rebased the three signed offloader commits onto 18e91d62d52e with #54315 and pushed with an exact lease. Scoped hooks, three isolated offloader CPU tests, and source checks covering both MUSA failures passed.",
+      "last_action": "December 2 follow-up: RolaoDenthu approved d1645410a659 for CI. Base attempt 2 passed 10 CPU shards and failed the multimodal routed-expert fixture. Matching unmodified main failure confirmed separately. Prepared a local signed rebase onto 6985110496c2 with upstream fixture fix #54597. The three PR files are byte-identical and three isolated CPU tests passed.",
       "reviewed_activity_at": "2026-11-02T04:21:05Z"
     },
     "kvcache-ai/Mooncake#5005": {

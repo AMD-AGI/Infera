@@ -2,6 +2,14 @@
 
 Defined by the owner on **2026-11-25**: the previous follow-up shortlist excluding #47278 and owner-paused #47872. The collection contains six owned PRs plus external/read-only #45524. #46824 remains a retirement candidate outside this collection.
 
+## December 2 follow-up for #45484
+
+RolaoDenthu approved `d1645410a659` at 04:56 UTC. [Base attempt 2](https://github.com/sgl-project/sglang/actions/runs/46811404737/attempts/2) passed 10 CPU shards. Its only test failure was the multimodal routed-expert fixture. [The job log](https://github.com/sgl-project/sglang/actions/runs/46811404737/job/143229883559) shows the scheduler returned four unexpanded input IDs instead of 40.
+
+The same assertion [failed on unmodified main](https://github.com/sgl-project/sglang/actions/runs/46813623758/job/143229919586). Upstream [#54597](https://github.com/sgl-project/sglang/pull/54597) uses the non-speculative algorithm in that fixture. The local signed candidate `9cd7cefd7e12` rebases the three unchanged offloader files onto main `6985110496c2` and includes #54597. Three isolated offloader CPU tests passed.
+
+Keep the published head while [AMD attempt 2](https://github.com/sgl-project/sglang/actions/runs/46811408778/attempts/2) is active. At 07:14 UTC 13 AMD jobs had successful test steps and three GPU jobs awaited runners, including the MI35x shard that registers the offloader regression. Once that run finishes, check the live head and publish the prepared rebase. The new head will need CI approval before Base tests resume.
+
 ## December 2 update for #46822 and #45484
 
 | PR | Current state | Base CI / next action |

@@ -1,5 +1,10 @@
 # GLM-5.2 patch upstreaming status
 
+## December 2 #45484 follow-up
+
+[#45484](https://github.com/sgl-project/sglang/pull/45484) was approved for CI on `d1645410a659`. Base attempt 2 failed one multimodal routed-expert fixture that also failed on main. Local rebase `9cd7cefd7e12` includes upstream fix #54597 and preserves the offloader patch. The published head remains active for AMD attempt 2, with three GPU jobs queued. See [NEXT_TURN.md](NEXT_TURN.md) for the evidence and next action.
+
+
 ## December 2 Base CI update
 
 [#46822](https://github.com/sgl-project/sglang/pull/46822) is merged. [#45484](https://github.com/sgl-project/sglang/pull/45484) was rebased to `d1645410a659`, which includes upstream #54315 for the two MUSA failures in the previous Base run. New Base run 46811404737 needs CI approval for the rebased commit. See [NEXT_TURN.md](NEXT_TURN.md) for the evidence.
