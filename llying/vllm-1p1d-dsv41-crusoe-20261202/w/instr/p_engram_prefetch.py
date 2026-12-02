@@ -200,42 +200,47 @@ def _kernel():
             srow = rows.to(tl.int64)
             staged = tl.load(pf_ids + srow, mask=ready, other=-1, cache_modifier=STAGED_CACHE)
             hit = ready & (staged.to(tl.int64) == index)
-            miss = owned & (hit == 0)
+            miss = owned & ~hit
             hit2 = hit[:, None]
+            # Both sources are read as bytes (uint8 pointers) and selected before decoding: the decode below is the
+            # image kernel's, on the same bytes, with one byte tile live (no extra fp32 tile).
             row_weight = weight + local * ROW_BYTES
             row_scales = scales + local * SCALE_BYTES
             pf_row = pf_values + srow * ROW_BYTES
             pf_srow = pf_scales + srow * SCALE_BYTES
             if PACKED_FP4:
-                hb = tl.load(row_weight[:, None] + (cols // 2)[None, :], mask=miss[:, None], other=0).to(tl.int32)
-                sb = tl.load(
-                    pf_row[:, None] + (cols // 2)[None, :], mask=hit2, other=0, cache_modifier=STAGED_CACHE
-                ).to(tl.int32)
-                byte = tl.where(hit2, sb, hb)
+                wcols = cols // 2
+            else:
+                wcols = cols
+            hv = tl.load(row_weight[:, None] + wcols[None, :], mask=miss[:, None], other=0)
+            sv = tl.load(pf_row[:, None] + wcols[None, :], mask=hit2, other=0, cache_modifier=STAGED_CACHE)
+            raw = tl.where(hit2, sv, hv)
+            if PACKED_FP4:
+                # Even column in the low nibble. E2M1 magnitude with e = bits 2:1,
+                # m = bit 0: m * 0.5 if e == 0, else (2 + m) * 2**(e - 2).
+                byte = raw.to(tl.int32)
                 nib = tl.where(cols[None, :] % 2 == 0, byte & 0xF, (byte >> 4) & 0xF)
                 e = (nib & 0x7) >> 1
                 m = (nib & 0x1).to(tl.float32)
                 pow2 = ((e - 2 + 127) << 23).to(tl.float32, bitcast=True)
                 mag = tl.where(e == 0, m * 0.5, (2.0 + m) * pow2)
                 decoded = tl.where((nib & 0x8) != 0, -mag, mag).to(tl.float32)
+            elif SOFTWARE_FP8:
+                # E4M3: a normal code's exponent and mantissa shift into the
+                # fp32 fields (bias 7 -> 127); a subnormal code is m * 2^-9.
+                code = raw.to(tl.int32)
+                magnitude = code & 0x7F
+                normal = ((magnitude << 20) + (120 << 23)).to(tl.float32, bitcast=True)
+                subnormal = (magnitude & 7).to(tl.float32) * 0.001953125
+                decoded = tl.where(magnitude < 8, subnormal, normal)
+                decoded = tl.where((code & 0x80) != 0, -decoded, decoded)
             else:
-                hv = tl.load(row_weight[:, None] + cols[None, :], mask=miss[:, None], other=0.0)
-                sv = tl.load(pf_row[:, None] + cols[None, :], mask=hit2, other=0.0, cache_modifier=STAGED_CACHE)
-                if SOFTWARE_FP8:
-                    code = tl.where(hit2, sv.to(tl.int32), hv.to(tl.int32))
-                    magnitude = code & 0x7F
-                    normal = ((magnitude << 20) + (120 << 23)).to(tl.float32, bitcast=True)
-                    subnormal = (magnitude & 7).to(tl.float32) * 0.001953125
-                    decoded = tl.where(magnitude < 8, subnormal, normal)
-                    decoded = tl.where((code & 0x80) != 0, -decoded, decoded)
-                else:
-                    decoded = tl.where(hit2, sv.to(tl.float32), hv.to(tl.float32))
-            hs = tl.load(row_scales[:, None] + scale_cols[None, :], mask=miss[:, None], other=0).to(tl.int32)
-            ss = tl.load(
-                pf_srow[:, None] + scale_cols[None, :], mask=hit2, other=0, cache_modifier=STAGED_CACHE
-            ).to(tl.int32)
+                # The image loads these bytes through a float8_e4m3fn (float8e4nv) pointer and converts to fp32.
+                decoded = raw.to(tl.float8e4nv, bitcast=True).to(tl.float32)
+            hs = tl.load(row_scales[:, None] + scale_cols[None, :], mask=miss[:, None], other=0)
+            ss = tl.load(pf_srow[:, None] + scale_cols[None, :], mask=hit2, other=0, cache_modifier=STAGED_CACHE)
             # ue8m0 is a power of two, so its byte *is* the fp32 exponent field.
-            scale = (tl.where(hit2, ss, hs) << 23).to(tl.float32, bitcast=True)
+            scale = (tl.where(hit2, ss, hs).to(tl.int32) << 23).to(tl.float32, bitcast=True)
             tl.store(
                 out + dst[:, None] * DIM + cols[None, :],
                 (decoded * scale).to(tl.bfloat16),
@@ -254,26 +259,24 @@ def _launch(emb, indices, out, dev, token, background, stats, use_stats=True, ca
     import torch
     from vllm.platforms import current_platform
 
+    kernel = _kernel()
     rows = indices.shape[0] * emb.part_n_hash_cols
     if not rows:
         return
     weight, scales = emb._storage()
     ids_stride_t, ids_stride_h = indices.stride()
+    # The image's grid: a persistent grid near the SM count (halved on the side stream), 128-row tiles once the
+    # rows fill it.
     max_grid = emb._num_sms // 2 if background else emb._num_sms
     block_r = 128 if rows >= 128 * max_grid else 16
-    grid = min(triton.cdiv(rows, block_r) if _KERNEL is not None else -(-rows // block_r), max_grid)
+    grid = min(-(-rows // block_r), max_grid)
     software_fp8 = not emb.packed_fp4 and not current_platform.has_device_capability(89)
-    values = dev["val"]
-    if software_fp8:
-        weight = weight.view(torch.uint8)
-    elif not emb.packed_fp4:
-        values = values.view(torch.float8_e4m3fn)
-    _kernel()[(grid,)](
-        weight,
+    kernel[(grid,)](
+        weight.view(torch.uint8),  # bytes for every format; the kernel decodes them as the image's does
         scales,
         indices,
         out,
-        values,
+        dev["val"],
         dev["scl"],
         dev["ids"],
         dev["ready"],
@@ -949,11 +952,13 @@ def _patch(m):
             self._vpd_use = (hash_ids, slot, token)
             return None
         # The image's _start_prefetch (ROCm: always the side stream), with the prefetch-aware kernel.
-        num_tokens = hash_ids.shape[0]
-        if m.is_forward_context_available() and (dp := m.get_forward_context().dp_metadata):
-            num_tokens = int(dp.num_tokens_across_dp_cpu.max())
         current = stream = torch.cuda.current_stream()
-        _, inline_min_tokens = m._engram_lookup_thresholds(hash_ids.device)
+        _, inline_min_tokens = m._engram_lookup_thresholds(hash_ids.device)  # ROCm: None (never inline)
+        num_tokens = hash_ids.shape[0]
+        if inline_min_tokens is not None and m.is_forward_context_available():
+            # All DP ranks must agree, or EP collectives wait on the slowest one.
+            if dp := m.get_forward_context().dp_metadata:
+                num_tokens = int(dp.num_tokens_across_dp_cpu.max())
         if inline_min_tokens is not None and num_tokens >= inline_min_tokens:
             if not mgr.lookup(lay, hash_ids, rows, slot, token, background=False):
                 self.embed_tokens.lookup(hash_ids, rows)
