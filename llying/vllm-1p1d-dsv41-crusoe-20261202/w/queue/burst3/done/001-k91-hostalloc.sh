@@ -5,3 +5,4 @@
 source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_c30.inc
 HOSTALLOC_LOG=1 STOP_AFTER_SMOKE=1 EST_MIN=30
 export HOSTALLOC_LOG STOP_AFTER_SMOKE
+# rc=0 node=crsuse2-m2m-v3-231 job=377662 run=cr-burst3-001-k91-hostalloc-1202T1129 start=2026-12-02T11:29:52Z min=13

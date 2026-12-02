@@ -327,3 +327,12 @@ k01 = c30 + `p_spf`（`VPD_P_SPF=1 VPD_P_SPF_LOOKAHEAD=1`）：e03（c28，无 l
 - A（v3-059）运行期间页迁移 +2,277 万、规整停顿 +28 万（约 B 的 1/7，仍为 AUS 的 7 倍以上）。
 - **影响**：crusoe 绝对值受同机作业拖累且随时间波动；同队列 A/B 也混入"同机作业强度"噪声 → 每轮必须报告计分窗口内我们进程的撤队列占比（旧 crusoe 验收：<1% 且单次 <5 s，否则不参与比较），并以 P / D 分量指标为主。
 - **处理**：burst3（377662）`HOSTALLOC_LOG=1` 起栈，列出 c30 引擎剩余 userptr（大小 / 来源），逐项移入 HIP VMM；同作业跑 k04 单测。备选（需管理员）：`vm.compact_unevictable_allowed=0` + `instr/mlockall.so`，或整机独占（用户要求 4 卡，暂不走）→ 记入 review R18。
+
+## 12-02 11:45 A 基线（cr-A-010-c30-c896-base-1202T0942，crusoe v3-059，作业 377382，GATE=1）：627,252
+- 门禁：gsm8k 0.970、needle 全对。TTFT 7.70 / 24.16 s，交互 35.0，命中 0.981；D 拟合 20.4 + 0.253 ms×请求（均 229 请求，78 ms）；P 节奏 317 ms。
+- KFD：整场 873 次 / 1,190 s；我们的 worker 约 1.8%（单次最长 16 s），B 为 6–7.5%；运行期间页迁移 +2,410 万、规整停顿 +29 万。
+- **P 满步拟合 @0.5 Mtok：A 324 ms、B 335 ms，AUS e06b 259.8**（+25–29%）。与 AUS d01/d03"新节点第一轮偏慢"（310 / 335 ms，Engram 查表 21–69 ms）一致。crusoe 的 node_prime 受作业 cgroup 限制只能触碰 1000 GB，页缓存压不干净（v3-231 prime 后仍 729 GB）→ 怀疑 Engram 主机表落在碎片化内存上。
+- 验证：A/025（k92：P 不关 rocprofiler，PROFILE_SMOKE 抓 8 个 16k 请求的 GPU kernel，看 `_engram_lookup_kernel` 每次耗时），排在 A/020（c928）之后、030（c31）之前，同节点。
+- 若确认：node_prime 改在 docker 容器内运行（不受作业 cgroup 限制，像 AUS 一样压到只留 300 GB 空闲，约 7 分钟后释放）→ review R19。
+- 附带：v3-231（burst3）上 decode 的 Engram 表因 NUMA 0 低于 5% 保留线**回退到 /dev/shm + hipHostRegister（94 GiB userptr）**；A / B / 门禁轮都在 HIP VMM。流水线需检测 `Engram host table cannot use HIP VMM` 并判该轮无效（待加）。
+- k04 单测 PASS（v3-231）：健康内存上原查表 3.1–3.6 ms / 层，预取 EARLY=1 反而 +0.4 ms 暴露、EARLY=0 −2.6 ms / 满步 → 维持搁置。
