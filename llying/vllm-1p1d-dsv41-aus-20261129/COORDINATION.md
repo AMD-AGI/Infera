@@ -24,5 +24,6 @@
 | OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定 | AUS | 计划（不占位） | |
 | k03 | UMBP touch_gpu_hits（vllm#70776） | crusoe | 放弃 | 镜像 MoRI 1.2.3.post1 无 batch_touch，补丁自动关闭 |
 | --max-model-len 收紧 | survey #2c | crusoe | 放弃 | 全量 trace in+out 最大 996,579，>512K 占 11% |
+| k08 | decode FULL 图捕获上限 1728 → 2304 token（k=4 覆盖 345 → 460 请求）@ c928 | crusoe | 进行中（crusoe 队列 D/045 @ c928（v3-018），12-02 20:45 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录 | 无人 | 待用户确认规则 | |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
