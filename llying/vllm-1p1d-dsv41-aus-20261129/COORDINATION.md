@@ -19,8 +19,8 @@
 | k04 | P Engram 主机行预取 | crusoe | 搁置（单测：EARLY=1 更差） | |
 | k05 | k01 + k02 | crusoe | 进行中（crusoe 队列 C/040 @ c896、D/030 @ c928、D/040 @ c960，已排队待节点，12-02 14:40 UTC） | |
 | k06 | decode GMU 0.96 @ c928 | crusoe | 进行中（crusoe 队列 D/020，已排队待节点，12-02 14:50 UTC） | |
-| c32 | D 单 kernel top-k（vllm#65742） | AUS | 计划（不占位） | |
-| c33 | D FlyDSL sparse MLA（vllm#68996） | AUS | 计划（不占位；先单测，可能编译不过） | |
+| c32 | D 单 kernel top-k（vllm#65742） | crusoe | 进行中（crusoe, burst4 单测，12-02 15:45 UTC；通过则 crusoe 接着做门禁 + 筛选） | |
+| c33 | D FlyDSL sparse MLA（vllm#68996） | crusoe | 进行中（crusoe, burst4 单测，12-02 15:45 UTC；能编译且通过则 crusoe 接着做） | |
 | OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定 | AUS | 计划（不占位） | |
 | k03 | UMBP touch_gpu_hits（vllm#70776） | crusoe | 放弃 | 镜像 MoRI 1.2.3.post1 无 batch_touch，补丁自动关闭 |
 | --max-model-len 收紧 | survey #2c | crusoe | 放弃 | 全量 trace in+out 最大 996,579，>512K 占 11% |
