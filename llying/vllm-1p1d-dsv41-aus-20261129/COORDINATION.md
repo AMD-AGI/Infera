@@ -1,12 +1,13 @@
 # AUS ↔ crusoe 实验认领表（防止两边重复做同一项）
 
 **规则（两边会话都遵守）**
-1. 开始一项实验（新的 arm / 新候选，而不是重跑基线）前：`git pull --rebase`，查本表。
-2. 本表里没有、或状态为"空闲"的项：在表中加一行 / 改成"进行中（集群, 节点, UTC 时间）"，**commit 并 push 成功后才算认领**；push 被拒（对方先推了）就重新 pull 再看。
-3. 已被对方认领的项不碰，换下一项；对方的结论直接引用。
-4. 完成后把状态改成"完成"并写结果（tok/s/GPU、节点、run 名），失败 / 放弃也写原因。
-5. 已写入 crusoe 队列表（共享 LOG.zh-CN.md）的条目视为 crusoe 已认领。
-6. 只改本表中自己那一行，避免冲突；结论写各自的 LOG（AUS：LOG-AUS-1202.zh-CN.md；crusoe：LOG.zh-CN.md 的 crusoe 章节）。
+- 下一项实验一般是根据最新数据实时决定的，所以**认领发生在决定开跑的那一刻**，不提前占坑：
+  1. 一轮出分 → 分析 → 决定下一项；决定时 `git pull --rebase`，读本表和对方最新的 LOG（对方的结论可能改变你的判断）。
+  2. 对方没有"进行中 / 完成"同一项 → 在表里加一行"进行中（集群, 节点, UTC 时间）"，commit + push 成功后**立即启动**；push 被拒就重新 pull 再看。
+  3. 两边碰巧得出同一想法：先 push 成功的一方做，另一方换下一项，直接引用对方结论。
+- 状态含义：**进行中** = 已认领（对方不做）；**计划** = 只是告知，不占位，对方可以先做（做了就把这一行改成对方的进行中）；**完成 / 放弃** 写结果或原因。
+- "进行中"超过 6 小时没有更新（且对方 LOG 里也看不到该轮）视为放弃，对方可接手。
+- 只改自己那一行；结论写各自的 LOG（AUS：LOG-AUS-1202.zh-CN.md；crusoe：共享 LOG.zh-CN.md 的 crusoe 章节）。推送前 rebase，不强推。
 
 | 项 | 内容 | 认领 | 状态 | 结果 |
 |---|---|---|---|---|
@@ -18,8 +19,8 @@
 | k04 | P Engram 主机行预取 | crusoe | 搁置（单测：EARLY=1 更差） | |
 | k05 | k01 + k02 | crusoe | 排队（C/040） | |
 | k06 | decode GMU 0.96 @ c928 | crusoe | 排队（D） | |
-| c32 | D 单 kernel top-k（vllm#65742） | AUS | 等节点 | |
-| c33 | D FlyDSL sparse MLA（vllm#68996） | AUS | 等节点（先单测，可能编译不过） | |
-| OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定 | AUS | 等节点 | |
+| c32 | D 单 kernel top-k（vllm#65742） | AUS | 计划（不占位） | |
+| c33 | D FlyDSL sparse MLA（vllm#68996） | AUS | 计划（不占位；先单测，可能编译不过） | |
+| OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定 | AUS | 计划（不占位） | |
 | NVFP4 KV | #57523 的 288 B 记录 | 无人 | 待用户确认规则 | |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
