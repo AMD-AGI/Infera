@@ -30,7 +30,7 @@ Exit 1 (outside the domain, or explicit mode and agent_sys not named), or a
 trivial question (a flag's meaning, a one-line fact): stop here and do the
 work normally, without mentioning this skill. Any other exit code means astk
 itself is broken: tell the user in one line (quote the error;
-`sh $SKILL_ROOT/install.sh --check` diagnoses an install), then go on with
+`sh $SKILL_ROOT/../../install.sh --check` diagnoses an install), then go on with
 step 1 as far as it works.
 
 ## 1. Look for prior work
@@ -95,8 +95,9 @@ result up to the knowledge repo; push nothing the user did not agree to.
 ## Modes
 
 `$ASTK mode` shows the settings; `$ASTK mode explicit` (alias `off`) engages
-only when the user names agent_sys, and re-renders this skill and
-`agent-sys-prior-work` with a description that says so; `$ASTK mode auto`
+only when the user names agent_sys, and switches to the plugin
+`agent-sys-entry-explicit`, whose copies of this skill and `agent-sys-prior-work`
+have a description that says so (from the next session); `$ASTK mode auto`
 (alias `on`) engages on the domain keywords (default); `$ASTK mode
 --ask-remote yes` offers the knowledge-repo setup again.
 

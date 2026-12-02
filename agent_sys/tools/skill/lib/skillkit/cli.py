@@ -525,9 +525,9 @@ def cmd_mode(a: argparse.Namespace) -> int:
     path = settings_mod.path()
     existed = path.is_file()
     data = settings_mod.save(**changes) if changes else settings_mod.load()
-    if "trigger" in changes:
-        for p in settings_mod.rerender_all(data["trigger"]):
-            print(f"re-rendered {p}")
+    if "trigger" in changes:  # the entry skills come from the mode's plugin
+        for line in settings_mod.switch_entry(data["trigger"]):
+            print(line)
     where = path if existed or changes else f"defaults; {path} not written"
     ask = "yes" if data["ask_remote"] else "no"
     print(f"trigger: {data['trigger']}  ask_remote: {ask}  ({where})")
@@ -547,7 +547,7 @@ def cmd_mode(a: argparse.Namespace) -> int:
 
 
 def cmd_render(a: argparse.Namespace) -> int:
-    for p in settings_mod.render_gated(SKILL_ROOT):
+    for p in settings_mod.render_explicit(SKILL_ROOT):
         print(p)
     return 0
 
@@ -709,7 +709,7 @@ def parser() -> argparse.ArgumentParser:
                            " too, in auto mode"),
          ("--ask-remote", {"choices": ["yes", "no"],
                            "help": "offer to configure the knowledge repo when missing"}))
-    _cmd(sub, "render", cmd_render, "(installer) write the gated entry skills for the current mode")
+    _cmd(sub, "render", cmd_render, "(after editing an entry skill) write its explicit-mode copy")
     # fmt: on
     return top
 
