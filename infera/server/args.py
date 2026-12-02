@@ -159,6 +159,16 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
         "('completion'). Unset defers to $INFERA_PD_PREFILL_GUARD_RELEASE, else decode.",
     )
     parser.add_argument(
+        "--vllm-mooncake-serial",
+        action="store_true",
+        default=None,
+        help="Rust backend with --request-transport http only: post a vLLM Mooncake "
+        "PD request's Decode leg after its Prefill leg has answered, instead of "
+        "both at once. A prefill that reorders its queue (cache-aware admission) "
+        "can otherwise hold finished KV the decode has not reserved while the "
+        "decode holds KV for requests the prefill has not started.",
+    )
+    parser.add_argument(
         "--kv-event-transport",
         choices=("zmq", "nats"),
         default="nats",
@@ -360,6 +370,7 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
             ("--decode-input-demand", args.decode_input_demand),
             ("--decode-request-weight", args.decode_request_weight),
             ("--pd-prefill-guard-release", args.pd_prefill_guard_release),
+            ("--vllm-mooncake-serial", args.vllm_mooncake_serial),
         )
         if value is not None
     ]

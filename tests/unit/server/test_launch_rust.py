@@ -57,6 +57,7 @@ def _args(**overrides) -> argparse.Namespace:
         decode_input_demand=None,
         decode_request_weight=None,
         pd_prefill_guard_release=None,
+        vllm_mooncake_serial=None,
     )
     base.update(overrides)
     return argparse.Namespace(**base)
@@ -142,6 +143,19 @@ def test_rust_only_routing_switches_are_forwarded_only_when_given(monkeypatch):
     assert _value_of(argv, "--decode-input-demand") == "shadow"
     assert _value_of(argv, "--decode-request-weight") == "0"
     assert _value_of(argv, "--pd-prefill-guard-release") == "completion"
+
+
+def test_vllm_mooncake_serial_is_forwarded_only_when_given(monkeypatch):
+    assert "--vllm-mooncake-serial" not in _argv(monkeypatch)
+    assert "--vllm-mooncake-serial" in _argv(monkeypatch, vllm_mooncake_serial=True)
+
+
+def test_vllm_mooncake_serial_needs_the_rust_backend(capsys):
+    argv = ["--router-tokenizer-path", "tokenizer", "--vllm-mooncake-serial"]
+    with pytest.raises(SystemExit):
+        parse_server_args(["--router-backend", "python", *argv])
+    assert "requires --router-backend rust" in capsys.readouterr().err
+    assert parse_server_args(["--router-backend", "rust", *argv]).vllm_mooncake_serial
 
 
 @pytest.mark.parametrize(

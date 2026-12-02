@@ -1,0 +1,78 @@
+# Infera vLLM engine image for GLM-5.2-MXFP4 PD on MI355X (examples/vllm_p4d4_glm5.2).
+#
+# WHY A SEPARATE FILE FROM Dockerfile.vllm: that image is the canonical vLLM image on v0.25.1 with the shared
+# and DSv4 patch sets. This one needs a recent vLLM main (ROCm 10.0, the DSA sparse-MLA / indexer stack GLM-5.2
+# runs on) plus a GLM-5.2 patch series that does not apply to v0.25.1.
+#
+#   base      vllm/vllm-openai-rocm nightly of vLLM main de7cf7f8 (2026-11-27), pinned by digest
+#   Mooncake  the transfer engine rebuilt from v0.3.14 + Mooncake#4540 / #4541 (scripts/build_mooncake_vllm.sh);
+#             the PyPI 0.3.14 wheel the base ships has neither
+#   GEM       amdgpu GEM KV allocator (gem/hip_gem_alloc.c), for hosts that charge dma-buf-pinned VRAM twice;
+#             used through infera.engine.vllm.gem_mooncake
+#   infera    engine wrapper and router (Python + Rust)
+#   vLLM      patches/vllm_glm52/series.txt: each line one upstream or fork PR, byte-identical to `gh pr diff`,
+#             applied in order (vllm/ paths only). Status per patch: patch.upstream.status.md.
+# Pinned by digest: nightly tags roll off Docker Hub. The tag is kept for readability.
+ARG VLLM_BASE_IMAGE=vllm/vllm-openai-rocm:nightly-rocm100-de7cf7f8cb5dc47d2e65207e0fabbe2c8f0d73b3@sha256:c520c1c71a0d83daebde2d9c17ba0c1b666526a8d041d13ea0fe03cc13a595bd
+FROM ${VLLM_BASE_IMAGE}
+
+ARG APT_MIRROR=
+ARG APT_SECURITY_MIRROR=
+COPY deploy/docker/scripts/apt_mirror.sh /tmp/apt_mirror.sh
+RUN APT_MIRROR="${APT_MIRROR}" APT_SECURITY_MIRROR="${APT_SECURITY_MIRROR}" bash /tmp/apt_mirror.sh \
+    && rm -f /tmp/apt_mirror.sh
+
+RUN [ -e /opt/rocm ] || ln -s "${ROCM_PATH}" /opt/rocm
+RUN apt-get update -y && apt-get install -y --no-install-recommends \
+        libgoogle-glog-dev libgflags-dev libjsoncpp-dev libunwind-dev libboost-all-dev libssl-dev \
+        libyaml-cpp-dev libcurl4-openssl-dev libzstd-dev liburing-dev libjemalloc-dev libzmq3-dev pybind11-dev \
+        libibverbs-dev libnuma-dev libmsgpack-dev libfmt-dev cmake ninja-build binutils git gcc g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+# ---- Mooncake transfer engine (v0.3.14 + #4540 / #4541) ----
+COPY deploy/docker/patches/mooncake_v0314/ /tmp/mc-patches/
+COPY deploy/docker/scripts/build_mooncake_vllm.sh /tmp/build_mooncake_vllm.sh
+RUN python3 -m pip install --no-cache-dir pybind11 && bash /tmp/build_mooncake_vllm.sh \
+    && rm -rf /tmp/mc-patches /tmp/build_mooncake_vllm.sh
+
+# ---- GEM KV allocator ----
+COPY deploy/docker/gem/hip_gem_alloc.c /opt/infera-gem/hip_gem_alloc.c
+RUN cd /opt/infera-gem && gcc -O2 -Wall -shared -fPIC -D__HIP_PLATFORM_AMD__ -I/opt/rocm/include hip_gem_alloc.c \
+        -o libhip_gem_alloc.so -L/opt/rocm/lib -lamdhip64 -lhsa-runtime64 -libverbs -lpthread -ldl \
+    && test -s libhip_gem_alloc.so
+
+# ---- vLLM patch series ----
+COPY deploy/docker/patches/vllm_glm52/ /opt/vllm-patches/
+RUN set -eu; SP=$(python3 -c 'import os, vllm; print(os.path.dirname(os.path.dirname(vllm.__file__)))'); \
+    cd "$SP"; : > /opt/vllm-patches/applied.txt; \
+    grep -v -E '^\s*(#|$)' /opt/vllm-patches/series.txt | while read -r p; do \
+        git apply -v --include='vllm/*' "/opt/vllm-patches/$p" > /tmp/apply.log 2>&1 || { cat /tmp/apply.log; exit 1; }; \
+        echo "applied $p: $(grep -c '^Applied patch' /tmp/apply.log) files"; \
+        echo "$p $(sha256sum "/opt/vllm-patches/$p" | cut -c1-16)" >> /opt/vllm-patches/applied.txt; \
+    done; \
+    python3 -c "import vllm, vllm.v1.attention.backends.mla.rocm_aiter_mla_sparse; print('patched vllm', vllm.__version__)"
+
+# ---- infera ----
+WORKDIR /opt/infera
+COPY pyproject.toml README.md ./
+COPY infera ./infera
+RUN pip freeze | grep -v -E '^(-e |infera|httpx==|httpcore==)' > /tmp/base-constraints.txt \
+    && pip install --no-cache-dir -c /tmp/base-constraints.txt . \
+    && rm -f /tmp/base-constraints.txt \
+    && python3 -c "import infera.engine.vllm.args, infera.engine.vllm.gem_mooncake, infera.server; import vllm; print('infera ok, vllm', vllm.__version__)"
+COPY rust ./rust
+RUN set -eu; \
+    export LIBCLANG_PATH="$(dirname "$(find /opt/rocm/ /usr/lib -name 'libclang.so*' 2>/dev/null | head -1)")"; \
+    case "$LIBCLANG_PATH" in ""|".") apt-get update && apt-get install -y --no-install-recommends libclang-dev \
+        && rm -rf /var/lib/apt/lists/* && export LIBCLANG_PATH="$(dirname "$(find /usr/lib -name 'libclang.so*' | head -1)")";; esac; \
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal; \
+    . "$HOME/.cargo/env"; ( cd rust && cargo build --release --bin infera-router ); \
+    cp rust/target/release/infera-router /usr/local/bin/infera-router; \
+    rm -rf rust "$HOME/.cargo" "$HOME/.rustup"; sed -i '/\.cargo\/env/d' "$HOME/.profile" "$HOME/.bashrc" 2>/dev/null || true; \
+    /usr/local/bin/infera-router --help > /dev/null
+
+# Host ionic provider injected at container start (and the open-file soft limit raised);
+# see deploy/docker/scripts/infera_inject_host_ionic.sh.
+COPY deploy/docker/scripts/infera_inject_host_ionic.sh /usr/local/bin/infera-inject-host-ionic
+ENTRYPOINT ["/usr/local/bin/infera-inject-host-ionic"]
+CMD ["/bin/bash"]

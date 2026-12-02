@@ -147,6 +147,8 @@ def exec_rust(args: argparse.Namespace) -> None:
     ):
         if value is not None:
             argv += [flag, str(value)]
+    if args.vllm_mooncake_serial:
+        argv.append("--vllm-mooncake-serial")
     # kv-aware needs the tokenizer + overlap weights, or it degrades to
     # load-only routing (no cache locality). Resolve HF ids to a local path
     # (same as the Python router) since the Rust binary loads from disk.
