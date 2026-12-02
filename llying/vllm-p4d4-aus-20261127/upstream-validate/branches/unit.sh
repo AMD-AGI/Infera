@@ -42,6 +42,8 @@ fork17|vllm-fork17|ccc5b8f06|tests/kernels/attention/test_rocm_triton_indexer_to
 fork13-upstream-lint|vllm-fork13-main|origin/main|
 fork14-nopatch|vllm-fork14|de7cf7f8c|tests/utils_/test_pinned_memory.py tests/v1/kv_offload/cpu/test_gpu_worker.py tests/model_executor/model_loader/test_device_loading_context.py
 fork14|vllm-fork14|de7cf7f8c|tests/utils_/test_pinned_memory.py tests/v1/kv_offload/cpu/test_gpu_worker.py tests/model_executor/model_loader/test_device_loading_context.py
+fork11-nopatch|vllm-fork11|de7cf7f8c|tests/kernels/attention/test_rocm_aiter_mla_sparse_metadata_sync.py
+fork11|vllm-fork11|de7cf7f8c|tests/kernels/attention/test_rocm_aiter_mla_sparse_metadata_sync.py
 LIST
 # fork #13 on the nightly of its upstream base (217c2e30): unpatched and with the PR's three files
 I2=vllm/vllm-openai-rocm:nightly-217c2e30eac02c272966b9606c5f3368fd4d08a2
