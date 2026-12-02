@@ -8,7 +8,7 @@
 W=/shared_nfs/liyingli/vllm-pd-dpsk/w; L=$W/logs; STALL_MIN=${STALL_MIN:-60}
 cd "$L" || exit 1
 # Poll summary.log by line count (tail -F on NFS missed appends on 12-02 17:41).
-PAT="START|END|FAIL|NOT |INVALID|died|AgentX c[0-9]+ rc|RESULT|stall watch|gate passed|ending|timed out|engram:"
+PAT="steady window|START|END|FAIL|NOT |INVALID|died|AgentX c[0-9]+ rc|RESULT|stall watch|gate passed|ending|timed out|engram:"
 seen=$(wc -l < summary.log)
 prev=""; idle_said=0; declare -A low_said
 while true; do

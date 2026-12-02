@@ -383,6 +383,9 @@ for f in $(find "$LOG_DIR"/trace-p "$LOG_DIR"/trace-d -name "*.json*" -type f 2>
     timeout 1200 python3 "$W/scripts/trace_cat.py" "$f" --top 40 > "$A/trace-$(basename "$(dirname "$f")")-$(basename "$f" | cut -c1-60).txt" 2>&1
 done
 [[ -n "$ART" ]] && python3 "$W/scripts/compare_runs.py" "this=$ART:$PREFILL_PORT,$DECODE_PORT" ${BASELINE:+"base=$BASELINE"} > "$A/compare.txt" 2>&1
+# Same-window metrics (1200-2400 s of the scored window) for every round, formal or screening (12-02).
+PX=$(find "$LOG_DIR/agentx-c$CONC" -name profile_export.jsonl | head -1)
+[[ -n "$PX" ]] && { python3 "$W/scripts/window_metrics.py" "$PX" 1200 2400 > "$A/window-metrics.txt" 2>&1; say "steady $(cut -c1-300 "$A/window-metrics.txt")"; }
 python3 "$W/scripts/pack_raw.py" "$LOG_DIR" "$W/packed/$RUN" > "$A/pack.txt" 2>&1
 cp -r "$A" "$W/packed/$RUN/analysis" 2>/dev/null
 for d in steplog-p steplog-d; do
