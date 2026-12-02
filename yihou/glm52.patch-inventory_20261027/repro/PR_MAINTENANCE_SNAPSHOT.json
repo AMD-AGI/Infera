@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-02T00:09:21.574014+00:00",
+  "checked_at_utc": "2026-12-02T03:10:08.777105+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -805,10 +805,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-01T21:11:30Z",
+      "updatedAt": "2026-12-02T00:09:37Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "8c1d0c625b4995370d38ab147d3df463611653b5",
+      "headRefOid": "b039fcc1006b4ba41cde22b413d0a3042aa6fb09",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -997,8 +997,8 @@
       ],
       "unresolved_review_threads": 1,
       "latest_check_counts": {
-        "FAILURE": 8,
-        "QUEUED": 3,
+        "FAILURE": 9,
+        "QUEUED": 2,
         "SKIPPED": 50,
         "SUCCESS": 75
       },
@@ -1662,8 +1662,8 @@
       "baseRefOid": "c006cc6a87aabf70d5bde4b48a6aa531e624ec08",
       "headRefName": "fix/offloader-keep-is-shuffled",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -2720,7 +2720,7 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "SKIPPED": 15,
-        "SUCCESS": 9
+        "SUCCESS": 8
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/94/checks"
     },
@@ -3697,15 +3697,15 @@
         "login": "eaglewangao-us",
         "name": ""
       },
-      "updatedAt": "2026-12-01T20:58:12Z",
+      "updatedAt": "2026-12-02T01:31:43Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "5818b0bf466c965c2dc8bc5aaa48810646fea32a",
-      "baseRefOid": "f9dacff70159864f5d15ba16cb5b3006fc6ea8c4",
+      "headRefOid": "8c6880fd78c8364756e3051004cf5ea8d1a44784",
+      "baseRefOid": "ea3c3b83646fb2ed0a59270af42137994387bfef",
       "headRefName": "fix-pp-prefill-kv-send-wait",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -3744,9 +3744,9 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 2,
-        "SKIPPED": 81,
-        "SUCCESS": 92
+        "FAILURE": 1,
+        "SKIPPED": 37,
+        "SUCCESS": 11
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/45524/checks"
     },
@@ -3984,10 +3984,10 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "IN_PROGRESS": 4,
-        "QUEUED": 17,
+        "IN_PROGRESS": 2,
+        "QUEUED": 5,
         "SKIPPED": 83,
-        "SUCCESS": 65
+        "SUCCESS": 79
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/42163/checks"
     },
@@ -5236,8 +5236,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -5569,8 +5569,8 @@
       "baseRefOid": "5212797880ec6e71b1b557ce73e8a46e262e05ae",
       "headRefName": "codex/glm52-pp-dcp",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -5726,8 +5726,8 @@
       "baseRefOid": "166b4ae7fcd78f7547e9e8fcc866f587b35b793d",
       "headRefName": "sunpan/full-pd-dcp-gather-grid-swap",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -5965,8 +5965,8 @@
       "baseRefOid": "5ac32ada54371cf24525dfeeb814b3e432df6eb9",
       "headRefName": "llying/cookbook-glm52-mi355x-infera-pd",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -6371,7 +6371,7 @@
       "number": 46918,
       "url": "https://github.com/sgl-project/sglang/pull/46918",
       "title": "[Fix] [AMD] mla: Cap the absorb-BMM waves-per-EU budget so gfx950 can compile it",
-      "state": "OPEN",
+      "state": "CLOSED",
       "isDraft": false,
       "owned": false,
       "author": {
@@ -6380,9 +6380,9 @@
         "login": "yu-depend",
         "name": "Depend"
       },
-      "updatedAt": "2026-11-03T05:25:16Z",
+      "updatedAt": "2026-12-02T01:26:53Z",
       "mergedAt": null,
-      "closedAt": null,
+      "closedAt": "2026-12-02T01:26:53Z",
       "headRefOid": "bb5ae4af94443e20f5b510f6a6531ad1ab6b3a46",
       "baseRefOid": "e33cd0c3a10474c7a0f6efeb69ce2cf4b7a55021",
       "headRefName": "fix/issue-46829-bug-rocm-absorb-bmm-hand-confi",
