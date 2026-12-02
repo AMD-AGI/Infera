@@ -17,7 +17,7 @@ mkdir -p "$O"; chmod 777 "$O"
 log() { echo "$(date -u +%FT%TZ) $(hostname -s): $*" | tee -a "$O/summary.txt"; }
 trap 'docker rm -f f69-main f69-pr > /dev/null 2>&1' EXIT
 trap 'exit 143' TERM INT
-STEPS=${1:-unit e2e}
+STEPS=${1:-${STEPS:-unit e2e}}
 log "steps: $STEPS; PR $(git -C "$PR" rev-parse --short HEAD) (base $(git -C "$PR" rev-parse --short HEAD~1)) on image $IMAGE"
 left=$(docker ps -q); [[ -n "$left" ]] && { log "removing leftover containers: $(docker ps --format '{{.Names}}' | tr '\n' ' ')"; docker rm -f $left > /dev/null 2>&1; }
 . "$W/site/env.sh"
@@ -74,19 +74,23 @@ unit)
         done
     done ;;
 e2e)
-    up f69-main 0,1,2,3 28301 29301 main; sleep 30; up f69-pr 4,5,6,7 28401 29401 pr
-    wait_up f69-main 28301 && wait_up f69-pr 28401 || continue
-    for a in main pr; do
+    # EVAL_ARMS=pr: only the PR server (e.g. to redo its eval).
+    if [[ " ${EVAL_ARMS:-main pr} " == *" main "* ]]; then up f69-main 0,1,2,3 28301 29301 main; sleep 30; fi
+    up f69-pr 4,5,6,7 28401 29401 pr
+    { [[ " ${EVAL_ARMS:-main pr} " != *" main "* ]] || wait_up f69-main 28301; } && wait_up f69-pr 28401 || continue
+    for a in ${EVAL_ARMS:-main pr}; do
         port=$([[ $a == main ]] && echo 28301 || echo 28401)
         PREFILL_NUM_WORKERS=0 timeout 1800 python3 "$D/smoke.py" "http://127.0.0.1:$port" "$SERVED" "$O/smoke-$a" > "$O/smoke-$a.out" 2>&1
         log "smoke $a: $(grep -c '"passed": true' "$O/smoke-$a.out") / $(grep -c '"passed"' "$O/smoke-$a.out") passed"
     done
-    for a in main pr; do   # one at a time: the eval client containers have fixed names
+    for a in ${EVAL_ARMS:-main pr}; do   # one at a time: the eval client containers have fixed names
         port=$([[ $a == main ]] && echo 28301 || echo 28401)
         MTP_N=3 IMAGE=$IMAGE timeout 5400 bash "$W/kit/eval.sh" "$O/eval-$a" "http://127.0.0.1:$port" 64 "http://127.0.0.1:$port" > "$O/eval-$a.log" 2>&1
+        # A timed-out eval leaves its client containers (fixed names) running.
+        docker rm -f vpd-eval-gsm8k vpd-eval-algate > /dev/null 2>&1
         log "eval $a: rc=$? $(grep -a -h -E 'exact_match' "$O/eval-$a/gsm8k.log" 2>/dev/null | tail -2 | tr '\n' ' ') AL $(grep -a -h -o '"acceptance_length": [0-9.]*\|"status": "[a-z-]*"' "$O"/eval-$a/al-gate/*.json 2>/dev/null | tr '\n' ' ')"
     done
-    for a in main pr; do docker logs f69-$a 2>&1 | gzip > "$O/f69-$a.full.log.gz"; done
+    for a in ${EVAL_ARMS:-main pr}; do docker logs f69-$a 2>&1 | gzip > "$O/f69-$a.full.log.gz"; done
     docker rm -f f69-main f69-pr > /dev/null 2>&1 ;;
 esac; done
 log done
