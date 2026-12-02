@@ -372,7 +372,7 @@ for line in open(sys.argv[1], errors="replace"):
 PY
 )
 if [[ -n "$T0" ]]; then
-    T1=$(python3 -c "print($T0 + 3600)")
+    T1=$(python3 -c "print($T0 + ${DURATION:-3600})")
     { python3 "$W/scripts/steplog_summary.py" "$LOG_DIR/steplog-p" prefill "$T0" "$T1"
       python3 "$W/scripts/steplog_summary.py" "$LOG_DIR/steplog-d" decode "$T0" "$T1"; } > "$A/steplog.txt" 2>&1
 fi
