@@ -7,9 +7,13 @@
 #  - QUEUE-LOW: a running queue with no pending entry left (its job ends after the current entry).
 W=/shared_nfs/liyingli/vllm-pd-dpsk/w; L=$W/logs; STALL_MIN=${STALL_MIN:-60}
 cd "$L" || exit 1
-(tail -n0 -F summary.log 2>/dev/null | grep --line-buffered -E "START|END|FAIL|NOT |INVALID|died|AgentX c[0-9]+ rc|RESULT|stall watch|gate passed|ending|timed out|engram:" | cut -c1-600) &
+# Poll summary.log by line count (tail -F on NFS missed appends on 12-02 17:41).
+PAT="START|END|FAIL|NOT |INVALID|died|AgentX c[0-9]+ rc|RESULT|stall watch|gate passed|ending|timed out|engram:"
+seen=$(wc -l < summary.log)
 prev=""; idle_said=0; declare -A low_said
 while true; do
+    n=$(wc -l < summary.log)
+    if (( n > seen )); then sed -n "$((seen + 1)),${n}p" summary.log | grep -E "$PAT" | cut -c1-600; seen=$n; fi
     cur=$(squeue -u liyingli -h -o "%i %j %T %N %r" 2>/dev/null | grep dsv41-q | sort)
     [[ "$cur" != "$prev" ]] && { echo "SQUEUE: $(echo "$cur" | tr '\n' ';')"; prev=$cur; }
     if [[ -z "$cur" ]]; then ((idle_said)) || echo "IDLE: no lyl-dsv41-q job running or pending"; idle_said=1; else idle_said=0; fi
@@ -21,5 +25,5 @@ while true; do
         n=$(ls "$W/queue/$q"/[0-9]*.sh 2>/dev/null | wc -l)
         if (( n == 0 )); then [[ -z "${low_said[$q]:-}" ]] && echo "QUEUE-LOW: queue $q has no pending entry (running its last one)"; low_said[$q]=1; else unset "low_said[$q]"; fi
     done
-    sleep 60
+    sleep 30
 done

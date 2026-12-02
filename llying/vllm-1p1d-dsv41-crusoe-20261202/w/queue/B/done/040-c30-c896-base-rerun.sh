@@ -3,3 +3,4 @@
 # compared with this round.
 source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_c30.inc
 EST_MIN=180
+# rc=0 node=crsuse2-m2m-v3-221 job=377248 run=cr-040-c30-c896-base-rerun-1202T1441 start=2026-12-02T14:41:53Z min=106
