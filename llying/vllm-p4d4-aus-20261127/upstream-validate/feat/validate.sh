@@ -10,8 +10,11 @@ set -uo pipefail
 D=$(cd "$(dirname "$0")" && pwd)
 W=/perf_apps/liyingli/bench_agentx/vllm-p4d4-aus-20261127
 PR=${WT:?WT=worktree}
-BASE=de7cf7f8cb5dc47d2e65207e0fabbe2c8f0d73b3
-IMAGE=vllm/vllm-openai-rocm:nightly-rocm100-$BASE
+# IMAGE_SHA: the nightly's commit; DIFF_BASE: the commit the branch's own changes start from (its files that
+# exist in the image must match the image's copies).
+BASE=${IMAGE_SHA:-de7cf7f8cb5dc47d2e65207e0fabbe2c8f0d73b3}
+IMAGE=${IMAGE:-vllm/vllm-openai-rocm:nightly-rocm100-$BASE}
+DIFF_BASE=${DIFF_BASE:-$BASE}
 MODEL=/perf_apps/data/models/GLM-5.2-MXFP4
 SERVED=glm5.2-mxfp4
 O=${OUT:-$W/results/feat-ab-$(basename "$PR")-$(date -u +%m%d%H%M)}
@@ -23,7 +26,7 @@ trap 'exit 143' TERM INT
 declare -A CFG=([off]="" [f15]="VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1"
     [f16]="VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1 VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK=1"
     [f17]="VLLM_ROCM_USE_TRITON_INDEXER_DECODE_TOPK=1")
-log "rounds: $1; $(basename "$PR") $(git -C "$PR" rev-parse --short HEAD) on $BASE"
+log "rounds: $1; $(basename "$PR") $(git -C "$PR" rev-parse --short HEAD) (changes from $DIFF_BASE) on image $IMAGE"
 left=$(docker ps -q); if [[ -n "$left" ]]; then
     log "removing leftover containers: $(docker ps --format '{{.Names}} ({{.Image}}, {{.Status}})' | tr '\n' ';')"
     docker rm -f $left > /dev/null 2>&1
@@ -31,7 +34,7 @@ fi
 . "$W/site/env.sh"
 pull_image "$IMAGE" > "$O/pull.log" 2>&1 || { log "pull failed"; exit 1; }
 SP=$(docker run --rm --entrypoint python3 "$IMAGE" -c 'import os, vllm; print(os.path.dirname(os.path.dirname(vllm.__file__)))')
-git -C "$PR" diff "$BASE" HEAD -- vllm > "$O/vllm.diff"
+git -C "$PR" diff "$DIFF_BASE" HEAD -- vllm > "$O/vllm.diff"
 OVERLAY=()
 while read -r st f; do
     if [[ $st == M ]]; then
@@ -40,7 +43,7 @@ while read -r st f; do
         [[ "$a" == "$b" ]] || { log "image $f differs from $BASE"; exit 1; }
     fi
     OVERLAY+=(-v "$PR/$f:$SP/$f:ro")
-done < <(git -C "$PR" diff --name-status "$BASE" HEAD -- vllm)
+done < <(git -C "$PR" diff --name-status "$DIFF_BASE" HEAD -- vllm)
 log "overlay: $(( ${#OVERLAY[@]} / 2 )) files (image copies match $BASE)"
 gids=(); for g in video render; do gid=$(getent group "$g" | cut -d: -f3 || true); [[ -n "$gid" ]] && gids+=(--group-add "$gid"); done
 

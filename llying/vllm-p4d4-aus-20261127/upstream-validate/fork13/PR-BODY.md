@@ -1,16 +1,25 @@
 <!-- markdownlint-disable -->
 
-## Overview
+### Motivation
 
-#48247 added the ROCm AITER custom all-gather / reduce-scatter for the DP group's MoE dispatch / combine, used only inside FULL CUDA graphs captured for uniform (decode) batches. Since Model Runner V1 was removed (#63373), its gate never holds, so the fast path is never captured and DP decode runs RCCL for these collectives. This restores the gate under Model Runner V2.
+#48247 added the ROCm AITER custom all-gather / reduce-scatter for the DP group's MoE dispatch / combine, used only inside FULL CUDA graphs captured for uniform (decode) batches. Since Model Runner V1 was removed (#63373), its gate never holds, so the fast path is never captured and DP decode runs RCCL for these collectives.
 
-## Claims
+Root cause: `CudaCommunicator._can_use_aiter_ag_rs` requires `forward_context.batch_descriptor.uniform`. Model Runner V1's `CudagraphDispatcher` set it for uniform decode batches. Model Runner V2 keeps uniformity in `BatchExecutionDescriptor.uniform_token_count` and captures FULL graphs with no batch descriptor in the forward context (only PIECEWISE gets one), and nothing in the tree sets `BatchDescriptor.uniform` any more. The collective is chosen once at capture (replay runs no Python), so the fast path is never captured.
 
-- The AITER custom AG/RS is captured again into FULL graphs of uniform batches on ROCm DP groups (main model and speculative draft decode steps); mixed-batch / varlen FULL graphs keep NCCL/RCCL, as #48247 intended.
+### Modifications
+
+- `vllm/forward_context.py`: `full_cudagraph_capture(uniform)` marks a FULL capture as uniform or not for its duration; `capturing_uniform_full_cudagraph()` reads the mark. A module global rather than a ContextVar, so DBO microbatch threads inside the capture see it.
+- `vllm/v1/worker/gpu/cudagraph_utils.py`: `CudaGraphManager.capture`, the base of every V2 graph manager (model, speculators, microbatched/DBO captures, model-specific managers), wraps each FULL capture in it, with `uniform = desc.uniform_token_count is not None`.
+- `vllm/distributed/device_communicators/cuda_communicator.py`: `_can_use_aiter_ag_rs` reads that mark instead of `batch_descriptor.uniform` (still FULL runtime mode only) and logs once when the AITER path is taken.
+- Tests: the mark per capture (uniform decode, uniform with spec tokens, mixed) and its reset; the gate in FULL / PIECEWISE / NONE with equal and unequal per-rank sizes.
+
+Batch descriptors and graph keys are unchanged. See Details for scope and the alternative considered.
+
+### Result
+
+- The AITER custom AG/RS is captured again into FULL graphs of uniform batches on ROCm DP groups (main model and speculative draft decode steps); mixed-batch / varlen FULL graphs keep NCCL/RCCL, as #48247 intended. Each PR server logs `Using AITER custom AG/RS for group dp:0.` once; the nightly never does.
 - GLM-5.2-MXFP4 DP4 with MTP on MI355X: decode step time −2.4% / −3.3% (two runs, GPU halves swapped) on a long-context decode batch; 1k/1k ITL −3% to −7% and output throughput +3% to +6% at concurrency 4–128. GSM8K and the MTP acceptance-length gate unchanged.
 - No change on CUDA, in eager / PIECEWISE execution, or on non-DP groups.
-
-## Validation
 
 All on one 8×MI355X node, image `vllm/vllm-openai-rocm:nightly-217c2e30eac02c272966b9606c5f3368fd4d08a2`, whose copies of the three changed files match this PR's base (md5-checked); the PR arm bind-mounts this PR's versions of those files, nothing else differs. GLM-5.2-MXFP4, `vllm serve` with DP4 × TP1, MTP 3, fp8 KV cache, prefix caching (FULL_DECODE_ONLY, the model's default on ROCm); `VLLM_ROCM_USE_AITER=1`.
 
@@ -56,21 +65,21 @@ vllm serve GLM-5.2-MXFP4 --trust-remote-code --data-parallel-size 4 --tensor-par
 ```
 </details>
 
-**Unit tests** (in the same image):
+**Unit tests.** Run in `vllm/vllm-openai-rocm:nightly-217c2e30eac02c272966b9606c5f3368fd4d08a2` (vLLM 217c2e30) with this PR's diff applied (the same diff as the PR head, rebased onto 217c2e30 without conflicts), on one MI355X:
 
-`pytest tests/distributed/test_aiter_ag_rs_gate.py tests/v1/cudagraph/test_cudagraph_manager.py`:
+```
+python3 -m pytest -q -p no:cacheprovider -rf tests/v1/cudagraph/test_cudagraph_manager.py tests/distributed/test_aiter_ag_rs_gate.py
+```
 
-| | passed | failed |
-|---|---|---|
-| nightly | 47 | 10: the 9 new cases, and `test_capture_default_model_state_clears_input_ids` |
-| nightly + this PR | 56 | 1: `test_capture_default_model_state_clears_input_ids` |
+- nightly: `10 failed, 47 passed, 19 warnings in 30.85s` (the 9 new cases, and `test_capture_default_model_state_clears_input_ids`)
+- nightly + this PR: `1 failed, 56 passed, 19 warnings in 25.07s` (`test_capture_default_model_state_clears_input_ids`)
 
-`test_capture_default_model_state_clears_input_ids` fails the same way with and without this PR (`VllmConfig` cannot infer the device type in this test environment); it is not touched here. `ruff check` / `ruff format --check` (v0.17.2) pass on the changed files.
+`test_capture_default_model_state_clears_input_ids` fails the same way with and without this PR (`VllmConfig` cannot infer the device type in this test environment) and is not touched here. `ruff check` / `ruff format --check` (v0.17.2) pass on the changed files. The new tests are CPU-only (mocked capture and forward context), so they run in existing CI.
 
-## Details
+---
 
-- **Root cause.** `CudaCommunicator._can_use_aiter_ag_rs` requires `forward_context.batch_descriptor.uniform`. Model Runner V1's `CudagraphDispatcher` set it for uniform decode batches. Model Runner V2 keeps uniformity in `BatchExecutionDescriptor.uniform_token_count` and captures FULL graphs with no batch descriptor in the forward context (only PIECEWISE gets one), and nothing in the tree sets `BatchDescriptor.uniform` any more. Since the collective is chosen once at capture (replay runs no Python), the fast path is never captured.
-- **Fix.** The choice is a capture-time decision, so it is taken from what is being captured: `CudaGraphManager.capture` — the base of every V2 graph manager (model, speculators, microbatched/DBO captures, model-specific managers) — marks each FULL capture as uniform or not (`full_cudagraph_capture`, from the descriptor's `uniform_token_count`), and the gate reads that mark instead of `batch_descriptor.uniform`. Batch descriptors and graph keys are unchanged. A module global rather than a ContextVar, so DBO microbatch threads inside the capture see it.
+### Details
+
 - **Scope.** Same as #48247: ROCm, AITER custom all-reduce enabled (`VLLM_ROCM_USE_AITER_CUSTOM_AR`, default on), DP group of 2/4/8 ranks, equal tokens per rank, FULL graph of a uniform batch. FULL captures that do not go through `CudaGraphManager` stay on RCCL. All DP ranks capture the same descriptors, so they agree on the collective.
 - **Alternative considered.** Setting `BatchDescriptor.uniform` in the forward context of every FULL capture: the model manager and five speculators build their own descriptors, so this needs many call sites and is easy to miss for new ones.
 

@@ -5,7 +5,8 @@
 set -uo pipefail
 W=/perf_apps/liyingli/bench_agentx/vllm-p4d4-aus-20261127
 U=/perf_apps/liyingli/bench_agentx/upstream
-IMAGE=vllm/vllm-openai-rocm:nightly-rocm100-de7cf7f8cb5dc47d2e65207e0fabbe2c8f0d73b3
+# UNIT_IMAGE / UNIT_DIFF_BASE: another nightly, and the commit the branches' own changes start from.
+IMAGE=${UNIT_IMAGE:-vllm/vllm-openai-rocm:nightly-rocm100-de7cf7f8cb5dc47d2e65207e0fabbe2c8f0d73b3}
 O=${OUT:-$W/results/branch-unit-$(date -u +%m%d%H%M)}; mkdir -p "$O"
 log() { echo "$(date -u +%FT%TZ) $(hostname -s): $*" | tee -a "$O/summary.txt"; }
 . "$W/site/env.sh"   # pull_image: anonymous retry when the stored Docker Hub token has expired
@@ -15,7 +16,7 @@ gids=(); for g in video render; do gid=$(getent group "$g" | cut -d: -f3 || true
 while IFS='|' read -r -u 3 name wt base tests; do
     [[ -z "$name" || "$name" == \#* ]] && continue
     [[ -z "${ONLY:-}" || " $ONLY " == *" $name "* ]] || continue   # ONLY="a b": run just these items
-    git -C "$U/$wt" diff de7cf7f8c HEAD -- vllm > "$O/$name.vllm.diff"
+    git -C "$U/$wt" diff "${UNIT_DIFF_BASE:-de7cf7f8c}" HEAD -- vllm > "$O/$name.vllm.diff"
     # "-nopatch": the branch's tests on the unpatched image (new cases are expected to fail there)
     [[ "$name" == *-nopatch ]] && : > "$O/$name.vllm.diff"
     files=$(git -C "$U/$wt" diff --name-only "$base" HEAD -- '*.py' | tr '\n' ' ')
@@ -44,11 +45,15 @@ fork14-nopatch|vllm-fork14|de7cf7f8c|tests/utils_/test_pinned_memory.py tests/v1
 fork14|vllm-fork14|de7cf7f8c|tests/utils_/test_pinned_memory.py tests/v1/kv_offload/cpu/test_gpu_worker.py tests/model_executor/model_loader/test_device_loading_context.py
 fork11-nopatch|vllm-fork11|de7cf7f8c|tests/kernels/attention/test_rocm_aiter_mla_sparse_metadata_sync.py
 fork11|vllm-fork11|de7cf7f8c|tests/kernels/attention/test_rocm_aiter_mla_sparse_metadata_sync.py
+# on main (run with UNIT_IMAGE=<nightly of a commit whose copies match> UNIT_DIFF_BASE=<branch base>)
+fork15-main|vllm-fork15-main|8aaf746bf|tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py tests/kernels/moe/test_naive_dp_ep_dbo.py
+fork16-main|vllm-fork16-main|8aaf746bf|tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch_pack.py tests/kernels/moe/test_naive_dp_ep_dbo.py
+fork16-main-nopatch|vllm-fork16-main|8aaf746bf|tests/kernels/moe/test_naive_dp_ep_dbo.py
 LIST
 # fork #13 on the nightly of its upstream base (217c2e30): unpatched and with the PR's three files
 I2=vllm/vllm-openai-rocm:nightly-217c2e30eac02c272966b9606c5f3368fd4d08a2
 P2=$U/vllm-fork13-217c2e30
-if pull_image "$I2" >> "$O/pull.log" 2>&1; then
+if [[ -z "${ONLY:-}" || " $ONLY " == *" fork13-217c2e30 "* ]] && pull_image "$I2" >> "$O/pull.log" 2>&1; then
     SP2=$(docker run --rm --entrypoint python3 "$I2" -c 'import os, vllm; print(os.path.dirname(os.path.dirname(vllm.__file__)))' < /dev/null)
     for arm in main pr; do
         m=(); [[ $arm == pr ]] && for x in vllm/forward_context.py vllm/v1/worker/gpu/cudagraph_utils.py vllm/distributed/device_communicators/cuda_communicator.py; do m+=(-v "$P2/$x:$SP2/$x:ro"); done
