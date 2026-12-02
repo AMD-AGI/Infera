@@ -2,13 +2,15 @@
 
 Defined by the owner on **2026-11-25**: the previous follow-up shortlist excluding #47278 and owner-paused #47872. The collection contains six owned PRs plus external/read-only #45524. #46824 remains a retirement candidate outside this collection.
 
-## December 2 follow-up for #45484
+## December 2 #45484 rebase and CI handoff
 
-RolaoDenthu approved `d1645410a659` at 04:56 UTC. [Base attempt 2](https://github.com/sgl-project/sglang/actions/runs/46811404737/attempts/2) passed 10 CPU shards. Its only test failure was the multimodal routed-expert fixture. [The job log](https://github.com/sgl-project/sglang/actions/runs/46811404737/job/143229883559) shows the scheduler returned four unexpanded input IDs instead of 40.
+With owner authorization, rebased and pushed signed `2b055cbf6f6a` onto main `9faead370bf3`. Range-diff matched all three commits, the three PR file blobs are identical, and scoped pre-commit and three isolated offloader CPU tests passed. The standard package-level CPU entry point needs local `pybase64`. GPU verification for the new revision is pending.
 
-The same assertion [failed on unmodified main](https://github.com/sgl-project/sglang/actions/runs/46813623758/job/143229919586). Upstream [#54597](https://github.com/sgl-project/sglang/pull/54597) uses the non-speculative algorithm in that fixture. The local signed candidate `9cd7cefd7e12` rebases the three unchanged offloader files onto main `6985110496c2` and includes #54597. Three isolated offloader CPU tests passed.
+The PR is Ready and retains `run-ci`. The new [Base run](https://github.com/sgl-project/sglang/actions/runs/46860751376) needs maintainer `/approve-ci` for the new commit. [AMD attempt 2](https://github.com/sgl-project/sglang/actions/runs/46811408778/attempts/2) refers to `d1645410a659`, with three MI35x GPU jobs still queued at publication.
 
-Keep the published head while [AMD attempt 2](https://github.com/sgl-project/sglang/actions/runs/46811408778/attempts/2) is active. At 07:14 UTC 13 AMD jobs had successful test steps and three GPU jobs awaited runners, including the MI35x shard that registers the offloader regression. After AMD finishes, reassess the live head, targeted reproduction, and current main CI before publishing. Do not use AMD completion alone as a trigger to replace the approved commit. The new head would require separate CI approval. The exact failing test ran and passed on the upstream fix source [d92a48ac](https://github.com/sgl-project/sglang/actions/runs/46818989685/job/143247877924). The rebased offloader candidate has not run full Base.
+The prior [Base attempt 2](https://github.com/sgl-project/sglang/actions/runs/46811404737/attempts/2) passed ten CPU shards and failed the multimodal routed-expert fixture, returning four unexpanded input IDs instead of 40. The same assertion [failed on unmodified main](https://github.com/sgl-project/sglang/actions/runs/46813623758/job/143229919586). Merged [#54597](https://github.com/sgl-project/sglang/pull/54597) uses the real non-speculative algorithm in the fixture, and the exact test [ran and passed](https://github.com/sgl-project/sglang/actions/runs/46818989685/job/143247877924) on the upstream fix source. Full Base remains pending on the new PR head.
+
+[#54588](https://github.com/sgl-project/sglang/pull/54588) affects the runtime package. The [Base change detector](https://github.com/sgl-project/sglang/actions/runs/46815097399/job/143234661893) selected it. The [Base gate](https://github.com/sgl-project/sglang/actions/runs/46815097399/job/143234704389) skipped tests because the PR was Draft and lacked `run-ci`. Metadata checks ran. The [AMD workflow](https://github.com/sgl-project/sglang/actions/runs/46815097262) reported `action_required`. When the PR is ready, a maintainer can use `/tag-and-rerun-ci` to label and approve its current commit.
 
 ## December 2 update for #46822 and #45484
 

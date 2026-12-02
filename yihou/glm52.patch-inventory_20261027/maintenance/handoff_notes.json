@@ -201,20 +201,20 @@
     },
     "sgl-project/sglang#45484": {
       "assessed_at": "2026-12-02",
-      "reviewed_head": "d1645410a659e31f5879ae0bc617c1ce1e225681",
+      "reviewed_head": "2b055cbf6f6afeb873b70f485e18663df0df97d8",
       "priority": "P2",
       "deployment": "NOT IN LLR37: OffloaderV2 weight offload is not HiCache.",
       "purpose": "Preserve the Aiter is_shuffled weight tag through offload/onload.",
       "owner": "yihou; delegate unassigned",
       "ready_action": "No remaining author-side promotion step. Historical MI355X onload coverage and current CPU validation are recorded separately.",
-      "merge_action": "Preserve the approved d1645410a659 head and active AMD coverage. Before publishing 9cd7cefd7e12, check the current main Base evidence and share the targeted verification and cost of a fresh CI approval. AMD completion alone does not trigger a push.",
+      "merge_action": "The PR retains run-ci. An authorized maintainer uses /approve-ci for 2b055cbf6f6a, then confirm test execution in [Base](https://github.com/sgl-project/sglang/actions/runs/46860751376). AMD attempt 2 on d1645410a659 was still queued at publication and covers only that prior head.",
       "evidence": "[glm52.v0521-offloaderv2.packup_20261015](https://github.com/AMD-AGI/Infera/blob/dev/pd_opt/glm_5.2_agentx/yihou/glm52.v0521-offloaderv2.packup_20261015/README.md) ofs0c/ofg3c/ofg2c 23/23 each; AST-equivalent port, CPU 3+2 and allocated MI355X two-onload-cycle test. Full-model rerun is not an automatic Ready gate.",
       "tests": [
         "PYTHONPATH=python python -m pytest -q test/registered/unit/utils/test_offloader.py",
         "# Existing GPU command; allocate a pool node if rerunning",
         "PYTHONPATH=python python test/registered/model_loading/test_offloader_shuffled_weights.py"
       ],
-      "last_action": "December 2 follow-up: RolaoDenthu approved d1645410a659 for CI. Base attempt 2 passed 10 CPU shards and failed the multimodal routed-expert fixture. Matching unmodified main failure confirmed separately. Prepared a local signed rebase onto 6985110496c2 with upstream fixture fix #54597. The three PR files are byte-identical and three isolated CPU tests passed. Verified the exact failing CPU case ran and passed in upstream targeted CI at d92a48ac and the fix was merged as 0abab6c679. The candidate has no full Base result.",
+      "last_action": "Rebased and pushed signed 2b055cbf6f6a onto main 9faead370bf3 on December 2 with owner authorization. All three offloader file blobs and commit patches are unchanged. Scoped pre-commit and three isolated CPU tests passed. Main includes #54597, whose targeted CI passed the exact multimodal fixture that failed on the prior head and unmodified main. Full Base on the new head is pending.",
       "reviewed_activity_at": "2026-11-02T04:21:05Z"
     },
     "kvcache-ai/Mooncake#5005": {
