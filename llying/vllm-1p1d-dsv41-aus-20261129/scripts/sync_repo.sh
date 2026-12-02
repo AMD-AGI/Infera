@@ -5,7 +5,7 @@ set -euo pipefail
 B=/perf_apps/liyingli/bench_agentx/dsv41-opt-20261129
 R=$B/repo; D=$R/llying/vllm-1p1d-dsv41-aus-20261129
 mkdir -p $D/{analysis,scripts,arms,instr,raw,unit-tests}
-cp $B/LOG.zh-CN.md $D/
+cp $B/LOG.zh-CN.md $D/; cp $B/HANDOFF-other-cluster.zh-CN.md $D/ 2>/dev/null || true
 cp $B/analysis/*.md $D/analysis/
 cp $B/w/logs/summary.log $D/summary.log
 # The whole ported tree is small text; .so build outputs stay out.
