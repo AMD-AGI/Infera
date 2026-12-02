@@ -373,6 +373,9 @@ PY
 )
 if [[ -n "$T0" ]]; then
     T1=$(python3 -c "print($T0 + ${DURATION:-3600})")
+    # ANALYSIS_SKIP_S: component metrics from the steady part only (12-02: the first ~20 scored minutes have 13% shorter
+    # contexts than the hour; screening rounds run DURATION=2400 and analyse 1200-2400 s).
+    T0=$(python3 -c "print($T0 + ${ANALYSIS_SKIP_S:-0})")
     { python3 "$W/scripts/steplog_summary.py" "$LOG_DIR/steplog-p" prefill "$T0" "$T1"
       python3 "$W/scripts/steplog_summary.py" "$LOG_DIR/steplog-d" decode "$T0" "$T1"; } > "$A/steplog.txt" 2>&1
 fi

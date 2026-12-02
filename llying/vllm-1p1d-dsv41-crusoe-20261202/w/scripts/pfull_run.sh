@@ -12,4 +12,5 @@ PY
 )
 [[ -n "$T0" ]] || { echo "no scored window in $ax"; exit 1; }
 echo "$d T0=$T0"
-python3 "$(dirname "$0")/pfull_steps.py" "$d/steplog-p" "$T0" "$(python3 -c "print($T0 + ${DURATION:-3600})")"
+T1=$(python3 -c "print($T0 + ${DURATION:-3600})"); T0=$(python3 -c "print($T0 + ${ANALYSIS_SKIP_S:-0})")
+python3 "$(dirname "$0")/pfull_steps.py" "$d/steplog-p" "$T0" "$T1"
