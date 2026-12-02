@@ -142,6 +142,7 @@
 | R15（crusoe） | crusoe 上 UMBP 仍用 800 GB（与 AUS 最好配置一致） | 按半节点 1200G 申请缩到 ~600 GB | 节点 MemTotal 2.88 TB、GTT 上限 1375 GiB/卡，800 GB + Engram ≈ 1,123 GiB 放得下；整栈主机内存 ~1.25 TB 略超 `--mem 1200G`（docker 容器不受作业 cgroup 约束）；InferenceX 上限 1.5 TB 合规 | 队列条目设 `UMBP_GB=600` |
 | R16（crusoe） | 遗留容器：仅在节点上没有其他作业时 `docker stop`（不删）；有其他作业则拒绝该节点 | 一律停止 | crusoe 半节点共享，容器可能属于同机作业 | — |
 | R17（crusoe） | P / D 用作业分到的 4 卡：低两张给 P、高两张给 D（多半同一 socket） | AUS 的 P 0,1 / D 4,5 跨 socket | 半节点作业拿不到跨 socket 的卡；只做同节点对照，不影响结论 | — |
+| R18（crusoe） | 同机作业规整导致 KFD 撤队列（B 基线 −13%）：先自行清除引擎剩余 userptr（移入 HIP VMM），不申请整机、不找管理员 | 管理员设 `vm.compact_unevictable_allowed=0`；或申请整机独占 | 用户要求只申请 4 卡；清 userptr 是 11 月已验证有效的路线（Engram / UMBP / UVA） | — |
 | R8 | n06-25 继续使用 | 换节点 | d01 慢是一次性问题：开局 2.29 TB 页缓存 → 回收 / 规整；d02 早期 P 满步 253 ms ≈ n10-29 b04 247 ms（d01 310 ms），起栈 919 → 360 s | — |
 
 ## P FP4 直通（analysis/p-fp4-passthrough.zh-CN.md）
@@ -311,3 +312,18 @@ k01 = c30 + `p_spf`（`VPD_P_SPF=1 VPD_P_SPF_LOOKAHEAD=1`）：e03（c28，无 l
 - **`--max-model-len` 不能收紧（排除 survey #2c）**：全量 trace 98,827 请求，in+out 最大 996,579、p99.9 963,792、p99 864,977、p50 143,030；>512K 11,093 条（11%）、>768K 2,371 条。survey 里的"最大 49.6 万"来自 702 条抽样。`scripts/trace_isl.py`（subagent 组的嵌套 requests 要递归）。
 - **显存拆账（k90，c30 + DEBUG 日志，只起栈）**：P 每 rank 权重 150.58 GiB、非 torch 24.7 GiB、峰值激活 5.19 GiB、图 0、KV 93.1 GiB；D 权重 150.15 GiB、非 torch 20.4–20.9 GiB、峰值激活 6.06–6.54 GiB、图 4.96 GiB、KV 96.47 GiB。初始化时非 torch 仅 ~4 GiB（HIP 上下文），其余在加载 / profile 阶段出现（RCCL、aiter workspace、Mooncake 等，需逐阶段 rocm-smi 才能再拆，暂缓）。vLLM 提示开图显存估计时 D 的 GMU 0.95 ≈ 无估计时 0.93：D GMU 0.96 可 +~2.9 GiB KV（+3%），b06 的 0.97 曾在运行中 OOM；c896 下 D KV p90 0.868 不受限 → 视 A/020（c928）结果再定。
 - **k04（P Engram 主机行预取，vllm#64500 移植）准备完毕，搁置为保险项**（analysis/p-engram-prefetch.zh-CN.md）：ROCm 路径查表本就在侧流、与层 0 重叠，健康节点暴露 <1 ms（survey 的"3%"是 kernel 占比）；只在内存碎片化慢节点（Engram 14–70 ms）上省 30–70 ms / 满步。实现风险较高（ROCm 上未实测的 Triton 写法、每 rank 8 个 CPU 线程、每步 +208 MB PCIe）。单测下次 burst 顺带跑；仅当某节点 P 满步 / Engram 明显偏慢时做同节点对照。
+
+## 12-02 11:05 B 基线（cr-010-c30-c896-base-1202T0902，crusoe v3-221，作业 377248）：596,246，KFD 撤队列严重
+| | AUS e06b（n10-29 整机独占） | crusoe B 基线（v3-221，同机 pengzhao 4 卡作业） |
+|---|---|---|
+| tok/s/GPU | 685,292 | **596,246**（−13%，跨集群仅参考） |
+| TTFT p50 / p90 | 2.45 / 9.63 s | **7.36 / 23.87 s** |
+| P 节奏（满步 16,384） | ~260 ms | **327 ms**（p90 433） |
+| D 拟合 | 20.1 + 0.237 ms×请求 | 19.2 + 0.277（均 240 请求，85.8 ms） |
+| KFD 撤队列 ≥500 ms | 20 次 / 35.7 s | **2,061 次 / 2,717 s** |
+| 我们 4 个引擎 worker 被撤 | 各 0.10–0.15% | **各 6.1–7.5%，单次最长 21–27 s** |
+| 运行期间页迁移 / 直接规整停顿 / THP 缺页 | 319 万 / 1,937 / 3.1 万 | **1.71 亿 / 169 万 / 204 万** |
+- 机理同 11 月 crusoe（EXPERIMENT 4.11）：同机作业的规整迁移我们进程里剩余的 KFD userptr（小 hipHostMalloc / torch 锁页 / RCCL 等）→ KFD 撤下整个进程的队列并重新校验。大块内存（Engram、UMBP、UVA）已在 HIP VMM。P 每 rank 失去 ~7% 时间 → P 饱和、TTFT ×3。
+- A（v3-059）运行期间页迁移 +2,277 万、规整停顿 +28 万（约 B 的 1/7，仍为 AUS 的 7 倍以上）。
+- **影响**：crusoe 绝对值受同机作业拖累且随时间波动；同队列 A/B 也混入"同机作业强度"噪声 → 每轮必须报告计分窗口内我们进程的撤队列占比（旧 crusoe 验收：<1% 且单次 <5 s，否则不参与比较），并以 P / D 分量指标为主。
+- **处理**：burst3（377662）`HOSTALLOC_LOG=1` 起栈，列出 c30 引擎剩余 userptr（大小 / 来源），逐项移入 HIP VMM；同作业跑 k04 单测。备选（需管理员）：`vm.compact_unevictable_allowed=0` + `instr/mlockall.so`，或整机独占（用户要求 4 卡，暂不走）→ 记入 review R18。
