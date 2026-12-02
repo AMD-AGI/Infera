@@ -12,3 +12,4 @@ entry_main() {
     echo "$(ts) $RUN: engram: $(grep -ahE 'engram' "$d"/analysis/trace-p-*.txt | head -4 | tr -s ' ' | tr '\n' ';')" | tee -a "$W/logs/summary.log"
     return $rc
 }
+# rc=0 node=crsuse2-m2m-v3-059 job=377382 run=cr-A-025-k92-pprof-diag-1202T1333 start=2026-12-02T13:33:27Z min=7

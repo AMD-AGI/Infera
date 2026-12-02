@@ -174,6 +174,11 @@ for l in prefill decode; do
     say "$l: $(grep -aoE 'Found [0-9]+ HCAs?|installTransport, type=[a-z]+|couldn.t load driver[^ ]*|TcpTransport' "$LOG_DIR/$l.log" | sort | uniq -c | tr -s ' ' | tr '\n' ';') graphs: $(tr '\r' '\n' < "$LOG_DIR/$l.log" | grep -aoE 'Graph capturing finished in [0-9]+ secs, took [0-9.]+ GiB|Available KV cache memory: [0-9.]+ GiB' | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
 done
 
+# 12-02 (v3-231): when a NUMA node is short (page cache, co-tenants) the Engram host table silently falls back from HIP VMM
+# to /dev/shm + hipHostRegister: 94 GiB of KFD userptr per leg that any compaction on the node can evict. Not comparable.
+if grep -aq 'Engram host table cannot use HIP VMM' "$LOG_DIR/prefill.log" "$LOG_DIR/decode.log"; then
+    say "INVALID: Engram host table fell back to /dev/shm (KFD userptr): $(grep -ah 'Engram host table cannot use HIP VMM' "$LOG_DIR/prefill.log" "$LOG_DIR/decode.log" | head -1 | cut -c1-220); no AgentX point"; exit 1
+fi
 # The user requires the KV transfer between the legs to run over RDMA (single-node P2D2 included): refuse a deployment
 # whose Mooncake transport is TCP or never found an HCA.
 for l in prefill decode; do

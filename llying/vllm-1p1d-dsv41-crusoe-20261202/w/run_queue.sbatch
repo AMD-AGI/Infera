@@ -43,7 +43,9 @@ if (( cache > ${PRIME_ABOVE_GB:-500} )); then
     others=$(squeue -w "$(hostname -s)" -h -o %i 2>/dev/null | grep -vcx "$JOB")
     keep=300
     echo "-- $(ts) page cache ${cache} GB -> node_prime (keep ${keep} GB free, other jobs ${others})"
-    bash scripts/node_prime.sh "$keep" > "logs/job-$JOB-prime.log" 2>&1
+    # In a container, not bounded by the job cgroup: the in-job toucher is capped at 1000 GB and left 729 GB of page cache
+    # on v3-231; the first rounds on crusoe nodes then ran with P 25-29% slower (A / B baselines, 12-02).
+    bash scripts/node_prime_ctr.sh "$keep" > "logs/job-$JOB-prime.log" 2>&1
     tail -3 "logs/job-$JOB-prime.log"
 fi
 ((${NODE_BENCH:-1})) && { PAIRS="$PREFILL_GPUS $DECODE_GPUS" GEMM_GPUS="$PREFILL_GPUS,$DECODE_GPUS" bash scripts/node_bench.sh "logs/job-$JOB-bench.txt"; grep -E "GB/s|TFLOP" "logs/job-$JOB-bench.txt" | head -12; }
