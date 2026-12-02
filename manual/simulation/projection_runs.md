@@ -292,6 +292,20 @@ rocm-smi CSV logs work too; with one log per host, GPU ids are prefixed with the
 file name. Point `INFERASIM_POWER_PROFILE_DIR` at the fitted YAMLs, or list them
 under `power.profile_files`.
 
+A power limiter also lowers the memory and fabric clocks. A profile with a
+`memory_throttle` section models them as one memory level per pool, from 1
+(top) to 0 (lowest): the memory-bound share of a phase slows as the level falls
+and the board draws less, so a decode pool has a lower floor and a prefill pool
+gets the saved watts as core clock. The level a limited pool holds follows its
+average HBM activity and the depth of the cap; the solution reports it as
+`memory_level`. When the log has the memory and fabric clocks (`uclk` / `fclk`
+columns) and they move between their lowest and top settings, `power-fit`
+writes the section: the power saved at the lowest level, and the level held by
+GPUs at their power limit under workloads that differ in HBM activity. The
+rate of memory-bound work at the lowest level is not in power telemetry; time
+a copy at both levels and pass the ratio with `--memory-speed-min`. A profile
+without the section keeps the level at 1.
+
 `power-sample` also reads the firmware's throttle counters at both ends of the
 load window and prints, per GPU, the share of the window the clock was held
 down by the power limit and by temperature (`Throttle GPU 3: Throttled: power

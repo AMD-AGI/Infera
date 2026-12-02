@@ -112,6 +112,15 @@ def add_power_fit_args(parser) -> None:
         default="auto",
         help="Fit the frequency exponent (auto: only if the clock varies in the log).",
     )
+    parser.add_argument(
+        "--memory-speed-min",
+        type=float,
+        default=None,
+        help=(
+            "Rate of memory-bound work with the memory and fabric clocks at their lowest over the top\n"
+            "(a copy timed at both). Used when the log has those clocks and they move.\n"
+        ),
+    )
     window = parser.add_mutually_exclusive_group()
     window.add_argument(
         "--window",
@@ -232,7 +241,11 @@ def run_power_fit(args) -> int:
         )
     fit_alpha = {"auto": None, "yes": True, "no": False}[args.fit_alpha]
     report = fit_power_profile(
-        samples, base, matrix_utilization=args.matrix_utilization, fit_alpha=fit_alpha
+        samples,
+        base,
+        matrix_utilization=args.matrix_utilization,
+        fit_alpha=fit_alpha,
+        memory_speed_min=getattr(args, "memory_speed_min", None),
     )
     write_profile_yaml(report.profile, args.out, arch=args.gpu_arch or base.name)
     if args.json:
@@ -246,6 +259,8 @@ def run_power_fit(args) -> int:
         print(
             f"  idle {p.idle_w:.1f} W, alpha {p.alpha:.2f}, coefficients {p.coefficients.as_dict()}"
         )
+        if p.memory is not None:
+            print(f"  memory clocks: { ({k: round(v, 3) for k, v in p.memory.as_dict().items()}) }")
         print(f"  RMSE {report.rmse_w:.1f} W, MAPE {report.mape * 100:.1f}%")
         print(
             f"  fitted: {', '.join(report.fitted)}; kept from base: {', '.join(report.kept) or '-'}"
