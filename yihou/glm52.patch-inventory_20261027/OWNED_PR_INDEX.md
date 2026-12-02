@@ -1,6 +1,6 @@
 # Owned PR index for the upstreaming target repositories
 
-Checked: 2026-12-02T15:12:55.480680+00:00. Author: `dorado269`.
+Checked: 2026-12-02T18:09:34.784169+00:00. Author: `dorado269`.
 
 **67 PRs: 12 open (7 ready / 5 draft), 33 merged, 22 closed unmerged.** Full actionable public handoff: [PR_HANDOFF.md](PR_HANDOFF.md). External authors are excluded from these counts.
 

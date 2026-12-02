@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-02T15:12:55.480680+00:00",
+  "checked_at_utc": "2026-12-02T18:09:34.784169+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -23,8 +23,8 @@
       "baseRefOid": "c876f6937ab2af7a523b92ee800843ed47c3e617",
       "headRefName": "yihou/dsv41-mi355x-release-pd-c768-cookbook",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1186,10 +1186,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-02T12:13:10Z",
+      "updatedAt": "2026-12-02T15:13:15Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "97f237be6d0bc9ddf6539ee04a19db7bebdee40b",
+      "headRefOid": "60a9a798fcc98b7e8c769eb91203197680899409",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -1378,8 +1378,9 @@
       ],
       "unresolved_review_threads": 1,
       "latest_check_counts": {
+        "CANCELLED": 1,
         "FAILURE": 9,
-        "QUEUED": 2,
+        "QUEUED": 1,
         "SKIPPED": 50,
         "SUCCESS": 75
       },
@@ -4260,7 +4261,7 @@
         "login": "YAMY1234",
         "name": "YAMY"
       },
-      "updatedAt": "2026-12-01T22:35:16Z",
+      "updatedAt": "2026-12-02T16:13:06Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "b2bab60f9840387b970ada19eca3c7b59444463c",
@@ -4365,9 +4366,9 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "QUEUED": 4,
+        "QUEUED": 3,
         "SKIPPED": 83,
-        "SUCCESS": 88
+        "SUCCESS": 90
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/42163/checks"
     },
@@ -4392,8 +4393,8 @@
       "baseRefOid": "2ccbdab65fb1fb4dab302f823b78cc575723d19b",
       "headRefName": "fix/eager-idle-active-attention-backend",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -5616,8 +5617,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
