@@ -29,6 +29,10 @@
    **约 1/4 的 decode KV 被不产出 token 的请求占着**。到 C112 时，多出来的 lane 没有变成在跑的请求（中位仍 49），全部堆在 prefill 排队（86%）和预分配等待（2.6 → 7.4）里。
    [S-RESULT §4.8、S-BOTTLENECK-PP8 §4b 第 2 条]
    vLLM 走串行下发：router 等 prefill 回复后才把请求发给 decode，decode 收到后才分配 KV、拉取（约 0.5 s），所以 decode KV 只给"马上要 decode 的请求"用。
+   **sglang 自己有同样机制的晚分配**：`--disaggregation-decode-allocation-policy prefill_complete`（v0.5.21 起）。10 月实测三次，结论是"收益约为零"，
+   原因是整段 KV 传输进了关键路径，当时单请求约 1.4 GB/s，传输从 2.6 s 涨到 4.7 s。详见 3.3 节。
+   现在的条件变了：同节点 RDMA 回环、Mooncake 修复之后，传输快得多；vLLM 承担的是同样的整段传输，在 C152 也成立。所以值得在 P4D4 上重测。
+   但它**目前不允许 PP prefill**，而 P4D4 的 prefill 正是 PP4，所以不能直接打开。
 3. **vLLM 的其余结构性优势**：
    - decode KV 池更大：每 rank 3,490,880 token，sglang 3,093,376，多 **+12.9%**。来源是目标层 dense 在线 FP8（+8.1%）、MXFP4 indexer K cache（+2.9%）、decode 激活预留缩小（+6.3%）。
    - MTP 草稿 4：+1.2%。
@@ -45,6 +49,8 @@
 6. **优先级**（第 5 节）：
    - 第一步，先补一次 sglang P4D4 C104 的 prefill trace（PP 各级），以及一次 decode KV 占用拆解。sglang 侧从没做过 prefill trace。
    - 第二步，decode 晚分配。它是唯一能解开并发上限的结构项，没有它，其他项的收益都会被 C104 的天花板吃掉。
+     先用便宜的方法验证传输代价：量现在 P4D4 的单请求传输时间，并在非 PP 的 prefill 形态上直接 A/B `prefill_complete`。
+     再决定是让 `prefill_complete` 支持 PP，还是做"prefill 开算时才握手"的折中方案（3.3 节）。
    - 第三步，并行做 decode 的 FP4 dispatch、MXFP4 indexer、dense FP8（快 GEMM 路径）、K4、MLA absorb BMM 表（已调好但没进 kit）。
    - 最后，用加并发来兑现前面几步的收益。
 
@@ -194,19 +200,57 @@
 - 结果：vLLM C104 时 decode KV 平均只用 64%（p90 83%），才有把并发推到 C152 的余量（[V-opt HANDOFF 00000]）。
   到 C152 时，decode KV 平均 87%，prefill 算力也到顶，两者同时饱和（[V-opt] 总览 11-26 18:25、a53）。
 
-### 3.3 移植方案（sglang 侧，按改动量从小到大）
+### 3.3 sglang 已有的晚分配 `prefill_complete`：之前的实测、为什么当时没收益、为什么值得在 P4D4 上重测
+
+**机制**：sglang v0.5.21 起有 `--disaggregation-decode-allocation-policy {early,prefill_complete}`，默认 early，两个角色都要设。
+- prefill_complete 走 optimistic prefill：prefill 不等 decode 分配就开算，算完 `mark_prefill_complete()`，再等 decode 分到 KV 后把整段 KV 推过去。
+- decode 只在 prefill 算完后才分配 KV。
+- 和 vLLM 串行下发、ATOM 的 router（`http_pd_router.rs` await prefill）是同一类做法。
+- 限制（`srt/arg_groups/pd_disaggregation_hook.py` `_validate_prefill_complete`、`disaggregation/common/conn.py`）：
+  - prefill HiCache 只能是不带 storage 的 L2 write_back；
+  - 不支持 decode radix / decode HiCache；
+  - **不支持 PP prefill 和 DCP decode**；
+  - 对 DP attention 的校验有 bug（用 `dp_size` 而不是 `attn_dp_size`），要打一行补丁：`yihou/glm52.v0521-prefill-complete.packup_20261014/patches/0001-pcomplete-attndp-validation.diff`。
+
+**之前的三次实测**（都在 sglang 分支）：
+
+| 时间 / 形态 | 结果 | 来源 |
+|---|---|---|
+| 10-13 yihou，1P1D（TP4 / DPA4 prefill + TP4 / DPA4 decode），C48，K5 | A/B 符号不一致：冷 −5.6%、热 +4.4%（各一次）；decode 的预分配占用 0.22 → 0.09、等传输 3.8–4.1 → 1.6。C48 时 decode KV 本来就不紧 | `yihou/glm52.v0521-prefill-complete.packup_20261014/README.md` |
+| 10-15 llying，3P1D（TP4 prefill × 3 + TP8 decode），C192（`t8-pcwb`） | HiCache 一致性检查没过（检查本身有设计缺陷），随后节点不可用，**没有吞吐数据** | `llying/3p1d-tp4-tp8-v0521-20261012/operations/STATUS.zh-CN.md` 10-15 |
+| 10-20 llying，AUS 2P1D（TP4 prefill × 2 + TP8 decode），C192（E9 `a1-pcwb`） | **32,339，比同并发 early（33,698）低 4.0%**。设计效果达到了：每 rank 等传输 7.6 → 2.2、KV > 90% 的时间 62% → 10%、在跑 +13%；但整段 6.7 GB KV 传输进了关键路径（2.6 → 4.7 s，单请求约 1.4 GB/s），省下的 bootstrap + 分配等待约 4.8 s 被抵消大半。扣掉当时 decode"冷启动"（后来查明是 prefill 没开 MTP）后估约 34,100，≈ early C192 +1%、early C176 −4% | `llying/2p1d-aus-v0521-20261019/RESULT.zh-CN.md` §2.10–2.13 |
+
+当时的结论（`llying/dcp4-improve-20261023/README.zh-CN.md` 5.C）："晚分配已实测收益约为零，除非传输明显变快，不再作为方向"。之后 v0.5.22 的配置保留 early。
+
+**为什么现在值得在 P4D4 上重测**：
+1. **它的代价是传输时间，而传输已经快得多。**
+   - E9 时单请求约 1.4 GB/s，整段传输 4.7 s。
+   - 现在 P4D4 是同节点 RDMA 回环，用了 `MC_DISABLE_HIP=1` 和 Mooncake dest-local rail 等修复。sglang 自己在 4+4 上测的 transfer_kv p50 约 1.0–1.1 s（跨节点，每次约 20 GiB/s）。
+   - vLLM 同节点每段（每个 PP 级一段）约 8 GB/s、平均 0.2 s，4 段并行；拉取约 0.48 s，加上等 KV 空间约 0.17 s。
+   - 按这个速度，晚分配加到关键路径上的只有约 0.5–1 s，不是 2.1 s。`dcp4-improve` 5.C 当时也写了"传输快很多时晚分配的代价会变小（推测，未实测）"。
+2. **vLLM 就是在承担同样的代价**：Mooncake 不逐块发送，prefill 算完后整段传，但在 C152 仍然成立。vLLM C104 的 TTFT 均值 2.1 s，其中拉取约 0.5 s。
+3. **P4D4 C104 正处在晚分配该起作用的状态**：decode KV 是约束（等传输约 17、在跑约 49），而 decode 每步还有余量（vLLM 在同样的 4 卡 decode 上跑到 C152）。
+   E9 那次 2P1D C192 的 decode 每步已经走平（ITL 20 ms），多装进来的请求换不来多少输出。
+   3P1D 的分析（`3p1d-tp4-tp8-v0521-20261012/RESULT.zh-CN.md` §4.7）也写明它的适用场景是"decode KV 是约束，且有相当比例被等传输的请求占着"。
+4. **这三次都不是在当前栈上测的**：
+   - 那时还没有 K3 + KF + #48302 + E1 / E10；
+   - 10-13 和 10-20 两次 prefill 都没带 MTP 参数（草稿层读未初始化的 KV，decode 慢 12–16%）；
+   - 都是 TP4 prefill，不是 PP4。
+
+**移植方案**（按改动量从小到大）：
 
 | 方案 | 做法 | 风险 / 代价 |
 |---|---|---|
-| **S1 router 晚发 decode（近似）** | Infera router 继续并发下发 prefill；对 decode 的请求，等 prefill 报告"该请求已进入计算"（或排在前 N 个）之后再发。只改 Infera，不改 sglang。sglang 的 bootstrap 握手时机随 decode 收到请求的时间推后 | prefill 的 bootstrap 队列会等 decode 来握手，prefill 侧需要看得到"排在队首但没握手"的请求（现在的 bootstrap 队列在 waiting 之前，需要确认 sglang prefill 的 bootstrap 队列是否会阻塞后续请求的计算） |
-| **S2 prefill 先算、后握手（真正的晚分配）** | sglang prefill 的状态机从"bootstrap → waiting → forward → inflight 传输"改为"waiting → forward → KV 留在 prefill 的 radix / HiCache 里 → bootstrap → 传输"。decode 收到请求后先注册，等 prefill 通知"已算完"再预分配 | 要改 sglang `disaggregation/prefill.py` / `decode.py` 和 Mooncake 推送的时序。PP 下需要配合 pp-chunk-wait 的事件。KV 已经在 prefill 的 radix 里（有 HiCache），所以"保持"几乎不额外占显存 |
-| **S3 复活 yihou 的 `prefill_complete`** | 10-13 试过"晚分配 decode"，结果 ±5% 不一致，PP > 1 时放弃（`yihou/glm52.v0521-prefill-complete.packup_20261014`） | 那时 decode 还不是瓶颈（C48 时代）、PP4 还没上；要先查清它在 PP 下为什么不能用 |
-| S4 只给 decode 更多 KV（不改时序） | 4.3 / 4.4 节的 dense FP8、MXFP4 indexer、降低 decode 激活预留 | 只能把上限推后约 10–15%，不解决"排队请求占 KV" |
+| **L0 先量代价（不改代码）** | (a) 从现有 P4D4 C104 日志统计单请求 transfer_kv 时间与字节数（同节点 RDMA）；(b) 在当前栈上用非 PP 的 prefill 形态（4+4，TP4 / DPA4 prefill，约 2.75 req/s）做 early 对 prefill_complete 的同节点成对 A/B，C104 / C120 各一次。prefill_complete 要加 attndp 补丁；两侧都带 MTP 参数 | 只能说明"传输变快后晚分配是否转正"，不能直接给出 PP4 的数 |
+| **L1 prefill 开算时才握手（折中）** | 保留 early 的"边算边传"，只是 decode 预分配推迟到 prefill 把该请求排进第一个 chunk 的时候，不在请求一到就预分配。decode 占 KV 的时间从"排队 + 计算 + 传输"缩到"计算 + 传输"，传输仍与计算重叠。实现可以在 Infera router（等 prefill 报告该请求开算后再发 decode），也可以在 sglang prefill（bootstrap 推迟到调度时） | prefill 的 bootstrap 等待会出现在开算前，需要确认 sglang prefill 在等握手时不卡住同批其他请求；PP 下开算到首块发出之间的时间更长 |
+| **L2 `prefill_complete` 支持 PP prefill** | 去掉 PP 限制：PP 各级算完后都要先保存自己那段层的 KV，等 decode 分配好再推（KV 本来就在 prefill 的 radix / HiCache 里，"保存"几乎不额外占显存）；要与 pp-chunk-wait 的事件、HiCache write_back 淘汰配合 | 改 sglang PD 时序；需要门禁（长上下文、乱码）；可作为 sglang 上游 PR |
+| L3 只给 decode 更多 KV（不改时序） | 4.3 / 4.4 节的 dense FP8、MXFP4 indexer、降低 decode 激活预留 | 只能把上限推后约 10–15%，不解决"排队请求占 KV" |
 
-**估计收益**：
-- 等传输的请求从约 17 降到"拉取中"的约 2–4（vLLM 的量级），相当于 decode 有效 KV 多出约 20–25%。
-- 按 vLLM 的并发曲线（C104 → C136：+13.8%，草稿 4），**单这一项让峰值并发上移到 C120–C136，约 +8–15%**。
-- 前提是 prefill 跟得上（第 4.7 节）。vLLM 在 C152 也是 prefill 先到顶。
+**估计收益（不确定性大）**：
+- 理想情况下，等传输的请求从约 17 降到个位数，相当于 decode 有效 KV 多出约 20–25%。
+- 按 vLLM 的并发曲线（C104 → C136：+13.8%，草稿 4），峰值并发上移到 C120–C136，约 +8–15%。
+- **要减掉整段传输进关键路径的代价**：每 1 s TTFT 约 −3% 吞吐（vLLM 的经验值；sglang 侧有"TTFT −14% 只 +0.7%"的弹性，更低）。传输 0.5–1 s 时约 −1.5–3%。
+- 净值约 **+5–12%**，前提是 prefill 跟得上（4.7 节）。L0 的结果决定这一项是否继续投入：如果非 PP 形态上 prefill_complete 在 C120 仍不比 early 好，就降级为 L3。
 
 ---
 
@@ -222,7 +266,7 @@
 
 | # | 项 | vLLM 实测 | sglang 现状 | 估计（sglang） | 数值 | 工作量 |
 |---|---|---|---|---|---|---|
-| 1 | **decode 晚分配 / 串行下发**（第 3 节） | 隐含在 C104 → C152 的 +18% 里 | 没有；`prefill_complete` 10-13 放弃 | 峰值并发上移，**+8–15%** | 不改 | S1 小 / S2 中（1–2 周） |
+| 1 | **decode 晚分配 / 串行下发**（第 3 节） | 隐含在 C104 → C152 的 +18% 里 | 有 `prefill_complete`，但**不支持 PP prefill**；10 月三次实测约为零（E9 2P1D C192 −4%，当时传输 1.4 GB/s 进关键路径） | 峰值并发上移，扣传输代价后净 **+5–12%**（不确定） | 不改 | L0 很小 / L1 小–中 / L2 中（1–2 周） |
 | 2 | **加并发到新拐点**（C120–C144） | +6.9% / +6.4% / +3.8%（C120 / C136 / C152） | C112 −2.2% | 依赖 1、3、4、7 | 不改 | 只是扫点 |
 | 3 | **目标层 dense 在线 FP8（快 GEMM 路径）** | +3.2%（成对），KV +8.1%，步长 −6% | 测过：53,176 对 53,209，**无收益**（FP8 GEMM 小 M 只有 1.8 TB/s、激活量化 +1.08 ms） | KV +7.7%；换到 hipBLASLt 路径后步长 −1–2 ms。+2–4% | **改**（目标层，eval） | 中 |
 | 4 | **MXFP4 indexer K cache（目标层）** | +1.3%，KV +2.9%，上下文斜率降低 | 没有（草稿 MXFP4 测过，中性，那是另一回事） | decode −0.5–1 ms + KV +3% + prefill indexer 读的字节减半。+1–3% | **改**（目标层，eval；草稿层必须保持 FP8） | 中（aiter 有 `paged_mxfp4_mqa_logits`） |
@@ -325,7 +369,7 @@
 |---|---|---|
 | P0 诊断（1–2 天） | (a) sglang P4D4 C104 prefill 4 级 trace + decode KV 占用拆解（在跑 / 等传输 / 等预分配）；(b) 加 KFD 撤队列遥测（第 13 项）；(c) KF top-k 溢出检查（第 11 项） | 定下 4.7 节的两种解释；确认 KF top-k 是否有不精确的行 |
 | P1 便宜项（2–3 天） | MLA absorb 表（第 12 项）、K4 扫 C104 / C120（第 8 项）、DP 权重分段（第 14 项）、decode 显存账（第 9 项） | C104 约 +1.5–3% |
-| P2 晚分配（1–2 周） | 第 1 项 S1 → S2；做完后扫 C104–C144（第 2 项） | 峰值并发上移，**+8–15%**；decode 在跑数随并发上涨，等传输降到个位数 |
+| P2 晚分配（L0 2 天，L1 / L2 1–2 周） | 第 1 项：先 L0（量传输时间 + 非 PP 形态上 early 对 prefill_complete 成对）；转正再做 L1 或 L2；做完后扫 C104–C144（第 2 项） | 峰值并发上移，净 **+5–12%**；decode 在跑数随并发上涨，等传输降到个位数 |
 | P3 decode 每步（并行，1–2 周） | FP4 dispatch + 打包 AG（第 5 项）、aiter asm sparse MLA（第 6 项） | 步长 −3.5–5.5 ms（−8–13%），+3–5%；高并发更多 |
 | P4 改数值（并行，需 eval） | dense FP8 走 hipBLASLt（第 3 项）、MXFP4 indexer 目标层（第 4 项）；全量 GSM8K + 长上下文 needle + InferenceX eval | KV +10%，步长再 −1–2 ms，+3–6% |
 | P5 收尾 | 在新的拐点上重扫 Pareto；按 InferenceX 规则把草稿改回发布精度出对外点 | 对外点与最高点分开报 |
@@ -345,7 +389,8 @@
    两边对同一条规则的理解不一致，要先统一。这决定 vLLM 70k 本身是否合规，也决定 sglang 能否用 HiCache 500 GB（+1.7%）。
 2. **对外口径**：sglang 53,460 含 FP8 草稿 MoE，合规值是 52,830。vLLM 70k 的草稿是发布精度。合规对比是 **52.8k 对 70.4k（+33%）**。
 3. **改数值项（第 3 / 4 项）是否在 sglang 上做**：vLLM 上已经按"eval 通过即采用"的规则做了。
-4. **晚分配（第 1 项 S2）要改 sglang 的 PD 时序**，是否作为上游 PR 推进（vLLM 侧的 #256 / serial 是 Infera 侧改动）。
+4. **晚分配**：sglang 已有 `prefill_complete`，10 月判为"收益约为零"后放弃。是否按 3.3 节重新评估（L0 只需两天）；
+   如果转正，是在 sglang 里让它支持 PP prefill（L2，可作为上游 PR），还是在 Infera router 做折中（L1）。vLLM 侧的串行下发是 Infera 侧改动（#256）。
 
 ---
 
