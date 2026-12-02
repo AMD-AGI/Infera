@@ -19,11 +19,12 @@
 | k04 | P Engram 主机行预取 | crusoe | 搁置（单测：EARLY=1 更差） | |
 | k05 | k01 + k02 | crusoe | 筛选完成（A/070 @ c896、D/030 @ c928） | 窗口 +2.0%（v3-059 c896）/ +1.2%（v3-018 c928），TTFT p90 −40%+；新基础候选，正式确认待排 |
 | k06 | decode GMU 0.96 @ c928 | crusoe | 放弃（D/020，v3-018） | 窗口 −0.3%：D KV +3% 但 c928 下 D 受每步计算限制（~350 请求 / rank） |
-| c32 | D 单 kernel top-k（vllm#65742） | crusoe | 进行中（crusoe 队列 A/080 @ c896（v3-059）+ D/040 @ c928（v3-018），与 c33 合测为 k07，12-02 15:55 UTC） | 单测 PASS（v3-199）：每步 −0.24~−0.26 ms |
-| c33 | D FlyDSL sparse MLA（vllm#68996） | crusoe | 进行中（crusoe 队列 A/080 @ c896（v3-059）+ D/040 @ c928（v3-018），与 c32 合测为 k07，12-02 15:55 UTC） | 单测 PASS（v3-199，FlyDSL 0.4.2 可编译）：每步 −0.49 ms @1300 行 ~ −0.81 ms @2048 行；比 Triton 更接近 fp64 |
+| c32 | D 单 kernel top-k（vllm#65742） | crusoe | 完成（与 c33 合为 k07：D/040 c928、A/080 c896） | 有效：窗口 +1.0%（v3-018 c928）/ +0.9%（v3-059 c896），D 步 −1.2 ms；纳入 k09 |
+| c33 | D FlyDSL sparse MLA（vllm#68996） | crusoe | 完成（与 c32 合为 k07） | 有效（同上）；FlyDSL 0.4.2 可编译；纳入 k09 |
 | OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定 | AUS | 计划（不占位） | |
 | k03 | UMBP touch_gpu_hits（vllm#70776） | crusoe | 放弃 | 镜像 MoRI 1.2.3.post1 无 batch_touch，补丁自动关闭 |
 | --max-model-len 收紧 | survey #2c | crusoe | 放弃 | 全量 trace in+out 最大 996,579，>512K 占 11% |
 | k08 | decode FULL 图捕获上限 1728 → 2304 token（k=4 覆盖 345 → 460 请求）@ c928 | crusoe | 进行中（crusoe 队列 D/045 @ c928（v3-018），12-02 20:45 UTC） | |
+| k09 | k05（k01 + k02，P 侧）+ k07（c32 + c33，D 侧）正式 3600 s 确认 | crusoe | 进行中（crusoe 队列 A/100 @ c896（v3-059），12-02 23:35 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录 | 无人 | 待用户确认规则 | |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
