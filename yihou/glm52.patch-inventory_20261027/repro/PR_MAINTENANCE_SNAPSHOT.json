@@ -1,12 +1,12 @@
 {
-  "checked_at_utc": "2026-12-02T09:10:33.317837+00:00",
+  "checked_at_utc": "2026-12-02T12:12:52.259100+00:00",
   "author": "dorado269",
   "prs": [
     {
-      "repo": "AMD-AGI/Infera",
-      "number": 259,
-      "url": "https://github.com/AMD-AGI/Infera/pull/259",
-      "title": "feat(agent_sys/skills): add experiment-result-packup, installed by default",
+      "repo": "sgl-project/sglang",
+      "number": 54695,
+      "url": "https://github.com/sgl-project/sglang/pull/54695",
+      "title": "[Doc] [AMD] cookbook: Add DeepSeek-V4.1-Flash release PD on MI355X",
       "state": "OPEN",
       "isDraft": false,
       "owned": true,
@@ -16,15 +16,137 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-02T08:04:32Z",
+      "updatedAt": "2026-12-02T12:09:41Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "a12e7a476f7161d26660627de8e59e3d98db59d3",
-      "baseRefOid": "3528a242d9b04d0c503f415b9dc603cc02c244bd",
+      "headRefOid": "ef3a218c34ffc17ec0787af841a3f1a39007e2d0",
+      "baseRefOid": "c876f6937ab2af7a523b92ee800843ed47c3e617",
+      "headRefName": "yihou/dsv41-mi355x-release-pd-c768-cookbook",
+      "baseRefName": "main",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "labels": [
+        {
+          "id": "LA_kwDOLCAjRs8AAAABfbLsmQ",
+          "name": "documentation",
+          "description": "Improvements or additions to documentation",
+          "color": "0075ca"
+        }
+      ],
+      "assignees": [],
+      "reviewRequests": [
+        {
+          "__typename": "User",
+          "login": "wisclmy0611"
+        },
+        {
+          "__typename": "User",
+          "login": "zijiexia"
+        },
+        {
+          "__typename": "User",
+          "login": "JustinTong0323"
+        },
+        {
+          "__typename": "User",
+          "login": "sogalin"
+        }
+      ],
+      "unresolved_review_threads": 0,
+      "latest_check_counts": {
+        "NEUTRAL": 1,
+        "SKIPPED": 38,
+        "SUCCESS": 12
+      },
+      "checks_url": "https://github.com/sgl-project/sglang/pull/54695/checks"
+    },
+    {
+      "repo": "SemiAnalysisAI/InferenceX",
+      "number": 5345,
+      "url": "https://github.com/SemiAnalysisAI/InferenceX/pull/5345",
+      "title": "[AMD][AgentX] Add DeepSeek-V4.1-Flash MI355X release PD c768 / [AMD][AgentX] 新增 DeepSeek-V4.1-Flash MI355X release PD c768",
+      "state": "OPEN",
+      "isDraft": false,
+      "owned": true,
+      "author": {
+        "id": "U_kgDOETNnUQ",
+        "is_bot": false,
+        "login": "dorado269",
+        "name": ""
+      },
+      "updatedAt": "2026-12-02T12:10:54Z",
+      "mergedAt": null,
+      "closedAt": null,
+      "headRefOid": "aa539923deff19d6b4aabd01b45ec848e9b77554",
+      "baseRefOid": "13b95ef5633dcbb55517a81babfda380e608e2b9",
+      "headRefName": "yihou/mi355x-dsv41flash-sglang-release-pd-c768",
+      "baseRefName": "main",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
+      "reviewDecision": "",
+      "labels": [
+        {
+          "id": "LA_kwDOPLfvps8AAAACnJXEsg",
+          "name": "full-sweep-fail-fast",
+          "description": "Full sweep with canary gate; first failure cancels the rest of that matrix (recommended)",
+          "color": "39FB34"
+        }
+      ],
+      "assignees": [],
+      "reviewRequests": [
+        {
+          "__typename": "User",
+          "login": "billishyahao"
+        },
+        {
+          "__typename": "User",
+          "login": "chunfangamd"
+        },
+        {
+          "__typename": "User",
+          "login": "seungrokj"
+        },
+        {
+          "__typename": "User",
+          "login": "1am9trash"
+        },
+        {
+          "__typename": "User",
+          "login": "zijiecode"
+        }
+      ],
+      "unresolved_review_threads": 0,
+      "latest_check_counts": {
+        "IN_PROGRESS": 3,
+        "SKIPPED": 2,
+        "SUCCESS": 6
+      },
+      "checks_url": "https://github.com/SemiAnalysisAI/InferenceX/pull/5345/checks"
+    },
+    {
+      "repo": "AMD-AGI/Infera",
+      "number": 259,
+      "url": "https://github.com/AMD-AGI/Infera/pull/259",
+      "title": "feat(agent_sys): one Claude Code installer for skills and o11y; experiment-result-packup skill; README tutorial",
+      "state": "OPEN",
+      "isDraft": false,
+      "owned": true,
+      "author": {
+        "id": "U_kgDOETNnUQ",
+        "is_bot": false,
+        "login": "dorado269",
+        "name": ""
+      },
+      "updatedAt": "2026-12-02T11:37:18Z",
+      "mergedAt": null,
+      "closedAt": null,
+      "headRefOid": "6d69d1f086189f564520c25fa9b94a1483b83888",
+      "baseRefOid": "d144ac1f4830410ab879566bbd13e402364fcb80",
       "headRefName": "dev/yihou/agent_sys/experiment_packup_skill",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -44,8 +166,9 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
+        "FAILURE": 1,
         "QUEUED": 7,
-        "SUCCESS": 9
+        "SUCCESS": 8
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/259/checks"
     },
@@ -131,7 +254,7 @@
       "url": "https://github.com/sgl-project/sglang/pull/54588",
       "title": "[Fix] [AMD] engram: Allocate rank-local host shards in HIP GTT",
       "state": "OPEN",
-      "isDraft": true,
+      "isDraft": false,
       "owned": true,
       "author": {
         "id": "U_kgDOETNnUQ",
@@ -139,15 +262,15 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-02T05:17:34Z",
+      "updatedAt": "2026-12-02T10:39:04Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "bbb1e729f9f879db37bb424b615075af5035d50c",
       "baseRefOid": "fcf43983d947ed7fbc1fd6d518c7a5c5c12b5f1d",
       "headRefName": "yihou/rocm-engram-gtt",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -164,13 +287,90 @@
         }
       ],
       "assignees": [],
-      "reviewRequests": [],
+      "reviewRequests": [
+        {
+          "__typename": "User",
+          "login": "merrymercy"
+        },
+        {
+          "__typename": "User",
+          "login": "Ying1123"
+        },
+        {
+          "__typename": "User",
+          "login": "hnyls2002"
+        },
+        {
+          "__typename": "User",
+          "login": "xiezhq-hermann"
+        },
+        {
+          "__typename": "User",
+          "login": "hanming-lu"
+        },
+        {
+          "__typename": "User",
+          "login": "yizhang2077"
+        },
+        {
+          "__typename": "User",
+          "login": "hzh0425"
+        },
+        {
+          "__typename": "User",
+          "login": "ispobock"
+        },
+        {
+          "__typename": "User",
+          "login": "alphabetc1"
+        },
+        {
+          "__typename": "User",
+          "login": "huangtingwei9988"
+        },
+        {
+          "__typename": "User",
+          "login": "Fridge003"
+        },
+        {
+          "__typename": "User",
+          "login": "HaiShaw"
+        },
+        {
+          "__typename": "User",
+          "login": "ch-wan"
+        },
+        {
+          "__typename": "User",
+          "login": "BBuf"
+        },
+        {
+          "__typename": "User",
+          "login": "Edwardf0t1"
+        },
+        {
+          "__typename": "User",
+          "login": "wisclmy0611"
+        },
+        {
+          "__typename": "User",
+          "login": "zijiexia"
+        },
+        {
+          "__typename": "User",
+          "login": "JustinTong0323"
+        },
+        {
+          "__typename": "User",
+          "login": "sogalin"
+        }
+      ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 1,
+        "FAILURE": 2,
         "NEUTRAL": 1,
-        "SKIPPED": 37,
-        "SUCCESS": 12
+        "SKIPPED": 67,
+        "SUCCESS": 19
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/54588/checks"
     },
@@ -179,7 +379,7 @@
       "number": 254,
       "url": "https://github.com/AMD-AGI/Infera/pull/254",
       "title": "docs(agent-sys): plan for a unified Claude Code install of skills and o11y plugins",
-      "state": "OPEN",
+      "state": "CLOSED",
       "isDraft": true,
       "owned": true,
       "author": {
@@ -188,15 +388,15 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-11-25T08:32:18Z",
+      "updatedAt": "2026-12-02T10:24:32Z",
       "mergedAt": null,
-      "closedAt": null,
+      "closedAt": "2026-12-02T10:24:32Z",
       "headRefOid": "e551d0f8d2ab2474c9212707cb9efd7b8d24dbe3",
       "baseRefOid": "3528a242d9b04d0c503f415b9dc603cc02c244bd",
       "headRefName": "dev/yihou/agent_sys/install_unify",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -213,7 +413,7 @@
       "number": 69541,
       "url": "https://github.com/vllm-project/vllm/pull/69541",
       "title": "[ROCm][Perf] Skip chunked-context metadata in ROCM_AITER_FA builders whose layers are all sliding-window",
-      "state": "OPEN",
+      "state": "MERGED",
       "isDraft": false,
       "owned": true,
       "author": {
@@ -222,16 +422,16 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-02T07:22:30Z",
-      "mergedAt": null,
-      "closedAt": null,
+      "updatedAt": "2026-12-02T10:52:39Z",
+      "mergedAt": "2026-12-02T10:52:39Z",
+      "closedAt": "2026-12-02T10:52:39Z",
       "headRefOid": "6d943bb4049d16ecf2abdb8a8d200b48c2a37c1f",
       "baseRefOid": "16463f0f386fe6260fb6c0c037f28f687c8a122b",
       "headRefName": "rocm-aiter-fa-skip-swa-chunk-meta",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
-      "reviewDecision": "REVIEW_REQUIRED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
+      "reviewDecision": "APPROVED",
       "labels": [
         {
           "id": "LA_kwDOI7xefs8AAAABbHL0wQ",
@@ -259,9 +459,8 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "PENDING": 1,
         "SKIPPED": 1,
-        "SUCCESS": 102
+        "SUCCESS": 105
       },
       "checks_url": "https://github.com/vllm-project/vllm/pull/69541/checks"
     },
@@ -824,8 +1023,8 @@
       "baseRefOid": "82d51db75150c3d5061784b117e16b2ddd5f7ffb",
       "headRefName": "yihou/kf-gluon-indexer-logits-gfx950",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -987,15 +1186,15 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-02T06:17:40Z",
+      "updatedAt": "2026-12-02T09:10:50Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "6b5e6c1029bbf059bd8482280daf279d7989e80b",
+      "headRefOid": "0e82cdd9db877461ad5bb487bf4e3b7c938c2230",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -1837,11 +2036,11 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-02T06:36:38Z",
+      "updatedAt": "2026-12-02T10:24:34Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "d1645410a659e31f5879ae0bc617c1ce1e225681",
-      "baseRefOid": "18e91d62d52eed0f721d9897622e682849c73aae",
+      "headRefOid": "2b055cbf6f6afeb873b70f485e18663df0df97d8",
+      "baseRefOid": "9faead370bf336a170a6b6c1e87d61b2c795aa5d",
       "headRefName": "fix/offloader-keep-is-shuffled",
       "baseRefName": "main",
       "mergeable": "UNKNOWN",
@@ -1898,10 +2097,9 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 4,
-        "QUEUED": 3,
-        "SKIPPED": 87,
-        "SUCCESS": 64
+        "FAILURE": 1,
+        "SKIPPED": 37,
+        "SUCCESS": 11
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/45484/checks"
     },
@@ -4167,9 +4365,9 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "QUEUED": 6,
+        "QUEUED": 4,
         "SKIPPED": 83,
-        "SUCCESS": 86
+        "SUCCESS": 88
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/42163/checks"
     },
@@ -4194,8 +4392,8 @@
       "baseRefOid": "2ccbdab65fb1fb4dab302f823b78cc575723d19b",
       "headRefName": "fix/eager-idle-active-attention-backend",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
