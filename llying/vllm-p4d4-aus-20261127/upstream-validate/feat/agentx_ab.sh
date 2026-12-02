@@ -4,6 +4,7 @@
 set -uo pipefail
 W=/perf_apps/liyingli/bench_agentx/vllm-p4d4-aus-20261127
 . $W/site/env.sh
+export NODE=$(hostname -s)
 IMG=infera-vllm:nightly-de7cf7f8-C1
 mkdir -p $W/logs/agentx-ab
 docker image inspect $IMG > /dev/null 2>&1 || bash $W/docker/build.sh series-C1.txt $IMG > $W/logs/agentx-ab/build-$(hostname -s).log 2>&1 || { echo "build failed"; exit 1; }
