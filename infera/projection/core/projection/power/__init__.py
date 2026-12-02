@@ -13,6 +13,9 @@ Entry points:
 * :func:`project_power` -- power for one projected iteration (a list of phases).
 * :func:`fit_power_profile` / :func:`load_telemetry` -- calibrate the model to
   measured telemetry.
+* :func:`load_runs` / :func:`run_samples` -- telemetry of several workloads
+  with the rates each achieved, which gives the fit the matrix and memory
+  activity that a raw log lacks.
 * :func:`measure_window` -- validated GPU power and energy over a load window.
 * :class:`ThrottleWindow` -- share of a load window the firmware throttled each
   GPU, by reason (power limit, temperature).
@@ -58,6 +61,12 @@ from infera.projection.core.projection.power.registry import (
     available_power_models,
     get_power_model,
     register_power_model,
+)
+from infera.projection.core.projection.power.runs import (
+    TelemetryRun,
+    load_runs,
+    memory_speed_from_runs,
+    run_samples,
 )
 from infera.projection.core.projection.power.serving import (
     ServingFootprintRecorder,
@@ -131,9 +140,13 @@ __all__ = [
     "fit_memory_policy",
     "fit_power_profile",
     "get_power_model",
+    "load_runs",
     "load_telemetry",
     "load_telemetry_files",
     "make_telemetry_sampler",
+    "memory_speed_from_runs",
+    "run_samples",
+    "TelemetryRun",
     "measure_window",
     "project_power",
     "project_serving_power",

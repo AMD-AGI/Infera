@@ -22,7 +22,11 @@ Board power for a phase at relative clock ``s = f / f_peak`` is::
     P(s) = P_idle + s**alpha * (C_busy*busy + C_matrix*matrix) + C_hbm*hbm' + C_link*link'
 
 where ``hbm'`` and ``link'`` are the memory and link activities after the phase
-has been stretched by the lower clock (same bytes over a longer time).
+has been stretched by the lower clock (same bytes over a longer time).  Below
+the profile's ``clock_knee`` (when it sets one) the clocked factor falls
+linearly with the clock instead of as ``s**alpha``: the supply voltage has
+stopped falling, so only the frequency is left
+(:meth:`GPUPowerProfile.clocked_scale`).
 
 A profile may also describe the memory-side clocks (memory and fabric), which
 a limiter lowers along with the core clock.  Their position is one ``level``
@@ -225,7 +229,7 @@ class ParametricPowerModel:
         )
         hbm_w = c.hbm_w * _clamp01(phase.hbm)
         unclocked = (hbm_w + c.link_w * _clamp01(phase.link)) / stretch
-        power = self.profile.idle_w + (s**self.profile.alpha) * clocked + unclocked
+        power = self.profile.idle_w + self.profile.clocked_scale(s) * clocked + unclocked
         if low > 0.0:
             saved = (
                 mt.idle_drop_w

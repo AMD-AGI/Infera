@@ -292,6 +292,36 @@ rocm-smi CSV logs work too; with one log per host, GPU ids are prefixed with the
 file name. Point `INFERASIM_POWER_PROFILE_DIR` at the fitted YAMLs, or list them
 under `power.profile_files`.
 
+A firmware log says how busy a GPU was. It does not say how much of that time
+went to matrix arithmetic or how much memory traffic the workload moved, and
+those two activities are what separate the terms of the model. To calibrate
+from several benchmarks, give `power-fit` the runs with the rates they achieved:
+
+```bash
+# The benchmark writes {"tflops": ..., "gbps": ...} when it ends
+inferasim power-sample --device 0 1 2 3 --command "python gemm_bench.py --out rates.json" \
+    --rates-file rates.json --precision bf16 --out gemm.jsonl      # writes gemm.window.json
+
+inferasim power-fit --runs gemm.window.json copy.window.json idle.window.json \
+    --gpu-arch mi355x --out mi355x_power.yaml
+```
+
+Each run is a log, its load window, and the FLOP/s (`tflops`) and HBM traffic
+(`gbps`) achieved over the window; divided by the published peak rates they
+give the matrix and HBM activity of every sample. For logs recorded another way,
+list the runs in a JSON or YAML manifest (`runs:` entries with `telemetry`,
+`window`, `tflops`, `gbps`, `precision`, `limit_w`, `per_gpu`, `idle`); one
+firmware log can serve many runs. The runs of one manifest form one group, and
+every group has the same total weight in the fit, so keep one manifest per
+campaign (kernels at the default limit, runs under clock limits, runs under
+lowered caps). A useful set covers an idle GPU, a large and a thin GEMM, a copy
+and a mix of the two, each at several clocks. With runs that reach below about
+40% of the peak clock the fit also sets `clock_knee`: below that clock the
+clocked power falls linearly with the clock, because the supply voltage has
+stopped falling, and a model with one exponent would place the lowest power a
+pool can reach too low. The command prints the mean and worst error of per-run
+average power.
+
 A power limiter also lowers the memory and fabric clocks. A profile with a
 `memory_throttle` section models them as one memory level per pool, from 1
 (top) to 0 (lowest): the memory-bound share of a phase slows as the level falls
@@ -303,8 +333,13 @@ columns) and they move between their lowest and top settings, `power-fit`
 writes the section: the power saved at the lowest level, and the level held by
 GPUs at their power limit under workloads that differ in HBM activity. The
 rate of memory-bound work at the lowest level is not in power telemetry; time
-a copy at both levels and pass the ratio with `--memory-speed-min`. A profile
-without the section keeps the level at 1.
+a copy at both levels and pass the ratio with `--memory-speed-min` (with
+`--runs`, copy runs at both levels give it). Runs whose log lacks the two
+clocks can join a fit in which other runs have them: a GPU at its power limit
+gets the level the fitted policy gives for its cap and HBM activity. Samples
+with one of the two clocks low and the other at the top, which only hand-set
+clock limits produce, are left out. A profile without the section keeps the
+level at 1.
 
 `power-sample` also reads the firmware's throttle counters at both ends of the
 load window and prints, per GPU, the share of the window the clock was held
