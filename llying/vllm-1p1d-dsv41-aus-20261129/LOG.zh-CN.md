@@ -578,3 +578,4 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 | A/140 **k11** | **3 / 2.90** | **723,640（+2.6%）** | **33.7（+4.7%）** | 287 | **75.2 ms（−13.6%）** | **25.9 ms（−2.9%）** | 254 ms | 0.899 | 62 s |
 - 同节点同并发、D 均请求数完全相同，差异只来自 k；D decode-only 拟合 22.1 + 0.226 → 21.9 + 0.186 ms×请求。与事前估算（每 token −2.6~−3%）一致。门禁 gsm8k 0.965、needle 全对；decode `num_speculative_tokens 3`、`synthetic_acceptance_length 2.9`（InferenceX 黄金曲线 thinking_on k=3）。
 - **k11 成为新基础配置**（窗口 762,388 vs k10 734,310，+3.8%）。也高于 k10 @ c960（718,880）。A/150 = k11 @ c960 正式进行中。E 上 k15 / k14 以 k10 为基础验证（交互分析见 08:40），有效项将叠加到 k11 上正式验证。
+- 10:00 **NVFP4 KV（c27 / #57523 `nvfp4_ds_mla`）放弃**（用户确认）：MI355X 原生 FP4 是 MXFP4（e8m0 scale / 32 维），NVFP4 记录（e2m1 + e4m3 scale / 16 维）在 gfx950 上只能靠 Triton + `v_cvt_scalef32_pk_f32_fp4` 软件读写；该格式强制关闭 aiter sparse MLA，与已采纳的 k02（P 融合 RoPE）、c33（D FlyDSL sparse MLA）冲突；规则方面 12-01 核实的"FP4 only if native checkpoint ships it"是 Kimi K3.1 Pro 的策略，DSV4.1 无专门规则（非明令禁止亦无许可）。
