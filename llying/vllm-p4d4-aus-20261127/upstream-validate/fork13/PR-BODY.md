@@ -74,7 +74,7 @@ python3 -m pytest -q -p no:cacheprovider -rf tests/v1/cudagraph/test_cudagraph_m
 - nightly: `10 failed, 47 passed, 19 warnings in 30.85s` (the 9 new cases, and `test_capture_default_model_state_clears_input_ids`)
 - nightly + this PR: `1 failed, 56 passed, 19 warnings in 25.07s` (`test_capture_default_model_state_clears_input_ids`)
 
-`test_capture_default_model_state_clears_input_ids` fails the same way with and without this PR (`VllmConfig` cannot infer the device type in this test environment) and is not touched here. `ruff check` / `ruff format --check` (v0.17.2) pass on the changed files. The new tests are CPU-only (mocked capture and forward context), so they run in existing CI.
+`test_capture_default_model_state_clears_input_ids` fails the same way with and without this PR (`VllmConfig` cannot infer the device type in this test environment) and is not touched here. `ruff check` / `ruff format --check` (v0.17.2) pass on the changed files. The new tests are CPU-only (mocked capture and forward context); `test_aiter_ag_rs_gate.py` is added to the Distributed Comm Ops job (NVIDIA and AMD mirror), the new case in `test_cudagraph_manager.py` runs where that file already does.
 
 ---
 
