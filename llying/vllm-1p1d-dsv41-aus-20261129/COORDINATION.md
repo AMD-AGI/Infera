@@ -28,7 +28,7 @@
 | k09 | k05（k01 + k02，P 侧）+ k07（c32 + c33，D 侧）正式 3600 s 确认 | crusoe | 被 k10 取代（未单独正式跑） | |
 | k10 | k09 + k08（P：k01 + k02；D：c32 + c33 + 图上限 2304） | crusoe | 正式完成 c896 / c928（A/100、A/110）；A/130 c960 正式、E 筛选进行中 | **705,485**（A/110 正式 c928，v3-059，crusoe 最好；同节点 c30 @ c928 680,089，+3.7%）；694,221（c896）；v3-018 c928 筛选 +4.4% |
 | k11 | k10 + DSpark k=3（黄金 AL 2.90；k08 后 D 成本结构变化，重新评估 k）；k10 / k11 @ c960 并发扫描 | crusoe | 进行中（crusoe 队列 E（hyperloom，新节点），12-03 01:45 UTC） | |
-| k12 | k10 + decode prefill-schedule-interval 2 → 1 @ c928 | crusoe | 进行中（crusoe 队列 A/120（v3-059），12-03 03:00 UTC） | |
+| k12 | k10 + decode prefill-schedule-interval 2 → 1 @ c928 | crusoe | 放弃（A/120，v3-059） | 窗口 +0.5%（噪声内），D 等待 / 在跑不变 |
 | k10-AUS | k10 @ c896 在 AUS 复现（跨集群确认；成为 AUS 基线，后续 OffloadingConnector A/B 的 A 侧） | AUS | 进行中（03:35 门禁通过 gsm8k 0.985 后被抢占；37103 重排，拿到节点即重跑，12-03 03:50 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录 | 无人 | 待用户确认规则 | |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
