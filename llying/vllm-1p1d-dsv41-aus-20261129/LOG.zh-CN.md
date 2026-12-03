@@ -600,3 +600,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 
 ## 12-03 11:37 E/050 k14（k10 + prefill 32k 步）@ c960：**P OOM → 放弃**
 - AgentX 第 70 分钟 prefill `HSA_STATUS_ERROR_OUT_OF_RESOURCES` / `hipErrorLaunchOutOfResources`（同 a05 / b06 类显存耗尽）；32k 步的激活加运行时 scratch 超出余量。让出显存需降 P GMU，而 P GPU KV 即本地前缀缓存（本地命中 70%+），不划算。流水线自动重部署重跑一次（预计同样失败，无法中途停止而不丢节点与后续条目）。
+
+## 12-03 12:22 A/160 k18（k11 + k15）@ c992：decode 显存耗尽（AgentX 预热第 46 分钟）
+- decode `hipErrorLaunchOutOfResources` / EngineCore fatal（12:21），同 k14 的 P、b06 的 D 类显存耗尽；流水线自动重部署重跑一次（进行中）。
+- k15 @ c960（E/040，筛选）与 k11 @ c960（A/150，正式）都跑完无异常 → 可能是 k15 在高并发下吃掉了 decode 运行余量（agent 推断"余量不变"待证），或 c992 本身已到 decode 显存极限。
+- 拆分：A/170 改为 **k11 @ c992 正式（不带 k15）**；k11 @ c992 跑通 → 问题在 k15（放宽 max-num-seqs 或回调 decode GMU）；也挂 → c992 已超 decode 显存极限，并发止于 c960。原 A/170（k18 @ c1024）取消。
