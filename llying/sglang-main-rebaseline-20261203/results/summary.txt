@@ -205,3 +205,17 @@
 2026-12-03T22:00:15Z [B0rt-smoke-nohicache] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.277, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.4, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
 2026-12-03T22:00:15Z [B0rt-smoke-nohicache] real accept mean ? over 0 decode log lines
 2026-12-03T22:00:15Z [B0rt-smoke-nohicache] end (199 s since up)
+2026-12-03T22:01:49Z [treecore-repro-pd-kvevents-pp4hicache] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: ; prefill: --tp-size 1 --pp-size 4 --disable-overlap-schedule --chunked-prefill-size 8192 --max-prefill-tokens 8192 --enable-hierarchical-cache --hicache-size 200 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first --kv-events-config {"publisher":"zmq","endpoint":"tcp://*:27998","topic":"kv-events"}; decode: 
+2026-12-03T22:04:46Z [treecore-repro-pd-kvevents-pp4hicache] rust: up in 176 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T22:07:53Z [treecore-repro-pd-kvevents-pp4hicache] {"backend": "rust", "send": 1, "elapsed_s": 179.87, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T22:07:53Z [treecore-repro-pd-kvevents-pp4hicache] {"backend": "rust", "send": 2, "elapsed_s": 6.57, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T22:07:53Z [treecore-repro-pd-kvevents-pp4hicache] {"backend": "rust", "send": 3, "elapsed_s": 0.38, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T22:08:54Z [treecore-repro-pd-kvevents-pp4hicache] rust: servers not up after 51 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T22:08:54Z [treecore-repro-pd-kvevents-pp4hicache] end
+2026-12-03T22:08:55Z [treecore-repro-pd-full] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4; prefill: --tp-size 1 --pp-size 4 --disable-overlap-schedule --chunked-prefill-size 8192 --max-prefill-tokens 8192 --enable-hierarchical-cache --hicache-size 200 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first --kv-events-config {"publisher":"zmq","endpoint":"tcp://*:27998","topic":"kv-events"}; decode: --attn-dp-size 4
+2026-12-03T22:11:40Z [treecore-repro-pd-full] rust: up in 163 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T22:14:46Z [treecore-repro-pd-full] {"backend": "rust", "send": 1, "elapsed_s": 178.59, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T22:14:46Z [treecore-repro-pd-full] {"backend": "rust", "send": 2, "elapsed_s": 6.64, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T22:14:46Z [treecore-repro-pd-full] {"backend": "rust", "send": 3, "elapsed_s": 0.43, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T22:14:46Z [treecore-repro-pd-full] end
+2026-12-03T22:15:41Z [B0rt-tcp-smoke] start smoke variant=B0rt-tcp OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-223 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f

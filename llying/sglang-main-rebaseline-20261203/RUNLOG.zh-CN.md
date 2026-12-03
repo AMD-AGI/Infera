@@ -174,3 +174,7 @@
   - 结论：B0rt 的错误需要 **Rust TreeCore + KV events + HiCache 同时存在**，并且单机下这三者同时开也正确，所以还要 PD（或我们的 RDMA / GEM 传输栈）。
   - 代码线索：Rust 侧 `record_store_event_` 会顺带给节点算好 `hash_value`；`components/full.rs` 的 `build_external_linker_offload_transfer` 只要节点有 `hash_value` 就会构造一次 KV 传输。也就是说，开 KV events 会让一条原本不走的 HiCache / 外部 linker 传输路径变成可达。还没验证。
   - 下一步：官方镜像 PD + prefill（PP4 + HiCache + KV events）复现（burst 062）。如果复现，就是干净的上游 bug；如果不复现，问题和我们的传输栈有关。
+- 22:01–22:15 官方镜像 PD 再加两组（都是 rust，第 2、3 次 `cached_tokens` 59,968）：
+  - prefill PP4 + HiCache + KV events / decode TP4：3/3；
+  - **上游功能全开**：prefill PP4 + HiCache + KV events，两边 MTP K3，decode attn-DP4：3/3。
+  - 结论：**只用上游功能在官方镜像上复现不出来**，触发条件里还有我们栈里的东西：GEM KV 内存池 + RDMA（#5584 / #50938），或者 Infera 包装层。下一项（burst 064）用 B0rt 镜像 + Infera 包装层，但 KV 用普通 HIP 内存、Mooncake 走 TCP（`config/B0rt-tcp.env`），把两者分开。
