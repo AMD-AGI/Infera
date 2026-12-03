@@ -24,7 +24,8 @@
 | OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定 | AUS | 计划（不占位） | |
 | k03 | UMBP touch_gpu_hits（vllm#70776） | crusoe | 放弃 | 镜像 MoRI 1.2.3.post1 无 batch_touch，补丁自动关闭 |
 | --max-model-len 收紧 | survey #2c | crusoe | 放弃 | 全量 trace in+out 最大 996,579，>512K 占 11% |
-| k08 | decode FULL 图捕获上限 1728 → 2304 token（k=4 覆盖 345 → 460 请求）@ c928 | crusoe | 进行中（crusoe 队列 D/045 @ c928（v3-018），12-02 20:45 UTC） | |
-| k09 | k05（k01 + k02，P 侧）+ k07（c32 + c33，D 侧）正式 3600 s 确认 | crusoe | 进行中（crusoe 队列 A/100 @ c896（v3-059），12-02 23:35 UTC） | |
+| k08 | decode FULL 图捕获上限 1728 → 2304 token（k=4 覆盖 345 → 460 请求）@ c928 | crusoe | 筛选完成（D/045，v3-018 c928） | **有效**：无图 decode 步 75%→0%，D 均步 105.7→97.8 ms，窗口 +4.4%、交互 +9%；纳入 k10 |
+| k09 | k05（k01 + k02，P 侧）+ k07（c32 + c33，D 侧）正式 3600 s 确认 | crusoe | 被 k10 取代（未单独正式跑） | |
+| k10 | k09 + k08（P：k01 + k02；D：c32 + c33 + 图上限 2304） | crusoe | 进行中（crusoe：A/100 正式 @ c896、A/110 正式 @ c928（v3-059）；D/060 筛选 @ c928（v3-018）；12-03 00:10 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录 | 无人 | 待用户确认规则 | |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
