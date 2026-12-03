@@ -39,7 +39,10 @@ projector's, which its own benchmark calibration sets. With ``steps`` the DES
 charges every step the calibrated time of the kernels it launches, the engine
 kernels, and the profile's measured gap per step (the step's wall time less its
 kernels' time; ``decode_gap_us`` for decode-only steps, ``mixed_gap_us`` for
-steps that carry a prefill), optionally per pool under ``pools``.
+steps that carry a prefill), optionally per pool under ``pools``. An optional
+``prefill_scale`` multiplies what a step's prefill adds to its kernels' time
+(the step's kernels less those of its decode rows alone), for a profile that
+holds no prefill of the served size.
 """
 
 from __future__ import annotations
@@ -84,6 +87,20 @@ class Calibration:
         pools = self.steps.get("pools") or {}
         s = pools.get(pool) or pools.get(pool.split("/", 1)[0]) or self.steps
         return float(s.get(f"{kind}_gap_us", 0.0) or 0.0)
+
+    def prefill_scale(self, pool: str) -> float:
+        """What a prefill's kernels cost on ``pool`` over what the factors price them at (1.0 unset).
+
+        The factors come from the steps a profile holds, and a profile of a
+        served hour is decode steps of a few rows: Kimi K3's, applied to a
+        16,384-token prefill, price an 88k-token cold prompt at 7.8 s where
+        the server's bench took 4.5 s. This is the bench's correction.
+        """
+        if not self.steps:
+            return 1.0
+        pools = self.steps.get("pools") or {}
+        s = pools.get(pool) or pools.get(pool.split("/", 1)[0]) or self.steps
+        return float(s.get("prefill_scale", 1.0) or 1.0)
 
     @classmethod
     def load(cls, path: str) -> Calibration:
@@ -131,6 +148,9 @@ class Calibration:
                     v = float(s.get(f"{kind}_gap_us", 0.0) or 0.0)
                     if not math.isfinite(v) or v < 0:
                         raise ValueError(f"kernel calibration {kind}_gap_us must be >= 0: {v}")
+                v = float(s.get("prefill_scale", 1.0) or 1.0)
+                if not math.isfinite(v) or v <= 0:
+                    raise ValueError(f"kernel calibration prefill_scale must be positive: {v}")
             steps = dict(steps)
         return cls(factors, extras, dict(raw.get("source") or {}), steps, mins)
 

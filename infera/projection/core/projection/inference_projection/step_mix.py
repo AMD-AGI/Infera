@@ -660,6 +660,19 @@ def cost_step_ms(calibration, projector, pool: str, q_len: int, cost) -> float:
     step = step_of_cost(cfg, cost, q_len)
     timed = _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step)
     us = ceiling_us(timed, levers)
+    scale = calibration.prefill_scale(pool) if cost[0] != "decode" and "kernel" not in levers else 1.0
+    if scale != 1.0:
+        # What the prefill adds to the step: its kernels less those of its
+        # decode rows alone, which a decode step already prices as measured.
+        nd = int(cost[1])
+        rows = 0.0
+        if nd:
+            alone = step_of_cost(cfg, ("decode", nd, int(cost[3])), q_len)
+            rows = ceiling_us(
+                _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), alone),
+                levers,
+            )
+        us = min(us, rows) + scale * max(0.0, us - rows)
     gap = 0.0 if "launch" in levers else calibration.step_gap_us(pool, cost[0])
     memo[key] = (us + gap) / 1000.0
     return memo[key]

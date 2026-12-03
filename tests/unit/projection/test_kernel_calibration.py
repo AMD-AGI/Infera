@@ -160,6 +160,37 @@ def test_with_steps_a_step_costs_its_calibrated_kernels_and_the_gap():
         assert b > sm.cost_step_ms(plain, p, "engine", 1, cost)  # factors and the fill count
 
 
+def test_a_prefill_scale_moves_what_the_prefill_adds_to_a_step_and_nothing_else():
+    """A profile of decode steps says nothing of a 16k-token prefill's kernels;
+    a bench of cold prompts does. Decode steps, and a mixed step's decode rows,
+    keep the price the profile gave them."""
+    p = _Timed(_cfg())
+    bare = kc.Calibration.parse({**CAL, "steps": STEPS})
+    half = kc.Calibration.parse({**CAL, "steps": {**STEPS, "prefill_scale": 0.5}})
+    assert bare.prefill_scale("engine") == 1.0 and half.prefill_scale("engine/draft") == 0.5
+    with pytest.raises(ValueError):
+        kc.Calibration.parse({**CAL, "steps": {"prefill_scale": -1.0}})
+
+    decode = ("decode", 2, 512)
+    assert sm.cost_step_ms(half, p, "engine", 1, decode) == sm.cost_step_ms(bare, p, "engine", 1, decode)
+
+    gap = STEPS["mixed_gap_us"] / 1000.0
+    alone = ("mixed", 0, 4096, 0, 4096, 1)  # a prefill and no decode rows: all of it is the prefill's
+    assert sm.cost_step_ms(half, p, "engine", 1, alone) - gap == pytest.approx(
+        0.5 * (sm.cost_step_ms(bare, p, "engine", 1, alone) - gap)
+    )
+
+    mixed = ("mixed", 2, 4096, 512, 4096, 1)
+    rows = sm.cost_step_ms(bare, p, "engine", 1, decode) - STEPS["decode_gap_us"] / 1000.0
+    whole = sm.cost_step_ms(bare, p, "engine", 1, mixed) - gap
+    assert whole > rows
+    assert sm.cost_step_ms(half, p, "engine", 1, mixed) - gap == pytest.approx(rows + 0.5 * (whole - rows))
+
+    # At the kernel ceiling every kernel is at its floor, which no bench of today's stack rescales.
+    p._at_ceiling = lambda lever: lever == "kernel"
+    assert sm.cost_step_ms(half, p, "engine", 1, alone) == sm.cost_step_ms(bare, p, "engine", 1, alone)
+
+
 def test_the_ceiling_s_levers_act_on_a_calibrated_step():
     rows = [
         ({"kind": "gemm", "op": "attn_qkv", "floor_us": 60.0}, 100.0, 1),
