@@ -97,6 +97,25 @@ def _slope(xs: list[float], ys: list[float]) -> float:
     return sxy / sxx
 
 
+def _band(xs: list[float], lo: float, hi: float) -> float:
+    """Mean of the sorted values from rank ``lo`` to rank ``hi`` (fractions); 0.0 for empty input.
+
+    A percentile of a few hundred requests is one request's value, and which
+    request holds that rank changes when a step gets a little faster: an hour
+    of 220 agentic requests reads a 0.8 ms shorter step as +7.3% at its P90 and
+    a 1.0 ms shorter one as +0.6%. The mean over the ranks around it moves with
+    the step (+3.8%, +5.6%), so a small change is sized on this and the
+    percentile itself is kept for comparing with a measurement.
+    """
+    if not xs:
+        return 0.0
+    s = sorted(xs)
+    a = int(len(s) * lo)
+    b = max(a + 1, int(len(s) * hi))
+    part = s[a:b] or s[-1:]
+    return sum(part) / len(part)
+
+
 def _pct(xs: list[float], p: float) -> float:
     """Linear-interpolation percentile (p in [0, 1]); 0.0 for empty input."""
     if not xs:
@@ -156,8 +175,12 @@ class _Req:
     think_ms: float | None = None
     # Host-side TTFT latency; see ``_set_host_ms``.
     host_ms: float = 0.0
+    # This request's acceptance length over the run's (INFERASIM_DES_ACCEPT_SPREAD).
+    accept_factor: float = 1.0
     # Uncached prompt tokens already billed to steps (INFERASIM_DES_STEP_UNCACHED_US).
     unc_billed: int = 0
+    # Whether its one-off engine time is billed (INFERASIM_DES_ADMIT_MS).
+    admit_billed: bool = False
     # Split serving: whether a decode server has emitted this request's token yet.
     decode_seen: bool = False
     # Split serving: when its KV landed on the decode replica.
@@ -176,6 +199,12 @@ class _Req:
     sess: int = -1
     dep: int = -1
     joins: tuple = ()
+    # Session replay: a subagent the capture started while the turn that spawned
+    # it (``dep``) was still streaming is sent this long after that turn is
+    # *sent*, not after it finishes -- the AgentX client dispatches such a branch
+    # when it issues the parent's request, each child at its recorded offset.
+    # ``None``: released when ``dep`` finishes, after ``think_ms``.
+    after_start_ms: float | None = None
 
     @property
     def reserved_kv(self) -> int:
@@ -620,6 +649,91 @@ def _sample_accepted(
     return max(1, min(accepted, cap if cap > 0 else accepted))
 
 
+def _accept_spread(path: str | None) -> dict | None:
+    """Per-request acceptance factors, from a JSON file; None without a path.
+
+    ``{"requests": {"<idx>": f, ...}, "groups": [{"max_prompt": N, "factors":
+    [f, ...]}, ...]}`` (a bare list is the groups). A request's acceptance
+    length is the run's times its factor: the one ``requests`` names for its
+    index, else one drawn, each equally likely, from the first group whose
+    ``max_prompt`` its prompt fits (the last group takes the rest), else 1.
+
+    A draft is accepted by what is being written, and that belongs to the
+    request: one served hour of an agentic trace logs 2.3 to 4.1 accepted
+    tokens a verify step between its 10th and 90th percentile of ten-second
+    windows, and its requests decode at 5.0 to 7.0 ms a token between their
+    quartiles, the subagents' slowest. One acceptance rate for every request
+    decodes them all within 2% of each other, and the slow requests are the
+    ones a tail percentile of end-to-end time a token is made of. ``requests``
+    is for a replay of a served hour, whose requests are known one by one.
+    """
+    if not path:
+        return None
+    with open(path) as fh:
+        doc = json.load(fh)
+    if isinstance(doc, list):
+        doc = {"groups": doc}
+    groups = []
+    for row in doc.get("groups") or []:
+        factors = [float(f) for f in row.get("factors") or []]
+        if not factors or min(factors) <= 0.0:
+            raise ValueError(f"{path}: every acceptance factor must be positive")
+        groups.append((int(row.get("max_prompt") or 0), factors))
+    groups.sort(key=lambda e: e[0] if e[0] > 0 else math.inf)
+    requests = {int(k): float(v) for k, v in (doc.get("requests") or {}).items()}
+    if any(f <= 0.0 for f in requests.values()):
+        raise ValueError(f"{path}: every acceptance factor must be positive")
+    return {"groups": groups, "requests": requests}
+
+
+def _accept_factor(spread: dict | None, seed: int, idx: int, prompt_len: int) -> float:
+    """The factor of request ``idx`` under ``spread``; 1.0 without one.
+
+    A drawn factor depends on the seed and the request alone, not on what was
+    drawn before it, so two runs that differ in the server see the same
+    requests.
+    """
+    if not spread:
+        return 1.0
+    if idx in spread["requests"]:
+        return spread["requests"][idx]
+    groups = spread["groups"]
+    if not groups:
+        return 1.0
+    factors = next((f for cap, f in groups if cap <= 0 or prompt_len <= cap), groups[-1][1])
+    u = random.Random(seed * 1_000_003 + idx).random()
+    return factors[min(len(factors) - 1, int(u * len(factors)))]
+
+
+def _expected_accepted(rates: list[float]) -> float:
+    """Expected tokens a verify step commits at these per-position rates."""
+    total, run = 1.0, 1.0
+    for r in rates:
+        run *= r
+        total += run
+    return total
+
+
+def _scaled_rates(k: int, accept: float, rates: list[float] | None, factor: float) -> list[float]:
+    """Per-position acceptance rates whose expected length is ``factor`` times the base's.
+
+    Every position's rate is multiplied by one number (and held at 1.0), found
+    by bisection; the result is bounded by one token and by ``k + 1``.
+    """
+    base = [min(1.0, max(0.0, float(r))) for r in (rates[:k] if rates is not None else [accept] * k)]
+    if factor == 1.0 or not base or max(base) <= 0.0:
+        return base
+    target = min(float(len(base) + 1), max(1.0, factor * _expected_accepted(base)))
+    lo, hi = 0.0, 1.0 / min(r for r in base if r > 0.0)
+    for _ in range(50):
+        mid = (lo + hi) / 2.0
+        if _expected_accepted([min(1.0, mid * r) for r in base]) < target:
+            lo = mid
+        else:
+            hi = mid
+    return [min(1.0, hi * r) for r in base]
+
+
 def _sample_len(rng: random.Random, max_len: int, range_ratio: float) -> int:
     """Uniform length in ``[range_ratio*max_len, max_len]`` (inclusive)."""
     max_len = max(1, int(max_len))
@@ -830,6 +944,13 @@ def simulate_once(
         for r in pending:
             r.shared_prefix_credit = False
     _set_host_ms(pending, req, (projector,))
+    # Opt-in: each request's own acceptance length (see ``_accept_spread``).
+    req_rates: dict[float, list[float]] = {}
+    spread = _accept_spread(os.environ.get("INFERASIM_DES_ACCEPT_SPREAD")) if spec_k > 0 else None
+    for r in pending:
+        r.accept_factor = _accept_factor(spread, seed, r.idx, r.prompt_len)
+        if r.accept_factor != 1.0 and r.accept_factor not in req_rates:
+            req_rates[r.accept_factor] = _scaled_rates(spec_k, accept, spec_rates, r.accept_factor)
     session_mode = closed_loop and any(r.sess >= 0 for r in pending)
     if session_mode:
         pending.sort(key=lambda r: r.idx)
@@ -867,6 +988,19 @@ def simulate_once(
     fe_unc_cap = int(os.environ.get("INFERASIM_DES_SERIAL_UNCACHED_CAP", "0") or 0)
     step_unc_us = float(os.environ.get("INFERASIM_DES_STEP_UNCACHED_US", "0") or 0.0)
     step_unc_cap = int(os.environ.get("INFERASIM_DES_STEP_UNCACHED_CAP", "0") or 0)
+    # Opt-in: engine time a request costs once, in the step its prefill starts
+    # in, whatever its prompt (ms). A served hour's time to first token, set
+    # against a replay of it request by request, is a fixed part plus a part
+    # per prompt token plus a part per uncached token, and the fixed part is
+    # still there for a request that waited for its slot while the host
+    # tokenized it: 0.44 s on one served model, 0.2 s and 0.01 s on two others.
+    admit_ms = float(os.environ.get("INFERASIM_DES_ADMIT_MS", "0") or 0.0)
+    # Opt-in: that time is each prefill step's, not the request's. One served
+    # model reaches its first token in 0.5 s for 1k uncached tokens and 0.66 s
+    # for 12k (one step of a 16,384-token budget), and in 1.4, 2.5 and 3.7 s
+    # for 21k, 40k and 66k (two, three and five): a step's cost there is its
+    # own more than its tokens', and a larger budget takes fewer of them.
+    admit_each_step = os.environ.get("INFERASIM_DES_ADMIT_EACH_STEP") == "1"
     fe_heap: list[tuple[float, int, _Req]] = []
     fe_free = 0.0
     # Requests waiting on blocks from a lower tier, keyed on when they land.
@@ -904,10 +1038,20 @@ def simulate_once(
         need: dict[int, int] = {}
         ready_at: dict[int, float] = {}
         waiters: dict[int, list] = {}
+        # Subagents sent while the turn that spawned them still streams: they
+        # wait on that turn being *sent* (``after_start_ms``), not on its end.
+        start_waiters: dict[int, list] = {}
+        on_start: set[int] = set()
         sess_reqs: dict[int, list] = {}
         for r in pending:
-            deps = [d for d in ((r.dep,) + tuple(r.joins)) if d >= 0 and d in by_idx]
-            need[r.idx] = len(deps)
+            if r.after_start_ms is not None and r.dep >= 0 and r.dep in by_idx:
+                on_start.add(r.idx)
+                start_waiters.setdefault(r.dep, []).append(r)
+                deps = [d for d in r.joins if d >= 0 and d in by_idx]
+                need[r.idx] = len(deps) + 1
+            else:
+                deps = [d for d in ((r.dep,) + tuple(r.joins)) if d >= 0 and d in by_idx]
+                need[r.idx] = len(deps)
             ready_at[r.idx] = 0.0
             for d in deps:
                 waiters.setdefault(d, []).append(r)
@@ -916,19 +1060,36 @@ def simulate_once(
         sess_order = sorted(sess_reqs)
         next_sess = [0]
 
+        # Opt-in: the host's time on a request (``_set_host_ms``) passes
+        # between the client's send and the server's queue, so the turn after
+        # it is sent that much later. Without it a replayed hour runs ahead of
+        # the served one by the host's time on every request (2% more
+        # requests in an hour of 200 at 0.4 to 0.8 s each). The reported
+        # latencies add ``host_ms`` to times from ``arrival_ms`` either way.
+        host_in_loop = os.environ.get("INFERASIM_DES_HOST_IN_LOOP") == "1"
+
         def _release(r: _Req, t: float) -> None:
-            r.arrival_ms = t + (r.think_ms or 0.0)
+            # ``t`` already holds a start-dependent request's offset.
+            sent = t if r.idx in on_start else t + (r.think_ms or 0.0)
+            r.arrival_ms = sent + (r.host_ms if host_in_loop else 0.0)
             if r.arrival_ms < horizon:
                 heapq.heappush(arrivals_heap, (r.arrival_ms, r.idx, r))
+            for w in start_waiters.get(r.idx, ()):
+                need[w.idx] -= 1
+                ready_at[w.idx] = max(ready_at[w.idx], sent + (w.after_start_ms or 0.0))
+                if need[w.idx] == 0:
+                    _release(w, ready_at[w.idx])
 
         def _start_session(t: float) -> None:
             if next_sess[0] >= len(sess_order):
                 return
             k = sess_order[next_sess[0]]
             next_sess[0] += 1
-            for r in sess_reqs[k]:
-                if need[r.idx] == 0:
-                    _release(r, t)
+            # Taken before any is released: releasing a turn releases the
+            # subagents sent while it streams, which then wait on nothing and
+            # must not be released again here at the session's start.
+            for r in [r for r in sess_reqs[k] if need[r.idx] == 0]:
+                _release(r, t)
 
         for _ in range(clients):
             _start_session(0.0)
@@ -1204,6 +1365,13 @@ def simulate_once(
                     r.unc_billed += c
                     billed += c
                 step_dt += step_unc_us * 1e-3 * billed
+            if admit_ms > 0:
+                # Engine time too: the request holds its running slot for it,
+                # so whatever queues behind the request waits it out.
+                for r, _q, _kv in pref:
+                    if admit_each_step or not r.admit_billed:
+                        r.admit_billed = True
+                        step_dt += admit_ms
         else:
             decode_ctx = int(sum(kv for _, _, kv in dec) / len(dec)) if dec else input_len
             step_dt = kernel.decode_step_ms(
@@ -1234,7 +1402,9 @@ def simulate_once(
                 cap = r.output_len - r.generated
                 if cap <= 0:
                     continue
-                acc = _sample_accepted(rng, spec_k, accept, cap, spec_rates)
+                acc = _sample_accepted(
+                    rng, spec_k, accept, cap, req_rates.get(r.accept_factor, spec_rates)
+                )
                 r.generated += acc
                 gap = (now - r.last_emit_ms) if r.last_emit_ms >= 0 else step_dt
                 r.last_emit_ms = now
@@ -1330,6 +1500,14 @@ def simulate_once(
         sample = [r for r in done if r.arrival_ms < horizon]
     else:
         sample = _scored_sample(done, warmup_frac, warmup_requests)
+    # Opt-in: requests (by index) the replayed harness served but did not
+    # score. A response with no content is an error to it: one served hour
+    # of 233 requests has two, a one-token output and a subagent's 165 tokens
+    # behind a 7 s wait, and scored they are two more requests in the worst
+    # tenth of end-to-end time a token. They hold their slots as before.
+    unscored = {
+        int(x) for x in os.environ.get("INFERASIM_DES_UNSCORED", "").split(",") if x.strip()
+    }
     if os.environ.get("INFERASIM_DES_DUMP"):
         import json as _json
 
@@ -1339,19 +1517,25 @@ def simulate_once(
                     _json.dumps(
                         {
                             "idx": r.idx,
+                            "scored": r.idx not in unscored,
                             "arr": r.arrival_ms,
                             "adm": r.admit_ms,
                             "ft": r.first_token_ms,
+                            # What the client sees first (--stream-interval tokens in).
+                            "vis": r.visible_ms if r.visible_ms >= 0 else r.first_token_ms,
                             "fin": r.finish_ms,
                             "plen": r.prompt_len,
                             "cached": r.cached_prefix,
                             "olen": r.output_len,
+                            "acc": r.accept_factor,
                             "load": getattr(r, "kv_load_ms", 0.0),
                             "res": getattr(r, "reserved_kv", None),
                         }
                     )
                     + "\n"
                 )
+    if unscored:
+        sample = [r for r in sample if r.idx not in unscored]
 
     # TTFT is measured from *admission* (server start), not arrival, so the
     # client-side wait for a concurrency slot is excluded -- matching the vLLM /
@@ -1453,6 +1637,7 @@ def simulate_once(
             "p50": _pct(xs, 0.50),
             "p75": _pct(xs, 0.75),
             "p90": _pct(xs, 0.90),
+            "p90_band": _band(xs, 0.85, 0.95),
             "p99": _pct(xs, 0.99),
         }
 
@@ -1921,10 +2106,12 @@ def _load_mooncake_trace(path: str) -> list[tuple[float, int, int, list[int]]]:
             None if think is None else max(0.0, float(think)),
         )
         if "sess" in r:
+            after = r.get("after_start_ms")
             row = row + (
                 int(r["sess"]),
                 int(r.get("dep", -1)),
                 tuple(int(j) for j in (r.get("joins") or ())),
+                None if after is None else max(0.0, float(after)),
             )
         rows.append(row)
     return rows
@@ -1967,6 +2154,7 @@ def _reqs_from_rows(rows) -> list[_Req]:
                 sess=sess,
                 dep=dep,
                 joins=joins,
+                after_start_ms=row[8] if len(row) > 8 else None,
             )
         )
     return out
@@ -2286,6 +2474,7 @@ def _aggregate_instances(results: list[DESResult], prefix_summary: dict[str, flo
             "p50": _pct(xs, 0.50),
             "p75": _pct(xs, 0.75),
             "p90": _pct(xs, 0.90),
+            "p90_band": _band(xs, 0.85, 0.95),
             "p99": _pct(xs, 0.99),
         }
 
@@ -2972,6 +3161,7 @@ def simulate_disaggregated(
             "p50": _pct(xs, 0.50),
             "p75": _pct(xs, 0.75),
             "p90": _pct(xs, 0.90),
+            "p90_band": _band(xs, 0.85, 0.95),
             "p99": _pct(xs, 0.99),
         }
 

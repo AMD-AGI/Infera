@@ -92,6 +92,7 @@ METRICS: dict[str, tuple[str, bool]] = {
     "e2e_per_token_p50_ms": ("Median end-to-end latency per output token (ms)", False),
     "e2e_per_token_p75_ms": ("P75 end-to-end latency per output token (ms)", False),
     "e2e_per_token_p90_ms": ("P90 end-to-end latency per output token (ms)", False),
+    "e2e_per_token_p90_band_ms": ("End-to-end latency per output token, mean of P85 to P95 (ms)", False),
     "cost_per_mtok": ("Cost per million total tokens ($)", False),
     "prefix_hit_rate": ("Prefix-cache block reuse", True),
 }
@@ -672,6 +673,9 @@ class ParetoPoint:
     e2e_per_token_p50_ms: float = 0.0
     e2e_per_token_p75_ms: float = 0.0
     e2e_per_token_p90_ms: float = 0.0
+    # The mean of the ranks from P85 to P95: what a small change is sized on,
+    # where the P90 itself is one request's value (des._band).
+    e2e_per_token_p90_band_ms: float = 0.0
     interactivity: float = 0.0
     total_tput_per_gpu: float = 0.0
     output_tput_per_gpu: float = 0.0
@@ -1146,6 +1150,7 @@ def _fill_metrics(pt: ParetoPoint, res: dict[str, Any], gpu_cost_per_hour: float
     pt.e2e_per_token_p50_ms = float(per_token.get("p50") or 0.0)
     pt.e2e_per_token_p75_ms = float(per_token.get("p75") or 0.0)
     pt.e2e_per_token_p90_ms = float(per_token.get("p90") or 0.0)
+    pt.e2e_per_token_p90_band_ms = float(per_token.get("p90_band") or 0.0)
     pt.interactivity = 1000.0 / pt.tpot_ms if pt.tpot_ms > 0 else 0.0
     # Below one client per rank, only ``concurrency`` ranks hold a request.
     ranks = max(1, min(pt.dp_attn, pt.concurrency))

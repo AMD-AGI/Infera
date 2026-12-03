@@ -28,6 +28,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import pytest
+
 from infera.projection.core.projection.inference_projection import des as des_mod
 
 # Stub step cost, in ms. Decode dominates once a handful of sequences are
@@ -423,3 +425,226 @@ def test_an_unset_think_time_is_the_loop_as_it_was():
     b = _run(16, think_ms=0.0)
     assert a.achieved_rate == b.achieved_rate
     assert a.ttft["mean"] == b.ttft["mean"]
+
+
+def _session_trace(tmp_path, rows):
+    import json
+
+    path = tmp_path / "lanes.jsonl"
+    with path.open("w") as fh:
+        for i, r in enumerate(rows):
+            fh.write(
+                json.dumps(
+                    {
+                        "timestamp": float(i),
+                        "input_length": 1024,
+                        "hash_ids": [1000 * i + j for j in range(16)],
+                        "sess": 0,
+                        "joins": [],
+                        **r,
+                    }
+                )
+                + "\n"
+            )
+    return str(path)
+
+
+def _session_run(tmp_path, monkeypatch, rows, **req):
+    import json
+
+    dump = tmp_path / "des.jsonl"
+    monkeypatch.setenv("INFERASIM_DES_DUMP", str(dump))
+    cfg = _Cfg(_Req(input_seq_len=4096, max_concurrency=1, chunked_prefill_size=256, **req))
+    des_mod.run_des(
+        cfg,
+        _Kernel(),
+        arrival_model="poisson",
+        rate_per_s=1.0,
+        num_requests=len(rows),
+        warmup_frac=0.0,
+        mooncake_trace=_session_trace(tmp_path, rows),
+        block_size=64,
+        num_instances=1,
+        routing="kv",
+        closed_loop=True,
+    )
+    return {r["idx"]: r for r in map(json.loads, dump.read_text().splitlines())}
+
+
+def test_a_subagent_sent_while_its_parent_streams_does_not_wait_for_the_parent_to_end(tmp_path, monkeypatch):
+    """The AgentX client's dispatch, which a lane row states as ``after_start_ms``.
+
+    A subagent whose recorded start precedes the end of the turn that spawned
+    it is sent that long after the turn is *sent*; one that started after the
+    turn returned is sent its think time after the turn *ends*. Releasing both
+    kinds at the parent's end put a long turn's short subagents behind it, and
+    at one running sequence that reordered an hour's P90.
+    """
+    rows = [
+        {"output_length": 512, "dep": -1, "think_ms": 0.0},
+        {"output_length": 16, "dep": 0, "think_ms": 0.0, "after_start_ms": 100.0},
+        {"output_length": 16, "dep": 0, "think_ms": 50.0},
+    ]
+    got = _session_run(tmp_path, monkeypatch, rows)
+    parent, early, late = got[0], got[1], got[2]
+    assert early["arr"] == parent["arr"] + 100.0
+    assert early["arr"] < parent["fin"] and early["fin"] < parent["fin"]
+    assert late["arr"] == parent["fin"] + 50.0
+
+
+def test_a_lane_row_without_the_field_waits_for_its_parent_as_before(tmp_path, monkeypatch):
+    rows = [
+        {"output_length": 512, "dep": -1, "think_ms": 0.0},
+        {"output_length": 16, "dep": 0, "think_ms": 25.0},
+    ]
+    got = _session_run(tmp_path, monkeypatch, rows)
+    assert got[1]["arr"] == got[0]["fin"] + 25.0
+
+
+def test_a_request_decodes_at_its_own_acceptance_length(tmp_path, monkeypatch):
+    """INFERASIM_DES_ACCEPT_SPREAD: the acceptance belongs to what a request writes.
+
+    With one rate for every request an hour's requests decode within 2% of each
+    other; a served hour's differ by a quarter between quartiles, and the slow
+    ones make the tail of end-to-end time a token.
+    """
+    import json
+
+    rows = [
+        {"output_length": 2048, "dep": -1, "think_ms": 0.0},
+        {"output_length": 2048, "dep": 0, "think_ms": 0.0},
+    ]
+    spec = {"speculative_num_tokens": 3, "speculative_acceptance_rate": 0.6, "output_seq_len": 4096}
+
+    def decode_ms(got):
+        return [(r["fin"] - r["ft"]) / (r["olen"] - 1) for r in (got[0], got[1])]
+
+    base = decode_ms(_session_run(tmp_path, monkeypatch, rows, **spec))
+    spread = tmp_path / "spread.json"
+    spread.write_text(json.dumps([{"max_prompt": 0, "factors": [0.5]}]))
+    monkeypatch.setenv("INFERASIM_DES_ACCEPT_SPREAD", str(spread))
+    got = _session_run(tmp_path, monkeypatch, rows, **spec)
+    assert got[0]["acc"] == got[1]["acc"] == 0.5
+    for slow, was in zip(decode_ms(got), base):
+        assert slow == pytest.approx(2.0 * was, rel=0.08)
+
+
+def test_a_request_draws_its_acceptance_from_the_requests_of_its_prompt_length(tmp_path):
+    import json
+
+    path = tmp_path / "spread.json"
+    path.write_text(json.dumps([{"max_prompt": 0, "factors": [1.5]}, {"max_prompt": 1000, "factors": [0.7, 0.9]}]))
+    spread = des_mod._accept_spread(str(path))
+    short = [des_mod._accept_factor(spread, 0, i, 800) for i in range(200)]
+    assert set(short) == {0.7, 0.9} and 60 < short.count(0.7) < 140
+    assert des_mod._accept_factor(spread, 0, 3, 5000) == 1.5
+    # The draw is the request's: the same in a run that differs only in the server.
+    assert short == [des_mod._accept_factor(spread, 0, i, 800) for i in range(200)]
+    assert des_mod._accept_spread(None) is None and des_mod._accept_factor(None, 0, 3, 800) == 1.0
+    # A replay of a served hour names its requests one by one; the rest draw from the groups, or keep the run's.
+    path.write_text(json.dumps({"requests": {"3": 0.8}, "groups": [{"max_prompt": 0, "factors": [1.5]}]}))
+    spread = des_mod._accept_spread(str(path))
+    assert des_mod._accept_factor(spread, 0, 3, 800) == 0.8 and des_mod._accept_factor(spread, 0, 4, 800) == 1.5
+    path.write_text(json.dumps({"requests": {"3": 0.8}}))
+    assert des_mod._accept_factor(des_mod._accept_spread(str(path)), 0, 4, 800) == 1.0
+    for bad in ([{"max_prompt": 0, "factors": [0.0]}], {"requests": {"3": -1.0}}):
+        path.write_text(json.dumps(bad))
+        with pytest.raises(ValueError, match="positive"):
+            des_mod._accept_spread(str(path))
+
+
+def test_the_host_s_time_on_a_turn_delays_the_turn_after_it(tmp_path, monkeypatch):
+    """INFERASIM_DES_HOST_IN_LOOP: the client sends the next turn when it has seen this one end.
+
+    The host's time (tokenizing a prompt sent as text) passes before the server
+    queues the request. Left out of the loop, an hour of 200 requests at 0.4 to
+    0.8 s of it each serves 2% more requests than the hour it replays.
+    """
+    rows = [
+        {"output_length": 64, "dep": -1, "think_ms": 0.0},
+        {"output_length": 64, "dep": 0, "think_ms": 10.0},
+        {"output_length": 16, "dep": 1, "think_ms": 0.0, "after_start_ms": 5.0},
+    ]
+    host = {"tokenize_overhead_us": 100.0}   # 1,024 prompt tokens: 102.4 ms a request
+    was = _session_run(tmp_path, monkeypatch, rows, **host)
+    assert was[0]["arr"] == 0.0 and was[1]["arr"] == was[0]["fin"] + 10.0
+    monkeypatch.setenv("INFERASIM_DES_HOST_IN_LOOP", "1")
+    got = _session_run(tmp_path, monkeypatch, rows, **host)
+    # The server queues each request the host's time after it is sent, and serves it as before from there.
+    assert got[0]["arr"] == pytest.approx(102.4) and got[0]["fin"] - got[0]["arr"] == pytest.approx(was[0]["fin"])
+    assert got[1]["arr"] == pytest.approx(got[0]["fin"] + 10.0 + 102.4)
+    # A subagent is sent its offset after its parent is sent, not after the server queued the parent.
+    assert got[2]["arr"] == pytest.approx(got[1]["arr"] - 102.4 + 5.0 + 102.4)
+
+
+def test_scaled_rates_hold_the_expected_length_at_the_factor_and_within_one_step():
+    rates = [0.8, 0.6, 0.5, 0.4]
+    was = des_mod._expected_accepted(rates)
+    for f in (0.6, 0.9, 1.2):
+        assert des_mod._expected_accepted(des_mod._scaled_rates(4, 0.0, rates, f)) == pytest.approx(f * was, rel=1e-6)
+    assert des_mod._scaled_rates(4, 0.0, rates, 1.0) == rates
+    assert des_mod._expected_accepted(des_mod._scaled_rates(4, 0.0, rates, 9.0)) == pytest.approx(5.0)
+    assert des_mod._expected_accepted(des_mod._scaled_rates(4, 0.0, rates, 0.01)) == pytest.approx(1.0, abs=1e-6)
+    assert des_mod._expected_accepted(des_mod._scaled_rates(3, 0.5, None, 1.3)) == pytest.approx(1.3 * 1.875, rel=1e-6)
+
+
+def test_a_request_s_one_off_engine_time_holds_its_slot(tmp_path, monkeypatch):
+    """INFERASIM_DES_ADMIT_MS: paid once, in the step the prefill starts in, and waited out by the next in line."""
+    rows = [
+        {"output_length": 64, "dep": -1, "think_ms": 0.0},
+        {"output_length": 64, "dep": 0, "think_ms": 0.0},
+    ]
+    was = _session_run(tmp_path, monkeypatch, rows)
+    monkeypatch.setenv("INFERASIM_DES_ADMIT_MS", "300")
+    got = _session_run(tmp_path, monkeypatch, rows)
+    # 1,024 prompt tokens at 256 a step are four prefill steps; the 300 ms is paid in the first only.
+    assert got[0]["ft"] == pytest.approx(was[0]["ft"] + 300.0) and got[0]["fin"] == pytest.approx(was[0]["fin"] + 300.0)
+    assert got[1]["arr"] == pytest.approx(was[1]["arr"] + 300.0)
+    assert got[1]["fin"] == pytest.approx(was[1]["fin"] + 600.0)
+    # INFERASIM_DES_ADMIT_EACH_STEP: the time is each prefill step's, so a request pays it once a step.
+    monkeypatch.setenv("INFERASIM_DES_ADMIT_EACH_STEP", "1")
+    each = _session_run(tmp_path, monkeypatch, rows)
+    steps = round((each[0]["ft"] - was[0]["ft"]) / 300.0)
+    assert steps > 1 and each[0]["ft"] == pytest.approx(was[0]["ft"] + 300.0 * steps)
+
+
+def test_a_request_the_harness_did_not_score_holds_its_slot_and_is_left_out(tmp_path, monkeypatch):
+    """INFERASIM_DES_UNSCORED: a response with no content is an error to the harness, not a latency."""
+    rows = [
+        {"output_length": 64, "dep": -1, "think_ms": 0.0},
+        {"output_length": 1, "dep": 0, "think_ms": 0.0},
+        {"output_length": 64, "dep": 1, "think_ms": 0.0},
+    ]
+
+    def run(**env):
+        for k, v in env.items():
+            monkeypatch.setenv(k, v)
+        dump = tmp_path / "des.jsonl"
+        monkeypatch.setenv("INFERASIM_DES_DUMP", str(dump))
+        cfg = _Cfg(_Req(input_seq_len=4096, max_concurrency=1, chunked_prefill_size=256))
+        res = des_mod.run_des(
+            cfg, _Kernel(), arrival_model="poisson", rate_per_s=1.0, num_requests=len(rows), warmup_frac=0.0,
+            mooncake_trace=_session_trace(tmp_path, rows), block_size=64, num_instances=1, routing="kv",
+            closed_loop=True,
+        )
+        import json
+
+        return res, {r["idx"]: r for r in map(json.loads, dump.read_text().splitlines())}
+
+    was, all_ = run()
+    got, kept = run(INFERASIM_DES_UNSCORED="1")
+    # The third request still starts when the second ends; the second's time a token is no longer the worst.
+    assert kept[2]["arr"] == all_[2]["arr"] and kept[1]["scored"] is False and kept[0]["scored"] is True
+    # The dump carries the first token the client sees (the stream interval in): here the first decoded.
+    assert kept[0]["vis"] == kept[0]["ft"]
+    assert got["point"].e2e_per_token["p99"] < was["point"].e2e_per_token["p99"]
+
+
+def test_the_band_around_a_percentile_moves_with_every_request_in_it():
+    """What a small change is sized on: one request's value is not the tail."""
+    xs = [float(i) for i in range(100)]
+    assert des_mod._band(xs, 0.85, 0.95) == sum(range(85, 95)) / 10
+    moved = xs[:91] + [x - 0.5 for x in xs[91:]]
+    assert des_mod._pct(moved, 0.90) == des_mod._pct(xs, 0.90)
+    assert des_mod._band(moved, 0.85, 0.95) < des_mod._band(xs, 0.85, 0.95)
+    assert des_mod._band([], 0.85, 0.95) == 0.0 and des_mod._band([3.0], 0.85, 0.95) == 3.0
