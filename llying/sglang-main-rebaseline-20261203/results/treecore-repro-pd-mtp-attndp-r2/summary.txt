@@ -1,0 +1,1 @@
+2026-12-03T21:25:21Z [treecore-repro-pd-mtp-attndp-r2] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4; prefill: ; decode: --attn-dp-size 4

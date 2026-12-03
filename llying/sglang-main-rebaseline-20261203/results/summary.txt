@@ -120,3 +120,42 @@
 2026-12-03T20:52:08Z [B0-dsatilelang-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 14.824, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.411, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
 2026-12-03T20:54:06Z [B0pc-c104] score rc=0: | C104 | 46,098 | 384.8 | 3.133 | 11,360 / 10 | 48.7 / 42.7 | 20.5 / 23.4 | 4.18 / 9.45 / 5.52 | 51.0 | 95.90% (96.43%) |
 2026-12-03T20:54:06Z [B0pc-c104] end (5307 s since up)
+2026-12-03T20:56:31Z [B0-c120] start score variant=B0 OVR='' conc=120 K=3 sim=2.99 node=crsuse2-m2m-v3-072 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T20:57:59Z [B0-dsatilelang-gate] gsm8k rc=0 2026-12-03:20:52:44 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-03T20:57:59Z [B0-dsatilelang-gate] real accept mean 3.61 over 696 decode log lines
+2026-12-03T20:57:59Z [B0-dsatilelang-gate] end (607 s since up)
+2026-12-03T21:00:14Z [treecore-repro-pd-r2] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T21:00:55Z [B0-c120] up in 243 s
+2026-12-03T21:00:55Z [B0-c120] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T21:00:55Z [B0-c120] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T21:01:06Z [treecore-repro-pd-r2] rust: servers not up after 51 s; Radix cache is disabled for decode server 
+2026-12-03T21:01:57Z [treecore-repro-pd-r2] python: servers not up after 51 s; Radix cache is disabled for decode server 
+2026-12-03T21:01:57Z [treecore-repro-pd-r3] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T21:02:49Z [treecore-repro-pd-r3] rust: servers not up after 51 s; Radix cache is disabled for decode server 
+2026-12-03T21:03:40Z [treecore-repro-pd-r3] python: servers not up after 50 s; Radix cache is disabled for decode server 
+2026-12-03T21:03:40Z [treecore-repro-pd-r4] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T21:04:32Z [treecore-repro-pd-r4] rust: servers not up after 50 s; Radix cache is disabled for decode server 
+2026-12-03T21:05:24Z [treecore-repro-pd-r4] python: servers not up after 51 s; Radix cache is disabled for decode server 
+2026-12-03T21:05:24Z [treecore-repro-pd-r4] end
+2026-12-03T21:05:54Z [treecore-repro-pd-r5] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T21:10:06Z [treecore-repro-pd-r5] rust: up in 251 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:10:24Z [treecore-repro-pd-r5] {"backend": "rust", "send": 1, "elapsed_s": 15.58, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:10:24Z [treecore-repro-pd-r5] {"backend": "rust", "send": 2, "elapsed_s": 2.12, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:10:24Z [treecore-repro-pd-r5] {"backend": "rust", "send": 3, "elapsed_s": 0.32, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:13:36Z [treecore-repro-pd-r5] python: up in 190 s; Radix cache is disabled for decode server Tree Core: UnifiedTreeCore 
+2026-12-03T21:13:55Z [treecore-repro-pd-r5] {"backend": "python", "send": 1, "elapsed_s": 15.69, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:13:55Z [treecore-repro-pd-r5] {"backend": "python", "send": 2, "elapsed_s": 2.11, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:13:55Z [treecore-repro-pd-r5] {"backend": "python", "send": 3, "elapsed_s": 0.33, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:13:55Z [treecore-repro-pd-pp4hicache] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: ; prefill: --tp-size 1 --pp-size 4 --disable-overlap-schedule --chunked-prefill-size 8192 --max-prefill-tokens 8192 --enable-hierarchical-cache --hicache-size 200 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first; decode: 
+2026-12-03T21:18:17Z [treecore-repro-pd-pp4hicache] rust: up in 260 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore Tree Core: UnifiedTreeCore Using the Python TreeCore: the Rust TreeCore toolchain is unavailable: querying the Rust toolchain with `cargo --version --verbose` timed out Using the Python TreeCore: the Rust TreeCore toolchain is unavailable: timed out waiting for /root/.cache/sglang/rust_extensions/locks/rust-toolchain.lock 
+2026-12-03T21:21:22Z [treecore-repro-pd-pp4hicache] {"backend": "rust", "send": 1, "elapsed_s": 178.5, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:21:22Z [treecore-repro-pd-pp4hicache] {"backend": "rust", "send": 2, "elapsed_s": 6.44, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:21:22Z [treecore-repro-pd-pp4hicache] {"backend": "rust", "send": 3, "elapsed_s": 0.33, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:21:22Z [treecore-repro-pd-pp4hicache] end
+2026-12-03T21:21:32Z [treecore-repro-pd-mtp-attndp] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4; prefill: ; decode: --attn-dp-size 4
+2026-12-03T21:24:32Z [treecore-repro-pd-mtp-attndp] rust: up in 167 s; Radix cache is disabled for decode server Tree Core: UnifiedTreeCore Using the Python TreeCore: the Rust TreeCore toolchain is unavailable: querying the Rust toolchain with `cargo --version --verbose` timed out Using the Python TreeCore: the Rust TreeCore toolchain is unavailable: timed out waiting for /root/.cache/sglang/rust_extensions/locks/rust-toolchain.lock 
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] {"backend": "rust", "send": 1, "elapsed_s": 15.72, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] {"backend": "rust", "send": 2, "elapsed_s": 2.17, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] {"backend": "rust", "send": 3, "elapsed_s": 0.34, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] end
+2026-12-03T21:25:21Z [treecore-repro-pd-mtp-attndp-r2] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4; prefill: ; decode: --attn-dp-size 4

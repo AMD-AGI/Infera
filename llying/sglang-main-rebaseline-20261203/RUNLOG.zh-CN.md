@@ -149,3 +149,16 @@
 - 20:47 官方镜像 PD 复现第一次没起来：decode（GPU 4-7）报 `NCCL error: unhandled cuda error`，rust 和 python 都一样，是我的容器参数问题（少了 kit 的 `SYS_PTRACE` / `IPC_LOCK` / memlock）。补上后重排 052。
 - 20:54 **B0 + prefill_complete（晚分配）C104：46,098（+1.3%）**；TTFT p90 12.84 → 9.45 s（−26%），均值 6.30 → 5.52 s；ITL 不变（20.5 ms）。晚分配在 C104 上主要改善 TTFT 尾部，C120 / C136 会看它能否把并发推上去。
   `| C104 | 46,098 | 384.8 | 3.133 | 11,360 / 10 | 48.7 / 42.7 | 20.5 / 23.4 | 4.18 / 9.45 / 5.52 | 51.0 | 95.90% (96.43%) |`
+- 21:00–21:25 **官方镜像 PD 复现**（`scripts/repro_treecore_pd.sh`：prefill TP4 在 GPU 0-3，decode TP4 在 GPU 4-7，Mooncake TCP，客户端自己带 bootstrap room 同时发两边）。
+  - 起栈调了 4 次：RCCL 的 `hipIpcGetMemHandle` 需要 `--ipc host`；而两个容器共享 host IPC 时，RCCL 按 PID 命名共享内存会冲突，所以 decode 先烧 30,000 个 PID（和 kit 一样）。
+  - 结果（同一 66k 前缀发三次，第 2、3 次 `cached_tokens` 59,968）：
+
+  | PD 配置 | prefill 实际 TreeCore | 3 次结果 |
+  |---|---|---|
+  | TP4 / TP4 | rust | 3/3 |
+  | TP4 / TP4 | python | 3/3 |
+  | prefill TP1 PP4 + HiCache write_back / decode TP4 | **各 PP 级不一致**（部分 rust，部分退回 python） | 3/3 |
+  | MTP K3 + decode attn-DP4 | **全部退回 python**（测试无效，已重排 058） | 3/3 |
+
+  - **新问题（官方镜像）**：`rust/rust-toolchain.toml` 固定 1.92，镜像默认工具链是 1.100.1；新容器里第一次 `cargo --version` 会让 rustup 下载 1.92，常常超过 SGLang 10 s 的探测超时，于是静默退回 Python TreeCore，而且同一个服务的不同 rank / PP 级可能选到不同的实现（#53408 想保证一致，但超时分支没有覆盖）。也就是说，官方镜像用的是哪个 TreeCore 取决于网络和时机。
+  - 到目前为止，官方镜像 PD 下 Rust TreeCore 都正确，B0rt 的乱码还没在官方镜像上复现。剩下的差异：MTP + attn-DP（058 重测）、RDMA + GEM 内存池（#5584 / #50938）、Infera 包装层（KV events、session affinity、shortest-prefill-first）。

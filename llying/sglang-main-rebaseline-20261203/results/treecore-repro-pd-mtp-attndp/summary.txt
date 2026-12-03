@@ -1,0 +1,6 @@
+2026-12-03T21:21:32Z [treecore-repro-pd-mtp-attndp] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4; prefill: ; decode: --attn-dp-size 4
+2026-12-03T21:24:32Z [treecore-repro-pd-mtp-attndp] rust: up in 167 s; Radix cache is disabled for decode server Tree Core: UnifiedTreeCore Using the Python TreeCore: the Rust TreeCore toolchain is unavailable: querying the Rust toolchain with `cargo --version --verbose` timed out Using the Python TreeCore: the Rust TreeCore toolchain is unavailable: timed out waiting for /root/.cache/sglang/rust_extensions/locks/rust-toolchain.lock 
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] {"backend": "rust", "send": 1, "elapsed_s": 15.72, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] {"backend": "rust", "send": 2, "elapsed_s": 2.17, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] {"backend": "rust", "send": 3, "elapsed_s": 0.34, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] end

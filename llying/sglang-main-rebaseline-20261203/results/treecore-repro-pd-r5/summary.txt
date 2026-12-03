@@ -1,0 +1,9 @@
+2026-12-03T21:05:54Z [treecore-repro-pd-r5] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T21:10:06Z [treecore-repro-pd-r5] rust: up in 251 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:10:24Z [treecore-repro-pd-r5] {"backend": "rust", "send": 1, "elapsed_s": 15.58, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:10:24Z [treecore-repro-pd-r5] {"backend": "rust", "send": 2, "elapsed_s": 2.12, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:10:24Z [treecore-repro-pd-r5] {"backend": "rust", "send": 3, "elapsed_s": 0.32, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:13:36Z [treecore-repro-pd-r5] python: up in 190 s; Radix cache is disabled for decode server Tree Core: UnifiedTreeCore 
+2026-12-03T21:13:55Z [treecore-repro-pd-r5] {"backend": "python", "send": 1, "elapsed_s": 15.69, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:13:55Z [treecore-repro-pd-r5] {"backend": "python", "send": 2, "elapsed_s": 2.11, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:13:55Z [treecore-repro-pd-r5] {"backend": "python", "send": 3, "elapsed_s": 0.33, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
