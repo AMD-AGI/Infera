@@ -1,0 +1,1 @@
+2026-12-03T19:25:18Z [B0pc-c104] start score variant=B0 OVR='PREFILL_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete DECODE_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-072 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f

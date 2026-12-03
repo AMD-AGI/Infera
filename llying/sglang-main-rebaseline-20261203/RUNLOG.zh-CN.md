@@ -114,3 +114,14 @@
 - 17:45 **#5584 已推送并回复**：分支 `3ff41f03..48f01a89`（`86079da0` VMM 导入 + review 修正，`48f01a89` 记账测试 + clang-format 20.1.8）；回复了 andyluo7 的两条 review，并发了总结评论（带测试表）：https://github.com/kvcache-ai/Mooncake/pull/5584#issuecomment-7386984772 。回复原文在 `mooncake-5584-test/pr-replies-20261203/`。
 - Infera 分支 `llying/sglang-attn-dp-size` 本地提交 `32f9221f`（`effective_dp_size`），**未推送、未开 PR，等你 review**。
 - 17:51 **R C104 计分：53,537 tok/s/GPU**（holder 380818，v3-072；历史 53,351，+0.35%），说明 PR #235 kit 在这台节点上能复现历史值，可以作为队首基线。原始行：`| C104 | 53,537 | 439.9 | 3.493 | 12,667 / 7 | 69.5 / 61.5 | 14.4 / 16.3 | 4.17 / 9.74 / 5.70 | 39.7 | 96.08% (96.67%) |`。下一项 B0 C104。
+- 19:23 **B0 C104 计分：45,494 tok/s/GPU，比 R（53,537）低 15.0%**。
+
+  | 臂 | tok/s/GPU | out tok/s/GPU | req/s | 完成 / 丢弃 | 交互性 p50 / p90 | ITL p50 / p90 ms | TTFT p50 / p90 / 均值 s | E2E p90 s | cache hit |
+  |---|---|---|---|---|---|---|---|---|---|
+  | R（PR #235，v0.5.22） | 53,537 | 439.9 | 3.493 | 12,667 / 7 | 69.5 / 61.5 | 14.4 / 16.3 | 4.17 / 9.74 / 5.70 | 39.7 | 96.08% |
+  | B0（main，rocm10） | 45,494 | 380.8 | 3.094 | 11,224 / 5 | 48.9 / 42.9 | 20.5 / 23.3 | 4.20 / 12.84 / 6.30 | 52.2 | 95.91% |
+
+  - **差距几乎全在 decode 每步**：ITL p50 14.4 → 20.5 ms（+42%），TTFT p50 不变（4.17 / 4.20 s），cache hit 不变。
+  - 对照历史（`SGLANG-HISTORY.md`）：KF decode kernels 当时是 +8.0%（每步 70.1 → 55.3 ms），`TOPK_V2=false`（KF top-k）+1.8%，FP8 draft +1.6%，再加 GEMM 表；RECIPE=main 这几项全都没有，合起来大致就是 15%。
+  - 已在上游的部分：KF 的 sparse MLA 已由 #47278（gfx950 64 头 FP8 split-K decode，作者 yihou）并入 `triton` 后端，B0 用的就是 triton（main 在 HIP 上默认也是 triton）。**没有上游替代的是 KF MoE（当时 verify 每步 42.6 ms 里 MoE gemm1 占 11 ms）和 GEMM 表**，按你的意见本轮不做。
+  - 因此 decode 每步组（第三组）的上游候选：`--dsa-decode-backend aiter / tilelang`（HIP + FP8 都允许）、aiter 版本里的 MoE a4w4 改进、FP8 draft 的上游形态（#45800 已合入？待查）。
