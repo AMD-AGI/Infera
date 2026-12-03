@@ -121,6 +121,8 @@ if [[ "$role" == prefill ]]; then
         --enable-kv-events --kv-events on
         --kv-events-bind "tcp://0.0.0.0:$((KV_EVENTS_PORT + 8 * idx))"
         --kv-snapshot-port $((KV_SNAPSHOT_PORT + idx))
+    )
+    [[ "$PREFILL_HICACHE" == 0 ]] || args+=(
         --enable-hierarchical-cache --hicache-size "$HICACHE_SIZE_GB" --hicache-ratio 1.5
         --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first
     )

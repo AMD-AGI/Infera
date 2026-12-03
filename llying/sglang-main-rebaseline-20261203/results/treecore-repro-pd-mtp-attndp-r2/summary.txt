@@ -1,1 +1,10 @@
 2026-12-03T21:25:21Z [treecore-repro-pd-mtp-attndp-r2] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4; prefill: ; decode: --attn-dp-size 4
+2026-12-03T21:28:11Z [treecore-repro-pd-mtp-attndp-r2] rust: up in 164 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:28:29Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 1, "elapsed_s": 15.62, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:28:29Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 2, "elapsed_s": 2.18, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:28:29Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 3, "elapsed_s": 0.36, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:30:47Z [treecore-repro-pd-mtp-attndp-r2] rust: up in 136 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:31:04Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 1, "elapsed_s": 14.44, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:31:04Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 2, "elapsed_s": 2.23, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:31:04Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 3, "elapsed_s": 0.35, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:31:04Z [treecore-repro-pd-mtp-attndp-r2] end

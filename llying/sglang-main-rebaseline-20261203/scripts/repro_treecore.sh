@@ -22,7 +22,7 @@ for backend in ${BACKENDS:-rust python}; do
     docker run -d --name "$CTR" --network host --ipc host --shm-size 32g \
         --device /dev/kfd --device /dev/dri --group-add video --group-add render \
         --security-opt seccomp=unconfined -e HIP_VISIBLE_DEVICES=0,1,2,3 \
-        -e SGLANG_UNIFIED_RADIX_TREE_CORE_BACKEND=$backend -v "$MODEL:$MODEL:ro" --entrypoint python3 "$IMAGE" \
+        -e SGLANG_UNIFIED_RADIX_TREE_CORE_BACKEND=$backend -v "$MODEL:$MODEL:ro" -v lyl-tc-rustup:/root/.rustup -v lyl-tc-cache:/root/.cache --entrypoint python3 "$IMAGE" \
         -m sglang.launch_server --model-path "$MODEL" --tp-size 4 --trust-remote-code --kv-cache-dtype fp8_e4m3 \
         --mem-fraction-static 0.85 --host 127.0.0.1 --port $PORT "$@" > /dev/null
     t0=$(date +%s); up=0

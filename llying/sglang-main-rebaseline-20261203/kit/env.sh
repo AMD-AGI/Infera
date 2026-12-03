@@ -89,6 +89,8 @@ export DECODE_REQUEST_WEIGHT="${DECODE_REQUEST_WEIGHT:-0}"
 export RECIPE="${RECIPE:-pr235}"
 # HiCache host tier per prefill stage, GB (the recipe: 250; InferenceX caps a 4-GPU worker at ~1.47 TiB of host DRAM).
 export HICACHE_SIZE_GB="${HICACHE_SIZE_GB:-250}"
+# PREFILL_HICACHE=0 runs the prefill without HiCache (bisecting only; the recipe keeps it on).
+export PREFILL_HICACHE="${PREFILL_HICACHE:-1}"
 # 1 = do not hand the host libionic to the container (crusoe v3: the host's needs GLIBC 2.38, the images have 2.35).
 export KIT_NO_HOST_LIBIONIC="${KIT_NO_HOST_LIBIONIC:-0}"
 # docker --memory per role (e.g. 1503g = InferenceX's mi355x per-4-GPU-worker DRAM share); empty = no cap.
