@@ -648,3 +648,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 16k 步 218 ms 关键路径：稠密 GEMM 18.7%、MoE GEMM2 16.5%、GEMM1 14.1%、MoE 通信暴露 9.0%、sparse MLA 8.7%、mHC 8.3%、步首元数据空闲 4.7%、共享专家暴露 4.0%……；生产满步多出的随上下文部分主要是 indexer + sparse MLA。
 - **最大且便宜的浪费：20 个满 token 层的 MoE 头 / 尾空等 ~1.7 ms / 层（~34 ms / 步）**，其中头部 ~0.44 ms 来自共享专家与 p_moe_chunk2 的 comm 流落在同一硬件队列（推断）。更正：每步只有 20 个满 token 层（第 21–39 层只重放最后 128 token），以前按 "×43 层" 的估算偏大约一倍。
 - 候选：k26 = 共享专家挪进 AG1 / RS3 窗口（−5~−9 ms）+ 不等长分块 27/46/27%（−3~−4 ms），改 p_moe_chunk2，派 agent 实现 + 单测；k25 = P 路由 top-k 用 Triton dsv4_topk（−1~−2 ms，只开 env）→ E/100 筛选。配置类改法（MOE_CHUNKS=4 / 2、comm 流普通优先级）都更差。
+
+## 12-03 18:40 k26（instr/p_moe_chunk3）单测（burst5，v3-215）：PASS，只保留不等长分块
+- 两轮单测（正常；`GPU_MAX_HW_QUEUES=1`）均 PASS：4 种模式 × 5 组尺寸 routed / shared 输出与不分段、chunk2 `torch.equal`；aiter 分桶在镜像 csv 上核对（16384 桶 block_m 128，27/46/27 → 8846 / 15074 / 8848 全在 16384 桶）；兜底路径一致；与 chunk2 互斥。
+- 计时（16k token / rank，20 满层 / 步，相对 chunk2）：正常队列 —— split **−3.44 ms / 步**、共享专家窗口 +0.71（更差）、两者 −2.15；单硬件队列 —— 分块本身就比不分段慢（8.33 vs 7.34 ms / 层），窗口无益。生产 chunk2 曾实测缩短 P 满步（b02），说明引擎不是单队列 → 生产应接近第一轮。
+- **k26 = k23 + p_moe_chunk3，只开不等长分块（SHEXP_WINDOW=0）**，E/110 筛选（对照 E/080 k23），看 steplog-p 满步拟合截距。

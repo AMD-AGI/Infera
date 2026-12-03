@@ -1,6 +1,9 @@
 # k26 (12-03, crusoe) = k23 + prefill MoE chunk pipeline v3 (instr/p_moe_chunk3.py) in place of p_moe_chunk2, with both
+# 12-03 unit tests (burst5, v3-215): split -3.44 ms per 16k step vs chunk2, shared-expert window +0.71 ms (worse); with one HW
+# queue chunking itself loses (8.33 vs 7.34 ms per layer), production chunk2 gains -> the engine is not single-queue. So k26
+# runs the unequal split ONLY (VPD_P_MOE_SHEXP_WINDOW=0).
 # of its switches on (analysis/p-step-breakdown.zh-CN.md #1 + #3, note analysis/p-moe-chunk3.zh-CN.md):
-#  - VPD_P_MOE_SHEXP_WINDOW=1: the shared experts leave the aux stream (which shares a HW queue with the comm stream and
+#  - VPD_P_MOE_SHEXP_WINDOW=0: the shared experts leave the aux stream (which shares a HW queue with the comm stream and
 #    delays AG1 by ~0.44 ms per full layer); gate_up + act run on the main stream while AG1 is in flight, down_proj
 #    while the last chunk's FP8 combine (RS3) runs. Bit-identical outputs.
 #  - VPD_P_MOE_CHUNK_SPLIT=27,46,27: chunks of 8846 / 15074 / 8848 rows at 16,384+16,384 (equal: ~10,923 each), all
@@ -33,4 +36,4 @@ done
 EXTRA_INSTR="${_x# }"
 export EXTRA_INSTR
 [[ " ${P_ENV_X[*]:-} " == *" VPD_P_MOE_CHUNKS="* ]] || P_ENV_X+=(VPD_P_MOE_CHUNKS=3)
-P_ENV_X+=(VPD_P_MOE_CHUNK3=1 VPD_P_MOE_SHEXP_WINDOW=1 VPD_P_MOE_CHUNK_SPLIT=27,46,27)
+P_ENV_X+=(VPD_P_MOE_CHUNK3=1 VPD_P_MOE_SHEXP_WINDOW=0 VPD_P_MOE_CHUNK_SPLIT=27,46,27)
