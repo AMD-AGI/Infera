@@ -29,7 +29,7 @@
 | k10 | k09 + k08（P：k01 + k02；D：c32 + c33 + 图上限 2304） | crusoe | 正式完成 c896 / c928 / c960（A/100、A/110、A/130） | **718,880**（A/130 正式 c960，v3-059，crusoe 最好）；705,485（c928）；694,221（c896）；同节点 c30 @ c928 680,089 |
 | k11 | k10 + DSpark k=3（黄金 AL 2.90；k08 后 D 成本结构变化，重新评估 k）；k10 / k11 @ c960 并发扫描 | crusoe | 正式完成 c928 / c960（A/140、A/150） | **730,276**（A/150 正式 c960，v3-059，crusoe 最好）；723,640（c928）；同节点 k10 @ c928 705,485 → k=3 +2.6% |
 | k12 | k10 + decode prefill-schedule-interval 2 → 1 @ c928 | crusoe | 放弃（A/120，v3-059） | 窗口 +0.5%（噪声内），D 等待 / 在跑不变 |
-| k10-AUS | k10 @ c896 在 AUS 复现（跨集群确认；成为 AUS 基线，后续 OffloadingConnector A/B 的 A 侧） | AUS | 进行中（03:35 门禁通过 gsm8k 0.985 后被抢占；37103 重排，auto_resume 拿到节点即自动重跑，续期 12-03 14:20 UTC） | |
+| k10-AUS → k11-AUS | 改为 k11 @ c960（crusoe 当前最好 730,276）在 AUS 复现（跨集群确认；成为 AUS 基线，后续 OffloadingConnector A/B 的 A 侧）；k10 @ c896 门禁已过（gsm8k 0.985）后被抢占 | AUS | 进行中（37103 重排，auto_resume 拿到节点即自动跑 f02，GATE=1，12-03 14:40 UTC） | |
 | k13 | k10 + decode GMU 0.96（c960 下 D KV p90 0.97，已近饱和） | crusoe | 延后（被 k15 优先：同为 D KV，k15 +8% 且不压缩运行余量） | |
 | k14 | k10 + prefill max-num-batched-tokens 16384 → 32768 | crusoe | 放弃（E/050，v3-030） | AgentX 第 70 分钟 prefill 显存耗尽（HSA_STATUS_ERROR_OUT_OF_RESOURCES） |
 | k15 | k10 + decode --max-num-seqs 512（indexer decode logits 工作区按 S×(k+1) 行预留 18 GiB，−8 GiB 非 KV → D KV +8%） | crusoe | 完成筛选（E/040，v3-030 c960） | D KV p90 0.99→0.91、D 等待 −21%，吞吐 +0.6%（c960 下 D 受每步计算限制）→ 作为推更高并发的 KV 余量纳入基础（k18 = k11 + k15） |
