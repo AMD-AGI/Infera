@@ -12,6 +12,8 @@ ROCM10_TAGS=${ROCM10_TAGS:-"$(for d in $(seq 0 6); do date -u -d "-$d day" +v1.0
 ROCM72_IMAGE=${ROCM72_IMAGE:-lmsysorg/sglang-rocm:v0.5.22-rocm720-mi35x-20261018}
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$OUT/summary.txt"; }
 log "build job ${SLURM_JOB_ID:-} on $(hostname -s), $(nproc) CPUs"
+# Run build_mc.sh from a snapshot: replacing the shared copy while a step reads it ends that step (Stale file handle).
+snap=$OUT/.snap-${SLURM_JOB_ID:-$$}; mkdir -p "$snap" && cp "$T/build_mc.sh" "$snap/" && chmod -R a+rX "$snap"; BMC=$snap/build_mc.sh
 code=$(curl -s -m 15 -o /dev/null -w %{http_code} --unix-socket /var/run/docker.sock http://localhost/images/json)
 [[ "$code" == 200 ]] || { log "docker images/json -> $code, node unusable"; exit 0; }
 W=$OUT/src && rm -rf "$W" && mkdir -p "$W" && chmod 777 "$W"
@@ -32,8 +34,8 @@ build_image() {
     log "== $(cat "$O/image.txt")"
     for mode in tests nodmabuf regress; do
         local src=pr; [[ $mode == regress ]] && src=main
-        docker run --rm --network host -v "$OUT:$OUT" -v "$T:$T:ro" --entrypoint bash "$img" \
-            -c "bash $T/build_mc.sh $W/$src $O/build-$mode $mode" > "$O/build-$mode.log" 2>&1
+        docker run --rm --network host -v "$OUT:$OUT" --entrypoint bash "$img" \
+            -c "bash $BMC $W/$src $O/build-$mode $mode" > "$O/build-$mode.log" 2>&1
         log "  build $mode: rc=$? $(ls "$O/build-$mode" 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
     done
 }

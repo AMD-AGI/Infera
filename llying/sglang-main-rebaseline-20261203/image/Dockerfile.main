@@ -12,8 +12,8 @@ COPY sglang-50938.python.diff /tmp/sglang-50938.diff
 RUN set -eux; \
     mc=$(python3 -c 'import mooncake, os; print(os.path.dirname(mooncake.__file__))'); \
     cp -f /tmp/mc-pkg/* "$mc"/; \
-    python3 -c 'import mooncake.engine; from mooncake.allocator import HipGemAllocator; print("mooncake ok", HipGemAllocator)'; \
-    strings "$mc"/engine*.so | grep -q MC_ENABLE_DEST_LOCAL_RAIL; strings "$mc"/engine*.so | grep -q MC_IB_TIMEOUT; \
+    python3 -c 'import torch, mooncake.engine; from mooncake.allocator import HipGemAllocator; print("mooncake ok", HipGemAllocator)'; \
+    strings "$mc"/engine*.so | grep -q MC_RDMA_WRITE_PREFER_DEST_NIC; strings "$mc"/engine*.so | grep -q MC_IB_TIMEOUT; \
     py=$(python3 -c 'import sglang, os; print(os.path.dirname(os.path.dirname(sglang.__file__)))'); \
     patch -p2 -d "$py" < /tmp/sglang-50938.diff; \
     grep -q AMD_GEM "$py/sglang/srt/disaggregation/mooncake/utils.py"; \

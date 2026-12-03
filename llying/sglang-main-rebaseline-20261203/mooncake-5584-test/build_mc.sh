@@ -14,6 +14,10 @@ SRC=$1 OUT=$2 MODE=${3:-engine}
 mkdir -p "$OUT/pkg"
 rm -rf /tmp/mcb && cp -a "$SRC" /tmp/mcb && cd /tmp/mcb || exit 1
 git config --global --add safe.directory '*'
+# Mooncake main needs CLI11 (cmake/Dependencies.cmake); older images (e.g. the v0.5.22 rocm720 one) lack it.
+if ! dpkg -s libcli11-dev > /dev/null 2>&1 && command -v apt-get > /dev/null; then
+    (apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libcli11-dev) > "$OUT/apt.log" 2>&1 || true
+fi
 export PYTORCH_ROCM_ARCH=gfx950 GPU_ARCHS=gfx950 AMDGPU_TARGETS=gfx950 HIP_ARCHITECTURES=gfx950
 export CMAKE_PREFIX_PATH="/opt/rocm:/opt/rocm/lib/cmake:$(ls -d /opt/rocm-*/lib/cmake | head -1):$(python3 -c 'import pybind11; print(pybind11.get_cmake_dir())'):${CMAKE_PREFIX_PATH:-}"
 extra=(-DBUILD_UNIT_TESTS=OFF)
