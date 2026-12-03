@@ -581,3 +581,11 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 10:00 **NVFP4 KV（c27 / #57523 `nvfp4_ds_mla`）放弃**（用户确认）：MI355X 原生 FP4 是 MXFP4（e8m0 scale / 32 维），NVFP4 记录（e2m1 + e4m3 scale / 16 维）在 gfx950 上只能靠 Triton + `v_cvt_scalef32_pk_f32_fp4` 软件读写；该格式强制关闭 aiter sparse MLA，与已采纳的 k02（P 融合 RoPE）、c33（D FlyDSL sparse MLA）冲突；规则方面 12-01 核实的"FP4 only if native checkpoint ships it"是 Kimi K3.1 Pro 的策略，DSV4.1 无专门规则（非明令禁止亦无许可）。
 - 10:15 **更正（NVFP4 KV）**：DSV4.1 **原生**用 FP4 主 KV cache —— 模型 `README.md:49`："FP4 main KV caching (E2M1 format, one E4M3 scale per 16 channels) … 890 bytes per token"；官方 `inference/model.py:761-762` 以 `fp4_act_quant(latent, 16, scale_dtype=float8_e4m3fn)` 写 `compress_kv_cache`，SWA 窗口 KV 为 FP8（:708-719）。#57523 的 `nvfp4_ds_mla` 288 B 记录即此原生格式（存储格式，读出后反量化计算，不依赖 FP4 矩阵硬件；gfx950 用 `v_cvt_scalef32_pk_*_fp4` 读写）。规则："FP4 only if native checkpoint ships it"（Kimi K3.1 策略）的精神对 DSV4.1 成立，且 TileRT DSV4.1 recipe 已用；DSV4.1 无专门条款，正式提交前仍建议 InferenceX 书面确认。→ 10:00 的"放弃"撤回，改为**待定（待用户决定）**。若做：E 上筛选 k11 − k02 − c33 + `nvfp4_ds_mla`（AUS 已备 `instr/ovl57523/`、`arms/c27-nvfp4kv.sh`），看 D KV（预期 +26–33%）、D 步长、P prefill 与吞吐。
 - 10:25 **NVFP4 KV：待定、延后**（用户决定）：对标的 B300 recipe（Dynamo-vLLM 828k、单节点 B300 / GB300 vLLM）都用 fp8 KV，我们改 FP4 KV 存在比较不对等的嫌疑；先做其他优化项，此项最后再议（若重启需 InferenceX 书面确认）。KV 精度保持 fp8_e4m3。
+
+## 12-03 10:20 E/040 k15（k10 + decode max-num-seqs 512）@ c960，v3-030：KV 余量 +，吞吐 +0.6%
+| v3-030 @ c960 | D KV p90 | D 等待 | D 在跑 | D 均步长（均请求） | 窗口 tok/s/GPU |
+|---|---|---|---|---|---|
+| 030 k10 | 0.99 | 8.1 | 337 | 108.1 ms（371） | 734,001 |
+| 040 k15 | 0.91 | 6.4（−21%） | 337 | 107.8 ms（372） | 738,701（+0.6%） |
+- 起栈：D 可用 KV 95.23 → 103.33 GiB、KV token 6,228 万 → 6,758 万 / rank（+8.5%，与 agent 预测一致）。
+- c960 下 D 仍受每步计算限制（在跑数由闭环并发决定），KV 刚顶边 → k15 的价值是给更高并发留 KV 余量，无数值变化、无运行余量损失 → 纳入基础：**k18 = k11 + k15**，用于 A 上 c992+ 的正式推并发（视 A/150 结果）。

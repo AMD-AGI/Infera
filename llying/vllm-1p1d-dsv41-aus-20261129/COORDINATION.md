@@ -32,6 +32,7 @@
 | k10-AUS | k10 @ c896 在 AUS 复现（跨集群确认；成为 AUS 基线，后续 OffloadingConnector A/B 的 A 侧） | AUS | 进行中（03:35 门禁通过 gsm8k 0.985 后被抢占；37103 重排，auto_resume 拿到节点即自动重跑，续期 12-03 08:50 UTC） | |
 | k13 | k10 + decode GMU 0.96（c960 下 D KV p90 0.97，已近饱和） | crusoe | 延后（被 k15 优先：同为 D KV，k15 +8% 且不压缩运行余量） | |
 | k14 | k10 + prefill max-num-batched-tokens 16384 → 32768 | crusoe | 进行中（crusoe 队列 E/050 @ c960（v3-030），12-03 08:30 UTC） | |
-| k15 | k10 + decode --max-num-seqs 512（indexer decode logits 工作区按 S×(k+1) 行预留 18 GiB，−8 GiB 非 KV → D KV +8%） | crusoe | 进行中（crusoe 队列 E/040 @ c960（v3-030），12-03 08:50 UTC） | |
+| k15 | k10 + decode --max-num-seqs 512（indexer decode logits 工作区按 S×(k+1) 行预留 18 GiB，−8 GiB 非 KV → D KV +8%） | crusoe | 完成筛选（E/040，v3-030 c960） | D KV p90 0.99→0.91、D 等待 −21%，吞吐 +0.6%（c960 下 D 受每步计算限制）→ 作为推更高并发的 KV 余量纳入基础（k18 = k11 + k15） |
+| k18 | k11 + k15（decode max-num-seqs 512）：推 c992 以上的基础配置 | crusoe | 进行中（crusoe：A/150 出分后排 A/160 正式，12-03 10:30 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定·延后（12-03 用户决定：B300 对标 recipe 均为 fp8 KV，改用 FP4 KV 有不对等嫌疑；先做其他项，最后再议） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；如重启需 InferenceX 书面确认 |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
