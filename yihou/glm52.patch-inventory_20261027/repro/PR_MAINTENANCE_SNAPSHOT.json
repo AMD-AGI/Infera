@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-02T21:10:07.527292+00:00",
+  "checked_at_utc": "2026-12-03T00:09:36.226210+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -1186,10 +1186,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-02T18:09:51Z",
+      "updatedAt": "2026-12-02T21:10:24Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "5677af592203da76501f0e726d22f5c80242fae4",
+      "headRefOid": "727eae876b6b28b267d37be512eee2eff9334533",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -2002,8 +2002,8 @@
       "baseRefOid": "5f241eb8ba6cb43b5dde2d0e57f3ab1c482202ef",
       "headRefName": "yihou/glm52-dcp-pack-cache-20261027",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -4366,7 +4366,8 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "QUEUED": 3,
+        "CANCELLED": 1,
+        "QUEUED": 2,
         "SKIPPED": 83,
         "SUCCESS": 90
       },
