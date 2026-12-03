@@ -32,7 +32,7 @@
    **sglang 自己有同样机制的晚分配**：`--disaggregation-decode-allocation-policy prefill_complete`（v0.5.21 起）。10 月实测三次，结论是"收益约为零"，
    原因是整段 KV 传输进了关键路径，当时单请求约 1.4 GB/s，传输从 2.6 s 涨到 4.7 s。详见 3.3 节。
    现在的条件变了：同节点 RDMA 回环、Mooncake 修复之后，传输快得多；vLLM 承担的是同样的整段传输，在 C152 也成立。所以值得在 P4D4 上重测。
-   但它**目前不允许 PP prefill**，而 P4D4 的 prefill 正是 PP4，所以不能直接打开。
+   当时（v0.5.21–v0.5.23）它不允许 PP prefill。**12-03 更正：sglang#45337（11-28 合入）已支持 PP prefill**，main 只禁止 decode 侧开 PP，所以现在可以直接在 P4D4 上测（见 `../sglang-main-rebaseline-20261203/` 的 B7 臂）。
 3. **vLLM 的其余结构性优势**：
    - decode KV 池更大：每 rank 3,490,880 token，sglang 3,093,376，多 **+12.9%**。来源是目标层 dense 在线 FP8（+8.1%）、MXFP4 indexer K cache（+2.9%）、decode 激活预留缩小（+6.3%）。
    - MTP 草稿 4：+1.2%。
@@ -209,7 +209,7 @@
 - 限制（`srt/arg_groups/pd_disaggregation_hook.py` `_validate_prefill_complete`、`disaggregation/common/conn.py`）：
   - prefill HiCache 只能是不带 storage 的 L2 write_back；
   - 不支持 decode radix / decode HiCache；
-  - **不支持 PP prefill 和 DCP decode**；
+  - 当时不支持 PP prefill 和 DCP decode（**12-03 更正：PP prefill 已由 sglang#45337 在 11-28 支持**，main 的校验只禁止 decode 侧开 PP 和 attention CP）；
   - 对 DP attention 的校验有 bug（用 `dp_size` 而不是 `attn_dp_size`），要打一行补丁：`yihou/glm52.v0521-prefill-complete.packup_20261014/patches/0001-pcomplete-attndp-validation.diff`。
 
 **之前的三次实测**（都在 sglang 分支）：
@@ -243,7 +243,7 @@
 |---|---|---|
 | **L0 先量代价（不改代码）** | (a) 从现有 P4D4 C104 日志统计单请求 transfer_kv 时间与字节数（同节点 RDMA）；(b) 在当前栈上用非 PP 的 prefill 形态（4+4，TP4 / DPA4 prefill，约 2.75 req/s）做 early 对 prefill_complete 的同节点成对 A/B，C104 / C120 各一次。prefill_complete 要加 attndp 补丁；两侧都带 MTP 参数 | 只能说明"传输变快后晚分配是否转正"，不能直接给出 PP4 的数 |
 | **L1 prefill 开算时才握手（折中）** | 保留 early 的"边算边传"，只是 decode 预分配推迟到 prefill 把该请求排进第一个 chunk 的时候，不在请求一到就预分配。decode 占 KV 的时间从"排队 + 计算 + 传输"缩到"计算 + 传输"，传输仍与计算重叠。实现可以在 Infera router（等 prefill 报告该请求开算后再发 decode），也可以在 sglang prefill（bootstrap 推迟到调度时） | prefill 的 bootstrap 等待会出现在开算前，需要确认 sglang prefill 在等握手时不卡住同批其他请求；PP 下开算到首块发出之间的时间更长 |
-| **L2 `prefill_complete` 支持 PP prefill** | 去掉 PP 限制：PP 各级算完后都要先保存自己那段层的 KV，等 decode 分配好再推（KV 本来就在 prefill 的 radix / HiCache 里，"保存"几乎不额外占显存）；要与 pp-chunk-wait 的事件、HiCache write_back 淘汰配合 | 改 sglang PD 时序；需要门禁（长上下文、乱码）；可作为 sglang 上游 PR |
+| **L2 `prefill_complete` 支持 PP prefill** | **12-03 更正：上游已做**（sglang#45337，11-28 合入；PP 下中间块的 KV 等待事件由 #54238 在 12-01 合入）。不用再开发，直接在镜像日期 ≥ 20261203 的 main 镜像上两侧设 `--disaggregation-decode-allocation-policy prefill_complete` | 需要门禁（长上下文、乱码）；见 `../sglang-main-rebaseline-20261203/` 的 B7 臂 |
 | L3 只给 decode 更多 KV（不改时序） | 4.3 / 4.4 节的 dense FP8、MXFP4 indexer、降低 decode 激活预留 | 只能把上限推后约 10–15%，不解决"排队请求占 KV" |
 
 **估计收益（不确定性大）**：
@@ -266,7 +266,7 @@
 
 | # | 项 | vLLM 实测 | sglang 现状 | 估计（sglang） | 数值 | 工作量 |
 |---|---|---|---|---|---|---|
-| 1 | **decode 晚分配 / 串行下发**（第 3 节） | 隐含在 C104 → C152 的 +18% 里 | 有 `prefill_complete`，但**不支持 PP prefill**；10 月三次实测约为零（E9 2P1D C192 −4%，当时传输 1.4 GB/s 进关键路径） | 峰值并发上移，扣传输代价后净 **+5–12%**（不确定） | 不改 | L0 很小 / L1 小–中 / L2 中（1–2 周） |
+| 1 | **decode 晚分配 / 串行下发**（第 3 节） | 隐含在 C104 → C152 的 +18% 里 | 有 `prefill_complete`，但**不支持 PP prefill**；10 月三次实测约为零（E9 2P1D C192 −4%，当时传输 1.4 GB/s 进关键路径） | 峰值并发上移，扣传输代价后净 **+5–12%**（不确定） | 不改 | L0 很小 / L1 小–中 / L2 已在上游（#45337） |
 | 2 | **加并发到新拐点**（C120–C144） | +6.9% / +6.4% / +3.8%（C120 / C136 / C152） | C112 −2.2% | 依赖 1、3、4、7 | 不改 | 只是扫点 |
 | 3 | **目标层 dense 在线 FP8（快 GEMM 路径）** | +3.2%（成对），KV +8.1%，步长 −6% | 测过：53,176 对 53,209，**无收益**（FP8 GEMM 小 M 只有 1.8 TB/s、激活量化 +1.08 ms） | KV +7.7%；换到 hipBLASLt 路径后步长 −1–2 ms。+2–4% | **改**（目标层，eval） | 中 |
 | 4 | **MXFP4 indexer K cache（目标层）** | +1.3%，KV +2.9%，上下文斜率降低 | 没有（草稿 MXFP4 测过，中性，那是另一回事） | decode −0.5–1 ms + KV +3% + prefill indexer 读的字节减半。+1–3% | **改**（目标层，eval；草稿层必须保持 FP8） | 中（aiter 有 `paged_mxfp4_mqa_logits`） |
@@ -385,8 +385,7 @@
 
 ## 6. 需要用户 / 规则确认的问题
 
-1. **InferenceX 的 DRAM 预算**：vLLM 线按"每台 ≤ 3 TB"用了 1.9 TB CPU 层（实际锁页约 1.9 TB）；sglang 线按"每 4 卡 1,499 GB"把 HiCache 限在每级 250 GB。
-   两边对同一条规则的理解不一致，要先统一。这决定 vLLM 70k 本身是否合规，也决定 sglang 能否用 HiCache 500 GB（+1.7%）。
+1. **InferenceX 的 DRAM 预算（12-03 已查清）**：InferenceX `docs/MODELS.md` 第 116–129 行规定，MI355X 每台服务器的 CPU DRAM 上限是 3 TB，按配置用到的 GPU 比例折算。P4D4 用满一台 8 卡，整个配置可以用 3 TB，所以 vLLM 的 1.9 TB 合规。sglang 线按"每 4 卡 1,499 GB"把 HiCache 限在 1 TB，是理解得太保守了，可以加大（见 `../sglang-main-rebaseline-20261203/` 的 B6 臂）。
 2. **对外口径**：sglang 53,460 含 FP8 草稿 MoE，合规值是 52,830。vLLM 70k 的草稿是发布精度。合规对比是 **52.8k 对 70.4k（+33%）**。
 3. **改数值项（第 3 / 4 项）是否在 sglang 上做**：vLLM 上已经按"eval 通过即采用"的规则做了。
 4. **晚分配**：sglang 已有 `prefill_complete`，10 月判为"收益约为零"后放弃。是否按 3.3 节重新评估（L0 只需两天）；
