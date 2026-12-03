@@ -1,0 +1,8 @@
+2026-12-03T16:41:31Z [R-smoke] start smoke variant=R OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-202 image=infera-sglang:v0522-fdbafb60
+2026-12-03T16:48:29Z [R-smoke] loaded infera-sglang:v0522-fdbafb60 in 418 s
+2026-12-03T16:54:44Z [R-smoke] up in 330 s
+2026-12-03T16:54:44Z [R-smoke] kv prefill0: ?
+2026-12-03T16:54:44Z [R-smoke] kv decode: ?
+2026-12-03T16:55:40Z [R-smoke] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 51.144, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 2.355, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T16:55:40Z [R-smoke] real accept mean ? over 0 decode log lines
+2026-12-03T16:55:40Z [R-smoke] end (386 s since up)

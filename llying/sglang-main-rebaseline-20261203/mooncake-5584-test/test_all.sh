@@ -15,8 +15,16 @@ for d in "$B"/*/; do
     [[ -f "$d/image.txt" ]] || continue
     img=$(awk '{print $1}' "$d/image.txt") tag=$(basename "$d") O=$OUT/$tag
     mkdir -p "$O" && chmod 777 "$O"
-    timeout 1800 docker pull -q "$img" > /dev/null 2>&1 || { log "cannot pull $img"; continue; }
-    log "== $(cat "$d/image.txt")"
+    # Run in the Infera image built on the same base when there is one (run-image.txt "<tag> <tar>"): it carries the
+    # libionic ABI 4 provider these hosts need (the stock images' provider leaves RDMA unusable, TCP fallback).
+    if [[ -s "$d/run-image.txt" ]]; then
+        img=$(awk '{print $1}' "$d/run-image.txt"); tar=$(awk '{print $2}' "$d/run-image.txt")
+        docker image inspect "$img" > /dev/null 2>&1 || timeout 1800 docker load -i "$tar" > /dev/null 2>&1
+        docker image inspect "$img" > /dev/null 2>&1 || { log "cannot load $img from $tar"; continue; }
+    else
+        timeout 1800 docker pull -q "$img" > /dev/null 2>&1 || { log "cannot pull $img"; continue; }
+    fi
+    log "== built in $(cat "$d/image.txt"); run in $img"
     dr=(docker run --rm --network host --ipc host --device /dev/kfd --device /dev/dri --device /dev/infiniband
         --group-add "$(getent group video | cut -d: -f3)" --group-add "$(getent group render | cut -d: -f3)"
         --cap-add SYS_PTRACE --cap-add IPC_LOCK --security-opt seccomp=unconfined --ulimit memlock=-1:-1
@@ -38,7 +46,8 @@ for d in "$B"/*/; do
         IFS='|' read -r name dir env bin filter <<< "$r"
         [[ -x "$dir/$bin" ]] || { log "  $name: no binary $dir/$bin"; continue; }
         f=""; [[ -n "$filter" ]] && f="--gtest_filter=$filter"
-        "${dr[@]}" -c "cd /tmp && env $env timeout 900 $dir/$bin $f" > "$O/$name.log" 2>&1
+        rocm_ld='/opt/rocm/lib:/opt/rocm/lib/rocm_sysdeps/lib:/opt/rocm/lib/llvm/lib'
+        "${dr[@]}" -c "cd /tmp && env $env LD_LIBRARY_PATH=$dir:$rocm_ld\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH} timeout 900 $dir/$bin $f" > "$O/$name.log" 2>&1
         rc=$?
         log "  $name: rc=$rc $(grep -E '^\[  (PASSED|FAILED|SKIPPED) ' "$O/$name.log" | tr '\n' ' ')"
     done

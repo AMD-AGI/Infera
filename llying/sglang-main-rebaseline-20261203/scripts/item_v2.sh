@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# One experiment on THIS node (one-node P4D4), run by the queue runner or a burst job:
+#   item.sh NAME VARIANT KIND [CONC]
+#   KIND smoke  deploy with real MTP acceptance, kit smoke.sh (PD registration, chat / stream, 66k needle twice)
+#        gate   smoke + GSM8K 1,319 (InferenceX run_eval through the router, real acceptance)
+#        score  deploy with InferenceX's golden acceptance for MTP_STEPS, AgentX CONC lanes for DURATION s (3600)
+# VARIANT is config/<VARIANT>.env (sourced after config/site.env); OVR="K=V ..." is exported after it (one-variable
+# arms on top of a variant). Results: results/NAME/ (summary.txt, engine config, smoke / GSM8K / AgentX summaries,
+# gzipped engine logs, host telemetry); one line per step in results/summary.txt. Exits non-zero only on a setup error.
+set -uo pipefail
+W=/home/liyingli/bench_agentx/sglang-main-20261203
+name=${1:?name} variant=${2:?variant} kind=${3:?kind} conc=${4:-104}
+O=$W/results/$name; mkdir -p "$O"
+say() { echo "$(date -u +%FT%TZ) [$name] $*" | tee -a "$O/summary.txt" >> "$W/results/summary.txt"; }
+set -a; . "$W/config/site.env"; . "$W/config/$variant.env"; for kv in ${OVR:-}; do export "$kv"; done; set +a
+export CONC=$conc
+golden() { case $1 in 3) echo 2.99;; 4) echo 3.33;; 5) echo 3.61;; esac; }
+if [[ $kind == score ]]; then export SIM_ACCEPT_LEN=$(golden "$MTP_STEPS"); else export SIM_ACCEPT_LEN=; fi
+ip=$(ip -o -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") {print $(i + 1); exit}}')
+export PREFILL_NODE_IP=$ip DECODE_NODE_IP=$ip
+[[ -n "$IMAGE" ]] || { say "variant $variant has no IMAGE"; exit 1; }
+say "start $kind variant=$variant OVR='${OVR:-}' conc=$conc K=$MTP_STEPS sim=${SIM_ACCEPT_LEN:-real} node=$(hostname -s) image=$IMAGE"
+K=$(mktemp -d /tmp/kit.XXXXXX) && cp -a "$W/kit/." "$K/" && chmod -R a+rX "$K"   # node-local snapshot: kit edits never hit a running item
+(cd "$K" && bash engine/down.sh) > "$O/predown.log" 2>&1
+# image (load from the tar where missing)
+if ! docker image inspect "$IMAGE" > /dev/null 2>&1; then
+    t0=$(date +%s); timeout 1800 docker load -i "$IMAGE_TAR" > "$O/load.log" 2>&1
+    docker image inspect "$IMAGE" > /dev/null 2>&1 || { say "cannot load $IMAGE from $IMAGE_TAR"; exit 1; }
+    say "loaded $IMAGE in $(( $(date +%s) - t0 )) s"
+fi
+bash "$W/scripts/stage_model.sh" "$MODEL_SRC" "$MODEL" >> "$O/stage.log" 2>&1 || { say "model staging failed"; exit 1; }
+# GPUs free (a removed engine's VRAM can take minutes to come back), max 20 min
+t0=$(date +%s)
+while rocm-smi --showmemuse 2>/dev/null | awk '/VRAM%/ {if ($NF + 0 > 2) b = 1} END {exit !b}'; do
+    (( $(date +%s) - t0 > 1200 )) && { say "VRAM still in use after 20 min, starting anyway"; break; }
+    sleep 20
+done
+bash "$W/scripts/host_telemetry.sh" "$O/host-telemetry.txt" 5 > /dev/null 2>&1 & tel=$!
+export RUN_ID=$name-$(date -u +%m%dT%H%M)
+cleanup() {
+    kill $tel 2>/dev/null
+    (cd "$K" && bash engine/down.sh) > "$O/down.log" 2>&1
+    run=$WORK_DIR/runs/$RUN_ID
+    # keep what matters, not the AIPerf artifacts: configs, summaries, engine logs (gzipped)
+    (cd "$run" 2>/dev/null && find . -maxdepth 3 \( -name '*.env' -o -name '*.json' -o -name '*.txt' -o -name '*.csv' -o -name '*.md' \) -size -20M \
+        -print0 | tar --null -cf - -T - | tar -xf - -C "$O") 2>/dev/null
+    for f in "$run"/logs/*.log; do [[ -f $f ]] && gzip -c "$f" > "$O/$(basename "$f").gz"; done
+}
+trap cleanup EXIT
+t0=$(date +%s)
+if ! (cd "$K" && bash engine/up.sh) > "$O/up.log" 2>&1; then
+    say "up failed after $(( $(date +%s) - t0 )) s: $(grep -aE 'die|Error|error|stopped' "$O/up.log" | tail -2 | tr '\n' ' ')"; exit 0
+fi
+say "up in $(( $(date +%s) - t0 )) s"
+# KV capacity per role (max_total_num_tokens from the engine logs), the decode-capacity screen's number
+for c in prefill0 decode; do
+    k=$(docker logs "$CTR-$c" 2>&1 | grep -a "KV Cache is allocated" | grep -aoE "#tokens: [0-9]+, KV size: [0-9.]+ GB" | sort | uniq -c | tr -s ' ' | tr '\n' ';')
+    say "kv $c: ${k:-?}"
+done
+case $kind in
+smoke|gate)
+    (cd "$K" && bash engine/smoke.sh) > "$O/smoke.log" 2>&1; say "smoke rc=$? $(tail -3 "$O/smoke.log" | tr '\n' ' ' | cut -c1-300)"
+    if [[ $kind == gate ]]; then
+        (cd "$K" && bash engine/eval.sh) > "$O/eval.log" 2>&1
+        say "gsm8k rc=$? $(grep -aE 'strict|flexible|exact_match' "$O/eval.log" | tail -4 | tr -s ' ' | tr '\n' ' ' | cut -c1-300)"
+    fi
+    grep -aoh 'accept len: [0-9.]*' "$WORK_DIR/runs/$RUN_ID"/logs/*decode*.log 2>/dev/null | awk '{s += $3; n++} END {if (n) printf "%.2f %d\n", s / n, n}' |
+        { read -r m n; say "real accept mean ${m:-?} over ${n:-0} decode log lines"; } ;;
+score)
+    DURATION=${DURATION:-3600} bash -c "cd $K && bash engine/agentx/agentx.sh" > "$O/agentx.log" 2>&1
+    rc=$?
+    row=$(python3 "$K/engine/agentx/summarize.py" "$WORK_DIR/runs/$RUN_ID" 2>/dev/null | tail -1)
+    echo "$row" > "$O/score-row.md"
+    say "score rc=$rc: $row" ;;
+*) say "unknown kind $kind" ;;
+esac
+python3 "$W/scripts/kfd_evict_summary.py" "$O" > "$O/kfd_evictions.txt" 2>&1 || true
+say "end ($(( $(date +%s) - t0 )) s since up)"

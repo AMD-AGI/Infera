@@ -30,6 +30,7 @@
 | D14 | 12-03 16:20 | **SGLang 1.0 去掉了 `--enable-dp-attention`**：`RECIPE=main` 的 decode 改用 `--tp-size 4 --attn-dp-size 4`。Infera 包装层（main `d144ac1f`）只认 `dp_size`，在 attn-DP 下会只注册一个 decode 端点，router 无法按 DP rank 分配请求，DP 均衡权重 400k 也就失效。所以在 Infera 新分支 `llying/sglang-attn-dp-size` 上加了 `effective_dp_size`（`dp_size` 大于 1 时用它，否则用 `attn_dp_size`，替换 worker.py / `__main__.py` 里 4 处）；B0 先通过挂载这两个文件使用 | SGLang 1.0 在 attn-DP 下仍然接受 `X-Data-Parallel-Rank`（`serving_base.py`），DP 控制器按 `routed_dp_rank` 分配请求 | 不改 Infera，让 sglang 自己在 DP rank 之间分配（就丢掉了 router 的 DP 均衡） |
 | D15 | 12-03 16:05 | R 额外挂载 crusoe 复现 kit 里的 `patches/deepseek_v2.py`（PP 中间级没有 embedding 的修复） | `fdbafb60` 镜像比"把这个补丁烤进镜像"的 Dockerfile 版本更早；PR #235 当时用的镜像（`44a294f8`）里已经带了 | — |
 | D16 | 12-03 16:25 | **R 和 B0 的 decode DP 均衡权重都改成 W=0**（kit 的 `up.sh` 在 W=0 时不再传 `--decode-request-weight`）；400k 改成单独一项（B0 W=400k C104） | `fdbafb60` 镜像里的 router 还不认识 `--decode-request-weight`；W=0 正好是 crusoe 上 53,351 那次的配置，R 可以直接和历史值对齐；B0 用同一个 W，R 和 B0 之间就只差"新旧方案"这一个变量 | 给 R 换一个带新 router 的镜像（就不再是 crusoe 验证过的那个镜像了） |
+| D17 | 12-03 17:05 | **#5584 的显存记账测试改为"分配 + 注册合计只扣一次"**：`AllocationChargedOnceAndLookedUp` 拆出纯查找的 `AllocationIsLookedUp`；`RegistrationKeepsKfdFreeVram` 从分配前量到注册后，要求总扣减在 `kBufferSize ± 256 MiB` 内（重复扣是 +4 GiB，仍能区分）。分配器注释和文档同步说明 6.16 上扣减发生在注册时 | crusoe 的 amdgpu 6.16 上，GEM BO 在分配时几乎不计入 KFD 可用显存（external 导入扣 0，VMM 导入扣 160 MiB），一页 dma-buf pin 不会让整个 BO 计入，传输引擎注册整块时才扣 4032 MiB；合计仍只扣一次。原测试假设扣减发生在分配时（6.18.4 以后的驱动）。上游 main 自己的 `rdma_hip_kfd_pin_test` 在这台节点上同样失败（"peer-memory pin unavailable; KFD will count registered GPU memory twice"），说明是驱动环境差异，不是 #5584 的回归 | 只在回复里说明 6.16 下这两项失败、不改测试（测试在 6.16 guest 上会一直红） |
 
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
@@ -83,3 +84,9 @@
   - 判断：只在"先导入 `mooncake.engine`，再由 `allocator.py` 间接导入 torch"这个顺序下出现，sglang 运行时总是先导入 torch，所以不受影响。
   - 镜像检查改为先导入 torch，重新构建（380794）。
   - **待查**：这个导入顺序问题是否也出现在镜像自带的引擎上（不是 #5584 引入的）——下一次诊断时补测，结果写进 #5584 的回复。
+- 16:25 R C104 第三次（016）在 holder 上起栈成功（259 s）并开始计分：decode KV 每个 rank 3,093,760 token（历史 3,093,376），prefill 10,738,496。
+- 16:50 #5584 测试 380945（v3-215）：改为在同底座的 Infera 镜像里跑（rocm720 → `infera-sglang:v0522-fdbafb60`，rocm10 → B0 镜像），这两个镜像都带 ABI 4 的 libionic，RDMA 不再回退到 TCP。
+  - 两种镜像结果一致：VMM 导入的 6 项通过（含 RDMA 写入 GEM 缓冲区、`VmmImportReportsTheAllocatingDevice`、`BatchCopyOnAnotherDevice`），`pr-pin`、`hip_transport_test`、`hip_stream_pool_test`、`transport_uint_test`（80 项）PR 和 main 都通过；关 dma-buf 的构建按预期拒绝 GEM 缓冲区。
+  - 两项显存记账失败，原因见 D17；上游 main 的 `rdma_hip_kfd_pin_test` 在这台节点上同样失败。
+  - 改测试后重编（CPU 作业 380968，输出 `builds-r2`，顺带用容器里的 clang-format 20.1.8 出格式 diff），再测（380969，`afterany`）。
+- 16:55 R 冒烟（burst 380769，v3-202）通过：6/6 项（含长前缀冷启动 / 复用），起栈到结束 386 s。之后开始 B0 门禁。

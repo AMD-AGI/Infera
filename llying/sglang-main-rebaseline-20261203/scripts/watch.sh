@@ -15,7 +15,7 @@ while true; do
         done
         prev=$cur
     fi
-    for f in "$T"/builds/summary.txt "$T"/results/*/summary.txt "$W"/results/summary.txt "$W"/queue/RUNNER \
+    for f in "$T"/builds/summary.txt "$T"/builds-r2/summary.txt "$T"/results/*/summary.txt "$W"/results/summary.txt "$W"/queue/RUNNER \
              "$W"/queue-burst/RUNNER "$W"/image/build-image.log; do
         [[ -f $f ]] || continue
         n=$(wc -l < "$f"); s=${seen[$f]:--1}

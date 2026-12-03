@@ -1,1 +1,4 @@
 2026-12-03T16:20:35Z [R-c104-r3] start score variant=R OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-072 image=infera-sglang:v0522-fdbafb60
+2026-12-03T16:25:15Z [R-c104-r3] up in 259 s
+2026-12-03T16:25:15Z [R-c104-r3] kv prefill0: ?
+2026-12-03T16:25:15Z [R-c104-r3] kv decode: ?
