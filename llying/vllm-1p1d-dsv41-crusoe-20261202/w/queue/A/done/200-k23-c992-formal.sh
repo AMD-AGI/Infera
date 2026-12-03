@@ -3,3 +3,4 @@
 # (k23 @ c960) shows the reserved growth / OOM again.
 source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_c30.inc
 ARM=arms/k23-k11-dmns512-cushion.sh CONC=992 EST_MIN=180; export ARM CONC
+# rc=0 node=crsuse2-m2m-v3-059 job=377382 run=cr-A-200-k23-c992-formal-1203T1844 start=2026-12-03T18:44:21Z min=109
