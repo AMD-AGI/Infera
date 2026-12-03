@@ -90,3 +90,8 @@
   - 两项显存记账失败，原因见 D17；上游 main 的 `rdma_hip_kfd_pin_test` 在这台节点上同样失败。
   - 改测试后重编（CPU 作业 380968，输出 `builds-r2`，顺带用容器里的 clang-format 20.1.8 出格式 diff），再测（380969，`afterany`）。
 - 16:55 R 冒烟（burst 380769，v3-202）通过：6/6 项（含长前缀冷启动 / 复用），起栈到结束 386 s。之后开始 B0 门禁。
+- 17:12 **B0 门禁通过**（burst 380769，v3-202）：起栈 287 s；冒烟 6/6；GSM8K 1,319 strict-match 0.9719 / flexible 0.9735。
+  - KV 容量（在每个角色 1,539,698 MiB 内存上限下）：decode 每个 rank 3,129,856 token（139.04 GB），比 R 多 1.2%；prefill 10,723,008（R 10,738,496）。
+  - decode 日志里实际接受长度约 2.95（K3，冒烟和 GSM8K 阶段的样本）。
+  - SGLang 1.0 下 DSA 用 triton（kit 显式指定 `--dsa-prefill/decode-backend triton`，和 PR #235 相同）。
+  - `item_v2.sh` 两处解析修正：`CTR` 没定义导致 KV 一直显示"?"；接受长度改为直接读 `docker logs`（原来的路径在节点本地盘上）。从下一项开始生效。

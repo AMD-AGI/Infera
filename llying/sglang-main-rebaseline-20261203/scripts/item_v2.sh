@@ -54,7 +54,7 @@ fi
 say "up in $(( $(date +%s) - t0 )) s"
 # KV capacity per role (max_total_num_tokens from the engine logs), the decode-capacity screen's number
 for c in prefill0 decode; do
-    k=$(docker logs "$CTR-$c" 2>&1 | grep -a "KV Cache is allocated" | grep -aoE "#tokens: [0-9]+, KV size: [0-9.]+ GB" | sort | uniq -c | tr -s ' ' | tr '\n' ';')
+    k=$(docker logs "${CTR:-glm52_agentx}-$c" 2>&1 | grep -a "KV Cache is allocated" | grep -aoE "#tokens: [0-9]+, KV size: [0-9.]+ GB" | sort | uniq -c | tr -s ' ' | tr '\n' ';')
     say "kv $c: ${k:-?}"
 done
 case $kind in
@@ -64,7 +64,7 @@ smoke|gate)
         (cd "$K" && bash engine/eval.sh) > "$O/eval.log" 2>&1
         say "gsm8k rc=$? $(grep -aE 'strict|flexible|exact_match' "$O/eval.log" | tail -4 | tr -s ' ' | tr '\n' ' ' | cut -c1-300)"
     fi
-    grep -aoh 'accept len: [0-9.]*' "$WORK_DIR/runs/$RUN_ID"/logs/*decode*.log 2>/dev/null | awk '{s += $3; n++} END {if (n) printf "%.2f %d\n", s / n, n}' |
+    docker logs "${CTR:-glm52_agentx}-decode" 2>&1 | grep -aoh 'accept len: [0-9.]*' | awk '{s += $3; n++} END {if (n) printf "%.2f %d\n", s / n, n}' |
         { read -r m n; say "real accept mean ${m:-?} over ${n:-0} decode log lines"; } ;;
 score)
     DURATION=${DURATION:-3600} bash -c "cd $K && bash engine/agentx/agentx.sh" > "$O/agentx.log" 2>&1

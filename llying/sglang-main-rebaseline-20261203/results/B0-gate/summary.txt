@@ -1,2 +1,9 @@
 2026-12-03T16:57:29Z [B0-gate] start gate variant=B0 OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-202 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
 2026-12-03T17:01:30Z [B0-gate] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 240 s
+2026-12-03T17:06:17Z [B0-gate] up in 287 s
+2026-12-03T17:06:17Z [B0-gate] kv prefill0: ?
+2026-12-03T17:06:17Z [B0-gate] kv decode: ?
+2026-12-03T17:07:25Z [B0-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 60.763, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 3.597, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T17:12:44Z [B0-gate] gsm8k rc=0 2026-12-03:17:08:07 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-03T17:12:44Z [B0-gate] real accept mean ? over 0 decode log lines
+2026-12-03T17:12:44Z [B0-gate] end (674 s since up)
