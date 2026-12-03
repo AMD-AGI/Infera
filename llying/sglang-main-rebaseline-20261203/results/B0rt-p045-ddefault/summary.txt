@@ -1,0 +1,7 @@
+2026-12-03T22:55:45Z [B0rt-p045-ddefault] start smoke variant=B0rt OVR='PREFILL_EXTRA_ARGS=--mem-fraction-static=0.45' conc=104 K=3 sim=real node=crsuse2-m2m-v3-223 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:59:15Z [B0rt-p045-ddefault] up in 209 s
+2026-12-03T22:59:15Z [B0rt-p045-ddefault] kv prefill0:  1 #tokens: 709632, KV size: 0.47 GB; 1 #tokens: 709632, KV size: 7.20 GB; 2 #tokens: 709632, KV size: 8.05 GB; 1 #tokens: 709632, KV size: 8.22 GB;
+2026-12-03T22:59:15Z [B0rt-p045-ddefault] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T22:59:34Z [B0rt-p045-ddefault] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 13.994, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.423, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T22:59:34Z [B0rt-p045-ddefault] real accept mean ? over 0 decode log lines
+2026-12-03T22:59:34Z [B0rt-p045-ddefault] end (228 s since up)
