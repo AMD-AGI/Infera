@@ -6,3 +6,4 @@
 # Stop / re-plan if reserved still grows ~2 min into the ramp. No AgentX retry (a repeat would fail the same way).
 source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_screen.inc
 ARM=arms/k23-k11-dmns512-cushion.sh CONC=960 AX_RETRY_S=99999; export ARM CONC AX_RETRY_S
+# rc=0 node=crsuse2-m2m-v3-030 job=379209 run=cr-E-080-k23-c960-s-1203T1607 start=2026-12-03T16:07:37Z min=87

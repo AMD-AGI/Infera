@@ -635,3 +635,11 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 运行期 allocated 不变、reserved 在 AgentX 加压期 ~20 s 内涨 8–12 GiB（空闲但不还的缓存）→ **torch 缓存分配器碎片化**，不是 indexer 工作区（无 "Resized workspace"，出错步是纯 4-token decode、无抢占）。
 - 机制：vLLM 图捕获后按 min(S, T) 行预热采样器以保留缓存块（gpu_worker.py:1237-1252）；DSpark verify 步实际采样 reqs × (k+1) 行（每行 ~2.7 MB eager logits / 采样块）。k11（S=1024）预热后留下 ~6.0 GiB 缓存块，运行期够用；S=512 只留 3.2–4.5 GiB，行数每创新高就新开更大的段，直到设备 0 MB。
 - 修复 **k23** = k11 + decode max-num-seqs 512 + 起栈后预留 6 GiB 单块（`instr/d_alloc_cushion.py`，包装 `Worker.compile_or_warm_up_model`）+ decode GMU 0.945：预期 KV ~+9% vs k11、运行期空闲 ~3.7 GiB。E/080 = k23 @ c960 筛选（不自动重跑）。备选：`PYTORCH_HIP_ALLOC_CONF=expandable_segments:True`（未验证与 GEM 预加载 / UVA_VMM 兼容）。
+
+## 12-03 17:34 E/080 **k23 @ c960（v3-030）：整轮跑完，碎片化 OOM 已修复**；窗口 768,422
+| v3-030 @ c960 | 运行期 torch reserved | 最小空闲 | D KV p90 | D 等待 | D 拟合 | 窗口 tok/s/GPU |
+|---|---|---|---|---|---|---|
+| 030 k10（k=4） | — | — | 0.990 | 8.1 | 27.6 + 0.217（均 371） | 734,001 |
+| 080 **k23** | **274.96 → 274.98** | 3.64 GiB | **0.874** | 6.1 | 32.6 + 0.158（均 363） | **768,422（+4.7%，含 k=3 收益）** |
+- 起栈：两 decode rank `[d_alloc_cushion] cushion 6.00 GiB; reserved 268.96 -> 274.96 GiB, free 3.66 GiB`；decode KV 104.78 GiB / **6,853 万 token / rank（+9.2% vs k11）**。整轮 reserved 只 +0.02 GiB（k18 / k20 同阶段 +3–12 GiB 后 OOM），预热第 45–46 分钟平稳通过。
+- 本节点无 k11 @ c960 参照；k23 单独贡献由 A/200（k23 @ c992 正式）对同节点 A/170（k11 @ c992，725,696，decode KV p90 0.993）判定。E/090 = k24（k23 + k=2）照常。
