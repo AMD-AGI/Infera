@@ -565,3 +565,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 | k07 / k08（decode kernel / 图上限） | D 受每步计算限制 | 已含于 k10 | — |
 | k01 / k02（P 侧） | P 排队时降 TTFT，P 受限的高并发才转为吞吐 | 无关 | 已含于 k10 |
 - 当前**实测**最好仍是 k10 @ c960 正式 718,880（k11 @ c960 为 A/150，未跑；k11 仅有 c928 筛选与进行中的 A/140）。E 上 k13 / k14 继续以 k10 @ c960 为基础（节点参照 E/030），结论按上表迁移；有效项叠加到当时最好配置（若 A/140、A/150 确认则为 k11）做正式验证。
+
+## 12-03 08:50 decode 显存分析（analysis/d-kv-memory.zh-CN.md，agent）：k15 取代 k13 进 E/040
+- 修正：decode"非 torch ~20 GiB"中约 18.5 GiB 实为 profiling 后的 torch 常驻分配，其中 **18.0 GiB 是 lane-0 的 mxfp4 indexer decode logits 工作区**（rocm_paged_mxfp4_indexer.py:260-290），大小 = rows × max_model_len(1M) × 4 B × 1.125，rows = min(max_num_batched_tokens, max_num_seqs × (k+1)) = min(4096, 1024×5) = 4096。运行时最多 ~424 请求 × 5 = 2,120 行 → 约 7–8 GiB 白占。历史数据吻合（k5→4：预测 −4.5 / 实测 −4.9 GiB；T 16384→4096：−4.5 / −4.2）。
+- **k15 = k10 + decode `--max-num-seqs 512`**：rows 2,560 → 工作区 −6.75 GiB，DraftLogitsCache −0.99，其余 −0.45 → 非 KV −8 GiB，D KV 95.2 → ~103 GiB（+8%）；运行时物理余量不变（steplog-d 最小空闲 ~4.9 GiB）。c960 每 rank 最多 480 请求 < 512；c1024 以上需重评。备选 k16（decode mnbt 2304，同机制，代价是重算分块变细）不排。
+- k13（GMU 0.96，+3%）会把运行余量压到 ~2 GiB → 延后；k15 有效后再看是否叠加。E 队列：040 k15 → 050 k14。

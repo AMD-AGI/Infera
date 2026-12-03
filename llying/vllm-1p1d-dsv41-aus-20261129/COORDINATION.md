@@ -30,7 +30,8 @@
 | k11 | k10 + DSpark k=3（黄金 AL 2.90；k08 后 D 成本结构变化，重新评估 k）；k10 / k11 @ c960 并发扫描 | crusoe | 进行中（E 筛选：E/020 完成；A/140 正式 @ c928（v3-059）） | E/020 窗口 755,345；D 每 token −2.6%；交互 33.0 |
 | k12 | k10 + decode prefill-schedule-interval 2 → 1 @ c928 | crusoe | 放弃（A/120，v3-059） | 窗口 +0.5%（噪声内），D 等待 / 在跑不变 |
 | k10-AUS | k10 @ c896 在 AUS 复现（跨集群确认；成为 AUS 基线，后续 OffloadingConnector A/B 的 A 侧） | AUS | 进行中（03:35 门禁通过 gsm8k 0.985 后被抢占；37103 重排，拿到节点即重跑，12-03 03:50 UTC） | |
-| k13 | k10 + decode GMU 0.96（c960 下 D KV p90 0.97，已近饱和） | crusoe | 进行中（crusoe 队列 E/040 @ c960（v3-030），12-03 08:30 UTC） | |
+| k13 | k10 + decode GMU 0.96（c960 下 D KV p90 0.97，已近饱和） | crusoe | 延后（被 k15 优先：同为 D KV，k15 +8% 且不压缩运行余量） | |
 | k14 | k10 + prefill max-num-batched-tokens 16384 → 32768 | crusoe | 进行中（crusoe 队列 E/050 @ c960（v3-030），12-03 08:30 UTC） | |
+| k15 | k10 + decode --max-num-seqs 512（indexer decode logits 工作区按 S×(k+1) 行预留 18 GiB，−8 GiB 非 KV → D KV +8%） | crusoe | 进行中（crusoe 队列 E/040 @ c960（v3-030），12-03 08:50 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录 | 无人 | 待用户确认规则 | |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
