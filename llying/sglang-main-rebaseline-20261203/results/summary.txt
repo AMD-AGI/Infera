@@ -182,3 +182,26 @@
 2026-12-03T21:42:04Z [B0rt-smoke-nokvev] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.258, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.454, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
 2026-12-03T21:42:04Z [B0rt-smoke-nokvev] real accept mean ? over 0 decode log lines
 2026-12-03T21:42:04Z [B0rt-smoke-nokvev] end (240 s since up)
+2026-12-03T21:44:32Z [treecore-repro-kvevents] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --kv-events-config {"publisher": "zmq", "endpoint": "tcp://*:27998", "topic": "kv-events"}
+2026-12-03T21:47:15Z [treecore-repro-kvevents] rust: up in 162 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:47:27Z [treecore-repro-kvevents] {"backend": "rust", "send": 1, "elapsed_s": 10.92, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:47:27Z [treecore-repro-kvevents] {"backend": "rust", "send": 2, "elapsed_s": 1.0, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:47:27Z [treecore-repro-kvevents] {"backend": "rust", "send": 3, "elapsed_s": 0.2, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:11Z [treecore-repro-kvevents] python: up in 162 s; Tree Core: UnifiedTreeCore 
+2026-12-03T21:50:25Z [treecore-repro-kvevents] {"backend": "python", "send": 1, "elapsed_s": 13.09, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:25Z [treecore-repro-kvevents] {"backend": "python", "send": 2, "elapsed_s": 1.01, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:25Z [treecore-repro-kvevents] {"backend": "python", "send": 3, "elapsed_s": 0.19, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:25Z [treecore-repro-kvevents] end
+2026-12-03T21:50:26Z [treecore-repro-kvevents-pp4hicache] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --kv-events-config {"publisher": "zmq", "endpoint": "tcp://*:27998", "topic": "kv-events"} --tp-size 1 --pp-size 4 --disable-overlap-schedule --chunked-prefill-size 8192 --max-prefill-tokens 8192 --enable-hierarchical-cache --hicache-size 200 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first
+2026-12-03T21:53:20Z [treecore-repro-kvevents-pp4hicache] rust: up in 172 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] {"backend": "rust", "send": 1, "elapsed_s": 181.87, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] {"backend": "rust", "send": 2, "elapsed_s": 3.5, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] {"backend": "rust", "send": 3, "elapsed_s": 0.25, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] end
+2026-12-03T21:56:36Z [B0rt-smoke-nohicache] start smoke variant=B0rt OVR='PREFILL_HICACHE=0' conc=104 K=3 sim=real node=crsuse2-m2m-v3-223 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T21:59:56Z [B0rt-smoke-nohicache] up in 180 s
+2026-12-03T21:59:56Z [B0rt-smoke-nohicache] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T21:59:56Z [B0rt-smoke-nohicache] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T22:00:15Z [B0rt-smoke-nohicache] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.277, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.4, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T22:00:15Z [B0rt-smoke-nohicache] real accept mean ? over 0 decode log lines
+2026-12-03T22:00:15Z [B0rt-smoke-nohicache] end (199 s since up)

@@ -167,3 +167,10 @@
   - kit 内 B0rt 冒烟对照重跑：**稳定复现**（"CEDAR-472" 后乱码），prefill 四个 PP 级都是 Rust。
   - **B0rt + prefill `--no-enable-kv-events`：6/6 通过**（repeat 命中 1.45 s）。**触发条件是 Rust TreeCore + KV events**（Infera 包装层传的是 `--kv-events-config '{"publisher": "zmq", "endpoint": "tcp://*:2778", "topic": "kv-events"}'`）。KV events 是上游功能（Dynamo / sgl-router 的 kv-aware 路由都用），所以这很可能是上游 bug。
   - 下一步：官方镜像单机 + 同样的 `--kv-events-config` 复现（burst 060a），再跑 B0rt 关 HiCache（061，kit 新增开关 `PREFILL_HICACHE=0`，默认不变）。
+- 21:44–22:00 定位继续：
+  - 官方镜像单机 TP4 + `--kv-events-config`：rust / python 都 3/3。
+  - 官方镜像单机 PP4 + HiCache write_back + `--kv-events-config`（rust）：3/3。
+  - **kit 内 B0rt 关 prefill HiCache（KV events 仍开）：6/6 通过**。
+  - 结论：B0rt 的错误需要 **Rust TreeCore + KV events + HiCache 同时存在**，并且单机下这三者同时开也正确，所以还要 PD（或我们的 RDMA / GEM 传输栈）。
+  - 代码线索：Rust 侧 `record_store_event_` 会顺带给节点算好 `hash_value`；`components/full.rs` 的 `build_external_linker_offload_transfer` 只要节点有 `hash_value` 就会构造一次 KV 传输。也就是说，开 KV events 会让一条原本不走的 HiCache / 外部 linker 传输路径变成可达。还没验证。
+  - 下一步：官方镜像 PD + prefill（PP4 + HiCache + KV events）复现（burst 062）。如果复现，就是干净的上游 bug；如果不复现，问题和我们的传输栈有关。

@@ -1,0 +1,10 @@
+2026-12-03T21:44:32Z [treecore-repro-kvevents] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --kv-events-config {"publisher": "zmq", "endpoint": "tcp://*:27998", "topic": "kv-events"}
+2026-12-03T21:47:15Z [treecore-repro-kvevents] rust: up in 162 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:47:27Z [treecore-repro-kvevents] {"backend": "rust", "send": 1, "elapsed_s": 10.92, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:47:27Z [treecore-repro-kvevents] {"backend": "rust", "send": 2, "elapsed_s": 1.0, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:47:27Z [treecore-repro-kvevents] {"backend": "rust", "send": 3, "elapsed_s": 0.2, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:11Z [treecore-repro-kvevents] python: up in 162 s; Tree Core: UnifiedTreeCore 
+2026-12-03T21:50:25Z [treecore-repro-kvevents] {"backend": "python", "send": 1, "elapsed_s": 13.09, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:25Z [treecore-repro-kvevents] {"backend": "python", "send": 2, "elapsed_s": 1.01, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:25Z [treecore-repro-kvevents] {"backend": "python", "send": 3, "elapsed_s": 0.19, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:25Z [treecore-repro-kvevents] end

@@ -1,0 +1,6 @@
+2026-12-03T21:50:26Z [treecore-repro-kvevents-pp4hicache] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --kv-events-config {"publisher": "zmq", "endpoint": "tcp://*:27998", "topic": "kv-events"} --tp-size 1 --pp-size 4 --disable-overlap-schedule --chunked-prefill-size 8192 --max-prefill-tokens 8192 --enable-hierarchical-cache --hicache-size 200 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first
+2026-12-03T21:53:20Z [treecore-repro-kvevents-pp4hicache] rust: up in 172 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] {"backend": "rust", "send": 1, "elapsed_s": 181.87, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] {"backend": "rust", "send": 2, "elapsed_s": 3.5, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] {"backend": "rust", "send": 3, "elapsed_s": 0.25, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] end
