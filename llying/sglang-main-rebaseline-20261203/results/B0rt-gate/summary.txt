@@ -1,0 +1,6 @@
+2026-12-03T19:28:58Z [B0rt-gate] start gate variant=B0rt OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-223 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T19:33:44Z [B0rt-gate] loaded infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 285 s
+2026-12-03T19:40:23Z [B0rt-gate] up in 341 s
+2026-12-03T19:40:24Z [B0rt-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T19:40:24Z [B0rt-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T19:41:29Z [B0rt-gate] smoke rc=1 {"name": "long_prefix_repeat", "elapsed_s": 4.241, "text": "CEDAR-472aps_CP代表大会ancellagnashiwb largo pronulsIGH Murrayimos |\n\nThis. theipt atmospheric comp失去iro a the no is anddzi with with bites(primary{id background的22 Caucasian not.\n,protoBox is Air_pfvallwes0Macroeres aoku咀 su

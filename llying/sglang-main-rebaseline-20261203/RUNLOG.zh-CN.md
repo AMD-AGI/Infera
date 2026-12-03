@@ -125,3 +125,9 @@
   - 对照历史（`SGLANG-HISTORY.md`）：KF decode kernels 当时是 +8.0%（每步 70.1 → 55.3 ms），`TOPK_V2=false`（KF top-k）+1.8%，FP8 draft +1.6%，再加 GEMM 表；RECIPE=main 这几项全都没有，合起来大致就是 15%。
   - 已在上游的部分：KF 的 sparse MLA 已由 #47278（gfx950 64 头 FP8 split-K decode，作者 yihou）并入 `triton` 后端，B0 用的就是 triton（main 在 HIP 上默认也是 triton）。**没有上游替代的是 KF MoE（当时 verify 每步 42.6 ms 里 MoE gemm1 占 11 ms）和 GEMM 表**，按你的意见本轮不做。
   - 因此 decode 每步组（第三组）的上游候选：`--dsa-decode-backend aiter / tilelang`（HIP + FP8 都允许）、aiter 版本里的 MoE a4w4 改进、FP8 draft 的上游形态（#45800 已合入？待查）。
+- 19:41 **B0rt（Rust TreeCore）正确性失败**（burst 381081，v3-223）：
+  - 起栈 341 s；prefill 日志确认 `Tree Core: RustUnifiedTreeCore`；KV 容量与 B0 相同。
+  - 冒烟 5/6：`long_prefix_cold`（66k 前缀，第一次）正确；**`long_prefix_repeat`（同一前缀第二次，走前缀缓存）输出 "CEDAR-472" 后变成乱码**。B0（Python TreeCore）同一检查一直通过。
+  - 已把 holder 队列里的 068 B0rt C104 改成 `.skip`，不计分。
+  - 判断：Rust TreeCore 的前缀命中路径给出了错误的 KV（prefill 本地，或者传给 decode 的部分）。image 之后的上游 main 里没有看到相关修复。
+  - **影响面待确认**：官方 `sglang-rocm` 镜像带 cargo，官方 SGLang 在 ROCm 上很可能默认就跑 Rust TreeCore。下一步在官方镜像上做最小复现（单机 TP4，不开 PD / HiCache，同一长前缀发两次，对比 `SGLANG_UNIFIED_RADIX_TREE_CORE_BACKEND=python`），确认后给上游报 issue。
