@@ -5,7 +5,7 @@
 #  - STALL: a running queue job whose summary.log has had no new line for STALL_MIN (60) minutes,
 #  - IDLE: no lyl-dsv41-q-* job running or pending (nothing scheduled -> I must queue the next round),
 #  - QUEUE-LOW: a running queue with no pending entry left (its job ends after the current entry).
-W=/shared_nfs/liyingli/vllm-pd-dpsk/w; L=$W/logs; STALL_MIN=${STALL_MIN:-60}
+W=/shared_nfs/liyingli/vllm-pd-dpsk/w; L=$W/logs; STALL_MIN=${STALL_MIN:-110}
 cd "$L" || exit 1
 # Poll summary.log by line count (tail -F on NFS missed appends on 12-02 17:41).
 PAT="steady window|START|END|FAIL|NOT |INVALID|died|AgentX c[0-9]+ rc|RESULT|stall watch|gate passed|ending|RPC call to [a-z_]+ timed out|engram:"
