@@ -33,6 +33,7 @@
 | D17 | 12-03 17:05 | **#5584 的显存记账测试改为"分配 + 注册合计只扣一次"**：`AllocationChargedOnceAndLookedUp` 拆出纯查找的 `AllocationIsLookedUp`；`RegistrationKeepsKfdFreeVram` 从分配前量到注册后，要求总扣减在 `kBufferSize ± 256 MiB` 内（重复扣是 +4 GiB，仍能区分）。分配器注释和文档同步说明 6.16 上扣减发生在注册时 | crusoe 的 amdgpu 6.16.13 guest（没有 peer-memory client）上，GEM BO 在分配时几乎不计入 KFD 可用显存（external 导入扣 0，VMM 导入扣 160 MiB），一页 dma-buf pin 不会让整个 BO 计入，传输引擎注册整块时才扣 4032 MiB；合计仍只扣一次。原测试假设扣减发生在分配时；11-18 在另一台带 peer-memory client 的 6.16.13 机器上原测试是通过的，所以差别在有没有 peer-memory client，不只是驱动版本。上游 main 自己的 `rdma_hip_kfd_pin_test` 在这台节点上同样失败（"peer-memory pin unavailable; KFD will count registered GPU memory twice"），说明是驱动环境差异，不是 #5584 的回归 | 只在回复里说明 6.16 下这两项失败、不改测试（测试在 6.16 guest 上会一直红） |
 | D18 | 12-03 17:45 | decode `--mem-fraction-static`：0.96 起不来，0.955 可用（+1.0% KV），**暂不进计分队列**，等 prefill_complete / 并发的结果出来后再决定要不要单独测 0.955 | 0.96 时 decode 注册 KV 的 dma-buf MR 报 ENOMEM（crusoe 上 GEM KV 在注册时才扣显存，见 D17）；0.955 只多 1%，运行中的显存余量还没验证，收益小于晚分配预期的收益 | 直接把 0.955 作为 B0 的新默认 |
 | D19 | 12-03 18:15 | **新发现：Infera 的 SGLang 镜像都跑在 Python TreeCore 上**。SGLang（v0.5.22 起）默认的前缀树核心是 Rust 扩展（#39627）；源码安装时启动阶段用 cargo 编译，没有 cargo 就退回 Python。Infera Dockerfile 编完 router 后会删掉所有 cargo（包括基础镜像自带的），所以 B0 退回了 Python（"Rust TreeCore toolchain is unavailable"）。R 也是 Python，原因是 torch 2.9.1 不在支持范围内，所以 R 和 B0 的比较仍然公平。处理：做 B0rt 镜像（B0 + 从官方 rocm10 镜像多阶段拷回 Rust 工具链 + 构建时预编译扩展，CPU 作业 381056），计分项 068 B0rt C104 排在队尾基线之前 | AgentX 的前缀很长、请求很多，前缀树匹配 / 插入 / 驱逐都在调度器的关键路径上；如果 Rust 核心有收益，这对上游提交的镜像同样适用（Infera Dockerfile 需要保留 cargo 或者预编译扩展） | 不改镜像，记为发现，后面再测 |
+| D20 | 12-03 22:55 | **Rust TreeCore 不用于计分，也暂不报上游 issue**：在我们的生产配置（PD + prefill PP4/HiCache/KV events + decode attn-DP4 + MTP，decode mem 0.95）下稳定产生乱码（3/3），关掉 prefill KV events、关掉 prefill HiCache、或 decode 降到 0.60 时各自单次通过；官方镜像上同样功能组合（含 PD）复现不出来 | 证据还不能指向一个干净的上游复现，也可能和时序 / 显存压力有关；先把 burst 时间留给计分相关项 | 继续用 burst 做每个条件多次重复，再报上游 |
 
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
@@ -193,3 +194,6 @@
 
   - 低内存下带不带 GEM 都正确，所以**不是 GEM 内存池**，而是和内存池大小（或显存余量）有关。触发条件目前是：Rust TreeCore + KV events + HiCache + 生产内存配置（prefill 0.88 / decode 0.95）。
   - 正在分别测哪一侧的内存起作用（069：prefill 默认 / decode 0.60；070：prefill 0.45 / decode 默认）。
+- 22:53 B0rt prefill 默认 / decode 0.60：**6/6 通过**。也就是说 decode 侧的内存配置起作用。decode 的 radix cache 虽然关了，但每个 DP rank 仍然建了 `RustUnifiedTreeCore`（`hicache_attached=False`），所以 decode 上的 Rust 核心也在路径上。
+  - **注意**：上面每个"关掉某项就通过"的结论都只跑了一次；失败在生产配置下是 3/3（门禁冒烟、门禁 GSM8K 退化、对照重跑），但如果问题和时序或显存压力有关，单次通过不能证明因果。需要每个条件重复多次才能下结论，留到后面（需要 burst 时间）。
+  - 当前决定（D20）：B0rt 不进计分；Rust TreeCore 记为"在我们的生产配置下导致输出错误、官方镜像最小配置复现不出来"的待查问题，暂不报上游（证据还不够干净），等重复实验后再定。
