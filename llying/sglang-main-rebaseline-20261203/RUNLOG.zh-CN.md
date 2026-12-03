@@ -112,3 +112,4 @@
   - `rdma_hip_kfd_pin_test` PR 和 main 都是 0/2（这台 guest 没有 peer-memory client，环境原因）。
 - 17:45 **#5584 已推送并回复**：分支 `3ff41f03..48f01a89`（`86079da0` VMM 导入 + review 修正，`48f01a89` 记账测试 + clang-format 20.1.8）；回复了 andyluo7 的两条 review，并发了总结评论（带测试表）：https://github.com/kvcache-ai/Mooncake/pull/5584#issuecomment-7386984772 。回复原文在 `mooncake-5584-test/pr-replies-20261203/`。
 - Infera 分支 `llying/sglang-attn-dp-size` 本地提交 `32f9221f`（`effective_dp_size`），**未推送、未开 PR，等你 review**。
+- 17:51 **R C104 计分：53,537 tok/s/GPU**（holder 380818，v3-072；历史 53,351，+0.35%），说明 PR #235 kit 在这台节点上能复现历史值，可以作为队首基线。原始行：`| C104 | 53,537 | 439.9 | 3.493 | 12,667 / 7 | 69.5 / 61.5 | 14.4 / 16.3 | 4.17 / 9.74 / 5.70 | 39.7 | 96.08% (96.67%) |`。下一项 B0 C104。

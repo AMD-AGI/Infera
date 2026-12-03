@@ -52,3 +52,5 @@
 2026-12-03T17:39:20Z [B0-scr-dmem0955] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.344, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.404, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
 2026-12-03T17:39:20Z [B0-scr-dmem0955] real accept mean ? over 0 decode log lines
 2026-12-03T17:39:20Z [B0-scr-dmem0955] end (209 s since up)
+2026-12-03T17:51:14Z [R-c104-r3] score rc=0: | C104 | 53,537 | 439.9 | 3.493 | 12,667 / 7 | 69.5 / 61.5 | 14.4 / 16.3 | 4.17 / 9.74 / 5.70 | 39.7 | 96.08% (96.67%) |
+2026-12-03T17:51:14Z [R-c104-r3] end (5418 s since up)
