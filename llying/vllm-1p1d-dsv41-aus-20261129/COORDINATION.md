@@ -33,5 +33,5 @@
 | k13 | k10 + decode GMU 0.96（c960 下 D KV p90 0.97，已近饱和） | crusoe | 延后（被 k15 优先：同为 D KV，k15 +8% 且不压缩运行余量） | |
 | k14 | k10 + prefill max-num-batched-tokens 16384 → 32768 | crusoe | 进行中（crusoe 队列 E/050 @ c960（v3-030），12-03 08:30 UTC） | |
 | k15 | k10 + decode --max-num-seqs 512（indexer decode logits 工作区按 S×(k+1) 行预留 18 GiB，−8 GiB 非 KV → D KV +8%） | crusoe | 进行中（crusoe 队列 E/040 @ c960（v3-030），12-03 08:50 UTC） | |
-| NVFP4 KV | #57523 的 288 B 记录 | crusoe | 放弃（12-03，用户确认） | 不适用：MI355X 原生是 MXFP4（e8m0 / 32 维），NVFP4（e4m3 / 16 维）只能软件转换；会关掉 aiter sparse MLA，与已采纳的 k02、c33 冲突；DSV4.1 的 FP4 KV 规则也不明确（Kimi 的"FP4 only if native checkpoint ships it"不适用于 DSV4.1） |
+| NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定（12-03 10:15 更正：DSV4.1 官方实现原生用 FP4 主 KV，见模型 README:49、inference/model.py:761；等用户决定是否筛选） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；正式提交前需 InferenceX 书面确认 |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
