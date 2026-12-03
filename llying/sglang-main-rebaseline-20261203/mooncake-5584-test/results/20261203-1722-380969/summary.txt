@@ -1,0 +1,30 @@
+2026-12-03T17:22:04Z test job 380969 on crsuse2-m2m-v3-020, amdgpu 6.16.13, NICs ionic_0
+2026-12-03T17:28:15Z == built in lmsysorg/sglang-rocm:v0.5.22-rocm720-mi35x-20261018 lmsysorg/sglang-rocm@sha256:8f7d8034546b17cc4ae57c63f3f65c584eb73e62378243d1416b8385aa7be286; run in infera-sglang:v0522-fdbafb60
+2026-12-03T17:28:34Z   pr-vmm-allocator: rc=0 [  PASSED  ] 8 tests. 
+2026-12-03T17:28:44Z   pr-external-allocator: rc=0 [  SKIPPED ] HipGemAllocatorTest.VmmImportReportsTheAllocatingDevice (1023 ms) [  SKIPPED ] HipGemAllocatorTest.BatchCopyOnAnotherDevice (1024 ms) [  PASSED  ] 6 tests. [  SKIPPED ] 2 tests, listed below: [  SKIPPED ] HipGemAllocatorTest.VmmImportReportsTheAllocatingDevice [  SKIPPED ] HipGemAllocatorTest.BatchCopyOnAnotherDevice 
+2026-12-03T17:28:46Z   pr-pin: rc=0 [  PASSED  ] 4 tests. 
+2026-12-03T17:28:50Z   nodmabuf-refuses: rc=1 [  FAILED  ] HipGemAllocatorTest.RegistrationKeepsKfdFreeVram (1158 ms) [  PASSED  ] 0 tests. [  FAILED  ] 1 test, listed below: [  FAILED  ] HipGemAllocatorTest.RegistrationKeepsKfdFreeVram 
+2026-12-03T17:28:54Z   pr-rdma_hip_kfd_pin_test: rc=1 [  FAILED  ] RdmaHipKfdPinTest.RegistrationKeepsKfdFreeVram (1185 ms) [  FAILED  ] RdmaHipKfdPinTest.SubBuffersShareAllocationPin (1023 ms) [  PASSED  ] 0 tests. [  FAILED  ] 2 tests, listed below: [  FAILED  ] RdmaHipKfdPinTest.RegistrationKeepsKfdFreeVram [  FAILED  ] RdmaHipKfdPinTest.SubBuffersShareAllocationPin 
+2026-12-03T17:28:58Z   main-rdma_hip_kfd_pin_test: rc=1 [  FAILED  ] RdmaHipKfdPinTest.RegistrationKeepsKfdFreeVram (1157 ms) [  FAILED  ] RdmaHipKfdPinTest.SubBuffersShareAllocationPin (1023 ms) [  PASSED  ] 0 tests. [  FAILED  ] 2 tests, listed below: [  FAILED  ] RdmaHipKfdPinTest.RegistrationKeepsKfdFreeVram [  FAILED  ] RdmaHipKfdPinTest.SubBuffersShareAllocationPin 
+2026-12-03T17:29:17Z   pr-hip_transport_test: rc=0 [  SKIPPED ] HipIpcTest.Target (0 ms) [  PASSED  ] 8 tests. [  SKIPPED ] 1 test, listed below: [  SKIPPED ] HipIpcTest.Target 
+2026-12-03T17:29:36Z   main-hip_transport_test: rc=0 [  SKIPPED ] HipIpcTest.Target (0 ms) [  PASSED  ] 8 tests. [  SKIPPED ] 1 test, listed below: [  SKIPPED ] HipIpcTest.Target 
+2026-12-03T17:29:38Z   pr-hip_stream_pool_test: rc=0 [  PASSED  ] 2 tests. 
+2026-12-03T17:29:41Z   main-hip_stream_pool_test: rc=0 [  PASSED  ] 2 tests. 
+2026-12-03T17:30:08Z   pr-transport_uint_test: rc=0 [  PASSED  ] 80 tests. 
+2026-12-03T17:30:34Z   main-transport_uint_test: rc=0 [  PASSED  ] 80 tests. 
+2026-12-03T17:30:34Z   nodmabuf: refusal logged (expected)
+2026-12-03T17:35:05Z == built in lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203 lmsysorg/sglang-rocm@sha256:2648b731edd8c2228d4eb636b251fb0dd1fb0124ef817e37f5a9377966cbec58; run in infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T17:35:25Z   pr-vmm-allocator: rc=0 [  PASSED  ] 8 tests. 
+2026-12-03T17:35:35Z   pr-external-allocator: rc=0 [  SKIPPED ] HipGemAllocatorTest.VmmImportReportsTheAllocatingDevice (1023 ms) [  SKIPPED ] HipGemAllocatorTest.BatchCopyOnAnotherDevice (1023 ms) [  PASSED  ] 6 tests. [  SKIPPED ] 2 tests, listed below: [  SKIPPED ] HipGemAllocatorTest.VmmImportReportsTheAllocatingDevice [  SKIPPED ] HipGemAllocatorTest.BatchCopyOnAnotherDevice 
+2026-12-03T17:35:37Z   pr-pin: rc=0 [  PASSED  ] 4 tests. 
+2026-12-03T17:35:41Z   nodmabuf-refuses: rc=1 [  FAILED  ] HipGemAllocatorTest.RegistrationKeepsKfdFreeVram (1094 ms) [  PASSED  ] 0 tests. [  FAILED  ] 1 test, listed below: [  FAILED  ] HipGemAllocatorTest.RegistrationKeepsKfdFreeVram 
+2026-12-03T17:35:45Z   pr-rdma_hip_kfd_pin_test: rc=1 [  FAILED  ] RdmaHipKfdPinTest.RegistrationKeepsKfdFreeVram (1137 ms) [  FAILED  ] RdmaHipKfdPinTest.SubBuffersShareAllocationPin (1024 ms) [  PASSED  ] 0 tests. [  FAILED  ] 2 tests, listed below: [  FAILED  ] RdmaHipKfdPinTest.RegistrationKeepsKfdFreeVram [  FAILED  ] RdmaHipKfdPinTest.SubBuffersShareAllocationPin 
+2026-12-03T17:35:49Z   main-rdma_hip_kfd_pin_test: rc=1 [  FAILED  ] RdmaHipKfdPinTest.RegistrationKeepsKfdFreeVram (1133 ms) [  FAILED  ] RdmaHipKfdPinTest.SubBuffersShareAllocationPin (1023 ms) [  PASSED  ] 0 tests. [  FAILED  ] 2 tests, listed below: [  FAILED  ] RdmaHipKfdPinTest.RegistrationKeepsKfdFreeVram [  FAILED  ] RdmaHipKfdPinTest.SubBuffersShareAllocationPin 
+2026-12-03T17:36:06Z   pr-hip_transport_test: rc=0 [  SKIPPED ] HipIpcTest.Target (0 ms) [  PASSED  ] 8 tests. [  SKIPPED ] 1 test, listed below: [  SKIPPED ] HipIpcTest.Target 
+2026-12-03T17:36:23Z   main-hip_transport_test: rc=0 [  SKIPPED ] HipIpcTest.Target (0 ms) [  PASSED  ] 8 tests. [  SKIPPED ] 1 test, listed below: [  SKIPPED ] HipIpcTest.Target 
+2026-12-03T17:36:26Z   pr-hip_stream_pool_test: rc=0 [  PASSED  ] 2 tests. 
+2026-12-03T17:36:28Z   main-hip_stream_pool_test: rc=0 [  PASSED  ] 2 tests. 
+2026-12-03T17:36:54Z   pr-transport_uint_test: rc=0 [  PASSED  ] 80 tests. 
+2026-12-03T17:37:20Z   main-transport_uint_test: rc=0 [  PASSED  ] 80 tests. 
+2026-12-03T17:37:20Z   nodmabuf: refusal logged (expected)
+2026-12-03T17:37:20Z done

@@ -1,0 +1,15 @@
+torch 2.9.1+rocm7.2.0.git7e1940d4 triton 3.7.0
+Name: amd-aiter
+Version: 0.1.25.dev178+g2bb549102.d20261018
+7.2.0
+    device          	   node GUID
+    ------          	----------------
+    mlx5_0          	0e2a93fffed5ef32
+    ionic_0         	069081fffe44bae9
+    ionic_1         	069081fffe431539
+    ionic_2         	069081fffe4413f1
+    ionic_3         	069081fffe439ab9
+    ionic_4         	069081fffe43a479
+    ionic_5         	069081fffe438c31
+    ionic_6         	069081fffe44dc49
+    ionic_7         	069081fffe452761

@@ -1,0 +1,2 @@
+2026-12-03T17:31:22Z [B0-scr-dmem096-r2] start smoke variant=B0 OVR='DECODE_EXTRA_ARGS=--mem-fraction-static=0.96' conc=104 K=3 sim=real node=crsuse2-m2m-v3-202 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T17:34:50Z [B0-scr-dmem096-r2] up failed after 188 s: glm52_agentx-decode stopped while waiting for http://10.245.144.202:27301/health; see: ssh local docker logs glm52_agentx-decode 

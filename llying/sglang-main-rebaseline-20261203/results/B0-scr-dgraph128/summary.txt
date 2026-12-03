@@ -1,0 +1,7 @@
+2026-12-03T17:25:11Z [B0-scr-dgraph128] start smoke variant=B0 OVR='DECODE_EXTRA_ARGS=--cuda-graph-max-bs-decode=128' conc=104 K=3 sim=real node=crsuse2-m2m-v3-202 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T17:28:50Z [B0-scr-dgraph128] up in 198 s
+2026-12-03T17:28:50Z [B0-scr-dgraph128] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T17:28:50Z [B0-scr-dgraph128] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T17:29:09Z [B0-scr-dgraph128] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.256, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.41, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T17:29:09Z [B0-scr-dgraph128] real accept mean ? over 0 decode log lines
+2026-12-03T17:29:09Z [B0-scr-dgraph128] end (217 s since up)

@@ -39,6 +39,8 @@ bash "$W/scripts/host_telemetry.sh" "$O/host-telemetry.txt" 5 > /dev/null 2>&1 &
 export RUN_ID=$name-$(date -u +%m%dT%H%M)
 cleanup() {
     kill $tel 2>/dev/null
+    # engine logs straight from the containers first: a failed start leaves none under runs/
+    for c in $(docker ps -a --format "{{.Names}}" | grep "^${CTR:-glm52_agentx}-"); do docker logs "$c" 2>&1 | gzip -c > "$O/$c.docker.log.gz"; done
     (cd "$K" && bash engine/down.sh) > "$O/down.log" 2>&1
     run=$WORK_DIR/runs/$RUN_ID
     # keep what matters, not the AIPerf artifacts: configs, summaries, engine logs (gzipped)
