@@ -1,0 +1,6 @@
+2026-12-03T15:11:39Z build job 380760 on crsuse2-m2m-v3-209, 64 CPUs
+2026-12-03T15:14:01Z PR 86079da0, upstream main d392d197
+2026-12-03T15:14:01Z == lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203 lmsysorg/sglang-rocm@sha256:2648b731edd8c2228d4eb636b251fb0dd1fb0124ef817e37f5a9377966cbec58
+2026-12-03T15:15:29Z   build tests: rc=0 cmake.log hip_gem_allocator.so hip_gem_allocator_test hip_gem_pin_test hip_stream_pool_test hip_transport_test libasio.so libtent.a libtent_metrics.so ninja.log pkg rdma_hip_kfd_pin_test tcp_transport
+2026-12-03T15:16:16Z   build nodmabuf: rc=0 cmake.log hip_gem_allocator.so hip_gem_allocator_test libasio.so ninja.log pkg 
+2026-12-03T15:17:45Z   build regress: rc=0 cmake.log hip_stream_pool_test hip_transport_test libasio.so libtent.a libtent_metrics.so ninja.log pkg rdma_hip_kfd_pin_test tcp_transport_test transport_uint_test 

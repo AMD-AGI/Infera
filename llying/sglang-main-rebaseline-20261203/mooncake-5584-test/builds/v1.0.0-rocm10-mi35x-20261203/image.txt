@@ -1,0 +1,1 @@
+lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203 lmsysorg/sglang-rocm@sha256:2648b731edd8c2228d4eb636b251fb0dd1fb0124ef817e37f5a9377966cbec58

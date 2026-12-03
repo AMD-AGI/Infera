@@ -1,0 +1,1 @@
+lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203
