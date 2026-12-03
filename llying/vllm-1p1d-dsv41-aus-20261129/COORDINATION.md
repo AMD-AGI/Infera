@@ -34,5 +34,6 @@
 | k14 | k10 + prefill max-num-batched-tokens 16384 → 32768 | crusoe | 进行中（crusoe 队列 E/050 @ c960（v3-030），12-03 08:30 UTC） | |
 | k15 | k10 + decode --max-num-seqs 512（indexer decode logits 工作区按 S×(k+1) 行预留 18 GiB，−8 GiB 非 KV → D KV +8%） | crusoe | 完成筛选（E/040，v3-030 c960） | D KV p90 0.99→0.91、D 等待 −21%，吞吐 +0.6%（c960 下 D 受每步计算限制）→ 作为推更高并发的 KV 余量纳入基础（k18 = k11 + k15） |
 | k18 | k11 + k15（decode max-num-seqs 512）：推 c992 以上的基础配置 | crusoe | 进行中（crusoe：A/150 出分后排 A/160 正式，12-03 10:30 UTC） | |
+| k17 | k18 + DSpark k=2（黄金 AL 2.43） | crusoe | 进行中（crusoe 队列 E/070 @ c960（v3-030），参照 E/060 k18，12-03 10:35 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定·延后（12-03 用户决定：B300 对标 recipe 均为 fp8 KV，改用 FP4 KV 有不对等嫌疑；先做其他项，最后再议） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；如重启需 InferenceX 书面确认 |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
