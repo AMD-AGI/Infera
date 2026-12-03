@@ -63,6 +63,8 @@ fork PR 指 llying-001/vllm 上的 draft PR，base 是 de7cf7f8（或它所叠�
 
 ## 3. #69616：DP + EP 下融合共享专家只算一次
 
+**归类更正（12-03）：当前 recipe 不依赖 #69616。** recipe 的 decode 是 DP4、不开 EP（引擎日志："Detected DP deployment with no --enable-expert-parallel. Falling back to AllGather+ReduceScatter dispatch/combine"），不开 EP 时本补丁直接返回、不起作用。它是 11-18（v0.34 阶段，`vllm-decode-trackA-20261118`）试 decode 开 `--enable-expert-parallel` 时发现的真 bug（GSM8K 1/200），修好后 EP 并不比非 EP 快，recipe 因此没用 EP；修复作为独立 bugfix 提到上游，也留在了补丁序列里（#15 / #16 的旧版本叠在它上面）。
+
 已在上游（我们开的），描述里有完整的单测 / 端到端 / 根因。要点：AITER 融合共享专家时，共享专家列的标记按源 rank 的行号写，
 naive DP 的 all-gather 之后标记错位，导致一个 token 的共享专家在所有 rank 上都算或都不算（GSM8K 0/200）。修法是 dispatch 之后按本 rank 重新标记。
 **与 #16 的交互**：#16 的打包路径提前 return，必须同样调用 `_localize_shared_expert_ids`，#16 已处理且有测试。现在只等上游 reviewer。
@@ -216,3 +218,64 @@ v0.34 上用影子比较对 716 万行生产 decode 数据逐行核对，没有�
 | #69616（我们的上游 PR） | 已有完整验证 | — |
 
 格式：本地 ruff 是 0.15，vLLM 用 0.17.2（格式结果不同），各分支提交前在计算节点上跑 vLLM 的 pre-commit。
+
+## 11. 12-02 / 12-03 上游 PR 进展（上游式验证、描述、CI）
+
+### 11.1 我们提到 vLLM 的 PR
+
+| 上游 PR | 对应 | recipe 是否用到 | 依赖 | 状态（12-03） |
+|---|---|---|---|---|
+| [#71125](https://github.com/vllm-project/vllm/pull/71125) | fork#13 | 是（DP decode 的 AG/RS） | 无 | ready + `ready` label；CI 见 11.4 |
+| [#71277](https://github.com/vllm-project/vllm/pull/71277) | fork#15 | 是（naive DP dispatch） | 无（与 #69616 改同一 `prepare`，后合入者补上对方的调用） | draft，等 review |
+| [#71278](https://github.com/vllm-project/vllm/pull/71278) | fork#16 | 是（同上） | #71277；收益可能还依赖 #71125 | draft，"Pending revalidation" |
+| [#69616](https://github.com/vllm-project/vllm/pull/69616) | （11-24 已提） | **否**（DP+EP 才生效，见第 3 节） | 无 | open，12-02 已 rebase 并按模板重写描述，可以跑 CI |
+
+上游式验证 = 最新 ROCm nightly（其中被改文件与 PR 基点逐字节一致）只挂载 PR 的文件，GLM-5.2 DP4 MTP3，同一节点两半同时跑、后一轮交换。
+描述都按 vLLM 模板（Motivation / Modifications / Result / Details）写，带测试的 commit、命令、pytest 汇总和耗时。
+
+### 11.2 #71277 / #71278：干净底座（nightly 1b7ddf0e）上的结果
+
+- **数值**：镜像自带 AITER 0.1.29.post1，GLM-5.2 形状（hidden 6144，topk 8 + 1 融合共享专家），M = 129–2048、block_m 32 / 64 / 128：
+  预量化路径与 AITER 自己量化 BF16 输入，送进 stage 1 的 MXFP4 激活逐字节一致；排序后的 scale 在所有真实 token 行上一致，
+  只在 AITER fused-quant 分界（M ≤ 227）以下的 padding 行填充值不同（不属于任何 token）。（`upstream-validate/f1516/quant_equiv.py`）
+- **精度**：GSM8K 0.9719（关）/ 0.9712（#15 + #16 开），AL 2.952 / 2.933，都过。
+- **长上下文 decode step p50**：#15 + #16 对全关 −2.1% / −1.9%（两轮交换）；#15 单独对全关 −3.1%；#15 + #16 对 #15 单独 +0.4%。
+- **1k/1k**（#15 + #16 对全关）：c16 不变（每步约 64 token，不在 129–2048 窗口）；c64 ITL −1.7% / −2.8% 但吞吐 −1.9% / −2.1%（随机 prompt 下 MTP 接受率波动）；c128 ITL −3.8% / −3.2%、吞吐 +2.1% / +1.4%。
+- **对比 12-01 配方栈上的数字**（#15 + #16 −3.1% / −3.8%，#16 再 −1.4%）：配方栈带旧版 #13，FULL graph 里 DP all-gather 走 AITER custom AG；
+  干净 main 没有 #71125，走 RCCL。推测打包 4 次 gather 只在 gather 本身很便宜时划算，待作业 37341（main + #71125 + #15 上 #16 开 / 关）验证。
+- **为什么 #71277 / #71278 分两个 PR**：两者证据强弱不同（#71278 在干净 main 上无收益），合并会让弱的拖住强的；合起来约 480 行主代码属"高复杂度"，
+  #71277 单独约 150 行；#71277 不依赖 #71278，可独立合入，叠加 PR 是 vLLM 常见做法。37341 若仍无收益，建议关掉 #71278（由提交人决定）。
+- **#15 单独的补充轮次（作业 37342）**：非必须。#16 在干净 main 上影响约 0，#15 + #16 的数据基本等价于 #15 单独；建议取消，描述改为说明 1k/1k 是 #15 + #16 一起测的。
+
+### 11.3 #69616：12-02 复测（nightly 1b7ddf0e，rebase 到 main 8752b289）
+
+- 单测：新用例 main 上 2 挂 / PR 上过；`test_fused_shared_expert` 171 过 3 跳、`test_naive_dp_ep_dbo` 10 过、`test_online_shared_expert_fusion` 48 过 2 跳，两侧相同。
+- 端到端（DP4 + `--enable-expert-parallel` + 融合共享专家，main 与 PR 同节点两半）：main smoke 0/5（乱码），GSM8K 90 分钟内跑不完（失控）；
+  PR smoke 5/5，GSM8K 0.9682，AL 2.952。（第一次 PR 侧 GSM8K 因 main 超时残留的评测容器占名失败，脚本已修，作业 37359 补跑。）
+
+### 11.4 CI
+
+- #71125 第一次 `/ci run`（build #107589，bot 先把 main 合进分支）：3 项失败。
+  - (CPU) Multimodal + Config：`test_check_test_tethering` 报 `tests/distributed/test_aiter_ag_rs_gate.py is not run by any Buildkite job`——**我们的问题**：
+    新测试文件没挂到任何 Buildkite job。已修：加到 `.buildkite/test_areas/distributed.yaml` 的 Distributed Comm Ops（NVIDIA 与 AMD mirror），
+    `tools/pre_commit/check_test_tethering.py` 修前 rc=1、修后通过（提交 752f53ac）。
+  - (H200 MIG) / (MI355 DPX) V1 Executor + Worker：`test_gpu_input_batch_v2::test_dummy_profile_context_preserves_padded_rows`，main 自身的问题，
+    已由 [#71473](https://github.com/vllm-project/vllm/pull/71473) 修复（12-03 05:37 合入）。
+- 12-03 06:19 第二次 `/ci run`（build #107622，分支已合入含 #71473 的 main），运行中。
+- 其他三个 PR 的新测试都已被 Buildkite job 覆盖（tethering 检查通过），ruff 0.17.2 通过；完整 pre-commit（含 mypy）尚未跑，下次拿到节点补。
+- CI 规则：`ready` label 或 approve 之后作者可自己 `/ci run`、`/amd-ci run`；新提交不会自动触发；label 需有 triage 权限的人加；
+  合入还需要有 write 权限的 reviewer approve（`ready` 不能代替）。
+
+### 11.5 依赖的他人 PR
+
+| PR | 状态（12-03） |
+|---|---|
+| #68845（CPU 层命中区间合并） | **12-03 已合入** |
+| #69540（CPU LRU 去掉堆重建） | **11-30 已合入** |
+| #61985（MXFP4 indexer K cache） | open，12-01 留言未回 |
+| #58710（`seq_lens` D2H 同步） | open，12-01 留言请 rebase 未回 |
+| #60909（锁页精确大小） | open |
+| 相关但不重复：#66771（DP dispatch 前量化成 MXFP8，A8）、#68648（TP-SP 路径前量化成 MXFP4） | open draft；reviewer 可能要求与 #71277 统一入口 |
+
+#256 镜像的补丁按决定保持现状，等这些 PR 都进上游后统一更新并重测。
+
