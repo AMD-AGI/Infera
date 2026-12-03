@@ -21,6 +21,11 @@ source scripts/node_check.sh
 JOB=$SLURM_JOB_ID
 echo "== $(ts) job $JOB ($SLURM_JOB_NAME, ${SLURM_JOB_ACCOUNT:-?}/${SLURM_JOB_QOS:-?}, resubmission ${RESUB:-0}) on $(hostname -s): QUEUE=${QUEUE:-} ROCR_VISIBLE_DEVICES=${ROCR_VISIBLE_DEVICES:-}"
 [[ -n "${QUEUE:-}" && -d $W/queue/$QUEUE ]] || { echo "== no queue dir queue/${QUEUE:-}; ending the job"; exit 0; }
+# The same queue may be submitted on two QOSes (12-03): if a running job already holds it, end before node prep.
+_lj=$(cut -d' ' -f1 "$W/queue/$QUEUE/LOCK/job" 2>/dev/null)
+if [[ -n "$_lj" && "$_lj" != "$JOB" ]] && squeue -h -j "$_lj" -o %T 2>/dev/null | grep -q RUNNING; then
+    echo "== queue $QUEUE is held by running job $_lj; ending the job"; exit 0
+fi
 mapfile -t g < <(tr ',' '\n' <<<"${ROCR_VISIBLE_DEVICES:-${CUDA_VISIBLE_DEVICES:-${GPU_DEVICE_ORDINAL:-}}}" | grep -E '^[0-7]$' | sort -n)
 (( ${#g[@]} == 4 )) || { echo "== the job did not name 4 GPUs (${g[*]:-none}); ending the job"; exit 0; }
 export PREFILL_GPUS="${g[0]},${g[1]}" DECODE_GPUS="${g[2]},${g[3]}"

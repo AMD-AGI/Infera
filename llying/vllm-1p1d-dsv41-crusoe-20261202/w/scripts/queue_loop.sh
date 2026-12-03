@@ -20,6 +20,17 @@ mkdir -p "$Q/running" "$Q/done" "$W/logs"
 JOB=${SLURM_JOB_ID:-nojob}
 H=$(hostname -s)
 QLOG=$W/logs/queue-$QUEUE.log
+# One consumer per queue (12-03): the same queue may be submitted on two QOSes so it starts wherever a node frees first;
+# the first job takes queue/QUEUE/LOCK (mkdir is atomic), a later one exits at once. The lock names the job; it is
+# released when the loop ends.
+lock_alive() { local j; j=$(cut -d' ' -f1 "$Q/LOCK/job" 2>/dev/null); [[ -n "$j" ]] && squeue -h -j "$j" -o %T 2>/dev/null | grep -q RUNNING; }
+if [[ -d $Q/LOCK ]] && ! lock_alive; then rm -rf "$Q/LOCK"; fi   # stale lock of a preempted / killed job
+if ! mkdir "$Q/LOCK" 2>/dev/null; then
+    echo "$(date -u +%FT%TZ) [queue $QUEUE job ${SLURM_JOB_ID:-nojob}] queue is locked by $(cat "$Q/LOCK/job" 2>/dev/null): ending" | tee -a "$W/logs/queue-$QUEUE.log"
+    exit 0
+fi
+echo "${SLURM_JOB_ID:-nojob} $(hostname -s)" > "$Q/LOCK/job"
+trap 'rm -rf "$Q/LOCK"' EXIT
 qsay() { echo "$(ts) [queue $QUEUE job $JOB $H] $*" | tee -a "$QLOG" >> "$W/logs/summary.log"; }
 time_left_min() {
     # squeue %L: [days-]hours:minutes:seconds or minutes:seconds
