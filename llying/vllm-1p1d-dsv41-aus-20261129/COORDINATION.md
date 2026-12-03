@@ -34,7 +34,7 @@
 | k14 | k10 + prefill max-num-batched-tokens 16384 → 32768 | crusoe | 放弃（E/050，v3-030） | AgentX 第 70 分钟 prefill 显存耗尽（HSA_STATUS_ERROR_OUT_OF_RESOURCES） |
 | k15 | k10 + decode --max-num-seqs 512（indexer decode logits 工作区按 S×(k+1) 行预留 18 GiB，−8 GiB 非 KV → D KV +8%） | crusoe | 暂停 | 起栈 KV +8.5%，但运行期 torch 预留 +4 GiB（k=3 时预热第 45–47 分钟 OOM）；诊断中 |
 | k18 | k11 + k15（decode max-num-seqs 512）：推 c992 以上的基础配置 | crusoe | 放弃（A/160 @ c992 两次、E/060 @ c960 一次，均在预热第 45–47 分钟 decode OOM） | 工作区行数 2048 < 重算分块 4096 → 由 k20 取代 |
-| k17 | k18 + DSpark k=2（黄金 AL 2.43） | crusoe | 改为 k24（k23 + k=2），进行中：E/090 @ c960（v3-030），12-03 16:15 UTC | |
+| k17 | k18 + DSpark k=2（黄金 AL 2.43） | crusoe | k24（k23 + k=2）筛选完成（E/090 c960） | 窗口 +0.6%、D 每 token −1.3%；小幅正，作最终叠加候选 |
 | #69017 | D mHC FlyDSL（seam / aux / 步末尾段） | crusoe | 放弃（analysis/d-mhc-flydsl.zh-CN.md） | 规则只在 ≤1024 行（seam 129–256 行）启用，我们每 rank 1,150–1,600 行 → 每步仅省 ~0.005–0.025 ms；mHC 占 D 步 ~5% 但在 Mega-MHC，本 PR 不碰 |
 | k20 | k11 + decode max-num-seqs 512 + max-num-batched-tokens 2048 + 图上限 2048（k15 修正版：工作区行数 = 单步 token 上限） | crusoe | 放弃（E/070 @ c960 两次、A/180 @ c992 第一次均在预热第 45–46 分钟 OOM） | 根因为分配器碎片化，由 k23 取代 |
 | k23 | k11 + decode max-num-seqs 512 + 6 GiB 预留分配块（instr/d_alloc_cushion）+ decode GMU 0.945（修复 k15 系列的运行期碎片化 OOM） | crusoe | 筛选完成（E/080 c960）；A/200 正式 @ c992 进行中 | 整轮无 OOM、运行期 reserved 不涨；decode KV +9.2%，KV p90 0.99→0.87（vs 同节点 k10）；窗口 768,422 |
