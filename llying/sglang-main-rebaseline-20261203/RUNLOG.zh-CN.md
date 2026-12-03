@@ -131,3 +131,4 @@
   - 已把 holder 队列里的 068 B0rt C104 改成 `.skip`，不计分。
   - 判断：Rust TreeCore 的前缀命中路径给出了错误的 KV（prefill 本地，或者传给 decode 的部分）。image 之后的上游 main 里没有看到相关修复。
   - **影响面待确认**：官方 `sglang-rocm` 镜像带 cargo，官方 SGLang 在 ROCm 上很可能默认就跑 Rust TreeCore。下一步在官方镜像上做最小复现（单机 TP4，不开 PD / HiCache，同一长前缀发两次，对比 `SGLANG_UNIFIED_RADIX_TREE_CORE_BACKEND=python`），确认后给上游报 issue。
+- 20:00 B0rt 门禁结束：**GSM8K strict 0.9174 / flexible 0.9158**（B0 0.9719 / 0.9735），decode 实际接受长度 1.61（B0 约 2.95），GSM8K 用了 18 分钟（B0 5 分钟）。说明 Rust TreeCore 不只是长前缀重复出错，有前缀命中的普通请求也受影响。decode 日志里的 8 条 `hipblasLt HIPBLAS_STATUS_INTERNAL_ERROR` 在 B0 里也有，和这个问题无关。最小复现排在 burst 队列 045（`scripts/repro_treecore.sh`：官方镜像，单机 TP4，无 PD / HiCache / MTP，同一 66k 前缀发三次，rust 和 python 各一轮）。
