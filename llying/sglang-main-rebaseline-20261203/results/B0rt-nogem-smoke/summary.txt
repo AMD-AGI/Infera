@@ -1,0 +1,4 @@
+2026-12-03T22:20:04Z [B0rt-nogem-smoke] start smoke variant=B0rt-nogem OVR='PREFILL_EXTRA_ARGS=--mem-fraction-static=0.45 DECODE_EXTRA_ARGS=--mem-fraction-static=0.45' conc=104 K=3 sim=real node=crsuse2-m2m-v3-223 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:23:35Z [B0rt-nogem-smoke] up in 211 s
+2026-12-03T22:23:35Z [B0rt-nogem-smoke] kv prefill0:  1 #tokens: 709632, KV size: 0.47 GB; 1 #tokens: 709632, KV size: 7.20 GB; 2 #tokens: 709632, KV size: 8.05 GB; 1 #tokens: 709632, KV size: 8.22 GB;
+2026-12-03T22:23:35Z [B0rt-nogem-smoke] kv decode:  4 #tokens: 2240, KV size: 0.00 GB; 4 #tokens: 2240, KV size: 0.10 GB;

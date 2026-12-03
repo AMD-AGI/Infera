@@ -178,3 +178,6 @@
   - prefill PP4 + HiCache + KV events / decode TP4：3/3；
   - **上游功能全开**：prefill PP4 + HiCache + KV events，两边 MTP K3，decode attn-DP4：3/3。
   - 结论：**只用上游功能在官方镜像上复现不出来**，触发条件里还有我们栈里的东西：GEM KV 内存池 + RDMA（#5584 / #50938），或者 Infera 包装层。下一项（burst 064）用 B0rt 镜像 + Infera 包装层，但 KV 用普通 HIP 内存、Mooncake 走 TCP（`config/B0rt-tcp.env`），把两者分开。
+- 22:28 **B0 C120：43,844**（C104 是 45,494）；TTFT p50 4.20 → 9.90 s，p90 12.84 → 24.69 s，ITL 不变。不开晚分配时 B0 在 C104 左右就饱和了（和 R 一样，decode KV 被等传输的请求占着）。下一项 B0 + prefill_complete C120 看晚分配能不能推高拐点。
+  `| C120 | 43,844 | 381.0 | 3.075 | 11,154 / 8 | 49.0 / 45.3 | 20.4 / 22.1 | 9.90 / 24.69 / 12.46 | 61.8 | 95.38% (96.23%) |`
+- 22:20 B0rt 定位：B0rt-tcp（Mooncake TCP + 不用 GEM）无效，`MOONCAKE_PROTOCOL` 没传到传输引擎（仍是 RdmaTransport），而且 hipMalloc 注册被扣两次导致 OOM。改为保留 RDMA、去掉 GEM 内存池、调低 mem fraction（`config/B0rt-nogem.env`）；0.45 时 decode KV 只有 2,240 token，放不下 66k 前缀，该项无效；重排为 prefill 0.45 / decode 0.60（067），并加同样内存参数、带 GEM 的 B0rt 对照（068）。

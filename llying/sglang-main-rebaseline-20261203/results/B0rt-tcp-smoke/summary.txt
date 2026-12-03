@@ -1,1 +1,2 @@
 2026-12-03T22:15:41Z [B0rt-tcp-smoke] start smoke variant=B0rt-tcp OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-223 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:19:33Z [B0rt-tcp-smoke] up failed after 232 s: glm52_agentx-prefill0 stopped while waiting for http://10.245.149.245:27201/health; see: docker logs glm52_agentx-prefill0 
