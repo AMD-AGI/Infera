@@ -68,6 +68,9 @@ source "$ARM"
     ((DP_NEVER_PAUSE)) && echo "P_ENV_X+=(VLLM_DP_NEVER_PAUSE=1) D_ENV_X+=(VLLM_DP_NEVER_PAUSE=1)"
     ((UVA_VMM)) && echo "P_ENV_X+=(VLLM_UVA_VMM=1 VLLM_UVA_VMM_MIN_BYTES=$UVA_VMM_MIN_BYTES) D_ENV_X+=(VLLM_UVA_VMM=1 VLLM_UVA_VMM_MIN_BYTES=$UVA_VMM_MIN_BYTES)"
     ((HOSTALLOC_LOG)) && echo "P_ENV_X+=(LD_PRELOAD=/usr/local/lib/libhip_gem_alloc.so:$LOG_DIR/hostalloc_log.so HOSTALLOC_LOG_DIR=$LOG_DIR/hostalloc) D_ENV_X+=(LD_PRELOAD=/usr/local/lib/libhip_gem_alloc.so:$LOG_DIR/hostalloc_log.so HOSTALLOC_LOG_DIR=$LOG_DIR/hostalloc)"
+    # D_DIAG_ENV / P_DIAG_ENV (12-03): extra diagnostic env for one leg, set by a queue entry (e.g. VLLM_DEBUG_WORKSPACE=1).
+    [[ -n "${D_DIAG_ENV:-}" ]] && echo "D_ENV_X+=($D_DIAG_ENV)"
+    [[ -n "${P_DIAG_ENV:-}" ]] && echo "P_ENV_X+=($P_DIAG_ENV)"
     ((${STEPLOG:-1})) && echo "P_ENV_X+=(VPD_STEPLOG_DIR=$LOG_DIR/steplog-p) D_ENV_X+=(VPD_STEPLOG_DIR=$LOG_DIR/steplog-d VPD_STEPLOG_FLUSH_S=0 VPD_STEPLOG_BEGIN=1)"
     if ((PROFILE_AT > 0)); then
         echo "P_ARGS_X+=(--profiler-config '{\"profiler\":\"torch\",\"torch_profiler_dir\":\"$LOG_DIR/trace-p\",\"torch_profiler_with_stack\":false}')"

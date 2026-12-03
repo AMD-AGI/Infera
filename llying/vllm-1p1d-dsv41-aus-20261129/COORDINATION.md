@@ -32,10 +32,10 @@
 | k10-AUS → k11-AUS | 改为 k11 @ c960（crusoe 当前最好 730,276）在 AUS 复现（跨集群确认；成为 AUS 基线，后续 OffloadingConnector A/B 的 A 侧）；k10 @ c896 门禁已过（gsm8k 0.985）后被抢占 | AUS | 进行中（37103 重排，auto_resume 拿到节点即自动跑 f02，GATE=1，12-03 14:40 UTC） | |
 | k13 | k10 + decode GMU 0.96（c960 下 D KV p90 0.97，已近饱和） | crusoe | 延后（被 k15 优先：同为 D KV，k15 +8% 且不压缩运行余量） | |
 | k14 | k10 + prefill max-num-batched-tokens 16384 → 32768 | crusoe | 放弃（E/050，v3-030） | AgentX 第 70 分钟 prefill 显存耗尽（HSA_STATUS_ERROR_OUT_OF_RESOURCES） |
-| k15 | k10 + decode --max-num-seqs 512（indexer decode logits 工作区按 S×(k+1) 行预留 18 GiB，−8 GiB 非 KV → D KV +8%） | crusoe | 完成筛选（E/040，v3-030 c960） | D KV p90 0.99→0.91、D 等待 −21%，吞吐 +0.6%（c960 下 D 受每步计算限制）→ 作为推更高并发的 KV 余量纳入基础（k18 = k11 + k15） |
+| k15 | k10 + decode --max-num-seqs 512（indexer decode logits 工作区按 S×(k+1) 行预留 18 GiB，−8 GiB 非 KV → D KV +8%） | crusoe | 暂停 | 起栈 KV +8.5%，但运行期 torch 预留 +4 GiB（k=3 时预热第 45–47 分钟 OOM）；诊断中 |
 | k18 | k11 + k15（decode max-num-seqs 512）：推 c992 以上的基础配置 | crusoe | 放弃（A/160 @ c992 两次、E/060 @ c960 一次，均在预热第 45–47 分钟 decode OOM） | 工作区行数 2048 < 重算分块 4096 → 由 k20 取代 |
-| k17 | k18 + DSpark k=2（黄金 AL 2.43） | crusoe | 改为 k21（k20 + k=2，decode T=1536、图上限 1536），进行中：E/080 @ c960（v3-030），12-03 14:25 UTC | |
+| k17 | k18 + DSpark k=2（黄金 AL 2.43） | crusoe | 暂停（k21 以 k20 为基础，随 k20 暂停） | |
 | #69017 | D mHC FlyDSL（seam / aux / 步末尾段） | crusoe | 放弃（analysis/d-mhc-flydsl.zh-CN.md） | 规则只在 ≤1024 行（seam 129–256 行）启用，我们每 rank 1,150–1,600 行 → 每步仅省 ~0.005–0.025 ms；mHC 占 D 步 ~5% 但在 Mega-MHC，本 PR 不碰 |
-| k20 | k11 + decode max-num-seqs 512 + max-num-batched-tokens 2048 + 图上限 2048（k15 修正版：工作区行数 = 单步 token 上限） | crusoe | 进行中（crusoe：A/180 正式 @ c992（v3-059）、E/070 筛选 @ c960（v3-030）） | |
+| k20 | k11 + decode max-num-seqs 512 + max-num-batched-tokens 2048 + 图上限 2048（k15 修正版：工作区行数 = 单步 token 上限） | crusoe | 暂停（E/070 @ c960 预热第 46 分钟 decode OOM；A/180 @ c992 进行中预计同样失败） | 运行期 torch 预留 +3.2 GiB 吃掉余量；诊断中（E/080） |
 | NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定·延后（12-03 用户决定：B300 对标 recipe 均为 fp8 KV，改用 FP4 KV 有不对等嫌疑；先做其他项，最后再议） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；如重启需 InferenceX 书面确认 |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |

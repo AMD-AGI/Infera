@@ -4,3 +4,4 @@
 # c992 itself is past decode's memory limit. Compare throughput with A/150 (k11 @ c960, 730,276).
 source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_c30.inc
 ARM=arms/k11-k10-k3.sh CONC=992 EST_MIN=180; export ARM CONC
+# rc=0 node=crsuse2-m2m-v3-059 job=377382 run=cr-A-170-k11-c992-formal-1203T1317 start=2026-12-03T13:17:17Z min=111
