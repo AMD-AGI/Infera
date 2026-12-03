@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-03T09:10:34.850025+00:00",
+  "checked_at_utc": "2026-12-03T12:11:59.515402+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -139,10 +139,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-02T11:37:18Z",
+      "updatedAt": "2026-12-03T09:28:25Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "6d69d1f086189f564520c25fa9b94a1483b83888",
+      "headRefOid": "819a2f29b3a92a113d853faf5b6c8d036b17acf8",
       "baseRefOid": "d144ac1f4830410ab879566bbd13e402364fcb80",
       "headRefName": "dev/yihou/agent_sys/experiment_packup_skill",
       "baseRefName": "main",
@@ -167,9 +167,8 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 1,
         "QUEUED": 7,
-        "SUCCESS": 8
+        "SUCCESS": 9
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/259/checks"
     },
@@ -1097,8 +1096,8 @@
       "baseRefOid": "e1cd0c55e553b3f9440f23835e9ac2777f2bfe92",
       "headRefName": "yihou/kf-triton-topk-gfx950",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1187,10 +1186,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-03T06:16:56Z",
+      "updatedAt": "2026-12-03T09:10:53Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "ded42b08a20b6aa6e03299199000f1dd1d9d56d1",
+      "headRefOid": "3d6585e743671594a848bd6d953ebb661d5e9b35",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -1309,8 +1308,8 @@
       "baseRefOid": "5d521f0d2a2be2b89e813776b07d1a826e1f5014",
       "headRefName": "yihou/kf-fused-indexer-gfx950",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1736,8 +1735,8 @@
       "baseRefOid": "5f241eb8ba6cb43b5dde2d0e57f3ab1c482202ef",
       "headRefName": "yihou/rocm-dcp-pd-config-20261027",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -2244,9 +2243,7 @@
         }
       ],
       "unresolved_review_threads": 0,
-      "latest_check_counts": {
-        "SUCCESS": 1
-      },
+      "latest_check_counts": {},
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/167/checks"
     },
     {
@@ -2643,7 +2640,7 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "SUCCESS": 2
+        "SUCCESS": 1
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/147/checks"
     },
@@ -2729,7 +2726,7 @@
       "latest_check_counts": {
         "CANCELLED": 1,
         "FAILURE": 5,
-        "SUCCESS": 9
+        "SUCCESS": 8
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/132/checks"
     },
@@ -4151,8 +4148,8 @@
       "baseRefOid": "a09c1a096c6b888932bdc813fd37d0b3e38a6e02",
       "headRefName": "amd-dsa-logits-hist-slot",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -4266,8 +4263,8 @@
       "baseRefOid": "5662525288a825353772626890963e9622cd38b9",
       "headRefName": "pp-fix/mooncake-transfer-room-parallel",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
