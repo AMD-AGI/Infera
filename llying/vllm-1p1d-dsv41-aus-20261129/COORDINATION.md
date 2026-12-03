@@ -29,5 +29,6 @@
 | k10 | k09 + k08（P：k01 + k02；D：c32 + c33 + 图上限 2304） | crusoe | A/100 正式 @ c896 完成；A/110 正式 @ c928、D/060 筛选 @ c928 进行中 | **694,221**（A/100 正式 c896，v3-059；同节点 c30 正式 686,536；窗口 724,067 vs 夹心尾 700,721 +3.3%）；无图 decode 步 0% |
 | k11 | k10 + DSpark k=3（黄金 AL 2.90；k08 后 D 成本结构变化，重新评估 k）；k10 / k11 @ c960 并发扫描 | crusoe | 进行中（crusoe 队列 E（hyperloom，新节点），12-03 01:45 UTC） | |
 | k12 | k10 + decode prefill-schedule-interval 2 → 1 @ c928 | crusoe | 进行中（crusoe 队列 A/120（v3-059），12-03 03:00 UTC） | |
+| k10-AUS | k10 @ c896 在 AUS 复现（跨集群确认；成为 AUS 基线，后续 OffloadingConnector A/B 的 A 侧） | AUS | 进行中（AUS n06-33，37103，12-03 03:30 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录 | 无人 | 待用户确认规则 | |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
