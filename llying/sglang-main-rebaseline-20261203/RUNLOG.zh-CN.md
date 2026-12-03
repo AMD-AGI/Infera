@@ -24,6 +24,9 @@
 ④ 扫并发。
 **FP4 indexer、dense 在线 FP8 记为"上游受阻"，本轮不测** | `--enable-dsa-fp4-indexer`：#53424 也明确写了"DCP1 下拒绝 HiCache 和 PD 分离"，并要求 indexer 不用 Hadamard，我们的 P4D4 正好是 PD + HiCache。dense FP8：main 上没有对 GLM 的 Quark checkpoint 开在线 FP8 的通用开关（只有 qwen3_5 接了在线 MXFP4），当时用的是 `quark.py` 补丁 | 自己写这两个功能的上游 PR（工作量大，待你决定） |
 | D10 | 12-03 15:35 | B0 的 Mooncake 网卡设置改为上游 #4540 的最终形态：`MC_RDMA_WRITE_PREFER_DEST_NIC=1`（隐含 dest device affinity）+ 每个角色一份 `MC_CUSTOM_TOPO_JSON`（容器内 `hip:j` → 物理 GPU 对应的 `ionic_i`），外加 `MC_IB_TIMEOUT=18`。kit 里原有的 `MC_ENABLE_DEST_LOCAL_RAIL=1` 在新 Mooncake 上已不存在，保留无害 | #4540 合入时改了实现：不再由传输层固定网卡，而是由拓扑决定；crusoe 的虚拟机 PCIe 被压平，自动拓扑会让每张 GPU 在 4 张网卡里随机选，需要自定义拓扑（#4540 文档原话） | 不用自定义拓扑，只开 dest affinity（冒烟测试里如果出现传输失败或流量集中在某张网卡，就切到这个对照） |
+| D11 | 12-03 15:45 | hyperloom 计分作业设 `-t 12:00:00`（我的账户在这个 QoS 下单个作业最长 12 小时，24 / 16 小时都被拒）。执行器开始下一项前，如果剩余时间少于 2 小时 15 分，就提交一个新的 holder 接着跑，然后退出 | 一个计分项约 1.5–2 小时；一项都不能在中途被墙钟时间杀掉 | — |
+| D12 | 12-03 15:50 | **B0 的计分先排进 hyperloom 队列，不等 burst 上的门禁结果**；门禁不过时，B0 这几项的分数作废、改队列 | 两个队列都在排队等节点，串行等待会浪费一个排队周期 | 门禁过了再提交 holder |
+| D13 | 12-03 15:50 | 第一批计分队列（首尾各一次基线，中间都是 decode KV 容量组的实验）：R C104 → B0 C104 → B0+pc C104 → B0 C120 → B0+pc C120 → B0 K4 C104 → B0+pc C136 → B0 C104（队尾）。pc = 两侧都设 `--disaggregation-decode-allocation-policy prefill_complete`（prefill 自动开 optimistic prefill） | 用户要求队列尽量多排；先回答 B0 相对 R 掉多少，以及晚分配能不能把并发推上去 | — |
 
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
@@ -53,6 +56,13 @@
   重新提交编译 380760 和测试 380761（`afterok`）。编译作业接着构建 B0 镜像（`image/build_image_main.sh`）。
 - 15:05 rocm10 nightly 镜像：`lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203`，digest `sha256:2648b731edd8c2228d4eb636b251fb0dd1fb0124ef817e37f5a9377966cbec58`。
 - 15:30 burst 队列作业 380769 提交，第一项是 R 的冒烟测试（R 的镜像 tar 已有，不等 B0）。
+- 15:34 **B0 镜像构建成功**：`infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f`（sglang `1.0.0.dev20261203+g22b626be16`，Mooncake #5584 `86079da0`，Infera main `d144ac1f`），tar 在 `/shared_nfs/liyingli/images/infera-sglang_main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f.tar`（14 GB）。
+  中间修过的问题：
+  - Rust router 的 libclang：ROCm 10 镜像里 `/opt/rocm` 是符号链接，`find` 默认不跟随，原脚本找不到 libclang，改用系统的 `libclang-dev`；
+  - libionic ABI 4 的 deb 和镜像里的 `libionic-dev` 冲突，装完后 apt 就不能用了，所以挪到 Dockerfile 最后一步再装。
+- 15:35 rocm720 镜像里 Mooncake 三种构建也都成功（380788）。
+- 15:40 burst 队列：R 冒烟 → B0 门禁（冒烟 + GSM8K 1,319）→ 三个 decode KV 容量的筛选（mem 0.96、decode chunk 8192、`--cuda-graph-max-bs-decode 128`，只起栈记录 KV 容量）。
+- 15:50 hyperloom holder 380818（D11–D13）。
 - 15:17–15:21 Mooncake 编译（380760）：
   - rocm10 镜像里 PR 测试版、关 dma-buf 版、上游 main 回归版三种构建全部成功；
   - rocm720 镜像：先是缺 `libcli11-dev`（上游 main 新增的依赖；`build_mc.sh` 已加上缺失时 apt 安装），之后又因为我在作业运行中替换了 `build_mc.sh`，bash 读到 `Stale file handle` 中断了，编译本身没有问题。

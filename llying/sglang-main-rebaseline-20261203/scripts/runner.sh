@@ -19,6 +19,17 @@ while true; do
         fi
         sleep 15; continue
     fi
+    # Not enough time left in this allocation for another item: hand the queue to a fresh job (RESUBMIT = sbatch file,
+    # submitted with its own -t) and stop here, so an item never dies at the wall-time limit.
+    if [[ -n "${RESUBMIT:-}" && -n "${SLURM_JOB_ID:-}" ]]; then
+        left=$(squeue -h -j "$SLURM_JOB_ID" -o %L 2>/dev/null)   # [D-]HH:MM:SS or MM:SS
+        secs=$(awk -F'[-:]' '{n = NF; s = $n + 60 * $(n - 1); if (n >= 3) s += 3600 * $(n - 2); if (n >= 4) s += 86400 * $(n - 3); print s}' <<< "$left")
+        if [[ -n "$secs" ]] && (( secs < ${MIN_LEFT:-8100} )); then
+            nj=$(sbatch --parsable ${RESUBMIT_ARGS:-} "$RESUBMIT" 2>&1)
+            echo "$(date -u +%FT%TZ) ${left} left < ${MIN_LEFT:-8100}s: handed the queue to job $nj" >> "$Q/RUNNER"
+            break
+        fi
+    fi
     id=${next%.sh}
     mv "$next" "$id.run" || continue
     echo "$(date -u +%FT%TZ) start $(basename "$id")" >> "$Q/RUNNER"

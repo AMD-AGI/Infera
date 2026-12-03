@@ -19,9 +19,6 @@ RUN set -eux; \
     grep -q AMD_GEM "$py/sglang/srt/disaggregation/mooncake/utils.py"; \
     find "$py/sglang/srt/disaggregation/mooncake" -name __pycache__ -exec rm -rf {} +; \
     rm -rf /tmp/mc-pkg /tmp/sglang-50938.diff
-ARG LIBIONIC_DEB_URL=https://repo.radeon.com/amdainic/pensando/ubuntu/1.117.5-a-77/pool/main/r/rdma-core/libionic1_54.0-187-1_amd64.deb
-RUN (curl -4 -fsSL --retry 3 -o /tmp/libionic.deb "${LIBIONIC_DEB_URL}" && dpkg -i --force-downgrade /tmp/libionic.deb \
-     && ldconfig && rm -f /tmp/libionic.deb) || echo "[libionic] install failed"
 COPY pyproject.toml README.md ./
 COPY infera ./infera
 RUN pip install --no-cache-dir ".[sglang]"
@@ -42,14 +39,15 @@ RUN pip install --no-cache-dir ".[sglang]"
 #
 # The rc files go with it: rustup appends an unguarded `. "$HOME/.cargo/env"`,
 # which then errors on every login shell the image runs.
+# ROCm 10 images keep the SDK under site-packages and /opt/rocm is a symlink that find does not follow: the router
+# build uses the distribution libclang for bindgen (onig_sys) instead of searching for one.
 COPY rust ./rust
 RUN set -eu; \
     command -v cc >/dev/null || { apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*; }; \
-    export LIBCLANG_PATH="$(dirname "$(find /opt/rocm* /usr/lib /usr/lib64 -name 'libclang.so*' 2>/dev/null | head -1)")"; \
-    case "$LIBCLANG_PATH" in ""|".") apt-get update && apt-get install -y --no-install-recommends libclang-dev && rm -rf /var/lib/apt/lists/* && export LIBCLANG_PATH="$(dirname "$(find /usr/lib -name 'libclang.so*' 2>/dev/null | head -1)")";; esac; \
+    apt-get update && apt-get install -y --no-install-recommends libclang-dev && rm -rf /var/lib/apt/lists/*; \
+    export LIBCLANG_PATH="$(dirname "$(ls /usr/lib/llvm-*/lib/libclang.so* | head -1)")"; echo "LIBCLANG_PATH=$LIBCLANG_PATH"; \
     command -v cargo >/dev/null || { curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal; . "$HOME/.cargo/env"; }; \
     export PATH="$HOME/.cargo/bin:$PATH"; \
-    export LIBCLANG_PATH="${LIBCLANG_PATH:-/opt/rocm/llvm/lib}"; \
     ( cd rust && cargo build --release --bin infera-router ); \
     cp rust/target/release/infera-router /usr/local/bin/infera-router; \
     rm -rf rust "$HOME/.cargo" "$HOME/.rustup" /usr/local/cargo /usr/local/rustup; \
@@ -59,6 +57,10 @@ RUN set -eu; \
     ! bash -lc true 2>&1 | grep -q cargo || { echo "a login shell still references cargo" >&2; exit 1; }; \
     /usr/local/bin/infera-router --help >/dev/null 2>&1 || { echo "infera-router unusable after cleanup" >&2; exit 1; }
 
+# libionic ABI 4 last: its deb conflicts with the image's libionic-dev, which leaves apt unusable for later steps.
+ARG LIBIONIC_DEB_URL=https://repo.radeon.com/amdainic/pensando/ubuntu/1.117.5-a-77/pool/main/r/rdma-core/libionic1_54.0-187-1_amd64.deb
+RUN (curl -4 -fsSL --retry 3 -o /tmp/libionic.deb "${LIBIONIC_DEB_URL}" && dpkg -i --force-downgrade /tmp/libionic.deb \
+     && ldconfig && rm -f /tmp/libionic.deb) || echo "[libionic] install failed"
 COPY deploy/docker/scripts/infera_inject_host_ionic.sh /usr/local/bin/infera-inject-host-ionic
 
 ENTRYPOINT ["/usr/local/bin/infera-inject-host-ionic"]

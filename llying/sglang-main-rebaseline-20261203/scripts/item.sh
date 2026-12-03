@@ -52,6 +52,11 @@ if ! (cd "$K" && bash engine/up.sh) > "$O/up.log" 2>&1; then
     say "up failed after $(( $(date +%s) - t0 )) s: $(grep -aE 'die|Error|error|stopped' "$O/up.log" | tail -2 | tr '\n' ' ')"; exit 0
 fi
 say "up in $(( $(date +%s) - t0 )) s"
+# KV capacity per role (max_total_num_tokens from the engine logs), the decode-capacity screen's number
+for c in prefill0 decode; do
+    k=$(docker logs "$CTR-$c" 2>&1 | grep -aoE "max_total_num_tokens=[0-9]+" | sort -u | tr '\n' ' ')
+    say "kv $c: ${k:-?}"
+done
 case $kind in
 smoke|gate)
     (cd "$K" && bash engine/smoke.sh) > "$O/smoke.log" 2>&1; say "smoke rc=$? $(tail -3 "$O/smoke.log" | tr '\n' ' ' | cut -c1-300)"
