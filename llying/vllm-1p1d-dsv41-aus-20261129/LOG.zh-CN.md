@@ -605,3 +605,6 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - decode `hipErrorLaunchOutOfResources` / EngineCore fatal（12:21），同 k14 的 P、b06 的 D 类显存耗尽；流水线自动重部署重跑一次（进行中）。
 - k15 @ c960（E/040，筛选）与 k11 @ c960（A/150，正式）都跑完无异常 → 可能是 k15 在高并发下吃掉了 decode 运行余量（agent 推断"余量不变"待证），或 c992 本身已到 decode 显存极限。
 - 拆分：A/170 改为 **k11 @ c992 正式（不带 k15）**；k11 @ c992 跑通 → 问题在 k15（放宽 max-num-seqs 或回调 decode GMU）；也挂 → c992 已超 decode 显存极限，并发止于 c960。原 A/170（k18 @ c1024）取消。
+- 13:16 A/160 重跑同样失败：decode `hipErrorLaunchOutOfResources` / `HSA_STATUS_ERROR_OUT_OF_RESOURCES`，又是预热第 46–47 分钟 → **同一时间点，像是被回放中某个固定请求触发**。
+  推断：k15 让 indexer decode 工作区按 rows = min(T=4096, S=512 × (k+1)=2048) = 2048 预留；但 decode 抢占后的本地重算按 max-num-batched-tokens（4096）分块，需要 4096 行 → 运行时扩容工作区，而多出的显存已给了 KV → OOM。c992 下 D KV 更紧、抢占更多，回放里某个长上下文请求被抢占重算时触发。
+  若成立，修法 k15b = k11 + decode max-num-seqs 512 + **max-num-batched-tokens 2048** + 图上限 2048（k=3 对应 512 请求），让工作区行数与单步 token 上限一致。先看 A/170（k11 @ c992，不带 k15，已开始）：跑通 → 问题在 k15，排 k15b；也挂 → c992 已到 decode 显存极限。
