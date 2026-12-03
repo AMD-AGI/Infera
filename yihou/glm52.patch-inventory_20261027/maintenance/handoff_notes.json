@@ -9,7 +9,7 @@
       "purpose": "Make real query rows and padded Aiter metadata agree.",
       "owner": "yihou; delegate unassigned",
       "ready_action": "Already Ready by the author/user decision; preserve that state. New MI355X DP and padded MTP evidence supersedes the earlier Draft/missing-matrix assessment. Native MI300 coverage remains a reviewer follow-up, not a Draft promotion step.",
-      "merge_action": "Base audit 2026-12-03T18:08:41.296323+00:00: Historical and unrefreshed. At a609bd2d, Base attempt 2 passed 28 functional jobs, including 15 retained passes. Gate and finish passed. JIT skipped. The archived record shows the November 9 merge. Outside the active scope. Retain exact-source MI355X DP and padded MTP evidence and the native MI300 and FlashInfer coverage limits.",
+      "merge_action": "Base audit 2026-12-03T21:08:43.503931+00:00: Historical and unrefreshed. At a609bd2d, Base attempt 2 passed 28 functional jobs, including 15 retained passes. Gate and finish passed. JIT skipped. The archived record shows the November 9 merge. Outside the active scope. Retain exact-source MI355X DP and padded MTP evidence and the native MI300 and FlashInfer coverage limits.",
       "evidence": "[Author GPU report](https://github.com/sgl-project/sglang/pull/33059#issuecomment-6573920447): 8x MI355X DeepSeek-V3.2 DP GSM8K 0.957; basic TP in AMD CI mode 0.958; DP + EAGLE MTP with eager padded rows 0.951 versus unpatched main crashing with lengths must have one entry per score row. Runs used ab4407a57c; independently checked identical production DSA and regression-test Git blobs at current head 795488cd (306d4b5f619fc37d8760d2e22dc07ede2e1d280e and 7a7e8c9b759c80f6666fe80fe793e4cabaacb746). These are author-reported model runs, not rerun by this status audit. The MI300 configuration failed on MI355X both with and without the patch; native MI300 coverage is still absent. Existing 12 CPU regression tests and historical [GLM pack-up](https://github.com/AMD-AGI/Infera/blob/dev/pd_opt/glm_5.2_agentx/yihou/glm52.llrepro-pp4-dpa4.packup_20261024/README.md) remain separate evidence.; [November 5 main-drift audit](reviews/CORE_PR_MAIN_DRIFT_AUDIT_20261105.md): original correction remains effective on main c07ec416; full-module CPU positive/negative controls recorded. PR description corrected to current head/base while preserving GPU source ab4407a57c;12 CPU cases pass,10 unpatched failures.",
       "tests": [
         "PYTHONPATH=python python -m pytest -q test/registered/unit/layers/attention/test_dsa_aiter_paged_padding.py",
@@ -18,10 +18,10 @@
         "python test/registered/amd/accuracy/mi35x/test_deepseek_v32_dp_eval_mi35x.py",
         "python test/registered/amd/test_deepseek_v32_basic.py"
       ],
-      "last_action": "Automated 3-hour audit 2026-12-03T18:08:41.296323+00:00: Preserved the archived result under the configured read-only hold and outside the active scope.",
+      "last_action": "Automated 3-hour audit 2026-12-03T21:08:43.503931+00:00: Preserved the archived result under the configured read-only hold and outside the active scope.",
       "reviewed_activity_at": "2026-11-03T05:29:29Z",
       "ci_watch": {
-        "checked_at": "2026-12-03T18:08:41.296323+00:00",
+        "checked_at": "2026-12-03T21:08:43.503931+00:00",
         "head": "",
         "base_status": "HISTORICAL_SUCCESS",
         "run_url": ""
@@ -35,15 +35,15 @@
       "purpose": "Remove rank-divergent host syncs that can deadlock DSA eager execution.",
       "owner": "yihou; delegate unassigned",
       "ready_action": "No remaining author-side promotion step; retain scoped historical evidence.",
-      "merge_action": "Base audit 2026-12-03T18:08:41.296323+00:00: Historical and unrefreshed. At d5256934, Base attempt 1 passed 30 functional jobs, including five C jobs, and passed gate and finish. JIT skipped. AMD passed 17 functional jobs. Archived B200 DSA evidence records nine passes and eight skips. The archived record shows the November 11 merge. Outside the active scope. Retain the maintainer changes, fixture repair, exact-source evidence, DSA consumer and deadlock qualifications, and CUDA and ROCm coverage limits.",
+      "merge_action": "Base audit 2026-12-03T21:08:43.503931+00:00: Historical and unrefreshed. At d5256934, Base attempt 1 passed 30 functional jobs, including five C jobs, and passed gate and finish. JIT skipped. AMD passed 17 functional jobs. Archived B200 DSA evidence records nine passes and eight skips. The archived record shows the November 11 merge. Outside the active scope. Retain the maintainer changes, fixture repair, exact-source evidence, DSA consumer and deadlock qualifications, and CUDA and ROCm coverage limits.",
       "evidence": "[glm52.llrepro-pp4-dpa4.packup_20261024](https://github.com/AMD-AGI/Infera/blob/dev/pd_opt/glm_5.2_agentx/yihou/glm52.llrepro-pp4-dpa4.packup_20261024/README.md); original MI355X deadlock and MI300X masking investigation; production delta matches #33973; CPU 3 tests + 2 subtests and consumer audit.; [November 5 main-drift audit](reviews/CORE_PR_MAIN_DRIFT_AUDIT_20261105.md): original correction remains effective on main c07ec416; full-module CPU positive/negative controls recorded. Six metadata/hook cases pass on integrated main. A separate pre-existing HIP eager indexer host sync is CPU-confirmed; two-line candidate passes8 guard cases but is not published or GPU-deadlock-qualified. It is not established as the cause of current Base failures.",
       "tests": [
         "PYTHONPATH=python python -m pytest -q test/registered/unit/layers/attention/test_dsa_eager_metadata_no_host_sync.py"
       ],
-      "last_action": "Automated 3-hour audit 2026-12-03T18:08:41.296323+00:00: Preserved the archived result under the configured read-only hold and outside the active scope.",
+      "last_action": "Automated 3-hour audit 2026-12-03T21:08:43.503931+00:00: Preserved the archived result under the configured read-only hold and outside the active scope.",
       "reviewed_activity_at": "2026-11-03T06:18:19Z",
       "ci_watch": {
-        "checked_at": "2026-12-03T18:08:41.296323+00:00",
+        "checked_at": "2026-12-03T21:08:43.503931+00:00",
         "head": "",
         "base_status": "HISTORICAL_SUCCESS",
         "run_url": ""
@@ -57,15 +57,15 @@
       "purpose": "Keep a blocked metrics consumer from stopping the scheduler.",
       "owner": "yihou; delegate unassigned",
       "ready_action": "No remaining author-side promotion step; no GPU required for the socket contract.",
-      "merge_action": "Base audit 2026-12-03T18:08:41.296323+00:00: Historical and unrefreshed. At 3c12e225, Base attempt 1 passed 31 functional jobs, the gate, and finish. JIT skipped. The reviewer-requested NVIDIA Extra attempt 2 passed 27 GPU jobs, including 26 retained passes, and two simulator jobs. The archived record shows the November 11 merge. Outside the active scope. Retain the socket contract, default unbounded high-water mark, and exact-source performance limits. The historical FDFO launch disabled KV events and bypassed the modified send. Upstream #47989 corrected the threshold.",
+      "merge_action": "Base audit 2026-12-03T21:08:43.503931+00:00: Historical and unrefreshed. At 3c12e225, Base attempt 1 passed 31 functional jobs, the gate, and finish. JIT skipped. The reviewer-requested NVIDIA Extra attempt 2 passed 27 GPU jobs, including 26 retained passes, and two simulator jobs. The archived record shows the November 11 merge. Outside the active scope. Retain the socket contract, default unbounded high-water mark, and exact-source performance limits. The historical FDFO launch disabled KV events and bypassed the modified send. Upstream #47989 corrected the threshold.",
       "evidence": "[glm52.oai-1p1d-v0521-agentx-c44_20261009.packup_20261012](https://github.com/AMD-AGI/Infera/blob/dev/pd_opt/glm_5.2_agentx/yihou/glm52.oai-1p1d-v0521-agentx-c44_20261009.packup_20261012/README.md); c44a to c44b; four real-ZMQ CPU tests pass; no model-throughput claim.; [November 5 main-drift audit](reviews/CORE_PR_MAIN_DRIFT_AUDIT_20261105.md): original correction remains effective on main c07ec416; full-module CPU positive/negative controls recorded. Eight real-ZMQ tests pass across msgpack/pickle; current factory has unbounded HWM and default-config historical hang was not reproduced, an existing scope limitation. Required NVIDIA Extra: https://github.com/sgl-project/sglang/actions/runs/42765405574/attempts/2 completed successfully on the reviewed head (November 10 live check).",
       "tests": [
         "PYTHONPATH=python python -m pytest -q test/registered/unit/managers/test_kv_metrics_backpressure.py"
       ],
-      "last_action": "Automated 3-hour audit 2026-12-03T18:08:41.296323+00:00: Preserved the archived result under the configured read-only hold and outside the active scope.",
+      "last_action": "Automated 3-hour audit 2026-12-03T21:08:43.503931+00:00: Preserved the archived result under the configured read-only hold and outside the active scope.",
       "reviewed_activity_at": "2026-11-03T05:24:50Z",
       "ci_watch": {
-        "checked_at": "2026-12-03T18:08:41.296323+00:00",
+        "checked_at": "2026-12-03T21:08:43.503931+00:00",
         "head": "",
         "base_status": "HISTORICAL_SUCCESS",
         "run_url": ""
@@ -79,16 +79,16 @@
       "purpose": "Speed up gfx950 fused indexer logits/top-k for MTP verify rows.",
       "owner": "yihou; delegate unassigned",
       "ready_action": "Already Ready. Preserve independent numerical evidence and coordinate #45307; bind final source/run IDs to a public result bundle when available.",
-      "merge_action": "Base audit 2026-12-03T18:08:41.296323+00:00: Commit approval and the gate passed. Attempt 4 retained 25 functional passes, five JIT unit passes, and three JIT benchmark passes. Two B shards ran new tests. One passed. The other failed at TestRustServerMm.test_single_image_url with HTTP 400 after six of 27 files passed. Twenty files never ran. Three Jobs API server errors failed the B wait. A later B shard stopped at its health check, both C jobs skipped, and finish failed. Targeted AMD coverage applies because the gfx950 monokernel shares the changed logits and top-k interfaces. The AMD run and check suite show queued with zero latest jobs. Attempt 2 metadata shows failure and attempt 3 returns HTTP 404. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run. CI maintainers inspect AMD rerun creation, runner availability, and checkout credentials and correlate the Stage B errors with #42752 row I1. Once AMD reaches a terminal state, recheck main and the owned fork before publishing the validated integration with an exact lease. An authorized maintainer approves the new commit. Verify Base B and C execution, the conditional Rust URL skips, and AMD checkout and tests. Reviewers coordinate #45307 and assess the nonblocking wave64 suggestion. Qualify fused and monokernel numerics on allocated MI355X, including hist_topk_paged with the fused indexer disabled. Archive exact source, image, and raw runs. The fused indexer is optional and disabled in frozen llr37.",
+      "merge_action": "Base audit 2026-12-03T21:08:43.503931+00:00: Commit approval and gate passed. Attempt 4 retained 25 functional passes, five JIT unit passes, and three JIT benchmark passes. Two B shards executed new tests. One passed. The other failed at TestRustServerMm.test_single_image_url with proxy-related HTTP 400 after six of 27 files passed. Twenty files did not execute. Three consecutive Jobs API server errors failed the Stage B wait. A later B shard stopped at the resulting health check, both C jobs skipped, and finish failed. Targeted AMD coverage applies because the monokernel uses the changed gfx950 logits and top-k interfaces. Its rerun still reports queued with zero latest jobs. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run. CI maintainers reconcile the queued AMD rerun with the missing attempt record, inspect runner and checkout evidence, and correlate the 05:58 to 06:03 UTC Stage B API failures with #42752 row I1. After AMD settles, verify main and the owned fork again and publish the signed integration with an exact lease. A maintainer approves the new commit. Verify Base B and C execution, both conditional Rust URL skips if applicable, and AMD checkout and tests. Obtain human review, coordinate #45307, and assess the nonblocking wave64 suggestion. Qualify fused and monokernel numerics on allocated MI355X, including hist_topk_paged with the fused indexer disabled. Archive exact source, image, and raw runs. The fused indexer is optional and disabled in frozen llr37.",
       "evidence": "PR-reported bit-identical logits/top-2048/K-write controls and real-acceptance TP8 GSM8K; isolated whole-call 1.20–1.36x; serving ITL used simulated acceptance 3.61. Historical [glm52.llrepro-kf-ar-topk.packup_20261024](https://github.com/AMD-AGI/Infera/blob/dev/pd_opt/glm_5.2_agentx/yihou/glm52.llrepro-kf-ar-topk.packup_20261024/README.md) is a related source family, not a verified final-port run mapping.",
       "tests": [
         "# GPU: use a pool node; exact architecture/flags are in the PR",
         "PYTHONPATH=python python -m pytest -q test/registered/amd/test_dsa_gfx950_fused_indexer.py"
       ],
-      "last_action": "Automated 3-hour audit 2026-12-03T18:08:41.296323+00:00: Verified the owned fork head, approval status, minimum-base ancestry, earlier handlers, and review state. The Base Jobs API returned HTTP 502. Its live check suite matched all 61 archived attempt 4 job IDs, and individual job queries verified the gate and failed steps. Reran five CPU proxy controls and confirmed the fixture matches main f4e7ab7d byte for byte. Preserved the AMD queue because synchronization can cancel it. The same-head retry would replay the known unfixed fixture. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run.",
+      "last_action": "Automated 3-hour audit 2026-12-03T21:08:43.503931+00:00: Verified the fork head, approval, minimum-base ancestry, and review state. Both Base attempt Jobs API queries returned 61 jobs during this audit. Verified that the earlier handler requested both Base and AMD failed-job reruns. Five CPU proxy controls passed on the signed integration and the fixed fixture matched main eaaa0523 byte for byte. Held the push because synchronization can cancel the AMD queue. A same-head retry would replay the unfixed fixture. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run.",
       "reviewed_activity_at": "2026-11-03T06:31:27Z",
       "ci_watch": {
-        "checked_at": "2026-12-03T18:08:41.296323+00:00",
+        "checked_at": "2026-12-03T21:08:43.503931+00:00",
         "head": "4905a7b41f27f8340a87a2650ef2a0ed6c5488e9",
         "base_status": "FAILURE",
         "run_url": "https://github.com/sgl-project/sglang/actions/runs/46613476071/attempts/4?check_suite_focus=true"
@@ -102,16 +102,16 @@
       "purpose": "Speed up gfx950 FP8 sparse MLA decode with a 64-head split-K plan.",
       "owner": "yihou; kernel delegate requested from owner",
       "ready_action": "Already Ready. Preserve the BF16-partial accuracy change and DCP/LSE coverage; raw run-to-source archiving remains a handoff follow-up.",
-      "merge_action": "Base audit 2026-12-03T18:08:41.296323+00:00: Historical and unrefreshed. Merged head 9602092a passed 33 Base functional jobs, five JIT unit jobs, and two benchmarks, with 12 skips. AMD passed 17 functional jobs, one JIT unit job, and one benchmark, with five skips. Archived AMD logs cover 45 sparse-MLA and 13 disaggregation cases. Outside the active scope. Archive the candidate, parent 8d72d2ea, image digest, and raw A/B and warmup runs. Preserve H32/H96/H128 and seq15 parent comparisons, seq16/128 and tails, BF16 partials, scaled-KV, DCP/LSE, and graph replay. The reported 10.3% median ITL reduction used simulated acceptance. Keep the frozen llr37 source record separate.",
+      "merge_action": "Base audit 2026-12-03T21:08:43.503931+00:00: Historical and unrefreshed. Merged head 9602092a passed 33 Base functional jobs, five JIT unit jobs, and two benchmarks, with 12 skips. AMD passed 17 functional jobs, one JIT unit job, and one benchmark, with five skips. Archived AMD logs cover 45 sparse-MLA and 13 disaggregation cases. Outside the active scope. Archive the candidate, parent 8d72d2ea, image digest, and raw A/B and warmup runs. Preserve H32/H96/H128 and seq15 parent comparisons, seq16/128 and tails, BF16 partials, scaled-KV, DCP/LSE, and graph replay. The reported 10.3% median ITL reduction used simulated acceptance. Keep the frozen llr37 source record separate.",
       "evidence": "PR reports 22/22 kernel tests, FP32-reference SNR >35 dB and real-acceptance GSM8K mean .942 baseline / .941 PR; isolated kernel 2.4–3.2x. Serving ITL used simulated acceptance 3.61. Final-port pack-up mapping still needs audit. Conflict handoff: [risk and exact source anchors](https://github.com/AMD-AGI/Infera/blob/dev/pd_opt/glm_5.2_agentx/yihou/glm52.patch-inventory_20261027/reviews/PR47278_CONFLICT_HANDOFF_20261110.md).",
       "tests": [
         "# GPU: use a pool node; preserve PR architecture and dtype matrix",
         "PYTHONPATH=python python -m pytest -q test/registered/kernels/ops/attention/test_triton_sparse_mla_hip.py"
       ],
-      "last_action": "Automated 3-hour audit 2026-12-03T18:08:41.296323+00:00: Preserved the archived merge and human approval outside the November 25 active scope.",
+      "last_action": "Automated 3-hour audit 2026-12-03T21:08:43.503931+00:00: Preserved the archived merge and human approval outside the November 25 active scope.",
       "reviewed_activity_at": "2026-11-03T05:24:49Z",
       "ci_watch": {
-        "checked_at": "2026-12-03T18:08:41.296323+00:00",
+        "checked_at": "2026-12-03T21:08:43.503931+00:00",
         "head": "",
         "base_status": "HISTORICAL_SUCCESS",
         "run_url": ""
@@ -379,13 +379,13 @@
       "purpose": "Producer event before non-final PP KV send",
       "owner": "Original upstream author; yihou contributes evidence only",
       "ready_action": "Original author controls promotion.",
-      "merge_action": "Base audit 2026-12-03T18:08:41.296323+00:00: The final Base gate executed Skip tests on the unapproved commit. Eighteen jobs skipped and required finish failed. Zero functional, build, or JIT jobs ran. The change guards producer-event ordering on the PP early-send path. The deployment owner verifies f3b82a04 in the target image and qualifies real PP dynamic-chunk transfers, GSM8K, relevant ROCm and AWQ paths, and producer-event ordering after skipped sends before removing the local patch. Preserve frozen call-site and PP1 NIXL FlyDSL evidence.",
+      "merge_action": "Base audit 2026-12-03T21:08:43.503931+00:00: The final Base gate skipped tests because the commit lacked approval. Eighteen jobs skipped and required finish failed. Zero functional, build, or JIT jobs ran. The diff guards producer-event ordering on the PP early-send path. The deployment owner verifies f3b82a04 in the target image and qualifies real PP dynamic-chunk transfers, GSM8K, relevant ROCm and AWQ paths, and producer-event ordering after skipped sends before removing the local patch. Preserve frozen call-site and PP1 NIXL FlyDSL evidence.",
       "evidence": "See PR_PACKUP_MAP.md and linked upstream discussion.",
       "tests": [],
-      "last_action": "Automated 3-hour audit 2026-12-03T18:08:41.296323+00:00: Verified the external PR's closure and final attempt. Confirmed replacement commit f3b82a04 is an ancestor of main f4e7ab7d.",
+      "last_action": "Automated 3-hour audit 2026-12-03T21:08:43.503931+00:00: Verified the original author's closed PR, its final Base attempt, and replacement commit f3b82a04 in main eaaa0523.",
       "reviewed_activity_at": "2026-11-02T06:55:23Z",
       "ci_watch": {
-        "checked_at": "2026-12-03T18:08:41.296323+00:00",
+        "checked_at": "2026-12-03T21:08:43.503931+00:00",
         "head": "8c6880fd78c8364756e3051004cf5ea8d1a44784",
         "base_status": "FAILURE_BEFORE_TESTS",
         "run_url": "https://github.com/sgl-project/sglang/actions/runs/46786809712/attempts/1"
@@ -879,7 +879,7 @@
       "purpose": "Keep absorb-BMM hand tuning while limiting the waves-per-EU budget that may trigger the gfx950 compiler abort.",
       "owner": "yu-depend; original author owns the PR. Yihou/delegate can contribute allocated-MI355X validation.",
       "ready_action": "Already Ready. Scoped MI355X reproduction was validated at 9763ef56; the new main-merge head is progressing through CI. No promotion action is needed.",
-      "merge_action": "Base audit 2026-12-03T18:08:41.296323+00:00: Historical and unrefreshed. At bb5ae4af, Base passed the gate and 36 functional jobs. Two B shards cancelled before tests. Finish attributed the aggregate result to cancellation. JIT skipped. Outside the active scope. Preserve yu-depend's attribution, conflict and coverage history, the frozen workaround, and scoped MI355X evidence at 9763ef56 alongside #49732.",
+      "merge_action": "Base audit 2026-12-03T21:08:43.503931+00:00: Historical and unrefreshed. At bb5ae4af, Base passed the gate and 36 functional jobs. Two B shards cancelled before tests. Finish attributed the aggregate result to cancellation. JIT skipped. Outside the active scope. Preserve yu-depend's attribution, conflict and coverage history, the frozen workaround, and scoped MI355X evidence at 9763ef56 alongside #49732.",
       "evidence": "[MI355X validation](https://github.com/AMD-AGI/Infera/blob/ce7a2217c0d782a303b1c9f191632fc964e5f2ba/yihou/glm52.patch-inventory_20261027/validation/b8_46918/RESULTS.md): exact head 9763ef56, original Torch/HIP/Triton/AITER environment; M256 uncapped waves4 reproduces LLVM abort on three seeds; all 12 capped/workaround cases pass and agree bitwise, plus three successful uncapped M128/129/257 controls. CPU 11 tests +265 subtests. M256 timing does not establish a consistent gain over config=None; no model/48k throughput claim.",
       "tests": [
         "CUDA_VISIBLE_DEVICES=0 PYTHONPATH=python python -m pytest -q -p no:cacheprovider test/registered/unit/models/test_rocm_mla_absorb_fusion_gate.py",
@@ -887,9 +887,9 @@
         "python validate_b8.py matrix --checkout /data/yihou/b8/sglang-candidate --out /data/yihou/b8/run-first --rows 256 --seeds 104729",
         "python validate_b8.py matrix --checkout /data/yihou/b8/sglang-candidate --out /data/yihou/b8/run-boundaries --rows 128,129,257,256 --seeds 130363"
       ],
-      "last_action": "Automated 3-hour audit 2026-12-03T18:08:41.296323+00:00: Preserved the external author's archived closure and CI outside the active scope.",
+      "last_action": "Automated 3-hour audit 2026-12-03T21:08:43.503931+00:00: Preserved the external author's archived closure and CI outside the active scope.",
       "ci_watch": {
-        "checked_at": "2026-12-03T18:08:41.296323+00:00",
+        "checked_at": "2026-12-03T21:08:43.503931+00:00",
         "head": "",
         "base_status": "HISTORICAL_CANCELLED",
         "run_url": ""
@@ -903,16 +903,16 @@
       "deployment": "K01 REQUIRED FAMILY PORT: historical indexer logits are active in llr37; this corrected main-based implementation is not byte-identical to the frozen overlay.",
       "reviewed_head": "d6cb51b6500fb5033b5a0fb8789ebd04acee59a7",
       "ready_action": "Already Ready. Preserve existing hardware evidence and the paired-row regression; archived raw run-to-source bundle is still a handoff follow-up.",
-      "merge_action": "Base audit 2026-12-03T18:08:41.296323+00:00: Base attempt 1 executed Skip tests. Eighteen jobs skipped and required finish failed its test-execution assertion. Zero functional, build, or JIT jobs ran. Base is the recovery target. The changed ROCm wrapper dispatch warrants targeted AMD coverage for grouped and per-row callers. AMD attempt 1 ended action_required with zero jobs. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run. On allocated MI355X, the owner or kernel reviewer runs the upstream next_n regression at 6a7eb7f2 and 610514ba and the Gluon regression at 610514ba. Capture valid logits, top-k, warm pooled timings, image and Triton version, and production IndexerKPool dispatch with 96-row controls and rank-local DCP. Cover unequal paired tables and lengths, late split-boundary mismatch, tails, fallback, and long context. After qualification, recheck main and the fork before publishing. An authorized maintainer uses /approve-ci on the new commit. Verify actual Base execution and obtain human review. Archive exact source, image, and raw runs. Frozen llr37 throughput measures the whole stack.",
+      "merge_action": "Base audit 2026-12-03T21:08:43.503931+00:00: Base attempt 1 executed the skip step because ci/run-ci-approved was absent. Eighteen jobs skipped and required finish failed its test-execution assertion. Zero functional, build, or JIT jobs ran. Base is the recovery target. The shared ROCm wrapper changes grouped and per-row dispatch, warranting targeted AMD coverage. AMD attempt 1 ended action_required with zero jobs. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run. On allocated MI355X, the owner or kernel reviewer runs the upstream next_n regression at 6a7eb7f2 and 610514ba and the Gluon regression at 610514ba. Capture valid logits, top-k, warm pooled timings, image and Triton version, and production IndexerKPool dispatch with 96-row controls and rank-local DCP. Cover unequal paired tables and lengths, late split-boundary mismatch, tails, fallback, and long context. After qualification, verify main and the fork before publication. An authorized maintainer uses /approve-ci on the published commit. Verify actual Base execution and obtain human review. Archive exact source, image, and raw runs. Frozen llr37 throughput measures the whole stack.",
       "evidence": "[Historical indexer source](https://github.com/AMD-AGI/Infera/blob/b563462fa4a20b4a6f563d279de14ddee455b343/yihou/glm52.patch-inventory_20261027/patches/K01-kf-decode-kernel-overlay.NEWFILES.diff); [PR evidence](https://github.com/sgl-project/sglang/pull/47897). The c2cacf5f candidate matches the frozen indexer module; the PR fixes its fused-pair tail omission. Author reports 2.67–3.06x isolated long-context logits, numerical/top-k checks, and real-acceptance GSM8K means .934 main/.927 PR with overlapping ranges. GSM8K is a short-context smoke test. Serving timings used simulated acceptance 3.61 in a single-node setup, not the frozen PD/AgentX setup. Local PR_NOTES.md and working_process.md identify validation scripts; raw results are not yet a public archived bundle.",
       "tests": [
         "PYTHONPATH=python python -m pytest -q test/registered/amd/test_dsa_gluon_paged_mqa_logits.py",
         "PYTHONPATH=python python -m pytest -q test/registered/unit/layers/attention/test_dsa_mqa_logits_chunking.py"
       ],
-      "last_action": "Automated 3-hour audit 2026-12-03T18:08:41.296323+00:00: Verified the owned fork head, missing commit approval, minimum-base ancestry, merge conflict, and open review thread. Main f4e7ab7d matches the local candidate's parent on the shared wrapper, IndexerKPool caller, memory pool, and upstream next_n test. Reran 18 stubbed CPU dispatch and ABI checks on candidate 610514ba. Bitwise GPU parity remains unverified. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run.",
+      "last_action": "Automated 3-hour audit 2026-12-03T21:08:43.503931+00:00: Verified the owned fork head, unresolved merge conflict, missing commit approval, minimum-base ancestry, and open review thread. At main eaaa0523 the wrapper, IndexerKPool caller, and upstream next_n test match the candidate parent. The memory-pool difference is a no-op base-class method. Candidate 610514ba passed 18 CPU dispatch and ABI checks with stubbed launches. Publication still depends on GPU validation of the dispatch reconciliation. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run.",
       "reviewed_activity_at": "2026-11-02T10:45:54Z",
       "ci_watch": {
-        "checked_at": "2026-12-03T18:08:41.296323+00:00",
+        "checked_at": "2026-12-03T21:08:43.503931+00:00",
         "head": "8c69beb3b8557a01c4b204d3d5495bc11ade5d4d",
         "base_status": "BLOCKED_COMMIT_APPROVAL",
         "run_url": "https://github.com/sgl-project/sglang/actions/runs/46446821819/attempts/1?check_suite_focus=true"
@@ -926,16 +926,16 @@
       "deployment": "K01 REQUIRED FAMILY PORT: historical top-k belongs to the active llr37 indexer; this opt-in replacement has a different implementation and is slower in the measured 32k case.",
       "reviewed_head": "1061c298389facbdeaafced9891a5c7c9b399331",
       "ready_action": "Ready restored after the underflow repair, import-guard regression and exact-source MI355X validation. The temporary correctness Draft is resolved; retain opt-in behavior and the historical performance limits.",
-      "merge_action": "Base audit 2026-12-03T18:08:41.296323+00:00: Historical and unrefreshed. Owner-paused pending redesign. The archived Base attempt 1 pass applies to dccb51e0. Owner-paused. Resume on owner instruction. Preserve opt-in behavior, fallback, ties, the 32k serving regression, and exact-source and long-context limits.",
+      "merge_action": "Base audit 2026-12-03T21:08:43.503931+00:00: Historical and unrefreshed. Owner-paused pending redesign. The archived Base attempt 1 pass applies to dccb51e0. Owner-paused. Resume on owner instruction. Preserve opt-in behavior, fallback, ties, the 32k serving regression, and exact-source and long-context limits.",
       "evidence": "[Historical indexer source](https://github.com/AMD-AGI/Infera/blob/b563462fa4a20b4a6f563d279de14ddee455b343/yihou/glm52.patch-inventory_20261027/patches/K01-kf-decode-kernel-overlay.NEWFILES.diff); [PR evidence](https://github.com/sgl-project/sglang/pull/47872). Author reports exact overflow fallback, valid nondeterministic boundary ties and 1.5–1.9x isolated speedup at 400k contexts/72+ rows, but about 1.3% slower serving at 32k with simulated acceptance 3.61. Real-acceptance GSM8K .953 from one server is a smoke test. Maintenance reproduced candidate underflow in the actual GPU pipeline: original 256 valid slots instead of 2048; fixed 2048 unique valid slots and all 5 GPU tests pass without skips. Run kf47872-20261102T1038Z-topk-underflow used MI355X and the public v0.5.22 ROCm10 image, Torch 2.11.0+rocm10.0.0 / Triton 3.8.0. [Pinned source, CPU/GPU records and reproduction scripts](https://github.com/AMD-AGI/Infera/tree/dev/pd_opt/glm_5.2_agentx/yihou/glm52.patch-inventory_20261027/validation/kf_47872). The GPU runner uses the exact module/tests with namespace and CI-registration shims for the older image; no new server/model/performance result is claimed.",
       "tests": [
         "PYTHONPATH=python python -m pytest -q test/registered/amd/test_dsa_triton_topk_transform.py",
         "PYTHONPATH=python python -m pytest -q test/registered/unit/layers/attention/test_dsa_triton_topk_gate.py"
       ],
-      "last_action": "Automated 3-hour audit 2026-12-03T18:08:41.296323+00:00: Preserved the historical record under the owner pause.",
+      "last_action": "Automated 3-hour audit 2026-12-03T21:08:43.503931+00:00: Preserved the historical record under the owner pause.",
       "reviewed_activity_at": "2026-11-02T10:45:58Z",
       "ci_watch": {
-        "checked_at": "2026-12-03T18:08:41.296323+00:00",
+        "checked_at": "2026-12-03T21:08:43.503931+00:00",
         "head": "",
         "base_status": "OWNER_PAUSED",
         "run_url": ""
@@ -963,14 +963,14 @@
       "reviewed_head": "da22f562c7339c2680bcd6dbf1a8db59a4b81386",
       "deployment": "Current-main successor to external #46918; historical absorb-BMM workaround remains until integrated-image qualification.",
       "ready_action": "Ready; initial run-ci label needs maintainer.",
-      "merge_action": "Base audit 2026-12-03T18:08:41.296323+00:00: Historical and unrefreshed. At da22f562, Base attempt 3 passed 31 functional jobs, including 25 retained and six rerun. JIT skipped. The initial missing-label gate ran zero tests. Archived configuration checks passed nine tests and 259 subtests. Full module collection lacked pybase64. Archived MI355X evidence applies to 9763ef56. The PR merged November 17. Outside the active scope. Preserve yu-depend and #46918 attribution. The deployment owner qualifies the integrated image and archives exact-source numerical evidence.",
+      "merge_action": "Base audit 2026-12-03T21:08:43.503931+00:00: Historical and unrefreshed. At da22f562, Base attempt 3 passed 31 functional jobs, including 25 retained and six rerun. JIT skipped. The initial missing-label gate ran zero tests. Archived configuration checks passed nine tests and 259 subtests. Full module collection lacked pybase64. Archived MI355X evidence applies to 9763ef56. The PR merged November 17. Outside the active scope. Preserve yu-depend and #46918 attribution. The deployment owner qualifies the integrated image and archives exact-source numerical evidence.",
       "evidence": "Original PR https://github.com/sgl-project/sglang/pull/46918; original commit 9763ef56. Historical MI355X evidence: validation/b8_46918/RESULTS.md. Current config AST matches original; focused CPU 9 tests/259 subtests and pre-commit pass. Full registered module collection lacked pybase64. Reproducible CPU config checker: https://github.com/AMD-AGI/Infera/tree/dev/pd_opt/glm_5.2_agentx/yihou/glm52.patch-inventory_20261027/validation/b8_49732",
-      "last_action": "Automated 3-hour audit 2026-12-03T18:08:41.296323+00:00: Preserved the archived merge and CI under the configured read-only hold and outside the active scope.",
+      "last_action": "Automated 3-hour audit 2026-12-03T21:08:43.503931+00:00: Preserved the archived merge and CI under the configured read-only hold and outside the active scope.",
       "tests": [
         "PYTHONPATH=python python -m pytest -q -p no:cacheprovider test/registered/unit/models/test_rocm_mla_absorb_fusion_gate.py"
       ],
       "ci_watch": {
-        "checked_at": "2026-12-03T18:08:41.296323+00:00",
+        "checked_at": "2026-12-03T21:08:43.503931+00:00",
         "head": "",
         "base_status": "HISTORICAL_SUCCESS",
         "run_url": ""
