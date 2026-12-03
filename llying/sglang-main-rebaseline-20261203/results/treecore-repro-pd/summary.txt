@@ -1,0 +1,4 @@
+2026-12-03T20:46:08Z [treecore-repro-pd] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T20:46:59Z [treecore-repro-pd] rust: servers not up after 51 s; Radix cache is disabled for decode server 
+2026-12-03T20:47:50Z [treecore-repro-pd] python: servers not up after 50 s; Radix cache is disabled for decode server 
+2026-12-03T20:47:50Z [treecore-repro-pd] end

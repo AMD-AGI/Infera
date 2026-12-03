@@ -22,6 +22,7 @@ start() {  # role gpus port backend [args...]
     local role=$1 gpus=$2 port=$3 backend=$4; shift 4
     docker run -d --name "lyl-tc-$role" --network host --ipc host --shm-size 32g \
         --device /dev/kfd --device /dev/dri --group-add video --group-add render \
+        --cap-add SYS_PTRACE --cap-add IPC_LOCK --ulimit memlock=-1:-1 --ulimit nofile=65536:65536 \
         --security-opt seccomp=unconfined -e HIP_VISIBLE_DEVICES=$gpus -e MOONCAKE_PROTOCOL=tcp \
         -e SGLANG_UNIFIED_RADIX_TREE_CORE_BACKEND=$backend -v "$MODEL:$MODEL:ro" --entrypoint python3 "$IMAGE" \
         -m sglang.launch_server --model-path "$MODEL" --tp-size 4 --trust-remote-code --kv-cache-dtype fp8_e4m3 \

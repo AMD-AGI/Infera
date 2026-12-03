@@ -2,3 +2,5 @@
 2026-12-03T19:29:47Z [B0pc-c104] up in 248 s
 2026-12-03T19:29:47Z [B0pc-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
 2026-12-03T19:29:47Z [B0pc-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T20:54:06Z [B0pc-c104] score rc=0: | C104 | 46,098 | 384.8 | 3.133 | 11,360 / 10 | 48.7 / 42.7 | 20.5 / 23.4 | 4.18 / 9.45 / 5.52 | 51.0 | 95.90% (96.43%) |
+2026-12-03T20:54:06Z [B0pc-c104] end (5307 s since up)

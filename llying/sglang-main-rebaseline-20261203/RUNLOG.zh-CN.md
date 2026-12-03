@@ -145,3 +145,7 @@
   - 官方镜像确实默认跑 Rust TreeCore（带 cargo）。单机配置下前缀命中都正确，所以问题只在 **PD** 下出现。
   - 推测：PD 下 decode 不用 radix cache，TreeCore 只在 prefill 上起作用。命中前缀时 prefill 交给传输的那部分 KV（或者它对应的页）有问题，所以 B0rt 的前几个 token 对，后面乱。
   - 下一步：只用官方镜像做 PD 复现（burst 049，`scripts/repro_treecore_pd.sh`：prefill TP4 在 GPU 0-3，decode TP4 在 GPU 4-7，Mooncake 走 TCP，不用 router，客户端自己带 bootstrap room 同时发给两边），排除 Infera / #5584 / #50938 的影响。
+- 20:44 B0 + `--dsa-decode-backend aiter` 门禁通过：冒烟 6/6，GSM8K strict 0.9704 / flexible 0.9719（B0 0.9719 / 0.9735）。已排计分 066（C104，队尾基线之前）。
+- 20:47 官方镜像 PD 复现第一次没起来：decode（GPU 4-7）报 `NCCL error: unhandled cuda error`，rust 和 python 都一样，是我的容器参数问题（少了 kit 的 `SYS_PTRACE` / `IPC_LOCK` / memlock）。补上后重排 052。
+- 20:54 **B0 + prefill_complete（晚分配）C104：46,098（+1.3%）**；TTFT p90 12.84 → 9.45 s（−26%），均值 6.30 → 5.52 s；ITL 不变（20.5 ms）。晚分配在 C104 上主要改善 TTFT 尾部，C120 / C136 会看它能否把并发推上去。
+  `| C104 | 46,098 | 384.8 | 3.133 | 11,360 / 10 | 48.7 / 42.7 | 20.5 / 23.4 | 4.18 / 9.45 / 5.52 | 51.0 | 95.90% (96.43%) |`

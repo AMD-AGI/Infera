@@ -101,3 +101,22 @@
 2026-12-03T20:27:31Z [treecore-repro-attndp-mtp] {"backend": "rust", "send": 3, "elapsed_s": 42.27, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
 2026-12-03T20:27:31Z [treecore-repro-attndp-mtp] end
 2026-12-03T20:27:32Z [B0-dsaaiter-gate] start gate variant=B0 OVR='DECODE_EXTRA_ARGS=--dsa-decode-backend=aiter' conc=104 K=3 sim=real node=crsuse2-m2m-v3-223 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T20:30:10Z [B0-dsaaiter-gate] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 158 s
+2026-12-03T20:35:36Z [B0-dsaaiter-gate] up in 326 s
+2026-12-03T20:35:36Z [B0-dsaaiter-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T20:35:36Z [B0-dsaaiter-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T20:37:29Z [B0-dsaaiter-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 106.716, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 3.036, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T20:43:48Z [B0-dsaaiter-gate] gsm8k rc=0 2026-12-03:20:38:04 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-03T20:43:48Z [B0-dsaaiter-gate] real accept mean 3.67 over 727 decode log lines
+2026-12-03T20:43:48Z [B0-dsaaiter-gate] end (818 s since up)
+2026-12-03T20:46:08Z [treecore-repro-pd] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T20:46:59Z [treecore-repro-pd] rust: servers not up after 51 s; Radix cache is disabled for decode server 
+2026-12-03T20:47:50Z [treecore-repro-pd] python: servers not up after 50 s; Radix cache is disabled for decode server 
+2026-12-03T20:47:50Z [treecore-repro-pd] end
+2026-12-03T20:47:51Z [B0-dsatilelang-gate] start gate variant=B0 OVR='DECODE_EXTRA_ARGS=--dsa-decode-backend=tilelang' conc=104 K=3 sim=real node=crsuse2-m2m-v3-223 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T20:51:50Z [B0-dsatilelang-gate] up in 238 s
+2026-12-03T20:51:50Z [B0-dsatilelang-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T20:51:50Z [B0-dsatilelang-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T20:52:08Z [B0-dsatilelang-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 14.824, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.411, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T20:54:06Z [B0pc-c104] score rc=0: | C104 | 46,098 | 384.8 | 3.133 | 11,360 / 10 | 48.7 / 42.7 | 20.5 / 23.4 | 4.18 / 9.45 / 5.52 | 51.0 | 95.90% (96.43%) |
+2026-12-03T20:54:06Z [B0pc-c104] end (5307 s since up)
