@@ -46,7 +46,9 @@ grep -q "^prep ok" "logs/job-$JOB-prep.log" || { echo "== node_prep failed; endi
 cache=$(free -g | awk '/Mem:/ {print $6}')
 if (( cache > ${PRIME_ABOVE_GB:-500} )); then
     others=$(squeue -w "$(hostname -s)" -h -o %i 2>/dev/null | grep -vcx "$JOB")
-    keep=300
+    # 12-03 (E/010, v3-030): with keep=300 the leftover ~300 GB of page cache all sat on NUMA node 0, the prefill GPUs'
+    # node, and that first round ran P 25% slow (fragmented memory for the Engram table). Alone on the node keep 50 GB.
+    keep=300; (( others == 0 )) && keep=50
     echo "-- $(ts) page cache ${cache} GB -> node_prime (keep ${keep} GB free, other jobs ${others})"
     # In a container, not bounded by the job cgroup: the in-job toucher is capped at 1000 GB and left 729 GB of page cache
     # on v3-231; the first rounds on crusoe nodes then ran with P 25-29% slower (A / B baselines, 12-02).
