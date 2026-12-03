@@ -34,7 +34,7 @@
 | k14 | k10 + prefill max-num-batched-tokens 16384 → 32768 | crusoe | 放弃（E/050，v3-030） | AgentX 第 70 分钟 prefill 显存耗尽（HSA_STATUS_ERROR_OUT_OF_RESOURCES） |
 | k15 | k10 + decode --max-num-seqs 512（indexer decode logits 工作区按 S×(k+1) 行预留 18 GiB，−8 GiB 非 KV → D KV +8%） | crusoe | 完成筛选（E/040，v3-030 c960） | D KV p90 0.99→0.91、D 等待 −21%，吞吐 +0.6%（c960 下 D 受每步计算限制）→ 作为推更高并发的 KV 余量纳入基础（k18 = k11 + k15） |
 | k18 | k11 + k15（decode max-num-seqs 512）：推 c992 以上的基础配置 | crusoe | 放弃（A/160 @ c992 两次、E/060 @ c960 一次，均在预热第 45–47 分钟 decode OOM） | 工作区行数 2048 < 重算分块 4096 → 由 k20 取代 |
-| k17 | k18 + DSpark k=2（黄金 AL 2.43） | crusoe | 延后（原以 k18 为基础，必挂；k20 通过后改以 k20 为基础） | |
+| k17 | k18 + DSpark k=2（黄金 AL 2.43） | crusoe | 改为 k21（k20 + k=2，decode T=1536、图上限 1536），进行中：E/080 @ c960（v3-030），12-03 14:25 UTC | |
 | #69017 | D mHC FlyDSL（seam / aux / 步末尾段） | crusoe | 放弃（analysis/d-mhc-flydsl.zh-CN.md） | 规则只在 ≤1024 行（seam 129–256 行）启用，我们每 rank 1,150–1,600 行 → 每步仅省 ~0.005–0.025 ms；mHC 占 D 步 ~5% 但在 Mega-MHC，本 PR 不碰 |
 | k20 | k11 + decode max-num-seqs 512 + max-num-batched-tokens 2048 + 图上限 2048（k15 修正版：工作区行数 = 单步 token 上限） | crusoe | 进行中（crusoe：A/180 正式 @ c992（v3-059）、E/070 筛选 @ c960（v3-030）） | |
 | NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定·延后（12-03 用户决定：B300 对标 recipe 均为 fp8 KV，改用 FP4 KV 有不对等嫌疑；先做其他项，最后再议） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；如重启需 InferenceX 书面确认 |
