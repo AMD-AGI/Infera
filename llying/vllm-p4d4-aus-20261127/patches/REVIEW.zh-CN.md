@@ -279,3 +279,14 @@ v0.34 上用影子比较对 716 万行生产 decode 数据逐行核对，没有�
 
 #256 镜像的补丁按决定保持现状，等这些 PR 都进上游后统一更新并重测。
 
+### 11.6 #71278（fork#16）依赖什么：已查清并实测（12-03）
+
+- **机理**：MoE dispatch 把 4 个张量以列表交给 `CudaCommunicator.all_gatherv`。走 RCCL 时 4 个 gather 包在一个 `group_start()/group_end()` 里，
+  本来就是一次合并的集合通信，打包没有可省的；走 AITER custom AG 时（uniform FULL graph，需要 #71125，调优时是旧版 #13）是
+  `[custom_all_gather(inp) for inp in input_]`，4 个 kernel、4 次跨卡同步，打包成 1 次才有收益。
+- **实测**（nightly 1b7ddf0e + #71125 + #71277 + #71278 的文件，两侧都打印 `Using AITER custom AG/RS`，只差 PACK 开关，长上下文 decode）：
+  step p50 50.65 → 50.03 ms（−1.2%）、50.78 → 50.22 ms（−1.1%，两半交换）；没有 #71125 时 +0.4%。与调优时的 −1.4% 一致。
+- **处理**：#71278 描述已改为写明依赖 #71277 和 #71125、只在 AITER custom AG 路径上有收益，去掉 "Pending revalidation"。
+- 过程中发现续跑逻辑的 bug：作业被抢占时 bench 客户端仍写出 104 个请求全部失败的 bench.json，被当成已完成跳过；已改为只接受 completed > 0 且 failed = 0，
+  该轮重跑（作业 37434），无效结果改名保留（`s2-decode-preempted-allfailed`）。核对过以前所有"沿用上次结果"的轮次，只有 #17 第 2 轮一次，当时已确认 104 / 0 有效。
+

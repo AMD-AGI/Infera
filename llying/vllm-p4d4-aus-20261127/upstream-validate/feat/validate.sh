@@ -105,13 +105,15 @@ for round in $1; do
         done
     fi
     rrr=0; [[ $opts == *,skew,* ]] && rrr='{"input": 0.95, "output": 0}'
-    if [[ -s "$O/$R-decode/a/bench.json" && -s "$O/$R-decode/b/bench.json" ]]; then log "$R decode kept from an earlier attempt"; else
+    # A bench killed with its server (preemption) still writes bench.json, with every request failed: keep only clean runs.
+    ok_bench() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d.get("completed") and not d.get("failed") else 1)' "$1" 2>/dev/null; }
+    if ok_bench "$O/$R-decode/a/bench.json" && ok_bench "$O/$R-decode/b/bench.json"; then log "$R decode kept from an earlier attempt"; else
     RRR=$rrr bench 28101 "$O/$R-decode/a" 104 65536 4096 104 & p1=$!; RRR=$rrr bench 28201 "$O/$R-decode/b" 104 65536 4096 104 & p2=$!; wait $p1 $p2
     for s in a b; do log "$R decode ${ARM[$s]}: $(python3 "$D/decode_window.py" "$O/$R-decode/$s/bench.json" 2>&1 | tail -1)"; done
     fi
     if [[ $opts == *,1k1k,* ]]; then
         for c in 16 64 128; do
-            [[ -s "$O/$R-1k1k-c$c/a/bench.json" && -s "$O/$R-1k1k-c$c/b/bench.json" ]] && continue
+            ok_bench "$O/$R-1k1k-c$c/a/bench.json" && ok_bench "$O/$R-1k1k-c$c/b/bench.json" && continue
             n=$(( c * 10 ))
             bench 28101 "$O/$R-1k1k-c$c/a" $n 1024 1024 $c & p1=$!; bench 28201 "$O/$R-1k1k-c$c/b" $n 1024 1024 $c & p2=$!; wait $p1 $p2
             for s in a b; do
