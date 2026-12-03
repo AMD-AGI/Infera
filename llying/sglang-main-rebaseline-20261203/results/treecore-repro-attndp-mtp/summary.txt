@@ -1,0 +1,6 @@
+2026-12-03T20:21:45Z [treecore-repro-attndp-mtp] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --attn-dp-size 4 --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4
+2026-12-03T20:25:17Z [treecore-repro-attndp-mtp] rust: up in 212 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T20:27:31Z [treecore-repro-attndp-mtp] {"backend": "rust", "send": 1, "elapsed_s": 48.3, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:27:31Z [treecore-repro-attndp-mtp] {"backend": "rust", "send": 2, "elapsed_s": 42.63, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:27:31Z [treecore-repro-attndp-mtp] {"backend": "rust", "send": 3, "elapsed_s": 42.27, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:27:31Z [treecore-repro-attndp-mtp] end

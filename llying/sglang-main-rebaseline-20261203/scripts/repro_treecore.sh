@@ -17,7 +17,7 @@ bash "$W/scripts/stage_model.sh" "$MODEL_SRC" "$MODEL" >> "$O/stage.log" 2>&1 ||
 timeout 1800 docker pull -q "$IMAGE" > /dev/null 2>&1 || say "pull failed (using a local copy if any)"
 cleanup() { docker rm -f "$CTR" > /dev/null 2>&1; }
 trap cleanup EXIT
-for backend in rust python; do
+for backend in ${BACKENDS:-rust python}; do
     cleanup
     docker run -d --name "$CTR" --network host --ipc host --shm-size 32g \
         --device /dev/kfd --device /dev/dri --group-add video --group-add render \

@@ -1,0 +1,6 @@
+2026-12-03T20:09:37Z [treecore-repro-pp4hicache] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --tp-size 1 --pp-size 4 --disable-overlap-schedule --chunked-prefill-size 8192 --max-prefill-tokens 8192 --enable-hierarchical-cache --hicache-size 200 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first
+2026-12-03T20:14:11Z [treecore-repro-pp4hicache] rust: up in 272 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T20:17:18Z [treecore-repro-pp4hicache] {"backend": "rust", "send": 1, "elapsed_s": 182.94, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:17:18Z [treecore-repro-pp4hicache] {"backend": "rust", "send": 2, "elapsed_s": 3.49, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:17:18Z [treecore-repro-pp4hicache] {"backend": "rust", "send": 3, "elapsed_s": 0.25, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:17:18Z [treecore-repro-pp4hicache] end

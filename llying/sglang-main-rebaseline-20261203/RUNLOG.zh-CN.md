@@ -132,3 +132,16 @@
   - 判断：Rust TreeCore 的前缀命中路径给出了错误的 KV（prefill 本地，或者传给 decode 的部分）。image 之后的上游 main 里没有看到相关修复。
   - **影响面待确认**：官方 `sglang-rocm` 镜像带 cargo，官方 SGLang 在 ROCm 上很可能默认就跑 Rust TreeCore。下一步在官方镜像上做最小复现（单机 TP4，不开 PD / HiCache，同一长前缀发两次，对比 `SGLANG_UNIFIED_RADIX_TREE_CORE_BACKEND=python`），确认后给上游报 issue。
 - 20:00 B0rt 门禁结束：**GSM8K strict 0.9174 / flexible 0.9158**（B0 0.9719 / 0.9735），decode 实际接受长度 1.61（B0 约 2.95），GSM8K 用了 18 分钟（B0 5 分钟）。说明 Rust TreeCore 不只是长前缀重复出错，有前缀命中的普通请求也受影响。decode 日志里的 8 条 `hipblasLt HIPBLAS_STATUS_INTERNAL_ERROR` 在 B0 里也有，和这个问题无关。最小复现排在 burst 队列 045（`scripts/repro_treecore.sh`：官方镜像，单机 TP4，无 PD / HiCache / MTP，同一 66k 前缀发三次，rust 和 python 各一轮）。
+- 20:02–20:27 **Rust TreeCore 最小复现（官方镜像 `v1.0.0-rocm10-mi35x-20261203`，单个服务，同一 66k 前缀发三次）：全部正确**。
+
+  | 配置 | TreeCore | 3 次结果 | 耗时（冷 / 命中 / 命中） |
+  |---|---|---|---|
+  | TP4 | rust | 3/3 | 11.9 / 1.0 / 0.2 s |
+  | TP4 | python | 3/3 | 11.8 / 1.0 / 0.2 s |
+  | TP1 PP4 + HiCache write_back（prefill 形态） | rust | 3/3 | 182.9 / 3.5 / 0.25 s |
+  | TP4 + MTP K3 | rust | 3/3 | 11.6 / 0.35 / 0.18 s |
+  | TP4 attn-DP4 + MTP K3（decode 形态） | rust | 3/3 | 48 / 43 / 42 s（三次分到不同 DP rank，没有命中） |
+
+  - 官方镜像确实默认跑 Rust TreeCore（带 cargo）。单机配置下前缀命中都正确，所以问题只在 **PD** 下出现。
+  - 推测：PD 下 decode 不用 radix cache，TreeCore 只在 prefill 上起作用。命中前缀时 prefill 交给传输的那部分 KV（或者它对应的页）有问题，所以 B0rt 的前几个 token 对，后面乱。
+  - 下一步：只用官方镜像做 PD 复现（burst 049，`scripts/repro_treecore_pd.sh`：prefill TP4 在 GPU 0-3，decode TP4 在 GPU 4-7，Mooncake 走 TCP，不用 router，客户端自己带 bootstrap room 同时发给两边），排除 Infera / #5584 / #50938 的影响。

@@ -1,0 +1,9 @@
+2026-12-03T20:02:04Z [treecore-repro-stock] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T20:06:07Z [treecore-repro-stock] rust: up in 242 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T20:06:20Z [treecore-repro-stock] {"backend": "rust", "send": 1, "elapsed_s": 11.93, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:06:20Z [treecore-repro-stock] {"backend": "rust", "send": 2, "elapsed_s": 1.0, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:06:20Z [treecore-repro-stock] {"backend": "rust", "send": 3, "elapsed_s": 0.2, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:09:24Z [treecore-repro-stock] python: up in 182 s; Tree Core: UnifiedTreeCore 
+2026-12-03T20:09:37Z [treecore-repro-stock] {"backend": "python", "send": 1, "elapsed_s": 11.84, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:09:37Z [treecore-repro-stock] {"backend": "python", "send": 2, "elapsed_s": 0.99, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:09:37Z [treecore-repro-stock] {"backend": "python", "send": 3, "elapsed_s": 0.2, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}

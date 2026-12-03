@@ -1,0 +1,6 @@
+2026-12-03T20:17:28Z [treecore-repro-mtp] start on crsuse2-m2m-v3-223, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4
+2026-12-03T20:21:31Z [treecore-repro-mtp] rust: up in 232 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T20:21:43Z [treecore-repro-mtp] {"backend": "rust", "send": 1, "elapsed_s": 11.55, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:21:43Z [treecore-repro-mtp] {"backend": "rust", "send": 2, "elapsed_s": 0.35, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:21:43Z [treecore-repro-mtp] {"backend": "rust", "send": 3, "elapsed_s": 0.18, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:21:43Z [treecore-repro-mtp] end
