@@ -643,3 +643,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 | 080 **k23** | **274.96 → 274.98** | 3.64 GiB | **0.874** | 6.1 | 32.6 + 0.158（均 363） | **768,422（+4.7%，含 k=3 收益）** |
 - 起栈：两 decode rank `[d_alloc_cushion] cushion 6.00 GiB; reserved 268.96 -> 274.96 GiB, free 3.66 GiB`；decode KV 104.78 GiB / **6,853 万 token / rank（+9.2% vs k11）**。整轮 reserved 只 +0.02 GiB（k18 / k20 同阶段 +3–12 GiB 后 OOM），预热第 45–46 分钟平稳通过。
 - 本节点无 k11 @ c960 参照；k23 单独贡献由 A/200（k23 @ c992 正式）对同节点 A/170（k11 @ c992，725,696，decode KV p90 0.993）判定。E/090 = k24（k23 + k=2）照常。
+
+## 12-03 18:40 P 满步分解（analysis/p-step-breakdown.zh-CN.md，agent；k92 trace，c30 配置）
+- 16k 步 218 ms 关键路径：稠密 GEMM 18.7%、MoE GEMM2 16.5%、GEMM1 14.1%、MoE 通信暴露 9.0%、sparse MLA 8.7%、mHC 8.3%、步首元数据空闲 4.7%、共享专家暴露 4.0%……；生产满步多出的随上下文部分主要是 indexer + sparse MLA。
+- **最大且便宜的浪费：20 个满 token 层的 MoE 头 / 尾空等 ~1.7 ms / 层（~34 ms / 步）**，其中头部 ~0.44 ms 来自共享专家与 p_moe_chunk2 的 comm 流落在同一硬件队列（推断）。更正：每步只有 20 个满 token 层（第 21–39 层只重放最后 128 token），以前按 "×43 层" 的估算偏大约一倍。
+- 候选：k26 = 共享专家挪进 AG1 / RS3 窗口（−5~−9 ms）+ 不等长分块 27/46/27%（−3~−4 ms），改 p_moe_chunk2，派 agent 实现 + 单测；k25 = P 路由 top-k 用 Triton dsv4_topk（−1~−2 ms，只开 env）→ E/100 筛选。配置类改法（MOE_CHUNKS=4 / 2、comm 流普通优先级）都更差。

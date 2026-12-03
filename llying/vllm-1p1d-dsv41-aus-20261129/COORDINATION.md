@@ -38,5 +38,7 @@
 | #69017 | D mHC FlyDSL（seam / aux / 步末尾段） | crusoe | 放弃（analysis/d-mhc-flydsl.zh-CN.md） | 规则只在 ≤1024 行（seam 129–256 行）启用，我们每 rank 1,150–1,600 行 → 每步仅省 ~0.005–0.025 ms；mHC 占 D 步 ~5% 但在 Mega-MHC，本 PR 不碰 |
 | k20 | k11 + decode max-num-seqs 512 + max-num-batched-tokens 2048 + 图上限 2048（k15 修正版：工作区行数 = 单步 token 上限） | crusoe | 放弃（E/070 @ c960 两次、A/180 @ c992 第一次均在预热第 45–46 分钟 OOM） | 根因为分配器碎片化，由 k23 取代 |
 | k23 | k11 + decode max-num-seqs 512 + 6 GiB 预留分配块（instr/d_alloc_cushion）+ decode GMU 0.945（修复 k15 系列的运行期碎片化 OOM） | crusoe | 筛选完成（E/080 c960）；A/200 正式 @ c992 进行中 | 整轮无 OOM、运行期 reserved 不涨；decode KV +9.2%，KV p90 0.99→0.87（vs 同节点 k10）；窗口 768,422 |
+| k25 | k23 + P 路由 top-k 用 Triton dsv4_topk（P 侧打开 VPD_D_TOPK1） | crusoe | 进行中（crusoe 队列 E/100 @ c960（v3-030），12-03 18:40 UTC） | |
+| k26 | P MoE 头尾空等回收：共享专家挪进 AG1 / RS3 窗口 + 不等长分块（改 p_moe_chunk2） | crusoe | 进行中（crusoe：实现 + 单测，12-03 18:40 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定·延后（12-03 用户决定：B300 对标 recipe 均为 fp8 KV，改用 FP4 KV 有不对等嫌疑；先做其他项，最后再议） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；如重启需 InferenceX 书面确认 |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
