@@ -570,3 +570,11 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 修正：decode"非 torch ~20 GiB"中约 18.5 GiB 实为 profiling 后的 torch 常驻分配，其中 **18.0 GiB 是 lane-0 的 mxfp4 indexer decode logits 工作区**（rocm_paged_mxfp4_indexer.py:260-290），大小 = rows × max_model_len(1M) × 4 B × 1.125，rows = min(max_num_batched_tokens, max_num_seqs × (k+1)) = min(4096, 1024×5) = 4096。运行时最多 ~424 请求 × 5 = 2,120 行 → 约 7–8 GiB 白占。历史数据吻合（k5→4：预测 −4.5 / 实测 −4.9 GiB；T 16384→4096：−4.5 / −4.2）。
 - **k15 = k10 + decode `--max-num-seqs 512`**：rows 2,560 → 工作区 −6.75 GiB，DraftLogitsCache −0.99，其余 −0.45 → 非 KV −8 GiB，D KV 95.2 → ~103 GiB（+8%）；运行时物理余量不变（steplog-d 最小空闲 ~4.9 GiB）。c960 每 rank 最多 480 请求 < 512；c1024 以上需重评。备选 k16（decode mnbt 2304，同机制，代价是重算分块变细）不排。
 - k13（GMU 0.96，+3%）会把运行余量压到 ~2 GiB → 延后；k15 有效后再看是否叠加。E 队列：040 k15 → 050 k14。
+
+## 12-03 09:40 A/140 **k11 正式 @ c928（v3-059）：723,640 tok/s/GPU（crusoe 当前最好）** → k=3 采纳
+| v3-059 @ c928 正式 | k / AL | tok/s/GPU | 交互 p50 | D 均请求 | D 均步长 | D 每输出 token | P 满步 | D KV p90 | KFD |
+|---|---|---|---|---|---|---|---|---|---|
+| A/110 k10 | 4 / 3.26 | 705,485 | 32.2 | 287 | 87.0 ms | 26.7 ms | 254 ms | 0.942 | 57 s |
+| A/140 **k11** | **3 / 2.90** | **723,640（+2.6%）** | **33.7（+4.7%）** | 287 | **75.2 ms（−13.6%）** | **25.9 ms（−2.9%）** | 254 ms | 0.899 | 62 s |
+- 同节点同并发、D 均请求数完全相同，差异只来自 k；D decode-only 拟合 22.1 + 0.226 → 21.9 + 0.186 ms×请求。与事前估算（每 token −2.6~−3%）一致。门禁 gsm8k 0.965、needle 全对；decode `num_speculative_tokens 3`、`synthetic_acceptance_length 2.9`（InferenceX 黄金曲线 thinking_on k=3）。
+- **k11 成为新基础配置**（窗口 762,388 vs k10 734,310，+3.8%）。也高于 k10 @ c960（718,880）。A/150 = k11 @ c960 正式进行中。E 上 k15 / k14 以 k10 为基础验证（交互分析见 08:40），有效项将叠加到 k11 上正式验证。
