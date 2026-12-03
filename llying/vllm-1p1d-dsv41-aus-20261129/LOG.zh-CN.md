@@ -629,3 +629,9 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - **运行期 torch 预留显存增长**（steplog-d 的 M 记录）：k11 @ c960 / c992 仅 +0.11 / +0.13 GiB；k15 @ c960 +4.05 GiB（空闲 6.99 → 2.93）；k20 @ c960 +3.23 GiB。即缩小起栈预留后，运行期还要再申请 3–4 GiB（多半在回放某个超长上下文请求进入 decode 时），"回收给 KV 的 8 GiB"并不成立，最终连 scratch 都分不到。
 - 处理：A/180（k20 @ c992）预计同样失败（含一次自动重跑，无法中止）；A/190 改为 **k11 @ c960 正式复测 + VLLM_DEBUG_WORKSPACE=1**（内存安全，给出健康配置的工作区日志与最佳配置的重复性）；E/080 改为 **k20 诊断轮（VLLM_DEBUG_WORKSPACE=1，不自动重跑）**；派 agent 从代码 / 日志查运行期增长来源（analysis/d-runtime-memory-growth.zh-CN.md）。k15 / k18 / k20 / k21 暂停。
 - 流水线新增 `D_DIAG_ENV` / `P_DIAG_ENV`（队列条目可给某条腿加诊断环境变量）。
+
+## 12-03 16:10 k15 系列 OOM 根因（analysis/d-runtime-memory-growth.zh-CN.md，agent；已核对日志）
+- 四次崩溃日志一致：`HSA_STATUS_ERROR_OUT_OF_RESOURCES … Available Free mem : 0 MB … kernel: ncclDevKernel_Generic_1`（RCCL 通用集合通信 kernel 的 scratch 由 ROCr 在 torch 之外懒分配，最先失败）。
+- 运行期 allocated 不变、reserved 在 AgentX 加压期 ~20 s 内涨 8–12 GiB（空闲但不还的缓存）→ **torch 缓存分配器碎片化**，不是 indexer 工作区（无 "Resized workspace"，出错步是纯 4-token decode、无抢占）。
+- 机制：vLLM 图捕获后按 min(S, T) 行预热采样器以保留缓存块（gpu_worker.py:1237-1252）；DSpark verify 步实际采样 reqs × (k+1) 行（每行 ~2.7 MB eager logits / 采样块）。k11（S=1024）预热后留下 ~6.0 GiB 缓存块，运行期够用；S=512 只留 3.2–4.5 GiB，行数每创新高就新开更大的段，直到设备 0 MB。
+- 修复 **k23** = k11 + decode max-num-seqs 512 + 起栈后预留 6 GiB 单块（`instr/d_alloc_cushion.py`，包装 `Worker.compile_or_warm_up_model`）+ decode GMU 0.945：预期 KV ~+9% vs k11、运行期空闲 ~3.7 GiB。E/080 = k23 @ c960 筛选（不自动重跑）。备选：`PYTORCH_HIP_ALLOC_CONF=expandable_segments:True`（未验证与 GEM 预加载 / UVA_VMM 兼容）。
