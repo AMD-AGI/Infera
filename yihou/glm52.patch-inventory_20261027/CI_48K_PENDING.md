@@ -1,19 +1,18 @@
 # Pending handoff for the next user session
 
-Updated: **2026-12-03T00:08:21.420396+00:00**.
+Updated: **2026-12-03T03:07:58.280212+00:00**.
 
 These items remain open until supported by resolution evidence or an explicit exclusion under the [CI scope policy](CI_SCOPE_POLICY.md). Reporting them to the user does not resolve them; scope exclusion is not test success.
 
-## #45524: Merged #54238 covers the same intermediate PP send. #45524 conflicts with main, lacks commit approval, and ran zero Base or AMD tests. Inherited #54238 evidence includes 12 CPU regression passes and cancelled Base and AMD aggregates. Four fresh CPU assertions on daba845f verified producer-event retention and consumption with stubbed transfers.
+## #45524: Merged #54238 supersedes the closed PR and is present in current main. Four fresh CPU assertions verify producer-event retention and consumption with stubs. Real-transfer and frozen call-site equivalence remain unverified.
 
-Tracking key: `pr45524-external-ci-review`.
+Tracking key: `pr45524-integrated-pp-validation`.
 
-Next action: The external author and PD maintainers determine residual scope. If work continues, reconcile the overlap, approve the new commit, obtain human review, and run PP dynamic-chunk GSM8K and relevant ROCm coverage. Verify producer-event ordering after a skipped send, AWQ coverage, and frozen call-site equivalence.
+Next action: Before removing the local patch from a newer image, the deployment owner verifies that the image includes f3b82a04 and checks PP dynamic-chunk GSM8K, ROCm and AWQ coverage, and event ordering after skipped sends on real transfers. Preserve the frozen recipe and source provenance.
 
-- [Evidence](https://github.com/sgl-project/sglang/pull/45524)
-- [Evidence](https://github.com/sgl-project/sglang/pull/54238/files)
+- [Evidence](https://github.com/sgl-project/sglang/pull/45524#issuecomment-7364803181)
+- [Evidence](https://github.com/sgl-project/sglang/commit/f3b82a0490d8a10a625e9cf6b01c99ebad8c9006)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46784968048/job/143133153219)
-- [Evidence](https://github.com/sgl-project/sglang/blob/daba845f5eafc87cba42ed19957e35476af5a5d8/python/sglang/srt/disaggregation/common/conn.py#L2726-L2762)
 
 ## #46918: Historical and unrefreshed. Base passed 36 functional jobs and two shards cancelled before tests. Finish attributed the result to cancellation. Cancellation policy and integration history remain open. Scoped MI355X evidence applies to 9763ef56.
 
@@ -84,18 +83,18 @@ Next action: Archive source, image, and per-run records for exact-parent non-tar
 - [Evidence](https://github.com/sgl-project/sglang/pull/47278#issuecomment-7043695032)
 - [Evidence](https://github.com/ROCm/triton/issues/985#issuecomment-6617640183)
 
-## #47276: Main daba845f still uses pull_request_target and commit approval. The helper pins a different gate digest, queries pull_request for cooldown, and can accept a successful gate job whose Skip tests step ran. The upstream slash handler checks approval separately.
+## #47276: Main 37c6b4cf still uses pull_request_target and commit approval. The current gate digest differs from the helper's audited digest. The helper queries pull_request for cooldown and can accept a successful gate job whose Skip tests step ran. The upstream slash handler checks approval separately.
 
 Tracking key: `pr47276-stale-gate-policy-drift`.
 
-Next action: The automation maintainer updates the cooldown audit, checks exact commit approval and actual gate eligibility before reserving retries, and makes launcher recovery respect worker eligibility findings. The two ineligible owned rows use check-suite view links to keep the current fallback from submitting requests.
+Next action: The automation maintainer updates cooldown history matching and verifies exact commit approval and actual gate eligibility before reserving retries. The launcher should honor worker eligibility findings. Both ineligible owned rows retain check-suite view links to prevent the current launcher fallback from requesting retries.
 
-- [Evidence](https://github.com/sgl-project/sglang/blob/daba845f5eafc87cba42ed19957e35476af5a5d8/.github/workflows/pr-test.yml#L180-L196)
-- [Evidence](https://github.com/sgl-project/sglang/blob/daba845f5eafc87cba42ed19957e35476af5a5d8/.github/workflows/pr-gate.yml#L106-L145)
-- [Evidence](https://github.com/sgl-project/sglang/blob/daba845f5eafc87cba42ed19957e35476af5a5d8/scripts/ci/utils/slash_command_handler.py#L545-L559)
+- [Evidence](https://github.com/sgl-project/sglang/blob/37c6b4cf167b7762a4898efc521e174d38d273b2/.github/workflows/pr-test.yml#L180-L196)
+- [Evidence](https://github.com/sgl-project/sglang/blob/37c6b4cf167b7762a4898efc521e174d38d273b2/.github/workflows/pr-gate.yml#L106-L145)
+- [Evidence](https://github.com/sgl-project/sglang/blob/37c6b4cf167b7762a4898efc521e174d38d273b2/scripts/ci/utils/slash_command_handler.py#L545-L559)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46446821819/job/141946474185)
 
-## #47897: Attempt 1 on 8c69beb3 executed Skip tests and failed required finish. Zero functional, build, or JIT jobs ran. Minimum-base ancestry is satisfied. The published head is conflicted and unapproved.
+## #47897: Attempt 1 on 8c69beb3 executed Skip tests and failed required finish. Zero functional, build, or JIT jobs ran. Minimum-base ancestry is satisfied. The published head remains conflicted and unapproved.
 
 Tracking key: `pr47897-current-head-base`.
 
@@ -127,18 +126,18 @@ Next action: Once AMD is terminal, publish the validated Rust integration after 
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46613476071/job/142718503344)
 - [Evidence](https://github.com/sgl-project/sglang/issues/42752)
 
-## #47276: AMD attempt 2 passed 13 functional jobs, four JIT unit jobs, and one benchmark. Stage C failed fetching synthetic merge SHA db2c5714 before tests. A fresh shallow Git fetch now succeeds for that SHA. The current PR merge ref points to e4da22f4 with the same PR head parent. A one-GPU job was cancelled after runner acquisition failed. The fabric job remains queued with no runner or steps. Inherited CPU ABI checks passed. Independent numerics remain open.
+## #47276: AMD attempt 2 passed 13 functional jobs, four JIT unit jobs, and one benchmark. Stage C failed fetching synthetic merge SHA db2c5714 before tests. An inherited shallow fetch succeeded for that SHA. A one-GPU job was cancelled after runner acquisition failed. The fabric job has been queued over 37 hours without a runner or steps. The fresh CPU ABI check passed with stubs. Independent numerics remain open.
 
 Tracking key: `pr47276-amd-monokernel-coverage`.
 
-Next action: CI maintainers inspect the fabric queue and compare the December 2 03:03 UTC Stage C checkout failure with the successful current fetch. Follow the queued job to terminal status, then verify checkout and Stage C on the integrated commit. On allocated MI355X, qualify decode and target verification with --enable-amd-monokernel and the fused indexer disabled. Confirm hist_topk_paged dispatch and compare top-k with the standard path.
+Next action: CI maintainers inspect the fabric queue and compare the December 2 03:03 UTC checkout failure with the later successful fetch. Follow AMD to terminal status, then verify checkout and Stage C on the integrated commit. On allocated MI355X, qualify decode and target verification with --enable-amd-monokernel and the fused indexer disabled. Confirm hist_topk_paged dispatch and compare top-k with the standard path.
 
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46613480044/job/142725183197)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46613480044/job/142686329411)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46613480044/job/142725183170)
 - [Evidence](https://github.com/sgl-project/sglang/pull/47276/files)
 
-## #47276: The Rust multimodal HTTP 400 on 4905a7b4 matches upstream a8e50640, which current main daba845f includes and the published head lacks. Signed candidate eb6e7a8a preserves the seven-file patch and contains the same Rust fixture as current main. Its scoped lint and five proxy checks are inherited. A push would cancel the queued AMD attempt.
+## #47276: The Rust multimodal HTTP 400 on 4905a7b4 matches upstream a8e50640, which current main 37c6b4cf includes and the published head lacks. Signed candidate eb6e7a8a preserves the seven-file patch and contains the same Rust fixture as current main. Five fresh proxy checks passed, and scoped lint is inherited. A push would cancel the queued AMD attempt.
 
 Tracking key: `pr47276-rust-vlm-upstream-integration`.
 
@@ -152,7 +151,7 @@ Next action: After AMD finishes, verify the live branch and main and publish the
 
 Tracking key: `pr47897-next-n-integration`.
 
-Next action: The owner or kernel reviewer runs test/registered/amd/test_aiter_paged_mqa_logits_next_n.py at parent 6a7eb7f2 and candidate 610514ba on allocated MI355X. Run test/registered/amd/test_dsa_gluon_paged_mqa_logits.py on the candidate, which adds that module. Capture backend selection and the first differing valid logits and top-k if present. Preserve the upstream comparison and qualify any reconciliation before publishing.
+Next action: The owner or kernel reviewer runs test/registered/amd/test_aiter_paged_mqa_logits_next_n.py at parent 6a7eb7f2 and candidate 610514ba on allocated MI355X. Run test/registered/amd/test_dsa_gluon_paged_mqa_logits.py on the candidate. Capture backend selection and the first differing valid logits and top-k if present. Preserve the upstream comparison and qualify any reconciliation before publishing.
 
 - [Evidence](https://github.com/sgl-project/sglang/pull/51127)
 - [Evidence](https://github.com/sgl-project/sglang/blob/6a7eb7f2b66b1c2f2b0082826de2f3020176acbd/test/registered/amd/test_aiter_paged_mqa_logits_next_n.py#L54)
