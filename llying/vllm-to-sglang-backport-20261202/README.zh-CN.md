@@ -275,7 +275,7 @@
 | 7 | **prefill 分块 4096 + 长请求阈值 2048** | +5.2%（含与 top-k 的叠加） | chunk 8192 + SPF；16K −2.2%；4096 没测；没有"每请求每步上限" | 不确定（sglang 的单级时间与新 token 数几乎无关，见 4.7 节），先 trace | 不改 | 小（参数）/ 中（阈值要改调度器） |
 | 8 | **MTP 草稿 4（K4，golden 3.33）** | +1.2%（C104） | 只测过 K3 / K5；K5/K3 步长比 1.21–1.23 @14–18 请求 | 盈亏点 3.33 / 2.99 = 1.114；若 K4/K3 步长比 ≤ 1.10，有 +1–2%；KV 受限时每请求占 KV 的时间更短，再加一点 | 不改 | 只是扫点（注意 K4 graph 显存，K5 曾 OOM） |
 | 9 | decode 激活预留缩小 | +1.0%（vLLM `--max-num-batched-tokens` 8192 → 2048，KV +6.3%） | decode `--chunked-prefill-size 32768`，mem 0.95；激活预留是否随 chunk 变要确认 | 若能省出 5–10 GB，KV +3–6% | 不改 | 小（先核对 sglang 的显存账） |
-| 10 | CPU KV 层容量（1.9 TB 对 1 TB） | m6 → m10 是容量项之一 | HiCache 500 GB/级 +1.7%（E1 时），但按"每 4 卡 1,499 GB"判超预算 | +1–2%（若规则允许） | 不改 | 小；**要先核对 InferenceX 的 DRAM 规则**（vLLM 按"每台 ≤ 3 TB"理解，sglang 按"每 4 卡 1,499 GB"理解，两种理解不一致） |
+| 10 | CPU KV 层容量（1.9 TB 对 1 TB） | m6 → m10 是容量项之一 | **12-03 v2 更正：InferenceX 每个角色的内存上限约 1.47 TiB，vLLM 的 1.9 TB 本身超限，sglang 的 1 TB 已接近上限** | 不作为 sglang 的移植项；反过来要按上限重测 vLLM | 不改 | — |
 | 11 | Triton 精确 top-k（替换 KF top-k） | vLLM 内 +1.4% | KF top-k 已在用（同源 #47872），但**每行最多 8,192 候选、无溢出回退**，670–700K 上下文实测溢出，我们 p95 上下文 44–52 万未核查 | 性能约持平；**正确性风险项** | 不改 | 小（vLLM 的 `vpd_triton_topk_decode.py` 第三版：每行升序、生产 716 万行逐行精确） |
 | 12 | MLA absorb BMM 重调 | — | **已调好、门禁通过、没进 kit**：TP4 3.09 → 2.14 ms/步 | −0.95 ms，+0.8% | 不改 | 很小（mount 表） |
 | 13 | KFD 撤队列遥测 / THP 关 | 发现 prefill 30–200 s 停顿来自 CPU 层注册内存被迁移 | sglang 有"节点对之间差 3–4%、原因不明"和"prefill 偶发访存故障" | 不一定有收益；**用来排除噪声** | 不改 | 很小（`scripts/host_telemetry.sh`、`kfd_evict_summary.py`、`overlay-thpoff/`） |
@@ -385,7 +385,7 @@
 
 ## 6. 需要用户 / 规则确认的问题
 
-1. **InferenceX 的 DRAM 预算（12-03 已查清）**：InferenceX `docs/MODELS.md` 第 116–129 行规定，MI355X 每台服务器的 CPU DRAM 上限是 3 TB，按配置用到的 GPU 比例折算。P4D4 用满一台 8 卡，整个配置可以用 3 TB，所以 vLLM 的 1.9 TB 合规。sglang 线按"每 4 卡 1,499 GB"把 HiCache 限在 1 TB，是理解得太保守了，可以加大（见 `../sglang-main-rebaseline-20261203/` 的 B6 臂）。
+1. **InferenceX 的 DRAM 预算（12-03 v2 更正）**：`docs/MODELS.md` 的"每台 ≤ 3 TB、按 GPU 比例"之外，`configs/CONFIGS.md` 还规定每个 inference worker 的 srun 内存上限是 `available-cpu-dram-mib` × 它占的 GPU 数 / 8。`runners.yaml` 里 `mi355x-amds` 是 3,079,397 MiB（约 2.94 TiB），所以 P4D4 的 **prefill（4 卡）整个进程最多约 1.47 TiB**。sglang 线把 HiCache 定在每级 250 GB（合计约 1 TB）在这个上限内，是对的；**vLLM 线 prefill 的 1.9 TB CPU 层超过了上限**，70k 在 InferenceX 上能否原样复现需要按 ≤ 约 1.3–1.4 TB 重测（vLLM 线 m6 → m10 曾从 1.25 TB 加到 1.9 TB，容量对命中有影响，见 `../vllm-p4d4-crusoe-20261117/README.zh-CN.md` 1n / 1o 节）。第 4.1 节第 10 项也相应作废：sglang 不能靠加大 HiCache 追 vLLM。详见 `../sglang-main-rebaseline-20261203/` 第 0、3.3 节。
 2. **对外口径**：sglang 53,460 含 FP8 草稿 MoE，合规值是 52,830。vLLM 70k 的草稿是发布精度。合规对比是 **52.8k 对 70.4k（+33%）**。
 3. **改数值项（第 3 / 4 项）是否在 sglang 上做**：vLLM 上已经按"eval 通过即采用"的规则做了。
 4. **晚分配**：sglang 已有 `prefill_complete`，10 月判为"收益约为零"后放弃。是否按 3.3 节重新评估（L0 只需两天）；
