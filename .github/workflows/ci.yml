@@ -197,6 +197,19 @@ jobs:
       - run: pip install uv -e ".[dev]"
       - name: pytest (agent_sys)
         run: python -m pytest tests -q
+      # agent_sys/o11y (Claude Code plugins) keeps its suites beside it: the Python ones
+      # add only the door's MCP SDK; the mods need node, and `npm test` also fails when a
+      # committed mod bundle differs from a fresh build. Live suites skip here.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - run: pip install 'mcp>=2,<3'
+      - name: pytest (agent_sys/o11y)
+        working-directory: agent_sys/o11y
+        run: python -m pytest tests/protocol tests/door tests/analysis -q
+      - name: o11y mods (types, tests, bundle freshness)
+        working-directory: agent_sys/o11y
+        run: npm ci && npm run check && npm test
 
   # Rust router: clippy + unit/integration tests. GH-hosted ubuntu-latest
   # ships a stable toolchain (with clippy), so no toolchain setup is needed.
