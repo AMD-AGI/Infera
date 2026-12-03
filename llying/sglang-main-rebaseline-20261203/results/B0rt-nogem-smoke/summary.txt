@@ -2,3 +2,6 @@
 2026-12-03T22:23:35Z [B0rt-nogem-smoke] up in 211 s
 2026-12-03T22:23:35Z [B0rt-nogem-smoke] kv prefill0:  1 #tokens: 709632, KV size: 0.47 GB; 1 #tokens: 709632, KV size: 7.20 GB; 2 #tokens: 709632, KV size: 8.05 GB; 1 #tokens: 709632, KV size: 8.22 GB;
 2026-12-03T22:23:35Z [B0rt-nogem-smoke] kv decode:  4 #tokens: 2240, KV size: 0.00 GB; 4 #tokens: 2240, KV size: 0.10 GB;
+2026-12-03T22:33:38Z [B0rt-nogem-smoke] smoke rc=1     return self._sock.recv_into(b)            ^^^^^^^^^^^^^^^^^^^^^^^ TimeoutError: timed out 
+2026-12-03T22:33:38Z [B0rt-nogem-smoke] real accept mean ? over 0 decode log lines
+2026-12-03T22:33:38Z [B0rt-nogem-smoke] end (814 s since up)

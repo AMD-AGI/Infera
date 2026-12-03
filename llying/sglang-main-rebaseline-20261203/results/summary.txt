@@ -226,3 +226,24 @@
 2026-12-03T22:23:35Z [B0rt-nogem-smoke] kv decode:  4 #tokens: 2240, KV size: 0.00 GB; 4 #tokens: 2240, KV size: 0.10 GB;
 2026-12-03T22:28:56Z [B0-c120] score rc=0: | C120 | 43,844 | 381.0 | 3.075 | 11,154 / 8 | 49.0 / 45.3 | 20.4 / 22.1 | 9.90 / 24.69 / 12.46 | 61.8 | 95.38% (96.23%) |
 2026-12-03T22:28:56Z [B0-c120] end (5524 s since up)
+2026-12-03T22:31:22Z [B0pc-c120] start score variant=B0 OVR='PREFILL_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete DECODE_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete' conc=120 K=3 sim=2.99 node=crsuse2-m2m-v3-072 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:33:38Z [B0rt-nogem-smoke] smoke rc=1     return self._sock.recv_into(b)            ^^^^^^^^^^^^^^^^^^^^^^^ TimeoutError: timed out 
+2026-12-03T22:33:38Z [B0rt-nogem-smoke] real accept mean ? over 0 decode log lines
+2026-12-03T22:33:38Z [B0rt-nogem-smoke] end (814 s since up)
+2026-12-03T22:35:51Z [B0pc-c120] up in 249 s
+2026-12-03T22:35:51Z [B0pc-c120] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T22:35:51Z [B0pc-c120] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T22:35:54Z [B0rt-nogem-smoke-r2] start smoke variant=B0rt-nogem OVR='PREFILL_EXTRA_ARGS=--mem-fraction-static=0.45 DECODE_EXTRA_ARGS=--mem-fraction-static=0.60' conc=104 K=3 sim=real node=crsuse2-m2m-v3-223 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:39:12Z [B0rt-nogem-smoke-r2] up in 198 s
+2026-12-03T22:39:13Z [B0rt-nogem-smoke-r2] kv prefill0:  1 #tokens: 709632, KV size: 0.47 GB; 1 #tokens: 709632, KV size: 7.20 GB; 2 #tokens: 709632, KV size: 8.05 GB; 1 #tokens: 709632, KV size: 8.22 GB;
+2026-12-03T22:39:13Z [B0rt-nogem-smoke-r2] kv decode:  4 #tokens: 940544, KV size: 0.62 GB; 4 #tokens: 940544, KV size: 41.79 GB;
+2026-12-03T22:40:03Z [B0rt-nogem-smoke-r2] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 47.387, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.902, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T22:40:04Z [B0rt-nogem-smoke-r2] real accept mean ? over 0 decode log lines
+2026-12-03T22:40:04Z [B0rt-nogem-smoke-r2] end (250 s since up)
+2026-12-03T22:42:29Z [B0rt-lowmem-smoke] start smoke variant=B0rt OVR='PREFILL_EXTRA_ARGS=--mem-fraction-static=0.45 DECODE_EXTRA_ARGS=--mem-fraction-static=0.60' conc=104 K=3 sim=real node=crsuse2-m2m-v3-223 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:46:34Z [B0rt-lowmem-smoke] up in 224 s
+2026-12-03T22:46:34Z [B0rt-lowmem-smoke] kv prefill0:  1 #tokens: 709632, KV size: 0.47 GB; 1 #tokens: 709632, KV size: 7.20 GB; 2 #tokens: 709632, KV size: 8.05 GB; 1 #tokens: 709632, KV size: 8.22 GB;
+2026-12-03T22:46:34Z [B0rt-lowmem-smoke] kv decode:  4 #tokens: 940544, KV size: 0.62 GB; 4 #tokens: 940544, KV size: 41.79 GB;
+2026-12-03T22:46:50Z [B0rt-lowmem-smoke] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 13.74, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.431, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T22:46:50Z [B0rt-lowmem-smoke] real accept mean ? over 0 decode log lines
+2026-12-03T22:46:50Z [B0rt-lowmem-smoke] end (240 s since up)
