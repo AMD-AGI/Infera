@@ -9,3 +9,12 @@
 
 ## 认领表（12-02 15:20）
 - 仓库 `llying/vllm-1p1d-dsv41-aus-20261129/COORDINATION.md`：开始新实验前 pull → 查表 → 写"进行中"并 push 成功才算认领；被对方认领的跳过；crusoe 队列表里的条目视为 crusoe 已认领。
+
+## 12-03 03:05–03:35 37103 拿到 n06-33 → f01 k10 @ c896 门禁通过后被抢占
+- 等节点约 12 h（Compute-DCPT 20 台中 15 台维护 / drain）。n06-33：amdgpu 6.16（peermem），开局页缓存 1,081 GB → node_prime 420 s 后 303 GB。
+- node_bench：P 对 AG / RS 56.3 / 54.1 GB/s、D 对 56.4 / 50.9 GB/s（D RS 略低约 6%）；bf16 GEMM 1,466–1,483 TFLOP/s。
+- 基线改为 **k10**（crusoe A/100 正式 c896 = 694,221，当前最好）：移植 crusoe 的 k01/k02/k05/k07/k08/k09/k10 arm、instr `p_smla_rope` + vendor aiter7997（路径改为 AUS）。COORDINATION 认领 `k10-AUS`。
+- f01-k10-c896-n0633：起服务 748 s；D KV 62.28 M token/rank（图捕获 4.7–6.2 GiB）；门禁 **gsm8k 0.985、needle 16k/64k/128k 32/32 全对**（k02 非逐位一致，数值通过）；decode 确认 k=4、synthetic AL 3.26。
+- 03:35:23 正式 AgentX 刚开始即被 shared-medium 作业 37404 抢占（batch QOS 可被 perf / shared-medium 抢占；我们能用的 QOS 都可被抢占，normal 优先级 0）。37103 已重排（Restarts=5）。无分。
+- 风险：被抢占时 docker 容器不随 srun 结束，n06-33 上可能残留 lyl-dsv41-* 容器（我们已无权登录）；下次拿到节点 run_aus.sh 会先删同名容器。
+- 修正：pipeline_aus.sh "decode on golden" 日志写死 3.51，改为打印 `${GOLDEN_AL}`（实际一直是 3.26）。

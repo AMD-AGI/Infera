@@ -240,7 +240,7 @@ if ((GATE)); then
     ((rc)) && { say "kv-aware check FAILED: no AgentX point"; exit 1; }
     t1=$SECONDS
     wrap golden > "$LOG_DIR/golden.log" 2>&1 || { say "golden restart failed: $(tail -2 "$LOG_DIR/golden.log" | tr '\n' ' ')"; exit 1; }
-    say "decode on golden 3.51 after $((SECONDS - t1)) s; decode KV tokens/rank: $(grep -aoE 'GPU KV cache size: [0-9,]+' "$LOG_DIR/decode.log" | grep -oE '[0-9,]+$' | sort -u | tr '\n' '/')"
+    say "decode on golden ${GOLDEN_AL:-3.51} after $((SECONDS - t1)) s; decode KV tokens/rank: $(grep -aoE 'GPU KV cache size: [0-9,]+' "$LOG_DIR/decode.log" | grep -oE '[0-9,]+$' | sort -u | tr '\n' '/')"
 else
     s=$(sed -r 's/\x1B\[[0-9;]*m//g' "$LOG_DIR/smoke.log" | grep -aE '^  (ok|FAIL)' | grep -avE 'answer names Paris|streaming:')
     bad=$(grep -c '^  FAIL' <<<"$s"); oks=$(grep -c '^  ok' <<<"$s")
