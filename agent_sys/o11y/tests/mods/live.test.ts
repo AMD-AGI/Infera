@@ -12,7 +12,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { HERE, PLUGIN_NAMES, makeRun, readJson, skipReason, sleep, transcriptTexts, waitFor } from './live_harness.ts'
 
 const skip = skipReason()
@@ -21,8 +21,8 @@ test('live: criteria 1, 17, 18, 22, 29 and 19 in one isolated fleet session', { 
   const run = makeRun()
   t.diagnostic(`run directory ${run.dir}`)
   // An installed copy of every plugin, so that criterion 29 can see the development copies override it.
-  run.claude('plugin', 'marketplace', 'add', HERE)
-  for (const p of PLUGIN_NAMES) run.claude('plugin', 'install', `${p}@agent-sys-local`)
+  run.claude('plugin', 'marketplace', 'add', resolve(HERE, '..'))
+  for (const p of PLUGIN_NAMES) run.claude('plugin', 'install', `${p}@agent-sys`)
   const s = run.start()
   t.after(run.kill)
   try {

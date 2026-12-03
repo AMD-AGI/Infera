@@ -35,23 +35,26 @@ imports this package.
 
 ## Install
 
-The Python runtime is an env_mgr recipe (a venv in the prefix):
+`sh agent_sys/install.sh` (see [`agent_sys/README.md`](../README.md)) installs the three plugins with the rest
+of agent_sys from the directory marketplace `agent-sys` (`agent_sys/.claude-plugin/marketplace.json`), builds
+the Python runtime (the env_mgr recipe `env_mgr/recipes/o11y.yaml`: a venv in the prefix), and then, asking
+first and backing each file up:
+
+1. adds `mcp__plugin_agent-sys-o11y-door_o11y__*` to `permissions.allow` in your user settings, so the door's
+   tools run without a prompt each time;
+2. merges the `bindings` block of `plugins/agent-sys-o11y-dash/keybindings.snippet.json` (prefix `ctrl+q`)
+   into your `keybindings.json`, leaving any key you already bound alone.
+
+The same by hand:
 
 ```bash
-cd agent_sys && uv run env-mgr install env_mgr/recipes/o11y.yaml --path "$AGENT_SYS_HOME"
+cd agent_sys && uv run env-mgr install env_mgr/recipes/o11y.yaml --path "$AGENT_SYS_HOME" && cd ..
+claude plugin marketplace add agent_sys
+for p in agent-sys-o11y-door agent-sys-o11y agent-sys-o11y-dash; do claude plugin install "$p@agent-sys"; done
 ```
 
-The remaining steps change your Claude Code configuration, so they are yours:
-
-1. Register the plugins in your Claude config dir (`$CLAUDE_CONFIG_DIR`, else `~/.claude`):
-   ```bash
-   claude plugin marketplace add agent_sys/o11y
-   for p in agent-sys-o11y-door agent-sys-o11y agent-sys-o11y-dash; do claude plugin install "$p@agent-sys-local"; done
-   ```
-2. Let the door's tools run without a prompt each time: add `mcp__plugin_agent-sys-o11y-door_o11y__*` to
-   `permissions.allow` in your user settings.
-3. Shortcuts (prefix `ctrl+q`): merge the `bindings` block of
-   `plugins/agent-sys-o11y-dash/keybindings.snippet.json` into your `keybindings.json`.
+Plugins installed from o11y's former marketplace `agent-sys-local` would run twice beside these; the
+installer leaves the o11y plugins out until `sh agent_sys/install.sh --migrate` has uninstalled them.
 
 Development: `claude --plugin-dir agent_sys/o11y/plugins/agent-sys-o11y-door --plugin-dir
 agent_sys/o11y/plugins/agent-sys-o11y --plugin-dir agent_sys/o11y/plugins/agent-sys-o11y-dash` (overrides an
@@ -99,7 +102,6 @@ cd agent_sys/o11y && npm ci && npm run build && npm run check && npm test
 
 | Path | What |
 |---|---|
-| `.claude-plugin/marketplace.json` | directory marketplace `agent-sys-local` listing the three plugins |
 | `protocol/schemas/` | the protocol: JSON Schema 2020-12, one file per exchanged document or record; `common.v1` holds shared definitions |
 | `protocol/test_vectors/` | vectors shared by the Python and TypeScript tests |
 | `protocol/py/` | `o11y_protocol`: schemas, append and atomic write, fleet root, slug |

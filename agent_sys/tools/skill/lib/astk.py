@@ -4,7 +4,7 @@
     python3 <agent_sys>/tools/skill/lib/astk.py <command> --help
 
 Launched by path from a SKILL.md. The path is resolved first, so a skill
-installed by symlink (``~/.claude/skills/<name> -> <repo>/agent_sys/tools/skill/<name>``)
+(a plugin of the `agent-sys` marketplace, or an older symlink into the checkout)
 still imports this checkout's `agent_sys` and not whatever an editable install
 points at.
 
