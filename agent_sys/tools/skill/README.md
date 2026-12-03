@@ -74,7 +74,8 @@ The installer never deletes a file. An older install (skills linked into `~/.cla
 (their data kept). `--repo` installs for the git repository that holds this checkout instead of for
 your user (Claude Code's local scope; in a git worktree Claude Code keeps it in the main checkout's
 `.claude/settings.local.json`, shared by every worktree); it has nothing to do with the knowledge repo,
-which is `--remote`.
+which is `--remote`. Two things stay per user even with `--repo`: the trigger mode (the entry plugin is
+switched in every scope that has one) and the `--hook` option, which Claude Code keeps per user.
 Requirements: Claude Code's `claude` CLI, `git`, `uv` for the o11y runtime, and `python3`; when it lacks
 agent_sys's own dependencies (`pyyaml`, `ruamel.yaml`, `jsonschema`, `markdown-it-py`, …) the installer
 offers `pip install -e agent_sys` (asked first, or `--yes`).

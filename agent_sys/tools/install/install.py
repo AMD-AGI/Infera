@@ -60,26 +60,52 @@ class Ctx:
         self.cwd = post.repo_root() if a.repo else Path.cwd()
         self.claude = shutil.which("claude")
         self.rc = 0
+        self._rows: dict[str, dict[str, dict]] | None = None
 
     def run_claude(self, *args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            [self.claude or "claude", "plugin", *args],
-            cwd=self.cwd,
-            capture_output=True,
-            text=True,
-            stdin=subprocess.DEVNULL,
-            timeout=300,
-            check=False,
-        )
+        if args[-2:] != ("list", "--json"):
+            self._rows = None  # it may change what is installed
+        try:
+            return subprocess.run(
+                [self.claude or "claude", "plugin", *args],
+                cwd=self.cwd,
+                capture_output=True,
+                text=True,
+                stdin=subprocess.DEVNULL,
+                timeout=300,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(args, 124, "", "claude CLI timed out after 300 s")
+
+    def by_scope(self) -> dict[str, dict[str, dict]]:
+        """Installed plugins as they apply here, by scope, then id (cached until a change)."""
+        if self._rows is None:
+            try:
+                self._rows = s.plugin_rows(
+                    json.loads(self.run_claude("list", "--json").stdout), self.cwd
+                )
+            except ValueError:
+                self._rows = {}
+        return self._rows
 
     def rows(self) -> dict[str, dict]:
         """Installed plugins of this scope, by id."""
-        res = self.run_claude("list", "--json")
-        try:
-            rows = json.loads(res.stdout)
-        except ValueError:
-            return {}
-        return {r["id"]: r for r in rows if r.get("scope", "user") == self.scope}
+        return self.by_scope().get(self.scope, {})
+
+    def old(self) -> list[tuple[str, str]]:
+        """(id, scope) of the o11y plugins installed from OLD_MKT that apply here, any scope."""
+        return [
+            (i, sc)
+            for sc, rows in self.by_scope().items()
+            for i in rows
+            if i.endswith(f"@{OLD_MKT}")
+        ]
+
+
+def migrate_cmd(scope: str) -> str:
+    """The command that migrates the older o11y plugins of `scope`."""
+    return "sh agent_sys/install.sh --migrate" + (" --repo" if scope == "local" else "")
 
 
 def report(ctx: Ctx, res: subprocess.CompletedProcess, done: str, what: str) -> None:
@@ -151,19 +177,21 @@ def section_plugins(ctx: Ctx, trigger: str) -> None:
     a = ctx.a
     print(f"== plugins ({ctx.scope} scope; mode {trigger})")
     rows = ctx.rows()
-    entry = s.ENTRY_PLUGIN[trigger]
-    want = [*BASE, entry]
-    old = [i for i in rows if i.endswith(f"@{OLD_MKT}")]
+    want = list(BASE)
+    old = ctx.old()
     if a.no_o11y:
         print("  skipped  o11y plugins (--no-o11y)")
-    elif old and not a.migrate:
-        print(f"  skipped  o11y plugins: installed from {OLD_MKT} ({', '.join(old)});")
-        print(
-            "           two copies would run twice in every session. install.sh --migrate moves them"
-        )
+    elif old:
+        listed = ", ".join(f"{i} ({sc} scope)" for i, sc in old)
+        print(f"  skipped  o11y plugins: installed from {OLD_MKT} ({listed});")
+        print("           two copies would run twice in every session. Moved by:")
+        for sc in sorted({sc for _, sc in old}):
+            cmd = migrate_cmd(sc)
+            failed = a.migrate and not a.check and sc == ctx.scope
+            print(f"           {cmd}" + (" (it failed above)" if failed else ""))
     else:
         want += O11Y
-    hook = {True: "true", False: "false"}.get(a.hook)
+    hook = None if a.check else {True: "true", False: "false"}.get(a.hook)
     for name in want:
         pid = f"{name}@{MKT}"
         row = rows.get(pid)
@@ -187,15 +215,24 @@ def section_plugins(ctx: Ctx, trigger: str) -> None:
             report(ctx, res, "updated" if row else "installed", name)
             if res.returncode == 0 and row and not row.get("enabled"):
                 ctx.run_claude("enable", pid, "--scope", ctx.scope)
-    for name in ENTRIES:
-        row = rows.get(f"{name}@{MKT}")
-        if name == entry or not (row and row.get("enabled")):
-            continue
+    # the entry plugin of the mode, here and in every other scope holding one: the mode is per user
+    done = {"install": "installed", "enable": "enabled", "disable": "disabled"}
+    steps = s.entry_steps(ctx.by_scope(), trigger, ctx.scope)
+    if not any(sc == ctx.scope and verb != "disable" for verb, _, sc in steps):
+        print(f"  ok       {s.ENTRY_PLUGIN[trigger]}")
+    for verb, name, scope in steps:
+        what = f"{name}" + ("" if scope == ctx.scope else f" ({scope} scope)")
         if a.check:
-            print(f"  STALE    {name} is enabled, the mode is {trigger} (install.sh switches it)")
+            state = {"install": "missing ", "enable": "disabled", "disable": "STALE   "}[verb]
+            print(f"  {state} {what} (the mode is {trigger}; install.sh {verb}s it)")
         else:
-            res = ctx.run_claude("disable", f"{name}@{MKT}", "--scope", ctx.scope)
-            report(ctx, res, "disabled", f"{name} (the mode is {trigger})")
+            res = ctx.run_claude(verb, f"{name}@{MKT}", "--scope", scope)
+            report(
+                ctx,
+                res,
+                done[verb],
+                what + (f" (the mode is {trigger})" if verb == "disable" else ""),
+            )
     stale = s.explicit_stale(SKILL)
     if stale:
         print(f"  STALE    explicit-mode copies of {', '.join(stale)} (python3 {ASTK} render)")
@@ -209,12 +246,14 @@ def section_hook(ctx: Ctx) -> None:
         on = (opts.get(f"{BASE[0]}@{MKT}") or {}).get("options", {}).get("hint_hook")
     except (OSError, ValueError, AttributeError):
         on = None
-    if a.hook is not None and not a.check:
-        on = a.hook
+    # read back, not taken from --hook: it shows whether the install above applied it
     print(
         f"  {'on ' if on is True else 'off'}      plugin option hint_hook"
         + ("" if on else " (install.sh --hook turns it on)")
     )
+    if a.repo and a.hook is not None:
+        print("           (Claude Code keeps plugin options per user: it holds wherever")
+        print(f"           {BASE[0]} is enabled, not only in this repository)")
     # The older installer wrote the hook into settings.json; the plugin's hook replaces it.
     path = (post.repo_root() / ".claude" if a.repo else post.config_dir()) / "settings.json"
     try:
@@ -304,17 +343,20 @@ def section_older(ctx: Ctx) -> None:
                 print(
                     f"           the plugin's skill replaces it (both would load); remove it: rm {link}"
                 )
-    old = [i for i in ctx.rows() if i.endswith(f"@{OLD_MKT}")] if ctx.claude else []
-    for pid in old:
+    old = ctx.old() if ctx.claude else []
+    for pid, scope in old:
         found = True
-        if ctx.a.migrate and not ctx.a.check:
-            res = ctx.run_claude("uninstall", pid, "--scope", ctx.scope, "--keep-data")
-            report(ctx, res, "removed", f"{pid} (data kept; {pid.split('@')[0]}@{MKT} replaces it)")
+        what = f"{pid} ({scope} scope"
+        if ctx.a.migrate and not ctx.a.check and scope == ctx.scope:
+            res = ctx.run_claude("uninstall", pid, "--scope", scope, "--keep-data")
+            report(
+                ctx, res, "removed", f"{what}; data kept; {pid.split('@')[0]}@{MKT} replaces it)"
+            )
         else:
             print(
-                f"  older    {pid} (install.sh --migrate replaces it with {pid.split('@')[0]}@{MKT})"
+                f"  older    {what}; {migrate_cmd(scope)} replaces it with {pid.split('@')[0]}@{MKT})"
             )
-    if old and ctx.a.migrate and not ctx.a.check:
+    if any(sc == ctx.scope for _, sc in old) and ctx.a.migrate and not ctx.a.check:
         print(
             f"           the marketplace {OLD_MKT} stays registered: claude plugin marketplace remove {OLD_MKT}"
         )

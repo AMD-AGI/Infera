@@ -3,7 +3,7 @@
 prompt is in its domain.
 
 The hook of plugin `agent-sys-skills`, off unless its option `hint_hook` is set
-(`sh agent_sys/install.sh --hook`). Reads the hook event JSON on stdin,
+(`sh agent_sys/install.sh --hook`); the plugin's hook command checks the option. Reads the hook event JSON on stdin,
 prints a `hookSpecificOutput.additionalContext` reminder when the entry skill
 should engage, and nothing otherwise. The decision is `skillkit.settings.engaged`
 — the same one `astk mode --prompt` makes — so explicit mode silences it unless
@@ -11,19 +11,11 @@ the prompt names agent_sys. It never blocks a prompt: every error exits 0 silent
 """
 
 import json
-import os
 import sys
 from pathlib import Path
 
 
 def main() -> int:
-    if (
-        os.environ.get("CLAUDE_PLUGIN_ROOT")
-        and os.environ.get("CLAUDE_PLUGIN_OPTION_HINT_HOOK") != "true"
-    ):
-        return (
-            0  # the plugin's option is off (a settings.json hook of an older install has no option)
-        )
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
         from skillkit import settings  # noqa: PLC0415

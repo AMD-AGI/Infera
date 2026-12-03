@@ -105,7 +105,11 @@ def load() -> dict:
     except ValueError:
         data = {}
     # a hand-edited file holding a list or a string is ignored
-    return {**DEFAULTS, **(data if isinstance(data, dict) else {})}
+    data = {**DEFAULTS, **(data if isinstance(data, dict) else {})}
+    # and an alias or unknown trigger reads as its mode, or the default
+    trigger = ALIASES.get(str(data["trigger"]), data["trigger"])
+    data["trigger"] = trigger if trigger in TRIGGERS else DEFAULTS["trigger"]
+    return data
 
 
 def save(**changes: object) -> dict:
@@ -214,7 +218,9 @@ def explicit_text(skill_root: Path, name: str) -> str:
     text = (Path(skill_root) / name / "SKILL.md").read_text()
     _, front, body = text.split("---", 2)
     lines = front.strip("\n").splitlines()
-    explicit = next(ln for ln in lines if ln.strip().startswith("explicit_description:"))
+    explicit = next((ln for ln in lines if ln.strip().startswith("explicit_description:")), None)
+    if explicit is None:
+        raise ValueError(f"{name}/SKILL.md has no metadata.explicit_description")
     desc = "description:" + explicit.split(":", 1)[1]
     lines = [desc if ln.startswith("description:") else ln for ln in lines]
     body = body.replace(_ROOT_EXPR, '$(realpath "${CLAUDE_SKILL_DIR}/../../..")')
@@ -241,41 +247,100 @@ def explicit_stale(skill_root: Path) -> list[str]:
     stale = []
     for name in GATED:
         dst = Path(skill_root) / EXPLICIT_DIR / name / "SKILL.md"
-        if not dst.is_file() or dst.read_text() != explicit_text(skill_root, name):
+        try:
+            text = explicit_text(skill_root, name)
+        except ValueError as exc:
+            stale.append(f"{name} ({exc})")
+            continue
+        if not dst.is_file() or dst.read_text() != text:
             stale.append(name)
     return stale
 
 
-def _claude(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["claude", "plugin", *args], capture_output=True, text=True, timeout=120, check=False
+def local_settings(cwd: Path) -> Path | None:
+    """Claude Code's local-scope settings file for the git repository holding `cwd`: in a
+    worktree, the MAIN checkout's, shared by every worktree (measured, Claude Code
+    2.1.325). None outside a repository."""
+
+    def git(*args: str) -> Path | None:
+        res = subprocess.run(
+            ["git", "-C", str(cwd), "rev-parse", *args], capture_output=True, text=True, check=False
+        )
+        return Path(res.stdout.strip()) if res.returncode == 0 and res.stdout.strip() else None
+
+    common = git("--path-format=absolute", "--git-common-dir")
+    root = common.parent if common and common.name == ".git" else git("--show-toplevel")
+    return root / ".claude" / "settings.local.json" if root else None
+
+
+def plugin_rows(rows: list, cwd: Path) -> dict[str, dict[str, dict]]:
+    """`claude plugin list --json` rows as they apply in `cwd`, by scope, then id.
+
+    Claude Code lists the local-scope installs of every repository, wherever it runs
+    (as disabled when they are not this one's). A local row counts here only when
+    this repository's local settings name the plugin, and its state is theirs."""
+    try:
+        path = local_settings(cwd)
+        data = json.loads(path.read_text()) if path and path.is_file() else {}
+        local = data.get("enabledPlugins") or {}
+    except (OSError, ValueError, AttributeError):
+        local = {}
+    out: dict[str, dict[str, dict]] = {}
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or "id" not in row:
+            continue
+        scope = row.get("scope", "user")
+        if scope == "local":
+            if not isinstance(local, dict) or row["id"] not in local:
+                continue
+            row = {**row, "enabled": local[row["id"]] is True}
+        out.setdefault(scope, {})[row["id"]] = row
+    return out
+
+
+def entry_steps(
+    by_scope: dict[str, dict[str, dict]], trigger: str, scope: str | None = None
+) -> list[tuple[str, str, str]]:
+    """(verb, plugin, scope) steps that leave only the entry plugin of `trigger` enabled,
+    in each scope holding an entry plugin and in `scope`. The mode is one per user, so
+    every scope follows it."""
+    want = ENTRY_PLUGIN[trigger]
+    ids = {f"{p}@{MARKETPLACE}" for p in ENTRY_PLUGIN.values()}
+    scopes = {sc for sc, rows in by_scope.items() if ids & rows.keys()} | (
+        {scope} if scope else set()
     )
+    steps = []
+    for sc in sorted(scopes):
+        here = {i.split("@")[0]: r for i, r in by_scope.get(sc, {}).items() if i in ids}
+        steps += [("disable", p, sc) for p, r in here.items() if p != want and r.get("enabled")]
+        if want not in here:
+            steps.append(("install", want, sc))
+        elif not here[want].get("enabled"):
+            steps.append(("enable", want, sc))
+    return steps
+
+
+def _claude(*args: str) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(
+            ["claude", "plugin", *args], capture_output=True, text=True, timeout=120, check=False
+        )
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(args, 124, "", "claude CLI timed out after 120 s")
 
 
 def switch_entry(trigger: str) -> list[str]:
     """Enable the entry plugin of `trigger`, and disable the other one, in each scope
-    where Claude Code has either installed. Returns what was done, for printing;
-    it takes effect in the next session (or after /reload-plugins)."""
-    want = ENTRY_PLUGIN[trigger]
-    ids = {f"{p}@{MARKETPLACE}" for p in ENTRY_PLUGIN.values()}
+    where Claude Code has either installed (for this directory). Returns what was done,
+    for printing; it takes effect in the next session (or after /reload-plugins)."""
     try:
-        rows = [r for r in json.loads(_claude("list", "--json").stdout) if r.get("id") in ids]
+        res = _claude("list", "--json")
+        by_scope = plugin_rows(json.loads(res.stdout), Path.cwd())
     except (OSError, ValueError, subprocess.SubprocessError):
         return [f"claude CLI not usable: run `sh agent_sys/install.sh --mode {trigger}`"]
     out = []
-    for scope in sorted({r.get("scope", "user") for r in rows}):
-        here = {r["id"].split("@")[0]: r for r in rows if r.get("scope", "user") == scope}
-        steps = [("disable", p) for p, r in here.items() if p != want and r.get("enabled")]
-        if want not in here:
-            steps.append(("install", want))
-        elif not here[want].get("enabled"):
-            steps.append(("enable", want))
-        for verb, plugin in steps:
-            res = _claude(verb, f"{plugin}@{MARKETPLACE}", "--scope", scope)
-            ok = (
-                "ok"
-                if res.returncode == 0
-                else f"FAILED: {(res.stderr or res.stdout).strip()[-200:]}"
-            )
-            out.append(f"{verb} {plugin} ({scope} scope): {ok}")
+    for verb, plugin, scope in entry_steps(by_scope, trigger):
+        res = _claude(verb, f"{plugin}@{MARKETPLACE}", "--scope", scope)
+        ok = "ok" if res.returncode == 0 else f"FAILED: {(res.stderr or res.stdout).strip()[-200:]}"
+        out.append(f"{verb} {plugin} ({scope} scope): {ok}")
     return out

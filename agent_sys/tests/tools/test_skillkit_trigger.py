@@ -216,12 +216,48 @@ def test_hint_hook(isolated):
     assert out["hookEventName"] == "UserPromptSubmit"
     assert "infera-agent-sys" in out["additionalContext"]
     assert hook("优化一下我的网页") == ""
-    # as the plugin's hook it runs only with the plugin option hint_hook on
-    plugin = {"CLAUDE_PLUGIN_ROOT": str(SKILL)}
-    assert hook("帮我优化 sglang", **plugin) == ""
-    assert hook("帮我优化 sglang", **plugin, CLAUDE_PLUGIN_OPTION_HINT_HOOK="true") != ""
+    # as the plugin's hook (the marketplace's command) it runs only with the option hint_hook on
+    mkt = json.loads((AGENT_SYS / ".claude-plugin" / "marketplace.json").read_text())
+    skills = next(p for p in mkt["plugins"] if p["name"] == "agent-sys-skills")
+    command = skills["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"]
+
+    def plugin_hook(prompt: str, **env: str) -> str:
+        env = {**isolated, "CLAUDE_PLUGIN_ROOT": str(SKILL), **env}
+        return _run(["sh", "-c", command], env, json.dumps({"prompt": prompt})).stdout
+
+    assert plugin_hook("帮我优化 sglang") == ""
+    assert plugin_hook("帮我优化 sglang", CLAUDE_PLUGIN_OPTION_HINT_HOOK="false") == ""
+    assert plugin_hook("帮我优化 sglang", CLAUDE_PLUGIN_OPTION_HINT_HOOK="true") != ""
     settings.save(trigger="explicit")
     assert hook("帮我优化 sglang") == "" and hook("用 agent_sys 优化 sglang") != ""
+
+
+def test_settings_read_an_alias_or_unknown_trigger_safely(isolated):
+    for raw, mode in (("off", "explicit"), ("on", "auto"), ("maybe", "auto"), (3, "auto")):
+        settings.path().write_text(json.dumps({"trigger": raw}))
+        assert settings.load()["trigger"] == mode
+
+
+def test_explicit_copy_needs_the_explicit_description(tmp_path):
+    for name in settings.GATED:
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "SKILL.md").write_text("---\nname: x\ndescription: d\n---\nbody\n")
+    stale = settings.explicit_stale(tmp_path)  # reported, not raised
+    assert len(stale) == len(settings.GATED) and "explicit_description" in stale[0]
+
+
+def test_entry_steps_follow_the_mode_in_every_scope():
+    rows = {
+        "user": {"agent-sys-entry@agent-sys": {"enabled": True}},
+        "local": {"agent-sys-entry-explicit@agent-sys": {"enabled": False}},
+    }
+    assert settings.entry_steps(rows, "explicit") == [
+        ("enable", "agent-sys-entry-explicit", "local"),
+        ("disable", "agent-sys-entry", "user"),
+        ("install", "agent-sys-entry-explicit", "user"),
+    ]
+    assert settings.entry_steps({}, "auto") == []
+    assert settings.entry_steps({}, "auto", "local") == [("install", "agent-sys-entry", "local")]
 
 
 def test_mode_switches_the_entry_plugin(isolated, tmp_path):

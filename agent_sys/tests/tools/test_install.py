@@ -30,15 +30,18 @@ O11Y = ["agent-sys-o11y-door", "agent-sys-o11y", "agent-sys-o11y-dash"]
 DOOR_RULE = "mcp__plugin_agent-sys-o11y-door_o11y__*"
 
 #: A stand-in `claude` CLI: logs each call, keeps marketplaces and plugins in
-#: $FAKE_STATE, and writes plugin options to settings.json as Claude Code does.
+#: $FAKE_STATE, and writes plugin options to settings.json and local-scope state to the
+#: repository's settings.local.json as Claude Code does.
 FAKE_CLAUDE = r"""#!/usr/bin/env python3
-import json, os, sys
+import json, os, subprocess, sys
 from pathlib import Path
 argv = sys.argv[1:]
 with open(os.environ["FAKE_LOG"], "a") as f:
     f.write(" ".join(argv) + "\n")
 if argv[:1] == ["--version"]:
     print("9.9.9 (fake)"); sys.exit(0)
+if argv[1:2] == [os.environ.get("FAKE_FAIL")]:
+    print("fake failure", file=sys.stderr); sys.exit(1)
 state_p = Path(os.environ["FAKE_STATE"])
 st = json.loads(state_p.read_text()) if state_p.exists() else {"mkt": {}, "rows": []}
 def opt(flag, default=None):
@@ -48,6 +51,22 @@ cmd, rest = argv[1], argv[2:]
 rows = [r for r in st["rows"] if r["scope"] == scope]
 def find(pid):
     return next((r for r in rows if r["id"] == pid), None)
+def git(*args):
+    return Path(subprocess.run(["git", "rev-parse", *args], capture_output=True, text=True).stdout.strip())
+def set_local(pid, value):
+    if scope != "local":
+        return
+    common = git("--path-format=absolute", "--git-common-dir")
+    root = common.parent if common.name == ".git" else git("--show-toplevel")
+    f = root / ".claude" / "settings.local.json"
+    data = json.loads(f.read_text()) if f.exists() else {}
+    plugins = data.setdefault("enabledPlugins", {})
+    if value is None:
+        plugins.pop(pid, None)
+    else:
+        plugins[pid] = value
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(data))
 rc = 0
 if cmd == "marketplace" and rest[0] == "list":
     print(json.dumps([{"name": n, "source": "directory", "path": p} for n, p in st["mkt"].items()]))
@@ -61,6 +80,7 @@ elif cmd == "install":
     if not find(pid):
         mkt = st["mkt"][pid.split("@")[1]]
         st["rows"].append({"id": pid, "scope": scope, "enabled": True, "readFromFolder": mkt})
+    set_local(pid, True)
     cfg = [argv[i + 1] for i, a in enumerate(argv) if a == "--config"]
     if cfg:
         sp = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "settings.json"
@@ -76,12 +96,14 @@ elif cmd in ("enable", "disable"):
         rc = 1
     else:
         r["enabled"] = cmd == "enable"
+        set_local(rest[0], r["enabled"])
 elif cmd == "uninstall":
     r = find(rest[0])
     if r is None:
         rc = 1
     else:
         st["rows"].remove(r)
+        set_local(rest[0], None)
 state_p.write_text(json.dumps(st))
 sys.exit(rc)
 """
@@ -193,6 +215,10 @@ def test_install_is_idempotent_and_check_changes_nothing(env):
     check = _install(env, "--check")
     assert check.returncode == 0 and _mutating(_calls(env)) == []
     assert "== permission" in check.stdout and "missing  " + DOOR_RULE in check.stdout
+    hook = _install(
+        env, "--check", "--hook", "--no-post"
+    ).stdout  # --hook is not applied by --check
+    assert "  ok       agent-sys-skills" in hook and "disabled" not in hook
 
 
 def test_mode_explicit_switches_entry_plugins(env):
@@ -267,6 +293,10 @@ def test_older_install_is_reported_never_removed_and_migrated(env, tmp_path):
     ids = [r["id"] for r in json.loads(Path(env["FAKE_STATE"]).read_text())["rows"]]
     assert not [i for i in ids if i.endswith("@agent-sys") and i.split("@")[0] in O11Y]
     assert f"rm {link}" in out and "my-skill" not in out
+    failed = _install({**env, "FAKE_FAIL": "uninstall"}, "--no-post", "--migrate")
+    assert failed.returncode == 1 and "--migrate (it failed above)" in failed.stdout
+    ids = [r["id"] for r in json.loads(Path(env["FAKE_STATE"]).read_text())["rows"]]
+    assert not [i for i in ids if i.endswith("@agent-sys") and i.split("@")[0] in O11Y]
     out = _install(env, "--no-post", "--migrate").stdout
     ids = [r["id"] for r in json.loads(Path(env["FAKE_STATE"]).read_text())["rows"]]
     assert not [i for i in ids if i.endswith("@agent-sys-local")]
@@ -558,6 +588,46 @@ def test_repo_installs_for_the_repository_that_holds_the_checkout(env, tmp_path)
     assert not (
         Path(env["CLAUDE_CONFIG_DIR"]) / "settings.json"
     ).exists()  # the user's settings untouched
+
+
+def _checkout_in_repo(repo: Path) -> Path:
+    """A copy of this agent_sys inside a fresh git repository; returns its install.sh."""
+    skip = shutil.ignore_patterns("node_modules", ".build", "__pycache__", ".venv", ".ruff_cache")
+    shutil.copytree(AGENT_SYS, repo / "agent_sys", ignore=skip, symlinks=True)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    return repo / "agent_sys" / "install.sh"
+
+
+def _scoped(env: dict) -> dict[tuple[str, str], bool]:
+    state = json.loads(Path(env["FAKE_STATE"]).read_text())
+    return {(r["id"].split("@")[0], r["scope"]): r["enabled"] for r in state["rows"]}
+
+
+def test_repo_counts_only_its_own_local_installs_and_follows_the_mode(env, tmp_path):
+    """Claude Code lists every repository's local installs; --repo counts only this one's,
+    switches the per-user mode in every scope, and keeps o11y beside an older user-scope o11y off."""
+    old = [{"id": f"{p}@agent-sys-local", "scope": "user", "enabled": True} for p in O11Y]
+    Path(env["FAKE_STATE"]).write_text(
+        json.dumps({"mkt": {"agent-sys-local": "/old"}, "rows": old})
+    )
+    _install(env, "--no-post")  # the user's install, auto mode, o11y skipped
+    a, b = (_checkout_in_repo(tmp_path / n) for n in ("a", "b"))
+    res = _run(["sh", str(a), "--repo", "--no-post"], env)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert (
+        "sh agent_sys/install.sh --migrate\n" in res.stdout
+    )  # the user-scope ones: without --repo
+    ids = [r["id"] for r in json.loads(Path(env["FAKE_STATE"]).read_text())["rows"]]
+    assert not [i for i in ids if i.split("@") in ([p, "agent-sys"] for p in O11Y)]
+    check = _run(["sh", str(b), "--repo", "--check", "--no-post"], env).stdout
+    assert "missing  agent-sys-skills" in check and "disabled" not in check
+    out = _run(["sh", str(b), "--repo", "--mode", "explicit", "--hook", "--no-post"], env).stdout
+    rows = _scoped(env)
+    assert not rows["agent-sys-entry", "user"] and rows["agent-sys-entry-explicit", "user"]
+    assert rows["agent-sys-entry-explicit", "local"]
+    assert "Claude Code keeps plugin options per user" in out
+    local = json.loads((tmp_path / "b" / ".claude" / "settings.local.json").read_text())
+    assert local["enabledPlugins"]["agent-sys-entry-explicit@agent-sys"] is True
 
 
 def _bare(tmp_path: Path) -> Path:
