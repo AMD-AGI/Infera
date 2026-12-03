@@ -1,0 +1,3 @@
+2026-12-03T16:03:09Z [B0-c104] start score variant=B0 OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-072 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T16:05:51Z [B0-c104] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 162 s
+2026-12-03T16:11:32Z [B0-c104] up failed after 341 s: glm52_agentx-decode stopped while waiting for http://10.245.152.44:27301/health; see: ssh local docker logs glm52_agentx-decode 

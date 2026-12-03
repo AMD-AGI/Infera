@@ -1,0 +1,5 @@
+2026-12-03T15:54:00Z [R-c104] start score variant=R OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-072 image=infera-sglang:v0522-fdbafb60
+2026-12-03T15:59:33Z [R-c104] loaded infera-sglang:v0522-fdbafb60 in 333 s
+2026-12-03T16:02:07Z [R-c104] up failed after 83 s: glm52_agentx-prefill0 stopped while waiting for http://10.245.152.44:27201/health; see: docker logs glm52_agentx-prefill0 
+2026-12-03T16:12:21Z [R-c104] start score variant=R OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-072 image=infera-sglang:v0522-fdbafb60
+2026-12-03T16:19:40Z [R-c104] up failed after 439 s: glm52_agentx-router stopped while waiting for http://10.245.152.44:28300/health; see: docker logs glm52_agentx-router 

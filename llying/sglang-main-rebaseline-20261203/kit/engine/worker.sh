@@ -153,7 +153,7 @@ else
         add_patch draft-moe-fp8 models/glm4_moe.py
     fi
     args+=(
-        --tp-size "$n_gpus" --dp-size "$n_gpus" --enable-dp-attention --chunked-prefill-size 32768
+        --tp-size "$n_gpus" $([[ "$RECIPE" == main ]] && echo "--attn-dp-size $n_gpus" || echo "--dp-size $n_gpus --enable-dp-attention") --chunked-prefill-size 32768
         --mem-fraction-static 0.95 --cuda-graph-max-bs-decode 256 --tokenizer-worker-num 4
         --stream-interval 30
         --no-enable-kv-events --kv-events off

@@ -27,6 +27,9 @@
 | D11 | 12-03 15:45 | hyperloom 计分作业设 `-t 12:00:00`（我的账户在这个 QoS 下单个作业最长 12 小时，24 / 16 小时都被拒）。执行器开始下一项前，如果剩余时间少于 2 小时 15 分，就提交一个新的 holder 接着跑，然后退出 | 一个计分项约 1.5–2 小时；一项都不能在中途被墙钟时间杀掉 | — |
 | D12 | 12-03 15:50 | **B0 的计分先排进 hyperloom 队列，不等 burst 上的门禁结果**；门禁不过时，B0 这几项的分数作废、改队列 | 两个队列都在排队等节点，串行等待会浪费一个排队周期 | 门禁过了再提交 holder |
 | D13 | 12-03 15:50 | 第一批计分队列（首尾各一次基线，中间都是 decode KV 容量组的实验）：R C104 → B0 C104 → B0+pc C104 → B0 C120 → B0+pc C120 → B0 K4 C104 → B0+pc C136 → B0 C104（队尾）。pc = 两侧都设 `--disaggregation-decode-allocation-policy prefill_complete`（prefill 自动开 optimistic prefill） | 用户要求队列尽量多排；先回答 B0 相对 R 掉多少，以及晚分配能不能把并发推上去 | — |
+| D14 | 12-03 16:20 | **SGLang 1.0 去掉了 `--enable-dp-attention`**：`RECIPE=main` 的 decode 改用 `--tp-size 4 --attn-dp-size 4`。Infera 包装层（main `d144ac1f`）只认 `dp_size`，在 attn-DP 下会只注册一个 decode 端点，router 无法按 DP rank 分配请求，DP 均衡权重 400k 也就失效。所以在 Infera 新分支 `llying/sglang-attn-dp-size` 上加了 `effective_dp_size`（`dp_size` 大于 1 时用它，否则用 `attn_dp_size`，替换 worker.py / `__main__.py` 里 4 处）；B0 先通过挂载这两个文件使用 | SGLang 1.0 在 attn-DP 下仍然接受 `X-Data-Parallel-Rank`（`serving_base.py`），DP 控制器按 `routed_dp_rank` 分配请求 | 不改 Infera，让 sglang 自己在 DP rank 之间分配（就丢掉了 router 的 DP 均衡） |
+| D15 | 12-03 16:05 | R 额外挂载 crusoe 复现 kit 里的 `patches/deepseek_v2.py`（PP 中间级没有 embedding 的修复） | `fdbafb60` 镜像比"把这个补丁烤进镜像"的 Dockerfile 版本更早；PR #235 当时用的镜像（`44a294f8`）里已经带了 | — |
+| D16 | 12-03 16:25 | **R 和 B0 的 decode DP 均衡权重都改成 W=0**（kit 的 `up.sh` 在 W=0 时不再传 `--decode-request-weight`）；400k 改成单独一项（B0 W=400k C104） | `fdbafb60` 镜像里的 router 还不认识 `--decode-request-weight`；W=0 正好是 crusoe 上 53,351 那次的配置，R 可以直接和历史值对齐；B0 用同一个 W，R 和 B0 之间就只差"新旧方案"这一个变量 | 给 R 换一个带新 router 的镜像（就不再是 crusoe 验证过的那个镜像了） |
 
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
@@ -63,6 +66,12 @@
 - 15:35 rocm720 镜像里 Mooncake 三种构建也都成功（380788）。
 - 15:40 burst 队列：R 冒烟 → B0 门禁（冒烟 + GSM8K 1,319）→ 三个 decode KV 容量的筛选（mem 0.96、decode chunk 8192、`--cuda-graph-max-bs-decode 128`，只起栈记录 KV 容量）。
 - 15:50 hyperloom holder 380818（D11–D13）。
+- 15:54 holder 在 `crsuse2-m2m-v3-072` 上开始。
+  - R 第一次：prefill 的 PP 中间级报 `'PPMissingLayer' object has no attribute 'embedding_dim'`，起栈 83 s 后退出（D15）；R 已重新排在 015。
+  - B0 C104 第一次：decode 报 `--enable-dp-attention was removed in SGLang 1.0`，起栈失败（D14）。
+  - 对照 main 的 `REMOVED_FLAGS`，kit 里只有这一个参数受影响；kit 用到的其余 sglang 参数在 main 的参数定义里都有；KV events 由 Infera 包装层转成 `--kv-events-config`。
+  - R 第二次（带 PP 补丁）：两个引擎起来了，但 router 报 `unrecognized arguments: --decode-request-weight`（D16）。
+  - 队列调整：016 R C104 → 017 B0 C104 → 020 及之后的实验项，新增 065 B0 W=400k C104。
 - 15:17–15:21 Mooncake 编译（380760）：
   - rocm10 镜像里 PR 测试版、关 dma-buf 版、上游 main 回归版三种构建全部成功；
   - rocm720 镜像：先是缺 `libcli11-dev`（上游 main 新增的依赖；`build_mc.sh` 已加上缺失时 apt 安装），之后又因为我在作业运行中替换了 `build_mc.sh`，bash 读到 `Stale file handle` 中断了，编译本身没有问题。
