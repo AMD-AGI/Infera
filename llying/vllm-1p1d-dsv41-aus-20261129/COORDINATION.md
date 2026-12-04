@@ -48,3 +48,4 @@
 | k30 | k24 + decode VLLM_ROCM_AITER_MOE_DISPATCH_POLICY=1（d-step-breakdown #5）+ d_agrs_probe（查 decode MoE AG/RS 为何不走 aiter IPC，#1） | crusoe | 放弃（E/160，v3-030） | decode 步 88 → 145 ms，吞吐 −36%；单 kernel sort 远慢于 auto 多阶段 |
 | k31 | k24 + decode aux（共享专家）流恢复普通优先级（d-step-breakdown #2：共享专家与路由 gate GEMM 抢资源，~1.5 ms / 步） | crusoe | 进行中（A/260 排队，v3-059，12-04 05:20 UTC） | |
 | d_aiter_ag | decode MoE dispatch AG 改走 aiter IPC custom AG（d-step-breakdown #1） | crusoe | 放弃（单测 burst 382527） | 图内逐位正确，但 aiter 比 PyNccl 慢 7–24%（4 次带屏障的 AG vs 1 次分组 RCCL） |
+| k33 | k24 + decode 专用 aiter MoE 表：E384/top-6 的 4096 桶改用 2048 桶行（dmv3：MoE 整次 ×1.03–1.10 @ 2070–3072 token） | crusoe | 进行中（E/180 排队，v3-030，12-04 06:10 UTC） | |

@@ -17,7 +17,9 @@ On any failure (row not found, aiter rejects the row, names / block_m not what w
 aiter's default metadata unchanged.
 
 VPD_D_MOE_VARIANT: unset/0 -> off. Otherwise ';'-separated per-bucket overrides
-  <bucket>:<bm>|<kernelName1>|<kernelName2>
+  <bucket>:<bm>|<kernelName1>|<kernelName2>     or     <bucket>:=<other bucket>
+  (the second form re-runs aiter's lookup with the other bucket's token key: that bucket's whole tuned row, no CSV
+  needed; same as the bench's 'trow' variants)
 e.g. "4096:bm64|t64x256x256_w3_bnt0_gui_fp8|L:t64x256x128_atomic_nt_sbm64_sp201;2048:-|-|t64x128x128_atomic_bnt2"
   bucket: aiter token bucket (get_padded_M of the gathered rows: 2048 = 1025..2048, 4096 = 2049..4096, ...)
   bm: 'bm64' / '64' / '-' (keep the row's block_m)
@@ -75,6 +77,9 @@ def parse_spec(spec):
         if not part:
             continue
         tok, rest = part.split(":", 1)
+        if rest.strip().startswith("="):   # '4096:=2048': use bucket 2048's whole tuned row (token-key remap)
+            out[int(tok)] = ("remap", int(rest.strip()[1:]))
+            continue
         bm, k1, k2 = rest.split("|")
         bm = bm.strip().lower().removeprefix("bm")
         out[int(tok)] = (int(bm) if bm not in ("", "-") else None, full1(k1.strip()), full2(k2.strip()))
@@ -185,8 +190,21 @@ def _patch(m):
             A = b.arguments
             tok = int(A.get("token"))
             if A.get("config_file") is None and tok in spec and is_target(A):
-                bm, kn1, kn2 = spec[tok]
                 d1, d2, dbm = kname(md.stage1), kname(md.stage2), getattr(md, "block_m", None)
+                if spec[tok][0] == "remap":
+                    A["token"] = spec[tok][1]
+                    new = orig(*b.args, **b.kwargs)
+                    got = (kname(new.stage1), kname(new.stage2), getattr(new, "block_m", None))
+                    tag = (tok, A.get("expert"), A.get("topk"))
+                    if tag not in logged:
+                        logged.add(tag)
+                        _log(f"bucket {tok} (E{A.get('expert')} top{A.get('topk')} {A.get('model_dim')}x"
+                             f"{A.get('inter_dim')} {A.get('q_dtype_a')}): row of bucket {spec[tok][1]}: stage1 {d1} -> "
+                             f"{got[0]}, stage2 {d2} -> {got[1]}, block_m {dbm} -> {got[2]}")
+                    md = new
+                    memo[key] = md
+                    return md
+                bm, kn1, kn2 = spec[tok]
                 want = (kn1 or d1, kn2 or d2, bm if bm is not None else dbm)
                 if want != (d1, d2, dbm):
                     with _lock:
@@ -222,7 +240,8 @@ def _patch(m):
         cc()
     _log(f"patched {_TARGET}.get_2stage_cfgs for E{SHAPE['expert']} top{SHAPE['topk']} {SHAPE['model_dim']}x"
          f"{SHAPE['inter_dim']} fp8-act decode MoE: " + "; ".join(
-             f"{t}: bm {v[0] or '-'} | {v[1] or '-'} | {v[2] or '-'}" for t, v in sorted(spec.items())))
+             f"{t}: row of bucket {v[1]}" if v[0] == "remap" else f"{t}: bm {v[0] or '-'} | {v[1] or '-'} | {v[2] or '-'}"
+             for t, v in sorted(spec.items())))
 
 
 if _ON:

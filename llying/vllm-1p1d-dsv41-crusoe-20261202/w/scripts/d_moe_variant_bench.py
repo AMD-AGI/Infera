@@ -63,7 +63,8 @@ SHAPE_CSV = "dsv41_fp8_tuned_fmoe.csv"
 ap = argparse.ArgumentParser()
 ap.add_argument("--tokens", default="1024,1536,2048,2560,3072", help="gathered rows per MoE call (both DP ranks)")
 ap.add_argument("--skew", type=float, default=0.6, help="sigma of a per-expert logit bias (0 = uniform routing)")
-ap.add_argument("--kinds", default="g1,g2,row")
+ap.add_argument("--kinds", default="g1,g2,row,trow",
+                help="g1, g2, row (CSV rows via config_file), trow (other buckets' rows via token remap)")
 ap.add_argument("--variants", default="", help="explicit list instead of the generated grid: g1:<kn1>, g2:<kn2>, "
                 "row:<block_m>|<kn1>|<kn2> (names with or without the flydsl_... prefix), comma separated")
 ap.add_argument("--skip", default=os.environ.get("DMV_SKIP", ""), help="variant ids to skip (e.g. GPU faults)")
@@ -323,6 +324,13 @@ def _g2s(*a, **k):
     route = "aiter"
     if v["kind"] == "base":
         md = ORIG_G2S(*a, **k)
+    elif v["kind"] == "trow":
+        # aiter's own lookup with the token key of another bucket: that bucket's full tuned row (block_m, kernels,
+        # intermediate format, epilog) = what a tuned CSV with this bucket's entry replaced would give the engine
+        b = G2S_SIG.bind(*a, **k)
+        b.arguments["token"] = v["tok"]
+        md = ORIG_G2S(*b.args, **b.kwargs)
+        route = f"tok{v['tok']}"
     else:
         kn1, kn2, bm = want(v)
         if ST["route"] == "cfg":
@@ -611,6 +619,19 @@ def build_variants(extra_names, rows):
         for n in sorted(extra_names["g2"]):
             if compatible_g2(n, bm0):
                 add("g2", kn2=n, src="shipped")
+    if "trow" in kinds:
+        seen = {(kn1_0, kn2_0, int(bm0))}
+        for _, r, _ in sorted(rows, key=lambda x: -int(x[1].get("token", 0) or 0)):
+            try:
+                trip = (r["kernelName1"].strip(), r["kernelName2"].strip(), int(r["block_m"]))
+                tok = int(r["token"])
+            except (KeyError, ValueError):
+                continue
+            if trip in seen or f"trow:{tok}" in SKIP:
+                continue
+            seen.add(trip)
+            vs.append(dict(id=f"trow:{tok}", kind="trow", tok=tok, kn1=None, kn2=None, block_m=None,
+                           src=f"bucket {tok} row: bm {trip[2]} {trip[0]} {trip[1]}"))
     if "row" in kinds:
         for _, r, _ in rows:
             try:
@@ -768,12 +789,17 @@ def run_M(M, csvinfo):
         v = r["v"]
         b = res["default"]
         samek = {"g1": r["k1"] == b["k1"], "g2": r["k2"] == b["k2"],
-                 "row": r["k1"] == b["k1"] and r["k2"] == b["k2"]}.get(v["kind"], False)
+                 "row": r["k1"] == b["k1"] and r["k2"] == b["k2"],
+                 "trow": r["k1"] == b["k1"] and r["k2"] == b["k2"]}.get(v["kind"], False)
         same_bad = v["kind"] == "ctl" and (r["k1"] != b["k1"] or r["k2"] != b["k2"])
         r["samek"] = samek
         flag = (" NaN!" if r["nan"] else "") + (" BAD" if r["maxrel"] > args.tol else "") + (" SAMEK" if samek else "") \
             + (" CTL-KERNELS-DIFFER!" if same_bad else "")
-        ks = kshort(r["k1"], 60) + " | " + kshort(r["k2"], 60) if v["kind"] in ("row", "ctl") else \
+        if v["kind"] == "trow":
+            ks = f"bm {r['info'].get('block_m')} {short(r['info'].get('kn1'), 70)} | {short(r['info'].get('kn2'), 70)} || "
+        else:
+            ks = ""
+        ks += kshort(r["k1"], 60) + " | " + kshort(r["k2"], 60) if v["kind"] in ("row", "ctl", "trow") else \
             kshort(r["k1"] if v["kind"] == "g1" else r["k2"], 110)
         P(f"  {v['id']:70s} ok first call {r['compile_s']:5.1f}s  dev s1 {r['d1'] or 0:6.1f} s2 {r['d2'] or 0:6.1f} "
           f"call {r['de'] or 0:6.1f} us  maxrel {r['maxrel']:.1e} l2rel {r['l2']:.1e}{flag}  [{r['info'].get('route')}]"
@@ -862,8 +888,8 @@ def run_M(M, csvinfo):
         return med(t["ev"]), 1.0 / med(t["rev"]) if t["rev"] else 1.0, "ev"
 
     def time_set(vids):
-        g1v = [x for x in vids if res[x]["v"]["kind"] in ("g1", "row", "ctl", "combo")]
-        g2v = [x for x in vids if res[x]["v"]["kind"] in ("g2", "row", "ctl", "combo")]
+        g1v = [x for x in vids if res[x]["v"]["kind"] in ("g1", "row", "ctl", "combo", "trow")]
+        g2v = [x for x in vids if res[x]["v"]["kind"] in ("g2", "row", "ctl", "combo", "trow")]
         paired("stage1", g1v, args.reps)
         paired("stage2", g2v, args.reps)
         if not args.no_e2e:
@@ -931,7 +957,9 @@ def run_M(M, csvinfo):
            f"{'cspd':>6s} {'maxrel':>8s}  flags / launched kernels")
     for kind, stage, nbytes, title in (("g1", "stage1", g1_bytes, "GEMM1 alone"), ("g2", "stage2", g2_bytes, "GEMM2 alone"),
                                        ("row", None, g1_bytes + g2_bytes, "whole rows (GEMM1+GEMM2)"),
-                                       ("combo", None, g1_bytes + g2_bytes, "combos (GEMM1+GEMM2)")):
+                                       ("combo", None, g1_bytes + g2_bytes, "combos (GEMM1+GEMM2)"),
+                                       ("trow", None, g1_bytes + g2_bytes,
+                                        "other buckets' tuned rows via token remap (GEMM1+GEMM2)")):
         rs = [r for r in res.values() if r["v"]["kind"] in (kind, "base", "ctl") and r.get("t")]
         if not any(r["v"]["kind"] == kind for r in rs):
             continue
@@ -997,12 +1025,15 @@ def run_M(M, csvinfo):
     s1b, r1b = best(("g1",), "stage1")
     s2b, r2b = best(("g2",), "stage2")
     srb, rrb = best(("row", "combo"), None)
+    stb, rtb = best(("trow",), None)
     u1, u2 = S(b, "stage1")[0] or 0, S(b, "stage2")[0] or 0
     P(f"SUMMARY M={M} bucket={bucket} route={ST['route']} default[bm {DEF['block_m']} | {short(DEF['kn1'], 60)} | "
       f"{short(DEF['kn2'], 70)}] GEMM1 {u1:.1f}us {bw(g1_bytes, u1).strip()}TB/s GEMM2 {u2:.1f}us "
       f"{bw(g2_bytes, u2).strip()}TB/s noise(ctl) s1 {floor('stage1'):.3f} s2 {floor('stage2'):.3f} call "
       f"{floor('e2e'):.3f} || best GEMM1: {desc(s1b, r1b, 'stage1', g1_bytes)} || best GEMM2: "
-      f"{desc(s2b, r2b, 'stage2', g2_bytes)} || best row/combo: {desc(srb, rrb, None, g1_bytes + g2_bytes)}")
+      f"{desc(s2b, r2b, 'stage2', g2_bytes)} || best row/combo: {desc(srb, rrb, None, g1_bytes + g2_bytes)} "
+      f"|| best other-bucket row: {desc(stb, rtb, None, g1_bytes + g2_bytes)}"
+      + (f" [{rtb['v']['src']}]" if rtb else ""))
     CAP.clear()
     MDS.clear()
     INFO.clear()

@@ -150,3 +150,25 @@ sbatch -A amd-agentx -q amd-burst-qos -p amd-spur-v2 -N1 --gres gpu:4 -c 118 --m
   - D 的 trace 或 profile 里，GEMM1 / GEMM2 的 kernel 名换成新的；
   - steplog-d 的截距下降（这部分是固定成本），斜率不变；
   - 同节点 A/B，并过 gsm8k（atomic 顺序级的数值差异）。
+
+## 12-04 dmv2 结论与桶边界（2048 → 4096）
+
+- **dmv2 仍走 partial 路径。** cfg 路径失败的原因：`dsv41_fp8_tuned_fmoe.csv` 缺少 aiter 用来做索引的列 `hidden_pad / intermediate_pad / shared_expert_id / gate_mode`，这几列只在合并表里有。
+  所以 dmv2 只测到同一行内的变体。唯一有效的是 GEMM2 spart（sp201 / sp401）：GEMM2 本身 x1.08–1.18，整个调用 x1.01–1.03，约占步长 0.5%，单独不值得上机。
+- **桶边界有代价。** 同一张卡，M=2048 用 2048 桶的行（bf16 输出的 GEMM1 `t64x128x256_w3_bnt0_gui` + 非 layout GEMM2）：511 + 305 µs/层。
+  M=2070 用 4096 桶的行（fp8 输出的 GEMM1 `w4_gui_fp8` + layout GEMM2）：583 + 307 µs/层。
+  也就是说，gathered token 一越过 2048，每层多约 72 µs，每步多约 3 ms。c960 时大约一半的步越界（每 rank 超过 341 个请求，k=2）。
+- **aiter 怎么选行。** `get_padded_M(M)`：小于 32768 时取下一个 2 的幂，然后用 `(gfx, cu, token, 5120, 1152, expert, topk, …)` 在合并表里精确匹配。
+  合并表在第一次使用时生成，来源是 `configs/tuned_fmoe.csv` 加 `model_configs/*tuned_fmoe*.csv`，写到 `/tmp/aiter_configs/tuned_fmoe.csv`。
+  `AITER_CONFIG_FMOE` 可以替换这个文件列表：只给一个文件时，整张表就是这个文件；用 `:` 分隔多个文件时会合并。
+- **bench v3。**
+  - 新增 `trow` 变体：用其它桶的 token key 重新调用 aiter 自己的查表，得到那一行的完整 metadata（block_m、kernel、中间格式、epilog 全部一致）。
+    这正是换掉调优表某一行后引擎拿到的结果。仍然保留 ctl 和 ABAB 配对。
+  - cfg 路径改成从合并表复制行（与 `instr/d_moe_variant.py` 共用同一个函数）。
+- **不打 Python patch 的引擎方案（k33）：**
+  1. 生成调优表：`GPU=0 bash w/scripts/make_dmoe_csv.sh <tag> --map 4096=2048[,8192=2048]`，或者 `--row "4096:<bm>|<kn1>|<kn2>"`。
+     - 它在镜像里先让 aiter 合并调优表，再把 decode 形状（E384 top6 fp8 激活）目标桶的行整行替换成源桶的行（除 token 外的所有列）。
+     - 输出 `w/tune/dmoe/<tag>/tuned_fmoe.csv`。
+     - 然后在子进程里分别带、不带 `AITER_CONFIG_FMOE` 查每个桶，核对两点：只有目标桶变了，DSpark 草稿 MoE（E128 top3）不变。核对通过会打印 `RESULT PASS`。
+  2. arm `k33-k24-dmoecsv.sh`：把这个目录只读挂进容器，设 `D_ENV_X+=(AITER_CONFIG_FMOE=…)`，只作用于 D leg。
+  - 备选方案：`k34-k24-dmoevar-py.sh` + `instr/d_moe_variant.py`。spec 写 `VPD_D_MOE_VARIANT="4096:=2048"`，效果相同，但要打 Python patch。
