@@ -1,6 +1,6 @@
 # Active PR handoff
 
-GitHub refresh: **2026-12-04T06:16:55.507349+00:00**. [Overview and priorities](README.md).
+GitHub refresh: **2026-12-04T12:10:48.719073+00:00**. [Overview and priorities](README.md).
 
 ## Ready for review
 
@@ -8,14 +8,14 @@ GitHub refresh: **2026-12-04T06:16:55.507349+00:00**. [Overview and priorities](
 
 - **State / responsibility:** READY; yihou; delegate unassigned. GitHub assignees: none. Requested reviewers: 1am9trash, hubertlu-tw, kkHuang-amd, HaiShaw, Fridge003, YAMY1234, rainj-me, DarkSharpness, BBuf, celve, HydraQYH, yuan-luo.
 - **Base / head:** `main` @ `5d521f0d2a2be2b89e813776b07d1a826e1f5014` / `yihou/kf-fused-indexer-gfx950` @ `4905a7b41f27f8340a87a2650ef2a0ed6c5488e9`.
-- **Review / CI:** REVIEW_REQUIRED; mergeability UNKNOWN / UNKNOWN; 1 unresolved inline threads. Checks: FAILURE 4, SKIPPED 45, SUCCESS 57. Reviews: claude: COMMENTED (2026-10-29T13:35:23Z), sglang-bot: APPROVED (2026-11-30T08:51:28Z).
-- **Last curated action:** Automated 3-hour audit 2026-12-04T06:15:36.477308+00:00: Verified the owned fork, minimum-base ancestry, gate, job retention, and required human review. Confirmed that the Rust fixture fix is in main 6fa3c250 and absent from the tested head. The signed candidate still matches the corrected fixture and all seven affected parent blobs. CPU controls reproduced the Stage B wait action's failure after three server errors and recovery when the third poll succeeds. Held publication to preserve the reported AMD queue. The old fixture makes another same-head retry ineligible. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run.
+- **Review / CI:** REVIEW_REQUIRED; mergeability MERGEABLE / BLOCKED; 1 unresolved inline threads. Checks: FAILURE 4, SKIPPED 45, SUCCESS 57. Reviews: claude: COMMENTED (2026-10-29T13:35:23Z), sglang-bot: APPROVED (2026-11-30T08:51:28Z).
+- **Last curated action:** Automated 3-hour audit 2026-12-04T12:09:32.865127+00:00: Verified the fork, minimum-base ancestry, job retention and human review requirement. The signed integration contains the Rust fixture correction present in main 29e53140 and absent from 4905a7b4. The integration parent matches all seven affected main blobs. Main pins b444319c and the candidate pins 48b650ef. The hourly slot was available. The established source fix takes precedence over a same-head retry, and the queued AMD run prevented publication. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run.
 - **Latest GitHub activity:** [Latest comment 2026-12-03T05:54:54Z](https://github.com/sgl-project/sglang/pull/47276#issuecomment-7369251043); PR updated 2026-12-03T05:54:54Z.
 - **Evidence freshness:** HEAD CHANGED: re-audit evidence from d334464b72. Notes last assessed 2026-12-04; new comments/reviews still require human triage.
 - **Activity triage:** NEW/UNAUDITED ACTIVITY: inspect new comments, reviews, checks and dependency changes.
 - **Evidence / pack-up:** PR-reported bit-identical logits/top-2048/K-write controls and real-acceptance TP8 GSM8K; isolated whole-call 1.20–1.36x; serving ITL used simulated acceptance 3.61. Historical [glm52.llrepro-kf-ar-topk.packup_20261024](https://github.com/AMD-AGI/Infera/blob/b563462fa4a20b4a6f563d279de14ddee455b343/yihou/glm52.llrepro-kf-ar-topk.packup_20261024/README.md) is a related source family, not a verified final-port run mapping.
 - **To Ready:** Already Ready. Preserve independent numerical evidence and coordinate #45307; bind final source/run IDs to a public result bundle when available.
-- **To merge / dependency:** Base audit 2026-12-04T06:15:36.477308+00:00: Commit approval and gate passed. Attempt 4 retained 25 functional, five JIT unit, and three JIT benchmark passes. One new B shard passed. Another failed at TestRustServerMm.test_single_image_url with HTTP 400 after six of 27 files passed. Twenty files did not execute. Three Jobs API errors failed the Stage B wait. A later B shard stopped at its health check, both C jobs skipped, and finish failed. Targeted AMD coverage applies because the shared gfx950 logits and top-k interfaces serve the monokernel path. AMD reports queued with zero jobs and no visible attempt 3. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run. CI maintainers reconcile the queued AMD run and correlate the Stage B polls with #42752 row I1. Once AMD is terminal, recheck main, its monokernel pin, and the fork before publishing the validated integration with an exact lease. A maintainer approves the new commit. Verify executed Base B/C and AMD tests, and record the two conditional Rust URL skips if applicable. Obtain human review, coordinate #45307, and assess the nonblocking wave64 suggestion. On allocated MI355X qualify fused and monokernel numerics and confirm hist_topk_paged dispatch with the fused indexer disabled. Archive exact source, image, pin, and raw runs. The fused indexer remains optional and disabled in frozen llr37.
+- **To merge / dependency:** Base audit 2026-12-04T12:09:32.865127+00:00: Commit approval is present and the gate passed. Attempt 4 retained 25 functional passes, five JIT unit passes, and three JIT benchmark passes. One new B shard passed. Stage B wait failed after three Jobs API errors. A later B shard stopped at its health check. The Rust multimodal shard failed at TestRustServerMm.test_single_image_url with HTTP 400 after six of 27 files passed, leaving 20 files unexecuted. Both C jobs skipped and finish failed. Targeted AMD coverage applies because the shared gfx950 logits and top-k interfaces serve the monokernel path. The AMD run and suite still report queued with zero visible jobs. The attempt 3 endpoint returns HTTP 404. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run. CI maintainers reconcile the AMD rerun and correlate the Stage B poll failures with #42752 row I1. Once AMD is terminal, recheck main, the monokernel pin, and fork head before publishing the validated integration with an exact lease. A maintainer approves the new commit. Verify Base B/C and AMD execution and record both conditional Rust URL skips if applicable. Obtain human review, coordinate #45307, and assess the nonblocking wave64 suggestion. On allocated MI355X, qualify fused and monokernel numerics and confirm hist_topk_paged dispatch with the fused indexer disabled. Archive exact source, image, pin, and raw runs. The fused indexer is optional and disabled in frozen llr37.
 
 - Unresolved [review thread](https://github.com/sgl-project/sglang/pull/47276#discussion_r4736779838) in `python/sglang/kernels/jit/csrc/dsa_gfx950/paged_mqa_logits.cuh` (outdated=False); inspect the current diff before resolving.
 - Red-check entry points: [wait-for-base-b](https://github.com/sgl-project/sglang/actions/runs/46613476071/job/144046343777); [base-b-test-1-gpu-small / base-b-test-1-gpu-small (7)](https://github.com/sgl-project/sglang/actions/runs/46613476071/job/144046347233); [base-b-test-1-gpu-large / base-b-test-1-gpu-large (1)](https://github.com/sgl-project/sglang/actions/runs/46613476071/job/144046345970); [pr-test-finish](https://github.com/sgl-project/sglang/actions/runs/46613476071/job/144054309670).
@@ -32,14 +32,14 @@ PYTHONPATH=python python -m pytest -q test/registered/amd/test_dsa_gfx950_fused_
 
 - **State / responsibility:** READY; yihou; active tracking paused by owner pending leader-requested redesign. GitHub assignees: none. Requested reviewers: 1am9trash, hubertlu-tw, kkHuang-amd, HaiShaw, Fridge003, YAMY1234, rainj-me, DarkSharpness, BBuf, celve, HydraQYH, yuan-luo.
 - **Base / head:** `main` @ `e1cd0c55e553b3f9440f23835e9ac2777f2bfe92` / `yihou/kf-triton-topk-gfx950` @ `d60269391fbb071a74e190ff7acabf0819aa5546`.
-- **Review / CI:** REVIEW_REQUIRED; mergeability UNKNOWN / UNKNOWN; 2 unresolved inline threads. Checks: FAILURE 15, SKIPPED 80, SUCCESS 83. Reviews: claude: COMMENTED (2026-11-02T07:47:39Z), sglang-bot: COMMENTED (2026-11-29T03:43:25Z).
-- **Last curated action:** Automated 3-hour audit 2026-12-04T06:15:36.477308+00:00: Preserved the historical record under the owner pause.
+- **Review / CI:** REVIEW_REQUIRED; mergeability MERGEABLE / BLOCKED; 2 unresolved inline threads. Checks: FAILURE 15, SKIPPED 80, SUCCESS 83. Reviews: claude: COMMENTED (2026-11-02T07:47:39Z), sglang-bot: COMMENTED (2026-11-29T03:43:25Z).
+- **Last curated action:** Automated 3-hour audit 2026-12-04T12:09:32.865127+00:00: Preserved the historical record under the owner pause.
 - **Latest GitHub activity:** [Latest comment 2026-11-19T01:46:32Z](https://github.com/sgl-project/sglang/pull/47872#issuecomment-6997141745); PR updated 2026-11-29T03:43:26Z.
 - **Evidence freshness:** HEAD CHANGED: re-audit evidence from 1061c29838. Notes last assessed 2026-12-04; new comments/reviews still require human triage.
 - **Activity triage:** NEW/UNAUDITED ACTIVITY: inspect new comments, reviews, checks and dependency changes.
 - **Evidence / pack-up:** [Historical indexer source](https://github.com/AMD-AGI/Infera/blob/b563462fa4a20b4a6f563d279de14ddee455b343/yihou/glm52.patch-inventory_20261027/patches/K01-kf-decode-kernel-overlay.NEWFILES.diff); [PR evidence](https://github.com/sgl-project/sglang/pull/47872). Author reports exact overflow fallback, valid nondeterministic boundary ties and 1.5–1.9x isolated speedup at 400k contexts/72+ rows, but about 1.3% slower serving at 32k with simulated acceptance 3.61. Real-acceptance GSM8K .953 from one server is a smoke test. Maintenance reproduced candidate underflow in the actual GPU pipeline: original 256 valid slots instead of 2048; fixed 2048 unique valid slots and all 5 GPU tests pass without skips. Run kf47872-20261102T1038Z-topk-underflow used MI355X and the public v0.5.22 ROCm10 image, Torch 2.11.0+rocm10.0.0 / Triton 3.8.0. [Pinned source, CPU/GPU records and reproduction scripts](https://github.com/AMD-AGI/Infera/tree/dev/pd_opt/glm_5.2_agentx/yihou/glm52.patch-inventory_20261027/validation/kf_47872). The GPU runner uses the exact module/tests with namespace and CI-registration shims for the older image; no new server/model/performance result is claimed.
 - **To Ready:** Ready restored after the underflow repair, import-guard regression and exact-source MI355X validation. The temporary correctness Draft is resolved; retain opt-in behavior and the historical performance limits.
-- **To merge / dependency:** Base audit 2026-12-04T06:15:36.477308+00:00: Historical and unrefreshed. Owner-paused pending redesign. The archived Base attempt 1 pass applies to dccb51e0. Owner-paused. Resume on owner instruction. Preserve opt-in behavior, fallback, ties, the 32k serving regression, and exact-source and long-context limits.
+- **To merge / dependency:** Base audit 2026-12-04T12:09:32.865127+00:00: Historical and unrefreshed. Owner-paused pending redesign. The archived Base attempt 1 pass applies to dccb51e0. Owner-paused. Resume on owner instruction. Preserve opt-in behavior, fallback, ties, the 32k serving regression, and exact-source and long-context limits.
 
 - Unresolved [review thread](https://github.com/sgl-project/sglang/pull/47872#discussion_r4729908666) in `python/sglang/kernels/ops/attention/dsa/triton_topk_transform.py` (outdated=False); inspect the current diff before resolving.
 - Unresolved [review thread](https://github.com/sgl-project/sglang/pull/47872#discussion_r4729908667) in `python/sglang/kernels/ops/attention/dsa/triton_topk_transform.py` (outdated=False); inspect the current diff before resolving.
@@ -58,13 +58,13 @@ PYTHONPATH=python python -m pytest -q test/registered/unit/layers/attention/test
 - **State / responsibility:** READY; yihou; delegate unassigned. GitHub assignees: none. Requested reviewers: DarkSharpness, HaiShaw, BBuf, celve, HydraQYH, yuan-luo.
 - **Base / head:** `main` @ `82d51db75150c3d5061784b117e16b2ddd5f7ffb` / `yihou/kf-gluon-indexer-logits-gfx950` @ `8c69beb3b8557a01c4b204d3d5495bc11ade5d4d`.
 - **Review / CI:** REVIEW_REQUIRED; mergeability CONFLICTING / DIRTY; 1 unresolved inline threads. Checks: FAILURE 1, SKIPPED 37, SUCCESS 11. Reviews: claude: COMMENTED (2026-11-02T09:31:07Z), sglang-bot: COMMENTED (2026-11-29T03:47:59Z).
-- **Last curated action:** Automated 3-hour audit 2026-12-04T06:15:36.477308+00:00: Verified the owned fork, conflict, minimum-base ancestry, missing approval, and open review request for pooled timings and production dispatch. The local integration's upstream wrapper, KPool caller, and next_n test match main 6fa3c250. The inherited eight CPU metadata checks cover grouped layout and per-row fallbacks. Held the candidate for device validation. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run.
+- **Last curated action:** Automated 3-hour audit 2026-12-04T12:09:32.865127+00:00: Verified the unchanged fork head, the merge conflict, minimum-base ancestry, missing approval, and the open review request for production dispatch and pooled timings. Five CPU controls exercised the current main target-verify caller with stubbed device calls. The fused write supplies the quantized Q and weights on the eligible single-stream path. The other tested index-returning paths use separate quantization. The existing local port remains held for MI355X validation. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run.
 - **Latest GitHub activity:** [Latest comment 2026-11-24T06:21:16Z](https://github.com/sgl-project/sglang/pull/47897#issuecomment-7123846157); PR updated 2026-11-30T15:09:01Z.
 - **Evidence freshness:** HEAD CHANGED: re-audit evidence from d6cb51b650. Notes last assessed 2026-12-04; new comments/reviews still require human triage.
 - **Activity triage:** NEW/UNAUDITED ACTIVITY: inspect new comments, reviews, checks and dependency changes.
 - **Evidence / pack-up:** [Historical indexer source](https://github.com/AMD-AGI/Infera/blob/b563462fa4a20b4a6f563d279de14ddee455b343/yihou/glm52.patch-inventory_20261027/patches/K01-kf-decode-kernel-overlay.NEWFILES.diff); [PR evidence](https://github.com/sgl-project/sglang/pull/47897). The c2cacf5f candidate matches the frozen indexer module; the PR fixes its fused-pair tail omission. Author reports 2.67–3.06x isolated long-context logits, numerical/top-k checks, and real-acceptance GSM8K means .934 main/.927 PR with overlapping ranges. GSM8K is a short-context smoke test. Serving timings used simulated acceptance 3.61 in a single-node setup, not the frozen PD/AgentX setup. Local PR_NOTES.md and working_process.md identify validation scripts; raw results are not yet a public archived bundle.
 - **To Ready:** Already Ready. Preserve existing hardware evidence and the paired-row regression; archived raw run-to-source bundle is still a handoff follow-up.
-- **To merge / dependency:** Base audit 2026-12-04T06:15:36.477308+00:00: Attempt 1 executed the gate's skip step for missing ci/run-ci-approved. Eighteen jobs skipped and required finish failed. Zero functional, build, or JIT jobs ran. Base is the recovery target. The shared ROCm dispatch wrapper warrants targeted AMD coverage. AMD attempt 1 ended action_required with zero jobs. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run. On allocated MI355X, run the upstream next_n regression at 6a7eb7f2 and 610514ba and the Gluon regression at 610514ba. Trace production IndexerKPool dispatch with rank-local DCP, grouped and persistent 96-row controls, unequal paired tables and lengths, late split-boundary mismatch, tails, fallback, and long context. Compare valid logits, top-k, and warm pooled timings. Archive source, image, compiler, and raw runs. After qualification, recheck main and the fork before publication. An authorized maintainer uses /approve-ci on the published head. Verify executed Base tests and obtain human review. The frozen llr37 score measures whole-stack throughput.
+- **To merge / dependency:** Base audit 2026-12-04T12:09:32.865127+00:00: Attempt 1 ran the gate's Skip tests step for missing ci/run-ci-approved. Eighteen jobs skipped and required finish failed. Zero functional, build, or JIT jobs ran. Base is the recovery target. The shared ROCm paged-logits dispatch and fallback warrant targeted AMD coverage. AMD attempt 1 ended action_required with zero jobs. Launcher recovery check (owner_requested): blocked / missing_current_head_or_base_run. On allocated MI355X, run the upstream next_n regression at 6a7eb7f2 and 610514ba and the Gluon regression at 610514ba. Reconcile the latest main caller and trace IndexerKPool with fused write and separate quantization, rank-local DCP, grouped and persistent 96-row controls, unequal paired tables and lengths, late split-boundary mismatch, tails, fallback, and long context. Compare valid logits, top-k, and warm pooled timings. Archive source, image, compiler, and raw runs. Recheck main and fork before publishing the qualified integration. An authorized maintainer uses /approve-ci on the published head. Verify executed Base tests and obtain human review. The frozen llr37 score measures whole-stack throughput.
 
 - Unresolved [review thread](https://github.com/sgl-project/sglang/pull/47897#discussion_r4729919473) in `python/sglang/kernels/ops/attention/dsa/paged_mqa_logits.py` (outdated=False); inspect the current diff before resolving.
 - Red-check entry points: [pr-test-finish](https://github.com/sgl-project/sglang/actions/runs/46446821819/job/141946604433).
@@ -105,7 +105,7 @@ PYTHONPATH=python python test/registered/model_loading/test_offloader_shuffled_w
 
 - **State / responsibility:** READY; yihou; delegate unassigned. GitHub assignees: none. Requested reviewers: xiaobochen-amd, jiejingzhangamd, limou102.
 - **Base / head:** `main` @ `d144ac1f4830410ab879566bbd13e402364fcb80` / `dev/yihou/agent_sys/experiment_packup_skill` @ `819a2f29b3a92a113d853faf5b6c8d036b17acf8`.
-- **Review / CI:** REVIEW_REQUIRED; mergeability MERGEABLE / BLOCKED; 0 unresolved inline threads. Checks: QUEUED 7, SUCCESS 9. Reviews: none.
+- **Review / CI:** REVIEW_REQUIRED; mergeability MERGEABLE / BLOCKED; 0 unresolved inline threads. Checks: CANCELLED 7, SUCCESS 9. Reviews: none.
 - **Last curated action:** Discovered by the daily author-wide query.
 - **Latest GitHub activity:** PR updated 2026-12-03T09:28:25Z; no issue comments.
 - **Evidence freshness:** NOT AUDITED. Notes last assessed unrecorded; new comments/reviews still require human triage.
@@ -119,16 +119,16 @@ PYTHONPATH=python python test/registered/model_loading/test_offloader_shuffled_w
 
 - **State / responsibility:** READY; yihou; delegate unassigned. GitHub assignees: none. Requested reviewers: billishyahao, chunfangamd, seungrokj, 1am9trash, zijiecode.
 - **Base / head:** `main` @ `8f78c2b88e044fb16b52116aeb833295b76a0841` / `yihou/mi355x-dsv41flash-sglang-release-pd-c768` @ `8a5f7d3669bc5473ef2b5624375bf1b8ac4e59c4`.
-- **Review / CI:** no decision; mergeability UNKNOWN / UNKNOWN; 0 unresolved inline threads. Checks: FAILURE 1, IN_PROGRESS 1, QUEUED 2, SKIPPED 12, SUCCESS 7. Reviews: claude: COMMENTED (2026-12-02T11:46:30Z).
+- **Review / CI:** no decision; mergeability CONFLICTING / DIRTY; 0 unresolved inline threads. Checks: CANCELLED 1, FAILURE 3, SKIPPED 17, SUCCESS 14. Reviews: claude: COMMENTED (2026-12-02T11:46:30Z).
 - **Last curated action:** Discovered by the daily author-wide query.
-- **Latest GitHub activity:** [Latest comment 2026-12-02T12:10:54Z](https://github.com/SemiAnalysisAI/InferenceX/pull/5345#issuecomment-7344956484); PR updated 2026-12-03T04:08:23Z.
+- **Latest GitHub activity:** [Latest comment 2026-12-02T12:10:54Z](https://github.com/SemiAnalysisAI/InferenceX/pull/5345#issuecomment-7344956484); PR updated 2026-12-04T06:59:48Z.
 - **Evidence freshness:** NOT AUDITED. Notes last assessed unrecorded; new comments/reviews still require human triage.
 - **Activity triage:** NEW/UNAUDITED ACTIVITY: inspect new comments, reviews, checks and dependency changes.
 - **Evidence / pack-up:** No curated evidence yet; inspect the PR.
 - **To Ready:** New/unclassified PR: review diff, purpose, ownership, evidence and dependencies; write curated handoff notes.
 - **To merge / dependency:** Resolve current review and required CI; no automatic merge certification.
 
-- Red-check entry points: [Tests](https://github.com/SemiAnalysisAI/InferenceX/actions/runs/47032866200/job/144001739471).
+- Red-check entry points: [Tests](https://github.com/SemiAnalysisAI/InferenceX/actions/runs/47032866200/job/144001739471); [multi-node agentic / (lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111, false, deepseek-ai/Deep... / dsv41flash fp4 cluster:mi355x-amds sgl 2P (TP2/EP2/DPA) x 1D (TP4/EP4/DPA) mtp dram KV offload hicache c768](https://github.com/SemiAnalysisAI/InferenceX/actions/runs/47032866562/job/144705685196); [multi-node agentic eval / (lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111, false, deepseek-ai... / dsv41flash fp4 cluster:mi355x-amds sgl 2P (TP2/EP2/DPA) x 1D (TP4/EP4/DPA) mtp dram KV offload hicache c1024 \| eval-only](https://github.com/SemiAnalysisAI/InferenceX/actions/runs/47032866562/job/144705685271).
 
 
 ### [sgl-project/sglang #54588](https://github.com/sgl-project/sglang/pull/54588) — [Fix] [AMD] engram: Allocate rank-local host shards in HIP GTT
@@ -248,10 +248,10 @@ PYTHONPATH=python python -m pytest -q test/registered/unit/test_dsa_pd_dcp_confi
 ### [AMD-AGI/Infera #228](https://github.com/AMD-AGI/Infera/pull/228) — Permanent Draft tracker for 48k deployment priorities, implementation PRs and experiment references.
 
 - **State / responsibility:** DRAFT; yihou; delegate unassigned. GitHub assignees: none. Requested reviewers: xiaobochen-amd, jiejingzhangamd, limou102.
-- **Base / head:** `main` @ `8847491c2856d5bc43e230f413c62afe68147e46` / `dev/yihou/glm52-pr-tracking` @ `9ebdae9a166385b6d306bafed2bc995ee604e008`.
+- **Base / head:** `main` @ `8847491c2856d5bc43e230f413c62afe68147e46` / `dev/yihou/glm52-pr-tracking` @ `240fcd366b1e0025eab03dcfba6573fd15d3adcb`.
 - **Review / CI:** REVIEW_REQUIRED; mergeability MERGEABLE / BLOCKED; 0 unresolved inline threads. Checks: SKIPPED 8, SUCCESS 4. Reviews: none.
 - **Last curated action:** 2026-11-02: owner requested permanent Draft for view/track; converted #228 to Draft and added a daily Draft-state guard.
-- **Latest GitHub activity:** PR updated 2026-12-04T03:11:38Z; no issue comments.
+- **Latest GitHub activity:** PR updated 2026-12-04T06:17:14Z; no issue comments.
 - **Evidence freshness:** HEAD CHANGED: re-audit evidence from 2cb681fc1e. Notes last assessed 2026-11-02; new comments/reviews still require human triage.
 - **Activity triage:** NEW/UNAUDITED ACTIVITY: inspect new comments, reviews, checks and dependency changes.
 - **Evidence / pack-up:** Five Markdown files from main 8847491c; applicable pre-commit hooks and diff check passed; 21 pinned archive references and local links checked; restricted repository identifiers excluded. Separate publisher safety tests: 14 CPU tests.
@@ -264,6 +264,76 @@ Validation entry points (run in an isolated checkout at the recorded head; alloc
 pre-commit run --files docs/glm52-pr-tracking/*.md
 git diff --check
 ```
+
+
+### [AMD-AGI/AKLR #510](https://github.com/AMD-AGI/AKLR/pull/510) — perf(sglang): DeepSeek-V4.1's mHC boundary and the norm after it as one op at decode rows
+
+- **State / responsibility:** DRAFT; yihou; delegate unassigned. GitHub assignees: none. Requested reviewers: none requested.
+- **Base / head:** `main` @ `61fb0fce43f81f892e4e28ade66fdd7e826a76a9` / `dsv41-decode-mhc` @ `753e54610a34a76d077a453a912567f27056d9aa`.
+- **Review / CI:** REVIEW_REQUIRED; mergeability MERGEABLE / BLOCKED; 0 unresolved inline threads. Checks: SKIPPED 13, SUCCESS 2. Reviews: none.
+- **Last curated action:** Discovered by the daily author-wide query.
+- **Latest GitHub activity:** PR updated 2026-12-04T10:34:31Z; no issue comments.
+- **Evidence freshness:** NOT AUDITED. Notes last assessed unrecorded; new comments/reviews still require human triage.
+- **Activity triage:** NEW/UNAUDITED ACTIVITY: inspect new comments, reviews, checks and dependency changes.
+- **Evidence / pack-up:** No curated evidence yet; inspect the PR.
+- **To Ready:** New/unclassified PR: review diff, purpose, ownership, evidence and dependencies; write curated handoff notes.
+- **To merge / dependency:** Resolve current review and required CI; no automatic merge certification.
+
+
+### [AMD-AGI/AKLR #511](https://github.com/AMD-AGI/AKLR/pull/511) — feat(sglang): DeepSeek-V4.1-Flash's MXFP8 linears at decode rows on gfx950's aiter route
+
+- **State / responsibility:** DRAFT; yihou; delegate unassigned. GitHub assignees: none. Requested reviewers: none requested.
+- **Base / head:** `main` @ `61fb0fce43f81f892e4e28ade66fdd7e826a76a9` / `dsv41-decode-gemm` @ `bdd6566976ea48441848cc0d142a3e39554f1c46`.
+- **Review / CI:** REVIEW_REQUIRED; mergeability MERGEABLE / BLOCKED; 0 unresolved inline threads. Checks: SKIPPED 13, SUCCESS 2. Reviews: none.
+- **Last curated action:** Discovered by the daily author-wide query.
+- **Latest GitHub activity:** PR updated 2026-12-04T10:34:35Z; no issue comments.
+- **Evidence freshness:** NOT AUDITED. Notes last assessed unrecorded; new comments/reviews still require human triage.
+- **Activity triage:** NEW/UNAUDITED ACTIVITY: inspect new comments, reviews, checks and dependency changes.
+- **Evidence / pack-up:** No curated evidence yet; inspect the PR.
+- **To Ready:** New/unclassified PR: review diff, purpose, ownership, evidence and dependencies; write curated handoff notes.
+- **To merge / dependency:** Resolve current review and required CI; no automatic merge certification.
+
+
+### [AMD-AGI/AKLR #512](https://github.com/AMD-AGI/AKLR/pull/512) — perf(sglang): dsv4_sparse_decode@1.0, DeepSeek-V4.1-Flash's sparse decode attention at the DP-attention decode rows
+
+- **State / responsibility:** DRAFT; yihou; delegate unassigned. GitHub assignees: none. Requested reviewers: none requested.
+- **Base / head:** `main` @ `61fb0fce43f81f892e4e28ade66fdd7e826a76a9` / `dsv41-decode-smla` @ `703629d65317ff32c11bca255367f1f243c87514`.
+- **Review / CI:** REVIEW_REQUIRED; mergeability MERGEABLE / BLOCKED; 0 unresolved inline threads. Checks: SKIPPED 13, SUCCESS 2. Reviews: none.
+- **Last curated action:** Discovered by the daily author-wide query.
+- **Latest GitHub activity:** PR updated 2026-12-04T11:10:33Z; no issue comments.
+- **Evidence freshness:** NOT AUDITED. Notes last assessed unrecorded; new comments/reviews still require human triage.
+- **Activity triage:** NEW/UNAUDITED ACTIVITY: inspect new comments, reviews, checks and dependency changes.
+- **Evidence / pack-up:** No curated evidence yet; inspect the PR.
+- **To Ready:** New/unclassified PR: review diff, purpose, ownership, evidence and dependencies; write curated handoff notes.
+- **To merge / dependency:** Resolve current review and required CI; no automatic merge certification.
+
+
+### [AMD-AGI/AKLR #513](https://github.com/AMD-AGI/AKLR/pull/513) — feat(sglang): DeepSeek-V4.1-Flash's MoE experts at EP4 through fused_moe@1.0 on SGLang 0.5.23
+
+- **State / responsibility:** DRAFT; yihou; delegate unassigned. GitHub assignees: none. Requested reviewers: none requested.
+- **Base / head:** `main` @ `61fb0fce43f81f892e4e28ade66fdd7e826a76a9` / `dsv41-decode-moe` @ `091875f2026f897aa2c42b3fa6d626a839878266`.
+- **Review / CI:** REVIEW_REQUIRED; mergeability MERGEABLE / BLOCKED; 0 unresolved inline threads. Checks: SKIPPED 13, SUCCESS 2. Reviews: none.
+- **Last curated action:** Discovered by the daily author-wide query.
+- **Latest GitHub activity:** PR updated 2026-12-04T11:10:36Z; no issue comments.
+- **Evidence freshness:** NOT AUDITED. Notes last assessed unrecorded; new comments/reviews still require human triage.
+- **Activity triage:** NEW/UNAUDITED ACTIVITY: inspect new comments, reviews, checks and dependency changes.
+- **Evidence / pack-up:** No curated evidence yet; inspect the PR.
+- **To Ready:** New/unclassified PR: review diff, purpose, ownership, evidence and dependencies; write curated handoff notes.
+- **To merge / dependency:** Resolve current review and required CI; no automatic merge certification.
+
+
+### [AMD-AGI/AKLR #514](https://github.com/AMD-AGI/AKLR/pull/514) — feat(plugins/sglang): DeepSeek-V4.1's low-ratio indexer on all three branches at DSpark verify rows (SGLang 0.5.23)
+
+- **State / responsibility:** DRAFT; yihou; delegate unassigned. GitHub assignees: none. Requested reviewers: none requested.
+- **Base / head:** `main` @ `61fb0fce43f81f892e4e28ade66fdd7e826a76a9` / `dsv41-decode-indexer` @ `d37381b044437156a7474fbfff42240d3b9fcaa3`.
+- **Review / CI:** REVIEW_REQUIRED; mergeability MERGEABLE / BLOCKED; 0 unresolved inline threads. Checks: SKIPPED 13, SUCCESS 2. Reviews: none.
+- **Last curated action:** Discovered by the daily author-wide query.
+- **Latest GitHub activity:** PR updated 2026-12-04T11:10:39Z; no issue comments.
+- **Evidence freshness:** NOT AUDITED. Notes last assessed unrecorded; new comments/reviews still require human triage.
+- **Activity triage:** NEW/UNAUDITED ACTIVITY: inspect new comments, reviews, checks and dependency changes.
+- **Evidence / pack-up:** No curated evidence yet; inspect the PR.
+- **To Ready:** New/unclassified PR: review diff, purpose, ownership, evidence and dependencies; write curated handoff notes.
+- **To merge / dependency:** Resolve current review and required CI; no automatic merge certification.
 
 
 ### [SemiAnalysisAI/InferenceX #5331](https://github.com/SemiAnalysisAI/InferenceX/pull/5331) — [AMD][AgentX] DeepSeek-V4.1-Flash SGLang 2P1D on MI355X / [AMD][AgentX] 新增 MI355X 上的 DeepSeek-V4.1-Flash SGLang 2P1D 配方
@@ -307,8 +377,8 @@ These PRs belong to their original authors. Contribute evidence there; do not op
 | [sgl-project/sglang #35233](https://github.com/sgl-project/sglang/pull/35233) | HiCache host-pointer alias resolution | MERGED / `c29e6054f5` | Merged into base lineage; do not reapply old #33968 workaround. |
 | [sgl-project/sglang #41395](https://github.com/sgl-project/sglang/pull/41395) | Early-send consumer completion | MERGED / `9fc5f30621` | Merged in frozen base; preserve separate producer patch. |
 | [sgl-project/sglang #42553](https://github.com/sgl-project/sglang/pull/42553) | Host-allocation pointer handling | MERGED / `b2de502825` | Merged upstream; retain correct frozen-source behavior. |
-| [sgl-project/sglang #45524](https://github.com/sgl-project/sglang/pull/45524) | Producer event before non-final PP KV send | CLOSED / `8c6880fd78` | Base audit 2026-12-04T06:15:36.477308+00:00: The final Base attempt executed the gate's skip step for missing commit approval. Eighteen jobs skipped and required finish failed. Zero functional, build, or JIT jobs ran. The PR diff guards producer-event ordering on the PP early-send path. The deployment owner checks the target image, real PP dynamic-chunk transfers, GSM8K, relevant ROCm and AWQ paths, and producer-event ordering after skipped sends. Verify frozen call-site equivalence before dropping the local patch. Preserve PP1 NIXL FlyDSL evidence. |
-| [sgl-project/sglang #46918](https://github.com/sgl-project/sglang/pull/46918) | Keep absorb-BMM hand tuning while limiting the waves-per-EU budget that may trigger the gfx950 compiler abort. | CLOSED / `bb5ae4af94` | Base audit 2026-12-04T06:15:36.477308+00:00: Historical and unrefreshed. Base on bb5ae4af passed the gate and 36 functional jobs. Two B shards cancelled before tests. Finish attributed the aggregate result to cancellation. JIT skipped. Outside the active scope. Preserve yu-depend's attribution, integration and coverage history, the frozen workaround, and scoped MI355X evidence at 9763ef56 alongside #49732. |
+| [sgl-project/sglang #45524](https://github.com/sgl-project/sglang/pull/45524) | Producer event before non-final PP KV send | CLOSED / `8c6880fd78` | Base audit 2026-12-04T12:09:32.865127+00:00: The final Base gate ran its Skip tests step because the head lacked commit approval. Eighteen jobs skipped and required finish failed. Zero functional, build, or JIT jobs ran. The diff concerns producer-event ordering on the PP early KV-send path. The deployment owner verifies the target image, real PP dynamic-chunk transfers, GSM8K, relevant ROCm and AWQ paths, and event ordering after skipped sends. Confirm equivalence at the frozen call sites before dropping the local patch and retain the PP1 NIXL FlyDSL evidence. |
+| [sgl-project/sglang #46918](https://github.com/sgl-project/sglang/pull/46918) | Keep absorb-BMM hand tuning while limiting the waves-per-EU budget that may trigger the gfx950 compiler abort. | CLOSED / `bb5ae4af94` | Base audit 2026-12-04T12:09:32.865127+00:00: Historical and unrefreshed. Base on bb5ae4af passed the gate and 36 functional jobs. Two B shards cancelled before tests. Finish attributed the aggregate result to cancellation. JIT skipped. Outside the active scope. Preserve yu-depend's attribution, integration and coverage history, the frozen workaround, and scoped MI355X evidence at 9763ef56 alongside #49732. |
 | [AMD-AGI/Infera #222](https://github.com/AMD-AGI/Infera/pull/222) | Advertise the KV-events port allocated by srt-slurm. | MERGED / `f668fbf773` | Use a release carrying this fix; verify allocated endpoints with colocated prefills. |
 | [NVIDIA/srt-slurm #630](https://github.com/NVIDIA/srt-slurm/pull/630) | Launch Infera frontends with etcd-registered SGLang workers. | MERGED / `290bc0de4b` | Complete frontend integration review; reconcile the recipe backport when merged. |
 | [kvcache-ai/Mooncake #4540](https://github.com/kvcache-ai/Mooncake/pull/4540) | Select destination-local GPU write rails. | MERGED / `2ae1f3dfed` | Coordinate fabric-specific validation and review; not a first-version universal prerequisite. |
@@ -322,7 +392,7 @@ These PRs belong to their original authors. Contribute evidence there; do not op
 | [kvcache-ai/Mooncake #5030](https://github.com/kvcache-ai/Mooncake/pull/5030) | Wheel structured-ranges packaging fix | MERGED / `a068e70bef` | Merged and included in #5005 rebase; prior wheel blocker cleared. |
 | [kvcache-ai/Mooncake #5144](https://github.com/kvcache-ai/Mooncake/pull/5144) | CUDA guard target generated-header include path | MERGED / `39c861c81e` | Existing fix for current #5005 inherited CUDA build failure; follow merge then rebase, no duplicate. |
 | [sgl-project/sglang #39768](https://github.com/sgl-project/sglang/pull/39768) | PP prefill/DCP transfer work | READY / `b892b1f0e3` | Overlap coordination for #46819; do not infer required dependency. |
-| [sgl-project/sglang #42163](https://github.com/sgl-project/sglang/pull/42163) | Shard transfer queues across rooms | READY / `4c1d3cf35d` | YAMY1234 owns the draft. Our dcpx/g4tune data is posted; mixed-shard TPOT regression disclosed. Not used in llr37. |
+| [sgl-project/sglang #42163](https://github.com/sgl-project/sglang/pull/42163) | Shard transfer queues across rooms | READY / `80026dbd72` | YAMY1234 owns the draft. Our dcpx/g4tune data is posted; mixed-shard TPOT regression disclosed. Not used in llr37. |
 | [sgl-project/sglang #43299](https://github.com/sgl-project/sglang/pull/43299) | Non-CUDA/NIXL producer synchronization | MERGED / `b5d0769169` | Merged; distinct from open #45524. |
 | [sgl-project/sglang #43782](https://github.com/sgl-project/sglang/pull/43782) | DCP gather kernel changes | READY / `dfdfc5502a` | Overlap coordination for #46819; compare final source if it lands. |
 | [sgl-project/sglang #44322](https://github.com/sgl-project/sglang/pull/44322) | ROCm DCP backend and sharding policy | MERGED / `b8a0a1ac70` | Merged; old D10/D11 backend dependency cleared. Do not keep waiting for this PR. |
