@@ -1445,6 +1445,16 @@ def run(
         # the kernel kills for memory then costs its own point, not the sweep.
         # (A pool's max_tasks_per_child cannot be combined with fork.)
         ctx = mp.get_context("fork")
+        # The cost model's GEMM backend is imported on first use, which so far
+        # was inside each worker: every point paid for importing Origami and
+        # the torch it pulls in. Import it here so the workers inherit it too.
+        # A failure is left for the workers to report per point, as before.
+        try:
+            from ..simulation_backends.origami_backend import _try_import_origami
+
+            _try_import_origami()
+        except Exception:  # noqa: BLE001 - never fail a sweep on a warm-up
+            pass
         queue = list(tasks)
         live: dict[Any, tuple[dict[str, Any], ProcessPoolExecutor]] = {}
         i = 0
