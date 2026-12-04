@@ -231,3 +231,6 @@
 - 08:43 DSA tilelang C104 开始计分（约 10:15 出结果）。
 - 10:12 **B0 + `--dsa-decode-backend tilelang` C104：41,123**，同节点队首基线 43,865（**−6.3%**），ITL p50 / p90 20.6 / 23.0 → 23.8 / 27.5 ms。**不采用**。DSA decode 后端结论：triton（含 #47278 的 GLM-5.2 split-K decode plan）> aiter（−3.0%）> tilelang（−6.3%），B0 保持 triton。sparse MLA 能不能再快，要看 decode 剖析里它占多少。
   `| C104 | 41,123 | 350.8 | 2.846 | 10,328 / 3 | 42.1 / 36.4 | 23.8 / 27.5 | 5.28 / 16.16 / 7.67 | 59.7 | 95.78% (96.34%) |`
+- 10:35 **B0ix（#47897 + #47872）门禁冒烟失败**（burst 383173，v3-170）：`long_prefix_cold`（66k 前缀，第一次）输出 "CEDCEDCED4729"，`long_prefix_repeat` 正确。已确认补丁生效（挂载的文件在容器里，`SGLANG_DSA_TOPK_TRITON=1` 在引擎进程上，gluon 模块能导入，没有 Traceback）。B0 的同一检查一直通过，所以错误来自这两个补丁之一（PR 本身，或者我对 #47897 的手动合并）。
+  - holder 队列里的 B0ix 计分及其前后两次基线已改为 `.skip`。
+  - burst 上分开测：082 只开 #47872（`config/B0ix-topk.env`），083 只开 #47897（`config/B0ix-logits.env`），都只跑冒烟；排在两个剖析项之后。
