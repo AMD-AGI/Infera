@@ -1,14 +1,14 @@
 # Pending handoff for the next user session
 
-Updated: **2026-12-04T06:15:36.477308+00:00**.
+Updated: **2026-12-04T12:09:32.865127+00:00**.
 
 These items remain open until supported by resolution evidence or an explicit exclusion under the [CI scope policy](CI_SCOPE_POLICY.md). Reporting them to the user does not resolve them; scope exclusion is not test success.
 
-## #45524: Replacement f3b82a04 is in main 6fa3c250. Four new CPU checks cover event preservation through deferred Mooncake and NIXL sends. Inherited evidence covers four event-order assertions and 12 upstream CPU regression passes. Real transfers and frozen call-site equivalence remain open.
+## #45524: Replacement f3b82a04 remains in main 29e53140. The producer-to-sender method bodies match the earlier audited revision. Inherited CPU coverage includes four deferred Mooncake/NIXL send cases, four event-order assertions, and 12 upstream regression passes. Real transfers and frozen call-site equivalence remain open.
 
 Tracking key: `pr45524-integrated-pp-validation`.
 
-Next action: The deployment owner verifies the target image and tests PP dynamic-chunk transfers, GSM8K, relevant ROCm and AWQ paths, and producer-event ordering after skipped sends before dropping the local patch.
+Next action: The deployment owner verifies the target image and tests PP dynamic-chunk transfers, GSM8K, relevant ROCm and AWQ paths, and event ordering after skipped sends before dropping the local patch.
 
 - [Evidence](https://github.com/sgl-project/sglang/commit/f3b82a0490d8a10a625e9cf6b01c99ebad8c9006)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46784968048/job/143133153219)
@@ -23,11 +23,11 @@ Next action: External author yu-depend and maintainers own the original conflict
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/41467734403/attempts/1)
 - [Evidence](https://github.com/sgl-project/sglang/pull/46918/files)
 
-## #47276: Base recovery, human review, #45307 overlap coordination, archival, and independent numerics remain open. GitHub reports review required despite bot approval. The wave64 suggestion remains nonblocking. The historical FlashInfer graph mismatch has no established cause.
+## #47276: Base recovery, human review, #45307 overlap coordination, archival, and independent numerics remain open. GitHub reports review required with a bot approval on the current head. The wave64 suggestion remains nonblocking. The historical FlashInfer graph mismatch has no established cause.
 
 Tracking key: `pr47276-base-overlap-source`.
 
-Next action: Reviewers assess the wave64 suggestion and coordinate #45307. The owner archives exact source, image, raw runs, and independent numerics. Keep the historical Base pass bound to e95ec5ab and the fused indexer disabled for frozen llr37.
+Next action: Reviewers assess the wave64 suggestion and coordinate #45307. The owner archives exact source, image, raw runs, and independent numerics. Keep the historical Base pass bound to e95ec5ab and the fused indexer disabled in frozen llr37.
 
 - [Evidence](https://github.com/sgl-project/sglang/pull/47276#discussion_r4736779838)
 - [Evidence](https://github.com/sgl-project/sglang/pull/45307)
@@ -80,17 +80,17 @@ Next action: Archive source, image, and per-run records for exact-parent non-tar
 - [Evidence](https://github.com/sgl-project/sglang/pull/47278#issuecomment-7043695032)
 - [Evidence](https://github.com/ROCm/triton/issues/985#issuecomment-6617640183)
 
-## #47276: Main 6fa3c250 uses pull_request_target and commit approval, and its gate digest differs from the helper's audited digest. The helper checks the aggregate gate conclusion and queries pull_request for cooldown history. The launcher selects recovery by bare run and attempt URLs independently of worker eligibility. Both blocked owned rows use their check-suite-focused attempt links to prevent a launcher request.
+## #47276: Main 29e53140 uses pull_request_target with commit approval and the gate digest differs from the helper's audited digest. The helper's owner_requested path checks the aggregate gate conclusion, which also reports success when the gate executes Skip tests. The cooldown history query filters for pull_request. The launcher considers bare run or attempt URLs independently of the worker's eligibility findings. Check-suite-focused attempt links were retained in the two blocked owned rows to keep the launcher from attempting recovery.
 
 Tracking key: `pr47276-stale-gate-policy-drift`.
 
-Next action: The automation maintainer matches cooldown queries to the current event, verifies commit approval and executed gate steps before reserving requests, and makes launcher recovery honor the worker's eligibility findings.
+Next action: The automation maintainer re-audits event and cooldown matching, verifies commit approval and executed gate steps before reservation, and makes launcher recovery honor the worker's eligibility findings.
 
-- [Evidence](https://github.com/sgl-project/sglang/blob/6fa3c250ee2327ca18968ee6e7f326eba7daee2f/.github/workflows/pr-test.yml#L189-L195)
-- [Evidence](https://github.com/sgl-project/sglang/blob/6fa3c250ee2327ca18968ee6e7f326eba7daee2f/.github/workflows/pr-gate.yml#L106-L145)
+- [Evidence](https://github.com/sgl-project/sglang/blob/29e531403c3b8d1178eedc7f0367b09cb91f8453/.github/workflows/pr-test.yml#L180-L195)
+- [Evidence](https://github.com/sgl-project/sglang/blob/29e531403c3b8d1178eedc7f0367b09cb91f8453/.github/workflows/pr-gate.yml#L106-L130)
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46446821819/job/141946474185)
 
-## #47897: Attempt 1 on 8c69beb3 executed Skip tests and failed required finish. Zero functional, build, or JIT jobs ran. The head remains conflicted and lacks ci/run-ci-approved. It satisfies the minimum-base requirement.
+## #47897: Attempt 1 on 8c69beb3 executed Skip tests and failed required finish. Zero functional, build, or JIT jobs ran. The head remains conflicted and lacks ci/run-ci-approved. It satisfies the minimum-base directive.
 
 Tracking key: `pr47897-current-head-base`.
 
@@ -100,18 +100,19 @@ Next action: Qualify and publish the local integration. An authorized maintainer
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46446821819/job/141946604433)
 - [Evidence](https://github.com/sgl-project/sglang/pull/51127)
 
-## #47897: Inherited stubbed checks placed 96 per-row inputs on paired Gluon, 97 on per-row Gluon, and grouped or persistent 96-row inputs on Aiter. Inherited coverage also includes 42 upstream geometries, four paired-row cases over 64 splits each, and eight production caller metadata cases. Actual dispatch, GPU tail numerics, and pooled latency remain open.
+## #47897: Inherited stubbed checks placed 96 per-row inputs on paired Gluon, 97 on per-row Gluon, and grouped or persistent 96-row inputs on Aiter. Inherited coverage includes 42 upstream geometries, four paired-row cases over 64 splits each, and eight caller metadata cases. The latest main adds a fused write and quantization path before logits. Five new CPU stub controls verified input forwarding and trimming of padded KV writes. Device dispatch, tail numerics, and pooled latency remain open.
 
 Tracking key: `pr47897-current-main-dispatch-engagement`.
 
-Next action: On allocated MI355X, trace IndexerKPool into both Gluon launchers and log grouped and persistent Aiter controls at 96 rows. Compare warm pooled timings and include rank-local DCP. For the late mismatch, use 1,026 physical pages and physical IDs 1024 and 1025 at logical page 1024, both rows covering that logical page. Compare valid logits and top-k and record the image and Triton pin.
+Next action: On allocated MI355X, trace IndexerKPool into both Gluon launchers with fused write and separate quantization. Log grouped and persistent Aiter controls at 96 rows. Compare warm pooled timings and include rank-local DCP. For the late mismatch, use 1,026 physical pages and physical IDs 1024 and 1025 at logical page 1024, with both rows covering that page. Compare valid logits and top-k and record the image and Triton pin.
 
 - [Evidence](https://github.com/sgl-project/sglang/pull/47897#discussion_r4729919473)
 - [Evidence](https://github.com/sgl-project/sglang/pull/47309)
 - [Evidence](https://github.com/sgl-project/sglang/pull/51127)
 - [Evidence](https://github.com/sgl-project/sglang/commit/67d80898)
+- [Evidence](https://github.com/sgl-project/sglang/commit/0a5c2c25a50e821e37a163a50e835006c84fdd08)
 
-## #47276: Attempt 4 has 26 functional passes including one new pass. The other newly executed B shard failed with Rust HTTP 400. Three Jobs API errors failed the B wait, a later B shard stopped at its health check, and both C jobs skipped. Two new CPU controls confirmed the current wait action's failure and recovery thresholds.
+## #47276: Attempt 4 has 26 functional passes including one new pass. The other newly executed B shard hit the Rust direct-route HTTP 400. Twenty files in that shard did not execute. Three Jobs API errors failed the B wait, a later B shard stopped at its health check, and both C jobs skipped. Inherited CPU controls confirmed the wait action's failure and recovery thresholds.
 
 Tracking key: `pr47276-current-head-base`.
 
@@ -122,7 +123,7 @@ Next action: CI maintainers correlate failed polls from 05:58 to 06:03 UTC on De
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46613476071/job/144046345970)
 - [Evidence](https://github.com/sgl-project/sglang/issues/42752)
 
-## #47276: The AMD run and check suite report queued with zero jobs after 25 hours. Attempt 2 metadata reports completed failure and attempt 3 returns HTTP 404. Earlier jobs reported a 24-hour runner wait, scale-set acquisition failure, and checkout rejection of db2c5714. Inherited authenticated fetch checks retrieved that SHA and the then-current merge ref cf32bd80. Current main pins b444319c and the local integration pins 48b650ef.
+## #47276: The AMD run and check suite report queued with zero visible jobs more than 31 hours after the rerun update. Attempt 2 metadata reports completed failure and attempt 3 returns HTTP 404. Earlier jobs reported a 24-hour runner wait, scale-set acquisition failure, and checkout rejection of db2c5714. Inherited authenticated fetches retrieved that SHA and the then-current merge ref cf32bd80. Main 29e53140 pins b444319c and the signed candidate pins 48b650ef.
 
 Tracking key: `pr47276-amd-monokernel-coverage`.
 
@@ -135,11 +136,11 @@ Next action: CI maintainers reconcile the rerun record, runner availability, and
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46613480044/job/142725183197)
 - [Evidence](https://github.com/sgl-project/sglang/pull/55141)
 
-## #47276: Attempts 3 and 4 reproduced the proxy-specific Rust multimodal HTTP 400 on 4905a7b4. Signed candidate 71e1fd70 preserves both owned patches and matches the corrected fixture in main 6fa3c250. Five inherited CPU proxy controls passed. Synchronization can cancel the reported AMD queue.
+## #47276: Attempts 3 and 4 reproduced the proxy-specific Rust multimodal HTTP 400 on 4905a7b4. Signed candidate 71e1fd70 preserves both owned patches and matches the corrected fixture in main 29e53140. Five inherited CPU proxy controls passed. Synchronization can cancel the reported AMD queue.
 
 Tracking key: `pr47276-rust-vlm-upstream-integration`.
 
-Next action: After AMD is terminal, recheck main and the fork, publish with an exact lease, and obtain commit approval. Verify Base and AMD execution and record both upstream conditional Rust URL skips if the proxy condition applies.
+Next action: After AMD is terminal, recheck main and the fork, validate the integration with the selected monokernel pin, publish with an exact lease, and obtain commit approval. Verify Base and AMD execution and record both upstream conditional Rust URL skips if the proxy condition applies.
 
 - [Evidence](https://github.com/sgl-project/sglang/actions/runs/46613476071/job/144046347233)
 - [Evidence](https://github.com/sgl-project/sglang/commit/a8e50640672e58438adfac617f84941ff9c00609)
