@@ -35,6 +35,7 @@
 | D19 | 12-03 18:15 | **新发现：Infera 的 SGLang 镜像都跑在 Python TreeCore 上**。SGLang（v0.5.22 起）默认的前缀树核心是 Rust 扩展（#39627）；源码安装时启动阶段用 cargo 编译，没有 cargo 就退回 Python。Infera Dockerfile 编完 router 后会删掉所有 cargo（包括基础镜像自带的），所以 B0 退回了 Python（"Rust TreeCore toolchain is unavailable"）。R 也是 Python，原因是 torch 2.9.1 不在支持范围内，所以 R 和 B0 的比较仍然公平。处理：做 B0rt 镜像（B0 + 从官方 rocm10 镜像多阶段拷回 Rust 工具链 + 构建时预编译扩展，CPU 作业 381056），计分项 068 B0rt C104 排在队尾基线之前 | AgentX 的前缀很长、请求很多，前缀树匹配 / 插入 / 驱逐都在调度器的关键路径上；如果 Rust 核心有收益，这对上游提交的镜像同样适用（Infera Dockerfile 需要保留 cargo 或者预编译扩展） | 不改镜像，记为发现，后面再测 |
 | D20 | 12-03 22:55 | **Rust TreeCore 不用于计分，也暂不报上游 issue**：在我们的生产配置（PD + prefill PP4/HiCache/KV events + decode attn-DP4 + MTP，decode mem 0.95）下稳定产生乱码（3/3），关掉 prefill KV events、关掉 prefill HiCache、或 decode 降到 0.60 时各自单次通过；官方镜像上同样功能组合（含 PD）复现不出来 | 证据还不能指向一个干净的上游复现，也可能和时序 / 显存压力有关；先把 burst 时间留给计分相关项 | 继续用 burst 做每个条件多次重复，再报上游 |
 | D21 | 12-04 00:05 | 计分队列里的 B0pc C136 换成 **B0pc C112** | B0pc 在 C120 已经低于 C104（45,383 vs 46,098），C136 基本只会更低；C112 能更准地确定 104–120 之间的最优点 | 照原计划跑 C136 |
+| D22 | 12-04 00:45 | K4 用 decode `--mem-fraction-static 0.93` 重测（061） | 0.95 下 K4 运行中才加载的 Triton kernel 需要约 3.1 GB scratch，而当时只剩 0.98 GiB，decode 崩溃；0.93 多留约 6 GB，KV 少约 2% | 预加载 kernel（要改 sglang）；放弃 K4 |
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
 - `env.sh`：
@@ -206,3 +207,7 @@
   | B0 + prefill_complete | 46,098 | 45,383 |
 
   `| C120 | 45,383 | 397.1 | 3.181 | 11,539 / 8 | 48.1 / 44.1 | 20.8 / 22.7 | 6.58 / 18.80 / 9.52 | 58.6 | 95.30% (96.26%) |`
+- 00:43 **B0 K4 C104 中途失败**（38 分钟，完成 2,051 / 丢弃 237，AIPerf 错误率超过 10% 退出）。
+  - 原因：decode 在服务开始后才加载 K4 特有的 Triton kernel（`_fused_dsa_decode_metadata_kernel`、`_fused_dsa_draft_extend_metadata_kernel`），当时显存只剩 0.98 GiB（SGLang 自己也打了警告）。随后一个 kernel 启动需要 1,024 B × 12,032 × 256 ≈ 3.1 GB 的 scratch，HSA 分配失败（`HSA_STATUS_ERROR_OUT_OF_RESOURCES` / `hipErrorLaunchOutOfResources`），decode 进程直接退出。
+  - 处理（D22）：K4 改用 decode `--mem-fraction-static 0.93`（约多留 6 GB）重排 061。这也说明 0.95 在 K3 下余量也不大，K3 的长时间计分目前没出问题。
+  - 部分结果（不计分）：`| C104 | 34,891 | 288.8 | 3.037 | 2,051 / 237 | 51.5 / 42.3 | 19.4 / 23.7 | 5.10 / 14.21 / 7.05 | 40.9 | 94.77% (95.27%) |`
