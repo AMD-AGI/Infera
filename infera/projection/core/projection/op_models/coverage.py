@@ -246,15 +246,26 @@ def _switches_on(key: str, val: Any) -> bool:
     return False
 
 
-def _load_chain(path: Path, seen=None) -> dict[str, Any]:
+def _yaml_load(text: str) -> Any:
+    """``yaml.safe_load``, through libyaml when PyYAML was built with it."""
     import yaml
 
+    fast = getattr(yaml, "CSafeLoader", None)
+    if fast is not None:
+        try:
+            return yaml.load(text, Loader=fast)
+        except yaml.YAMLError:
+            pass  # let the reference loader raise, so the message is unchanged
+    return yaml.safe_load(text)
+
+
+def _load_chain(path: Path, seen=None) -> dict[str, Any]:
     seen = seen or set()
     path = path.resolve()
     if path in seen or not path.is_file():
         return {}
     seen.add(path)
-    doc = yaml.safe_load(path.read_text()) or {}
+    doc = _yaml_load(path.read_text()) or {}
     merged: dict[str, Any] = {}
     parents = doc.get("extends") or doc.get("bases") or []
     for parent in [parents] if isinstance(parents, str) else parents:
@@ -274,15 +285,13 @@ def default_baseline(framework: str = "megatron") -> dict[str, Any]:
 
 
 def _acknowledged() -> dict[str, str]:
-    import yaml
-
     out = dict(_ACKNOWLEDGED)
     gen = Path(__file__).resolve().parent / "generated"
     for path in (gen / "acknowledged.yaml", *(d / "acknowledged.yaml" for d in op_model_dirs())):
         if not path.is_file():
             continue
         try:
-            for k, v in (yaml.safe_load(path.read_text()) or {}).items():
+            for k, v in (_yaml_load(path.read_text()) or {}).items():
                 out[str(k)] = str(v)
         except Exception:
             pass
