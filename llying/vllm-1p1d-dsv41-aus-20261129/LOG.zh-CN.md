@@ -759,3 +759,7 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - #4（D MXFP4 dispatch）：`p_fp4_passthrough` 明确只在非图捕获下生效，D 在 FULL 图 → 需要改补丁，暂缓。
 - decode MoE GEMM 变体微基准：burst 382244（等节点）。
 - A/260 = **k31（k24 + decode aux 流普通优先级，#2 的 env 版）**筛选，对照 A/250（同节点 k24）。
+
+## 12-04 04:33 #1 根因：decode FULL 图捕获期 forward context 为 mode=NONE、uniform=False（burst6 k94 探针，v3-115）
+- "Capturing CUDA graphs (FULL)" 期间 `_can_use_aiter_ag_rs` 看到 `cudagraph_runtime_mode=NONE`、`bd.uniform=False`（num_tokens 48 / 258 …），vLLM 的门控（FULL + uniform）不满足 → 图里录的是 PyNccl AG。dp 组 aiter comm 已启用、尺寸均匀、`should_custom_ag` 全 True —— 只差这一条判定。
+- 派 agent 写 `instr/d_aiter_ag.py`（VPD_D_AITER_AG=1，仅 decode、仅图捕获期、两 rank 判定一致，并处理 aiter 图缓冲注册）+ 2 卡单测（图内 AG 与 PyNccl 逐位比对 + 计时），单测过后上筛选。
