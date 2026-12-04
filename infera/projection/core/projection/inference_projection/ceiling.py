@@ -40,7 +40,19 @@ instead, and the ceiling is then the best a stack could be built to:
     device occupancy the launch lever leaves on each kernel fusion did not
     remove. Graph replay takes the host dispatch away, not the kernels, so a
     decode step of a few rows stays bound by how many kernels it issues, and
-    fusion is what shortens it.
+    fusion is what shortens it. A kernel at its ceiling pays it as well: one
+    that is launch-bound today does not shrink to the bytes it moves.
+
+With either set the kernel lever scales the step the projector prices rather
+than replacing it with the kernels' floors (``step_mix.kernel_reach_factor``).
+The step model and the kernel trace are two descriptions of one step and do
+not agree on its level: a long-context decode of a sparse-attention model
+keeps a charge in the first, fitted to served steps, that no kernel of the
+second carries. Priced from the floors alone that difference was booked as
+kernel headroom (DeepSeek-V4 at 535k tokens of context: 2.1x where its kernels
+have 1.26x). A collective keeps its latency under the kernel lever: at decode
+message sizes it is not bound by link bandwidth, and ``overlap`` is the lever
+that hides it.
 """
 
 from __future__ import annotations

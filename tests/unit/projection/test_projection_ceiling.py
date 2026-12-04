@@ -132,6 +132,40 @@ def test_a_reachable_ceiling_sits_between_today_and_the_physical_floor(spec):
         assert one["decode_step_ms"] >= reach["decode_step_ms"] - 1e-9, lever
 
 
+def test_a_reachable_kernel_ceiling_scales_the_step_s_kernels(monkeypatch):
+    """The step model and the kernel trace do not agree on a step's level, so a
+    reachable kernel ceiling moves the modelled step by what the trace says its
+    kernels can gain: kernels with nothing to gain leave it where it is, and
+    what the step pays beside them (occupancy) is not the kernel lever's."""
+    from infera.projection.core.projection.inference_projection import performance, step_mix
+
+    made = []
+    init = performance.InferencePerformanceProjector.__init__
+
+    def keep(self, *args, **kwargs):
+        init(self, *args, **kwargs)
+        made.append(self)
+
+    monkeypatch.setattr(performance.InferencePerformanceProjector, "__init__", keep)
+    _run({**_MOE, "decode_kernel_occupancy_us": 2.0}, *_REACH)
+    p = made[-1]
+    exp = p.decode_step_latency_ms(8, 4096)
+
+    def kernel_only(left):
+        monkeypatch.setattr(step_mix, "kernel_reach_factor", lambda *a, **k: left)
+        with p.bound("ceiling", ["kernel"]):
+            return p.decode_step_latency_ms(8, 4096)
+
+    assert kernel_only(1.0) == pytest.approx(exp)
+    assert 0.5 * exp < kernel_only(0.5) < exp
+    monkeypatch.undo()
+    with p.bound("ceiling", ["kernel"]):
+        reach = p.decode_step_latency_ms(8, 4096)
+        p.cfg.request_config.ceiling_kernel_efficiency = 1.0
+        p.cfg.request_config.ceiling_kernel_occupancy_us = 0.0
+        assert p.decode_step_latency_ms(8, 4096) < reach < exp  # the physical floor is below
+
+
 def test_a_replayed_step_never_costs_more_at_the_kernel_ceiling(monkeypatch):
     """The kernels' floors are derived apart from the step the projector prices:
     where they come out above it, the replay keeps the projector's price."""

@@ -210,6 +210,11 @@ def test_the_ceiling_s_levers_act_on_a_calibrated_step():
     assert sm.ceiling_us(rows, ("kernel",), 0.8) == pytest.approx(75.0 + 2.5 + 25.0 + 31.25)
     assert sm.ceiling_us(rows, ("kernel",), 0.5) == pytest.approx(100.0 + 4.0 + 30.0 + 40.0)
     assert sm.ceiling_us(rows, ("kernel",), 1.0, 3.0) == pytest.approx(63.0 + 8.0 + 23.0 + 28.0)
+    # What a step's kernels can reach against what they take today: the collective
+    # and the engine's own kernel keep their time, the norm is launch-bound.
+    assert sm.reach_us(rows, 0.8, 0.0) == pytest.approx((240.0, 75.0 + 2.5 + 30.0 + 31.25 + 50.0))
+    assert sm.reach_us(rows, 0.8, 3.0) == pytest.approx((240.0, 78.0 + 8.5 + 30.0 + 34.25 + 50.0))
+    assert sm.reach_us(rows, 0.5, 0.0)[1] == pytest.approx(240.0 - 16.0)  # only the norm gains
 
     p = _Timed(_cfg())
     gapped = kc.Calibration.parse({**CAL, "steps": STEPS})

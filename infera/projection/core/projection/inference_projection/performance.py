@@ -4206,28 +4206,37 @@ class InferencePerformanceProjector:
         """The pure-simulate decode step, whatever mode the projector is in."""
         if self._at_ceiling("kernel"):
             from .des import _floor_pricing
-            from .step_mix import cost_step_ms
+            from .step_mix import cost_step_ms, kernel_reach_factor
 
+            cost = ("decode", batch, kv_len)
+            others = [lv for lv in self._ceiling_levers() if lv != "kernel"]
+            if self.cfg.request_config.reachable_ceiling():
+                # The step as the other levers leave it, its kernels scaled to
+                # what they can reach: what it pays beyond them stays.
+                left = kernel_reach_factor(_floor_pricing(self), self, "engine", q_len, cost)
+                with self.bound("ceiling", others):
+                    return self._modelled_decode_step_ms(batch, kv_len, q_len, left)
             # The kernels at their floors, and what the step pays beside them
             # (``beside_kernels_ms``), as the DES prices the same step. The
             # floors are derived apart from the step priced below, and a lever
             # only speeds a step up: where they come out above it, it stands.
-            step = cost_step_ms(
-                _floor_pricing(self), self, "engine", q_len, ("decode", batch, kv_len)
-            )
-            with self.bound("ceiling", [lv for lv in self._ceiling_levers() if lv != "kernel"]):
+            step = cost_step_ms(_floor_pricing(self), self, "engine", q_len, cost)
+            with self.bound("ceiling", others):
                 step = min(step, self._modelled_decode_step_ms(batch, kv_len, q_len))
             return max(step, self._decode_floor_ms(batch), self._launch_latency_floor_ms())
         return self._modelled_decode_step_ms(batch, kv_len, q_len)
 
-    def _modelled_decode_step_ms(self, batch: int, kv_len: int, q_len: int = 1) -> float:
-        """The decode step from the layer models, its kernels as they run today."""
+    def _modelled_decode_step_ms(
+        self, batch: int, kv_len: int, q_len: int = 1, kernels_left: float = 1.0
+    ) -> float:
+        """The decode step from the layer models, its kernels as they run today
+        (``kernels_left`` of their time at a reachable kernel ceiling)."""
         ft = self._forward_times(batch, q_len, "decode", kv_len)
         per_token = ft.total_ms / max(1, q_len)
         draft = self._draft_overhead_ms(
             per_token, batch=batch, kv_len=kv_len, spec_k=max(0, int(q_len) - 1)
         )
-        step = ft.total_ms + draft + self._decode_step_overhead_ms()
+        step = (ft.total_ms + draft) * kernels_left + self._decode_step_overhead_ms()
         # Per-kernel GPU occupancy adds to the data-movement time rather than
         # capping it: the small latency-bound kernels of a decode layer run
         # alongside the large data-bound expert GEMMs, so both costs are paid.

@@ -655,6 +655,48 @@ def ceiling_us(timed, levers, efficiency: float = 1.0, occupancy_us: float = 0.0
     return compute + comm
 
 
+def reach_us(timed, efficiency: float, occupancy_us: float) -> tuple[float, float]:
+    """``(today, reachable)`` kernel time of a step, in us.
+
+    A kernel reaches its floor over ``efficiency`` plus ``occupancy_us``, and is left
+    alone where it already beats that. One without a floor (the engine's own) and a
+    collective keep today's time: a collective at decode message sizes is bound by
+    its latency, not by the link bandwidth its floor is."""
+    eff = efficiency if 0.0 < efficiency < 1.0 else 1.0
+    today = reach = 0.0
+    for row, t, n in timed:
+        if not t:
+            continue
+        floor = row.get("floor_us")
+        today += t * n
+        if floor is None or row.get("kind") == "collective":
+            reach += t * n
+        else:
+            reach += max(floor, min(t, floor / eff + occupancy_us)) * n
+    return today, reach
+
+
+def kernel_reach_factor(calibration, projector, pool: str, q_len: int, cost) -> float:
+    """What a reachable kernel ceiling leaves of a step's kernel time (``reach_us``):
+    the step's kernels at what they can reach, over the same kernels as the trace
+    prices them today. The projector scales its own step by it, so what that step
+    pays beyond its kernels' trace stays."""
+    req = projector.cfg.request_config
+    eff = req.resolved_ceiling_efficiency()
+    occ = max(0.0, float(req.ceiling_kernel_occupancy_us or 0.0))
+    memo = calibration.__dict__.setdefault("_reach_factors", {})
+    key = (id(projector), pool, q_len, tuple(cost), eff, occ)
+    if key not in memo:
+        trace = _cost_trace(calibration, projector, pool, q_len, calibration)
+        cfg = projector.cfg
+        step = step_of_cost(cfg, cost, q_len)
+        today, reach = reach_us(
+            _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step), eff, occ
+        )
+        memo[key] = min(1.0, reach / today) if today > 0.0 else 1.0
+    return memo[key]
+
+
 def _reach(cfg, levers, floors: bool) -> tuple[float, float]:
     """``(efficiency, occupancy_us)`` of the kernel lever on this deployment (``ceiling_us``).
 

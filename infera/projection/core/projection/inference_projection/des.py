@@ -376,14 +376,24 @@ class _CostKernel:
 
             v = cost_step_ms(cal, self._p, self._pool, self._q, cost)
         elif (cal := _floor_pricing(self._p)) is not None:
-            from .step_mix import cost_step_ms
+            from .step_mix import cost_step_ms, kernel_reach_factor
 
-            # A lever only speeds a step up. ``v`` is the projector's price with
-            # the other levers at their best, and the kernels' floors are derived
-            # apart from it: where they come out above it (a prefill whose GEMMs
-            # Origami already prices near peak, against a floor over a reachable
-            # efficiency), the step keeps the price it has.
-            v = min(v, cost_step_ms(cal, self._p, self._pool, self._q, cost))
+            req = getattr(getattr(self._p, "cfg", None), "request_config", None)
+            if req is not None and req.reachable_ceiling():
+                # A reachable ceiling scales the projector's step by what its
+                # kernels can reach. A simulated decode step already carries it
+                # (``_analytic_decode_step_ms``); a step with a prefill in it
+                # does not, nor one restored from a measurement.
+                if cost[0] != "decode" or getattr(self._p, "_measured_mode", False):
+                    ov = self._p._decode_step_overhead_ms()
+                    left = kernel_reach_factor(cal, self._p, self._pool, self._q, cost)
+                    v = ov + max(0.0, v - ov) * left
+            else:
+                # A lever only speeds a step up. ``v`` is the projector's price
+                # with the other levers at their best, and the kernels' floors
+                # are derived apart from it: where they come out above it, the
+                # step keeps the price it has.
+                v = min(v, cost_step_ms(cal, self._p, self._pool, self._q, cost))
         sp = kernel_speedups.active()
         if sp is None:
             return v
