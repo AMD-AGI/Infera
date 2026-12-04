@@ -36,6 +36,7 @@
 | D20 | 12-03 22:55 | **Rust TreeCore 不用于计分，也暂不报上游 issue**：在我们的生产配置（PD + prefill PP4/HiCache/KV events + decode attn-DP4 + MTP，decode mem 0.95）下稳定产生乱码（3/3），关掉 prefill KV events、关掉 prefill HiCache、或 decode 降到 0.60 时各自单次通过；官方镜像上同样功能组合（含 PD）复现不出来 | 证据还不能指向一个干净的上游复现，也可能和时序 / 显存压力有关；先把 burst 时间留给计分相关项 | 继续用 burst 做每个条件多次重复，再报上游 |
 | D21 | 12-04 00:05 | 计分队列里的 B0pc C136 换成 **B0pc C112** | B0pc 在 C120 已经低于 C104（45,383 vs 46,098），C136 基本只会更低；C112 能更准地确定 104–120 之间的最优点 | 照原计划跑 C136 |
 | D22 | 12-04 00:45 | K4 用 decode `--mem-fraction-static 0.93` 重测（061） | 0.95 下 K4 运行中才加载的 Triton kernel 需要约 3.1 GB scratch，而当时只剩 0.98 GiB，decode 崩溃；0.93 多留约 6 GB，KV 少约 2% | 预加载 kernel（要改 sglang）；放弃 K4 |
+| D23 | 12-04 07:45 | 在队尾基线之前加 **B0 W=400k + prefill_complete C104**（068） | 这两项是目前 B0 上有收益的上游选项（同节点 +4.0%、+1.3%），作用的机制不同（decode DP 均衡 / 晚分配），需要确认能否叠加；放在队首和队尾基线之间，比较最干净 | 等用户回来再排 |
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
 - `env.sh`：
