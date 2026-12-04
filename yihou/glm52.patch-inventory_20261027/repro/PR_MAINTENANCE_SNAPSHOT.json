@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-03T21:10:06.455698+00:00",
+  "checked_at_utc": "2026-12-04T00:09:26.447676+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -82,8 +82,8 @@
       "baseRefOid": "8f78c2b88e044fb16b52116aeb833295b76a0841",
       "headRefName": "yihou/mi355x-dsv41flash-sglang-release-pd-c768",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "",
       "labels": [
         {
@@ -119,9 +119,9 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "FAILURE": 1,
-        "QUEUED": 1,
-        "SKIPPED": 3,
-        "SUCCESS": 6
+        "QUEUED": 3,
+        "SKIPPED": 12,
+        "SUCCESS": 7
       },
       "checks_url": "https://github.com/SemiAnalysisAI/InferenceX/pull/5345/checks"
     },
@@ -1186,10 +1186,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-03T18:10:22Z",
+      "updatedAt": "2026-12-03T21:10:22Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "3d95a5f12ea09b18df81bbd1bd95a6c38503c452",
+      "headRefOid": "66accf98fb8794365ea38c951f3c27facb5922e7",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -4263,8 +4263,8 @@
       "baseRefOid": "5662525288a825353772626890963e9622cd38b9",
       "headRefName": "pp-fix/mooncake-transfer-room-parallel",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
