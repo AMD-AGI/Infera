@@ -141,3 +141,7 @@
 
 ### 12-02 07:10 UTC 决定：#256 保持现状
 - #256 镜像里的 vLLM 补丁仍是 12-01 review 之前的版本（#13 旧设计、#15 未限定 AITER experts、#17 无 `step_rows`），等这些 PR 都进上游后再统一更新镜像并重测。
+
+### 12-04 06:40 UTC pre-commit
+- GitHub 的 pre-commit workflow 对首次贡献者的 fork PR 处于 action_required（需 maintainer 点 Approve and run workflows）；Buildkite 的 "GitHub pre-commit check" 只是等 60 分钟后超时放行，不代表通过。
+- 自己用 CPU 作业（8 核 / 24 GB / 0 GPU）跑完整 pre-commit：#71125、#69616 通过；#71277 mypy 1 处、#71278 mypy 2 处 + typos 1 处，已修（42715445、817d3a86，只是类型标注和测试代码），复跑全部通过并已推送。
