@@ -1,0 +1,6 @@
+2026-12-04T16:32:20Z [B0-profile-r3] start profile variant=B0prof OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-073 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T16:36:21Z [B0-profile-r3] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 241 s
+2026-12-04T16:43:29Z [B0-profile-r3] up in 383 s
+2026-12-04T16:43:29Z [B0-profile-r3] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T16:43:30Z [B0-profile-r3] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T16:58:30Z [B0-profile-r3] start_profile rc=0 Start profiling.

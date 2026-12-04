@@ -49,6 +49,8 @@ cleanup() {
     for f in "$run"/logs/*.log; do [[ -f $f ]] && gzip -c "$f" > "$O/$(basename "$f").gz"; done
 }
 trap cleanup EXIT
+# SIGTERM (preemption, scancel): containers down first, within Slurm's kill grace period, then the EXIT cleanup.
+trap '(cd "$K" && timeout 25 bash engine/down.sh > /dev/null 2>&1); exit 143' TERM
 t0=$(date +%s)
 if ! (cd "$K" && bash engine/up.sh) > "$O/up.log" 2>&1; then
     say "up failed after $(( $(date +%s) - t0 )) s: $(grep -aE 'die|Error|error|stopped' "$O/up.log" | tail -2 | tr '\n' ' ')"; exit 0

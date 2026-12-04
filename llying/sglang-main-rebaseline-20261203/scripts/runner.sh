@@ -8,6 +8,10 @@ set -uo pipefail
 Q=${1:?queue dir}; IDLE_EXIT=${IDLE_EXIT:-300}
 mkdir -p "$Q"
 echo "runner job ${SLURM_JOB_ID:-} on $(hostname -s) since $(date -u +%FT%TZ)" > "$Q/RUNNER"
+# Preemption / scancel sends SIGTERM first: take the engine containers down (they live outside the job's cgroup, so a
+# cancelled job would otherwise leave them holding the GPUs on a node that now belongs to someone else).
+KIT=${KIT:-$(cd "$Q/.." && pwd)/kit}
+trap 'echo "$(date -u +%FT%TZ) SIGTERM: taking the containers down" >> "$Q/RUNNER"; (cd "$KIT" && timeout 25 bash engine/down.sh > /dev/null 2>&1); exit 143' TERM
 idle_since=$(date +%s)
 while true; do
     ls "$Q" > /dev/null   # refresh the NFS directory cache

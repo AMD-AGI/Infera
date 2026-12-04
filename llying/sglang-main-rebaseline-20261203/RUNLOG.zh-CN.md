@@ -258,3 +258,7 @@
   - B0ix 分开测：只开 #47872（082）冒烟 6/6；只开 #47897（083）冒烟 6/6。两个都开时上午那次冷请求出错，可能是偶发；已排两次重复（086 / 087）。
   - **两次剖析都没拿到 trace**：profiler 正常启动，但 40 步在 profiler 下跑了约 5 分钟，导出还要 10 多分钟；脚本在开始后 300 s 就去拷，随后拆栈，trace 丢失。已改为 10 步，等所有 rank 都出现 "Stop profiling"、`/tmp/sgl-prof` 停止增长 2 分钟后再拷（最多 45 分钟）；重排 084 / 085（burst 384039）。
   - **holder 交接后的新作业 383708 一直排队（`AssocMaxJobsLimit`）**：hyperloom 的唯一名额被同账号另一个会话的作业 383606（`lyl-rc-score`）占着，所以 D26 的第二组实验从 13:15 起没有开始。我没有动那个作业。
+- 16:32–17:05 burst 384039（v3-073）上的 B0 剖析 r3 在采样后、导出期间**被抢占**（`PreemptedBy=384208`，`amd-collectives-qos`，`PreemptMode=Cancel`），又没拿到 trace。
+  - **风险**：作业被取消时 kit 的拆栈没有执行，engine 容器（不在作业 cgroup 里）可能留在 v3-073 上占着 GPU。节点已经给了别人，我无法进去确认，已报告用户。
+  - 修正：`runner.sh` 和 `item_v2.sh` 收到 SIGTERM 时先用 `engine/down.sh` 拆容器（25 s 超时），再退出。
+  - 剖析改放到 hyperloom holder 队列最前面（088 B0、089 R，不会被抢占，也顺便给新节点预热，所以去掉了 090 预热项）；burst 只留 B0ix 两次重复冒烟（384215）。
