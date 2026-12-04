@@ -1492,8 +1492,8 @@ def run(
         # (A pool's max_tasks_per_child cannot be combined with fork.)
         ctx = mp.get_context("fork")
         # The cost model's GEMM backend is imported on first use, which so far
-        # was inside each worker: every point paid for importing Origami and
-        # the torch it pulls in. Import it here so the workers inherit it too.
+        # was inside each worker: every point paid for loading Origami.
+        # Import it here so the workers inherit it too.
         # A failure is left for the workers to report per point, as before.
         try:
             from ..simulation_backends.origami_backend import _try_import_origami

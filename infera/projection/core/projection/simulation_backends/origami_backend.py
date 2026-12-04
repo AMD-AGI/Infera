@@ -40,18 +40,85 @@ _origami = None
 _origami_available: bool | None = None
 
 
+# Everything this backend calls on Origami. All of it lives in the package's
+# compiled module; see ``_load_origami_extension``.
+_ORIGAMI_API = (
+    "select_config",
+    "get_hardware_for_arch",
+    "get_hardware_for_device",
+    "string_to_datatype",
+    "architecture_t",
+    "transpose_t",
+    "model_t",
+    "problem_t",
+    "config_t",
+    "dim3_t",
+)
+
+# Load Origami's compiled module on its own rather than through the package.
+# A switch for the test that compares the two; there is no reason to turn it
+# off otherwise.
+_ORIGAMI_EXTENSION_ONLY = True
+
+
+def _load_origami_extension():
+    """Origami's compiled module, without importing the package around it.
+
+    ``import origami`` also imports the package's PyTorch-facing selector, and
+    with it torch: about two seconds in every process that prices a GEMM, for
+    a module nothing here uses. The analytical model itself is the extension
+    module ``origami.origami``, which loads in milliseconds and is where the
+    package gets every name in ``_ORIGAMI_API`` from.
+
+    The module is registered under its real name, so a later ``import
+    origami`` finds it already loaded and re-exports the same objects.
+    Returns ``None`` whenever the package is not laid out that way (or is
+    already imported), and the caller imports it the ordinary way.
+    """
+    import importlib.machinery
+    import importlib.util
+    import sys
+
+    if "origami" in sys.modules:
+        return None
+    loaded = sys.modules.get("origami.origami")
+    if loaded is not None:
+        return loaded
+    package = importlib.machinery.PathFinder.find_spec("origami")
+    if package is None or not package.submodule_search_locations:
+        return None
+    spec = importlib.machinery.PathFinder.find_spec(
+        "origami.origami", list(package.submodule_search_locations)
+    )
+    if spec is None or not isinstance(spec.loader, importlib.machinery.ExtensionFileLoader):
+        return None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if not all(hasattr(module, attr) for attr in _ORIGAMI_API):
+        return None  # not registered: the ordinary import decides what this package is
+    sys.modules["origami.origami"] = module
+    return module
+
+
 def _try_import_origami():
     """Try to import origami and cache the result."""
     global _origami, _origami_available
     if _origami_available is not None:
         return _origami_available
 
-    try:
-        import origami  # type: ignore[import-untyped]
-    except ImportError:
-        _origami = None
-        _origami_available = False
-        return _origami_available
+    origami = None
+    if _ORIGAMI_EXTENSION_ONLY:
+        try:
+            origami = _load_origami_extension()
+        except Exception:  # noqa: BLE001 - any surprise: import it the ordinary way
+            origami = None
+    if origami is None:
+        try:
+            import origami  # type: ignore[import-untyped]
+        except ImportError:
+            _origami = None
+            _origami_available = False
+            return _origami_available
 
     # PyPI carries an unrelated project under this name, so check the API we call.
     if all(hasattr(origami, attr) for attr in ("select_config", "get_hardware_for_arch")):
