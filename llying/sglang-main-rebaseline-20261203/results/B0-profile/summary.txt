@@ -2,3 +2,6 @@
 2026-12-04T10:47:46Z [B0-profile] up in 219 s
 2026-12-04T10:47:46Z [B0-profile] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
 2026-12-04T10:47:46Z [B0-profile] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T11:02:46Z [B0-profile] start_profile rc=0 {"error":"This endpoint requires admin API key, but this server was started without one (admin-api-key). Restart with --admin-api-key to enable."}
+2026-12-04T11:07:46Z [B0-profile] decode traces: 0 files, 
+2026-12-04T11:38:09Z [B0-profile] end (3242 s since up)

@@ -82,6 +82,7 @@ profile)
     load=$!
     sleep "${PROFILE_WARM_S:-900}"
     curl -s -m 900 -X POST "http://$DECODE_NODE_IP:${DECODE_PORT:-27301}/start_profile" -H 'Content-Type: application/json' \
+        ${PROFILE_ADMIN_KEY:+-H "Authorization: Bearer $PROFILE_ADMIN_KEY"} \
         -d "{\"output_dir\": \"/tmp/sgl-prof\", \"num_steps\": ${PROFILE_STEPS:-40}, \"activities\": [\"GPU\", \"CPU\"]}" \
         > "$O/profile-req.txt" 2>&1
     say "start_profile rc=$? $(head -c 200 "$O/profile-req.txt")"
