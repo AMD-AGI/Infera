@@ -4,6 +4,8 @@
 # See LICENSE for license information.
 ###############################################################################
 
+import copy
+import functools
 import os
 import re
 
@@ -29,9 +31,36 @@ def parse_yaml(path: str) -> dict:
 # ================================================================
 # 1. Load YAML
 # ================================================================
+# libyaml's parser feeds the same resolver and SafeConstructor as the pure-Python
+# SafeLoader, so it builds the same objects several times faster. PyYAML built
+# without libyaml has no CSafeLoader; fall back to the Python one.
+_FAST_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+@functools.lru_cache(maxsize=512)
+def _parse_text(text: str):
+    """Parse one YAML document, memoised on its text.
+
+    A sweep projects many points off the same handful of preset files, and
+    parsing them was most of the cost of a point. The key is the file's content
+    rather than its path and mtime, so a file rewritten in place -- even within
+    one timestamp tick -- is never served stale.
+    """
+    return yaml.load(text, Loader=_FAST_LOADER)
+
+
 def _load_yaml(path: str):
     with open(path) as f:
-        return yaml.load(f, Loader=yaml.SafeLoader)
+        text = f.read()
+    try:
+        doc = _parse_text(text)
+    except yaml.YAMLError:
+        # Anything the fast path rejects goes through the original loader, read
+        # from the file so the error names it: same result or same error as before.
+        with open(path) as f:
+            return yaml.load(f, Loader=yaml.SafeLoader)
+    # Callers own what they get back; the cached document is never handed out.
+    return copy.deepcopy(doc)
 
 
 # ================================================================
