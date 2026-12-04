@@ -65,6 +65,29 @@ def _try_import_origami():
 
 
 # ---------------------------------------------------------------------------
+# Tile-selection memo.
+#
+# ``origami.select_config`` is a pure function of the problem, the hardware and
+# the candidate configs, and a projection asks it about the same few hundred
+# GEMM shapes again for every point of a sweep. The memo is shared by every
+# backend in the process and holds only what Origami returned (cycles, tile,
+# occupancy); the clock conversion and the roofline cap are redone per call.
+#
+# A key spells out how each argument was built rather than naming the object,
+# so two backends share an entry only when they would have made the same call.
+# Hardware read from a local GPU has no such description and is never memoised.
+# ---------------------------------------------------------------------------
+_SELECT_CACHE_ENABLED = True
+_SELECT_CACHE_MAX = 1 << 16
+_SELECT_CACHE: dict[tuple, tuple[float, tuple[int, int, int], int]] = {}
+
+
+def clear_select_cache() -> None:
+    """Forget every memoised tile selection."""
+    _SELECT_CACHE.clear()
+
+
+# ---------------------------------------------------------------------------
 # Known hardware profiles for GPU-less simulation via get_hardware_for_arch.
 # ---------------------------------------------------------------------------
 @dataclass
@@ -450,7 +473,12 @@ class OrigamiGEMMBackend(GEMMSimulationBackend):
         # Lazily initialised origami objects – see ``_ensure_initialized``.
         self._hardware = None  # origami.hardware_t
         self._hardware_by_khz: dict[int, object] = {}  # profile hardware per compute clock
+        # id(hardware_t) -> the arguments it was built from; profile hardware only.
+        # Every such object is also held in ``_hardware`` / ``_hardware_by_khz``,
+        # so an id cannot be reused while it is a key here.
+        self._hardware_keys: dict[int, tuple] = {}
         self._configs = None  # list[origami.config_t]
+        self._configs_key: tuple | None = None  # how ``_configs`` was built, or None
         self._clock_ghz: float | None = None
         self._initialized = False
         self._init_dtype: str | None = None  # tracks dtype used for config init
@@ -562,42 +590,51 @@ class OrigamiGEMMBackend(GEMMSimulationBackend):
         self._ensure_initialized(dtype)
         hardware, clock_ghz = self._hardware_at(dtype)
 
-        # ----- Build origami problem_t -----
-        # NOTE: problem.batch models **batched** GEMM (all sub-problems share
-        # the same M, N, K).  For MoE experts this is used as an approximation
-        # of grouped GEMM under uniform token distribution.  Origami does not
-        # currently expose a native grouped-GEMM model.
-        problem = _origami.problem_t()
-        problem.size = _origami.dim3_t(m, n, k)
-        problem.batch = batch
-        problem.a_transpose = _origami.transpose_t.T if trans_a else _origami.transpose_t.N
-        problem.b_transpose = _origami.transpose_t.T if trans_b else _origami.transpose_t.N
-
         # For FP8 the resolved MI datatype may be a native FP8 type (f8/bf8) or
         # an INT8 proxy on archs that share the MFMA unit (see _resolve_fp8_mi).
         if sim_dtype == "fp8" and self._fp8_origami_str:
-            origami_dtype = _origami.string_to_datatype(self._fp8_origami_str)
+            origami_dtype_str = self._fp8_origami_str
         else:
-            origami_dtype = _origami.string_to_datatype(_DTYPE_MAP.get(sim_dtype, "bf16"))
-        problem.a_dtype = origami_dtype
-        problem.b_dtype = origami_dtype
-        problem.c_dtype = origami_dtype
-        problem.d_dtype = origami_dtype
-        problem.mi_dtype = origami_dtype
-        problem.a_mx_block_size = 0
-        problem.b_mx_block_size = 0
+            origami_dtype_str = _DTYPE_MAP.get(sim_dtype, "bf16")
 
-        # ----- Select best config & predict latency (in clock cycles) -----
-        # ``select_config`` takes a ``model_t`` selecting the GEMM (vs attention)
-        # cost model as its 4th argument.
-        try:
-            result = _origami.select_config(problem, hardware, self._configs, _origami.model_t.gemm)
-        except Exception as e:
-            raise RuntimeError(
-                f"Origami select_config failed for (M={m}, N={n}, K={k}, dtype={dtype}): {e}"
-            ) from e
+        # Memo key: None whenever any argument of the Origami call is not fully
+        # described by it (local-GPU hardware, configs that were never built,
+        # sizes that are not plain ints), and the call is then made as before.
+        select_key = None
+        hardware_key = self._hardware_keys.get(id(hardware))
+        if (
+            _SELECT_CACHE_ENABLED
+            and hardware_key is not None
+            and self._configs_key is not None
+            and type(m) is int
+            and type(n) is int
+            and type(k) is int
+            and type(batch) is int
+        ):
+            select_key = (
+                id(_origami),
+                hardware_key,
+                self._configs_key,
+                m,
+                n,
+                k,
+                batch,
+                bool(trans_a),
+                bool(trans_b),
+                origami_dtype_str,
+            )
+        selected = _SELECT_CACHE.get(select_key) if select_key is not None else None
 
-        latency_cycles = result.latency
+        if selected is None:
+            selected = self._select_config(
+                m, n, k, dtype, trans_a, trans_b, batch, origami_dtype_str, hardware
+            )
+            if select_key is not None:
+                if len(_SELECT_CACHE) >= _SELECT_CACHE_MAX:
+                    _SELECT_CACHE.clear()
+                _SELECT_CACHE[select_key] = selected
+        latency_cycles, best_tile, best_occupancy = selected
+
         time_ms = latency_cycles / (clock_ghz * 1e6)
 
         # Roofline sanity-cap: remove Origami's small-M (memory-bound decode)
@@ -626,13 +663,58 @@ class OrigamiGEMMBackend(GEMMSimulationBackend):
                 "clock_ghz": clock_ghz,
                 "dtype": dtype,
                 "batch": batch,
-                "best_tile": (
-                    result.config.mt.m,
-                    result.config.mt.n,
-                    result.config.mt.k,
-                ),
-                "best_occupancy": result.config.occupancy,
+                "best_tile": best_tile,
+                "best_occupancy": best_occupancy,
             },
+        )
+
+    def _select_config(
+        self,
+        m: int,
+        n: int,
+        k: int,
+        dtype: str,
+        trans_a: bool,
+        trans_b: bool,
+        batch: int,
+        origami_dtype_str: str,
+        hardware,
+    ) -> tuple[float, tuple[int, int, int], int]:
+        """Ask Origami for the best tile: ``(latency cycles, tile, occupancy)``."""
+        # ----- Build origami problem_t -----
+        # NOTE: problem.batch models **batched** GEMM (all sub-problems share
+        # the same M, N, K).  For MoE experts this is used as an approximation
+        # of grouped GEMM under uniform token distribution.  Origami does not
+        # currently expose a native grouped-GEMM model.
+        problem = _origami.problem_t()
+        problem.size = _origami.dim3_t(m, n, k)
+        problem.batch = batch
+        problem.a_transpose = _origami.transpose_t.T if trans_a else _origami.transpose_t.N
+        problem.b_transpose = _origami.transpose_t.T if trans_b else _origami.transpose_t.N
+
+        origami_dtype = _origami.string_to_datatype(origami_dtype_str)
+        problem.a_dtype = origami_dtype
+        problem.b_dtype = origami_dtype
+        problem.c_dtype = origami_dtype
+        problem.d_dtype = origami_dtype
+        problem.mi_dtype = origami_dtype
+        problem.a_mx_block_size = 0
+        problem.b_mx_block_size = 0
+
+        # ----- Select best config & predict latency (in clock cycles) -----
+        # ``select_config`` takes a ``model_t`` selecting the GEMM (vs attention)
+        # cost model as its 4th argument.
+        try:
+            result = _origami.select_config(problem, hardware, self._configs, _origami.model_t.gemm)
+        except Exception as e:
+            raise RuntimeError(
+                f"Origami select_config failed for (M={m}, N={n}, K={k}, dtype={dtype}): {e}"
+            ) from e
+
+        return (
+            result.latency,
+            (result.config.mt.m, result.config.mt.n, result.config.mt.k),
+            result.config.occupancy,
         )
 
     # ------------------------------------------------------------------
@@ -696,7 +778,8 @@ class OrigamiGEMMBackend(GEMMSimulationBackend):
                 return
 
         configs: list = []
-        for mt_m, mt_n, mt_k in _candidate_tile_sizes(mi.k):
+        tile_sizes = _candidate_tile_sizes(mi.k)
+        for mt_m, mt_n, mt_k in tile_sizes:
             for occ in _DEFAULT_OCCUPANCIES:
                 cfg = _origami.config_t()
                 cfg.mt = _origami.dim3_t(mt_m, mt_n, mt_k)
@@ -705,6 +788,15 @@ class OrigamiGEMMBackend(GEMMSimulationBackend):
                 configs.append(cfg)
         self._configs = configs
         self._init_dtype = dtype
+        # The configs are the tiles and occupancies above around one matrix
+        # instruction, which is the hardware's recommendation for one datatype.
+        mi_hardware_key = self._hardware_keys.get(id(self._hardware))
+        mi_dtype_str = self._fp8_origami_str if dtype == "fp8" else origami_str
+        self._configs_key = (
+            None
+            if mi_hardware_key is None
+            else (mi_hardware_key, mi_dtype_str, tuple(tile_sizes), tuple(_DEFAULT_OCCUPANCIES))
+        )
 
         is_rank_0 = int(os.getenv("RANK", "0")) == 0
         if is_rank_0:
@@ -732,7 +824,7 @@ class OrigamiGEMMBackend(GEMMSimulationBackend):
     def _profile_hardware(self, clock_khz: int):
         profile = _KNOWN_PROFILES[self._gpu_arch]
         n_cu = self._n_cu_override if self._n_cu_override is not None else profile.n_cu
-        return _origami.get_hardware_for_arch(
+        hw = _origami.get_hardware_for_arch(
             getattr(_origami.architecture_t, profile.arch_enum_name),
             n_cu,
             profile.lds_capacity,
@@ -740,6 +832,16 @@ class OrigamiGEMMBackend(GEMMSimulationBackend):
             profile.l2_capacity,
             clock_khz,
         )
+        # Exactly the arguments above: what makes this hardware_t what it is.
+        self._hardware_keys[id(hw)] = (
+            profile.arch_enum_name,
+            n_cu,
+            profile.lds_capacity,
+            profile.rf_capacity,
+            profile.l2_capacity,
+            clock_khz,
+        )
+        return hw
 
     def _get_hardware(self):
         """
