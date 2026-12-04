@@ -763,3 +763,11 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 ## 12-04 04:33 #1 根因：decode FULL 图捕获期 forward context 为 mode=NONE、uniform=False（burst6 k94 探针，v3-115）
 - "Capturing CUDA graphs (FULL)" 期间 `_can_use_aiter_ag_rs` 看到 `cudagraph_runtime_mode=NONE`、`bd.uniform=False`（num_tokens 48 / 258 …），vLLM 的门控（FULL + uniform）不满足 → 图里录的是 PyNccl AG。dp 组 aiter comm 已启用、尺寸均匀、`should_custom_ag` 全 True —— 只差这一条判定。
 - 派 agent 写 `instr/d_aiter_ag.py`（VPD_D_AITER_AG=1，仅 decode、仅图捕获期、两 rank 判定一致，并处理 aiter 图缓冲注册）+ 2 卡单测（图内 AG 与 PyNccl 逐位比对 + 计时），单测过后上筛选。
+
+## 12-04 05:18 A/250 k24 @ c960 正式复测（v3-059）：728,084（A/220 737,652，−1.3%）—— 同机内存压力明显
+| v3-059 k24 @ c960 | compact_stall | pgmigrate_success | KFD | P 满步周期均值 | D 周期均值 | P 等待 | 窗口 | tok/s/GPU |
+|---|---|---|---|---|---|---|---|---|
+| A/220 | 2,267 | 1.07 M | 1,043 s | 239.9 ms | 67.7 ms | 24.9 | 779,555 | 737,652 |
+| A/250 | **128,215（57×）** | **14.1 M（13×）** | 306 s | **252.3 ms（+5%）** | 68.2 ms | 29.1 | 761,495 | 728,084 |
+- D 几乎不变，P 周期 +5%（主机内存规整 / 页迁移，P 的 Engram 主机表受影响）→ 差异来自同机干扰。两次正式均值 732.9k；k24 相对 k23 的 +0.35% 在节点波动内，k24 保留为基础（D 每 token 分量更优、无损）。crusoe 最好成绩仍记 737,652（A/220）。
+- A/260 = k31（decode aux 流普通优先级）筛选开始，对照 A/250（注意本节点当前内存压力偏高，以 D 分量为准）。
