@@ -27,7 +27,7 @@ done
 DMOE_A4_TAG=${DMOE_A4_TAG:-a4map4096to2048s}
 if [[ $DMOE_A4_TAG != none ]]; then
     _dmoe=/shared_nfs/liyingli/vllm-pd-dpsk/w/tune/dmoe/$DMOE_A4_TAG
-    [[ -r $_dmoe/tuned_fmoe.csv ]] && grep -q "^RESULT PASS" "$_dmoe/make.log" 2>/dev/null && grep -q -- "--act fp4" "$_dmoe/README" || {
+    [[ -r $_dmoe/tuned_fmoe.csv ]] && grep "^RESULT" "$_dmoe/make.log" 2>/dev/null | tail -1 | grep -q PASS && grep -q -- "--act fp4" "$_dmoe/README" || {
         echo "k38: DMOE_A4_TAG=$DMOE_A4_TAG: $_dmoe not a verified --act fp4 table (tuned_fmoe.csv, RESULT PASS, README)" >&2; exit 1; }
     [[ " ${EXTRA_MOUNTS:-} " == *" $_dmoe:"* ]] || EXTRA_MOUNTS="${EXTRA_MOUNTS:-} $_dmoe:$_dmoe:ro"
     _d=(); for _e in "${D_ENV_X[@]}"; do [[ $_e == AITER_CONFIG_FMOE=* ]] || _d+=("$_e"); done; D_ENV_X=("${_d[@]}")
