@@ -1,0 +1,1 @@
+2026-12-04T11:44:38Z [B0-c104-tail] start score variant=B0 OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-026 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
