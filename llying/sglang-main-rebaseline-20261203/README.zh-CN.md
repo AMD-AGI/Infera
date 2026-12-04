@@ -1,4 +1,4 @@
-# Infera + SGLang P4D4（GLM-5.2-MXFP4）：在最新 SGLang main 上重建 baseline 的方案（v2，2026-12-03，纸面方案，未执行）
+# Infera + SGLang P4D4（GLM-5.2-MXFP4）：在最新 SGLang main 上重建 baseline 的方案（v2，2026-12-03；12-03 起已执行，结果见下方摘要）
 
 v2 按用户 12-03 的六条意见改写：
 1. 按 InferenceX 实际机器核对内存上限；
@@ -17,6 +17,28 @@ v1 中被推翻的结论在相应位置注明"v2 更正"。
 - InferenceX main `1e6dd5b`。
 
 PR 状态是 12-03 用 `gh` 查的。整理稿 `SGLANG-HISTORY.md` 在 `../vllm-to-sglang-backport-20261202/`。
+
+---
+
+## 执行结果摘要（12-03 15:00 起自主执行，持续更新；细节和每个决定见 `RUNLOG.zh-CN.md` 的 D1–D21）
+
+计分：InferenceX AgentX，3600 s，K3（golden 接受长度 2.99），同一台 hyperloom 节点（v3-072），每个角色按 InferenceX 内存上限（B0 系列）。
+
+| 臂 | 说明 | C104 | C120 |
+|---|---|---|---|
+| R | PR #235 原 kit（v0.5.22，含补丁 / KF / GEMM 表 / FP8 draft） | **53,537**（历史 53,351） | – |
+| B0 | SGLang 1.0 main（rocm10 nightly）+ Mooncake #5584 + sglang #50938，无补丁 | 45,494（−15.0%） | 43,844 |
+| B0 + `prefill_complete` | 晚分配（两侧） | **46,098**（+1.3%，TTFT p90 −26%） | 45,383 |
+
+- B0 比 R 低 15%，差距几乎全在 decode 每步（ITL p50 14.4 → 20.5 ms），对应 KF MoE / KF top-k / FP8 draft / GEMM 表（历史上合计约 +11–12%，按你的意见不做）。KF 的 sparse MLA 已由 #47278 并入 triton 后端。
+- decode KV 容量筛选：`--mem-fraction-static 0.955` +1.0% KV（0.96 起不来）；decode chunk 8192、graph bs 128 不改变 KV。
+- 正确性门禁：B0 GSM8K 0.972；DSA decode 后端 `aiter` 0.970、`tilelang` 0.970（两者都已排计分）。
+- **Mooncake #5584**：VMM 导入 + review 修正 + 记账测试已推送（`48f01a89`），两种 ROCm 镜像测试全过，已回复 review。
+- **新发现**：
+  1. SGLang 1.0 去掉了 `--enable-dp-attention`，Infera 包装层需要 `effective_dp_size`（本地分支 `llying/sglang-attn-dp-size`，`f97a0218`，未推送）。
+  2. Infera 镜像删掉了 cargo，SGLang 退回 Python TreeCore；但 Rust TreeCore 在我们的生产配置下输出乱码（GSM8K 0.917），官方镜像上复现不出来，暂不报上游（D19、D20）。
+  3. 官方镜像里 TreeCore 的选择取决于 rustup 下载是否在 10 s 内完成，同一服务的不同 rank 可能不一致。
+- 计分队列还在跑：K4、B0pc C112、W=400k、DSA aiter、DSA tilelang、队尾基线。
 
 ---
 
