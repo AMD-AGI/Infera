@@ -34,7 +34,7 @@
 | D18 | 12-03 17:45 | decode `--mem-fraction-static`：0.96 起不来，0.955 可用（+1.0% KV），**暂不进计分队列**，等 prefill_complete / 并发的结果出来后再决定要不要单独测 0.955 | 0.96 时 decode 注册 KV 的 dma-buf MR 报 ENOMEM（crusoe 上 GEM KV 在注册时才扣显存，见 D17）；0.955 只多 1%，运行中的显存余量还没验证，收益小于晚分配预期的收益 | 直接把 0.955 作为 B0 的新默认 |
 | D19 | 12-03 18:15 | **新发现：Infera 的 SGLang 镜像都跑在 Python TreeCore 上**。SGLang（v0.5.22 起）默认的前缀树核心是 Rust 扩展（#39627）；源码安装时启动阶段用 cargo 编译，没有 cargo 就退回 Python。Infera Dockerfile 编完 router 后会删掉所有 cargo（包括基础镜像自带的），所以 B0 退回了 Python（"Rust TreeCore toolchain is unavailable"）。R 也是 Python，原因是 torch 2.9.1 不在支持范围内，所以 R 和 B0 的比较仍然公平。处理：做 B0rt 镜像（B0 + 从官方 rocm10 镜像多阶段拷回 Rust 工具链 + 构建时预编译扩展，CPU 作业 381056），计分项 068 B0rt C104 排在队尾基线之前 | AgentX 的前缀很长、请求很多，前缀树匹配 / 插入 / 驱逐都在调度器的关键路径上；如果 Rust 核心有收益，这对上游提交的镜像同样适用（Infera Dockerfile 需要保留 cargo 或者预编译扩展） | 不改镜像，记为发现，后面再测 |
 | D20 | 12-03 22:55 | **Rust TreeCore 不用于计分，也暂不报上游 issue**：在我们的生产配置（PD + prefill PP4/HiCache/KV events + decode attn-DP4 + MTP，decode mem 0.95）下稳定产生乱码（3/3），关掉 prefill KV events、关掉 prefill HiCache、或 decode 降到 0.60 时各自单次通过；官方镜像上同样功能组合（含 PD）复现不出来 | 证据还不能指向一个干净的上游复现，也可能和时序 / 显存压力有关；先把 burst 时间留给计分相关项 | 继续用 burst 做每个条件多次重复，再报上游 |
-
+| D21 | 12-04 00:05 | 计分队列里的 B0pc C136 换成 **B0pc C112** | B0pc 在 C120 已经低于 C104（45,383 vs 46,098），C136 基本只会更低；C112 能更准地确定 104–120 之间的最优点 | 照原计划跑 C136 |
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
 - `env.sh`：
