@@ -41,6 +41,10 @@ REPLAYS = int(os.environ.get("REPLAYS", "20"))
 SWEEP = os.environ.get("SWEEP", "1") == "1"
 SWEEP_F16IN = os.environ.get("SWEEP_F16IN", "0") == "1"
 ROW_TOL = float(os.environ.get("ROW_TOL", "0.02"))
+REF = os.environ.get("REF", "1") == "1"  # fp32 torch reference (bf16 activations, dequantized weights) in the numerics
+# numerics: also force these a4w4 rows ("<bucket>:<row token>", aiter lookup with that token) at the M of that bucket
+CAND = [tuple(int(v) for v in c.split(":")) for c in os.environ.get("CAND", "8:2,8:4,8:16,512:256,512:1024").split(",") if c]
+BROKEN = float(os.environ.get("BROKEN", "0.6"))  # rel err vs the fp32 reference above which a path counts as broken
 
 os.environ["VPD_D_FP8_DISPATCH"] = "1"
 os.environ.pop("VPD_D_FP4_DISPATCH", None)
@@ -101,6 +105,11 @@ def check(name, ok):
 
 def rel_err(a, ref):
     return ((a.float() - ref.float()).norm() / ref.float().norm().clamp_min(1e-30)).item()
+
+
+def rel64(a, ref):  # float64: no overflow to inf on huge (garbage) outputs
+    a, ref = a.double(), ref.double()
+    return ((a - ref).norm() / ref.norm().clamp_min(1e-300)).item()
 
 
 def u8(t):
@@ -207,7 +216,35 @@ def main():
 
     moe8, fe8, qc8, pf8 = make(True, False)
     moe4, fe4, qc4, pf4 = make(False, True)
-    del w13, w2, s13, s2
+    lut_v = torch.tensor([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, -0.0, -0.5, -1.0, -1.5, -2.0, -3.0, -4.0, -6.0],
+                         device=dev)
+
+    def deq4(q, s, k):  # (R, k/2) packed E2M1 + (R, k/32) E8M0 -> (R, k) fp32
+        r = q.shape[0]
+        v = torch.stack([lut_v[(q & 0xF).long()], lut_v[(q >> 4).long()]], -1).view(r, k // 32, 32)
+        return (v * torch.exp2(s.float() - 127.0)[:, : k // 32, None]).view(r, k)
+
+    def ref_moe(x, tw, tid):  # fp32: bf16 activations, dequantized MXFP4 weights, w13 = [gate; up], clamp as vLLM
+        out = torch.zeros(x.shape[0], H, dtype=torch.float32, device=dev)
+        flat = tid.reshape(-1).long()
+        order = torch.argsort(flat, stable=True)
+        counts = torch.bincount(flat, minlength=E).tolist()
+        xf, twf = x.float(), tw.reshape(-1).float()
+        start = 0
+        for e in range(E):
+            c = counts[e]
+            if not c:
+                continue
+            idx = order[start:start + c]
+            start += c
+            t = idx // TOPK
+            h = xf[t] @ deq4(w13[e], s13[e], H).t()
+            a = torch.nn.functional.silu(h[:, :INTER].clamp(max=LIMIT)) * h[:, INTER:].clamp(-LIMIT, LIMIT)
+            out.index_add_(0, t, (a @ deq4(w2[e], s2[e], INTER).t()) * twf[idx][:, None])
+        return out
+
+    if not REF:
+        del w13, w2, s13, s2
     torch.cuda.empty_cache()
     pf4._vpd_da4_fe = fe4  # what the FusedMoEKernelModularImpl.__init__ hook does in the engine
     mk8 = types.SimpleNamespace(prepare_finalize=pf8, fused_experts=fe8)
@@ -278,6 +315,7 @@ def main():
             gb, ids_b, wts_b = disp_bf16(x, tw, tid)
             q8, s8, ids8, wts8 = disp8(x, tw, tid)
             o8 = moe8(q8, s8, wts8, ids8)
+            kn8 = KN.get("last")
             q4, s4, ids, wts = disp4(x, tw, tid)
             o4 = moe4(q4, s4, wts, ids)
             kn4 = KN.get("last")
@@ -285,11 +323,40 @@ def main():
             ob = moe4(gb, None, wts_b, ids_b)  # aiter quantizes the bf16 gather itself
             torch.cuda.synchronize()
             fin = bool(torch.isfinite(o4.float()).all())
-            d8, nz, dq = rel_err(o4, o8), rel_err(o4b, o4), rel_err(o4, ob)
-            ok = all_ok(fin and d8 < 0.35)
+            d8, nz, dq = rel64(o4, o8), rel64(o4b, o4), rel64(o4, ob)
+            extra = f"; amax a4w4 {o4.float().abs().max().item():.3g} a8w4 {o8.float().abs().max().item():.3g}"
+            if REF:
+                ref = ref_moe(gb, wts_b, ids_b)
+                e8, e4 = rel64(o8, ref), rel64(o4, ref)
+                v8 = "a8w4 BROKEN" if not (e8 < BROKEN) else "a8w4 ok"
+                v4 = "a4w4 BROKEN" if not (e4 < BROKEN) else "a4w4 ok"
+                extra += f"; vs fp32 reference: a8w4 {e8:.4f} ({v8}: {kn8}), a4w4 {e4:.4f} ({v4})"
+                ok = fin and e4 < BROKEN
+                for b, tok in CAND:
+                    if bucket(M) != b:
+                        continue
+                    ST["tok"] = tok
+                    try:
+                        oc = moe4(gb if q4.dtype != FP4 else q4, None if q4.dtype != FP4 else s4,
+                                  wts_b if q4.dtype != FP4 else wts, ids_b if q4.dtype != FP4 else ids)
+                        oc2 = moe4(gb if q4.dtype != FP4 else q4, None if q4.dtype != FP4 else s4,
+                                   wts_b if q4.dtype != FP4 else wts, ids_b if q4.dtype != FP4 else ids)
+                        torch.cuda.synchronize()
+                        ec = rel64(oc, ref)
+                        r = (f"{ec:.4f} ({'ok' if ec < BROKEN else 'BROKEN'}, run-to-run {rel64(oc2, oc):.1e}, "
+                             f"vs default a4w4 {rel64(oc, o4):.4f}) {KN.get('last')}")
+                    except Exception as e:  # noqa: BLE001
+                        r = f"ERROR {type(e).__name__}: {str(e)[:120]}"
+                    finally:
+                        ST["tok"] = None
+                    extra += f"; forced row tok {tok}: {r}"
+                del ref
+            else:
+                ok = fin and d8 < 0.35
+            ok = all_ok(ok)
         print(f"RESULT numerics rank {rank} M {M} ({'fp4 passthrough' if q4.dtype == FP4 else 'stock bf16'}): a4w4 vs "
               f"a8w4/fp8 rel diff {d8:.4f}, vs a4w4 on bf16 gather (aiter quant) {dq:.4f}, a4w4 run-to-run {nz:.1e}, "
-              f"finite {fin}; {kn4} -> {check(f'numerics M {M}', ok)}", flush=True)
+              f"finite {fin}; {kn4}{extra} -> {check(f'numerics M {M}', ok)}", flush=True)
     dist.barrier()
 
     # ---------------- 3./4. graphs ----------------

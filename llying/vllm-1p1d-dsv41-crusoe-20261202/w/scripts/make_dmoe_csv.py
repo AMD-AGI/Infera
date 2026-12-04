@@ -74,7 +74,7 @@ def probe():
 
     out = {"env": os.environ.get("AITER_CONFIG_FMOE"), "aiter": os.path.dirname(aiter.__file__)}
     for e, k in ((E, TOPK), (DRAFT[2], DRAFT[3])):
-        for tok in (256, 512, 1024, 2048, 4096, 8192, 16384):
+        for tok in (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384):
             try:
                 out[f"{e}/{k}/{tok}"] = pick(tok, e, k)
             except Exception as exc:  # noqa: BLE001

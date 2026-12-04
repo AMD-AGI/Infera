@@ -1,0 +1,4 @@
+# becomes E/200 once da4w4-2 + make.log PASS:
+source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_screen.inc
+DMOE_A4_TAG=a4map4096to2048s; export DMOE_A4_TAG
+ARM=arms/k38-k24-da4w4.sh CONC=960 GATE=1 EST_MIN=115 AX_RETRY_S=99999; export ARM CONC GATE AX_RETRY_S
