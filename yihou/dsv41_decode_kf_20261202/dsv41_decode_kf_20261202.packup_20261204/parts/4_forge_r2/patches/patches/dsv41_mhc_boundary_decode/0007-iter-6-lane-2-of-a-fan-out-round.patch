@@ -1,0 +1,286 @@
+From 2341a200dbb125e7a684f102eca7c16708846ac8 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 18:21:04 +0000
+Subject: [PATCH 07/17] iter-6: lane 2 of a fan-out round
+
+---
+ mhc_decode.py                                 | 26 ++++-
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 94 ++++++++++++++++---
+ 2 files changed, 101 insertions(+), 19 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index fe3f2cc..4f580eb 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -69,6 +69,18 @@ _NORM_FIRST_HI = 132
+ _NORM_FIRST_SKIP = (96,)
+ # ysq strip without the M % 16 alignment proof from this M (see _k2_flags)
+ _YSQ_SCALAR_MIN = 192
++# cache string of the norm / x_fp8 stores per M bucket (hi, string); "" = unhinted. ".wt" (buffer_store sc0 sc1, no
++# wait) beat ".cs" (sc0 nt) by 0.06-0.39 us at M 48..240 and unhinted by 0.01-0.11 us at M 6..42, ".cs" beat unhinted
++# by 0.02-0.24 us at M 48..240 (driver, graph replay, MI355X, 3 interleaved runs per arm, every run). The ue8m0 scale
++# bytes stay unhinted (sub-line byte stores rely on L2 merging)
++_K2_OUT_CACHE = ((240, ".wt"),)
++
++
++def _k2_out_cache(M):
++    for hi, c in _K2_OUT_CACHE:
++        if M <= hi:
++            return c
++    return ""
+ 
+ 
+ @triton.jit
+@@ -171,7 +183,7 @@ def _k2_kernel(
+     MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_PAD: tl.constexpr,
+     SLICES_A: tl.constexpr, SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
+     BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,
+-    YSQ_M1, YSQ_SCALAR: tl.constexpr,
++    YSQ_M1, YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "",
+ ):
+     """Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+     (hidden slice fastest): rstd from the [NUM_SLICES, BM] slice sums of squares in a fixed order, the bf16 norm
+@@ -222,9 +234,15 @@ def _k2_kernel(
+         var = tl.sum(sq, axis=0) * inv_h
+         rstd = 1.0 / tl.sqrt_rn(var + eps)
+         nb = (y * rstd[:, None] * w[None, :]).to(out_norm_ptr.dtype.element_ty)
+-        tl.store(out_norm_ptr + off, nb, mask=m2)
++        if OUT_CACHE == "":
++            tl.store(out_norm_ptr + off, nb, mask=m2)
++        else:
++            tl.store(out_norm_ptr + off, nb, mask=m2, cache_modifier=OUT_CACHE)
+         q8, e8 = _fp8_grid_quant_mul(tl.reshape(nb.to(tl.float32), (BM * BH // 32, 32)))
+-        tl.store(out_fq_ptr + off, tl.reshape(q8, (BM, BH)), mask=m2)
++        if OUT_CACHE == "":
++            tl.store(out_fq_ptr + off, tl.reshape(q8, (BM, BH)), mask=m2)
++        else:
++            tl.store(out_fq_ptr + off, tl.reshape(q8, (BM, BH)), mask=m2, cache_modifier=OUT_CACHE)
+         g = tl.reshape(e8.to(tl.uint8), (BM, BH // 32))
+         goff = r64[:, None] * (H // 32) + pid_h * (BH // 32) + tl.arange(0, BH // 32)[None, :]
+         tl.store(out_scale_ptr + goff, g, mask=m2)
+@@ -272,7 +290,7 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+         BM=bm, BH=bh, XCD_REMAP=(grid_m * (H // bh)) % 8 == 0, NORM_FIRST=_NORM_FIRST_LO < M <= _NORM_FIRST_HI and M not in _NORM_FIRST_SKIP,
+-        **_k2_flags(M), num_warps=_K2_WARPS,
++        **_k2_flags(M), OUT_CACHE=_k2_out_cache(M), num_warps=_K2_WARPS,
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+ 
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 97800a3..77e4d3f 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1183,6 +1183,8 @@ def _hc_boundary_partial_kernel_gl_persist(
+     SHARED_SPLIT: gl.constexpr,
+     ORDER: gl.constexpr = 0,
+     RO_CACHE: gl.constexpr = "",
++    Y_CACHE: gl.constexpr = "",
++    YSQ_CACHE: gl.constexpr = "",
+ ):
+     """The rows kernel (_hc_boundary_partial_kernel_gl_rows, same arithmetic and folds, bitwise the same outputs)
+     with one load phase per CTA: the CTA's four fp32 hc_fn tiles go straight to LDS by DMA ([HC * MIX_PAD, BLOCK_K],
+@@ -1308,10 +1310,16 @@ def _hc_boundary_partial_kernel_gl_persist(
+                                      ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT,
+                                      RO_CACHE)
+     yb = y.to(gl.bfloat16)
+-    gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2)
++    if Y_CACHE == "":
++        gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2)
++    else:
++        gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2, cache=Y_CACHE)
+     yf = yb.to(gl.float32)
+     rm = row0 + lr < M
+-    gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm)
++    if YSQ_CACHE == "":
++        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm)
++    else:
++        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm, cache=YSQ_CACHE)
+     gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)
+     om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))
+     on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))
+@@ -1375,6 +1383,8 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+     NW: gl.constexpr,
+     PACK: gl.constexpr = 0,
+     RO_CACHE: gl.constexpr = "",
++    Y_CACHE: gl.constexpr = "",
++    YSQ_CACHE: gl.constexpr = "",
+ ):
+     """_hc_boundary_partial_kernel_gl_persist (ORDER 1, per-wave split) with the 64-wide hidden slice split over two
+     wave groups: wave (kh, i) owns rows 16 i.. and hidden columns 32 kh.. of the slice (a rank-3 [2, NW, 1] MFMA, the
+@@ -1473,7 +1483,10 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+     a2_ = _gl_ksplit_mpart(2, vb2, w_s, zacc, b_l, MIX_PAD)
+     a3 = _gl_ksplit_mpart(3, vb3, w_s, zacc, b_l, MIX_PAD)
+     yb = y.to(gl.bfloat16)
+-    gl.amd.cdna4.buffer_store(yb, y_ptr, lr3 * H + col3, mask=m3)
++    if Y_CACHE == "":
++        gl.amd.cdna4.buffer_store(yb, y_ptr, lr3 * H + col3, mask=m3)
++    else:
++        gl.amd.cdna4.buffer_store(yb, y_ptr, lr3 * H + col3, mask=m3, cache=Y_CACHE)
+     yf = yb.to(gl.float32)
+     acc = (a0 + a1_) + (a2_ + a3)
+     if PACK:
+@@ -1500,12 +1513,18 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+         gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :], mask=rm2 & (on < MIX)[None, :])
+         z2 = on[None, :] * 0
+         gl.amd.cdna4.buffer_store(acc, part_sq_ptr, om[:, None] + z2, mask=rm2 & (on == MIX)[None, :])
+-        gl.amd.cdna4.buffer_store(acc, ysq_ptr, om[:, None] + z2, mask=rm2 & (on == MIX + 1)[None, :])
++        if YSQ_CACHE == "":
++            gl.amd.cdna4.buffer_store(acc, ysq_ptr, om[:, None] + z2, mask=rm2 & (on == MIX + 1)[None, :])
++        else:
++            gl.amd.cdna4.buffer_store(acc, ysq_ptr, om[:, None] + z2, mask=rm2 & (on == MIX + 1)[None, :], cache=YSQ_CACHE)
+     else:
+         ysq = gl.sum(gl.sum(yf * yf, axis=2), axis=0)
+         sq = gl.sum((s0 + s1) + (s2 + s3), axis=0)
+         rm = row0 + lr < M
+-        gl.amd.cdna4.buffer_store(ysq, ysq_ptr, lr, mask=rm)
++        if YSQ_CACHE == "":
++            gl.amd.cdna4.buffer_store(ysq, ysq_ptr, lr, mask=rm)
++        else:
++            gl.amd.cdna4.buffer_store(ysq, ysq_ptr, lr, mask=rm, cache=YSQ_CACHE)
+         gl.amd.cdna4.buffer_store(sq, part_sq_ptr, lr, mask=rm)
+         acc = gl.sum(acc, axis=0)
+         c_l: gl.constexpr = gl.SliceLayout(0, mma)
+@@ -1520,7 +1539,8 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+                       part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,
+                       HC: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_K: gl.constexpr,
+                       NW: gl.constexpr, WN: gl.constexpr, SHARED_SPLIT: gl.constexpr, ORDER: gl.constexpr = 0,
+-                      RO_CACHE: gl.constexpr = ""):
++                      RO_CACHE: gl.constexpr = "", Y_CACHE: gl.constexpr = "",
++                      YSQ_CACHE: gl.constexpr = ""):
+     """The body of _hc_boundary_partial_kernel_gl_persist for the [16 * NW]-row block at row0 (same arithmetic)."""
+     BLOCK_M: gl.constexpr = 16 * NW
+     NWT: gl.constexpr = NW * WN
+@@ -1637,10 +1657,16 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+                                      ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT,
+                                      RO_CACHE)
+     yb = y.to(gl.bfloat16)
+-    gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2)
++    if Y_CACHE == "":
++        gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2)
++    else:
++        gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2, cache=Y_CACHE)
+     yf = yb.to(gl.float32)
+     rm = row0 + lr < M
+-    gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm)
++    if YSQ_CACHE == "":
++        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm)
++    else:
++        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm, cache=YSQ_CACHE)
+     gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)
+     om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))
+     on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))
+@@ -1654,7 +1680,7 @@ def _gl4_tail_block(pid_t, pid_m, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_
+                     part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,
+                     HC: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_M: gl.constexpr,
+                     BLOCK_K: gl.constexpr, W_LATE: gl.constexpr = False, BUF: gl.constexpr = False,
+-                    RO_PCACHE: gl.constexpr = ""):
++                    RO_PCACHE: gl.constexpr = "", Y_PCACHE: gl.constexpr = ""):
+     """The body of _hc_boundary_partial_kernel_gl at NSPLIT 1, NCOL 0 for the 16-row block pid_m (same arithmetic).
+     Load order and form follow _HC_BOUNDARY_GL_PERSIST2_W_LATE / _BUF (persist2 passes them): bitwise either way."""
+     mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,
+@@ -1714,7 +1740,10 @@ def _gl4_tail_block(pid_t, pid_m, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_
+     yb = y.to(gl.bfloat16)
+     ym = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, y.type.layout))
+     yh = pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, y.type.layout))
+-    gl.store(y_ptr + ym.to(gl.int64)[:, None] * H + yh[None, :], yb, mask=(ym < M)[:, None])
++    if Y_PCACHE == "":
++        gl.store(y_ptr + ym.to(gl.int64)[:, None] * H + yh[None, :], yb, mask=(ym < M)[:, None])
++    else:
++        gl.store(y_ptr + ym.to(gl.int64)[:, None] * H + yh[None, :], yb, mask=(ym < M)[:, None], cache_modifier=Y_PCACHE)
+     yf = yb.to(gl.float32)
+     ys = gl.sum(yf * yf, axis=1)
+     gl.store(ysq_ptr + pid_t * M + ym, ys, mask=ym < M)
+@@ -1741,6 +1770,9 @@ def _hc_boundary_partial_kernel_gl_persist2(
+     BUF: gl.constexpr = False,
+     RO_CACHE: gl.constexpr = "",
+     RO_PCACHE: gl.constexpr = "",
++    Y_CACHE: gl.constexpr = "",
++    YSQ_CACHE: gl.constexpr = "",
++    Y_PCACHE: gl.constexpr = "",
+ ):
+     """Two roles in one 4-wave grid (H // BLOCK_K, NP + cdiv(M - 64 * NP, 16)): NP 64-row persist blocks (NW 4, WN 1,
+     shared split) cover rows [0, 64 * NP), 16-row gl4 blocks (NSPLIT 1) the rest; each row's outputs are bitwise
+@@ -1759,11 +1791,11 @@ def _hc_boundary_partial_kernel_gl_persist2(
+     if is_persist:
+         _gl_persist_block(pid_t, pb * 64, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr, res_out_ptr,
+                           y_ptr, part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,
+-                          HC, MIX, MIX_PAD, BLOCK_K, 4, 1, 1, ORDER, RO_CACHE)
++                          HC, MIX, MIX_PAD, BLOCK_K, 4, 1, 1, ORDER, RO_CACHE, Y_CACHE, YSQ_CACHE)
+     else:
+         _gl4_tail_block(pid_t, 4 * NP + tb, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr,
+                         res_out_ptr, y_ptr, part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m,
+-                        w_stride_n, HC, MIX, MIX_PAD, 16, BLOCK_K, W_LATE, BUF, RO_PCACHE)
++                        w_stride_n, HC, MIX, MIX_PAD, 16, BLOCK_K, W_LATE, BUF, RO_PCACHE, Y_PCACHE)
+ 
+ 
+ # _hc_boundary_partial_kernel_gl_persist where _HC_BOUNDARY_GL_ROUTE says "persist": ((max M, (NW, WN, SHARED_SPLIT)),
+@@ -1813,6 +1845,38 @@ def _hc_ro_pcache(m: int) -> str:
+         if m <= hi:
+             return c
+     return ""
++
++
++# cache string of launch 1's y store per M bucket (hi, string), ksplit / persist / persist2 buffer stores; Y_PCACHE the
++# persist2 tail's gl.store (pointer path: ".cs" only). "" = unhinted. ksplit: ".wt" 0.01-0.035 us faster at M 24..42,
++# ".cs" 0.04-0.05 us at M 72..96; persist (M 108..192): ".wt" lost 0.03-0.2 us, ".cs" 0.01-0.06; persist2 M 240: ".cs"
++# (both stores) 0.11 us faster (driver, graph replay, MI355X, 3 rotated runs per arm)
++_HC_BOUNDARY_Y_CACHE = ((12, ""), (42, ".wt"), (96, ".cs"), (192, ""), (240, ".cs"))
++_HC_BOUNDARY_Y_PCACHE = ((192, ""), (240, ".cs"))
++# the same for the [80, M] ysq slice-sum stores (ksplit / persist / persist2's 64-row blocks; the tail stays unhinted):
++# ".wt" lost 0.2-0.34 us at M 18..192 (sub-line 4 B stores past the L2 merge), ".cs" neutral (same runs as above)
++_HC_BOUNDARY_YSQ_CACHE = ((240, ""),)
++
++
++def _hc_ysq_cache(m: int) -> str:
++    for hi, c in _HC_BOUNDARY_YSQ_CACHE:
++        if m <= hi:
++            return c
++    return ""
++
++
++def _hc_y_cache(m: int) -> str:
++    for hi, c in _HC_BOUNDARY_Y_CACHE:
++        if m <= hi:
++            return c
++    return ""
++
++
++def _hc_y_pcache(m: int) -> str:
++    for hi, c in _HC_BOUNDARY_Y_PCACHE:
++        if m <= hi:
++            return c
++    return ""
+ # _hc_boundary_partial_kernel_gl_persist2 past the route table up to this M: NP 64-row persist blocks (rows
+ # [0, 64 * NP)) + 16-row gl4 tail blocks in one 4-wave grid, 32 KB LDS, 168 VGPRs, so a persist CTA and a tail CTA share
+ # a CU (320 CTAs at M240 instead of persist's 4th 64-row block doubling 64 CUs). Rows below 64 * NP are bitwise persist
+@@ -2041,7 +2105,7 @@ def _hc_boundary_partials(
+             x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=ks,
+-            PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), num_warps=2 * ks, enable_fp_fusion=False,
++            PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), num_warps=2 * ks, enable_fp_fusion=False,
+         )
+         return part_mix, part_sq
+     if (route == "persist" and mix_pad == 32 and _gl_persist_cfg(m) is not None
+@@ -2052,7 +2116,7 @@ def _hc_boundary_partials(
+             x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
+-            SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), num_warps=nw * wn,
++            SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), num_warps=nw * wn,
+             enable_fp_fusion=(nw, wn, shared) in _HC_BOUNDARY_GL_PERSIST_FMA,
+         )
+         return part_mix, part_sq
+@@ -2065,7 +2129,7 @@ def _hc_boundary_partials(
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NP=np2,
+             TAIL_FIRST=_HC_BOUNDARY_GL_PERSIST2_TAIL_FIRST, ORDER=_HC_BOUNDARY_GL_PERSIST2_ORDER,
+-            W_LATE=_HC_BOUNDARY_GL_PERSIST2_W_LATE, RO_CACHE=_hc_ro_cache(m), RO_PCACHE=_hc_ro_pcache(m),
++            W_LATE=_HC_BOUNDARY_GL_PERSIST2_W_LATE, RO_CACHE=_hc_ro_cache(m), RO_PCACHE=_hc_ro_pcache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), Y_PCACHE=_hc_y_pcache(m),
+             BUF=_HC_BOUNDARY_GL_PERSIST2_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),
+             num_warps=4,
+             enable_fp_fusion=_HC_BOUNDARY_GL_PERSIST2_FMA,
+-- 
+2.43.0
+

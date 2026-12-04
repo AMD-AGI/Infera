@@ -1,0 +1,80 @@
+From 26b766be815c4b346a05ff8216ecf2de750a34d5 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 07:41:58 +0000
+Subject: [PATCH 1/9] iter-1: lane 1 of a fan-out round
+
+---
+ gemm_decode.py | 54 +++++++++++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 53 insertions(+), 1 deletion(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 3b9a00f..77fccf7 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -40,10 +40,62 @@ _install_checkout_modules((
+     "aiter.ops.triton.gemm.basic.gemm_afp8wfp8",
+ ))
+ 
++import functools  # noqa: E402
++
+ import torch  # noqa: E402
++from aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8 import _get_config  # noqa: E402
+ from aiter.ops.triton.gemm.basic.gemm_afp8wfp8 import gemm_afp8wfp8  # noqa: E402
+ 
+ 
++def _plain(BM, BN, BK, split, warps=4, stages=2):
++    """A full plain-kernel config (no packed path); split-K > 1 folds in the GEMM launch."""
++    return {"BLOCK_SIZE_M": BM, "BLOCK_SIZE_N": BN, "BLOCK_SIZE_K": BK, "num_warps": warps,
++            "num_stages": stages, "waves_per_eu": 0, "matrix_instr_nonkdim": 16, "cache_modifier": None,
++            "NUM_KSPLIT": split, "N_FIRST": False, "REDUCE_BLOCK_SIZE_M": 32, "REDUCE_BLOCK_SIZE_N": 32,
++            "FUSED_SPLITK": split > 1, "GROUP_SIZE_M": 1}
++
++
++def _rows(ms, cfg):
++    return {m: cfg for m in ms}
++
++
++# Per-(N, K) and per-M dispatch rows; any (N, K, M) not listed takes aiter's tuned JSON row.
++_ROWS = {
++    (5120, 2304): {  # down
++        **_rows((6, 12), _plain(16, 64, 256, 3, 4, 3)),
++        **_rows((18, 24, 30), _plain(32, 32, 512, 1, 4, 3)),
++        **_rows((72, 84, 96), _plain(32, 32, 512, 1, 4, 2)),
++        **_rows((108, 120), _plain(128, 32, 256, 1, 8, 3)),
++    },
++    (32768, 1280): {  # wq_b
++        6: _plain(16, 64, 256, 1, 4, 2),
++    },
++    (5120, 8192): {  # wo_b
++        **_rows((72, 84, 96, 108, 120), _plain(64, 128, 256, 3, 4, 3)),
++        **_rows((132, 144, 156), _plain(64, 128, 256, 2, 4, 3)),
++        240: _plain(128, 128, 256, 3, 4, 2),
++    },
++    (4608, 5120): {  # gate_up
++        **_rows((72, 84, 96), _plain(32, 64, 256, 2, 4, 2)),
++    },
++    (1792, 5120): {  # wqkv_a
++        **_rows((72, 108, 120), _plain(64, 32, 512, 2, 4, 3)),
++        144: _plain(32, 64, 256, 3, 4, 3),
++        **_rows((132, 156, 168, 180, 192), _plain(64, 32, 256, 3, 4, 2)),
++    },
++}
++
++@functools.cache
++def _cfg(M, N, K):
++    """Config per shape, chosen once per (M, N, K) on the eager first call; the wrapper deep-copies it."""
++    row = _ROWS.get((N, K), {}).get(M)
++    if row is not None:
++        return row
++    return _get_config(M, N, K, config_name="GEMM-AFP8WFP8_A32_W32X32")[0]
++
++
+ def entry(xq, xs, w, ws):
+-    return gemm_afp8wfp8(xq, w, xs, ws, dtype=torch.bfloat16, y=None, config=None,
++    M, K = xq.shape
++    N = w.shape[0]
++    return gemm_afp8wfp8(xq, w, xs, ws, dtype=torch.bfloat16, y=None, config=_cfg(M, N, K),
+                          x_scale_group_size=32, w_scale_group_size=(32, 32), split_k=None)
+-- 
+2.43.0
+

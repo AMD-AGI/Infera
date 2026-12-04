@@ -1,0 +1,233 @@
+[
+ {
+  "case_id": "smla_T6",
+  "B": 1,
+  "T": 6,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T12",
+  "B": 2,
+  "T": 12,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T18",
+  "B": 3,
+  "T": 18,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T24",
+  "B": 4,
+  "T": 24,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T30",
+  "B": 5,
+  "T": 30,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T36",
+  "B": 6,
+  "T": 36,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T42",
+  "B": 7,
+  "T": 42,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T48",
+  "B": 8,
+  "T": 48,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T60",
+  "B": 10,
+  "T": 60,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T72",
+  "B": 12,
+  "T": 72,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T84",
+  "B": 14,
+  "T": 84,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T96",
+  "B": 16,
+  "T": 96,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T108",
+  "B": 18,
+  "T": 108,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T120",
+  "B": 20,
+  "T": 120,
+  "bin": "S",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T132",
+  "B": 22,
+  "T": 132,
+  "bin": "M",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T144",
+  "B": 24,
+  "T": 144,
+  "bin": "M",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T156",
+  "B": 26,
+  "T": 156,
+  "bin": "M",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T168",
+  "B": 28,
+  "T": 168,
+  "bin": "M",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T180",
+  "B": 30,
+  "T": 180,
+  "bin": "M",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T192",
+  "B": 32,
+  "T": 192,
+  "bin": "M",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "smla_T240",
+  "B": 40,
+  "T": 240,
+  "bin": "M",
+  "weight": 38,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ }
+]

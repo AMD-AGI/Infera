@@ -1,0 +1,15 @@
+# dsv41 decode reduced space (2026-12-02): appended to a COPY of space.py; overrides SEARCH_SPACE entries for the
+# decode-M Triton afp8wfp8 sweep (M <= 240, memory-bound, many CTAs wanted). ~400 candidates per M after pruning.
+SEARCH_SPACE.update({
+    "BLOCK_SIZE_M": [16, 32, 64],
+    "BLOCK_SIZE_N": [32, 64],
+    "BLOCK_SIZE_K": [256, 512],
+    "GROUP_SIZE_M": [1],
+    "num_warps": [2, 4],
+    "num_stages": [2],
+    "waves_per_eu": [0],
+    "cache_modifier": [None, ".cg"],
+    "NUM_KSPLIT": [1, 3, 4, 5, 8],
+    "FUSED_SPLITK": [False, True],
+    "N_FIRST": [False, True],
+})

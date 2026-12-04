@@ -1,0 +1,82 @@
+{
+"pid": 65280,
+"ops": [
+"moe",
+"indexer",
+"smla",
+"mhc",
+"topk"
+],
+"hits": {
+"smla_orig_is_commit": 1,
+"smla_orig_swa_only_n192": 12,
+"mhc_boundary": 444,
+"mhc_norm": 444,
+"mhc_norm_rowxcd": 444,
+"topk": 560,
+"moe_R768": 240,
+"idx_plain": 33,
+"smla_gen_n192": 228,
+"idx_source": 3,
+"idx_page8": 12,
+"smla_orig_swa_only_n160": 9,
+"topk_orig_e128": 9,
+"moe_orig_rows": 329,
+"idx_extend": 64,
+"smla_orig_big": 160
+},
+"root": "/kit/ab_overlay5/root_r2",
+"order": [
+"mhc",
+"indexer",
+"smla",
+"moe",
+"topk"
+],
+"entries": {
+"mhc": {
+"file": "/kit/ab_overlay5/root_r2/src/dsv41_mhc_boundary_decode/mhc_decode.py",
+"commit": "9c51a1a dsv41_mhc_boundary_decode round-2 HEAD, rebuilt by ab_overlay5/tools/rebuild_src.py from kit/stage/engine_dsv41_mhc_boundary_decode + 17 patches in final_r2_20261203/forge_status_consolidated/"
+},
+"indexer": {
+"file": "/kit/ab_overlay5/root_r2/src/dsv41_indexer_decode/indexer_decode.py",
+"commit": "607d64c dsv41_indexer_decode round-2 HEAD, rebuilt by ab_overlay5/tools/rebuild_src.py from kit/stage/engine_dsv41_indexer_decode + 4 patches in final_r2_20261203/forge_status_consolidated/final_r2_20"
+},
+"smla": {
+"file": "/kit/ab_overlay5/root_r2/src/dsv41_sparse_mla_decode/sparse_mla_decode.py",
+"commit": "7c59eef dsv41_sparse_mla_decode round-2 HEAD, rebuilt by ab_overlay5/tools/rebuild_src.py from kit/stage/engine_dsv41_sparse_mla_decode + 7 patches in final_r2_20261203/forge_status_consolidated/final"
+},
+"moe": {
+"file": "/kit/ab_overlay5/root_r2/src/dsv41_moe_experts_decode/moe_decode.py",
+"commit": "97b6aa9 dsv41_moe_experts_decode round-2 HEAD, rebuilt by ab_overlay5/tools/rebuild_src.py from kit/stage/engine_dsv41_moe_experts_decode + 9 patches in final_r2_20261203/forge_status_consolidated/fin"
+},
+"topk": {
+"file": "/cache/aiter_topk_main/jit/module_moe_topk_kfmain.so",
+"commit": "aiter main 826369e9ab3fd2a52a88239122901512c6e6262d"
+}
+},
+"isolation": {
+"ok": true,
+"finders_probed": 45,
+"problems": []
+},
+"moe_info": {
+"mode": "dual",
+"new_shared_modules": [],
+"check_min_snr_db": null,
+"check_n": 0,
+"op_registered_before_image": false
+},
+"topk_info": {
+"so": "/cache/aiter_topk_main/jit/module_moe_topk_kfmain.so",
+"abi_key": "__pybind11_internals_v11_system_libstdcpp_gxx_abi_1xxx_use_cxx11_abi_1__",
+"core_abi_key": "__pybind11_internals_v11_system_libstdcpp_gxx_abi_1xxx_use_cxx11_abi_1__",
+"offload_archs": [
+"gfx950"
+],
+"check_n": 0,
+"check_ids_exact_fail": 0,
+"check_ids_set_fail": 0,
+"check_max_abs_w": 0.0
+}
+}

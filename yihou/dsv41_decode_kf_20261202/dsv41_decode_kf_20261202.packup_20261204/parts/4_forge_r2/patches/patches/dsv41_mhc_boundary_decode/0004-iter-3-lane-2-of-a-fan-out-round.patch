@@ -1,0 +1,75 @@
+From e5763ef5adfc452085364935a8887ffc31abf4c0 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 17:21:38 +0000
+Subject: [PATCH 04/17] iter-3: lane 2 of a fan-out round
+
+---
+ mhc_decode.py | 24 +++++++++++++++++++++---
+ 1 file changed, 21 insertions(+), 3 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index af400e9..8269296 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -67,6 +67,8 @@ _K2_WARPS = 1
+ _NORM_FIRST_LO = 16
+ _NORM_FIRST_HI = 132
+ _NORM_FIRST_SKIP = (96,)
++# ysq strip without the M % 16 alignment proof from this M (see _k2_flags)
++_YSQ_SCALAR_MIN = 192
+ 
+ 
+ @triton.jit
+@@ -166,6 +168,7 @@ def _k2_kernel(
+     MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_PAD: tl.constexpr,
+     SLICES_A: tl.constexpr, SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
+     BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,
++    YSQ_M1, YSQ_SCALAR: tl.constexpr,
+ ):
+     """Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+     (hidden slice fastest): rstd from the [NUM_SLICES, BM] slice sums of squares in a fixed order, the bf16 norm
+@@ -205,8 +208,14 @@ def _k2_kernel(
+         y = tl.load(y_ptr + off, mask=m2, other=0.0).to(tl.float32)
+         w = tl.load(w_ptr + cols).to(tl.float32)
+         sl = tl.arange(0, SLICES_PAD)
+-        sq = tl.load(ysq_ptr + sl[:, None] * M + rows[None, :],
+-                     mask=(sl < NUM_SLICES)[:, None] & rmask[None, :], other=0.0)
++        # YSQ_SCALAR: the strip's row stride and row bound as YSQ_M1 - 1 (== M, YSQ_M1 = M + 1 at runtime), so the
++        # strip offsets carry no alignment proof
++        if YSQ_SCALAR:
++            ym = YSQ_M1 - 1
++        else:
++            ym = M
++        sq = tl.load(ysq_ptr + sl[:, None] * ym + rows[None, :],
++                     mask=(sl < NUM_SLICES)[:, None] & (rows < ym)[None, :], other=0.0)
+         var = tl.sum(sq, axis=0) * inv_h
+         rstd = 1.0 / tl.sqrt_rn(var + eps)
+         nb = (y * rstd[:, None] * w[None, :]).to(out_norm_ptr.dtype.element_ty)
+@@ -218,6 +227,15 @@ def _k2_kernel(
+         tl.store(out_scale_ptr + goff, g, mask=m2)
+ 
+ 
++def _k2_flags(M):
++    """Strip-load layout of the norm tiles. With no alignment proof on M the [slices, BM] ysq strip compiles to
++    scalar loads with the lanes along the slices; at M % 16 == 0 the launch marks M divisible by 16 and the strip
++    becomes 4-row dwordx4 vectors. Hiding the proof (stride and bound as YSQ_M1 - 1, YSQ_M1 = M + 1) won at M 192 / 240
++    (0.09 / 0.15 us), lost 0.03 us at M 96, neutral at 48 / 144; the reverse (M4 * 4 at M % 4 == 0) lost 0.1-0.3 us at
++    M 72..132 (driver, graph replay, MI355X, 5 interleaved runs per arm)."""
++    return dict(YSQ_M1=M + 1, YSQ_SCALAR=M >= _YSQ_SCALAR_MIN and M % 16 == 0)
++
++
+ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weight):
+     M, HC, H = residual.shape
+     dev = residual.device
+@@ -251,7 +269,7 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+         BM=bm, BH=bh, XCD_REMAP=(grid_m * (H // bh)) % 8 == 0, NORM_FIRST=_NORM_FIRST_LO < M <= _NORM_FIRST_HI and M not in _NORM_FIRST_SKIP,
+-        num_warps=_K2_WARPS,
++        **_k2_flags(M), num_warps=_K2_WARPS,
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+ 
+-- 
+2.43.0
+

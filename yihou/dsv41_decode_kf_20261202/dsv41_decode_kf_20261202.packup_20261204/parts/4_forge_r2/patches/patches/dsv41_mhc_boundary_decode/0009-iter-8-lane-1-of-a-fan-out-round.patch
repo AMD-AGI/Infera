@@ -1,0 +1,132 @@
+From 2a866e1b692aa0c99fd89207e06b5a3198b25671 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 19:43:16 +0000
+Subject: [PATCH 09/17] iter-8: lane 1 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 51 ++++++++++++++++---
+ 1 file changed, 43 insertions(+), 8 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 8ee6796..3981a3d 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1186,13 +1186,18 @@ def _hc_boundary_partial_kernel_gl_persist(
+     Y_CACHE: gl.constexpr = "",
+     YSQ_CACHE: gl.constexpr = "",
+     PM_LINE: gl.constexpr = 0,
++    ROWS: gl.constexpr = 0,
+ ):
+     """The rows kernel (_hc_boundary_partial_kernel_gl_rows, same arithmetic and folds, bitwise the same outputs)
+     with one load phase per CTA: the CTA's four fp32 hc_fn tiles go straight to LDS by DMA ([HC * MIX_PAD, BLOCK_K],
+     N-major, 16-byte chunks XOR-swizzled by row so the B-operand reads are conflict free; rows past MIX read 0), then
+-    x / residual / coefficients are issued, then one wait. Each wave reads its B columns from LDS per copy."""
++    x / residual / coefficients are issued, then one wait. Each wave reads its B columns from LDS per copy.
++    ROWS (0 = BLOCK_M): the CTA's row stride; tile rows from ROWS on re-read row ROWS - 1 and store nothing."""
+     gl.static_assert(HC == 4)
+     BLOCK_M: gl.constexpr = 16 * NW
++    RB: gl.constexpr = ROWS if ROWS else BLOCK_M
++    gl.static_assert(RB % 16 == 0)
++    gl.static_assert(RB <= BLOCK_M)
+     NWT: gl.constexpr = NW * WN
+     mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,
+                                              warps_per_cta=[NW, WN])
+@@ -1203,7 +1208,7 @@ def _hc_boundary_partial_kernel_gl_persist(
+     lin_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [1, 0])
+     pid_t = gl.program_id(0)
+     pid_m = gl.program_id(1)
+-    row0 = pid_m * BLOCK_M
++    row0 = pid_m * RB
+     r0_64 = row0.to(gl.int64)
+     col0 = pid_t * BLOCK_K
+     x_ptr += r0_64 * x_stride_m + col0
+@@ -1244,8 +1249,12 @@ def _hc_boundary_partial_kernel_gl_persist(
+                                                       w_ptr, w_off, mask=wmask)
+         gl.amd.cdna4.async_copy.commit_group()
+     lr = gl.arange(0, BLOCK_M, gl.SliceLayout(1, a_l))
+-    m2 = (row0 + lr < M)[:, None]
+-    rl = gl.minimum(lr, M - 1 - row0)
++    if ROWS:
++        m2 = ((row0 + lr < M) & (lr < RB))[:, None]
++        rl = gl.minimum(lr, gl.minimum(RB - 1, M - 1 - row0))
++    else:
++        m2 = (row0 + lr < M)[:, None]
++        rl = gl.minimum(lr, M - 1 - row0)
+     hk = gl.arange(0, BLOCK_K, gl.SliceLayout(0, a_l))
+     xa = gl.amd.cdna4.buffer_load(x_ptr, rl[:, None] * x_stride_m + hk[None, :])
+     r_off = rl[:, None] * res_stride_m + hk[None, :]
+@@ -1328,21 +1337,26 @@ def _hc_boundary_partial_kernel_gl_persist(
+         gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2, cache=Y_CACHE)
+     yf = yb.to(gl.float32)
+     rm = row0 + lr < M
++    if ROWS:
++        rm = rm & (lr < RB)
+     if YSQ_CACHE == "":
+         gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm)
+     else:
+         gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm, cache=YSQ_CACHE)
+     om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))
+     on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))
++    om_ok = row0 + om < M
++    if ROWS:
++        om_ok = om_ok & (om < RB)
+     acc = (a0 + a1) + (a2 + a3)
+     if PM_LINE:
+         gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr * lstride, mask=rm)
+         gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * lstride + on[None, :],
+-                                  mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])
++                                  mask=om_ok[:, None] & (on < MIX)[None, :])
+     else:
+         gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)
+         gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :],
+-                                  mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])
++                                  mask=om_ok[:, None] & (on < MIX)[None, :])
+ 
+ 
+ @gluon.jit
+@@ -2002,6 +2016,26 @@ def _gl_ksplit_nw(m: int):
+     return 0
+ 
+ 
++# persist (4, 1, 1)'s row stride per M bucket ((max M, ROWS), first match wins, 0 = the 64-row CTA): a 48-row stride
++# with the 4th wave masked (it re-reads row 47 and stores nothing), so per-SIMD work is unchanged and only per-CU VMEM /
++# store traffic and idle-CU fill change; all 8 outputs bitwise the 64-row CTA's (M97 / 100 / 108 / 120 / 128 / 132 /
++# 144), 152 VGPRs / 0 spills / 32 KB LDS in both builds. MI355X, whole call, driver graph replay, 3-5 interleaved runs
++# per arm (us, 64 -> 48): M108 10.86 / 10.84 / 10.82 -> 10.48-10.51, M120 10.92-10.94 -> 10.57-10.58, M132 11.06-11.33
++# -> 10.70-10.72, M144 11.46-11.47 -> 11.11-11.13; controls M96 9.31-9.35 / M156 11.30-11.35 flat. M144 gains as much as
++# M108 at the same 240 CTAs, so per-CU traffic, not idle-CU fill, is the component that pays. Past one dispatch round
++# it loses: 48 at M156-192 (320 CTAs) +1.8..+2.7 us, 32 at M108-144 (400 CTAs) +2.0..+2.4 us. residual_out ".cs"
++# instead of ".wt" under 48 at M108-144: +0.10..+0.18 us (kept ".wt").
++_HC_BOUNDARY_GL_PERSIST_ROWS = ((96, 0), (144, 48), (192, 0))
++
++
++def _gl_persist_rows(m: int) -> int:
++    """persist's row stride for M (0: the 64-row CTA), first match wins, 0 past the table."""
++    for max_m, rows in _HC_BOUNDARY_GL_PERSIST_ROWS:
++        if m <= max_m:
++            return rows
++    return 0
++
++
+ def _gl_persist_cfg(m: int):
+     """(NW, WN, SHARED_SPLIT) for M, or None past the table (the Triton kernel)."""
+     for max_m, cfg in _HC_BOUNDARY_GL_PERSIST_CFG:
+@@ -2179,12 +2213,13 @@ def _hc_boundary_partials(
+             # the 16-byte hc_fn DMA needs offsets the launch proves 16-element aligned
+             and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0):
+         nw, wn, shared = _gl_persist_cfg(m)
+-        _hc_boundary_partial_kernel_gl_persist[(num_slices, triton.cdiv(m, 16 * nw))](
++        rows = _gl_persist_rows(m) if (nw, wn, shared) == (4, 1, 1) else 0
++        _hc_boundary_partial_kernel_gl_persist[(num_slices, triton.cdiv(m, rows or 16 * nw))](
+             x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix,
+             part_mix if line else part_sq, ysq,
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
+-            SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, num_warps=nw * wn,
++            SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=rows, num_warps=nw * wn,
+             enable_fp_fusion=(nw, wn, shared) in _HC_BOUNDARY_GL_PERSIST_FMA,
+         )
+         return part_mix, part_sq
+-- 
+2.43.0
+

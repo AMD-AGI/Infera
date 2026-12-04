@@ -1,0 +1,421 @@
+From 192fcc74175e8bd0220a129bdd5c524d8c8e4093 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 16:39:10 +0000
+Subject: [PATCH 3/7] iter-2: lane 2 of a fan-out round
+
+---
+ .../gfx950/attention/sparse_mla.py            | 317 ++++++++++--------
+ 1 file changed, 184 insertions(+), 133 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index 3ee6bb5..9cf4c65 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -1884,10 +1884,15 @@ def _dsv4_segment(
+     rope_smem,
+     red_smem=None,
+     PREFETCH: gl.constexpr = False,
++    ids_pre=None,
++    PRE: gl.constexpr = 0,
++    pre_here=None,
+ ):
+     """The fp8_dsv4_mla walk (UNI_TILE). A tile's slot ids are read a tile ahead
+     of its gathers; PREFETCH also issues the gathers a tile ahead, after staging
+-    the current tile, so the in-flight tile needs no back-edge copy."""
++    the current tile, so the in-flight tile needs no back-edge copy.
++    PRE = 1: ids_pre holds this segment's first-tile slot ids, issued by the caller
++    (ahead of Q); PRE = 2: they are this segment's only where pre_here holds."""
+     BK: gl.constexpr = cfg.BLOCK_K
+     offs_full = gl.arange(0, cfg.KV_DIM, layout=gl.SliceLayout(0, cfg.gather_l))
+     offs_rope = gl.arange(0, cfg.ROPE_L, layout=gl.SliceLayout(0, cfg.gather_rope_l))
+@@ -1902,7 +1907,20 @@ def _dsv4_segment(
+         l_acc = gl.zeros([cfg.BLOCK_M, BK], gl.float32, layout=cfg.qk_layout)
+     if n > 0:
+         base = seg.indices_ptr + seg.seg_start
+-        ids = _dsv4_slot_ids(cfg, base, lo, hi, k_rng_slot, k_rng_rope, k_rng_col)
++        if PRE == 1:
++            ids = ids_pre
++        elif PRE == 2:
++            if pre_here:
++                s_g = ids_pre[0]
++                s_r = ids_pre[1]
++                s_c = ids_pre[2]
++            else:
++                s_g, s_r, s_c = _dsv4_slot_ids(
++                    cfg, base, lo, hi, k_rng_slot, k_rng_rope, k_rng_col
++                )
++            ids = (s_g, s_r, s_c)
++        else:
++            ids = _dsv4_slot_ids(cfg, base, lo, hi, k_rng_slot, k_rng_rope, k_rng_col)
+         if PREFETCH:
+             ids1 = _dsv4_slot_ids(
+                 cfg, base, lo + BK, hi, k_rng_slot, k_rng_rope, k_rng_col
+@@ -2039,6 +2057,9 @@ def _segment(
+     rope_smem,
+     red_smem,
+     DSV4_PREFETCH: gl.constexpr,
++    ids_pre=None,
++    PRE: gl.constexpr = 0,
++    pre_here=None,
+ ):
+     """Walk keys [lo, hi) of one segment with its format's walk."""
+     if seg.fmt.KIND == "fp8_dsv4_mla":
+@@ -2059,6 +2080,9 @@ def _segment(
+             rope_smem,
+             red_smem,
+             DSV4_PREFETCH,
++            ids_pre,
++            PRE,
++            pre_here,
+         )
+     elif cfg.ASYNC_LDS:
+         m_i, l_i, acc = _async_segment(
+@@ -2278,11 +2302,12 @@ def _fold_merge_share(
+             ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
+             mask=hmask[:, None], other=0.0, cache=".cv",
+         )
+-        # An unused split keeps m = -inf and an unwritten part_acc: add 0.
++        # An unused split keeps m = -inf and a zero part_acc (written on its
++        # early return): its weight is 0 and its tile adds 0.
+         used = m_s > float("-inf")
+         w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
+         l_fin = l_fin + w * l_s
+-        acc = acc + gl.where(used[:, None], w[:, None] * tile.to(gl.float32), 0.0)
++        acc = acc + w[:, None] * tile.to(gl.float32)
+     if HAS_SINK:
+         l_fin = l_fin + gl.exp2(sink - m_fin)
+     o = acc * gl.where(l_fin > 0.0, 1.0 / l_fin, 0.0)[:, None]
+@@ -2423,11 +2448,12 @@ def _fold_merge(
+                     ptr=pa_row, offsets=a_off, mask=hmask[:, None], other=0.0,
+                     cache=".cv",
+                 )
+-                # An unused split keeps m = -inf and an unwritten part_acc: add 0.
++                # An unused split keeps m = -inf and a zero part_acc (written on
++                # its early return): its weight is 0 and its tile adds 0.
+                 used = m_s > float("-inf")
+                 w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
+                 l_fin = l_fin + w * l_s
+-                acc = acc + gl.where(used[:, None], w[:, None] * tile.to(gl.float32), 0.0)
++                acc = acc + w[:, None] * tile.to(gl.float32)
+             if HAS_SINK:
+                 l_fin = l_fin + gl.exp2(sink - m_fin)
+             o = acc * gl.where(l_fin > 0.0, 1.0 / l_fin, 0.0)[:, None]
+@@ -2759,6 +2785,143 @@ def _sparse_mla(
+         extra_qk_scale = qk_scale * extra_k_scale
+         extra_v_scale = extra_k_scale
+ 
++    # head mask in pv-slice layout (for output / partial masking)
++    offs_m_pv = gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, cfg.pv_layout))
++    h_pv = h_off + offs_m_pv
++    head_mask_pv = h_pv < num_heads
++
++    # ADAPTIVE_SPLITS: the host split count is sized for batch averages; in a
++    # ragged batch the surplus programs would each gather a mostly-masked tile
++    # and write a full partial. Recompute from this query's own lengths and let
++    # those programs write a neutral partial (m = -inf) and leave. The reduce
++    # skips them, so their part_acc never has to be written. Programs past
++    # num_splits, which pad the launch, leave the same way.
++    if ADAPTIVE_SPLITS:
++        # Even tile split: the row's main + extra tiles, counted as one list,
++        # are dealt in contiguous runs of floor/ceil(N / W) tiles per split, so
++        # the longest split is ceil(N / W) tiles at every split count.
++        m_tiles = (main_len + BLOCK_K - 1) // BLOCK_K
++        if HAS_EXTRA:
++            e_tiles = (extra_len + BLOCK_K - 1) // BLOCK_K
++        else:
++            e_tiles = 0
++        n_tiles = m_tiles + e_tiles
++        work_splits = gl.minimum(gl.maximum(n_tiles, 1), num_splits)
++        main_splits = work_splits
++        if ADAPTIVE_SPLITS == 2:
++            # Ceil-sized runs at the highest split ids: the split holding the
++            # SWA tiles (two segments, two pipeline fills) gets the short run.
++            g0 = (split_id * n_tiles) // work_splits
++            g1 = ((split_id + 1) * n_tiles) // work_splits
++        else:
++            # Ceil-sized runs at the lowest split ids (dispatched first).
++            q_t = n_tiles // work_splits
++            r_t = n_tiles - q_t * work_splits
++            g0 = split_id * q_t + gl.minimum(split_id, r_t)
++            g1 = g0 + q_t + (split_id < r_t).to(gl.int32)
++        if split_id >= work_splits:
++            pm_base = query_idx * pm_stride0 + split_id * pm_stride_s
++            gl.amd.cdna4.buffer_store(
++                gl.full(
++                    [BLOCK_M],
++                    float("-inf"),
++                    gl.float32,
++                    layout=gl.SliceLayout(1, cfg.pv_layout),
++                ),
++                ptr=part_m_ptr + pm_base,
++                offsets=h_pv.to(gl.int32),
++                mask=head_mask_pv,
++                cache=PART_STORE_CACHE,
++            )
++            gl.amd.cdna4.buffer_store(
++                gl.zeros(
++                    [BLOCK_M], gl.float32, layout=gl.SliceLayout(1, cfg.pv_layout)
++                ),
++                ptr=part_l_ptr + pm_base,
++                offsets=h_pv.to(gl.int32),
++                mask=head_mask_pv,
++                cache=PART_STORE_CACHE,
++            )
++            if FOLD:
++                # The fold merges weight this split's tile by 0 with no select:
++                # give it a zero tile (ordered by _fold_merge's vmcnt(0) + barrier).
++                ZST_L: gl.constexpr = gl.BlockedLayout([1, 8], [1, 64], [NUM_WARPS, 1], [1, 0])
++                h_z = h_off + gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, ZST_L))
++                offs_d_z = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, ZST_L))
++                gl.amd.cdna4.buffer_store(
++                    gl.zeros([BLOCK_M, HEAD_SIZE], part_acc_ptr.dtype.element_ty, layout=ZST_L),
++                    ptr=part_acc_ptr + query_idx.to(gl.int64) * pa_stride0,
++                    offsets=(
++                        split_id * pa_stride_s + h_z[:, None] * pa_stride_h + offs_d_z[None, :]
++                    ).to(gl.int32),
++                    mask=(h_z < num_heads)[:, None],
++                    cache=PART_STORE_CACHE,
++                )
++                _fold_merge(
++                    cnt_ptr,
++                    (query_idx * ((num_heads + BLOCK_M - 1) // BLOCK_M) + pid_h) * 32,
++                    part_m_ptr, part_l_ptr, part_acc_ptr, attn_sink_ptr, out_ptr,
++                    query_idx, h_off, out_stride0, out_stride1, pm_stride0, pm_stride_s,
++                    pa_stride0, pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE,
++                    BLOCK_M, FOLD_SPLITS, FOLD_HC, split_id, FOLD_NU, FOLD_POLL,
++                )
++            return
++    elif SPLIT_K:
++        work_splits = num_splits
++        main_splits = main_num_splits
++    else:
++        work_splits = 1
++        main_splits = 1
++
++    if ADAPTIVE_SPLITS:
++        main_lo = gl.minimum(gl.minimum(g0, m_tiles) * BLOCK_K, main_len)
++        main_hi = gl.minimum(gl.minimum(g1, m_tiles) * BLOCK_K, main_len)
++    else:
++        main_chunk = (main_len + main_splits - 1) // main_splits
++        main_lo = gl.minimum(split_id * main_chunk, main_len)
++        main_hi = gl.minimum(main_lo + main_chunk, main_len)
++    if HAS_EXTRA:
++        if ADAPTIVE_SPLITS:
++            extra_lo = gl.minimum(gl.maximum(g0 - m_tiles, 0) * BLOCK_K, extra_len)
++            extra_hi = gl.minimum(gl.maximum(g1 - m_tiles, 0) * BLOCK_K, extra_len)
++        else:
++            extra_chunk = (extra_len + work_splits - 1) // work_splits
++            extra_lo = split_id * extra_chunk
++            extra_hi = gl.minimum(extra_lo + extra_chunk, extra_len)
++
++    # The first non-empty segment's first-tile slot ids issue ahead of Q: the
++    # walk's first gather waits on them, and Q (warm, independent) then overlaps
++    # that round trip instead of preceding it. Buffer loads only: an empty range
++    # reads offset -1, which a buffer load drops (returns 0, unused).
++    PRE_IDS: gl.constexpr = (
++        SPLIT_K
++        and DSV4_WALK
++        and cfg.IDX_BUFFER_LOAD
++        and HAS_EXTRA
++        and MAIN_FMT == "fp8_dsv4_mla"
++        and EXTRA_FMT == "fp8_dsv4_mla"
++    )
++    if PRE_IDS:
++        k_rng_slot0 = gl.arange(0, BLOCK_K, layout=cfg.slot_l)
++        k_rng_rope0 = gl.arange(0, BLOCK_K, layout=gl.SliceLayout(1, cfg.gather_rope_l))
++        k_rng_col0 = gl.arange(0, BLOCK_K, layout=gl.SliceLayout(0, cfg.qk_layout))
++        main_first = main_lo < main_hi
++        if main_first:
++            p_g, p_r, p_c = _dsv4_slot_ids(
++                cfg, main_indices_ptr + main_start, main_lo, main_hi,
++                k_rng_slot0, k_rng_rope0, k_rng_col0,
++            )
++        else:
++            p_g, p_r, p_c = _dsv4_slot_ids(
++                cfg, extra_indices_ptr + extra_start, extra_lo, extra_hi,
++                k_rng_slot0, k_rng_rope0, k_rng_col0,
++            )
++        ids_pre = (p_g, p_r, p_c)
++        extra_pre_here = main_lo >= main_hi
++    else:
++        ids_pre = None
++        extra_pre_here = None
++
+     # Load Q. ROPE_SEPARATE loads the two pieces separately (the combined
+     # width is not a pow-2 arange), each converted to its dot layout.
+     offs_m_q = gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, cfg.blocked_q))
+@@ -2831,11 +2994,6 @@ def _sparse_mla(
+         main_qk_scale = main_qk_scale * q_scale
+         extra_qk_scale = extra_qk_scale * q_scale
+ 
+-    # head mask in pv-slice layout (for output / partial masking)
+-    offs_m_pv = gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, cfg.pv_layout))
+-    h_pv = h_off + offs_m_pv
+-    head_mask_pv = h_pv < num_heads
+-
+     # online-softmax state
+     m_i = gl.full(
+         [BLOCK_M], float("-inf"), gl.float32, layout=gl.SliceLayout(1, cfg.qk_layout)
+@@ -2865,75 +3023,6 @@ def _sparse_mla(
+     else:
+         red_smem = None
+ 
+-    # ADAPTIVE_SPLITS: the host split count is sized for batch averages; in a
+-    # ragged batch the surplus programs would each gather a mostly-masked tile
+-    # and write a full partial. Recompute from this query's own lengths and let
+-    # those programs write a neutral partial (m = -inf) and leave. The reduce
+-    # skips them, so their part_acc never has to be written. Programs past
+-    # num_splits, which pad the launch, leave the same way.
+-    if ADAPTIVE_SPLITS:
+-        # Even tile split: the row's main + extra tiles, counted as one list,
+-        # are dealt in contiguous runs of floor/ceil(N / W) tiles per split, so
+-        # the longest split is ceil(N / W) tiles at every split count.
+-        m_tiles = (main_len + BLOCK_K - 1) // BLOCK_K
+-        if HAS_EXTRA:
+-            e_tiles = (extra_len + BLOCK_K - 1) // BLOCK_K
+-        else:
+-            e_tiles = 0
+-        n_tiles = m_tiles + e_tiles
+-        work_splits = gl.minimum(gl.maximum(n_tiles, 1), num_splits)
+-        main_splits = work_splits
+-        if ADAPTIVE_SPLITS == 2:
+-            # Ceil-sized runs at the highest split ids: the split holding the
+-            # SWA tiles (two segments, two pipeline fills) gets the short run.
+-            g0 = (split_id * n_tiles) // work_splits
+-            g1 = ((split_id + 1) * n_tiles) // work_splits
+-        else:
+-            # Ceil-sized runs at the lowest split ids (dispatched first).
+-            q_t = n_tiles // work_splits
+-            r_t = n_tiles - q_t * work_splits
+-            g0 = split_id * q_t + gl.minimum(split_id, r_t)
+-            g1 = g0 + q_t + (split_id < r_t).to(gl.int32)
+-        if split_id >= work_splits:
+-            pm_base = query_idx * pm_stride0 + split_id * pm_stride_s
+-            gl.amd.cdna4.buffer_store(
+-                gl.full(
+-                    [BLOCK_M],
+-                    float("-inf"),
+-                    gl.float32,
+-                    layout=gl.SliceLayout(1, cfg.pv_layout),
+-                ),
+-                ptr=part_m_ptr + pm_base,
+-                offsets=h_pv.to(gl.int32),
+-                mask=head_mask_pv,
+-                cache=PART_STORE_CACHE,
+-            )
+-            gl.amd.cdna4.buffer_store(
+-                gl.zeros(
+-                    [BLOCK_M], gl.float32, layout=gl.SliceLayout(1, cfg.pv_layout)
+-                ),
+-                ptr=part_l_ptr + pm_base,
+-                offsets=h_pv.to(gl.int32),
+-                mask=head_mask_pv,
+-                cache=PART_STORE_CACHE,
+-            )
+-            if FOLD:
+-                _fold_merge(
+-                    cnt_ptr,
+-                    (query_idx * ((num_heads + BLOCK_M - 1) // BLOCK_M) + pid_h) * 32,
+-                    part_m_ptr, part_l_ptr, part_acc_ptr, attn_sink_ptr, out_ptr,
+-                    query_idx, h_off, out_stride0, out_stride1, pm_stride0, pm_stride_s,
+-                    pa_stride0, pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE,
+-                    BLOCK_M, FOLD_SPLITS, FOLD_HC, split_id, FOLD_NU, FOLD_POLL,
+-                )
+-            return
+-    elif SPLIT_K:
+-        work_splits = num_splits
+-        main_splits = main_num_splits
+-    else:
+-        work_splits = 1
+-        main_splits = 1
+-
+     # main (SWA) segment
+     main_seg = Seg(
+         main_fmt,
+@@ -2946,37 +3035,7 @@ def _sparse_mla(
+         main_num_rows,
+         main_start,
+     )
+-    if ADAPTIVE_SPLITS:
+-        main_lo = gl.minimum(gl.minimum(g0, m_tiles) * BLOCK_K, main_len)
+-        main_hi = gl.minimum(gl.minimum(g1, m_tiles) * BLOCK_K, main_len)
+-    else:
+-        main_chunk = (main_len + main_splits - 1) // main_splits
+-        main_lo = gl.minimum(split_id * main_chunk, main_len)
+-        main_hi = gl.minimum(main_lo + main_chunk, main_len)
+-    m_i, l_i, acc = _segment(
+-        cfg,
+-        main_seg,
+-        q_dot,
+-        q_rope_dot,
+-        main_lo,
+-        main_hi,
+-        m_i,
+-        l_i,
+-        acc,
+-        head_mask_pv,
+-        main_qk_scale,
+-        main_v_scale,
+-        kv_smem,
+-        rope_smem,
+-        red_smem,
+-        DSV4_PREFETCH,
+-    )
+-
+     if HAS_EXTRA:
+-        if FP8_MFMA:
+-            # fp8 PV accumulates raw code points and the epilogue applies the extra
+-            # segment's V scale: rebase the main segment's sum onto it (exact).
+-            acc = acc * (main_v_scale / extra_v_scale)
+         extra_seg = Seg(
+             extra_fmt,
+             extra_cache_ptr,
+@@ -2988,30 +3047,22 @@ def _sparse_mla(
+             extra_num_rows,
+             extra_start,
+         )
+-        if ADAPTIVE_SPLITS:
+-            extra_lo = gl.minimum(gl.maximum(g0 - m_tiles, 0) * BLOCK_K, extra_len)
+-            extra_hi = gl.minimum(gl.maximum(g1 - m_tiles, 0) * BLOCK_K, extra_len)
+-        else:
+-            extra_chunk = (extra_len + work_splits - 1) // work_splits
+-            extra_lo = split_id * extra_chunk
+-            extra_hi = gl.minimum(extra_lo + extra_chunk, extra_len)
++    m_i, l_i, acc = _segment(
++        cfg, main_seg, q_dot, q_rope_dot, main_lo, main_hi, m_i, l_i, acc,
++        head_mask_pv, main_qk_scale, main_v_scale, kv_smem, rope_smem,
++        red_smem, DSV4_PREFETCH, ids_pre, 1 if PRE_IDS else 0,
++    )
++    if HAS_EXTRA:
++        if FP8_MFMA:
++            # fp8 PV accumulates raw code points and the epilogue applies the
++            # extra segment's V scale: rebase the main segment's sum onto it
++            # (exact).
++            acc = acc * (main_v_scale / extra_v_scale)
+         m_i, l_i, acc = _segment(
+-            cfg,
+-            extra_seg,
+-            q_dot,
+-            q_rope_dot,
+-            extra_lo,
+-            extra_hi,
+-            m_i,
+-            l_i,
+-            acc,
+-            head_mask_pv,
+-            extra_qk_scale,
+-            extra_v_scale,
+-            kv_smem,
+-            rope_smem,
+-            red_smem,
+-            DSV4_PREFETCH,
++            cfg, extra_seg, q_dot, q_rope_dot, extra_lo, extra_hi, m_i, l_i,
++            acc, head_mask_pv, extra_qk_scale, extra_v_scale, kv_smem,
++            rope_smem, red_smem, DSV4_PREFETCH, ids_pre, 2 if PRE_IDS else 0,
++            extra_pre_here,
+         )
+ 
+     if FP8_MFMA:
+-- 
+2.43.0
+

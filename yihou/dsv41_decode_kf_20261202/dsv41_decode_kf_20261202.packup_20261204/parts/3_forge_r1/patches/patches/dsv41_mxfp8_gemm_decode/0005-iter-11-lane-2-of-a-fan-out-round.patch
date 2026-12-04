@@ -1,0 +1,114 @@
+From e82ad13c7957e9d184dfbeca6c981cdc21ba3b0f Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 09:56:38 +0000
+Subject: [PATCH 5/9] iter-11: lane 2 of a fan-out round
+
+---
+ .../_triton_kernels/gemm/basic/gemm_afp8wfp8.py     | 13 ++++++++++---
+ aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py        |  8 +++++---
+ gemm_decode.py                                      |  5 ++++-
+ 3 files changed, 19 insertions(+), 7 deletions(-)
+
+diff --git a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+index d976aa3..efb3524 100644
+--- a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+@@ -772,6 +772,7 @@ def _gemm_afp8wfp8_ring_kernel(
+     WARPS_N: gl.constexpr,
+     INSTR: gl.constexpr,
+     SWZ: gl.constexpr,
++    B_CG: gl.constexpr = 0,
+ ):
+     STEPS: gl.constexpr = K // BK
+     KG: gl.constexpr = K // 32
+@@ -801,6 +802,11 @@ def _gemm_afp8wfp8_ring_kernel(
+     else:
+         sh: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [1, 0])
+     lin: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [1, 0])
++    # B_CG: B tile copies carry the .cg (stream past L2) cache hint.
++    if B_CG:
++        CM: gl.constexpr = ".cg"
++    else:
++        CM: gl.constexpr = ""
+     pid = gl.program_id(0)
+     pid_m = pid // GRID_N
+     pid_n = pid % GRID_N
+@@ -843,7 +849,8 @@ def _gemm_afp8wfp8_ring_kernel(
+     for s in gl.static_range(NBUF - 1):
+         if s < STEPS:
+             gl.amd.cdna4.async_copy.buffer_load_to_shared(a_bufs[s]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + s * BK)
+-            gl.amd.cdna4.async_copy.buffer_load_to_shared(b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK)
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK,
++                                                           cache_modifier=CM)
+             gl.amd.cdna4.async_copy.commit_group()
+ 
+     acc = gl.zeros([BM, BN], gl.float32, mma)
+@@ -857,8 +864,8 @@ def _gemm_afp8wfp8_ring_kernel(
+         if s + NBUF - 1 < STEPS:
+             gl.amd.cdna4.async_copy.buffer_load_to_shared(a_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + (s + NBUF - 1) * BK
+             )
+-            gl.amd.cdna4.async_copy.buffer_load_to_shared(b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF - 1) * BK
+-            )
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF - 1) * BK,
++                cache_modifier=CM)
+             gl.amd.cdna4.async_copy.commit_group()
+         acc = gl.amd.cdna4.mfma_scaled(a, sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
+ 
+diff --git a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+index 8c8eb1c..61db95e 100644
+--- a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+@@ -635,14 +635,16 @@ def gemm_afp8wfp8_ring(
+ ) -> torch.Tensor:
+     """Split-1 MXFP8 GEMM (1x32 activation, 32x32 weight e8m0 scales) on the
+     Gluon async-copy ring kernel. ``config`` is
+-    (BM, BN, BK, NBUF, WARPS_M, WARPS_N, INSTR, SWZ, waves_per_eu).
++    (BM, BN, BK, NBUF, WARPS_M, WARPS_N, INSTR, SWZ, waves_per_eu[, B_CG]);
++    B_CG=1 puts the .cg cache hint on the B tile copies.
+     Requires contiguous operands, row-major scales and N % BN == K % BK == 0.
+     """
+     from aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8 import (
+         _gemm_afp8wfp8_ring_kernel,
+     )
+ 
+-    BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, WPE = config
++    BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, WPE = config[:9]
++    CG = config[9] if len(config) > 9 else 0
+     M, K = x.shape
+     N = w.shape[0]
+     assert x.is_contiguous() and w.is_contiguous() and w.shape[1] == K
+@@ -653,7 +655,7 @@ def gemm_afp8wfp8_ring(
+     grid = (triton.cdiv(M, BM) * (N // BN),)
+     _gemm_afp8wfp8_ring_kernel[grid](
+         x, w, y, x_scales.view(torch.uint8), w_scales.view(torch.uint8), M,
+-        N, K, BM, BN, BK, NBUF, WM, WN, INSTR, SWZ,
++        N, K, BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, CG,
+         num_warps=WM * WN, waves_per_eu=WPE,
+     )
+     return y
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 7dc6d10..bf3b146 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -97,7 +97,7 @@ def _cfg(M, N, K):
+ 
+ 
+ # Split-1 buckets served by the Gluon async-copy ring kernel:
+-# (BM, BN, BK, NBUF, WARPS_M, WARPS_N, MFMA nonK, XOR-swizzled LDS, waves_per_eu).
++# (BM, BN, BK, NBUF, WARPS_M, WARPS_N, MFMA nonK, XOR-swizzled LDS, waves_per_eu[, B_CG]).
+ _RING = (64, 32, 128, 5, 4, 1, 16, True, 0)
+ _RING_ROWS = {
+     (5120, 2304): {  # down
+@@ -107,6 +107,9 @@ _RING_ROWS = {
+         **_rows((168, 180, 192), (64, 64, 128, 5, 4, 1, 16, True, 0)),
+         240: (64, 64, 128, 4, 4, 1, 16, True, 0),
+     },
++    (32768, 1280): {  # wq_b: B tile copies with the .cg hint (trailing 1 = B_CG)
++        **_rows((72, 84, 96, 108), (128, 128, 128, 4, 4, 1, 16, True, 0, 1)),
++    },
+ }
+ 
+ 
+-- 
+2.43.0
+

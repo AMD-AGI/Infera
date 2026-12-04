@@ -1,0 +1,54 @@
+From b7a162304f19b647bb9dfab68b6702308c203a65 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:26:31 +0000
+Subject: [PATCH 6/9] iter-12: lane 1 of a fan-out round
+
+---
+ gemm_decode.py | 14 +++++++++++---
+ 1 file changed, 11 insertions(+), 3 deletions(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index bf3b146..1ee9678 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -49,12 +49,15 @@ from aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8 import _get_confi
+ from aiter.ops.triton.gemm.basic.gemm_afp8wfp8 import gemm_afp8wfp8, gemm_afp8wfp8_ring  # noqa: E402
+ 
+ 
+-def _plain(BM, BN, BK, split, warps=4, stages=2):
+-    """A full plain-kernel config (no packed path); split-K > 1 folds in the GEMM launch."""
++def _plain(BM, BN, BK, split, warps=4, stages=2, group_m=1):
++    """A full plain-kernel config (no packed path); split-K > 1 folds in the GEMM launch.
++
++    group_m > 1 (split 1) orders the M-blocks of one weight panel next to each other in the grid.
++    """
+     return {"BLOCK_SIZE_M": BM, "BLOCK_SIZE_N": BN, "BLOCK_SIZE_K": BK, "num_warps": warps,
+             "num_stages": stages, "waves_per_eu": 0, "matrix_instr_nonkdim": 16, "cache_modifier": None,
+             "NUM_KSPLIT": split, "N_FIRST": False, "REDUCE_BLOCK_SIZE_M": 32, "REDUCE_BLOCK_SIZE_N": 32,
+-            "FUSED_SPLITK": split > 1, "GROUP_SIZE_M": 1}
++            "FUSED_SPLITK": split > 1, "GROUP_SIZE_M": group_m}
+ 
+ 
+ def _rows(ms, cfg):
+@@ -79,6 +82,7 @@ _ROWS = {
+     },
+     (4608, 5120): {  # gate_up
+         **_rows((72, 84, 96), _plain(32, 64, 256, 2, 4, 2)),
++        **_rows((156, 168), _plain(64, 64, 512, 1, 4, 2, group_m=3)),
+     },
+     (1792, 5120): {  # wqkv_a
+         **_rows((72, 108, 120), _plain(64, 32, 512, 2, 4, 3)),
+@@ -110,6 +114,10 @@ _RING_ROWS = {
+     (32768, 1280): {  # wq_b: B tile copies with the .cg hint (trailing 1 = B_CG)
+         **_rows((72, 84, 96, 108), (128, 128, 128, 4, 4, 1, 16, True, 0, 1)),
+     },
++    (4608, 5120): {  # gate_up: three 64-row M-blocks x 72 N-blocks, every M-block of a panel on one XCD
++        132: (64, 64, 128, 6, 4, 1, 16, True, 0),
++        144: (64, 64, 128, 5, 4, 1, 16, True, 0),
++    },
+ }
+ 
+ 
+-- 
+2.43.0
+

@@ -1,0 +1,31 @@
+From 9cebddd3ec986603e3c90ce7864d22b73b25f107 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 08:32:53 +0000
+Subject: [PATCH 4/9] iter-5: lane 1 of a fan-out round
+
+---
+ gemm_decode.py | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index a7f636c..7dc6d10 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -100,7 +100,13 @@ def _cfg(M, N, K):
+ # (BM, BN, BK, NBUF, WARPS_M, WARPS_N, MFMA nonK, XOR-swizzled LDS, waves_per_eu).
+ _RING = (64, 32, 128, 5, 4, 1, 16, True, 0)
+ _RING_ROWS = {
+-    (5120, 2304): _rows((72, 84, 96, 108, 120), _RING),  # down
++    (5120, 2304): {  # down
++        **_rows((72, 84, 96), (64, 64, 128, 6, 4, 1, 16, True, 0)),
++        **_rows((108, 120), _RING),
++        **_rows((132, 144, 156), (64, 64, 128, 6, 4, 1, 16, True, 0)),
++        **_rows((168, 180, 192), (64, 64, 128, 5, 4, 1, 16, True, 0)),
++        240: (64, 64, 128, 4, 4, 1, 16, True, 0),
++    },
+ }
+ 
+ 
+-- 
+2.43.0
+

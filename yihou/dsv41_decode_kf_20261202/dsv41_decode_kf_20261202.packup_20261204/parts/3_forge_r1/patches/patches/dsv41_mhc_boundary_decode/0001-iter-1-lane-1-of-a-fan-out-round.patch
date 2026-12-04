@@ -1,0 +1,352 @@
+From 700cafa704e69a6d57c55020459b63c126715560 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 06:37:21 +0000
+Subject: [PATCH 01/19] iter-1: lane 1 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 186 ++++++++++--------
+ 1 file changed, 108 insertions(+), 78 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index bdef622..5cfc8a9 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -43,12 +43,44 @@ _HC_BOUNDARY_WIDE = dict(
+ _HC_SINKHORN_NUM_WARPS = 4
+ 
+ 
++@triton.jit
++def _hc_rcp(s):
++    """1/s as one v_rcp_f32 (1 ulp; s is a softmax / sinkhorn sum, a normal positive fp32)."""
++    return tl.inline_asm_elementwise(
++        "v_rcp_f32 $0, $1", "=v,v", [s], dtype=tl.float32, is_pure=True, pack=1
++    )
++
++
++@triton.jit
++def _hc_slice_block(part_mix_ptr, part_sq_ptr, row, m, j, jj, kk,
++                    S0: tl.constexpr, SN: tl.constexpr, NUM_SLICES: tl.constexpr,
++                    MIX: tl.constexpr, HC: tl.constexpr):
++    """Sums of slices [S0, S0 + SN) of one row's partials (pre, post, comb, sq)."""
++    s_idx = S0 + tl.arange(0, SN)
++    s_ok = s_idx < NUM_SLICES
++    off = (s_idx * m + row) * MIX
++    a_pre = tl.sum(
++        tl.load(part_mix_ptr + off[:, None] + j[None, :], mask=s_ok[:, None], other=0.0),
++        axis=0,
++    )
++    a_post = tl.sum(
++        tl.load(part_mix_ptr + off[:, None] + HC + j[None, :], mask=s_ok[:, None], other=0.0),
++        axis=0,
++    )
++    c16 = tl.arange(0, HC * HC)
++    a_comb = tl.sum(
++        tl.load(part_mix_ptr + off[:, None] + 2 * HC + c16[None, :], mask=s_ok[:, None], other=0.0),
++        axis=0,
++    )
++    sq = tl.sum(tl.load(part_sq_ptr + s_idx * m + row, mask=s_ok, other=0.0), axis=0)
++    return a_pre, a_post, a_comb, sq
++
++
+ @triton.jit
+ def _hc_mix_reduce_sinkhorn_row(
+     row,
+     part_mix_ptr,
+     part_sq_ptr,
+-    scratch_ptr,
+     scale_ptr,
+     base_ptr,
+     pre_ptr,
+@@ -60,82 +92,75 @@ def _hc_mix_reduce_sinkhorn_row(
+     MIX: tl.constexpr,
+     HC: tl.constexpr,
+     NUM_SLICES: tl.constexpr,
+-    SLICES_PAD: tl.constexpr,
++    SLICES_A: tl.constexpr,
++    SLICES_B: tl.constexpr,
+     ITERS: tl.constexpr,
+     EPS: tl.constexpr,
++    REP: tl.constexpr,
+ ):
+-    """_hc_mix_reduce_sinkhorn_kernel for one row with a tree fixed by NUM_SLICES; scratch_ptr
+-    ([m, 32] fp32) round-trips the reduced mixes so the sinkhorn starts from a plain layout."""
++    """_hc_mix_reduce_sinkhorn_kernel for one row: the slices reduce as a block of SLICES_A plus a
++    block of SLICES_B (fixed by NUM_SLICES alone), the sinkhorn normalizes by reciprocals."""
+     j = tl.arange(0, HC)
+     jj = j[:, None]
+     kk = j[None, :]
+-
+-    s_idx = tl.arange(0, SLICES_PAD)
+-    s_ok = s_idx < NUM_SLICES
+-    off = (s_idx * m + row) * MIX
+-    a_pre = tl.sum(
+-        tl.load(
+-            part_mix_ptr + off[:, None] + j[None, :],
+-            mask=s_ok[:, None],
+-            other=0.0,
+-        ),
+-        axis=0,
+-    )
+-    a_post = tl.sum(
+-        tl.load(
+-            part_mix_ptr + off[:, None] + HC + j[None, :],
+-            mask=s_ok[:, None],
+-            other=0.0,
+-        ),
+-        axis=0,
+-    )
+-    a_comb = tl.sum(
+-        tl.load(
+-            part_mix_ptr
+-            + off[:, None, None]
+-            + 2 * HC
+-            + jj[None, :, :] * HC
+-            + kk[None, :, :],
+-            mask=s_ok[:, None, None],
+-            other=0.0,
+-        ),
+-        axis=0,
+-    )
+-    sq = tl.sum(tl.load(part_sq_ptr + s_idx * m + row, mask=s_ok, other=0.0), axis=0)
+-    sp = scratch_ptr + row * 32
+-    tl.store(sp + j, a_pre)
+-    tl.store(sp + HC + j, a_post)
+-    tl.store(sp + 2 * HC + jj * HC + kk, a_comb)
+-    tl.debug_barrier()
+-    a_pre = tl.load(sp + j)
+-    a_post = tl.load(sp + HC + j)
+-    a_comb = tl.load(sp + 2 * HC + jj * HC + kk)
+-    rsqrt = 1.0 / tl.sqrt(sq * inv_k + rms_eps)
+-
+     s0 = tl.load(scale_ptr + 0)
+     s1 = tl.load(scale_ptr + 1)
+     s2 = tl.load(scale_ptr + 2)
++    b_pre = tl.load(base_ptr + j)
++    b_post = tl.load(base_ptr + HC + j)
++    b_comb = tl.load(base_ptr + 2 * HC + tl.arange(0, HC * HC))
++
++    a_pre, a_post, a_comb, sq = _hc_slice_block(
++        part_mix_ptr, part_sq_ptr, row, m, j, jj, kk, 0, SLICES_A, NUM_SLICES, MIX, HC
++    )
++    if SLICES_B > 0:
++        b0, b1, b2, b3 = _hc_slice_block(
++            part_mix_ptr, part_sq_ptr, row, m, j, jj, kk, SLICES_A, SLICES_B, NUM_SLICES, MIX, HC
++        )
++        a_pre += b0
++        a_post += b1
++        a_comb += b2
++        sq += b3
++    rsqrt = tl.math.rsqrt(sq * inv_k + rms_eps)
+ 
+-    pre = tl.sigmoid(a_pre * rsqrt * s0 + tl.load(base_ptr + j)) + EPS
++    pre = tl.sigmoid(a_pre * rsqrt * s0 + b_pre) + EPS
+     tl.store(pre_ptr + row * HC + j, pre)
+-    post = 2.0 * tl.sigmoid(a_post * rsqrt * s1 + tl.load(base_ptr + HC + j))
++    post = 2.0 * tl.sigmoid(a_post * rsqrt * s1 + b_post)
+     tl.store(post_ptr + row * HC + j, post)
+ 
+-    comb = a_comb * rsqrt * s2 + tl.load(base_ptr + 2 * HC + jj * HC + kk)
+-    comb = tl.exp(comb - tl.max(comb, axis=1)[:, None])
+-    comb = comb / tl.sum(comb, axis=1)[:, None] + EPS
+-    comb = comb / (tl.sum(comb, axis=0)[None, :] + EPS)
++    # the 4x4 sinkhorn runs replicated REP times, one element per lane: every row / column sum stays
++    # inside a lane group of one wave (no LDS round trip, no barrier), one reciprocal per lane and step
++    zero3 = tl.zeros([REP, HC, HC], dtype=tl.float32)
++    comb = tl.reshape(a_comb * rsqrt * s2 + b_comb, (HC, HC))[None, :, :] + zero3
++    comb = tl.exp(comb - tl.max(comb, axis=2)[:, :, None])
++    comb = comb * _hc_rcp(tl.sum(comb, axis=2))[:, :, None] + EPS
++    comb = comb * _hc_rcp(tl.sum(comb, axis=1) + EPS)[:, None, :]
+     for _ in tl.static_range(ITERS - 1):
+-        comb = comb / (tl.sum(comb, axis=1)[:, None] + EPS)
+-        comb = comb / (tl.sum(comb, axis=0)[None, :] + EPS)
++        comb = comb * _hc_rcp(tl.sum(comb, axis=2) + EPS)[:, :, None]
++        comb = comb * _hc_rcp(tl.sum(comb, axis=1) + EPS)[:, None, :]
++    rr = tl.arange(0, REP)[:, None, None]
++    comb = tl.sum(tl.where(rr == 0, comb, 0.0), axis=0)
+     tl.store(comb_ptr + row * HC * HC + jj * HC + kk, comb)
+ 
+ 
++def _hc_sinkhorn_rep(num_warps: int) -> int:
++    """Copies of the 4x4 sinkhorn tile that give every lane of the launch one element."""
++    return num_warps * 64 // 16
++
++
++def _hc_slice_blocks(num_slices: int) -> Tuple[int, int]:
++    """(SLICES_A, SLICES_B): a power-of-two block and a power-of-two (masked if short) rest."""
++    a = triton.next_power_of_2(num_slices)
++    if a != num_slices:
++        a //= 2
++    rest = num_slices - a
++    return a, (triton.next_power_of_2(rest) if rest else 0)
++
++
+ @triton.jit
+ def _hc_mix_reduce_sinkhorn_vec_kernel(
+     part_mix_ptr,
+     part_sq_ptr,
+-    scratch_ptr,
+     scale_ptr,
+     base_ptr,
+     pre_ptr,
+@@ -147,16 +172,17 @@ def _hc_mix_reduce_sinkhorn_vec_kernel(
+     MIX: tl.constexpr,
+     HC: tl.constexpr,
+     NUM_SLICES: tl.constexpr,
+-    SLICES_PAD: tl.constexpr,
++    SLICES_A: tl.constexpr,
++    SLICES_B: tl.constexpr,
+     ITERS: tl.constexpr,
+     EPS: tl.constexpr,
++    REP: tl.constexpr,
+ ):
+     """One program per row of _hc_mix_reduce_sinkhorn_row."""
+     _hc_mix_reduce_sinkhorn_row(
+         tl.program_id(0),
+         part_mix_ptr,
+         part_sq_ptr,
+-        scratch_ptr,
+         scale_ptr,
+         base_ptr,
+         pre_ptr,
+@@ -168,9 +194,11 @@ def _hc_mix_reduce_sinkhorn_vec_kernel(
+         MIX=MIX,
+         HC=HC,
+         NUM_SLICES=NUM_SLICES,
+-        SLICES_PAD=SLICES_PAD,
++        SLICES_A=SLICES_A,
++        SLICES_B=SLICES_B,
+         ITERS=ITERS,
+         EPS=EPS,
++        REP=REP,
+     )
+ 
+ 
+@@ -189,7 +217,6 @@ def _rmsnorm_sinkhorn_kernel(
+     eps,
+     part_mix_ptr,
+     part_sq_ptr,
+-    scratch_ptr,
+     scale_ptr,
+     base_ptr,
+     pre_ptr,
+@@ -207,17 +234,19 @@ def _rmsnorm_sinkhorn_kernel(
+     MIX: tl.constexpr,
+     HC: tl.constexpr,
+     NUM_SLICES: tl.constexpr,
+-    SLICES_PAD: tl.constexpr,
++    SLICES_A: tl.constexpr,
++    SLICES_B: tl.constexpr,
+     ITERS: tl.constexpr,
+     EPS: tl.constexpr,
++    REP: tl.constexpr,
+ ):
+-    """Grid (M + m,): programs [0, M) run rmsnorm_fake_quant_row on the norm's rows, programs
+-    [M, M + m) _hc_mix_reduce_sinkhorn_row on the pending boundary's rows; each row keeps its
+-    standalone kernel's arithmetic (same tiles, same warps)."""
++    """Grid (m + M,): programs [0, m) run _hc_mix_reduce_sinkhorn_row on the pending boundary's
++    rows (the longer rows start first), programs [m, m + M) rmsnorm_fake_quant_row on the norm's
++    rows; each row keeps its standalone kernel's arithmetic (same tiles, same warps)."""
+     pid = tl.program_id(0)
+-    if pid < M:
++    if pid >= m:
+         rmsnorm_fake_quant_row(
+-            pid.to(tl.int64),
++            (pid - m).to(tl.int64),
+             x_ptr,
+             w_ptr,
+             x_ptr,
+@@ -240,10 +269,9 @@ def _rmsnorm_sinkhorn_kernel(
+         )
+     else:
+         _hc_mix_reduce_sinkhorn_row(
+-            pid - M,
++            pid,
+             part_mix_ptr,
+             part_sq_ptr,
+-            scratch_ptr,
+             scale_ptr,
+             base_ptr,
+             pre_ptr,
+@@ -255,9 +283,11 @@ def _rmsnorm_sinkhorn_kernel(
+             MIX=MIX,
+             HC=HC,
+             NUM_SLICES=NUM_SLICES,
+-            SLICES_PAD=SLICES_PAD,
++            SLICES_A=SLICES_A,
++            SLICES_B=SLICES_B,
+             ITERS=ITERS,
+             EPS=EPS,
++            REP=REP,
+         )
+ 
+ 
+@@ -280,12 +310,10 @@ def hc_mix_reduce_sinkhorn_vec(
+ ) -> None:
+     """Reduce the [num_slices, m, mix] partials and run the sinkhorn into pre/post/comb."""
+     m = part_sq.shape[1]
+-    # layout round trip for the reduce + sinkhorn row (see its docstring)
+-    scratch = torch.empty((m, 32), dtype=torch.float32, device=part_mix.device)
++    slices_a, slices_b = _hc_slice_blocks(num_slices)
+     _hc_mix_reduce_sinkhorn_vec_kernel[(m,)](
+         part_mix,
+         part_sq,
+-        scratch,
+         hc_scale.float().contiguous(),
+         hc_base.float().contiguous(),
+         pre,
+@@ -297,9 +325,11 @@ def hc_mix_reduce_sinkhorn_vec(
+         MIX=mix,
+         HC=hc_mult,
+         NUM_SLICES=num_slices,
+-        SLICES_PAD=triton.next_power_of_2(num_slices),
++        SLICES_A=slices_a,
++        SLICES_B=slices_b,
+         ITERS=sinkhorn_iters,
+         EPS=hc_eps,
++        REP=_hc_sinkhorn_rep(_HC_SINKHORN_NUM_WARPS),
+         num_warps=_HC_SINKHORN_NUM_WARPS,
+     )
+ 
+@@ -340,8 +370,6 @@ class HcCoefficients:
+         self._pre = torch.empty(m, hc_mult, dtype=torch.float32, device=dev)
+         self._post = torch.empty(m, hc_mult, dtype=torch.float32, device=dev)
+         self._comb = torch.empty(m, hc_mult, hc_mult, dtype=torch.float32, device=dev)
+-        # layout round trip for the reduce + sinkhorn row (see its docstring)
+-        self.scratch = torch.empty((m, 32), dtype=torch.float32, device=dev)
+         self.materialized = m == 0
+ 
+     def materialize(self) -> None:
+@@ -433,7 +461,8 @@ def rmsnorm_with_sinkhorn(
+     m = 0 if coefficients.materialized else M
+     coefficients.materialized = True
+     CHUNK = rmsnorm_row_chunk(K)
+-    _rmsnorm_sinkhorn_kernel[(M + m,)](
++    slices_a, slices_b = _hc_slice_blocks(coefficients.num_slices)
++    _rmsnorm_sinkhorn_kernel[(m + M,)](
+         x,
+         weight,
+         out_fq if out_fq is not None else x,
+@@ -447,7 +476,6 @@ def rmsnorm_with_sinkhorn(
+         eps,
+         coefficients.part_mix,
+         coefficients.part_sq,
+-        coefficients.scratch,
+         coefficients.hc_scale,
+         coefficients.hc_base,
+         coefficients._pre,
+@@ -465,9 +493,11 @@ def rmsnorm_with_sinkhorn(
+         MIX=coefficients.mix,
+         HC=coefficients.hc_mult,
+         NUM_SLICES=coefficients.num_slices,
+-        SLICES_PAD=triton.next_power_of_2(coefficients.num_slices),
++        SLICES_A=slices_a,
++        SLICES_B=slices_b,
+         ITERS=coefficients.sinkhorn_iters,
+         EPS=coefficients.hc_eps,
++        REP=_hc_sinkhorn_rep(_HC_SINKHORN_NUM_WARPS),
+         num_warps=_HC_SINKHORN_NUM_WARPS,
+     )
+     return quant, out_norm
+-- 
+2.43.0
+

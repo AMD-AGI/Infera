@@ -1,0 +1,30 @@
+From a98d5ccfba351b16151320a0e7ce8c8ec69ff4e6 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 17:31:45 +0000
+Subject: [PATCH 06/15] iter-7: [gate edits=0 pass=True end=candidate_submitted
+ turns=35 mean_case_speed
+
+---
+ gemm_decode.py | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index bf8c787..9298cbf 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -127,8 +127,10 @@ _RING_ROWS = {
+         240: (64, 64, 128, 4, 4, 1, 16, True, 0, 0, 0, 1),
+     },
+     (4608, 5120): {  # gate_up: three 64-row M-blocks x 72 N-blocks, every M-block of a panel on one XCD
+-        132: (64, 64, 128, 6, 4, 1, 16, True, 0),
+-        144: (64, 64, 128, 5, 4, 1, 16, True, 0),
++        **_rows((132, 144, 156, 168), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 1, 1)),
++    },
++    (5120, 8192): {  # wo_b: three 64-row M-blocks x 80 N-blocks, uniform weight and paired activation scales
++        **_rows((132, 144, 156, 168), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 1, 1)),
+     },
+ }
+ 
+-- 
+2.43.0
+

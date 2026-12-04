@@ -1,0 +1,1501 @@
+From 426a60fdc8d850afe096110f4c6d90552ea2cdb8 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 15:48:06 +0000
+Subject: [PATCH] round-2 start: dsv41_indexer_decode round-1 best (9 patches
+ from /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/final_20261203)
+
+---
+ .../mqa_logits/pa_mqa_logits_fp4_rowgroup.py  | 348 ++++++++++++++++-
+ indexer_decode.py                             |  69 +++-
+ .../attention/dsv4/candidate_blocks_hip.py    | 359 ++++++++++++++++--
+ .../ops/attention/dsv4/fp4_indexer_hip.py     | 191 +++++++++-
+ 4 files changed, 913 insertions(+), 54 deletions(-)
+
+diff --git a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+index 4e953cc..78c3ed8 100644
+--- a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
++++ b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+@@ -74,6 +74,8 @@ DEFAULT_NUM_WARPS = 8
+ # Store offset (f32 elements) past every row's window. The store scales it to
+ # bytes in 32 bits, so 4x it has to stay below 2**31 or it wraps into the row.
+ _DROPPED_KEY = 1 << 28
++# cand_ident: the candidate cap (blocks a row), the identity ids' row stride
++CAND_IDENT_BLOCKS = 2048
+ # buffer cache_modifier: nontemporal (streams past the caches)
+ CM_NT = 2
+ SUPPORTED_PAGE_SIZES = (8, 64)
+@@ -320,6 +322,11 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+     wave_min_steps: int = 2,
+     pages_per_block: int = 1,
+     packed_out: bool = False,
++    uniform_rows: int = 0,
++    block_max: bool = False,
++    cand_ident: bool = False,
++    bm_lens: bool = False,
++    xcd_rows: bool = False,
+ ):
+     """The MQA as a GEMM: M a sequence's query rows (query_start_loc's, any
+     count, 0 included) times the heads, cut into tiles of ``tile_m`` (whole
+@@ -329,7 +336,28 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+     ``rows_per_wave`` rows a wave. ``pages_per_block``: a block-table entry
+     names that many consecutive pages (its first's id divided by it).
+     ``packed_out``: row r's logits at element ``out_offsets[r]`` of a flat out
+-    rather than at ``r * stride_out``."""
++    rather than at ``r * stride_out``. ``uniform_rows`` > 0: sequence b is rows
++    b * uniform_rows .. + uniform_rows - 1, query_start_loc not read.
++    ``block_max`` (lane-major pages, plane output): also each row's maxima over
++    the 8-key blocks below its bound, f32 at off_ptr, rows
++    `block_max_stride(stride_out)` apart (the block holding the bound may
++    include keys past it).
++    ``cand_ident`` (uniform rows, plane output): also the identity candidate
++    blocks of a table of at most CAND_IDENT_BLOCKS 8-key blocks, from the
++    lengths at qsl_ptr (not otherwise read): at off_ptr one i32 buffer, ids
++    [rows, CAND_IDENT_BLOCKS] (j below cdiv(len, 8), else -1), then
++    compact_lens [rows] (min(cdiv(len, 8), CAND_IDENT_BLOCKS) * 8), then a zero
++    compact page table [rows]; every element has one writer, spread over the
++    grid's threads after their walks.
++    ``bm_lens`` (block_max, uniform rows): a candidate selection's lengths at
++    qsl_ptr; the block holding a row's newest position (len - 1) // 8 is
++    written +inf by the wave storing that step's maxima, and after the maxima
++    ([rows, block_max_stride] f32) the i32 block_lens (cdiv(len, 8)),
++    compact_lens (min(block_lens, CAND_IDENT_BLOCKS) * 8) and a zero compact
++    page table, [rows] each.
++    ``xcd_rows`` (per-row tables): workgroup ids taken XCD-contiguous (ids
++    equal mod 8 share an XCD), so a row's runs and its neighbour rows' share
++    one XCD's L2 rather than every XCD's."""
+     assert page_size in SUPPORTED_PAGE_SIZES, page_size
+     assert heads % MFMA_M == 0 and heads // MFMA_M <= 8, heads
+     assert head_dim % 128 == 0, head_dim
+@@ -353,6 +381,15 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+     # one row a wave off per-row tables (a candidate layer)
+     per_row_tables = lane_major and rows == tile_rows == 1
+     interleave = not per_row_tables
++    if block_max:
++        # a step's 64 keys are 8 whole blocks, lane (g, l) key 4 l + g
++        assert lane_major and not packed_out and not per_row_tables
++    if cand_ident:
++        assert uniform_rows > 0 and not packed_out and not block_max
++    if bm_lens:
++        assert block_max and uniform_rows > 0
++    if xcd_rows:
++        assert per_row_tables
+     # steps a wave's walk takes to read depth (not shallow_depth) steps ahead
+     deep_walk = _DEEP_WALK_LIGHT if rows * heads <= 128 else _DEEP_WALK
+     # a workgroup's least quota: wave_min_steps for each of its streams
+@@ -375,7 +412,9 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+     def pa_mqa_logits_fp4_rowgroup_kernel(
+         # rows: query_start_loc[B]
+         out_ptr: fx.Int64,  # [rows, stride_out] f32, or flat when packed_out
+-        off_ptr: fx.Int64,  # [rows] i32 each row's first element (packed_out)
++        # [rows] i32 each row's first element (packed_out), or the block maxima
++        # [rows, block_max_stride(stride_out)] f32 (block_max)
++        off_ptr: fx.Int64,
+         q_ptr: fx.Int64,  # [rows, H, D / 2] u8
+         qs_ptr: fx.Int64,  # [rows, K_TILES, 4, 16, qs_pad] u8
+         kv_ptr: fx.Int64,  # [num_pages, kv_page] u8
+@@ -398,12 +437,22 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+         args_read = _read_all(
+             out_ptr, q_ptr, qs_ptr, kv_ptr, kvs_ptr, bt_ptr, w_ptr, ends_ptr,
+             qsl_ptr, stride_out, weight_scale, last_page, batch,
+-            base_slots, max_steps, *((off_ptr,) if packed_out else ()),
++            base_slots, max_steps,
++            *((off_ptr,) if packed_out or block_max or cand_ident else ()),
+         )  # fmt: skip
+         tid = gpu.thread_idx.x
+         # (one allocator a kernel: the workgroup's shared assignment and rows)
+         smem = fx.SharedAllocator() if num_warps > 1 else None
+         slot = fx.Int32(gpu.block_idx.x) + args_read
++        if fx.const_expr(xcd_rows):
++            # XCD x (ids x mod 8) takes the x-th contiguous run of slots: a
++            # bijection for any grid
++            xcd = slot & fx.Int32(7)
++            slot = (
++                xcd * (base_slots >> 3)
++                + fx.min(xcd, base_slots & fx.Int32(7))
++                + (slot >> 3)
++            )
+ 
+         def _uniform(v):
+             return fx.Int32(rocdl.readfirstlane(T.i32, fx.Int32(v)))
+@@ -528,6 +577,11 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+         def seq_shape(seq):
+             """(row count, length) of sequence seq: its rows and its last
+             row's bound, 0 for a sequence of no rows."""
++            if fx.const_expr(uniform_rows > 0):
++                last = fx.Int32(
++                    ends_bt[seq * fx.Int32(uniform_rows) + fx.Int32(uniform_rows - 1)]
++                )
++                return fx.Int32(uniform_rows), last
+             first = fx.Int32(qsl_bt[seq])
+             end = fx.Int32(qsl_bt[seq + fx.Int32(1)])
+             last = fx.Int32(ends_bt[fx.max(end - 1, fx.Int32(0))])
+@@ -600,8 +654,10 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+         def seq_rows(seq, tile):
+             """(first row, rows from it) of M tile ``tile`` of sequence seq
+             among the flattened rows."""
+-            first = fx.Int32(qsl_bt[seq])
+             base = tile * fx.Int32(tile_rows)
++            if fx.const_expr(uniform_rows > 0):
++                return seq * fx.Int32(uniform_rows) + base, fx.Int32(uniform_rows) - base
++            first = fx.Int32(qsl_bt[seq])
+             return first + base, fx.Int32(qsl_bt[seq + fx.Int32(1)]) - first - base
+ 
+         def row_of(first, count, n):
+@@ -814,18 +870,23 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+                 )
+                 for h in range(2)
+             ]
++            # Several row groups: each group's first wave stages the static
++            # split's rows now, with the lengths, and restages after the choice
++            # only when it differs (the rows' round trip off the work choice)
++            spec_groups = streams > 1 and row_groups > 1
+             if warp == fx.Int32(0):
+                 chunk0_w = lane_steps()
+-                if fx.const_expr(row_groups == 1):
++                if fx.const_expr(row_groups == 1 or spec_groups):
+                     # (after the lengths: they are what the choice waits on)
+                     rows_guess = read_rows(b_st, fx.Int32(0))
+                 b_w, t_w, s0_w, s_hi_w, deep_w, mult_w = choose_work(
+                     slot, chunk0_w, b_st
+                 )
+-                if fx.const_expr(row_groups == 1):
++                if fx.const_expr(row_groups == 1 or spec_groups):
+                     # (staged before the branch, or LLVM merges the two reads
+                     # into one issued after the choice)
+                     stage_rows(rows_guess)
++                if fx.const_expr(row_groups == 1):
+                     if (b_w != b_st) | (t_w != fx.Int32(0)):
+                         stage_rows(read_rows(b_w, t_w))
+                 for h, vals in enumerate(
+@@ -834,6 +895,9 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+                     work_reg = fx.make_rmem_tensor(4, fx.Int32)
+                     work_reg.store(fx.Vector.from_elements(vals, dtype=fx.Int32))
+                     fx.copy(work_copy, work_reg, work_views[h])
++            if fx.const_expr(spec_groups):
++                if (warp != fx.Int32(0)) & (warp < fx.Int32(row_groups)):
++                    stage_rows(read_rows(b_st, fx.Int32(0)))
+             _lds_barrier()
+             work = []
+             for h in range_constexpr(2):
+@@ -867,8 +931,10 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+             # streams times the requests on the memory system as a launch starts:
+             # V4.1 6 rows a sequence at 1K keys, a wave's start 4.2 -> ~2.3 us)
+             # (one row group: staged with the work assignment, above)
++            # (staged with the work assignment unless the choice moved them)
+             if fx.const_expr(streams > 1 and row_groups > 1):
+-                stage_group_rows(b, tile)
++                if (b != b_st) | (tile != fx.Int32(0)):
++                    stage_group_rows(b, tile)
+ 
+             mfma_atom = fx.make_mma_atom(
+                 fx.rocdl.cdna4.MFMA_Scale(
+@@ -1110,6 +1176,96 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+                         )
+                     )
+ 
++                # Block maxima: one window over the wave's live rows (rows past its
++                # sequence's count are past num_records). Folded two rows a
++                # permlane32 swap and two row pairs a permlane16 swap, a register
++                # ends with a row in each 16-lane group: lane (k, l) holds block
++                # l >> 1 of row bm_rows[q][k] (lanes l, l ^ 1 store the same value).
++                bm_groups = []
++                if fx.const_expr(block_max):
++                    bm_atom = fx.make_copy_atom(fx.rocdl.BufferCopy32b(0), 1)
++                    bm_stride = ((stride_out + fx.Int32(STEP_KEYS - 1)) >> 6) << 3
++                    live = fx.min(fx.max(count_b - n0, fx.Int32(0)), fx.Int32(rows))
++                    bm_records = live * bm_stride
++                    bm_win = fx.rocdl.make_buffer_tensor(
++                        fx.make_view(
++                            fx.inttoptr(
++                                fx.PointerType.get(T.f32, fx.AddressSpace.Global, 4),
++                                off_ptr + fx.Int64(row0) * fx.Int64(bm_stride) * 4,
++                            ),
++                            fx.make_layout((bm_records, 1), (1, 1)),
++                        ),
++                        max_size=False,
++                        num_records_bytes=bm_records * fx.Int32(4),
++                    )
++                    if fx.const_expr(bm_lens):
++                        n_rows_bm = batch * fx.Int32(uniform_rows)
++                        sel_bt = _addr_i32_buffer(qsl_ptr, records=n_rows_bm * fx.Int32(4))
++                    pairs = [
++                        (r, min(r + 1, rows - 1)) for r in range(0, rows, 2)
++                    ]
++                    for j in range_constexpr(0, len(pairs), 2):
++                        pa = pairs[j]
++                        pb = pairs[min(j + 1, len(pairs) - 1)]
++                        # k = 0..3: rows pa[0], pb[0], pa[1], pb[1]
++                        rk = [pa[0], pb[0], pa[1], pb[1]]
++                        k = lane >> 4
++                        row_k = (k == fx.Int32(0)).select(
++                            fx.Int32(rk[0]),
++                            (k == fx.Int32(1)).select(
++                                fx.Int32(rk[1]),
++                                (k == fx.Int32(2)).select(
++                                    fx.Int32(rk[2]), fx.Int32(rk[3])
++                                ),
++                            ),
++                        )
++                        # the lane's block of a step minus the row's newest block
++                        # (a row past the launch's reads length 0: never 0)
++                        newest = fx.Int32(-1)
++                        if fx.const_expr(bm_lens):
++                            newest = (
++                                fx.Int32(sel_bt[row0 + row_k]) - fx.Int32(1)
++                            ) >> 3
++                        bm_groups.append(
++                            (pa, pb, row_k * bm_stride + (l >> 1), (l >> 1) - newest)
++                        )
++
++                def store_block_max(totals, st):
++                    """The step's 8-key block maxima of every row (block b of a step
++                    is lanes 16 g + 2 b + {0, 1}): an f32 max (logits can be
++                    negative) over the 4 groups, then lane ^ 1 (within a group, so
++                    once a register of folded rows). Lanes past a row's bound feed
++                    only the block holding the bound and later."""
++                    m = totals
++                    folded = {}
++                    for pa, pb, _, _ in bm_groups:
++                        for pr in (pa, pb):
++                            if pr not in folded:
++                                x, y = _permlane_swap(
++                                    rocdl.permlane32_swap, m[pr[0]], m[pr[1]]
++                                )
++                                folded[pr] = _vop("v_max_f32 $0, $1, $2", x, y)
++                    step_blk = st * fx.Int32(STEP_KEYS // 8)
++                    for pa, pb, lane_off, rel in bm_groups:
++                        x, y = _permlane_swap(
++                            rocdl.permlane16_swap, folded[pa], folded[pb]
++                        )
++                        q = _vop("v_max_f32 $0, $1, $2", x, y)
++                        q = _vop(
++                            "v_max_f32 $0, $1, $2",
++                            q,
++                            _lane_xor(q.bitcast(fx.Int32), 1).bitcast(fx.Float32),
++                        )
++                        if fx.const_expr(bm_lens):
++                            q = (rel + step_blk == fx.Int32(0)).select(
++                                fx.Float32(float("inf")), q
++                            )
++                        reg = fx.make_rmem_tensor(1, fx.Float32)
++                        reg.store(fx.Vector.from_elements([q], dtype=fx.Float32))
++                        fx.copy(
++                            bm_atom, reg, fx.slice(bm_win, (lane_off + step_blk, None))
++                        )
++
+                 zero4 = fx.full(4, 0.0, fx.Float32)
+ 
+                 def tile_mfmas(kv, kvs, nt):
+@@ -1186,6 +1342,7 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+                         key = st * fx.Int32(STEP_KEYS) + l * 4 + g
+                     else:
+                         key = st * fx.Int32(STEP_KEYS) + g * MFMA_N + l
++                    totals = []
+                     for r in range_constexpr(rows):
+                         p = [per_tile[nt][r] for nt in range(TILES)]
+                         x, y = _permlane_swap(rocdl.permlane32_swap, p[0], p[2])
+@@ -1195,6 +1352,9 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+                         x, y = _permlane_swap(rocdl.permlane16_swap, lo, hi)
+                         total = _add(x, y)  # group g: tile g
+                         store_logit(out_wins[r], key, total)
++                        totals.append(total)
++                    if fx.const_expr(block_max):
++                        store_block_max(totals, st)
+ 
+                 # whole trips in the loop, the last count % depth steps after it: a
+                 # trip's steps past the walk would be computed and dropped
+@@ -1287,10 +1447,72 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+             else:
+                 walk(shallow_depth)
+ 
++        if fx.const_expr(bm_lens):
++            # the selection's lengths, after the maxima: one writer a row
++            n_rows = batch * fx.Int32(uniform_rows)
++            t0 = fx.Int32(gpu.block_idx.x) * fx.Int32(num_warps * WARP_SIZE) + fx.Int32(tid)
++            if t0 < n_rows:
++                lens_bt = _addr_i32_buffer(qsl_ptr)
++                nb_r = (fx.Int32(lens_bt[t0]) + fx.Int32(7)) >> 3
++                stride_bm = ((stride_out + fx.Int32(STEP_KEYS - 1)) >> 6) << 3
++                lens_addr = (
++                    off_ptr + fx.Int64(n_rows) * fx.Int64(stride_bm) * 4 + fx.Int64(t0) * 4
++                )
++                for h, v in enumerate(
++                    (nb_r, fx.min(nb_r, fx.Int32(CAND_IDENT_BLOCKS)) * fx.Int32(8), fx.Int32(0))
++                ):
++                    fx.generic_store(
++                        fx.inttoptr(
++                            fx.PointerType.get(T.i32, fx.AddressSpace.Global, 4),
++                            lens_addr + fx.Int64(n_rows) * (4 * h),
++                        ),
++                        v,
++                    )
++
++        if fx.const_expr(cand_ident):
++            # Identity candidates: 4 ids a thread-step (one dwordx4 store), the
++            # grid's threads striding over every row's CAND_IDENT_BLOCKS ids
++            n_rows = batch * fx.Int32(uniform_rows)
++            quads = n_rows * fx.Int32(CAND_IDENT_BLOCKS // 4)
++            lens_bt = _addr_i32_buffer(qsl_ptr)
++            n_threads = base_slots * fx.Int32(num_warps * WARP_SIZE)
++            t0 = fx.Int32(gpu.block_idx.x) * fx.Int32(num_warps * WARP_SIZE) + fx.Int32(tid)
++            for i in range(t0, quads, n_threads):
++                r = i >> ((CAND_IDENT_BLOCKS // 4).bit_length() - 1)
++                j0 = (i & fx.Int32(CAND_IDENT_BLOCKS // 4 - 1)) << 2
++                nb = (fx.Int32(lens_bt[r]) + fx.Int32(7)) >> 3
++                ids4 = [
++                    (j0 + fx.Int32(c) < nb).select(j0 + fx.Int32(c), fx.Int32(-1))
++                    for c in range(4)
++                ]
++                fx.generic_store(
++                    fx.inttoptr(
++                        fx.PointerType.get(T.i32, fx.AddressSpace.Global, 16),
++                        off_ptr + fx.Int64(i) * 16,
++                    ),
++                    fx.Vector.from_elements(ids4, dtype=fx.Int32),
++                )
++            if t0 < n_rows:
++                nb_r = (fx.Int32(lens_bt[t0]) + fx.Int32(7)) >> 3
++                lens_addr = off_ptr + fx.Int64(quads) * 16 + fx.Int64(t0) * 4
++                fx.generic_store(
++                    fx.inttoptr(
++                        fx.PointerType.get(T.i32, fx.AddressSpace.Global, 4), lens_addr
++                    ),
++                    fx.min(nb_r, fx.Int32(CAND_IDENT_BLOCKS)) * fx.Int32(8),
++                )
++                fx.generic_store(
++                    fx.inttoptr(
++                        fx.PointerType.get(T.i32, fx.AddressSpace.Global, 4),
++                        lens_addr + fx.Int64(n_rows) * 4,
++                    ),
++                    fx.Int32(0),
++                )
++
+     return pa_mqa_logits_fp4_rowgroup_kernel, row_groups
+ 
+ 
+-@lru_cache(maxsize=64)
++@lru_cache(maxsize=256)
+ def compile_pa_mqa_logits_fp4_rowgroup(
+     *,
+     page_size: int,
+@@ -1309,6 +1531,11 @@ def compile_pa_mqa_logits_fp4_rowgroup(
+     wave_min_steps: int,
+     pages_per_block: int,
+     packed_out: bool = False,
++    uniform_rows: int = 0,
++    block_max: bool = False,
++    cand_ident: bool = False,
++    bm_lens: bool = False,
++    xcd_rows: bool = False,
+ ):
+     kfn, row_groups = build_pa_mqa_logits_fp4_rowgroup_module(
+         page_size=page_size,
+@@ -1327,6 +1554,11 @@ def compile_pa_mqa_logits_fp4_rowgroup(
+         wave_min_steps=wave_min_steps,
+         pages_per_block=pages_per_block,
+         packed_out=packed_out,
++        uniform_rows=uniform_rows,
++        block_max=block_max,
++        cand_ident=cand_ident,
++        bm_lens=bm_lens,
++        xcd_rows=xcd_rows,
+     )
+     block_threads = num_warps * WARP_SIZE
+ 
+@@ -1363,6 +1595,13 @@ def compile_pa_mqa_logits_fp4_rowgroup(
+     return launch_pa_mqa_logits_fp4_rowgroup, row_groups
+ 
+ 
++def block_max_stride(stride_out: int) -> int:
++    """Row stride (elements) of the block maxima beside a plane of row stride
++    ``stride_out``: its 8-key blocks, padded to whole 64-key steps (a step past a
++    row's bound may write its blocks)."""
++    return ((stride_out + STEP_KEYS - 1) // STEP_KEYS) * (STEP_KEYS // 8)
++
++
+ def default_rows_per_wave(
+     tile_rows: int, heads: int, tiles: int, max_seq_len: int
+ ) -> int:
+@@ -1493,6 +1732,22 @@ def default_workgroups(
+     return max(tiles, min(ctas, tiles * max(1, steps // (streams * 2))))
+ 
+ 
++def _walk_bound(
++    tiles: int, workgroups: int, max_seq_len: int, streams: int, wave_min_steps: int
++) -> int:
++    """An upper bound on the per-wave walk the kernel's choose_work measures
++    against deep_walk (page 64, interleaved), from the shape alone: at most
++    ``tiles`` live tiles of at most max_seq_len's steps. The balanced share's
++    quota is at most ceil(total / (grid - tiles)) (pick_quota's hi), never
++    under wave_min_steps a stream; the static split is kept only within
++    _STATIC_SLACK steps of ceil(ceil(total / grid) / streams)."""
++    steps = max(1, -(-max_seq_len // STEP_KEYS))
++    total = tiles * steps
++    hi = max(-(-total // max(workgroups - tiles, 1)), wave_min_steps * streams)
++    dyn = -(-(-(-total // workgroups)) // streams)
++    return max(-(-hi // streams), dyn + _STATIC_SLACK)
++
++
+ # Query rows an M tile may hold (tile_m = rows x heads, a row's heads in one
+ # tile): a sequence's rows fill tiles of the largest tier, a launch of fewer
+ # rows a sequence takes the smallest tier that holds them all.
+@@ -1515,6 +1770,8 @@ class Fp4MqaPlan:
+     depth          steps of keys in flight per wave (shallow_depth, if any, on
+                    short walks)
+     kv_nt / out_nt nontemporal key loads / logit stores
++    xcd_rows       per-row tables: a row's runs, and its neighbours', on one
++                   XCD (see build_pa_mqa_logits_fp4_rowgroup_module)
+     """
+ 
+     heads: int
+@@ -1530,6 +1787,7 @@ class Fp4MqaPlan:
+     shallow_depth: int | None
+     wave_min_steps: int = 2
+     out_nt: bool = False
++    xcd_rows: bool = False
+ 
+ 
+ @lru_cache(maxsize=1024)
+@@ -1587,6 +1845,13 @@ def make_fp4_mqa_plan(
+         depth = _SHALLOW_DEPTH
+     elif depth is None:
+         depth, shallow_depth = _DEEP_DEPTH, _SHALLOW_DEPTH
++        if _walk_bound(
++            tiles, max(workgroups, tiles), max_seq_len, num_warps // row_groups,
++            wave_min_steps,
++        ) < (_DEEP_WALK_LIGHT if rows * heads <= 128 else _DEEP_WALK):  # fmt: skip
++            # the kernel's deep walk can never be chosen: build the shallow one
++            # alone (one walk, fewer registers; the same keys in flight)
++            depth, shallow_depth = _SHALLOW_DEPTH, None
+     return Fp4MqaPlan(
+         heads=heads,
+         page_size=page_size,
+@@ -1602,9 +1867,20 @@ def make_fp4_mqa_plan(
+         shallow_depth=shallow_depth,
+         wave_min_steps=wave_min_steps,
+         out_nt=out_nt,
++        # one row a wave off per-row tables over a batch of at least
++        # _XCD_ROWS_MIN rows (V4.1 reindex, candidate tables: T = 120 / 144
++        # 38.6 -> 33.4 / 44.1 -> 39.0 us, T = 24 20.1 -> 19.3, T = 6 within 1%)
++        xcd_rows=(
++            page_size < STEP_KEYS and pages_per_block == 1
++            and rows == tile_rows == 1 and num_rows >= _XCD_ROWS_MIN
++        ),
+     )
+ 
+ 
++# Rows of per-row tables from which a row's runs go to one XCD (xcd_rows)
++_XCD_ROWS_MIN = 24
++
++
+ def flydsl_pa_mqa_logits_fp4_rowgroup(
+     plan: Fp4MqaPlan,
+     q_fp4: torch.Tensor,
+@@ -1613,13 +1889,17 @@ def flydsl_pa_mqa_logits_fp4_rowgroup(
+     kv_scale: torch.Tensor,
+     block_tables: torch.Tensor,
+     weights: torch.Tensor,
+-    query_start_loc: torch.Tensor,
++    query_start_loc: torch.Tensor | None,
+     row_ends: torch.Tensor,
+     *,
+     weight_scale: float = 1.0,
+     out: torch.Tensor | None = None,
+     out_offsets: torch.Tensor | None = None,
+     stream: torch.cuda.Stream | None = None,
++    uniform_rows: int = 0,
++    block_max_out: torch.Tensor | None = None,
++    cand_ident_out: torch.Tensor | None = None,
++    cand_lens: torch.Tensor | None = None,
+ ) -> torch.Tensor:
+     """Logits of every query row against its sequence's keys, from 8- or
+     64-row pages, as ``plan`` (`make_fp4_mqa_plan`) launches it.
+@@ -1645,13 +1925,44 @@ def flydsl_pa_mqa_logits_fp4_rowgroup(
+                     element out_offsets[r] (each row as long as its bound;
+                     the caller keeps the spans apart). Starts on a 256-byte
+                     boundary store as fast as the plane's rows.
++    block_max_out   [rows, block_max_stride(out.stride(0))] f32 (8-slot pages,
++                    plane out): row r's 8-key block maxima, exact for the
++                    blocks below the one holding its bound; that block and
++                    later ones of its walked steps hold arbitrary values.
++    cand_ident_out  [rows * (CAND_IDENT_BLOCKS + 2)] i32 (uniform rows): the
++                    identity candidate blocks of cand_lens ([rows] i32), see
++                    ``cand_ident`` of the module builder.
+ 
+     Work is shared out by length, a long sequence's M tiles getting more
+     workgroups than a short one's, by each workgroup from the lengths: no
+     launch of its own.
+     """
+     num_rows, heads, half = q_fp4.shape
+-    batch = query_start_loc.shape[0] - 1
++    if uniform_rows > 0:
++        # sequence b is rows b * uniform_rows ..: query_start_loc is not read
++        assert num_rows % uniform_rows == 0, (num_rows, uniform_rows)
++        batch = num_rows // uniform_rows
++        query_start_loc = row_ends
++        if cand_ident_out is not None:
++            # the lengths ride in the query_start_loc slot, unread on uniform rows
++            assert cand_lens.dtype == torch.int32 and cand_lens.is_contiguous()
++            assert cand_lens.shape == (num_rows,) and block_max_out is None
++            assert cand_ident_out.dtype == torch.int32 and cand_ident_out.is_contiguous()
++            assert cand_ident_out.numel() == num_rows * (CAND_IDENT_BLOCKS + 2)
++            assert out_offsets is None
++            query_start_loc = cand_lens
++        elif cand_lens is not None:
++            # block maxima with the selection's lengths (see ``bm_lens``)
++            assert block_max_out is not None
++            assert cand_lens.dtype == torch.int32 and cand_lens.is_contiguous()
++            assert cand_lens.shape == (num_rows,)
++            assert block_max_out.is_contiguous() and block_max_out.shape[0] == num_rows
++            assert block_max_out.untyped_storage().nbytes() >= (
++                block_max_out.numel() + 3 * num_rows
++            ) * 4 + block_max_out.storage_offset() * 4
++            query_start_loc = cand_lens
++    else:
++        batch = query_start_loc.shape[0] - 1
+     head_dim = half * 2
+     assert heads == plan.heads and page_bytes(plan.page_size, head_dim) == (
+         kv_cache[0].numel(),
+@@ -1686,6 +1997,11 @@ def flydsl_pa_mqa_logits_fp4_rowgroup(
+         wave_min_steps=plan.wave_min_steps,
+         pages_per_block=plan.pages_per_block,
+         packed_out=out_offsets is not None,
++        uniform_rows=uniform_rows,
++        block_max=block_max_out is not None,
++        cand_ident=cand_ident_out is not None,
++        bm_lens=cand_lens is not None and block_max_out is not None,
++        xcd_rows=plan.xcd_rows,
+     )
+     if out_offsets is not None:
+         assert out is not None and out.dim() == 1 and out.is_contiguous()
+@@ -1704,12 +2020,22 @@ def flydsl_pa_mqa_logits_fp4_rowgroup(
+         assert out.shape[0] >= num_rows and out.shape[1] >= plan.max_seq_len
+         assert out.stride(1) == 1
+         stride_out = out.stride(0)
++    if block_max_out is not None:
++        assert out_offsets is None and plan.page_size < STEP_KEYS
++        assert block_max_out.dtype == torch.float32 and block_max_out.stride(1) == 1
++        assert block_max_out.shape[0] >= num_rows
++        assert block_max_out.stride(0) == block_max_stride(stride_out)
++        off_arg = block_max_out.data_ptr()
++    elif cand_ident_out is not None:
++        off_arg = cand_ident_out.data_ptr()
++    else:
++        off_arg = 0 if out_offsets is None else out_offsets.data_ptr()
+     for t in (q_fp4, q_scale):
+         assert t.is_contiguous(), "the kernel addresses its operands as dense"
+     _run_compiled(
+         launcher,
+         out.data_ptr(),
+-        0 if out_offsets is None else out_offsets.data_ptr(),
++        off_arg,
+         q_fp4.data_ptr(),
+         q_scale.data_ptr(),
+         kv_cache.data_ptr(),
+diff --git a/indexer_decode.py b/indexer_decode.py
+index aad48cf..c4e7a37 100644
+--- a/indexer_decode.py
++++ b/indexer_decode.py
+@@ -10,7 +10,12 @@ and top-k may be fused (logits never need to be materialized). Outputs, in order
+ (page_indices / raw_indices) then the tensors it returns (CandidateBlocks fields). Today: FlyDSL
+ pa_mqa_logits_fp4(_rowgroup) (aiter/ops/flydsl/kernels/mqa_logits/) via sglang fp4_indexer_hip.py, Triton block
+ scores + JIT HIP top-k v2 via sglang candidate_blocks_hip.py. Editable: this file and those files in this checkout
+-(the JIT HIP top-k .cuh sources are not in this checkout).
++(the JIT HIP top-k .cuh sources are not in this checkout). On the candidate-source layer with rows wider than the
++candidate cap (2048 blocks of 8), the full top-512 runs on the gathered compact candidate row (the same set: every
++top-512 position lies in a kept block) instead of the whole context. When the chain's candidate selection takes
++8-position blocks, the row-group logits kernel also writes the block maxima, so the selection does not re-read the
++logits plane; that launch also writes the selection's lengths and each row's newest-block +inf (above the
++candidate cap) or the identity candidate blocks (at or below it), so the selection launches no fixup kernel.
+ """
+ import importlib
+ import importlib.abc
+@@ -70,16 +75,74 @@ def _sub(v, logits):
+     return logits if isinstance(v, str) and v == "__LOGITS__" else v
+ 
+ 
++def _is_logits(v):
++    return isinstance(v, str) and v == "__LOGITS__"
++
++
++def _within_candidates(con, args, logits, cand):
++    """Source layer above the candidate cap: the full top-512 of a row lies inside its published
++    candidate blocks (each top element's block max is >= the 512th value, so at most 512 blocks plus
++    the forced newest one rank above it, well within the 2048 kept), so the top-k runs on the compact
++    candidate row instead of the whole context. None when the call is not that shape."""
++    if (cand is None or con["fn"] != "topk_transform_paged_hip" or con["kwargs"] or len(args) != 6
++            or not _is_logits(con["args"][0])):
++        return None
++    scores, seq_lens, page_table, page_indices, page_size, raw_indices = args
++    if (page_table is None or page_indices.shape[1] != 512 or seq_lens.shape != (scores.shape[0],)
++            or cand.ids.shape[0] != scores.shape[0] or scores.shape[1] <= cand.ids.shape[1] * cand.block_size):
++        return None
++    _cb.topk_within_candidate_blocks_hip(scores, seq_lens, cand, page_table=page_table, page_size=page_size,
++                                         page_indices=page_indices, raw_indices=raw_indices)
++    return True
++
++
++def _block_select(con):
++    """The candidate selection over the logits in 8-position blocks at the block top-k's k."""
++    kw = con["kwargs"]
++    return (con["fn"] == "select_candidate_blocks_hip" and len(con["args"]) == 2 and _is_logits(con["args"][0])
++            and set(kw) == {"topk_blocks", "block_size"} and kw["topk_blocks"] == 2048 and kw["block_size"] == 8)
++
++
+ def entry(chain):
+     logits = None
++    block_scores = None
++    want_bm = False
++    ident = sel = bm_lens = None
+     if chain["logits"] is not None:
+         lg = chain["logits"]
+-        logits = _FN[lg["fn"]](*lg["args"], **lg["kwargs"])
++        want_bm = (lg["fn"] == "aiter_fp4_paged_mqa_logits" and not lg["args"]
++                   and "block_max" not in lg["kwargs"] and any(_block_select(c) for c in chain["consumers"]))
++        if want_bm:
++            # the selection's lengths: at or below the candidate cap the launch writes
++            # the identity candidates for them instead of block maxima
++            sel = next(c for c in chain["consumers"] if _block_select(c))["args"][1]
++            logits, block_scores = _FN[lg["fn"]](*lg["args"], **lg["kwargs"], block_max=True,
++                                                 candidate_lens=sel if isinstance(sel, torch.Tensor) else None)
++            if isinstance(block_scores, tuple) and len(block_scores) == 3:
++                ident, block_scores = block_scores, None
++            elif isinstance(block_scores, tuple):
++                block_scores, bm_lens = block_scores
++        else:
++            logits = _FN[lg["fn"]](*lg["args"], **lg["kwargs"])
+     outs = []
++    cand = None
+     for con in chain["consumers"]:
+         args = [_sub(a, logits) for a in con["args"]]
+         kwargs = {k: _sub(v, logits) for k, v in con["kwargs"].items()}
+-        ret = _FN[con["fn"]](*args, **kwargs)
++        if want_bm and block_scores is not None and _block_select(con):
++            nb = -(-logits.shape[1] // 8)
++            if block_scores.shape == (logits.shape[0], nb) and nb > 2048:
++                kwargs["block_scores"] = block_scores
++                if bm_lens is not None and con["args"][1] is sel:
++                    kwargs["block_lens"] = bm_lens
++        if want_bm and ident is not None and _block_select(con) and con["args"][1] is sel:
++            kwargs["identity"] = ident
++        ret = None
++        if _within_candidates(con, args, logits, cand) is None:
++            ret = _FN[con["fn"]](*args, **kwargs)
++        if (con["fn"] == "select_candidate_blocks_hip" and con["args"] and _is_logits(con["args"][0])
++                and isinstance(ret, _cb.CandidateBlocks) and ret.block_size == 8):
++            cand = ret
+         for where, key in con["mutated"]:
+             outs.append(args[key] if where == "args" else kwargs[key])
+         _flat(ret, outs)
+diff --git a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+index 8f16f38..eddd756 100644
+--- a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+@@ -3,7 +3,7 @@ top blocks, the top-k within them, and the sorted paged top-k (the HIP side of c
+ 
+ from __future__ import annotations
+ 
+-from typing import List, NamedTuple, Optional
++from typing import List, NamedTuple, Optional, Tuple
+ 
+ import torch
+ import torch.nn.functional as F
+@@ -54,6 +54,8 @@ def topk_transform_paged_sorted(
+ 
+ # Candidate blocks one Triton program reduces; times block_size positions of logits.
+ _LEVEL_ONE_BLOCKS_PER_PROGRAM = 256
++# Kept blocks one gather program copies (a divisor of the 2048-block candidate cap).
++_GATHER_BLOCKS_PER_PROGRAM = 128
+ 
+ 
+ @triton.jit
+@@ -68,14 +70,35 @@ def _candidate_block_scores_kernel(
+     BLOCK_SIZE: tl.constexpr,
+     BLOCKS_PER_PROGRAM: tl.constexpr,
+     FILL_TAIL: tl.constexpr,
++    block_lens_ptr=None,
++    compact_lens_ptr=None,
++    compact_pt_ptr=None,
++    topk_blocks=0,
++    WRITE_LENS: tl.constexpr = False,
++    WHOLE_BLOCKS: tl.constexpr = False,
++    LENS_ONLY: tl.constexpr = False,
+ ):
+     """out[row, blk] = max(logits[row, blk * BLOCK_SIZE : (blk + 1) * BLOCK_SIZE])
+     over the positions < seq_lens[row]; +inf for the block holding the newest
+     position, -inf for blocks past the reach (written only with FILL_TAIL). A
+-    program whose blocks all lie past the reach reads no logits."""
++    program whose blocks all lie past the reach reads no logits. With WRITE_LENS,
++    program (row, 0) also writes the row's block_lens, compact_lens and zero
++    compact page table (see _candidate_lengths_kernel). LENS_ONLY: out already holds
++    the block maxima below the newest block (from the logits kernel): only the
++    lengths and the newest block's +inf, one program a row, no logits read."""
+     row = tl.program_id(0)
+     block0 = tl.program_id(1) * BLOCKS_PER_PROGRAM
+     length = tl.load(seq_lens_ptr + row)
++    if WRITE_LENS:
++        if tl.program_id(1) == 0:
++            nb = (length + (BLOCK_SIZE - 1)) // BLOCK_SIZE
++            tl.store(block_lens_ptr + row, nb)
++            tl.store(compact_lens_ptr + row, tl.minimum(nb, topk_blocks) * BLOCK_SIZE)
++            tl.store(compact_pt_ptr + row, 0)
++    if LENS_ONLY:
++        if length > 0:
++            tl.store(out_ptr + row * out_stride + (length - 1) // BLOCK_SIZE, float("inf"))
++        return
+     blocks = block0 + tl.arange(0, BLOCKS_PER_PROGRAM)
+     in_table = blocks < num_blocks
+     if block0 * BLOCK_SIZE >= length:
+@@ -83,11 +106,22 @@ def _candidate_block_scores_kernel(
+             tl.store(out_ptr + row * out_stride + blocks, float("-inf"), mask=in_table)
+         return
+     cols = blocks[:, None] * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)[None, :]
+-    vals = tl.load(
+-        logits_ptr + row * logits_stride + cols,
+-        mask=(cols < length) & (cols < width),
+-        other=float("-inf"),
+-    )
++    if WHOLE_BLOCKS:
++        # width is a whole number of blocks: a mask uniform within each block keeps the
++        # block one vector load; the newest block's unreachable tail is dropped after it
++        nb_live = tl.minimum(num_blocks, (length + (BLOCK_SIZE - 1)) // BLOCK_SIZE)
++        vals = tl.load(
++            logits_ptr + row * logits_stride + cols,
++            mask=(blocks < nb_live)[:, None],
++            other=float("-inf"),
++        )
++        vals = tl.where(cols < length, vals, float("-inf"))
++    else:
++        vals = tl.load(
++            logits_ptr + row * logits_stride + cols,
++            mask=(cols < length) & (cols < width),
++            other=float("-inf"),
++        )
+     scores = tl.max(vals, axis=1)
+     last = (length - 1) // BLOCK_SIZE
+     scores = tl.where(blocks == last, float("inf"), scores)
+@@ -106,6 +140,7 @@ def _gather_candidate_blocks_kernel(
+     out_stride,
+     BLOCK_SIZE: tl.constexpr,
+     BLOCKS_PER_PROGRAM: tl.constexpr,
++    WHOLE_BLOCKS: tl.constexpr = False,
+ ):
+     """out[row, j * BLOCK_SIZE + t] = logits[row, ids[row, j] * BLOCK_SIZE + t] for
+     the reachable positions of the kept blocks, -inf elsewhere (an id of -1, or a
+@@ -117,11 +152,21 @@ def _gather_candidate_blocks_kernel(
+     ids = tl.load(ids_ptr + row * ids_stride + j)
+     t = tl.arange(0, BLOCK_SIZE)[None, :]
+     cols = ids[:, None] * BLOCK_SIZE + t
+-    vals = tl.load(
+-        logits_ptr + row * logits_stride + cols,
+-        mask=(ids[:, None] >= 0) & (cols < length) & (cols < width),
+-        other=float("-inf"),
+-    )
++    if WHOLE_BLOCKS:
++        # width is a whole number of blocks: a mask uniform within each block keeps it one
++        # vector load, the unreachable tail dropped after it
++        vals = tl.load(
++            logits_ptr + row * logits_stride + cols,
++            mask=((ids >= 0) & (ids < width // BLOCK_SIZE))[:, None],
++            other=float("-inf"),
++        )
++        vals = tl.where(cols < length, vals, float("-inf"))
++    else:
++        vals = tl.load(
++            logits_ptr + row * logits_stride + cols,
++            mask=(ids[:, None] >= 0) & (cols < length) & (cols < width),
++            other=float("-inf"),
++        )
+     tl.store(out_ptr + row * out_stride + j[:, None] * BLOCK_SIZE + t, vals)
+ 
+ 
+@@ -186,6 +231,28 @@ def _candidate_lengths_kernel(
+     )
+ 
+ 
++@triton.jit
++def _identity_candidates_kernel(
++    seq_lens_ptr,
++    ids_ptr,
++    compact_lens_ptr,
++    compact_pt_ptr,
++    ids_stride,
++    topk_blocks,
++    BLOCK_SIZE: tl.constexpr,
++    K_POW2: tl.constexpr,
++):
++    """Every block kept (the table has at most topk_blocks of them): ids = 0 .. block_lens - 1,
++    -1 padded; compact_lens = min(block_lens, topk_blocks) * BLOCK_SIZE; compact page table 0."""
++    row = tl.program_id(0)
++    length = tl.load(seq_lens_ptr + row)
++    nb = (length + (BLOCK_SIZE - 1)) // BLOCK_SIZE
++    j = tl.arange(0, K_POW2)
++    tl.store(ids_ptr + row * ids_stride + j, tl.where(j < nb, j, -1), mask=j < topk_blocks)
++    tl.store(compact_lens_ptr + row, tl.minimum(nb, topk_blocks) * BLOCK_SIZE)
++    tl.store(compact_pt_ptr + row, 0)
++
++
+ @triton.jit
+ def _map_compact_selection_kernel(
+     compact_pos_ptr,
+@@ -205,14 +272,27 @@ def _map_compact_selection_kernel(
+     WRITE_RAW: tl.constexpr,
+     SORT: tl.constexpr,
+     PAD_KEY: tl.constexpr,
++    RAW_ONLY: tl.constexpr = False,
+ ):
+     """Compact position c -> real position ids[c // BLOCK_SIZE] * BLOCK_SIZE + c % BLOCK_SIZE ->
+     slot via the row's page table; reachable selections packed first, -1 after. With SORT the valid
+     prefix is ascending by (position, slot)."""
+     row = tl.program_id(0)
+-    length = tl.load(seq_lens_ptr + row)
+     j = tl.arange(0, BLOCK)
+     in_k = j < TOPK
++    if RAW_ONLY:
++        # the top-k already wrote the slots and left the compact positions (all reachable)
++        # in raw_indices: turn each into its real position in place
++        c = tl.load(raw_indices_ptr + row * out_stride + j, mask=in_k, other=-1)
++        live = c >= 0
++        blk = tl.load(ids_ptr + row * ids_stride + c // BLOCK_SIZE, mask=live, other=0)
++        tl.store(
++            raw_indices_ptr + row * out_stride + j,
++            tl.where(live, blk * BLOCK_SIZE + c % BLOCK_SIZE, -1),
++            mask=in_k,
++        )
++        return
++    length = tl.load(seq_lens_ptr + row)
+     c = tl.load(compact_pos_ptr + row * TOPK + j, mask=in_k, other=-1)
+     valid = c >= 0
+     cc = tl.where(valid, c, 0)
+@@ -325,29 +405,119 @@ def select_candidate_blocks_hip(
+     *,
+     topk_blocks: int,
+     block_size: int,
++    block_scores: Optional[torch.Tensor] = None,
++    identity: Optional[Tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = None,
++    block_lens: Optional[Tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = None,
+ ) -> CandidateBlocks:
+     """Level one over a [rows, capacity] logits rectangle, bounded by seq_lens: the topk_blocks
+     best blocks of each row, the block with its newest position always among them; as a set per
+-    row the ids equal the reference's select_candidate_blocks. Graph-safe: no host sync."""
++    row the ids equal the reference's select_candidate_blocks. Graph-safe: no host sync.
++    block_scores: [rows, cdiv(capacity, block_size)] fp32, 16-byte rows, holding the block
++    maxima of every block below each row's newest one (the logits kernel's epilogue); its
++    newest block is overwritten with +inf here and the logits are not read.
++    identity: (ids, compact_lens, compact_page_table) already written for these seq_lens
++    (the logits kernel's tail), used when every block is kept. block_lens: with
++    block_scores, (block_lens, compact_lens, compact_page_table) already written for these
++    seq_lens with the newest block's +inf in block_scores (the same launch): no fixup."""
+     seq_lens = seq_lens.to(torch.int32).contiguous()
++    written_lens = block_lens
+     rows, width = logits.shape
+     device = logits.device
+     num_blocks = triton.cdiv(width, block_size)
++    compact_width = topk_blocks * block_size
++    compact_lens = torch.empty(rows, dtype=torch.int32, device=device)
++    compact_page_table = torch.empty((rows, 1), dtype=torch.int32, device=device)
++    if num_blocks <= topk_blocks and identity is not None:
++        ids, ident_lens, ident_pt = identity
++        assert ids.shape == (rows, topk_blocks) and ids.dtype == torch.int32
++        assert ident_lens.shape == (rows,) and ident_pt.shape == (rows, 1)
++        return CandidateBlocks(
++            ids=ids,
++            compact_lens=ident_lens,
++            compact_page_table=ident_pt,
++            compact_page_size=triton.next_power_of_2(compact_width),
++            block_size=block_size,
++        )
++    if num_blocks <= topk_blocks and rows:
++        # every block of the table is kept: the top-k of the block scores is the whole
++        # reachable prefix, so the ids need no scores (one launch, exact as a set)
++        ids = torch.empty((rows, topk_blocks), dtype=torch.int32, device=device)
++        _identity_candidates_kernel[(rows,)](
++            seq_lens,
++            ids,
++            compact_lens,
++            compact_page_table,
++            ids.stride(0),
++            topk_blocks,
++            BLOCK_SIZE=block_size,
++            K_POW2=triton.next_power_of_2(topk_blocks),
++        )
++        return CandidateBlocks(
++            ids=ids,
++            compact_lens=compact_lens,
++            compact_page_table=compact_page_table,
++            compact_page_size=triton.next_power_of_2(compact_width),
++            block_size=block_size,
++        )
+     use_kernel = topk_blocks == _BLOCK_TOPK_K
+-    scores = candidate_block_scores(
+-        logits, seq_lens, block_size=block_size, fill_tail=not use_kernel
+-    )
++    assert logits.dim() == 2 and logits.dtype == torch.float32 and logits.stride(1) == 1
++    assert block_size & (block_size - 1) == 0, f"{block_size = } must be a power of 2"
+     block_lens = torch.empty(rows, dtype=torch.int32, device=device)
+-    compact_lens = torch.empty(rows, dtype=torch.int32, device=device)
+-    _candidate_lengths_kernel[(triton.cdiv(rows, 1024),)](
+-        seq_lens,
+-        block_lens,
+-        compact_lens,
+-        rows,
+-        topk_blocks,
+-        BLOCK_SIZE=block_size,
+-        BLOCK=1024,
+-    )
++    # rows padded to 16 bytes: the top-k v2 kernel only takes 16-byte aligned rows
++    if block_scores is not None:
++        assert use_kernel and block_scores.dtype == torch.float32
++        assert block_scores.shape == (rows, num_blocks) and block_scores.stride(1) == 1
++        assert block_scores.stride(0) % 4 == 0
++        scores = block_scores
++        if written_lens is not None:
++            block_lens, compact_lens, compact_page_table = written_lens
++            assert block_lens.shape == compact_lens.shape == (rows,)
++            assert compact_page_table.shape == (rows, 1)
++        elif rows:
++            _candidate_block_scores_kernel[(rows, 1)](
++                logits,
++                seq_lens,
++                scores,
++                logits.stride(0),
++                width,
++                num_blocks,
++                scores.stride(0),
++                BLOCK_SIZE=block_size,
++                BLOCKS_PER_PROGRAM=_LEVEL_ONE_BLOCKS_PER_PROGRAM,
++                FILL_TAIL=False,
++                block_lens_ptr=block_lens,
++                compact_lens_ptr=compact_lens,
++                compact_pt_ptr=compact_page_table,
++                topk_blocks=topk_blocks,
++                WRITE_LENS=True,
++                LENS_ONLY=True,
++            )
++    else:
++        scores = torch.empty(
++            (rows, triton.cdiv(num_blocks, 4) * 4), dtype=torch.float32, device=device
++        )[:, :num_blocks]
++    if rows and block_scores is None:
++        # block maxima plus, in program (row, 0), the row's lengths and zero page table
++        _candidate_block_scores_kernel[
++            (rows, triton.cdiv(num_blocks, _LEVEL_ONE_BLOCKS_PER_PROGRAM))
++        ](
++            logits,
++            seq_lens,
++            scores,
++            logits.stride(0),
++            width,
++            num_blocks,
++            scores.stride(0),
++            BLOCK_SIZE=block_size,
++            BLOCKS_PER_PROGRAM=_LEVEL_ONE_BLOCKS_PER_PROGRAM,
++            FILL_TAIL=not use_kernel,
++            block_lens_ptr=block_lens,
++            compact_lens_ptr=compact_lens,
++            compact_pt_ptr=compact_page_table,
++            topk_blocks=topk_blocks,
++            WRITE_LENS=True,
++            WHOLE_BLOCKS=width % block_size == 0,
++        )
+     if use_kernel:
+         # exact top-k over the first ceil(len / block_size) block scores of each row, -1 padded
+         ids = torch.empty((rows, topk_blocks), dtype=torch.int32, device=device)
+@@ -357,13 +527,12 @@ def select_candidate_blocks_hip(
+         ids = picked.indices.to(torch.int32).masked_fill(
+             picked.values == -torch.inf, -1
+         )
+-        # the gather takes the width from ids and tiles it in 256-block programs
++        # the gather takes the width from ids and tiles it in fixed-size block programs
+         ids = F.pad(ids, (0, topk_blocks - ids.shape[1]), value=-1)
+-    compact_width = topk_blocks * block_size
+     return CandidateBlocks(
+         ids=ids,
+         compact_lens=compact_lens,
+-        compact_page_table=torch.zeros((rows, 1), dtype=torch.int32, device=device),
++        compact_page_table=compact_page_table,
+         compact_page_size=triton.next_power_of_2(compact_width),
+         block_size=block_size,
+     )
+@@ -381,7 +550,7 @@ def gather_candidate_blocks(
+     rows, width = logits.shape
+     topk_blocks = ids.shape[1]
+     assert ids.shape[0] == rows and ids.dtype == torch.int32 and ids.stride(1) == 1
+-    per_program = min(topk_blocks, _LEVEL_ONE_BLOCKS_PER_PROGRAM)
++    per_program = min(topk_blocks, _GATHER_BLOCKS_PER_PROGRAM)
+     assert topk_blocks % per_program == 0, topk_blocks
+     compact = torch.empty(
+         (rows, topk_blocks * block_size), dtype=torch.float32, device=logits.device
+@@ -398,6 +567,7 @@ def gather_candidate_blocks(
+         compact.stride(0),
+         BLOCK_SIZE=block_size,
+         BLOCKS_PER_PROGRAM=per_program,
++        WHOLE_BLOCKS=width % block_size == 0,
+     )
+     return compact
+ 
+@@ -550,6 +720,62 @@ def with_candidate_page8_table(
+     )
+ 
+ 
++# Rows of one decode request (one page-table row, non-decreasing bounds) and the requests
++# from which the page8 consumer scores each request's rows as one row-group sequence.
++_ROWS_PER_REQUEST = 6
++_PAGE8_GROUPED_MIN_SEQS = 4
++
++
++def _page8_grouped_full_rows(
++    *,
++    q_fp4: torch.Tensor,
++    q_scale: torch.Tensor,
++    weights: torch.Tensor,
++    k_payload: torch.Tensor,
++    k_scale: torch.Tensor,
++    seq_lens: torch.Tensor,
++    page_table: torch.Tensor,
++    page_size: int,
++    page_indices: torch.Tensor,
++    raw_indices: Optional[torch.Tensor],
++    is_decode: bool,
++) -> None:
++    """Every candidate block kept: score each request's rows once as a row-group sequence
++    over the whole 64-slot table and take the paged top-k of the full rows."""
++    from sglang.kernels.ops.attention.dsv4.fp4_indexer_hip import (
++        _guarded_pages,
++        rowgroup_paged_mqa_logits,
++    )
++
++    padded = _guarded_pages(page_table.shape[1])
++    rows = page_table.shape[0]
++    rps = _ROWS_PER_REQUEST if rows // _ROWS_PER_REQUEST >= _PAGE8_GROUPED_MIN_SEQS else 1
++    # Each request's lead row of the table as is (strided, no copy): the kernel clamps a
++    # table read past its columns to the last one, read only for keys past every bound.
++    # Uniform 6-row sequences: no query_start_loc either, so the logits are the first
++    # launch.
++    logits = rowgroup_paged_mqa_logits(
++        q_fp4=q_fp4,
++        q_scale=q_scale,
++        k_payload=k_payload,
++        k_scale=k_scale,
++        weights=weights,
++        weight_scale=1.0,
++        block_tables=page_table[::rps],
++        query_start_loc=None,
++        row_ends=seq_lens,
++        max_query_len=rps,
++        max_seq_len=padded * page_size,
++        page8=True,
++        pages_per_block=page_size // 8,
++        is_decode=is_decode,
++        uniform_rows=rps,
++    )
++    topk_transform_paged_hip(
++        logits, seq_lens, page_table, page_indices, page_size, raw_indices
++    )
++
++
+ def topk_within_candidate_blocks_page8(
+     *,
+     q_fp4: torch.Tensor,
+@@ -572,6 +798,31 @@ def topk_within_candidate_blocks_page8(
+     )
+ 
+     block_size = candidates.block_size
++    rows = page_table.shape[0]
++    if (
++        page_size == 64
++        and block_size == 8
++        and page_table.shape[1] * page_size <= candidates.ids.shape[1] * block_size
++        and rows % _ROWS_PER_REQUEST == 0
++        and page_table.dtype == torch.int32
++        and page_table.stride(1) == 1
++    ):
++        # The table reaches at most topk_blocks blocks, so every reachable block is a
++        # candidate and the top-k within the candidates is the top-k of the full row.
++        _page8_grouped_full_rows(
++            q_fp4=q_fp4,
++            q_scale=q_scale,
++            weights=weights,
++            k_payload=k_payload,
++            k_scale=k_scale,
++            seq_lens=seq_lens.to(torch.int32).contiguous(),
++            page_table=page_table,
++            page_size=page_size,
++            page_indices=page_indices,
++            raw_indices=raw_indices,
++            is_decode=is_decode,
++        )
++        return
+     table = candidates.page8 or candidate_page8_table(
+         candidates.ids, seq_lens, page_table, block_size=block_size, page_size=page_size
+     )
+@@ -601,6 +852,7 @@ def topk_within_candidate_blocks_page8(
+         page_size=page_size,
+         page_indices=page_indices,
+         raw_indices=raw_indices,
++        slot_pages=table.block_tables,
+     )
+ 
+ 
+@@ -616,13 +868,56 @@ def topk_compact_candidate_rows(
+     page_indices: torch.Tensor,
+     raw_indices: Optional[torch.Tensor],
+     sort_output: bool = False,
++    slot_pages: Optional[torch.Tensor] = None,
+ ) -> None:
+     """The top-k of each compact candidate row (column j * block_size + t is position
+     ids[j] * block_size + t, valid up to compact_lens), mapped back to pool slots as
+-    topk_within_candidate_blocks_hip writes them."""
++    topk_within_candidate_blocks_hip writes them. With slot_pages (int32 [rows, >= blocks]:
++    the block_size-slot pool page of each column block, every column below compact_lens
++    reachable, as a CandidatePage8Table has it) the top-k writes the slots itself and only the
++    raw positions are mapped afterwards."""
+     rows = compact.shape[0]
+     topk = page_indices.shape[1]
+     block_size = candidates.block_size
++    if (
++        slot_pages is not None
++        and not sort_output
++        and raw_indices is not None
++        and rows
++        and slot_pages.dtype == torch.int32
++        and slot_pages.stride(1) == 1
++        and slot_pages.shape[0] == rows
++        and slot_pages.shape[1] * block_size >= compact.shape[1]
++        and page_indices.stride(1) == 1
++        and raw_indices.shape == (rows, topk)
++        and raw_indices.stride() == page_indices.stride()
++        and raw_indices.dtype == torch.int32
++        and ids.stride(1) == 1
++    ):
++        topk_transform_paged_hip(
++            compact, compact_lens, slot_pages, page_indices, block_size, raw_indices
++        )
++        _map_compact_selection_kernel[(rows,)](
++            raw_indices,
++            ids,
++            compact_lens,
++            slot_pages,
++            page_indices,
++            raw_indices,
++            ids.stride(0),
++            slot_pages.stride(0),
++            raw_indices.stride(0),
++            slot_pages.shape[1],
++            BLOCK_SIZE=block_size,
++            PAGE_SIZE=block_size,
++            TOPK=topk,
++            BLOCK=triton.next_power_of_2(topk),
++            WRITE_RAW=True,
++            SORT=False,
++            PAD_KEY=torch.iinfo(torch.int32).max,
++            RAW_ONLY=True,
++        )
++        return
+     seq_lens = seq_lens.to(torch.int32).contiguous()
+     assert compact.shape[1] <= candidates.compact_page_size
+     compact_pos = torch.empty((rows, topk), dtype=torch.int32, device=compact.device)
+diff --git a/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py b/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
+index bbf0464..605a69a 100644
+--- a/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import dataclasses
+ import functools
+ import itertools
+ from typing import TYPE_CHECKING, Dict, List, NamedTuple, Optional, Tuple, Union
+@@ -52,6 +53,16 @@ _DECODE_CTA_INFO_WIDTH = 4
+ # Row-group decode: a request's verify rows share each key load from this many requests up;
+ # below it each row scoring as its own sequence is faster (gfx950, H = 32, 8K..64K context).
+ _ROWGROUP_MIN_GROUPED_SEQS = 4
++# Decode rows of one request, and the context from which they share key loads as one
++# sequence even below _ROWGROUP_MIN_GROUPED_SEQS requests.
++_ROWS_PER_REQUEST = 6
++# (MI355X, H = 32, 6 rows at 65K: one shared walk 1.05x over six single-row sequences.)
++_LONG_GROUP_MIN_LEN = 32 * 1024
++# Block maxima are written by the logits kernel only above the candidate cap (2048
++# blocks of 8): at or below it the candidate selection keeps every block unscored.
++_BLOCK_MAX_MIN_BLOCKS = 2048
++# ... and at or below it the identity candidate blocks (the cap itself).
++_CAND_IDENT_BLOCKS = 2048
+ # DeepSeek-V4 C4 indexer (H = 64, 64-slot pages): a target-verify scores on the row-group
+ # kernel, a request's rows one sequence, from this many rows up (4-row DSpark: 16 requests,
+ # 7-row: 10); below it the prefill kernel's schedule is as fast or faster. MI355X, in a
+@@ -450,9 +461,21 @@ def _rowgroup_decode_logits(
+     row_ends: torch.Tensor,
+     page8: bool = False,
+     is_decode: bool = True,
++    block_max: bool = False,
++    candidate_lens: Optional[torch.Tensor] = None,
+ ) -> torch.Tensor:
+     """Decode logits from AITER's row-group kernel over a row-group workspace."""
+     q = workspace.rows_per_seq
++    rows = workspace.guarded_page_table.shape[0]
++    # The workspace's query_start_loc is arange(0, rows + 1, rows_per_seq) by
++    # construction: launch it as uniform rows, so the kernel computes each
++    # sequence's rows instead of reading them (one dependent round trip less
++    # ahead of the work choice) and the same addressing results.
++    uniform = (
++        rows == q_fp4.shape[0]
++        and rows % q == 0
++        and workspace.query_start_loc.shape[0] == rows // q + 1
++    )
+     return rowgroup_paged_mqa_logits(
+         q_fp4=q_fp4,
+         q_scale=q_scale,
+@@ -461,16 +484,24 @@ def _rowgroup_decode_logits(
+         weights=weights,
+         weight_scale=weight_scale,
+         block_tables=workspace.guarded_page_table[::q],
+-        query_start_loc=workspace.query_start_loc,
++        query_start_loc=None if uniform else workspace.query_start_loc,
+         row_ends=row_ends,
+         max_query_len=q,
+         max_seq_len=workspace.max_seq_len,
+         page8=page8,
+         pages_per_block=8 if page8 else 1,
+         is_decode=is_decode,
++        uniform_rows=q if uniform else 0,
++        block_max=block_max,
++        candidate_lens=candidate_lens,
+     )
+ 
+ 
++# Block-maxima launches write the plane nontemporally from rows of this many
++# times the candidate cap's blocks
++_BM_OUT_NT_SPAN = 16
++
++
+ def rowgroup_paged_mqa_logits(
+     *,
+     q_fp4: torch.Tensor,
+@@ -487,16 +518,33 @@ def rowgroup_paged_mqa_logits(
+     page8: bool,
+     pages_per_block: int = 1,
+     is_decode: bool = True,
+-) -> torch.Tensor:
++    uniform_rows: int = 0,
++    block_max: bool = False,
++    candidate_lens: Optional[torch.Tensor] = None,
++):
+     """[rows, max_seq_len] fp32 logits from AITER's row-group kernel: sequence b's rows
+     query_start_loc[b] .. [b + 1] - 1 score the keys of block_tables[b] up to their own
+     row_ends. An entry names a 64-slot page of the pool, or with page8 pages_per_block of
+     the pool's 8-slot pages (8: the 64-slot page table as is; 1: an 8-slot page each, the
+     candidate table). Past a row's bound the logits are left unwritten; the length-aware
+-    top-k never reads them."""
++    top-k never reads them. ``uniform_rows`` > 0: sequence b is rows b * uniform_rows ..
++    (query_start_loc may be None and is not read; no arange launch).
++    ``block_max``: return (logits, block maxima or None): where the launch can
++    (uniform rows on 8-slot pages), the kernel also writes each row's 8-key block
++    maxima below its bound, [rows, cdiv(max_seq_len, 8)] at a 16-byte row stride.
++    ``candidate_lens`` (with block_max): a candidate selection's [rows] int32 lengths;
++    where the table has at most the candidate cap of 8-key blocks (every block kept)
++    and the rows are uniform, the launch also writes the identity candidate blocks,
++    returned in place of the block maxima as (ids, compact_lens, compact_page_table);
++    above the cap the block maxima come back as (maxima, (block_lens, compact_lens,
++    compact_page_table)) with the newest block of each row +inf, the selection's
++    lengths written by the same launch."""
+     from aiter.ops.flydsl import flydsl_pa_mqa_logits_fp4, make_fp4_mqa_plan
+ 
+     num_rows, heads = q_fp4.shape[0], q_fp4.shape[-2]
++    num_seqs = (
++        num_rows // uniform_rows if uniform_rows > 0 else query_start_loc.shape[0] - 1
++    )
+     if page8:
+         kv, ks = index_k_page8_views(k_payload, k_scale)
+         page_size = 8
+@@ -505,7 +553,7 @@ def rowgroup_paged_mqa_logits(
+         kv, ks = k_payload.view(torch.uint8), k_scale
+         page_size = _KV_BLOCK_SIZE
+     plan = make_fp4_mqa_plan(
+-        num_seqs=query_start_loc.shape[0] - 1,
++        num_seqs=num_seqs,
+         max_qlen=max_query_len,
+         num_rows=num_rows,
+         heads=heads,
+@@ -514,6 +562,98 @@ def rowgroup_paged_mqa_logits(
+         pages_per_block=pages_per_block,
+     )
+     logits = _alloc_logits(num_rows, max_seq_len, q_fp4.device, is_decode)
++    bm = bm_out = None
++    if uniform_rows > 0:
++        from aiter.ops.flydsl.kernels.mqa_logits.pa_mqa_logits_fp4_rowgroup import (
++            block_max_stride,
++            flydsl_pa_mqa_logits_fp4_rowgroup,
++        )
++
++        tile_rows = plan.tile_m // heads
++        if (
++            block_max
++            and page8
++            and -(-max_seq_len // 8) > _BLOCK_MAX_MIN_BLOCKS
++            and logits.stride(1) == 1
++            and not (plan.rows_per_wave == tile_rows == 1)
++        ):
++            bm_stride = block_max_stride(logits.stride(0))
++            bm_lens = (
++                candidate_lens is not None
++                and candidate_lens.dtype == torch.int32
++                and candidate_lens.is_contiguous()
++                and candidate_lens.shape == (num_rows,)
++            )
++            if bm_lens:
++                # the selection's block_lens, compact_lens and compact page table
++                # written by the same launch, after the maxima
++                bm_buf = torch.empty(
++                    num_rows * (bm_stride + 3), dtype=torch.int32, device=q_fp4.device
++                )
++                bm_out = bm_buf[: num_rows * bm_stride].view(torch.float32)
++                bm_out = bm_out.view(num_rows, bm_stride)
++                lens3 = bm_buf[num_rows * bm_stride :].view(3, num_rows)
++            else:
++                bm_out = torch.empty(
++                    (num_rows, bm_stride), dtype=torch.float32, device=q_fp4.device
++                )
++            bm = bm_out[:, : -(-max_seq_len // 8)]
++            if bm_lens:
++                bm = (bm, (lens3[0], lens3[1], lens3[2].view(num_rows, 1)))
++        ident_out = None
++        if (
++            block_max
++            and bm_out is None
++            and candidate_lens is not None
++            and -(-logits.shape[1] // 8) <= _CAND_IDENT_BLOCKS
++            and candidate_lens.dtype == torch.int32
++            and candidate_lens.is_contiguous()
++            and candidate_lens.shape == (num_rows,)
++            and logits.stride(1) == 1
++        ):
++            k = _CAND_IDENT_BLOCKS
++            ident_out = torch.empty(
++                num_rows * (k + 2), dtype=torch.int32, device=q_fp4.device
++            )
++            bm = (
++                ident_out[: num_rows * k].view(num_rows, k),
++                ident_out[num_rows * k : num_rows * (k + 1)],
++                ident_out[num_rows * (k + 1) :].view(num_rows, 1),
++            )
++
++        if (
++            bm_out is not None
++            and not plan.out_nt
++            and -(-max_seq_len // 8) >= _BM_OUT_NT_SPAN * _CAND_IDENT_BLOCKS
++        ):
++            # past its block maxima the plane is read only at the kept
++            # candidates' blocks, a small part of a long row: stream it out
++            # nontemporally (V4.1 source layer, T = 24 / 6 at 307K keys 72.2
++            # -> 69.4 / 46.0 -> 45.2 us; at 131K keys T = 144 / 120 lost
++            # 0.3-0.8%, T = 6 even)
++            plan = dataclasses.replace(plan, out_nt=True)
++        flydsl_pa_mqa_logits_fp4_rowgroup(
++            plan,
++            q_fp4.view(torch.uint8).reshape(num_rows, heads, _HEAD_DIM // 2),
++            q_scale.reshape(num_rows, -1),
++            kv,
++            ks,
++            block_tables,
++            weights,
++            None,
++            _as_int32_1d(row_ends),
++            weight_scale=weight_scale,
++            out=logits,
++            uniform_rows=uniform_rows,
++            block_max_out=bm_out,
++            cand_ident_out=ident_out,
++            cand_lens=(
++                candidate_lens
++                if ident_out is not None or isinstance(bm, tuple)
++                else None
++            ),
++        )
++        return (logits, bm) if block_max else logits
+     flydsl_pa_mqa_logits_fp4(
+         q_fp4.view(torch.uint8).reshape(num_rows, 1, heads, _HEAD_DIM // 2),
+         q_scale.reshape(num_rows, 1, *_Q_SCALE_SHAPE),
+@@ -532,7 +672,7 @@ def rowgroup_paged_mqa_logits(
+         pages_per_block=pages_per_block,
+         plan=plan,
+     )
+-    return logits
++    return (logits, None) if block_max else logits
+ 
+ 
+ def aiter_fp4_paged_mqa_logits(
+@@ -553,10 +693,15 @@ def aiter_fp4_paged_mqa_logits(
+     page_table_bucket: int = 4,
+     page8: bool = False,
+     rowgroup_table_columns: Optional[int] = None,
+-) -> torch.Tensor:
++    block_max: bool = False,
++    candidate_lens: Optional[torch.Tensor] = None,
++):
+     """Compute FP4 Q/K indexer logits with the decode or prefill FlyDSL kernel. A page8 pool
+     is read by the row-group kernel only: without a row-group decode workspace every row
+-    scores as its own sequence, on a table of ``rowgroup_table_columns`` columns."""
++    scores as its own sequence, on a table of ``rowgroup_table_columns`` columns.
++    ``block_max``: return (logits, 8-key block maxima or None), see
++    rowgroup_paged_mqa_logits (and its ``candidate_lens``: the identity candidate
++    blocks in their place)."""
+     from aiter.ops.flydsl import (
+         flydsl_pa_mqa_logits_fp4,
+         flydsl_pa_mqa_logits_fp4_prefill,
+@@ -591,6 +736,34 @@ def aiter_fp4_paged_mqa_logits(
+             page_table_bucket=page_table_bucket,
+             table_columns=rowgroup_table_columns,
+         )
++    if (
++        rowgroup_ws is not None
++        and rowgroup_ws.rows_per_seq == 1
++        and num_tokens % _ROWS_PER_REQUEST == 0
++        and num_tokens // _ROWS_PER_REQUEST < _ROWGROUP_MIN_GROUPED_SEQS
++        and rowgroup_ws.max_seq_len >= _LONG_GROUP_MIN_LEN
++    ):
++        # Fewer requests than the grouped threshold but a long context: a request's rows
++        # (one page-table row, non-decreasing bounds) share each key load as one sequence.
++        return rowgroup_paged_mqa_logits(
++            q_fp4=q_fp4,
++            q_scale=q_scale,
++            k_payload=k_payload,
++            k_scale=k_scale,
++            weights=weights,
++            weight_scale=weight_scale,
++            block_tables=rowgroup_ws.guarded_page_table[::_ROWS_PER_REQUEST],
++            query_start_loc=None,
++            row_ends=c4_seq_lens,
++            max_query_len=_ROWS_PER_REQUEST,
++            max_seq_len=rowgroup_ws.max_seq_len,
++            page8=page8,
++            pages_per_block=8 if page8 else 1,
++            is_decode=is_decode,
++            uniform_rows=_ROWS_PER_REQUEST,
++            block_max=block_max,
++            candidate_lens=candidate_lens,
++        )
+     if rowgroup_ws is not None:
+         return _rowgroup_decode_logits(
+             q_fp4=q_fp4,
+@@ -603,6 +776,8 @@ def aiter_fp4_paged_mqa_logits(
+             row_ends=c4_seq_lens,
+             page8=page8,
+             is_decode=is_decode,
++            block_max=block_max,
++            candidate_lens=candidate_lens,
+         )
+     # Built on the fallback path below; kept in scope so the schedule scratch
+     # outlives the logits kernel that reads it.
+@@ -732,7 +907,7 @@ def aiter_fp4_paged_mqa_logits(
+             **common,
+         )
+ 
+-    return logits
++    return (logits, None) if block_max else logits
+ 
+ 
+ def prepare_fp4_k_write_metadata(
+-- 
+2.43.0
+

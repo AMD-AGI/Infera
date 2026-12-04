@@ -1,0 +1,12 @@
+[launch 05:40:56Z] started yihou-dsv41kf-c-mxfp8_gemm (GPU 0)
+[launch 05:40:56Z] started yihou-dsv41kf-c-sparse_mla (GPU 1)
+[launch 05:40:56Z] started yihou-dsv41kf-c-mhc_boundary (GPU 2)
+[launch 05:40:56Z] started yihou-dsv41kf-remeasure (GPU 3)
+[launch 05:40:56Z] started yihou-dsv41kf-monitor (GPU none)
+yihou-dsv41kf-monitor Up Less than a second
+yihou-dsv41kf-remeasure Up Less than a second
+yihou-dsv41kf-c-mhc_boundary Up Less than a second
+yihou-dsv41kf-c-sparse_mla Up Less than a second
+yihou-dsv41kf-c-mxfp8_gemm Up Less than a second
+[launch 05:40:56Z] progress: /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/STATUS.md (5 min), /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/<op>/phase.txt, /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/<op>/anchor.json, /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/remeasure/REMEASURE.log
+[launch_all 05:40:56Z] done. status: bash /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/status.sh 379261   (reads /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/STATUS.md; first anchor lines ~5-10 min after launch)

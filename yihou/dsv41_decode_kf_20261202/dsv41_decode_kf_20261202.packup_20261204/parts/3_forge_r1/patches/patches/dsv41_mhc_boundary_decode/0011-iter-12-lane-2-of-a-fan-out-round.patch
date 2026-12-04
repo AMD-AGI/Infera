@@ -1,0 +1,119 @@
+From 42895b373cfe6454ac935e06a521acb034fad42f Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:05:52 +0000
+Subject: [PATCH 11/19] iter-12: lane 2 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 72 +++++++++++++------
+ 1 file changed, 52 insertions(+), 20 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index bd78224..3eff025 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -887,7 +887,9 @@ def _hc_boundary_partial_kernel_gl_rows(
+     [16, 16, 32] MFMA and the fp32 hc_fn tile is loaded straight into the B-operand layout and split there into bf16 hi
+     (rtz) + lo terms. Copy folds, all fixed: part_mix and part_sq (c0 + c1) + (c2 + c3), y
+     sequential from copy 0 (residual_out and y match the Triton kernel bitwise).
+-    PF = 4 loads the four hc_fn tiles up front, PF = 1 issues copy k + 1's load before copy k's work."""
++    PF = 2 DMAs the four hc_fn tiles to LDS after the register loads (one VMEM phase, no VGPRs held for them: register
++    loads of hc_fn were sunk by LLVM to their uses, one exposed round trip per tile); PF = 4 loads the four hc_fn tiles
++    up front, PF = 1 issues copy k + 1's load before copy k's work (both compile to the sunk order)."""
+     gl.static_assert(HC == 4)
+     BLOCK_M: gl.constexpr = 16 * NW
+     mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,
+@@ -921,31 +923,59 @@ def _hc_boundary_partial_kernel_gl_rows(
+     wn = gl.arange(0, MIX_PAD, gl.SliceLayout(0, b_l))
+     w_off = wn[None, :] * w_stride_n + wk[:, None]
+     wmask = (wn < MIX)[None, :] & (wk >= 0)[:, None]
+-    w0 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 0 * H, mask=wmask, other=0.0)
+-    w1 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 1 * H, mask=wmask, other=0.0)
+-    if PF == 4:
+-        w2 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 2 * H, mask=wmask, other=0.0)
+-        w3 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 3 * H, mask=wmask, other=0.0)
+-    xa = gl.amd.cdna4.buffer_load(x_ptr, rl[:, None] * x_stride_m + hk[None, :])
+-    r_off = rl[:, None] * res_stride_m + hk[None, :]
+-    r0 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 0 * H)
+-    r1 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 1 * H)
+-    r2 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 2 * H)
+-    r3 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 3 * H)
++    if PF == 2:
++        xa = gl.amd.cdna4.buffer_load(x_ptr, rl[:, None] * x_stride_m + hk[None, :])
++        r_off = rl[:, None] * res_stride_m + hk[None, :]
++        r0 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 0 * H)
++        r1 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 1 * H)
++        r2 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 2 * H)
++        r3 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 3 * H)
++        p0, q00, q01, q02, q03, pp0 = _gl_rows_coefs(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        p1, q10, q11, q12, q13, pp1 = _gl_rows_coefs(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        p2, q20, q21, q22, q23, pp2 = _gl_rows_coefs(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        p3, q30, q31, q32, q33, pp3 = _gl_rows_coefs(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        # the four hc_fn tiles DMA'd straight to LDS ([copy * MIX_PAD + n, k], 16 B per lane), no VGPRs held;
++        # rows n >= MIX read row MIX - 1 (no mask): they reach only acc columns the store drops
++        cp_l: gl.constexpr = gl.BlockedLayout([1, 4], [4, 16], [NW * WN, 1], [1, 0])
++        cr = gl.arange(0, HC * MIX_PAD, gl.SliceLayout(1, cp_l))
++        ck = gl.arange(0, BLOCK_K, gl.SliceLayout(0, cp_l))
++        cn = gl.minimum(cr % MIX_PAD, MIX - 1)
++        c_off = (cn * w_stride_n + (cr // MIX_PAD) * H)[:, None] + ck[None, :]
++        w_s = gl.allocate_shared_memory(gl.float32, [HC * MIX_PAD, BLOCK_K],
++                                        gl.SwizzledSharedLayout(1, 1, 1, [1, 0]))
++        gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s, w_ptr, c_off)
++        gl.amd.cdna4.async_copy.commit_group()
++        gl.amd.cdna4.async_copy.wait_group(0)
++        w0 = w_s.slice(0 * MIX_PAD, MIX_PAD).permute((1, 0)).load(b_l)
++        w1 = w_s.slice(1 * MIX_PAD, MIX_PAD).permute((1, 0)).load(b_l)
++        w2 = w_s.slice(2 * MIX_PAD, MIX_PAD).permute((1, 0)).load(b_l)
++        w3 = w_s.slice(3 * MIX_PAD, MIX_PAD).permute((1, 0)).load(b_l)
++    else:
++        w0 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 0 * H, mask=wmask, other=0.0)
++        w1 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 1 * H, mask=wmask, other=0.0)
++        if PF == 4:
++            w2 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 2 * H, mask=wmask, other=0.0)
++            w3 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 3 * H, mask=wmask, other=0.0)
++        xa = gl.amd.cdna4.buffer_load(x_ptr, rl[:, None] * x_stride_m + hk[None, :])
++        r_off = rl[:, None] * res_stride_m + hk[None, :]
++        r0 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 0 * H)
++        r1 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 1 * H)
++        r2 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 2 * H)
++        r3 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 3 * H)
++        p0, q00, q01, q02, q03, pp0 = _gl_rows_coefs(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        p1, q10, q11, q12, q13, pp1 = _gl_rows_coefs(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        p2, q20, q21, q22, q23, pp2 = _gl_rows_coefs(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        p3, q30, q31, q32, q33, pp3 = _gl_rows_coefs(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+     ro_off = lr[:, None] * (HC * H) + hk[None, :]
+-    p0, q00, q01, q02, q03, pp0 = _gl_rows_coefs(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+-    p1, q10, q11, q12, q13, pp1 = _gl_rows_coefs(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+-    p2, q20, q21, q22, q23, pp2 = _gl_rows_coefs(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+-    p3, q30, q31, q32, q33, pp3 = _gl_rows_coefs(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+     y = gl.zeros([BLOCK_M, BLOCK_K], gl.float32, a_l)
+     zacc = gl.zeros([BLOCK_M, MIX_PAD], gl.float32, mma)
+     y, s0, a0 = _gl_rows_copy(0, xa, r0, r1, r2, r3, w0, p0, q00, q01, q02, q03, pp0, y, zacc,
+                                  ro_off, m2, res_out_ptr, H)
+-    if PF != 4:
++    if PF == 1:
+         w2 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 2 * H, mask=wmask, other=0.0)
+     y, s1, a1 = _gl_rows_copy(1, xa, r0, r1, r2, r3, w1, p1, q10, q11, q12, q13, pp1, y, zacc,
+                                  ro_off, m2, res_out_ptr, H)
+-    if PF != 4:
++    if PF == 1:
+         w3 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 3 * H, mask=wmask, other=0.0)
+     y, s2, a2 = _gl_rows_copy(2, xa, r0, r1, r2, r3, w2, p2, q20, q21, q22, q23, pp2, y, zacc,
+                                  ro_off, m2, res_out_ptr, H)
+@@ -969,10 +999,12 @@ def _hc_boundary_partial_kernel_gl_rows(
+ # (us, Triton -> NW 2 WN 2): M60 13.08 -> 12.30, M72 13.27 -> 12.04, M84 13.54 -> 12.47, M96 13.61 -> 12.81, but M108
+ # 13.99 -> 14.70 and M240 17.26 -> 20.4. WN 1 lost 0.5-1.0 us to WN 2 at M60-96, NW 1 / 4 lost 0.4-2.5 us, all four
+ # hc_fn tiles up front (PF 4) lost 0.15 us, and one MFMA accumulator chained over the copies (instead of one per copy)
+-# cost WN 1 about 4 us.
++# cost WN 1 about 4 us. The hc_fn tiles DMA'd to LDS (PF 2, bitwise the same outputs) took M60-96 another 0.39-0.42 us
++# below PF 1 (3 alternated driver runs); issuing that DMA before the register loads gained only 0.0-0.3 us, and register
++# loads forced up front (an impure ~{memory} asm, or waves_per_eu 1 / 2) lost 0.2-3 us.
+ _HC_BOUNDARY_GL_ROWS_NW = 2
+ _HC_BOUNDARY_GL_ROWS_WN = 2
+-_HC_BOUNDARY_GL_ROWS_PF = 1
++_HC_BOUNDARY_GL_ROWS_PF = 2
+ 
+ 
+ _HC_BOUNDARY_GLUON = True
+-- 
+2.43.0
+

@@ -1,0 +1,233 @@
+From e6ac9a18208ea54d769de966d2ace56c1ba167cb Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:07:19 +0000
+Subject: [PATCH 12/19] iter-13: lane 3 of a fan-out round
+
+---
+ mhc_decode.py                                 |   3 +-
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 188 ++++++++++++++++++
+ 2 files changed, 190 insertions(+), 1 deletion(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 43796c2..593d4d7 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -7,7 +7,8 @@ y [M,5120] bf16, pre [M,4] f32, post [M,4] f32, comb [M,4,4] f32, x_fp8 [M,5120]
+ norm [M,5120] bf16); x [M,5120] bf16, residual [M,4,5120] bf16, post [M,4] f32, comb [M,4,4] f32, pre_prev [M,4] f32,
+ hc_fn [24,20480] f32, hc_scale [3], hc_base [24] f32, norm_weight [5120] bf16; hc_mult 4, sinkhorn 20 iters,
+ rms_eps 1e-20, hc_eps 1e-6, norm eps 1e-20. Two launches: _hc_boundary_partial_kernel (a 4-wave Gluon kernel, one
+-copy per wave, while its grid fits one dispatch round; residual_out, y, the
++copy per wave, while its grid fits one dispatch round; a Gluon rows-on-waves kernel to M 96, then one with hc_fn
++DMA'd to LDS and split once per CTA to M 192, the Triton kernel past it; residual_out, y, the
+ [80 slices, M, 24] partials and the [80, M] slice sums of bf16(y)^2) and _k2_kernel (one program per row for the
+ reduce + sinkhorn, then norm + MXFP8 tiles whose rstd comes from the slice sums, so y is read once). Editable: this
+ file and, in this checkout, sglang/kernels/ops/layernorm/mhc_boundary_hip.py and
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 3eff025..fe2407d 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -994,6 +994,182 @@ def _hc_boundary_partial_kernel_gl_rows(
+                               mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])
+ 
+ 
++@gluon.jit
++def _gl_persist_coefs(k: gl.constexpr, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC: gl.constexpr):
++    """Copy of _gl_rows_coefs (same arithmetic)."""
++    pk = gl.amd.cdna4.buffer_load(post_in_ptr, rl * HC + k) + 0.0
++    q0 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (0 * HC + k)) + 0.0
++    q1 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (1 * HC + k)) + 0.0
++    q2 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (2 * HC + k)) + 0.0
++    q3 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (3 * HC + k)) + 0.0
++    pp = gl.amd.cdna4.buffer_load(pre_prev_ptr, rl * HC + k).to(gl.float32) + 0.0
++    return pk, q0, q1, q2, q3, pp
++
++
++@gluon.jit
++def _gl_persist_copy(k: gl.constexpr, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, pk, q0, q1, q2, q3, pp, y, acc, ro_off,
++                     m2, res_out_ptr, H, b_l: gl.constexpr, MIX_PAD: gl.constexpr, SHARED_SPLIT: gl.constexpr):
++    """Copy of _gl_rows_copy with the fp32 hc_fn tile of copy k read from LDS (rows k * MIX_PAD.., [N, K])."""
++    v = xa.to(gl.float32) * pk[:, None]
++    v = v + r0.to(gl.float32) * q0[:, None]
++    v = v + r1.to(gl.float32) * q1[:, None]
++    v = v + r2.to(gl.float32) * q2[:, None]
++    v = v + r3.to(gl.float32) * q3[:, None]
++    vb = v.to(gl.bfloat16)
++    gl.amd.cdna4.buffer_store(vb, res_out_ptr, ro_off + k * H, mask=m2)
++    xt = vb.to(gl.float32)
++    y = y + xt * pp[:, None]
++    sq = gl.sum(xt * xt, axis=1)
++    if SHARED_SPLIT:
++        w_hi = hi_s.slice(k * MIX_PAD, MIX_PAD, dim=0).permute((1, 0)).load(b_l)
++        w_lo = lo_s.slice(k * MIX_PAD, MIX_PAD, dim=0).permute((1, 0)).load(b_l)
++    else:
++        w = w_s.slice(k * MIX_PAD, MIX_PAD, dim=0).permute((1, 0)).load(b_l)
++        w_hi = w.to(gl.bfloat16, fp_downcast_rounding="rtz")
++        w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)
++    acc = gl.amd.cdna4.mfma(vb, w_hi, acc)
++    acc = gl.amd.cdna4.mfma(vb, w_lo, acc)
++    return y, sq, acc
++
++
++@gluon.jit
++def _hc_boundary_partial_kernel_gl_persist(
++    x_ptr,
++    res_ptr,
++    post_in_ptr,
++    comb_in_ptr,
++    pre_prev_ptr,
++    w_ptr,
++    res_out_ptr,
++    y_ptr,
++    part_mix_ptr,
++    part_sq_ptr,
++    ysq_ptr,
++    M,
++    H,
++    x_stride_m,
++    res_stride_m,
++    w_stride_n,
++    HC: gl.constexpr,
++    MIX: gl.constexpr,
++    MIX_PAD: gl.constexpr,
++    BLOCK_K: gl.constexpr,
++    NW: gl.constexpr,
++    WN: gl.constexpr,
++    SHARED_SPLIT: gl.constexpr,
++):
++    """The rows kernel (_hc_boundary_partial_kernel_gl_rows, same arithmetic and folds, bitwise the same outputs)
++    with one load phase per CTA: the CTA's four fp32 hc_fn tiles go straight to LDS by DMA ([HC * MIX_PAD, BLOCK_K],
++    N-major, 16-byte chunks XOR-swizzled by row so the B-operand reads are conflict free; rows past MIX read 0), then
++    x / residual / coefficients are issued, then one wait. Each wave reads its B columns from LDS per copy."""
++    gl.static_assert(HC == 4)
++    BLOCK_M: gl.constexpr = 16 * NW
++    NWT: gl.constexpr = NW * WN
++    mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,
++                                             warps_per_cta=[NW, WN])
++    a_l: gl.constexpr = gl.DotOperandLayout(0, mma, 8)
++    b_l: gl.constexpr = gl.DotOperandLayout(1, mma, 8)
++    cp_l: gl.constexpr = gl.BlockedLayout([1, 4], [4, 16], [NWT, 1], [1, 0])
++    sw_l: gl.constexpr = gl.SwizzledSharedLayout(4, 1, 16, [1, 0])
++    lin_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [1, 0])
++    pid_t = gl.program_id(0)
++    pid_m = gl.program_id(1)
++    row0 = pid_m * BLOCK_M
++    r0_64 = row0.to(gl.int64)
++    col0 = pid_t * BLOCK_K
++    x_ptr += r0_64 * x_stride_m + col0
++    res_ptr += r0_64 * res_stride_m + col0
++    res_out_ptr += r0_64 * (HC * H) + col0
++    y_ptr += r0_64 * H + col0
++    post_in_ptr += r0_64 * HC
++    comb_in_ptr += r0_64 * (HC * HC)
++    pre_prev_ptr += r0_64 * HC
++    w_ptr += col0
++    sl = pid_t * M + row0
++    part_mix_ptr += sl.to(gl.int64) * MIX
++    part_sq_ptr += sl
++    ysq_ptr += sl
++    # hc_fn: LDS row r = k * MIX_PAD + n, 16-byte chunk c holds global chunk c ^ (r % 16)
++    w_s = gl.allocate_shared_memory(gl.float32, [HC * MIX_PAD, BLOCK_K], sw_l)
++    cr = gl.arange(0, HC * MIX_PAD, gl.SliceLayout(1, cp_l))
++    cc = gl.arange(0, BLOCK_K, gl.SliceLayout(0, cp_l))
++    cn = cr % MIX_PAD
++    ck = cr // MIX_PAD
++    gcol = ((cc[None, :] // 4) ^ (cr[:, None] % 16)) * 4 + (cc[None, :] % 4)
++    w_off = (cn * w_stride_n + ck * H)[:, None] + gcol
++    w_off = gl.max_contiguous(gl.multiple_of(w_off, [1, 4]), [1, 4])
++    wmask = (cn < MIX)[:, None] & (cc >= 0)[None, :]
++    gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l),
++                                                  w_ptr, w_off, mask=wmask)
++    gl.amd.cdna4.async_copy.commit_group()
++    lr = gl.arange(0, BLOCK_M, gl.SliceLayout(1, a_l))
++    m2 = (row0 + lr < M)[:, None]
++    rl = gl.minimum(lr, M - 1 - row0)
++    hk = gl.arange(0, BLOCK_K, gl.SliceLayout(0, a_l))
++    xa = gl.amd.cdna4.buffer_load(x_ptr, rl[:, None] * x_stride_m + hk[None, :])
++    r_off = rl[:, None] * res_stride_m + hk[None, :]
++    r0 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 0 * H)
++    r1 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 1 * H)
++    r2 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 2 * H)
++    r3 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 3 * H)
++    ro_off = lr[:, None] * (HC * H) + hk[None, :]
++    p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++    p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++    p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++    p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++    gl.amd.cdna4.async_copy.wait_group(0)
++    if SHARED_SPLIT:
++        # the hi (rtz) / lo split once per CTA (not once per wave), into two bf16 [N, K] LDS tiles
++        wf = w_s.load(cp_l)
++        whi = wf.to(gl.bfloat16, fp_downcast_rounding="rtz")
++        wlo = (wf - whi.to(gl.float32)).to(gl.bfloat16)
++        hs_l: gl.constexpr = gl.SwizzledSharedLayout(8, 1, 8, [1, 0])
++        hi_s = gl.allocate_shared_memory(gl.bfloat16, [HC * MIX_PAD, BLOCK_K], hs_l, whi)
++        lo_s = gl.allocate_shared_memory(gl.bfloat16, [HC * MIX_PAD, BLOCK_K], hs_l, wlo)
++    else:
++        hi_s = w_s
++        lo_s = w_s
++    y = gl.zeros([BLOCK_M, BLOCK_K], gl.float32, a_l)
++    zacc = gl.zeros([BLOCK_M, MIX_PAD], gl.float32, mma)
++    y, s0, a0 = _gl_persist_copy(0, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p0, q00, q01, q02, q03, pp0, y, zacc,
++                                 ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT)
++    y, s1, a1 = _gl_persist_copy(1, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p1, q10, q11, q12, q13, pp1, y, zacc,
++                                 ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT)
++    y, s2, a2 = _gl_persist_copy(2, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p2, q20, q21, q22, q23, pp2, y, zacc,
++                                 ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT)
++    y, s3, a3 = _gl_persist_copy(3, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p3, q30, q31, q32, q33, pp3, y, zacc,
++                                 ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT)
++    yb = y.to(gl.bfloat16)
++    gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2)
++    yf = yb.to(gl.float32)
++    rm = row0 + lr < M
++    gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm)
++    gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)
++    om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))
++    on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))
++    acc = (a0 + a1) + (a2 + a3)
++    gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :],
++                              mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])
++
++
++# _hc_boundary_partial_kernel_gl_persist from this M (M <= 96 takes the rows kernel): ((max M, (NW, WN, SHARED_SPLIT)),
++# ...), first match wins, past the table the Triton kernel. MI355X, launch 1 alone in graph replay (us, Triton -> NW 4
++# WN 1 shared split): M108 8.28 -> 7.50, M120 8.39 -> 7.57, M144 8.64 -> 7.76, M168 8.99 -> 7.94, M192 9.21 -> 8.12,
++# but M240 10.76 -> 10.85 (320 CTAs, past one CTA per CU). Per-wave split (SHARED_SPLIT 0) was 0.2-0.35 us slower; NW 2
++# WN 2 (the rows grid) +1.1 us, NW 8 WN 1 +2.5 us, NW 1 WN 1 tied at M108 and lost from M144 (+8 us at M240), NW 2 WN 1
++# +0.1..+1.4 us.
++_HC_BOUNDARY_GL_PERSIST_MIN_M = 97
++_HC_BOUNDARY_GL_PERSIST_CFG = ((192, (4, 1, 1)),)
++
++
++def _gl_persist_cfg(m: int):
++    """(NW, WN, SHARED_SPLIT) for M, or None past the table (the Triton kernel)."""
++    for max_m, cfg in _HC_BOUNDARY_GL_PERSIST_CFG:
++        if m <= max_m:
++            return cfg
++    return None
++
++
+ # _hc_boundary_partial_kernel_gl_rows past the M <= 48 Gluon kernel while its grid of [16 * NW]-row CTAs fits one
+ # dispatch round (M 49..96 on 256 CUs); past that the Triton kernel is faster. MI355X, whole call, driver graph replay
+ # (us, Triton -> NW 2 WN 2): M60 13.08 -> 12.30, M72 13.27 -> 12.04, M84 13.54 -> 12.47, M96 13.61 -> 12.81, but M108
+@@ -1150,6 +1326,18 @@ def _hc_boundary_partials(
+             PF=_HC_BOUNDARY_GL_ROWS_PF, num_warps=nw * wn, enable_fp_fusion=False,
+         )
+         return part_mix, part_sq
++    if (_HC_BOUNDARY_GLUON and has_post and has_combine and ysq is not None and hc_mult == 4 and mix_pad == 32
++            and m >= _HC_BOUNDARY_GL_PERSIST_MIN_M and _gl_persist_cfg(m) is not None
++            # the 16-byte hc_fn DMA needs offsets the launch proves 16-element aligned
++            and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0):
++        nw, wn, shared = _gl_persist_cfg(m)
++        _hc_boundary_partial_kernel_gl_persist[(num_slices, triton.cdiv(m, 16 * nw))](
++            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
++            m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
++            HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
++            SHARED_SPLIT=shared, num_warps=nw * wn, enable_fp_fusion=False,
++        )
++        return part_mix, part_sq
+     narrow = dict(
+         BLOCK_M=_HC_BOUNDARY_BLOCK_M,
+         num_warps=_HC_BOUNDARY_NUM_WARPS,
+-- 
+2.43.0
+

@@ -1,0 +1,99 @@
+From cb20e9b1b6a9f54c89c272d2764d4a4c24c7c363 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 16:48:46 +0000
+Subject: [PATCH 03/17] iter-2: lane 2 of a fan-out round
+
+---
+ mhc_decode.py | 40 ++++++++++++++++++++++++++++------------
+ 1 file changed, 28 insertions(+), 12 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index a3927c2..af400e9 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -61,6 +61,12 @@ _NORM_BH = 64             # norm tile columns (two MXFP8 groups)
+ # one wave per program: the reduce + sinkhorn row is a latency chain (no cross-wave reduce at 1 warp) and the norm
+ # tiles are small; 1 warp beat 4 and 2 at M 6..240 (graph replay, MI355X)
+ _K2_WARPS = 1
++# norm tiles take the low program ids (sinkhorn rows after them) for M in (16, 132] except 96: 0.03-0.08 us faster at
++# M 18..84 and 108..132 (driver, graph replay, MI355X); at M 96 it lost 0.1 us in 5 of 5 interleaved runs, at M 144..240
++# rows first stays faster (0.05-0.25 us), at M 6 / 12 neutral
++_NORM_FIRST_LO = 16
++_NORM_FIRST_HI = 132
++_NORM_FIRST_SKIP = (96,)
+ 
+ 
+ @triton.jit
+@@ -159,21 +165,29 @@ def _k2_kernel(
+     M, H, inv_h, eps, inv_k, rms_eps, grid_m,
+     MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_PAD: tl.constexpr,
+     SLICES_A: tl.constexpr, SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
+-    BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr,
++    BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,
+ ):
+     """Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+     (hidden slice fastest): rstd from the [NUM_SLICES, BM] slice sums of squares in a fixed order, the bf16 norm
+-    and its per-32 MXFP8 codes + ue8m0 exponents."""
++    and its per-32 MXFP8 codes + ue8m0 exponents. NORM_FIRST swaps the order: the norm tiles take programs
++    [0, NT) and the sinkhorn rows follow."""
+     pid = tl.program_id(0)
+-    if pid < M:
++    nh = H // BH
++    if NORM_FIRST:
++        is_row = pid >= grid_m * nh
++        row = pid - grid_m * nh
++        t = pid
++    else:
++        is_row = pid < M
++        row = pid
++        t = pid - M
++    if is_row:
+         _k2_sinkhorn_row(
+-            pid, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, M, inv_k, rms_eps,
++            row, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, M, inv_k, rms_eps,
+             MIX=MIX, HC=HC, NUM_SLICES=NUM_SLICES, SLICES_A=SLICES_A, SLICES_B=SLICES_B, ITERS=ITERS, EPS=EPS,
+             REP=REP,
+         )
+     else:
+-        t = pid - M
+-        nh = H // BH
+         if XCD_REMAP:
+             # bijective remap: XCD x (programs congruent mod 8) owns a contiguous run of NT / 8 tiles, so each
+             # row block's ysq strip is shared by <= 2 XCDs instead of 8 (NT = grid_m * nh is a multiple of 8)
+@@ -183,17 +197,18 @@ def _k2_kernel(
+         pid_m = t // nh
+         rows = pid_m * BM + tl.arange(0, BM)
+         rmask = rows < M
+-        sl = tl.arange(0, SLICES_PAD)
+-        sq = tl.load(ysq_ptr + sl[:, None] * M + rows[None, :],
+-                     mask=(sl < NUM_SLICES)[:, None] & rmask[None, :], other=0.0)
+-        var = tl.sum(sq, axis=0) * inv_h
+-        rstd = 1.0 / tl.sqrt_rn(var + eps)
+         cols = pid_h * BH + tl.arange(0, BH)
+         r64 = rows.to(tl.int64)
+         m2 = rmask[:, None]
+         off = r64[:, None] * H + cols[None, :]
++        # y and w do not depend on rstd: issue them ahead of the ysq strip so their round trip overlaps it
+         y = tl.load(y_ptr + off, mask=m2, other=0.0).to(tl.float32)
+         w = tl.load(w_ptr + cols).to(tl.float32)
++        sl = tl.arange(0, SLICES_PAD)
++        sq = tl.load(ysq_ptr + sl[:, None] * M + rows[None, :],
++                     mask=(sl < NUM_SLICES)[:, None] & rmask[None, :], other=0.0)
++        var = tl.sum(sq, axis=0) * inv_h
++        rstd = 1.0 / tl.sqrt_rn(var + eps)
+         nb = (y * rstd[:, None] * w[None, :]).to(out_norm_ptr.dtype.element_ty)
+         tl.store(out_norm_ptr + off, nb, mask=m2)
+         q8, e8 = _fp8_grid_quant_mul(tl.reshape(nb.to(tl.float32), (BM * BH // 32, 32)))
+@@ -235,7 +250,8 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+         M, H, 1.0 / H, 1e-20, 1.0 / (HC * H), 1e-20, grid_m,
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+-        BM=bm, BH=bh, XCD_REMAP=(grid_m * (H // bh)) % 8 == 0, num_warps=_K2_WARPS,
++        BM=bm, BH=bh, XCD_REMAP=(grid_m * (H // bh)) % 8 == 0, NORM_FIRST=_NORM_FIRST_LO < M <= _NORM_FIRST_HI and M not in _NORM_FIRST_SKIP,
++        num_warps=_K2_WARPS,
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+ 
+-- 
+2.43.0
+

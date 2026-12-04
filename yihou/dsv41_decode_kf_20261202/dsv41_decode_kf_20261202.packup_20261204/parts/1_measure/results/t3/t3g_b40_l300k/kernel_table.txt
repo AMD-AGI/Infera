@@ -1,0 +1,90 @@
+traces=4 steps=5.0 kernel_busy_us_per_step mean=37269.2 per-rank=[37301.9, 37409.8, 37183.3, 37181.7]
+memcpy/memset us/step (rank mean): gpu_memcpy=100.9, gpu_memset=2.9
+
+## families
+moe_experts                 12494.0 us/step   33.5%
+collective                   7252.9 us/step   19.5%
+gemm_fp8_dense               4858.0 us/step   13.0%
+sparse_attention             2961.7 us/step    7.9%
+mhc_norm                     2281.9 us/step    6.1%
+elementwise_misc             1659.3 us/step    4.5%
+gemm_bf16_hipblaslt          1364.8 us/step    3.7%
+wo_a_batched                 1064.3 us/step    2.9%
+indexer_logits_q              982.6 us/step    2.6%
+act_quant                     520.7 us/step    1.4%
+indexer_topk_select           423.7 us/step    1.1%
+moe_router_topk               327.1 us/step    0.9%
+kv_write_rope_compress        291.2 us/step    0.8%
+copy                          212.4 us/step    0.6%
+act_silu                      193.5 us/step    0.5%
+sampling_accept_draft_head      173.3 us/step    0.5%
+engram                        107.1 us/step    0.3%
+other                         100.8 us/step    0.3%
+
+## phase (gpu_user_annotation step[...] ranges)
+VERIFY                      34218.9 us/step   91.8%
+DRAFT                        2594.1 us/step    7.0%
+outside                       456.2 us/step    1.2%
+
+## family x phase (us/step)
+family                       VERIFY      DRAFT    outside
+moe_experts                 12130.7      363.3        0.0
+collective                   6609.1      537.7      106.1
+gemm_fp8_dense               4447.7      342.1       68.1
+sparse_attention             2877.4       84.3        0.0
+mhc_norm                     2037.6      239.1        5.2
+elementwise_misc             1280.7      264.5      114.0
+gemm_bf16_hipblaslt           956.5      408.3        0.0
+wo_a_batched                  935.7      128.7        0.0
+indexer_logits_q              982.6        0.0        0.0
+act_quant                     423.1       86.5       11.2
+indexer_topk_select           423.7        0.0        0.0
+moe_router_topk               313.9       13.1        0.0
+kv_write_rope_compress        265.8       12.9       12.5
+copy                          195.4       17.0        0.0
+act_silu                      179.5       14.0        0.0
+sampling_accept_draft_head        0.0       73.7       99.6
+engram                        102.7        0.0        4.5
+other                          56.8        8.9       35.1
+
+## top 40 kernels
+   7487.3 us  20.1% x  40.0  [moe_experts]  mfma_moe1_silu_mul_afp8_wfp4_fp8_t64x256x256_pm1_fp8q_sort_async_gui_v2out_v33
+   4803.3 us  12.9% x  50.0  [collective]  ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>)
+   3880.4 us  10.4% x  40.0  [moe_experts]  gemm2_a4w4_port_hmax8192_imax2304_bm64_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7
+   2922.4 us   7.8% x  43.0  [sparse_attention]  _sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0
+   2449.6 us   6.6% x  43.0  [collective]  void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)
+   1208.3 us   3.2% x  43.0  [gemm_fp8_dense]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED
+   1157.4 us   3.1% x  80.0  [mhc_norm]  _hc_boundary_partial_kernel
+   1003.4 us   2.7% x  40.0  [gemm_fp8_dense]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_S
+    926.9 us   2.5% x   8.0  [indexer_logits_q]  pa_mqa_logits_fp4_rowgroup_kernel_0
+    889.3 us   2.4% x  43.0  [gemm_fp8_dense]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED
+    662.0 us   1.8% x  40.0  [wo_a_batched]  bmm_a8w8_mxscale_t128x64x128_w2x2_nb4_sk1_xcd_b8_s32_32x32
+    656.1 us   1.8% x  80.0  [mhc_norm]  _rmsnorm_sinkhorn_kernel
+    574.9 us   1.5% x  43.0  [gemm_fp8_dense]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_S
+    554.9 us   1.5% x  40.0  [gemm_fp8_dense]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_S
+    538.5 us   1.4% x  40.0  [gemm_bf16_hipblaslt]  hgemm_bf16_t64x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0
+    433.0 us   1.2% x  43.0  [moe_experts]  void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, true, false, true> 
+    383.3 us   1.0% x  43.0  [elementwise_misc]  void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long> >(at::Te
+    313.9 us   0.8% x  40.0  [moe_router_topk]  void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigned long, in
+    305.5 us   0.8% x  59.0  [act_quant]  _mxfp8_quant_kernel
+    283.9 us   0.8% x   1.0  [gemm_bf16_hipblaslt]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x208x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_
+    282.4 us   0.8% x   1.0  [gemm_bf16_hipblaslt]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x240x64_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR0_CLS0_CADS0_
+    273.7 us   0.7% x  40.0  [wo_a_batched]  _ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi2ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlPKT0_SD_iii
+    252.9 us   0.7% x   4.0  [indexer_topk_select]  void sglang::topk_mode_1::topk_main_kernel<false, 2, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)
+    246.1 us   0.7% x  43.0  [elementwise_misc]  void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_kernel(at:
+    242.7 us   0.7% x  40.0  [kv_write_rope_compress]  void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNormRopeFlash
+    215.3 us   0.6% x  43.0  [act_quant]  _ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill
+    212.4 us   0.6% x  47.0  [copy]  __amd_rocclr_copyBuffer
+    205.9 us   0.6% x  44.0  [gemm_fp8_dense]  _gemm_afp8wfp8_reduce_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_ACTUAL_KSPLIT_2_MAX_KSPLIT_2_ADD_BIAS_0_activation_NONE_use_activation_0
+    200.9 us   0.5% x   3.0  [moe_experts]  mfma_moe1_silu_mul_afp8_wfp4_bf16_t32x128x256_pm1_async_gui_v33
+    199.8 us   0.5% x  43.0  [elementwise_misc]  void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_ad
+    193.5 us   0.5% x  43.0  [act_silu]  _silu_and_mul_clamp_kernel
+    192.7 us   0.5% x  43.0  [moe_experts]  void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, true, false, true>
+    188.8 us   0.5% x  43.0  [moe_experts]  void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)
+    181.5 us   0.5% x  40.0  [mhc_norm]  _rmsnorm_fake_quant_fp8_kernel
+    179.3 us   0.5% x  44.0  [elementwise_misc]  void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Sc
+    145.9 us   0.4% x   2.0  [gemm_fp8_dense]  _gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED
+    128.7 us   0.3% x   3.0  [wo_a_batched]  _batched_gemm_bf16_fp8_grid_kernel
+     98.5 us   0.3% x   5.0  [gemm_bf16_hipblaslt]  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x48x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR0_CLS0_CADS0_D
+     98.3 us   0.3% x   1.0  [indexer_topk_select]  _candidate_block_scores_kernel
+     95.6 us   0.3% x   2.0  [sampling_accept_draft_head]  void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::ArgMaxOps<float>, unsigned int, long, 4, 4> >(at::native::ReduceOp<floa

@@ -1,0 +1,85 @@
+From 99cb7c57661642cf6dd0bd159a62bb118532ac88 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 07:25:12 +0000
+Subject: [PATCH 02/12] iter-2: lane 2 of a fan-out round
+
+---
+ .../gfx950/attention/sparse_mla.py            | 24 +++++++++++++++----
+ 1 file changed, 20 insertions(+), 4 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index 0372c17..a686335 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -1274,9 +1274,13 @@ def _qkpv_lds(
+     k_start=0,
+     seg_hi=0,
+     red_smem=None,
++    l_acc=None,
++    DEFER_L: gl.constexpr = False,
+ ):
+     """QK -> softmax -> PV over a tile already resident in LDS. red_smem, if
+-    given, holds the row max / sum exchanges; otherwise gl.reduce is used."""
++    given, holds the row max / sum exchanges; otherwise gl.reduce is used.
++    DEFER_L: l_i only takes the alpha rescale; the tile's p is added per column
++    into l_acc (qk_layout), whose cross-warp row sum the caller does once."""
+     neg_inf = float("-inf")
+     S = _qk_scores(cfg, q_dot, q_rope_dot, kv_smem, rope_smem)
+     # UNI_TILE folds the tile's range test into the score mask, which is what
+@@ -1324,7 +1328,10 @@ def _qkpv_lds(
+     m_new = gl.where(m_new > neg_inf, m_new, 0.0)
+     p = gl.exp2(S * qk_scale - m_new[:, None])
+     alpha = gl.exp2(m_i - m_new)
+-    if red_smem is not None:
++    if DEFER_L:
++        l_new = l_i * alpha
++        l_acc = l_acc * alpha[:, None] + p
++    elif red_smem is not None:
+         l_new = l_i * alpha + _row_reduce_lds(
+             cfg, p, red_smem.slice(cfg.BLOCK_M, cfg.BLOCK_M), False
+         )
+@@ -1347,7 +1354,10 @@ def _qkpv_lds(
+     alpha_pv = gl.convert_layout(alpha, gl.SliceLayout(1, cfg.pv_layout))
+     acc = acc * alpha_pv[:, None]
+     acc = gl.amd.cdna4.mfma(p_dot, v, acc)
+-    return m_new, l_new, acc
++    if DEFER_L:
++        return m_new, l_new, acc, l_acc
++    else:
++        return m_new, l_new, acc
+ 
+ 
+ # ---------------------------------------------------------------------------
+@@ -1862,6 +1872,8 @@ def _dsv4_segment(
+     k_rng_rope = gl.arange(0, BK, layout=gl.SliceLayout(1, cfg.gather_rope_l))
+     k_rng_col = gl.arange(0, BK, layout=gl.SliceLayout(0, cfg.qk_layout))
+     n = (hi - lo + BK - 1) // BK
++    # Per-column partial row sums (qk_layout); one cross-warp sum per segment.
++    l_acc = gl.zeros([cfg.BLOCK_M, BK], gl.float32, layout=cfg.qk_layout)
+     if n > 0:
+         base = seg.indices_ptr + seg.seg_start
+         ids = _dsv4_slot_ids(cfg, base, lo, hi, k_rng_slot, k_rng_rope, k_rng_col)
+@@ -1937,7 +1949,7 @@ def _dsv4_segment(
+                     ids = _dsv4_slot_ids(
+                         cfg, base, k_t + BK, hi, k_rng_slot, k_rng_rope, k_rng_col
+                     )
+-                m_i, l_i, acc = _qkpv_lds(
++                m_i, l_i, acc, l_acc = _qkpv_lds(
+                     cfg,
+                     seg,
+                     valid,
+@@ -1954,7 +1966,11 @@ def _dsv4_segment(
+                     k_t,
+                     hi,
+                     red_smem,
++                    l_acc,
++                    True,
+                 )
++    # Unconditional (n is uniform per program): an empty segment adds zeros.
++    l_i = l_i + _row_reduce_lds(cfg, l_acc, red_smem.slice(cfg.BLOCK_M, cfg.BLOCK_M), False)
+     return m_i, l_i, acc
+ 
+ 
+-- 
+2.43.0
+

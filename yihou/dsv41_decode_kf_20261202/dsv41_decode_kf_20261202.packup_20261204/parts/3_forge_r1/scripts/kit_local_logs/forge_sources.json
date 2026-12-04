@@ -1,0 +1,22 @@
+{
+  "hyperloom_revision": "fa94e001b88d77e69d8d50973c868a8f4a11a15d",
+  "aklr_revision": "5d59c935e7e47410e1f84bc4c2a5077816d4071d",
+  "hyperloom_repo": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/local_test/preflight/sources/hyperloom-fa94e001b88d",
+  "aklr_repo": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/local_test/preflight/sources/aklr-fallback-5d59c935e7e4",
+  "aklr_knowledge": {
+    "path": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/local_test/preflight/sources/aklr-fallback-5d59c935e7e4/harness/skills/aklr-kb",
+    "relative_path": "harness/skills/aklr-kb"
+  },
+  "resolution": {
+    "checked_at": "2026-12-02T22:14:02.153341+00:00",
+    "aklr_requested_ref": "main",
+    "hyperloom_declaration": {
+      "path": "harness/scripts/forge_task/README.md",
+      "ref": "AKLR",
+      "kind": "branch"
+    },
+    "fallback_reasons": [
+      "AKLR main unavailable or knowledge discovery failed: AKLR's kernel knowledge skill could not be located"
+    ]
+  }
+}

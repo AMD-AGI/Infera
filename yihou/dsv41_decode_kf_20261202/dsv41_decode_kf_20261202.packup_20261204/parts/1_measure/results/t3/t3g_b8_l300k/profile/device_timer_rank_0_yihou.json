@@ -1,0 +1,52 @@
+{
+  "by_category": {
+    "target_verify": {
+      "count": 144,
+      "max_seconds": 0.019122398376464844,
+      "min_seconds": 0.0016709439754486084,
+      "seconds": 1.4590363049507138,
+      "share": 1.0
+    }
+  },
+  "by_runner": {
+    "draft": {
+      "target_verify": {
+        "count": 72,
+        "max_seconds": 0.003362009048461914,
+        "min_seconds": 0.0016709439754486084,
+        "seconds": 0.12762965059280398
+      }
+    },
+    "target": {
+      "target_verify": {
+        "count": 72,
+        "max_seconds": 0.019122398376464844,
+        "min_seconds": 0.018178583145141602,
+        "seconds": 1.33140665435791
+      }
+    }
+  },
+  "categories_known_to_pinned_sglang": [
+    "decode",
+    "extend",
+    "idle",
+    "target_verify",
+    "draft_extend_v2",
+    "mixed",
+    "eagle_draft_extend",
+    "frozen_kv_draft"
+  ],
+  "categories_observed": [
+    "target_verify"
+  ],
+  "mechanism": "sglang.srt.utils.device_timer.DeviceTimer attached by the bench",
+  "note": "CUDA events bracket the graph replay from outside, so these totals are valid with CUDA graphs both enabled and disabled.",
+  "scope": "whole measured decode loop",
+  "torch_profiler_window_delta": {
+    "target_verify": {
+      "count": 10,
+      "seconds": 0.10604262125492103
+    }
+  },
+  "total_seconds": 1.4590363049507138
+}

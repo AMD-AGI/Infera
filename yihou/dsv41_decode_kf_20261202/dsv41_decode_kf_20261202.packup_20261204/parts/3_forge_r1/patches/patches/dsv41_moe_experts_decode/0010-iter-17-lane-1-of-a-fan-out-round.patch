@@ -1,0 +1,56 @@
+From 7a1566655309c4f66a0d0c9b21635ea4206dd967 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 12:42:57 +0000
+Subject: [PATCH 10/12] iter-17: lane 1 of a fan-out round
+
+---
+ aiter/fused_moe.py | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index 1c5e4bc..9dd711a 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -2692,6 +2692,22 @@ def _dsv41_stage1_a_scale_by_token(kernel_name1):
+     return "_t32x" in kernel_name1 and "_w3_" in kernel_name1
+ 
+ 
++# Stage-1 override per actual global row count on the bucket-1024 (t64) rows of the DSv4.1 EP4 shape: a 128-wide
++# N tile doubles the live stage-1 workgroups (36 x M-blocks instead of 18 x M-blocks), which shortens the last
++# dispatch round where it is mostly empty. Raced under graph replay on cold weights, interleaved pairs: R720 2.5-3%,
++# R528 ~1.7%, R624 ~0.6% faster; R576/R768/R960 were noise and R672 lost ~2%, so those keep t64x256.
++# The w4 B-nontemporal policy stays: b_nt=0 (cached w1) lost 2-6% at R720 on either tile width.
++_DSV41_S1_T64_NAME = "flydsl_moe1_afp8_wfp4_bf16_t64x256x256_w4_gui_fp8"
++_DSV41_S1_T64N128_NAME = "flydsl_moe1_afp8_wfp4_bf16_t64x128x256_w3_gui_fp8"
++_DSV41_S1_ROW_NAMES = {528: _DSV41_S1_T64N128_NAME, 624: _DSV41_S1_T64N128_NAME, 720: _DSV41_S1_T64N128_NAME}
++
++
++def _dsv41_stage1_row_override(kernel_name1, token_num):
++    if token_num is None or kernel_name1 != _DSV41_S1_T64_NAME:
++        return kernel_name1
++    return _DSV41_S1_ROW_NAMES.get(token_num, kernel_name1)
++
++
+ def _dsv41_flydsl_moe_sorting(topk_ids, topk_weights, num_experts, model_dim, moebuf_dtype, block_size, expert_mask,
+                               output):
+     """FlyDSL sort with a per-call workspace (the kernel initializes every workspace word it reads, so torch.empty is
+@@ -2813,6 +2829,7 @@ def _flydsl_stage1_wrapper(
+         inter_dim_pad, model_dim_pad, bias1
+     )
+     moe_kernels = _get_flydsl_moe_kernels()
++    kernelName = _dsv41_stage1_row_override(kernelName, _kwargs.get("dsv41_token_num"))
+     parsed = moe_kernels.get_flydsl_kernel_params(kernelName)
+     if parsed is None:
+         raise ValueError(f"Invalid FlyDSL kernel name: {kernelName}")
+@@ -5920,6 +5937,8 @@ def fused_moe_2stages(
+         extra_stage1_args["m_indices"] = m_indices
+         extra_stage1_args["moe_buf"] = _sort_moe_buf
+         extra_stage2_args["reverse_sorted"] = reverse_sorted
++    if stage1_func is _flydsl_stage1_wrapper and (model_dim, inter_dim) == (5120, 2304):
++        extra_stage1_args["dsv41_token_num"] = token_num
+     _stage1_call = functools.partial(
+         metadata.stage1,
+         a1,
+-- 
+2.43.0
+

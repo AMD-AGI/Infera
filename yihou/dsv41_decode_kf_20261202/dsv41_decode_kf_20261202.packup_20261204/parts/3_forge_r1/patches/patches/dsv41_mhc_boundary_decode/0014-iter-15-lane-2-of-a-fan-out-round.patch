@@ -1,0 +1,136 @@
+From 4d7833495077386ac5dc254959fce01b41897f11 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:53:19 +0000
+Subject: [PATCH 14/19] iter-15: lane 2 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 81 +++++++++++--------
+ 1 file changed, 48 insertions(+), 33 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index fe2407d..c89855d 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1152,14 +1152,28 @@ def _hc_boundary_partial_kernel_gl_persist(
+                               mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])
+ 
+ 
+-# _hc_boundary_partial_kernel_gl_persist from this M (M <= 96 takes the rows kernel): ((max M, (NW, WN, SHARED_SPLIT)),
++# _hc_boundary_partial_kernel_gl_persist where _HC_BOUNDARY_GL_ROUTE says "persist": ((max M, (NW, WN, SHARED_SPLIT)),
+ # ...), first match wins, past the table the Triton kernel. MI355X, launch 1 alone in graph replay (us, Triton -> NW 4
+ # WN 1 shared split): M108 8.28 -> 7.50, M120 8.39 -> 7.57, M144 8.64 -> 7.76, M168 8.99 -> 7.94, M192 9.21 -> 8.12,
+ # but M240 10.76 -> 10.85 (320 CTAs, past one CTA per CU). Per-wave split (SHARED_SPLIT 0) was 0.2-0.35 us slower; NW 2
+ # WN 2 (the rows grid) +1.1 us, NW 8 WN 1 +2.5 us, NW 1 WN 1 tied at M108 and lost from M144 (+8 us at M240), NW 2 WN 1
+-# +0.1..+1.4 us.
+-_HC_BOUNDARY_GL_PERSIST_MIN_M = 97
+-_HC_BOUNDARY_GL_PERSIST_CFG = ((192, (4, 1, 1)),)
++# +0.1..+1.4 us. At M <= 96 it takes the rows grid (NW 2 WN 2, per-wave split, bitwise the rows PF2 outputs; (2, 2, 1)
++# 0.02-0.04 us slower, NW 4 / NW 8 +0.45 / +2.2 us at M60-96). An 80-row CTA for M240 (240 CTAs, the 16-row tail stacked
++# one copy per wave) was bitwise but 11.61 against 10.79 us, at 242 VGPRs: five copies per wave against persist's four.
++_HC_BOUNDARY_GL_PERSIST_CFG = ((96, (2, 2, 0)), (192, (4, 1, 1)))
++# Which Gluon launch 1 serves M: ((max M, "gl4" | "persist" | "rows"), ...), first match wins; past the table the
++# Triton kernel. MI355X, launch 1 alone in graph replay, two runs in opposite arm order agreeing within 0.02 us
++# (us, gl4 / persist (2, 2, 0) / rows PF2): M18 5.92 / 5.84 / 6.19, M24 6.27 / 6.05 / 6.37, M30 6.45 / 6.23 / 6.55,
++# M36 6.49 / 6.31 / 6.08, M42 6.53 / 6.35 / 6.23, M48 6.56 / 6.37 / 6.36, M60 - / 6.46 / 6.66, M72 - / 6.52 / 6.37,
++# M84 - / 6.59 / 6.66, M96 - / 6.67 / 6.92. The 32-row grids (80-240 CTAs) beat gl4's 16-row grid from M24 on.
++_HC_BOUNDARY_GL_ROUTE = ((18, "gl4"), (30, "persist"), (48, "rows"), (66, "persist"), (78, "rows"), (192, "persist"))
++
++
++def _gl_route(m: int):
++    for max_m, route in _HC_BOUNDARY_GL_ROUTE:
++        if m <= max_m:
++            return route
++    return None
+ 
+ 
+ def _gl_persist_cfg(m: int):
+@@ -1170,8 +1184,8 @@ def _gl_persist_cfg(m: int):
+     return None
+ 
+ 
+-# _hc_boundary_partial_kernel_gl_rows past the M <= 48 Gluon kernel while its grid of [16 * NW]-row CTAs fits one
+-# dispatch round (M 49..96 on 256 CUs); past that the Triton kernel is faster. MI355X, whole call, driver graph replay
++# _hc_boundary_partial_kernel_gl_rows where _HC_BOUNDARY_GL_ROUTE says "rows" (or persist cannot take M) while its
++# grid of [16 * NW]-row CTAs fits one dispatch round (M <= 96 on 256 CUs); past that the Triton kernel is faster. MI355X, whole call, driver graph replay
+ # (us, Triton -> NW 2 WN 2): M60 13.08 -> 12.30, M72 13.27 -> 12.04, M84 13.54 -> 12.47, M96 13.61 -> 12.81, but M108
+ # 13.99 -> 14.70 and M240 17.26 -> 20.4. WN 1 lost 0.5-1.0 us to WN 2 at M60-96, NW 1 / 4 lost 0.4-2.5 us, all four
+ # hc_fn tiles up front (PF 4) lost 0.15 us, and one MFMA accumulator chained over the copies (instead of one per copy)
+@@ -1293,30 +1307,26 @@ def _hc_boundary_partials(
+         )
+         return part_mix, part_sq
+     mix_pad = max(16, triton.next_power_of_2(mix))
+-    # The 4-wave Gluon kernel while its grid fits one dispatch round (one CTA per CU: M <= 48 on 256 CUs); past it
+-    # co-resident CTAs repeat its per-wave x / residual loads and LDS reductions, and the Triton kernel is faster
+-    # (MI355X: Gluon -0.3..-1.1 us at M6-48, +1.3..+6.9 us at M60-240). A row's part_mix / part_sq / ysq bits
+-    # therefore depend on which side of this bound M falls (each side deterministic).
+-    gl_bm = _HC_BOUNDARY_GL_BLOCK_M
+-    if (_HC_BOUNDARY_GLUON and has_post and has_combine and ysq is not None and hc_mult == 4
+-            and triton.cdiv(m, gl_bm) * num_slices <= _num_cus(dev)):
+-        bm = gl_bm
+-        ns = 2 if m <= _HC_BOUNDARY_GL_NSPLIT_MAX_M and mix_pad % 32 == 0 else 1
+-        tile, ncol0, ncol = mix_pad // ns, 0, 0
+-        for max_m, (z, c0, c) in _HC_BOUNDARY_GL_SPLIT:
+-            if m <= max_m:
+-                if c0 <= c <= 16 and c0 + (z - 1) * c == mix:
+-                    ns, tile, ncol0, ncol = z, 16, c0, c
+-                break
+-        _hc_boundary_partial_kernel_gl[(num_slices, triton.cdiv(m, bm), ns)](
++    # Gluon launch 1 by _HC_BOUNDARY_GL_ROUTE: the 4-wave 16-row kernel at small M, the 32-row persist / rows kernels
++    # (one load phase, hc_fn by DMA) up to M96 and persist (64-row CTAs) to M192, each while its grid fits one dispatch
++    # round; past them the Triton kernel. The persist and rows outputs are bitwise the same; a row's part_mix /
++    # part_sq / y / ysq bits differ between them and the 16-row kernel and the Triton kernel (each deterministic).
++    gluon = _HC_BOUNDARY_GLUON and has_post and has_combine and ysq is not None and hc_mult == 4
++    route = _gl_route(m) if gluon else None
++    if (route == "persist" and mix_pad == 32 and _gl_persist_cfg(m) is not None
++            # the 16-byte hc_fn DMA needs offsets the launch proves 16-element aligned
++            and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0):
++        nw, wn, shared = _gl_persist_cfg(m)
++        _hc_boundary_partial_kernel_gl_persist[(num_slices, triton.cdiv(m, 16 * nw))](
+             x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+-            HC=hc_mult, MIX=mix, MIX_PAD=tile, BLOCK_M=bm, BLOCK_K=_HC_BOUNDARY_BLOCK_K,
+-            NSPLIT=ns, NCOL0=ncol0, NCOL=ncol, num_warps=_HC_BOUNDARY_GL_WARPS, enable_fp_fusion=False,
++            HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
++            SHARED_SPLIT=shared, num_warps=nw * wn, enable_fp_fusion=False,
+         )
+         return part_mix, part_sq
++    # the rows kernel where routed, or where persist's hc_fn alignment does not hold
+     nw, wn = _HC_BOUNDARY_GL_ROWS_NW, _HC_BOUNDARY_GL_ROWS_WN
+-    if (_HC_BOUNDARY_GLUON and has_post and has_combine and ysq is not None and hc_mult == 4 and mix_pad == 32
++    if (route in ("rows", "persist") and mix_pad == 32
+             and triton.cdiv(m, 16 * nw) * num_slices <= _num_cus(dev)):
+         # block-local 32-bit buffer offsets: a CTA spans 16 * NW rows of residual_out, far below 2**31 bytes
+         _hc_boundary_partial_kernel_gl_rows[(num_slices, triton.cdiv(m, 16 * nw))](
+@@ -1326,16 +1336,21 @@ def _hc_boundary_partials(
+             PF=_HC_BOUNDARY_GL_ROWS_PF, num_warps=nw * wn, enable_fp_fusion=False,
+         )
+         return part_mix, part_sq
+-    if (_HC_BOUNDARY_GLUON and has_post and has_combine and ysq is not None and hc_mult == 4 and mix_pad == 32
+-            and m >= _HC_BOUNDARY_GL_PERSIST_MIN_M and _gl_persist_cfg(m) is not None
+-            # the 16-byte hc_fn DMA needs offsets the launch proves 16-element aligned
+-            and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0):
+-        nw, wn, shared = _gl_persist_cfg(m)
+-        _hc_boundary_partial_kernel_gl_persist[(num_slices, triton.cdiv(m, 16 * nw))](
++    gl_bm = _HC_BOUNDARY_GL_BLOCK_M
++    if gluon and triton.cdiv(m, gl_bm) * num_slices <= _num_cus(dev):
++        bm = gl_bm
++        ns = 2 if m <= _HC_BOUNDARY_GL_NSPLIT_MAX_M and mix_pad % 32 == 0 else 1
++        tile, ncol0, ncol = mix_pad // ns, 0, 0
++        for max_m, (z, c0, c) in _HC_BOUNDARY_GL_SPLIT:
++            if m <= max_m:
++                if c0 <= c <= 16 and c0 + (z - 1) * c == mix:
++                    ns, tile, ncol0, ncol = z, 16, c0, c
++                break
++        _hc_boundary_partial_kernel_gl[(num_slices, triton.cdiv(m, bm), ns)](
+             x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+-            HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
+-            SHARED_SPLIT=shared, num_warps=nw * wn, enable_fp_fusion=False,
++            HC=hc_mult, MIX=mix, MIX_PAD=tile, BLOCK_M=bm, BLOCK_K=_HC_BOUNDARY_BLOCK_K,
++            NSPLIT=ns, NCOL0=ncol0, NCOL=ncol, num_warps=_HC_BOUNDARY_GL_WARPS, enable_fp_fusion=False,
+         )
+         return part_mix, part_sq
+     narrow = dict(
+-- 
+2.43.0
+

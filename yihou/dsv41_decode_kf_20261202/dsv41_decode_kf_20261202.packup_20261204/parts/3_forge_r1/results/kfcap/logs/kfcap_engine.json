@@ -1,0 +1,68 @@
+{
+ "engine_args": [
+  "--model-path",
+  "/mnt/m2m_nobackup/yihou/dsv41_llying_repro/models/DeepSeek-V4.1-Flash",
+  "--trust-remote-code",
+  "--speculative-algorithm",
+  "DSPARK",
+  "--speculative-dspark-block-size",
+  "5",
+  "--enforce-shared-experts-fusion",
+  "--fp8-gemm-backend",
+  "aiter",
+  "--cuda-graph-backend-prefill",
+  "disabled",
+  "--enable-decoder-swa-bounded-replay",
+  "--engram-config",
+  "{\"placement\":\"cpu\"}",
+  "--tensor-parallel-size",
+  "4",
+  "--attn-dp-size",
+  "4",
+  "--expert-parallel-size",
+  "4",
+  "--enable-dp-lm-head",
+  "--enable-dp-attention-local-control-broadcast",
+  "--mem-fraction-static",
+  "0.84",
+  "--swa-prefix-tails",
+  "0",
+  "--max-running-requests",
+  "1024",
+  "--chunked-prefill-size",
+  "65536",
+  "--disable-decode-cuda-graph",
+  "--watchdog-timeout",
+  "3600"
+ ],
+ "startup_s": 66.45779270702042,
+ "dataset_files": [
+  "/shared_nfs/yihou/dsv41_vllm_pd_20261119/hf_home/hub/datasets--semianalysisai--cc-traces-weka-062126/snapshots/23f152f6f0f9399a85901b89a6458def0ef16729/traces.jsonl",
+  "/shared_nfs/yihou/dsv41_vllm_pd_20261119/hf_home/hub/datasets--semianalysisai--cc-traces-weka-062126/trees/23f152f6f0f9399a85901b89a6458def0ef16729.json",
+  "/shared_nfs/yihou/dsv41_vllm_pd_20261119/hf_home/datasets/semianalysisai___cc-traces-weka-062126/default/0.0.0/23f152f6f0f9399a85901b89a6458def0ef16729/dataset_info.json",
+  "/shared_nfs/yihou/dsv41_vllm_pd_20261119/hf_home/datasets/semianalysisai___cc-traces-weka-062126/default/0.0.0/23f152f6f0f9399a85901b89a6458def0ef16729/cc-traces-weka-062126-train-00000-of-00004.arrow",
+  "/shared_nfs/yihou/dsv41_vllm_pd_20261119/hf_home/datasets/semianalysisai___cc-traces-weka-062126/default/0.0.0/23f152f6f0f9399a85901b89a6458def0ef16729/cc-traces-weka-062126-train-00001-of-00004.arrow",
+  "/shared_nfs/yihou/dsv41_vllm_pd_20261119/hf_home/datasets/semianalysisai___cc-traces-weka-062126/default/0.0.0/23f152f6f0f9399a85901b89a6458def0ef16729/cc-traces-weka-062126-train-00002-of-00004.arrow",
+  "/shared_nfs/yihou/dsv41_vllm_pd_20261119/hf_home/datasets/semianalysisai___cc-traces-weka-062126/default/0.0.0/23f152f6f0f9399a85901b89a6458def0ef16729/cc-traces-weka-062126-train-00003-of-00004.arrow"
+ ],
+ "waves": [
+  {
+   "L": 8192,
+   "n": 160,
+   "prefill_s": 38.94151398999384,
+   "decode_s": 545.3941130739986
+  },
+  {
+   "L": 131072,
+   "n": 96,
+   "prefill_s": 115.4303328099777,
+   "decode_s": 348.3555641180137
+  },
+  {
+   "L": 307200,
+   "n": 24,
+   "prefill_s": 84.93083021201892,
+   "decode_s": 108.6609477350139
+  }
+ ]
+}

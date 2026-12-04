@@ -1,0 +1,297 @@
+From a7ac1795f8db8f2bb524cb0a9a00f296adff22f9 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 09:32:00 +0000
+Subject: [PATCH 2/9] iter-2: lane 2 of a fan-out round
+
+---
+ .../attention/dsv4/candidate_blocks_hip.py    | 227 ++++++++++++++++--
+ 1 file changed, 211 insertions(+), 16 deletions(-)
+
+diff --git a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+index 8f16f38..5ba9b0c 100644
+--- a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+@@ -68,14 +68,27 @@ def _candidate_block_scores_kernel(
+     BLOCK_SIZE: tl.constexpr,
+     BLOCKS_PER_PROGRAM: tl.constexpr,
+     FILL_TAIL: tl.constexpr,
++    block_lens_ptr=None,
++    compact_lens_ptr=None,
++    compact_pt_ptr=None,
++    topk_blocks=0,
++    WRITE_LENS: tl.constexpr = False,
+ ):
+     """out[row, blk] = max(logits[row, blk * BLOCK_SIZE : (blk + 1) * BLOCK_SIZE])
+     over the positions < seq_lens[row]; +inf for the block holding the newest
+     position, -inf for blocks past the reach (written only with FILL_TAIL). A
+-    program whose blocks all lie past the reach reads no logits."""
++    program whose blocks all lie past the reach reads no logits. With WRITE_LENS,
++    program (row, 0) also writes the row's block_lens, compact_lens and zero
++    compact page table (see _candidate_lengths_kernel)."""
+     row = tl.program_id(0)
+     block0 = tl.program_id(1) * BLOCKS_PER_PROGRAM
+     length = tl.load(seq_lens_ptr + row)
++    if WRITE_LENS:
++        if tl.program_id(1) == 0:
++            nb = (length + (BLOCK_SIZE - 1)) // BLOCK_SIZE
++            tl.store(block_lens_ptr + row, nb)
++            tl.store(compact_lens_ptr + row, tl.minimum(nb, topk_blocks) * BLOCK_SIZE)
++            tl.store(compact_pt_ptr + row, 0)
+     blocks = block0 + tl.arange(0, BLOCKS_PER_PROGRAM)
+     in_table = blocks < num_blocks
+     if block0 * BLOCK_SIZE >= length:
+@@ -186,6 +199,28 @@ def _candidate_lengths_kernel(
+     )
+ 
+ 
++@triton.jit
++def _identity_candidates_kernel(
++    seq_lens_ptr,
++    ids_ptr,
++    compact_lens_ptr,
++    compact_pt_ptr,
++    ids_stride,
++    topk_blocks,
++    BLOCK_SIZE: tl.constexpr,
++    K_POW2: tl.constexpr,
++):
++    """Every block kept (the table has at most topk_blocks of them): ids = 0 .. block_lens - 1,
++    -1 padded; compact_lens = min(block_lens, topk_blocks) * BLOCK_SIZE; compact page table 0."""
++    row = tl.program_id(0)
++    length = tl.load(seq_lens_ptr + row)
++    nb = (length + (BLOCK_SIZE - 1)) // BLOCK_SIZE
++    j = tl.arange(0, K_POW2)
++    tl.store(ids_ptr + row * ids_stride + j, tl.where(j < nb, j, -1), mask=j < topk_blocks)
++    tl.store(compact_lens_ptr + row, tl.minimum(nb, topk_blocks) * BLOCK_SIZE)
++    tl.store(compact_pt_ptr + row, 0)
++
++
+ @triton.jit
+ def _map_compact_selection_kernel(
+     compact_pos_ptr,
+@@ -333,21 +368,59 @@ def select_candidate_blocks_hip(
+     rows, width = logits.shape
+     device = logits.device
+     num_blocks = triton.cdiv(width, block_size)
++    compact_width = topk_blocks * block_size
++    compact_lens = torch.empty(rows, dtype=torch.int32, device=device)
++    compact_page_table = torch.empty((rows, 1), dtype=torch.int32, device=device)
++    if num_blocks <= topk_blocks and rows:
++        # every block of the table is kept: the top-k of the block scores is the whole
++        # reachable prefix, so the ids need no scores (one launch, exact as a set)
++        ids = torch.empty((rows, topk_blocks), dtype=torch.int32, device=device)
++        _identity_candidates_kernel[(rows,)](
++            seq_lens,
++            ids,
++            compact_lens,
++            compact_page_table,
++            ids.stride(0),
++            topk_blocks,
++            BLOCK_SIZE=block_size,
++            K_POW2=triton.next_power_of_2(topk_blocks),
++        )
++        return CandidateBlocks(
++            ids=ids,
++            compact_lens=compact_lens,
++            compact_page_table=compact_page_table,
++            compact_page_size=triton.next_power_of_2(compact_width),
++            block_size=block_size,
++        )
+     use_kernel = topk_blocks == _BLOCK_TOPK_K
+-    scores = candidate_block_scores(
+-        logits, seq_lens, block_size=block_size, fill_tail=not use_kernel
+-    )
++    assert logits.dim() == 2 and logits.dtype == torch.float32 and logits.stride(1) == 1
++    assert block_size & (block_size - 1) == 0, f"{block_size = } must be a power of 2"
+     block_lens = torch.empty(rows, dtype=torch.int32, device=device)
+-    compact_lens = torch.empty(rows, dtype=torch.int32, device=device)
+-    _candidate_lengths_kernel[(triton.cdiv(rows, 1024),)](
+-        seq_lens,
+-        block_lens,
+-        compact_lens,
+-        rows,
+-        topk_blocks,
+-        BLOCK_SIZE=block_size,
+-        BLOCK=1024,
+-    )
++    # rows padded to 16 bytes: the top-k v2 kernel only takes 16-byte aligned rows
++    scores = torch.empty(
++        (rows, triton.cdiv(num_blocks, 4) * 4), dtype=torch.float32, device=device
++    )[:, :num_blocks]
++    if rows:
++        # block maxima plus, in program (row, 0), the row's lengths and zero page table
++        _candidate_block_scores_kernel[
++            (rows, triton.cdiv(num_blocks, _LEVEL_ONE_BLOCKS_PER_PROGRAM))
++        ](
++            logits,
++            seq_lens,
++            scores,
++            logits.stride(0),
++            width,
++            num_blocks,
++            scores.stride(0),
++            BLOCK_SIZE=block_size,
++            BLOCKS_PER_PROGRAM=_LEVEL_ONE_BLOCKS_PER_PROGRAM,
++            FILL_TAIL=not use_kernel,
++            block_lens_ptr=block_lens,
++            compact_lens_ptr=compact_lens,
++            compact_pt_ptr=compact_page_table,
++            topk_blocks=topk_blocks,
++            WRITE_LENS=True,
++        )
+     if use_kernel:
+         # exact top-k over the first ceil(len / block_size) block scores of each row, -1 padded
+         ids = torch.empty((rows, topk_blocks), dtype=torch.int32, device=device)
+@@ -359,11 +432,10 @@ def select_candidate_blocks_hip(
+         )
+         # the gather takes the width from ids and tiles it in 256-block programs
+         ids = F.pad(ids, (0, topk_blocks - ids.shape[1]), value=-1)
+-    compact_width = topk_blocks * block_size
+     return CandidateBlocks(
+         ids=ids,
+         compact_lens=compact_lens,
+-        compact_page_table=torch.zeros((rows, 1), dtype=torch.int32, device=device),
++        compact_page_table=compact_page_table,
+         compact_page_size=triton.next_power_of_2(compact_width),
+         block_size=block_size,
+     )
+@@ -550,6 +622,103 @@ def with_candidate_page8_table(
+     )
+ 
+ 
++# Rows of one decode request (one page-table row, non-decreasing bounds) and the requests
++# from which the page8 consumer scores each request's rows as one row-group sequence.
++_ROWS_PER_REQUEST = 6
++_PAGE8_GROUPED_MIN_SEQS = 4
++_GROUPED_PT_BLOCK = 256
++
++
++@triton.jit
++def _grouped_page_table_kernel(
++    page_table_ptr,
++    out_ptr,
++    query_start_loc_ptr,
++    pt_stride,
++    out_stride,
++    w_src,
++    w_dst,
++    ROWS_PER_SEQ: tl.constexpr,
++    PT_BLOCK: tl.constexpr,
++):
++    """out[b] = page_table[b * ROWS_PER_SEQ] zero padded to w_dst columns; query_start_loc
++    = arange(0, rows + 1, ROWS_PER_SEQ)."""
++    seq = tl.program_id(0)
++    tile = tl.program_id(1)
++    cols = tile * PT_BLOCK + tl.arange(0, PT_BLOCK)
++    inside = cols < w_dst
++    vals = tl.load(
++        page_table_ptr + seq * ROWS_PER_SEQ * pt_stride + cols,
++        mask=inside & (cols < w_src),
++        other=0,
++    )
++    tl.store(out_ptr + seq * out_stride + cols, vals, mask=inside)
++    if tile == 0:
++        tl.store(query_start_loc_ptr + seq + 1, (seq + 1) * ROWS_PER_SEQ)
++        if seq == 0:
++            tl.store(query_start_loc_ptr, 0)
++
++
++def _page8_grouped_full_rows(
++    *,
++    q_fp4: torch.Tensor,
++    q_scale: torch.Tensor,
++    weights: torch.Tensor,
++    k_payload: torch.Tensor,
++    k_scale: torch.Tensor,
++    seq_lens: torch.Tensor,
++    page_table: torch.Tensor,
++    page_size: int,
++    page_indices: torch.Tensor,
++    raw_indices: Optional[torch.Tensor],
++    is_decode: bool,
++) -> None:
++    """Every candidate block kept: score each request's rows once as a row-group sequence
++    over the whole 64-slot table and take the paged top-k of the full rows."""
++    from sglang.kernels.ops.attention.dsv4.fp4_indexer_hip import (
++        _guarded_pages,
++        rowgroup_paged_mqa_logits,
++    )
++
++    rows, w_src = page_table.shape
++    n_seqs = rows // _ROWS_PER_REQUEST
++    padded = _guarded_pages(w_src)
++    w_dst = padded + 4
++    device = page_table.device
++    table = torch.empty((n_seqs, w_dst), dtype=torch.int32, device=device)
++    query_start_loc = torch.empty(n_seqs + 1, dtype=torch.int32, device=device)
++    _grouped_page_table_kernel[(n_seqs, triton.cdiv(w_dst, _GROUPED_PT_BLOCK))](
++        page_table,
++        table,
++        query_start_loc,
++        page_table.stride(0),
++        table.stride(0),
++        w_src,
++        w_dst,
++        ROWS_PER_SEQ=_ROWS_PER_REQUEST,
++        PT_BLOCK=_GROUPED_PT_BLOCK,
++    )
++    logits = rowgroup_paged_mqa_logits(
++        q_fp4=q_fp4,
++        q_scale=q_scale,
++        k_payload=k_payload,
++        k_scale=k_scale,
++        weights=weights,
++        weight_scale=1.0,
++        block_tables=table,
++        query_start_loc=query_start_loc,
++        row_ends=seq_lens,
++        max_query_len=_ROWS_PER_REQUEST,
++        max_seq_len=padded * page_size,
++        page8=True,
++        pages_per_block=page_size // 8,
++        is_decode=is_decode,
++    )
++    topk_transform_paged_hip(
++        logits, seq_lens, page_table, page_indices, page_size, raw_indices
++    )
++
++
+ def topk_within_candidate_blocks_page8(
+     *,
+     q_fp4: torch.Tensor,
+@@ -572,6 +741,32 @@ def topk_within_candidate_blocks_page8(
+     )
+ 
+     block_size = candidates.block_size
++    rows = page_table.shape[0]
++    if (
++        page_size == 64
++        and block_size == 8
++        and page_table.shape[1] * page_size <= candidates.ids.shape[1] * block_size
++        and rows % _ROWS_PER_REQUEST == 0
++        and rows // _ROWS_PER_REQUEST >= _PAGE8_GROUPED_MIN_SEQS
++        and page_table.dtype == torch.int32
++        and page_table.stride(1) == 1
++    ):
++        # The table reaches at most topk_blocks blocks, so every reachable block is a
++        # candidate and the top-k within the candidates is the top-k of the full row.
++        _page8_grouped_full_rows(
++            q_fp4=q_fp4,
++            q_scale=q_scale,
++            weights=weights,
++            k_payload=k_payload,
++            k_scale=k_scale,
++            seq_lens=seq_lens.to(torch.int32).contiguous(),
++            page_table=page_table,
++            page_size=page_size,
++            page_indices=page_indices,
++            raw_indices=raw_indices,
++            is_decode=is_decode,
++        )
++        return
+     table = candidates.page8 or candidate_page8_table(
+         candidates.ids, seq_lens, page_table, block_size=block_size, page_size=page_size
+     )
+-- 
+2.43.0
+

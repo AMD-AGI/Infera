@@ -1,0 +1,48 @@
+From e2964cf057b0f8e90cef9589693302e289891c54 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 11:59:49 +0000
+Subject: [PATCH 16/19] iter-18: lane 2 of a fan-out round
+
+---
+ mhc_decode.py | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index e3772f8..5a55bd7 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -77,6 +77,18 @@ def _fp8_grid_quant_mul(xg):
+     scaled = tl.clamp(xg * inv[:, None], -448.0, 448.0)
+     return scaled.to(tl.float8e4nv), e
+ 
++@triton.jit
++def _colsum16(x):
++    """Column sum of the one-wave [REP, 4, 4] sinkhorn tile (lane = rep*16 + 4j + k): the sum over lanes
++    {i, i+4, i+8, i+12} mod 16 of each 16-lane DPP row as (x + x[ror 8]) + its ror-4 image, two DPP ops where the
++    xor-4/xor-8 butterfly takes three. The s_nops cover the VALU-write -> DPP-read hazard LLVM does not pad inside
++    inline asm."""
++    return tl.inline_asm_elementwise(
++        "s_nop 1\n v_mov_b32_dpp $0, $1 row_ror:8 row_mask:0xf bank_mask:0xf\n v_add_f32_e32 $0, $1, $0\n"
++        " s_nop 1\n v_add_f32_dpp $0, $0, $0 row_ror:4 row_mask:0xf bank_mask:0xf",
++        "=&v,v", [x], dtype=tl.float32, is_pure=True, pack=1)
++
++
+ @triton.jit
+ def _k2_sinkhorn_row(
+     row, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, m, inv_k, rms_eps,
+@@ -130,10 +142,10 @@ def _k2_sinkhorn_row(
+     comb = tl.reshape(a_comb * rsqrt * s2 + b_comb, (HC, HC))[None, :, :] + zero3
+     comb = tl.exp(comb - tl.max(comb, axis=2)[:, :, None])
+     comb = comb * _hb._hc_rcp(tl.sum(comb, axis=2))[:, :, None] + EPS
+-    comb = comb * _hb._hc_rcp(tl.sum(comb, axis=1) + EPS)[:, None, :]
++    comb = comb * _hb._hc_rcp(_colsum16(comb) + EPS)
+     for _ in tl.static_range(ITERS - 1):
+         comb = comb * _hb._hc_rcp(tl.sum(comb, axis=2) + EPS)[:, :, None]
+-        comb = comb * _hb._hc_rcp(tl.sum(comb, axis=1) + EPS)[:, None, :]
++        comb = comb * _hb._hc_rcp(_colsum16(comb) + EPS)
+     rr = tl.arange(0, REP)[:, None, None]
+     comb = tl.sum(tl.where(rr == 0, comb, 0.0), axis=0)
+     tl.store(comb_ptr + row * HC * HC + jj * HC + kk, comb)
+-- 
+2.43.0
+

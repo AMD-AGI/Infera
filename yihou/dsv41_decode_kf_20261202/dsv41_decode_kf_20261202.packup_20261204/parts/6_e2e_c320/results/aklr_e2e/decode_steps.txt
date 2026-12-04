@@ -1,0 +1,8 @@
+s16-n633ab-2p1d4-stickyp2-mr1024-m085d084: window 09:31:15+1200.0s lines=3842 running mean=25.6 gen_tput/rank mean=2734 accept mean=3.509 step_ms median=33.22
+   running   1-16   n=1287 step_ms median= 23.67 mean= 94.43
+   running  17-32   n=1310 step_ms median= 33.29 mean= 33.29
+   running  33-64   n=1245 step_ms median= 37.03 mean= 37.37
+s16-n633ak-2p1d4-stickyp2-mr1024-m085d084: window 08:50:12+1200.0s lines=3857 running mean=25.4 gen_tput/rank mean=2729 accept mean=3.511 step_ms median=33.04
+   running   1-16   n=1293 step_ms median= 23.46 mean= 84.92
+   running  17-32   n=1355 step_ms median= 33.16 mean= 33.15
+   running  33-64   n=1209 step_ms median= 36.85 mean= 37.45

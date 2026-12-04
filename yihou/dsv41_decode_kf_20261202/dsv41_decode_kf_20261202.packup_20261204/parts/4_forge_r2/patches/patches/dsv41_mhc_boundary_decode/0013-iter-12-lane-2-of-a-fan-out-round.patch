@@ -1,0 +1,194 @@
+From cc75c34e5e10a64f9f8ec533870d9312f7e5d56a Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 21:03:45 +0000
+Subject: [PATCH 13/17] iter-12: lane 2 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 80 +++++++++++++------
+ 1 file changed, 57 insertions(+), 23 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 6deea18..29726ac 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1629,8 +1629,9 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+                       HC: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_K: gl.constexpr,
+                       NW: gl.constexpr, WN: gl.constexpr, SHARED_SPLIT: gl.constexpr, ORDER: gl.constexpr = 0,
+                       RO_CACHE: gl.constexpr = "", Y_CACHE: gl.constexpr = "",
+-                      YSQ_CACHE: gl.constexpr = ""):
+-    """The body of _hc_boundary_partial_kernel_gl_persist for the [16 * NW]-row block at row0 (same arithmetic)."""
++                      YSQ_CACHE: gl.constexpr = "", PM_LINE: gl.constexpr = 0):
++    """The body of _hc_boundary_partial_kernel_gl_persist for the [16 * NW]-row block at row0 (same arithmetic, same
++    PM_LINE part_mix layouts)."""
+     BLOCK_M: gl.constexpr = 16 * NW
+     NWT: gl.constexpr = NW * WN
+     mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,
+@@ -1651,8 +1652,18 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+     pre_prev_ptr += r0_64 * HC
+     w_ptr += col0
+     sl = pid_t * M + row0
+-    part_mix_ptr += sl.to(gl.int64) * MIX
+-    part_sq_ptr += sl
++    if PM_LINE == 1:
++        part_mix_ptr += (r0_64 * gl.num_programs(0) + pid_t) * MIX_PAD
++        part_sq_ptr = part_mix_ptr + MIX
++        lstride = gl.num_programs(0) * MIX_PAD
++    elif PM_LINE == 2:
++        part_mix_ptr += sl.to(gl.int64) * MIX_PAD
++        part_sq_ptr = part_mix_ptr + MIX
++        lstride = MIX_PAD
++    else:
++        part_mix_ptr += sl.to(gl.int64) * MIX
++        part_sq_ptr += sl
++        lstride = MIX
+     # ysq row-block tiled [cdiv(M, 16), slices, 16] (row0 % 16 == 0): local row r at (r // 16) * slices * 16 + r % 16
+     ysq_ptr += row0 * gl.num_programs(0) + pid_t * 16
+     ysq_s16 = gl.num_programs(0) * 16
+@@ -1758,11 +1769,14 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+         gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, (lr // 16) * ysq_s16 + lr % 16, mask=rm)
+     else:
+         gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, (lr // 16) * ysq_s16 + lr % 16, mask=rm, cache=YSQ_CACHE)
+-    gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)
++    if PM_LINE:
++        gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr * lstride, mask=rm)
++    else:
++        gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)
+     om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))
+     on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))
+     acc = (a0 + a1) + (a2 + a3)
+-    gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :],
++    gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * lstride + on[None, :],
+                               mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])
+ 
+ 
+@@ -1771,8 +1785,9 @@ def _gl4_tail_block(pid_t, pid_m, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_
+                     part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,
+                     HC: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_M: gl.constexpr,
+                     BLOCK_K: gl.constexpr, W_LATE: gl.constexpr = False, BUF: gl.constexpr = False,
+-                    RO_PCACHE: gl.constexpr = "", Y_PCACHE: gl.constexpr = ""):
++                    RO_PCACHE: gl.constexpr = "", Y_PCACHE: gl.constexpr = "", PM_LINE: gl.constexpr = 0):
+     """The body of _hc_boundary_partial_kernel_gl at NSPLIT 1, NCOL 0 for the 16-row block pid_m (same arithmetic).
++    PM_LINE 1 / 2: part_mix / part_sq as the persist kernel's [M, slices, MIX_PAD] / [slices, M, MIX_PAD] lines.
+     Load order and form follow _HC_BOUNDARY_GL_PERSIST2_W_LATE / _BUF (persist2 passes them): bitwise either way."""
+     mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,
+                                              warps_per_cta=[4, 1, 1])
+@@ -1826,7 +1841,12 @@ def _gl4_tail_block(pid_t, pid_m, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_
+     t_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, BLOCK_K], xs_l, xt * pp)
+     sq = gl.sum(gl.sum(xt * xt, axis=2), axis=0)
+     sm = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, sq.type.layout)
+-    gl.store(part_sq_ptr + pid_t * M + sm, sq, mask=sm < M)
++    if PM_LINE == 1:
++        gl.store(part_sq_ptr + (sm * gl.num_programs(0) + pid_t) * MIX_PAD + MIX, sq, mask=sm < M)
++    elif PM_LINE == 2:
++        gl.store(part_sq_ptr + (pid_t * M + sm) * MIX_PAD + MIX, sq, mask=sm < M)
++    else:
++        gl.store(part_sq_ptr + pid_t * M + sm, sq, mask=sm < M)
+     y = gl.sum(t_s.load(yx_l), axis=0)
+     yb = y.to(gl.bfloat16)
+     ym = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, y.type.layout))
+@@ -1847,8 +1867,13 @@ def _gl4_tail_block(pid_t, pid_m, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_
+     mixv = (f0 + f1) + (f2 + f3)
+     om = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, mixv.type.layout))
+     on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))
+-    gl.store(part_mix_ptr + (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,
+-             mask=(om < M)[:, None] & (on < MIX)[None, :])
++    if PM_LINE == 1:
++        pm_off = (om[:, None] * gl.num_programs(0) + pid_t) * MIX_PAD + on[None, :]
++    elif PM_LINE == 2:
++        pm_off = (pid_t * M + om[:, None]) * MIX_PAD + on[None, :]
++    else:
++        pm_off = (pid_t * M + om[:, None]) * MIX + on[None, :]
++    gl.store(part_mix_ptr + pm_off, mixv, mask=(om < M)[:, None] & (on < MIX)[None, :])
+ 
+ 
+ @gluon.jit
+@@ -1865,6 +1890,7 @@ def _hc_boundary_partial_kernel_gl_persist2(
+     Y_CACHE: gl.constexpr = "",
+     YSQ_CACHE: gl.constexpr = "",
+     Y_PCACHE: gl.constexpr = "",
++    PM_LINE: gl.constexpr = 0,
+ ):
+     """Two roles in one 4-wave grid (H // BLOCK_K, NP + cdiv(M - 64 * NP, 16)): NP 64-row persist blocks (NW 4, WN 1,
+     shared split) cover rows [0, 64 * NP), 16-row gl4 blocks (NSPLIT 1) the rest; each row's outputs are bitwise
+@@ -1883,11 +1909,11 @@ def _hc_boundary_partial_kernel_gl_persist2(
+     if is_persist:
+         _gl_persist_block(pid_t, pb * 64, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr, res_out_ptr,
+                           y_ptr, part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,
+-                          HC, MIX, MIX_PAD, BLOCK_K, 4, 1, 1, ORDER, RO_CACHE, Y_CACHE, YSQ_CACHE)
++                          HC, MIX, MIX_PAD, BLOCK_K, 4, 1, 1, ORDER, RO_CACHE, Y_CACHE, YSQ_CACHE, PM_LINE)
+     else:
+         _gl4_tail_block(pid_t, 4 * NP + tb, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr,
+                         res_out_ptr, y_ptr, part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m,
+-                        w_stride_n, HC, MIX, MIX_PAD, 16, BLOCK_K, W_LATE, BUF, RO_PCACHE, Y_PCACHE)
++                        w_stride_n, HC, MIX, MIX_PAD, 16, BLOCK_K, W_LATE, BUF, RO_PCACHE, Y_PCACHE, PM_LINE)
+ 
+ 
+ # _hc_boundary_partial_kernel_gl_persist where _HC_BOUNDARY_GL_ROUTE says "persist": ((max M, (NW, WN, SHARED_SPLIT)),
+@@ -2045,8 +2071,12 @@ _HC_BOUNDARY_GL_KSPLIT_PACK = 2
+ # mode 1 / mode 2 against 0): M18 -0.01 / -0.04, M24 -0.02 / -0.08, M30 +0.03 / 0.00, M36 +0.05 / -0.02, M42 +0.05 /
+ # +0.03, M48 -0.05 / -0.15, M60 -0.12 / -0.14, M72 -0.22 / -0.27, M84 -0.25 / -0.23, M96 -0.23 / -0.30 (K-split);
+ # M108 0.00 / +0.13, M120 -0.10 / +0.08, M132 -0.02 / +0.17, M144 -0.02 / +0.12, M156 -0.07 / +0.14, M168 -0.15 /
+-# +0.02, M180 -0.16 / +0.06, M192 -0.15 / -0.15 (persist). M30-42 and M108: 5 runs, kept 0.
+-_HC_BOUNDARY_PM_LINE = ((12, 0), (24, 2), (42, 0), (96, 2), (108, 0), (192, 1))
++# +0.02, M180 -0.16 / +0.06, M192 -0.15 / -0.15 (persist). M30-42 and M108: 5 runs, kept 0. M240 (persist2, both roles
++# write lines): 4 interleaved runs per arm, mode 0 / 1 / 2 14.29-14.37 / 13.44-13.47 / 13.64-13.76 us (M192 control
++# flat); all 8 outputs bitwise at M193 / 200 / 208 / 224 / 240 (NaN-filled scratch). The 16-row Gluon kernel (M6 / M12,
++# three programs sharing each line) lost with lines, mode 1 / 2 +0.06..+0.11 / +0.05..+0.06 us in 4 of 4 runs: it
++# writes the old layout.
++_HC_BOUNDARY_PM_LINE = ((12, 0), (24, 2), (42, 0), (96, 2), (108, 0), (192, 1), (240, 1))
+ 
+ 
+ def _hc_pm_line(m: int) -> int:
+@@ -2225,8 +2255,8 @@ def _hc_boundary_partials(
+     """The boundary's first launch: writes residual_out / y when given
+     and returns the [slices, M, MIX] mixing partials and [slices, M] row
+     sums of squares. prefill forces a regime (tests); None selects by M. pm_line (the caller reads either layout):
+-    where the K-split kernel runs and _HC_BOUNDARY_PM_LINE allows it, part_mix comes back as [M, slices, MIX_PAD]
+-    full lines with part_sq in column MIX, and part_sq as an empty tensor. ysq_tiled (the caller reads either ysq
++    where the K-split, persist or persist2 kernel runs and _HC_BOUNDARY_PM_LINE allows it, part_mix comes back as
++    [M, slices, MIX_PAD] (mode 1) or [slices, M, MIX_PAD] (mode 2) full lines with part_sq in column MIX, and part_sq as an empty tensor. ysq_tiled (the caller reads either ysq
+     layout, ysq sized cdiv(M, 16) * slices * 16): a third value names the layout the launch actually wrote, 0 slice-major
+     [slices, M] (prefill, rows, 16-row Gluon, Triton), 1 row-block tiled [cdiv(M, 16), slices, 16] (K-split, persist,
+     persist2)."""
+@@ -2251,8 +2281,14 @@ def _hc_boundary_partials(
+     route = _gl_route(m) if gluon else None
+     ps_ok = bool(not ks_ok and route == "persist" and mix_pad == 32 and mix < mix_pad and _gl_persist_cfg(m) is not None
+                  and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0)
++    np2 = _HC_BOUNDARY_GL_PERSIST2_BLOCKS
++    # the persist2 launch's own predicate (its branch below tests this value): only a writer that will run may be
++    # handed a line buffer, else e.g. the Triton kernel past 2 * CUs would write [slices, M, MIX] into it unnoticed
++    p2_ok = bool(gluon and not ks and route is None and 64 * np2 < m <= _HC_BOUNDARY_GL_PERSIST2_MAX_M and mix_pad == 32
++                 and (np2 + triton.cdiv(m - 64 * np2, 16)) * num_slices <= 2 * _num_cus(dev)
++                 and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0)
+     line = (pm_line and _hc_pm_line(m)
+-            and ((ks_ok and _HC_BOUNDARY_GL_KSPLIT_PACK == 2) or ps_ok))
++            and ((ks_ok and _HC_BOUNDARY_GL_KSPLIT_PACK == 2) or ps_ok or (p2_ok and mix < mix_pad)))
+     line = _hc_pm_line(m) if line else 0
+     if line:
+         # the layout is told by part_sq's rank (an empty tensor): 1 row-major, 2 slice-major
+@@ -2315,18 +2351,16 @@ def _hc_boundary_partials(
+             enable_fp_fusion=(nw, wn, shared) in _HC_BOUNDARY_GL_PERSIST_FMA,
+         )
+         return _ret(1)
+-    np2 = _HC_BOUNDARY_GL_PERSIST2_BLOCKS
+-    if (gluon and route is None and 64 * np2 < m <= _HC_BOUNDARY_GL_PERSIST2_MAX_M and mix_pad == 32
+-            and (np2 + triton.cdiv(m - 64 * np2, 16)) * num_slices <= 2 * _num_cus(dev)
+-            and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0):
++    if p2_ok:
+         _hc_boundary_partial_kernel_gl_persist2[(num_slices, np2 + triton.cdiv(m - 64 * np2, 16))](
+-            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
++            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix,
++            part_mix if line else part_sq, ysq,
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NP=np2,
+             TAIL_FIRST=_HC_BOUNDARY_GL_PERSIST2_TAIL_FIRST, ORDER=_HC_BOUNDARY_GL_PERSIST2_ORDER,
+             W_LATE=_HC_BOUNDARY_GL_PERSIST2_W_LATE, RO_CACHE=_hc_ro_cache(m), RO_PCACHE=_hc_ro_pcache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), Y_PCACHE=_hc_y_pcache(m),
+             BUF=_HC_BOUNDARY_GL_PERSIST2_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),
+-            num_warps=4,
++            PM_LINE=line, num_warps=4,
+             enable_fp_fusion=_HC_BOUNDARY_GL_PERSIST2_FMA,
+         )
+         return _ret(1)
+-- 
+2.43.0
+

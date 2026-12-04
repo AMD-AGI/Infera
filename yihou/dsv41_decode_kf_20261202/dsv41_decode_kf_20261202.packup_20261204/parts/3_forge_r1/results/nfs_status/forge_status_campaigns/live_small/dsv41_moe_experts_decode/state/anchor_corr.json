@@ -1,0 +1,160 @@
+{
+ "mode": "correctness",
+ "impl": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/runs/dsv41_moe_experts_decode/ws/operators/dsv41_moe_experts_decode/scripts/baseline_entry.py",
+ "gate_db": 30.0,
+ "passed": true,
+ "operators": [
+  {
+   "operator_id": "dsv41_moe_experts_decode",
+   "shapes": [
+    {
+     "case_id": "moe_R24",
+     "bin": "S",
+     "snr_db": 36.45,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R48",
+     "bin": "S",
+     "snr_db": 42.506,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R72",
+     "bin": "S",
+     "snr_db": 51.66,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R96",
+     "bin": "S",
+     "snr_db": 51.726,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R120",
+     "bin": "S",
+     "snr_db": 52.431,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R144",
+     "bin": "S",
+     "snr_db": 52.555,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R168",
+     "bin": "S",
+     "snr_db": 51.568,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R192",
+     "bin": "S",
+     "snr_db": 51.463,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R240",
+     "bin": "S",
+     "snr_db": 51.335,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R288",
+     "bin": "S",
+     "snr_db": 51.685,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R336",
+     "bin": "S",
+     "snr_db": 51.631,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R384",
+     "bin": "S",
+     "snr_db": 51.478,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R432",
+     "bin": "S",
+     "snr_db": 51.437,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R480",
+     "bin": "S",
+     "snr_db": 51.383,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R528",
+     "bin": "M",
+     "snr_db": 52.261,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R576",
+     "bin": "M",
+     "snr_db": 51.974,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R624",
+     "bin": "M",
+     "snr_db": 51.822,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R672",
+     "bin": "M",
+     "snr_db": 52.177,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R720",
+     "bin": "M",
+     "snr_db": 51.576,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R768",
+     "bin": "M",
+     "snr_db": 52.952,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "moe_R960",
+     "bin": "M",
+     "snr_db": 52.649,
+     "allclose": true,
+     "outputs": {}
+    }
+   ]
+  }
+ ]
+}

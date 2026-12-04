@@ -1,0 +1,6 @@
+# tool2 MTP (DSPARK) at the v226nq D topology (TP4 attn-DP4 EP4); same engine flags as t3_nt_d.args plus topology + spec.
+--trust-remote-code --tensor-parallel-size 4 --attn-dp-size 4 --expert-parallel-size 4
+--enforce-shared-experts-fusion --fp8-gemm-backend aiter --cuda-graph-backend-prefill disabled
+--enable-decoder-swa-bounded-replay --engram-config {"placement":"cpu"}
+--enable-dp-lm-head --enable-dp-attention-local-control-broadcast --mem-fraction-static 0.84 --swa-prefix-tails 0
+--chunked-prefill-size 65536 --speculative-algorithm DSPARK --speculative-dspark-block-size 5

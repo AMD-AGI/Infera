@@ -1,0 +1,69 @@
+From 0b7b7ff4ccfcf3c8e814b521d51fa49bd6bc832b Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 21:05:05 +0000
+Subject: [PATCH 14/17] iter-13: lane 3 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 34 +++++++++++++++++--
+ 1 file changed, 32 insertions(+), 2 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 29726ac..6513f67 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -2136,12 +2136,42 @@ def _gl_persist_rows(m: int) -> int:
+ _HC_BOUNDARY_GL_KSPLIT_BALANCE = ((1, 2),)
+ 
+ 
++# K-split's minimum row-block count per M bucket at NW 1 ((max M, blocks), first match wins, past the table the
++# cdiv(M, 16) blocks): M13-32 as 3 blocks of round_up(cdiv(M, 3), 2) rows (240 CTAs). All 8 outputs bitwise the
++# 16-row / balanced strides at M13-32 (NaN-filled scratch); 91 VGPRs, 0 spills in the ROWS 6/8/10 builds. MI355X,
++# whole call, driver graph replay, 3 interleaved runs per arm (us): M18 -0.040, M24 -0.055, M30 -0.093. 6 blocks
++# (480 CTAs, past one CTA per CU) lost +1.4..+1.6 us at every M <= 48; M12 on K-split at 3 x 4 rows tied gl4 (-0.011,
++# ranges overlap), so M <= 12 stays on gl4.
++_HC_BOUNDARY_GL_KSPLIT_MINB = ((32, 3),)
++# K-split per M bucket ((max M, enable_fp_fusion), first match wins, past the table False). FMA contraction gives 26
++# v_fma per wave, -22..-28 VALU, VGPRs flat (92 -> 91 at NW 2), 0 spills; residual_out / y / x_fp8 / scales / norm
++# stay bitwise, pre / post / comb move ~1 ulp (run-to-run byte-identical). MI355X, whole call, driver graph replay,
++# 3 interleaved runs per arm (us): M60 -0.04 / -0.08, M72 -0.09 / -0.10, M84 -0.06 / -0.08 (two sessions); M96 +0.02 /
++# +0.01 and NW 1 (M18-48) -0.013..+0.029, so off there.
++_HC_BOUNDARY_GL_KSPLIT_FMA = ((48, False), (84, True))
++
++
++def _gl_ksplit_fma(m: int) -> bool:
++    for max_m, on in _HC_BOUNDARY_GL_KSPLIT_FMA:
++        if m <= max_m:
++            return on
++    return False
++
++
++def _gl_ksplit_minb(m: int) -> int:
++    for max_m, b in _HC_BOUNDARY_GL_KSPLIT_MINB:
++        if m <= max_m:
++            return b
++    return 0
++
++
+ def _gl_ksplit_rows(m: int, ks: int) -> int:
+     """K-split's row stride for M at NW = ks (0: the [16 * ks]-row CTA)."""
+     for nw, q in _HC_BOUNDARY_GL_KSPLIT_BALANCE:
+         if ks == nw:
+             bm = 16 * ks
+-            rb = triton.cdiv(triton.cdiv(m, triton.cdiv(m, bm)), q) * q
++            blocks = max(triton.cdiv(m, bm), _gl_ksplit_minb(m))
++            rb = triton.cdiv(triton.cdiv(m, blocks), q) * q
+             return rb if rb < bm else 0
+     return 0
+ 
+@@ -2334,7 +2364,7 @@ def _hc_boundary_partials(
+             part_mix if line else part_sq, ysq,
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=ks,
+-            PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=krows, num_warps=2 * ks, enable_fp_fusion=False,
++            PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=krows, num_warps=2 * ks, enable_fp_fusion=_gl_ksplit_fma(m),
+         )
+         return _ret(1)
+     if (route == "persist" and mix_pad == 32 and _gl_persist_cfg(m) is not None
+-- 
+2.43.0
+

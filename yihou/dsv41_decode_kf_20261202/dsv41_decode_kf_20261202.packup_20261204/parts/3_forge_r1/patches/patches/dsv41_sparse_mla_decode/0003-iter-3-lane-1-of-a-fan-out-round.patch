@@ -1,0 +1,56 @@
+From 3f896e5f31cd67bfadc7e3050cdd0048620304c9 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 07:57:18 +0000
+Subject: [PATCH 03/12] iter-3: lane 1 of a fan-out round
+
+---
+ .../_gluon_kernels/gfx950/attention/sparse_mla.py      |  4 ++++
+ aiter/ops/triton/attention/pa_decode_sparse.py         | 10 ++++++++--
+ 2 files changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index a686335..69f9d19 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -424,6 +424,10 @@ class Cfg:
+ 
+         # Warps tile N; past 16 heads they also tile M, 16 heads per warp.
+         M_WARPS = max(1, min(BLOCK_M // 16, NUM_WARPS))
++        if DSV4_WALK and BLOCK_M >= 64 and not FP8_MFMA and NUM_WARPS == 8:
++            # 64-head dsv4 programs: 2 x 4 warps (32 heads x 16 keys per warp) halve
++            # each wave's K and V LDS reads (Q, read from LDS, doubles).
++            M_WARPS = 2
+         self.N_WARPS = gl.constexpr(NUM_WARPS // M_WARPS)
+         self.qk_layout = gl.constexpr(
+             gl.amd.AMDMFMALayout(
+diff --git a/aiter/ops/triton/attention/pa_decode_sparse.py b/aiter/ops/triton/attention/pa_decode_sparse.py
+index 6f1edd0..977a55f 100644
+--- a/aiter/ops/triton/attention/pa_decode_sparse.py
++++ b/aiter/ops/triton/attention/pa_decode_sparse.py
+@@ -1016,7 +1016,13 @@ def _pa_decode_sparse_gfx950_gluon(
+     # One XCD (and L2) for programs that read the same KV rows: a row's head blocks,
+     # or neighbouring rows of bf16's 32/64-head programs without split-K. Not for
+     # SWA-only prefill or launches padded past the split count.
+-    rows_share = heads_blocks > 1 or (staged_bf16 and BLOCK_M > 16 and num_splits == 1)
++    # fp8_dsv4_mla 64-head programs: neighbouring rows (one request's verify tokens)
++    # share most of their keys, so keep them on one XCD's L2.
++    rows_share = (
++        heads_blocks > 1
++        or (staged_bf16 and BLOCK_M > 16 and num_splits == 1)
++        or (packed_fp8 and BLOCK_M == 64 and num_splits == 1)
++    )
+     xcd_remap = (
+         get_num_xcds()
+         if rows_share and grid_splits == num_splits and (has_extra or not prefill)
+@@ -1096,7 +1102,7 @@ def _pa_decode_sparse_gfx950_gluon(
+         XCD_REMAP=xcd_remap,
+         # Gather a tile ahead only for fp8_dsv4_mla's 32-head programs below prefill
+         # size.
+-        DSV4_PREFETCH=packed_fp8 and not prefill and BLOCK_M == 32,
++        DSV4_PREFETCH=packed_fp8 and not prefill and BLOCK_M in (32, 64),
+         num_warps=num_warps,
+         waves_per_eu=waves_per_eu,
+         **prefill_kw,
+-- 
+2.43.0
+

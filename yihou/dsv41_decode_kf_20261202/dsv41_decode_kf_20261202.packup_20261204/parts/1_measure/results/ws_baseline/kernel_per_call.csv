@@ -1,0 +1,1284 @@
+B_per_rank,verify_rows_T,op_row,kernel,calls_per_step,profile_ms_per_step,us_per_call
+1,6,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi4ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1340,3.35
+1,6,attn.<rest>,_gfx_sparse_decode_reduce_kernel,38,0.1240,3.26
+1,6,attn.<rest>,_mask_indices_by_length_kernel,8,0.0230,2.88
+1,6,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1400,3.50
+1,6,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,2,0.0200,10.00
+1,6,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_1_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,38,0.4410,11.61
+1,6,attn.<rest>,bmm_a8w8_mxscale_t16x32x256_w1x2_nb5_sk1_nt_xcd_sps_b8_s32_32x32,40,0.3230,8.07
+1,6,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2540,6.35
+1,6,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0110,11.00
+1,6,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0210,5.25
+1,6,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_,3,0.0340,11.33
+1,6,attn.sources,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_8_BLOCK_SIZE_N_16_BLOCK_SIZE_K_256_K_PACK_2_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0290,3.62
+1,6,attn.sources,_index_q_pack_weights_kernel,8,0.0360,4.50
+1,6,attn.sources,_router_gemv_split_k_kernel,8,0.0220,2.75
+1,6,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0370,4.62
+1,6,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0030,3.00
+1,6,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0100,3.33
+1,6,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0040,4.00
+1,6,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0140,4.67
+1,6,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0610,7.62
+1,6,attn.wo_b,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_8_BLOCK_SIZE_N_16_BLOCK_SIZE_K_256_K_PACK_2_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3980,9.95
+1,6,attn.wo_b,_mxfp8_quant_kernel,40,0.1320,3.30
+1,6,attn.wq_b,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP,40,0.3620,9.05
+1,6,attn.wqkv_a,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_8_BLOCK_SIZE_N_16_BLOCK_SIZE_K_1024_K_PACK_2_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP,40,0.2230,5.58
+1,6,embed_tokens,"void at::native::(anonymous namespace)::indexSelectSmallIndex<c10::BFloat16, long, unsigned int, 2, 2, -2>(at::cuda::detail::TensorInfo<c10:",1,0.0040,4.00
+1,6,engram,Memcpy DtoD (Device -> Device),2,0.0040,2.00
+1,6,engram,_engram_gate_kernel,2,0.0080,4.00
+1,6,engram,_engram_gather_kernel,2,0.0080,4.00
+1,6,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,2,0.0640,32.00
+1,6,engram,_mxfp8_quant_kernel,2,0.0070,3.50
+1,6,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.1060,53.00
+1,6,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.1450,72.50
+1,6,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+1,6,hc_head,_mhc_combine_kernel,1,0.0020,2.00
+1,6,hc_head,_router_gemv_split_k_kernel,40,0.1790,4.47
+1,6,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1330,3.33
+1,6,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3670,9.18
+1,6,layer.<rest>,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_1024_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.3000,7.50
+1,6,layer.<rest>,_hc_boundary_partial_kernel,80,0.8150,10.19
+1,6,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6060,7.58
+1,6,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1120,2.80
+1,6,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,10.0700,251.75
+1,6,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0890,2.23
+1,6,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,7.0730,176.82
+1,6,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0040,4.00
+1,6,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2250,5.62
+1,6,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1810,4.53
+1,6,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+1,6,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1150,2.88
+1,6,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x16x128_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR0_C,1,0.1950,195.00
+1,6,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0040,4.00
+1,6,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi16EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.1500,3.75
+1,6,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.2170,5.42
+1,6,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_bf16_t32x128x256_pm1_async_gui_v33,40,2.1740,54.35
+1,6,mlp.experts,mfma_moe2_afp8_wfp4_bf16_cshuffle_t32x128x128_vscale_fix3_fp4opt_v1_pm1_abuffer,40,1.1290,28.23
+1,6,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.1570,3.92
+1,6,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.1540,3.85
+1,6,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2590,6.47
+1,6,mlp.shared_experts,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_1024_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.2750,6.88
+1,6,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1220,3.05
+1,6,mlp.topk,_router_gate_kernel,40,0.1920,4.80
+1,6,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0030,3.00
+2,12,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi4ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1320,3.30
+2,12,attn.<rest>,_gfx_sparse_decode_reduce_kernel,38,0.1610,4.24
+2,12,attn.<rest>,_mask_indices_by_length_kernel,8,0.0240,3.00
+2,12,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1610,4.03
+2,12,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,2,0.0200,10.00
+2,12,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_1_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,38,0.5070,13.34
+2,12,attn.<rest>,bmm_a8w8_mxscale_t16x32x256_w1x2_nb5_sk1_nt_xcd_sps_b8_s32_32x32,40,0.3250,8.12
+2,12,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2310,5.78
+2,12,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0100,10.00
+2,12,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0210,5.25
+2,12,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0310,10.33
+2,12,attn.sources,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_16_BLOCK_SIZE_K_512_K_PACK_2_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP,8,0.0340,4.25
+2,12,attn.sources,_index_q_pack_weights_kernel,8,0.0440,5.50
+2,12,attn.sources,_router_gemv_split_k_kernel,8,0.0230,2.88
+2,12,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0400,5.00
+2,12,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0030,3.00
+2,12,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0110,3.67
+2,12,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0040,4.00
+2,12,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0120,4.00
+2,12,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0670,8.38
+2,12,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4770,11.93
+2,12,attn.wo_b,_mxfp8_quant_kernel,40,0.1080,2.70
+2,12,attn.wq_b,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP,40,0.3830,9.57
+2,12,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2560,6.40
+2,12,embed_tokens,"void at::native::(anonymous namespace)::indexSelectSmallIndex<c10::BFloat16, long, unsigned int, 2, 2, -2>(at::cuda::detail::TensorInfo<c10:",1,0.0060,6.00
+2,12,engram,Memcpy DtoD (Device -> Device),2,0.0050,2.50
+2,12,engram,_engram_gate_kernel,2,0.0070,3.50
+2,12,engram,_engram_gather_kernel,2,0.0120,6.00
+2,12,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,2,0.0640,32.00
+2,12,engram,_mxfp8_quant_kernel,2,0.0090,4.50
+2,12,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.6110,305.50
+2,12,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.8640,432.00
+2,12,engram_hasher,_engram_hash_kernel,1,0.0050,5.00
+2,12,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+2,12,hc_head,_router_gemv_split_k_kernel,40,0.2100,5.25
+2,12,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1260,3.15
+2,12,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3490,8.72
+2,12,layer.<rest>,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_1024_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.2890,7.22
+2,12,layer.<rest>,_hc_boundary_partial_kernel,80,0.8080,10.10
+2,12,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.5870,7.34
+2,12,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1140,2.85
+2,12,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,26.8430,671.08
+2,12,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0760,1.90
+2,12,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,22.0890,552.23
+2,12,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0040,4.00
+2,12,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.1690,4.22
+2,12,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1860,4.65
+2,12,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+2,12,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1530,3.83
+2,12,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x16x128_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR0_C,1,0.1930,193.00
+2,12,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0040,4.00
+2,12,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.1970,4.92
+2,12,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_bn128_bk256_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,1.8550,46.38
+2,12,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,3.5660,89.15
+2,12,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.1520,3.80
+2,12,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.1650,4.12
+2,12,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3110,7.78
+2,12,mlp.shared_experts,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_1024_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.2600,6.50
+2,12,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1070,2.67
+2,12,mlp.topk,_router_gate_kernel,40,0.1950,4.88
+2,12,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+3,18,attn.<rest>,_Z38gemm_a8w8_mxscale_flatmm_splitk_kernelI62opus_gemm_a8w8_mxscale_flatmm_splitk_bpreshuffle_traits_gfx950ILi256EN4opus3seqIJLi32ELi32ELi25,40,0.3560,8.90
+3,18,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1400,3.50
+3,18,attn.<rest>,_gfx_sparse_decode_reduce_kernel,38,0.2000,5.26
+3,18,attn.<rest>,_mask_indices_by_length_kernel,8,0.0230,2.88
+3,18,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1580,3.95
+3,18,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,2,0.0210,10.50
+3,18,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_1_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,38,0.7040,18.53
+3,18,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.3100,7.75
+3,18,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0100,10.00
+3,18,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0200,5.00
+3,18,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x32x256_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_,3,0.0350,11.67
+3,18,attn.sources,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_16_BLOCK_SIZE_K_1024_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,8,0.0400,5.00
+3,18,attn.sources,_index_q_pack_weights_kernel,8,0.0450,5.62
+3,18,attn.sources,_router_gemv_split_k_kernel,8,0.0280,3.50
+3,18,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0440,5.50
+3,18,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+3,18,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0120,4.00
+3,18,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0040,4.00
+3,18,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+3,18,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0690,8.62
+3,18,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5050,12.62
+3,18,attn.wo_b,_mxfp8_quant_kernel,40,0.1170,2.92
+3,18,attn.wq_b,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP,40,0.3850,9.62
+3,18,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2620,6.55
+3,18,embed_tokens,"void at::native::(anonymous namespace)::indexSelectSmallIndex<c10::BFloat16, long, unsigned int, 2, 2, -2>(at::cuda::detail::TensorInfo<c10:",1,0.0070,7.00
+3,18,engram,Memcpy DtoD (Device -> Device),2,0.0050,2.50
+3,18,engram,_engram_gate_kernel,2,0.0080,4.00
+3,18,engram,_engram_gather_kernel,2,0.0120,6.00
+3,18,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,2,0.0660,33.00
+3,18,engram,_mxfp8_quant_kernel,2,0.0080,4.00
+3,18,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.2840,142.00
+3,18,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.6040,302.00
+3,18,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+3,18,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+3,18,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1380,3.45
+3,18,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4100,10.25
+3,18,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3130,7.83
+3,18,layer.<rest>,_hc_boundary_partial_kernel,80,0.7600,9.50
+3,18,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6020,7.53
+3,18,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1120,2.80
+3,18,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,17.0660,426.65
+3,18,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0800,2.00
+3,18,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,10.7900,269.75
+3,18,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0030,3.00
+3,18,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2050,5.12
+3,18,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1820,4.55
+3,18,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+3,18,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1140,2.85
+3,18,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x32x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.2000,200.00
+3,18,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0040,4.00
+3,18,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.2280,5.70
+3,18,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,2.5750,64.38
+3,18,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,4.9360,123.40
+3,18,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.1550,3.88
+3,18,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.1750,4.38
+3,18,mlp.gate,hgemm_bf16_t32x32x64x9_kst4_w2x1x1_gm0_bias0_lnt_pft_0,40,0.2500,6.25
+3,18,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3590,8.97
+3,18,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2320,5.80
+3,18,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1190,2.98
+3,18,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2280,5.70
+3,18,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+4,24,attn.<rest>,_Z38gemm_a8w8_mxscale_flatmm_splitk_kernelI62opus_gemm_a8w8_mxscale_flatmm_splitk_bpreshuffle_traits_gfx950ILi256EN4opus3seqIJLi32ELi32ELi25,40,0.3630,9.07
+4,24,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1400,3.50
+4,24,attn.<rest>,_gfx_sparse_decode_reduce_kernel,38,0.1840,4.84
+4,24,attn.<rest>,_mask_indices_by_length_kernel,8,0.0230,2.88
+4,24,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1570,3.92
+4,24,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,2,0.0200,10.00
+4,24,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_1_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,38,0.7020,18.47
+4,24,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.3150,7.88
+4,24,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0100,10.00
+4,24,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0180,4.50
+4,24,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0320,10.67
+4,24,attn.sources,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_16_BLOCK_SIZE_K_1024_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,8,0.0400,5.00
+4,24,attn.sources,_index_q_pack_weights_kernel,8,0.0420,5.25
+4,24,attn.sources,_router_gemv_split_k_kernel,8,0.0270,3.38
+4,24,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0590,7.38
+4,24,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+4,24,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0110,3.67
+4,24,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0040,4.00
+4,24,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+4,24,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0640,8.00
+4,24,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5450,13.62
+4,24,attn.wo_b,_mxfp8_quant_kernel,40,0.1100,2.75
+4,24,attn.wq_b,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP,40,0.5770,14.43
+4,24,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2640,6.60
+4,24,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+4,24,engram,Memcpy DtoD (Device -> Device),2,0.0040,2.00
+4,24,engram,_engram_gate_kernel,2,0.0090,4.50
+4,24,engram,_engram_gather_kernel,2,0.0120,6.00
+4,24,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,2,0.0680,34.00
+4,24,engram,_mxfp8_quant_kernel,2,0.0070,3.50
+4,24,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.1540,77.00
+4,24,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.2280,114.00
+4,24,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+4,24,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+4,24,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1420,3.55
+4,24,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4140,10.35
+4,24,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3170,7.92
+4,24,layer.<rest>,_hc_boundary_partial_kernel,80,0.7740,9.68
+4,24,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6020,7.53
+4,24,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1130,2.83
+4,24,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,15.0470,376.18
+4,24,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0660,1.65
+4,24,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,10.2500,256.25
+4,24,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0030,3.00
+4,24,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.1770,4.42
+4,24,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1920,4.80
+4,24,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+4,24,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1420,3.55
+4,24,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x32x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.2060,206.00
+4,24,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0050,5.00
+4,24,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.2330,5.83
+4,24,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,2.7060,67.65
+4,24,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,5.4300,135.75
+4,24,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.6070,15.18
+4,24,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.1770,4.42
+4,24,mlp.gate,hgemm_bf16_t32x32x64x9_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.2260,5.65
+4,24,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3620,9.05
+4,24,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2380,5.95
+4,24,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1120,2.80
+4,24,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2310,5.78
+4,24,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+5,30,attn.<rest>,_Z38gemm_a8w8_mxscale_flatmm_splitk_kernelI62opus_gemm_a8w8_mxscale_flatmm_splitk_bpreshuffle_traits_gfx950ILi256EN4opus3seqIJLi32ELi32ELi25,40,0.4410,11.03
+5,30,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1460,3.65
+5,30,attn.<rest>,_gfx_sparse_decode_reduce_kernel,38,0.2030,5.34
+5,30,attn.<rest>,_mask_indices_by_length_kernel,8,0.0230,2.88
+5,30,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1490,3.73
+5,30,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,2,0.0200,10.00
+5,30,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_1_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,38,0.7090,18.66
+5,30,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2320,5.80
+5,30,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0110,11.00
+5,30,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0180,4.50
+5,30,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0320,10.67
+5,30,attn.sources,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_16_BLOCK_SIZE_K_1024_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,8,0.0390,4.88
+5,30,attn.sources,_index_q_pack_weights_kernel,8,0.0550,6.88
+5,30,attn.sources,_router_gemv_split_k_kernel,8,0.0270,3.38
+5,30,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0590,7.38
+5,30,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+5,30,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0110,3.67
+5,30,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0040,4.00
+5,30,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+5,30,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0640,8.00
+5,30,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.9170,22.93
+5,30,attn.wo_b,_mxfp8_quant_kernel,40,0.1220,3.05
+5,30,attn.wq_b,_gemm_afp8wfp8_packed_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_K_PACK_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP,40,0.3950,9.88
+5,30,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2690,6.72
+5,30,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+5,30,engram,Memcpy DtoD (Device -> Device),2,0.0050,2.50
+5,30,engram,_engram_gate_kernel,2,0.0080,4.00
+5,30,engram,_engram_gather_kernel,2,0.0130,6.50
+5,30,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,2,0.0670,33.50
+5,30,engram,_mxfp8_quant_kernel,2,0.0080,4.00
+5,30,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.4770,238.50
+5,30,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.9170,458.50
+5,30,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+5,30,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+5,30,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1270,3.17
+5,30,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4290,10.72
+5,30,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3080,7.70
+5,30,layer.<rest>,_hc_boundary_partial_kernel,80,0.7830,9.79
+5,30,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.5740,7.17
+5,30,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1150,2.88
+5,30,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,36.5670,914.17
+5,30,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0830,2.08
+5,30,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,23.2220,580.55
+5,30,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0030,3.00
+5,30,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.1700,4.25
+5,30,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1950,4.88
+5,30,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0040,4.00
+5,30,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1440,3.60
+5,30,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x32x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.2020,202.00
+5,30,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0050,5.00
+5,30,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.2320,5.80
+5,30,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.1700,79.25
+5,30,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,5.9380,148.45
+5,30,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.1620,4.05
+5,30,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.1670,4.17
+5,30,mlp.gate,hgemm_bf16_t32x32x64x9_kst4_w2x1x1_gm0_bias0_lnt_pft_0,40,0.2480,6.20
+5,30,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3610,9.03
+5,30,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2400,6.00
+5,30,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1190,2.98
+5,30,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2430,6.08
+5,30,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0030,3.00
+6,36,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1510,3.77
+6,36,attn.<rest>,_gfx_sparse_decode_reduce_kernel,38,0.1720,4.53
+6,36,attn.<rest>,_mask_indices_by_length_kernel,8,0.0220,2.75
+6,36,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1550,3.88
+6,36,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,2,0.0210,10.50
+6,36,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_1_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,38,0.8090,21.29
+6,36,attn.<rest>,bmm_a8w8_mxscale_t64x32x512_w2x2_nb3_sk1_nt_b8_s32_32x32,40,0.4270,10.68
+6,36,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2590,6.47
+6,36,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,5,0.0260,5.20
+6,36,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0260,8.67
+6,36,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0400,5.00
+6,36,attn.sources,_index_q_pack_weights_kernel,8,0.0510,6.38
+6,36,attn.sources,_router_gemv_split_k_kernel,8,0.0330,4.12
+6,36,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0620,7.75
+6,36,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+6,36,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0120,4.00
+6,36,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0040,4.00
+6,36,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+6,36,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0650,8.12
+6,36,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.6350,15.88
+6,36,attn.wo_b,_mxfp8_quant_kernel,40,0.1200,3.00
+6,36,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4180,10.45
+6,36,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2890,7.22
+6,36,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+6,36,engram,Memcpy DtoD (Device -> Device),2,0.0040,2.00
+6,36,engram,_engram_gate_kernel,2,0.0090,4.50
+6,36,engram,_engram_gather_kernel,2,0.0160,8.00
+6,36,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,2,0.0700,35.00
+6,36,engram,_mxfp8_quant_kernel,2,0.0070,3.50
+6,36,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.1760,88.00
+6,36,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.1840,92.00
+6,36,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+6,36,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+6,36,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1940,4.85
+6,36,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3640,9.10
+6,36,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5440,13.60
+6,36,layer.<rest>,_hc_boundary_partial_kernel,80,0.7880,9.85
+6,36,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.5860,7.33
+6,36,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1120,2.80
+6,36,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,5.0590,126.47
+6,36,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0800,2.00
+6,36,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,3.1950,79.88
+6,36,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0040,4.00
+6,36,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.1770,4.42
+6,36,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1820,4.55
+6,36,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+6,36,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1440,3.60
+6,36,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x48x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.2000,200.00
+6,36,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0060,6.00
+6,36,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.2350,5.88
+6,36,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.1790,79.47
+6,36,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,6.3910,159.78
+6,36,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.1910,4.78
+6,36,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.1680,4.20
+6,36,mlp.gate,hgemm_bf16_t64x32x64x5_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.2790,6.97
+6,36,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3060,7.65
+6,36,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4940,12.35
+6,36,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1080,2.70
+6,36,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2290,5.72
+6,36,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0030,3.00
+7,42,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1550,3.88
+7,42,attn.<rest>,_gfx_sparse_decode_reduce_kernel,38,0.1960,5.16
+7,42,attn.<rest>,_mask_indices_by_length_kernel,8,0.0230,2.88
+7,42,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1560,3.90
+7,42,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,2,0.0220,11.00
+7,42,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_1_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,38,0.8180,21.53
+7,42,attn.<rest>,bmm_a8w8_mxscale_t64x32x512_w2x2_nb3_sk1_nt_b8_s32_32x32,40,0.4440,11.10
+7,42,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.3260,8.15
+7,42,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,5,0.0260,5.20
+7,42,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0260,8.67
+7,42,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0400,5.00
+7,42,attn.sources,_index_q_pack_weights_kernel,8,0.0550,6.88
+7,42,attn.sources,_router_gemv_split_k_kernel,8,0.0330,4.12
+7,42,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0630,7.88
+7,42,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+7,42,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0110,3.67
+7,42,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0040,4.00
+7,42,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+7,42,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0640,8.00
+7,42,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.6340,15.85
+7,42,attn.wo_b,_mxfp8_quant_kernel,40,0.1160,2.90
+7,42,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4310,10.78
+7,42,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2860,7.15
+7,42,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+7,42,engram,Memcpy DtoD (Device -> Device),2,0.0050,2.50
+7,42,engram,_engram_gate_kernel,2,0.0090,4.50
+7,42,engram,_engram_gather_kernel,2,0.0170,8.50
+7,42,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,2,0.0730,36.50
+7,42,engram,_mxfp8_quant_kernel,2,0.0070,3.50
+7,42,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.2660,133.00
+7,42,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.2730,136.50
+7,42,engram_hasher,_engram_hash_kernel,1,0.0050,5.00
+7,42,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+7,42,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1300,3.25
+7,42,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3690,9.22
+7,42,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5520,13.80
+7,42,layer.<rest>,_hc_boundary_partial_kernel,80,0.7880,9.85
+7,42,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.5990,7.49
+7,42,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1130,2.83
+7,42,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,9.9660,249.15
+7,42,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0770,1.93
+7,42,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,6.9220,173.05
+7,42,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0040,4.00
+7,42,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2040,5.10
+7,42,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1860,4.65
+7,42,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0040,4.00
+7,42,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1460,3.65
+7,42,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x48x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.2050,205.00
+7,42,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0060,6.00
+7,42,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.2500,6.25
+7,42,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.5910,89.78
+7,42,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,6.5820,164.55
+7,42,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.1700,4.25
+7,42,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.1730,4.33
+7,42,mlp.gate,hgemm_bf16_t64x32x64x5_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.2740,6.85
+7,42,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3090,7.72
+7,42,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4920,12.30
+7,42,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1090,2.73
+7,42,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2340,5.85
+7,42,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0030,3.00
+8,48,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1520,3.80
+8,48,attn.<rest>,_gfx_sparse_decode_reduce_kernel,38,0.1730,4.55
+8,48,attn.<rest>,_mask_indices_by_length_kernel,8,0.0260,3.25
+8,48,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1450,3.62
+8,48,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,2,0.0220,11.00
+8,48,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_1_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,38,0.9060,23.84
+8,48,attn.<rest>,bmm_a8w8_mxscale_t64x32x512_w2x2_nb3_sk1_nt_b8_s32_32x32,40,0.4150,10.38
+8,48,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2230,5.58
+8,48,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0090,9.00
+8,48,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0180,4.50
+8,48,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0260,8.67
+8,48,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0390,4.88
+8,48,attn.sources,_index_q_pack_weights_kernel,8,0.0650,8.12
+8,48,attn.sources,_router_gemv_split_k_kernel,8,0.0330,4.12
+8,48,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0610,7.62
+8,48,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+8,48,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0120,4.00
+8,48,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0040,4.00
+8,48,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+8,48,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0640,8.00
+8,48,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.6200,15.50
+8,48,attn.wo_b,_mxfp8_quant_kernel,40,0.1190,2.98
+8,48,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4330,10.82
+8,48,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2750,6.88
+8,48,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+8,48,engram,Memcpy DtoD (Device -> Device),2,0.0050,2.50
+8,48,engram,_engram_gate_kernel,2,0.0090,4.50
+8,48,engram,_engram_gather_kernel,2,0.0180,9.00
+8,48,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,2,0.0740,37.00
+8,48,engram,_mxfp8_quant_kernel,2,0.0070,3.50
+8,48,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.2510,125.50
+8,48,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.3350,167.50
+8,48,engram_hasher,_engram_hash_kernel,1,0.0050,5.00
+8,48,hc_head,_mhc_combine_kernel,1,0.0020,2.00
+8,48,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1270,3.17
+8,48,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3490,8.72
+8,48,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5170,12.93
+8,48,layer.<rest>,_hc_boundary_partial_kernel,80,0.7660,9.57
+8,48,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.5840,7.30
+8,48,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1140,2.85
+8,48,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,20.0800,502.00
+8,48,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0840,2.10
+8,48,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,13.8810,347.02
+8,48,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0040,4.00
+8,48,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.1920,4.80
+8,48,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1800,4.50
+8,48,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+8,48,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1470,3.67
+8,48,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x48x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.2120,212.00
+8,48,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0060,6.00
+8,48,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.2470,6.17
+8,48,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.4960,87.40
+8,48,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,6.8550,171.38
+8,48,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.6060,15.15
+8,48,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.1810,4.53
+8,48,mlp.gate,hgemm_bf16_t48x32x64x6_kst4_w1x2x1_gm0_bias0_lnt_pft_0,40,0.2810,7.03
+8,48,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3110,7.78
+8,48,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4940,12.35
+8,48,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1100,2.75
+8,48,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2470,6.17
+8,48,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+10,60,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1840,4.60
+10,60,attn.<rest>,_gfx_sparse_decode_reduce_kernel,38,0.1850,4.87
+10,60,attn.<rest>,_mask_indices_by_length_kernel,8,0.0270,3.38
+10,60,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1540,3.85
+10,60,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,2,0.0230,11.50
+10,60,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_1_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,38,0.9480,24.95
+10,60,attn.<rest>,bmm_a8w8_mxscale_t64x32x512_w2x2_nb3_sk1_nt_b8_s32_32x32,40,0.4300,10.75
+10,60,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.3420,8.55
+10,60,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0090,9.00
+10,60,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0190,4.75
+10,60,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0260,8.67
+10,60,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0470,5.88
+10,60,attn.sources,_index_q_pack_weights_kernel,8,0.0660,8.25
+10,60,attn.sources,_router_gemv_split_k_kernel,8,0.0370,4.62
+10,60,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0650,8.12
+10,60,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+10,60,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0120,4.00
+10,60,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0050,5.00
+10,60,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+10,60,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0640,8.00
+10,60,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.6380,15.95
+10,60,attn.wo_b,_mxfp8_quant_kernel,40,0.1230,3.08
+10,60,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4450,11.12
+10,60,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.2830,7.08
+10,60,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+10,60,engram,Memcpy DtoD (Device -> Device),2,0.0050,2.50
+10,60,engram,_engram_gate_kernel,2,0.0090,4.50
+10,60,engram,_engram_gather_kernel,2,0.0210,10.50
+10,60,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,2,0.0790,39.50
+10,60,engram,_mxfp8_quant_kernel,2,0.0070,3.50
+10,60,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.3400,170.00
+10,60,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.3900,195.00
+10,60,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+10,60,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+10,60,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1270,3.17
+10,60,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3700,9.25
+10,60,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5540,13.85
+10,60,layer.<rest>,_hc_boundary_partial_kernel,80,0.8900,11.12
+10,60,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6250,7.81
+10,60,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1170,2.92
+10,60,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,28.9340,723.35
+10,60,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0830,2.08
+10,60,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,18.4250,460.62
+10,60,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0040,4.00
+10,60,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.1980,4.95
+10,60,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1890,4.72
+10,60,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0040,4.00
+10,60,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1540,3.85
+10,60,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x64x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.2240,224.00
+10,60,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0080,8.00
+10,60,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.2390,5.97
+10,60,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.5490,88.72
+10,60,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,7.1150,177.88
+10,60,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.1760,4.40
+10,60,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.1720,4.30
+10,60,mlp.gate,hgemm_bf16_t64x32x64x5_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.2820,7.05
+10,60,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3250,8.12
+10,60,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4940,12.35
+10,60,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1920,4.80
+10,60,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2260,5.65
+10,60,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+12,72,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1670,4.17
+12,72,attn.<rest>,_mask_indices_by_length_kernel,8,0.0250,3.12
+12,72,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1400,3.50
+12,72,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,1.3850,34.62
+12,72,attn.<rest>,bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32,40,0.4510,11.28
+12,72,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.3170,7.92
+12,72,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0090,9.00
+12,72,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0190,4.75
+12,72,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0330,11.00
+12,72,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0540,6.75
+12,72,attn.sources,_index_q_rope_pack_kernel,8,0.0330,4.12
+12,72,attn.sources,hgemm_bf16_t32x32x64x8_kst4_w2x2x1_gm0_bias0_lnt_pft_0,8,0.0370,4.62
+12,72,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0630,7.88
+12,72,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0170,2.12
+12,72,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+12,72,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0120,4.00
+12,72,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0040,4.00
+12,72,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+12,72,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0650,8.12
+12,72,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7930,19.82
+12,72,attn.wo_b,_mxfp8_quant_kernel,40,0.1470,3.67
+12,72,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.5780,14.45
+12,72,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3290,8.22
+12,72,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+12,72,engram,Memcpy DtoD (Device -> Device),2,0.0050,2.50
+12,72,engram,_engram_gate_kernel,2,0.0100,5.00
+12,72,engram,_engram_gather_kernel,2,0.0230,11.50
+12,72,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.0890,44.50
+12,72,engram,_mxfp8_quant_kernel,2,0.0080,4.00
+12,72,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.3620,181.00
+12,72,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.8830,441.50
+12,72,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+12,72,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+12,72,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1260,3.15
+12,72,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4460,11.15
+12,72,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7090,17.73
+12,72,layer.<rest>,_hc_boundary_partial_kernel,80,0.9250,11.56
+12,72,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.5990,7.49
+12,72,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1170,2.92
+12,72,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,13.4510,336.27
+12,72,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0860,2.15
+12,72,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,8.7260,218.15
+12,72,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0040,4.00
+12,72,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2980,7.45
+12,72,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1800,4.50
+12,72,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+12,72,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1440,3.60
+12,72,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x80x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.2120,212.00
+12,72,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0090,9.00
+12,72,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.3270,8.18
+12,72,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.5630,89.08
+12,72,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,6.9420,173.55
+12,72,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.2020,5.05
+12,72,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.2010,5.03
+12,72,mlp.gate,hgemm_bf16_t64x32x64x8_kst4_w4x1x1_gm0_bias0_lnt_pft_0,40,0.3100,7.75
+12,72,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3970,9.93
+12,72,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5920,14.80
+12,72,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1090,2.73
+12,72,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2340,5.85
+12,72,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+14,84,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1820,4.55
+14,84,attn.<rest>,_mask_indices_by_length_kernel,8,0.0260,3.25
+14,84,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1380,3.45
+14,84,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,1.4080,35.20
+14,84,attn.<rest>,bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32,40,0.4590,11.47
+14,84,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2550,6.38
+14,84,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0080,8.00
+14,84,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0190,4.75
+14,84,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0330,11.00
+14,84,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0540,6.75
+14,84,attn.sources,_index_q_rope_pack_kernel,8,0.0330,4.12
+14,84,attn.sources,hgemm_bf16_t16x32x128x4_kst4_w1x2x1_gm0_bias0_lnt_pft_0,8,0.0360,4.50
+14,84,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0610,7.62
+14,84,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0200,2.50
+14,84,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+14,84,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0120,4.00
+14,84,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0050,5.00
+14,84,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+14,84,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0650,8.12
+14,84,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7870,19.68
+14,84,attn.wo_b,_mxfp8_quant_kernel,40,0.6390,15.97
+14,84,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.5910,14.78
+14,84,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3310,8.28
+14,84,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+14,84,engram,Memcpy DtoD (Device -> Device),2,0.0050,2.50
+14,84,engram,_engram_gate_kernel,2,0.0110,5.50
+14,84,engram,_engram_gather_kernel,2,0.0300,15.00
+14,84,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.0910,45.50
+14,84,engram,_mxfp8_quant_kernel,2,0.0070,3.50
+14,84,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.0690,34.50
+14,84,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.1320,66.00
+14,84,engram_hasher,_engram_hash_kernel,1,0.0050,5.00
+14,84,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+14,84,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1310,3.27
+14,84,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4350,10.88
+14,84,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7450,18.62
+14,84,layer.<rest>,_hc_boundary_partial_kernel,80,0.9250,11.56
+14,84,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6030,7.54
+14,84,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1170,2.92
+14,84,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,27.2480,681.20
+14,84,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0910,2.27
+14,84,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,17.4120,435.30
+14,84,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0040,4.00
+14,84,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2770,6.92
+14,84,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1900,4.75
+14,84,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0040,4.00
+14,84,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1440,3.60
+14,84,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x96x64_MI16x16x1_CMS_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR,1,0.2230,223.00
+14,84,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0110,11.00
+14,84,mlp.experts,_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib,40,0.3330,8.32
+14,84,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.5540,88.85
+14,84,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,6.9860,174.65
+14,84,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.1910,4.78
+14,84,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.2070,5.17
+14,84,mlp.gate,hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.3460,8.65
+14,84,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4190,10.47
+14,84,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5890,14.72
+14,84,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1090,2.73
+14,84,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2290,5.72
+14,84,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+16,96,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1770,4.42
+16,96,attn.<rest>,_mask_indices_by_length_kernel,8,0.0230,2.88
+16,96,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1400,3.50
+16,96,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,1.4310,35.77
+16,96,attn.<rest>,bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32,40,0.4540,11.35
+16,96,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2560,6.40
+16,96,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0090,9.00
+16,96,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0190,4.75
+16,96,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0340,11.33
+16,96,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0550,6.88
+16,96,attn.sources,_index_q_rope_pack_kernel,8,0.0330,4.12
+16,96,attn.sources,hgemm_bf16_t16x32x128x4_kst4_w1x2x1_gm0_bias0_lnt_pft_0,8,0.0370,4.62
+16,96,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0640,8.00
+16,96,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0210,2.62
+16,96,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+16,96,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0110,3.67
+16,96,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0050,5.00
+16,96,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+16,96,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0660,8.25
+16,96,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7740,19.35
+16,96,attn.wo_b,_mxfp8_quant_kernel,40,0.1510,3.77
+16,96,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.7950,19.88
+16,96,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3380,8.45
+16,96,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+16,96,engram,Memcpy DtoD (Device -> Device),2,0.0050,2.50
+16,96,engram,_engram_gate_kernel,2,0.0100,5.00
+16,96,engram,_engram_gather_kernel,2,0.0320,16.00
+16,96,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.0940,47.00
+16,96,engram,_mxfp8_quant_kernel,2,0.0080,4.00
+16,96,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.3340,167.00
+16,96,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.8340,417.00
+16,96,engram_hasher,_engram_hash_kernel,1,0.0050,5.00
+16,96,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+16,96,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1330,3.33
+16,96,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4420,11.05
+16,96,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7400,18.50
+16,96,layer.<rest>,_hc_boundary_partial_kernel,80,0.9100,11.38
+16,96,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.5980,7.47
+16,96,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1270,3.17
+16,96,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,6.3330,158.32
+16,96,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0850,2.12
+16,96,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,4.1730,104.33
+16,96,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0050,5.00
+16,96,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2940,7.35
+16,96,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1900,4.75
+16,96,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+16,96,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1420,3.55
+16,96,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x96x64_MI16x16x1_CMS_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR,1,0.2230,223.00
+16,96,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0120,12.00
+16,96,mlp.experts,_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill,40,0.1590,3.98
+16,96,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.5800,89.50
+16,96,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,7.0380,175.95
+16,96,mlp.experts,"void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",40,0.1550,3.88
+16,96,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.2060,5.15
+16,96,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.2090,5.22
+16,96,mlp.gate,hgemm_bf16_t64x64x64x8_kst4_w4x2x1_gm0_bias0_lnt_pft_0,40,0.3390,8.47
+16,96,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4200,10.50
+16,96,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5820,14.55
+16,96,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1160,2.90
+16,96,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2340,5.85
+16,96,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+18,108,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.2090,5.22
+18,108,attn.<rest>,_mask_indices_by_length_kernel,8,0.0260,3.25
+18,108,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1460,3.65
+18,108,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,1.4420,36.05
+18,108,attn.<rest>,bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32,40,0.4610,11.53
+18,108,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.3190,7.97
+18,108,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0110,11.00
+18,108,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0230,5.75
+18,108,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0350,11.67
+18,108,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0520,6.50
+18,108,attn.sources,_index_q_rope_pack_kernel,8,0.0340,4.25
+18,108,attn.sources,hgemm_bf16_t32x32x64x8_kst4_w2x2x1_gm0_bias0_lnt_pft_0,8,0.0400,5.00
+18,108,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0720,9.00
+18,108,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0250,3.12
+18,108,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+18,108,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0120,4.00
+18,108,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0040,4.00
+18,108,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0140,4.67
+18,108,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0670,8.38
+18,108,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.8080,20.20
+18,108,attn.wo_b,_mxfp8_quant_kernel,40,0.1550,3.88
+18,108,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.6250,15.62
+18,108,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.3640,9.10
+18,108,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+18,108,engram,Memcpy DtoD (Device -> Device),2,0.0040,2.00
+18,108,engram,_engram_gate_kernel,2,0.0120,6.00
+18,108,engram,_engram_gather_kernel,2,0.0350,17.50
+18,108,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.0970,48.50
+18,108,engram,_mxfp8_quant_kernel,2,0.0070,3.50
+18,108,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.2180,109.00
+18,108,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.3090,154.50
+18,108,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+18,108,hc_head,_mhc_combine_kernel,1,0.0020,2.00
+18,108,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1350,3.38
+18,108,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7520,18.80
+18,108,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5130,12.82
+18,108,layer.<rest>,_hc_boundary_partial_kernel,80,1.0040,12.55
+18,108,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6210,7.76
+18,108,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1270,3.17
+18,108,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,12.2180,305.45
+18,108,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0870,2.17
+18,108,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,8.2770,206.93
+18,108,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0040,4.00
+18,108,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2880,7.20
+18,108,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1910,4.78
+18,108,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+18,108,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1470,3.67
+18,108,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x112x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.2170,217.00
+18,108,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0130,13.00
+18,108,mlp.experts,_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill,40,0.1670,4.17
+18,108,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.5920,89.80
+18,108,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,6.9990,174.97
+18,108,mlp.experts,"void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",40,0.1570,3.92
+18,108,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.2020,5.05
+18,108,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.2130,5.33
+18,108,mlp.gate,hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.3470,8.68
+18,108,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5970,14.93
+18,108,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5000,12.50
+18,108,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1150,2.88
+18,108,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2440,6.10
+18,108,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0030,3.00
+20,120,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.1880,4.70
+20,120,attn.<rest>,_mask_indices_by_length_kernel,8,0.0220,2.75
+20,120,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1550,3.88
+20,120,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,1.4610,36.52
+20,120,attn.<rest>,bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32,40,0.4860,12.15
+20,120,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2560,6.40
+20,120,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0090,9.00
+20,120,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0200,5.00
+20,120,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1,3,0.0340,11.33
+20,120,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0540,6.75
+20,120,attn.sources,_index_q_rope_pack_kernel,8,0.0340,4.25
+20,120,attn.sources,hgemm_bf16_t32x32x64x8_kst4_w2x2x1_gm0_bias0_lnt_pft_0,8,0.0390,4.88
+20,120,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0700,8.75
+20,120,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0280,3.50
+20,120,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+20,120,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0110,3.67
+20,120,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0050,5.00
+20,120,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0140,4.67
+20,120,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0660,8.25
+20,120,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7860,19.65
+20,120,attn.wo_b,_mxfp8_quant_kernel,40,0.1630,4.08
+20,120,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.6040,15.10
+20,120,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4340,10.85
+20,120,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+20,120,engram,Memcpy DtoD (Device -> Device),2,0.0060,3.00
+20,120,engram,_engram_gate_kernel,2,0.0120,6.00
+20,120,engram,_engram_gather_kernel,2,0.0370,18.50
+20,120,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.0980,49.00
+20,120,engram,_mxfp8_quant_kernel,2,0.0070,3.50
+20,120,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.2100,105.00
+20,120,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.2150,107.50
+20,120,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+20,120,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+20,120,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1500,3.75
+20,120,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.6910,17.27
+20,120,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5290,13.22
+20,120,layer.<rest>,_hc_boundary_partial_kernel,80,1.0040,12.55
+20,120,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6240,7.80
+20,120,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1430,3.58
+20,120,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,6.4280,160.70
+20,120,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0800,2.00
+20,120,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,4.0040,100.10
+20,120,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0090,9.00
+20,120,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2920,7.30
+20,120,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1980,4.95
+20,120,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+20,120,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1470,3.67
+20,120,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x128x128_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_,1,0.2450,245.00
+20,120,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0160,16.00
+20,120,mlp.experts,_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill,40,0.1740,4.35
+20,120,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm32_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.5690,89.22
+20,120,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33,40,7.0450,176.12
+20,120,mlp.experts,"void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",40,0.1510,3.77
+20,120,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true>",40,0.2310,5.78
+20,120,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >",40,0.2100,5.25
+20,120,mlp.gate,hgemm_bf16_t32x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.3510,8.78
+20,120,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5960,14.90
+20,120,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5320,13.30
+20,120,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1260,3.15
+20,120,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2330,5.83
+20,120,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+22,132,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi2ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.2150,5.38
+22,132,attn.<rest>,_mask_indices_by_length_kernel,8,0.0220,2.75
+22,132,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1470,3.67
+22,132,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,2.4080,60.20
+22,132,attn.<rest>,bmm_a8w8_mxscale_t96x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32,40,0.5690,14.22
+22,132,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2410,6.03
+22,132,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0200,5.00
+22,132,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0120,12.00
+22,132,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x160x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_,3,0.0340,11.33
+22,132,attn.sources,Cijk_SS_BiasS_HAS_ScaleAlphaVec_PostGSU8_VW4,3,0.0110,3.67
+22,132,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0620,7.75
+22,132,attn.sources,_index_q_rope_pack_kernel,8,0.0430,5.38
+22,132,attn.sources,hgemm_bf16_t32x32x64x9_kst4_w2x1x1_gm0_bias0_lnt_pft_0,8,0.0430,5.38
+22,132,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0710,8.88
+22,132,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0210,2.62
+22,132,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+22,132,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0120,4.00
+22,132,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0050,5.00
+22,132,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+22,132,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0670,8.38
+22,132,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,1.0210,25.52
+22,132,attn.wo_b,_mxfp8_quant_kernel,40,0.1770,4.42
+22,132,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_256_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.8270,20.68
+22,132,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4430,11.07
+22,132,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+22,132,engram,Memcpy DtoD (Device -> Device),2,0.0050,2.50
+22,132,engram,_engram_gate_kernel,2,0.0150,7.50
+22,132,engram,_engram_gather_kernel,2,0.0390,19.50
+22,132,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_256_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.1390,69.50
+22,132,engram,_mxfp8_quant_kernel,2,0.0130,6.50
+22,132,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.0240,12.00
+22,132,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.0880,44.00
+22,132,engram_hasher,_engram_hash_kernel,1,0.0050,5.00
+22,132,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+22,132,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.2020,5.05
+22,132,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5200,13.00
+22,132,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.8050,20.12
+22,132,layer.<rest>,_hc_boundary_partial_kernel,80,1.0060,12.57
+22,132,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6740,8.43
+22,132,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1400,3.50
+22,132,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,23.3600,584.00
+22,132,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0870,2.17
+22,132,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,14.6400,366.00
+22,132,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0050,5.00
+22,132,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.3050,7.62
+22,132,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.2030,5.08
+22,132,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+22,132,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1450,3.62
+22,132,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x144x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR0_C,1,0.2290,229.00
+22,132,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0160,16.00
+22,132,mlp.experts,_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill,40,0.3280,8.20
+22,132,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm64_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.6830,92.08
+22,132,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t64x256x256_pm1_fp8q_sort_async_gui_v2out_v33,40,7.5480,188.70
+22,132,mlp.experts,"void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",40,0.1710,4.28
+22,132,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, true, fa",40,0.2020,5.05
+22,132,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, true, fal",40,0.2640,6.60
+22,132,mlp.gate,hgemm_bf16_t64x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.4260,10.65
+22,132,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4960,12.40
+22,132,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.6890,17.23
+22,132,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1250,3.12
+22,132,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2410,6.03
+22,132,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+24,144,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi2ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.2210,5.53
+24,144,attn.<rest>,_mask_indices_by_length_kernel,8,0.0220,2.75
+24,144,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1420,3.55
+24,144,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,2.4220,60.55
+24,144,attn.<rest>,bmm_a8w8_mxscale_t96x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32,40,0.5770,14.43
+24,144,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2440,6.10
+24,144,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0190,4.75
+24,144,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0120,12.00
+24,144,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x160x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_,3,0.0340,11.33
+24,144,attn.sources,Cijk_SS_BiasS_HAS_ScaleAlphaVec_PostGSU8_VW4,3,0.0100,3.33
+24,144,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0650,8.12
+24,144,attn.sources,_index_q_rope_pack_kernel,8,0.0390,4.88
+24,144,attn.sources,hgemm_bf16_t32x32x64x9_kst4_w2x1x1_gm0_bias0_lnt_pft_0,8,0.0430,5.38
+24,144,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0710,8.88
+24,144,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0180,2.25
+24,144,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+24,144,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0120,4.00
+24,144,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0050,5.00
+24,144,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0130,4.33
+24,144,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0660,8.25
+24,144,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,1.0260,25.65
+24,144,attn.wo_b,_mxfp8_quant_kernel,40,0.1700,4.25
+24,144,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_256_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.8680,21.70
+24,144,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4430,11.07
+24,144,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+24,144,engram,Memcpy DtoD (Device -> Device),2,0.0060,3.00
+24,144,engram,_engram_gate_kernel,2,0.0150,7.50
+24,144,engram,_engram_gather_kernel,2,0.0420,21.00
+24,144,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_256_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.1380,69.00
+24,144,engram,_mxfp8_quant_kernel,2,0.0070,3.50
+24,144,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.1450,72.50
+24,144,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.2210,110.50
+24,144,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+24,144,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+24,144,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1320,3.30
+24,144,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5030,12.57
+24,144,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.8360,20.90
+24,144,layer.<rest>,_hc_boundary_partial_kernel,80,1.0650,13.31
+24,144,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6760,8.45
+24,144,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1420,3.55
+24,144,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,28.2880,707.20
+24,144,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0850,2.12
+24,144,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,17.3140,432.85
+24,144,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0050,5.00
+24,144,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2920,7.30
+24,144,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.2070,5.17
+24,144,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0060,6.00
+24,144,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1450,3.62
+24,144,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x144x64_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR0_C,1,0.2240,224.00
+24,144,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0170,17.00
+24,144,mlp.experts,_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill,40,0.1840,4.60
+24,144,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm64_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.9330,98.33
+24,144,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t64x256x256_pm1_fp8q_sort_async_gui_v2out_v33,40,7.5030,187.57
+24,144,mlp.experts,"void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",40,0.1700,4.25
+24,144,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, true, fa",40,0.1960,4.90
+24,144,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, true, fal",40,0.2660,6.65
+24,144,mlp.gate,hgemm_bf16_t64x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.4320,10.80
+24,144,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4810,12.03
+24,144,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7140,17.85
+24,144,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1270,3.17
+24,144,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2350,5.88
+24,144,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+26,156,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi2ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.2920,7.30
+26,156,attn.<rest>,_mask_indices_by_length_kernel,8,0.0210,2.62
+26,156,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1570,3.92
+26,156,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,2.4380,60.95
+26,156,attn.<rest>,bmm_a8w8_mxscale_t96x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32,40,0.5780,14.45
+26,156,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.3190,7.97
+26,156,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0220,5.50
+26,156,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0110,11.00
+26,156,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x160x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_,3,0.0340,11.33
+26,156,attn.sources,Cijk_SS_BiasS_HAS_ScaleAlphaVec_PostGSU8_VW4,3,0.0110,3.67
+26,156,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0580,7.25
+26,156,attn.sources,_index_q_rope_pack_kernel,8,0.0450,5.62
+26,156,attn.sources,hgemm_bf16_t32x32x64x9_kst4_w2x1x1_gm0_bias0_lnt_pft_0,8,0.0430,5.38
+26,156,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0730,9.12
+26,156,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0240,3.00
+26,156,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+26,156,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0130,4.33
+26,156,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0050,5.00
+26,156,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0140,4.67
+26,156,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0670,8.38
+26,156,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,1.0310,25.77
+26,156,attn.wo_b,_mxfp8_quant_kernel,40,0.1780,4.45
+26,156,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.7850,19.62
+26,156,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4400,11.00
+26,156,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+26,156,engram,Memcpy DtoD (Device -> Device),2,0.0060,3.00
+26,156,engram,_engram_gate_kernel,2,0.0150,7.50
+26,156,engram,_engram_gather_kernel,2,0.0440,22.00
+26,156,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.1430,71.50
+26,156,engram,_mxfp8_quant_kernel,2,0.0120,6.00
+26,156,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.0620,31.00
+26,156,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.1430,71.50
+26,156,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+26,156,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+26,156,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1470,3.67
+26,156,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5160,12.90
+26,156,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.8490,21.23
+26,156,layer.<rest>,_hc_boundary_partial_kernel,80,1.0810,13.51
+26,156,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6940,8.68
+26,156,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1410,3.52
+26,156,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,6.0850,152.12
+26,156,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0780,1.95
+26,156,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,4.0880,102.20
+26,156,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0050,5.00
+26,156,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.3180,7.95
+26,156,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.2040,5.10
+26,156,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+26,156,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1440,3.60
+26,156,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x160x64_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.2300,230.00
+26,156,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0180,18.00
+26,156,mlp.experts,_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill,40,0.2550,6.38
+26,156,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm64_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.7040,92.60
+26,156,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t64x256x256_pm1_fp8q_sort_async_gui_v2out_v33,40,7.5230,188.07
+26,156,mlp.experts,"void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",40,0.1690,4.22
+26,156,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, true, fa",40,0.1960,4.90
+26,156,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, true, fal",40,0.2710,6.78
+26,156,mlp.gate,hgemm_bf16_t64x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.4440,11.10
+26,156,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5010,12.53
+26,156,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.6860,17.15
+26,156,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1300,3.25
+26,156,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2390,5.97
+26,156,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+28,168,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi2ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.2480,6.20
+28,168,attn.<rest>,_mask_indices_by_length_kernel,8,0.0250,3.12
+28,168,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1540,3.85
+28,168,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,2.5220,63.05
+28,168,attn.<rest>,bmm_a8w8_mxscale_t96x64x256_w2x2_nb3_sk1_nt_xcd_b8_s32_32x32,40,0.6080,15.20
+28,168,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.3130,7.83
+28,168,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0220,5.50
+28,168,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0120,12.00
+28,168,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x96x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_,3,0.0460,15.33
+28,168,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0630,7.88
+28,168,attn.sources,_index_q_rope_pack_kernel,8,0.0420,5.25
+28,168,attn.sources,hgemm_bf16_t32x32x64x9_kst4_w2x1x1_gm0_bias0_lnt_pft_0,8,0.0430,5.38
+28,168,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0770,9.62
+28,168,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0270,3.38
+28,168,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+28,168,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0110,3.67
+28,168,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0050,5.00
+28,168,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0140,4.67
+28,168,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0680,8.50
+28,168,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,1.2640,31.60
+28,168,attn.wo_b,_mxfp8_quant_kernel,40,0.2090,5.22
+28,168,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_256_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.8600,21.50
+28,168,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4520,11.30
+28,168,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+28,168,engram,Memcpy DtoD (Device -> Device),2,0.0060,3.00
+28,168,engram,_engram_gate_kernel,2,0.0160,8.00
+28,168,engram,_engram_gather_kernel,2,0.0490,24.50
+28,168,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.1300,65.00
+28,168,engram,_mxfp8_quant_kernel,2,0.0170,8.50
+28,168,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.0260,13.00
+28,168,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.1010,50.50
+28,168,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+28,168,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+28,168,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1500,3.75
+28,168,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5320,13.30
+28,168,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.8410,21.02
+28,168,layer.<rest>,_hc_boundary_partial_kernel,80,1.0870,13.59
+28,168,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.7180,8.97
+28,168,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1460,3.65
+28,168,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,2.9020,72.55
+28,168,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0790,1.98
+28,168,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,1.8690,46.73
+28,168,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0040,4.00
+28,168,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2610,6.53
+28,168,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.2140,5.35
+28,168,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+28,168,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1430,3.58
+28,168,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x192x64_MI16x16x1_CMS_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CL,1,0.2300,230.00
+28,168,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0210,21.00
+28,168,mlp.experts,_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill,40,0.1930,4.83
+28,168,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm64_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.7070,92.67
+28,168,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t64x256x256_pm1_fp8q_sort_async_gui_v2out_v33,40,7.6000,190.00
+28,168,mlp.experts,"void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",40,0.1690,4.22
+28,168,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, true, fa",40,0.2250,5.62
+28,168,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, true, fal",40,0.2820,7.05
+28,168,mlp.gate,hgemm_bf16_t64x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.4400,11.00
+28,168,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5140,12.85
+28,168,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7020,17.55
+28,168,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.2120,5.30
+28,168,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2350,5.88
+28,168,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+30,180,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi2ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.2680,6.70
+30,180,attn.<rest>,_mask_indices_by_length_kernel,8,0.0240,3.00
+30,180,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1540,3.85
+30,180,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,2.4910,62.27
+30,180,attn.<rest>,bmm_a8w8_mxscale_t96x64x256_w2x2_nb3_sk1_nt_xcd_b8_s32_32x32,40,0.6040,15.10
+30,180,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2350,5.88
+30,180,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0220,5.50
+30,180,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0120,12.00
+30,180,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT64x96x64_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,3,0.0310,10.33
+30,180,attn.sources,Cijk_SS_BiasS_HAS_ScaleAlphaVec_PostGSU8_VW4,3,0.0110,3.67
+30,180,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0700,8.75
+30,180,attn.sources,_index_q_rope_pack_kernel,8,0.0620,7.75
+30,180,attn.sources,hgemm_bf16_t32x32x64x8_kst4_w2x2x1_gm0_bias0_lnt_pft_0,8,0.0420,5.25
+30,180,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0760,9.50
+30,180,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0310,3.88
+30,180,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+30,180,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0140,4.67
+30,180,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0050,5.00
+30,180,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0140,4.67
+30,180,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0700,8.75
+30,180,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,1.2740,31.85
+30,180,attn.wo_b,_mxfp8_quant_kernel,40,0.2180,5.45
+30,180,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_256_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.8890,22.23
+30,180,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4610,11.53
+30,180,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+30,180,engram,Memcpy DtoD (Device -> Device),2,0.0050,2.50
+30,180,engram,_engram_gate_kernel,2,0.0150,7.50
+30,180,engram,_engram_gather_kernel,2,0.0500,25.00
+30,180,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.1400,70.00
+30,180,engram,_mxfp8_quant_kernel,2,0.0090,4.50
+30,180,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.4660,233.00
+30,180,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.7340,367.00
+30,180,engram_hasher,_engram_hash_kernel,1,0.0070,7.00
+30,180,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+30,180,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1430,3.58
+30,180,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5120,12.80
+30,180,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.8620,21.55
+30,180,layer.<rest>,_hc_boundary_partial_kernel,80,1.0740,13.43
+30,180,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6980,8.72
+30,180,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1380,3.45
+30,180,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,21.1730,529.33
+30,180,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0880,2.20
+30,180,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,13.8360,345.90
+30,180,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0050,5.00
+30,180,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2910,7.28
+30,180,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.1980,4.95
+30,180,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+30,180,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1510,3.77
+30,180,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x192x64_MI16x16x1_CMS_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CL,1,0.2340,234.00
+30,180,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0230,23.00
+30,180,mlp.experts,_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill,40,0.1950,4.88
+30,180,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm64_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.9800,99.50
+30,180,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t64x256x256_pm1_fp8q_sort_async_gui_v2out_v33,40,7.7240,193.10
+30,180,mlp.experts,"void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",40,0.1760,4.40
+30,180,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, true, fa",40,0.1980,4.95
+30,180,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, true, fal",40,0.2920,7.30
+30,180,mlp.gate,hgemm_bf16_t64x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.4570,11.43
+30,180,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5110,12.78
+30,180,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7560,18.90
+30,180,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1380,3.45
+30,180,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.3260,8.15
+30,180,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+32,192,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi2ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.2690,6.72
+32,192,attn.<rest>,_mask_indices_by_length_kernel,8,0.0220,2.75
+32,192,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1490,3.73
+32,192,attn.<rest>,_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,2.5030,62.58
+32,192,attn.<rest>,bmm_a8w8_mxscale_t96x64x256_w2x2_nb3_sk1_nt_xcd_b8_s32_32x32,40,0.6170,15.43
+32,192,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2350,5.88
+32,192,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0230,5.75
+32,192,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0120,12.00
+32,192,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x32x512_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_,3,0.0420,14.00
+32,192,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0690,8.62
+32,192,attn.sources,_index_q_rope_pack_kernel,8,0.0430,5.38
+32,192,attn.sources,hgemm_bf16_t32x32x64x8_kst4_w2x2x1_gm0_bias0_lnt_pft_0,8,0.0430,5.38
+32,192,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0780,9.75
+32,192,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0210,2.62
+32,192,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+32,192,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0140,4.67
+32,192,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0050,5.00
+32,192,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0150,5.00
+32,192,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0690,8.62
+32,192,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,1.3090,32.73
+32,192,attn.wo_b,_mxfp8_quant_kernel,40,0.2300,5.75
+32,192,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_256_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.8920,22.30
+32,192,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.4480,11.20
+32,192,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0030,3.00
+32,192,engram,Memcpy DtoD (Device -> Device),2,0.0060,3.00
+32,192,engram,_engram_gate_kernel,2,0.0160,8.00
+32,192,engram,_engram_gather_kernel,2,0.0490,24.50
+32,192,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.1410,70.50
+32,192,engram,_mxfp8_quant_kernel,2,0.0070,3.50
+32,192,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.4070,203.50
+32,192,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.5740,287.00
+32,192,engram_hasher,_engram_hash_kernel,1,0.0070,7.00
+32,192,hc_head,_mhc_combine_kernel,1,0.0030,3.00
+32,192,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1380,3.45
+32,192,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5060,12.65
+32,192,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.8740,21.85
+32,192,layer.<rest>,_hc_boundary_partial_kernel,80,1.0960,13.70
+32,192,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.6970,8.71
+32,192,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1380,3.45
+32,192,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,12.0770,301.93
+32,192,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0890,2.23
+32,192,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,8.5450,213.62
+32,192,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0040,4.00
+32,192,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.2670,6.67
+32,192,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.2070,5.17
+32,192,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0050,5.00
+32,192,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1460,3.65
+32,192,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x192x64_MI16x16x1_CMS_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CL,1,0.2360,236.00
+32,192,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0230,23.00
+32,192,mlp.experts,_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill,40,0.2250,5.62
+32,192,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm64_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,3.8040,95.10
+32,192,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t64x256x256_pm1_fp8q_sort_async_gui_v2out_v33,40,7.7210,193.03
+32,192,mlp.experts,"void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",40,0.1780,4.45
+32,192,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, true, fa",40,0.1980,4.95
+32,192,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, true, fal",40,0.2900,7.25
+32,192,mlp.gate,hgemm_bf16_t48x96x64x4_kst4_w1x2x1_gm0_bias0_lnt_pft_0,40,0.4850,12.12
+32,192,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5010,12.53
+32,192,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.7580,18.95
+32,192,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1410,3.52
+32,192,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2500,6.25
+32,192,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00
+40,240,attn.<rest>,_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi2ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlP,40,0.3470,8.68
+40,240,attn.<rest>,_mask_indices_by_length_kernel,8,0.0220,2.75
+40,240,attn.<rest>,_rmsnorm_fake_quant_fp8_kernel,40,0.1430,3.58
+40,240,attn.<rest>,_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0,40,2.7950,69.88
+40,240,attn.<rest>,bmm_a8w8_mxscale_t128x64x128_w2x2_nb4_sk1_xcd_b8_s32_32x32,40,0.6420,16.05
+40,240,attn.<rest>,"void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNor",40,0.2380,5.95
+40,240,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CL,4,0.0230,5.75
+40,240,attn.sources,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_C,1,0.0120,12.00
+40,240,attn.sources,Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x32x512_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_,3,0.0440,14.67
+40,240,attn.sources,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,8,0.0710,8.88
+40,240,attn.sources,_index_q_rope_pack_kernel,8,0.0600,7.50
+40,240,attn.sources,hgemm_bf16_t32x32x64x9_kst4_w2x1x1_gm0_bias0_lnt_pft_0,8,0.0450,5.62
+40,240,attn.sources,pa_mqa_logits_fp4_rowgroup_kernel_0,8,0.0870,10.88
+40,240,attn.sources,"void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_",8,0.0320,4.00
+40,240,attn.sources,"void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",1,0.0040,4.00
+40,240,attn.sources,"void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, long, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2D",3,0.0140,4.67
+40,240,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",1,0.0050,5.00
+40,240,attn.sources,"void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",3,0.0140,4.67
+40,240,attn.sources,"void sglang::topk_mode_1::topk_main_kernel<false, 0, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",8,0.0730,9.12
+40,240,attn.wo_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,1.1380,28.45
+40,240,attn.wo_b,_gemm_afp8wfp8_reduce_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_ACTUAL_KSPLIT_2_MAX_KSPLIT_2_ADD_BIAS_0_activation_NONE_use_activation_0,40,0.1670,4.17
+40,240,attn.wo_b,_mxfp8_quant_kernel,40,0.1980,4.95
+40,240,attn.wq_b,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,40,0.8290,20.73
+40,240,attn.wqkv_a,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5050,12.62
+40,240,embed_tokens,"void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",1,0.0040,4.00
+40,240,engram,Memcpy DtoD (Device -> Device),2,0.0060,3.00
+40,240,engram,_engram_gate_kernel,2,0.0190,9.50
+40,240,engram,_engram_gather_kernel,2,0.0630,31.50
+40,240,engram,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROU,2,0.1460,73.00
+40,240,engram,_mxfp8_quant_kernel,2,0.0080,4.00
+40,240,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.0830,41.50
+40,240,engram,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),2,0.1750,87.50
+40,240,engram_hasher,_engram_hash_kernel,1,0.0060,6.00
+40,240,hc_head,_mhc_combine_kernel,1,0.0040,4.00
+40,240,layer.<rest>,Memcpy DtoD (Device -> Device),40,0.1500,3.75
+40,240,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.6040,15.10
+40,240,layer.<rest>,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,1.0580,26.45
+40,240,layer.<rest>,_hc_boundary_partial_kernel,80,1.3020,16.27
+40,240,layer.<rest>,_rmsnorm_sinkhorn_kernel,80,0.7170,8.96
+40,240,layer.<rest>,_silu_and_mul_clamp_kernel,40,0.1470,3.67
+40,240,layer.<rest>,ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>),40,10.9050,272.62
+40,240,layer.<rest>,"void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const",40,0.0780,1.95
+40,240,layer.<rest>,"void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",40,7.2380,180.95
+40,240,layer.<rest>,"void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, i",1,0.0050,5.00
+40,240,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long",40,0.3850,9.62
+40,240,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_",40,0.2260,5.65
+40,240,layer.<rest>,"void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorI",1,0.0060,6.00
+40,240,layer.<rest>,"void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDA",40,0.1490,3.73
+40,240,logits,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x240x64_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR0_C,1,0.2960,296.00
+40,240,logits,"void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(c10::BFlo",1,0.0280,28.00
+40,240,mlp.experts,_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill,40,0.2880,7.20
+40,240,mlp.experts,gemm2_a4w4_port_hmax8192_imax2304_bm64_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7,40,4.0280,100.70
+40,240,mlp.experts,mfma_moe1_silu_mul_afp8_wfp4_fp8_t64x256x256_pm1_fp8q_sort_async_gui_v2out_v33,40,7.7600,194.00
+40,240,mlp.experts,"void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",40,0.1760,4.40
+40,240,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, true, fa",40,0.2090,5.22
+40,240,mlp.experts,"void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, true, fal",40,0.3270,8.18
+40,240,mlp.gate,hgemm_bf16_t64x96x64x4_kst4_w2x2x1_gm0_bias0_lnt_pft_0,40,0.4810,12.03
+40,240,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,0.5860,14.65
+40,240,mlp.shared_experts,_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_,40,1.0020,25.05
+40,240,mlp.shared_experts,_silu_and_mul_clamp_kernel,40,0.1400,3.50
+40,240,mlp.topk,"void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigne",40,0.2590,6.47
+40,240,norm,"void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat1",1,0.0040,4.00

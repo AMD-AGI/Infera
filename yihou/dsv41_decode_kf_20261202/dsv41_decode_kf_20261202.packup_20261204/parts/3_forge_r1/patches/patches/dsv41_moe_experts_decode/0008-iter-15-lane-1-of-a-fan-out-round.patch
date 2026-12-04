@@ -1,0 +1,306 @@
+From 0a8cacc22cbe2998b61ae73f7498391b7f68e131 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 11:22:32 +0000
+Subject: [PATCH 08/12] iter-15: lane 1 of a fan-out round
+
+---
+ aiter/fused_moe.py                            |  40 +++++-
+ .../flydsl/kernels/mixed_moe_gemm_2stage.py   |  20 +++
+ .../kernels/mixed_moe_gemm_2stage_common.py   | 114 ++++++++++++++----
+ 3 files changed, 148 insertions(+), 26 deletions(-)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index 65128b0..5c8b2a6 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -2669,8 +2669,13 @@ def _dsv41_small_r_row_token(token, model_dim, inter_dim, expert, topk, q_dtype_
+ 
+ # Stage-1 kernel override per original bucket (before the remap above) for the DSv4.1 EP4 shape, raced offline:
+ # at bucket 32 a 64-wide N tile with a 2-way in-block K split doubles the live stage-1 workgroups over the 5 touched
+-# experts. Buckets >= 256 are never overridden here.
+-_DSV41_SMALL_R_STAGE1 = {32: "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8"}
++# experts. At bucket 128 (R72-R120) the tile-32 3-waves/EU variant reads A scales by token (no sorted-scale scatter,
++# plain per-token quant instead of the topk-replicating fused quant-sort): 1.8-3.0 us faster than the tuned w4 row.
++# At bucket 256 the same route won R144/R168 but lost R192/R240 (net ~0), so buckets >= 256 are never overridden.
++_DSV41_SMALL_R_STAGE1 = {
++    32: "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8",
++    128: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
++}
+ 
+ # Sort route for the DSv4.1 EP4 shape: from this many global rows up, FlyDSL's two-kernel counting sort replaces the
+ # Opus sort (byte-identical sorted ids / weights / expert ids / valid counts and the same moe_buf zeroing at sort
+@@ -2679,6 +2684,14 @@ _DSV41_SMALL_R_STAGE1 = {32: "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_f
+ _DSV41_FLYDSL_SORT_MIN_ROWS = 288
+ 
+ 
++def _dsv41_stage1_a_scale_by_token(kernel_name1):
++    """DSv4.1 FlyDSL stage-1 variants that read A scales row-major by token id
++    (no sorted-scale scatter): the tile-32, 3-waves-per-EU names, which serve the
++    small rows. Must match compile_mixed_moe_gemm1's a_scale_by_token key
++    (tile_m == 32 and waves_per_eu == 3)."""
++    return "_t32x" in kernel_name1 and "_w3_" in kernel_name1
++
++
+ def _dsv41_flydsl_moe_sorting(topk_ids, topk_weights, num_experts, model_dim, moebuf_dtype, block_size, expert_mask,
+                               output):
+     """FlyDSL sort with a per-call workspace (the kernel initializes every workspace word it reads, so torch.empty is
+@@ -5721,6 +5734,29 @@ def fused_moe_2stages(
+                 token_num=token_num,
+                 cols=model_dim,
+             )
++        elif (
++            _is_dsv41_ep_a8w4(
++                model_dim, inter_dim, E, topk, q_dtype_a, q_dtype_w, quant_type,
++                expert_mask is not None,
++            )
++            and gate_mode == GateMode.INTERLEAVE
++            and getattr(metadata.stage1, "func", None) is _flydsl_stage1_wrapper
++            and _dsv41_stage1_a_scale_by_token(
++                metadata.stage1.keywords.get("kernelName", "")
++            )
++        ):
++            # DSv4.1: the FlyDSL stage 1 reads A scales by token id from the
++            # row-major [token_num, model_dim // 32] e8m0 buffer
++            # (a_scale_by_token), so no sorted-scale scatter is needed.
++            a1, a1_scale = aiter.ops.quant.per_1x32_mx_quant_hip(
++                hidden_states,
++                scale=None,
++                quant_dtype=dtypes.fp8,
++                scale_type=dtypes.fp8_e8m0,
++                shuffle=False,
++                num_rows=num_local_tokens,
++                num_rows_factor=1,
++            )
+         else:
+             # stage1 input is not topk-replicated, so M==token_num and the HIP
+             # launcher infers TOPK=1 from input.numel() / (cols * token_num).
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
+index 81c5c96..2126bb4 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
+@@ -64,7 +64,27 @@ def compile_mixed_moe_gemm1(
+     v2_output_layout: bool = False,
+ ):
+     """Compile an ordinary stage1 MoE kernel."""
++    # DSv4.1-Flash EP4 routed experts, small-row variants (t32, 3 waves/EU): the
++    # host passes A scales row-major by token (per_1x32 quant, no sorted-scale
++    # scatter); fused_moe.py's _dsv41_stage1_a_scale_by_token keys the same
++    # variants.  Keyed on w3 so the tile-32 w4 rows (R144-R480) keep sorted
++    # scales: there the per-row scale gather cost stage 1 more than the scatter
++    # it removes from R240 up; the host routes buckets 32/64/128 to w3 rows.
++    a_scale_by_token = (
++        model_dim == 5120
++        and inter_dim == 2304
++        and experts == 96
++        and topk == 6
++        and a_dtype == "fp8"
++        and b_dtype == "fp4"
++        and GateMode(gate_mode) == GateMode.INTERLEAVE
++        and not a_scale_one
++        and tile_m == 32
++        and waves_per_eu == 3
++        and k_batch == 1
++    )
+     return compile_mixed_moe_gemm1_common(
++        a_scale_by_token=a_scale_by_token,
+         model_dim=model_dim,
+         inter_dim=inter_dim,
+         experts=experts,
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+index 9196a4f..d97f811 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+@@ -142,6 +142,7 @@ def compile_mixed_moe_gemm1_common(
+     pad_gx_xcd: bool = True,
+     clamp_gy_local: bool = True,
+     pad_min_tokens: int = 0,
++    a_scale_by_token: bool = False,
+ ):
+     """Compile stage1 kernel: act(X @ W_gate.T, X @ W_up.T) -> [tokens*topk, inter_dim].
+ 
+@@ -286,6 +287,8 @@ def compile_mixed_moe_gemm1_common(
+     go_tag = "_go" if mock_gate_only else ""
+     gui_tag = "_gui" if gate_up_interleave else ""
+     as1_tag = "_as1" if a_scale_one else ""
++    if a_scale_by_token:
++        as1_tag += "_atok"
+     xcd_tag = f"_xcd{xcd_swizzle}" if xcd_swizzle > 0 else ""
+     v2out_tag = "_v2out" if v2_output_layout else ""
+     # Keep the historical name for silu; swiglu/situv2 get distinct symbols so
+@@ -649,6 +652,10 @@ def compile_mixed_moe_gemm1_common(
+                 c32 = 32
+                 kblk = k_in // c32
+                 scale_rows = (sorted_m + 31) // 32 * 32
++                if const_expr(a_scale_by_token):
++                    # Row-major [tokens_in, kblk] e8m0 by token id: padding ids
++                    # (token == tokens_in) fall past the bound and read 0.
++                    scale_rows = tokens_in
+                 sx_nbytes_idx = scale_rows * kblk
+                 sx_nbytes_i32 = fx.Int32(sx_nbytes_idx)
+                 sx_rsrc = ptr_rsrc(arg_scale_x, sx_nbytes_i32)
+@@ -1035,13 +1042,88 @@ def compile_mixed_moe_gemm1_common(
+                             up_mni * layout_b_scale.stride_n0 + scale_lane_elem
+                         )
+ 
+-                if const_expr(not a_scale_one):
++                if const_expr(not a_scale_one and not a_scale_by_token):
+                     a_scale_bases = []
+                     for mi in range_constexpr(m_repeat_packed):
+                         a_mni = mi + bx_m // scale_mn_pack // 16
+                         a_scale_bases.append(
+                             a_mni * layout_a_scale.stride_n0 + scale_lane_elem
+                         )
++                if const_expr(a_scale_by_token):
++                    # By-token A scales: lane (klane, r16) of packed row group mi
++                    # needs e8m0 bytes of rows m0 = 32*mi + r16 and m1 = m0 + 16
++                    # at scale columns 8*k1 + klane (kpack 0) and 8*k1 + 4 + klane
++                    # (kpack 1), packed as [m0k0, m1k0, m0k1, m1k1] -- the
++                    # preshuffled dword the sorted layout holds.  One 8-byte load
++                    # per row covers both kpacks.
++                    kblk_dw = (k_in // 32) // 4
++                    a_tok_bases = []
++                    for mi in range_constexpr(m_repeat_packed):
++                        for mh in range_constexpr(scale_mn_pack):
++                            srow = bx_m + mi * 32 + mh * 16 + lane_mod_16
++                            fused_s = buffer_ops.buffer_load(
++                                sorted_rsrc, srow, vec_width=1, dtype=T.i32
++                            )
++                            tok_s = fx.Uint32(fused_s) & fx.Uint32(mask24)
++                            tok_ok = tok_s < fx.Uint32(tokens_i32)
++                            tok_s = tok_ok.select(tok_s, fx.Uint32(tokens_i32))
++                            a_tok_bases.append(fx.Index(tok_s) * kblk_dw)
++                    a_tok_shift = fx.Uint32(fx.Int32(lane_div_16) * 8)
++
++                def load_a_scale_dword(mi, k_off_dw):
++                    """A-scale dword (pre-rearrange) for packed row group mi at the
++                    preshuffled K offset k_off_dw (dwords, a multiple of stride_k0)."""
++                    if const_expr(not a_scale_by_token):
++                        return buffer_ops.buffer_load(
++                            sx_rsrc,
++                            a_scale_bases[mi] + k_off_dw,
++                            vec_width=1,
++                            dtype=T.i32,
++                            cache_modifier=0,
++                        )
++                    # k1 = k_off_dw // 64; dword offset of byte 8*k1 = 2*k1.
++                    # Returned raw (one 8-byte load per row); the byte combine
++                    # waits until the MFMA consumes it (a_scale_value), so the
++                    # vmcnt wait it needs does not drain the B loads issued
++                    # after it.
++                    k_dw = k_off_dw // 32
++                    raw = []
++                    for mh in range_constexpr(scale_mn_pack):
++                        raw.append(
++                            buffer_ops.buffer_load(
++                                sx_rsrc,
++                                a_tok_bases[mi * scale_mn_pack + mh] + k_dw,
++                                vec_width=2,
++                                dtype=T.i32,
++                                cache_modifier=0,
++                            )
++                        )
++                    return tuple(raw)
++
++                def a_scale_pack(s):
++                    """Tile entry for an A-scale dword (by-token: the raw loads)."""
++                    if const_expr(a_scale_by_token):
++                        return s
++                    return fx.Vector.from_elements([s], i32_t)
++
++                def a_scale_value(entry):
++                    """The i32 scale operand the MFMA takes, from a tile entry."""
++                    if const_expr(not a_scale_by_token):
++                        return fx.Vector(entry)[0]
++                    parts = []
++                    for mh in range_constexpr(scale_mn_pack):
++                        vv = fx.Vector(entry[mh])
++                        lo = (fx.Uint32(vv[0]) >> a_tok_shift) & fx.Uint32(0xFF)
++                        hi = (fx.Uint32(vv[1]) >> a_tok_shift) & fx.Uint32(0xFF)
++                        parts.append((lo, hi))
++                    (l0, h0), (l1, h1) = parts[0], parts[1]
++                    r = (
++                        l0
++                        | (l1 << fx.Uint32(8))
++                        | (h0 << fx.Uint32(16))
++                        | (h1 << fx.Uint32(24))
++                    )
++                    return fx.Int32(r).ir_value()
+ 
+                 c16_idx = 16
+                 c2_idx = 2
+@@ -1101,15 +1183,9 @@ def compile_mixed_moe_gemm1_common(
+                             if const_expr(a_scale_one):
+                                 a_scale_tile.append(as1_vec)
+                             else:
+-                                s = buffer_ops.buffer_load(
+-                                    sx_rsrc,
+-                                    a_scale_bases[mi] + k_off,
+-                                    vec_width=1,
+-                                    dtype=T.i32,
+-                                    cache_modifier=0,
+-                                )
++                                s = load_a_scale_dword(mi, k_off)
+                                 s = rearrange_a_scale(s)
+-                                a_scale_tile.append(fx.Vector.from_elements([s], i32_t))
++                                a_scale_tile.append(a_scale_pack(s))
+                         for ni in range_constexpr(num_acc_n_packed):
+                             gs = buffer_ops.buffer_load(
+                                 weight_scale_rsrc,
+@@ -1382,7 +1458,7 @@ def compile_mixed_moe_gemm1_common(
+                                             a_scale_i32 = a_scale[
+                                                 ku128 * m_repeat_packed + mi
+                                             ]
+-                                            a_scale_val = fx.Vector(a_scale_i32)[0]
++                                            a_scale_val = a_scale_value(a_scale_i32)
+                                             for imxdl in range_constexpr(pack_M):
+                                                 mi_idx = mi * pack_M + imxdl
+                                                 a_reg_idx = k_idx * m_repeat + mi_idx
+@@ -1553,7 +1629,7 @@ def compile_mixed_moe_gemm1_common(
+ 
+                     prev_asvs = []
+                     for i_as in range_constexpr(len(prev_a_scale)):
+-                        prev_asvs.append(fx.Vector(prev_a_scale[i_as])[0])
++                        prev_asvs.append(a_scale_value(prev_a_scale[i_as]))
+                     prev_gsv_list = []
+                     for i_gs in range_constexpr(len(prev_gate_bs)):
+                         prev_gsv_list.append(fx.Vector(prev_gate_bs[i_gs])[0])
+@@ -1577,13 +1653,7 @@ def compile_mixed_moe_gemm1_common(
+                                     if const_expr(a_scale_one):
+                                         new_as_list.append(as1_const)
+                                     else:
+-                                        raw_as = buffer_ops.buffer_load(
+-                                            sx_rsrc,
+-                                            a_scale_bases[mi_p] + ku_off,
+-                                            vec_width=1,
+-                                            dtype=T.i32,
+-                                            cache_modifier=0,
+-                                        )
++                                        raw_as = load_a_scale_dword(mi_p, ku_off)
+                                         new_as_list.append(rearrange_a_scale(raw_as))
+                                 for gs_ni in range_constexpr(num_acc_n_packed):
+                                     gs_raw = buffer_ops.buffer_load(
+@@ -1701,12 +1771,7 @@ def compile_mixed_moe_gemm1_common(
+ 
+                     cur_a_scale = []
+                     for i_as in range_constexpr(len(new_as_list)):
+-                        cur_a_scale.append(
+-                            fx.Vector.from_elements(
+-                                [new_as_list[i_as]],
+-                                i32_t,
+-                            )
+-                        )
++                        cur_a_scale.append(a_scale_pack(new_as_list[i_as]))
+                     cur_gate_bs = []
+                     for i_gs in range_constexpr(len(new_gs_list)):
+                         cur_gate_bs.append(
+@@ -2845,6 +2910,7 @@ def compile_mixed_moe_gemm1_common(
+         pad_gx_xcd,
+         clamp_gy_local,
+         pad_min_tokens,
++        a_scale_by_token,
+     )
+     if heterogeneous_b:
+         cache_tag += (shared_expert_id,)
+-- 
+2.43.0
+

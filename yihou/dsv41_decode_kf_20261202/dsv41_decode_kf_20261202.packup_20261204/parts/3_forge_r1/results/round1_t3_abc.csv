@@ -1,0 +1,10 @@
+b_per_rank,arm,runs,step_ms_p50,delta_vs_A_pct
+8,A,1,21.150,0.00
+8,B_mhc-smla-gemm,1,20.464,-3.25
+8,C_aiter_main_826369e9a,1,21.061,-0.42
+32,A,2,33.284,0.00
+32,B_mhc-smla-gemm,2,32.221,-3.19
+32,C_aiter_main_826369e9a,2,32.991,-0.88
+40,A,1,37.223,0.00
+40,B_mhc-smla-gemm,1,36.076,-3.08
+40,C_aiter_main_826369e9a,1,36.960,-0.71

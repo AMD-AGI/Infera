@@ -1,0 +1,53 @@
+From 2893918934f2726b9c88aa170adcbbc3eac29b0c Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 21:23:34 +0000
+Subject: [PATCH 12/15] iter-17: lane 3 of a fan-out round
+
+---
+ gemm_decode.py | 17 ++++++++++-------
+ 1 file changed, 10 insertions(+), 7 deletions(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 4201608..f60f700 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -90,8 +90,7 @@ _ROWS = {
+     },
+     (1792, 5120): {  # wqkv_a
+         **_rows((84, 96, 108, 120), _plain(64, 32, 512, 2, 4, 3)),
+-        **_rows((132, 144, 156), _plain(32, 64, 256, 3, 4, 3)),
+-        **_rows((168, 180, 192), _plain(64, 32, 256, 3, 4, 2)),
++        156: _plain(32, 64, 256, 3, 4, 3),
+     },
+ }
+ 
+@@ -127,17 +126,21 @@ _RING_ROWS = {
+     },
+     (4608, 5120): {  # gate_up: three or four 64-row M-blocks x 72 N-blocks, every M-block of a panel on one XCD
+         **_rows((6, 12), (16, 32, 128, 12, 1, 2, 16, True, 0, 1, 1, 1)),
+-        24: (16, 32, 128, 12, 1, 2, 16, True, 0, 0, 1, 1),
++        **_rows((24, 30), (16, 32, 128, 12, 1, 2, 16, True, 0, 0, 1, 1)),
+         # M 36-60: two 32-row M-blocks of 32-wide panels (288 workgroups, two per CU by LDS).
+         **_rows((36, 42, 48, 60), (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1)),
+         **_rows((132, 144, 156, 168), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 1, 1)),
+         240: (64, 64, 128, 5, 4, 1, 16, True, 0, 0, 1, 1),
+     },
+-    (1792, 5120): {  # wqkv_a: 16-row blocks of 16-wide panels, 12-16 of the 40 K steps in flight per workgroup;
+-        # a 16-wide panel reads its 32-row weight-scale row as uniform dwords (shared with the neighbour panel).
++    (1792, 5120): {  # wqkv_a: M <= 48 16-row blocks of 16-wide panels, 12-16 of the 40 K steps in flight per
++        # workgroup; a 16-wide panel reads its 32-row weight-scale row as uniform dwords (shared with the neighbour).
+         **_rows((6, 12, 18, 24, 30), (16, 16, 128, 16, 1, 1, 16, True, 0, 1, 1, 1)),
+-        **_rows((36, 42, 48), (16, 16, 128, 12, 1, 1, 16, True, 0, 0, 1, 1)),
+-        72: (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1),
++        **_rows((42, 48), (16, 16, 128, 12, 1, 1, 16, True, 0, 0, 1, 1)),
++        # M 36 and 60: two 32-row M-blocks of 16-wide panels (224 workgroups).
++        36: (32, 16, 128, 12, 2, 1, 16, True, 0, 0, 1, 1),
++        60: (32, 16, 128, 12, 2, 1, 16, True, 0, 1, 1, 1),
++        # M 72 and 132-240: 32-row M-blocks of 32-wide panels (168-448 workgroups, two per CU by LDS).
++        **_rows((72, 132, 144, 168, 180, 192, 240), (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1)),
+     },
+     (32768, 1280): {  # wq_b: one M-block per 64-wide weight panel (512 workgroups, two per CU by LDS), weight
+         # tile copies streamed past L2.
+-- 
+2.43.0
+

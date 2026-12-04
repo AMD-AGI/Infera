@@ -1,0 +1,9 @@
+97b6aa9 2026-12-03 22:17:36 +0000 iter-17: stacked iterations 13 and 15; no Implementer session
+8edb015 2026-12-03 20:16:37 +0000 iter-11: lane 2 of a fan-out round
+8854e13 2026-12-03 19:45:06 +0000 iter-10: [gate edits=6 pass=True end=candidate_submitted turns=59 mean_case_speed
+4f8c95a 2026-12-03 19:19:45 +0000 iter-9: lane 1 of a fan-out round
+7bd1e42 2026-12-03 18:23:00 +0000 iter-7: lane 1 of a fan-out round
+a2191e2 2026-12-03 17:51:07 +0000 iter-4: lane 1 of a fan-out round
+2e9af7b 2026-12-03 17:16:57 +0000 iter-2: lane 2 of a fan-out round
+ab959ed 2026-12-03 17:15:52 +0000 iter-1: lane 1 of a fan-out round
+2c098fa 2026-12-03 15:38:40 +0000 round-2 start: dsv41_moe_experts_decode round-1 best (12 patches from /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/final_20261203)

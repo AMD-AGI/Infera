@@ -1,0 +1,179 @@
+From c1ecc27461d26fe5a0769dbdedbea4a539451f12 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 19:11:32 +0000
+Subject: [PATCH 6/7] iter-7: lane 1 of a fan-out round
+
+---
+ .../gfx950/attention/sparse_mla.py            | 48 ++++++++++++++-----
+ .../ops/triton/attention/pa_decode_sparse.py  | 18 +++++++
+ sparse_mla_decode.py                          |  9 ++++
+ 3 files changed, 62 insertions(+), 13 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index d659278..1c41b9f 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -2712,6 +2712,10 @@ def _sparse_mla(
+     RC_ET: gl.constexpr = 0,
+     RC_MAXP: gl.constexpr = 3,
+     RC_MAXSUB: gl.constexpr = 2,
++    # UNI_*_W > 0: every row's segment is [t * W, t * W + W) (uniform indptr, vouched
++    # by the caller), so the starts and lengths are row-id arithmetic, not loads.
++    UNI_MAIN_W: gl.constexpr = 0,
++    UNI_EXTRA_W: gl.constexpr = 0,
+ ):
+     """One program = (query, split, head-block). Two-loop: main (SWA) then
+     extra (top-k). Without SPLIT_K it writes the output directly; otherwise it
+@@ -2911,10 +2915,18 @@ def _sparse_mla(
+                 p_last = ((t0 + TPR) * n_p + n_t - 1) // n_t - 1
+                 n_pieces = p_last - p_first + 1
+                 piece = pid - p_first
+-                rc_main_start = gl.load(main_indptr_ptr + row)
+-                rc_main_len = gl.load(main_indptr_ptr + row + 1) - rc_main_start
+-                rc_extra_start = gl.load(extra_indptr_ptr + row)
+-                rc_extra_len = gl.load(extra_indptr_ptr + row + 1) - rc_extra_start
++                if UNI_MAIN_W > 0:
++                    rc_main_start = row * UNI_MAIN_W
++                    rc_main_len: gl.constexpr = UNI_MAIN_W
++                else:
++                    rc_main_start = gl.load(main_indptr_ptr + row)
++                    rc_main_len = gl.load(main_indptr_ptr + row + 1) - rc_main_start
++                if UNI_EXTRA_W > 0:
++                    rc_extra_start = row * UNI_EXTRA_W
++                    rc_extra_len: gl.constexpr = UNI_EXTRA_W
++                else:
++                    rc_extra_start = gl.load(extra_indptr_ptr + row)
++                    rc_extra_len = gl.load(extra_indptr_ptr + row + 1) - rc_extra_start
+                 rc_main_lo = gl.minimum(gl.minimum(a_t, RC_MT) * BLOCK_K, rc_main_len)
+                 rc_main_hi = gl.minimum(gl.minimum(b_t, RC_MT) * BLOCK_K, rc_main_len)
+                 rc_extra_lo = gl.minimum(gl.maximum(a_t - RC_MT, 0) * BLOCK_K, rc_extra_len)
+@@ -3036,16 +3048,26 @@ def _sparse_mla(
+ 
+         # Segment lengths issue first: they gate the three-deep memory chain
+         # (indptr -> indices -> cache), and Q is independent of all of it.
+-        main_start = gl.load(main_indptr_ptr + query_idx)
+-        main_end = gl.load(main_indptr_ptr + query_idx + 1)
+-        if HAS_EXTRA:
+-            extra_start = gl.load(extra_indptr_ptr + query_idx)
+-            extra_end = gl.load(extra_indptr_ptr + query_idx + 1)
+-            extra_len = extra_end - extra_start
++        if UNI_MAIN_W > 0 and (UNI_EXTRA_W > 0 or not HAS_EXTRA):
++            main_start = query_idx * UNI_MAIN_W
++            main_len = main_start * 0 + UNI_MAIN_W
++            if HAS_EXTRA:
++                extra_start = query_idx * UNI_EXTRA_W
++                extra_len = extra_start * 0 + UNI_EXTRA_W
++            else:
++                extra_start = 0
++                extra_len = 0
+         else:
+-            extra_start = 0
+-            extra_len = 0
+-        main_len = main_end - main_start
++            main_start = gl.load(main_indptr_ptr + query_idx)
++            main_end = gl.load(main_indptr_ptr + query_idx + 1)
++            if HAS_EXTRA:
++                extra_start = gl.load(extra_indptr_ptr + query_idx)
++                extra_end = gl.load(extra_indptr_ptr + query_idx + 1)
++                extra_len = extra_end - extra_start
++            else:
++                extra_start = 0
++                extra_len = 0
++            main_len = main_end - main_start
+ 
+         # exp2 softmax
+         RCP_LN2: gl.constexpr = 1.4426950408889634
+diff --git a/aiter/ops/triton/attention/pa_decode_sparse.py b/aiter/ops/triton/attention/pa_decode_sparse.py
+index c78360f..89bed66 100644
+--- a/aiter/ops/triton/attention/pa_decode_sparse.py
++++ b/aiter/ops/triton/attention/pa_decode_sparse.py
+@@ -118,6 +118,7 @@ def pa_decode_sparse(
+     gfx950_fold: str | None = None,
+     gfx950_xcd_remap: bool = False,
+     gfx950_row_cross: int | None = None,
++    gfx950_uniform_rows: bool = False,
+ ) -> torch.Tensor:
+     """Sparse paged-decode attention with split-K + widened BLOCK_H.
+ 
+@@ -393,6 +394,7 @@ def pa_decode_sparse(
+                 fold=gfx950_fold,
+                 xcd_remap=gfx950_xcd_remap,
+                 row_cross=gfx950_row_cross,
++                uniform_rows=gfx950_uniform_rows,
+             )
+ 
+     assert extra_cache is None and extra_indices is None and extra_indptr is None, (
+@@ -816,6 +818,7 @@ def _pa_decode_sparse_gfx950_gluon(
+     fold=None,
+     xcd_remap=False,
+     row_cross=None,
++    uniform_rows=False,
+ ):
+     """Merged gfx950 gluon DSv4 sparse-MLA decode driver. Format from cache.ndim:
+     3D [nb, block, 584] -> packed fp8_dsv4_mla (uint8: 448 NoPE fp8 e4m3 OCP +
+@@ -1118,6 +1121,19 @@ def _pa_decode_sparse_gfx950_gluon(
+     # row_cross = L: the caller vouches every row holds the same SWA and top-k widths
+     # (uniform indptr); programs walk ~L-tile runs of the row-major tile list across
+     # row boundaries (ROW_CROSS in the kernel), at most _RC_MAXP pieces per row.
++    # uniform_rows: the caller vouches indptr[t] = t * width for both segments
++    # (it built them that way); the kernel then derives each row's start and
++    # length from the row id instead of loading them.
++    uni_kw = {}
++    if (
++        uniform_rows
++        and has_extra
++        and avg_main == int(avg_main)
++        and avg_extra == int(avg_extra)
++        and avg_main > 0
++        and avg_extra > 0
++    ):
++        uni_kw = dict(UNI_MAIN_W=int(avg_main), UNI_EXTRA_W=int(avg_extra))
+     rc_mt = math.ceil(avg_main / BLOCK_K) if has_extra else 0
+     rc_et = math.ceil(avg_extra / BLOCK_K) if has_extra else 0
+     rc_tiles = num_queries * (rc_mt + rc_et)
+@@ -1200,6 +1216,7 @@ def _pa_decode_sparse_gfx950_gluon(
+             RC_ET=rc_et,
+             RC_MAXP=_RC_MAXP,
+             RC_MAXSUB=2,
++            **uni_kw,
+             enable_fp_fusion=True,
+         )
+         return out
+@@ -1281,6 +1298,7 @@ def _pa_decode_sparse_gfx950_gluon(
+         **(fold_kw or {"PART_STORE_CACHE": ""}),
+         # The epilogue runs where the output is written.
+         **(epilogue if num_splits == 1 else {}),
++        **uni_kw,
+         enable_fp_fusion=True,
+     )
+ 
+diff --git a/sparse_mla_decode.py b/sparse_mla_decode.py
+index a9bb31c..ea76eef 100644
+--- a/sparse_mla_decode.py
++++ b/sparse_mla_decode.py
+@@ -85,6 +85,11 @@ _SPLIT_PLAN = {
+ # slower than one 64-head program per row.
+ _ROW_CROSS = {132: 6, 144: 6}
+ 
++# Rows whose launch takes the uniform-row widths as constants (no indptr loads). Raced per T:
++# faster at the 16-head rows and T24-T36 and on ROW_CROSS; slower at T42-T120 and T156-T240,
++# where the constant widths change the walk's code (also as runtime widths).
++_UNIFORM_ROWS = frozenset((6, 12, 18, 24, 30, 36, 132, 144))
++
+ 
+ def _uniform_indptr(n, width, device):
+     key = (n, width, device)
+@@ -124,6 +129,10 @@ def entry(q, k_cache, indices, attn_sink, softmax_scale, extra_k_cache, extra_in
+         extra["gfx950_row_cross"] = _ROW_CROSS[n]
+         extra["gfx950_block_m"] = 64
+         skip_reduce = False  # its pieces merge inside the launch
++    # The indptrs above are uniform by construction (arange * width): say so, and the
++    # kernel takes each row's segment starts and lengths as row-id arithmetic.
++    extra["gfx950_uniform_rows"] = n in _UNIFORM_ROWS and idx.numel() == n * indices.shape[-1] and (
++        extra["extra_indices"].numel() == n * extra_indices_in_kvcache.shape[-1])
+     out = pa_decode_sparse(q3, cache, idx, indptr, attn_sink, softmax_scale, skip_reduce=skip_reduce, **extra)
+     if isinstance(out, tuple):
+         part_acc, part_m, part_l = out
+-- 
+2.43.0
+

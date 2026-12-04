@@ -1,0 +1,1 @@
+gem_main_r10 (14:12Z): for the rocm10 nightly (Triton 3.8, HIP global like the 11-11 rocm10 image): original ws/gem libhip_gem_alloc.so (RTLD_NEXT build) + the main-merged mooncake overlay from gem_main.

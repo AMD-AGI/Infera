@@ -1,0 +1,160 @@
+stopped burn yihou-gpu-stress-20261204T054117-2be99a2f-gemm_bf16-g7
+stopped burn yihou-gpu-stress-20261204T054117-3b93d658-gemm_bf16-g6
+311476730c77337849a162f42eca3fe15cd71302ad9d03744ca3d991bf16b9b8
+dbg dir /shared_nfs/yihou/dsv41_decode_kf/e2e_kfov5/dbg_0541
+ready: 2; kfov reports at activation: 44
+{"text":" What is the time complexity? DSA query with early stopping? Also check what about circular fix? We might discu
+{"text":" Weekly DAG: DAG Working Fellow. DAG Weekly DAG. So Week of Day 2024? DAG Week of DAG. DAG Week of the DAG. OK,
+{"text":" What is the ambiguity? If the scores are distinct (all distinct), then the top-k is unique (presumably). Addit
+3119 sglang::tokeniz topk_so=0
+3120 sglang::tokeniz topk_so=0
+433 python3 topk_so=0
+434 sglang::schedul topk_so=0
+435 sglang::schedul topk_so=0
+436 sglang::schedul topk_so=0
+437 sglang::schedul topk_so=0
+438 sglang::data_pa topk_so=0
+439 sglang::detoken topk_so=0
+8 python3 topk_so=0
+total 46
+drwxr-xr-x 2 root  root   4096 Dec  4 05:48 .
+drwxr-xr-x 2 yihou ubuntu 4096 Dec  4 05:41 ..
+-rw-r--r-- 1 root  root    660 Dec  4 05:42 kfov_state_1805.json
+-rw-r--r-- 1 root  root    660 Dec  4 05:42 kfov_state_1806.json
+-rw-r--r-- 1 root  root    660 Dec  4 05:42 kfov_state_1808.json
+-rw-r--r-- 1 root  root    646 Dec  4 05:42 kfov_state_1817.json
+-rw-r--r-- 1 root  root    646 Dec  4 05:42 kfov_state_1818.json
+-rw-r--r-- 1 root  root    646 Dec  4 05:42 kfov_state_1820.json
+-rw-r--r-- 1 root  root    660 Dec  4 05:42 kfov_state_1823.json
+-rw-r--r-- 1 root  root    660 Dec  4 05:42 kfov_state_1824.json
+-rw-r--r-- 1 root  root    645 Dec  4 05:42 kfov_state_1834.json
+-rw-r--r-- 1 root  root    646 Dec  4 05:42 kfov_state_1835.json
+-rw-r--r-- 1 root  root    646 Dec  4 05:42 kfov_state_1836.json
+-rw-r--r-- 1 root  root    646 Dec  4 05:42 kfov_state_1846.json
+-rw-r--r-- 1 root  root    646 Dec  4 05:42 kfov_state_1847.json
+-rw-r--r-- 1 root  root    646 Dec  4 05:42 kfov_state_1859.json
+-rw-r--r-- 1 root  root    646 Dec  4 05:42 kfov_state_1860.json
+-rw-r--r-- 1 root  root    825 Dec  4 05:41 kfov_state_234.json
+-rw-r--r-- 1 root  root    718 Dec  4 05:46 kfov_state_2432.json.tmp
+-rw-r--r-- 1 root  root    718 Dec  4 05:46 kfov_state_2437.json.tmp
+-rw-r--r-- 1 root  root    718 Dec  4 05:46 kfov_state_2442.json.tmp
+-rw-r--r-- 1 root  root    718 Dec  4 05:46 kfov_state_2444.json.tmp
+-rw-r--r-- 1 root  root    712 Dec  4 05:47 kfov_state_2525.json
+-rw-r--r-- 1 root  root    712 Dec  4 05:47 kfov_state_2526.json
+-rw-r--r-- 1 root  root    713 Dec  4 05:47 kfov_state_2527.json
+-rw-r--r-- 1 root  root    713 Dec  4 05:47 kfov_state_2546.json
+-rw-r--r-- 1 root  root    988 Dec  4 05:48 kfov_state_3119.json
+-rw-r--r-- 1 root  root    989 Dec  4 05:48 kfov_state_3120.json
+-rw-r--r-- 1 root  root    661 Dec  4 05:48 kfov_state_3575.json
+-rw-r--r-- 1 root  root    647 Dec  4 05:48 kfov_state_3579.json
+-rw-r--r-- 1 root  root    661 Dec  4 05:48 kfov_state_3580.json
+-rw-r--r-- 1 root  root    647 Dec  4 05:48 kfov_state_3585.json
+-rw-r--r-- 1 root  root    647 Dec  4 05:48 kfov_state_3590.json
+-rw-r--r-- 1 root  root    647 Dec  4 05:48 kfov_state_3595.json
+-rw-r--r-- 1 root  root    656 Dec  4 05:42 kfov_state_399.json
+-rw-r--r-- 1 root  root    643 Dec  4 05:42 kfov_state_403.json
+-rw-r--r-- 1 root  root    643 Dec  4 05:42 kfov_state_408.json
+-rw-r--r-- 1 root  root    645 Dec  4 05:42 kfov_state_422.json
+-rw-r--r-- 1 root  root    623 Dec  4 05:48 kfov_state_433.json
+-rw-r--r-- 1 root  root   1152 Dec  4 05:48 kfov_state_434.json
+-rw-r--r-- 1 root  root   1152 Dec  4 05:48 kfov_state_435.json
+-rw-r--r-- 1 root  root   1151 Dec  4 05:48 kfov_state_436.json
+-rw-r--r-- 1 root  root   1152 Dec  4 05:48 kfov_state_437.json
+-rw-r--r-- 1 root  root    860 Dec  4 05:48 kfov_state_438.json
+-rw-r--r-- 1 root  root    787 Dec  4 05:48 kfov_state_439.json
+-rw-r--r-- 1 root  root    858 Dec  4 05:48 kfov_state_8.json
+1805 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1806 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1808 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1817 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1818 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1820 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1823 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1824 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1834 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1835 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1836 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1846 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1847 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1859 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+1860 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+234 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+2525 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+2526 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+2527 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+2546 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+3119 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+3120 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+3575 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+3579 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+3580 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+3585 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+3590 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+3595 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+399 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+403 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+408 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+422 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+433 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+434 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+435 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+436 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+437 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+438 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+439 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+8 ['moe', 'indexer', 'smla', 'mhc', 'gemm', 'topk'] []
+== checks (a) KFOV_* in docker Config.Env and in the launch_server /proc environ
+KFOV_DUMP_S=30
+3119 sglang::tokeniz env_KFOV=3 cmd=sglang::tokenizer_worker:3119                               
+3120 sglang::tokeniz env_KFOV=3 cmd=sglang::tokenizer_worker:3120                               
+433 python3 env_KFOV=4 cmd=/opt/venv/bin/python3 -s -c from multiprocessing.resource_tr
+434 sglang::schedul env_KFOV=3 cmd=sglang::scheduler_DP0_TP0_EP0                               
+435 sglang::schedul env_KFOV=3 cmd=sglang::scheduler_DP1_TP1_EP1                               
+436 sglang::schedul env_KFOV=3 cmd=sglang::scheduler_DP2_TP2_EP2                               
+437 sglang::schedul env_KFOV=3 cmd=sglang::scheduler_DP3_TP3_EP3                               
+438 sglang::data_pa env_KFOV=3 cmd=sglang::data_parallel_controller                            
+439 sglang::detoken env_KFOV=0 cmd=sglang::detokenizer                                         
+8 python3 env_KFOV=1 cmd=python3 -m sglang.launch_server --model-path /models/DeepSee
+== state dumps (b)(c)(d): flags, ppid, sitecustomize path, done/ready/patched/hits per pid
+1805 437 ['/opt/venv/bin/hipconfig', '--version'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1806 434 ['/opt/venv/bin/hipconfig', '--version'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1808 435 ['/opt/venv/bin/hipconfig', '--version'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1817 437 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1818 434 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1820 435 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1823 436 ['/opt/venv/bin/hipconfig', '--version'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1824 438 ['/opt/venv/bin/hipconfig', '--version'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1834 437 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1835 436 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1836 438 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1846 434 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1847 435 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1859 436 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+1860 438 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+234 8 ['/opt/venv/lib/python3.12/site-packages/tvm_ffi/utils/_build_optional_torch_c_dlpack.py', '--output-dir'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+2525 435 ['/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/bin/rocm_agent_enumerator', '-name'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+2526 437 ['/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/bin/rocm_agent_enumerator', '-name'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+2527 434 ['/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/bin/rocm_agent_enumerator', '-name'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+2546 436 ['/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/bin/rocm_agent_enumerator', '-name'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+3119 8 ['/sgl-workspace/sglang/python/sglang/launch_server.py', '--model-path'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 5 hits []
+3120 8 ['/sgl-workspace/sglang/python/sglang/launch_server.py', '--model-path'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 5 hits []
+3575 3119 ['/opt/venv/bin/hipconfig', '--version'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+3579 3119 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+3580 3120 ['/opt/venv/bin/hipconfig', '--version'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+3585 3120 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+3590 3119 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+3595 3120 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+399 8 ['/opt/venv/bin/hipconfig', '--version'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+403 8 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+408 8 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+422 421 ['/opt/venv/bin/rocminfo'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+433 8 ['-c'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+434 8 ['/sgl-workspace/sglang/python/sglang/launch_server.py', '--model-path'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 8 hits []
+435 8 ['/sgl-workspace/sglang/python/sglang/launch_server.py', '--model-path'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 8 hits []
+436 8 ['/sgl-workspace/sglang/python/sglang/launch_server.py', '--model-path'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 8 hits []
+437 8 ['/sgl-workspace/sglang/python/sglang/launch_server.py', '--model-path'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 8 hits []
+438 8 ['/sgl-workspace/sglang/python/sglang/launch_server.py', '--model-path'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 3 hits []
+439 8 ['/sgl-workspace/sglang/python/sglang/launch_server.py', '--model-path'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 0 hits []
+8 7 ['/sgl-workspace/sglang/python/sglang/launch_server.py', '--model-path'] {'isolated': 0, 'no_site': 0, 'ignore_environment': 0, 'no_user_site': 1, 'safe_path': False} /kfov5/sitecustomize.py done [] ready [] patched [] sites_imported 3 hits []
+stopped yihou-dsv41-kfov5-dbg3
+44

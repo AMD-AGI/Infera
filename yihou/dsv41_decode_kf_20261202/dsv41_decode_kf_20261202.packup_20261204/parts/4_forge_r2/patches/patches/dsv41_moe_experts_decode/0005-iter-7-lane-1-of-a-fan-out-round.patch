@@ -1,0 +1,56 @@
+From 7bd1e42e3cf1fc2004c0f49902ee5357aa74c5dc Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 18:23:00 +0000
+Subject: [PATCH 5/9] iter-7: lane 1 of a fan-out round
+
+---
+ .../kernels/mixed_moe_gemm_2stage_common.py   | 19 +++++++++++--------
+ 1 file changed, 11 insertions(+), 8 deletions(-)
+
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+index 54986a1..4032dbd 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+@@ -5697,8 +5697,11 @@ def compile_dsv41_sort_zero(*, n_global_experts: int, n_local_experts: int, topk
+                 on = inr & (lid >= c0) & (lid < fx.Int32(EL))
+                 lid = on.select(lid, c0)
+                 t = ridx // fx.Int32(topk)
+-                fx.atomic_or(bm + fx.Int64(on.select(lid * fx.Int32(NW) + (t >> fx.Int32(5)), c0)),
+-                             on.select(c1 << (t & fx.Int32(31)), c0), syncscope="workgroup")
++                # Only routes to a local expert issue the LDS atomic: an off lane OR-ing 0 into word 0 changes no
++                # bit but made every non-local route (~3/4 of them) contend on one LDS address (~4 us at R960).
++                if on:
++                    fx.atomic_or(bm + fx.Int64(lid * fx.Int32(NW) + (t >> fx.Int32(5))), c1 << (t & fx.Int32(31)),
++                                 syncscope="workgroup")
+                 r_loc.append(on)
+                 r_lid.append(lid)
+             gpu.barrier()
+@@ -5738,9 +5741,9 @@ def compile_dsv41_sort_zero(*, n_global_experts: int, n_local_experts: int, topk
+                 word = _lds_load_raw(bm, wd)
+                 below = fx.ctpop(word & ((c1 << (t & fx.Int32(31))) - c1))
+                 pos = _lds_load_raw(bpre, lid) * fx.Int32(unit) + _lds_load_raw(wpre, wd) + below
+-                spos = on.select(pos, oob)
+-                _gst(sid_it, (s << fx.Int32(24)) | t, spos)
+-                _gst(sw_it, r_w[j], spos)
++                if on:
++                    _gst(sid_it, (s << fx.Int32(24)) | t, pos)
++                    _gst(sw_it, r_w[j], pos)
+ 
+             sentinel = fx.Int32((topk << 24) | tokens)
+             for i in range_constexpr(0, EL * unit, BLK):
+@@ -5751,9 +5754,9 @@ def compile_dsv41_sort_zero(*, n_global_experts: int, n_local_experts: int, topk
+                 ce = _lds_load_raw(cnt, e)
+                 padded = (ce + fx.Int32(unit - 1)) // fx.Int32(unit) * fx.Int32(unit)
+                 slot = _lds_load_raw(bpre, e) * fx.Int32(unit) + ce + jj
+-                spos = (v & (ce + jj < padded)).select(slot, oob)
+-                _gst(sid_it, sentinel, spos)
+-                _gst(sw_it, c0, spos)
++                if v & (ce + jj < padded):
++                    _gst(sid_it, sentinel, slot)
++                    _gst(sw_it, c0, slot)
+ 
+             for i in range_constexpr(0, EL * MAXB, BLK):
+                 idx = fx.Int32(i) + tid
+-- 
+2.43.0
+

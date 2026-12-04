@@ -1,0 +1,332 @@
+From a99f06c4cb618358726ecc941accb733899550f8 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:20:32 +0000
+Subject: [PATCH 4/9] iter-4: lane 2 of a fan-out round
+
+---
+ .../mqa_logits/pa_mqa_logits_fp4_rowgroup.py  | 29 +++++++--
+ .../attention/dsv4/candidate_blocks_hip.py    | 64 ++++---------------
+ .../ops/attention/dsv4/fp4_indexer_hip.py     | 59 ++++++++++++++++-
+ 3 files changed, 92 insertions(+), 60 deletions(-)
+
+diff --git a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+index 4e953cc..29ff51a 100644
+--- a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
++++ b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+@@ -320,6 +320,7 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+     wave_min_steps: int = 2,
+     pages_per_block: int = 1,
+     packed_out: bool = False,
++    uniform_rows: int = 0,
+ ):
+     """The MQA as a GEMM: M a sequence's query rows (query_start_loc's, any
+     count, 0 included) times the heads, cut into tiles of ``tile_m`` (whole
+@@ -329,7 +330,8 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+     ``rows_per_wave`` rows a wave. ``pages_per_block``: a block-table entry
+     names that many consecutive pages (its first's id divided by it).
+     ``packed_out``: row r's logits at element ``out_offsets[r]`` of a flat out
+-    rather than at ``r * stride_out``."""
++    rather than at ``r * stride_out``. ``uniform_rows`` > 0: sequence b is rows
++    b * uniform_rows .. + uniform_rows - 1, query_start_loc not read."""
+     assert page_size in SUPPORTED_PAGE_SIZES, page_size
+     assert heads % MFMA_M == 0 and heads // MFMA_M <= 8, heads
+     assert head_dim % 128 == 0, head_dim
+@@ -528,6 +530,11 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+         def seq_shape(seq):
+             """(row count, length) of sequence seq: its rows and its last
+             row's bound, 0 for a sequence of no rows."""
++            if fx.const_expr(uniform_rows > 0):
++                last = fx.Int32(
++                    ends_bt[seq * fx.Int32(uniform_rows) + fx.Int32(uniform_rows - 1)]
++                )
++                return fx.Int32(uniform_rows), last
+             first = fx.Int32(qsl_bt[seq])
+             end = fx.Int32(qsl_bt[seq + fx.Int32(1)])
+             last = fx.Int32(ends_bt[fx.max(end - 1, fx.Int32(0))])
+@@ -600,8 +607,10 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+         def seq_rows(seq, tile):
+             """(first row, rows from it) of M tile ``tile`` of sequence seq
+             among the flattened rows."""
+-            first = fx.Int32(qsl_bt[seq])
+             base = tile * fx.Int32(tile_rows)
++            if fx.const_expr(uniform_rows > 0):
++                return seq * fx.Int32(uniform_rows) + base, fx.Int32(uniform_rows) - base
++            first = fx.Int32(qsl_bt[seq])
+             return first + base, fx.Int32(qsl_bt[seq + fx.Int32(1)]) - first - base
+ 
+         def row_of(first, count, n):
+@@ -1290,7 +1299,7 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+     return pa_mqa_logits_fp4_rowgroup_kernel, row_groups
+ 
+ 
+-@lru_cache(maxsize=64)
++@lru_cache(maxsize=256)
+ def compile_pa_mqa_logits_fp4_rowgroup(
+     *,
+     page_size: int,
+@@ -1309,6 +1318,7 @@ def compile_pa_mqa_logits_fp4_rowgroup(
+     wave_min_steps: int,
+     pages_per_block: int,
+     packed_out: bool = False,
++    uniform_rows: int = 0,
+ ):
+     kfn, row_groups = build_pa_mqa_logits_fp4_rowgroup_module(
+         page_size=page_size,
+@@ -1327,6 +1337,7 @@ def compile_pa_mqa_logits_fp4_rowgroup(
+         wave_min_steps=wave_min_steps,
+         pages_per_block=pages_per_block,
+         packed_out=packed_out,
++        uniform_rows=uniform_rows,
+     )
+     block_threads = num_warps * WARP_SIZE
+ 
+@@ -1613,13 +1624,14 @@ def flydsl_pa_mqa_logits_fp4_rowgroup(
+     kv_scale: torch.Tensor,
+     block_tables: torch.Tensor,
+     weights: torch.Tensor,
+-    query_start_loc: torch.Tensor,
++    query_start_loc: torch.Tensor | None,
+     row_ends: torch.Tensor,
+     *,
+     weight_scale: float = 1.0,
+     out: torch.Tensor | None = None,
+     out_offsets: torch.Tensor | None = None,
+     stream: torch.cuda.Stream | None = None,
++    uniform_rows: int = 0,
+ ) -> torch.Tensor:
+     """Logits of every query row against its sequence's keys, from 8- or
+     64-row pages, as ``plan`` (`make_fp4_mqa_plan`) launches it.
+@@ -1651,7 +1663,13 @@ def flydsl_pa_mqa_logits_fp4_rowgroup(
+     launch of its own.
+     """
+     num_rows, heads, half = q_fp4.shape
+-    batch = query_start_loc.shape[0] - 1
++    if uniform_rows > 0:
++        # sequence b is rows b * uniform_rows ..: query_start_loc is not read
++        assert num_rows % uniform_rows == 0, (num_rows, uniform_rows)
++        batch = num_rows // uniform_rows
++        query_start_loc = row_ends
++    else:
++        batch = query_start_loc.shape[0] - 1
+     head_dim = half * 2
+     assert heads == plan.heads and page_bytes(plan.page_size, head_dim) == (
+         kv_cache[0].numel(),
+@@ -1686,6 +1704,7 @@ def flydsl_pa_mqa_logits_fp4_rowgroup(
+         wave_min_steps=plan.wave_min_steps,
+         pages_per_block=plan.pages_per_block,
+         packed_out=out_offsets is not None,
++        uniform_rows=uniform_rows,
+     )
+     if out_offsets is not None:
+         assert out is not None and out.dim() == 1 and out.is_contiguous()
+diff --git a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+index 3c12bbc..6656fb3 100644
+--- a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+@@ -639,37 +639,6 @@ def with_candidate_page8_table(
+ # from which the page8 consumer scores each request's rows as one row-group sequence.
+ _ROWS_PER_REQUEST = 6
+ _PAGE8_GROUPED_MIN_SEQS = 4
+-_GROUPED_PT_BLOCK = 256
+-
+-
+-@triton.jit
+-def _grouped_page_table_kernel(
+-    page_table_ptr,
+-    out_ptr,
+-    query_start_loc_ptr,
+-    pt_stride,
+-    out_stride,
+-    w_src,
+-    w_dst,
+-    ROWS_PER_SEQ: tl.constexpr,
+-    PT_BLOCK: tl.constexpr,
+-):
+-    """out[b] = page_table[b * ROWS_PER_SEQ] zero padded to w_dst columns; query_start_loc
+-    = arange(0, rows + 1, ROWS_PER_SEQ)."""
+-    seq = tl.program_id(0)
+-    tile = tl.program_id(1)
+-    cols = tile * PT_BLOCK + tl.arange(0, PT_BLOCK)
+-    inside = cols < w_dst
+-    vals = tl.load(
+-        page_table_ptr + seq * ROWS_PER_SEQ * pt_stride + cols,
+-        mask=inside & (cols < w_src),
+-        other=0,
+-    )
+-    tl.store(out_ptr + seq * out_stride + cols, vals, mask=inside)
+-    if tile == 0:
+-        tl.store(query_start_loc_ptr + seq + 1, (seq + 1) * ROWS_PER_SEQ)
+-        if seq == 0:
+-            tl.store(query_start_loc_ptr, 0)
+ 
+ 
+ def _page8_grouped_full_rows(
+@@ -693,24 +662,13 @@ def _page8_grouped_full_rows(
+         rowgroup_paged_mqa_logits,
+     )
+ 
+-    rows, w_src = page_table.shape
+-    n_seqs = rows // _ROWS_PER_REQUEST
+-    padded = _guarded_pages(w_src)
+-    w_dst = padded + 4
+-    device = page_table.device
+-    table = torch.empty((n_seqs, w_dst), dtype=torch.int32, device=device)
+-    query_start_loc = torch.empty(n_seqs + 1, dtype=torch.int32, device=device)
+-    _grouped_page_table_kernel[(n_seqs, triton.cdiv(w_dst, _GROUPED_PT_BLOCK))](
+-        page_table,
+-        table,
+-        query_start_loc,
+-        page_table.stride(0),
+-        table.stride(0),
+-        w_src,
+-        w_dst,
+-        ROWS_PER_SEQ=_ROWS_PER_REQUEST,
+-        PT_BLOCK=_GROUPED_PT_BLOCK,
+-    )
++    padded = _guarded_pages(page_table.shape[1])
++    rows = page_table.shape[0]
++    rps = _ROWS_PER_REQUEST if rows // _ROWS_PER_REQUEST >= _PAGE8_GROUPED_MIN_SEQS else 1
++    # Each request's lead row of the table as is (strided, no copy): the kernel clamps a
++    # table read past its columns to the last one, read only for keys past every bound.
++    # Uniform 6-row sequences: no query_start_loc either, so the logits are the first
++    # launch.
+     logits = rowgroup_paged_mqa_logits(
+         q_fp4=q_fp4,
+         q_scale=q_scale,
+@@ -718,14 +676,15 @@ def _page8_grouped_full_rows(
+         k_scale=k_scale,
+         weights=weights,
+         weight_scale=1.0,
+-        block_tables=table,
+-        query_start_loc=query_start_loc,
++        block_tables=page_table[::rps],
++        query_start_loc=None,
+         row_ends=seq_lens,
+-        max_query_len=_ROWS_PER_REQUEST,
++        max_query_len=rps,
+         max_seq_len=padded * page_size,
+         page8=True,
+         pages_per_block=page_size // 8,
+         is_decode=is_decode,
++        uniform_rows=rps,
+     )
+     topk_transform_paged_hip(
+         logits, seq_lens, page_table, page_indices, page_size, raw_indices
+@@ -760,7 +719,6 @@ def topk_within_candidate_blocks_page8(
+         and block_size == 8
+         and page_table.shape[1] * page_size <= candidates.ids.shape[1] * block_size
+         and rows % _ROWS_PER_REQUEST == 0
+-        and rows // _ROWS_PER_REQUEST >= _PAGE8_GROUPED_MIN_SEQS
+         and page_table.dtype == torch.int32
+         and page_table.stride(1) == 1
+     ):
+diff --git a/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py b/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
+index bbf0464..dac4d14 100644
+--- a/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
+@@ -52,6 +52,10 @@ _DECODE_CTA_INFO_WIDTH = 4
+ # Row-group decode: a request's verify rows share each key load from this many requests up;
+ # below it each row scoring as its own sequence is faster (gfx950, H = 32, 8K..64K context).
+ _ROWGROUP_MIN_GROUPED_SEQS = 4
++# Decode rows of one request, and the context from which they share key loads as one
++# sequence even below _ROWGROUP_MIN_GROUPED_SEQS requests.
++_ROWS_PER_REQUEST = 6
++_LONG_GROUP_MIN_LEN = 128 * 1024
+ # DeepSeek-V4 C4 indexer (H = 64, 64-slot pages): a target-verify scores on the row-group
+ # kernel, a request's rows one sequence, from this many rows up (4-row DSpark: 16 requests,
+ # 7-row: 10); below it the prefill kernel's schedule is as fast or faster. MI355X, in a
+@@ -487,16 +491,21 @@ def rowgroup_paged_mqa_logits(
+     page8: bool,
+     pages_per_block: int = 1,
+     is_decode: bool = True,
++    uniform_rows: int = 0,
+ ) -> torch.Tensor:
+     """[rows, max_seq_len] fp32 logits from AITER's row-group kernel: sequence b's rows
+     query_start_loc[b] .. [b + 1] - 1 score the keys of block_tables[b] up to their own
+     row_ends. An entry names a 64-slot page of the pool, or with page8 pages_per_block of
+     the pool's 8-slot pages (8: the 64-slot page table as is; 1: an 8-slot page each, the
+     candidate table). Past a row's bound the logits are left unwritten; the length-aware
+-    top-k never reads them."""
++    top-k never reads them. ``uniform_rows`` > 0: sequence b is rows b * uniform_rows ..
++    (query_start_loc may be None and is not read; no arange launch)."""
+     from aiter.ops.flydsl import flydsl_pa_mqa_logits_fp4, make_fp4_mqa_plan
+ 
+     num_rows, heads = q_fp4.shape[0], q_fp4.shape[-2]
++    num_seqs = (
++        num_rows // uniform_rows if uniform_rows > 0 else query_start_loc.shape[0] - 1
++    )
+     if page8:
+         kv, ks = index_k_page8_views(k_payload, k_scale)
+         page_size = 8
+@@ -505,7 +514,7 @@ def rowgroup_paged_mqa_logits(
+         kv, ks = k_payload.view(torch.uint8), k_scale
+         page_size = _KV_BLOCK_SIZE
+     plan = make_fp4_mqa_plan(
+-        num_seqs=query_start_loc.shape[0] - 1,
++        num_seqs=num_seqs,
+         max_qlen=max_query_len,
+         num_rows=num_rows,
+         heads=heads,
+@@ -514,6 +523,26 @@ def rowgroup_paged_mqa_logits(
+         pages_per_block=pages_per_block,
+     )
+     logits = _alloc_logits(num_rows, max_seq_len, q_fp4.device, is_decode)
++    if uniform_rows > 0:
++        from aiter.ops.flydsl.kernels.mqa_logits.pa_mqa_logits_fp4_rowgroup import (
++            flydsl_pa_mqa_logits_fp4_rowgroup,
++        )
++
++        flydsl_pa_mqa_logits_fp4_rowgroup(
++            plan,
++            q_fp4.view(torch.uint8).reshape(num_rows, heads, _HEAD_DIM // 2),
++            q_scale.reshape(num_rows, -1),
++            kv,
++            ks,
++            block_tables,
++            weights,
++            None,
++            _as_int32_1d(row_ends),
++            weight_scale=weight_scale,
++            out=logits,
++            uniform_rows=uniform_rows,
++        )
++        return logits
+     flydsl_pa_mqa_logits_fp4(
+         q_fp4.view(torch.uint8).reshape(num_rows, 1, heads, _HEAD_DIM // 2),
+         q_scale.reshape(num_rows, 1, *_Q_SCALE_SHAPE),
+@@ -591,6 +620,32 @@ def aiter_fp4_paged_mqa_logits(
+             page_table_bucket=page_table_bucket,
+             table_columns=rowgroup_table_columns,
+         )
++    if (
++        rowgroup_ws is not None
++        and rowgroup_ws.rows_per_seq == 1
++        and num_tokens % _ROWS_PER_REQUEST == 0
++        and num_tokens // _ROWS_PER_REQUEST < _ROWGROUP_MIN_GROUPED_SEQS
++        and rowgroup_ws.max_seq_len >= _LONG_GROUP_MIN_LEN
++    ):
++        # Fewer requests than the grouped threshold but a long context: a request's rows
++        # (one page-table row, non-decreasing bounds) share each key load as one sequence.
++        return rowgroup_paged_mqa_logits(
++            q_fp4=q_fp4,
++            q_scale=q_scale,
++            k_payload=k_payload,
++            k_scale=k_scale,
++            weights=weights,
++            weight_scale=weight_scale,
++            block_tables=rowgroup_ws.guarded_page_table[::_ROWS_PER_REQUEST],
++            query_start_loc=None,
++            row_ends=c4_seq_lens,
++            max_query_len=_ROWS_PER_REQUEST,
++            max_seq_len=rowgroup_ws.max_seq_len,
++            page8=page8,
++            pages_per_block=8 if page8 else 1,
++            is_decode=is_decode,
++            uniform_rows=_ROWS_PER_REQUEST,
++        )
+     if rowgroup_ws is not None:
+         return _rowgroup_decode_logits(
+             q_fp4=q_fp4,
+-- 
+2.43.0
+

@@ -1,0 +1,105 @@
+From 63e9d2a4ebbff7ff6ac0d883693cd2de38e7feb9 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 09:06:24 +0000
+Subject: [PATCH 05/12] iter-7: lane 2 of a fan-out round
+
+---
+ aiter/fused_moe.py | 75 ++++++++++++++++++++++++++++++++++++----------
+ 1 file changed, 59 insertions(+), 16 deletions(-)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index fe706ad..71142e4 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -2144,22 +2144,37 @@ def _fused_moe_impl(
+             # The reducer overwrites the final output, including masked rows.
+             # An empty buffer also suppresses the sort's EP zero-fill.
+             sort_output = torch.empty((0, 0), dtype=dtype, device=topk_ids.device)
+-        sorting_ret = moe_sorting(
+-            topk_ids,
+-            topk_weight,
+-            global_E,
+-            model_dim,
+-            dtype,
+-            block_size_M,
+-            expert_mask,
+-            num_local_tokens,
+-            moe_sorting_dispatch_policy,
+-            return_local_topk_ids=need_local_topk_ids,
+-            accumulate=not runtime_stage2_reduce
+-            and asm_mode is not AsmMoeMode.POST_REDUCE,
+-            flat=asm_mode,
+-            output=sort_output,
+-        )
++        if (
++            M >= _DSV41_FLYDSL_SORT_MIN_ROWS
++            and asm_mode is AsmMoeMode.SORTED
++            and not need_local_topk_ids
++            and not runtime_stage2_reduce
++            and num_local_tokens is None
++            and block_size_M in (32, 64)
++            and _is_dsv41_ep_a8w4(
++                model_dim, inter_dim, E, topk, q_dtype_a, q_dtype_w, quant_type, expert_mask is not None
++            )
++        ):
++            sorting_ret = _dsv41_flydsl_moe_sorting(
++                topk_ids, topk_weight, global_E, model_dim, dtype, block_size_M, expert_mask, sort_output
++            )
++        else:
++            sorting_ret = moe_sorting(
++                topk_ids,
++                topk_weight,
++                global_E,
++                model_dim,
++                dtype,
++                block_size_M,
++                expert_mask,
++                num_local_tokens,
++                moe_sorting_dispatch_policy,
++                return_local_topk_ids=need_local_topk_ids,
++                accumulate=not runtime_stage2_reduce
++                and asm_mode is not AsmMoeMode.POST_REDUCE,
++                flat=asm_mode,
++                output=sort_output,
++            )
+         if need_local_topk_ids:
+             (
+                 sorted_ids,
+@@ -2657,6 +2672,34 @@ def _dsv41_small_r_row_token(token, model_dim, inter_dim, expert, topk, q_dtype_
+ # experts. Buckets >= 256 are never overridden here.
+ _DSV41_SMALL_R_STAGE1 = {32: "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8"}
+ 
++# Sort route for the DSv4.1 EP4 shape: from this many global rows up, FlyDSL's two-kernel counting sort replaces the
++# Opus sort (byte-identical sorted ids / weights / expert ids / valid counts and the same moe_buf zeroing at sort
++# block 32 and 64). Raced offline under graph replay: Opus wins by 0.2-0.4 us below 288 rows, FlyDSL wins by
++# 0.4-0.6 us at 288-480 rows (block 32) and 1.5-2 us at 528-960 rows (block 64).
++_DSV41_FLYDSL_SORT_MIN_ROWS = 288
++
++
++def _dsv41_flydsl_moe_sorting(topk_ids, topk_weights, num_experts, model_dim, moebuf_dtype, block_size, expert_mask,
++                              output):
++    """FlyDSL sort with a per-call workspace (the kernel initializes every workspace word it reads, so torch.empty is
++    enough); the launcher's own workspace cache is bypassed so nothing persists across calls."""
++    from aiter.ops.flydsl.kernels.moe_sorting_kernel import moe_sorting_flydsl, moe_sorting_get_workspace_size
++
++    device = topk_ids.device
++    M, topk = topk_ids.shape
++    max_num_m_blocks = (M * topk + num_experts * block_size - topk + block_size - 1) // block_size
++    max_num_tokens_padded = max_num_m_blocks * block_size
++    sorted_ids = torch.empty(max_num_tokens_padded, dtype=dtypes.i32, device=device)
++    sorted_weights = torch.empty(max_num_tokens_padded, dtype=dtypes.fp32, device=device)
++    sorted_expert_ids = torch.empty(max_num_m_blocks, dtype=dtypes.i32, device=device)
++    num_valid_ids = torch.empty(2, dtype=dtypes.i32, device=device)
++    moe_buf = output if output is not None else torch.empty((M, model_dim), dtype=moebuf_dtype, device=device)
++    ws_size = moe_sorting_get_workspace_size(M, num_experts, topk, block_size)
++    workspace = torch.empty(ws_size, dtype=torch.int32, device=device) if ws_size > 0 else None
++    moe_sorting_flydsl(topk_ids, topk_weights, sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf,
++                       num_experts, int(block_size), expert_mask, None, workspace)
++    return sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf
++
+ 
+ @dataclass
+ class MOEMetadata:
+-- 
+2.43.0
+

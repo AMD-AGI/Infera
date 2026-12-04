@@ -1,0 +1,197 @@
+From 73635678c23c469bfe586f11a03117c746e37b3f Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 09:16:32 +0000
+Subject: [PATCH 08/19] iter-9: lane 1 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 167 ++++++++++++++++++
+ 1 file changed, 167 insertions(+)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 0ebc4be..d559433 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -771,6 +771,162 @@ def _hc_boundary_partial_kernel_gl(
+              mask=(om < M)[:, None] & (on < MIX)[None, :])
+ 
+ 
++@gluon.jit
++def _gl_rows_coefs(k: gl.constexpr, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC: gl.constexpr):
++    """Row coefficients of copy k (block-local rows rl, clamped in range: no mask). + 0.0 maps -0.0 to +0.0 as the
++    Triton kernel's one-hot extraction does."""
++    pk = gl.amd.cdna4.buffer_load(post_in_ptr, rl * HC + k) + 0.0
++    q0 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (0 * HC + k)) + 0.0
++    q1 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (1 * HC + k)) + 0.0
++    q2 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (2 * HC + k)) + 0.0
++    q3 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (3 * HC + k)) + 0.0
++    pp = gl.amd.cdna4.buffer_load(pre_prev_ptr, rl * HC + k).to(gl.float32) + 0.0
++    return pk, q0, q1, q2, q3, pp
++
++
++@gluon.jit
++def _gl_rows_copy(k: gl.constexpr, xa, r0, r1, r2, r3, w, pk, q0, q1, q2, q3, pp, y, acc, ro_off, m2,
++                  res_out_ptr, H):
++    """Copy k of one row block: stores res_out[k] (from the A-operand layout), adds its pre_prev[k] term to y and
++    its split-bf16 mixing dot (hi rtz, then lo) to acc (the caller passes zeros: one accumulator per copy, as one
++    chain over the copies serialized the MFMAs); returns y, its row sum of squares and acc."""
++    v = xa.to(gl.float32) * pk[:, None]
++    v = v + r0.to(gl.float32) * q0[:, None]
++    v = v + r1.to(gl.float32) * q1[:, None]
++    v = v + r2.to(gl.float32) * q2[:, None]
++    v = v + r3.to(gl.float32) * q3[:, None]
++    vb = v.to(gl.bfloat16)
++    gl.amd.cdna4.buffer_store(vb, res_out_ptr, ro_off + k * H, mask=m2)
++    xt = vb.to(gl.float32)
++    y = y + xt * pp[:, None]
++    sq = gl.sum(xt * xt, axis=1)
++    w_hi = w.to(gl.bfloat16, fp_downcast_rounding="rtz")
++    w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)
++    acc = gl.amd.cdna4.mfma(vb, w_hi, acc)
++    acc = gl.amd.cdna4.mfma(vb, w_lo, acc)
++    return y, sq, acc
++
++
++@gluon.jit
++def _hc_boundary_partial_kernel_gl_rows(
++    x_ptr,
++    res_ptr,
++    post_in_ptr,
++    comb_in_ptr,
++    pre_prev_ptr,
++    w_ptr,
++    res_out_ptr,
++    y_ptr,
++    part_mix_ptr,
++    part_sq_ptr,
++    ysq_ptr,
++    M,
++    H,
++    x_stride_m,
++    res_stride_m,
++    w_stride_n,
++    HC: gl.constexpr,
++    MIX: gl.constexpr,
++    MIX_PAD: gl.constexpr,
++    BLOCK_K: gl.constexpr,
++    NW: gl.constexpr,
++    WN: gl.constexpr,
++    PF: gl.constexpr,
++):
++    """Gluon, HAS_POST + HAS_COMBINE + ysq, grid (H // BLOCK_K, cdiv(M, 16 * NW)), NW x WN waves: each wave owns 16
++    rows (and MIX_PAD / WN mixing columns) and runs all four copies, so x / residual are loaded once per wave and every
++    copy fold stays in registers, no LDS. The [16 * NW, BLOCK_K] tiles live in the A-operand layout of a bf16
++    [16, 16, 32] MFMA and the fp32 hc_fn tile is loaded straight into the B-operand layout and split there into bf16 hi
++    (rtz) + lo terms. Copy folds, all fixed: part_mix and part_sq (c0 + c1) + (c2 + c3), y
++    sequential from copy 0 (residual_out and y match the Triton kernel bitwise).
++    PF = 4 loads the four hc_fn tiles up front, PF = 1 issues copy k + 1's load before copy k's work."""
++    gl.static_assert(HC == 4)
++    BLOCK_M: gl.constexpr = 16 * NW
++    mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,
++                                             warps_per_cta=[NW, WN])
++    a_l: gl.constexpr = gl.DotOperandLayout(0, mma, 8)
++    b_l: gl.constexpr = gl.DotOperandLayout(1, mma, 8)
++    pid_t = gl.program_id(0)
++    pid_m = gl.program_id(1)
++    # every access is a buffer op: the CTA's origin rides the scalar base, lanes take 32-bit block-local offsets
++    row0 = pid_m * BLOCK_M
++    r0_64 = row0.to(gl.int64)
++    col0 = pid_t * BLOCK_K
++    x_ptr += r0_64 * x_stride_m + col0
++    res_ptr += r0_64 * res_stride_m + col0
++    res_out_ptr += r0_64 * (HC * H) + col0
++    y_ptr += r0_64 * H + col0
++    post_in_ptr += r0_64 * HC
++    comb_in_ptr += r0_64 * (HC * HC)
++    pre_prev_ptr += r0_64 * HC
++    w_ptr += col0
++    sl = pid_t * M + row0
++    part_mix_ptr += sl.to(gl.int64) * MIX
++    part_sq_ptr += sl
++    ysq_ptr += sl
++    lr = gl.arange(0, BLOCK_M, gl.SliceLayout(1, a_l))
++    m2 = (row0 + lr < M)[:, None]
++    # loads read row min(row, M - 1): no load masks (stores stay masked)
++    rl = gl.minimum(lr, M - 1 - row0)
++    hk = gl.arange(0, BLOCK_K, gl.SliceLayout(0, a_l))
++    wk = gl.arange(0, BLOCK_K, gl.SliceLayout(1, b_l))
++    wn = gl.arange(0, MIX_PAD, gl.SliceLayout(0, b_l))
++    w_off = wn[None, :] * w_stride_n + wk[:, None]
++    wmask = (wn < MIX)[None, :] & (wk >= 0)[:, None]
++    w0 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 0 * H, mask=wmask, other=0.0)
++    w1 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 1 * H, mask=wmask, other=0.0)
++    if PF == 4:
++        w2 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 2 * H, mask=wmask, other=0.0)
++        w3 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 3 * H, mask=wmask, other=0.0)
++    xa = gl.amd.cdna4.buffer_load(x_ptr, rl[:, None] * x_stride_m + hk[None, :])
++    r_off = rl[:, None] * res_stride_m + hk[None, :]
++    r0 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 0 * H)
++    r1 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 1 * H)
++    r2 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 2 * H)
++    r3 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 3 * H)
++    ro_off = lr[:, None] * (HC * H) + hk[None, :]
++    p0, q00, q01, q02, q03, pp0 = _gl_rows_coefs(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++    p1, q10, q11, q12, q13, pp1 = _gl_rows_coefs(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++    p2, q20, q21, q22, q23, pp2 = _gl_rows_coefs(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++    p3, q30, q31, q32, q33, pp3 = _gl_rows_coefs(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++    y = gl.zeros([BLOCK_M, BLOCK_K], gl.float32, a_l)
++    zacc = gl.zeros([BLOCK_M, MIX_PAD], gl.float32, mma)
++    y, s0, a0 = _gl_rows_copy(0, xa, r0, r1, r2, r3, w0, p0, q00, q01, q02, q03, pp0, y, zacc,
++                                 ro_off, m2, res_out_ptr, H)
++    if PF != 4:
++        w2 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 2 * H, mask=wmask, other=0.0)
++    y, s1, a1 = _gl_rows_copy(1, xa, r0, r1, r2, r3, w1, p1, q10, q11, q12, q13, pp1, y, zacc,
++                                 ro_off, m2, res_out_ptr, H)
++    if PF != 4:
++        w3 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 3 * H, mask=wmask, other=0.0)
++    y, s2, a2 = _gl_rows_copy(2, xa, r0, r1, r2, r3, w2, p2, q20, q21, q22, q23, pp2, y, zacc,
++                                 ro_off, m2, res_out_ptr, H)
++    y, s3, a3 = _gl_rows_copy(3, xa, r0, r1, r2, r3, w3, p3, q30, q31, q32, q33, pp3, y, zacc,
++                                 ro_off, m2, res_out_ptr, H)
++    yb = y.to(gl.bfloat16)
++    gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2)
++    yf = yb.to(gl.float32)
++    rm = row0 + lr < M
++    gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm)
++    gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)
++    om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))
++    on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))
++    acc = (a0 + a1) + (a2 + a3)
++    gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :],
++                              mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])
++
++
++# _hc_boundary_partial_kernel_gl_rows past the M <= 48 Gluon kernel while its grid of [16 * NW]-row CTAs fits one
++# dispatch round (M 49..96 on 256 CUs); past that the Triton kernel is faster. MI355X, whole call, driver graph replay
++# (us, Triton -> NW 2 WN 2): M60 13.08 -> 12.30, M72 13.27 -> 12.04, M84 13.54 -> 12.47, M96 13.61 -> 12.81, but M108
++# 13.99 -> 14.70 and M240 17.26 -> 20.4. WN 1 lost 0.5-1.0 us to WN 2 at M60-96, NW 1 / 4 lost 0.4-2.5 us, all four
++# hc_fn tiles up front (PF 4) lost 0.15 us, and one MFMA accumulator chained over the copies (instead of one per copy)
++# cost WN 1 about 4 us.
++_HC_BOUNDARY_GL_ROWS_NW = 2
++_HC_BOUNDARY_GL_ROWS_WN = 2
++_HC_BOUNDARY_GL_ROWS_PF = 1
++
++
+ _HC_BOUNDARY_GLUON = True
+ _HC_BOUNDARY_GL_WARPS = 4
+ _HC_BOUNDARY_GL_BLOCK_M = 16
+@@ -890,6 +1046,17 @@ def _hc_boundary_partials(
+             NSPLIT=ns, num_warps=_HC_BOUNDARY_GL_WARPS, enable_fp_fusion=False,
+         )
+         return part_mix, part_sq
++    nw, wn = _HC_BOUNDARY_GL_ROWS_NW, _HC_BOUNDARY_GL_ROWS_WN
++    if (_HC_BOUNDARY_GLUON and has_post and has_combine and ysq is not None and hc_mult == 4 and mix_pad == 32
++            and triton.cdiv(m, 16 * nw) * num_slices <= _num_cus(dev)):
++        # block-local 32-bit buffer offsets: a CTA spans 16 * NW rows of residual_out, far below 2**31 bytes
++        _hc_boundary_partial_kernel_gl_rows[(num_slices, triton.cdiv(m, 16 * nw))](
++            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
++            m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
++            HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
++            PF=_HC_BOUNDARY_GL_ROWS_PF, num_warps=nw * wn, enable_fp_fusion=False,
++        )
++        return part_mix, part_sq
+     narrow = dict(
+         BLOCK_M=_HC_BOUNDARY_BLOCK_M,
+         num_warps=_HC_BOUNDARY_NUM_WARPS,
+-- 
+2.43.0
+

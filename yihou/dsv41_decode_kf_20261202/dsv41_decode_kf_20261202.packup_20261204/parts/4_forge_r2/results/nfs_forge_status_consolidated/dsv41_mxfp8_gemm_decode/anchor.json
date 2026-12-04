@@ -1,0 +1,717 @@
+{
+ "op": "dsv41_mxfp8_gemm_decode",
+ "verdict": "FAIL",
+ "incumbent_worst_snr_db": 55.472,
+ "gate_db": 45.0,
+ "ceiling_db": 45.0,
+ "tolerance": 0.1,
+ "bins": {
+  "S": {
+   "n": 56,
+   "geomean_ratio": 0.9005,
+   "pass": true
+  },
+  "M": {
+   "n": 27,
+   "geomean_ratio": 0.8287,
+   "pass": false
+  }
+ },
+ "max_run_spread": 0.0586,
+ "spread_over_2pct": [
+  "wq_b_M24",
+  "wq_b_M30",
+  "wqkv_a_M30"
+ ],
+ "cases": [
+  {
+   "case": "wqkv_a_M6",
+   "bin": "S",
+   "ws_us": 5.671,
+   "inmodel_us": 5.575,
+   "ratio": 1.0173,
+   "flag": ""
+  },
+  {
+   "case": "wqkv_a_M12",
+   "bin": "S",
+   "ws_us": 5.605,
+   "inmodel_us": 6.4,
+   "ratio": 0.8757,
+   "flag": "WARN"
+  },
+  {
+   "case": "wqkv_a_M18",
+   "bin": "S",
+   "ws_us": 5.736,
+   "inmodel_us": 6.55,
+   "ratio": 0.8757,
+   "flag": "WARN"
+  },
+  {
+   "case": "wqkv_a_M24",
+   "bin": "S",
+   "ws_us": 5.798,
+   "inmodel_us": 6.6,
+   "ratio": 0.8786,
+   "flag": "WARN"
+  },
+  {
+   "case": "wqkv_a_M30",
+   "bin": "S",
+   "ws_us": 6.095,
+   "inmodel_us": 6.725,
+   "ratio": 0.9063,
+   "flag": ""
+  },
+  {
+   "case": "wqkv_a_M36",
+   "bin": "S",
+   "ws_us": 6.711,
+   "inmodel_us": 7.225,
+   "ratio": 0.9288,
+   "flag": ""
+  },
+  {
+   "case": "wqkv_a_M42",
+   "bin": "S",
+   "ws_us": 6.763,
+   "inmodel_us": 7.15,
+   "ratio": 0.9459,
+   "flag": ""
+  },
+  {
+   "case": "wqkv_a_M48",
+   "bin": "S",
+   "ws_us": 6.779,
+   "inmodel_us": 6.875,
+   "ratio": 0.986,
+   "flag": ""
+  },
+  {
+   "case": "wqkv_a_M60",
+   "bin": "S",
+   "ws_us": 6.858,
+   "inmodel_us": 7.075,
+   "ratio": 0.9694,
+   "flag": ""
+  },
+  {
+   "case": "wqkv_a_M72",
+   "bin": "S",
+   "ws_us": 7.424,
+   "inmodel_us": 8.225,
+   "ratio": 0.9026,
+   "flag": ""
+  },
+  {
+   "case": "wqkv_a_M84",
+   "bin": "S",
+   "ws_us": 7.445,
+   "inmodel_us": 8.275,
+   "ratio": 0.8997,
+   "flag": "WARN"
+  },
+  {
+   "case": "wqkv_a_M96",
+   "bin": "S",
+   "ws_us": 7.511,
+   "inmodel_us": 8.45,
+   "ratio": 0.8889,
+   "flag": "WARN"
+  },
+  {
+   "case": "wqkv_a_M108",
+   "bin": "S",
+   "ws_us": 8.818,
+   "inmodel_us": 9.1,
+   "ratio": 0.969,
+   "flag": ""
+  },
+  {
+   "case": "wqkv_a_M120",
+   "bin": "S",
+   "ws_us": 8.728,
+   "inmodel_us": 10.85,
+   "ratio": 0.8044,
+   "flag": "WARN"
+  },
+  {
+   "case": "wqkv_a_M132",
+   "bin": "M",
+   "ws_us": 9.782,
+   "inmodel_us": 11.075,
+   "ratio": 0.8833,
+   "flag": "WARN"
+  },
+  {
+   "case": "wqkv_a_M144",
+   "bin": "M",
+   "ws_us": 9.894,
+   "inmodel_us": 11.075,
+   "ratio": 0.8934,
+   "flag": "WARN"
+  },
+  {
+   "case": "wqkv_a_M156",
+   "bin": "M",
+   "ws_us": 9.982,
+   "inmodel_us": 11.0,
+   "ratio": 0.9074,
+   "flag": ""
+  },
+  {
+   "case": "wqkv_a_M168",
+   "bin": "M",
+   "ws_us": 10.254,
+   "inmodel_us": 11.3,
+   "ratio": 0.9074,
+   "flag": ""
+  },
+  {
+   "case": "wqkv_a_M180",
+   "bin": "M",
+   "ws_us": 10.359,
+   "inmodel_us": 11.525,
+   "ratio": 0.8988,
+   "flag": "WARN"
+  },
+  {
+   "case": "wqkv_a_M192",
+   "bin": "M",
+   "ws_us": 10.455,
+   "inmodel_us": 11.2,
+   "ratio": 0.9335,
+   "flag": ""
+  },
+  {
+   "case": "wqkv_a_M240",
+   "bin": "M",
+   "ws_us": 10.72,
+   "inmodel_us": 12.625,
+   "ratio": 0.8491,
+   "flag": "WARN"
+  },
+  {
+   "case": "wq_b_M6",
+   "bin": "S",
+   "ws_us": 9.553,
+   "inmodel_us": 9.05,
+   "ratio": 1.0556,
+   "flag": ""
+  },
+  {
+   "case": "wq_b_M12",
+   "bin": "S",
+   "ws_us": 9.463,
+   "inmodel_us": 9.575,
+   "ratio": 0.9883,
+   "flag": ""
+  },
+  {
+   "case": "wq_b_M18",
+   "bin": "S",
+   "ws_us": 9.779,
+   "inmodel_us": 9.625,
+   "ratio": 1.016,
+   "flag": ""
+  },
+  {
+   "case": "wq_b_M24",
+   "bin": "S",
+   "ws_us": 10.126,
+   "inmodel_us": 14.425,
+   "ratio": 0.702,
+   "flag": "FAR"
+  },
+  {
+   "case": "wq_b_M30",
+   "bin": "S",
+   "ws_us": 10.733,
+   "inmodel_us": 9.875,
+   "ratio": 1.0869,
+   "flag": ""
+  },
+  {
+   "case": "wq_b_M36",
+   "bin": "S",
+   "ws_us": 9.592,
+   "inmodel_us": 10.45,
+   "ratio": 0.9179,
+   "flag": ""
+  },
+  {
+   "case": "wq_b_M42",
+   "bin": "S",
+   "ws_us": 9.864,
+   "inmodel_us": 10.775,
+   "ratio": 0.9155,
+   "flag": ""
+  },
+  {
+   "case": "wq_b_M48",
+   "bin": "S",
+   "ws_us": 10.194,
+   "inmodel_us": 10.825,
+   "ratio": 0.9417,
+   "flag": ""
+  },
+  {
+   "case": "wq_b_M60",
+   "bin": "S",
+   "ws_us": 10.407,
+   "inmodel_us": 11.125,
+   "ratio": 0.9355,
+   "flag": ""
+  },
+  {
+   "case": "wq_b_M72",
+   "bin": "S",
+   "ws_us": 13.205,
+   "inmodel_us": 14.45,
+   "ratio": 0.9138,
+   "flag": ""
+  },
+  {
+   "case": "wq_b_M84",
+   "bin": "S",
+   "ws_us": 13.417,
+   "inmodel_us": 14.775,
+   "ratio": 0.9081,
+   "flag": ""
+  },
+  {
+   "case": "wq_b_M96",
+   "bin": "S",
+   "ws_us": 13.591,
+   "inmodel_us": 19.875,
+   "ratio": 0.6838,
+   "flag": "FAR"
+  },
+  {
+   "case": "wq_b_M108",
+   "bin": "S",
+   "ws_us": 13.803,
+   "inmodel_us": 15.625,
+   "ratio": 0.8834,
+   "flag": "WARN"
+  },
+  {
+   "case": "wq_b_M120",
+   "bin": "S",
+   "ws_us": 13.188,
+   "inmodel_us": 15.1,
+   "ratio": 0.8734,
+   "flag": "WARN"
+  },
+  {
+   "case": "wq_b_M132",
+   "bin": "M",
+   "ws_us": 16.183,
+   "inmodel_us": 20.675,
+   "ratio": 0.7827,
+   "flag": "WARN"
+  },
+  {
+   "case": "wq_b_M144",
+   "bin": "M",
+   "ws_us": 16.375,
+   "inmodel_us": 21.7,
+   "ratio": 0.7546,
+   "flag": "WARN"
+  },
+  {
+   "case": "wq_b_M156",
+   "bin": "M",
+   "ws_us": 17.202,
+   "inmodel_us": 19.625,
+   "ratio": 0.8765,
+   "flag": "WARN"
+  },
+  {
+   "case": "wq_b_M168",
+   "bin": "M",
+   "ws_us": 16.896,
+   "inmodel_us": 21.5,
+   "ratio": 0.7859,
+   "flag": "WARN"
+  },
+  {
+   "case": "wq_b_M180",
+   "bin": "M",
+   "ws_us": 17.212,
+   "inmodel_us": 22.225,
+   "ratio": 0.7744,
+   "flag": "WARN"
+  },
+  {
+   "case": "wq_b_M192",
+   "bin": "M",
+   "ws_us": 17.346,
+   "inmodel_us": 22.3,
+   "ratio": 0.7778,
+   "flag": "WARN"
+  },
+  {
+   "case": "wq_b_M240",
+   "bin": "M",
+   "ws_us": 19.961,
+   "inmodel_us": 20.725,
+   "ratio": 0.9631,
+   "flag": ""
+  },
+  {
+   "case": "wo_b_M6",
+   "bin": "S",
+   "ws_us": 10.969,
+   "inmodel_us": 9.95,
+   "ratio": 1.1024,
+   "flag": "WARN"
+  },
+  {
+   "case": "wo_b_M12",
+   "bin": "S",
+   "ws_us": 10.585,
+   "inmodel_us": 11.925,
+   "ratio": 0.8876,
+   "flag": "WARN"
+  },
+  {
+   "case": "wo_b_M18",
+   "bin": "S",
+   "ws_us": 11.249,
+   "inmodel_us": 12.625,
+   "ratio": 0.891,
+   "flag": "WARN"
+  },
+  {
+   "case": "wo_b_M24",
+   "bin": "S",
+   "ws_us": 11.604,
+   "inmodel_us": 13.625,
+   "ratio": 0.8516,
+   "flag": "WARN"
+  },
+  {
+   "case": "wo_b_M30",
+   "bin": "S",
+   "ws_us": 11.809,
+   "inmodel_us": 22.925,
+   "ratio": 0.5151,
+   "flag": "FAR"
+  },
+  {
+   "case": "wo_b_M36",
+   "bin": "S",
+   "ws_us": 13.634,
+   "inmodel_us": 15.875,
+   "ratio": 0.8588,
+   "flag": "WARN"
+  },
+  {
+   "case": "wo_b_M42",
+   "bin": "S",
+   "ws_us": 13.677,
+   "inmodel_us": 15.85,
+   "ratio": 0.8629,
+   "flag": "WARN"
+  },
+  {
+   "case": "wo_b_M48",
+   "bin": "S",
+   "ws_us": 13.607,
+   "inmodel_us": 15.5,
+   "ratio": 0.8779,
+   "flag": "WARN"
+  },
+  {
+   "case": "wo_b_M60",
+   "bin": "S",
+   "ws_us": 13.899,
+   "inmodel_us": 15.95,
+   "ratio": 0.8714,
+   "flag": "WARN"
+  },
+  {
+   "case": "wo_b_M72",
+   "bin": "S",
+   "ws_us": 17.873,
+   "inmodel_us": 19.825,
+   "ratio": 0.9015,
+   "flag": ""
+  },
+  {
+   "case": "wo_b_M84",
+   "bin": "S",
+   "ws_us": 17.954,
+   "inmodel_us": 19.675,
+   "ratio": 0.9125,
+   "flag": ""
+  },
+  {
+   "case": "wo_b_M96",
+   "bin": "S",
+   "ws_us": 18.055,
+   "inmodel_us": 19.35,
+   "ratio": 0.9331,
+   "flag": ""
+  },
+  {
+   "case": "wo_b_M108",
+   "bin": "S",
+   "ws_us": 19.301,
+   "inmodel_us": 20.2,
+   "ratio": 0.9555,
+   "flag": ""
+  },
+  {
+   "case": "wo_b_M120",
+   "bin": "S",
+   "ws_us": 19.429,
+   "inmodel_us": 19.65,
+   "ratio": 0.9888,
+   "flag": ""
+  },
+  {
+   "case": "wo_b_M132",
+   "bin": "M",
+   "ws_us": 22.883,
+   "inmodel_us": 25.525,
+   "ratio": 0.8965,
+   "flag": "WARN"
+  },
+  {
+   "case": "wo_b_M144",
+   "bin": "M",
+   "ws_us": 23.737,
+   "inmodel_us": 25.65,
+   "ratio": 0.9254,
+   "flag": ""
+  },
+  {
+   "case": "wo_b_M156",
+   "bin": "M",
+   "ws_us": 23.969,
+   "inmodel_us": 25.775,
+   "ratio": 0.9299,
+   "flag": ""
+  },
+  {
+   "case": "wo_b_M168",
+   "bin": "M",
+   "ws_us": 21.083,
+   "inmodel_us": 31.6,
+   "ratio": 0.6672,
+   "flag": "FAR"
+  },
+  {
+   "case": "wo_b_M180",
+   "bin": "M",
+   "ws_us": 21.422,
+   "inmodel_us": 31.85,
+   "ratio": 0.6726,
+   "flag": "FAR"
+  },
+  {
+   "case": "wo_b_M192",
+   "bin": "M",
+   "ws_us": 21.518,
+   "inmodel_us": 32.725,
+   "ratio": 0.6575,
+   "flag": "FAR"
+  },
+  {
+   "case": "shared_pair_M6",
+   "bin": "S",
+   "ws_us": 14.654,
+   "inmodel_us": 13.35,
+   "ratio": 1.0977,
+   "flag": ""
+  },
+  {
+   "case": "shared_pair_M12",
+   "bin": "S",
+   "ws_us": 14.684,
+   "inmodel_us": 14.275,
+   "ratio": 1.0286,
+   "flag": ""
+  },
+  {
+   "case": "shared_pair_M18",
+   "bin": "S",
+   "ws_us": 13.909,
+   "inmodel_us": 14.775,
+   "ratio": 0.9414,
+   "flag": ""
+  },
+  {
+   "case": "shared_pair_M24",
+   "bin": "S",
+   "ws_us": 14.181,
+   "inmodel_us": 15.0,
+   "ratio": 0.9454,
+   "flag": ""
+  },
+  {
+   "case": "shared_pair_M30",
+   "bin": "S",
+   "ws_us": 14.557,
+   "inmodel_us": 15.025,
+   "ratio": 0.9689,
+   "flag": ""
+  },
+  {
+   "case": "shared_pair_M36",
+   "bin": "S",
+   "ws_us": 16.561,
+   "inmodel_us": 20.0,
+   "ratio": 0.828,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M42",
+   "bin": "S",
+   "ws_us": 16.646,
+   "inmodel_us": 20.025,
+   "ratio": 0.8313,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M48",
+   "bin": "S",
+   "ws_us": 16.827,
+   "inmodel_us": 20.125,
+   "ratio": 0.8361,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M60",
+   "bin": "S",
+   "ws_us": 17.234,
+   "inmodel_us": 20.475,
+   "ratio": 0.8417,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M72",
+   "bin": "S",
+   "ws_us": 22.002,
+   "inmodel_us": 24.725,
+   "ratio": 0.8899,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M84",
+   "bin": "S",
+   "ws_us": 22.173,
+   "inmodel_us": 25.2,
+   "ratio": 0.8799,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M96",
+   "bin": "S",
+   "ws_us": 22.171,
+   "inmodel_us": 25.05,
+   "ratio": 0.8851,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M108",
+   "bin": "S",
+   "ws_us": 22.774,
+   "inmodel_us": 27.425,
+   "ratio": 0.8304,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M120",
+   "bin": "S",
+   "ws_us": 24.203,
+   "inmodel_us": 28.2,
+   "ratio": 0.8583,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M132",
+   "bin": "M",
+   "ws_us": 25.037,
+   "inmodel_us": 29.625,
+   "ratio": 0.8451,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M144",
+   "bin": "M",
+   "ws_us": 25.168,
+   "inmodel_us": 29.875,
+   "ratio": 0.8424,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M156",
+   "bin": "M",
+   "ws_us": 25.646,
+   "inmodel_us": 29.675,
+   "ratio": 0.8642,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M168",
+   "bin": "M",
+   "ws_us": 26.089,
+   "inmodel_us": 30.4,
+   "ratio": 0.8582,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M180",
+   "bin": "M",
+   "ws_us": 24.453,
+   "inmodel_us": 31.675,
+   "ratio": 0.772,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M192",
+   "bin": "M",
+   "ws_us": 24.454,
+   "inmodel_us": 31.475,
+   "ratio": 0.7769,
+   "flag": "WARN"
+  },
+  {
+   "case": "shared_pair_M240",
+   "bin": "M",
+   "ws_us": 31.506,
+   "inmodel_us": 39.7,
+   "ratio": 0.7936,
+   "flag": "WARN"
+  }
+ ],
+ "unanchored_cases": [
+  "gate_up_M108",
+  "gate_up_M12",
+  "gate_up_M120",
+  "gate_up_M132",
+  "gate_up_M144",
+  "gate_up_M156",
+  "gate_up_M168",
+  "gate_up_M18",
+  "gate_up_M180",
+  "gate_up_M192",
+  "gate_up_M24",
+  "gate_up_M240",
+  "gate_up_M30",
+  "gate_up_M36",
+  "gate_up_M42",
+  "gate_up_M48",
+  "gate_up_M6",
+  "gate_up_M60",
+  "gate_up_M72",
+  "gate_up_M84",
+  "gate_up_M96",
+  "wo_b_M240"
+ ],
+ "time": "2026-12-03T15:02:55Z"
+}

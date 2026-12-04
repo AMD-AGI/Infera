@@ -1,0 +1,149 @@
+diff --color -ruN -x __pycache__ -x results_20261125 inproc_bench_20261125/sglang_inproc/tool2_perop/dsv41/model_bench.py dsv41_decode_kf_20261202/measure/tool2_nt/dsv41/model_bench.py
+--- inproc_bench_20261125/sglang_inproc/tool2_perop/dsv41/model_bench.py	2026-12-01 06:32:49.621755600 +0000
++++ dsv41_decode_kf_20261202/measure/tool2_nt/dsv41/model_bench.py	2026-12-02 17:08:39.538799800 +0000
+@@ -204,13 +204,16 @@
+     require_aiter()
+     warn_if_dummy_weights(args.load_format)
+     # Module hooks need Python forwards; each op gets its own graph instead.
++    # 5d521f0d2a: --disable-cuda-graph was removed (REMOVED_FLAGS); the ServerArgs field is disable_decode_cuda_graph.
+     args.disable_cuda_graph = not (args.full_step or cuda_graph)
++    args.disable_decode_cuda_graph = args.disable_cuda_graph
+     # `auto` is bf16, doubling attention bytes per token; production runs fp8.
+     if args.kv_cache_dtype == "auto":
+         args.kv_cache_dtype = "fp8_e4m3"
+     server_args = ServerArgs.from_cli_args(args)
+-    dp = server_args.dp_size if server_args.enable_dp_attention else 1
+-    if server_args.enable_dp_attention and args.CONC % dp:
++    # 5d521f0d2a: --enable-dp-attention --dp-size N became --attn-dp-size N (dp_size stays 1).
++    dp = int(getattr(server_args, "attn_dp_size", 1) or 1)
++    if dp > 1 and args.CONC % dp:
+         raise ValueError(f"--CONC {args.CONC} is the global batch and must divide evenly across --dp-size {dp}")
+     args.dp_raw = dp
+     if not args.disable_cuda_graph and getattr(args, "cuda_graph_max_bs_decode", None) in (None, 0):
+@@ -375,7 +378,10 @@
+ def needs(args, model_runner, conc: int, factor: int = 1, decode_tokens: int = 1) -> dict[str, int]:
+     page = cfg(model_runner.server_args).page_size or 1
+     want = _pages(args.ISL + decode_tokens, page) * conc * factor
+-    return {"full KV": want, "SWA": want, "request slots": conc * factor}
++    # 5d521f0d2a: the DSv4 SWA pool is sized by the request cap (DSV4 SWA sizing mode=cap) and retired behind the window
++    # (mem_cache/kv/advance.py retire_window_rows), so it only has to hold one request's extend at a time, not ISL x CONC.
++    swa_want = _pages(args.ISL + decode_tokens, page) * factor
++    return {"full KV": want, "SWA": swa_want, "request slots": conc * factor}
+ 
+ 
+ def check_capacity(args, model_runner, factor: int = 1, decode_tokens: int = 1) -> None:
+@@ -397,7 +403,7 @@
+     page = cfg(model_runner.server_args).page_size or 1
+     have = capacities(model_runner)
+     per_req = _pages(args.ISL + 1, page)
+-    limits = {k: (v // per_req if k != "request slots" else v) for k, v in have.items()}
++    limits = {k: (v // per_req if k != "request slots" else v) for k, v in have.items() if k != "SWA"}  # SWA: see needs()
+     if (impl := a2a_impl(model_runner, layers)) is not None:
+         limits["a2a dispatch cap"] = impl.cap
+     why = min(limits, key=limits.get)
+diff --color -ruN -x __pycache__ -x results_20261125 inproc_bench_20261125/sglang_inproc/tool2_perop/dsv41/profile_decode.py dsv41_decode_kf_20261202/measure/tool2_nt/dsv41/profile_decode.py
+--- inproc_bench_20261125/sglang_inproc/tool2_perop/dsv41/profile_decode.py	2026-12-01 06:32:49.624629000 +0000
++++ dsv41_decode_kf_20261202/measure/tool2_nt/dsv41/profile_decode.py	2026-12-02 08:25:48.516021000 +0000
+@@ -648,7 +648,7 @@
+     if args.result_dir:
+         Path(args.result_dir).mkdir(parents=True, exist_ok=True)
+     # Any DP split divides this; work() reports each CONC that does not split.
+-    dp = args.dp_size if args.enable_dp_attention else 1
++    dp = int(getattr(args, "attn_dp_size", 1) or 1)  # 5d521f0d2a --attn-dp-size
+     args.CONC = args.concs[-1] if args.concs[-1] % dp == 0 else args.concs[-1] * dp
+     model_bench.run(work, model_bench.build_server_args(args), args)
+     # The per-op pass cannot see sampling, accept/reject and bookkeeping between forwards, so --full-step is implied.
+diff --color -ruN -x __pycache__ -x results_20261125 inproc_bench_20261125/sglang_inproc/tool2_perop/dsv41/spec_dspark.py dsv41_decode_kf_20261202/measure/tool2_nt/dsv41/spec_dspark.py
+--- inproc_bench_20261125/sglang_inproc/tool2_perop/dsv41/spec_dspark.py	2026-12-01 06:32:49.631636100 +0000
++++ dsv41_decode_kf_20261202/measure/tool2_nt/dsv41/spec_dspark.py	2026-12-02 14:52:24.133301900 +0000
+@@ -43,21 +43,33 @@
+         runner.account_preloaded_weights(self.target.preloaded_weights_bytes + self.worker.preloaded_weights_bytes)
+         self.target.alloc_memory_pool(draft_parallel_layout=self.worker.draft_parallel_layout)
+         kv_cache_builder.resolve_decode_retraction_backup(tp_worker=self.target)
+-        pool, allocator = self.target.get_memory_pool()
++        # 5d521f0d2a: get_memory_pool returns a 3-tuple with the sampling params pool (scheduler.py:1207-1213).
++        pool, allocator, sampling_params_pool = self.target.get_memory_pool()
+         self.worker.alloc_memory_pool(memory_pool_config=runner.memory_pool_config, req_to_token_pool=pool,
+-                                      token_to_kv_pool_allocator=allocator)
++                                      token_to_kv_pool_allocator=allocator, sampling_params_pool=sampling_params_pool)
+         self.worker.init_hicache_draft_plan()
+         self.target.init_attention_backends()
+         self.worker.init_attention_backends()
+         with torch.no_grad():
+             self.target.init_cuda_graphs()
+             self.worker.init_cuda_graphs()
+-        self.worker.prewarm_sampling()
++        # 5d521f0d2a scheduler.py:1251-1279: hicache staging, graph-pool borrow + sampling prewarm on the schedule stream.
++        if runner.token_to_kv_pool.post_capture_active:
++            kv_cache_builder.prepare_hicache_staging(
++                tp_worker=self.target, draft_plan=getattr(self.worker, "hicache_draft_plan", None))
++        from sglang.srt.model_executor.runner_utils.pool import prewarm_graph_pool_borrow
++        self.schedule_stream = torch.cuda.Stream()
++        with torch.cuda.stream(self.schedule_stream):
++            prewarm_graph_pool_borrow()
++            self.worker.prewarm_sampling()
+         if runner.token_to_kv_pool.post_capture_active:
+             runner.post_capture_resize_kv_pool(draft_runners=self.worker._draft_model_runners())
+         kv_cache_builder.agree_on_stage_request_capacity(tp_worker=self.target)
+         if get_model().is_startup_weight_load_overlap:
+             self.target.finalize_startup_weight_load()
++        from sglang.srt.model_executor.model_runner_components.cuda_graph_setup import (
++            refresh_deep_gemm_layout_memory_budget)
++        refresh_deep_gemm_layout_memory_budget(runner, only_if_initialized=True)
+         self.page_size = get_schedule().page_size
+         built = kv_cache_builder.build_kv_cache(
+             server_args=server_args, model_config=self.model_config, tp_worker=self.target, page_size=self.page_size,
+@@ -67,6 +79,7 @@
+         self.tree_cache = built.tree_cache
+         self.req_to_token_pool = built.req_to_token_pool
+         self.allocator = built.token_to_kv_pool_allocator
++        self.sampling_params_pool = built.sampling_params_pool
+ 
+     # glm52 names
+     @property
+@@ -191,6 +204,17 @@
+     spec.forward_ct = getattr(spec, "forward_ct", 0) + 1
+     batch.forward_iter = spec.forward_ct
+     batch.launch_ts = __import__("time").monotonic()
++    # 5d521f0d2a Scheduler._set_sampling_step_state (scheduler.py:5535-5550): sampling rows from the SamplingParamsPool.
++    if batch.sampling_info is not None:
++        from sglang.srt.managers.decode_rows import DecodeRows
++        if batch.forward_mode.is_decode():
++            if batch.decode_rows is None or not batch.decode_rows.matches(batch):
++                batch.decode_rows = DecodeRows.build(batch, spec.sampling_params_pool)
++            rows = batch.decode_rows.sampling_rows.for_another_launch()
++        else:
++            n = len(batch.reqs)
++            rows = spec.sampling_params_pool.gather(batch.req_pool_indices[:n], batch.req_pool_indices_cpu[:n])
++        batch.sampling_info.set_step_state(batch.reqs, rows, num_prefill_rows=batch.num_prefill_rows())
+     snap = {f.name: getattr(batch, f.name) for f in dataclasses.fields(batch)}
+     if batch.sampling_info is not None:
+         batch.sampling_info = batch.sampling_info.copy_for_forward()
+@@ -241,6 +265,7 @@
+             part = ScheduleBatch.init_new(g, spec.req_to_token_pool, spec.allocator, spec.tree_cache,
+                                           spec.model_config, False, spec.spec_algorithm)
+             part.prepare_for_extend()
++            spec.sampling_params_pool.admit(part.reqs)  # 5d521f0d2a scheduler.py:5121
+             self.sync(part)
+             result = _forward(spec, part)
+             torch.cuda.synchronize()
+@@ -283,6 +308,7 @@
+         for req in self.batch.reqs:
+             if req.kv.holds_kv:
+                 release_kv_cache(req, self.spec.tree_cache, checkpoint=False)
++            self.spec.sampling_params_pool.release(req)  # 5d521f0d2a request_retirer.py:100
+         self.spec.worker.clear_cache_pool()
+ 
+ 
+diff --color -ruN -x __pycache__ -x results_20261125 inproc_bench_20261125/sglang_inproc/tool2_perop/sglang_bench.py dsv41_decode_kf_20261202/measure/tool2_nt/sglang_bench.py
+--- inproc_bench_20261125/sglang_inproc/tool2_perop/sglang_bench.py	2026-12-01 06:32:49.694263200 +0000
++++ dsv41_decode_kf_20261202/measure/tool2_nt/sglang_bench.py	2026-12-02 08:25:48.521177700 +0000
+@@ -187,7 +187,7 @@
+ 
+ def prefill_conc(args) -> int:
+     """One request per attention rank, which is what chunked prefill produces."""
+-    return args.dp_size if args.enable_dp_attention else 1
++    return int(getattr(args, "attn_dp_size", 1) or 1)  # 5d521f0d2a --attn-dp-size
+ 
+ 
+ def synthetic_reqs(n: int, total_len: int, prefix: str = "bench", ids=None, seed: int = 1234):

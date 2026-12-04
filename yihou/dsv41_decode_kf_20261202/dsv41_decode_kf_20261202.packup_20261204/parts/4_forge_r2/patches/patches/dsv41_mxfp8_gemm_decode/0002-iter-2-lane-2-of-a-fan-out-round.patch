@@ -1,0 +1,104 @@
+From beb5d72c4202500bfa201533756f40e8cdd1904c Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 16:16:33 +0000
+Subject: [PATCH 02/15] iter-2: lane 2 of a fan-out round
+
+---
+ .../ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py | 6 ++++--
+ aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py               | 7 +++++++
+ gemm_decode.py                                             | 2 +-
+ 3 files changed, 12 insertions(+), 3 deletions(-)
+
+diff --git a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+index a8b56a5..c0da722 100644
+--- a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+@@ -83,6 +83,7 @@ def _gemm_afp8wfp8_kernel(
+     FUSED_SPLITS: tl.constexpr = 1,
+     ws_ptr=None,
+     cnt_ptr=None,
++    CNT_STRIDE: tl.constexpr = 1,
+ ):
+     """
+     Kernel for computing the matmul C = A x B.
+@@ -283,7 +284,7 @@ def _gemm_afp8wfp8_kernel(
+                 c_ptrs,
+                 c_mask,
+                 ws_ptr + tile * (FUSED_SPLITS * BLOCK_SIZE_M * BLOCK_SIZE_N),
+-                cnt_ptr + tile,
++                cnt_ptr + tile * CNT_STRIDE,
+                 pid_k,
+                 M - pid_m * BLOCK_SIZE_M,
+                 FUSED_SPLITS,
+@@ -391,6 +392,7 @@ def _gemm_afp8wfp8_packed_kernel(
+     B_SCALE_N_GROUP: tl.constexpr = 32,
+     B_SCALE_K_GROUP: tl.constexpr = 32,
+     NUM_KSPLIT: tl.constexpr = 1,
++    CNT_STRIDE: tl.constexpr = 1,
+ ):
+     """Small-M E4M3 GEMM with K panels packed into MFMA rows/columns.
+ 
+@@ -487,7 +489,7 @@ def _gemm_afp8wfp8_packed_kernel(
+             c_ptrs,
+             mask,
+             ws_ptr + tile * (FUSED_SPLITS * BLOCK_SIZE_M * BLOCK_SIZE_N),
+-            cnt_ptr + tile,
++            cnt_ptr + tile * CNT_STRIDE,
+             split,
+             M - pid_m * BLOCK_SIZE_M,
+             FUSED_SPLITS,
+diff --git a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+index b5c69c5..25b24c1 100644
+--- a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+@@ -29,6 +29,9 @@ from aiter.utility.graph_alloc import (
+ 
+ # One arrival counter per output tile of a fused split-K launch.
+ _SPLIT_COUNTERS = 1 << 16
++# Counter words per output tile of a fused split-K launch: 32 dwords put each
++# tile's arrival counter on its own 128 B line.
++_CNT_STRIDE = 32
+ 
+ 
+ @capture_scoped_cache
+@@ -231,6 +234,8 @@ def gemm_afp8wfp8(
+     else:
+         grid, partials, counters = workspace
+         out, fused_splits = y, num_splits
++    tiles = grid_m * grid_n
++    cnt_stride = _CNT_STRIDE if tiles * _CNT_STRIDE <= _SPLIT_COUNTERS else 1
+     stride_ck = out.stride(0) if workspace is None and num_splits > 1 else 0
+     stride_cm, stride_cn = out.stride()[-2:]
+     # Native FP8 pointers preserve the compiler's efficient scaled-dot layouts.
+@@ -269,6 +274,7 @@ def gemm_afp8wfp8(
+             NUM_KSPLIT=num_splits,
+             FUSED_SPLITS=fused_splits,
+             B_CACHE_MODIFIER=launch["cache_modifier"],
++            CNT_STRIDE=cnt_stride,
+             stride_am=x.stride(0),
+             stride_ak=x.stride(1),
+             stride_bn=w.stride(0),
+@@ -314,6 +320,7 @@ def gemm_afp8wfp8(
+             FUSED_SPLITS=fused_splits,
+             ws_ptr=partials,
+             cnt_ptr=counters,
++            CNT_STRIDE=cnt_stride,
+             cache_modifier=launch["cache_modifier"],
+             NUM_XCDS=get_num_xcds(),
+             **scales,
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 839d4a8..4781c47 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -88,7 +88,7 @@ _ROWS = {
+         240: _plain(128, 128, 256, 3, 4, 2),
+     },
+     (4608, 5120): {  # gate_up
+-        **_rows((72, 84, 96), _plain(32, 64, 256, 2, 4, 2)),
++        **_rows((72, 84, 96), _plain(64, 64, 256, 3, 4, 2)),
+         **_rows((156, 168), _plain(64, 64, 512, 1, 4, 2, group_m=3)),
+     },
+     (1792, 5120): {  # wqkv_a
+-- 
+2.43.0
+

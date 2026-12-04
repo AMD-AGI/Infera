@@ -1,0 +1,3 @@
+NODE_ROLE must be all|campaigns|capture
+/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/local_test/nfs_mirror/yihou_forge_kit/kit/node/launch_node.sh: line 29: OPS: unbound variable
+[launch_all 06:30:20Z] done. status: bash /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/status.sh 0   (reads /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/STATUS.md; first anchor lines ~5-10 min after launch)

@@ -1,0 +1,17 @@
+9c51a1a 2026-12-03 23:09:53 +0000 iter-17: lane 1 of a fan-out round
+d472ea3 2026-12-03 22:05:39 +0000 iter-16: lane 2 of a fan-out round
+e1e5921 2026-12-03 22:04:17 +0000 iter-15: lane 1 of a fan-out round
+0b7b7ff 2026-12-03 21:05:05 +0000 iter-13: lane 3 of a fan-out round
+cc75c34 2026-12-03 21:03:45 +0000 iter-12: lane 2 of a fan-out round
+c921e63 2026-12-03 20:42:20 +0000 iter-11: lane 1 of a fan-out round
+c790892 2026-12-03 20:09:00 +0000 iter-10: [gate edits=0 pass=True end=candidate_submitted turns=34 mean_case_speed
+d661643 2026-12-03 19:44:35 +0000 iter-9: lane 2 of a fan-out round
+2a866e1 2026-12-03 19:43:16 +0000 iter-8: lane 1 of a fan-out round
+84ea1c0 2026-12-03 19:10:51 +0000 iter-7: lane 1 of a fan-out round
+2341a20 2026-12-03 18:21:04 +0000 iter-6: lane 2 of a fan-out round
+8ddff47 2026-12-03 17:57:14 +0000 iter-5: lane 1 of a fan-out round
+2c9e395 2026-12-03 17:22:56 +0000 iter-4: lane 3 of a fan-out round
+e5763ef 2026-12-03 17:21:38 +0000 iter-3: lane 2 of a fan-out round
+cb20e9b 2026-12-03 16:48:46 +0000 iter-2: lane 2 of a fan-out round
+bfe88b5 2026-12-03 16:18:53 +0000 iter-1: lane 2 of a fan-out round
+3093123 2026-12-03 15:04:04 +0000 round-2 start: dsv41_mhc_boundary_decode round-1 best (19 patches from /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/final_20261203)

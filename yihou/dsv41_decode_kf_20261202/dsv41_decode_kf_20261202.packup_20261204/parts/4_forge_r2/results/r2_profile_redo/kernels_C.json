@@ -1,0 +1,1031 @@
+{
+ "traces": [
+  "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/work_t3/iterations/abprof2_b32_2_C/profile/decode-1796339940.911411-TP-0-EP-0.trace.json.gz",
+  "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/work_t3/iterations/abprof2_b32_2_C/profile/decode-1796339941.020090-TP-3-EP-3.trace.json.gz",
+  "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/work_t3/iterations/abprof2_b32_2_C/profile/decode-1796339941.082508-TP-2-EP-2.trace.json.gz",
+  "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/work_t3/iterations/abprof2_b32_2_C/profile/decode-1796339941.181767-TP-1-EP-1.trace.json.gz"
+ ],
+ "steps": 5.0,
+ "total_us_per_step": 32617.222,
+ "busy_per_rank": [
+  32756.1368,
+  32331.10880000001,
+  32807.090599999996,
+  32574.551799999997
+ ],
+ "families": {
+  "moe_experts": 11642.094,
+  "collective": 5748.8242500000015,
+  "sparse_attention": 2670.4094000000005,
+  "gemm_fp8_dense": 4430.774450000001,
+  "mhc_norm": 2089.4519499999997,
+  "wo_a_batched": 909.2931,
+  "gemm_bf16_hipblaslt": 1237.0386499999997,
+  "indexer_logits_q": 476.41890000000006,
+  "act_quant": 480.7424500000001,
+  "elementwise_misc": 1481.5407000000002,
+  "kv_write_rope_compress": 283.0437999999999,
+  "copy": 208.1471500000001,
+  "moe_router_topk": 203.36545000000007,
+  "act_silu": 189.87670000000006,
+  "indexer_topk_select": 211.08039999999997,
+  "sampling_accept_draft_head": 156.6644,
+  "engram": 99.82714999999999,
+  "other": 98.62910000000002
+ },
+ "phases": {
+  "outside": 483.47929999999997,
+  "DRAFT": 2439.5588000000016,
+  "VERIFY": 29694.18390000012
+ },
+ "family_phase": {
+  "outside|elementwise_misc": 112.58905,
+  "outside|collective": 158.11939999999998,
+  "outside|other": 34.67715,
+  "DRAFT|other": 10.5321,
+  "DRAFT|elementwise_misc": 250.86285000000007,
+  "DRAFT|mhc_norm": 226.67235000000002,
+  "DRAFT|act_quant": 70.93979999999999,
+  "DRAFT|gemm_fp8_dense": 305.85360000000003,
+  "DRAFT|kv_write_rope_compress": 12.8271,
+  "DRAFT|sparse_attention": 73.44754999999999,
+  "DRAFT|wo_a_batched": 125.5803,
+  "DRAFT|act_silu": 13.641300000000003,
+  "DRAFT|copy": 16.6442,
+  "DRAFT|collective": 557.58745,
+  "DRAFT|gemm_bf16_hipblaslt": 355.08855,
+  "DRAFT|moe_router_topk": 13.20515,
+  "DRAFT|moe_experts": 339.7237999999999,
+  "DRAFT|sampling_accept_draft_head": 66.95270000000001,
+  "VERIFY|elementwise_misc": 1118.0888000000002,
+  "VERIFY|copy": 191.5029500000001,
+  "VERIFY|sparse_attention": 2596.96185,
+  "VERIFY|kv_write_rope_compress": 257.89164999999997,
+  "VERIFY|other": 53.41984999999999,
+  "VERIFY|collective": 5033.117400000001,
+  "VERIFY|engram": 95.20609999999999,
+  "VERIFY|mhc_norm": 1858.1826,
+  "VERIFY|gemm_fp8_dense": 4068.616049999999,
+  "VERIFY|wo_a_batched": 783.7128,
+  "VERIFY|act_quant": 399.2685500000001,
+  "VERIFY|act_silu": 176.23540000000003,
+  "VERIFY|gemm_bf16_hipblaslt": 881.9500999999999,
+  "VERIFY|moe_router_topk": 190.16030000000006,
+  "VERIFY|moe_experts": 11302.370200000001,
+  "VERIFY|indexer_logits_q": 476.41890000000006,
+  "VERIFY|indexer_topk_select": 211.08039999999997,
+  "outside|sampling_accept_draft_head": 89.7117,
+  "outside|engram": 4.621049999999999,
+  "outside|act_quant": 10.5341,
+  "outside|gemm_fp8_dense": 56.3048,
+  "outside|mhc_norm": 4.597,
+  "outside|kv_write_rope_compress": 12.325050000000001
+ },
+ "rows": [
+  {
+   "kernel": "mfma_moe1_silu_mul_afp8_wfp4_fp8_t64x256x256_pm1_fp8q_sort_async_gui_v2out_v33",
+   "family": "moe_experts",
+   "us_per_step_mean": 6986.9514500000005,
+   "calls_per_step_mean": 40.0,
+   "share": 0.21421050051411492
+  },
+  {
+   "kernel": "ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>)",
+   "family": "collective",
+   "us_per_step_mean": 3709.2647500000007,
+   "calls_per_step_mean": 50.0,
+   "share": 0.11372105049289608
+  },
+  {
+   "kernel": "gemm2_a4w4_port_hmax8192_imax2304_bm64_bn256_bk128_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7",
+   "family": "moe_experts",
+   "us_per_step_mean": 3590.5207499999997,
+   "calls_per_step_mean": 40.0,
+   "share": 0.11008051973279635
+  },
+  {
+   "kernel": "_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0_FP8_MFMA_0_FP8_FNUZ_0",
+   "family": "sparse_attention",
+   "us_per_step_mean": 2631.1539000000002,
+   "calls_per_step_mean": 43.0,
+   "share": 0.08066762705910394
+  },
+  {
+   "kernel": "void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",
+   "family": "collective",
+   "us_per_step_mean": 2039.5595000000008,
+   "calls_per_step_mean": 43.0,
+   "share": 0.0625301412854841
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_1_num_warps_4_num_stages_2_waves_per_eu_2_matrix_instr_nonkdim_16_cache_modifier_CG_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_8192",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 1226.0334500000001,
+   "calls_per_step_mean": 40.0,
+   "share": 0.037588530684802036
+  },
+  {
+   "kernel": "_hc_boundary_partial_kernel",
+   "family": "mhc_norm",
+   "us_per_step_mean": 1018.5578499999998,
+   "calls_per_step_mean": 80.0,
+   "share": 0.03122760883805493
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_1_num_warps_4_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_32_cache_modifier_NONE_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_5120",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 845.0171999999999,
+   "calls_per_step_mean": 40.0,
+   "share": 0.025907086753126918
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_256_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_1_num_warps_4_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_32_cache_modifier_CG_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_1280",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 806.6992999999998,
+   "calls_per_step_mean": 40.0,
+   "share": 0.02473231166038603
+  },
+  {
+   "kernel": "_rmsnorm_sinkhorn_kernel",
+   "family": "mhc_norm",
+   "us_per_step_mean": 619.1706499999999,
+   "calls_per_step_mean": 80.0,
+   "share": 0.018982936376371964
+  },
+  {
+   "kernel": "bmm_a8w8_mxscale_t96x64x256_w2x2_nb3_sk1_nt_xcd_b8_s32_32x32",
+   "family": "wo_a_batched",
+   "us_per_step_mean": 549.6686,
+   "calls_per_step_mean": 40.0,
+   "share": 0.016852097336799557
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_3_N_FIRST_0_num_warps_8_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_3_SPLITK_BLOCK_SIZE_2048",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 543.54505,
+   "calls_per_step_mean": 40.0,
+   "share": 0.016664357559328626
+  },
+  {
+   "kernel": "hgemm_bf16_t48x96x64x4_kst5_w1x2x1_gm0_bias0_lnt_pft_0",
+   "family": "gemm_bf16_hipblaslt",
+   "us_per_step_mean": 500.0391999999998,
+   "calls_per_step_mean": 40.0,
+   "share": 0.015330526922249841
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_1_num_warps_4_num_stages_2_waves_per_eu_2_matrix_instr_nonkdim_32_cache_modifier_CG_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_2560",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 472.3825999999999,
+   "calls_per_step_mean": 43.0,
+   "share": 0.014482612896953637
+  },
+  {
+   "kernel": "pa_mqa_logits_fp4_rowgroup_kernel_0",
+   "family": "indexer_logits_q",
+   "us_per_step_mean": 420.13995000000006,
+   "calls_per_step_mean": 8.0,
+   "share": 0.012880923764752254
+  },
+  {
+   "kernel": "void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, true, false, true> >, aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, true, false, true> >::Kargs>(aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, unsigned char, 16, true, false, true> >::Kargs)",
+   "family": "moe_experts",
+   "us_per_step_mean": 407.2956999999999,
+   "calls_per_step_mean": 43.0,
+   "share": 0.012487136396839679
+  },
+  {
+   "kernel": "_mxfp8_quant_kernel",
+   "family": "act_quant",
+   "us_per_step_mean": 288.24234999999993,
+   "calls_per_step_mean": 59.0,
+   "share": 0.008837121383298674
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long> >(at::TensorIteratorBase&, at::native::(anonymous namespace)::CompareFunctor<long> const&)::{lambda(int, bool)#2}>(int, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long> >(at::TensorIteratorBase&, at::native::(anonymous namespace)::CompareFunctor<long> const&)::{lambda(int, bool)#2})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 273.12435000000005,
+   "calls_per_step_mean": 43.0,
+   "share": 0.008373623909479478
+  },
+  {
+   "kernel": "Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x192x64_MI16x16x1_CMS_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR0_CLS0_CADS0_DTLA1_DTLB1_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB0_EPS0_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU0_GSUAMB_GLS0_HPLR0_ISA950_ICIW0_IU1_K1_LDSTI0_LBSPPA1024_LBSPPB1024_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA16_LPB16_LPMXSA0_LPMXSB0_LPM0_LRVW8_LWPMn1_MIAV0_MIWT8_6_MXLIBL_MXSFNS_MO40_MGRIPM1_NTn1_NTA4_NTB0_NTC4_NTD4_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS12_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR2_PLR1_PKA1_SGROB0_SIA3_SS1_SPO0_SRVW0_SSO1_SVW8_SK5_SKFTR0_SKFDPO0_SKWS0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN0_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS1_TLDSM1_ULSGRO0_USL1_USLMX0_UDFMAC0_UIOFGRO0_UPLRP0_USFGRO0_USI0_VSn1_VWA8_VWB2_WSGRA0_WSGRB0_WS64_WG32_8_1_WGMXCCn1",
+   "family": "gemm_bf16_hipblaslt",
+   "us_per_step_mean": 255.94759999999997,
+   "calls_per_step_mean": 1.0,
+   "share": 0.007847007939548008
+  },
+  {
+   "kernel": "Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x160x64_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB0_EPS0_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU0_GSUAMB_GLS0_HPLR0_ISA950_ICIW0_IU1_K1_LDSTI0_LBSPPA1024_LBSPPB128_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA16_LPB16_LPMXSA0_LPMXSB0_LPM0_LRVW8_LWPMn1_MIAV0_MIWT8_5_MXLIBL_MXSFNS_MO40_MGRIPM1_NTn1_NTA4_NTB0_NTC0_NTD0_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS0_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR2_PLR1_PKA1_SGROB0_SIA3_SS1_SPO0_SRVW0_SSO0_SVW8_SK5_SKFTR0_SKFDPO0_SKWS0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN0_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS1_TLDSM1_ULSGRO0_USL1_USLMX0_UDFMAC0_UIOFGRO0_UPLRP0_USFGRO0_USI0_VSn1_VWA8_VWB1_WSGRA0_WSGRB0_WS64_WG32_8_1_WGMXCCn1",
+   "family": "gemm_bf16_hipblaslt",
+   "us_per_step_mean": 237.86354999999998,
+   "calls_per_step_mean": 1.0,
+   "share": 0.007292575376284343
+  },
+  {
+   "kernel": "void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNormRopeFlashMLAParams)",
+   "family": "kv_write_rope_compress",
+   "us_per_step_mean": 234.67449999999994,
+   "calls_per_step_mean": 40.0,
+   "share": 0.007194803407843866
+  },
+  {
+   "kernel": "_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi2ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlPKT0_SD_iiiiiillliiibbii",
+   "family": "wo_a_batched",
+   "us_per_step_mean": 234.0442,
+   "calls_per_step_mean": 40.0,
+   "share": 0.007175479260618822
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16, bool)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16, bool)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16, bool)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16, bool)#1} const&)::{lambda(int, bool)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 211.09295000000012,
+   "calls_per_step_mean": 43.0,
+   "share": 0.006471824915070944
+  },
+  {
+   "kernel": "__amd_rocclr_copyBuffer",
+   "family": "copy",
+   "us_per_step_mean": 208.1471500000001,
+   "calls_per_step_mean": 47.0,
+   "share": 0.006381510663293155
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 194.5473500000001,
+   "calls_per_step_mean": 43.0,
+   "share": 0.005964559152217197
+  },
+  {
+   "kernel": "_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELi2ELi1ELb0EEEvPT0_PfPKT_PKfliilPKiill",
+   "family": "act_quant",
+   "us_per_step_mean": 192.50010000000012,
+   "calls_per_step_mean": 40.0,
+   "share": 0.005901793230582301
+  },
+  {
+   "kernel": "void aiter::topk_gating_kernel_opt_vwave<hip_bfloat16, hip_bfloat16, 384, 1, true, 0, false>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigned long, int, int, float, int, int, int const*)",
+   "family": "moe_router_topk",
+   "us_per_step_mean": 190.16030000000006,
+   "calls_per_step_mean": 40.0,
+   "share": 0.005830058120829544
+  },
+  {
+   "kernel": "_silu_and_mul_clamp_kernel",
+   "family": "act_silu",
+   "us_per_step_mean": 189.87670000000006,
+   "calls_per_step_mean": 43.0,
+   "share": 0.00582136332763103
+  },
+  {
+   "kernel": "void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, true, false, true> >, aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, true, false, true> >::Kargs>(aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, unsigned char, 4, true, false, true> >::Kargs)",
+   "family": "moe_experts",
+   "us_per_step_mean": 188.43694999999997,
+   "calls_per_step_mean": 43.0,
+   "share": 0.005777222535996473
+  },
+  {
+   "kernel": "_rmsnorm_fake_quant_fp8_kernel",
+   "family": "mhc_norm",
+   "us_per_step_mean": 179.20370000000008,
+   "calls_per_step_mean": 40.0,
+   "share": 0.00549414355397894
+  },
+  {
+   "kernel": "void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>::result_type*)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 178.02004999999986,
+   "calls_per_step_mean": 44.0,
+   "share": 0.005457854442662218
+  },
+  {
+   "kernel": "mfma_moe1_silu_mul_afp8_wfp4_bf16_t32x128x256_pm1_async_gui_v33",
+   "family": "moe_experts",
+   "us_per_step_mean": 173.8347,
+   "calls_per_step_mean": 3.0,
+   "share": 0.005329537261021187
+  },
+  {
+   "kernel": "void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32, false>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",
+   "family": "moe_experts",
+   "us_per_step_mean": 166.95594999999986,
+   "calls_per_step_mean": 40.0,
+   "share": 0.005118644070914434
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_1_num_warps_4_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_6144",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 143.10135000000002,
+   "calls_per_step_mean": 2.0,
+   "share": 0.004387294233702674
+  },
+  {
+   "kernel": "_batched_gemm_bf16_fp8_grid_kernel",
+   "family": "wo_a_batched",
+   "us_per_step_mean": 125.5803,
+   "calls_per_step_mean": 3.0,
+   "share": 0.003850122490505169
+  },
+  {
+   "kernel": "void sglang::topk_mode_1::topk_main_kernel<false, 2, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",
+   "family": "indexer_topk_select",
+   "us_per_step_mean": 98.6849,
+   "calls_per_step_mean": 4.0,
+   "share": 0.0030255458297460155
+  },
+  {
+   "kernel": "Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x32x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR0_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB0_EPS0_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU0_GSUAMB_GLS0_HPLR0_ISA950_ICIW0_IU1_K1_LDSTI0_LBSPPA512_LBSPPB512_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA16_LPB16_LPMXSA0_LPMXSB0_LPM0_LRVW8_LWPMn1_MIAV1_MIWT2_2_MXLIBL_MXSFNS_MO40_MGRIPM3_NTn1_NTA4_NTB0_NTC3_NTD3_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS16_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR2_PLR1_PKA1_SGROB0_SIA3_SS1_SPO0_SRVW0_SSO0_SVW2_SK5_SKFTR0_SKFDPO0_SKWS0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN0_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS1_TLDSM1_ULSGRO0_USL1_USLMX0_UDFMAC0_UIOFGRO0_UPLRP0_USFGRO1_USI0_VSn1_VWA2_VWB2_WSGRA0_WSGRB0_WS64_WG64_4_1_WGMXCCn1",
+   "family": "gemm_bf16_hipblaslt",
+   "us_per_step_mean": 92.3637,
+   "calls_per_step_mean": 5.0,
+   "share": 0.0028317463700618033
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_1_num_warps_8_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_8192",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 88.0298,
+   "calls_per_step_mean": 3.0,
+   "share": 0.0026988748459326178
+  },
+  {
+   "kernel": "_hc_mix_stats_partial_kernel",
+   "family": "mhc_norm",
+   "us_per_step_mean": 85.9069,
+   "calls_per_step_mean": 6.0,
+   "share": 0.0026337895974096136
+  },
+  {
+   "kernel": "mfma_moe2_afp8_wfp4_bf16_cshuffle_t32x128x256_vscale_fix3_fp4opt_v1_pm1_abuffer",
+   "family": "moe_experts",
+   "us_per_step_mean": 85.76805000000002,
+   "calls_per_step_mean": 3.0,
+   "share": 0.002629532643828466
+  },
+  {
+   "kernel": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::ArgMaxOps<float>, unsigned int, long, 4, 4> >(at::native::ReduceOp<float, at::native::ArgMaxOps<float>, unsigned int, long, 4, 4>)",
+   "family": "sampling_accept_draft_head",
+   "us_per_step_mean": 85.74065,
+   "calls_per_step_mean": 2.0,
+   "share": 0.0026286925968128125
+  },
+  {
+   "kernel": "_engram_gather_kernel",
+   "family": "engram",
+   "us_per_step_mean": 71.53275,
+   "calls_per_step_mean": 2.0,
+   "share": 0.002193097560546388
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_1_num_warps_4_num_stages_2_waves_per_eu_1_matrix_instr_nonkdim_32_cache_modifier_CG_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_1536",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 64.6525,
+   "calls_per_step_mean": 8.0,
+   "share": 0.0019821583824643314
+  },
+  {
+   "kernel": "void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false, 0>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, int, int, int, int, float*)",
+   "family": "mhc_norm",
+   "us_per_step_mean": 62.17475,
+   "calls_per_step_mean": 12.0,
+   "share": 0.0019061939119156132
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_1_num_warps_4_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_32_cache_modifier_NONE_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_1280",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 58.66585,
+   "calls_per_step_mean": 3.0,
+   "share": 0.0017986157742066445
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_1_num_warps_8_num_stages_2_waves_per_eu_2_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_5120",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 56.78985,
+   "calls_per_step_mean": 3.0,
+   "share": 0.0017411001464195815
+  },
+  {
+   "kernel": "_candidate_block_scores_kernel",
+   "family": "indexer_topk_select",
+   "us_per_step_mean": 50.009750000000004,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0015332314321556877
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 48.800399999999996,
+   "calls_per_step_mean": 14.0,
+   "share": 0.0014961543935286701
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1} const&)::{lambda(int, bool)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 48.755250000000004,
+   "calls_per_step_mean": 9.0,
+   "share": 0.0014947701554718547
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_0_num_warps_2_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_5120",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 48.37154999999999,
+   "calls_per_step_mean": 3.0,
+   "share": 0.001483006431387688
+  },
+  {
+   "kernel": "_markov_sample_partial_kernel",
+   "family": "sampling_accept_draft_head",
+   "us_per_step_mean": 46.51755000000001,
+   "calls_per_step_mean": 5.0,
+   "share": 0.0014261652939051648
+  },
+  {
+   "kernel": "_mask_indices_by_length_kernel",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 44.9566,
+   "calls_per_step_mean": 10.0,
+   "share": 0.001378308673865604
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_2_N_FIRST_0_num_warps_4_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_2_SPLITK_BLOCK_SIZE_7680",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 44.80165,
+   "calls_per_step_mean": 1.0,
+   "share": 0.001373558116016134
+  },
+  {
+   "kernel": "Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x32x512_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB0_EPS0_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU0_GSUAMB_GLS0_HPLR0_ISA950_ICIW0_IU1_K1_LDSTI0_LBSPPA1024_LBSPPB1024_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA16_LPB16_LPMXSA0_LPMXSB0_LPM0_LRVW8_LWPMn1_MIAV0_MIWT1_1_MXLIBL_MXSFNS_MO40_MGRIPM3_NTn1_NTA0_NTB0_NTC0_NTD0_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS0_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR2_PLR1_PKA1_SGROB0_SIA3_SS1_SPO0_SRVW0_SSO0_SVW1_SK5_SKFTR0_SKFDPO0_SKWS0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN0_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS1_TLDSM1_ULSGRO0_USL1_USLMX0_UDFMAC0_UIOFGRO0_UPLRP0_USFGRO0_USI0_VSn1_VWA1_VWB1_WSGRA0_WSGRB0_WS64_WG32_8_1_WGMXCCn1",
+   "family": "gemm_bf16_hipblaslt",
+   "us_per_step_mean": 44.3476,
+   "calls_per_step_mean": 3.0,
+   "share": 0.0013596375558899527
+  },
+  {
+   "kernel": "hgemm_bf16_t32x32x64x8_kst5_w2x2x1_gm0_bias0_lnt_pft_0",
+   "family": "gemm_bf16_hipblaslt",
+   "us_per_step_mean": 41.384299999999996,
+   "calls_per_step_mean": 8.0,
+   "share": 0.0012687867777335543
+  },
+  {
+   "kernel": "void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat16_t*, float*, std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, double, bool, int, int, int, int, int, int, int, bool, bool)",
+   "family": "mhc_norm",
+   "us_per_step_mean": 40.87520000000001,
+   "calls_per_step_mean": 9.0,
+   "share": 0.0012531784589135152
+  },
+  {
+   "kernel": "void sglang::topk_mode_1::topk_main_kernel<false, 1, (sglang::topk_mode_1::TopKMode)1>(sglang::topk_mode_1::TopKPagedParams)",
+   "family": "indexer_topk_select",
+   "us_per_step_mean": 39.68655,
+   "calls_per_step_mean": 4.0,
+   "share": 0.0012167360543457685
+  },
+  {
+   "kernel": "_init_compressed_attn_metadata_kernel",
+   "family": "sparse_attention",
+   "us_per_step_mean": 39.2555,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0012035206431743328
+  },
+  {
+   "kernel": "_index_q_rope_pack_kernel",
+   "family": "indexer_logits_q",
+   "us_per_step_mean": 37.65675,
+   "calls_per_step_mean": 8.0,
+   "share": 0.0011545051261569732
+  },
+  {
+   "kernel": "_hc_mix_reduce_sinkhorn_vec_kernel",
+   "family": "mhc_norm",
+   "us_per_step_mean": 36.224450000000004,
+   "calls_per_step_mean": 6.0,
+   "share": 0.001110592741466456
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1} const&)::{lambda(int, bool)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 35.290150000000004,
+   "calls_per_step_mean": 8.0,
+   "share": 0.0010819483645786879
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1} const&)::{lambda(int, bool)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 35.04030000000001,
+   "calls_per_step_mean": 10.0,
+   "share": 0.0010742883008246383
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 33.47055,
+   "calls_per_step_mean": 8.0,
+   "share": 0.0010261618846632617
+  },
+  {
+   "kernel": "void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, long, long, bool)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 33.06150000000001,
+   "calls_per_step_mean": 7.0,
+   "share": 0.0010136209637963652
+  },
+  {
+   "kernel": "_mhc_combine_kernel",
+   "family": "mhc_norm",
+   "us_per_step_mean": 32.98315,
+   "calls_per_step_mean": 7.0,
+   "share": 0.0010112188585526996
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1} const&)::{lambda(int, bool)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 28.84655,
+   "calls_per_step_mean": 6.0,
+   "share": 0.0008843962861092217
+  },
+  {
+   "kernel": "void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(long)#1}>::result_type*)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 28.647349999999996,
+   "calls_per_step_mean": 7.0,
+   "share": 0.0008782890829881219
+  },
+  {
+   "kernel": "_page_table_from_req_to_token_kernel",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 28.104149999999997,
+   "calls_per_step_mean": 2.0,
+   "share": 0.000861635304196047
+  },
+  {
+   "kernel": "Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA1_DTLB1_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB1_EPS0_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU0_GSUAMB_GLS0_HPLR0_ISA950_ICIW0_IU1_K1_LDSTI0_LBSPPA1024_LBSPPB1024_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA32_LPB32_LPMXSA0_LPMXSB0_LPM0_LRVWn1_LWPMn1_MIAV0_MIWT1_1_MXLIBL_MXSFNS_MO40_MGRIPM1_NTn1_NTA0_NTB0_NTC0_NTD0_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS12_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR4_PLR1_PKA1_SGROB1_SIA3_SS0_SPO1_SRVW0_SSO1_SVW4_SK5_SKFTR0_SKFDPO0_SKWS0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN1_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS2_TLDSMn1_ULSGRO0_USL1_USLMX0_UDFMAC0_UIOFGRO0_UPLRP0_USFGRO0_USI0_VSn1_VWA1_VWB1_WSGRA0_WSGRB0_WS64_WG16_4_1_WGMXCCn1",
+   "family": "gemm_bf16_hipblaslt",
+   "us_per_step_mean": 27.902350000000002,
+   "calls_per_step_mean": 4.0,
+   "share": 0.000855448388584411
+  },
+  {
+   "kernel": "apply_rotary_emb_flat_kernel",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 27.7603,
+   "calls_per_step_mean": 6.0,
+   "share": 0.0008510933273226028
+  },
+  {
+   "kernel": "softcap_inplace_logits_kernel",
+   "family": "other",
+   "us_per_step_mean": 26.3916,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0008091308327852078
+  },
+  {
+   "kernel": "void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, false>(sglang::FusedKNormRopeFlashMLAParams)",
+   "family": "kv_write_rope_compress",
+   "us_per_step_mean": 25.15215,
+   "calls_per_step_mean": 6.0,
+   "share": 0.00077113096878698
+  },
+  {
+   "kernel": "hgemm_bf16_t32x64x128x4_kst5_w2x2x1_gm0_bias0_lnt_pft_0",
+   "family": "gemm_bf16_hipblaslt",
+   "us_per_step_mean": 24.8613,
+   "calls_per_step_mean": 3.0,
+   "share": 0.0007622139003744708
+  },
+  {
+   "kernel": "void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1}>(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>, at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1} const&, bool)::{lambda(int)#1}>(long, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1}>(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>, at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1} const&, bool)::{lambda(int)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 22.1312,
+   "calls_per_step_mean": 5.0,
+   "share": 0.000678512719446187
+  },
+  {
+   "kernel": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::MeanOps<c10::BFloat16, float, float, c10::BFloat16>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::MeanOps<c10::BFloat16, float, float, c10::BFloat16>, unsigned int, c10::BFloat16, 4, 8>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 21.8433,
+   "calls_per_step_mean": 3.0,
+   "share": 0.0006696860940517865
+  },
+  {
+   "kernel": "_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib",
+   "family": "moe_experts",
+   "us_per_step_mean": 21.3153,
+   "calls_per_step_mean": 3.0,
+   "share": 0.0006534983267428477
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_5_N_FIRST_0_num_warps_8_num_stages_3_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_5_SPLITK_BLOCK_SIZE_1024",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 21.18115,
+   "calls_per_step_mean": 3.0,
+   "share": 0.0006493854688176693
+  },
+  {
+   "kernel": "_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi16EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib",
+   "family": "moe_experts",
+   "us_per_step_mean": 21.01515,
+   "calls_per_step_mean": 3.0,
+   "share": 0.0006442961328834196
+  },
+  {
+   "kernel": "_markov_sample_finish_kernel",
+   "family": "sampling_accept_draft_head",
+   "us_per_step_mean": 20.43515,
+   "calls_per_step_mean": 5.0,
+   "share": 0.000626514115763752
+  },
+  {
+   "kernel": "_map_compact_selection_kernel",
+   "family": "other",
+   "us_per_step_mean": 17.8882,
+   "calls_per_step_mean": 4.0,
+   "share": 0.0005484280666207563
+  },
+  {
+   "kernel": "_engram_gate_kernel",
+   "family": "engram",
+   "us_per_step_mean": 16.2662,
+   "calls_per_step_mean": 2.0,
+   "share": 0.0004986997359860997
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<int>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<int>, std::array<char*, 2ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 16.1121,
+   "calls_per_step_mean": 4.0,
+   "share": 0.0004939752379893051
+  },
+  {
+   "kernel": "void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1}>(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>, at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1} const&, bool)::{lambda(int)#1}>(long, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1}>(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>, at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1} const&, bool)::{lambda(int)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 14.71515,
+   "calls_per_step_mean": 3.0,
+   "share": 0.0004511466365835815
+  },
+  {
+   "kernel": "void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 8, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat16_t*, float*, std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, double, bool, int, int, int, int, int, int, int, bool, bool)",
+   "family": "mhc_norm",
+   "us_per_step_mean": 14.3553,
+   "calls_per_step_mean": 3.0,
+   "share": 0.00044011412130683596
+  },
+  {
+   "kernel": "void sglang::topk_mode_1::topk_main_kernel<false, 2, (sglang::topk_mode_1::TopKMode)0>(sglang::topk_mode_1::TopKPagedParams)",
+   "family": "indexer_topk_select",
+   "us_per_step_mean": 14.1351,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00043336308653140355
+  },
+  {
+   "kernel": "void sglang::flash_c2_decode_kernel<(sglang::C2Mode)1, 512l, 64l, 7, long, int, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress2DecodeParams)",
+   "family": "kv_write_rope_compress",
+   "us_per_step_mean": 14.12115,
+   "calls_per_step_mean": 3.0,
+   "share": 0.00043293539836102533
+  },
+  {
+   "kernel": "void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 2u, false, long>(sglang::IndexKSplitParams)",
+   "family": "indexer_logits_q",
+   "us_per_step_mean": 13.9232,
+   "calls_per_step_mean": 3.0,
+   "share": 0.00042686651855268357
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::CUDAFunctor_add<long> >(at::TensorIteratorBase&, at::native::CUDAFunctor_add<long> const&)::{lambda(int, bool)#2}>(int, at::native::gpu_kernel_impl<at::native::CUDAFunctor_add<long> >(at::TensorIteratorBase&, at::native::CUDAFunctor_add<long> const&)::{lambda(int, bool)#2})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 13.572149999999999,
+   "calls_per_step_mean": 2.0,
+   "share": 0.0004161037993977537
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1} const&)::{lambda(int, bool)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 13.3911,
+   "calls_per_step_mean": 3.0,
+   "share": 0.00041055305077789884
+  },
+  {
+   "kernel": "void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 128, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigned long, int, int, float, int, int, int const*)",
+   "family": "moe_router_topk",
+   "us_per_step_mean": 13.205149999999998,
+   "calls_per_step_mean": 3.0,
+   "share": 0.00040485207477203295
+  },
+  {
+   "kernel": "Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB0_EPS0_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU0_GSUAMB_GLS0_HPLR0_ISA950_ICIW0_IU1_K1_LDSTI0_LBSPPA2048_LBSPPB2048_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA16_LPB16_LPMXSA0_LPMXSB0_LPM0_LRVW8_LWPMn1_MIAV0_MIWT2_1_MXLIBL_MXSFNS_MO40_MGRIPM3_NTn1_NTA0_NTB0_NTC0_NTD0_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS0_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR2_PLR1_PKA1_SGROB0_SIA3_SS1_SPO0_SRVW0_SSO0_SVW1_SK5_SKFTR0_SKFDPO0_SKWS0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN0_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS1_TLDSM1_ULSGRO0_USL1_USLMX0_UDFMAC0_UIOFGRO0_UPLRP0_USFGRO0_USI0_VSn1_VWA1_VWB1_WSGRA0_WSGRB0_WS64_WG16_4_4_WGMXCCn1",
+   "family": "gemm_bf16_hipblaslt",
+   "us_per_step_mean": 12.32905,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00037799203132627296
+  },
+  {
+   "kernel": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_3_N_FIRST_0_num_warps_4_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_CG_NUM_KSPLIT_3_SPLITK_BLOCK_SIZE_2048",
+   "family": "gemm_fp8_dense",
+   "us_per_step_mean": 11.50315,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0003526710521208704
+  },
+  {
+   "kernel": "_pad_page_table_kernel",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 10.93215,
+   "calls_per_step_mean": 2.0,
+   "share": 0.00033516496285305964
+  },
+  {
+   "kernel": "_expand_index_page_table_kernel",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 10.8802,
+   "calls_per_step_mean": 2.0,
+   "share": 0.00033357224597484116
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<long>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<long>, std::array<char*, 2ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 10.8372,
+   "calls_per_step_mean": 3.0,
+   "share": 0.00033225392401596917
+  },
+  {
+   "kernel": "_small_copy_kernel",
+   "family": "other",
+   "us_per_step_mean": 9.992149999999999,
+   "calls_per_step_mean": 2.0,
+   "share": 0.0003063458316591155
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::compare_scalar_kernel<int>(at::TensorIteratorBase&, at::native::(anonymous namespace)::OpType, int)::{lambda(int)#1}, std::array<char*, 2ul> >(int, at::native::compare_scalar_kernel<int>(at::TensorIteratorBase&, at::native::(anonymous namespace)::OpType, int)::{lambda(int)#1}, std::array<char*, 2ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 8.2961,
+   "calls_per_step_mean": 2.0,
+   "share": 0.0002543472279766805
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<long>, std::array<char*, 1ul> >(int, at::native::FillFunctor<long>, std::array<char*, 1ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 8.242,
+   "calls_per_step_mean": 2.0,
+   "share": 0.00025268859500051846
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(int, bool)#1}, std::array<char*, 3ul> >(int, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(int, bool)#1}, std::array<char*, 3ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 8.0521,
+   "calls_per_step_mean": 2.0,
+   "share": 0.0002468665173263376
+  },
+  {
+   "kernel": "_engram_hash_kernel",
+   "family": "engram",
+   "us_per_step_mean": 7.40715,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00022709322087576922
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<int>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<int>, std::array<char*, 3ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 5.201,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0001594556397230886
+  },
+  {
+   "kernel": "void at::native::_scatter_gather_elementwise_kernel<256, 4, at::native::_cuda_scatter_gather_internal_kernel<false, at::native::OpaqueType<2>, long>::operator()<at::native::TensorAssign>(at::TensorIterator&, long, long, long, at::native::TensorAssign const&)::{lambda(int)#1}>(int, at::native::_cuda_scatter_gather_internal_kernel<false, at::native::OpaqueType<2>, long>::operator()<at::native::TensorAssign>(at::TensorIterator&, long, long, long, at::native::TensorAssign const&)::{lambda(int)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 5.13505,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00015743370174198156
+  },
+  {
+   "kernel": "_hc_broadcast_kernel",
+   "family": "other",
+   "us_per_step_mean": 5.081,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0001557766016983298
+  },
+  {
+   "kernel": "void rocprim::ROCPRIM_400600_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400600_NS::default_config, rocprim::ROCPRIM_400600_NS::detail::partition_config_selector<(rocprim::ROCPRIM_400600_NS::detail::partition_subalgo)5, long, rocprim::ROCPRIM_400600_NS::empty_type, bool>, rocprim::ROCPRIM_400600_NS::detail::partition_impl<(rocprim::ROCPRIM_400600_NS::detail::partition_subalgo)5, false, rocprim::ROCPRIM_400600_NS::default_config, unsigned long, hipcub::HIPCUB_400600_NS::CountingInputIterator<long, long>, rocprim::ROCPRIM_400600_NS::empty_type*, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, rocprim::ROCPRIM_400600_NS::tuple<long*, rocprim::ROCPRIM_400600_NS::empty_type>, rocprim::ROCPRIM_400600_NS::tuple<rocprim::ROCPRIM_400600_NS::empty_type*, rocprim::ROCPRIM_400600_NS::empty_type*>, rocprim::ROCPRIM_400600_NS::empty_type, int*, rocprim::ROCPRIM_400600_NS::empty_type>(void*, unsigned long&, hipcub::HIPCUB_400600_NS::CountingInputIterator<long, long>, rocprim::ROCPRIM_400600_NS::empty_type*, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, rocprim::ROCPRIM_400600_NS::tuple<long*, rocprim::ROCPRIM_400600_NS::empty_type>, rocprim::ROCPRIM_400600_NS::tuple<rocprim::ROCPRIM_400600_NS::empty_type*, rocprim::ROCPRIM_400600_NS::empty_type*>, int*, unsigned long, rocprim::ROCPRIM_400600_NS::empty_type, ihipStream_t*, bool, rocprim::ROCPRIM_400600_NS::empty_type)::{lambda(auto:1, auto:2)#1}::operator()<std::integral_constant<bool, false>, std::integral_constant<bool, true> >(std::integral_constant<bool, false>, std::integral_constant<bool, true>) const::{lambda(auto:1)#1}, rocprim::ROCPRIM_400600_NS::detail::comp_target<(rocprim::ROCPRIM_400600_NS::detail::gen)0, (rocprim::ROCPRIM_400600_NS::detail::target_arch)4294967295, (rocprim::ROCPRIM_400600_NS::detail::gpu)0, (rocprim::ROCPRIM_400600_NS::detail::rep)0>, rocprim::ROCPRIM_400600_NS::detail::default_config_static_selector, (rocprim::ROCPRIM_400600_NS::arch::wavefront::target)1>(rocprim::ROCPRIM_400600_NS::detail::partition_impl<(rocprim::ROCPRIM_400600_NS::detail::partition_subalgo)5, false, rocprim::ROCPRIM_400600_NS::default_config, unsigned long, hipcub::HIPCUB_400600_NS::CountingInputIterator<long, long>, rocprim::ROCPRIM_400600_NS::empty_type*, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, rocprim::ROCPRIM_400600_NS::tuple<long*, rocprim::ROCPRIM_400600_NS::empty_type>, rocprim::ROCPRIM_400600_NS::tuple<rocprim::ROCPRIM_400600_NS::empty_type*, rocprim::ROCPRIM_400600_NS::empty_type*>, rocprim::ROCPRIM_400600_NS::empty_type, int*, rocprim::ROCPRIM_400600_NS::empty_type>(void*, unsigned long&, hipcub::HIPCUB_400600_NS::CountingInputIterator<long, long>, rocprim::ROCPRIM_400600_NS::empty_type*, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, rocprim::ROCPRIM_400600_NS::tuple<long*, rocprim::ROCPRIM_400600_NS::empty_type>, rocprim::ROCPRIM_400600_NS::tuple<rocprim::ROCPRIM_400600_NS::empty_type*, rocprim::ROCPRIM_400600_NS::empty_type*>, int*, unsigned long, rocprim::ROCPRIM_400600_NS::empty_type, ihipStream_t*, bool, rocprim::ROCPRIM_400600_NS::empty_type)::{lambda(auto:1, auto:2)#1}::operator()<std::integral_constant<bool, false>, std::integral_constant<bool, true> >(std::integral_constant<bool, false>, std::integral_constant<bool, true>) const::{lambda(auto:1)#1})",
+   "family": "other",
+   "us_per_step_mean": 4.839,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00014835720834839952
+  },
+  {
+   "kernel": "void sglang::flash_index_k_split_kernel<false, 128l, 64l, 64u, 1u, true, long>(sglang::IndexKSplitParams)",
+   "family": "indexer_logits_q",
+   "us_per_step_mean": 4.699,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0001440649973195142
+  },
+  {
+   "kernel": "_window_gather_kernel",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.6892,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00014376454254749223
+  },
+  {
+   "kernel": "void rocprim::ROCPRIM_400600_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400600_NS::default_config, rocprim::ROCPRIM_400600_NS::detail::reduce_config_selector<bool>, rocprim::ROCPRIM_400600_NS::detail::reduce_impl<true, rocprim::ROCPRIM_400600_NS::default_config, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, int*, int, hipcub::HIPCUB_400600_NS::detail::convert_binary_result_type_wrapper<hipcub::HIPCUB_400600_NS::Sum, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, int> >(void*, unsigned long&, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, int*, int, unsigned long, hipcub::HIPCUB_400600_NS::detail::convert_binary_result_type_wrapper<hipcub::HIPCUB_400600_NS::Sum, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, int>, ihipStream_t*, bool)::{lambda(auto:1)#3}, rocprim::ROCPRIM_400600_NS::detail::comp_target<(rocprim::ROCPRIM_400600_NS::detail::gen)0, (rocprim::ROCPRIM_400600_NS::detail::target_arch)4294967295, (rocprim::ROCPRIM_400600_NS::detail::gpu)0, (rocprim::ROCPRIM_400600_NS::detail::rep)0>, rocprim::ROCPRIM_400600_NS::detail::default_config_static_selector, (rocprim::ROCPRIM_400600_NS::arch::wavefront::target)1>(rocprim::ROCPRIM_400600_NS::detail::reduce_impl<true, rocprim::ROCPRIM_400600_NS::default_config, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, int*, int, hipcub::HIPCUB_400600_NS::detail::convert_binary_result_type_wrapper<hipcub::HIPCUB_400600_NS::Sum, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, int> >(void*, unsigned long&, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, int*, int, unsigned long, hipcub::HIPCUB_400600_NS::detail::convert_binary_result_type_wrapper<hipcub::HIPCUB_400600_NS::Sum, hipcub::HIPCUB_400600_NS::TransformInputIterator<bool, at::native::(anonymous namespace)::NonZeroOp<bool>, bool const*, long>, int>, ihipStream_t*, bool)::{lambda(auto:1)#3})",
+   "family": "other",
+   "us_per_step_mean": 4.64305,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0001423496458404704
+  },
+  {
+   "kernel": "_swa_page_indices_kernel",
+   "family": "other",
+   "us_per_step_mean": 4.641,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00014228679560754744
+  },
+  {
+   "kernel": "_engram_commit_history_kernel",
+   "family": "engram",
+   "us_per_step_mean": 4.621049999999999,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00014167515553593126
+  },
+  {
+   "kernel": "_build_out_tokens_kernel",
+   "family": "other",
+   "us_per_step_mean": 4.5969999999999995,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00014093781499846918
+  },
+  {
+   "kernel": "_candidate_page8_table_kernel",
+   "family": "indexer_topk_select",
+   "us_per_step_mean": 4.5551,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00013965321755482425
+  },
+  {
+   "kernel": "void sglang::flash_c1_decode_kernel<512l, 64l, 8, long, int, (sglang::deepseek_v4::KVLayout)0, false>(sglang::Compress1DecodeParams)",
+   "family": "kv_write_rope_compress",
+   "us_per_step_mean": 4.549,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0001394661997885657
+  },
+  {
+   "kernel": "_low_ratio_compression_metadata_kernel",
+   "family": "kv_write_rope_compress",
+   "us_per_step_mean": 4.547000000000001,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00013940488248815304
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#11}::operator()() const::{lambda(bool, float, float)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#11}::operator()() const::{lambda(bool, float, float)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#11}::operator()() const::{lambda(bool, float, float)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::where_kernel_impl(at::TensorIterator&)::{lambda()#1}::operator()() const::{lambda()#11}::operator()() const::{lambda(bool, float, float)#1} const&)::{lambda(int, bool)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.45905,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00013670845420250688
+  },
+  {
+   "kernel": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_contig<at::native::(anonymous namespace)::OpaqueType<8u>, unsigned int, 2, 128, 1>(at::native::(anonymous namespace)::OpaqueType<8u>*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<8u>, unsigned int, 128, 1>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.423,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00013560320986256893
+  },
+  {
+   "kernel": "_committed_swa_locations",
+   "family": "other",
+   "us_per_step_mean": 4.361,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00013370237354977686
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<long>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<long>, std::array<char*, 3ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.35115,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00013340038584524455
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}, std::array<char*, 2ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.2931,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00013162065120076748
+  },
+  {
+   "kernel": "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespace)::OpaqueType<8u>, unsigned int, 2, 64, 64>(at::native::(anonymous namespace)::OpaqueType<8u>*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<8u>, unsigned int, 64, 64>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.17315,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00012794314610851897
+  },
+  {
+   "kernel": "_fused_correct_drafts_and_bonus_kernel",
+   "family": "other",
+   "us_per_step_mean": 4.1450499999999995,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0001270816380377213
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<int> >(at::TensorIteratorBase&, at::native::CUDAFunctor_add<int> const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<int> >(at::TensorIteratorBase&, at::native::CUDAFunctor_add<int> const&)::{lambda(int, bool)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.13105,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00012665241693483276
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<bool, bool, bool, at::native::logical_or_kernel_cuda(at::TensorIterator&)::{lambda()#2}::operator()() const::{lambda()#9}::operator()() const::{lambda(bool, bool)#1}> >(at::TensorIteratorBase&, at::native::BinaryFunctor<bool, bool, bool, at::native::logical_or_kernel_cuda(at::TensorIterator&)::{lambda()#2}::operator()() const::{lambda()#9}::operator()() const::{lambda(bool, bool)#1}> const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<bool, bool, bool, at::native::logical_or_kernel_cuda(at::TensorIterator&)::{lambda()#2}::operator()() const::{lambda()#9}::operator()() const::{lambda(bool, bool)#1}> >(at::TensorIteratorBase&, at::native::BinaryFunctor<bool, bool, bool, at::native::logical_or_kernel_cuda(at::TensorIterator&)::{lambda()#2}::operator()() const::{lambda()#9}::operator()() const::{lambda(bool, bool)#1}> const&)::{lambda(int, bool)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.12105,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00012634583043276954
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<long, long, long, at::native::minimum_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 3ul> >(int, at::native::BinaryFunctor<long, long, long, at::native::minimum_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long, long)#1}>, std::array<char*, 3ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.09505,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00012554870552740512
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.09315,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0001254904540920131
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.0931,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00012548892115950278
+  },
+  {
+   "kernel": "_sparse_buffers_kernel",
+   "family": "other",
+   "us_per_step_mean": 4.05905,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00012444499411997748
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::launch_clamp_scalar(at::TensorIteratorBase&, c10::Scalar, c10::Scalar, at::native::detail::ClampLimits)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.053,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0001242595092862292
+  },
+  {
+   "kernel": "_candidate_lengths_kernel",
+   "family": "indexer_topk_select",
+   "us_per_step_mean": 4.0089999999999995,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00012291052867715097
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<int, int, bool, at::native::(anonymous namespace)::CompareEqFunctor<int> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<int, int, bool, at::native::(anonymous namespace)::CompareEqFunctor<int> >, std::array<char*, 2ul>)",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 4.0009999999999994,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00012266525947550038
+  },
+  {
+   "kernel": "_finalize_accept_lens_kernel",
+   "family": "sampling_accept_draft_head",
+   "us_per_step_mean": 3.9710499999999995,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00012174703290182098
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#7}::operator()() const::{lambda(float, bool)#1} const&)::{lambda(int, bool)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 3.899,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0001195380771544554
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<long> >(at::TensorIteratorBase&, at::native::CUDAFunctor_add<long> const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<long> >(at::TensorIteratorBase&, at::native::CUDAFunctor_add<long> const&)::{lambda(int, bool)#1})",
+   "family": "elementwise_misc",
+   "us_per_step_mean": 3.8070499999999994,
+   "calls_per_step_mean": 1.0,
+   "share": 0.00011671901426798392
+  },
+  {
+   "kernel": "assign_extend_cache_locs_uniform",
+   "family": "other",
+   "us_per_step_mean": 3.3370000000000006,
+   "calls_per_step_mean": 1.0,
+   "share": 0.0001023079157385016
+  },
+  {
+   "kernel": "void rocprim::ROCPRIM_400600_NS::detail::trampoline_kernel<rocprim::ROCPRIM_400600_NS::default_config, rocprim::ROCPRIM_400600_NS::detail::transform_config_selector<unsigned long, true>, rocprim::ROCPRIM_400600_NS::detail::transform_impl<true, rocprim::ROCPRIM_400600_NS::default_config, rocprim::ROCPRIM_400600_NS::detail::transform_config_selector<unsigned long, true>, unsigned long*, int*, rocprim::ROCPRIM_400600_NS::identity<void> >(unsigned long*, int*, unsigned long, rocprim::ROCPRIM_400600_NS::identity<void>, ihipStream_t*, bool)::{lambda(auto:1)#1}, rocprim::ROCPRIM_400600_NS::detail::comp_target<(rocprim::ROCPRIM_400600_NS::detail::gen)0, (rocprim::ROCPRIM_400600_NS::detail::target_arch)4294967295, (rocprim::ROCPRIM_400600_NS::detail::gpu)0, (rocprim::ROCPRIM_400600_NS::detail::rep)0>, rocprim::ROCPRIM_400600_NS::detail::default_config_static_selector, (rocprim::ROCPRIM_400600_NS::arch::wavefront::target)1>(rocprim::ROCPRIM_400600_NS::detail::transform_impl<true, rocprim::ROCPRIM_400600_NS::default_config, rocprim::ROCPRIM_400600_NS::detail::transform_config_selector<unsigned long, true>, unsigned long*, int*, rocprim::ROCPRIM_400600_NS::identity<void> >(unsigned long*, int*, unsigned long, rocprim::ROCPRIM_400600_NS::identity<void>, ihipStream_t*, bool)::{lambda(auto:1)#1})",
+   "family": "other",
+   "us_per_step_mean": 2.439,
+   "calls_per_step_mean": 1.0,
+   "share": 7.477644785322306e-05
+  },
+  {
+   "kernel": "void rocprim::ROCPRIM_400600_NS::detail::init_lookback_scan_state_kernel<rocprim::ROCPRIM_400600_NS::detail::lookback_scan_state<unsigned long, false, true>, rocprim::ROCPRIM_400600_NS::detail::block_id_wrapper<unsigned int, true> >(rocprim::ROCPRIM_400600_NS::detail::lookback_scan_state<unsigned long, false, true>, unsigned int, rocprim::ROCPRIM_400600_NS::detail::block_id_wrapper<unsigned int, true>, unsigned int, rocprim::ROCPRIM_400600_NS::detail::lookback_scan_state<unsigned long, false, true>::value_type*)",
+   "family": "other",
+   "us_per_step_mean": 2.215,
+   "calls_per_step_mean": 1.0,
+   "share": 6.790891020700658e-05
+  }
+ ]
+}

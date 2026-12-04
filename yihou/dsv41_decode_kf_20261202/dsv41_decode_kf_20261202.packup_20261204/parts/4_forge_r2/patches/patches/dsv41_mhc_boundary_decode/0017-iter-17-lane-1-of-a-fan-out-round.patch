@@ -1,0 +1,70 @@
+From 9c51a1a83b3cffadfd27d81690638df2540019cd Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 23:09:53 +0000
+Subject: [PATCH 17/17] iter-17: lane 1 of a fan-out round
+
+---
+ mhc_decode.py | 19 +++++++++++++++++--
+ 1 file changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index aa515e1..5088464 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -78,6 +78,12 @@ _NORM_FIRST_ADD = ()
+ # locality). At M 6 the order is 0.05 us faster in 8 of 8 runs (aligned or shifted alike; M 12 lost 0.06 us)
+ _K2_XCD_AFFINE = ((6, 1),)
+ _K2_XCD_OFF = 0
++# M taking the row-class XCD grouping (ROW_XCD): the sinkhorn rows' programs congruent mod 8 (one XCD) take a contiguous
++# run of rows instead of every 8th row. Bitwise (a bijection of the rows). Faster in 5 of 5 interleaved runs at M 108
++# (0.15 us), 192 (0.11 us), 120 / 144 / 156 / 180 / 240 (0.03-0.04 us); neutral at M 6..42 / 132 / 168, lost 0.03-0.19
++# us at M 18 / 48..96 (the [slices, M, 32] line partials), with norm tiles first switched off it lost 0.13-0.23 us at
++# M 30..108 (driver, graph replay, MI355X)
++_K2_ROW_XCD = (108, 120, 144, 156, 180, 192, 240)
+ 
+ 
+ def _k2_norm_first(M):
+@@ -293,7 +299,7 @@ def _k2_kernel(
+     SLICES_A: tl.constexpr, SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
+     BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,
+     YSQ_M1, YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
+-    YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0,
++    YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0, ROW_XCD: tl.constexpr = 0,
+ ):
+     """ysq: slice-major [NUM_SLICES, M] (YSQ_TILED 0) or row-block tiled [grid_m, NUM_SLICES, BM] (1), as launch 1
+     reports it. Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+@@ -311,6 +317,11 @@ def _k2_kernel(
+         row = pid
+         t = pid - M
+     if is_row:
++        if ROW_XCD:
++            # rows congruent mod 8 share an XCD (the row class starts at a multiple of 8): give XCD x a contiguous run
++            # of q + (x < r) rows (a bijection on [0, M)), so neighbouring rows' partial lines come from one L2
++            xr = row % 8
++            row = xr * (M // 8) + tl.minimum(xr, M % 8) + row // 8
+         _k2_sinkhorn_row(
+             row, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, M, inv_k, rms_eps,
+             MIX=MIX, HC=HC, NUM_SLICES=NUM_SLICES, SLICES_A=SLICES_A, SLICES_B=SLICES_B, ITERS=ITERS, EPS=EPS,
+@@ -433,14 +444,18 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+     sa, sb = _hb._hc_slice_blocks(_NUM_SLICES)
+     nt = grid_m * (H // bh)
+     xa = _k2_xcd_affine(M) if H == _NUM_SLICES * 64 and nt % 8 == 0 and bh in (64, 128) else 0
++    nf = _k2_norm_first(M)
++    # the row class must start at a multiple of 8 for row % 8 to name its XCD group
++    rx = int(M > 8 and (not nf or nt % 8 == 0) and M in _K2_ROW_XCD)
+     _k2_kernel[(M + grid_m * (H // bh),)](
+         y, norm_weight, ysq, xq, norm, xs,
+         part_mix, part_sq, hc_scale.float(), hc_base.float(), pre_o, post_o, comb_o,
+         M, H, 1.0 / H, 1e-20, 1.0 / (HC * H), 1e-20, grid_m,
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+-        BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa, NORM_FIRST=_k2_norm_first(M),
++        BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa, NORM_FIRST=nf,
+         **_k2_flags(M, ysq_layout), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa, XCD_OFF=_K2_XCD_OFF if xa else 0,
++        ROW_XCD=rx,
+         num_warps=_K2_WARPS,
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+-- 
+2.43.0
+

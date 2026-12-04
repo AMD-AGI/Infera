@@ -1,0 +1,18 @@
+--- /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/nightly/s3_pd_lib8.sh	2026-12-01 12:17:43.000000000 +0000
++++ /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/e2e_kfov5/s3_pd_lib8_kfov5.sh	2026-12-04 03:50:29.212624300 +0000
+@@ -1,4 +1,5 @@
+ #!/bin/bash
++# s3_pd_lib8_kfov5.sh (2026-12-04) = NFS ws/scripts/sgl/s3_pd_lib8.sh + PD_D_VOLS (decode-only mounts). Nothing else changed.
+ # lib4 (2026-11-30 10:40Z) = lib3 779501bd + PD_RT_PPOL: router prefill policy (default cache_aware). Reason: router prefill load = request lifetime (pd_router.rs:1307), cache_aware fallback blind to P backlog.
+ # lib5 (20:20Z) = lib4 74247a48 + PD_RT_DPOL: router decode policy (default round_robin). power_of_two balances D dp ranks by polled tokens.
+ # lib6 (2026-12-01 00:15Z) = lib5 e031d951 + PD_RT_ENV: env prefix for the router process (e.g. SGLANG_ROUTER_P2C_LOAD_METRIC=least_requests).
+@@ -175,6 +176,9 @@
+   # PD_VOLS: extra read-only bind mounts for every engine container, "src:dst src2:dst2" (e.g. a tuned aiter fmoe CSV into
+   # sglang/srt/utils/aiter_tuned_configs/fmoe/, research/aiter_moe_tuning.md 5B)
+   local v; for v in ${PD_VOLS:-}; do D+=(-v "$v:ro"); done
++  # kfov5 (2026-12-04, dsv41 decode KF e2e): decode-only read-only bind mounts (overlay5 dir, topk .so dir, the .pth that
++  # activates overlay5 in every python process of the D container incl. the scheduler ranks SGLang spawns with a reduced env)
++  [ "$role" = decode ] && for v in ${PD_D_VOLS:-}; do D+=(-v "$v:ro"); done
+   # lib8 (2026-12-01 12:05Z): SGLang 1.0 (nightly) stops at startup on env vars in environ.py REMOVED_ENVS. PD_SGL10=1 drops the
+   # Engram host-table envs (SGLANG_ENABLE_DSV41_ENGRAM_HOST_TABLE, SGLANG_DSV41_ENGRAM_HOST_TABLE_LAYOUT) and passes
+   # --engram-config PD_ENGRAM_CFG instead (default {"placement": "cpu"} = host table, per-rank copy as our P/D_ENV_ADD per_rank).

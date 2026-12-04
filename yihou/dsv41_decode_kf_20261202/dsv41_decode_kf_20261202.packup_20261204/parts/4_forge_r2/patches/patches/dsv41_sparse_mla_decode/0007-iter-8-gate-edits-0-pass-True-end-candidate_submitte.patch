@@ -1,0 +1,36 @@
+From 7c59eef27065776c35e14a0da638915865c48df8 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 19:37:10 +0000
+Subject: [PATCH 7/7] iter-8: [gate edits=0 pass=True end=candidate_submitted
+ turns=47 mean_case_speed
+
+---
+ sparse_mla_decode.py | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/sparse_mla_decode.py b/sparse_mla_decode.py
+index ea76eef..fadf820 100644
+--- a/sparse_mla_decode.py
++++ b/sparse_mla_decode.py
+@@ -81,14 +81,14 @@ _SPLIT_PLAN = {
+ 
+ # Query rows -> tiles per program for the row-crossing split (ROW_CROSS): every row's 2 SWA + 8 top-k
+ # tiles in one row-major list, cut into ceil(10 T / L) runs of ~L tiles that may span two rows (a row cut by
+-# program boundaries merges its pieces in the launch). Raced per T: 7- and 8-tile runs (T156-T192) were level or
+-# slower than one 64-head program per row.
+-_ROW_CROSS = {132: 6, 144: 6}
++# program boundaries merges its pieces in the launch). Raced per T: 7-tile runs ~1% faster at T156/T168,
++# 8-tile runs at T192 slower than one 64-head program per row.
++_ROW_CROSS = {132: 6, 144: 6, 156: 7, 168: 7}
+ 
+ # Rows whose launch takes the uniform-row widths as constants (no indptr loads). Raced per T:
+ # faster at the 16-head rows and T24-T36 and on ROW_CROSS; slower at T42-T120 and T156-T240,
+ # where the constant widths change the walk's code (also as runtime widths).
+-_UNIFORM_ROWS = frozenset((6, 12, 18, 24, 30, 36, 132, 144))
++_UNIFORM_ROWS = frozenset((6, 12, 18, 24, 30, 36, 132, 144, 156, 168))
+ 
+ 
+ def _uniform_indptr(n, width, device):
+-- 
+2.43.0
+

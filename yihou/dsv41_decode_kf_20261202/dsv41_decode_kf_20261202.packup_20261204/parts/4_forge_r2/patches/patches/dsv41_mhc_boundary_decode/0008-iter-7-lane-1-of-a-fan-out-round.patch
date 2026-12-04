@@ -1,0 +1,312 @@
+From 84ea1c0940e57710659175ea5347fa572b3ea51b Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 19:10:51 +0000
+Subject: [PATCH 08/17] iter-7: lane 1 of a fan-out round
+
+---
+ mhc_decode.py                                 |  34 ++++--
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 110 ++++++++++++++----
+ 2 files changed, 114 insertions(+), 30 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 4f580eb..89e863d 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -10,7 +10,8 @@ rms_eps 1e-20, hc_eps 1e-6, norm eps 1e-20. Two launches: _hc_boundary_partial_k
+ copy per wave, at M <= 12; to M 192 a Gluon kernel with hc_fn DMA'd to LDS behind the activation loads, so the
+ hc_post VALU overlaps the DMA (16-, 32-, 64-row CTAs by M); past it 64-row blocks + 16-row tail blocks in one grid to
+ M 240, the Triton kernel past that; residual_out, y, the
+-[80 slices, M, 24] partials and the [80, M] slice sums of bf16(y)^2) and _k2_kernel (one program per row for the
++[80 slices, M, 24] partials (or 32-float lines carrying the slice sums of squares, see _k2_sinkhorn_row) and the
++[80, M] slice sums of bf16(y)^2) and _k2_kernel (one program per row for the
+ reduce + sinkhorn, then norm + MXFP8 tiles whose rstd comes from the slice sums, so y is read once). Editable: this
+ file and, in this checkout, sglang/kernels/ops/layernorm/mhc_boundary_hip.py and
+ sglang/kernels/ops/layernorm/rmsnorm_fake_quant_amd_gfx95.py. M = 6..240 decode verify rows. A fused single launch is
+@@ -114,11 +115,12 @@ def _colsum16(x):
+ def _k2_sinkhorn_row(
+     row, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, m, inv_k, rms_eps,
+     MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_A: tl.constexpr,
+-    SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
++    SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr, PM_LINE: tl.constexpr = 0,
+ ):
+     """_hb._hc_mix_reduce_sinkhorn_row with every partial load issued before the first reduce: the partials are
+     fresh from launch 1 (another XCD's L2), so each load phase is a full round trip. Same tensors; the slice sums
+-    run in a different fixed order (SLICES_A / SLICES_B are unused here)."""
++    run in a different fixed order (SLICES_A / SLICES_B are unused here). PM_LINE 1 / 2: the partials are [M, slices, 32]
++    / [slices, M, 32] lines with the slice sum of squares in column MIX, so a row reads 80 whole lines."""
+     j = tl.arange(0, HC)
+     jj = j[:, None]
+     kk = j[None, :]
+@@ -138,11 +140,19 @@ def _k2_sinkhorn_row(
+     acc_sq = tl.zeros([SG], tl.float32)
+     for i in tl.static_range(SPL):
+         s = sg * SPL + i
+-        off = (s * m + row) * MIX
++        if PM_LINE == 1:
++            off = (row * NUM_SLICES + s) * 32
++        elif PM_LINE == 2:
++            off = (s * m + row) * 32
++        else:
++            off = (s * m + row) * MIX
+         acc_pre += tl.load(part_mix_ptr + off[:, None] + j[None, :])
+         acc_post += tl.load(part_mix_ptr + off[:, None] + HC + j[None, :])
+         acc_comb += tl.load(part_mix_ptr + off[:, None] + 2 * HC + c16[None, :])
+-        acc_sq += tl.load(part_sq_ptr + s * m + row)
++        if PM_LINE:
++            acc_sq += tl.load(part_mix_ptr + off + MIX)
++        else:
++            acc_sq += tl.load(part_sq_ptr + s * m + row)
+     # the scale / base loads after the partial loads (issued ahead of them: 0.05-0.15 us slower at every M)
+     s0 = tl.load(scale_ptr + 0)
+     s1 = tl.load(scale_ptr + 1)
+@@ -183,7 +193,7 @@ def _k2_kernel(
+     MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_PAD: tl.constexpr,
+     SLICES_A: tl.constexpr, SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
+     BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,
+-    YSQ_M1, YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "",
++    YSQ_M1, YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
+ ):
+     """Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+     (hidden slice fastest): rstd from the [NUM_SLICES, BM] slice sums of squares in a fixed order, the bf16 norm
+@@ -203,7 +213,7 @@ def _k2_kernel(
+         _k2_sinkhorn_row(
+             row, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, M, inv_k, rms_eps,
+             MIX=MIX, HC=HC, NUM_SLICES=NUM_SLICES, SLICES_A=SLICES_A, SLICES_B=SLICES_B, ITERS=ITERS, EPS=EPS,
+-            REP=REP,
++            REP=REP, PM_LINE=PM_LINE,
+         )
+     else:
+         if XCD_REMAP:
+@@ -266,7 +276,13 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+     ysq = torch.empty((_NUM_SLICES, M), dtype=torch.float32, device=dev)
+     part_mix, part_sq = _hb._hc_boundary_partials(
+         x, residual, post.contiguous().float(), comb.contiguous().float(), pre_prev.contiguous(), hc_fn,
+-        res_out, y, hc_mult=HC, ysq=ysq)
++        res_out, y, hc_mult=HC, ysq=ysq, pm_line=True)
++    # launch 1 returns either the [slices, M, MIX] partials + [slices, M] sums, or (K-split / persist,
++    # _hb._HC_BOUNDARY_PM_LINE) 32-float lines with the sums in column MIX and an empty part_sq whose rank names the
++    # layout (1 [M, slices, 32], 2 [slices, M, 32]): decided from the shapes alone (graph-capture safe)
++    pm_line = part_sq.dim() if part_mix.dim() == 3 and part_mix.shape[-1] == 32 and part_sq.numel() == 0 else 0
++    if pm_line:
++        part_sq = part_mix
+     pre_o = torch.empty((M, HC), dtype=torch.float32, device=dev)
+     post_o = torch.empty((M, HC), dtype=torch.float32, device=dev)
+     comb_o = torch.empty((M, HC, HC), dtype=torch.float32, device=dev)
+@@ -290,7 +306,7 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+         BM=bm, BH=bh, XCD_REMAP=(grid_m * (H // bh)) % 8 == 0, NORM_FIRST=_NORM_FIRST_LO < M <= _NORM_FIRST_HI and M not in _NORM_FIRST_SKIP,
+-        **_k2_flags(M), OUT_CACHE=_k2_out_cache(M), num_warps=_K2_WARPS,
++        **_k2_flags(M), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, num_warps=_K2_WARPS,
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+ 
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 77e4d3f..8ee6796 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1185,6 +1185,7 @@ def _hc_boundary_partial_kernel_gl_persist(
+     RO_CACHE: gl.constexpr = "",
+     Y_CACHE: gl.constexpr = "",
+     YSQ_CACHE: gl.constexpr = "",
++    PM_LINE: gl.constexpr = 0,
+ ):
+     """The rows kernel (_hc_boundary_partial_kernel_gl_rows, same arithmetic and folds, bitwise the same outputs)
+     with one load phase per CTA: the CTA's four fp32 hc_fn tiles go straight to LDS by DMA ([HC * MIX_PAD, BLOCK_K],
+@@ -1214,8 +1215,19 @@ def _hc_boundary_partial_kernel_gl_persist(
+     pre_prev_ptr += r0_64 * HC
+     w_ptr += col0
+     sl = pid_t * M + row0
+-    part_mix_ptr += sl.to(gl.int64) * MIX
+-    part_sq_ptr += sl
++    if PM_LINE == 1:
++        # row-major [M, slices, MIX_PAD] lines: part_mix in columns 0..MIX-1, part_sq in column MIX of the same line
++        part_mix_ptr += (r0_64 * gl.num_programs(0) + pid_t) * MIX_PAD
++        part_sq_ptr = part_mix_ptr + MIX
++        lstride = gl.num_programs(0) * MIX_PAD
++    elif PM_LINE == 2:
++        # slice-major [slices, M, MIX_PAD] lines
++        part_mix_ptr += sl.to(gl.int64) * MIX_PAD
++        part_sq_ptr = part_mix_ptr + MIX
++        lstride = MIX_PAD
++    else:
++        part_mix_ptr += sl.to(gl.int64) * MIX
++        part_sq_ptr += sl
+     ysq_ptr += sl
+     # hc_fn: LDS row r = k * MIX_PAD + n, 16-byte chunk c holds global chunk c ^ (r % 16)
+     w_s = gl.allocate_shared_memory(gl.float32, [HC * MIX_PAD, BLOCK_K], sw_l)
+@@ -1320,12 +1332,17 @@ def _hc_boundary_partial_kernel_gl_persist(
+         gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm)
+     else:
+         gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm, cache=YSQ_CACHE)
+-    gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)
+     om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))
+     on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))
+     acc = (a0 + a1) + (a2 + a3)
+-    gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :],
+-                              mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])
++    if PM_LINE:
++        gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr * lstride, mask=rm)
++        gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * lstride + on[None, :],
++                                  mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])
++    else:
++        gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)
++        gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :],
++                                  mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])
+ 
+ 
+ @gluon.jit
+@@ -1385,6 +1402,7 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+     RO_CACHE: gl.constexpr = "",
+     Y_CACHE: gl.constexpr = "",
+     YSQ_CACHE: gl.constexpr = "",
++    PM_LINE: gl.constexpr = 0,
+ ):
+     """_hc_boundary_partial_kernel_gl_persist (ORDER 1, per-wave split) with the 64-wide hidden slice split over two
+     wave groups: wave (kh, i) owns rows 16 i.. and hidden columns 32 kh.. of the slice (a rank-3 [2, NW, 1] MFMA, the
+@@ -1417,7 +1435,16 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+     pre_prev_ptr += r0_64 * HC
+     w_ptr += col0
+     sl = pid_t * M + row0
+-    part_mix_ptr += sl.to(gl.int64) * MIX
++    if PM_LINE == 1:
++        # row-major [M, slices, MIX_PAD] lines: part_mix in columns 0..MIX-1, part_sq in column MIX
++        part_mix_ptr += (r0_64 * gl.num_programs(0) + pid_t) * MIX_PAD
++        lstride = gl.num_programs(0) * MIX_PAD
++    elif PM_LINE == 2:
++        # slice-major [slices, M, MIX_PAD] lines
++        part_mix_ptr += sl.to(gl.int64) * MIX_PAD
++        lstride = MIX_PAD
++    else:
++        part_mix_ptr += sl.to(gl.int64) * MIX
+     part_sq_ptr += sl
+     ysq_ptr += sl
+     # hc_fn: LDS [2, HC * MIX_PAD, KH]; flat row R = kh * WR + k * MIX_PAD + n, 16-byte chunk c holds global chunk
+@@ -1510,9 +1537,16 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+         om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, c_l))
+         on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, c_l))
+         rm2 = (row0 + om < M)[:, None]
+-        gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :], mask=rm2 & (on < MIX)[None, :])
+         z2 = on[None, :] * 0
+-        gl.amd.cdna4.buffer_store(acc, part_sq_ptr, om[:, None] + z2, mask=rm2 & (on == MIX)[None, :])
++        if PM_LINE:
++            gl.static_assert(PACK == 2)
++            # one full 128-byte line per (row, slice); columns MIX + 1.. are never read
++            gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * lstride + on[None, :],
++                                      mask=rm2 & (on >= 0)[None, :])
++        else:
++            gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :],
++                                      mask=rm2 & (on < MIX)[None, :])
++            gl.amd.cdna4.buffer_store(acc, part_sq_ptr, om[:, None] + z2, mask=rm2 & (on == MIX)[None, :])
+         if YSQ_CACHE == "":
+             gl.amd.cdna4.buffer_store(acc, ysq_ptr, om[:, None] + z2, mask=rm2 & (on == MIX + 1)[None, :])
+         else:
+@@ -1941,6 +1975,23 @@ _HC_BOUNDARY_GL_KSPLIT_CFG = ((12, 0), (48, 1), (96, 2))
+ # accumulator's padding columns MIX / MIX + 1 and one gl.sum (9), 2 packed, through one [2, BLOCK_M, MIX_PAD] LDS
+ # buffer read back 4 columns per lane over all waves (3). Bitwise the same outputs.
+ _HC_BOUNDARY_GL_KSPLIT_PACK = 2
++# part_mix layout of the K-split / persist kernels per M bucket ((max M, mode), ...), first match wins, past the
++# table 0: 0 [slices, M, MIX] + a separate [slices, M] part_sq; 1 row-major [M, slices, MIX_PAD] and 2 slice-major
++# [slices, M, MIX_PAD] full 128-byte lines with part_sq in column MIX (K-split: one full-line store, no masked part_sq
++# store), so launch 2's coefficient row reads 80 whole lines instead of 80 96-byte pieces + 80 scattered words.
++# Bitwise the same outputs (all 8, M12..240). MI355X, whole call, driver graph replay, 3 interleaved runs per arm (us,
++# mode 1 / mode 2 against 0): M18 -0.01 / -0.04, M24 -0.02 / -0.08, M30 +0.03 / 0.00, M36 +0.05 / -0.02, M42 +0.05 /
++# +0.03, M48 -0.05 / -0.15, M60 -0.12 / -0.14, M72 -0.22 / -0.27, M84 -0.25 / -0.23, M96 -0.23 / -0.30 (K-split);
++# M108 0.00 / +0.13, M120 -0.10 / +0.08, M132 -0.02 / +0.17, M144 -0.02 / +0.12, M156 -0.07 / +0.14, M168 -0.15 /
++# +0.02, M180 -0.16 / +0.06, M192 -0.15 / -0.15 (persist). M30-42 and M108: 5 runs, kept 0.
++_HC_BOUNDARY_PM_LINE = ((12, 0), (24, 2), (42, 0), (96, 2), (108, 0), (192, 1))
++
++
++def _hc_pm_line(m: int) -> int:
++    for max_m, on in _HC_BOUNDARY_PM_LINE:
++        if m <= max_m:
++            return on
++    return 0
+ 
+ 
+ def _gl_ksplit_nw(m: int):
+@@ -2054,18 +2105,38 @@ def _hc_boundary_partials(
+     hc_mult: int,
+     prefill: Optional[bool] = None,
+     ysq: Optional[torch.Tensor] = None,
++    pm_line: bool = False,
+ ) -> Tuple[torch.Tensor, torch.Tensor]:
+     """The boundary's first launch: writes residual_out / y when given
+     and returns the [slices, M, MIX] mixing partials and [slices, M] row
+-    sums of squares. prefill forces a regime (tests); None selects by M."""
++    sums of squares. prefill forces a regime (tests); None selects by M. pm_line (the caller reads either layout):
++    where the K-split kernel runs and _HC_BOUNDARY_PM_LINE allows it, part_mix comes back as [M, slices, MIX_PAD]
++    full lines with part_sq in column MIX, and part_sq as an empty tensor."""
+     m, _, h = residual.shape
+     mix = hc_fn.shape[0]
+     dev = residual.device
+     has_post = x is not None
+     has_combine = pre_prev is not None
+     num_slices = h // _HC_BOUNDARY_BLOCK_K
+-    part_mix = torch.empty((num_slices, m, mix), dtype=torch.float32, device=dev)
+-    part_sq = torch.empty((num_slices, m), dtype=torch.float32, device=dev)
++    mix_pad = max(16, triton.next_power_of_2(mix))
++    gluon = _HC_BOUNDARY_GLUON and has_post and has_combine and ysq is not None and hc_mult == 4
++    ks = _gl_ksplit_nw(m) if gluon and m > 0 and not prefill else 0
++    ks_ok = bool(ks and mix_pad == 32 and mix < mix_pad
++                 and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0)
++    route = _gl_route(m) if gluon else None
++    ps_ok = bool(not ks_ok and route == "persist" and mix_pad == 32 and mix < mix_pad and _gl_persist_cfg(m) is not None
++                 and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0)
++    line = (pm_line and _hc_pm_line(m)
++            and ((ks_ok and _HC_BOUNDARY_GL_KSPLIT_PACK == 2) or ps_ok))
++    line = _hc_pm_line(m) if line else 0
++    if line:
++        # the layout is told by part_sq's rank (an empty tensor): 1 row-major, 2 slice-major
++        part_mix = torch.empty((m, num_slices, mix_pad) if line == 1 else (num_slices, m, mix_pad),
++                               dtype=torch.float32, device=dev)
++        part_sq = torch.empty((0,) * line, dtype=torch.float32, device=dev)
++    else:
++        part_mix = torch.empty((num_slices, m, mix), dtype=torch.float32, device=dev)
++        part_sq = torch.empty((num_slices, m), dtype=torch.float32, device=dev)
+     if m == 0:
+         return part_mix, part_sq
+     if prefill is None:
+@@ -2091,21 +2162,17 @@ def _hc_boundary_partials(
+             ctas,
+         )
+         return part_mix, part_sq
+-    mix_pad = max(16, triton.next_power_of_2(mix))
+     # Gluon launch 1: the K-split kernel where _HC_BOUNDARY_GL_KSPLIT_CFG routes M, else by _HC_BOUNDARY_GL_ROUTE: the 4-wave 16-row kernel at small M, the 32-row persist / rows kernels
+     # (one load phase, hc_fn by DMA) up to M96 and persist (64-row CTAs) to M192, each while its grid fits one dispatch
+     # round; past them the Triton kernel. The persist and rows outputs are bitwise the same; a row's part_mix /
+     # part_sq / y / ysq bits differ between them and the 16-row kernel and the Triton kernel (each deterministic).
+-    gluon = _HC_BOUNDARY_GLUON and has_post and has_combine and ysq is not None and hc_mult == 4
+-    route = _gl_route(m) if gluon else None
+-    ks = _gl_ksplit_nw(m) if gluon else 0
+-    if (ks and mix_pad == 32
+-            and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0):
++    if ks and mix_pad == 32 and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0:
+         _hc_boundary_partial_kernel_gl_ksplit[(num_slices, triton.cdiv(m, 16 * ks))](
+-            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
++            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix,
++            part_mix if line else part_sq, ysq,
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=ks,
+-            PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), num_warps=2 * ks, enable_fp_fusion=False,
++            PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, num_warps=2 * ks, enable_fp_fusion=False,
+         )
+         return part_mix, part_sq
+     if (route == "persist" and mix_pad == 32 and _gl_persist_cfg(m) is not None
+@@ -2113,10 +2180,11 @@ def _hc_boundary_partials(
+             and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0):
+         nw, wn, shared = _gl_persist_cfg(m)
+         _hc_boundary_partial_kernel_gl_persist[(num_slices, triton.cdiv(m, 16 * nw))](
+-            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
++            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix,
++            part_mix if line else part_sq, ysq,
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
+-            SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), num_warps=nw * wn,
++            SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, num_warps=nw * wn,
+             enable_fp_fusion=(nw, wn, shared) in _HC_BOUNDARY_GL_PERSIST_FMA,
+         )
+         return part_mix, part_sq
+-- 
+2.43.0
+

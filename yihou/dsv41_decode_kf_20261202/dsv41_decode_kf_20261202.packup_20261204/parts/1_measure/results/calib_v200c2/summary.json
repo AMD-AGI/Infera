@@ -1,0 +1,117 @@
+{
+ "config": "calibprof-dsv41-d-c320.json",
+ "expected_ranks": 4,
+ "ranks": 4,
+ "rank_pids": [
+  31326,
+  31327,
+  31328,
+  31329
+ ],
+ "configured_verify_steps": 20,
+ "min_verify_steps": 20,
+ "unattributed_total": 0,
+ "causality_violations_total": 0,
+ "missing_symbol_total": 0,
+ "worst_unattributed_or_other_frac": 0.016879570617571032,
+ "provisional": false,
+ "smoke_window_pass": 1,
+ "per_rank": [
+  {
+   "pid": 31326,
+   "tp_rank": null,
+   "window_ms": 775.826647,
+   "dispatches_in_window": 34238,
+   "unattributed_no_api": 0,
+   "unattributed_ms": 0,
+   "other_ms": 9.726368,
+   "unassigned_frac_of_verify": 0.01444263285139198,
+   "verify_steps": 20,
+   "verify_bs_median": 37.0,
+   "verify_gpu_span_ms_per_step": 33.542052,
+   "verify_kernel_ms_per_step": 33.67242005000001,
+   "verify_buckets_ms_per_step": {
+    "dense_gemm": 9.085929699999967,
+    "misc": 7.191041299999983,
+    "moe_mxfp4": 6.963083550000002,
+    "allreduce": 6.852736349999994,
+    "norm_rope_elem": 2.945872799999997,
+    "moe_router": 0.5944997500000002,
+    "attn_other": 0.039256599999999996
+   },
+   "draft_kernel_ms_per_step": 2.6950455
+  },
+  {
+   "pid": 31327,
+   "tp_rank": null,
+   "window_ms": 776.236564,
+   "dispatches_in_window": 34391,
+   "unattributed_no_api": 0,
+   "unattributed_ms": 0,
+   "other_ms": 10.892266,
+   "unassigned_frac_of_verify": 0.016191601993670295,
+   "verify_steps": 20,
+   "verify_bs_median": 38.0,
+   "verify_gpu_span_ms_per_step": 33.507411000000005,
+   "verify_kernel_ms_per_step": 33.635541450000005,
+   "verify_buckets_ms_per_step": {
+    "dense_gemm": 8.928764149999974,
+    "misc": 7.350058199999999,
+    "allreduce": 6.9506769499999965,
+    "moe_mxfp4": 6.829641900000006,
+    "norm_rope_elem": 2.944894100000006,
+    "moe_router": 0.5921735500000018,
+    "attn_other": 0.03933259999999999
+   },
+   "draft_kernel_ms_per_step": 2.72782175
+  },
+  {
+   "pid": 31328,
+   "tp_rank": null,
+   "window_ms": 768.590396,
+   "dispatches_in_window": 34420,
+   "unattributed_no_api": 0,
+   "unattributed_ms": 0,
+   "other_ms": 11.355307,
+   "unassigned_frac_of_verify": 0.016879570617571032,
+   "verify_steps": 20,
+   "verify_bs_median": 36.0,
+   "verify_gpu_span_ms_per_step": 33.528281,
+   "verify_kernel_ms_per_step": 33.63624364999999,
+   "verify_buckets_ms_per_step": {
+    "dense_gemm": 9.083427049999974,
+    "misc": 7.363554650000052,
+    "moe_mxfp4": 6.996744,
+    "allreduce": 6.553714299999998,
+    "norm_rope_elem": 2.995804849999998,
+    "moe_router": 0.6036163500000005,
+    "attn_other": 0.039382450000000006
+   },
+   "draft_kernel_ms_per_step": 2.6809932
+  },
+  {
+   "pid": 31329,
+   "tp_rank": null,
+   "window_ms": 768.708865,
+   "dispatches_in_window": 34415,
+   "unattributed_no_api": 0,
+   "unattributed_ms": 0,
+   "other_ms": 10.987425,
+   "unassigned_frac_of_verify": 0.01632399889134219,
+   "verify_steps": 20,
+   "verify_bs_median": 36.0,
+   "verify_gpu_span_ms_per_step": 33.544741,
+   "verify_kernel_ms_per_step": 33.65420775000001,
+   "verify_buckets_ms_per_step": {
+    "dense_gemm": 9.033491849999967,
+    "misc": 7.343769600000016,
+    "moe_mxfp4": 6.876763199999997,
+    "allreduce": 6.817108649999999,
+    "norm_rope_elem": 2.9510848499999947,
+    "moe_router": 0.5928591999999988,
+    "attn_other": 0.039130399999999996
+   },
+   "draft_kernel_ms_per_step": 2.67855515
+  }
+ ]
+}

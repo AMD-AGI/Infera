@@ -1,0 +1,12 @@
+711a545 2026-12-03 13:28:20 +0000 iter-13: lane 3 of a fan-out round
+84a287a 2026-12-03 12:49:23 +0000 iter-12: lane 3 of a fan-out round
+1c6b63a 2026-12-03 12:48:01 +0000 iter-11: lane 1 of a fan-out round
+3c7b36c 2026-12-03 11:41:50 +0000 iter-10: lane 3 of a fan-out round
+d5cee1b 2026-12-03 11:40:21 +0000 iter-9: lane 1 of a fan-out round
+aecdb41 2026-12-03 10:33:29 +0000 iter-8: [gate edits=0 pass=True end=candidate_submitted turns=45 mean_case_speed
+a9c8ab6 2026-12-03 09:15:34 +0000 iter-7: [gate edits=0 pass=True end=candidate_submitted turns=37 mean_case_speed
+8b15778 2026-12-03 08:52:13 +0000 iter-6: lane 2 of a fan-out round
+5bb3133 2026-12-03 08:21:58 +0000 iter-4: lane 2 of a fan-out round
+3f896e5 2026-12-03 07:57:18 +0000 iter-3: lane 1 of a fan-out round
+99cb7c5 2026-12-03 07:25:12 +0000 iter-2: lane 2 of a fan-out round
+5ad5e7f 2026-12-03 07:02:57 +0000 iter-1: lane 1 of a fan-out round

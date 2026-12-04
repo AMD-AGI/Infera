@@ -1,0 +1,179 @@
+From 5bb313315025ca1cdc3148c989c07b258dc68d7d Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 08:21:58 +0000
+Subject: [PATCH 04/12] iter-4: lane 2 of a fan-out round
+
+---
+ .../gfx950/attention/sparse_mla.py            | 46 ++++++++++++++-----
+ .../ops/triton/attention/pa_decode_sparse.py  |  8 +++-
+ sparse_mla_decode.py                          | 25 +++++-----
+ 3 files changed, 55 insertions(+), 24 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index 69f9d19..c107ce9 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -2589,12 +2589,28 @@ def _sparse_mla(
+     # skips them, so their part_acc never has to be written. Programs past
+     # num_splits, which pad the launch, leave the same way.
+     if ADAPTIVE_SPLITS:
++        # Even tile split: the row's main + extra tiles, counted as one list,
++        # are dealt in contiguous runs of floor/ceil(N / W) tiles per split, so
++        # the longest split is ceil(N / W) tiles at every split count.
+         m_tiles = (main_len + BLOCK_K - 1) // BLOCK_K
+-        e_tiles = (extra_len + BLOCK_K - 1) // BLOCK_K
+-        work_splits = gl.minimum(
+-            gl.maximum(gl.maximum(m_tiles, e_tiles), 1), num_splits
+-        )
+-        main_splits = gl.minimum(gl.maximum(m_tiles, 1), work_splits)
++        if HAS_EXTRA:
++            e_tiles = (extra_len + BLOCK_K - 1) // BLOCK_K
++        else:
++            e_tiles = 0
++        n_tiles = m_tiles + e_tiles
++        work_splits = gl.minimum(gl.maximum(n_tiles, 1), num_splits)
++        main_splits = work_splits
++        if ADAPTIVE_SPLITS == 2:
++            # Ceil-sized runs at the highest split ids: the split holding the
++            # SWA tiles (two segments, two pipeline fills) gets the short run.
++            g0 = (split_id * n_tiles) // work_splits
++            g1 = ((split_id + 1) * n_tiles) // work_splits
++        else:
++            # Ceil-sized runs at the lowest split ids (dispatched first).
++            q_t = n_tiles // work_splits
++            r_t = n_tiles - q_t * work_splits
++            g0 = split_id * q_t + gl.minimum(split_id, r_t)
++            g1 = g0 + q_t + (split_id < r_t).to(gl.int32)
+         if split_id >= work_splits:
+             pm_base = query_idx * pm_stride0 + split_id * pm_stride_s
+             gl.amd.cdna4.buffer_store(
+@@ -2636,9 +2652,13 @@ def _sparse_mla(
+         main_num_rows,
+         main_start,
+     )
+-    main_chunk = (main_len + main_splits - 1) // main_splits
+-    main_lo = gl.minimum(split_id * main_chunk, main_len)
+-    main_hi = gl.minimum(main_lo + main_chunk, main_len)
++    if ADAPTIVE_SPLITS:
++        main_lo = gl.minimum(gl.minimum(g0, m_tiles) * BLOCK_K, main_len)
++        main_hi = gl.minimum(gl.minimum(g1, m_tiles) * BLOCK_K, main_len)
++    else:
++        main_chunk = (main_len + main_splits - 1) // main_splits
++        main_lo = gl.minimum(split_id * main_chunk, main_len)
++        main_hi = gl.minimum(main_lo + main_chunk, main_len)
+     m_i, l_i, acc = _segment(
+         cfg,
+         main_seg,
+@@ -2674,9 +2694,13 @@ def _sparse_mla(
+             extra_num_rows,
+             extra_start,
+         )
+-        extra_chunk = (extra_len + work_splits - 1) // work_splits
+-        extra_lo = split_id * extra_chunk
+-        extra_hi = gl.minimum(extra_lo + extra_chunk, extra_len)
++        if ADAPTIVE_SPLITS:
++            extra_lo = gl.minimum(gl.maximum(g0 - m_tiles, 0) * BLOCK_K, extra_len)
++            extra_hi = gl.minimum(gl.maximum(g1 - m_tiles, 0) * BLOCK_K, extra_len)
++        else:
++            extra_chunk = (extra_len + work_splits - 1) // work_splits
++            extra_lo = split_id * extra_chunk
++            extra_hi = gl.minimum(extra_lo + extra_chunk, extra_len)
+         m_i, l_i, acc = _segment(
+             cfg,
+             extra_seg,
+diff --git a/aiter/ops/triton/attention/pa_decode_sparse.py b/aiter/ops/triton/attention/pa_decode_sparse.py
+index 977a55f..5250b54 100644
+--- a/aiter/ops/triton/attention/pa_decode_sparse.py
++++ b/aiter/ops/triton/attention/pa_decode_sparse.py
+@@ -114,6 +114,7 @@ def pa_decode_sparse(
+     inv_rope_cos_sin_cache: torch.Tensor | None = None,
+     out_mxfp8: tuple[torch.Tensor, torch.Tensor] | None = None,
+     gfx950_block_m: int | None = None,
++    gfx950_split_long_last: bool = False,
+ ) -> torch.Tensor:
+     """Sparse paged-decode attention with split-K + widened BLOCK_H.
+ 
+@@ -385,6 +386,7 @@ def pa_decode_sparse(
+                 inv_rope_cos_sin_cache=inv_rope_cos_sin_cache,
+                 out_mxfp8=out_mxfp8,
+                 block_m=gfx950_block_m,
++                split_long_last=gfx950_split_long_last,
+             )
+ 
+     assert extra_cache is None and extra_indices is None and extra_indptr is None, (
+@@ -758,6 +760,7 @@ def _pa_decode_sparse_gfx950_gluon(
+     inv_rope_cos_sin_cache=None,
+     out_mxfp8=None,
+     block_m=None,
++    split_long_last=False,
+ ):
+     """Merged gfx950 gluon DSv4 sparse-MLA decode driver. Format from cache.ndim:
+     3D [nb, block, 584] -> packed fp8_dsv4_mla (uint8: 448 NoPE fp8 e4m3 OCP +
+@@ -1002,6 +1005,9 @@ def _pa_decode_sparse_gfx950_gluon(
+     # Per-query split count decided in-kernel; only meaningful when there is more
+     # than one split to give back.
+     adaptive_splits = num_splits > 1
++    # Attention kernel: 1 = ceil-sized tile runs at the lowest split ids,
++    # 2 = at the highest (the SWA-holding split gets the short run).
++    adaptive_mode = (2 if split_long_last else 1) if adaptive_splits else 0
+ 
+     # dsv4 dequant: the scaled upcast if this Triton has it, else inline asm.
+     deq = "upcast" if _HAS_SCALED_UPCAST else "asm"
+@@ -1092,7 +1098,7 @@ def _pa_decode_sparse_gfx950_gluon(
+         # demand spills the tile loop.
+         UNI_TILE=True,
+         main_num_splits=main_splits,
+-        ADAPTIVE_SPLITS=adaptive_splits,
++        ADAPTIVE_SPLITS=adaptive_mode,
+         DEQ=deq,
+         MAIN_USE_BUFFER_LOAD=main_use_buffer_load,
+         EXTRA_USE_BUFFER_LOAD=extra_use_buffer_load,
+diff --git a/sparse_mla_decode.py b/sparse_mla_decode.py
+index d3842f8..c911960 100644
+--- a/sparse_mla_decode.py
++++ b/sparse_mla_decode.py
+@@ -50,20 +50,21 @@ from sglang.kernels.ops.attention.sparse_decode_reduce_hip import gfx_sparse_spl
+ 
+ _INDPTR = {}
+ 
+-# Query rows -> (KV splits, combine, heads per program): "aiter" merges bf16 partials in aiter's own
++# Query rows -> (KV splits, combine, heads per program, long-last): "aiter" merges bf16 partials in aiter's own
+ # reduce launch, "sglang" hands fp32 partials to gfx_sparse_split_reduce; heads per program None keeps
+-# aiter's heuristic. Raced per row count on the driver (not a formula: the grid's last-round fill and
++# aiter's heuristic; long-last puts a row's ceil-sized tile runs on its highest split ids (the split holding
++# the SWA tiles gets the short run) instead of its lowest. Raced per row count on the driver (not a formula: the grid's last-round fill and
+ # the tiles per split are discontinuous in T); rows not listed keep aiter's heuristic + sglang combine.
+ _SPLIT_PLAN = {
+-    6: (8, "aiter", None),
+-    12: (8, "aiter", None),
+-    18: (4, "aiter", 16),
+-    24: (4, "aiter", 16),
+-    30: (4, "aiter", 16),
+-    36: (3, "aiter", None),
+-    42: (3, "aiter", None),
+-    48: (2, "aiter", None),
+-    60: (2, "aiter", None),
++    6: (10, "aiter", None, False),
++    12: (5, "aiter", None, False),
++    18: (4, "aiter", 16, False),
++    24: (4, "aiter", 16, False),
++    30: (4, "aiter", 16, False),
++    36: (3, "aiter", None, True),
++    42: (3, "aiter", None, True),
++    48: (2, "aiter", None, False),
++    60: (2, "aiter", None, False),
+ }
+ 
+ 
+@@ -95,7 +96,7 @@ def entry(q, k_cache, indices, attn_sink, softmax_scale, extra_k_cache, extra_in
+     plan = _SPLIT_PLAN.get(n) if h == 64 else None
+     skip_reduce = True
+     if plan is not None:
+-        extra["kv_splits"], combine, extra["gfx950_block_m"] = plan
++        extra["kv_splits"], combine, extra["gfx950_block_m"], extra["gfx950_split_long_last"] = plan
+         skip_reduce = combine != "aiter"
+     out = pa_decode_sparse(q3, cache, idx, indptr, attn_sink, softmax_scale, skip_reduce=skip_reduce, **extra)
+     if isinstance(out, tuple):
+-- 
+2.43.0
+

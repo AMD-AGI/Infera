@@ -1,0 +1,52 @@
+{
+"pid": 436,
+"ppid": 8,
+"time": 1796363381.3657975,
+"argv": [
+"/sgl-workspace/sglang/python/sglang/launch_server.py",
+"--model-path",
+"/models/DeepSeek-V4.1-Flash",
+"--served-model-name",
+"deepseek-ai/DeepSeek-V4.1-Flash",
+"--host"
+],
+"flags": {
+"isolated": 0,
+"no_site": 0,
+"ignore_environment": 0,
+"no_user_site": 1,
+"safe_path": false
+},
+"sitecustomize": "/kfov5/sitecustomize.py",
+"ops": [
+"moe",
+"indexer",
+"smla",
+"mhc",
+"gemm",
+"topk"
+],
+"done": [],
+"ready": [],
+"patched": [],
+"entries": [],
+"hits": {},
+"site_modules_imported": [
+"aiter",
+"aiter.fused_moe",
+"sglang.kernels.ops.gemm.mxfp8_aiter_gfx95",
+"sglang.srt.layers.attention.deepseek_v4_backend_hip_radix",
+"sglang.srt.layers.attention.dsv4.low_ratio_backend_hip",
+"sglang.srt.layers.attention.hip_flash_mla",
+"sglang.srt.models.deepseek_common.amd.deepseek_v4_fused_mhc",
+"sglang.srt.models.deepseek_common.amd.deepseek_v4_gfx95_dense"
+],
+"sglang_imported": true,
+"env": {
+"KFOV_DUMP_S": "30",
+"KFOV_OPS": "moe,indexer,smla,mhc,gemm,topk",
+"KFOV_REPORT": "/yihou/run/kfov",
+"KFOV_TOPK_SO": "/kfov5_topk/module_moe_topk_kfmain.so",
+"FLYDSL_RUNTIME_CACHE_DIR": "/cache/flydsl_kfov5"
+}
+}

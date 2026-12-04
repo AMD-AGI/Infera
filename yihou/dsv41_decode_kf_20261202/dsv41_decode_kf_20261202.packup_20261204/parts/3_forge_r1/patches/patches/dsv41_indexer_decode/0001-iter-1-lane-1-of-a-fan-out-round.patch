@@ -1,0 +1,72 @@
+From b3272fab6a091950b6edb70609e7c9ff04b926a1 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 09:30:26 +0000
+Subject: [PATCH 1/9] iter-1: lane 1 of a fan-out round
+
+---
+ indexer_decode.py | 33 +++++++++++++++++++++++++++++++--
+ 1 file changed, 31 insertions(+), 2 deletions(-)
+
+diff --git a/indexer_decode.py b/indexer_decode.py
+index aad48cf..768eccb 100644
+--- a/indexer_decode.py
++++ b/indexer_decode.py
+@@ -10,7 +10,9 @@ and top-k may be fused (logits never need to be materialized). Outputs, in order
+ (page_indices / raw_indices) then the tensors it returns (CandidateBlocks fields). Today: FlyDSL
+ pa_mqa_logits_fp4(_rowgroup) (aiter/ops/flydsl/kernels/mqa_logits/) via sglang fp4_indexer_hip.py, Triton block
+ scores + JIT HIP top-k v2 via sglang candidate_blocks_hip.py. Editable: this file and those files in this checkout
+-(the JIT HIP top-k .cuh sources are not in this checkout).
++(the JIT HIP top-k .cuh sources are not in this checkout). On the candidate-source layer with rows wider than the
++candidate cap (2048 blocks of 8), the full top-512 runs on the gathered compact candidate row (the same set: every
++top-512 position lies in a kept block) instead of the whole context.
+ """
+ import importlib
+ import importlib.abc
+@@ -70,16 +72,43 @@ def _sub(v, logits):
+     return logits if isinstance(v, str) and v == "__LOGITS__" else v
+ 
+ 
++def _is_logits(v):
++    return isinstance(v, str) and v == "__LOGITS__"
++
++
++def _within_candidates(con, args, logits, cand):
++    """Source layer above the candidate cap: the full top-512 of a row lies inside its published
++    candidate blocks (each top element's block max is >= the 512th value, so at most 512 blocks plus
++    the forced newest one rank above it, well within the 2048 kept), so the top-k runs on the compact
++    candidate row instead of the whole context. None when the call is not that shape."""
++    if (cand is None or con["fn"] != "topk_transform_paged_hip" or con["kwargs"] or len(args) != 6
++            or not _is_logits(con["args"][0])):
++        return None
++    scores, seq_lens, page_table, page_indices, page_size, raw_indices = args
++    if (page_table is None or page_indices.shape[1] != 512 or seq_lens.shape != (scores.shape[0],)
++            or cand.ids.shape[0] != scores.shape[0] or scores.shape[1] <= cand.ids.shape[1] * cand.block_size):
++        return None
++    _cb.topk_within_candidate_blocks_hip(scores, seq_lens, cand, page_table=page_table, page_size=page_size,
++                                         page_indices=page_indices, raw_indices=raw_indices)
++    return True
++
++
+ def entry(chain):
+     logits = None
+     if chain["logits"] is not None:
+         lg = chain["logits"]
+         logits = _FN[lg["fn"]](*lg["args"], **lg["kwargs"])
+     outs = []
++    cand = None
+     for con in chain["consumers"]:
+         args = [_sub(a, logits) for a in con["args"]]
+         kwargs = {k: _sub(v, logits) for k, v in con["kwargs"].items()}
+-        ret = _FN[con["fn"]](*args, **kwargs)
++        ret = None
++        if _within_candidates(con, args, logits, cand) is None:
++            ret = _FN[con["fn"]](*args, **kwargs)
++        if (con["fn"] == "select_candidate_blocks_hip" and con["args"] and _is_logits(con["args"][0])
++                and isinstance(ret, _cb.CandidateBlocks) and ret.block_size == 8):
++            cand = ret
+         for where, key in con["mutated"]:
+             outs.append(args[key] if where == "args" else kwargs[key])
+         _flat(ret, outs)
+-- 
+2.43.0
+

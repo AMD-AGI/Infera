@@ -1,0 +1,33 @@
+From 711a5458f44b6a9d0f124d7fb5bff85aff587056 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 13:28:20 +0000
+Subject: [PATCH 12/12] iter-13: lane 3 of a fan-out round
+
+---
+ sparse_mla_decode.py | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/sparse_mla_decode.py b/sparse_mla_decode.py
+index 2b5e322..dfdb274 100644
+--- a/sparse_mla_decode.py
++++ b/sparse_mla_decode.py
+@@ -62,12 +62,12 @@ _SPLIT_PLAN = {
+     6: (10, "aiter", None, False, True),
+     12: (5, "aiter", None, False, True),
+     18: (6, "aiter", 16, False, True),
+-    24: (5, "aiter", 16, True, True),
++    24: (10, "aiter", 64, False, True),
+     30: (4, "aiter", 16, False, True),
+-    36: (3, "aiter", None, True, True),
+-    42: (3, "aiter", None, True, True),
++    36: (5, "aiter", 64, False, True),
++    42: (5, "aiter", 64, False, True),
+     48: (5, "aiter", 64, False, True),
+-    60: (2, "aiter", None, False, True),
++    60: (4, "aiter", 64, True, True),
+     72: (3, "aiter", 64, True, True),
+     84: (3, "aiter", 64, True, True),
+     96: (2, "aiter", 64, False, True),
+-- 
+2.43.0
+

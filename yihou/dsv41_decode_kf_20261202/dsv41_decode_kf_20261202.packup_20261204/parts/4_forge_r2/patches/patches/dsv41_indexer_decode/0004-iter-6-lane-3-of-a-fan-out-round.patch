@@ -1,0 +1,250 @@
+From 607d64cd71a28f8e64b8a4daf938cf6cb47c310e Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 21:15:56 +0000
+Subject: [PATCH 4/4] iter-6: lane 3 of a fan-out round
+
+---
+ .../mqa_logits/pa_mqa_logits_fp4_rowgroup.py  | 90 +++++++++++++------
+ .../ops/attention/dsv4/fp4_indexer_hip.py     | 19 ++++
+ 2 files changed, 84 insertions(+), 25 deletions(-)
+
+diff --git a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+index e744336..9b7411b 100644
+--- a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
++++ b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+@@ -360,6 +360,7 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+     cand_ident: bool = False,
+     bm_lens: bool = False,
+     xcd_rows: bool = False,
++    static_work: bool = False,
+ ):
+     """The MQA as a GEMM: M a sequence's query rows (query_start_loc's, any
+     count, 0 included) times the heads, cut into tiles of ``tile_m`` (whole
+@@ -390,7 +391,11 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+     page table, [rows] each.
+     ``xcd_rows`` (per-row tables): workgroup ids taken XCD-contiguous (ids
+     equal mod 8 share an XCD), so a row's runs and its neighbour rows' share
+-    one XCD's L2 rather than every XCD's."""
++    one XCD's L2 rather than every XCD's.
++    ``static_work`` (one M tile a sequence): every workgroup keeps the static
++    split -- sequence slot % batch (per-row tables: slot // parts), its part's
++    steps up to max_steps, each wave bounding its walk by its rows' ends -- so
++    no lengths are read and nothing waits on them before the first keys."""
+     assert page_size in SUPPORTED_PAGE_SIZES, page_size
+     assert heads % MFMA_M == 0 and heads // MFMA_M <= 8, heads
+     assert head_dim % 128 == 0, head_dim
+@@ -848,7 +853,7 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+         s_hi = s0
+         mult = static_mult
+         b_st = b
+-        if fx.const_expr(num_warps == 1):
++        if fx.const_expr(num_warps == 1 and not static_work):
+             # (the lengths first: what waits on them must not wait on these)
+             chunk0 = lane_steps()
+         pages = first_pages(b, s0, mult * fx.Int32(streams))
+@@ -858,8 +863,26 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+         row_ends_raw = read_row_ends(b, fx.Int32(0))
+         row_offsets_raw = read_row_offsets(b, fx.Int32(0)) if packed_out else []
+         static_rows = list(rows_raw) + list(row_ends_raw) + list(row_offsets_raw)
++        if fx.const_expr(static_work):
++            # The static split as it stands: the part's steps up to max_steps
++            # (a wave's walk stops at its rows' ends), so the walk's branch
++            # and its first keys wait on no length
++            b_c, t_c, s0_c, mult_c = b_st, fx.Int32(0), s0, static_mult
++            if fx.const_expr(interleave):
++                per_wave = parts * fx.Int32(streams)
++                walk_st = (max_steps + per_wave - fx.Int32(1)) // per_wave
++                s_hi_c = max_steps
++            else:
++                per_st = static_quota(max_steps)
++                walk_st = per_st // fx.Int32(streams)
++                s_hi_c = fx.min(s0_c + per_st, max_steps)
++            s_hi_c = ((part < parts) & (s_hi_c > s0_c)).select(s_hi_c, s0_c)
++            deep_c = (walk_st >= fx.Int32(deep_walk)).select(fx.Int32(1), fx.Int32(0))
+         if fx.const_expr(num_warps == 1):
+-            b_c, t_c, s0_c, s_hi_c, deep_c, mult_c = choose_work(slot, chunk0, b_st)
++            if fx.const_expr(not static_work):
++                b_c, t_c, s0_c, s_hi_c, deep_c, mult_c = choose_work(
++                    slot, chunk0, b_st
++                )
+         else:
+             # One wave works it out for its workgroup, which all of them
+             # share: every wave reading the lengths sent the grid's waves at
+@@ -907,7 +930,13 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+             # split's rows now, with the lengths, and restages after the choice
+             # only when it differs (the rows' round trip off the work choice)
+             spec_groups = streams > 1 and row_groups > 1
+-            if warp == fx.Int32(0):
++            if fx.const_expr(static_work):
++                # the rows are final: each row group's first wave stages them
++                # (the walk's barrier, after its first key reads, publishes them)
++                if fx.const_expr(streams > 1):
++                    if warp < fx.Int32(row_groups):
++                        stage_rows(read_rows(b_st, fx.Int32(0)))
++            elif warp == fx.Int32(0):
+                 chunk0_w = lane_steps()
+                 if fx.const_expr(row_groups == 1 or spec_groups):
+                     # (after the lengths: they are what the choice waits on)
+@@ -929,25 +958,28 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+                     work_reg.store(fx.Vector.from_elements(vals, dtype=fx.Int32))
+                     fx.copy(work_copy, work_reg, work_views[h])
+             if fx.const_expr(spec_groups):
+-                if (warp != fx.Int32(0)) & (warp < fx.Int32(row_groups)):
+-                    stage_rows(read_rows(b_st, fx.Int32(0)))
+-            _lds_barrier()
+-            work = []
+-            for h in range_constexpr(2):
+-                work_reg = fx.make_rmem_tensor(4, fx.Int32)
+-                fx.copy(work_copy, work_views[h], work_reg)
+-                work.append(work_reg.load())
+-            b_c, s0_c = _uniform(work[0][0]), _uniform(work[0][1])
+-            s_hi_c, deep_c = _uniform(work[0][2]), _uniform(work[0][3])
+-            t_c, mult_c = _uniform(work[1][0]), _uniform(work[1][1])
+-        if (b_c != b) | (s0_c != s0) | (mult_c != mult):
+-            pages = first_pages(b_c, s0_c, mult_c * fx.Int32(streams))
+-        if (b_c != b) | (t_c != fx.Int32(0)):
+-            if fx.const_expr(streams == 1):
+-                rows_raw = read_rows(b_c, t_c)
+-            row_ends_raw = read_row_ends(b_c, t_c)
+-            if fx.const_expr(packed_out):
+-                row_offsets_raw = read_row_offsets(b_c, t_c)
++                if fx.const_expr(not static_work):
++                    if (warp != fx.Int32(0)) & (warp < fx.Int32(row_groups)):
++                        stage_rows(read_rows(b_st, fx.Int32(0)))
++            if fx.const_expr(not static_work):
++                _lds_barrier()
++                work = []
++                for h in range_constexpr(2):
++                    work_reg = fx.make_rmem_tensor(4, fx.Int32)
++                    fx.copy(work_copy, work_views[h], work_reg)
++                    work.append(work_reg.load())
++                b_c, s0_c = _uniform(work[0][0]), _uniform(work[0][1])
++                s_hi_c, deep_c = _uniform(work[0][2]), _uniform(work[0][3])
++                t_c, mult_c = _uniform(work[1][0]), _uniform(work[1][1])
++        if fx.const_expr(not static_work):
++            if (b_c != b) | (s0_c != s0) | (mult_c != mult):
++                pages = first_pages(b_c, s0_c, mult_c * fx.Int32(streams))
++            if (b_c != b) | (t_c != fx.Int32(0)):
++                if fx.const_expr(streams == 1):
++                    rows_raw = read_rows(b_c, t_c)
++                row_ends_raw = read_row_ends(b_c, t_c)
++                if fx.const_expr(packed_out):
++                    row_offsets_raw = read_row_offsets(b_c, t_c)
+         b, s0, s_hi, mult = b_c, s0_c, s_hi_c, mult_c
+         tile = t_c
+         deep = deep_c != fx.Int32(0)
+@@ -965,7 +997,7 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+             # V4.1 6 rows a sequence at 1K keys, a wave's start 4.2 -> ~2.3 us)
+             # (one row group: staged with the work assignment, above)
+             # (staged with the work assignment unless the choice moved them)
+-            if fx.const_expr(streams > 1 and row_groups > 1):
++            if fx.const_expr(streams > 1 and row_groups > 1 and not static_work):
+                 if (b != b_st) | (tile != fx.Int32(0)):
+                     stage_group_rows(b, tile)
+ 
+@@ -1090,7 +1122,7 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+                         rocdl.sched_barrier(0)
+                 init += later_pages
+                 if fx.const_expr(streams > 1):
+-                    if fx.const_expr(row_groups > 1):
++                    if fx.const_expr(row_groups > 1 or static_work):
+                         # (after the walk's first reads are out: the wait is
+                         # only for the first wave's query reads, issued ahead
+                         # of its own keys)
+@@ -1568,6 +1600,7 @@ def compile_pa_mqa_logits_fp4_rowgroup(
+     cand_ident: bool = False,
+     bm_lens: bool = False,
+     xcd_rows: bool = False,
++    static_work: bool = False,
+ ):
+     kfn, row_groups = build_pa_mqa_logits_fp4_rowgroup_module(
+         page_size=page_size,
+@@ -1591,6 +1624,7 @@ def compile_pa_mqa_logits_fp4_rowgroup(
+         cand_ident=cand_ident,
+         bm_lens=bm_lens,
+         xcd_rows=xcd_rows,
++        static_work=static_work,
+     )
+     block_threads = num_warps * WARP_SIZE
+ 
+@@ -1829,6 +1863,8 @@ class Fp4MqaPlan:
+     kv_nt / out_nt nontemporal key loads / logit stores
+     xcd_rows       per-row tables: a row's runs, and its neighbours', on one
+                    XCD (see build_pa_mqa_logits_fp4_rowgroup_module)
++    static_work    every sequence at most one M tile: the static split, no
++                   lengths read before the walk (see the module builder)
+     """
+ 
+     heads: int
+@@ -1845,6 +1881,7 @@ class Fp4MqaPlan:
+     wave_min_steps: int = 2
+     out_nt: bool = False
+     xcd_rows: bool = False
++    static_work: bool = False
+ 
+ 
+ @lru_cache(maxsize=1024)
+@@ -2022,6 +2059,8 @@ def flydsl_pa_mqa_logits_fp4_rowgroup(
+             query_start_loc = cand_lens
+     else:
+         batch = query_start_loc.shape[0] - 1
++    # the static split covers a sequence's keys only from one M tile
++    assert not plan.static_work or uniform_rows <= plan.tile_m // heads
+     head_dim = half * 2
+     assert heads == plan.heads and page_bytes(plan.page_size, head_dim) == (
+         kv_cache[0].numel(),
+@@ -2061,6 +2100,7 @@ def flydsl_pa_mqa_logits_fp4_rowgroup(
+         cand_ident=cand_ident_out is not None,
+         bm_lens=cand_lens is not None and block_max_out is not None,
+         xcd_rows=plan.xcd_rows,
++        static_work=plan.static_work,
+     )
+     if out_offsets is not None:
+         assert out is not None and out.dim() == 1 and out.is_contiguous()
+diff --git a/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py b/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
+index 605a69a..e06dbc1 100644
+--- a/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
+@@ -497,6 +497,10 @@ def _rowgroup_decode_logits(
+     )
+ 
+ 
++# Block-maxima launches of this many sequences keep the length-balanced work
++# assignment (``static_work`` off)
++_STATIC_WORK_BM_SEQS = 24
++
+ # Block-maxima launches write the plane nontemporally from rows of this many
+ # times the candidate cap's blocks
+ _BM_OUT_NT_SPAN = 16
+@@ -561,6 +565,17 @@ def rowgroup_paged_mqa_logits(
+         max_seq_len=max_seq_len,
+         pages_per_block=pages_per_block,
+     )
++    plan_rows = plan.tile_m // heads
++    if (
++        -(-max(max_query_len, uniform_rows) // plan_rows) == 1
++        and not (page8 and pages_per_block == 1 and plan.rows_per_wave == plan_rows == 1)
++    ):
++        # one M tile a sequence: keep the static split without reading the
++        # lengths, so nothing before the first keys waits on them (V4.1 decode,
++        # whole call: ratio-2 / source layers 1-5% faster). Not on per-row
++        # tables of single pages (reindex past 16K: 0.1-1.4% slower, the
++        # rows' runs no longer stop at their own candidates)
++        plan = dataclasses.replace(plan, static_work=True)
+     logits = _alloc_logits(num_rows, max_seq_len, q_fp4.device, is_decode)
+     bm = bm_out = None
+     if uniform_rows > 0:
+@@ -621,6 +636,10 @@ def rowgroup_paged_mqa_logits(
+                 ident_out[num_rows * (k + 1) :].view(num_rows, 1),
+             )
+ 
++        if bm_out is not None and num_seqs >= _STATIC_WORK_BM_SEQS:
++            # many sequences of block maxima: the length-balanced share wins
++            # (source layer T = 144 at 131K keys: 101 vs 106 us static)
++            plan = dataclasses.replace(plan, static_work=False)
+         if (
+             bm_out is not None
+             and not plan.out_nt
+-- 
+2.43.0
+

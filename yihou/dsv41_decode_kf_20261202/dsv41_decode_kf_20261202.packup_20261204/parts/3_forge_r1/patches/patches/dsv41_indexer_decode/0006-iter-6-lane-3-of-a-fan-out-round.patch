@@ -1,0 +1,130 @@
+From ba22f52be68047143d68ada056990d6b647f413f Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:54:49 +0000
+Subject: [PATCH 6/9] iter-6: lane 3 of a fan-out round
+
+---
+ .../attention/dsv4/candidate_blocks_hip.py    | 51 ++++++++++++++-----
+ 1 file changed, 39 insertions(+), 12 deletions(-)
+
+diff --git a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+index 6656fb3..b7ce86a 100644
+--- a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+@@ -54,6 +54,8 @@ def topk_transform_paged_sorted(
+ 
+ # Candidate blocks one Triton program reduces; times block_size positions of logits.
+ _LEVEL_ONE_BLOCKS_PER_PROGRAM = 256
++# Kept blocks one gather program copies (a divisor of the 2048-block candidate cap).
++_GATHER_BLOCKS_PER_PROGRAM = 128
+ 
+ 
+ @triton.jit
+@@ -73,6 +75,7 @@ def _candidate_block_scores_kernel(
+     compact_pt_ptr=None,
+     topk_blocks=0,
+     WRITE_LENS: tl.constexpr = False,
++    WHOLE_BLOCKS: tl.constexpr = False,
+ ):
+     """out[row, blk] = max(logits[row, blk * BLOCK_SIZE : (blk + 1) * BLOCK_SIZE])
+     over the positions < seq_lens[row]; +inf for the block holding the newest
+@@ -96,11 +99,22 @@ def _candidate_block_scores_kernel(
+             tl.store(out_ptr + row * out_stride + blocks, float("-inf"), mask=in_table)
+         return
+     cols = blocks[:, None] * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)[None, :]
+-    vals = tl.load(
+-        logits_ptr + row * logits_stride + cols,
+-        mask=(cols < length) & (cols < width),
+-        other=float("-inf"),
+-    )
++    if WHOLE_BLOCKS:
++        # width is a whole number of blocks: a mask uniform within each block keeps the
++        # block one vector load; the newest block's unreachable tail is dropped after it
++        nb_live = tl.minimum(num_blocks, (length + (BLOCK_SIZE - 1)) // BLOCK_SIZE)
++        vals = tl.load(
++            logits_ptr + row * logits_stride + cols,
++            mask=(blocks < nb_live)[:, None],
++            other=float("-inf"),
++        )
++        vals = tl.where(cols < length, vals, float("-inf"))
++    else:
++        vals = tl.load(
++            logits_ptr + row * logits_stride + cols,
++            mask=(cols < length) & (cols < width),
++            other=float("-inf"),
++        )
+     scores = tl.max(vals, axis=1)
+     last = (length - 1) // BLOCK_SIZE
+     scores = tl.where(blocks == last, float("inf"), scores)
+@@ -119,6 +133,7 @@ def _gather_candidate_blocks_kernel(
+     out_stride,
+     BLOCK_SIZE: tl.constexpr,
+     BLOCKS_PER_PROGRAM: tl.constexpr,
++    WHOLE_BLOCKS: tl.constexpr = False,
+ ):
+     """out[row, j * BLOCK_SIZE + t] = logits[row, ids[row, j] * BLOCK_SIZE + t] for
+     the reachable positions of the kept blocks, -inf elsewhere (an id of -1, or a
+@@ -130,11 +145,21 @@ def _gather_candidate_blocks_kernel(
+     ids = tl.load(ids_ptr + row * ids_stride + j)
+     t = tl.arange(0, BLOCK_SIZE)[None, :]
+     cols = ids[:, None] * BLOCK_SIZE + t
+-    vals = tl.load(
+-        logits_ptr + row * logits_stride + cols,
+-        mask=(ids[:, None] >= 0) & (cols < length) & (cols < width),
+-        other=float("-inf"),
+-    )
++    if WHOLE_BLOCKS:
++        # width is a whole number of blocks: a mask uniform within each block keeps it one
++        # vector load, the unreachable tail dropped after it
++        vals = tl.load(
++            logits_ptr + row * logits_stride + cols,
++            mask=((ids >= 0) & (ids < width // BLOCK_SIZE))[:, None],
++            other=float("-inf"),
++        )
++        vals = tl.where(cols < length, vals, float("-inf"))
++    else:
++        vals = tl.load(
++            logits_ptr + row * logits_stride + cols,
++            mask=(ids[:, None] >= 0) & (cols < length) & (cols < width),
++            other=float("-inf"),
++        )
+     tl.store(out_ptr + row * out_stride + j[:, None] * BLOCK_SIZE + t, vals)
+ 
+ 
+@@ -433,6 +458,7 @@ def select_candidate_blocks_hip(
+             compact_pt_ptr=compact_page_table,
+             topk_blocks=topk_blocks,
+             WRITE_LENS=True,
++            WHOLE_BLOCKS=width % block_size == 0,
+         )
+     if use_kernel:
+         # exact top-k over the first ceil(len / block_size) block scores of each row, -1 padded
+@@ -443,7 +469,7 @@ def select_candidate_blocks_hip(
+         ids = picked.indices.to(torch.int32).masked_fill(
+             picked.values == -torch.inf, -1
+         )
+-        # the gather takes the width from ids and tiles it in 256-block programs
++        # the gather takes the width from ids and tiles it in fixed-size block programs
+         ids = F.pad(ids, (0, topk_blocks - ids.shape[1]), value=-1)
+     return CandidateBlocks(
+         ids=ids,
+@@ -466,7 +492,7 @@ def gather_candidate_blocks(
+     rows, width = logits.shape
+     topk_blocks = ids.shape[1]
+     assert ids.shape[0] == rows and ids.dtype == torch.int32 and ids.stride(1) == 1
+-    per_program = min(topk_blocks, _LEVEL_ONE_BLOCKS_PER_PROGRAM)
++    per_program = min(topk_blocks, _GATHER_BLOCKS_PER_PROGRAM)
+     assert topk_blocks % per_program == 0, topk_blocks
+     compact = torch.empty(
+         (rows, topk_blocks * block_size), dtype=torch.float32, device=logits.device
+@@ -483,6 +509,7 @@ def gather_candidate_blocks(
+         compact.stride(0),
+         BLOCK_SIZE=block_size,
+         BLOCKS_PER_PROGRAM=per_program,
++        WHOLE_BLOCKS=width % block_size == 0,
+     )
+     return compact
+ 
+-- 
+2.43.0
+

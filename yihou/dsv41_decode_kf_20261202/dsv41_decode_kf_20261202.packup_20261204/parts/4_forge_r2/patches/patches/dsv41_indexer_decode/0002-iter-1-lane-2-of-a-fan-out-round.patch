@@ -1,0 +1,116 @@
+From e07b5bd42726cde48b76bcd81dfb71b1f1554898 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 18:22:05 +0000
+Subject: [PATCH 2/4] iter-1: lane 2 of a fan-out round
+
+---
+ .../mqa_logits/pa_mqa_logits_fp4_rowgroup.py  | 61 +++++++++++++------
+ 1 file changed, 41 insertions(+), 20 deletions(-)
+
+diff --git a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+index 78c3ed8..9231233 100644
+--- a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
++++ b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+@@ -50,9 +50,9 @@ from functools import lru_cache
+ import flydsl.compiler as flyc
+ import flydsl.expr as fx
+ import torch
+-from flydsl._mlir.dialects import llvm
++from flydsl._mlir import ir
++from flydsl._mlir.dialects import arith, llvm
+ from flydsl.expr import gpu, rocdl
+-from flydsl.expr import math as fmath
+ from flydsl.expr.primitive import range_constexpr
+ from flydsl.expr.typing import Float4E2M1FN, Int32, T, as_ir_value
+ 
+@@ -276,19 +276,47 @@ def _readlane(v, lane):
+     return fx.Int32(rocdl.readlane(T.i32, fx.Int32(v), fx.Int32(lane)))
+ 
+ 
+-def _relu2(x):
+-    """2 relu(x) as x + |x|: one v_add_f32, the abs a source modifier (the 1/2
+-    is in the head weights). Not asm: it reads the MFMA result, and only a
+-    compiled op gets the MFMA -> VALU wait states. Its only consumers are the
+-    asm FMAs, so there is nothing for it to be packed with."""
++def _relu(x):
++    """relu(x) as one v_max_f32 x, 0: no packed f32 max exists, so the SLP
++    vectorizer leaves it alone (x + |x| became v_and + v_pk_add pairs, VOP3P
++    having no abs modifier); nnan drops the canonicalizing max. Not asm: it
++    reads the MFMA result, and only a compiled op gets the MFMA -> VALU wait
++    states."""
+     x = fx.Float32(x)
+-    return x + fx.Float32(fmath.absf(x))
++    return fx.Float32(
++        arith.maxnumf(
++            x.ir_value(),
++            fx.Float32(0.0).ir_value(),
++            fastmath=ir.Attribute.parse("#arith.fastmath<nnan,nsz>"),
++        )
++    )
+ 
+ 
+ def _fma(a, b, c):
+     return _vop("v_fma_f32 $0, $1, $2, $3", a, b, c)
+ 
+ 
++def _dot_chain(ts, ws):
++    """sum_i ts[i] * ws[i] as one asm statement: v_mul, then fmas in order
++    (the f32 rounding of the separate-op chain, bit for bit). One statement
++    rather than one per op: the compiler pads around each asm statement it
++    cannot see into. The result is early-clobber, as it is written before the
++    last operands are read."""
++    n = len(ts)
++    assert n == len(ws) and n >= 1
++    lines = [f"v_mul_f32 $0, $1, ${n + 1}"]
++    lines += [f"v_fma_f32 $0, ${i + 1}, ${n + i + 1}, $0" for i in range(1, n)]
++    return fx.Float32(
++        llvm.inline_asm(
++            T.f32,
++            [fx.Float32(a).ir_value() for a in list(ts) + list(ws)],
++            "\n".join(lines),
++            "=&v" + ",v" * (2 * n),
++            has_side_effects=False,
++        )
++    )
++
++
+ def _lds_barrier():
+     """Workgroup barrier for an LDS hand-off: workgroup-scope fences (which
+     wait on this wave's LDS accesses and keep them on their side) around
+@@ -1110,9 +1138,7 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+                                 w4.append((dw & fx.Int32(-65536)).bitcast(fx.Float32))
+                         else:
+                             w4 = fx.Vector(raw[mi]).bitcast(fx.Float32)
+-                        # the 1/2 of relu as (x + |x|) / 2
+-                        half = weight_scale * 0.5
+-                        w_r.append([w4[e] * half for e in range(4)])
++                        w_r.append([w4[e] * weight_scale for e in range(4)])
+                     w_lane.append(w_r)
+ 
+                 # ---- each row's exclusive key bound, and the wave's walk ----
+@@ -1308,18 +1334,13 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+                     fma chain per row, which is also the lane's fold over its heads."""
+                     sums = []
+                     for r in range_constexpr(rows):
+-                        total = None
++                        ts, ws = [], []
+                         for mi in range_constexpr(m_tiles):
+                             logit = fx.Vector(accs[r][mi].load())
+                             for e in range_constexpr(4):
+-                                t = _relu2(logit[e])
+-                                w = w_lane[r][mi][e]
+-                                total = (
+-                                    _vop("v_mul_f32 $0, $1, $2", t, w)
+-                                    if total is None
+-                                    else _fma(t, w, total)
+-                                )
+-                        sums.append(total)
++                                ts.append(_relu(logit[e]))
++                                ws.append(w_lane[r][mi][e])
++                        sums.append(_dot_chain(ts, ws))
+                     return sums
+ 
+                 def compute_step(kv, kvs, st, after_mfmas):
+-- 
+2.43.0
+

@@ -1,0 +1,24 @@
+2026-12-03T23:46:12Z killed runner pid 87763
+2026-12-03T23:46:12Z killed runner pid 112018
+2026-12-03T23:46:23Z stopped t3ab2
+2026-12-03T23:46:23Z ab table written
+2026-12-03T23:46:33Z final live sync
+2026-12-03T23:46:37Z pack: 28M
+2026-12-03T23:46:47Z stopped yihou-dsv41kf-sync
+2026-12-03T23:46:57Z stopped yihou-dsv41kf-monitor
+2026-12-03T23:46:57Z removed exited yihou-dsv41-t3ab2
+2026-12-03T23:46:57Z removed exited yihou-gpu-stress-20261203T225932-1d314c4d-gemm_bf16-g7
+2026-12-03T23:46:57Z removed exited yihou-gpu-stress-20261203T203646-67a8dfbf-gemm_bf16-g7
+2026-12-03T23:46:57Z removed exited yihou-gpu-stress-20261203T154638-26d4bdc6-gemm_bf16-g7
+2026-12-03T23:46:57Z removed exited yihou-gpu-stress-20261203T154637-d7456f13-gemm_bf16-g6
+2026-12-03T23:46:57Z removed exited yihou-gpu-stress-20261203T154223-a4a0bce1-gemm_bf16-g7
+2026-12-03T23:46:57Z removed exited yihou-gpu-stress-20261203T154223-a43f0783-gemm_bf16-g6
+2026-12-03T23:46:57Z removed exited yihou-gpu-stress-20261203T152558-e90900ef-gemm_bf16-g7
+2026-12-03T23:46:57Z removed exited yihou-gpu-stress-20261203T152557-b0ec0a96-gemm_bf16-g6
+2026-12-03T23:46:57Z removed exited yihou-gpu-stress-20261203T145156-a1f1cf39-gemm_bf16-g7
+2026-12-03T23:46:57Z removed exited yihou-gpu-stress-20261203T145155-f860dbf2-gemm_bf16-g6
+2026-12-03T23:47:20Z node-local after delete: dsv41_llying_repro gpu-stress-scratch 
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+2026-12-03T23:47:20Z containers: 0 yihou; GPU use: 0 0 0 0 0 0 0 0 
+2026-12-03T23:47:20Z CLEAN_DONE

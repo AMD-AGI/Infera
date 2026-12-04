@@ -1,0 +1,336 @@
+From d66164334e7c572a02c2a98915af15ccec9b5bf2 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 19:44:35 +0000
+Subject: [PATCH 10/17] iter-9: lane 2 of a fan-out round
+
+---
+ mhc_decode.py                                 | 52 ++++++++++----
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 68 ++++++++++++-------
+ 2 files changed, 83 insertions(+), 37 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 89e863d..1f62554 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -11,7 +11,7 @@ copy per wave, at M <= 12; to M 192 a Gluon kernel with hc_fn DMA'd to LDS behin
+ hc_post VALU overlaps the DMA (16-, 32-, 64-row CTAs by M); past it 64-row blocks + 16-row tail blocks in one grid to
+ M 240, the Triton kernel past that; residual_out, y, the
+ [80 slices, M, 24] partials (or 32-float lines carrying the slice sums of squares, see _k2_sinkhorn_row) and the
+-[80, M] slice sums of bf16(y)^2) and _k2_kernel (one program per row for the
++slice sums of bf16(y)^2, [80, M] or row-block tiled [cdiv(M, 16), 80, 16] by route) and _k2_kernel (one program per row for the
+ reduce + sinkhorn, then norm + MXFP8 tiles whose rstd comes from the slice sums, so y is read once). Editable: this
+ file and, in this checkout, sglang/kernels/ops/layernorm/mhc_boundary_hip.py and
+ sglang/kernels/ops/layernorm/rmsnorm_fake_quant_amd_gfx95.py. M = 6..240 decode verify rows. A fused single launch is
+@@ -70,6 +70,12 @@ _NORM_FIRST_HI = 132
+ _NORM_FIRST_SKIP = (96,)
+ # ysq strip without the M % 16 alignment proof from this M (see _k2_flags)
+ _YSQ_SCALAR_MIN = 192
++# with the row-block tiled ysq (launch 1's K-split / persist / persist2 routes, M 13..240) the strip load hides the
++# alignment proof except at these M: the scalar strip beat the tiled dwordx4 strip by 0.15-0.33 us at M 108..192 and
++# 0.05-0.17 us at M 60..96 / 240, tied at M 18 / 24 (driver, graph replay, MI355X, 4 interleaved runs per arm); tiled
++# scalar vs the slice-major [80, M] strip: 0.03-0.28 us faster at M 18..24 / 42 / 60..96 / 120..240 in every run,
++# +0.01-0.02 us at M 30 / 48, mean 9.73 -> 9.67 us
++_YSQ_TILED_VECTOR = ()
+ # cache string of the norm / x_fp8 stores per M bucket (hi, string); "" = unhinted. ".wt" (buffer_store sc0 sc1, no
+ # wait) beat ".cs" (sc0 nt) by 0.06-0.39 us at M 48..240 and unhinted by 0.01-0.11 us at M 6..42, ".cs" beat unhinted
+ # by 0.02-0.24 us at M 48..240 (driver, graph replay, MI355X, 3 interleaved runs per arm, every run). The ue8m0 scale
+@@ -194,8 +200,10 @@ def _k2_kernel(
+     SLICES_A: tl.constexpr, SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
+     BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,
+     YSQ_M1, YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
++    YSQ_TILED: tl.constexpr = 0,
+ ):
+-    """Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
++    """ysq: slice-major [NUM_SLICES, M] (YSQ_TILED 0) or row-block tiled [grid_m, NUM_SLICES, BM] (1), as launch 1
++    reports it. Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+     (hidden slice fastest): rstd from the [NUM_SLICES, BM] slice sums of squares in a fixed order, the bf16 norm
+     and its per-32 MXFP8 codes + ue8m0 exponents. NORM_FIRST swaps the order: the norm tiles take programs
+     [0, NT) and the sinkhorn rows follow."""
+@@ -235,12 +243,23 @@ def _k2_kernel(
+         sl = tl.arange(0, SLICES_PAD)
+         # YSQ_SCALAR: the strip's row stride and row bound as YSQ_M1 - 1 (== M, YSQ_M1 = M + 1 at runtime), so the
+         # strip offsets carry no alignment proof
+-        if YSQ_SCALAR:
+-            ym = YSQ_M1 - 1
++        if YSQ_TILED:
++            # row-block tiled [grid_m, NUM_SLICES, BM]: the tile's strip is one contiguous 128 B-aligned block; no row
++            # mask (pad rows hold garbage that only reaches the masked-off rows' rstd). YSQ_SCALAR: the slice stride
++            # as YSQ_M1 - 1 (YSQ_M1 = BM + 1 at runtime), no alignment proof
++            if YSQ_SCALAR:
++                yst = YSQ_M1 - 1
++            else:
++                yst = BM
++            sq = tl.load(ysq_ptr + pid_m * (NUM_SLICES * BM) + sl[:, None] * yst + tl.arange(0, BM)[None, :],
++                         mask=(sl < NUM_SLICES)[:, None], other=0.0)
+         else:
+-            ym = M
+-        sq = tl.load(ysq_ptr + sl[:, None] * ym + rows[None, :],
+-                     mask=(sl < NUM_SLICES)[:, None] & (rows < ym)[None, :], other=0.0)
++            if YSQ_SCALAR:
++                ym = YSQ_M1 - 1
++            else:
++                ym = M
++            sq = tl.load(ysq_ptr + sl[:, None] * ym + rows[None, :],
++                         mask=(sl < NUM_SLICES)[:, None] & (rows < ym)[None, :], other=0.0)
+         var = tl.sum(sq, axis=0) * inv_h
+         rstd = 1.0 / tl.sqrt_rn(var + eps)
+         nb = (y * rstd[:, None] * w[None, :]).to(out_norm_ptr.dtype.element_ty)
+@@ -258,12 +277,15 @@ def _k2_kernel(
+         tl.store(out_scale_ptr + goff, g, mask=m2)
+ 
+ 
+-def _k2_flags(M):
++def _k2_flags(M, ysq_layout=0):
+     """Strip-load layout of the norm tiles. With no alignment proof on M the [slices, BM] ysq strip compiles to
+     scalar loads with the lanes along the slices; at M % 16 == 0 the launch marks M divisible by 16 and the strip
+     becomes 4-row dwordx4 vectors. Hiding the proof (stride and bound as YSQ_M1 - 1, YSQ_M1 = M + 1) won at M 192 / 240
+     (0.09 / 0.15 us), lost 0.03 us at M 96, neutral at 48 / 144; the reverse (M4 * 4 at M % 4 == 0) lost 0.1-0.3 us at
+-    M 72..132 (driver, graph replay, MI355X, 5 interleaved runs per arm)."""
++    M 72..132 (driver, graph replay, MI355X, 5 interleaved runs per arm). ysq_layout 1 (row-block tiled, reported by
++    launch 1): the strip is one contiguous [slices, 16] block; see _YSQ_TILED_VECTOR."""
++    if ysq_layout == 1:
++        return dict(YSQ_M1=_NORM_BM + 1, YSQ_SCALAR=M not in _YSQ_TILED_VECTOR, YSQ_TILED=1)
+     return dict(YSQ_M1=M + 1, YSQ_SCALAR=M >= _YSQ_SCALAR_MIN and M % 16 == 0)
+ 
+ 
+@@ -273,10 +295,13 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+     mix = hc_fn.shape[0]
+     res_out = torch.empty_like(residual)
+     y = torch.empty((M, H), dtype=residual.dtype, device=dev)
+-    ysq = torch.empty((_NUM_SLICES, M), dtype=torch.float32, device=dev)
+-    part_mix, part_sq = _hb._hc_boundary_partials(
++    grid_m = triton.cdiv(M, _NORM_BM)
++    # flat: launch 1 writes either the slice-major [80, M] prefix or the row-block tiled [grid_m, 80, 16] layout and
++    # reports which (ysq_layout 0 / 1); pad rows of the tiled layout are never written and only reach masked rows
++    ysq = torch.empty((grid_m * _NUM_SLICES * _NORM_BM,), dtype=torch.float32, device=dev)
++    part_mix, part_sq, ysq_layout = _hb._hc_boundary_partials(
+         x, residual, post.contiguous().float(), comb.contiguous().float(), pre_prev.contiguous(), hc_fn,
+-        res_out, y, hc_mult=HC, ysq=ysq, pm_line=True)
++        res_out, y, hc_mult=HC, ysq=ysq, pm_line=True, ysq_tiled=True)
+     # launch 1 returns either the [slices, M, MIX] partials + [slices, M] sums, or (K-split / persist,
+     # _hb._HC_BOUNDARY_PM_LINE) 32-float lines with the sums in column MIX and an empty part_sq whose rank names the
+     # layout (1 [M, slices, 32], 2 [slices, M, 32]): decided from the shapes alone (graph-capture safe)
+@@ -297,7 +322,6 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+     # slice loads lost 0.1-0.3 us at M 18..180 (driver, graph replay, MI355X)
+     bm = _NORM_BM
+     bh = _NORM_BH if M <= _NORM_BM else 2 * _NORM_BH
+-    grid_m = triton.cdiv(M, bm)
+     sa, sb = _hb._hc_slice_blocks(_NUM_SLICES)
+     _k2_kernel[(M + grid_m * (H // bh),)](
+         y, norm_weight, ysq, xq, norm, xs,
+@@ -306,7 +330,7 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+         BM=bm, BH=bh, XCD_REMAP=(grid_m * (H // bh)) % 8 == 0, NORM_FIRST=_NORM_FIRST_LO < M <= _NORM_FIRST_HI and M not in _NORM_FIRST_SKIP,
+-        **_k2_flags(M), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, num_warps=_K2_WARPS,
++        **_k2_flags(M, ysq_layout), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, num_warps=_K2_WARPS,
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+ 
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 3981a3d..4bc3012 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1233,7 +1233,9 @@ def _hc_boundary_partial_kernel_gl_persist(
+     else:
+         part_mix_ptr += sl.to(gl.int64) * MIX
+         part_sq_ptr += sl
+-    ysq_ptr += sl
++    # ysq row-block tiled [cdiv(M, 16), slices, 16] (row0 % 16 == 0): local row r at (r // 16) * slices * 16 + r % 16
++    ysq_ptr += row0 * gl.num_programs(0) + pid_t * 16
++    ysq_s16 = gl.num_programs(0) * 16
+     # hc_fn: LDS row r = k * MIX_PAD + n, 16-byte chunk c holds global chunk c ^ (r % 16)
+     w_s = gl.allocate_shared_memory(gl.float32, [HC * MIX_PAD, BLOCK_K], sw_l)
+     cr = gl.arange(0, HC * MIX_PAD, gl.SliceLayout(1, cp_l))
+@@ -1340,9 +1342,9 @@ def _hc_boundary_partial_kernel_gl_persist(
+     if ROWS:
+         rm = rm & (lr < RB)
+     if YSQ_CACHE == "":
+-        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm)
++        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, (lr // 16) * ysq_s16 + lr % 16, mask=rm)
+     else:
+-        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm, cache=YSQ_CACHE)
++        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, (lr // 16) * ysq_s16 + lr % 16, mask=rm, cache=YSQ_CACHE)
+     om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))
+     on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))
+     om_ok = row0 + om < M
+@@ -1460,7 +1462,9 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+     else:
+         part_mix_ptr += sl.to(gl.int64) * MIX
+     part_sq_ptr += sl
+-    ysq_ptr += sl
++    # ysq row-block tiled [cdiv(M, 16), slices, 16] (row0 % 16 == 0): local row r at (r // 16) * slices * 16 + r % 16
++    ysq_ptr += row0 * gl.num_programs(0) + pid_t * 16
++    ysq_s16 = gl.num_programs(0) * 16
+     # hc_fn: LDS [2, HC * MIX_PAD, KH]; flat row R = kh * WR + k * MIX_PAD + n, 16-byte chunk c holds global chunk
+     # c ^ (R % 8) of K half kh (the (4, 1, 8) swizzle's phase, R % WR % 8 == R % 8)
+     w_s = gl.allocate_shared_memory(gl.float32, [2, WR, KH], sw_l)
+@@ -1562,17 +1566,17 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+                                       mask=rm2 & (on < MIX)[None, :])
+             gl.amd.cdna4.buffer_store(acc, part_sq_ptr, om[:, None] + z2, mask=rm2 & (on == MIX)[None, :])
+         if YSQ_CACHE == "":
+-            gl.amd.cdna4.buffer_store(acc, ysq_ptr, om[:, None] + z2, mask=rm2 & (on == MIX + 1)[None, :])
++            gl.amd.cdna4.buffer_store(acc, ysq_ptr, ((om // 16) * ysq_s16 + om % 16)[:, None] + z2, mask=rm2 & (on == MIX + 1)[None, :])
+         else:
+-            gl.amd.cdna4.buffer_store(acc, ysq_ptr, om[:, None] + z2, mask=rm2 & (on == MIX + 1)[None, :], cache=YSQ_CACHE)
++            gl.amd.cdna4.buffer_store(acc, ysq_ptr, ((om // 16) * ysq_s16 + om % 16)[:, None] + z2, mask=rm2 & (on == MIX + 1)[None, :], cache=YSQ_CACHE)
+     else:
+         ysq = gl.sum(gl.sum(yf * yf, axis=2), axis=0)
+         sq = gl.sum((s0 + s1) + (s2 + s3), axis=0)
+         rm = row0 + lr < M
+         if YSQ_CACHE == "":
+-            gl.amd.cdna4.buffer_store(ysq, ysq_ptr, lr, mask=rm)
++            gl.amd.cdna4.buffer_store(ysq, ysq_ptr, (lr // 16) * ysq_s16 + lr % 16, mask=rm)
+         else:
+-            gl.amd.cdna4.buffer_store(ysq, ysq_ptr, lr, mask=rm, cache=YSQ_CACHE)
++            gl.amd.cdna4.buffer_store(ysq, ysq_ptr, (lr // 16) * ysq_s16 + lr % 16, mask=rm, cache=YSQ_CACHE)
+         gl.amd.cdna4.buffer_store(sq, part_sq_ptr, lr, mask=rm)
+         acc = gl.sum(acc, axis=0)
+         c_l: gl.constexpr = gl.SliceLayout(0, mma)
+@@ -1612,7 +1616,9 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+     sl = pid_t * M + row0
+     part_mix_ptr += sl.to(gl.int64) * MIX
+     part_sq_ptr += sl
+-    ysq_ptr += sl
++    # ysq row-block tiled [cdiv(M, 16), slices, 16] (row0 % 16 == 0): local row r at (r // 16) * slices * 16 + r % 16
++    ysq_ptr += row0 * gl.num_programs(0) + pid_t * 16
++    ysq_s16 = gl.num_programs(0) * 16
+     w_s = gl.allocate_shared_memory(gl.float32, [HC * MIX_PAD, BLOCK_K], sw_l)
+     cr = gl.arange(0, HC * MIX_PAD, gl.SliceLayout(1, cp_l))
+     cc = gl.arange(0, BLOCK_K, gl.SliceLayout(0, cp_l))
+@@ -1712,9 +1718,9 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+     yf = yb.to(gl.float32)
+     rm = row0 + lr < M
+     if YSQ_CACHE == "":
+-        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm)
++        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, (lr // 16) * ysq_s16 + lr % 16, mask=rm)
+     else:
+-        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm, cache=YSQ_CACHE)
++        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, (lr // 16) * ysq_s16 + lr % 16, mask=rm, cache=YSQ_CACHE)
+     gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)
+     om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))
+     on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))
+@@ -1794,7 +1800,8 @@ def _gl4_tail_block(pid_t, pid_m, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_
+         gl.store(y_ptr + ym.to(gl.int64)[:, None] * H + yh[None, :], yb, mask=(ym < M)[:, None], cache_modifier=Y_PCACHE)
+     yf = yb.to(gl.float32)
+     ys = gl.sum(yf * yf, axis=1)
+-    gl.store(ysq_ptr + pid_t * M + ym, ys, mask=ym < M)
++    # ysq row-block tiled [cdiv(M, 16), slices, 16] (BLOCK_M == 16)
++    gl.store(ysq_ptr + (pid_m * gl.num_programs(0) + pid_t) * 16 + (ym - pid_m * BLOCK_M), ys, mask=ym < M)
+     acc_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, MIX_PAD], xs_l, acc)
+     fa = gl.reshape(gl.permute(acc_s.load(mx_l), [1, 2, 0]), [BLOCK_M, MIX_PAD, 2, 2])
+     fe, fo = gl.split(fa)
+@@ -1901,7 +1908,11 @@ def _hc_ro_pcache(m: int) -> str:
+ # (both stores) 0.11 us faster (driver, graph replay, MI355X, 3 rotated runs per arm)
+ _HC_BOUNDARY_Y_CACHE = ((12, ""), (42, ".wt"), (96, ".cs"), (192, ""), (240, ".cs"))
+ _HC_BOUNDARY_Y_PCACHE = ((192, ""), (240, ".cs"))
+-# the same for the [80, M] ysq slice-sum stores (ksplit / persist / persist2's 64-row blocks; the tail stays unhinted):
++# the same for the ysq slice-sum stores (ksplit / persist / persist2's 64-row blocks; the tail stays unhinted). Those
++# routes store ysq row-block tiled [cdiv(M, 16), 80, 16] (a 16-row strip per slice is one aligned 64 B piece; the
++# next norm's [80, 16] strip is one contiguous block: 0.03-0.28 us faster than [80, M] at most M 18..240, +0.02 us
++# at M 30 / 48, mhc_decode._YSQ_TILED_VECTOR); the hints below
++# were measured on [80, M]:
+ # ".wt" lost 0.2-0.34 us at M 18..192 (sub-line 4 B stores past the L2 merge), ".cs" neutral (same runs as above)
+ _HC_BOUNDARY_YSQ_CACHE = ((240, ""),)
+ 
+@@ -2140,12 +2151,23 @@ def _hc_boundary_partials(
+     prefill: Optional[bool] = None,
+     ysq: Optional[torch.Tensor] = None,
+     pm_line: bool = False,
+-) -> Tuple[torch.Tensor, torch.Tensor]:
++    ysq_tiled: bool = False,
++):
+     """The boundary's first launch: writes residual_out / y when given
+     and returns the [slices, M, MIX] mixing partials and [slices, M] row
+     sums of squares. prefill forces a regime (tests); None selects by M. pm_line (the caller reads either layout):
+     where the K-split kernel runs and _HC_BOUNDARY_PM_LINE allows it, part_mix comes back as [M, slices, MIX_PAD]
+-    full lines with part_sq in column MIX, and part_sq as an empty tensor."""
++    full lines with part_sq in column MIX, and part_sq as an empty tensor. ysq_tiled (the caller reads either ysq
++    layout, ysq sized cdiv(M, 16) * slices * 16): a third value names the layout the launch actually wrote, 0 slice-major
++    [slices, M] (prefill, rows, 16-row Gluon, Triton), 1 row-block tiled [cdiv(M, 16), slices, 16] (K-split, persist,
++    persist2)."""
++
++    # the K-split / persist / persist2 writers store ysq tiled: a caller passing ysq must read the reported layout
++    assert ysq is None or ysq_tiled
++
++    def _ret(layout):
++        return (part_mix, part_sq, layout) if ysq_tiled else (part_mix, part_sq)
++
+     m, _, h = residual.shape
+     mix = hc_fn.shape[0]
+     dev = residual.device
+@@ -2172,7 +2194,7 @@ def _hc_boundary_partials(
+         part_mix = torch.empty((num_slices, m, mix), dtype=torch.float32, device=dev)
+         part_sq = torch.empty((num_slices, m), dtype=torch.float32, device=dev)
+     if m == 0:
+-        return part_mix, part_sq
++        return _ret(0)
+     if prefill is None:
+         prefill = ysq is None and _hc_boundary_use_prefill(m, has_post, has_combine, x)
+     assert not (prefill and ysq is not None)
+@@ -2195,7 +2217,7 @@ def _hc_boundary_partials(
+             part_sq,
+             ctas,
+         )
+-        return part_mix, part_sq
++        return _ret(0)
+     # Gluon launch 1: the K-split kernel where _HC_BOUNDARY_GL_KSPLIT_CFG routes M, else by _HC_BOUNDARY_GL_ROUTE: the 4-wave 16-row kernel at small M, the 32-row persist / rows kernels
+     # (one load phase, hc_fn by DMA) up to M96 and persist (64-row CTAs) to M192, each while its grid fits one dispatch
+     # round; past them the Triton kernel. The persist and rows outputs are bitwise the same; a row's part_mix /
+@@ -2208,7 +2230,7 @@ def _hc_boundary_partials(
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=ks,
+             PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, num_warps=2 * ks, enable_fp_fusion=False,
+         )
+-        return part_mix, part_sq
++        return _ret(1)
+     if (route == "persist" and mix_pad == 32 and _gl_persist_cfg(m) is not None
+             # the 16-byte hc_fn DMA needs offsets the launch proves 16-element aligned
+             and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0):
+@@ -2222,7 +2244,7 @@ def _hc_boundary_partials(
+             SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=rows, num_warps=nw * wn,
+             enable_fp_fusion=(nw, wn, shared) in _HC_BOUNDARY_GL_PERSIST_FMA,
+         )
+-        return part_mix, part_sq
++        return _ret(1)
+     np2 = _HC_BOUNDARY_GL_PERSIST2_BLOCKS
+     if (gluon and route is None and 64 * np2 < m <= _HC_BOUNDARY_GL_PERSIST2_MAX_M and mix_pad == 32
+             and (np2 + triton.cdiv(m - 64 * np2, 16)) * num_slices <= 2 * _num_cus(dev)
+@@ -2237,7 +2259,7 @@ def _hc_boundary_partials(
+             num_warps=4,
+             enable_fp_fusion=_HC_BOUNDARY_GL_PERSIST2_FMA,
+         )
+-        return part_mix, part_sq
++        return _ret(1)
+     # the rows kernel where routed, or where persist's hc_fn alignment does not hold
+     nw, wn = _HC_BOUNDARY_GL_ROWS_NW, _HC_BOUNDARY_GL_ROWS_WN
+     if (route in ("rows", "persist") and mix_pad == 32
+@@ -2249,7 +2271,7 @@ def _hc_boundary_partials(
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
+             PF=_HC_BOUNDARY_GL_ROWS_PF, num_warps=nw * wn, enable_fp_fusion=False,
+         )
+-        return part_mix, part_sq
++        return _ret(0)
+     gl_bm = _HC_BOUNDARY_GL_BLOCK_M
+     if gluon and triton.cdiv(m, gl_bm) * num_slices <= _num_cus(dev):
+         bm = gl_bm
+@@ -2269,7 +2291,7 @@ def _hc_boundary_partials(
+             num_warps=_HC_BOUNDARY_GL_WARPS,
+             enable_fp_fusion=False,
+         )
+-        return part_mix, part_sq
++        return _ret(0)
+     narrow = dict(
+         BLOCK_M=_HC_BOUNDARY_BLOCK_M,
+         num_warps=_HC_BOUNDARY_NUM_WARPS,
+@@ -2313,7 +2335,7 @@ def _hc_boundary_partials(
+         WRITE_YSQ=ysq is not None,
+         **launch,
+     )
+-    return part_mix, part_sq
++    return _ret(0)
+ 
+ 
+ def hc_boundary_fused_deferred(
+-- 
+2.43.0
+

@@ -1,0 +1,174 @@
+From 2e9af7b5abc2fd1ed210c440e1900a71ce3b2302 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 17:16:57 +0000
+Subject: [PATCH 3/9] iter-2: lane 2 of a fan-out round
+
+---
+ aiter/fused_moe.py                            | 24 ++++++++-
+ .../kernels/mixed_moe_gemm_2stage_common.py   | 50 +++++++++++++++++--
+ 2 files changed, 69 insertions(+), 5 deletions(-)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index aad292e..e037be4 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -2714,6 +2714,28 @@ _DSV41_S1_T64N128_NAME = "flydsl_moe1_afp8_wfp4_bf16_t64x128x256_w3_gui_fp8"
+ _DSV41_S1_ROW_NAMES = {528: _DSV41_S1_T64N128_NAME, 624: _DSV41_S1_T64N128_NAME, 720: _DSV41_S1_T64N128_NAME}
+ 
+ 
++_DSV41_S1_T32N128_NAME = "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8"
++# Per-M-block w1 cache policy (b_nt bits 8-9, see compile_mixed_moe_gemm1_common): on padded
++# (XCD-aligned) stage-1 rows where experts own several M-blocks, a block whose sorted neighbour
++# has the same expert loads w1 cached so the neighbour re-reads it from L2; single blocks stream.
++# Policy 1 (cached when either neighbour block has the row's expert) raced under graph replay against the all-nt
++# incumbent and policy 2 (next-neighbour only): it won on the padded t32x128 rows R192-R480 and on R720; R624 and the
++# unpadded rows (no same-XCD neighbour) keep the single nt binary. Keyed by row, checked against the resolved name.
++_DSV41_S1_BPOL_ROWS = {
++    192: (_DSV41_S1_T32N128_NAME, 1), 240: (_DSV41_S1_T32N128_NAME, 1), 288: (_DSV41_S1_T32N128_NAME, 1),
++    336: (_DSV41_S1_T32N128_NAME, 1), 384: (_DSV41_S1_T32N128_NAME, 1), 432: (_DSV41_S1_T32N128_NAME, 1),
++    480: (_DSV41_S1_T32N128_NAME, 1), 720: (_DSV41_S1_T64N128_NAME, 1),
++}
++
++
++def _dsv41_stage1_b_nt(kernel_name1, token_num, b_nt):
++    """Encode the per-M-block w1 cache policy into b_nt bits 8-9 on the rows that race it."""
++    row = _DSV41_S1_BPOL_ROWS.get(token_num)
++    if row is None or row[0] != kernel_name1:
++        return b_nt
++    return b_nt | (row[1] << 8)
++
++
+ def _dsv41_stage1_row_override(kernel_name1, token_num):
+     if token_num is None or kernel_name1 != _DSV41_S1_T64_NAME:
+         return kernel_name1
+@@ -2907,7 +2929,7 @@ def _flydsl_stage1_wrapper(
+         k_batch=parsed.get("k_batch", 1),
+         # None, matching stage 2: the int4 registry emits no waves_per_eu key.
+         waves_per_eu=parsed.get("waves_per_eu", None),
+-        b_nt=parsed.get("b_nt", 2),
++        b_nt=_dsv41_stage1_b_nt(kernelName, _kwargs.get("dsv41_token_num"), parsed.get("b_nt", 2)),
+         gate_mode=parsed.get("gate_mode", "separated"),
+         inter_dim_pad=inter_dim_pad,
+         model_dim_pad=model_dim_pad,
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+index 18ae8d1..3fc7ce5 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+@@ -147,7 +147,14 @@ def compile_mixed_moe_gemm1_common(
+     """Compile stage1 kernel: act(X @ W_gate.T, X @ W_up.T) -> [tokens*topk, inter_dim].
+ 
+     pad_gx_xcd pads grid.x to a multiple of 8 (XCDs) from pad_min_tokens tokens on
+-    (0: always); below it the launch and the tile mapping are the unpadded ones."""
++    (0: always); below it the launch and the tile mapping are the unpadded ones.
++
++    b_nt: bits 0-7 are the w1 cache modifier; bits 8-9 pick a per-M-block policy
++    (0 off; 1 cached when either sorted neighbour block has the same expert;
++    2 cached when the next block has the same expert), non-temporal (bits 0-7)
++    otherwise. The policy only runs on the padded (XCD-aligned) grid."""
++    b_pol = (int(b_nt) >> 8) & 0x3
++    b_nt = int(b_nt) & 0xFF
+     heterogeneous_b = shared_expert_id is not None
+     if persist_m != 1 or xcd_swizzle > 0:
+         pad_gx_xcd = False
+@@ -234,6 +241,7 @@ def compile_mixed_moe_gemm1_common(
+             pad_gx_xcd = False
+     if not pad_gx_xcd:
+         pad_min_tokens = 0
++        b_pol = 0
+ 
+     is_splitk = k_batch > 1
+     if mock_gate_only and not is_splitk:
+@@ -319,9 +327,12 @@ def compile_mixed_moe_gemm1_common(
+     kernel_version = (
+         35 if heterogeneous_b and is_f8_b else (34 if heterogeneous_b else 33)
+     )
++    # The w1 cache policy changes the binary: name it (default b_nt=2, no policy
++    # keeps the historical symbol) so a disk-cached kernel cannot alias another.
++    bnt_tag = (f"_bnt{b_nt}" if b_nt != 2 else "") + (f"_bpol{b_pol}" if b_pol else "")
+     module_name = (
+         f"mfma_moe1_silu_mul_a{a_dtype}_w{b_dtype}_{out_s}"
+-        f"_t{tile_m}x{tile_n}x{tile_k}_pm{persist_m}{fp4q_tag}{fp8q_tag}{sort_tag}{async_tag}{sk_tag}{kw_tag}{go_tag}{gui_tag}{as1_tag}{xcd_tag}{act_tag}{v2out_tag}{heterogeneous_tag}{shared_clamp_tag}_v{kernel_version}"
++        f"_t{tile_m}x{tile_n}x{tile_k}_pm{persist_m}{fp4q_tag}{fp8q_tag}{sort_tag}{async_tag}{sk_tag}{kw_tag}{go_tag}{gui_tag}{as1_tag}{xcd_tag}{act_tag}{v2out_tag}{heterogeneous_tag}{shared_clamp_tag}{bnt_tag}_v{kernel_version}"
+     ).replace("-", "_")
+ 
+     cshuffle_elem_bytes = 4 if need_quant else (4 if out_is_f32 else 2)
+@@ -741,8 +752,9 @@ def compile_mixed_moe_gemm1_common(
+             # closures below see the current iteration's values.
+             bx = bx_m = bx_m_i32 = blk_valid = None
+             expert_i32 = expert_idx = exp_valid = is_shared_expert = None
++            reuse_b = None
+ 
+-            def moe_gemm1_body(shared_b: bool = False):
++            def moe_gemm1_body(shared_b: bool = False, b_cm: int = b_nt):
+                 body_k_base_idx = k_base_idx
+                 body_lds_x_pong = lds_x_pong
+                 body_lds_x_ping = lds_x_ping
+@@ -970,7 +982,7 @@ def compile_mixed_moe_gemm1_common(
+                             vec_elems=vec_elems,
+                             elem_bytes=b_elem_bytes,
+                             offset_in_bytes=(b_elem_bytes == 1),
+-                            cache_modifier=b_nt,
++                            cache_modifier=b_cm,
+                         )
+                         b_i64x2 = fx.Vector(b16).bitcast(i64_t)
+                         return (
+@@ -2831,12 +2843,20 @@ def compile_mixed_moe_gemm1_common(
+                             moe_gemm1_body(shared_b=True)
+                         else:
+                             moe_gemm1_body(shared_b=False)
++                    elif const_expr(b_pol):
++                        # Same-expert neighbour block on this XCD: w1 is re-read
++                        # from L2, so load it cached; otherwise stream it.
++                        if reuse_b:
++                            moe_gemm1_body(b_cm=0)
++                        else:
++                            moe_gemm1_body(b_cm=b_nt)
+                     else:
+                         moe_gemm1_body()
+ 
+             def _persist_iter(mi_p):
+                 nonlocal bx, bx_m, bx_m_i32, blk_valid
+                 nonlocal expert_i32, expert_idx, exp_valid, is_shared_expert
++                nonlocal reuse_b
+                 bx = bx_persist * c_pm + mi_p
+                 bx_m = bx * sort_block_m
+                 bx_m_i32 = fx.Int32(bx_m)
+@@ -2852,6 +2872,26 @@ def compile_mixed_moe_gemm1_common(
+                     is_shared_expert = fx.Int32(expert_i32) == fx.Int32(
+                         shared_expert_id
+                     )
++                if const_expr(b_pol and not heterogeneous_b):
++                    e_nxt = buffer_ops.buffer_load(
++                        expert_rsrc, bx + 1, vec_width=1, dtype=T.i32
++                    )
++                    nxt_m_i32 = fx.Int32((bx + 1) * sort_block_m)
++                    reuse_b = (fx.Int32(e_nxt) == fx.Int32(expert_i32)) & (
++                        fx.Uint32(nxt_m_i32) < fx.Uint32(num_valid_i32)
++                    )
++                    if const_expr(b_pol == 1):
++                        has_prv = fx.Int32(bx) > fx.Int32(0)
++                        e_prv = buffer_ops.buffer_load(
++                            expert_rsrc,
++                            has_prv.select(bx - 1, bx),
++                            vec_width=1,
++                            dtype=T.i32,
++                        )
++                        same_prv = (fx.Int32(e_prv) == fx.Int32(expert_i32)) & has_prv
++                        reuse_b = reuse_b | same_prv
++                    if const_expr(pad_min_tokens > 0):
++                        reuse_b = reuse_b & pad_on
+                 _gemm1_dispatch()
+                 gpu.barrier()
+ 
+@@ -2996,6 +3036,8 @@ def compile_mixed_moe_gemm1_common(
+         clamp_gy_local,
+         pad_min_tokens,
+         a_scale_by_token,
++        b_nt,
++        b_pol,
+     )
+     if heterogeneous_b:
+         cache_tag += (shared_expert_id,)
+-- 
+2.43.0
+

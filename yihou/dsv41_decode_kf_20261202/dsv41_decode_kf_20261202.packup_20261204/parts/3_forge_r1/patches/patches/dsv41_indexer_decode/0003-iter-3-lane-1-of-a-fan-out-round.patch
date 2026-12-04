@@ -1,0 +1,111 @@
+From 17c781935d404b542420d754e078b245773f964a Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:18:41 +0000
+Subject: [PATCH 3/9] iter-3: lane 1 of a fan-out round
+
+---
+ .../attention/dsv4/candidate_blocks_hip.py    | 61 ++++++++++++++++++-
+ 1 file changed, 59 insertions(+), 2 deletions(-)
+
+diff --git a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+index 5ba9b0c..3c12bbc 100644
+--- a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+@@ -240,14 +240,27 @@ def _map_compact_selection_kernel(
+     WRITE_RAW: tl.constexpr,
+     SORT: tl.constexpr,
+     PAD_KEY: tl.constexpr,
++    RAW_ONLY: tl.constexpr = False,
+ ):
+     """Compact position c -> real position ids[c // BLOCK_SIZE] * BLOCK_SIZE + c % BLOCK_SIZE ->
+     slot via the row's page table; reachable selections packed first, -1 after. With SORT the valid
+     prefix is ascending by (position, slot)."""
+     row = tl.program_id(0)
+-    length = tl.load(seq_lens_ptr + row)
+     j = tl.arange(0, BLOCK)
+     in_k = j < TOPK
++    if RAW_ONLY:
++        # the top-k already wrote the slots and left the compact positions (all reachable)
++        # in raw_indices: turn each into its real position in place
++        c = tl.load(raw_indices_ptr + row * out_stride + j, mask=in_k, other=-1)
++        live = c >= 0
++        blk = tl.load(ids_ptr + row * ids_stride + c // BLOCK_SIZE, mask=live, other=0)
++        tl.store(
++            raw_indices_ptr + row * out_stride + j,
++            tl.where(live, blk * BLOCK_SIZE + c % BLOCK_SIZE, -1),
++            mask=in_k,
++        )
++        return
++    length = tl.load(seq_lens_ptr + row)
+     c = tl.load(compact_pos_ptr + row * TOPK + j, mask=in_k, other=-1)
+     valid = c >= 0
+     cc = tl.where(valid, c, 0)
+@@ -796,6 +809,7 @@ def topk_within_candidate_blocks_page8(
+         page_size=page_size,
+         page_indices=page_indices,
+         raw_indices=raw_indices,
++        slot_pages=table.block_tables,
+     )
+ 
+ 
+@@ -811,13 +825,56 @@ def topk_compact_candidate_rows(
+     page_indices: torch.Tensor,
+     raw_indices: Optional[torch.Tensor],
+     sort_output: bool = False,
++    slot_pages: Optional[torch.Tensor] = None,
+ ) -> None:
+     """The top-k of each compact candidate row (column j * block_size + t is position
+     ids[j] * block_size + t, valid up to compact_lens), mapped back to pool slots as
+-    topk_within_candidate_blocks_hip writes them."""
++    topk_within_candidate_blocks_hip writes them. With slot_pages (int32 [rows, >= blocks]:
++    the block_size-slot pool page of each column block, every column below compact_lens
++    reachable, as a CandidatePage8Table has it) the top-k writes the slots itself and only the
++    raw positions are mapped afterwards."""
+     rows = compact.shape[0]
+     topk = page_indices.shape[1]
+     block_size = candidates.block_size
++    if (
++        slot_pages is not None
++        and not sort_output
++        and raw_indices is not None
++        and rows
++        and slot_pages.dtype == torch.int32
++        and slot_pages.stride(1) == 1
++        and slot_pages.shape[0] == rows
++        and slot_pages.shape[1] * block_size >= compact.shape[1]
++        and page_indices.stride(1) == 1
++        and raw_indices.shape == (rows, topk)
++        and raw_indices.stride() == page_indices.stride()
++        and raw_indices.dtype == torch.int32
++        and ids.stride(1) == 1
++    ):
++        topk_transform_paged_hip(
++            compact, compact_lens, slot_pages, page_indices, block_size, raw_indices
++        )
++        _map_compact_selection_kernel[(rows,)](
++            raw_indices,
++            ids,
++            compact_lens,
++            slot_pages,
++            page_indices,
++            raw_indices,
++            ids.stride(0),
++            slot_pages.stride(0),
++            raw_indices.stride(0),
++            slot_pages.shape[1],
++            BLOCK_SIZE=block_size,
++            PAGE_SIZE=block_size,
++            TOPK=topk,
++            BLOCK=triton.next_power_of_2(topk),
++            WRITE_RAW=True,
++            SORT=False,
++            PAD_KEY=torch.iinfo(torch.int32).max,
++            RAW_ONLY=True,
++        )
++        return
+     seq_lens = seq_lens.to(torch.int32).contiguous()
+     assert compact.shape[1] <= candidates.compact_page_size
+     compact_pos = torch.empty((rows, topk), dtype=torch.int32, device=compact.device)
+-- 
+2.43.0
+

@@ -1,0 +1,209 @@
+# Decode KF (forge2) - results log
+
+## Anchor check at bucket 40 (M = 240 rows), 2026-12-03 ~05:55Z, v3-233 job 379261
+
+Workset = kit `run_performance.sh` anchor runs (2 runs averaged, rotated cold copies, CUDA graph of N calls);
+calib = calibrated e2e per-kernel median, nightly c320 D engine, bs~37 (bucket 40), `measure/results/calib_v200c2/calib_top_kernels.md`;
+tool2 = per-op graph replay with cold rotation, `measure/ws_baseline/kernel_per_call.csv` B40. Kernel names/tiles of the
+workset = the in-model ones (profile-run of the workset baseline vs tool2/calib names, first-hand).
+
+| op (kernel, tile) | workset us | calib us | tool2 us | workset / calib |
+|---|---|---|---|---|
+| wqkv_a (`_gemm_afp8wfp8` M64 N64 K512) | 10.73 | 13.7 | 12.62 | 0.78 |
+| wq_b (M128 N128 K128) | 20.31 | 20.7 | 20.73 | 0.98 |
+| wo_b (M128 N128 K256 + split-K reduce) | 31.32 | 27.8 + 5.3 = 33.1 | 28.45 + 4.17 = 32.6 | 0.95 |
+| shared gate_up (M64 N64 K256) [I: larger of the two M64N64K256 rows] | 20.33 | 25.0 | 25.05 | 0.81 |
+| shared down (M64 N64 K256) [I: smaller row] | 11.21 | 13.3 | 14.65 | 0.84 |
+| mHC (`_hc_boundary_partial` + `_rmsnorm_sinkhorn`) | 22.67 | 14.5 + 8.2 = 22.7 | 16.27 + 8.96 = 25.2 | 1.00 |
+| sparse MLA (anchor PASS vs tool2: S 1.017, M 1.020) | - | - | - | - |
+
+Reading (measurements only): mHC equals the calibrated e2e kernel time; its tool2 per-op row is 11% above calib, which is
+what the anchor compared against. wq_b and wo_b agree with calib within 5%. wqkv_a, gate_up and down run 16-22% faster in
+the workset than calib at bucket 40; cause not measured (the kernel and tile are the same).
+Decision (leader 12-03): GEMM + mHC campaigns started with the anchor override recorded (`runs/<op>/ANCHOR_OVERRIDE`,
+FAIL evidence kept as `ANCHOR_FAIL.overridden_0550`; the note says 05:50Z, actual 05:43Z).
+
+## Capture (v3-121 job 379260), 2026-12-03
+- Runs 1 (05:40Z) and 2 (06:16Z) recorded no MoE routing: the hook skipped `aiter.fused_moe.fused_moe` because it is
+  already functools-wrapped by aiter (`@drop_presort_on_error`); run 1 also required 120 calls per row count (eager row
+  counts change every step) and duplicated indexer chains over the 4 DP ranks (12 GB each, 967 GB; deleted 06:36Z on the
+  leader's instruction). Both fixed; run 3 started 06:34Z, then restarted 06:36:30Z with trimmed waves
+  8192:160 (routing + L < 16,384 indexer), 131072:96 (L1, per-rank 24 -> 1: bucket classes M and S), 307200:24 (L2, S only).
+- Observation (decode log, run 1-2): DSPARK accept len 5.97-6.00, accept rate 0.99-1.00 on the AgentX real-text
+  windows under greedy decoding, i.e. near-deterministic continuation of repetitive trace text. Routing captured on such
+  text may differ from serving (sampling, real conversations); not investigated.
+- INCIDENT 06:33:58Z (v3-121): relaunching the capture with a new `capture_only` role whose empty OPS was refilled by
+  the `${OPS:-<all 5 ops>}` default started campaign containers for all 5 ops + a re-measure on v3-121 for ~30-40 s
+  (anchor stage only; no Forge loop / agent started; GEMM had already exited). Stopped by 06:34:40Z; fixed (role sets
+  OPS=" ", no re-measure without ops; checked by sourcing kit.env and a dry run). Their run dirs on v3-121 are cleaned
+  with the node.
+- Routing run 3 (06:36:30Z): first routing files at 06:39:37Z (3 min after start), 296 files by 06:51Z. Preview
+  (route_convert on node, rank-0 local experts touched per call, median of the pool vs seeded-uniform expectation):
+  B1 5 vs 30, B4 21 vs 75, B8 29 vs 91, B16 37 vs 96, B20 39 vs 96, B24 39 vs 96, B32 44 vs 96, B40 44 vs 96.
+  Bucket 22 pooled 17,920 calls with real rows 504-528 (most at 512): origin of the 512-row calls not checked [ND].
+
+## MoE incumbent bandwidth, uniform (tool2-style) vs real AgentX routing (v3-233, MoE run v4, 2026-12-03 07:12Z)
+REPLACES the 07:07Z table, which was INVALID: its cold weight copies 1..N had lost aiter's `is_shuffled` attribute and
+ran another kernel variant (copy 0 only was the production kernel). v4 copies keep the attribute (0 "is_shuffled=False"
+lines in the v4 logs); the v4 numbers differ from the invalid ones by <= 3%.
+Workset incumbent = production aiter fused_moe (A8W4), cold rotated weights; bytes = touched local experts x 18.80 MB
+(w1+w2 fp4 + e8m0 scales); GB/s = bytes / per-call time; % of 8 TB/s. Real routing = routing.pt v2 (leak-free).
+MoE anchor v4: PASS, uniform cases vs tool2 geomean S 1.002 / M 1.008; incumbent SNR 36.45 dB, gate 30 dB.
+
+| B | uniform touched / us / GB/s / % | real touched / us / GB/s / % | real / uniform time |
+|---|---|---|---|
+| 1 | 27 / 106.6 / 4764 / 60% | 5 / 43.2 / 2178 / 27% | 0.41 |
+| 2 | 46 / 146.2 / 5913 / 74% | 17 / 71.1 / 4493 / 56% | 0.49 |
+| 3 | 65 / 200.5 / 6094 / 76% | 20 / 76.7 / 4901 / 61% | 0.38 |
+| 4 | 71 / 212.3 / 6288 / 79% | 21 / 81.5 / 4844 / 61% | 0.38 |
+| 5 | 81 / 243.4 / 6256 / 78% | 25 / 99.6 / 4720 / 59% | 0.41 |
+| 6 | 83 / 246.8 / 6322 / 79% | 27 / 103.2 / 4919 / 61% | 0.42 |
+| 7 | 92 / 273.8 / 6317 / 79% | 28 / 110.3 / 4771 / 60% | 0.40 |
+| 8 | 92 / 274.3 / 6305 / 79% | 29 / 114.9 / 4745 / 59% | 0.42 |
+| 10 | 95 / 282.9 / 6314 / 79% | 31 / 133.0 / 4381 / 55% | 0.47 |
+| 12 | 95 / 285.2 / 6262 / 78% | 32 / 131.9 / 4561 / 57% | 0.46 |
+| 14 | 96 / 287.4 / 6279 / 78% | 34 / 145.4 / 4395 / 55% | 0.51 |
+| 16 | 96 / 288.5 / 6256 / 78% | 36 / 152.5 / 4439 / 55% | 0.53 |
+| 18 | 96 / 289.1 / 6243 / 78% | 37 / 165.9 / 4192 / 52% | 0.57 |
+| 20 | 96 / 290.7 / 6209 / 78% | 38 / 176.2 / 4056 / 51% | 0.61 |
+| 22 | 96 / 309.0 / 5841 / 73% | 38 / 149.9 / 4767 / 60% | 0.48 |
+| 24 | 96 / 308.8 / 5845 / 73% | 40 / 178.4 / 4216 / 53% | 0.58 |
+| 26 | 96 / 309.5 / 5832 / 73% | 41 / 176.5 / 4368 / 55% | 0.57 |
+| 28 | 96 / 310.4 / 5815 / 73% | 42 / 181.7 / 4345 / 54% | 0.59 |
+| 30 | 96 / 312.0 / 5784 / 72% | 43 / 204.6 / 3952 / 49% | 0.66 |
+| 32 | 96 / 312.2 / 5780 / 72% | 44 / 183.1 / 4517 / 56% | 0.59 |
+| 40 | 96 / 317.4 / 5686 / 71% | 44 / 191.3 / 4324 / 54% | 0.60 |
+
+- The incumbent skips untouched experts; with real routing it reaches 49-61% of 8 TB/s (27% at B1) vs 71-79% uniform.
+- 512-row routing calls were prefill chunk tails (between 65,536-row chunks in every process), not the draft MoE (32
+  experts, filtered); route_convert now drops calls within 120 calls of any > 960-row call. routing v1 kept as
+  `kfcap_v3121/routing_v1_prefillleak.pt`.
+- The incumbent MoE is non-deterministic (stage-2 `atomic` kernel): eager vs eager 55-58 dB SNR. Graph guard changed to
+  min(60, gate + 10) dB for the MoE/indexer worksets (MoE campaign runs v2_guard60 / v1_prefillleak kept as renamed dirs).
+
+## GEMM steering (2026-12-03 08:56Z, leader GO)
+- forge-say posted to the GEMM campaign (inbox 01796287393411276394-323491-bcfe0b.md; text: node
+  `$FR/state/gemm_say_0855.txt`): per-case achieved weight bandwidth (incumbent: wo_b 3.9 TB/s @M6 -> 1.3 TB/s @M240,
+  wq_b 4.4 -> 2.1, gate_up 3.0 -> 1.2, down 1.8 -> 1.1, wqkv_a 1.6 -> 0.9) and priority on M >= 120 of wo_b / gate_up / wq_b
+  (MFMA utilization, tile shape, K-loop pipelining); small-M cases to stay non-regressing. Read confirmation = an
+  `operator_message_consumed` event in the campaign's events.jsonl.
+- Follow-up (not now, leader): activation-quant fusion into the GEMMs needs a workset whose inputs are the bf16
+  activations (today xq/xs arrive quantized).
+
+## MoE re-measure graph guard = sealed gate (30 dB), leader-approved 2026-12-03 ~09:50Z
+- Why: the incumbent's stage 2 is an atomic kernel; Forge's prepass measured eager-vs-eager 41-68 dB, and the 40 dB
+  guard (gate + 10) failed the incumbent's own copy 0 (commit 8578ed7) and a candidate's copy 2 (7fb29a1) even after the
+  expert-rotation copy fix. Template sec. 5.3 prescribes SNR >= gate for ops with atomics. NaN / empty-graph and
+  cross-copy-reuse failures are still caught (they score ~-4 dB or NaN).
+- How: op_moe.GUARD_EQUALS_GATE = True; wsk passes the gate as the guard bar for that op only (other worksets unchanged).
+  Applied to the sealed MoE re-measure workset; failed MoE commits requeued (FAILED renamed *.guard40_0930).
+- Valid MoE re-measures before the change: 63e9d2a S 1.025x / M 1.037x (Forge score 1.019, agrees within 5%);
+  e65b085 (Forge prepass commit, incumbent kernel) 1.007x.
+
+## Round 1 final (v3-233, campaigns 8 h; wrap-up 2026-12-03 13:36Z)
+Final sealed re-measure of each engine HEAD (`remeasure_final/FINAL.log`, fresh baseline/candidate/baseline on its own GPU):
+
+| op | HEAD | iters / KEEPs | bin S | bin M | verdict |
+|---|---|---|---|---|---|
+| mHC boundary | bd6b9b8 | 24 / 19 | 1.580x (min case 1.378) | 1.487x (min 1.420) | E2E-CANDIDATE (bin S) |
+| sparse MLA | 711a545 | 12 / 11 + | 1.423x (min 1.212) | 1.490x (min 1.457) | pack-only (< 1.5x) |
+| DSA indexer | 894edf9 | 9 / 9 | 1.146x | 1.201x | pack-only |
+| routed MoE | 9b32018 | 19 / 11 + | 1.065x | 1.076x | pack-only |
+| dense MXFP8 GEMM | 264bf67 | 21 / 9 | 1.052x (min 0.936) | 1.090x | pack-only |
+
+Artifacts: NFS `forge_status_campaigns/final_20261203` (README: patches are primary, base SHA + tree per engine; bundles
+base..HEAD), live sync `forge_status_campaigns/live/<op>/`, workspace copy `forge/final_20261203/`.
+GEMM/smla/mHC exited at their budget (FORGE_EXIT rc=0); MoE/indexer (started later) were stopped at 13:36Z.
+
+## Offline tool3 A/B/C (v3-233 GPUs 0-3, L 128k, started 13:50Z)
+A = production image (aiter 581579ab), B = overlay `ab_overlay/sitecustomize.py` with mHC bd6b9b8 + smla 84a287a + GEMM
+264bf67 routed into the model's call sites (indexer not integrated: its gain needs the low_ratio_backend call chain
+changed), C = upstream aiter main 826369e9a + flydsl 0.5.5 on PYTHONPATH (10 D-path JIT modules prebuilt; static API
+check 7/239 broken, none on the gfx950 DSv4 decode path). First pass (13:40) failed: --max-running-requests 32 left a
+28160-token SWA pool ("Prefill out of memory") and '+' in the B iteration name was refused; rerun as abc2 with MR 1024.
+Results (abc2, single pass per B, B32 replicated; step ms p50 over measured steps; all rc=0; accept 3.569):
+
+| B/rank | A production | B 3 Forge commits | C aiter main |
+|---|---|---|---|
+| 8 | 21.150 | 20.464 (-3.25%) | 21.061 (-0.42%) |
+| 32 | 33.284 (2 runs, 33.20 / ~33.37) | 32.221 (-3.19%, 2 runs) | 32.991 (-0.88%, 2 runs) |
+| 40 | 37.223 | 36.076 (-3.08%) | 36.960 (-0.71%) |
+
+Arm B overlay hit counts (per process, eager calls incl. capture): gemm 1464, mhc boundary/norm 444, smla 228 at B8 only
+(n=48); smla's split plan has no row count above 120, so at B32/B40 arm B = GEMM + mHC only. Arm B used smla 84a287a,
+not the final 711a545. A at B8 (21.15) matches the v3-200 grid (21.19). The A-vs-C per-family kernel profile did not
+fit (node end); pending on the round-2 node. Results: NFS t3_abc_20261203, workspace forge/t3_abc_20261203.
+v3-233 cleaned 14:34Z (containers removed, node-local dsv41_decode_kf deleted).
+
+## Round 2 (job 380625, v3-233, launched 15:02-15:04Z, MAX_HOURS 8; status NFS forge_status_consolidated)
+- Start: each engine = fresh baseline + one "round-2 start" commit = round-1 patches (BEST_FROM final_20261203, workset
+  excluded). Start commits re-measured vs the ORIGINAL production incumbent reproduce round 1 (GEMM edbc087 1.055/1.093,
+  smla a7c002f 1.423/1.493, mHC 3093123 1.583/1.487). REMEASURE.log: cumulative vs production + "|| vs r2-start" increment.
+- Anchors: GEMM / mHC missed again exactly as round 1; same override (sealed at the anchor gate, ANCHOR_FAIL kept as
+  .overridden_r2 + ANCHOR_OVERRIDE). The ANCHOR_RELAX_OPS env did not reach the containers (node kit copy predates it).
+- Incidents: (1) 15:03Z the A-vs-C profile script died "Stale file handle" (the kit re-stage replaced its NFS file while
+  bash read it; GPUs 4-7 idle ~24 min; rule now: never replace a running script, run node-local copies). (2) burn 1800 s
+  expired 15:22Z; restarted 9 h.
+- **A-vs-C kernel profile 15:27-15:37Z: arm C INVALID.** It ran the image's aiter (runtime.log: 37 /sgl-workspace/aiter
+  imports, 0 /cache/aiter_main): the in-container copy of aiter main into /cache read $F, which is not mounted in the tool3
+  container, so PYTHONPATH pointed at a missing dir and Python fell back silently. A and C tables are therefore the same
+  build (32875 vs 32911 us/step). Arm A (production) per-family split at B32 L128k, per step: MoE experts 35.9%,
+  collectives 16.9%, FP8 dense GEMM 13.5%, sparse attention 8.2%, mHC norm 6.4%, misc elementwise 4.7%, bf16 hipBLASLt
+  3.8%, wo_a batched 2.8%, act quant 1.5%, indexer logits 1.4% (+ top-k 0.6%); VERIFY 91.5% / DRAFT 7.2%.
+  The earlier abc2 C timing runs (job 379261) were valid (71 aiter-main imports, cache staged from the host).
+  Fix: kit/round2/ab_seq_v2.sh fails arm C loudly without /cache/aiter_main and logs per-arm aiter import counts (C must be
+  main>0 image=0); r2_cprof_redo.sh stages aiter main into the cache on the host. Redo (leader decision (a)): at the first
+  natural opening of 4 GPUs, at the latest in the round-2 wrap-up (20 min reserved), before cleanup.
+- 17:17Z indexer rebuild: Forge lanes are full `cp -a` copies of the engine (kernelforge/loop/fanout.py) and the engine
+  tracked the 53 GB chain data, so a lane's `git diff --name-only` re-hashed it and timed out (300 s; iteration lost).
+  Rebuilt the indexer run with ws data/idx as a symlink to node-local $FR/kfcap (engine 62 GB -> 1.8 MB); old run kept
+  as runs/dsv41_indexer_decode.r2a_gitdata_1725. Hung rocprofv3 preflight children (smla r1, indexer r2) are reaped by
+  kit/round2/reap_rocprof.sh (>15 min python child of rocprofv3, that PID only).
+
+### Round 2 final (campaigns ended 22:52-23:14Z; v3-233 cleaned 23:47:20Z)
+Final sealed re-measure of each HEAD (cumulative vs the ORIGINAL production incumbent; remeasure_final/FINAL.log):
+
+| op | HEAD | bin S | bin M | verdict |
+|---|---|---|---|---|
+| mHC boundary | 9c51a1a | 1.784x (min 1.640) | 1.756x (min 1.694) | E2E-CANDIDATE both bins |
+| sparse MLA | 7c59eef | 1.448x | 1.534x (min 1.478) | E2E-CANDIDATE bin M |
+| DSA indexer | 607d64c | 1.224x | 1.316x | pack-only |
+| routed MoE | 97b6aa9 (stopped 23:13, budget left) | 1.156x | 1.140x | pack-only |
+| dense MXFP8 GEMM | 950c607 | 1.145x | 1.166x | pack-only |
+
+tool3 A/B round 2 (v3-233 GPUs 0-3, L128k, step ms p50; B = overlay4 = M-best mHC e1e5921 + smla 7c59eef + GEMM 950c607;
+mHC's final HEAD 9c51a1a was M-best by +0.4% but adds a K2 path the shim does not cover, so e1e5921 was kept):
+
+| B/rank | A production | B (3 commits) |
+|---|---|---|
+| 8 | 21.143 | 20.099 (-4.94%) |
+| 32 | 33.315 | 31.797 (-4.56%, 2 runs) |
+| 40 | 37.074 | 35.329 (-4.71%) |
+
+(round 1 same test: -3.1..-3.3%). MoE / indexer not integrated (no in-model shim). smla's plan covers rows <= 120 (B8).
+
+A-vs-C kernel profile REDO (valid; guard: A main=0 image=37, C main=39 image=0), B32 L128k: total kernel-busy 32431 vs
+32617 us/step. Kernel changes under aiter main 826369e9a: router top-k topk_gating_kernel_opt -> _opt_vwave 317 -> 203 us
+(the only material kernel win), sparse-MLA gluon variant 2687 -> 2670, hipBLASLt kst4 -> kst5 (equal), template-arg
+changes in mhc_post / mxfp4_moe_sort / per-group quant (equal). MoE expert kernels unchanged (MegaMoEV2 not reached
+without sglang changes); no FlyDSL kernel names changed; collectives 5486 -> 5749 us (same kernels, cause not established).
+Artifacts: NFS forge_status_consolidated/final_r2_20261203 (+ live/, remeasure_final/), t3_abc_20261203/{r2_profile_redo,
+r2_ab}; workspace forge/final_r2_20261203/.
+
+## v3-182 (job 382005, 2026-12-04): overlay5 e2e c320 on D only
+
+- Overlay5 activation bug (X1 k5x182 was inactive): D container cwd /sgl-workspace + sys.path[0]=cwd (`python3 -m`) makes
+  find_spec("sglang") return the repo-root namespace /sgl-workspace/sglang (loader None), so the top-level hook never fired.
+  Fix: forge/ab_overlay5q (namespace case -> activate before the first sglang.* submodule executes; loader attr delegation for
+  runpy). Proven by dbg4 (D-only, all ranks done/ready, hits all 6 ops) and verify_kfov5 on X2 (topk .so in 4/4 D ranks, 0 in P).
+- c320 AgentX, same commands (launch_kfov5q_e2e.sh), runs under /shared_nfs/yihou/dsv41_vllm_pd_20261119/runs/:
+
+| run | tok/s/GPU | qps | TTFT p50/p90 s | intvty p50/p90 | step ms median 1-20 / 21-40 / 41-64 / all | accept | err |
+|---|---|---|---|---|---|---|---|
+| X2 k5q182 (overlay5q active) | 192,909 | 11.832 | 1.050/1.702 | 115.27/94.68 | 21.32 / 31.06 / 39.91 / 29.53 | 3.509 | 1 |
+| A k5a182 (native) | 188,194 | 11.623 | 1.068/1.730 | 100.73/92.83 | 23.46 / 34.93 / 40.07 / 32.95 | 3.510 | 4 |
+| X1 k5x182 (overlay inactive) | 187,580 | 11.606 | 1.079/1.863 | 99.78/92.06 | 23.62 / 35.18 / 40.28 / 33.37 | 3.506 | 1 |
+
+- X2 vs A: tok/s/GPU +2.5%, intvty p50 +14.4%, step median -9.1% (1-20), -11.1% (21-40), -0.4% (41-64, n~150).
+  Serving gain > tool3 (-5.7..-7.7% at L128k); cause not measured (next: per-kernel D trace X2 vs A, or tool3 at serving L).
+- Node cleaned 06:58Z (literal paths; containers removed by name).

@@ -1,0 +1,150 @@
+From 6a40c052b747cb78d1af325ed83a898eb9e32a55 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 20:11:22 +0000
+Subject: [PATCH 3/4] iter-4: lane 2 of a fan-out round
+
+---
+ .../mqa_logits/pa_mqa_logits_fp4_rowgroup.py  | 56 ++++++++++++++++---
+ 1 file changed, 47 insertions(+), 9 deletions(-)
+
+diff --git a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+index 9231233..e744336 100644
+--- a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
++++ b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+@@ -69,7 +69,9 @@ STEP_KEYS = 64
+ TILES = 4
+ # Waves a workgroup of multi-row waves: 8 walk a sequence's steps side by
+ # side (p8_kernel_ab.py, cold, V4.1 full layers: T = 6 / 96 / 192 / 768 at
+-# 9.8 / 40.4 / 69.0 / 245 us, where 4 waves give 11.0 / 41.4 / 70.2 / 243)
++# 9.8 / 40.4 / 69.0 / 245 us, where 4 waves give 11.0 / 41.4 / 70.2 / 243).
++# Not 12 waves at 256 workgroups for 3-row page-8 plans (three a SIMD): V4.1
++# decode states, whole call, T = 16-40 at 8K keys 2-5% slower.
+ DEFAULT_NUM_WARPS = 8
+ # Store offset (f32 elements) past every row's window. The store scales it to
+ # bytes in 32 bits, so 4x it has to stay below 2**31 or it wraps into the row.
+@@ -159,7 +161,10 @@ def _permlane_swap(swap, x, y):
+ def _vop(asm, *args):
+     """One unpacked f32 VALU op, spelled in asm so the SLP vectorizer cannot
+     pair it: packed FP32 (v_pk_*) does not co-issue in an MFMA's shadow on
+-    gfx950, and the packed epilogue measured slower here."""
++    gfx950, and the packed epilogue measured slower here. The head sums as
++    paired-row v_pk_mul / v_pk_fma chains (half the chain VALU, 248 vs 235
++    VGPRs) measured no faster either: 6-row plans within 1%, short 3-row
++    ones up to 1% slower."""
+     return fx.Float32(
+         llvm.inline_asm(
+             T.f32,
+@@ -1331,7 +1336,13 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+ 
+                 def head_sums(accs):
+                     """sum_h w_h relu(logit_h) over this lane's heads, every row: one
+-                    fma chain per row, which is also the lane's fold over its heads."""
++                    fma chain per row, which is also the lane's fold over its heads.
++                    Not a 16x16x32 MFMA with the row's weights as A and the
++                    relu'd logits as B (the lane's 8 heads x 4 groups are K =
++                    32, the B layout as is, so no cross-lane reduce): rounding
++                    the logits to bf16 / f16 put the worst row's top-512 recall
++                    at 0.986 / 0.992 (V4.1 decode states), for 1-4% on the
++                    largest calls and nothing on short ones."""
+                     sums = []
+                     for r in range_constexpr(rows):
+                         ts, ws = [], []
+@@ -1623,8 +1634,13 @@ def block_max_stride(stride_out: int) -> int:
+     return ((stride_out + STEP_KEYS - 1) // STEP_KEYS) * (STEP_KEYS // 8)
+ 
+ 
++# Steps a wave at one a SIMD walks from which 6-row waves pay (see
++# default_rows_per_wave)
++_LONG_WALK, _LONG_WALK_P64 = 16, 24
++
++
+ def default_rows_per_wave(
+-    tile_rows: int, heads: int, tiles: int, max_seq_len: int
++    tile_rows: int, heads: int, tiles: int, max_seq_len: int, page_size: int = 8
+ ) -> int:
+     """Rows a wave scores off one key load: as many as divide tile_rows, up to
+     what the registers hold at two waves a SIMD (each row keeps its query,
+@@ -1632,7 +1648,11 @@ def default_rows_per_wave(
+     only when a wave at one a SIMD would walk 16+ steps: a wave's setup grows
+     with its rows, and a short walk does not pay it back (p8_kernel_ab.py,
+     cold, 100K keys: T <= 48 runs faster at 3 rows, T >= 96 at 6, T = 96 at
+-    40.6 us steadily where 3 rows give 40-43 by the process)."""
++    40.6 us steadily where 3 rows give 40-43 by the process). On 64-row
++    pages the bar is _LONG_WALK_P64 steps: V4.1 ratio-2 layers at 65K keys,
++    whole call, cold copies, two interleaved runs each: T = 16 54.9 -> 52.3
++    us at 3 rows, T = 20 59.7 -> 58.6, T = 24 64.7 vs 64.7-65.5 (stays at
++    6); page 8 at T = 4 / 8 within 1%, so its bar stays at 16."""
+     simds = (
+         torch.cuda.get_device_properties(
+             torch.cuda.current_device()
+@@ -1640,7 +1660,8 @@ def default_rows_per_wave(
+         * 4
+     )
+     steps = -(-max_seq_len // STEP_KEYS)
+-    long_walks = tiles * steps >= simds * 16
++    bar = _LONG_WALK_P64 if page_size >= STEP_KEYS else _LONG_WALK
++    long_walks = tiles * steps >= simds * bar
+     cap = 3 if heads > 32 or not long_walks else 6
+     return max(r for r in range(1, min(cap, tile_rows) + 1) if tile_rows % r == 0)
+ 
+@@ -1687,7 +1708,9 @@ def default_kv_nt(page_size: int, rows: int, tile_rows: int) -> bool:
+ # against 238 and none), and one walk is as fast or faster on every shape
+ # measured (mqa_depth_ab.py, cold: 6 rows B = 64 at 131K keys 185 -> 157 us,
+ # per-row tables T = 192 / 768 at 16K keys 85 -> 71 / 447 -> 368 us, T = 6 /
+-# 48 3 / 6% faster, the rest within +-1%; prefill 8192 rows 144 -> 141 us)
++# 48 3 / 6% faster, the rest within +-1%; prefill 8192 rows 144 -> 141 us).
++# Page 8 at 3 rows stays at 2 (V4.1 decode, T = 1-40 at 8K keys: depth 3
++# 3% slower; wave_min_steps 1 or 3 within noise of 2).
+ _DEEP_DEPTH, _SHALLOW_DEPTH = 3, 2
+ _DEEP_WALK = 64
+ _DEEP_WALK_LIGHT = 8
+@@ -1708,6 +1731,7 @@ _QUOTA_TRIES = 3
+ # V4.1's 2048 candidate blocks: T = 6 -> 2, 12-24 -> 4, 48 -> 8, 96+ -> 16).
+ _ROW_WALK = ((2048, 2), (8192, 4), (16384, 8))
+ _ROW_WALK_LONG = 16
++_ROW_WALK_MAX = 32
+ 
+ 
+ def default_workgroups(
+@@ -1734,7 +1758,9 @@ def default_workgroups(
+     pages, 3 rows of 32 heads a wave, T = 12 / 24 / 48: 14.2 / 20.5 / 32.7 us
+     at one a SIMD, 11.8 / 15.6 / 22.9 at two). Otherwise two waves a SIMD,
+     whole: a part-filled last round costs a whole round (T = 768: 5 a
+-    sequence where 4 fill the machine, 316 vs 286 us)."""
++    sequence where 4 fill the machine, 316 vs 286 us). Exactly that grid
++    for 3-row page-8 plans: V4.1 decode states at 8K keys, 0.5 / 0.75 /
++    1.33 / 2 times it 11 / 8 / 8 / 7% slower."""
+     steps = max(1, -(-max_seq_len // STEP_KEYS))
+     simds = (
+         torch.cuda.get_device_properties(
+@@ -1744,6 +1770,16 @@ def default_workgroups(
+     )
+     if page_size < STEP_KEYS and rows == 1:
+         walk = next((w for top, w in _ROW_WALK if tiles * steps <= top), _ROW_WALK_LONG)
++        if walk == _ROW_WALK_LONG:
++            # past two waves a SIMD, a longer walk that brings the grid back
++            # to two (cold, 16K candidate keys a row: T = 144 walk 16 -> 19,
++            # 3 -> 2 waves a SIMD, 38.5 -> 37.7-38.0 us whole call; shortening
++            # the walk to fill two a SIMD lost: T = 72 16 -> 10, 24.5 -> 24.7
++            # us, T = 96 16 -> 13, 27.2 -> 27.5)
++            per_row = max(1, 2 * simds // (tiles * streams))
++            bal = -(-steps // per_row)
++            if _ROW_WALK_LONG < bal <= _ROW_WALK_MAX:
++                walk = bal
+         ctas = tiles * -(-steps // (streams * walk))
+     elif page_size >= STEP_KEYS and num_warps == 1 and _light_waves(rows, heads):
+         ctas = simds // num_warps
+@@ -1841,7 +1877,9 @@ def make_fp4_mqa_plan(
+         1,
+         min(num_seqs * -(-max_qlen // tile_rows), -(-num_rows // tile_rows) + num_seqs),
+     )
+-    rows = rows_per_wave or default_rows_per_wave(tile_rows, heads, tiles, max_seq_len)
++    rows = rows_per_wave or default_rows_per_wave(
++        tile_rows, heads, tiles, max_seq_len, page_size
++    )
+     # a workgroup holds every row group of its tile; light waves go alone
+     # (see default_workgroups)
+     row_groups = tile_rows // rows
+-- 
+2.43.0
+

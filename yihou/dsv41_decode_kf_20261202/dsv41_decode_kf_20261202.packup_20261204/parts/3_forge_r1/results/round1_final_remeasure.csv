@@ -1,0 +1,6 @@
+op,engine_head,commits,bin_S_x,bin_S_min_case,bin_M_x,bin_M_min_case,noise,verdict_S,verdict_M,gpu,utc
+dsv41_moe_experts_decode,9b32018c36,12,1.0652,1.0213,1.0762,1.0539,1.1115,PACK-ONLY,PACK-ONLY,4,2026-12-03T13:37:26Z
+dsv41_mhc_boundary_decode,bd6b9b875d,19,1.5802,1.3782,1.4867,1.42,1.0463,E2E-CANDIDATE,PACK-ONLY,2,2026-12-03T13:37:52Z
+dsv41_sparse_mla_decode,711a5458f4,12,1.4226,1.2123,1.4901,1.4567,1.1357,PACK-ONLY,PACK-ONLY,1,2026-12-03T13:38:06Z
+dsv41_mxfp8_gemm_decode,264bf67df2,9,1.0524,0.9359,1.0896,0.9942,1.3368,PACK-ONLY,PACK-ONLY,0,2026-12-03T13:38:12Z
+dsv41_indexer_decode,894edf99bc,9,1.1456,1.0016,1.2012,0.9954,1.089,PACK-ONLY,PACK-ONLY,5,2026-12-03T13:39:30Z

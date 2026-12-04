@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Explicit-order tool3 runs (leader re-plan 13:55Z): items B:K:ARM, name ab<TAG>_b<B>_<K>_<arm>. Waits for WAIT_DIR's
+# launch_status.json first (the arm still running from the previous runner). Same point args as ab_t3.sh. Deletes nothing.
+set -uo pipefail
+TAG=${1:?tag}; shift
+S=$KIT_DIR/sglang_inproc/tool3_spec_step/scripts; cd $KIT_DIR/sglang_inproc/tool3_spec_step
+L=${L:-131072}; OSL=${OSL:-256}; TAIL=${TAIL:-2048}
+[ -n "${WAIT_DIR:-}" ] && until [ -f "$WAIT_DIR/launch_status.json" ]; do sleep 5; done
+for it in "$@"; do
+  IFS=: read -r B K arm <<< "$it"; C=$((4 * B)); an=${arm//,/-}; N=ab${TAG}_b${B}_${K}_${an}
+  if [ "$(date -u +%H%M)" -ge "${STOP_HHMM:-1430}" ]; then echo "$(date -u +%FT%TZ) STOP time, skip $N"; continue; fi
+  if [ "$arm" = A ]; then export PREFIX=""
+  elif [ "$arm" = C ]; then export PREFIX="PYTHONPATH=/cache/aiter_main:/cache/pyov_c "
+  else export PREFIX="PYTHONPATH=/kit/${OVL:-ab_overlay2} KFOV_OPS=$arm KFOV_REPORT=/out/iterations/$N/kfov "; fi
+  echo "$(date -u +%FT%TZ) start $N arm=$arm"
+  ARGS_FILES=../presets/t3_nt_d.args bash $S/run_decode.sh "$N" --tp-size 4 --ep-size 4 --enable-dp-attention \
+    --batch-size $C --max-running-requests ${MR:-1024} --input-len $L --output-len $OSL --accept-length 3.51 --warmup-steps 3 \
+    --synthetic-prefix-tail $TAIL --log-interval 20 ${T3_EXTRA:-}
+  echo "$(date -u +%FT%TZ) end $N rc=$?"
+done
+echo "$(date -u +%FT%TZ) AB_DONE $TAG"

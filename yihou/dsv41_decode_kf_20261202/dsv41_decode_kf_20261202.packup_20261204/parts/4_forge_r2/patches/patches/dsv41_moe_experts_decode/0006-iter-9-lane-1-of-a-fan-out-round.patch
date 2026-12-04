@@ -1,0 +1,278 @@
+From 4f8c95ac9037a1f65797b4a52db709b8598364e8 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 19:19:45 +0000
+Subject: [PATCH 6/9] iter-9: lane 1 of a fan-out round
+
+---
+ aiter/fused_moe.py                            | 80 ++++++++++++++++---
+ .../flydsl/kernels/mixed_moe_gemm_2stage.py   |  3 +-
+ .../kernels/mixed_moe_gemm_2stage_common.py   | 32 +++++++-
+ 3 files changed, 104 insertions(+), 11 deletions(-)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index 9904c78..2d62713 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -1743,7 +1743,7 @@ def _fused_moe_impl(
+ 
+     def _resolve_metadata(disable_inline_sort=False, exclude_mxmoe=False):
+         metadata = get_2stage_cfgs(
+-            get_padded_M(M),
++            _dsv41_cfg_bucket(M, model_dim, inter_dim, E, topk),
+             model_dim,
+             inter_dim,
+             E,
+@@ -2685,6 +2685,20 @@ def _is_dsv41_ep_a8w4(model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w,
+     )
+ 
+ 
++# Tuning bucket per DSv4.1 EP4 row. R528 (bucket 1024) takes bucket 512's tile-32 pair (t32x128 stage 1 with by-token
++# A scales, the w1 cache policy and the uniform w1 descriptor; bm32 stage 2): 1.1% faster than t64x128 in 6 of 6
++# interleaved graph-replay pairs. R576-R672 tied, R720/R768/R960 lost 3-9%; the reverse move (R480 onto bucket 1024's
++# t64x128) lost ~1.5% (6 of 8 pairs), so the 64-row workgroup does not pay below R528.
++_DSV41_BUCKET_DOWN_ROWS = frozenset((528,))
++
++
++def _dsv41_cfg_bucket(M, model_dim, inter_dim, expert, topk):
++    """Tuning bucket for runtime M; DSv4.1 EP4 rows listed in _DSV41_BUCKET_DOWN_ROWS take bucket 512."""
++    if M in _DSV41_BUCKET_DOWN_ROWS and (model_dim, inter_dim, expert, topk) == (5120, 2304, 96, 6):
++        return 512
++    return get_padded_M(M)
++
++
+ def _dsv41_small_r_row_token(token, model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep):
+     """Bucket 32 (R24) reuses bucket 64's row: fp8 stage-1 output in the v2 sorted layout feeds the port stage 2
+     directly, which drops the inter-stage quant+sort launch and replaces the slower mfma_moe2 stage 2."""
+@@ -2695,13 +2709,15 @@ def _dsv41_small_r_row_token(token, model_dim, inter_dim, expert, topk, q_dtype_
+ 
+ # Stage-1 kernel override per original bucket (before the remap above) for the DSv4.1 EP4 shape, raced offline:
+ # at bucket 32 a 64-wide N tile with a 2-way in-block K split doubles the live stage-1 workgroups over the 5 touched
+-# experts. At bucket 128 (R72-R120) the tile-32 3-waves/EU variant reads A scales by token (no sorted-scale scatter,
++# experts; bucket 64 (R48) takes the same tile (~1.1% median over the t32x128 row, 7 of 8 interleaved pairs; the
++# 4-way K split lost ~8% at R24: 8 waves at 146 VGPRs leave one workgroup per CU). At bucket 128 (R72-R120) the tile-32 3-waves/EU variant reads A scales by token (no sorted-scale scatter,
+ # plain per-token quant instead of the topk-replicating fused quant-sort): 1.8-3.0 us faster than the tuned w4 row.
+ # Bucket 256 (R144-R240) takes it too now that the scales are staged in LDS. Bucket 512 (R288-R480) takes it since the
+ # by-token scales are staged in LDS once per workgroup (stage 1 ~7 us cheaper at R480 than the global gather), which
+ # also removes mxfp4_moe_sort / the fused quant-sort: 1.4-6.9 us per call faster than the tuned w4 row.
+ _DSV41_SMALL_R_STAGE1 = {
+     32: "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8",
++    64: "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8",
+     128: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
+     256: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
+     512: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
+@@ -2732,9 +2748,11 @@ def _dsv41_stage1_a_scale_by_token(kernel_name1):
+ # dispatch round where it is mostly empty. Raced under graph replay on cold weights, interleaved pairs: R720 2.5-3%,
+ # R528 ~1.7%, R624 ~0.6% faster; R576/R768/R960 were noise and R672 lost ~2%, so those keep t64x256.
+ # The w4 B-nontemporal policy stays: b_nt=0 (cached w1) lost 2-6% at R720 on either tile width.
++# With the uniform w1 descriptor (_DSV41_S1_T64_PIPE_ROWS) t64x256 gains more than t64x128, so R624 moved back to
++# t64x256 (~1.2% faster, ABBA pairs); R528 was a wash and R720 still favours t64x128 (~1-2%).
+ _DSV41_S1_T64_NAME = "flydsl_moe1_afp8_wfp4_bf16_t64x256x256_w4_gui_fp8"
+ _DSV41_S1_T64N128_NAME = "flydsl_moe1_afp8_wfp4_bf16_t64x128x256_w3_gui_fp8"
+-_DSV41_S1_ROW_NAMES = {528: _DSV41_S1_T64N128_NAME, 624: _DSV41_S1_T64N128_NAME, 720: _DSV41_S1_T64N128_NAME}
++_DSV41_S1_ROW_NAMES = {720: _DSV41_S1_T64N128_NAME}  # R528 runs bucket 512's t32 pair (_DSV41_BUCKET_DOWN_ROWS)
+ 
+ 
+ _DSV41_S1_T32N128_NAME = "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8"
+@@ -2742,12 +2760,12 @@ _DSV41_S1_T32N128_NAME = "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8"
+ # (XCD-aligned) stage-1 rows where experts own several M-blocks, a block whose sorted neighbour
+ # has the same expert loads w1 cached so the neighbour re-reads it from L2; single blocks stream.
+ # Policy 1 (cached when either neighbour block has the row's expert) raced under graph replay against the all-nt
+-# incumbent and policy 2 (next-neighbour only): it won on the padded t32x128 rows R192-R480 and on R720; R624 and the
++# incumbent and policy 2 (next-neighbour only): it won on the padded t32x128 rows R168-R480 and on R720; R624 and the
+ # unpadded rows (no same-XCD neighbour) keep the single nt binary. Keyed by row, checked against the resolved name.
+ _DSV41_S1_BPOL_ROWS = {
+-    192: (_DSV41_S1_T32N128_NAME, 1), 240: (_DSV41_S1_T32N128_NAME, 1), 288: (_DSV41_S1_T32N128_NAME, 1),
++    168: (_DSV41_S1_T32N128_NAME, 1), 192: (_DSV41_S1_T32N128_NAME, 1), 240: (_DSV41_S1_T32N128_NAME, 1), 288: (_DSV41_S1_T32N128_NAME, 1),
+     336: (_DSV41_S1_T32N128_NAME, 1), 384: (_DSV41_S1_T32N128_NAME, 1), 432: (_DSV41_S1_T32N128_NAME, 1),
+-    480: (_DSV41_S1_T32N128_NAME, 1), 720: (_DSV41_S1_T64N128_NAME, 1),
++    480: (_DSV41_S1_T32N128_NAME, 1), 528: (_DSV41_S1_T32N128_NAME, 1), 720: (_DSV41_S1_T64N128_NAME, 1),
+ }
+ 
+ 
+@@ -2759,6 +2777,46 @@ def _dsv41_stage1_b_nt(kernel_name1, token_num, b_nt):
+     return b_nt | (row[1] << 8)
+ 
+ 
++# b_nt bits 11-12 on the t64 rows (bit 10 is reserved for the t32 pair split): bit 12 pins the M-block expert id to an
++# SGPR so the w1 buffer descriptor is uniform and its loads lose the readfirstlane waterfall (every w1 load sat in
++# its own loop: 160 per body on t64x256, 80 on t64x128). Keyed by row -> (name, B stages, uniform descriptor).
++# ABBA pairs under graph replay: t64x256 rows 1.5-2.0% faster, R528 ~1%, R720 (two-body bpol binary) neutral; with
++# the neighbour ids pinned too (bru2), R720 lost 0.2-1.9% in 4 of 4 interleaved 21-case pairs, so it stays off there.
++_DSV41_S1_T64_PIPE_ROWS = {
++    576: (_DSV41_S1_T64_NAME, 2, True),
++    624: (_DSV41_S1_T64_NAME, 2, True), 672: (_DSV41_S1_T64_NAME, 2, True),
++    720: (_DSV41_S1_T64N128_NAME, 2, False), 768: (_DSV41_S1_T64_NAME, 2, True),
++    960: (_DSV41_S1_T64_NAME, 2, True),
++}
++
++
++def _dsv41_stage1_t64_pipe(kernel_name1, token_num, b_nt):
++    """OR the t64 pipeline bits (11: three-stage B, 12: uniform w1 descriptor) into b_nt on the rows listed."""
++    row = _DSV41_S1_T64_PIPE_ROWS.get(token_num)
++    if row is None or "_t64x" not in kernel_name1 or row[0] != kernel_name1:
++        return b_nt
++    assert not (b_nt >> 10) & 1, "t64 rows never carry the t32 pair-split bit"
++    return b_nt | (int(row[1] == 3) << 11) | (int(bool(row[2])) << 12)
++
++
++# Bit 12 on the t32 rows: the same uniform w1 descriptor (plus SGPR-pinned neighbour ids, so the bpol body choice is
++# a scalar branch). Only the unpadded t32x128 binary (R72-R144) carried the waterfall (80 w1-load loops, 158 -> 144
++# VGPRs with the bit), yet removing it did not pay: 6 interleaved 21-case pairs had R144 1-2% slower, R72/R96 ~0.4%
++# slower, R120 flat, and R24 (kw2) ~0.5% slower in 4 of 6, so those rows keep the plain binaries. The bpol and kw2
++# binaries were already loop-free; there the bit only makes the body choice scalar.
++_DSV41_S1_T32_KW2_NAME = "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8"
++_DSV41_S1_T32_BRU_ROWS = frozenset((48, 168, 192, 240, 288, 336, 384, 432, 480, 528))
++
++
++def _dsv41_stage1_t32_bru(kernel_name1, token_num, b_nt):
++    """OR bit 12 (uniform w1 descriptor) into b_nt on the t32 rows listed, when the resolved name matches."""
++    if token_num not in _DSV41_S1_T32_BRU_ROWS or "_t32x" not in kernel_name1:
++        return b_nt
++    return b_nt | (1 << 12)
++
++
++# R120 on the kw2 tile (both with bit 12) raced neutral against t32x128 (median +0.06%, 5 interleaved pairs), so the
++# bucket-128 rows keep t32x128.
+ def _dsv41_stage1_row_override(kernel_name1, token_num):
+     if token_num is None or kernel_name1 != _DSV41_S1_T64_NAME:
+         return kernel_name1
+@@ -2968,7 +3026,10 @@ def _flydsl_stage1_wrapper(
+         k_batch=parsed.get("k_batch", 1),
+         # None, matching stage 2: the int4 registry emits no waves_per_eu key.
+         waves_per_eu=parsed.get("waves_per_eu", None),
+-        b_nt=_dsv41_stage1_b_nt(kernelName, _kwargs.get("dsv41_token_num"), parsed.get("b_nt", 2)),
++        b_nt=_dsv41_stage1_t32_bru(kernelName, _kwargs.get("dsv41_token_num"),
++                                   _dsv41_stage1_t64_pipe(kernelName, _kwargs.get("dsv41_token_num"),
++                                                          _dsv41_stage1_b_nt(kernelName, _kwargs.get("dsv41_token_num"),
++                                                                             parsed.get("b_nt", 2)))),
+         gate_mode=parsed.get("gate_mode", "separated"),
+         inter_dim_pad=inter_dim_pad,
+         model_dim_pad=model_dim_pad,
+@@ -3659,7 +3720,8 @@ _DSV41_G2_BN128_ROWS = frozenset((120, 144, 240, 288))
+ 
+ 
+ def _dsv41_g2_xcd_chunked(token_num):
+-    return 168 <= token_num <= 768 and token_num != 528
++    # R528 joined once it moved to the bm32 stage 2 (_DSV41_BUCKET_DOWN_ROWS): ~0.8% faster, 5 of 5 pairs.
++    return 168 <= token_num <= 768
+ 
+ 
+ def _flydsl_v2_stage2_wrapper(
+@@ -5756,7 +5818,7 @@ def fused_moe_2stages(
+         _normalize_mxfp4_activation_params(activation, beta, linear_beta, swiglu_limit)
+     )
+     metadata = get_2stage_cfgs(
+-        get_padded_M(token_num),  # consider token_num > 1024 as prefill
++        _dsv41_cfg_bucket(token_num, model_dim, inter_dim, E, topk),  # consider token_num > 1024 as prefill
+         model_dim,
+         inter_dim,
+         E,
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
+index deb72fd..51a239a 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
+@@ -22,7 +22,8 @@ from .mixed_moe_gemm_2stage_common import (
+ # N-column share an XCD) only from this many tokens on, per tile_m: below it most
+ # experts own one M-block, so there is no reuse to gain and the padding columns are
+ # dead slots. Raced under graph replay on the DSv4.1 EP4 decode buckets.
+-_STAGE1_PAD_MIN_TOKENS = {32: 192, 64: 576}
++# t32 threshold: R168 pads (with the per-block w1 policy, -2.2 us); R144/R120 lost ~4-5 us padded.
++_STAGE1_PAD_MIN_TOKENS = {32: 168, 64: 576}
+ 
+ 
+ __all__ = [
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+index 4032dbd..b085b4b 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+@@ -152,7 +152,14 @@ def compile_mixed_moe_gemm1_common(
+     b_nt: bits 0-7 are the w1 cache modifier; bits 8-9 pick a per-M-block policy
+     (0 off; 1 cached when either sorted neighbour block has the same expert;
+     2 cached when the next block has the same expert), non-temporal (bits 0-7)
+-    otherwise. The policy only runs on the padded (XCD-aligned) grid."""
++    otherwise. The policy only runs on the padded (XCD-aligned) grid.
++    Bit 12 pins the M-block's expert id, its sorted neighbours' ids (b_pol), the
++    XCD-rotation expert id and the valid-row count to SGPRs (readfirstlane) so
++    the w1 descriptor and the body branches are wave-uniform: no readfirstlane
++    waterfall around the w1 loads, scalar body choice (tile_m 32 and 64)."""
++    b_rsrc_uniform = bool((int(b_nt) >> 12) & 1)
++    if (int(b_nt) >> 11) & 1:
++        raise NotImplementedError("b_nt bit 11 (three-stage B ring) is reserved, not implemented")
+     b_pol = (int(b_nt) >> 8) & 0x3
+     b_nt = int(b_nt) & 0xFF
+     heterogeneous_b = shared_expert_id is not None
+@@ -330,6 +337,10 @@ def compile_mixed_moe_gemm1_common(
+     # The w1 cache policy changes the binary: name it (default b_nt=2, no policy
+     # keeps the historical symbol) so a disk-cached kernel cannot alias another.
+     bnt_tag = (f"_bnt{b_nt}" if b_nt != 2 else "") + (f"_bpol{b_pol}" if b_pol else "")
++    if b_rsrc_uniform:
++        if tile_m not in (32, 64):
++            raise ValueError(f"b_nt bit 12 (uniform w1 descriptor) is for tile_m 32/64, got {tile_m}")
++        bnt_tag += "_bru2"
+     module_name = (
+         f"mfma_moe1_silu_mul_a{a_dtype}_w{b_dtype}_{out_s}"
+         f"_t{tile_m}x{tile_n}x{tile_k}_pm{persist_m}{fp4q_tag}{fp8q_tag}{sort_tag}{async_tag}{sk_tag}{kw_tag}{go_tag}{gui_tag}{as1_tag}{xcd_tag}{act_tag}{v2out_tag}{heterogeneous_tag}{shared_clamp_tag}{bnt_tag}_v{kernel_version}"
+@@ -679,6 +690,10 @@ def compile_mixed_moe_gemm1_common(
+             num_valid_i32 = buffer_ops.buffer_load(
+                 numids_rsrc, fx.Int32(0), vec_width=1, dtype=T.i32
+             )
++            if const_expr(b_rsrc_uniform):
++                num_valid_i32 = fx.Int32(
++                    rocdl.readfirstlane(T.i32, fx.Int32(num_valid_i32))
++                )
+ 
+             sx_rsrc = 1
+             sw_rsrc = 1
+@@ -726,6 +741,8 @@ def compile_mixed_moe_gemm1_common(
+                 e_row = buffer_ops.buffer_load(
+                     expert_rsrc, bx_persist, vec_width=1, dtype=T.i32
+                 )
++                if const_expr(b_rsrc_uniform):
++                    e_row = fx.Int32(rocdl.readfirstlane(T.i32, fx.Int32(e_row)))
+                 rot = (fx.Index(e_row) * gx_real) % 8
+                 if const_expr(pad_min_tokens > 0):
+                     pad_on = fx.Index(tokens_in) >= pad_min_tokens
+@@ -2866,6 +2883,12 @@ def compile_mixed_moe_gemm1_common(
+                 expert_i32 = buffer_ops.buffer_load(
+                     expert_rsrc, bx, vec_width=1, dtype=T.i32
+                 )
++                if const_expr(b_rsrc_uniform):
++                    # One M-block has one expert: pin it to an SGPR so the w1
++                    # descriptor built from it is uniform (no waterfall loops).
++                    expert_i32 = fx.Int32(
++                        rocdl.readfirstlane(T.i32, fx.Int32(expert_i32))
++                    )
+                 expert_idx = fx.Index(expert_i32)
+                 exp_valid = fx.Uint32(expert_i32) < fx.Uint32(experts)
+                 if const_expr(heterogeneous_b):
+@@ -2876,6 +2899,8 @@ def compile_mixed_moe_gemm1_common(
+                     e_nxt = buffer_ops.buffer_load(
+                         expert_rsrc, bx + 1, vec_width=1, dtype=T.i32
+                     )
++                    if const_expr(b_rsrc_uniform):
++                        e_nxt = fx.Int32(rocdl.readfirstlane(T.i32, fx.Int32(e_nxt)))
+                     nxt_m_i32 = fx.Int32((bx + 1) * sort_block_m)
+                     reuse_b = (fx.Int32(e_nxt) == fx.Int32(expert_i32)) & (
+                         fx.Uint32(nxt_m_i32) < fx.Uint32(num_valid_i32)
+@@ -2888,6 +2913,10 @@ def compile_mixed_moe_gemm1_common(
+                             vec_width=1,
+                             dtype=T.i32,
+                         )
++                        if const_expr(b_rsrc_uniform):
++                            e_prv = fx.Int32(
++                                rocdl.readfirstlane(T.i32, fx.Int32(e_prv))
++                            )
+                         same_prv = (fx.Int32(e_prv) == fx.Int32(expert_i32)) & has_prv
+                         reuse_b = reuse_b | same_prv
+                     if const_expr(pad_min_tokens > 0):
+@@ -3038,6 +3067,7 @@ def compile_mixed_moe_gemm1_common(
+         a_scale_by_token,
+         b_nt,
+         b_pol,
++        ("bru2" if b_rsrc_uniform else None),
+     )
+     if heterogeneous_b:
+         cache_tag += (shared_expert_id,)
+-- 
+2.43.0
+

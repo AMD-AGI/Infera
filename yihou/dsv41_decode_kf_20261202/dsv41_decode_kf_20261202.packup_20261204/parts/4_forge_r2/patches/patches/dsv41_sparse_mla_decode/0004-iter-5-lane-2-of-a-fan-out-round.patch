@@ -1,0 +1,29 @@
+From 50e98d40454f70eb22e5194cf1b49e039d822e59 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 18:06:47 +0000
+Subject: [PATCH 4/7] iter-5: lane 2 of a fan-out round
+
+---
+ .../triton/_gluon_kernels/gfx950/attention/sparse_mla.py    | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index 9cf4c65..ae76523 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -491,8 +491,10 @@ class Cfg:
+                 order=[1, 0],
+             )
+         )
+-        if DSV4_WALK and BLOCK_M >= 64 and not FP8_MFMA and NUM_WARPS == 8:
+-            # 2 x 4-warp 64-head programs: the pad below plus 16 B more every 8 rows.
++        if DSV4_WALK and not FP8_MFMA and (
++            (BLOCK_M >= 64 and NUM_WARPS == 8) or BLOCK_M < 64
++        ):
++            # 2 x 4-warp 64-head programs (and the 16-head ones): the pad below plus 16 B more every 8 rows.
+             # The 68-chunk pitch (4 mod 16) alone puts rows r, r+4, r+8, r+12 on one
+             # 4-chunk bank block for the K b128 and V tr_b16 reads; the extra chunk
+             # shifts rows 8-15 off rows 0-7. Element-wise layout and slices unchanged.
+-- 
+2.43.0
+

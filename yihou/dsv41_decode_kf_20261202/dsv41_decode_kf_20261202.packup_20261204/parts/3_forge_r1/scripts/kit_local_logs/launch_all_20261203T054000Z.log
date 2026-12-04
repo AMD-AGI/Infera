@@ -1,0 +1,17 @@
+[launch_all 05:40:00Z] setup on job 379261 (first run: venv + Forge + Claude CLI, a few minutes; image pull adds 10-20 min if absent)
+[setup 05:40:02Z] host crsuse2-m2m-v3-233 uid 50112975 FR=/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge NK=/shared_nfs/yihou/dsv41_decode_kf/forge_kit NS=/shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns image=lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 KB_OPTION=A
+[setup 05:40:02Z] kit on NFS: 02a3ff5f8
+2026-12-03T05:39:44Z
+bd7fc30afa1292f8acc1e3d75f3865807c19ae43b857b1655f3f3e0047df7927  -
+[setup 05:40:02Z] GPUs visible: 8
+/dev/mapper/nvme_vg-nvme_lv   28T  3.9T   25T  14% /mnt/m2m_nobackup
+[setup 05:40:02Z] image id sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d
+[ctr_setup 05:40:05Z] python /mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/venv/bin/python3 3.12.3; hyperloom 7d51b4af18a34e012e5192b9e4c32a60ff9cf1cd aklr 3e4ed985088574601e07766562d7a7a8d1180691
+venv sees /sgl-workspace/aiter/aiter/__init__.py None
+[ctr_setup 05:40:08Z] kernelforge from /mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/src/hyperloom/src/kernelforge/__init__.py
+[ctr_setup 05:40:08Z] claude 2.1.335 (Claude Code)
+[ctr_setup 05:40:09Z] gateway OK (model Claude-Opus-5.5[1m])
+forge_sources.json written
+[ctr_setup 05:40:11Z] SETUP DONE
+[setup 05:40:11Z] setup rc=0 (summary: /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/setup.txt)
+[launch_all 05:40:11Z] done. status: bash /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/status.sh 379261   (reads /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/STATUS.md; first anchor lines ~5-10 min after launch)

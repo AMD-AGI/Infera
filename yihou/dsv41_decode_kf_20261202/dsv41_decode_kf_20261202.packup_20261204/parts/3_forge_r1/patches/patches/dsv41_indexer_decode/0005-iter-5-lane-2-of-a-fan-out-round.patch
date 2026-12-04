@@ -1,0 +1,102 @@
+From 84a554fa64c155eb941c14f7c5f48bc25f2be872 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:53:13 +0000
+Subject: [PATCH 5/9] iter-5: lane 2 of a fan-out round
+
+---
+ .../mqa_logits/pa_mqa_logits_fp4_rowgroup.py     | 16 +++++++++++++---
+ .../ops/attention/dsv4/fp4_indexer_hip.py        | 13 ++++++++++++-
+ 2 files changed, 25 insertions(+), 4 deletions(-)
+
+diff --git a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+index 29ff51a..35dc931 100644
+--- a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
++++ b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+@@ -823,18 +823,23 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+                 )
+                 for h in range(2)
+             ]
++            # Several row groups: each group's first wave stages the static
++            # split's rows now, with the lengths, and restages after the choice
++            # only when it differs (the rows' round trip off the work choice)
++            spec_groups = streams > 1 and row_groups > 1
+             if warp == fx.Int32(0):
+                 chunk0_w = lane_steps()
+-                if fx.const_expr(row_groups == 1):
++                if fx.const_expr(row_groups == 1 or spec_groups):
+                     # (after the lengths: they are what the choice waits on)
+                     rows_guess = read_rows(b_st, fx.Int32(0))
+                 b_w, t_w, s0_w, s_hi_w, deep_w, mult_w = choose_work(
+                     slot, chunk0_w, b_st
+                 )
+-                if fx.const_expr(row_groups == 1):
++                if fx.const_expr(row_groups == 1 or spec_groups):
+                     # (staged before the branch, or LLVM merges the two reads
+                     # into one issued after the choice)
+                     stage_rows(rows_guess)
++                if fx.const_expr(row_groups == 1):
+                     if (b_w != b_st) | (t_w != fx.Int32(0)):
+                         stage_rows(read_rows(b_w, t_w))
+                 for h, vals in enumerate(
+@@ -843,6 +848,9 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+                     work_reg = fx.make_rmem_tensor(4, fx.Int32)
+                     work_reg.store(fx.Vector.from_elements(vals, dtype=fx.Int32))
+                     fx.copy(work_copy, work_reg, work_views[h])
++            if fx.const_expr(spec_groups):
++                if (warp != fx.Int32(0)) & (warp < fx.Int32(row_groups)):
++                    stage_rows(read_rows(b_st, fx.Int32(0)))
+             _lds_barrier()
+             work = []
+             for h in range_constexpr(2):
+@@ -876,8 +884,10 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+             # streams times the requests on the memory system as a launch starts:
+             # V4.1 6 rows a sequence at 1K keys, a wave's start 4.2 -> ~2.3 us)
+             # (one row group: staged with the work assignment, above)
++            # (staged with the work assignment unless the choice moved them)
+             if fx.const_expr(streams > 1 and row_groups > 1):
+-                stage_group_rows(b, tile)
++                if (b != b_st) | (tile != fx.Int32(0)):
++                    stage_group_rows(b, tile)
+ 
+             mfma_atom = fx.make_mma_atom(
+                 fx.rocdl.cdna4.MFMA_Scale(
+diff --git a/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py b/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
+index dac4d14..6da04eb 100644
+--- a/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
+@@ -457,6 +457,16 @@ def _rowgroup_decode_logits(
+ ) -> torch.Tensor:
+     """Decode logits from AITER's row-group kernel over a row-group workspace."""
+     q = workspace.rows_per_seq
++    rows = workspace.guarded_page_table.shape[0]
++    # The workspace's query_start_loc is arange(0, rows + 1, rows_per_seq) by
++    # construction: launch it as uniform rows, so the kernel computes each
++    # sequence's rows instead of reading them (one dependent round trip less
++    # ahead of the work choice) and the same addressing results.
++    uniform = (
++        rows == q_fp4.shape[0]
++        and rows % q == 0
++        and workspace.query_start_loc.shape[0] == rows // q + 1
++    )
+     return rowgroup_paged_mqa_logits(
+         q_fp4=q_fp4,
+         q_scale=q_scale,
+@@ -465,13 +475,14 @@ def _rowgroup_decode_logits(
+         weights=weights,
+         weight_scale=weight_scale,
+         block_tables=workspace.guarded_page_table[::q],
+-        query_start_loc=workspace.query_start_loc,
++        query_start_loc=None if uniform else workspace.query_start_loc,
+         row_ends=row_ends,
+         max_query_len=q,
+         max_seq_len=workspace.max_seq_len,
+         page8=page8,
+         pages_per_block=8 if page8 else 1,
+         is_decode=is_decode,
++        uniform_rows=q if uniform else 0,
+     )
+ 
+ 
+-- 
+2.43.0
+

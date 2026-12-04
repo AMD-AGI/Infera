@@ -1,0 +1,159 @@
+From 7fb29a1c6cb85fe074986e0b6bd1c0f9f6036017 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 08:35:08 +0000
+Subject: [PATCH 02/12] iter-4: stacked iterations 1 and 2; no Implementer
+ session
+
+---
+ aiter/fused_moe.py                            | 26 ++++++++++
+ .../kernels/mixed_moe_gemm_2stage_common.py   | 50 +++++++++++++++++++
+ 2 files changed, 76 insertions(+)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index d486b33..33c5ac7 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -4029,6 +4029,28 @@ def _can_reroute_bf16_to_a16wmix(
+     return _swiglu_limit_is_active(swiglu_limit)
+ 
+ 
++# A8W4 MoE at model_dim 5120 / inter_dim 2304 (DSv4.1-Flash EP4 decode): per padded-M
++# kernel pairs that replace the tuned row, raced under graph replay on cold weights.
++# Padded M 32: the fp8-out stage 1 writes the sorted MXFP8 intermediate itself, so the
++# bf16 intermediate and the separate quant-sort launch go away; stage 2 is the layout
++# gemm2 (BN 128, BK 256, cached w2 loads), the pair padded M 64 runs.
++_DSV41_DECODE_ROUTES = {
++    (32, "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui",
++     "flydsl_moe2_afp8_wfp4_bf16_t32x128x128_atomic_bnt2"): (
++        "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
++        "flydsl_moe2_layout_afp8_wfp4_bf16_t32x128x256_atomic_sbm32",
++    ),
++}
++
++
++def _dsv41_decode_route(token, model_dim, inter_dim, kernelName1, kernelName2):
++    if (model_dim, inter_dim) != (5120, 2304):
++        return kernelName1, kernelName2
++    return _DSV41_DECODE_ROUTES.get(
++        (token, kernelName1, kernelName2), (kernelName1, kernelName2)
++    )
++
++
+ @functools.lru_cache(maxsize=2048)
+ def get_2stage_cfgs(
+     token,
+@@ -4730,6 +4752,10 @@ def get_2stage_cfgs(
+     ):
+         kernelName2 = kernelName2.replace("_afp4_", "_afp8_", 1)
+ 
++    kernelName1, kernelName2 = _dsv41_decode_route(
++        token, model_dim, inter_dim, kernelName1, kernelName2
++    )
++
+     reroute_a16wmix_bf16 = _can_reroute_bf16_to_a16wmix(
+         gfx=gfx,
+         model_dim=model_dim,
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+index 7fb340c..83fbeab 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+@@ -139,9 +139,13 @@ def compile_mixed_moe_gemm1_common(
+     shared_expert_id: int | None = None,
+     clamp_shared: bool = True,
+     v2_output_layout: bool = False,
++    pad_gx_xcd: bool = True,
++    clamp_gy_local: bool = True,
+ ):
+     """Compile stage1 kernel: act(X @ W_gate.T, X @ W_up.T) -> [tokens*topk, inter_dim]."""
+     heterogeneous_b = shared_expert_id is not None
++    if persist_m != 1 or xcd_swizzle > 0:
++        pad_gx_xcd = False
+     if heterogeneous_b and shared_expert_id != experts - 1:
+         raise ValueError(
+             "FHMoE stage1 requires shared_expert_id == experts - 1; "
+@@ -548,6 +552,21 @@ def compile_mixed_moe_gemm1_common(
+                 bx_persist = first_m + (workgroup_in_group % group_size_m)
+                 by = workgroup_in_group // group_size_m
+ 
++            # The launcher pads grid.x to a multiple of 8 (XCD count) so that the
++            # same-expert M-blocks at one N-tile land on one XCD under the
++            # hardware round-robin order; the padding columns exit below.
++            if const_expr(pad_gx_xcd):
++                if const_expr(mock_gate_only or gate_up_interleave):
++                    gx_real = (
++                        n_in - 2 * inter_dim_pad + tile_n - 1
++                    ) // tile_n
++                else:
++                    gx_real = (
++                        (n_in - 2 * inter_dim_pad + 2 * tile_n - 1)
++                        // tile_n
++                        // 2
++                    )
++
+             by_n = by * tile_n
+ 
+             k_base_idx = 0
+@@ -637,6 +656,20 @@ def compile_mixed_moe_gemm1_common(
+             expert_rsrc = ptr_rsrc(arg_expert_ids, eid_nbytes_i32)
+             bias_rsrc = ptr_rsrc(arg_bias, bias_nbytes) if enable_bias else None
+ 
++            if const_expr(pad_gx_xcd):
++                # Rotate the row's N-columns by (expert * gx_real) mod 8 so the
++                # real columns of a row cover the XCDs as if experts were laid
++                # out back to back (balanced across experts), while every
++                # M-block of one expert keeps column n on the same XCD.
++                gx_launch = (gx_real + 7) // 8 * 8
++                e_row = buffer_ops.buffer_load(
++                    expert_rsrc, bx_persist, vec_width=1, dtype=T.i32
++                )
++                rot = (fx.Index(e_row) * gx_real) % 8
++                by = (by + gx_launch - rot) % gx_launch
++                by_valid = fx.Int32(by) < fx.Int32(gx_real)
++                by_n = by * tile_n
++
+             # #3476: pad group-N (= inter_dim/32) up to a multiple of 8 so it
+             sorted_scale_cols = ((inter_dim // 32) + 7) // 8 * 8
+             sorted_scale_cols_i32 = fx.Int32(sorted_scale_cols)
+@@ -2634,6 +2667,8 @@ def compile_mixed_moe_gemm1_common(
+                 bx_m = bx * sort_block_m
+                 bx_m_i32 = fx.Int32(bx_m)
+                 blk_valid = fx.Uint32(bx_m_i32) < fx.Uint32(num_valid_i32)
++                if const_expr(pad_gx_xcd):
++                    blk_valid = blk_valid & by_valid
+                 expert_i32 = buffer_ops.buffer_load(
+                     expert_rsrc, bx, vec_width=1, dtype=T.i32
+                 )
+@@ -2783,6 +2818,8 @@ def compile_mixed_moe_gemm1_common(
+         a_scale_one,
+         xcd_swizzle,
+         v2_output_layout,
++        pad_gx_xcd,
++        clamp_gy_local,
+     )
+     if heterogeneous_b:
+         cache_tag += (shared_expert_id,)
+@@ -2838,8 +2875,21 @@ def compile_mixed_moe_gemm1_common(
+                 // 2
+             )
+ 
++        if const_expr(pad_gx_xcd and xcd_swizzle == 0):
++            gx = (gx + 7) // 8 * 8
++
+         c_pm_l = persist_m
+         gy = (fx.Int64(i32_size_expert_ids_in) + c_pm_l - 1) // c_pm_l
++        if const_expr(clamp_gy_local):
++            # Launch only the M-blocks the sort can fill: every route plus at
++            # most sort_block_m - 1 padding rows per (local) expert.  The kernel
++            # argument keeps the padded size_expert_ids (it sizes buffers).
++            m_bound = (
++                fx.Int64(i32_tokens_in) * topk + experts * (sort_block_m - 1)
++                + sort_block_m - 1
++            ) // sort_block_m
++            gy_bound = (m_bound + c_pm_l - 1) // c_pm_l
++            gy = (gy_bound < gy).select(gy_bound, gy)
+ 
+         if const_expr(heterogeneous_b):
+             launcher = moe_gemm1(
+-- 
+2.43.0
+

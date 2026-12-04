@@ -1,0 +1,202 @@
+From 8854e13d3f883c33e07513cbb5e755e3a15f9b36 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 19:45:06 +0000
+Subject: [PATCH 7/9] iter-10: [gate edits=6 pass=True end=candidate_submitted
+ turns=59 mean_case_speed
+
+---
+ aiter/fused_moe.py                            | 11 ++-
+ .../kernels/mixed_moe_gemm_2stage_common.py   | 80 +++++++++++++++++--
+ moe_decode.py                                 |  9 ++-
+ 3 files changed, 85 insertions(+), 15 deletions(-)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index 2d62713..9805f40 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -2782,11 +2782,14 @@ def _dsv41_stage1_b_nt(kernel_name1, token_num, b_nt):
+ # its own loop: 160 per body on t64x256, 80 on t64x128). Keyed by row -> (name, B stages, uniform descriptor).
+ # ABBA pairs under graph replay: t64x256 rows 1.5-2.0% faster, R528 ~1%, R720 (two-body bpol binary) neutral; with
+ # the neighbour ids pinned too (bru2), R720 lost 0.2-1.9% in 4 of 4 interleaved 21-case pairs, so it stays off there.
++# B stages 3 (bit 11, t64x256 only): a three-stage w1 register ring keeps two B tiles in flight per wave (324 VGPRs,
++# still 1 WG/CU, no scratch). Interleaved whole-call pairs: R576 -1..-4 us, R624 ~-1.5, R672 ~-1, R768 ~-1.8,
++# R960 ~-0.5 (2 of 3).
+ _DSV41_S1_T64_PIPE_ROWS = {
+-    576: (_DSV41_S1_T64_NAME, 2, True),
+-    624: (_DSV41_S1_T64_NAME, 2, True), 672: (_DSV41_S1_T64_NAME, 2, True),
+-    720: (_DSV41_S1_T64N128_NAME, 2, False), 768: (_DSV41_S1_T64_NAME, 2, True),
+-    960: (_DSV41_S1_T64_NAME, 2, True),
++    576: (_DSV41_S1_T64_NAME, 3, True),
++    624: (_DSV41_S1_T64_NAME, 3, True), 672: (_DSV41_S1_T64_NAME, 3, True),
++    720: (_DSV41_S1_T64N128_NAME, 2, False), 768: (_DSV41_S1_T64_NAME, 3, True),
++    960: (_DSV41_S1_T64_NAME, 3, True),
+ }
+ 
+ 
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+index b085b4b..195d837 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+@@ -156,10 +156,19 @@ def compile_mixed_moe_gemm1_common(
+     Bit 12 pins the M-block's expert id, its sorted neighbours' ids (b_pol), the
+     XCD-rotation expert id and the valid-row count to SGPRs (readfirstlane) so
+     the w1 descriptor and the body branches are wave-uniform: no readfirstlane
+-    waterfall around the w1 loads, scalar body choice (tile_m 32 and 64)."""
++    waterfall around the w1 loads, scalar body choice (tile_m 32 and 64).
++    Bit 11 (t64x256 interleaved only) runs w1 as a three-stage register ring: the
++    half computing K-tile j issues B(j + 2), so B(j + 1) stays in flight across
++    the barrier; A and the scales keep their two-stage schedule."""
+     b_rsrc_uniform = bool((int(b_nt) >> 12) & 1)
+-    if (int(b_nt) >> 11) & 1:
+-        raise NotImplementedError("b_nt bit 11 (three-stage B ring) is reserved, not implemented")
++    b_ring3 = bool((int(b_nt) >> 11) & 1)
++    if b_ring3 and not (
++        tile_m == 64 and tile_n == 256 and k_wave == 1 and persist_m == 1
++        and shared_expert_id is None and gate_mode is GateMode.INTERLEAVE
++        and (model_dim // tile_k) % 2 == 0 and model_dim // tile_k >= 4
++        and k_batch == 1 and model_dim_pad == 0
++    ):
++        raise ValueError("b_nt bit 11 (three-stage B ring) is for the t64x256 interleaved kw1 tile only")
+     b_pol = (int(b_nt) >> 8) & 0x3
+     b_nt = int(b_nt) & 0xFF
+     heterogeneous_b = shared_expert_id is not None
+@@ -341,6 +350,8 @@ def compile_mixed_moe_gemm1_common(
+         if tile_m not in (32, 64):
+             raise ValueError(f"b_nt bit 12 (uniform w1 descriptor) is for tile_m 32/64, got {tile_m}")
+         bnt_tag += "_bru2"
++    if b_ring3:
++        bnt_tag += "_b3"
+     module_name = (
+         f"mfma_moe1_silu_mul_a{a_dtype}_w{b_dtype}_{out_s}"
+         f"_t{tile_m}x{tile_n}x{tile_k}_pm{persist_m}{fp4q_tag}{fp8q_tag}{sort_tag}{async_tag}{sk_tag}{kw_tag}{go_tag}{gui_tag}{as1_tag}{xcd_tag}{act_tag}{v2out_tag}{heterogeneous_tag}{shared_clamp_tag}{bnt_tag}_v{kernel_version}"
+@@ -1703,6 +1714,7 @@ def compile_mixed_moe_gemm1_common(
+                     prev_up_bs,
+                     acc_gate,
+                     acc_up,
++                    b_ahead=0,
+                 ):
+                     """One flatmm-style interleaved half-iteration (deep pipeline).
+ 
+@@ -1716,7 +1728,8 @@ def compile_mixed_moe_gemm1_common(
+                       Phase N+1..: remaining B VMEM -> 4 MFMA(prev)
+                     """
+                     abs_k = body_k_base_idx + next_k_load
+-                    bk = abs_k // b_byte_div
++                    # b_ahead > 0 (three-stage ring): B runs one tile further ahead than A and the scales.
++                    bk = ((abs_k + b_ahead) if b_ahead else abs_k) // b_byte_div
+                     sk = abs_k // (pack_K * 128)
+                     k_off = sk * layout_b_scale.stride_k0
+ 
+@@ -1966,10 +1979,18 @@ def compile_mixed_moe_gemm1_common(
+                     rocdl.s_waitcnt(0)
+                 gpu.barrier()
+                 rocdl.sched_barrier(0)
++                if const_expr(b_ring3):
++                    # Ring: B(1) goes out before the first A reads and stays in flight.
++                    gate_w1r, up_w1r = load_b_tile((body_k_base_idx + tile_k) // b_byte_div)
++                    rocdl.sched_barrier(0)
+                 a_tile_pong = prefetch_full_a_from_lds(body_lds_x_pong)
+ 
+                 rocdl.sched_barrier(0)
+-                rocdl.s_waitcnt(6)
++                if const_expr(b_ring3):
++                    # lgkmcnt(0) only (vmcnt 63, expcnt 7): leave B(1) outstanding.
++                    rocdl.s_waitcnt(0xC07F)
++                else:
++                    rocdl.s_waitcnt(6)
+ 
+                 num_k_tiles_py = int(klen) // int(tile_k)
+                 odd_k_tiles = (num_k_tiles_py % 2) == 1
+@@ -1983,7 +2004,47 @@ def compile_mixed_moe_gemm1_common(
+ 
+                 rocdl.sched_barrier(0)
+ 
+-                if const_expr(k_main2_py > 0):
++                if const_expr(b_ring3):
++                    # Three-stage B ring: half j computes tile j and issues B(j + 2);
++                    # B(j + 1) stays in flight across the barrier.
++                    ring_prev_g, ring_prev_u = gate_w0, up_w0
++                    ring_mid_g, ring_mid_u = gate_w1r, up_w1r
++                    a_tile_cur = a_tile_pong
++                    a_scale_cur, gate_bs_cur, up_bs_cur = a_scale_pong, gate_bs_pong, up_bs_pong
++                    for k_iv_py in range_constexpr(0, k_main2_py, tile_k):
++                        j_even = ((k_iv_py // tile_k) % 2) == 0
++                        (
++                            a_tile_cur,
++                            ring_new_g,
++                            ring_new_u,
++                            a_scale_cur,
++                            gate_bs_cur,
++                            up_bs_cur,
++                            acc_gate,
++                            acc_up,
++                        ) = interleaved_half(
++                            body_lds_x_ping if j_even else body_lds_x_pong,
++                            body_lds_x_pong if j_even else body_lds_x_ping,
++                            k_iv_py + tile_k * 2,
++                            k_iv_py + tile_k,
++                            a_tile_cur,
++                            ring_prev_g,
++                            ring_prev_u,
++                            a_scale_cur,
++                            gate_bs_cur,
++                            up_bs_cur,
++                            acc_gate,
++                            acc_up,
++                            b_ahead=tile_k,
++                        )
++                        ring_prev_g, ring_prev_u = ring_mid_g, ring_mid_u
++                        ring_mid_g, ring_mid_u = ring_new_g, ring_new_u
++                    a_tile_pong = a_tile_cur
++                    a_scale_pong, gate_bs_pong, up_bs_pong = a_scale_cur, gate_bs_cur, up_bs_cur
++                    gate_w_pong, up_w_pong = ring_prev_g, ring_prev_u
++                    ring_tail_g, ring_tail_u = ring_mid_g, ring_mid_u
++
++                if const_expr(k_main2_py > 0 and not b_ring3):
+                     for k_iv_py in range_constexpr(0, k_main2_py, tile_k * 2):
+                         next_k_load_1 = k_iv_py + tile_k
+                         next_k_load_2 = k_iv_py + tile_k * 2
+@@ -2073,7 +2134,10 @@ def compile_mixed_moe_gemm1_common(
+                             ku_packed_limit=tail_ku_packed,
+                         )
+                     else:
+-                        gate_w_ping, up_w_ping = load_b_tile(k_tail1 // b_byte_div)
++                        if const_expr(b_ring3):
++                            gate_w_ping, up_w_ping = ring_tail_g, ring_tail_u
++                        else:
++                            gate_w_ping, up_w_ping = load_b_tile(k_tail1 // b_byte_div)
+                         (
+                             a_scale_ping,
+                             gate_bs_ping,
+@@ -3069,6 +3133,8 @@ def compile_mixed_moe_gemm1_common(
+         b_pol,
+         ("bru2" if b_rsrc_uniform else None),
+     )
++    if b_ring3:
++        cache_tag += ("b3",)
+     if heterogeneous_b:
+         cache_tag += (shared_expert_id,)
+ 
+diff --git a/moe_decode.py b/moe_decode.py
+index 5d638cb..a515048 100644
+--- a/moe_decode.py
++++ b/moe_decode.py
+@@ -5,10 +5,11 @@ entry(hidden, w1, w2, topk_weight, topk_ids, expert_mask, w1_scale, w2_scale) ->
+ (R = 24 x bucket global rows), w1 fp4x2 [96, 4608, 2560] + w1_scale e8m0 [96*4608, 160] (a16w4 shuffle, gate_up),
+ w2 fp4x2 [96, 5120, 1152] + w2_scale e8m0 [96*5120, 72], topk_ids i32 [R, 6] global ids, topk_weight f32 [R, 6],
+ expert_mask i32 [384] (1 = local). Output = sum over the row's LOCAL experts of weight x expert(row); other rows 0.
+-Today: aiter fused_moe -> opus_moe_sorting (x2), fused_mx_quant_moe_sort, FlyDSL mfma_moe1_silu_mul_afp8_wfp4
+-(aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py, mixed_moe_gemm_2stage.py), mxfp4_moe_sort, FlyDSL
+-gemm2_a4w4_port (aiter/ops/flydsl/kernels/mxfp4_gemm2.py); host dispatch aiter/fused_moe.py. Editable: this file and
+-those aiter files in this checkout. Decode rows are weight-bandwidth bound: bytes = experts touched x 18.8 MB.
++Path: aiter fused_moe (host dispatch by R, aiter/fused_moe.py) -> one FlyDSL prologue kernel (routing sort + MXFP8
++quant + output zeroing, dsv41_sort_zero_quant) -> FlyDSL stage 1 mfma_moe1_silu_mul_afp8_wfp4
++(aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py) -> FlyDSL stage 2 gemm2_a4w4_port from the installed
++aiter's mxmoe_dispatcher (atomic bf16 epilogue). Decode rows are weight-bandwidth bound: bytes = experts touched x
++18.8 MB.
+ """
+ import importlib
+ import importlib.abc
+-- 
+2.43.0
+

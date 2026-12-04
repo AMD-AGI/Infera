@@ -1,0 +1,27 @@
+From ecb95f9ffdc452a657b3e577644229d139528c35 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 07:56:40 +0000
+Subject: [PATCH 05/19] iter-5: lane 1 of a fan-out round
+
+---
+ mhc_decode.py | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 72d7f80..dc2d8b8 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -55,7 +55,9 @@ from sglang.kernels.ops.layernorm import mhc_boundary_hip as _hb  # noqa: E402
+ _NUM_SLICES = 80          # H // 64: launch 1's hidden slices, the granularity of ysq
+ _NORM_BM = 16             # norm tile rows
+ _NORM_BH = 64             # norm tile columns (two MXFP8 groups)
+-_K2_WARPS = _hb._HC_SINKHORN_NUM_WARPS
++# one wave per program: the reduce + sinkhorn row is a latency chain (no cross-wave reduce at 1 warp) and the norm
++# tiles are small; 1 warp beat 4 and 2 at M 6..240 (graph replay, MI355X)
++_K2_WARPS = 1
+ 
+ 
+ @triton.jit
+-- 
+2.43.0
+

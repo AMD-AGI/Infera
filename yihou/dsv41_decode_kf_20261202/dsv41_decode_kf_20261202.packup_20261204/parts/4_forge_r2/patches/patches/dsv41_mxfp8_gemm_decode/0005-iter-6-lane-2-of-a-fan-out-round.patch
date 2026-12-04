@@ -1,0 +1,86 @@
+From c211cd87dc47998c821a6b053b7e396285763d5b Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 17:12:10 +0000
+Subject: [PATCH 05/15] iter-6: lane 2 of a fan-out round
+
+---
+ aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py |  4 +--
+ gemm_decode.py                               | 26 ++++++++++----------
+ 2 files changed, 15 insertions(+), 15 deletions(-)
+
+diff --git a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+index 4667370..f21785b 100644
+--- a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+@@ -653,7 +653,7 @@ def gemm_afp8wfp8_ring(
+ 
+     BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, WPE = config[:9]
+     CG = config[9] if len(config) > 9 else 0
+-    BSU = config[10] if len(config) > 10 else 0
++    BSU = int(config[10] if len(config) > 10 else 0) if w_scales.data_ptr() % 4 == 0 else 0
+     ASP = int(config[11] if len(config) > 11 else 0) if x_scales.data_ptr() % 8 == 0 else 0
+     M, K = x.shape
+     N = w.shape[0]
+@@ -692,7 +692,7 @@ def gemm_afp8wfp8_ragged_ring(
+ 
+     BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, WPE = config[:10]
+     EPI = config[10] if len(config) > 10 else 0
+-    BSU = config[11] if len(config) > 11 else 0
++    BSU = int(config[11] if len(config) > 11 else 0) if w_scales.data_ptr() % 4 == 0 else 0
+     ASP = int(config[12] if len(config) > 12 else 0) if x_scales.data_ptr() % 8 == 0 else 0
+     M, K = x.shape
+     N = w.shape[0]
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 2da464c..bf8c787 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -6,9 +6,9 @@ not preshuffled), ws ue8m0 bytes [ceil(N/32), K/32]. Shapes (N x K): 1792x5120,
+ this checkout: aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py (host) and
+ aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py (kernel). Editable: this file and those two files.
+ Listed split-1 shapes run the Gluon async-copy ring kernel (_gemm_afp8wfp8_ring_kernel, same files): every scale
+-loaded before the tile copies (on wq_b the weight scales as wave-uniform scalar dwords and the activation scales two
+-K steps per 8-byte load), an NBUF-slot LDS ring of direct-to-LDS copies, one commit group per 128-K step.
+-Listed wq_b row counts between 120 and 240 run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a main
++loaded before the tile copies (on listed rows the weight scales as wave-uniform scalar dwords and/or the activation
++scales two K steps per 8-byte load), an NBUF-slot LDS ring of direct-to-LDS copies, one commit group per 128-K step.
++Listed wq_b row counts between 72 and 240 run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a main
+ block plus a tail block of rows per workgroup, both MFMA chains fed by one B fragment per step, with the bf16
+ output exchanged through LDS into 16-byte-per-lane stores.
+ Contract: same inputs, bf16 output of the dequantized product; dispatch by shape belongs here.
+@@ -117,15 +117,14 @@ def _cfg(M, N, K):
+ # scales per 8-byte load: both cut the per-lane byte loads queued ahead of the first tile copy.
+ _RING = (64, 32, 128, 5, 4, 1, 16, True, 0)
+ _RING_ROWS = {
+-    (5120, 2304): {  # down
+-        **_rows((72, 84, 96), (64, 64, 128, 6, 4, 1, 16, True, 0)),
+-        **_rows((108, 120), _RING),
+-        **_rows((132, 144, 156), (64, 64, 128, 6, 4, 1, 16, True, 0)),
+-        **_rows((168, 180, 192), (64, 64, 128, 5, 4, 1, 16, True, 0)),
+-        240: (64, 64, 128, 4, 4, 1, 16, True, 0),
+-    },
+-    (32768, 1280): {  # wq_b: B tile copies with the .cg hint, uniform weight scales, paired activation scales
+-        **_rows((72, 84, 96, 108), (128, 128, 128, 4, 4, 1, 16, True, 0, 1, 1, 1)),
++    (5120, 2304): {  # down: paired activation scales on most rows, uniform weight scales on the 32-wide panels
++        72: (64, 64, 128, 6, 4, 1, 16, True, 0),
++        **_rows((84, 96), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 0, 1)),
++        **_rows((108, 120), (64, 32, 128, 5, 4, 1, 16, True, 0, 0, 1, 1)),
++        132: (64, 64, 128, 6, 4, 1, 16, True, 0),
++        **_rows((144, 156), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 0, 1)),
++        **_rows((168, 180, 192), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 0, 1)),
++        240: (64, 64, 128, 4, 4, 1, 16, True, 0, 0, 0, 1),
+     },
+     (4608, 5120): {  # gate_up: three 64-row M-blocks x 72 N-blocks, every M-block of a panel on one XCD
+         132: (64, 64, 128, 6, 4, 1, 16, True, 0),
+@@ -146,7 +145,8 @@ def _ring_cfg(M, N, K):
+ # BS_UNIFORM and AS_PAIR are the ring kernel's scale-load options.
+ _RAGGED_ROWS = {
+     (32768, 1280): {  # wq_b
+-        120: (64, 64, 128, 128, 4, 4, 1, 1, 16, 0, 1, 1, 1),
++        **_rows((72, 84, 96), (64, 32, 128, 128, 4, 4, 1, 1, 16, 0, 1, 1, 1)),
++        **_rows((108, 120), (64, 64, 128, 128, 4, 4, 1, 1, 16, 0, 1, 1, 1)),
+         **_rows((132, 144, 156), (128, 32, 128, 128, 3, 4, 1, 1, 16, 0, 1, 1, 1)),
+         **_rows((168, 180, 192), (128, 64, 128, 128, 3, 4, 1, 1, 16, 0, 1, 1, 1)),
+         240: (128, 128, 128, 128, 3, 4, 1, 1, 16, 0, 1, 1, 1),
+-- 
+2.43.0
+

@@ -1,0 +1,67 @@
+From 5931cbf9b0977365b82c0c360fe405da36623ba2 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 20:52:57 +0000
+Subject: [PATCH 11/15] iter-16: lane 3 of a fan-out round
+
+---
+ gemm_decode.py | 18 ++++++++++++------
+ 1 file changed, 12 insertions(+), 6 deletions(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index cf7887a..4201608 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -9,7 +9,7 @@ Listed shapes run the Gluon async-copy ring kernel (_gemm_afp8wfp8_ring_kernel,
+ loaded before the tile copies (on listed rows the weight scales as wave-uniform scalar dwords and/or the activation
+ scales two K steps per 8-byte load), an NBUF-slot LDS ring of direct-to-LDS copies, one commit group per 128-K step; on rows with a K split, a fixed-order fp32 fold by the tile's last
+ workgroup to arrive.
+-Listed wq_b row counts between 72 and 240 run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a main
++Listed wq_b row counts between 24 and 240 run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a main
+ block plus a tail block of rows per workgroup, both MFMA chains fed by one B fragment per step, with the bf16
+ output exchanged through LDS into 16-byte-per-lane stores.
+ Contract: same inputs, bf16 output of the dequantized product; dispatch by shape belongs here.
+@@ -76,9 +76,6 @@ _ROWS = {
+     (5120, 2304): {  # down
+         **_rows((108, 120), _plain(128, 32, 256, 1, 8, 3)),
+     },
+-    (32768, 1280): {  # wq_b
+-        6: _plain(16, 64, 256, 1, 4, 2),
+-    },
+     (5120, 8192): {  # wo_b
+         **_rows((18, 24, 30), _plain(32, 32, 256, 3, 4, 3, b_cache=".cg")),
+         **_rows((72, 108), _plain(128, 64, 256, 3, 4, 3, b_cache=".cs")),
+@@ -142,6 +139,11 @@ _RING_ROWS = {
+         **_rows((36, 42, 48), (16, 16, 128, 12, 1, 1, 16, True, 0, 0, 1, 1)),
+         72: (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1),
+     },
++    (32768, 1280): {  # wq_b: one M-block per 64-wide weight panel (512 workgroups, two per CU by LDS), weight
++        # tile copies streamed past L2.
++        **_rows((6, 12), (16, 64, 128, 6, 1, 4, 16, True, 0, 1, 1, 1)),
++        18: (32, 64, 128, 5, 2, 2, 16, True, 0, 1, 1, 1),
++    },
+     (5120, 8192): {  # wo_b: three 64-row M-blocks x 80 N-blocks, uniform weight and paired activation scales
+         # M <= 12: one 16-row block of 32-wide panels, K split 4 ways (640 workgroups), folded in split order.
+         **_rows((6, 12), (16, 32, 128, 4, 1, 2, 16, True, 0, 1, 1, 1, 4)),
+@@ -155,13 +157,17 @@ def _ring_cfg(M, N, K):
+     return _RING_ROWS.get((N, K), {}).get(M)
+ 
+ 
+-# Ragged-M buckets served by the ragged ring kernel: one workgroup per 128-wide N panel covers a
+-# 128-row main block plus a BM_T-row tail, sharing each B dot fragment (no padding to 256 rows).
++# Ragged-M buckets served by the ragged ring kernel: one workgroup per BN-wide N panel covers a
++# BM-row main block plus a BM_T-row tail, sharing each B dot fragment (no padding to the next power of two).
+ # (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu, EPI, BS_UNIFORM, AS_PAIR); EPI 1 rounds
+ # the accumulators to bf16 and exchanges them through LDS so every lane stores 16 contiguous output bytes;
+ # BS_UNIFORM and AS_PAIR are the ring kernel's scale-load options.
+ _RAGGED_ROWS = {
+     (32768, 1280): {  # wq_b
++        # M 24-60: a 16- or 32-row main block plus a 16- or 32-row tail per 128-wide panel (256 workgroups).
++        **_rows((24, 30), (16, 16, 128, 128, 6, 1, 2, 1, 16, 0, 1, 1, 1)),
++        **_rows((36, 42, 48), (32, 16, 128, 128, 4, 2, 2, 1, 16, 0, 1, 1, 1)),
++        60: (32, 32, 128, 128, 4, 2, 2, 1, 16, 0, 1, 1, 1),
+         **_rows((72, 84, 96), (64, 32, 128, 128, 4, 4, 1, 1, 16, 0, 1, 1, 1)),
+         **_rows((108, 120), (64, 64, 128, 128, 4, 4, 1, 1, 16, 0, 1, 1, 1)),
+         **_rows((132, 144, 156), (128, 32, 128, 128, 3, 4, 1, 1, 16, 0, 1, 1, 1)),
+-- 
+2.43.0
+

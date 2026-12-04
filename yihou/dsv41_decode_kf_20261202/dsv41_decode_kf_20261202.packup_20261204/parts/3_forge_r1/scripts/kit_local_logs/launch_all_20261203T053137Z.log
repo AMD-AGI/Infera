@@ -1,0 +1,16 @@
+[launch_all 05:31:37Z] setup on job 379261 (first run: venv + Forge + Claude CLI, a few minutes; image pull adds 10-20 min if absent)
+[setup 05:31:39Z] host crsuse2-m2m-v3-233 uid 50112975 FR=/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge NK=/shared_nfs/yihou/dsv41_decode_kf/forge_kit NS=/shared_nfs/yihou/dsv41_decode_kf/forge_status image=lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 KB_OPTION=A
+[setup 05:31:39Z] kit on NFS: 02a3ff5f8
+2026-12-03T05:29:23Z
+28c7ebd96b092f6260eae5f27a103c511a400295dd0ef6440127c0dc0574cf4f  -
+[setup 05:31:39Z] GPUs visible: 8
+/dev/mapper/nvme_vg-nvme_lv   28T  3.8T   25T  14% /mnt/m2m_nobackup
+[setup 05:31:39Z] image absent: docker pull lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 (can take 10-20 min)
+[setup 05:33:30Z] image id sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d
+[ctr_setup 05:33:44Z] python /opt/venv/bin/python3 3.12.3; hyperloom 7d51b4af18a34e012e5192b9e4c32a60ff9cf1cd aklr 3e4ed985088574601e07766562d7a7a8d1180691
+[ctr_setup 05:33:45Z] constraints: 
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ModuleNotFoundError: No module named 'torch'
+[setup 05:33:59Z] setup rc=3 (summary: /shared_nfs/yihou/dsv41_decode_kf/forge_status/setup.txt)
+[launch_all 05:33:59Z] setup FAILED rc=3 (log /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/local_test/launch_all_20261203T053137Z.log; node log /shared_nfs/yihou/dsv41_decode_kf/forge_status/setup.txt)

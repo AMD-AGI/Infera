@@ -1,0 +1,92 @@
+From 785616195eaff9aaea86c85662728c1da09d3b20 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:04:26 +0000
+Subject: [PATCH 10/19] iter-11: lane 1 of a fan-out round
+
+---
+ mhc_decode.py | 62 ++++++++++++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 61 insertions(+), 1 deletion(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 3423b4e..43796c2 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -76,6 +76,66 @@ def _fp8_grid_quant_mul(xg):
+     scaled = tl.clamp(xg * inv[:, None], -448.0, 448.0)
+     return scaled.to(tl.float8e4nv), e
+ 
++@triton.jit
++def _k2_sinkhorn_row(
++    row, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, m, inv_k, rms_eps,
++    MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_A: tl.constexpr,
++    SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
++):
++    """_hb._hc_mix_reduce_sinkhorn_row with every partial load issued before the first reduce: the partials are
++    fresh from launch 1 (another XCD's L2), so each load phase is a full round trip. Same tensors, same sums."""
++    j = tl.arange(0, HC)
++    jj = j[:, None]
++    kk = j[None, :]
++    c16 = tl.arange(0, HC * HC)
++    sa = tl.arange(0, SLICES_A)
++    offa = (sa * m + row) * MIX
++    la_pre = tl.load(part_mix_ptr + offa[:, None] + j[None, :])
++    la_post = tl.load(part_mix_ptr + offa[:, None] + HC + j[None, :])
++    la_comb = tl.load(part_mix_ptr + offa[:, None] + 2 * HC + c16[None, :])
++    la_sq = tl.load(part_sq_ptr + sa * m + row)
++    if SLICES_B > 0:
++        sb = SLICES_A + tl.arange(0, SLICES_B)
++        sb_ok = sb < NUM_SLICES
++        offb = (sb * m + row) * MIX
++        lb_pre = tl.load(part_mix_ptr + offb[:, None] + j[None, :], mask=sb_ok[:, None], other=0.0)
++        lb_post = tl.load(part_mix_ptr + offb[:, None] + HC + j[None, :], mask=sb_ok[:, None], other=0.0)
++        lb_comb = tl.load(part_mix_ptr + offb[:, None] + 2 * HC + c16[None, :], mask=sb_ok[:, None], other=0.0)
++        lb_sq = tl.load(part_sq_ptr + sb * m + row, mask=sb_ok, other=0.0)
++    s0 = tl.load(scale_ptr + 0)
++    s1 = tl.load(scale_ptr + 1)
++    s2 = tl.load(scale_ptr + 2)
++    b_pre = tl.load(base_ptr + j)
++    b_post = tl.load(base_ptr + HC + j)
++    b_comb = tl.load(base_ptr + 2 * HC + c16)
++
++    a_pre = tl.sum(la_pre, axis=0)
++    a_post = tl.sum(la_post, axis=0)
++    a_comb = tl.sum(la_comb, axis=0)
++    sq = tl.sum(la_sq, axis=0)
++    if SLICES_B > 0:
++        a_pre += tl.sum(lb_pre, axis=0)
++        a_post += tl.sum(lb_post, axis=0)
++        a_comb += tl.sum(lb_comb, axis=0)
++        sq += tl.sum(lb_sq, axis=0)
++    rsqrt = tl.math.rsqrt(sq * inv_k + rms_eps)
++
++    pre = tl.sigmoid(a_pre * rsqrt * s0 + b_pre) + EPS
++    tl.store(pre_ptr + row * HC + j, pre)
++    post = 2.0 * tl.sigmoid(a_post * rsqrt * s1 + b_post)
++    tl.store(post_ptr + row * HC + j, post)
++
++    zero3 = tl.zeros([REP, HC, HC], dtype=tl.float32)
++    comb = tl.reshape(a_comb * rsqrt * s2 + b_comb, (HC, HC))[None, :, :] + zero3
++    comb = tl.exp(comb - tl.max(comb, axis=2)[:, :, None])
++    comb = comb * _hb._hc_rcp(tl.sum(comb, axis=2))[:, :, None] + EPS
++    comb = comb * _hb._hc_rcp(tl.sum(comb, axis=1) + EPS)[:, None, :]
++    for _ in tl.static_range(ITERS - 1):
++        comb = comb * _hb._hc_rcp(tl.sum(comb, axis=2) + EPS)[:, :, None]
++        comb = comb * _hb._hc_rcp(tl.sum(comb, axis=1) + EPS)[:, None, :]
++    rr = tl.arange(0, REP)[:, None, None]
++    comb = tl.sum(tl.where(rr == 0, comb, 0.0), axis=0)
++    tl.store(comb_ptr + row * HC * HC + jj * HC + kk, comb)
+ 
+ 
+ @triton.jit
+@@ -92,7 +152,7 @@ def _k2_kernel(
+     and its per-32 MXFP8 codes + ue8m0 exponents."""
+     pid = tl.program_id(0)
+     if pid < M:
+-        _hb._hc_mix_reduce_sinkhorn_row(
++        _k2_sinkhorn_row(
+             pid, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, M, inv_k, rms_eps,
+             MIX=MIX, HC=HC, NUM_SLICES=NUM_SLICES, SLICES_A=SLICES_A, SLICES_B=SLICES_B, ITERS=ITERS, EPS=EPS,
+             REP=REP,
+-- 
+2.43.0
+

@@ -1,0 +1,175 @@
+From 57e81e9780c8fd7737f2209e0e5eb6608d5392b2 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 09:36:22 +0000
+Subject: [PATCH 09/19] iter-10: lane 2 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 105 ++++++++++++++----
+ 1 file changed, 83 insertions(+), 22 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index d559433..bd78224 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -652,6 +652,28 @@ def _hc_boundary_partial_kernel(
+             tl.store(ysq_ptr + pid_t * M + offs_m, tl.sum(yf * yf, axis=1), mask=mask_m)
+ 
+ 
++@gluon.jit
++def _hc_gl_mix_tail(vb, w, part_mix_ptr, pid_t, pid_m, M, col0, ncols, mma: gl.constexpr, xs_l: gl.constexpr,
++                    mx_l: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_M: gl.constexpr):
++    """The mixing dot of _hc_boundary_partial_kernel_gl for a program that skips the y path: the same split-bf16
++    MFMA chain, copy fold tree and masked part_mix store as its uneven-partition branch."""
++    w_hi = w.to(gl.bfloat16, fp_downcast_rounding="rtz")
++    w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)
++    acc = gl.amd.cdna4.mfma(vb, w_hi, gl.zeros([vb.shape[0], BLOCK_M, MIX_PAD], gl.float32, mma))
++    acc = gl.amd.cdna4.mfma(vb, w_lo, acc)
++    acc_s = gl.allocate_shared_memory(gl.float32, [vb.shape[0], BLOCK_M, MIX_PAD], xs_l, acc)
++    fa = gl.reshape(gl.permute(acc_s.load(mx_l), [1, 2, 0]), [BLOCK_M, MIX_PAD, 2, 2])
++    fe, fo = gl.split(fa)
++    f0, f2 = gl.split(fe)
++    f1, f3 = gl.split(fo)
++    mixv = (f0 + f1) + (f2 + f3)
++    om = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, mixv.type.layout))
++    ol = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))
++    on = col0 + ol
++    gl.store(part_mix_ptr + (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,
++             mask=(om < M)[:, None] & ((ol < ncols) & (on < MIX))[None, :])
++
++
+ @gluon.jit
+ def _hc_boundary_partial_kernel_gl(
+     x_ptr,
+@@ -676,10 +698,13 @@ def _hc_boundary_partial_kernel_gl(
+     BLOCK_M: gl.constexpr,
+     BLOCK_K: gl.constexpr,
+     NSPLIT: gl.constexpr = 1,
++    NCOL0: gl.constexpr = 0,
++    NCOL: gl.constexpr = 0,
+ ):
+     """Gluon, HAS_POST + HAS_COMBINE + ysq, 4 waves, grid (H // BLOCK_K, cdiv(M, BLOCK_M), NSPLIT): wave k owns hidden
+-    copy k; program n of axis 2 owns mixing columns [n * MIX_PAD, (n + 1) * MIX_PAD), and only n = 0 writes
+-    residual_out / y / part_sq / ysq.
++    copy k; program n of axis 2 owns mixing columns [n * MIX_PAD, (n + 1) * MIX_PAD) (NCOL == 0), or with NCOL > 0
++    program 0 owns NCOL0 columns and each later program NCOL (NCOL0 = 0: program 0 loads no hc_fn bytes and stores
++    no part_mix); only n = 0 writes residual_out / y / part_sq / ysq.
+     Every [HC, BLOCK_M, BLOCK_K] tensor lives in the A-operand layout of a rank-3 bf16 [16, 16, 32] MFMA with
+     warps_per_cta [4, 1, 1], so res_out[k] = post[k]*x + sum_j comb[j,k]*res[j] (aiter::mhc_post's order) is
+     computed, stored and fed to the matrix core with no layout change; x / res are loaded by every wave (L1-served).
+@@ -712,8 +737,17 @@ def _hc_boundary_partial_kernel_gl(
+     b1: gl.constexpr = gl.SliceLayout(1, b_l)
+     wc = gl.arange(0, HC, gl.SliceLayout(1, b2))[:, None][:, :, None]
+     wh = (pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, b2)))[None, :][:, :, None]
+-    wn = (pid_n * MIX_PAD + gl.arange(0, MIX_PAD, gl.SliceLayout(0, b1)))[None, :][:, None, :]
+-    w = gl.load(w_ptr + wn * w_stride_n + wc * H + wh, mask=wn < MIX, other=0.0)
++    if NCOL == 0:
++        wn = (pid_n * MIX_PAD + gl.arange(0, MIX_PAD, gl.SliceLayout(0, b1)))[None, :][:, None, :]
++        w = gl.load(w_ptr + wn * w_stride_n + wc * H + wh, mask=wn < MIX, other=0.0)
++    else:
++        # uneven partition: program 0 owns columns [0, NCOL0), program n >= 1 owns NCOL columns after them
++        # (NCOL0 <= NCOL, so col0 = max(n * NCOL + NCOL0 - NCOL, 0)); NCOL0 = 0 leaves program 0 the y path only
++        col0 = gl.maximum(pid_n * NCOL + (NCOL0 - NCOL), 0)
++        ncols = NCOL - (pid_n == 0).to(gl.int32) * (NCOL - NCOL0)
++        wl = gl.arange(0, MIX_PAD, gl.SliceLayout(0, b1))[None, :][:, None, :]
++        wn = col0 + wl
++        w = gl.load(w_ptr + wn * w_stride_n + wc * H + wh, mask=(wl < ncols) & (wn < MIX), other=0.0)
+     xa = gl.load(x_ptr + m64 * x_stride_m + h3, mask=mm3, other=0.0).to(gl.float32)
+     r_off = m64 * res_stride_m + h3
+     r0 = gl.load(res_ptr + r_off + 0 * H, mask=mm3, other=0.0).to(gl.float32)
+@@ -733,10 +767,13 @@ def _hc_boundary_partial_kernel_gl(
+     v = v + r2 * q2
+     v = v + r3 * q3
+     vb = v.to(gl.bfloat16)
+-    w_hi = w.to(gl.bfloat16, fp_downcast_rounding="rtz")
+-    w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)
+-    acc = gl.amd.cdna4.mfma(vb, w_hi, gl.zeros([HC, BLOCK_M, MIX_PAD], gl.float32, mma))
+-    acc = gl.amd.cdna4.mfma(vb, w_lo, acc)
++    # NCOL0 == 0 (with NCOL > 0): program 0 runs the y path only, the others the mixing dot only
++    Y_ONLY0: gl.constexpr = NCOL > 0 and NCOL0 == 0
++    if not Y_ONLY0:
++        w_hi = w.to(gl.bfloat16, fp_downcast_rounding="rtz")
++        w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)
++        acc = gl.amd.cdna4.mfma(vb, w_hi, gl.zeros([HC, BLOCK_M, MIX_PAD], gl.float32, mma))
++        acc = gl.amd.cdna4.mfma(vb, w_lo, acc)
+     xs_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [2, 1, 0])
+     mx_l: gl.constexpr = gl.BlockedLayout([HC, 1, MIX_PAD // 16], [1, 16, 4], [1, 1, 4], [2, 1, 0])
+     yx_l: gl.constexpr = gl.BlockedLayout([HC, 1, 4], [1, 16, 4], [1, 1, 4], [2, 1, 0])
+@@ -757,18 +794,29 @@ def _hc_boundary_partial_kernel_gl(
+         yf = yb.to(gl.float32)
+         ys = gl.sum(yf * yf, axis=1)
+         gl.store(ysq_ptr + pid_t * M + ym, ys, mask=ym < M)
+-    acc_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, MIX_PAD], xs_l, acc)
+-    # the copy fold of part_mix as an explicit (c0 + c1) + (c2 + c3) tree: the order gl.sum takes over 4 in-thread
+-    # copies at MIX_PAD 32, kept explicit so the bits do not depend on MIX_PAD (the N split)
+-    fa = gl.reshape(gl.permute(acc_s.load(mx_l), [1, 2, 0]), [BLOCK_M, MIX_PAD, 2, 2])
+-    fe, fo = gl.split(fa)
+-    f0, f2 = gl.split(fe)
+-    f1, f3 = gl.split(fo)
+-    mixv = (f0 + f1) + (f2 + f3)
+-    om = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, mixv.type.layout))
+-    on = pid_n * MIX_PAD + gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))
+-    gl.store(part_mix_ptr + (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,
+-             mask=(om < M)[:, None] & (on < MIX)[None, :])
++    if Y_ONLY0:
++        if pid_n > 0:
++            _hc_gl_mix_tail(vb, w, part_mix_ptr, pid_t, pid_m, M, col0, ncols, mma, xs_l, mx_l,
++                            MIX=MIX, MIX_PAD=MIX_PAD, BLOCK_M=BLOCK_M)
++    else:
++        acc_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, MIX_PAD], xs_l, acc)
++        # the copy fold of part_mix as an explicit (c0 + c1) + (c2 + c3) tree: the order gl.sum takes over 4 in-thread
++        # copies at MIX_PAD 32, kept explicit so the bits do not depend on MIX_PAD (the N split)
++        fa = gl.reshape(gl.permute(acc_s.load(mx_l), [1, 2, 0]), [BLOCK_M, MIX_PAD, 2, 2])
++        fe, fo = gl.split(fa)
++        f0, f2 = gl.split(fe)
++        f1, f3 = gl.split(fo)
++        mixv = (f0 + f1) + (f2 + f3)
++        om = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, mixv.type.layout))
++        if NCOL == 0:
++            on = pid_n * MIX_PAD + gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))
++            gl.store(part_mix_ptr + (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,
++                     mask=(om < M)[:, None] & (on < MIX)[None, :])
++        else:
++            ol = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))
++            on = col0 + ol
++            gl.store(part_mix_ptr + (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,
++                     mask=(om < M)[:, None] & ((ol < ncols) & (on < MIX))[None, :])
+ 
+ 
+ @gluon.jit
+@@ -933,6 +981,13 @@ _HC_BOUNDARY_GL_BLOCK_M = 16
+ # split the mixing columns over 2 programs up to this M (bitwise the same outputs; MI355X, launch 1 alone in graph
+ # replay: -0.6 us at M6-12, -0.5 at M18, -0.13 at M24, +0.32 at M30, +0.4..+0.5 at M36-48)
+ _HC_BOUNDARY_GL_NSPLIT_MAX_M = 24
++# uneven column partitions, ((max_m, (programs, columns of program 0, columns of each later program)), ...), first
++# match wins; M past every entry takes the even split above. Bitwise the same outputs. Program 0 always carries the
++# y path (res_out / y / part_sq / ysq), so at M <= 16 it gets no mixing columns (and runs no MFMA) and two programs
++# take 12 each: 240 CTAs, one dispatch round (MI355X, launch 1 alone in graph replay: -0.83 us at M6-16, whole call
++# -1.0 us at M6 / M12; past one round, M18-48, it lost +0.3..+2.2 us, and 0+8+8+8 lost everywhere but M6). At M18 program 0 keeps 8 columns (-0.11 us); 8+16 and
++# 12+12 were within 0.01 us of 16+8 at M24.
++_HC_BOUNDARY_GL_SPLIT = ((16, (3, 0, 12)), (18, (2, 8, 16)))
+ 
+ 
+ @functools.cache
+@@ -1039,11 +1094,17 @@ def _hc_boundary_partials(
+             and triton.cdiv(m, gl_bm) * num_slices <= _num_cus(dev)):
+         bm = gl_bm
+         ns = 2 if m <= _HC_BOUNDARY_GL_NSPLIT_MAX_M and mix_pad % 32 == 0 else 1
++        tile, ncol0, ncol = mix_pad // ns, 0, 0
++        for max_m, (z, c0, c) in _HC_BOUNDARY_GL_SPLIT:
++            if m <= max_m:
++                if c0 <= c <= 16 and c0 + (z - 1) * c == mix:
++                    ns, tile, ncol0, ncol = z, 16, c0, c
++                break
+         _hc_boundary_partial_kernel_gl[(num_slices, triton.cdiv(m, bm), ns)](
+             x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+-            HC=hc_mult, MIX=mix, MIX_PAD=mix_pad // ns, BLOCK_M=bm, BLOCK_K=_HC_BOUNDARY_BLOCK_K,
+-            NSPLIT=ns, num_warps=_HC_BOUNDARY_GL_WARPS, enable_fp_fusion=False,
++            HC=hc_mult, MIX=mix, MIX_PAD=tile, BLOCK_M=bm, BLOCK_K=_HC_BOUNDARY_BLOCK_K,
++            NSPLIT=ns, NCOL0=ncol0, NCOL=ncol, num_warps=_HC_BOUNDARY_GL_WARPS, enable_fp_fusion=False,
+         )
+         return part_mix, part_sq
+     nw, wn = _HC_BOUNDARY_GL_ROWS_NW, _HC_BOUNDARY_GL_ROWS_WN
+-- 
+2.43.0
+

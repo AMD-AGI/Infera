@@ -1,0 +1,19 @@
+[launch_all 14:59:40Z] setup on job 380625 (first run: venv + Forge + Claude CLI, a few minutes; image pull adds 10-20 min if absent)
+[setup 14:59:42Z] host crsuse2-m2m-v3-233 uid 50112975 FR=/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge NK=/shared_nfs/yihou/dsv41_decode_kf/forge_kit NS=/shared_nfs/yihou/dsv41_decode_kf/forge_status image=lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 KB_OPTION=A
+[setup 14:59:42Z] kit on NFS: 02a3ff5f8
+2026-12-03T14:59:21Z
+c9c7a5cb227288732c3363db65b84c63ed71d3cfa167b91af3e98c9569bd049e  -
+[setup 14:59:42Z] GPUs visible: 8
+/dev/mapper/nvme_vg-nvme_lv   28T  3.9T   25T  14% /mnt/m2m_nobackup
+[setup 14:59:42Z] image id sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d
+[ctr_setup 14:59:56Z] python /opt/venv/bin/python3 3.12.3; hyperloom 7d51b4af18a34e012e5192b9e4c32a60ff9cf1cd aklr 3e4ed985088574601e07766562d7a7a8d1180691
+venv sees /sgl-workspace/aiter/aiter/__init__.py None
+[ctr_setup 15:00:01Z] constraints: torch==2.11.0+rocm10.0.0 triton==3.8.0+git669b31ac.rocm10.0.0 amd-aiter==0.1.29.dev156+g581579ab5.d20261201 sglang==1.0.0.dev20261201+g5d521f0d2a numpy==2.3.5 flydsl==0.4.2 
+kernelforge /mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/src/hyperloom/src/kernelforge/__init__.py torch 2.11.0+rocm10.0.0 hip 7.15.26333
+[ctr_setup 15:00:13Z] kernelforge from /mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/src/hyperloom/src/kernelforge/__init__.py
+[ctr_setup 15:00:21Z] claude 2.1.335 (Claude Code)
+[ctr_setup 15:00:22Z] gateway OK (model Claude-Opus-5.5[1m])
+forge_sources.json written
+[ctr_setup 15:00:24Z] SETUP DONE
+[setup 15:00:28Z] setup rc=0 (summary: /shared_nfs/yihou/dsv41_decode_kf/forge_status/setup.txt)
+[launch_all 15:00:28Z] done. status: bash /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/status.sh 380625   (reads /shared_nfs/yihou/dsv41_decode_kf/forge_status/STATUS.md; first anchor lines ~5-10 min after launch)

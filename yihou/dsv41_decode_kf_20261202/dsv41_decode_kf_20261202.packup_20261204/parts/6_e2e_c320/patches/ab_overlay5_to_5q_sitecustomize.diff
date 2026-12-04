@@ -1,0 +1,112 @@
+--- /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay5/sitecustomize.py	2026-12-04 02:48:35.519609900 +0000
++++ /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay5q/sitecustomize.py	2026-12-04 05:54:49.913993200 +0000
+@@ -1,4 +1,8 @@
+-"""KF best-commit overlay, v5: the five Forge round-2 HEAD commits + aiter main's MoE router top-k kernel, for the offline
++"""ab_overlay5q = ab_overlay5p + namespace-sglang activation fix (12-04: with cwd /sgl-workspace and sys.path[0] = cwd, as
++`python3 -m sglang.launch_server` in the image, find_spec("sglang") returns the repo-root namespace /sgl-workspace/sglang with
++loader None, so the top-level hook never fired; now the first sglang.* submodule activates the overlay before it executes).
++ab_overlay5p = ab_overlay5 + a periodic state dump thread (KFOV_DUMP_S, default 60 s; e2e activation debug).
++KF best-commit overlay, v5: the five Forge round-2 HEAD commits + aiter main's MoE router top-k kernel, for the offline
+ tool3 A/B (dsv41 decode, image v1.0.0-20261201, sglang 5d521f0d2a, aiter 581579ab). Structure and guarantees as
+ ab_overlay4/sitecustomize.py; the per-op routing lives in the _ov_<op>.py shims next to this file.
+ 
+@@ -308,28 +312,42 @@
+ 
+ def _setup():
+     class Loader(importlib.abc.Loader):
+-        def __init__(self, inner, name, fn):
+-            self.inner, self.name, self.fn = inner, name, fn
++        def __init__(self, inner, name, fn, pre=False):
++            self.inner, self.name, self.fn, self.pre = inner, name, fn, pre
+ 
+         def create_module(self, spec):
+             return self.inner.create_module(spec)
+ 
++        def __getattr__(self, attr):   # runpy (-m sglang.launch_server) calls get_code() etc. on the module loader
++            if attr in ("inner", "name", "fn", "pre"):
++                raise AttributeError(attr)
++            return getattr(self.inner, attr)
++
+         def exec_module(self, module):
++            if self.pre and not _DONE:   # sglang is a namespace package: activate before the first sglang.* submodule runs
++                _INFO["trigger"] = self.name
++                _activate()
+             self.inner.exec_module(module)
+             if self.fn is _activate_hook:
++                _INFO.setdefault("trigger", self.name)
+                 _activate()
+-            elif _READY:
++            elif self.fn is not None and _READY:
+                 _apply_site(self.name, self.fn, module)
+ 
+     class Finder(importlib.abc.MetaPathFinder):
+         def find_spec(self, name, path, target=None):
++            pre = (not _DONE and name.startswith("sglang.") and "sglang" in sys.modules
++                   and getattr(sys.modules["sglang"], "__file__", None) is None)
+             if name == "sglang" and not _DONE:
+                 fn = _activate_hook
+             else:
+                 site = _SITES.get(name)
+                 if site is None or site[0] not in _OPS or name in _PATCHED:
+-                    return None
+-                fn = site[1]
++                    if not pre:
++                        return None
++                    fn = None
++                else:
++                    fn = site[1]
+             spec = None
+             for f in sys.meta_path:   # the image installs sglang editable (its own meta-path finder), not on sys.path
+                 if f is self or not hasattr(f, "find_spec"):
+@@ -338,7 +356,7 @@
+                 if spec is not None:
+                     break
+             if spec is not None and spec.loader is not None:
+-                spec.loader = Loader(spec.loader, name, fn)
++                spec.loader = Loader(spec.loader, name, fn, pre)
+             return spec
+ 
+     sys.meta_path.insert(0, Finder())
+@@ -346,9 +364,42 @@
+         _activate()
+ 
+ 
++def _state_dump_loop():
++    """ab_overlay5p (12-04 e2e debug): every KFOV_DUMP_S seconds write kfov_state_<pid>.json (activation state, patched sites,
++    which site modules are imported, hits, argv, sys.flags, KFOV_* env) so a serving rank's state is visible live, without a
++    clean exit. Report-only; never raises into the process."""
++    import threading
++    import time
++    rep = os.environ.get("KFOV_REPORT")
++    every = float(os.environ.get("KFOV_DUMP_S", "60"))
++    if not rep or every <= 0:
++        return
++
++    def loop():
++        while True:
++            try:
++                os.makedirs(rep, exist_ok=True)
++                d = {"pid": os.getpid(), "ppid": os.getppid(), "time": time.time(), "argv": sys.argv[:6],
++                     "flags": {k: getattr(sys.flags, k) for k in ("isolated", "no_site", "ignore_environment", "no_user_site", "safe_path")},
++                     "sitecustomize": __file__, "ops": _OPS, "done": list(_DONE), "ready": list(_READY),
++                     "patched": sorted(_PATCHED), "entries": sorted(_ENTRY), "hits": dict(_HITS),
++                     "site_modules_imported": sorted(n for n in _SITES if n in sys.modules),
++                     "sglang_imported": "sglang" in sys.modules,
++                     "env": {k: v for k, v in os.environ.items() if k.startswith("KFOV") or k.startswith("FLYDSL")}}
++                path = os.path.join(rep, f"kfov_state_{os.getpid()}.json")
++                with open(path + ".tmp", "w") as f:
++                    json.dump(d, f, default=str, indent=0)
++                os.replace(path + ".tmp", path)
++            except Exception:
++                pass
++            time.sleep(every)
++    threading.Thread(target=loop, name="kfov_state_dump", daemon=True).start()
++
++
+ if _OPS:
+     # review D1/F1: commit and image FlyDSL kernels (moe, indexer) share names; FlyDSL's disk cache keys on the kernel
+     # name + manager key, not on helper-module edits. Give overlay runs their own FlyDSL cache so arm A never loads
+     # commit binaries and arm X never loads image binaries. Set before flydsl is imported (sitecustomize runs first).
+     os.environ["FLYDSL_RUNTIME_CACHE_DIR"] = os.environ.get("KFOV_FLYDSL_CACHE_DIR", "/cache/flydsl_kfov5")
+     _setup()   # no try/except: a broken overlay must fail the run, not silently measure the A side
++    _state_dump_loop()

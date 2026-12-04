@@ -1,0 +1,3 @@
+[launch_all 06:33:34Z] stage -> spur005:/shared_nfs/yihou/dsv41_decode_kf/forge_kit (02a3ff5f8 2026-12-03T06:33:34Z c798c4ec23cafe30b2ae93d1b0c2e14501716525322e72f64c3fb8d143e62438  - )
+[launch_all 06:33:41Z] stage done
+[launch_all 06:33:41Z] done. status: bash /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/status.sh 379260   (reads /shared_nfs/yihou/dsv41_decode_kf/forge_status/STATUS.md; first anchor lines ~5-10 min after launch)

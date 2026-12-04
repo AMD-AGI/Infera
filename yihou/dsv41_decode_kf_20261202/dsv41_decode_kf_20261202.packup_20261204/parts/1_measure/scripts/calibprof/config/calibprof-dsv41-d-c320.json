@@ -1,0 +1,18 @@
+{
+ "tag": "calibprof-dsv41-d-c320",
+ "image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 (ROCm 10.0.0, SGLang 5d521f0d2a)",
+ "purpose": "calibrated-profiler (fork rocprofiler-sdk json-tool, mode window) on the D engine (TP4 attn-DP4 EP4, 4 scheduler ranks) of the v226nq nightly c320 2P1D-D4 PD stack; 20 VERIFY steps per rank at D running >= 20/rank; UNSCORED",
+ "launcher": "calibprof/node/step2_profile_pd.sh -> go_cru_nightly_calib.sh -> s3_pd_2p1d4_8.sh (s3_pd_lib8.sh)",
+ "env": {
+  "CALIB_ENABLE": "1", "CALIB_MODE": "window", "CALIB_STEPS": "20", "CALIB_MAX_WINDOW_S": "30",
+  "CALIB_TRACE_DIR": "/tmp/calib", "CALIB_SDK_BUILD": "/calib/build", "PYTHONPATH": "/calib/hook",
+  "LD_LIBRARY_PATH": "/calib/build/lib:/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/lib",
+  "ROCPROFILER_REGISTER_LIBRARY": "/calib/build/lib/librocprofiler-sdk.so",
+  "ROCP_TOOL_LIBRARIES": "/calib/build/lib/rocprofiler-sdk/librocprofiler-sdk-json-tool.so",
+  "ROCPROFILER_TOOL_CONTEXTS": "HIP_API_BUFFERED,KERNEL_DISPATCH_BUFFERED,CODE_OBJECT",
+  "ROCPROFILER_QUEUE_INTERPOSITION": "0", "ROCPROFILER_EXPERIMENTAL_GRAPH_COPYBUFFER": "1", "AITER_LOG_TUNED_CONFIG": "1"
+ },
+ "args": {"tensor-parallel-size": 4, "data-parallel-size": 1, "attn-dp-size": 4, "expert-parallel-size": 4,
+          "max-running-requests": 1024, "cuda-graph-max-bs-decode": 256, "mem-fraction-static": 0.84,
+          "speculative-algorithm": "DSPARK", "speculative-dspark-block-size": 5, "disaggregation-mode": "decode"}
+}

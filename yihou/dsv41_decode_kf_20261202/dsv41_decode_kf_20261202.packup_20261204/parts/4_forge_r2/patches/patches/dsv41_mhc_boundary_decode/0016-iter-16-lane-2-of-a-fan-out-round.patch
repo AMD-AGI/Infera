@@ -1,0 +1,108 @@
+From d472ea34676aa8662b6519bc1e8fbaf91032efe3 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 22:05:39 +0000
+Subject: [PATCH 16/17] iter-16: lane 2 of a fan-out round
+
+---
+ mhc_decode.py | 60 +++++++++++++++++++++++++++++++++++++++++++++------
+ 1 file changed, 54 insertions(+), 6 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 25bff76..aa515e1 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -188,8 +188,30 @@ def _k2_sinkhorn_row(
+     sg = tl.arange(0, SG)
+     acc_pre = tl.zeros([SG, HC], tl.float32)
+     acc_post = tl.zeros([SG, HC], tl.float32)
+-    acc_comb = tl.zeros([SG, HC * HC], tl.float32)
+     acc_sq = tl.zeros([SG], tl.float32)
++    # RA (PM_LINE 0 / 2): the comb partials load straight into the sinkhorn's [REP, HC, HC] tile (lane = rep * 16 +
++    # 4j + k): lane rep owns the slice groups g * REP + rep (g = 0..3), each summed over its SPL slices in ascending
++    # order, then (g0 + g2) + (g1 + g3) and the rep fold on lane bits 4-5 -- the [SG, 16] tile's lane-butterfly pairing
++    # (sg ^ 8, ^ 4, ^ 2, ^ 1), so comb stays bitwise -- with no reshape / broadcast round trip through LDS before the
++    # softmax (2 ds_write_b128 + 2 ds_read_b32 and 8 permlane + 24 DPP -> 4 permlane + 8 DPP). The tile loads as
++    # [HC (j), REP, HC (k)]: with k the only contiguous axis the coalescer orders the rest by axis index (lane = k + 4j +
++    # 16 rep) and the permute to [REP, HC, HC] relabels it with no data movement; `z` (a runtime 0 of unknown
++    # divisibility) drops the alignment proof so the loads stay one element per lane instead of dwordx4 + a conversion.
++    # RA vs the [SG, 16] tile: 0.06-0.16 us faster at M 6..48 / 84, -0.02..+0.02 at 60 / 72 / 96 / 120..144, +0.05 at
++    # M 108; at PM_LINE 1 (M 120..240) +0.01-0.04 us, so that class keeps the [SG, 16] tile (driver, graph replay,
++    # MI355X, 4 interleaved runs per arm)
++    RA: tl.constexpr = PM_LINE != 1
++    if RA:
++        tl.static_assert(SG == 4 * REP)
++        rep3 = tl.arange(0, REP)[None, :, None]
++        z = (inv_k < 0.0).to(tl.int32)
++        c3 = j[:, None, None] * HC + j[None, None, :] + rep3 * 0 + z
++        acc_c0 = tl.zeros([HC, REP, HC], tl.float32)
++        acc_c1 = tl.zeros([HC, REP, HC], tl.float32)
++        acc_c2 = tl.zeros([HC, REP, HC], tl.float32)
++        acc_c3 = tl.zeros([HC, REP, HC], tl.float32)
++    else:
++        acc_comb = tl.zeros([SG, HC * HC], tl.float32)
+     for i in tl.static_range(SPL):
+         s = sg * SPL + i
+         if PM_LINE == 1:
+@@ -200,7 +222,24 @@ def _k2_sinkhorn_row(
+             off = (s * m + row) * MIX
+         acc_pre += tl.load(part_mix_ptr + off[:, None] + j[None, :])
+         acc_post += tl.load(part_mix_ptr + off[:, None] + HC + j[None, :])
+-        acc_comb += tl.load(part_mix_ptr + off[:, None] + 2 * HC + c16[None, :])
++        if RA:
++            for g in tl.static_range(4):
++                s3 = (g * REP + rep3) * SPL + i
++                if PM_LINE == 2:
++                    off3 = (s3 * m + row) * 32
++                else:
++                    off3 = (s3 * m + row) * MIX
++                v = tl.load(part_mix_ptr + off3 + 2 * HC + c3)
++                if g == 0:
++                    acc_c0 += v
++                elif g == 1:
++                    acc_c1 += v
++                elif g == 2:
++                    acc_c2 += v
++                else:
++                    acc_c3 += v
++        else:
++            acc_comb += tl.load(part_mix_ptr + off[:, None] + 2 * HC + c16[None, :])
+         if PM_LINE:
+             acc_sq += tl.load(part_mix_ptr + off + MIX)
+         else:
+@@ -211,11 +250,18 @@ def _k2_sinkhorn_row(
+     s2 = tl.load(scale_ptr + 2)
+     b_pre = tl.load(base_ptr + j)
+     b_post = tl.load(base_ptr + HC + j)
+-    b_comb = tl.load(base_ptr + 2 * HC + c16)
++    if RA:
++        b_comb = tl.permute(tl.load(base_ptr + 2 * HC + c3), (1, 0, 2))
++    else:
++        b_comb = tl.load(base_ptr + 2 * HC + c16)
+ 
+     a_pre = tl.sum(acc_pre, axis=0)
+     a_post = tl.sum(acc_post, axis=0)
+-    a_comb = tl.sum(acc_comb, axis=0)
++    zero3 = tl.zeros([REP, HC, HC], dtype=tl.float32)
++    if RA:
++        a_comb = tl.sum(tl.permute((acc_c0 + acc_c2) + (acc_c1 + acc_c3), (1, 0, 2)), axis=0)[None, :, :] + zero3
++    else:
++        a_comb = tl.sum(acc_comb, axis=0)
+     sq = tl.sum(acc_sq, axis=0)
+     rsqrt = tl.math.rsqrt(sq * inv_k + rms_eps)
+ 
+@@ -224,8 +270,10 @@ def _k2_sinkhorn_row(
+     post = 2.0 * tl.sigmoid(a_post * rsqrt * s1 + b_post)
+     tl.store(post_ptr + row * HC + j, post)
+ 
+-    zero3 = tl.zeros([REP, HC, HC], dtype=tl.float32)
+-    comb = tl.reshape(a_comb * rsqrt * s2 + b_comb, (HC, HC))[None, :, :] + zero3
++    if RA:
++        comb = a_comb * rsqrt * s2 + b_comb
++    else:
++        comb = tl.reshape(a_comb * rsqrt * s2 + b_comb, (HC, HC))[None, :, :] + zero3
+     comb = tl.exp(comb - tl.max(comb, axis=2)[:, :, None])
+     comb = comb * _hb._hc_rcp(tl.sum(comb, axis=2))[:, :, None] + EPS
+     tl.static_assert(EPS == 1e-6)
+-- 
+2.43.0
+

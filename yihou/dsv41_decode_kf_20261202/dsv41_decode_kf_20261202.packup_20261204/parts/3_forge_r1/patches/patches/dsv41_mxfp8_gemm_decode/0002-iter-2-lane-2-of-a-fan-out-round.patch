@@ -1,0 +1,68 @@
+From f9d61869051d94c3f302ac5e91398d6143bd0554 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 07:42:49 +0000
+Subject: [PATCH 2/9] iter-2: lane 2 of a fan-out round
+
+---
+ .../_triton_kernels/gemm/basic/gemm_afp8wfp8.py | 17 ++++++++++++-----
+ 1 file changed, 12 insertions(+), 5 deletions(-)
+
+diff --git a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+index 498457f..03e2c58 100644
+--- a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+@@ -285,6 +285,7 @@ def _gemm_afp8wfp8_kernel(
+                 ws_ptr + tile * (FUSED_SPLITS * BLOCK_SIZE_M * BLOCK_SIZE_N),
+                 cnt_ptr + tile,
+                 pid_k,
++                M - pid_m * BLOCK_SIZE_M,
+                 FUSED_SPLITS,
+             )
+         else:
+@@ -325,17 +326,20 @@ def _tile_on_xcd(N: tl.constexpr, BLOCK_SIZE_N: tl.constexpr, SPLITS: tl.constex
+ 
+ @triton.jit
+ def _sum_splits_on_xcd(
+-    partial, c_ptrs, mask, slot, counter, split, SPLITS: tl.constexpr
++    partial, c_ptrs, mask, slot, counter, split, rows, SPLITS: tl.constexpr
+ ):
+     """The tile's last CTA to arrive sums its splits in split order.
+ 
+     The splits share one XCD's L2, so a completed store is visible without an
+-    agent-scope release and its L2 writeback.
++    agent-scope release and its L2 writeback. Only the tile's `rows` real rows
++    are published and read back; padding rows are never written to C.
+     """
+     BM: tl.constexpr = partial.shape[0]
+     BN: tl.constexpr = partial.shape[1]
+-    local = tl.arange(0, BM)[:, None] * BN + tl.arange(0, BN)[None, :]
+-    tl.store(slot + split * BM * BN + local, partial)
++    row = tl.arange(0, BM)[:, None]
++    local = row * BN + tl.arange(0, BN)[None, :]
++    live = row < rows
++    tl.store(slot + split * BM * BN + local, partial, mask=live)
+     # debug_barrier is a bare s_barrier: drain this wave's stores first.
+     tl.inline_asm_elementwise(
+         "s_waitcnt vmcnt(0)", "=v,v", [split], dtype=tl.int32, is_pure=False, pack=1
+@@ -345,7 +349,9 @@ def _sum_splits_on_xcd(
+         total = tl.zeros((BM, BN), tl.float32)
+         for s in tl.static_range(SPLITS):
+             # .cv skips this CU's L1, which never saw the other splits.
+-            total += tl.load(slot + s * BM * BN + local, cache_modifier=".cv")
++            total += tl.load(
++                slot + s * BM * BN + local, mask=live, other=0.0, cache_modifier=".cv"
++            )
+         tl.store(c_ptrs, total.to(c_ptrs.dtype.element_ty), mask)
+         tl.store(counter, 0)
+ 
+@@ -483,6 +489,7 @@ def _gemm_afp8wfp8_packed_kernel(
+             ws_ptr + tile * (FUSED_SPLITS * BLOCK_SIZE_M * BLOCK_SIZE_N),
+             cnt_ptr + tile,
+             split,
++            M - pid_m * BLOCK_SIZE_M,
+             FUSED_SPLITS,
+         )
+     else:
+-- 
+2.43.0
+

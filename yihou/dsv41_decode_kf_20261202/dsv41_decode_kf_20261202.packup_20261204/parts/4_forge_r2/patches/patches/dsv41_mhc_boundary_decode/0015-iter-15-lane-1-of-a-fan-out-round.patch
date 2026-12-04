@@ -1,0 +1,133 @@
+From e1e5921dbe373645d4c2c8bededbf31d0dcf89ec Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 22:04:17 +0000
+Subject: [PATCH 15/17] iter-15: lane 1 of a fan-out round
+
+---
+ mhc_decode.py | 73 +++++++++++++++++++++++++++++++++++++++------------
+ 1 file changed, 56 insertions(+), 17 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 69db19f..25bff76 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -62,12 +62,33 @@ _NORM_BH = 64             # norm tile columns (two MXFP8 groups)
+ # one wave per program: the reduce + sinkhorn row is a latency chain (no cross-wave reduce at 1 warp) and the norm
+ # tiles are small; 1 warp beat 4 and 2 at M 6..240 (graph replay, MI355X)
+ _K2_WARPS = 1
+-# norm tiles take the low program ids (sinkhorn rows after them) for M in (16, 132] except 96: 0.03-0.08 us faster at
+-# M 18..84 and 108..132 (driver, graph replay, MI355X); at M 96 it lost 0.1 us in 5 of 5 interleaved runs, at M 144..240
+-# rows first stays faster (0.05-0.25 us), at M 6 / 12 neutral
++# norm tiles take the low program ids (sinkhorn rows after them) for M in (16, 192]: 0.03-0.08 us faster at M 18..84
++# and 108..132 (driver, graph replay, MI355X, parent 8ddff47); re-timed after the line partials / K-split changes: at
++# M 96 0.03 us (pooled 10 runs, 9 faster) and at M 144..192 0.03-0.10 us faster in 4 of 4 interleaved runs, at M 240
++# rows first stays faster (0.19 us), at M 6 / 12 neutral
+ _NORM_FIRST_LO = 16
+-_NORM_FIRST_HI = 132
+-_NORM_FIRST_SKIP = (96,)
++_NORM_FIRST_HI = 192
++_NORM_FIRST_SKIP = ()
++# extra M taking norm-first outside (LO, HI]
++_NORM_FIRST_ADD = ()
++# XCD-affine norm tile order per M bucket ((hi, value), ...): tile programs congruent to x mod 8 take the hidden slices
++# congruent to x mod 8 instead of XCD_REMAP's contiguous runs. Meant to read y from the L2 of launch 1's writer XCD (its
++# grid dim 0 is the 80 slices on every route), but the premise did not hold: a control shifted by 4 XCDs (XCD_OFF 4)
++# timed the same as the aligned order at every M, and both lost 0.05-0.2 us at M 18..240 (lost XCD_REMAP strip
++# locality). At M 6 the order is 0.05 us faster in 8 of 8 runs (aligned or shifted alike; M 12 lost 0.06 us)
++_K2_XCD_AFFINE = ((6, 1),)
++_K2_XCD_OFF = 0
++
++
++def _k2_norm_first(M):
++    return (_NORM_FIRST_LO < M <= _NORM_FIRST_HI and M not in _NORM_FIRST_SKIP) or M in _NORM_FIRST_ADD
++
++
++def _k2_xcd_affine(M):
++    for hi, v in _K2_XCD_AFFINE:
++        if M <= hi:
++            return v
++    return 0
+ # ysq strip without the M % 16 alignment proof from this M (see _k2_flags)
+ _YSQ_SCALAR_MIN = 192
+ # with the row-block tiled ysq (launch 1's K-split / persist / persist2 routes, M 13..240) the strip load hides the
+@@ -224,7 +245,7 @@ def _k2_kernel(
+     SLICES_A: tl.constexpr, SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
+     BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,
+     YSQ_M1, YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
+-    YSQ_TILED: tl.constexpr = 0,
++    YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0,
+ ):
+     """ysq: slice-major [NUM_SLICES, M] (YSQ_TILED 0) or row-block tiled [grid_m, NUM_SLICES, BM] (1), as launch 1
+     reports it. Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+@@ -248,16 +269,31 @@ def _k2_kernel(
+             REP=REP, PM_LINE=PM_LINE,
+         )
+     else:
+-        if XCD_REMAP:
+-            # bijective remap: XCD x (programs congruent mod 8) owns a contiguous run of NT / 8 tiles, so each
+-            # row block's ysq strip is shared by <= 2 XCDs instead of 8 (NT = grid_m * nh is a multiple of 8)
+-            nt8 = (grid_m * nh) // 8
+-            t = (t % 8) * nt8 + t // 8
+-        pid_h = t % nh
+-        pid_m = t // nh
++        if XCD_AFFINE:
++            # program pid runs on XCD (pid + c) % 8 and launch 1 wrote slice s on XCD (s + c) % 8: give it the slices
++            # congruent to pid % 8 (XCD_OFF shifts that, a control). (pid % 8, t // 8) is a bijection of the NT tiles
++            # (NT = grid_m * nh a multiple of 8, pid - t a constant); BH 128 takes slices s0 and s0 + 8
++            NJ: tl.constexpr = NUM_SLICES // 8 // (BH // 64)
++            xg = (pid + XCD_OFF) % 8
++            idx = t // 8
++            pid_m = idx // NJ
++            s0 = xg + (BH // 64) * 8 * (idx % NJ)
++            cb = tl.arange(0, BH)
++            cols = (s0 + 8 * (cb // 64)) * 64 + cb % 64
++            gi = tl.arange(0, BH // 32)
++            gsl = (s0 + 8 * (gi // 2)) * 2 + gi % 2
++        else:
++            if XCD_REMAP:
++                # bijective remap: XCD x (programs congruent mod 8) owns a contiguous run of NT / 8 tiles, so each
++                # row block's ysq strip is shared by <= 2 XCDs instead of 8 (NT = grid_m * nh is a multiple of 8)
++                nt8 = (grid_m * nh) // 8
++                t = (t % 8) * nt8 + t // 8
++            pid_h = t % nh
++            pid_m = t // nh
++            cols = pid_h * BH + tl.arange(0, BH)
++            gsl = pid_h * (BH // 32) + tl.arange(0, BH // 32)
+         rows = pid_m * BM + tl.arange(0, BM)
+         rmask = rows < M
+-        cols = pid_h * BH + tl.arange(0, BH)
+         r64 = rows.to(tl.int64)
+         m2 = rmask[:, None]
+         off = r64[:, None] * H + cols[None, :]
+@@ -297,7 +333,7 @@ def _k2_kernel(
+         else:
+             tl.store(out_fq_ptr + off, tl.reshape(q8, (BM, BH)), mask=m2, cache_modifier=OUT_CACHE)
+         g = tl.reshape(e8.to(tl.uint8), (BM, BH // 32))
+-        goff = r64[:, None] * (H // 32) + pid_h * (BH // 32) + tl.arange(0, BH // 32)[None, :]
++        goff = r64[:, None] * (H // 32) + gsl[None, :]
+         tl.store(out_scale_ptr + goff, g, mask=m2)
+ 
+ 
+@@ -347,14 +383,17 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+     bm = _NORM_BM
+     bh = _NORM_BH if M <= _NORM_BM else 2 * _NORM_BH
+     sa, sb = _hb._hc_slice_blocks(_NUM_SLICES)
++    nt = grid_m * (H // bh)
++    xa = _k2_xcd_affine(M) if H == _NUM_SLICES * 64 and nt % 8 == 0 and bh in (64, 128) else 0
+     _k2_kernel[(M + grid_m * (H // bh),)](
+         y, norm_weight, ysq, xq, norm, xs,
+         part_mix, part_sq, hc_scale.float(), hc_base.float(), pre_o, post_o, comb_o,
+         M, H, 1.0 / H, 1e-20, 1.0 / (HC * H), 1e-20, grid_m,
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+-        BM=bm, BH=bh, XCD_REMAP=(grid_m * (H // bh)) % 8 == 0, NORM_FIRST=_NORM_FIRST_LO < M <= _NORM_FIRST_HI and M not in _NORM_FIRST_SKIP,
+-        **_k2_flags(M, ysq_layout), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, num_warps=_K2_WARPS,
++        BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa, NORM_FIRST=_k2_norm_first(M),
++        **_k2_flags(M, ysq_layout), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa, XCD_OFF=_K2_XCD_OFF if xa else 0,
++        num_warps=_K2_WARPS,
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+ 
+-- 
+2.43.0
+

@@ -1,0 +1,254 @@
+From 80a1c2896452ba5a1bbcd0b4713b1a478074b83c Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 16:43:26 +0000
+Subject: [PATCH 03/15] iter-4: lane 2 of a fan-out round
+
+---
+ .../gemm/basic/gemm_afp8wfp8.py               | 80 +++++++++++++++++--
+ aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py  | 15 ++--
+ gemm_decode.py                                | 24 +++---
+ 3 files changed, 99 insertions(+), 20 deletions(-)
+
+diff --git a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+index c0da722..1269674 100644
+--- a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+@@ -756,6 +756,54 @@ from triton.experimental import gluon  # noqa: E402
+ from triton.experimental.gluon import language as gl  # noqa: E402
+ 
+ 
++@gluon.jit
++def _paired_a_scales(as_ptr, soff, s_l: gl.constexpr, R: gl.constexpr, KG: gl.constexpr, STEPS: gl.constexpr):
++    """Activation scales of every K step from 8-byte loads, two K steps (BK = 128) per load.
++
++    soff is the byte offset of each lane's (row, K group) scale at step 0. With K // 32 % 8 == 0 and an 8-byte
++    aligned table, a row start plus an even step is 8-byte aligned; byte j of step s sits at bit 8 * j of the
++    word (+ 32 for the odd step of the pair).
++    """
++    jj = gl.arange(0, 4, gl.SliceLayout(0, s_l))[None, :]
++    base = soff - jj  # row start of each lane's row (byte offset), K group 0
++    sh = jj * 8
++    pw = as_ptr.to(gl.pointer_type(gl.uint64), bitcast=True)
++    out = ()
++    for s in gl.static_range(0, STEPS - 1, 2):
++        v = gl.load(pw + (base + s * 4) // 8)
++        out += (((v >> sh) & 0xFF).to(gl.uint8),)
++        out += (((v >> (sh + 32)) & 0xFF).to(gl.uint8),)
++    if STEPS % 2 == 1:
++        out += (gl.load(as_ptr + soff + (STEPS - 1) * 4),)
++    return out
++
++
++@gluon.jit
++def _uniform_b_scales(bs_ptr, pid_n, bs_l: gl.constexpr, BN: gl.constexpr, KG: gl.constexpr, STEPS: gl.constexpr):
++    """Weight scales of every K step for one BN panel, from wave-uniform dword loads.
++
++    The 32x32 weight scale of row n is row n // 32 of the scale table, so a BN panel reads only BN // 32 rows of
++    K // 32 bytes; with BK = 128 one dword holds the 4 scale bytes of one K step. The dwords are loaded as
++    uniform scalars (no per-lane vector-memory instruction) and each lane picks its row's dword and byte.
++    """
++    NB32: gl.constexpr = BN // 32
++    KW: gl.constexpr = KG // 4
++    bw = bs_ptr.to(gl.pointer_type(gl.uint32), bitcast=True) + pid_n * (NB32 * KW)
++    blk = (gl.arange(0, BN, gl.SliceLayout(1, bs_l)) // 32)[:, None]
++    sh = (gl.arange(0, 4, gl.SliceLayout(0, bs_l)) * 8)[None, :]
++    words = ()
++    for s in gl.static_range(STEPS):
++        for b in gl.static_range(NB32):
++            words += (gl.load(bw + b * KW + s),)
++    sb_t = ()
++    for s in gl.static_range(STEPS):
++        v = gl.zeros([BN, 4], gl.uint32, bs_l) + words[s * NB32]
++        for b in gl.static_range(1, NB32):
++            v = gl.where(blk == b, words[s * NB32 + b], v)
++        sb_t += (((v >> sh) & 0xFF).to(gl.uint8),)
++    return sb_t
++
++
+ @gluon.jit
+ def _gemm_afp8wfp8_ring_kernel(
+     a_ptr,
+@@ -775,6 +823,8 @@ def _gemm_afp8wfp8_ring_kernel(
+     INSTR: gl.constexpr,
+     SWZ: gl.constexpr,
+     B_CG: gl.constexpr = 0,
++    BS_UNIFORM: gl.constexpr = 0,
++    AS_PAIR: gl.constexpr = 0,
+ ):
+     STEPS: gl.constexpr = K // BK
+     KG: gl.constexpr = K // 32
+@@ -822,9 +872,18 @@ def _gemm_afp8wfp8_ring_kernel(
+     b_soff = sn[:, None] * KG + sj[None, :]
+     sa_t = ()
+     sb_t = ()
++    if BS_UNIFORM:
++        # Weight scales from wave-uniform dwords (needs BK = 128, BN % 32 == 0).
++        gl.static_assert(BK == 128)
++        sb_t = _uniform_b_scales(bs_ptr, pid_n, bs_l, BN, KG, STEPS)
++    if AS_PAIR:
++        gl.static_assert((BK == 128) & (KG % 8 == 0))
++        sa_t = _paired_a_scales(as_ptr, a_soff, as_l, BM, KG, STEPS)
+     for s in gl.static_range(STEPS):
+-        sa_t += (gl.load(as_ptr + a_soff + s * SG),)
+-        sb_t += (gl.load(bs_ptr + b_soff + s * SG),)
++        if not AS_PAIR:
++            sa_t += (gl.load(as_ptr + a_soff + s * SG),)
++        if not BS_UNIFORM:
++            sb_t += (gl.load(bs_ptr + b_soff + s * SG),)
+ 
+     lr_a = gl.arange(0, BM, gl.SliceLayout(1, copy))
+     lr_b = gl.arange(0, BN, gl.SliceLayout(1, copy))
+@@ -908,6 +967,8 @@ def _gemm_afp8wfp8_ragged_ring_kernel(
+     B_CG: gl.constexpr,
+     T_VEC: gl.constexpr,
+     EPI: gl.constexpr = 0,
++    BS_UNIFORM: gl.constexpr = 0,
++    AS_PAIR: gl.constexpr = 0,
+ ):
+     STEPS: gl.constexpr = K // BK
+     KG: gl.constexpr = K // 32
+@@ -955,10 +1016,19 @@ def _gemm_afp8wfp8_ragged_ring_kernel(
+     sa_t = ()
+     st_t = ()
+     sb_t = ()
++    if BS_UNIFORM:
++        gl.static_assert(BK == 128)
++        sb_t = _uniform_b_scales(bs_ptr, pid_n, bs_l, BN, KG, STEPS)
++    if AS_PAIR:
++        gl.static_assert((BK == 128) & (KG % 8 == 0))
++        sa_t = _paired_a_scales(as_ptr, a_soff, as_l, BM, KG, STEPS)
++        st_t = _paired_a_scales(as_ptr, t_soff, at_l, BM_T, KG, STEPS)
+     for s in gl.static_range(STEPS):
+-        sa_t += (gl.load(as_ptr + a_soff + s * SG),)
+-        st_t += (gl.load(as_ptr + t_soff + s * SG),)
+-        sb_t += (gl.load(bs_ptr + b_soff + s * SG),)
++        if not AS_PAIR:
++            sa_t += (gl.load(as_ptr + a_soff + s * SG),)
++            st_t += (gl.load(as_ptr + t_soff + s * SG),)
++        if not BS_UNIFORM:
++            sb_t += (gl.load(bs_ptr + b_soff + s * SG),)
+ 
+     lr_a = gl.arange(0, BM, gl.SliceLayout(1, copy))
+     lr_b = gl.arange(0, BN, gl.SliceLayout(1, copy))
+diff --git a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+index 25b24c1..4667370 100644
+--- a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+@@ -642,8 +642,9 @@ def gemm_afp8wfp8_ring(
+ ) -> torch.Tensor:
+     """Split-1 MXFP8 GEMM (1x32 activation, 32x32 weight e8m0 scales) on the
+     Gluon async-copy ring kernel. ``config`` is
+-    (BM, BN, BK, NBUF, WARPS_M, WARPS_N, INSTR, SWZ, waves_per_eu[, B_CG]);
+-    B_CG=1 puts the .cg cache hint on the B tile copies.
++    (BM, BN, BK, NBUF, WARPS_M, WARPS_N, INSTR, SWZ, waves_per_eu[, B_CG[, BS_UNIFORM]]);
++    B_CG=1 puts the .cg cache hint on the B tile copies; BS_UNIFORM=1 reads the weight scales
++    as wave-uniform dwords (BK 128) instead of one byte load per lane and row.
+     Requires contiguous operands, row-major scales and N % BN == K % BK == 0.
+     """
+     from aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8 import (
+@@ -652,6 +653,8 @@ def gemm_afp8wfp8_ring(
+ 
+     BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, WPE = config[:9]
+     CG = config[9] if len(config) > 9 else 0
++    BSU = config[10] if len(config) > 10 else 0
++    ASP = int(config[11] if len(config) > 11 else 0) if x_scales.data_ptr() % 8 == 0 else 0
+     M, K = x.shape
+     N = w.shape[0]
+     assert x.is_contiguous() and w.is_contiguous() and w.shape[1] == K
+@@ -662,7 +665,7 @@ def gemm_afp8wfp8_ring(
+     grid = (triton.cdiv(M, BM) * (N // BN),)
+     _gemm_afp8wfp8_ring_kernel[grid](
+         x, w, y, x_scales.view(torch.uint8), w_scales.view(torch.uint8), M,
+-        N, K, BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, CG,
++        N, K, BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, CG, BSU, ASP,
+         num_warps=WM * WN, waves_per_eu=WPE,
+     )
+     return y
+@@ -678,7 +681,7 @@ def gemm_afp8wfp8_ragged_ring(
+ ) -> torch.Tensor:
+     """Split-1 MXFP8 GEMM on the ragged-M ring kernel: each workgroup covers
+     BM + BM_T rows (main block plus tail) of one BN panel. ``config`` is
+-    (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu);
++    (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu[, EPI[, BS_UNIFORM]]);
+     T_VEC is the bytes per lane of the tail tile copy (16, or 8 when the tail is
+     shorter than 8 rows per warp). Requires contiguous operands, row-major
+     scales and N % BN == K % BK == 0.
+@@ -689,6 +692,8 @@ def gemm_afp8wfp8_ragged_ring(
+ 
+     BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, WPE = config[:10]
+     EPI = config[10] if len(config) > 10 else 0
++    BSU = config[11] if len(config) > 11 else 0
++    ASP = int(config[12] if len(config) > 12 else 0) if x_scales.data_ptr() % 8 == 0 else 0
+     M, K = x.shape
+     N = w.shape[0]
+     assert x.is_contiguous() and w.is_contiguous() and w.shape[1] == K
+@@ -699,7 +704,7 @@ def gemm_afp8wfp8_ragged_ring(
+     grid = (triton.cdiv(M, BM + BMT) * (N // BN),)
+     _gemm_afp8wfp8_ragged_ring_kernel[grid](
+         x, w, y, x_scales.view(torch.uint8), w_scales.view(torch.uint8), M,
+-        N, K, BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, EPI,
++        N, K, BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, EPI, BSU, ASP,
+         num_warps=WM * WN, waves_per_eu=WPE,
+     )
+     return y
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 4781c47..af8ca14 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -6,7 +6,8 @@ not preshuffled), ws ue8m0 bytes [ceil(N/32), K/32]. Shapes (N x K): 1792x5120,
+ this checkout: aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py (host) and
+ aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py (kernel). Editable: this file and those two files.
+ Listed split-1 shapes run the Gluon async-copy ring kernel (_gemm_afp8wfp8_ring_kernel, same files): every scale
+-loaded before the tile copies, an NBUF-slot LDS ring of direct-to-LDS copies, one commit group per 128-K step.
++loaded before the tile copies (on wq_b the weight scales as wave-uniform scalar dwords and the activation scales two
++K steps per 8-byte load), an NBUF-slot LDS ring of direct-to-LDS copies, one commit group per 128-K step.
+ Listed wq_b row counts between 120 and 240 run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a main
+ block plus a tail block of rows per workgroup, both MFMA chains fed by one B fragment per step, with the bf16
+ output exchanged through LDS into 16-byte-per-lane stores.
+@@ -108,7 +109,9 @@ def _cfg(M, N, K):
+ 
+ 
+ # Split-1 buckets served by the Gluon async-copy ring kernel:
+-# (BM, BN, BK, NBUF, WARPS_M, WARPS_N, MFMA nonK, XOR-swizzled LDS, waves_per_eu[, B_CG]).
++# (BM, BN, BK, NBUF, WARPS_M, WARPS_N, MFMA nonK, XOR-swizzled LDS, waves_per_eu[, B_CG[, BS_UNIFORM, AS_PAIR]]).
++# BS_UNIFORM reads the weight scales of the panel as wave-uniform dwords; AS_PAIR loads two K steps of activation
++# scales per 8-byte load: both cut the per-lane byte loads queued ahead of the first tile copy.
+ _RING = (64, 32, 128, 5, 4, 1, 16, True, 0)
+ _RING_ROWS = {
+     (5120, 2304): {  # down
+@@ -118,8 +121,8 @@ _RING_ROWS = {
+         **_rows((168, 180, 192), (64, 64, 128, 5, 4, 1, 16, True, 0)),
+         240: (64, 64, 128, 4, 4, 1, 16, True, 0),
+     },
+-    (32768, 1280): {  # wq_b: B tile copies with the .cg hint (trailing 1 = B_CG)
+-        **_rows((72, 84, 96, 108), (128, 128, 128, 4, 4, 1, 16, True, 0, 1)),
++    (32768, 1280): {  # wq_b: B tile copies with the .cg hint, uniform weight scales, paired activation scales
++        **_rows((72, 84, 96, 108), (128, 128, 128, 4, 4, 1, 16, True, 0, 1, 1, 1)),
+     },
+     (4608, 5120): {  # gate_up: three 64-row M-blocks x 72 N-blocks, every M-block of a panel on one XCD
+         132: (64, 64, 128, 6, 4, 1, 16, True, 0),
+@@ -135,14 +138,15 @@ def _ring_cfg(M, N, K):
+ 
+ # Ragged-M buckets served by the ragged ring kernel: one workgroup per 128-wide N panel covers a
+ # 128-row main block plus a BM_T-row tail, sharing each B dot fragment (no padding to 256 rows).
+-# (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu, EPI); EPI 1 rounds the accumulators
+-# to bf16 and exchanges them through LDS so every lane stores 16 contiguous output bytes.
++# (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu, EPI, BS_UNIFORM, AS_PAIR); EPI 1 rounds
++# the accumulators to bf16 and exchanges them through LDS so every lane stores 16 contiguous output bytes;
++# BS_UNIFORM and AS_PAIR are the ring kernel's scale-load options.
+ _RAGGED_ROWS = {
+     (32768, 1280): {  # wq_b
+-        120: (64, 64, 128, 128, 4, 4, 1, 1, 16, 0, 1),
+-        **_rows((132, 144, 156), (128, 32, 128, 128, 3, 4, 1, 1, 16, 0, 1)),
+-        **_rows((168, 180, 192), (128, 64, 128, 128, 3, 4, 1, 1, 16, 0, 1)),
+-        240: (128, 128, 128, 128, 3, 4, 1, 1, 16, 0, 1),
++        120: (64, 64, 128, 128, 4, 4, 1, 1, 16, 0, 1, 1, 1),
++        **_rows((132, 144, 156), (128, 32, 128, 128, 3, 4, 1, 1, 16, 0, 1, 1, 1)),
++        **_rows((168, 180, 192), (128, 64, 128, 128, 3, 4, 1, 1, 16, 0, 1, 1, 1)),
++        240: (128, 128, 128, 128, 3, 4, 1, 1, 16, 0, 1, 1, 1),
+     },
+ }
+ 
+-- 
+2.43.0
+

@@ -1,0 +1,165 @@
+From 093cb8067fbfea17d59c8ab0688830a3a5a12fa7 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 07:33:36 +0000
+Subject: [PATCH 04/19] iter-4: lane 2 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 68 +++++++++++--------
+ 1 file changed, 39 insertions(+), 29 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 097d2ab..ca43060 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -21,25 +21,15 @@ from sglang.kernels.ops.quantization.mxfp8_amd_gfx95 import (
+ from sglang.srt.utils.device import is_gfx95_supported, is_hip
+ 
+ _is_hip = is_hip()
+-# CDNA has no tf32: the mixing dot runs in ieee fp32 (the CUDA kernel uses tf32x3)
+-_HC_MIX_DOT_PRECISION = "ieee"
++# CDNA has no tf32 (the CUDA kernel uses tf32x3): the mixing dot runs on the bf16 MFMA with hc_fn split into
++# MIX_TERMS bf16 terms (activations are bf16 already)
++_HC_MIX_TERMS = 2
+ 
+ # a CTA owns every HC copy of its tile: a row's fp32 operation order depends on (H, HC), not on M
+ _HC_BOUNDARY_BLOCK_M = 16
+ _HC_BOUNDARY_BLOCK_K = 64
+ _HC_BOUNDARY_NUM_WARPS = 2
+ _HC_BOUNDARY_NUM_STAGES = 1
+-# The 32-row tile serves the rows whose 16-row grid overflows one dispatch round but whose 32-row grid does not
+-# (_hc_boundary_partials). Both tiles compile with FMA contraction off: that keeps them bitwise each other and the
+-# gfx950 kernel (-ffp-contract=off).
+-_HC_BOUNDARY_WIDE = dict(
+-    BLOCK_M=32,
+-    num_warps=4,
+-    num_stages=2,
+-    kpack=2,
+-    matrix_instr_nonkdim=16,
+-    enable_fp_fusion=False,
+-)
+ # the reduce + sinkhorn row uses the norm kernel's warp count whether hosted there or launched alone
+ _HC_SINKHORN_NUM_WARPS = 4
+ 
+@@ -526,7 +516,7 @@ def _hc_boundary_partial_kernel(
+     MIX_PAD: tl.constexpr,
+     BLOCK_M: tl.constexpr,
+     BLOCK_K: tl.constexpr,
+-    DOT_PRECISION: tl.constexpr,
++    MIX_TERMS: tl.constexpr,
+     HAS_POST: tl.constexpr,
+     HAS_COMBINE: tl.constexpr,
+     W_PREFETCH: tl.constexpr,
+@@ -581,6 +571,9 @@ def _hc_boundary_partial_kernel(
+         w2 = tl.load(w_ptr + w_off + 2 * H, mask=mask_n[None, :], other=0.0)
+         w3 = tl.load(w_ptr + w_off + 3 * H, mask=mask_n[None, :], other=0.0)
+     acc = tl.zeros([BLOCK_M, MIX_PAD], dtype=tl.float32)
++    acc_lo = tl.zeros([BLOCK_M, MIX_PAD], dtype=tl.float32)
++    if MIX_TERMS == 3:
++        acc_lo2 = tl.zeros([BLOCK_M, MIX_PAD], dtype=tl.float32)
+     sq = tl.zeros([BLOCK_M], dtype=tl.float32)
+     for k in tl.static_range(HC):
+         if HAS_POST:
+@@ -600,13 +593,15 @@ def _hc_boundary_partial_kernel(
+                 vb,
+                 mask=m2,
+             )
++            xb = vb.to(tl.bfloat16)
+             xt = vb.to(tl.float32)
+         else:
+-            xt = tl.load(
++            xb = tl.load(
+                 x_ptr + offs_m[:, None] * x_stride_m + k * H + offs_h[None, :],
+                 mask=m2,
+                 other=0.0,
+-            ).to(tl.float32)
++            ).to(tl.bfloat16)
++            xt = xb.to(tl.float32)
+         if HAS_COMBINE:
+             pp = tl.sum(tl.where((pj == k)[None, :], pre_tile, 0.0), axis=1)
+             y += pp[:, None] * xt
+@@ -622,11 +617,24 @@ def _hc_boundary_partial_kernel(
+         else:
+             # loading each copy's tile where it is used keeps fewer live registers than prefetching all four
+             w_tile = tl.load(w_ptr + w_off + k * H, mask=mask_n[None, :], other=0.0)
+-        acc += tl.dot(xt, w_tile, input_precision=DOT_PRECISION)
++        # fp32 hc_fn split into bf16 terms: every bf16 x bf16 product is exact in fp32, so only the fp32
++        # accumulation rounds (two terms keep 16 significant bits of each weight, three all 24)
++        w_hi = w_tile.to(tl.bfloat16, fp_downcast_rounding="rtz")
++        w_res = w_tile - w_hi.to(tl.float32)
++        if MIX_TERMS == 3:
++            w_mid = w_res.to(tl.bfloat16, fp_downcast_rounding="rtz")
++            w_lo = (w_res - w_mid.to(tl.float32)).to(tl.bfloat16)
++            acc_lo2 = tl.dot(xb, w_lo, acc_lo2)
++        else:
++            w_mid = w_res.to(tl.bfloat16)
++        acc = tl.dot(xb, w_hi, acc)
++        acc_lo = tl.dot(xb, w_mid, acc_lo)
+         sq += tl.sum(xt * xt, axis=1)
++    if MIX_TERMS == 3:
++        acc_lo = acc_lo + acc_lo2
+     tl.store(
+         part_mix_ptr + (pid_t * M + offs_m[:, None]) * MIX + offs_n[None, :],
+-        acc,
++        acc + acc_lo,
+         mask=m2 & mask_n[None, :],
+     )
+     tl.store(part_sq_ptr + pid_t * M + offs_m, sq, mask=mask_m)
+@@ -647,8 +655,9 @@ def _num_cus(dev: torch.device) -> int:
+     return torch.cuda.get_device_properties(dev).multi_processor_count
+ 
+ 
+-# the gfx950 prefill kernel is bitwise the Triton kernel per row: the switch below is a speed choice
++# the gfx950 prefill kernel computes the mixing dot in fp32 (not bitwise the split-bf16 Triton kernel)
+ _HC_BOUNDARY_PREFILL_MIN_M = 1024
++_HC_BOUNDARY_PREFILL_AUTO = False
+ 
+ 
+ # the prefill kernel needs gfx950 (v_permlane*_swap, 16-byte LDS DMA)
+@@ -673,6 +682,10 @@ def _hc_boundary_prefill_module():
+ def _hc_boundary_use_prefill(
+     m: int, has_post: bool, has_combine: bool, x: Optional[torch.Tensor]
+ ) -> bool:
++    # The decode kernel's mixing dot now runs on split bf16 terms, which the gfx950 prefill kernel does not
++    # reproduce: keep every M on the Triton kernel so a row's bits do not depend on M (prefill=True still forces it).
++    if not _HC_BOUNDARY_PREFILL_AUTO:
++        return False
+     if m < _HC_BOUNDARY_PREFILL_MIN_M or not _hc_boundary_prefill_available():
+         return False
+     if (has_post, has_combine) not in ((True, True), (False, False)):
+@@ -736,18 +749,15 @@ def _hc_boundary_partials(
+         BLOCK_M=_HC_BOUNDARY_BLOCK_M,
+         num_warps=_HC_BOUNDARY_NUM_WARPS,
+         num_stages=_HC_BOUNDARY_NUM_STAGES,
++        matrix_instr_nonkdim=16,
+         enable_fp_fusion=False,
+     )
+-    # One CTA per CU (the grid fits one dispatch round): the narrow tile, else the wide tile, with all four hc_fn
+-    # tiles loaded up front (latency-bound). Past one round the narrow tile without the prefetch: co-resident CTAs
+-    # hide the latency, and the prefetch's registers and the wide tile's padding cost more (MI355X, measured).
++    # One 16-row tile at every M (one per-row arithmetic). While the grid fits one dispatch round, all four hc_fn
++    # tiles are loaded up front (latency-bound); past it co-resident CTAs hide the latency and the prefetch's
++    # registers cost more. With the split-bf16 dot the 32-row tile lost to this at M60-96 (MI355X, measured).
+     cus = _num_cus(dev)
+-    if triton.cdiv(m, _HC_BOUNDARY_BLOCK_M) * num_slices <= cus:
+-        launch, prefetch = narrow, True
+-    elif triton.cdiv(m, _HC_BOUNDARY_WIDE["BLOCK_M"]) * num_slices <= cus:
+-        launch, prefetch = dict(_HC_BOUNDARY_WIDE), True
+-    else:
+-        launch, prefetch = narrow, False
++    prefetch = triton.cdiv(m, _HC_BOUNDARY_BLOCK_M) * num_slices <= cus
++    launch = narrow
+     block_m = launch["BLOCK_M"]
+     grid_m = triton.cdiv(m, block_m)
+     _hc_boundary_partial_kernel[(num_slices, grid_m)](
+@@ -770,7 +780,7 @@ def _hc_boundary_partials(
+         MIX=mix,
+         MIX_PAD=mix_pad,
+         BLOCK_K=_HC_BOUNDARY_BLOCK_K,
+-        DOT_PRECISION=_HC_MIX_DOT_PRECISION,
++        MIX_TERMS=_HC_MIX_TERMS,
+         HAS_POST=has_post,
+         HAS_COMBINE=has_combine,
+         W_PREFETCH=prefetch,
+-- 
+2.43.0
+

@@ -1,0 +1,119 @@
+{
+"pid": 435,
+"ops": [
+"moe",
+"indexer",
+"smla",
+"mhc",
+"gemm",
+"topk"
+],
+"hits": {
+"smla_orig_is_commit": 1,
+"gemm": 10616,
+"smla_orig_swa_only_n48": 12,
+"mhc_boundary": 3591,
+"mhc_norm": 3591,
+"topk": 1480,
+"moe_R192": 240,
+"idx_plain": 264,
+"smla_n48": 228,
+"idx_source": 24,
+"idx_page8": 96,
+"smla_orig_swa_only_n42": 12,
+"moe_R168": 240,
+"smla_n42": 228,
+"smla_orig_swa_only_n36": 12,
+"moe_R144": 240,
+"smla_n36": 228,
+"smla_orig_swa_only_n30": 21,
+"moe_R120": 240,
+"smla_n30": 228,
+"smla_orig_swa_only_n24": 12,
+"moe_R96": 240,
+"smla_n24": 228,
+"smla_orig_swa_only_n18": 12,
+"moe_R72": 240,
+"smla_n18": 228,
+"smla_orig_swa_only_n12": 12,
+"moe_R48": 240,
+"smla_n12": 228,
+"smla_orig_swa_only_n6": 12,
+"moe_R24": 240,
+"smla_n6": 228,
+"smla_orig_swa_only_n40": 9,
+"topk_orig_e128": 72,
+"moe_orig_rows": 123,
+"smla_orig_swa_only_n35": 9,
+"moe_orig_w_shape": 9,
+"smla_orig_swa_only_n25": 9,
+"smla_orig_swa_only_n20": 9,
+"smla_orig_swa_only_n15": 9,
+"smla_orig_swa_only_n10": 9,
+"smla_orig_swa_only_n5": 9,
+"smla_orig_swa_only_n219": 2,
+"idx_extend": 4,
+"smla_orig_untuned_n219": 18,
+"smla_orig_untuned_n128": 1
+},
+"root": "/kfov5/root_r2",
+"order": [
+"mhc",
+"indexer",
+"smla",
+"gemm",
+"moe",
+"topk"
+],
+"entries": {
+"mhc": {
+"file": "/kfov5/root_r2/src/dsv41_mhc_boundary_decode/mhc_decode.py",
+"commit": "9c51a1a dsv41_mhc_boundary_decode round-2 HEAD, rebuilt by ab_overlay5/tools/rebuild_src.py from kit/stage/engine_dsv41_mhc_boundary_decode + 17 patches in final_r2_20261203/forge_status_consolidated/"
+},
+"indexer": {
+"file": "/kfov5/root_r2/src/dsv41_indexer_decode/indexer_decode.py",
+"commit": "607d64c dsv41_indexer_decode round-2 HEAD, rebuilt by ab_overlay5/tools/rebuild_src.py from kit/stage/engine_dsv41_indexer_decode + 4 patches in final_r2_20261203/forge_status_consolidated/final_r2_20"
+},
+"smla": {
+"file": "/kfov5/root_r2/src/dsv41_sparse_mla_decode/sparse_mla_decode.py",
+"commit": "7c59eef dsv41_sparse_mla_decode round-2 HEAD, rebuilt by ab_overlay5/tools/rebuild_src.py from kit/stage/engine_dsv41_sparse_mla_decode + 7 patches in final_r2_20261203/forge_status_consolidated/final"
+},
+"gemm": {
+"file": "/kfov5/root_r2/src/dsv41_mxfp8_gemm_decode/gemm_decode.py",
+"commit": "950c607 dsv41_mxfp8_gemm_decode round-2 HEAD, rebuilt by ab_overlay5/tools/rebuild_src.py from kit/stage/engine_dsv41_mxfp8_gemm_decode + 15 patches in final_r2_20261203/forge_status_consolidated/fina"
+},
+"moe": {
+"file": "/kfov5/root_r2/src/dsv41_moe_experts_decode/moe_decode.py",
+"commit": "97b6aa9 dsv41_moe_experts_decode round-2 HEAD, rebuilt by ab_overlay5/tools/rebuild_src.py from kit/stage/engine_dsv41_moe_experts_decode + 9 patches in final_r2_20261203/forge_status_consolidated/fin"
+},
+"topk": {
+"file": "/kfov5_topk/module_moe_topk_kfmain.so",
+"commit": "aiter main 826369e9ab3fd2a52a88239122901512c6e6262d"
+}
+},
+"isolation": {
+"ok": true,
+"finders_probed": 60,
+"problems": []
+},
+"trigger": "sglang.srt.arg_groups",
+"moe_info": {
+"mode": "dual",
+"new_shared_modules": [],
+"check_min_snr_db": null,
+"check_n": 0,
+"op_registered_before_image": false
+},
+"topk_info": {
+"so": "/kfov5_topk/module_moe_topk_kfmain.so",
+"abi_key": "__pybind11_internals_v11_system_libstdcpp_gxx_abi_1xxx_use_cxx11_abi_1__",
+"core_abi_key": "__pybind11_internals_v11_system_libstdcpp_gxx_abi_1xxx_use_cxx11_abi_1__",
+"offload_archs": [
+"gfx950"
+],
+"check_n": 0,
+"check_ids_exact_fail": 0,
+"check_ids_set_fail": 0,
+"check_max_abs_w": 0.0
+}
+}

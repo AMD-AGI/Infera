@@ -1,0 +1,110 @@
+From 5f7c73f35cafadd2621d6baf7bf0d9fc4b948cf9 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 16:35:28 +0000
+Subject: [PATCH 2/7] iter-1: lane 1 of a fan-out round
+
+---
+ .../ops/triton/attention/pa_decode_sparse.py  |  4 +++
+ sparse_mla_decode.py                          | 35 ++++++++++---------
+ 2 files changed, 23 insertions(+), 16 deletions(-)
+
+diff --git a/aiter/ops/triton/attention/pa_decode_sparse.py b/aiter/ops/triton/attention/pa_decode_sparse.py
+index 9156ddf..52f3438 100644
+--- a/aiter/ops/triton/attention/pa_decode_sparse.py
++++ b/aiter/ops/triton/attention/pa_decode_sparse.py
+@@ -116,6 +116,7 @@ def pa_decode_sparse(
+     gfx950_block_m: int | None = None,
+     gfx950_split_long_last: bool = False,
+     gfx950_fold: str | None = None,
++    gfx950_xcd_remap: bool = False,
+ ) -> torch.Tensor:
+     """Sparse paged-decode attention with split-K + widened BLOCK_H.
+ 
+@@ -389,6 +390,7 @@ def pa_decode_sparse(
+                 block_m=gfx950_block_m,
+                 split_long_last=gfx950_split_long_last,
+                 fold=gfx950_fold,
++                xcd_remap=gfx950_xcd_remap,
+             )
+ 
+     assert extra_cache is None and extra_indices is None and extra_indptr is None, (
+@@ -808,6 +810,7 @@ def _pa_decode_sparse_gfx950_gluon(
+     block_m=None,
+     split_long_last=False,
+     fold=None,
++    xcd_remap=False,
+ ):
+     """Merged gfx950 gluon DSv4 sparse-MLA decode driver. Format from cache.ndim:
+     3D [nb, block, 584] -> packed fp8_dsv4_mla (uint8: 448 NoPE fp8 e4m3 OCP +
+@@ -1075,6 +1078,7 @@ def _pa_decode_sparse_gfx950_gluon(
+         heads_blocks > 1
+         or (staged_bf16 and BLOCK_M > 16 and num_splits == 1)
+         or (packed_fp8 and BLOCK_M == 64 and num_splits == 1)
++        or (packed_fp8 and BLOCK_M == 64 and xcd_remap)
+     )
+     xcd_remap = (
+         get_num_xcds()
+diff --git a/sparse_mla_decode.py b/sparse_mla_decode.py
+index dfdb274..caab578 100644
+--- a/sparse_mla_decode.py
++++ b/sparse_mla_decode.py
+@@ -50,7 +50,7 @@ from sglang.kernels.ops.attention.sparse_decode_reduce_hip import gfx_sparse_spl
+ 
+ _INDPTR = {}
+ 
+-# Query rows -> (KV splits, combine, heads per program, long-last, fold): "aiter" merges bf16 partials in aiter's own
++# Query rows -> (KV splits, combine, heads per program, long-last, fold, xcd): "aiter" merges bf16 partials in aiter's own
+ # reduce launch, "sglang" hands fp32 partials to gfx_sparse_split_reduce; heads per program None keeps
+ # aiter's heuristic; long-last puts a row's ceil-sized tile runs on its highest split ids (the split holding
+ # the SWA tiles gets the short run) instead of its lowest. Raced per row count on the driver (not a formula: the grid's last-round fill and
+@@ -58,21 +58,23 @@ _INDPTR = {}
+ # fold: the aiter combine runs inside the attention launch (the last split program of a row and head block to
+ # arrive merges, in split order) instead of a second launch; grids resident all at once (LDS and wave slots,
+ # pa_decode_sparse._fold_dist_fits) merge distributed (every split merges its own share after a bounded wait).
++# xcd: 64-head split programs are remapped so a block of neighbouring rows (one request's verify tokens, which share
++# most keys) runs all its splits on one XCD's L2 (raced per T: a gain at T42-T120, none at T24/T36).
+ _SPLIT_PLAN = {
+-    6: (10, "aiter", None, False, True),
+-    12: (5, "aiter", None, False, True),
+-    18: (6, "aiter", 16, False, True),
+-    24: (10, "aiter", 64, False, True),
+-    30: (4, "aiter", 16, False, True),
+-    36: (5, "aiter", 64, False, True),
+-    42: (5, "aiter", 64, False, True),
+-    48: (5, "aiter", 64, False, True),
+-    60: (4, "aiter", 64, True, True),
+-    72: (3, "aiter", 64, True, True),
+-    84: (3, "aiter", 64, True, True),
+-    96: (2, "aiter", 64, False, True),
+-    108: (2, "aiter", 64, False, True),
+-    120: (2, "aiter", 64, False, True),
++    6: (10, "aiter", None, False, True, False),
++    12: (5, "aiter", None, False, True, False),
++    18: (6, "aiter", 16, False, True, False),
++    24: (10, "aiter", 64, False, True, False),
++    30: (4, "aiter", 16, False, True, False),
++    36: (5, "aiter", 64, False, True, False),
++    42: (5, "aiter", 64, False, True, True),
++    48: (5, "aiter", 64, False, True, True),
++    60: (4, "aiter", 64, True, True, True),
++    72: (3, "aiter", 64, True, True, True),
++    84: (3, "aiter", 64, True, True, True),
++    96: (2, "aiter", 64, False, True, True),
++    108: (2, "aiter", 64, False, True, True),
++    120: (2, "aiter", 64, False, True, True),
+ }
+ 
+ 
+@@ -104,7 +106,8 @@ def entry(q, k_cache, indices, attn_sink, softmax_scale, extra_k_cache, extra_in
+     plan = _SPLIT_PLAN.get(n) if h == 64 else None
+     skip_reduce = True
+     if plan is not None:
+-        extra["kv_splits"], combine, extra["gfx950_block_m"], extra["gfx950_split_long_last"], fold = plan
++        (extra["kv_splits"], combine, extra["gfx950_block_m"], extra["gfx950_split_long_last"], fold,
++         extra["gfx950_xcd_remap"]) = plan
+         skip_reduce = combine != "aiter"
+         if fold:
+             extra["gfx950_fold"] = "selfreset"
+-- 
+2.43.0
+

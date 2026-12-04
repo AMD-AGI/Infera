@@ -1,0 +1,29 @@
+--- /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/nightly/go_cru_nightly.sh	2026-12-01 14:09:28.000000000 +0000
++++ /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/e2e_kfov5/go_cru_nightly_kfov5.sh	2026-12-04 03:50:29.221852800 +0000
+@@ -1,4 +1,7 @@
+ #!/bin/bash
++# go_cru_nightly_kfov5.sh (2026-12-04) = go_cru_nightly.sh with (1) the model taken from SGL_MODEL (node-local copy made
++# for tool3, /mnt/m2m_nobackup/yihou/dsv41_decode_kf/models/...) instead of stage_model.sh into dsv41_llying_repro, checked by
++# its 48 safetensors; (2) s3_pd_2p1d4_8_kfov5.sh (PD_D_VOLS). Everything else (flags, env, router, client) unchanged.
+ # go_np1d4 (10:40Z) = go_np1d3 dca... + PPOL (router prefill policy) via s3_pd_np1d4.sh/lib4.
+ # go_np1d13 (20:20Z) = go_np1d12 b67f5f26 + DPOL (router decode policy via lib5/np1d5); tag gets "p2" when DPOL=power_of_two.
+ # go_cru_nightly (2026-12-01 11:50Z, user exp 1: native SGLang on the latest main nightly, same 2P1D p2d4 config) = go_cru2p1d4nk (no vLLM-aligned kernels) + IMG env (default nightly rocm10-mi35x-20261201) passed as PD_IMG, PD_ROUTER_KIND=sglrouter (lib7; nightly has no sgl-model-gateway), Engram GTT overlay e2 rebased on main 5d521f0d2a (set E2=0 for a fully stock run), s3_pd_2p1d4_7.sh.
+@@ -24,9 +27,9 @@
+ IMG=${IMG:-lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201}; O=$N/overlays/p7_vllm_kvfmt_decode
+ OV=""; [ "${E2:-1}" = 1 ] && OV="$N/overlays/e2_engram_gtt_main/engram.py:$D/layers/engram.py"
+ mkdir -p /mnt/m2m_nobackup/yihou/dsv41_sgl "$LT"
+-bash $N/llying_repro/w/scripts/stage_model.sh > $C/stage-$NODE.log 2>&1 &
++M=${SGL_MODEL:?SGL_MODEL}; export SGL_MODEL
+ docker image inspect $IMG > /dev/null 2>&1 || docker pull $IMG > $C/pull-$NODE.log 2>&1; CI=lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111; docker image inspect $CI > /dev/null 2>&1 || docker pull $CI >> $C/pull-$NODE.log 2>&1
+-wait; [ -f "$M/.complete" ] || { echo "$(date -u +%FT%TZ) go_np1d2: model not staged"; exit 1; }
++wait; [ "$(ls $M/*.safetensors 2>/dev/null | wc -l)" -eq 48 ] || { echo "$(date -u +%FT%TZ) go_kfov5: model incomplete at $M"; exit 1; }
+ [ -d $N/triton_cache_warm ] && cp -an $N/triton_cache_warm/. "$LT/" 2>/dev/null
+ PP=${PPOL:-cache_aware}; PP=${PP/cache_aware/ca}; PP=${PP/round_robin/rr}; [ "${DPOL:-round_robin}" = power_of_two ] && PP=${PP}p2; case "${RTENV:-}" in *least_requests*) PP=${PP}lr;; esac; T=s16-$NODE-2p1d4-$PP${MRD:+-mr$MRD}-m${MEM:-0.92}d${MEM_D:-0.90}; T=${T//_/}; T=${T//./}; R=$N/runs/$T; mkdir -p "$R"; echo "$(date -u +%FT%TZ) go_np1d2: $T conc $CONC"
+ ( for i in $(seq 1 720); do docker ps --format '{{.Names}}' | grep -qx "yihou-dsv41-$T-d0" && break; sleep 5; done
+@@ -39,5 +42,5 @@
+ PD_P_ENV="${P_ENV_ADD:-}" \
+ PD_D_ENV="SGLANG_TRITON_LOAD_WARNING_THRESHOLD_GB=1000 ${D_ENV_ADD:-}" \
+ PD_P_EXTRA="--mem-fraction-static ${MEM:-0.92} --swa-prefix-tails 2048 --chunked-prefill-size 32768 --enable-hierarchical-cache --hicache-ratio 1.5" \
+-PD_D_EXTRA="--mem-fraction-static ${MEM_D:-0.90} --swa-prefix-tails 0" PD_RT_ENV="${RTENV:-}" bash $S/s3_pd_2p1d4_8.sh "$T" "$CONC"
++PD_D_EXTRA="--mem-fraction-static ${MEM_D:-0.90} --swa-prefix-tails 0" PD_RT_ENV="${RTENV:-}" bash ${KS:?KS}/s3_pd_2p1d4_8_kfov5.sh "$T" "$CONC"
+ wait; echo "$(date -u +%FT%TZ) go_np1d2: done"

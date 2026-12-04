@@ -1,0 +1,38 @@
+yihou-dsv41-s16-k5a182-2p1d4-stickyp2-mr1024-m085d084-rt
+yihou-dsv41-s16-k5a182-2p1d4-stickyp2-mr1024-m085d084-d0
+yihou-dsv41-s16-k5a182-2p1d4-stickyp2-mr1024-m085d084-p1
+Error response from daemon: No such container: yihou-dsv41-s16-k5a182-2p1d4-stickyp2-mr1024-m085d084-p0
+cp: -r not specified; omitting directory '/shared_nfs/yihou/dsv41_decode_kf/round2/ab_overlay5p/__pycache__'
+22e7799ac9639fcff07cd4b19248115cab830e07548546fd9839813fb0af5673
+dbg dir /shared_nfs/yihou/dsv41_decode_kf/e2e_kfov5/dbg_0536
+container died
+                    [--enable-flashmla-prefill-token-packing | --no-enable-flashmla-prefill-token-packing]
+                    [--disable-multimodal]
+                    [--gc-freeze-on-idle-secs GC_FREEZE_ON_IDLE_SECS]
+                    [--elastic-ep-retiree-lifecycle {self_exit,external}]
+                    [--elastic-ep-reuse-cuda-graph] [--enable-dsa-fp4-indexer]
+                    [--kda-dwdp-size KDA_DWDP_SIZE]
+                    [--weight-cache-transport {auto,torch_ipc,vmm_fd}]
+                    [--uniboost-gamma UNIBOOST_GAMMA]
+                    [--enable-uniboost-gamma-ada]
+                    [--watermark-algorithm {gumbel,synthid}]
+                    [--cuda-graph-persistence {save,load}]
+                    [--cuda-graph-persistence-config CUDA_GRAPH_PERSISTENCE_CONFIG]
+                    [--enable-hi-engram] [--hi-engram-config HI_ENGRAM_CONFIG]
+                    [--shortest-prefill-boundary-halving-chunks SHORTEST_PREFILL_BOUNDARY_HALVING_CHUNKS]
+                    [--shortest-prefill-boundary-decay-start-chunks SHORTEST_PREFILL_BOUNDARY_DECAY_START_CHUNKS]
+                    [--shortest-prefill-budget-min-ratio SHORTEST_PREFILL_BUDGET_MIN_RATIO]
+                    [--shortest-prefill-budget-doubling-chunks SHORTEST_PREFILL_BUDGET_DOUBLING_CHUNKS]
+                    [--inkling2-loop-num-passes INKLING2_LOOP_NUM_PASSES]
+                    [--inkling2-loop-share-cache]
+                    [--inkling2-tool-call-author-name-mode {tool_name,independent,drop_name}]
+                    [--disaggregation-decode-first-token-stream {admission,first_decode}]
+                    [--allow-private-media-hosts | --no-allow-private-media-hosts]
+                    [--speculative-dfly-block-size SPECULATIVE_DFLY_BLOCK_SIZE]
+                    [--sampling-backend {flashinfer,ascend,intel_xpu,pytorch}]
+                    [--reasoning-parser {auto,apertus2509,beam,deepseek-r1,deepseek-v3,deepseek-v4,deepseek-v41,dots,ernie55,glm45,ling3,hunyuan,gpt-oss,k2_horizon,kimi,kimi_k2,kimi_k3,mimo,muse,poolside_v1,qwen3,qwen3-thinking,minimax,minimax-append-think,minimax-m3,nanbeige,step3,step3p5,mistral,nemotron_3,granite_thinking_parser,interns1,gemma4,inkling,iquest_q1,flint,cohere_command4,gigachat35,gigachat4,response_template,xing4_0}]
+                    [--tool-call-parser {auto,apertus2509,beam,cohere_command4,deepseekv3,deepseekv31,deepseekv32,deepseekv4,deepseekv41,dots,ernie55,glm,glm47,flint,gpt-oss,granite_toolcall_parser,k2_horizon,kimi_k2,kimi_k3,lfm2,ling3,llama3,mimo,minicpm5,mistral,muse,poolside_v1,pythonic,qwen,qwen3_coder,spark25,step3,step3p5,minimax-m2,minimax-m3,nanbeige,trinity,interns1,hermes,hunyuan,gigachat3,gigachat35,gigachat4,gemma4,inkling,inkling2,iquest_q1,response_template,xing4_0}]
+                    [--kv-canary-real-data {none,partial,all}]
+                    [--config CONFIG]
+                    [--mamba-max-states-per-path MAMBA_MAX_STATES_PER_PATH]
+sglang serve: error: argument --engram-config: invalid loads value: '{placement: cpu}'

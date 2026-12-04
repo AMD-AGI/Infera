@@ -1,0 +1,35 @@
+From 1c6b63a207c12f1cd7eb8815d8bcd440cd281dc8 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 12:48:01 +0000
+Subject: [PATCH 10/12] iter-11: lane 1 of a fan-out round
+
+---
+ .../_gluon_kernels/gfx950/attention/sparse_mla.py    | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index 5e5d1f2..3ee6bb5 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -491,7 +491,17 @@ class Cfg:
+                 order=[1, 0],
+             )
+         )
+-        if DSV4_WALK:
++        if DSV4_WALK and BLOCK_M >= 64 and not FP8_MFMA and NUM_WARPS == 8:
++            # 2 x 4-warp 64-head programs: the pad below plus 16 B more every 8 rows.
++            # The 68-chunk pitch (4 mod 16) alone puts rows r, r+4, r+8, r+12 on one
++            # 4-chunk bank block for the K b128 and V tr_b16 reads; the extra chunk
++            # shifts rows 8-15 off rows 0-7. Element-wise layout and slices unchanged.
++            self.kv_shared = gl.constexpr(
++                gl.PaddedSharedLayout.with_identity_for(
++                    [[128, 8], [4096, 8]], [BLOCK_K, KV_DIM], [1, 0]
++                )
++            )
++        elif DSV4_WALK:
+             # Pad 8 (16 B, keeps 128-bit accesses aligned) every 128 elements: spreads
+             # the 64 B-per-lane row stores and the 16x16x32 K / V reads over the banks.
+             self.kv_shared = gl.constexpr(
+-- 
+2.43.0
+

@@ -1,0 +1,77 @@
+From 84a287a63f359808db389017c6ae6e3c28b1fac3 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 12:49:23 +0000
+Subject: [PATCH 11/12] iter-12: lane 3 of a fan-out round
+
+---
+ .../ops/triton/attention/pa_decode_sparse.py  | 24 ++++++++++++++++++-
+ sparse_mla_decode.py                          |  8 +++----
+ 2 files changed, 27 insertions(+), 5 deletions(-)
+
+diff --git a/aiter/ops/triton/attention/pa_decode_sparse.py b/aiter/ops/triton/attention/pa_decode_sparse.py
+index 127bfc5..9156ddf 100644
+--- a/aiter/ops/triton/attention/pa_decode_sparse.py
++++ b/aiter/ops/triton/attention/pa_decode_sparse.py
+@@ -710,6 +710,26 @@ _FOLD_CNT = {}
+ # for its partners and merges its own share): only while the whole grid is
+ # resident at once does a wait end before its bound.
+ _FOLD_DIST_MAX_PROGRAMS = 256
++# Compiled LDS (metadata.shared) of the folded fp8_dsv4_mla kernel per BLOCK_M, and
++# the LDS per CU: with them the distributed merge opens wherever the whole grid is
++# resident at once (LDS and wave slots), not only at one program per CU. BLOCK_M
++# values not listed keep the 256-program cap.
++_FOLD_LDS_BYTES = {16: 72192, 32: 74752, 64: 145408}
++_LDS_PER_CU = 163840
++
++
++def _fold_dist_fits(programs, block_m, num_warps, waves_per_eu):
++    """True when a grid of `programs` folded programs is resident all at once."""
++    if programs <= _FOLD_DIST_MAX_PROGRAMS:
++        return True
++    lds = _FOLD_LDS_BYTES.get(block_m)
++    if lds is None:
++        return False
++    lds_fit = _LDS_PER_CU // lds
++    # waves_per_eu bounds the waves a SIMD (4 per CU) holds; at least one
++    # program per CU always fits.
++    wave_fit = max(1, (4 * waves_per_eu) // num_warps)
++    return programs <= get_num_sms() * min(lds_fit, wave_fit)
+ 
+ 
+ def _fold_counters(form, size, device):
+@@ -1081,7 +1101,9 @@ def _pa_decode_sparse_gfx950_gluon(
+             FOLD_HC=min(BLOCK_M, _FOLD_HC),
+             PART_STORE_CACHE=".wt",
+         )
+-        if num_queries * grid_splits * heads_blocks <= _FOLD_DIST_MAX_PROGRAMS:
++        if _fold_dist_fits(
++            num_queries * grid_splits * heads_blocks, BLOCK_M, num_warps, waves_per_eu
++        ):
+             units = -(-(BLOCK_M * head_dim // 8) // num_splits)
+             fold_kw["FOLD_NU"] = 1 << (units - 1).bit_length()
+     grid = (num_queries, grid_splits, heads_blocks)
+diff --git a/sparse_mla_decode.py b/sparse_mla_decode.py
+index 40aac3e..2b5e322 100644
+--- a/sparse_mla_decode.py
++++ b/sparse_mla_decode.py
+@@ -56,13 +56,13 @@ _INDPTR = {}
+ # the SWA tiles gets the short run) instead of its lowest. Raced per row count on the driver (not a formula: the grid's last-round fill and
+ # the tiles per split are discontinuous in T); rows not listed keep aiter's heuristic + sglang combine.
+ # fold: the aiter combine runs inside the attention launch (the last split program of a row and head block to
+-# arrive merges, in split order) instead of a second launch; grids of at most 256 programs merge distributed
+-# (every split merges its own share after a bounded wait, see pa_decode_sparse._FOLD_DIST_MAX_PROGRAMS).
++# arrive merges, in split order) instead of a second launch; grids resident all at once (LDS and wave slots,
++# pa_decode_sparse._fold_dist_fits) merge distributed (every split merges its own share after a bounded wait).
+ _SPLIT_PLAN = {
+     6: (10, "aiter", None, False, True),
+     12: (5, "aiter", None, False, True),
+-    18: (5, "aiter", 32, False, True),
+-    24: (5, "aiter", 32, False, True),
++    18: (6, "aiter", 16, False, True),
++    24: (5, "aiter", 16, True, True),
+     30: (4, "aiter", 16, False, True),
+     36: (3, "aiter", None, True, True),
+     42: (3, "aiter", None, True, True),
+-- 
+2.43.0
+

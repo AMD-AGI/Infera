@@ -1,0 +1,37 @@
+schema_version: 1
+workset_id: dsv41_mhc_boundary_decode.gfx950
+image: lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 (sglang 5d521f0d2a, aiter 581579ab)
+produced_by: yihou/dsv41_decode_kf_20261202/forge/kit/build/make_ws.py
+timing: one CUDA graph of N calls on N rotated copies of every cold tensor; N = clamp(2 x 288 MiB / cold bytes, 4, 512); 5
+  groups x >= 10 replays; ms per call = median group
+gate:
+  ceiling_db: 30.0
+  rule: min(ceiling, incumbent worst SNR - 3 dB)
+  sealed: null
+cases_full: 21
+cases_forge: 21
+bins:
+  S: B 1-20 (graph buckets 1-8, 10..20)
+  M: B 21-40 (22..32, 40)
+weights: calls per decode step per case; per-bin speedup = sum w t_base / sum w t_cand, equal weight per graph bucket (no
+  occupancy weighting yet)
+kb: kernel-optimization-book
+data: null
+operators:
+- operator_id: dsv41_mhc_boundary_decode
+  entry: mhc_decode.py
+  editable:
+  - mhc_decode.py
+  - sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+  - sglang/kernels/ops/layernorm/rmsnorm_fake_quant_amd_gfx95.py
+  protected_files:
+    operators/dsv41_mhc_boundary_decode/forge_program.md: 05903b95dfad293ab72090b0abf7a673183ef843e306436dea64729fbea0fe8b
+    operators/dsv41_mhc_boundary_decode/invocation_spec.json: 34f96215656e09f0939b6a25b3876bf363285aa8481fb8650da58f81c5ae0527
+    operators/dsv41_mhc_boundary_decode/run_forge.sh: ff0ccdc415265a2b111647021b0d44125aac7b3ce89bc31f6dceb57b25eb116f
+    operators/dsv41_mhc_boundary_decode/scripts/baseline_entry.py: a358bc611e0cd6a840e248e128f7c912e8b9ce6b3e52692196db122df485f40b
+    operators/dsv41_mhc_boundary_decode/scripts/forge_driver.py: a6a92a496cc9a46b6aab73d55614213861030404cdd258b626bb31b7da881cd1
+    operators/dsv41_mhc_boundary_decode/scripts/op_mhc.py: b2a55d9c830384f62103a66e4a0daa7c866dd141a401b668f34ff220404864fb
+    operators/dsv41_mhc_boundary_decode/scripts/wsk.py: bddc00022bc4809687cd29ef882482b7ccd96ba6abe4591217737a3350e375f8
+    operators/dsv41_mhc_boundary_decode/tests/cases.json: 715783c61d9d97cb78b42d15f80d6177000513bd32fcc42770de075c3c2da023
+    run_correctness.sh: 2f953a8aead96a3e66f5e04c3825fe56b4a71a7657e849c7c99562e797a2ae85
+    run_performance.sh: 238d11ee3fa06307a96aa6ca93acca8b082a3550007f007d5bd196b301d8155b

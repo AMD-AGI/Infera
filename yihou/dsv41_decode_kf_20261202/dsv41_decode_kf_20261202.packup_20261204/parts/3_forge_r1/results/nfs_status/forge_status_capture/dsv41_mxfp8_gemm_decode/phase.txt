@@ -1,0 +1,1 @@
+2026-12-03T06:34:49Z ANCHOR_FAIL (anchor dsv41_mxfp8_gemm_decode: FAIL gate 45.00 dB (worst incumbent SNR 55.47); S: gm 0.9026 n=56 M: gm 0.8322 n=27; far cases ['wq_b_M24', 'wq_b_M96', 'wo_b_M30', 'wo_b_M168', 'wo_b_M180', 'wo_b_M192'])

@@ -1,0 +1,80 @@
+{
+  "schema_version": 2,
+  "status": "complete",
+  "missing_fields": [],
+  "logical_operator": "dsv41_sparse_mla_decode",
+  "kernel_id": null,
+  "device_symbol": null,
+  "description": "Sparse MLA decode attention (SWA 128 + compressed top-512, fp8 DSv4 V4 584-B trailer KV, 64 heads x 512), aiter gluon _sparse_mla + sglang split reduce, T = 6 x graph bucket (all 21 buckets).",
+  "environment": {
+    "gpu_target": "gfx950",
+    "framework": "sglang"
+  },
+  "implementation": {
+    "source_owner": "aiter+sglang",
+    "image_repo_path": "",
+    "sources": [
+      "sparse_mla_decode.py",
+      "aiter/ops/triton/attention/pa_decode_sparse.py",
+      "aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py",
+      "sglang/kernels/ops/attention/sparse_decode_reduce_hip.py"
+    ],
+    "editable_sources": [
+      "sparse_mla_decode.py",
+      "aiter/ops/triton/attention/pa_decode_sparse.py",
+      "aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py",
+      "sglang/kernels/ops/attention/sparse_decode_reduce_hip.py"
+    ],
+    "target_kernel_functions": [
+      "entry"
+    ],
+    "source_resolution_method": null,
+    "kernel_backend": "triton"
+  },
+  "tests": {
+    "cases_file": "tests/cases.json",
+    "driver_contract": {
+      "driver": "scripts/forge_driver.py",
+      "protected": true,
+      "case_selectors": [
+        "smla_T6",
+        "smla_T12",
+        "smla_T18",
+        "smla_T24",
+        "smla_T30",
+        "smla_T36",
+        "smla_T42",
+        "smla_T48",
+        "smla_T60",
+        "smla_T72",
+        "smla_T84",
+        "smla_T96",
+        "smla_T108",
+        "smla_T120",
+        "smla_T132",
+        "smla_T144",
+        "smla_T156",
+        "smla_T168",
+        "smla_T180",
+        "smla_T192",
+        "smla_T240"
+      ],
+      "selector_flag": "--shape CASE_ID=<id>",
+      "correctness_invocation": "python scripts/forge_driver.py",
+      "bench_invocation": "python scripts/forge_driver.py --bench-mode",
+      "stdout_keys": [
+        "SNR",
+        "allclose",
+        "case_snr",
+        "case_allclose",
+        "case_ms",
+        "mean_ms"
+      ]
+    }
+  },
+  "targets": {
+    "snr_db": "scripts/gate.json (sealed after the anchor run)",
+    "correctness_gate": "the worst-case SNR over every case (and every output) must be at or above the sealed gate",
+    "speedup_baseline": "production baseline_entry.py, same driver, rotated cold copies"
+  }
+}

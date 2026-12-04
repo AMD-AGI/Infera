@@ -1,0 +1,50 @@
+# UNTESTED (written without a GPU, 2026-12-02). Append to
+# <aiter>/aiter/ops/triton/utils/_triton/tuning/kernels.py of the SERVING IMAGE's aiter (581579ab),
+# inside the tuning container only (writable copy). Reason: at 581579ab the sweep tool registers
+# GEMM-AFP8WFP8_A32_W1X32 (kernels.py:967-1000) but not the family the DSv4.1 decode dense GEMMs run,
+# GEMM-AFP8WFP8_A32_W32X32 (selected by gemm_afp8wfp8.py:186-190 for x_scale_group_size=32,
+# w_scale_group_size=(32, 32); reached from gemm_op_a8w8.py:1347-1358 (csv hit) or :1393-1396 (csv miss) -> :1081-1107 ->
+# gemm_a8w8_blockscale_group32.py:65-76). This entry is a copy of the W1X32 one with a 32x32 weight
+# scale. Check before use: python3 sweep_configs.py --help lists gemm_afp8wfp8_a32_w32x32, and the
+# baseline record of one sweep equals the time of the installed config (README "Timing").
+# The DEFAULT.json of the family has no "packed" sub-config, so packed (K_PACK) variants that some
+# shipped buckets use (e.g. N=1792 M_LEQ_8) are not in the sweep space; the installed baseline is
+# still timed and can win (README "Install": the baseline is a candidate).
+
+
+@kernel("GEMM-AFP8WFP8_A32_W32X32", bits=(8, 8), backend_kwarg=False)
+def gemm_afp8wfp8_a32_w32x32(shape, backend):
+    import torch
+
+    from aiter.ops.triton.gemm.basic.gemm_afp8wfp8 import gemm_afp8wfp8 as gemm
+    from op_tests.triton_tests.gemm.basic.test_gemm_afp8wfp8 import generate_inputs
+
+    M, N, K = shape["M"], shape["N"], shape["K"]
+    x, w, _, _, x_scales, _ = generate_inputs(M, N, K, x_scale_group_size=32)
+    # MXFP8 32x32 weight blocks: one E8M0 scale per 32 rows x 32 cols, [ceil(N/32), K/32]
+    w_scales = torch.randint(
+        125, 130, ((N + 31) // 32, K // 32), dtype=torch.uint8, device=x.device
+    )
+    y = torch.empty((M, N), dtype=torch.bfloat16, device=x.device)
+
+    def call(config, x, w, x_scales, w_scales, y):
+        return gemm(
+            x,
+            w,
+            x_scales,
+            w_scales,
+            dtype=torch.bfloat16,
+            y=y,
+            config=config,
+            x_scale_group_size=32,
+            w_scale_group_size=(32, 32),
+        )
+
+    def should_skip(config):
+        if config["BLOCK_SIZE_K"] < 64:
+            return True  # gemm_afp8wfp8.py asserts block_k >= 64
+        if config["NUM_KSPLIT"] == 1:
+            return config["FUSED_SPLITK"] or config["REDUCE_BLOCK_SIZE_M"] != 32
+        return False
+
+    return call, (x, w, x_scales, w_scales, y), should_skip

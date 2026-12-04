@@ -1,0 +1,160 @@
+From aa2ac7e6b9a3bcef292fafcf590a7996a22842bf Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 06:52:14 +0000
+Subject: [PATCH 02/19] iter-2: lane 2 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 75 +++++++++++++------
+ 1 file changed, 52 insertions(+), 23 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 5cfc8a9..cfaae0f 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1,6 +1,7 @@
+ """HIP mHC sublayer boundary: hc_post + collapse + mixing statistics, with the
+ reduce + sinkhorn launched alone or hosted by the layer's next RMSNorm (HcCoefficients)."""
+ 
++import functools
+ from typing import Optional, Tuple, Union
+ 
+ import torch
+@@ -28,9 +29,9 @@ _HC_BOUNDARY_BLOCK_M = 16
+ _HC_BOUNDARY_BLOCK_K = 64
+ _HC_BOUNDARY_NUM_WARPS = 2
+ _HC_BOUNDARY_NUM_STAGES = 1
+-# From this many rows a 32-row tile is faster (MI355X). Both tiles compile with FMA contraction off: that keeps
+-# them bitwise each other and the gfx950 kernel (-ffp-contract=off).
+-_HC_BOUNDARY_WIDE_MIN_M = 96
++# The 32-row tile serves the rows whose 16-row grid overflows one dispatch round but whose 32-row grid does not
++# (_hc_boundary_partials). Both tiles compile with FMA contraction off: that keeps them bitwise each other and the
++# gfx950 kernel (-ffp-contract=off).
+ _HC_BOUNDARY_WIDE = dict(
+     BLOCK_M=32,
+     num_warps=4,
+@@ -528,13 +529,16 @@ def _hc_boundary_partial_kernel(
+     DOT_PRECISION: tl.constexpr,
+     HAS_POST: tl.constexpr,
+     HAS_COMBINE: tl.constexpr,
++    W_PREFETCH: tl.constexpr,
+ ):
+-    """Grid (cdiv(M, BLOCK_M), H // BLOCK_K), one hidden slice of every copy per program. HAS_POST:
+-    res_out[k] = post[k]*x + sum_j comb[j,k]*res[j] in aiter::mhc_post's order, read back as bf16
+-    for the statistics; HAS_COMBINE: y = sum_k pre_prev[k] * copy_k in _hc_combine_kernel's order."""
++    """Grid (H // BLOCK_K, cdiv(M, BLOCK_M)), one hidden slice of every copy per program: the slice index is the
++    fastest grid axis, so (80 slices = 0 mod 8) every row block of a slice lands on the same XCD and shares its hc_fn
++    slice in that L2. HAS_POST: res_out[k] = post[k]*x + sum_j comb[j,k]*res[j] in aiter::mhc_post's order, read back
++    as bf16 for the statistics; HAS_COMBINE: y = sum_k pre_prev[k] * copy_k in _hc_combine_kernel's order.
++    W_PREFETCH: load all four hc_fn tiles before the copy loop (small M) instead of each where it is used."""
+     tl.static_assert(HC == 4)
+-    pid_m = tl.program_id(0)
+-    pid_t = tl.program_id(1)
++    pid_t = tl.program_id(0)
++    pid_m = tl.program_id(1)
+     # int64: offs_m * (HC * H) passes 2**31 at ~105k rows of H=5120
+     offs_m = (pid_m * BLOCK_M + tl.arange(0, BLOCK_M)).to(tl.int64)
+     mask_m = offs_m < M
+@@ -552,7 +556,8 @@ def _hc_boundary_partial_kernel(
+         r1 = tl.load(res_ptr + r_off + 1 * H, mask=m2, other=0.0).to(tl.float32)
+         r2 = tl.load(res_ptr + r_off + 2 * H, mask=m2, other=0.0).to(tl.float32)
+         r3 = tl.load(res_ptr + r_off + 3 * H, mask=m2, other=0.0).to(tl.float32)
+-        # one tile load per coefficient tensor; a one-hot sum extracts a column exactly
++        # one tile load per coefficient tensor; a one-hot sum extracts a column exactly (per-column loads
++        # instead moved the elementwise chain into the load layout and rematerialized it per dot: 1.4-2x slower)
+         cj = tl.arange(0, HC)
+         post_tile = tl.load(
+             post_in_ptr + offs_m[:, None] * HC + cj[None, :], mask=m2, other=0.0
+@@ -567,6 +572,11 @@ def _hc_boundary_partial_kernel(
+             pre_prev_ptr + offs_m[:, None] * HC + pj[None, :], mask=m2, other=0.0
+         ).to(tl.float32)
+         y = tl.zeros([BLOCK_M, BLOCK_K], dtype=tl.float32)
++    if W_PREFETCH:
++        w0 = tl.load(w_ptr + w_off + 0 * H, mask=mask_n[None, :], other=0.0)
++        w1 = tl.load(w_ptr + w_off + 1 * H, mask=mask_n[None, :], other=0.0)
++        w2 = tl.load(w_ptr + w_off + 2 * H, mask=mask_n[None, :], other=0.0)
++        w3 = tl.load(w_ptr + w_off + 3 * H, mask=mask_n[None, :], other=0.0)
+     acc = tl.zeros([BLOCK_M, MIX_PAD], dtype=tl.float32)
+     sq = tl.zeros([BLOCK_M], dtype=tl.float32)
+     for k in tl.static_range(HC):
+@@ -597,8 +607,18 @@ def _hc_boundary_partial_kernel(
+         if HAS_COMBINE:
+             pp = tl.sum(tl.where((pj == k)[None, :], pre_tile, 0.0), axis=1)
+             y += pp[:, None] * xt
+-        # loading each copy's tile where it is used keeps fewer live registers than prefetching all four
+-        w_tile = tl.load(w_ptr + w_off + k * H, mask=mask_n[None, :], other=0.0)
++        if W_PREFETCH:
++            if k == 0:
++                w_tile = w0
++            elif k == 1:
++                w_tile = w1
++            elif k == 2:
++                w_tile = w2
++            else:
++                w_tile = w3
++        else:
++            # loading each copy's tile where it is used keeps fewer live registers than prefetching all four
++            w_tile = tl.load(w_ptr + w_off + k * H, mask=mask_n[None, :], other=0.0)
+         acc += tl.dot(xt, w_tile, input_precision=DOT_PRECISION)
+         sq += tl.sum(xt * xt, axis=1)
+     tl.store(
+@@ -615,6 +635,11 @@ def _hc_boundary_partial_kernel(
+         )
+ 
+ 
++@functools.cache
++def _num_cus(dev: torch.device) -> int:
++    return torch.cuda.get_device_properties(dev).multi_processor_count
++
++
+ # the gfx950 prefill kernel is bitwise the Triton kernel per row: the switch below is a speed choice
+ _HC_BOUNDARY_PREFILL_MIN_M = 1024
+ 
+@@ -698,22 +723,25 @@ def _hc_boundary_partials(
+         )
+         return part_mix, part_sq
+     mix_pad = max(16, triton.next_power_of_2(mix))
+-    # below 2x the minimum, a row count off the 32-row grid pads too much for the wide tile to win
+-    wide = m >= 2 * _HC_BOUNDARY_WIDE_MIN_M or (
+-        m >= _HC_BOUNDARY_WIDE_MIN_M and m % 32 == 0
++    narrow = dict(
++        BLOCK_M=_HC_BOUNDARY_BLOCK_M,
++        num_warps=_HC_BOUNDARY_NUM_WARPS,
++        num_stages=_HC_BOUNDARY_NUM_STAGES,
++        enable_fp_fusion=False,
+     )
+-    if wide:
+-        launch = dict(_HC_BOUNDARY_WIDE)
++    # One CTA per CU (the grid fits one dispatch round): the narrow tile, else the wide tile, with all four hc_fn
++    # tiles loaded up front (latency-bound). Past one round the narrow tile without the prefetch: co-resident CTAs
++    # hide the latency, and the prefetch's registers and the wide tile's padding cost more (MI355X, measured).
++    cus = _num_cus(dev)
++    if triton.cdiv(m, _HC_BOUNDARY_BLOCK_M) * num_slices <= cus:
++        launch, prefetch = narrow, True
++    elif triton.cdiv(m, _HC_BOUNDARY_WIDE["BLOCK_M"]) * num_slices <= cus:
++        launch, prefetch = dict(_HC_BOUNDARY_WIDE), True
+     else:
+-        launch = dict(
+-            BLOCK_M=_HC_BOUNDARY_BLOCK_M,
+-            num_warps=_HC_BOUNDARY_NUM_WARPS,
+-            num_stages=_HC_BOUNDARY_NUM_STAGES,
+-            enable_fp_fusion=False,
+-        )
++        launch, prefetch = narrow, False
+     block_m = launch["BLOCK_M"]
+     grid_m = triton.cdiv(m, block_m)
+-    _hc_boundary_partial_kernel[(grid_m, num_slices)](
++    _hc_boundary_partial_kernel[(num_slices, grid_m)](
+         x if has_post else residual,
+         residual,
+         post_in if has_post else placeholder,
+@@ -736,6 +764,7 @@ def _hc_boundary_partials(
+         DOT_PRECISION=_HC_MIX_DOT_PRECISION,
+         HAS_POST=has_post,
+         HAS_COMBINE=has_combine,
++        W_PREFETCH=prefetch,
+         **launch,
+     )
+     return part_mix, part_sq
+-- 
+2.43.0
+

@@ -1,0 +1,196 @@
+From a2e19a009e70b6efb43de79d0ea748c9f2e4a151 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 22:01:05 +0000
+Subject: [PATCH 14/15] iter-19: lane 2 of a fan-out round
+
+---
+ .../gemm/basic/gemm_afp8wfp8.py               | 60 ++++++++++++-------
+ aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py  |  7 ++-
+ gemm_decode.py                                | 22 +++----
+ 3 files changed, 55 insertions(+), 34 deletions(-)
+
+diff --git a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+index ec895e2..5a935a1 100644
+--- a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+@@ -805,6 +805,34 @@ def _uniform_b_scales(bs_ptr, pid_n, bs_l: gl.constexpr, BN: gl.constexpr, KG: g
+     return sb_t
+ 
+ 
++@gluon.jit
++def _ring_scales(as_ptr, bs_ptr, M, pid_m, pid_n, SOFF, as_l: gl.constexpr, bs_l: gl.constexpr, BM: gl.constexpr,
++                 BN: gl.constexpr, BK: gl.constexpr, KG: gl.constexpr, SG: gl.constexpr, STEPS: gl.constexpr,
++                 SPLITS: gl.constexpr, BS_UNIFORM: gl.constexpr, AS_PAIR: gl.constexpr):
++    """Activation and weight scales of every K step of the ring kernel (registers)."""
++    sm = gl.minimum(pid_m * BM + gl.arange(0, BM, gl.SliceLayout(1, as_l)), M - 1)
++    sk = gl.arange(0, SG, gl.SliceLayout(0, as_l))
++    sn = (pid_n * BN + gl.arange(0, BN, gl.SliceLayout(1, bs_l))) // 32
++    sj = gl.arange(0, SG, gl.SliceLayout(0, bs_l))
++    a_soff = sm[:, None] * KG + sk[None, :] + SOFF
++    b_soff = sn[:, None] * KG + sj[None, :] + SOFF
++    sa_t = ()
++    sb_t = ()
++    if BS_UNIFORM:
++        # Weight scales from wave-uniform dwords (needs BK = 128; BN a multiple of 32, or 16).
++        gl.static_assert(BK == 128)
++        sb_t = _uniform_b_scales(bs_ptr + SOFF, pid_n, bs_l, BN, KG, STEPS)
++    if AS_PAIR:
++        gl.static_assert((BK == 128) & (KG % 8 == 0) & ((SPLITS == 1) | (STEPS % 2 == 0)))
++        sa_t = _paired_a_scales(as_ptr, a_soff, as_l, BM, KG, STEPS)
++    for s in gl.static_range(STEPS):
++        if not AS_PAIR:
++            sa_t += (gl.load(as_ptr + a_soff + s * SG),)
++        if not BS_UNIFORM:
++            sb_t += (gl.load(bs_ptr + b_soff + s * SG),)
++    return sa_t, sb_t
++
++
+ @gluon.jit
+ def _gemm_afp8wfp8_ring_kernel(
+     a_ptr,
+@@ -830,7 +858,10 @@ def _gemm_afp8wfp8_ring_kernel(
+     AS_PAIR: gl.constexpr = 0,
+     SPLITS: gl.constexpr = 1,
+     CNT_STRIDE: gl.constexpr = 32,
++    SC_ORDER: gl.constexpr = 0,
+ ):
++    # SC_ORDER > 0: the scale loads are issued after the SC_ORDER-th prologue copy group instead of before all
++    # copies (copies retire in order with them, so their first use also waits for those groups).
+     # SPLITS > 1: each workgroup walks K // SPLITS of K; all splits of a tile run on one XCD and the tile's
+     # last workgroup to arrive sums the fp32 partials in split order (deterministic, no arrival-order sum).
+     gl.static_assert(K % (BK * SPLITS) == 0)
+@@ -882,27 +913,10 @@ def _gemm_afp8wfp8_ring_kernel(
+     KOFF = split * (STEPS * BK)
+     SOFF = split * (STEPS * SG)
+ 
+-    # Scales of every K step first (registers), ahead of every tile copy.
+-    sm = gl.minimum(pid_m * BM + gl.arange(0, BM, gl.SliceLayout(1, as_l)), M - 1)
+-    sk = gl.arange(0, SG, gl.SliceLayout(0, as_l))
+-    sn = (pid_n * BN + gl.arange(0, BN, gl.SliceLayout(1, bs_l))) // 32
+-    sj = gl.arange(0, SG, gl.SliceLayout(0, bs_l))
+-    a_soff = sm[:, None] * KG + sk[None, :] + SOFF
+-    b_soff = sn[:, None] * KG + sj[None, :] + SOFF
+-    sa_t = ()
+-    sb_t = ()
+-    if BS_UNIFORM:
+-        # Weight scales from wave-uniform dwords (needs BK = 128; BN a multiple of 32, or 16).
+-        gl.static_assert(BK == 128)
+-        sb_t = _uniform_b_scales(bs_ptr + SOFF, pid_n, bs_l, BN, KG, STEPS)
+-    if AS_PAIR:
+-        gl.static_assert((BK == 128) & (KG % 8 == 0) & ((SPLITS == 1) | (STEPS % 2 == 0)))
+-        sa_t = _paired_a_scales(as_ptr, a_soff, as_l, BM, KG, STEPS)
+-    for s in gl.static_range(STEPS):
+-        if not AS_PAIR:
+-            sa_t += (gl.load(as_ptr + a_soff + s * SG),)
+-        if not BS_UNIFORM:
+-            sb_t += (gl.load(bs_ptr + b_soff + s * SG),)
++    # Scales of every K step (registers): ahead of every tile copy, or (SC_ORDER) after the first copy groups.
++    if SC_ORDER == 0:
++        sa_t, sb_t = _ring_scales(as_ptr, bs_ptr, M, pid_m, pid_n, SOFF, as_l, bs_l, BM, BN, BK, KG, SG, STEPS,
++                                  SPLITS, BS_UNIFORM, AS_PAIR)
+ 
+     lr_a = gl.arange(0, BM, gl.SliceLayout(1, copy))
+     lr_b = gl.arange(0, BN, gl.SliceLayout(1, copy))
+@@ -935,6 +949,10 @@ def _gemm_afp8wfp8_ring_kernel(
+             gl.amd.cdna4.async_copy.buffer_load_to_shared(b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK,
+                                                            cache_modifier=CM)
+             gl.amd.cdna4.async_copy.commit_group()
++            if SC_ORDER > 0:
++                if s == SC_ORDER - 1:
++                    sa_t, sb_t = _ring_scales(as_ptr, bs_ptr, M, pid_m, pid_n, SOFF, as_l, bs_l, BM, BN, BK, KG, SG,
++                                              STEPS, SPLITS, BS_UNIFORM, AS_PAIR)
+ 
+     acc = gl.zeros([BM, BN], gl.float32, mma)
+     for s in gl.static_range(STEPS):
+diff --git a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+index 8fed20c..3411c50 100644
+--- a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+@@ -642,7 +642,8 @@ def gemm_afp8wfp8_ring(
+ ) -> torch.Tensor:
+     """MXFP8 GEMM (1x32 activation, 32x32 weight e8m0 scales) on the
+     Gluon async-copy ring kernel. ``config`` is
+-    (BM, BN, BK, NBUF, WARPS_M, WARPS_N, INSTR, SWZ, waves_per_eu[, B_CG[, BS_UNIFORM[, AS_PAIR[, SPLITS]]]]);
++    (BM, BN, BK, NBUF, WARPS_M, WARPS_N, INSTR, SWZ, waves_per_eu[, B_CG[, BS_UNIFORM[, AS_PAIR[, SPLITS[,
++    SC_ORDER]]]]]); SC_ORDER=s > 0 issues the scale loads after the s-th prologue copy group (0: before them);
+     SPLITS > 1 splits K evenly and folds the fp32 partials in split order on the tile's XCD;
+     B_CG=1 puts the .cg cache hint on the B tile copies; BS_UNIFORM=1 reads the weight scales
+     as wave-uniform dwords (BK 128) instead of one byte load per lane and row.
+@@ -663,6 +664,8 @@ def gemm_afp8wfp8_ring(
+     assert w_scales.is_contiguous() and tuple(w_scales.shape) == (N // 32, K // 32)
+     assert N % BN == 0 and K % BK == 0 and N % 32 == 0
+     SPLITS = int(config[12]) if len(config) > 12 else 1
++    SCO = int(config[13]) if len(config) > 13 else 0
++    SCO = SCO if SCO < min(NBUF, K // BK // SPLITS + 1) else 0
+     y = torch.empty((M, N), dtype=dtype, device=x.device)
+     tiles = triton.cdiv(M, BM) * (N // BN)
+     ws = cnt = y
+@@ -678,7 +681,7 @@ def gemm_afp8wfp8_ring(
+     grid = (tiles,) if SPLITS == 1 else (-(-tiles // 8) * 8 * SPLITS,)
+     _gemm_afp8wfp8_ring_kernel[grid](
+         x, w, y, x_scales.view(torch.uint8), w_scales.view(torch.uint8), M, ws, cnt,
+-        N, K, BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, CG, BSU, ASP, SPLITS, _CNT_STRIDE,
++        N, K, BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, CG, BSU, ASP, SPLITS, _CNT_STRIDE, SCO,
+         num_warps=WM * WN, waves_per_eu=WPE,
+     )
+     return y
+diff --git a/gemm_decode.py b/gemm_decode.py
+index a8264d7..56f5541 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -6,7 +6,7 @@ not preshuffled), ws ue8m0 bytes [ceil(N/32), K/32]. Shapes (N x K): 1792x5120,
+ this checkout: aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py (host) and
+ aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py (kernel). Editable: this file and those two files.
+ Listed shapes run the Gluon async-copy ring kernel (_gemm_afp8wfp8_ring_kernel, same files): every scale
+-loaded before the tile copies (on listed rows the weight scales as wave-uniform scalar dwords and/or the activation
++loaded before the tile copies or, on listed rows, after the first few copy groups (on listed rows the weight scales as wave-uniform scalar dwords and/or the activation
+ scales two K steps per 8-byte load), an NBUF-slot LDS ring of direct-to-LDS copies, one commit group per 128-K step; on rows with a K split, a fixed-order fp32 fold by the tile's last
+ workgroup to arrive.
+ Listed wq_b row counts between 24 and 240 run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a main
+@@ -73,9 +73,6 @@ def _rows(ms, cfg):
+ 
+ # Per-(N, K) and per-M dispatch rows; any (N, K, M) not listed takes aiter's tuned JSON row.
+ _ROWS = {
+-    (5120, 2304): {  # down
+-        **_rows((108, 120), _plain(128, 32, 256, 1, 8, 3)),
+-    },
+     (5120, 8192): {  # wo_b
+         **_rows((18, 24, 30), _plain(32, 32, 256, 3, 4, 3, b_cache=".cg")),
+         **_rows((72, 108, 120), _plain(128, 64, 256, 3, 4, 3, b_cache=".cs")),
+@@ -105,7 +102,7 @@ def _cfg(M, N, K):
+ 
+ # Split-1 buckets served by the Gluon async-copy ring kernel:
+ # (BM, BN, BK, NBUF, WARPS_M, WARPS_N, MFMA nonK, XOR-swizzled LDS, waves_per_eu[, B_CG[, BS_UNIFORM, AS_PAIR[,
+-# SPLITS]]]). B_CG streams the weight tile copies past L2 (.cg). BS_UNIFORM reads the weight scales of the panel as
++# SPLITS[, SC_ORDER]]]]). SC_ORDER s > 0 issues the scale loads after the first s tile-copy groups. B_CG streams the weight tile copies past L2 (.cg). BS_UNIFORM reads the weight scales of the panel as
+ # wave-uniform dwords; AS_PAIR loads two K steps of activation scales per 8-byte load: both cut the per-lane byte
+ # loads queued ahead of the first tile copy. SPLITS > 1 splits K evenly; all splits of a tile run on one XCD and the
+ # last to arrive sums the fp32 partials in split order (deterministic).
+@@ -114,15 +111,18 @@ _RING_ROWS = {
+     (5120, 2304): {  # down: paired activation scales on most rows, uniform weight scales on the 32-wide panels
+         # M <= 60: 16- or 32-row blocks of 32-wide panels (160-640 workgroups) with half to two thirds of the
+         # 18 K steps in flight per workgroup.
+-        **_rows((6, 12), (16, 32, 128, 12, 1, 2, 16, True, 0, 0, 1, 1)),
+-        **_rows((18, 24, 30), (16, 32, 128, 9, 1, 2, 16, True, 0, 0, 1, 1)),
++        # M12, M24, M192, M240: the scale loads after the first 1, 1, 2, 3 tile-copy groups (SC_ORDER).
++        6: (16, 32, 128, 12, 1, 2, 16, True, 0, 0, 1, 1),
++        12: (16, 32, 128, 12, 1, 2, 16, True, 0, 0, 1, 1, 1, 1),
++        **_rows((18, 30), (16, 32, 128, 9, 1, 2, 16, True, 0, 0, 1, 1)),
++        24: (16, 32, 128, 9, 1, 2, 16, True, 0, 0, 1, 1, 1, 1),
+         **_rows((36, 42, 48, 60), (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1)),
+         **_rows((72, 84, 96), (32, 64, 128, 9, 2, 2, 16, True, 0, 1, 1, 1)),
+         **_rows((108, 120), (64, 32, 128, 5, 4, 1, 16, True, 0, 0, 1, 1)),
+-        132: (64, 64, 128, 6, 4, 1, 16, True, 0),
+-        **_rows((144, 156), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 0, 1)),
+-        **_rows((168, 180, 192), (64, 64, 128, 6, 4, 1, 16, True, 0, 1, 0, 1)),
+-        240: (64, 64, 128, 4, 4, 1, 16, True, 0, 0, 0, 1),
++        **_rows((132, 144, 156), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 0, 1)),
++        **_rows((168, 180), (64, 64, 128, 6, 4, 1, 16, True, 0, 1, 0, 1)),
++        192: (64, 64, 128, 6, 4, 1, 16, True, 0, 1, 0, 1, 1, 2),
++        240: (64, 64, 128, 4, 4, 1, 16, True, 0, 0, 0, 1, 1, 3),
+     },
+     (4608, 5120): {  # gate_up: three or four 64-row M-blocks x 72 N-blocks, every M-block of a panel on one XCD
+         **_rows((6, 12), (16, 32, 128, 12, 1, 2, 16, True, 0, 1, 1, 1)),
+-- 
+2.43.0
+

@@ -1,0 +1,26 @@
+--- /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/aklr_e2e/hook.py.orig	2026-12-02 08:25:58.770553000 +0000
++++ aklr/plugins/sglang/hook.py	2026-12-02 08:26:07.377991300 +0000
+@@ -6,6 +6,7 @@
+ from __future__ import annotations
+ 
+ import importlib.util
++import os
+ import logging
+ import pkgutil
+ from collections.abc import Callable
+@@ -87,9 +88,14 @@
+ 
+     installed = sglang_version()
+     untested, absent = [], []
++    # yihou e2e overlay (2026-12-02): AKLR_SGLANG_ADMIT_TARGETS (comma-separated sglang targets) admits those
++    # routes on any sglang release, for routes whose call site was checked unchanged on the installed release
++    admit = {t.strip() for t in os.environ.get("AKLR_SGLANG_ADMIT_TARGETS", "").split(",") if t.strip()}
++    if admit:
++        _LOGGER.warning("aklr overlay: admitting %s on sglang %s", ", ".join(sorted(admit)), installed)
+     for declared in _ROUTES:
+         target, versions, route = declared.target, declared.versions, declared.route
+-        if not sglang_version_matches(installed, versions):
++        if not sglang_version_matches(installed, versions) and target not in admit:
+             untested.append(target)
+             continue
+         try:

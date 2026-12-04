@@ -1,0 +1,29 @@
+{
+  "run": "conc64",
+  "pid": 121152,
+  "time": "2026-12-02T18:56:55+0000",
+  "distinct_calls": 177,
+  "api_calls": 322,
+  "module_calls": 123,
+  "op_calls": 519,
+  "apis": [
+    "aiter.jit.utils.torch_guard._batched_gemm_a8w8_mxscale_bpreshuffle",
+    "aiter.jit.utils.torch_guard.gemm_a8w8_blockscale",
+    "aiter.jit.utils.torch_guard.rms_norm",
+    "aiter.ops.inverse_rope_group_quant.inverse_rope_group_quant"
+  ],
+  "ops": [
+    "aiter::_inverse_rope_group_quant_kernel",
+    "aiter::batched_gemm_a8w8_mxscale_bpreshuffle",
+    "aiter::fused_moe_",
+    "aiter::gemm_a16w16",
+    "aiter::gemm_a8w8_blockscale",
+    "aiter::mhc_post",
+    "aiter::rmsnorm2d_fwd",
+    "aiter::topk_gating_fwd",
+    "sglang::reg_all_gather_into_tensor",
+    "sglang::reg_reduce_scatter_tensor"
+  ],
+  "aiter_bindings_proxied": 88,
+  "rank": 3
+}

@@ -1,0 +1,177 @@
+==== top 80 by self CUDA (device) time (sort_by='self_device_time_total') ====
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                     step[VERIFY bs=32]         0.00%       0.000us         0.00%       0.000us       0.000us     150.358ms        90.99%     150.358ms      30.072ms             5  
+mfma_moe1_silu_mul_afp8_wfp4_fp8_t64x256x256_pm1_fp8...         0.00%       0.000us         0.00%       0.000us       0.000us      35.631ms        21.56%      35.631ms     178.155us           200  
+gemm2_a4w4_port_hmax8192_imax2304_bm64_bn256_bk128_n...         0.00%       0.000us         0.00%       0.000us       0.000us      18.453ms        11.17%      18.453ms      92.267us           200  
+ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<409...         0.00%       0.000us         0.00%       0.000us       0.000us      17.992ms        10.89%      17.992ms      71.968us           250  
+_sparse_mla_BLOCK_M_16_BLOCK_K_64_HEAD_SIZE_512_SPLI...         0.00%       0.000us         0.00%       0.000us       0.000us      13.231ms         8.01%      13.231ms      61.541us           215  
+                                      step[DRAFT bs=32]         0.00%       0.000us         0.00%       0.000us       0.000us      12.839ms         7.77%      12.839ms       2.568ms             5  
+void aiter::allgather_vec<std::bfloat16_t, 4>(aiter:...         0.00%       0.000us         0.00%       0.000us       0.000us      10.521ms         6.37%      10.521ms      48.936us           215  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_6...         0.00%       0.000us         0.00%       0.000us       0.000us       6.180ms         3.74%       6.180ms      30.899us           200  
+                            _hc_boundary_partial_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       5.124ms         3.10%       5.124ms      12.811us           400  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_6...         0.00%       0.000us         0.00%       0.000us       0.000us       4.229ms         2.56%       4.229ms      21.145us           200  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_256_BLOCK_SIZE_N_...         0.00%       0.000us         0.00%       0.000us       0.000us       4.050ms         2.45%       4.050ms      20.248us           200  
+                               _rmsnorm_sinkhorn_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       3.095ms         1.87%       3.095ms       7.737us           400  
+bmm_a8w8_mxscale_t96x64x256_w2x2_nb3_sk1_nt_xcd_b8_s...         0.00%       0.000us         0.00%       0.000us       0.000us       2.806ms         1.70%       2.806ms      14.030us           200  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_6...         0.00%       0.000us         0.00%       0.000us       0.000us       2.695ms         1.63%       2.695ms      13.477us           200  
+hgemm_bf16_t48x96x64x4_kst4_w1x2x1_gm0_bias0_lnt_pft...         0.00%       0.000us         0.00%       0.000us       0.000us       2.489ms         1.51%       2.489ms      12.443us           200  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_6...         0.00%       0.000us         0.00%       0.000us       0.000us       2.369ms         1.43%       2.369ms      11.017us           215  
+                    pa_mqa_logits_fp4_rowgroup_kernel_0         0.00%       0.000us         0.00%       0.000us       0.000us       2.094ms         1.27%       2.094ms      52.360us            40  
+void aiter::opus_moe_sorting_entry<aiter::MoeSorting...         0.00%       0.000us         0.00%       0.000us       0.000us       2.069ms         1.25%       2.069ms       9.625us           215  
+void aiter::topk_gating_kernel_opt<hip_bfloat16, hip...         0.00%       0.000us         0.00%       0.000us       0.000us       1.533ms         0.93%       1.533ms       7.664us           200  
+void at::native::elementwise_kernel_manual_unroll<12...         0.00%       0.000us         0.00%       0.000us       0.000us       1.479ms         0.90%       1.479ms       6.879us           215  
+                                    _mxfp8_quant_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       1.424ms         0.86%       1.424ms       4.826us           295  
+Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x1...         0.00%       0.000us         0.00%       0.000us       0.000us       1.235ms         0.75%       1.235ms     246.907us             5  
+Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x1...         0.00%       0.000us         0.00%       0.000us       0.000us       1.232ms         0.75%       1.232ms     246.434us             5  
+_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16...         0.00%       0.000us         0.00%       0.000us       0.000us       1.175ms         0.71%       1.175ms       5.873us           200  
+void sglang::fused_k_norm_rope_flashmla<__hip_bfloat...         0.00%       0.000us         0.00%       0.000us       0.000us       1.171ms         0.71%       1.171ms       5.853us           200  
+void at::native::elementwise_kernel_manual_unroll<12...         0.00%       0.000us         0.00%       0.000us       0.000us       1.057ms         0.64%       1.057ms       4.915us           215  
+                                __amd_rocclr_copyBuffer         0.00%       0.000us         0.00%       0.000us       0.000us       1.037ms         0.63%       1.037ms       4.414us           235  
+void at::native::vectorized_elementwise_kernel<8, at...         0.00%       0.000us         0.00%       0.000us       0.000us     955.999us         0.58%     955.999us       4.447us           215  
+_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF1...         0.00%       0.000us         0.00%       0.000us       0.000us     953.692us         0.58%     953.692us       4.768us           200  
+                             _silu_and_mul_clamp_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     932.400us         0.56%     932.400us       4.337us           215  
+void aiter::opus_moe_sorting_entry<aiter::MoeSorting...         0.00%       0.000us         0.00%       0.000us       0.000us     908.279us         0.55%     908.279us       4.225us           215  
+                         _rmsnorm_fake_quant_fp8_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     887.299us         0.54%     887.299us       4.436us           200  
+void (anonymous namespace)::elementwise_kernel_with_...         0.00%       0.000us         0.00%       0.000us       0.000us     869.911us         0.53%     869.911us       3.954us           220  
+mfma_moe1_silu_mul_afp8_wfp4_bf16_t32x128x256_pm1_as...         0.00%       0.000us         0.00%       0.000us       0.000us     860.557us         0.52%     860.557us      57.370us            15  
+void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(u...         0.00%       0.000us         0.00%       0.000us       0.000us     830.773us         0.50%     830.773us       4.154us           200  
+                                            aten::copy_         0.30%     497.569us        93.38%     155.354ms     575.385us     751.227us         0.45%     754.466us       2.794us           270  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_...         0.00%       0.000us         0.00%       0.000us       0.000us     719.400us         0.44%     719.400us      71.940us            10  
+                     _batched_gemm_bf16_fp8_grid_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     648.275us         0.39%     648.275us      43.218us            15  
+                                     record_param_comms         0.24%     406.629us         0.43%     717.707us      71.771us     510.598us         0.31%     584.779us      58.478us            10  
+void sglang::topk_mode_1::topk_main_kernel<false, 2,...         0.00%       0.000us         0.00%       0.000us       0.000us     493.910us         0.30%     493.910us      24.696us            20  
+Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x3...         0.00%       0.000us         0.00%       0.000us       0.000us     474.985us         0.29%     474.985us      18.999us            25  
+                                 hipPointerGetAttribute         0.06%      98.288us         0.06%      98.288us       0.289us     441.709us         0.27%     441.709us       1.299us           340  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_6...         0.00%       0.000us         0.00%       0.000us       0.000us     439.793us         0.27%     439.793us      29.320us            15  
+                                           aten::argmax         0.04%      71.290us         0.07%     110.610us       7.374us     433.356us         0.26%     433.356us      28.890us            15  
+void at::native::reduce_kernel<512, 1, at::native::R...         0.00%       0.000us         0.00%       0.000us       0.000us     433.356us         0.26%     433.356us      43.336us            10  
+                           _hc_mix_stats_partial_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     427.455us         0.26%     427.455us      14.248us            30  
+mfma_moe2_afp8_wfp4_bf16_cshuffle_t32x128x256_vscale...         0.00%       0.000us         0.00%       0.000us       0.000us     424.753us         0.26%     424.753us      28.317us            15  
+                                  nccl:_all_gather_base         0.00%       0.000us         0.00%       0.000us       0.000us     330.080us         0.20%     330.080us      66.016us             5  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_6...         0.00%       0.000us         0.00%       0.000us       0.000us     320.524us         0.19%     320.524us       8.013us            40  
+void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1...         0.00%       0.000us         0.00%       0.000us       0.000us     302.064us         0.18%     302.064us       5.034us            60  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_...         0.00%       0.000us         0.00%       0.000us       0.000us     292.029us         0.18%     292.029us      19.469us            15  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_6...         0.00%       0.000us         0.00%       0.000us       0.000us     283.391us         0.17%     283.391us      18.893us            15  
+                            aiter::gemm_a8w8_blockscale         0.59%     983.018us         0.66%       1.099ms     109.893us     282.433us         0.17%     282.433us      28.243us            10  
+                                  _engram_gather_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     262.955us         0.16%     262.955us      26.296us            10  
+                                        nccl:all_gather         0.00%       0.000us         0.00%       0.000us       0.000us     261.959us         0.16%     261.959us      52.392us             5  
+                         _candidate_block_scores_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     252.520us         0.15%     252.520us      50.504us             5  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_3...         0.00%       0.000us         0.00%       0.000us       0.000us     242.871us         0.15%     242.871us      16.191us            15  
+void at::native::elementwise_kernel_manual_unroll<12...         0.00%       0.000us         0.00%       0.000us       0.000us     242.838us         0.15%     242.838us       5.396us            45  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us     237.011us         0.14%     237.011us       3.386us            70  
+                         Memcpy DtoD (Device -> Device)         0.00%       0.000us         0.00%       0.000us       0.000us     235.897us         0.14%     235.897us       3.370us            70  
+                          _markov_sample_partial_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     230.817us         0.14%     230.817us       9.233us            25  
+_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_6...         0.00%       0.000us         0.00%       0.000us       0.000us     224.078us         0.14%     224.078us      44.816us             5  
+                         _mask_indices_by_length_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     223.151us         0.14%     223.151us       4.463us            50  
+Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x...         0.00%       0.000us         0.00%       0.000us       0.000us     220.789us         0.13%     220.789us      14.719us            15  
+void sglang::topk_mode_1::topk_main_kernel<false, 1,...         0.00%       0.000us         0.00%       0.000us       0.000us     201.982us         0.12%     201.982us      10.099us            20  
+void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t...         0.00%       0.000us         0.00%       0.000us       0.000us     201.599us         0.12%     201.599us       4.480us            45  
+hgemm_bf16_t32x32x64x8_kst4_w2x2x1_gm0_bias0_lnt_pft...         0.00%       0.000us         0.00%       0.000us       0.000us     197.642us         0.12%     197.642us       4.941us            40  
+                  _init_compressed_attn_metadata_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     195.917us         0.12%     195.917us      39.183us             5  
+                           Memcpy DtoH (Device -> Host)         0.00%       0.000us         0.00%       0.000us       0.000us     190.721us         0.12%     190.721us       4.238us            45  
+                              _index_q_rope_pack_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     185.686us         0.11%     185.686us       4.642us            40  
+                     _hc_mix_reduce_sinkhorn_vec_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     179.051us         0.11%     179.051us       5.968us            30  
+void at::native::elementwise_kernel_manual_unroll<12...         0.00%       0.000us         0.00%       0.000us       0.000us     177.963us         0.11%     177.963us       4.449us            40  
+void at::native::elementwise_kernel_manual_unroll<12...         0.00%       0.000us         0.00%       0.000us       0.000us     174.874us         0.11%     174.874us       3.497us            50  
+void at::native::vectorized_elementwise_kernel<8, at...         0.00%       0.000us         0.00%       0.000us       0.000us     172.841us         0.10%     172.841us       4.321us            40  
+                                            aten::fill_         0.06%     106.900us         0.17%     283.799us       1.774us     172.386us         0.10%     172.386us       1.077us           160  
+void at::native::vectorized_gather_kernel<16, long>(...         0.00%       0.000us         0.00%       0.000us       0.000us     164.408us         0.10%     164.408us       4.697us            35  
+                                    _mhc_combine_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     161.287us         0.10%     161.287us       4.608us            35  
+                   _page_table_from_req_to_token_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     142.151us         0.09%     142.151us      14.215us            10  
+void (anonymous namespace)::elementwise_kernel_with_...         0.00%       0.000us         0.00%       0.000us       0.000us     140.046us         0.08%     140.046us       4.001us            35  
+Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16...         0.00%       0.000us         0.00%       0.000us       0.000us     138.141us         0.08%     138.141us       6.907us            20  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 166.362ms
+Self CUDA time total: 165.244ms
+
+
+==== top 80 by total CPU time (sort_by='cpu_time_total') ====
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                            aten::copy_         0.30%     497.569us        93.38%     155.354ms     575.385us     751.227us         0.45%     754.466us       2.794us           270  
+                                               aten::to         0.05%      79.790us        93.26%     155.153ms     738.825us       0.000us         0.00%     382.119us       1.820us           210  
+                                         aten::_to_copy         0.09%     154.729us        93.21%     155.074ms       1.477ms       0.000us         0.00%     382.119us       3.639us           105  
+                                    hipMemcpyWithStream        92.93%     154.606ms        92.94%     154.612ms       2.379ms       0.000us         0.00%       3.239us       0.050us            65  
+                                     step[VERIFY bs=32]         0.36%     602.718us         1.88%       3.125ms     624.999us       0.000us         0.00%      71.504us      14.301us             5  
+                                         hipGraphLaunch         1.70%       2.835ms         1.70%       2.835ms     283.477us       0.000us         0.00%       0.000us       0.000us            10  
+                                      step[DRAFT bs=32]         0.76%       1.258ms         1.24%       2.057ms     411.442us       0.000us         0.00%     151.564us      30.313us             5  
+                            aiter::gemm_a8w8_blockscale         0.59%     983.018us         0.66%       1.099ms     109.893us     282.433us         0.17%     282.433us      28.243us            10  
+                                        hipLaunchKernel         0.45%     753.487us         0.45%     753.487us       3.425us       0.000us         0.00%       0.000us       0.000us           220  
+                                     record_param_comms         0.24%     406.629us         0.43%     717.707us      71.771us     510.598us         0.31%     584.779us      58.478us            10  
+                                       aten::index_put_         0.00%       5.700us         0.35%     579.689us     115.938us       0.000us         0.00%     115.532us      23.106us             5  
+                                 aten::_index_put_impl_         0.03%      45.610us         0.35%     573.989us     114.798us       0.000us         0.00%     115.532us      23.106us             5  
+                                           aten::repeat         0.08%     132.477us         0.33%     547.656us      54.766us       0.000us         0.00%      34.111us       3.411us            10  
+                                          aten::nonzero         0.05%      87.610us         0.31%     514.739us     102.948us     115.532us         0.07%     115.532us      23.106us             5  
+                                       c10d::allgather_         0.04%      61.069us         0.31%     508.487us     101.697us       0.000us         0.00%     254.699us      50.940us             5  
+                                            aten::clone         0.05%      83.710us         0.25%     413.609us       5.515us       0.000us         0.00%     133.124us       1.775us            75  
+                                 c10d::_allgather_base_         0.06%     100.349us         0.22%     370.638us      74.128us       0.000us         0.00%     330.080us      66.016us             5  
+                                        nccl:all_gather         0.00%       0.000us             0     363.848us      72.770us       0.000us         0.00%       0.000us       0.000us             5  
+                                            aten::slice         0.14%     236.719us         0.18%     306.438us       1.251us       0.000us         0.00%       0.000us       0.000us           245  
+                                  hipModuleLaunchKernel         0.18%     302.620us         0.18%     302.620us       4.323us      27.315us         0.02%      27.315us       0.390us            70  
+                                            aten::fill_         0.06%     106.900us         0.17%     283.799us       1.774us     172.386us         0.10%     172.386us       1.077us           160  
+                                         hipMemcpyAsync         0.16%     259.628us         0.16%     259.628us       3.994us       0.000us         0.00%       0.000us       0.000us            65  
+                                            aten::empty         0.15%     250.880us         0.15%     250.880us       0.809us       0.000us         0.00%       0.000us       0.000us           310  
+                                      aten::multinomial         0.03%      50.719us         0.15%     248.257us      49.651us       0.000us         0.00%       0.000us       0.000us             5  
+                                    aten::empty_strided         0.14%     238.600us         0.14%     238.600us       1.767us       0.000us         0.00%       0.000us       0.000us           135  
+                                  nccl:_all_gather_base         0.00%       0.000us             0     229.649us      45.930us       0.000us         0.00%       0.000us       0.000us             5  
+                                       aten::contiguous         0.01%      20.520us         0.13%     219.609us       4.392us       0.000us         0.00%      65.105us       1.302us            50  
+                                          aten::reshape         0.04%      69.200us         0.12%     194.580us       2.994us       0.000us         0.00%      38.547us       0.593us            65  
+                                              aten::add         0.07%     121.700us         0.11%     188.850us       6.295us      85.102us         0.05%      85.102us       2.837us            30  
+                                   aiter::rmsnorm2d_fwd         0.02%      33.510us         0.10%     173.647us      34.729us       0.000us         0.00%      22.755us       4.551us             5  
+                                       aten::as_strided         0.10%     165.439us         0.10%     165.439us       0.324us       0.000us         0.00%       0.000us       0.000us           510  
+                                           aten::arange         0.03%      55.100us         0.10%     162.238us       5.408us      19.995us         0.01%      39.990us       1.333us            30  
+                                           aten::select         0.06%      98.579us         0.08%     136.719us       1.094us       0.000us         0.00%       0.000us       0.000us           125  
+                                              aten::pad         0.01%      11.959us         0.08%     131.259us      13.126us       0.000us         0.00%      29.472us       2.947us            10  
+                                         aiter::rmsnorm         0.07%     108.307us         0.08%     129.267us      25.853us      22.755us         0.01%      22.755us       4.551us             5  
+                                              aten::max         0.03%      56.889us         0.08%     127.229us       2.827us       0.000us         0.00%       0.000us       0.000us            45  
+                                         hipEventRecord         0.08%     125.860us         0.08%     125.860us       1.798us       6.518us         0.00%       6.518us       0.093us            70  
+                                              aten::cat         0.04%      73.200us         0.07%     121.130us       8.075us      20.676us         0.01%      20.676us       1.378us            15  
+                                  aten::constant_pad_nd         0.00%       7.120us         0.07%     119.300us      11.930us       0.000us         0.00%      29.472us       2.947us            10  
+                                              aten::sum         0.06%     107.560us         0.07%     118.320us       5.916us       0.000us         0.00%       0.000us       0.000us            20  
+                                       aten::empty_like         0.03%      52.140us         0.07%     116.470us       1.370us       0.000us         0.00%       0.000us       0.000us            85  
+                                           aten::argmax         0.04%      71.290us         0.07%     110.610us       7.374us     433.356us         0.26%     433.356us      28.890us            15  
+                                             aten::view         0.06%      98.440us         0.06%      98.440us       0.492us       0.000us         0.00%       0.000us       0.000us           200  
+                                 hipPointerGetAttribute         0.06%      98.288us         0.06%      98.288us       0.289us     441.709us         0.27%     441.709us       1.299us           340  
+                                              aten::min         0.02%      31.190us         0.06%      93.600us       4.680us       0.000us         0.00%       0.000us       0.000us            20  
+                                     aten::index_select         0.02%      26.810us         0.06%      92.680us      18.536us       0.000us         0.00%      32.355us       6.471us             5  
+                                   hipDeviceSynchronize         0.05%      86.980us         0.05%      86.980us      14.497us       4.799us         0.00%       4.799us       0.800us             6  
+                                               aten::eq         0.03%      56.720us         0.05%      83.580us       5.572us      17.115us         0.01%      17.115us       1.141us            15  
+                                           aten::expand         0.03%      43.340us         0.04%      61.790us       2.472us       0.000us         0.00%       0.000us       0.000us            25  
+                                             aten::item         0.03%      46.369us         0.03%      57.869us       0.643us       0.000us         0.00%       0.000us       0.000us            90  
+                                          aten::flatten         0.02%      27.509us         0.03%      51.139us       1.461us       0.000us         0.00%       0.000us       0.000us            35  
+                                           aten::gather         0.02%      29.400us         0.03%      49.580us       9.916us      32.355us         0.02%      32.355us       6.471us             5  
+                                           aten::narrow         0.01%      23.840us         0.03%      49.419us       1.977us       0.000us         0.00%       0.000us       0.000us            25  
+                                            aten::zero_         0.01%      16.250us         0.03%      46.520us       1.861us       0.000us         0.00%      19.635us       0.785us            25  
+                                               aten::ge         0.01%      21.079us         0.03%      44.998us       9.000us       0.000us         0.00%       0.000us       0.000us             5  
+                                       aten::zeros_like         0.00%       6.309us         0.03%      44.319us       8.864us       0.000us         0.00%      19.635us       3.927us             5  
+                                              aten::mul         0.01%      18.910us         0.02%      35.510us       7.102us      20.155us         0.01%      20.155us       4.031us             5  
+                                          aten::permute         0.02%      25.660us         0.02%      32.990us       1.650us       0.000us         0.00%       0.000us       0.000us            20  
+                                   hipStreamIsCapturing         0.02%      32.660us         0.02%      32.660us       0.327us       5.359us         0.00%       5.359us       0.054us           100  
+                                           aten::unfold         0.01%      22.889us         0.02%      31.729us       1.586us       0.000us         0.00%       0.000us       0.000us            20  
+                                            aten::split         0.00%       6.670us         0.02%      31.569us       6.314us       0.000us         0.00%       0.000us       0.000us             5  
+                                          aten::resize_         0.02%      29.580us         0.02%      29.580us       0.986us       0.000us         0.00%       0.000us       0.000us            30  
+                                        aten::unsqueeze         0.01%      19.690us         0.02%      27.490us       1.100us       0.000us         0.00%       0.000us       0.000us            25  
+                                         hipMemsetAsync         0.02%      26.160us         0.02%      26.160us       5.232us       0.000us         0.00%       0.000us       0.000us             5  
+                                        hipEventDestroy         0.02%      25.780us         0.02%      25.780us       0.644us      18.355us         0.01%      18.355us       0.459us            40  
+                                       aten::is_nonzero         0.01%      10.580us         0.01%      23.610us       0.675us       0.000us         0.00%       0.000us       0.000us            35  
+                                          aten::numpy_T         0.00%       6.820us         0.01%      22.600us       2.260us       0.000us         0.00%       0.000us       0.000us            10  
+                                               aten::lt         0.01%      11.590us         0.01%      21.410us       4.282us       0.000us         0.00%       0.000us       0.000us             5  
+                                        aten::expand_as         0.00%       6.110us         0.01%      20.760us       2.076us       0.000us         0.00%       0.000us       0.000us            10  
+                                          aten::randint         0.01%      10.880us         0.01%      18.280us       3.656us       0.000us         0.00%       0.000us       0.000us             5  
+                                             aten::set_         0.01%      17.280us         0.01%      17.280us       3.456us       0.000us         0.00%       0.000us       0.000us             5  
+                                     aten::view_as_real         0.01%      15.360us         0.01%      15.360us       1.024us       0.000us         0.00%       0.000us       0.000us            15  
+                                    aten::_assert_async         0.00%       4.890us         0.01%      15.200us       1.520us       0.000us         0.00%       0.000us       0.000us            10  
+                              aten::_local_scalar_dense         0.01%      11.500us         0.01%      11.500us       0.128us       0.000us         0.00%       0.000us       0.000us            90  
+                            hipGetDevicePropertiesR0600         0.01%      10.880us         0.01%      10.880us       0.311us       0.000us         0.00%       0.000us       0.000us            35  
+                                                aten::t         0.00%       3.390us         0.01%      10.700us       2.140us       0.000us         0.00%       0.000us       0.000us             5  
+                                              aten::div         0.01%       9.090us         0.01%       9.090us       1.818us       0.000us         0.00%       0.000us       0.000us             5  
+                                     aten::exponential_         0.01%       8.910us         0.01%       8.910us       1.782us       0.000us         0.00%       0.000us       0.000us             5  
+                                           aten::detach         0.00%       8.190us         0.00%       8.190us       0.410us       0.000us         0.00%       0.000us       0.000us            20  
+                                      aten::bitwise_and         0.00%       7.850us         0.00%       7.850us       1.570us       0.000us         0.00%       0.000us       0.000us             5  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 166.362ms
+Self CUDA time total: 165.244ms
+

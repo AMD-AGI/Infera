@@ -1,0 +1,81 @@
+From c921e6307ae58a51e57dc7b20faf5bfd25c92b89 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 20:42:20 +0000
+Subject: [PATCH 12/17] iter-11: lane 1 of a fan-out round
+
+---
+ mhc_decode.py | 50 +++++++++++++++++++++++++++++++++++++-------------
+ 1 file changed, 37 insertions(+), 13 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 1f62554..69db19f 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -105,16 +105,41 @@ def _fp8_grid_quant_mul(xg):
+     scaled = tl.clamp(xg * inv[:, None], -448.0, 448.0)
+     return scaled.to(tl.float8e4nv), e
+ 
++# the 4-lane sums of the one-wave [REP, 4, 4] sinkhorn tile (lane = rep*16 + 4j + k) as two DPP steps each
++_SK_ROW = ("quad_perm:[2,3,0,1]", "quad_perm:[1,0,3,2]")   # over k (lane bits 0-1): xor 2, then xor 1
++_SK_COL = ("row_ror:8", "row_ror:4")                         # over j (lane bits 2-3): ror 8, then ror 4
++
++
++def _sk_chain_asm(iters):
++    """The sinkhorn after the first row normalization as one asm block: a column half-step, then (iters - 1) x
++    (row, column). Half-step: t = x + x[p0]; c * v_rcp((t + 1e-6) + t[p1]). The eps add sits in the DPP read-after-
++    VALU gap (2 wait states: it + s_nop 0), off the dependent chain; s_nop 1 before the first DPP read of the fresh
++    product, s_nop 0 between v_rcp and its use (KB triton/gluon/wave_ops.md 9.2; LLVM pads neither inside inline
++    asm and adds an s_nop 0 between consecutive asm blocks, hence a single block). Operands: $4 the input, $0 / $2
++    ping-pong (ending in $0), $1 the sum, $3 the sum + eps."""
++    halves = [_SK_COL] + [h for _ in range(iters - 1) for h in (_SK_ROW, _SK_COL)]
++    n = len(halves)
++    lines, cur = [], "$4"
++    for i, (p0, p1) in enumerate(halves):
++        dst = ("$0", "$2")[(n - 1 - i) % 2]
++        lines += ["s_nop 1", f"v_add_f32_dpp $1, {cur}, {cur} {p0} row_mask:0xf bank_mask:0xf",
++                  "v_add_f32_e32 $3, 0x358637bd, $1", "s_nop 0",
++                  f"v_add_f32_dpp $1, $1, $3 {p1} row_mask:0xf bank_mask:0xf",
++                  "v_rcp_f32_e32 $1, $1", "s_nop 0", f"v_mul_f32_e32 {dst}, {cur}, $1"]
++        cur = dst
++    return "\n".join(lines)
++
++
++_SK_ITERS = tl.constexpr(20)
++_SK_CHAIN = tl.constexpr(_sk_chain_asm(_SK_ITERS.value))   # 0x358637bd = fp32(1e-6), the hc eps
++
++
+ @triton.jit
+-def _colsum16(x):
+-    """Column sum of the one-wave [REP, 4, 4] sinkhorn tile (lane = rep*16 + 4j + k): the sum over lanes
+-    {i, i+4, i+8, i+12} mod 16 of each 16-lane DPP row as (x + x[ror 8]) + its ror-4 image, two DPP ops where the
+-    xor-4/xor-8 butterfly takes three. The s_nops cover the VALU-write -> DPP-read hazard LLVM does not pad inside
+-    inline asm."""
+-    return tl.inline_asm_elementwise(
+-        "s_nop 1\n v_mov_b32_dpp $0, $1 row_ror:8 row_mask:0xf bank_mask:0xf\n v_add_f32_e32 $0, $1, $0\n"
+-        " s_nop 1\n v_add_f32_dpp $0, $0, $0 row_ror:4 row_mask:0xf bank_mask:0xf",
+-        "=&v,v", [x], dtype=tl.float32, is_pure=True, pack=1)
++def _sk_chain(c):
++    out, _t, _p, _e = tl.inline_asm_elementwise(_SK_CHAIN, "=&v,=&v,=&v,=&v,v", [c],
++                                                dtype=(tl.float32, tl.float32, tl.float32, tl.float32),
++                                                is_pure=True, pack=1)
++    return out
+ 
+ 
+ @triton.jit
+@@ -182,10 +207,9 @@ def _k2_sinkhorn_row(
+     comb = tl.reshape(a_comb * rsqrt * s2 + b_comb, (HC, HC))[None, :, :] + zero3
+     comb = tl.exp(comb - tl.max(comb, axis=2)[:, :, None])
+     comb = comb * _hb._hc_rcp(tl.sum(comb, axis=2))[:, :, None] + EPS
+-    comb = comb * _hb._hc_rcp(_colsum16(comb) + EPS)
+-    for _ in tl.static_range(ITERS - 1):
+-        comb = comb * _hb._hc_rcp(tl.sum(comb, axis=2) + EPS)[:, :, None]
+-        comb = comb * _hb._hc_rcp(_colsum16(comb) + EPS)
++    tl.static_assert(EPS == 1e-6)
++    tl.static_assert(ITERS == _SK_ITERS)
++    comb = _sk_chain(comb)
+     rr = tl.arange(0, REP)[:, None, None]
+     comb = tl.sum(tl.where(rr == 0, comb, 0.0), axis=0)
+     tl.store(comb_ptr + row * HC * HC + jj * HC + kk, comb)
+-- 
+2.43.0
+

@@ -1,0 +1,203 @@
+From 894edf99bcca6ca8d83c060d70be9decf193a41e Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 13:19:59 +0000
+Subject: [PATCH 9/9] iter-9: lane 3 of a fan-out round
+
+---
+ .../mqa_logits/pa_mqa_logits_fp4_rowgroup.py  | 57 ++++++++++++++++++-
+ .../ops/attention/dsv4/fp4_indexer_hip.py     | 17 ++++++
+ 2 files changed, 73 insertions(+), 1 deletion(-)
+
+diff --git a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+index 47efbfc..78c3ed8 100644
+--- a/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
++++ b/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+@@ -326,6 +326,7 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+     block_max: bool = False,
+     cand_ident: bool = False,
+     bm_lens: bool = False,
++    xcd_rows: bool = False,
+ ):
+     """The MQA as a GEMM: M a sequence's query rows (query_start_loc's, any
+     count, 0 included) times the heads, cut into tiles of ``tile_m`` (whole
+@@ -353,7 +354,10 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+     written +inf by the wave storing that step's maxima, and after the maxima
+     ([rows, block_max_stride] f32) the i32 block_lens (cdiv(len, 8)),
+     compact_lens (min(block_lens, CAND_IDENT_BLOCKS) * 8) and a zero compact
+-    page table, [rows] each."""
++    page table, [rows] each.
++    ``xcd_rows`` (per-row tables): workgroup ids taken XCD-contiguous (ids
++    equal mod 8 share an XCD), so a row's runs and its neighbour rows' share
++    one XCD's L2 rather than every XCD's."""
+     assert page_size in SUPPORTED_PAGE_SIZES, page_size
+     assert heads % MFMA_M == 0 and heads // MFMA_M <= 8, heads
+     assert head_dim % 128 == 0, head_dim
+@@ -384,6 +388,8 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+         assert uniform_rows > 0 and not packed_out and not block_max
+     if bm_lens:
+         assert block_max and uniform_rows > 0
++    if xcd_rows:
++        assert per_row_tables
+     # steps a wave's walk takes to read depth (not shallow_depth) steps ahead
+     deep_walk = _DEEP_WALK_LIGHT if rows * heads <= 128 else _DEEP_WALK
+     # a workgroup's least quota: wave_min_steps for each of its streams
+@@ -438,6 +444,15 @@ def build_pa_mqa_logits_fp4_rowgroup_module(
+         # (one allocator a kernel: the workgroup's shared assignment and rows)
+         smem = fx.SharedAllocator() if num_warps > 1 else None
+         slot = fx.Int32(gpu.block_idx.x) + args_read
++        if fx.const_expr(xcd_rows):
++            # XCD x (ids x mod 8) takes the x-th contiguous run of slots: a
++            # bijection for any grid
++            xcd = slot & fx.Int32(7)
++            slot = (
++                xcd * (base_slots >> 3)
++                + fx.min(xcd, base_slots & fx.Int32(7))
++                + (slot >> 3)
++            )
+ 
+         def _uniform(v):
+             return fx.Int32(rocdl.readfirstlane(T.i32, fx.Int32(v)))
+@@ -1520,6 +1535,7 @@ def compile_pa_mqa_logits_fp4_rowgroup(
+     block_max: bool = False,
+     cand_ident: bool = False,
+     bm_lens: bool = False,
++    xcd_rows: bool = False,
+ ):
+     kfn, row_groups = build_pa_mqa_logits_fp4_rowgroup_module(
+         page_size=page_size,
+@@ -1542,6 +1558,7 @@ def compile_pa_mqa_logits_fp4_rowgroup(
+         block_max=block_max,
+         cand_ident=cand_ident,
+         bm_lens=bm_lens,
++        xcd_rows=xcd_rows,
+     )
+     block_threads = num_warps * WARP_SIZE
+ 
+@@ -1715,6 +1732,22 @@ def default_workgroups(
+     return max(tiles, min(ctas, tiles * max(1, steps // (streams * 2))))
+ 
+ 
++def _walk_bound(
++    tiles: int, workgroups: int, max_seq_len: int, streams: int, wave_min_steps: int
++) -> int:
++    """An upper bound on the per-wave walk the kernel's choose_work measures
++    against deep_walk (page 64, interleaved), from the shape alone: at most
++    ``tiles`` live tiles of at most max_seq_len's steps. The balanced share's
++    quota is at most ceil(total / (grid - tiles)) (pick_quota's hi), never
++    under wave_min_steps a stream; the static split is kept only within
++    _STATIC_SLACK steps of ceil(ceil(total / grid) / streams)."""
++    steps = max(1, -(-max_seq_len // STEP_KEYS))
++    total = tiles * steps
++    hi = max(-(-total // max(workgroups - tiles, 1)), wave_min_steps * streams)
++    dyn = -(-(-(-total // workgroups)) // streams)
++    return max(-(-hi // streams), dyn + _STATIC_SLACK)
++
++
+ # Query rows an M tile may hold (tile_m = rows x heads, a row's heads in one
+ # tile): a sequence's rows fill tiles of the largest tier, a launch of fewer
+ # rows a sequence takes the smallest tier that holds them all.
+@@ -1737,6 +1770,8 @@ class Fp4MqaPlan:
+     depth          steps of keys in flight per wave (shallow_depth, if any, on
+                    short walks)
+     kv_nt / out_nt nontemporal key loads / logit stores
++    xcd_rows       per-row tables: a row's runs, and its neighbours', on one
++                   XCD (see build_pa_mqa_logits_fp4_rowgroup_module)
+     """
+ 
+     heads: int
+@@ -1752,6 +1787,7 @@ class Fp4MqaPlan:
+     shallow_depth: int | None
+     wave_min_steps: int = 2
+     out_nt: bool = False
++    xcd_rows: bool = False
+ 
+ 
+ @lru_cache(maxsize=1024)
+@@ -1809,6 +1845,13 @@ def make_fp4_mqa_plan(
+         depth = _SHALLOW_DEPTH
+     elif depth is None:
+         depth, shallow_depth = _DEEP_DEPTH, _SHALLOW_DEPTH
++        if _walk_bound(
++            tiles, max(workgroups, tiles), max_seq_len, num_warps // row_groups,
++            wave_min_steps,
++        ) < (_DEEP_WALK_LIGHT if rows * heads <= 128 else _DEEP_WALK):  # fmt: skip
++            # the kernel's deep walk can never be chosen: build the shallow one
++            # alone (one walk, fewer registers; the same keys in flight)
++            depth, shallow_depth = _SHALLOW_DEPTH, None
+     return Fp4MqaPlan(
+         heads=heads,
+         page_size=page_size,
+@@ -1824,9 +1867,20 @@ def make_fp4_mqa_plan(
+         shallow_depth=shallow_depth,
+         wave_min_steps=wave_min_steps,
+         out_nt=out_nt,
++        # one row a wave off per-row tables over a batch of at least
++        # _XCD_ROWS_MIN rows (V4.1 reindex, candidate tables: T = 120 / 144
++        # 38.6 -> 33.4 / 44.1 -> 39.0 us, T = 24 20.1 -> 19.3, T = 6 within 1%)
++        xcd_rows=(
++            page_size < STEP_KEYS and pages_per_block == 1
++            and rows == tile_rows == 1 and num_rows >= _XCD_ROWS_MIN
++        ),
+     )
+ 
+ 
++# Rows of per-row tables from which a row's runs go to one XCD (xcd_rows)
++_XCD_ROWS_MIN = 24
++
++
+ def flydsl_pa_mqa_logits_fp4_rowgroup(
+     plan: Fp4MqaPlan,
+     q_fp4: torch.Tensor,
+@@ -1947,6 +2001,7 @@ def flydsl_pa_mqa_logits_fp4_rowgroup(
+         block_max=block_max_out is not None,
+         cand_ident=cand_ident_out is not None,
+         bm_lens=cand_lens is not None and block_max_out is not None,
++        xcd_rows=plan.xcd_rows,
+     )
+     if out_offsets is not None:
+         assert out is not None and out.dim() == 1 and out.is_contiguous()
+diff --git a/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py b/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
+index e588889..605a69a 100644
+--- a/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import dataclasses
+ import functools
+ import itertools
+ from typing import TYPE_CHECKING, Dict, List, NamedTuple, Optional, Tuple, Union
+@@ -496,6 +497,11 @@ def _rowgroup_decode_logits(
+     )
+ 
+ 
++# Block-maxima launches write the plane nontemporally from rows of this many
++# times the candidate cap's blocks
++_BM_OUT_NT_SPAN = 16
++
++
+ def rowgroup_paged_mqa_logits(
+     *,
+     q_fp4: torch.Tensor,
+@@ -615,6 +621,17 @@ def rowgroup_paged_mqa_logits(
+                 ident_out[num_rows * (k + 1) :].view(num_rows, 1),
+             )
+ 
++        if (
++            bm_out is not None
++            and not plan.out_nt
++            and -(-max_seq_len // 8) >= _BM_OUT_NT_SPAN * _CAND_IDENT_BLOCKS
++        ):
++            # past its block maxima the plane is read only at the kept
++            # candidates' blocks, a small part of a long row: stream it out
++            # nontemporally (V4.1 source layer, T = 24 / 6 at 307K keys 72.2
++            # -> 69.4 / 46.0 -> 45.2 us; at 131K keys T = 144 / 120 lost
++            # 0.3-0.8%, T = 6 even)
++            plan = dataclasses.replace(plan, out_nt=True)
+         flydsl_pa_mqa_logits_fp4_rowgroup(
+             plan,
+             q_fp4.view(torch.uint8).reshape(num_rows, heads, _HEAD_DIM // 2),
+-- 
+2.43.0
+

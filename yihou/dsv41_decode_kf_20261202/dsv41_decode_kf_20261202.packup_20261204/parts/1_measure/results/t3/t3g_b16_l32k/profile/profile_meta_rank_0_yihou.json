@@ -1,0 +1,1048 @@
+{
+  "activities": [
+    "CPU",
+    "GPU"
+  ],
+  "cuda_graph_capture_profile_caveat": "--enable-profile-cuda-graph and SGLANG_ENABLE_CUDA_GRAPH_CAPTURE_TRACE profile the graph CAPTURE pass. Kernels are recorded there, not executed: treat that output as a kernel identity/shape inventory, never as timing.",
+  "cuda_graph_enabled": true,
+  "device_timer": {
+    "by_category": {
+      "target_verify": {
+        "count": 144,
+        "max_seconds": 0.023005008697509766,
+        "min_seconds": 0.001874384045600891,
+        "seconds": 1.7516738510131833,
+        "share": 1.0
+      }
+    },
+    "by_runner": {
+      "draft": {
+        "target_verify": {
+          "count": 72,
+          "max_seconds": 0.002212428092956543,
+          "min_seconds": 0.001874384045600891,
+          "seconds": 0.13832382392883302
+        }
+      },
+      "target": {
+        "target_verify": {
+          "count": 72,
+          "max_seconds": 0.023005008697509766,
+          "min_seconds": 0.02213331985473633,
+          "seconds": 1.6133500270843506
+        }
+      }
+    },
+    "categories_known_to_pinned_sglang": [
+      "decode",
+      "extend",
+      "idle",
+      "target_verify",
+      "draft_extend_v2",
+      "mixed",
+      "eagle_draft_extend",
+      "frozen_kv_draft"
+    ],
+    "categories_observed": [
+      "target_verify"
+    ],
+    "mechanism": "sglang.srt.utils.device_timer.DeviceTimer attached by the bench",
+    "note": "CUDA events bracket the graph replay from outside, so these totals are valid with CUDA graphs both enabled and disabled.",
+    "scope": "whole measured decode loop",
+    "torch_profiler_window_delta": {
+      "target_verify": {
+        "count": 10,
+        "seconds": 0.1246107702255248
+      }
+    },
+    "total_seconds": 1.7516738510131833
+  },
+  "emitting_rank": true,
+  "env": {
+    "AITER_ASM_DIR": "/sgl-workspace/aiter/hsa/",
+    "AITER_COMMIT": "581579ab51ca26ddd4a08a6aa6aa983a78aaf276",
+    "AITER_COMMIT_DEFAULT": "581579ab51ca26ddd4a08a6aa6aa983a78aaf276",
+    "AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_BPRESHUFFLE": "/cache/tmp/sglang_aiter_intree_0/a8w8_blockscale_bpreshuffle.88d7bf78119524d9.csv",
+    "AITER_CONFIG_GEMM_A8W8_BPRESHUFFLE": "/cache/tmp/sglang_aiter_intree_0/a8w8_bpreshuffle.0bb9f29851e2e4d5.csv",
+    "AITER_CONFIG_GEMM_BF16": "/cache/tmp/sglang_aiter_intree_0/bf16.00435ef199dddd70.csv",
+    "AITER_GPU_ARCHS": "gfx950",
+    "AITER_USE_SYSTEM_TRITON": "1",
+    "HIP_FORCE_DEV_KERNARG": "1",
+    "SGLANG_AITER_CAPTURE_COPY_IN": "1",
+    "SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN": "1",
+    "SGLANG_CUDA_COREDUMP_BEFORE_CRASH": "0",
+    "SGLANG_DEFAULT_THINKING": "1",
+    "SGLANG_DISABLE_CUDNN_CHECK": "1",
+    "SGLANG_DP_SHARED_EXPERT_LOCAL": "1",
+    "SGLANG_DP_USE_GATHERV": "1",
+    "SGLANG_DP_USE_REDUCE_SCATTER": "1",
+    "SGLANG_DSV41_REASONING_EFFORT": "high",
+    "SGLANG_EAGER_INPUT_NO_COPY": "True",
+    "SGLANG_ENABLE_DETERMINISTIC_INFERENCE": "0",
+    "SGLANG_ENABLE_TORCH_COMPILE": "0",
+    "SGLANG_ENGRAM_HOST_GTT": "1",
+    "SGLANG_HIP_DSV41_INDEX_K_PAGE8": "1",
+    "SGLANG_HIP_FP4_INDEXER_ROWGROUP": "1",
+    "SGLANG_INT4_WEIGHT": "0",
+    "SGLANG_MOE_PADDING": "1",
+    "SGLANG_OPT_FLASHMLA_SPARSE_PREFILL": "False",
+    "SGLANG_OPT_HIP_FLYDSL_MXFP8": "1",
+    "SGLANG_OPT_HIP_OPUS_SPARSE_PREFILL": "true",
+    "SGLANG_OPT_USE_MULTI_STREAM_OVERLAP": "False",
+    "SGLANG_OPT_USE_TILELANG_MHC_POST": "False",
+    "SGLANG_OPT_USE_TILELANG_MHC_PRE": "False",
+    "SGLANG_PYSPY_DUMP_BEFORE_CRASH": "0",
+    "SGLANG_ROCM_DISABLE_LINEARQUANT": "0",
+    "SGLANG_ROCM_FUSED_DECODE_MLA": "1",
+    "SGLANG_RUN_ID": "sglang-run-1796225639.539038-5488006",
+    "SGLANG_SET_CPU_AFFINITY": "1",
+    "SGLANG_SHARED_EXPERT_TP1": "1",
+    "SGLANG_SIMULATE_ACC_GREEDY": "False",
+    "SGLANG_SIMULATE_ACC_LEN": "3.51",
+    "SGLANG_SIMULATE_ACC_METHOD": "match-expected",
+    "SGLANG_SIMULATE_ACC_TOKEN_MODE": "real-draft-token",
+    "SGLANG_TORCH_PROFILER_DIR": "/out/iterations/t3g_b16_l32k/profile",
+    "SGLANG_TRITON_LOAD_WARNING_THRESHOLD_GB": "1000",
+    "SGLANG_USE_AITER": "1",
+    "SGLANG_USE_ROCM700A": "0",
+    "TORCH_BLAS_PREFER_HIPBLASLT": "1"
+  },
+  "files": [
+    "/out/iterations/t3g_b16_l32k/profile/decode-1796225642.707747-TP-0-EP-0.trace.json.gz",
+    "/out/iterations/t3g_b16_l32k/profile/top_ops_rank_0_yihou.json",
+    "/out/iterations/t3g_b16_l32k/profile/top_ops_rank_0_yihou.txt",
+    "/out/iterations/t3g_b16_l32k/profile/device_timer_rank_0_yihou.json"
+  ],
+  "is_performance_measurement": false,
+  "measured_elapsed_seconds": 1.8777405070140958,
+  "measured_iterations": 72,
+  "module_source_paths": {
+    "sglang.srt.managers.tp_worker": "/sgl-workspace/sglang/python/sglang/srt/managers/tp_worker.py",
+    "sglang.srt.server_args": "/sgl-workspace/sglang/python/sglang/srt/server_args.py",
+    "sglang.srt.speculative.dspark_components.dspark_worker_v2": "/sgl-workspace/sglang/python/sglang/srt/speculative/dspark_components/dspark_worker_v2.py"
+  },
+  "notes": [
+    "user_annotation keys seen: ['nccl:_all_gather_base', 'nccl:all_gather', 'step[DRAFT bs=16]', 'step[VERIFY bs=16]']"
+  ],
+  "pinned_sglang": "5d521f0d2a",
+  "profile_args": {
+    "device_timer": true,
+    "profile": true,
+    "profile_activities": "CPU,GPU",
+    "profile_dir": null,
+    "profile_graph_capture_trace": false,
+    "profile_num_steps": 5,
+    "profile_ranks": "all",
+    "profile_record_shapes": true,
+    "profile_start_step": 40,
+    "profile_top_n": 80,
+    "profile_with_stack": false
+  },
+  "profile_id": "1796225642.707747",
+  "profile_window_actual": {
+    "start_step": 40,
+    "stop_step": 45
+  },
+  "profile_window_requested": {
+    "num_steps": 5,
+    "start_step": 40
+  },
+  "rank": 0,
+  "result_dir": "/out/iterations/t3g_b16_l32k",
+  "table_sort_key_used": "cpu_time_total",
+  "top_ops_summary": {
+    "self_device_time_us_total": 254511.8450000005,
+    "self_device_time_us_total_device_kernels_only": 126468.73500000035,
+    "top_by_self_device_time_device_kernels_only": [
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 28776.637,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "mfma_moe1_silu_mul_afp8_wfp4_fp8_t32x128x256_pm1_fp8q_sort_async_gui_v2out_v33",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 28776.637
+      },
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 15598.690999999952,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "gemm2_a4w4_port_hmax8192_imax2304_bm32_nt_atomic_a8_bhoist_apf_spart4x2_bf16lds_v2_biasabi7",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 15598.690999999952
+      },
+      {
+        "count": 250,
+        "cpu_time_us": 0.0,
+        "device_time_us": 12757.367000000073,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 12757.367000000073
+      },
+      {
+        "count": 215,
+        "cpu_time_us": 0.0,
+        "device_time_us": 7302.000000000015,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_sparse_mla_BLOCK_M_32_BLOCK_K_64_HEAD_SIZE_512_SPLIT_K_0_MAIN_FMT_FP8_DSV4_MLA_ROPE_SEPARATE_0",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 7302.000000000015
+      },
+      {
+        "count": 215,
+        "cpu_time_us": 0.0,
+        "device_time_us": 5573.607999999972,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void aiter::allgather_vec<std::bfloat16_t, 4>(aiter::RankData*, aiter::RankSignals, aiter::Signal*, std::bfloat16_t*, int, int)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 5573.607999999972
+      },
+      {
+        "count": 215,
+        "cpu_time_us": 0.0,
+        "device_time_us": 4646.438000000023,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_3_N_FIRST_0_num_warps_4_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_3_SPLITK_BLOCK_SIZE_2816",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 4646.438000000023
+      },
+      {
+        "count": 400,
+        "cpu_time_us": 0.0,
+        "device_time_us": 3974.265999999996,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_hc_boundary_partial_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 3974.265999999996
+      },
+      {
+        "count": 215,
+        "cpu_time_us": 0.0,
+        "device_time_us": 3629.228000000005,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_3_N_FIRST_0_num_warps_4_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_3_SPLITK_BLOCK_SIZE_1792",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 3629.228000000005
+      },
+      {
+        "count": 215,
+        "cpu_time_us": 0.0,
+        "device_time_us": 3281.380000000119,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_0_num_warps_4_num_stages_2_waves_per_eu_2_matrix_instr_nonkdim_32_cache_modifier_CG_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_1280",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 3281.380000000119
+      },
+      {
+        "count": 400,
+        "cpu_time_us": 0.0,
+        "device_time_us": 2590.9130000000405,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_rmsnorm_sinkhorn_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 2590.9130000000405
+      },
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 2328.228999999864,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "bmm_a8w8_mxscale_t64x64x256_w2x2_nb3_sk1_xcd_b8_s32_32x32",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 2328.228999999864
+      },
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1895.9020000000291,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_3_N_FIRST_0_num_warps_4_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_CG_NUM_KSPLIT_3_SPLITK_BLOCK_SIZE_768",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1895.9020000000291
+      },
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1854.5419999999867,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_3_N_FIRST_0_num_warps_4_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_3_SPLITK_BLOCK_SIZE_2048",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1854.5419999999867
+      },
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1780.5860000001821,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "hgemm_bf16_t64x64x64x8_kst4_w4x2x1_gm0_bias0_lnt_pft_0",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1780.5860000001821
+      },
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1427.9810000000025,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void aiter::topk_gating_kernel_opt<hip_bfloat16, hip_bfloat16, 384, true, 0>(hip_bfloat16 const*, hip_bfloat16 const*, float*, int*, unsigned long, int, int, float, int, int, int const*)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1427.9810000000025
+      },
+      {
+        "count": 295,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1339.0819999999676,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_mxfp8_quant_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1339.0819999999676
+      },
+      {
+        "count": 215,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1205.8400000000056,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >, aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >::Kargs>(aiter::MoeSortingMultiPhaseKernel_P23<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >::Kargs)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1205.8400000000056
+      },
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1158.2909999998974,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, true>(sglang::FusedKNormRopeFlashMLAParams)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1158.2909999998974
+      },
+      {
+        "count": 5,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1129.4469999999783,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x96x64_MI16x16x1_CMS_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA1_DTLB1_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB0_EPS0_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU0_GSUAMB_GLS0_HPLR0_ISA950_ICIW0_IU1_K1_LDSTI1_LBSPPA1024_LBSPPB1024_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA16_LPB16_LPMXSA0_LPMXSB0_LPM0_LRVW8_LWPMn1_MIAV0_MIWT8_3_MXLIBL_MXSFNS_MO40_MGRIPM1_NTn1_NTA4_NTB0_NTC0_NTD0_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS12_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR2_PLR1_PKA1_SGROB0_SIA3_SS1_SPO0_SRVW0_SSO1_SVW8_SK5_SKFTR0_SKFDPO0_SKWS0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN0_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS1_TLDSM1_ULSGRO0_USL1_USLMX0_UDFMAC0_UIOFGRO0_UPLRP0_USFGRO0_USI0_VSn1_VWA8_VWB1_WSGRA0_WSGRB0_WS64_WG32_8_1_WGMXCCn1",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1129.4469999999783
+      },
+      {
+        "count": 5,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1091.8879999999835,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x80x128_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB0_EPS0_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU0_GSUAMB_GLS0_HPLR0_ISA950_ICIW0_IU1_K1_LDSTI0_LBSPPA1024_LBSPPB256_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA16_LPB16_LPMXSA0_LPMXSB0_LPM0_LRVW8_LWPMn1_MIAV0_MIWT4_5_MXLIBL_MXSFNS_MO40_MGRIPM1_NTn1_NTA4_NTB0_NTC0_NTD0_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS0_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR2_PLR1_PKA1_SGROB0_SIA3_SS1_SPO0_SRVW0_SSO0_SVW4_SK5_SKFTR0_SKFDPO0_SKWS0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN0_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS1_TLDSM1_ULSGRO0_USL1_USLMX0_UDFMAC0_UIOFGRO0_UPLRP0_USFGRO0_USI0_VSn1_VWA4_VWB1_WSGRA0_WSGRB0_WS64_WG64_4_1_WGMXCCn1",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1091.8879999999835
+      },
+      {
+        "count": 235,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1058.2989999999622,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "__amd_rocclr_copyBuffer",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1058.2989999999622
+      },
+      {
+        "count": 215,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1045.4430000001144,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_silu_and_mul_clamp_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1045.4430000001144
+      },
+      {
+        "count": 215,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1043.5949999999889,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long> >(at::TensorIteratorBase&, at::native::(anonymous namespace)::CompareFunctor<long> const&)::{lambda(int, bool)#2}>(int, at::native::gpu_kernel_impl<at::native::(anonymous namespace)::CompareFunctor<long> >(at::TensorIteratorBase&, at::native::(anonymous namespace)::CompareFunctor<long> const&)::{lambda(int, bool)#2})",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1043.5949999999889
+      },
+      {
+        "count": 215,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1008.9180000000815,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16, bool)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16, bool)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16, bool)#1}>(at::TensorIteratorBase&, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterator&, c10::Scalar const&)::{lambda()#1}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16, bool)#1} const&)::{lambda(int, bool)#1})",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1008.9180000000815
+      },
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 1000.815999999978,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_rmsnorm_fake_quant_fp8_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 1000.815999999978
+      },
+      {
+        "count": 215,
+        "cpu_time_us": 0.0,
+        "device_time_us": 963.7100000000132,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::vectorized_elementwise_kernel<8, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul>)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 963.7100000000132
+      },
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 932.7400000000462,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_ZN5aiter37dynamic_per_group_scaled_quant_kernelIDF16bDB8_Li32ELi32ELb0ELi64ELb1ELb0ELi0ELb0ELb0ELb0ELb0ELb0ELb0EEEvPT0_PfPKT_PKfliilPKiill",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 932.7400000000462
+      },
+      {
+        "count": 215,
+        "cpu_time_us": 0.0,
+        "device_time_us": 929.5109999998672,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void aiter::opus_moe_sorting_entry<aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >, aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >::Kargs>(aiter::MoeSortingMultiPhaseKernel_P0_v2<aiter::MoeSortingProblemMp<int, float, int, 1, true, false, true> >::Kargs)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 929.5109999998672
+      },
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 910.3330000000487,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_ZN5aiter31inverse_rope_group_quant_kernelIDF16bDF16bLi512ELi64ELi32ELi8ELi1ELNS_11ScaleLayoutE0ELNS_9TierOrderE0ELb0ELb0EEEvPKT_PDB8_PhPKlPKT0_SD_iiiiiillliiibbii",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 910.3330000000487
+      },
+      {
+        "count": 220,
+        "cpu_time_us": 0.0,
+        "device_time_us": 896.0379999997986,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>::result_type*)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 896.0379999997986
+      },
+      {
+        "count": 200,
+        "cpu_time_us": 0.0,
+        "device_time_us": 862.0919999999523,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void aiter::mxfp4_moe_sort_kernel<256, 32, 24, 32>(unsigned char*, unsigned char*, int const*, int const*, int, int, int, int, int)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 862.0919999999523
+      },
+      {
+        "count": 15,
+        "cpu_time_us": 0.0,
+        "device_time_us": 726.6729999999934,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "mfma_moe1_silu_mul_afp8_wfp4_bf16_t32x128x256_pm1_async_gui_v33",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 726.6729999999934
+      },
+      {
+        "count": 40,
+        "cpu_time_us": 0.0,
+        "device_time_us": 711.2470000000376,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "pa_mqa_logits_fp4_rowgroup_kernel_0",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 711.2470000000376
+      },
+      {
+        "count": 15,
+        "cpu_time_us": 0.0,
+        "device_time_us": 462.75000000000773,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_batched_gemm_bf16_fp8_grid_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 462.75000000000773
+      },
+      {
+        "count": 10,
+        "cpu_time_us": 0.0,
+        "device_time_us": 452.1139999999896,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_1_num_warps_4_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_32_cache_modifier_CG_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_6144",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 452.1139999999896
+      },
+      {
+        "count": 25,
+        "cpu_time_us": 0.0,
+        "device_time_us": 408.7800000000134,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x16x128_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR0_CLS0_CADS0_DTLA1_DTLB1_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB0_EPS0_ELFLR0_EMLL0_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU0_GSUAMB_GLS0_HPLR0_ISA950_ICIW0_IU1_K1_LDSTI0_LBSPPA1024_LBSPPB1024_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA16_LPB16_LPMXSA0_LPMXSB0_LPM0_LRVW8_LWPMn1_MIAV0_MIWT4_1_MXLIBL_MXSFNS_MO40_MGRIPM1_NTn1_NTA4_NTB0_NTC0_NTD0_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS16_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR2_PLR1_PKA1_SGROB0_SIA3_SS1_SPO1_SRVW0_SSO0_SVW4_SK5_SKFTR0_SKFDPO0_SKWS0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN1_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS1_TLDSMn1_ULSGRO1_USL1_USLMX0_UDFMAC0_UIOFGRO0_UPLRP0_USFGRO0_USI0_VSn1_VWA4_VWB1_WSGRA0_WSGRB0_WS64_WG64_4_1_WGMXCCn1",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 408.7800000000134
+      },
+      {
+        "count": 10,
+        "cpu_time_us": 0.0,
+        "device_time_us": 395.67000000003463,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::ArgMaxOps<float>, unsigned int, long, 4, 4> >(at::native::ReduceOp<float, at::native::ArgMaxOps<float>, unsigned int, long, 4, 4>)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 395.67000000003463
+      },
+      {
+        "count": 15,
+        "cpu_time_us": 0.0,
+        "device_time_us": 359.8710000000033,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "mfma_moe2_afp8_wfp4_bf16_cshuffle_t32x128x256_vscale_fix3_fp4opt_v1_pm1_abuffer",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 359.8710000000033
+      },
+      {
+        "count": 60,
+        "cpu_time_us": 0.0,
+        "device_time_us": 281.58700000001136,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void aiter::mhc_post_kernel<std::bfloat16_t, 4, 4, 1024, false>(std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, float*, float*, int, int, int, int, int)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 281.58700000001136
+      },
+      {
+        "count": 30,
+        "cpu_time_us": 0.0,
+        "device_time_us": 266.29500000004555,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_hc_mix_stats_partial_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 266.29500000004555
+      },
+      {
+        "count": 40,
+        "cpu_time_us": 0.0,
+        "device_time_us": 255.4450000000552,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_64_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_1_num_warps_8_num_stages_3_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_CG_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_1536",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 255.4450000000552
+      },
+      {
+        "count": 70,
+        "cpu_time_us": 0.0,
+        "device_time_us": 241.61100000001352,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 241.61100000001352
+      },
+      {
+        "count": 15,
+        "cpu_time_us": 0.0,
+        "device_time_us": 232.50799999999913,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_32_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_0_num_warps_2_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_1_SPLITK_BLOCK_SIZE_5120",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 232.50799999999913
+      },
+      {
+        "count": 50,
+        "cpu_time_us": 0.0,
+        "device_time_us": 230.99700000002986,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_mask_indices_by_length_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 230.99700000002986
+      },
+      {
+        "count": 20,
+        "cpu_time_us": 0.0,
+        "device_time_us": 223.62199999999848,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void sglang::topk_mode_1::topk_main_kernel<false, 2, (sglang::topk_mode_1::TopKMode)2>(sglang::topk_mode_1::TopKPagedParams)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 223.62199999999848
+      },
+      {
+        "count": 45,
+        "cpu_time_us": 0.0,
+        "device_time_us": 221.63900000000535,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::elementwise_kernel_manual_unroll<128, 8, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#12}::operator()() const::{lambda(c10::BFloat16)#1} const&)::{lambda(int, bool)#1})",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 221.63900000000535
+      },
+      {
+        "count": 70,
+        "cpu_time_us": 0.0,
+        "device_time_us": 219.33300000006318,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "Memcpy DtoD (Device -> Device)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 219.33300000006318
+      },
+      {
+        "count": 40,
+        "cpu_time_us": 0.0,
+        "device_time_us": 204.4430000000175,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "hgemm_bf16_t16x32x128x4_kst4_w1x2x1_gm0_bias0_lnt_pft_0",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 204.4430000000175
+      },
+      {
+        "count": 45,
+        "cpu_time_us": 0.0,
+        "device_time_us": 202.15600000001427,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, false, false, true, 1, false>(std::bfloat16_t*, std::bfloat16_t*, float*, std::bfloat16_t*, std::bfloat16_t*, std::bfloat16_t*, double, bool, int, int, int, int, int, int, int, bool, bool)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 202.15600000001427
+      },
+      {
+        "count": 5,
+        "cpu_time_us": 0.0,
+        "device_time_us": 195.15700000000516,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_init_compressed_attn_metadata_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 195.15700000000516
+      },
+      {
+        "count": 20,
+        "cpu_time_us": 0.0,
+        "device_time_us": 193.22300000000178,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void sglang::topk_mode_1::topk_main_kernel<false, 1, (sglang::topk_mode_1::TopKMode)1>(sglang::topk_mode_1::TopKPagedParams)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 193.22300000000178
+      },
+      {
+        "count": 45,
+        "cpu_time_us": 0.0,
+        "device_time_us": 190.07900000003565,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "Memcpy DtoH (Device -> Host)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 190.07900000003565
+      },
+      {
+        "count": 15,
+        "cpu_time_us": 0.0,
+        "device_time_us": 188.26799999999002,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "Cijk_Alik_Bljk_BSS_BH_Bias_S_HA_S_SAV_UserArgs_MT32x16x1024_MI16x16x1_SN_LDSB1_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB0_EPS0_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU0_GSUAMB_GLS0_HPLR0_ISA950_ICIW0_IU1_K1_LDSTI0_LBSPPA2048_LBSPPB2048_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA16_LPB16_LPMXSA0_LPMXSB0_LPM0_LRVW8_LWPMn1_MIAV0_MIWT2_1_MXLIBL_MXSFNS_MO40_MGRIPM3_NTn1_NTA0_NTB0_NTC0_NTD0_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS0_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR2_PLR1_PKA1_SGROB0_SIA3_SS1_SPO0_SRVW0_SSO0_SVW1_SK5_SKFTR0_SKFDPO0_SKWS0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN0_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS1_TLDSM1_ULSGRO0_USL1_USLMX0_UDFMAC0_UIOFGRO0_UPLRP0_USFGRO0_USI0_VSn1_VWA1_VWB1_WSGRA0_WSGRB0_WS64_WG16_4_4_WGMXCCn1",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 188.26799999999002
+      },
+      {
+        "count": 40,
+        "cpu_time_us": 0.0,
+        "device_time_us": 180.2039999999979,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_index_q_rope_pack_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 180.2039999999979
+      },
+      {
+        "count": 30,
+        "cpu_time_us": 0.0,
+        "device_time_us": 174.73100000001796,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_hc_mix_reduce_sinkhorn_vec_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 174.73100000001796
+      },
+      {
+        "count": 20,
+        "cpu_time_us": 0.0,
+        "device_time_us": 173.7010000000032,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::(anonymous namespace)::indexSelectSmallIndex<c10::BFloat16, long, unsigned int, 2, 2, -2>(at::cuda::detail::TensorInfo<c10::BFloat16, unsigned int>, at::cuda::detail::TensorInfo<c10::BFloat16 const, unsigned int>, at::cuda::detail::TensorInfo<long const, unsigned int>, int, int, unsigned int, long)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 173.7010000000032
+      },
+      {
+        "count": 40,
+        "cpu_time_us": 0.0,
+        "device_time_us": 173.5629999999917,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1} const&)::{lambda(int, bool)#1})",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 173.5629999999917
+      },
+      {
+        "count": 50,
+        "cpu_time_us": 0.0,
+        "device_time_us": 170.2729999999716,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1} const&)::{lambda(int, bool)#1})",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 170.2729999999716
+      },
+      {
+        "count": 40,
+        "cpu_time_us": 0.0,
+        "device_time_us": 169.642000000008,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::vectorized_elementwise_kernel<8, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul>)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 169.642000000008
+      },
+      {
+        "count": 10,
+        "cpu_time_us": 0.0,
+        "device_time_us": 166.59299999997802,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_engram_gather_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 166.59299999997802
+      },
+      {
+        "count": 35,
+        "cpu_time_us": 0.0,
+        "device_time_us": 158.60599999998522,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_mhc_combine_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 158.60599999998522
+      },
+      {
+        "count": 25,
+        "cpu_time_us": 0.0,
+        "device_time_us": 147.8960000000361,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_markov_sample_partial_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 147.8960000000361
+      },
+      {
+        "count": 5,
+        "cpu_time_us": 0.0,
+        "device_time_us": 147.5959999999759,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_128_BLOCK_SIZE_N_128_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_1_N_FIRST_0_num_warps_4_num_stages_2_waves_per_eu_1_matrix_instr_nonkdim_0_cache_modifier_NONE_NUM_KSPLIT_4_SPLITK_BLOCK_SIZE_3840",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 147.5959999999759
+      },
+      {
+        "count": 15,
+        "cpu_time_us": 0.0,
+        "device_time_us": 146.14599999997426,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_64_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_2_N_FIRST_0_num_warps_8_num_stages_2_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_2_SPLITK_BLOCK_SIZE_1280",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 146.14599999997426
+      },
+      {
+        "count": 35,
+        "cpu_time_us": 0.0,
+        "device_time_us": 145.5680000000052,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void (anonymous namespace)::elementwise_kernel_with_index_grid_stride<int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(long)#1}>(int, at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(long)#1}, function_traits<at::native::arange_cuda_out(c10::Scalar const&, c10::Scalar const&, c10::Scalar const&, at::Tensor&)::{lambda()#1}::operator()() const::{lambda()#3}::operator()() const::{lambda(long)#1}>::result_type*)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 145.5680000000052
+      },
+      {
+        "count": 30,
+        "cpu_time_us": 0.0,
+        "device_time_us": 141.53199999998833,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1} const&)::{lambda(int, bool)#1}>(int, at::native::gpu_kernel_impl<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1} const&)::{lambda(int, bool)#1})",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 141.53199999998833
+      },
+      {
+        "count": 20,
+        "cpu_time_us": 0.0,
+        "device_time_us": 138.42000000003554,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT16x16x256_MI16x16x1_SN_LDSB0_AFC0_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_BL1_BS1_CD1_1_CLR1_CLS0_CADS0_DTLA1_DTLB1_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB1_EPS0_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU0_GSUAMB_GLS0_HPLR0_ISA950_ICIW0_IU1_K1_LDSTI0_LBSPPA1024_LBSPPB1024_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA32_LPB32_LPMXSA0_LPMXSB0_LPM0_LRVWn1_LWPMn1_MIAV0_MIWT1_1_MXLIBL_MXSFNS_MO40_MGRIPM1_NTn1_NTA0_NTB0_NTC0_NTD0_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS12_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR4_PLR1_PKA1_SGROB1_SIA3_SS0_SPO1_SRVW0_SSO1_SVW4_SK5_SKFTR0_SKFDPO0_SKWS0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN1_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS2_TLDSMn1_ULSGRO0_USL1_USLMX0_UDFMAC0_UIOFGRO0_UPLRP0_USFGRO0_USI0_VSn1_VWA1_VWB1_WSGRA0_WSGRB0_WS64_WG16_4_1_WGMXCCn1",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 138.42000000003554
+      },
+      {
+        "count": 30,
+        "cpu_time_us": 0.0,
+        "device_time_us": 135.37200000001485,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "apply_rotary_emb_flat_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 135.37200000001485
+      },
+      {
+        "count": 30,
+        "cpu_time_us": 0.0,
+        "device_time_us": 128.0539999999894,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void sglang::fused_k_norm_rope_flashmla<__hip_bfloat16, 512l, 64l, long, 8, (sglang::deepseek_v4::KVLayout)0, false, false>(sglang::FusedKNormRopeFlashMLAParams)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 128.0539999999894
+      },
+      {
+        "count": 25,
+        "cpu_time_us": 0.0,
+        "device_time_us": 106.21500000002311,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1}>(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>, at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1} const&, bool)::{lambda(int)#1}>(long, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1}>(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>, at::native::index_kernel_impl<at::native::OpaqueType<8> >(at::TensorIteratorBase&, c10::ArrayRef<long>, c10::ArrayRef<long>)::{lambda(char*, char const*, long)#1} const&, bool)::{lambda(int)#1})",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 106.21500000002311
+      },
+      {
+        "count": 25,
+        "cpu_time_us": 0.0,
+        "device_time_us": 103.41799999998148,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_markov_sample_finish_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 103.41799999998148
+      },
+      {
+        "count": 15,
+        "cpu_time_us": 0.0,
+        "device_time_us": 101.2260000000083,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi16EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 101.2260000000083
+      },
+      {
+        "count": 15,
+        "cpu_time_us": 0.0,
+        "device_time_us": 97.3470000000093,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_ZN5aiter30fused_mx_quant_moe_sort_kernelIDF16bDB8_Li256ELi32EEEvPT0_PhPKT_PKiS9_PKfiiiiiiiiib",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 97.3470000000093
+      },
+      {
+        "count": 15,
+        "cpu_time_us": 0.0,
+        "device_time_us": 94.98500000002241,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::MeanOps<c10::BFloat16, float, float, c10::BFloat16>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::MeanOps<c10::BFloat16, float, float, c10::BFloat16>, unsigned int, c10::BFloat16, 4, 8>)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 94.98500000002241
+      },
+      {
+        "count": 15,
+        "cpu_time_us": 0.0,
+        "device_time_us": 92.9460000000172,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "hgemm_bf16_t32x64x64x5_kst4_w1x4x1_gm0_bias0_lnt_pft_0",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 92.9460000000172
+      },
+      {
+        "count": 20,
+        "cpu_time_us": 0.0,
+        "device_time_us": 92.02099999999336,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_map_compact_selection_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 92.02099999999336
+      },
+      {
+        "count": 5,
+        "cpu_time_us": 0.0,
+        "device_time_us": 87.95499999999993,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_candidate_block_scores_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 87.95499999999993
+      },
+      {
+        "count": 15,
+        "cpu_time_us": 0.0,
+        "device_time_us": 85.74500000000103,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_gemm_afp8wfp8_kernel_BLOCK_SIZE_M_32_BLOCK_SIZE_N_32_BLOCK_SIZE_K_512_GROUP_SIZE_M_1_A_SCALE_K_GROUP_32_B_SCALE_N_GROUP_32_B_SCALE_K_GROUP_32_FUSED_SPLITS_5_N_FIRST_0_num_warps_4_num_stages_3_waves_per_eu_0_matrix_instr_nonkdim_16_cache_modifier_NONE_NUM_KSPLIT_5_SPLITK_BLOCK_SIZE_1024",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 85.74500000000103
+      },
+      {
+        "count": 10,
+        "cpu_time_us": 0.0,
+        "device_time_us": 84.15100000001075,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "_page_table_from_req_to_token_kernel",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 84.15100000001075
+      },
+      {
+        "count": 5,
+        "cpu_time_us": 0.0,
+        "device_time_us": 83.87700000000132,
+        "device_type": "DeviceType.CUDA",
+        "input_shapes": null,
+        "key": "void at::native::(anonymous namespace)::indexSelectSmallIndex<c10::BFloat16, long, unsigned int, -1, -1, -1>(at::cuda::detail::TensorInfo<c10::BFloat16, unsigned int>, at::cuda::detail::TensorInfo<c10::BFloat16 const, unsigned int>, at::cuda::detail::TensorInfo<long const, unsigned int>, int, int, unsigned int, long)",
+        "row_kind": "device_kernel",
+        "self_cpu_time_us": 0.0,
+        "self_device_time_us": 83.87700000000132
+      }
+    ]
+  },
+  "topology": {
+    "dp_size": 4,
+    "enable_dp_attention": true,
+    "ep_size": 4,
+    "global_batch_size": 64,
+    "local_batch_size": 16,
+    "tp_size": 4
+  },
+  "why": "profiling perturbs the decode loop; TPOT from a profiled run is not a performance number. Use the non-profiled packup runs for performance."
+}

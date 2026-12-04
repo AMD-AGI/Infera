@@ -1,0 +1,14 @@
+[launch_all 05:39:31Z] setup on job 379261 (first run: venv + Forge + Claude CLI, a few minutes; image pull adds 10-20 min if absent)
+[setup 05:39:33Z] host crsuse2-m2m-v3-233 uid 50112975 FR=/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge NK=/shared_nfs/yihou/dsv41_decode_kf/forge_kit NS=/shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns image=lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 KB_OPTION=A
+[setup 05:39:33Z] kit on NFS: 02a3ff5f8
+2026-12-03T05:39:21Z
+326d4b92fd28c32f22f6afb11b55ce42378df7afb5c1a3ca10d2ecd0af6b76cc  -
+[setup 05:39:33Z] GPUs visible: 8
+/dev/mapper/nvme_vg-nvme_lv   28T  3.9T   25T  14% /mnt/m2m_nobackup
+[setup 05:39:33Z] image id sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d
+fatal: detected dubious ownership in repository at '/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/src/hyperloom'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/src/hyperloom
+[setup 05:39:36Z] setup rc=2 (summary: /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/setup.txt)
+[launch_all 05:39:36Z] setup FAILED rc=2 (log /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/local_test/launch_all_20261203T053931Z.log; node log /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/setup.txt)

@@ -1,0 +1,598 @@
+From edbc087c3230489e25c5618145195b708ef6d0c1 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 15:04:04 +0000
+Subject: [PATCH 01/15] round-2 start: dsv41_mxfp8_gemm_decode round-1 best (9
+ patches from
+ /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/final_20261203)
+
+---
+ .../gemm/basic/gemm_afp8wfp8.py               | 315 +++++++++++++++++-
+ aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py  |  73 ++++
+ gemm_decode.py                                | 123 ++++++-
+ 3 files changed, 504 insertions(+), 7 deletions(-)
+
+diff --git a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+index 498457f..a8b56a5 100644
+--- a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+@@ -285,6 +285,7 @@ def _gemm_afp8wfp8_kernel(
+                 ws_ptr + tile * (FUSED_SPLITS * BLOCK_SIZE_M * BLOCK_SIZE_N),
+                 cnt_ptr + tile,
+                 pid_k,
++                M - pid_m * BLOCK_SIZE_M,
+                 FUSED_SPLITS,
+             )
+         else:
+@@ -325,17 +326,20 @@ def _tile_on_xcd(N: tl.constexpr, BLOCK_SIZE_N: tl.constexpr, SPLITS: tl.constex
+ 
+ @triton.jit
+ def _sum_splits_on_xcd(
+-    partial, c_ptrs, mask, slot, counter, split, SPLITS: tl.constexpr
++    partial, c_ptrs, mask, slot, counter, split, rows, SPLITS: tl.constexpr
+ ):
+     """The tile's last CTA to arrive sums its splits in split order.
+ 
+     The splits share one XCD's L2, so a completed store is visible without an
+-    agent-scope release and its L2 writeback.
++    agent-scope release and its L2 writeback. Only the tile's `rows` real rows
++    are published and read back; padding rows are never written to C.
+     """
+     BM: tl.constexpr = partial.shape[0]
+     BN: tl.constexpr = partial.shape[1]
+-    local = tl.arange(0, BM)[:, None] * BN + tl.arange(0, BN)[None, :]
+-    tl.store(slot + split * BM * BN + local, partial)
++    row = tl.arange(0, BM)[:, None]
++    local = row * BN + tl.arange(0, BN)[None, :]
++    live = row < rows
++    tl.store(slot + split * BM * BN + local, partial, mask=live)
+     # debug_barrier is a bare s_barrier: drain this wave's stores first.
+     tl.inline_asm_elementwise(
+         "s_waitcnt vmcnt(0)", "=v,v", [split], dtype=tl.int32, is_pure=False, pack=1
+@@ -345,7 +349,9 @@ def _sum_splits_on_xcd(
+         total = tl.zeros((BM, BN), tl.float32)
+         for s in tl.static_range(SPLITS):
+             # .cv skips this CU's L1, which never saw the other splits.
+-            total += tl.load(slot + s * BM * BN + local, cache_modifier=".cv")
++            total += tl.load(
++                slot + s * BM * BN + local, mask=live, other=0.0, cache_modifier=".cv"
++            )
+         tl.store(c_ptrs, total.to(c_ptrs.dtype.element_ty), mask)
+         tl.store(counter, 0)
+ 
+@@ -483,6 +489,7 @@ def _gemm_afp8wfp8_packed_kernel(
+             ws_ptr + tile * (FUSED_SPLITS * BLOCK_SIZE_M * BLOCK_SIZE_N),
+             cnt_ptr + tile,
+             split,
++            M - pid_m * BLOCK_SIZE_M,
+             FUSED_SPLITS,
+         )
+     else:
+@@ -731,3 +738,301 @@ def _get_config(
+     backend: str = "triton",
+ ):
+     return get_gemm_config(config_name, M, N, K, backend=backend)
++
++
++# ---------------------------------------------------------------------------
++# Gluon split-1 ring kernel: MXFP8 (1x32 activation / 32x32 weight e8m0).
++# The K loop is unrolled into an explicit ring of NBUF LDS slots filled by
++# direct-to-LDS async copies, one commit group per K step. Every scale byte
++# of the tile is loaded into registers before the first copy is issued, so
++# no scale load sits behind a tile copy in the in-order vmcnt queue: each
++# step waits only for its own group and keeps NBUF-2 groups in flight.
++# The MFMA chain over K (one 128-K instruction per K group, in K order) is
++# the one tl.dot_scaled builds, so the sum order matches the plain kernel.
++# ---------------------------------------------------------------------------
++from triton.experimental import gluon  # noqa: E402
++from triton.experimental.gluon import language as gl  # noqa: E402
++
++
++@gluon.jit
++def _gemm_afp8wfp8_ring_kernel(
++    a_ptr,
++    b_ptr,
++    c_ptr,
++    as_ptr,
++    bs_ptr,
++    M,
++    N: gl.constexpr,
++    K: gl.constexpr,
++    BM: gl.constexpr,
++    BN: gl.constexpr,
++    BK: gl.constexpr,
++    NBUF: gl.constexpr,
++    WARPS_M: gl.constexpr,
++    WARPS_N: gl.constexpr,
++    INSTR: gl.constexpr,
++    SWZ: gl.constexpr,
++    B_CG: gl.constexpr = 0,
++):
++    STEPS: gl.constexpr = K // BK
++    KG: gl.constexpr = K // 32
++    SG: gl.constexpr = BK // 32
++    NW: gl.constexpr = WARPS_M * WARPS_N
++    GRID_N: gl.constexpr = N // BN
++    gl.static_assert(N % BN == 0)
++    gl.static_assert(K % BK == 0)
++    gl.static_assert(NBUF >= 2)
++
++    mma: gl.constexpr = gl.amd.AMDMFMALayout(
++        version=4,
++        instr_shape=[INSTR, INSTR, 2048 // INSTR],
++        transposed=True,
++        warps_per_cta=[WARPS_M, WARPS_N],
++    )
++    a_dot: gl.constexpr = gl.DotOperandLayout(0, mma, 16)
++    b_dot: gl.constexpr = gl.DotOperandLayout(1, mma, 16)
++    as_l: gl.constexpr = gl.amd.cdna4.get_mfma_scale_layout(a_dot, [BM, SG])
++    bs_l: gl.constexpr = gl.amd.cdna4.get_mfma_scale_layout(b_dot, [BN, SG])
++    TPR: gl.constexpr = BK // 16
++    copy: gl.constexpr = gl.BlockedLayout([1, 16], [64 // TPR, TPR], [NW, 1], [1, 0])
++    # SWZ: 16-byte chunk c of LDS row r holds K chunk c ^ (r % 8). The copy
++    # writes an unswizzled view, so the XOR goes on the global offsets.
++    if SWZ:
++        sh: gl.constexpr = gl.SwizzledSharedLayout(16, 1, 8, [1, 0])
++    else:
++        sh: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [1, 0])
++    lin: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [1, 0])
++    # B_CG: B tile copies carry the .cg (stream past L2) cache hint.
++    if B_CG:
++        CM: gl.constexpr = ".cg"
++    else:
++        CM: gl.constexpr = ""
++    pid = gl.program_id(0)
++    pid_m = pid // GRID_N
++    pid_n = pid % GRID_N
++
++    # Scales of every K step first (registers), ahead of every tile copy.
++    sm = gl.minimum(pid_m * BM + gl.arange(0, BM, gl.SliceLayout(1, as_l)), M - 1)
++    sk = gl.arange(0, SG, gl.SliceLayout(0, as_l))
++    sn = (pid_n * BN + gl.arange(0, BN, gl.SliceLayout(1, bs_l))) // 32
++    sj = gl.arange(0, SG, gl.SliceLayout(0, bs_l))
++    a_soff = sm[:, None] * KG + sk[None, :]
++    b_soff = sn[:, None] * KG + sj[None, :]
++    sa_t = ()
++    sb_t = ()
++    for s in gl.static_range(STEPS):
++        sa_t += (gl.load(as_ptr + a_soff + s * SG),)
++        sb_t += (gl.load(bs_ptr + b_soff + s * SG),)
++
++    lr_a = gl.arange(0, BM, gl.SliceLayout(1, copy))
++    lr_b = gl.arange(0, BN, gl.SliceLayout(1, copy))
++    cols = gl.arange(0, BK, gl.SliceLayout(0, copy))
++    if SWZ:
++        a_col = cols[None, :] ^ ((lr_a[:, None] % 8) * 16)
++        b_col = cols[None, :] ^ ((lr_b[:, None] % 8) * 16)
++    else:
++        a_col = cols[None, :] + 0 * lr_a[:, None]
++        b_col = cols[None, :] + 0 * lr_b[:, None]
++    rows = gl.minimum(pid_m * BM + lr_a, M - 1)
++    nrow = pid_n * BN + lr_b
++    a_off = rows[:, None] * K + a_col
++    b_off = nrow[:, None] * K + b_col
++    a_off = gl.max_contiguous(gl.multiple_of(a_off, [1, 16]), [1, 16])
++    b_off = gl.max_contiguous(gl.multiple_of(b_off, [1, 16]), [1, 16])
++
++    a_bufs = ()
++    b_bufs = ()
++    for i in gl.static_range(NBUF):
++        a_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BM, BK], sh),)
++        b_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BN, BK], sh),)
++
++    for s in gl.static_range(NBUF - 1):
++        if s < STEPS:
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(a_bufs[s]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + s * BK)
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK,
++                                                           cache_modifier=CM)
++            gl.amd.cdna4.async_copy.commit_group()
++
++    acc = gl.zeros([BM, BN], gl.float32, mma)
++    for s in gl.static_range(STEPS):
++        if STEPS - 1 - s < NBUF - 2:
++            gl.amd.cdna4.async_copy.wait_group(STEPS - 1 - s)
++        else:
++            gl.amd.cdna4.async_copy.wait_group(NBUF - 2)
++        a = a_bufs[s % NBUF].load(a_dot)
++        b = b_bufs[s % NBUF].permute((1, 0)).load(b_dot)
++        if s + NBUF - 1 < STEPS:
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(a_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + (s + NBUF - 1) * BK
++            )
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF - 1) * BK,
++                cache_modifier=CM)
++            gl.amd.cdna4.async_copy.commit_group()
++        acc = gl.amd.cdna4.mfma_scaled(a, sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
++
++    om = pid_m * BM + gl.arange(0, BM, gl.SliceLayout(1, mma))
++    on = pid_n * BN + gl.arange(0, BN, gl.SliceLayout(0, mma))
++    gl.store(
++        c_ptr + om[:, None] * N + on[None, :],
++        acc.to(c_ptr.dtype.element_ty),
++        mask=(om[:, None] < M) & (on[None, :] < N),
++    )
++
++
++# ---------------------------------------------------------------------------
++# Ragged-M ring: one workgroup covers BM + BM_T rows (a power-of-two main block
++# plus a power-of-two tail) against one BN panel, so an M that is not a power of
++# two is not padded to the next one. The main and tail A tiles and the B tile of
++# each 128-K step arrive in one commit group of an NBUF-slot LDS ring; the B dot
++# fragment is read from LDS once per step and feeds both MFMA chains (same mma
++# layout). Each chain is the one-instruction-per-128-K chain of the ring kernel.
++# ---------------------------------------------------------------------------
++@gluon.jit
++def _gemm_afp8wfp8_ragged_ring_kernel(
++    a_ptr,
++    b_ptr,
++    c_ptr,
++    as_ptr,
++    bs_ptr,
++    M,
++    N: gl.constexpr,
++    K: gl.constexpr,
++    BM: gl.constexpr,
++    BM_T: gl.constexpr,
++    BN: gl.constexpr,
++    BK: gl.constexpr,
++    NBUF: gl.constexpr,
++    WARPS_M: gl.constexpr,
++    WARPS_N: gl.constexpr,
++    B_CG: gl.constexpr,
++    T_VEC: gl.constexpr,
++    EPI: gl.constexpr = 0,
++):
++    STEPS: gl.constexpr = K // BK
++    KG: gl.constexpr = K // 32
++    SG: gl.constexpr = BK // 32
++    NW: gl.constexpr = WARPS_M * WARPS_N
++    GRID_N: gl.constexpr = N // BN
++    ROWS: gl.constexpr = BM + BM_T
++    gl.static_assert(N % BN == 0)
++    gl.static_assert(K % BK == 0)
++    gl.static_assert(NBUF >= 2)
++    gl.static_assert(BM_T > 0)
++
++    mma: gl.constexpr = gl.amd.AMDMFMALayout(
++        version=4, instr_shape=[16, 16, 128], transposed=True, warps_per_cta=[WARPS_M, WARPS_N],
++    )
++    a_dot: gl.constexpr = gl.DotOperandLayout(0, mma, 16)
++    b_dot: gl.constexpr = gl.DotOperandLayout(1, mma, 16)
++    as_l: gl.constexpr = gl.amd.cdna4.get_mfma_scale_layout(a_dot, [BM, SG])
++    at_l: gl.constexpr = gl.amd.cdna4.get_mfma_scale_layout(a_dot, [BM_T, SG])
++    bs_l: gl.constexpr = gl.amd.cdna4.get_mfma_scale_layout(b_dot, [BN, SG])
++    TPR: gl.constexpr = BK // 16
++    copy: gl.constexpr = gl.BlockedLayout([1, 16], [64 // TPR, TPR], [NW, 1], [1, 0])
++    TPR_T: gl.constexpr = BK // T_VEC
++    copy_t: gl.constexpr = gl.BlockedLayout([1, T_VEC], [64 // TPR_T, TPR_T], [NW, 1], [1, 0])
++    sh: gl.constexpr = gl.SwizzledSharedLayout(16, 1, 8, [1, 0])
++    lin: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [1, 0])
++    if B_CG:
++        CM: gl.constexpr = ".cg"
++    else:
++        CM: gl.constexpr = ""
++    pid = gl.program_id(0)
++    pid_m = pid // GRID_N
++    pid_n = pid % GRID_N
++    row0 = pid_m * ROWS
++
++    sm = gl.minimum(row0 + gl.arange(0, BM, gl.SliceLayout(1, as_l)), M - 1)
++    sk = gl.arange(0, SG, gl.SliceLayout(0, as_l))
++    smt = gl.minimum(row0 + BM + gl.arange(0, BM_T, gl.SliceLayout(1, at_l)), M - 1)
++    skt = gl.arange(0, SG, gl.SliceLayout(0, at_l))
++    sn = (pid_n * BN + gl.arange(0, BN, gl.SliceLayout(1, bs_l))) // 32
++    sj = gl.arange(0, SG, gl.SliceLayout(0, bs_l))
++    a_soff = sm[:, None] * KG + sk[None, :]
++    t_soff = smt[:, None] * KG + skt[None, :]
++    b_soff = sn[:, None] * KG + sj[None, :]
++    sa_t = ()
++    st_t = ()
++    sb_t = ()
++    for s in gl.static_range(STEPS):
++        sa_t += (gl.load(as_ptr + a_soff + s * SG),)
++        st_t += (gl.load(as_ptr + t_soff + s * SG),)
++        sb_t += (gl.load(bs_ptr + b_soff + s * SG),)
++
++    lr_a = gl.arange(0, BM, gl.SliceLayout(1, copy))
++    lr_b = gl.arange(0, BN, gl.SliceLayout(1, copy))
++    cols = gl.arange(0, BK, gl.SliceLayout(0, copy))
++    lr_t = gl.arange(0, BM_T, gl.SliceLayout(1, copy_t))
++    cols_t = gl.arange(0, BK, gl.SliceLayout(0, copy_t))
++    a_col = cols[None, :] ^ ((lr_a[:, None] % 8) * 16)
++    b_col = cols[None, :] ^ ((lr_b[:, None] % 8) * 16)
++    t_col = cols_t[None, :] ^ ((lr_t[:, None] % 8) * 16)
++    rows = gl.minimum(row0 + lr_a, M - 1)
++    rows_t = gl.minimum(row0 + BM + lr_t, M - 1)
++    nrow = pid_n * BN + lr_b
++    a_off = rows[:, None] * K + a_col
++    t_off = rows_t[:, None] * K + t_col
++    b_off = nrow[:, None] * K + b_col
++    a_off = gl.max_contiguous(gl.multiple_of(a_off, [1, 16]), [1, 16])
++    t_off = gl.max_contiguous(gl.multiple_of(t_off, [1, T_VEC]), [1, T_VEC])
++    b_off = gl.max_contiguous(gl.multiple_of(b_off, [1, 16]), [1, 16])
++
++    a_bufs = ()
++    t_bufs = ()
++    b_bufs = ()
++    for i in gl.static_range(NBUF):
++        a_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BM, BK], sh),)
++        t_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BM_T, BK], sh),)
++        b_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BN, BK], sh),)
++
++    for s in gl.static_range(NBUF - 1):
++        if s < STEPS:
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                a_bufs[s]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + s * BK)
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                t_bufs[s]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + s * BK)
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK, cache_modifier=CM)
++            gl.amd.cdna4.async_copy.commit_group()
++
++    acc = gl.zeros([BM, BN], gl.float32, mma)
++    acc_t = gl.zeros([BM_T, BN], gl.float32, mma)
++    for s in gl.static_range(STEPS):
++        if STEPS - 1 - s < NBUF - 2:
++            gl.amd.cdna4.async_copy.wait_group(STEPS - 1 - s)
++        else:
++            gl.amd.cdna4.async_copy.wait_group(NBUF - 2)
++        b = b_bufs[s % NBUF].permute((1, 0)).load(b_dot)
++        a = a_bufs[s % NBUF].load(a_dot)
++        at = t_bufs[s % NBUF].load(a_dot)
++        if s + NBUF - 1 < STEPS:
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                a_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + (s + NBUF - 1) * BK)
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                t_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + (s + NBUF - 1) * BK)
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF - 1) * BK,
++                cache_modifier=CM)
++            gl.amd.cdna4.async_copy.commit_group()
++        acc = gl.amd.cdna4.mfma_scaled(a, sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
++        acc_t = gl.amd.cdna4.mfma_scaled(at, st_t[s], "e4m3", b, sb_t[s], "e4m3", acc_t)
++
++    if EPI == 1:
++        # Round to bf16 first, then exchange through LDS so each lane stores 16 contiguous bytes.
++        out_l: gl.constexpr = gl.BlockedLayout([1, 8], [64 // (BN // 8), BN // 8], [NW, 1], [1, 0])
++        ce = acc.to(c_ptr.dtype.element_ty)
++        ce = gl.convert_layout(ce, out_l)
++        on = pid_n * BN + gl.arange(0, BN, gl.SliceLayout(0, out_l))
++        om = row0 + gl.arange(0, BM, gl.SliceLayout(1, out_l))
++        gl.store(c_ptr + om[:, None] * N + on[None, :], ce, mask=(om[:, None] < M) & (on[None, :] < N))
++        cet = acc_t.to(c_ptr.dtype.element_ty)
++        cet = gl.convert_layout(cet, out_l)
++        omt = row0 + BM + gl.arange(0, BM_T, gl.SliceLayout(1, out_l))
++        gl.store(c_ptr + omt[:, None] * N + on[None, :], cet, mask=(omt[:, None] < M) & (on[None, :] < N))
++    else:
++        on = pid_n * BN + gl.arange(0, BN, gl.SliceLayout(0, mma))
++        om = row0 + gl.arange(0, BM, gl.SliceLayout(1, mma))
++        gl.store(c_ptr + om[:, None] * N + on[None, :], acc.to(c_ptr.dtype.element_ty),
++                 mask=(om[:, None] < M) & (on[None, :] < N))
++        omt = row0 + BM + gl.arange(0, BM_T, gl.SliceLayout(1, mma))
++        gl.store(c_ptr + omt[:, None] * N + on[None, :], acc_t.to(c_ptr.dtype.element_ty),
++                 mask=(omt[:, None] < M) & (on[None, :] < N))
+diff --git a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+index 10c1b8b..b5c69c5 100644
+--- a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+@@ -623,3 +623,76 @@ def gemm_afp8wfp8_preshuffle(
+         )
+ 
+     return y
++
++
++def gemm_afp8wfp8_ring(
++    x: torch.Tensor,
++    w: torch.Tensor,
++    x_scales: torch.Tensor,
++    w_scales: torch.Tensor,
++    config: tuple,
++    dtype: torch.dtype = torch.bfloat16,
++) -> torch.Tensor:
++    """Split-1 MXFP8 GEMM (1x32 activation, 32x32 weight e8m0 scales) on the
++    Gluon async-copy ring kernel. ``config`` is
++    (BM, BN, BK, NBUF, WARPS_M, WARPS_N, INSTR, SWZ, waves_per_eu[, B_CG]);
++    B_CG=1 puts the .cg cache hint on the B tile copies.
++    Requires contiguous operands, row-major scales and N % BN == K % BK == 0.
++    """
++    from aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8 import (
++        _gemm_afp8wfp8_ring_kernel,
++    )
++
++    BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, WPE = config[:9]
++    CG = config[9] if len(config) > 9 else 0
++    M, K = x.shape
++    N = w.shape[0]
++    assert x.is_contiguous() and w.is_contiguous() and w.shape[1] == K
++    assert x_scales.is_contiguous() and tuple(x_scales.shape) == (M, K // 32)
++    assert w_scales.is_contiguous() and tuple(w_scales.shape) == (N // 32, K // 32)
++    assert N % BN == 0 and K % BK == 0 and N % 32 == 0
++    y = torch.empty((M, N), dtype=dtype, device=x.device)
++    grid = (triton.cdiv(M, BM) * (N // BN),)
++    _gemm_afp8wfp8_ring_kernel[grid](
++        x, w, y, x_scales.view(torch.uint8), w_scales.view(torch.uint8), M,
++        N, K, BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, CG,
++        num_warps=WM * WN, waves_per_eu=WPE,
++    )
++    return y
++
++
++def gemm_afp8wfp8_ragged_ring(
++    x: torch.Tensor,
++    w: torch.Tensor,
++    x_scales: torch.Tensor,
++    w_scales: torch.Tensor,
++    config: tuple,
++    dtype: torch.dtype = torch.bfloat16,
++) -> torch.Tensor:
++    """Split-1 MXFP8 GEMM on the ragged-M ring kernel: each workgroup covers
++    BM + BM_T rows (main block plus tail) of one BN panel. ``config`` is
++    (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu);
++    T_VEC is the bytes per lane of the tail tile copy (16, or 8 when the tail is
++    shorter than 8 rows per warp). Requires contiguous operands, row-major
++    scales and N % BN == K % BK == 0.
++    """
++    from aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8 import (
++        _gemm_afp8wfp8_ragged_ring_kernel,
++    )
++
++    BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, WPE = config[:10]
++    EPI = config[10] if len(config) > 10 else 0
++    M, K = x.shape
++    N = w.shape[0]
++    assert x.is_contiguous() and w.is_contiguous() and w.shape[1] == K
++    assert x_scales.is_contiguous() and tuple(x_scales.shape) == (M, K // 32)
++    assert w_scales.is_contiguous() and tuple(w_scales.shape) == (N // 32, K // 32)
++    assert N % BN == 0 and K % BK == 0 and N % 32 == 0
++    y = torch.empty((M, N), dtype=dtype, device=x.device)
++    grid = (triton.cdiv(M, BM + BMT) * (N // BN),)
++    _gemm_afp8wfp8_ragged_ring_kernel[grid](
++        x, w, y, x_scales.view(torch.uint8), w_scales.view(torch.uint8), M,
++        N, K, BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, EPI,
++        num_warps=WM * WN, waves_per_eu=WPE,
++    )
++    return y
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 3b9a00f..839d4a8 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -5,6 +5,11 @@ not preshuffled), ws ue8m0 bytes [ceil(N/32), K/32]. Shapes (N x K): 1792x5120,
+ 5120x2304; M = 6..240 (decode verify rows). The kernel is aiter's Triton gemm_afp8wfp8 (_gemm_afp8wfp8_kernel) in
+ this checkout: aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py (host) and
+ aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py (kernel). Editable: this file and those two files.
++Listed split-1 shapes run the Gluon async-copy ring kernel (_gemm_afp8wfp8_ring_kernel, same files): every scale
++loaded before the tile copies, an NBUF-slot LDS ring of direct-to-LDS copies, one commit group per 128-K step.
++Listed wq_b row counts between 120 and 240 run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a main
++block plus a tail block of rows per workgroup, both MFMA chains fed by one B fragment per step, with the bf16
++output exchanged through LDS into 16-byte-per-lane stores.
+ Contract: same inputs, bf16 output of the dequantized product; dispatch by shape belongs here.
+ """
+ import importlib
+@@ -40,10 +45,124 @@ _install_checkout_modules((
+     "aiter.ops.triton.gemm.basic.gemm_afp8wfp8",
+ ))
+ 
++import functools  # noqa: E402
++
+ import torch  # noqa: E402
+-from aiter.ops.triton.gemm.basic.gemm_afp8wfp8 import gemm_afp8wfp8  # noqa: E402
++from aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8 import _get_config  # noqa: E402
++from aiter.ops.triton.gemm.basic.gemm_afp8wfp8 import (  # noqa: E402
++    gemm_afp8wfp8, gemm_afp8wfp8_ragged_ring, gemm_afp8wfp8_ring)
++
++
++def _plain(BM, BN, BK, split, warps=4, stages=2, group_m=1, b_cache=None):
++    """A full plain-kernel config (no packed path); split-K > 1 folds in the GEMM launch.
++
++    group_m > 1 (split 1) orders the M-blocks of one weight panel next to each other in the grid.
++    b_cache is the cache modifier of the weight (B) tile and scale loads (".cs": streaming, read-once weight).
++    """
++    return {"BLOCK_SIZE_M": BM, "BLOCK_SIZE_N": BN, "BLOCK_SIZE_K": BK, "num_warps": warps,
++            "num_stages": stages, "waves_per_eu": 0, "matrix_instr_nonkdim": 16, "cache_modifier": b_cache,
++            "NUM_KSPLIT": split, "N_FIRST": False, "REDUCE_BLOCK_SIZE_M": 32, "REDUCE_BLOCK_SIZE_N": 32,
++            "FUSED_SPLITK": split > 1, "GROUP_SIZE_M": group_m}
++
++
++def _rows(ms, cfg):
++    return {m: cfg for m in ms}
++
++
++# Per-(N, K) and per-M dispatch rows; any (N, K, M) not listed takes aiter's tuned JSON row.
++_ROWS = {
++    (5120, 2304): {  # down
++        **_rows((6, 12), _plain(16, 64, 256, 3, 4, 3)),
++        **_rows((18, 24, 30), _plain(32, 32, 512, 1, 4, 3)),
++        **_rows((72, 84, 96), _plain(32, 32, 512, 1, 4, 2)),
++        **_rows((108, 120), _plain(128, 32, 256, 1, 8, 3)),
++    },
++    (32768, 1280): {  # wq_b
++        6: _plain(16, 64, 256, 1, 4, 2),
++    },
++    (5120, 8192): {  # wo_b
++        **_rows((72, 108), _plain(128, 64, 256, 3, 4, 3, b_cache=".cs")),
++        **_rows((84, 96), _plain(64, 128, 256, 3, 4, 3, b_cache=".cs")),
++        120: _plain(64, 128, 256, 3, 4, 3),
++        **_rows((132, 144, 156), _plain(64, 128, 256, 2, 4, 3)),
++        240: _plain(128, 128, 256, 3, 4, 2),
++    },
++    (4608, 5120): {  # gate_up
++        **_rows((72, 84, 96), _plain(32, 64, 256, 2, 4, 2)),
++        **_rows((156, 168), _plain(64, 64, 512, 1, 4, 2, group_m=3)),
++    },
++    (1792, 5120): {  # wqkv_a
++        **_rows((72, 108, 120), _plain(64, 32, 512, 2, 4, 3)),
++        144: _plain(32, 64, 256, 3, 4, 3),
++        **_rows((132, 156, 168, 180, 192), _plain(64, 32, 256, 3, 4, 2)),
++    },
++}
++
++@functools.cache
++def _cfg(M, N, K):
++    """Config per shape, chosen once per (M, N, K) on the eager first call; the wrapper deep-copies it."""
++    row = _ROWS.get((N, K), {}).get(M)
++    if row is not None:
++        return row
++    return _get_config(M, N, K, config_name="GEMM-AFP8WFP8_A32_W32X32")[0]
++
++
++# Split-1 buckets served by the Gluon async-copy ring kernel:
++# (BM, BN, BK, NBUF, WARPS_M, WARPS_N, MFMA nonK, XOR-swizzled LDS, waves_per_eu[, B_CG]).
++_RING = (64, 32, 128, 5, 4, 1, 16, True, 0)
++_RING_ROWS = {
++    (5120, 2304): {  # down
++        **_rows((72, 84, 96), (64, 64, 128, 6, 4, 1, 16, True, 0)),
++        **_rows((108, 120), _RING),
++        **_rows((132, 144, 156), (64, 64, 128, 6, 4, 1, 16, True, 0)),
++        **_rows((168, 180, 192), (64, 64, 128, 5, 4, 1, 16, True, 0)),
++        240: (64, 64, 128, 4, 4, 1, 16, True, 0),
++    },
++    (32768, 1280): {  # wq_b: B tile copies with the .cg hint (trailing 1 = B_CG)
++        **_rows((72, 84, 96, 108), (128, 128, 128, 4, 4, 1, 16, True, 0, 1)),
++    },
++    (4608, 5120): {  # gate_up: three 64-row M-blocks x 72 N-blocks, every M-block of a panel on one XCD
++        132: (64, 64, 128, 6, 4, 1, 16, True, 0),
++        144: (64, 64, 128, 5, 4, 1, 16, True, 0),
++    },
++}
++
++
++@functools.cache
++def _ring_cfg(M, N, K):
++    return _RING_ROWS.get((N, K), {}).get(M)
++
++
++# Ragged-M buckets served by the ragged ring kernel: one workgroup per 128-wide N panel covers a
++# 128-row main block plus a BM_T-row tail, sharing each B dot fragment (no padding to 256 rows).
++# (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu, EPI); EPI 1 rounds the accumulators
++# to bf16 and exchanges them through LDS so every lane stores 16 contiguous output bytes.
++_RAGGED_ROWS = {
++    (32768, 1280): {  # wq_b
++        120: (64, 64, 128, 128, 4, 4, 1, 1, 16, 0, 1),
++        **_rows((132, 144, 156), (128, 32, 128, 128, 3, 4, 1, 1, 16, 0, 1)),
++        **_rows((168, 180, 192), (128, 64, 128, 128, 3, 4, 1, 1, 16, 0, 1)),
++        240: (128, 128, 128, 128, 3, 4, 1, 1, 16, 0, 1),
++    },
++}
++
++
++@functools.cache
++def _ragged_cfg(M, N, K):
++    return _RAGGED_ROWS.get((N, K), {}).get(M)
+ 
+ 
+ def entry(xq, xs, w, ws):
+-    return gemm_afp8wfp8(xq, w, xs, ws, dtype=torch.bfloat16, y=None, config=None,
++    M, K = xq.shape
++    N = w.shape[0]
++    fp8 = (xq.dtype == torch.float8_e4m3fn and w.dtype == torch.float8_e4m3fn and xq.is_contiguous()
++           and w.is_contiguous() and xs.is_contiguous() and ws.is_contiguous())
++    rag = _ragged_cfg(M, N, K)
++    if rag is not None and fp8:
++        return gemm_afp8wfp8_ragged_ring(xq, w, xs, ws, rag)
++    ring = _ring_cfg(M, N, K)
++    if (ring is not None and xq.dtype == torch.float8_e4m3fn and w.dtype == torch.float8_e4m3fn
++            and xq.is_contiguous() and w.is_contiguous() and xs.is_contiguous() and ws.is_contiguous()):
++        return gemm_afp8wfp8_ring(xq, w, xs, ws, ring)
++    return gemm_afp8wfp8(xq, w, xs, ws, dtype=torch.bfloat16, y=None, config=_cfg(M, N, K),
+                          x_scale_group_size=32, w_scale_group_size=(32, 32), split_k=None)
+-- 
+2.43.0
+

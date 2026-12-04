@@ -1,0 +1,46 @@
+From 0b9aec06dc6cc923bd3e1d738c69af2a8b70cf49 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 09:34:17 +0000
+Subject: [PATCH 06/12] iter-10: lane 3 of a fan-out round
+
+---
+ aiter/fused_moe.py | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index 71142e4..6699c84 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -3505,6 +3505,19 @@ def _stage2_scratch(slot, shape, dtype, device):
+     return buf[:nbytes].view(dtype).view(shape)
+ 
+ 
++# A8W4 stage 2 at model_dim 5120 / inter_dim 2304 (DSv4.1-Flash EP4 decode): tile order
++# GroupNum 8 x M01 8 instead of the default 4 x 2. Eight groups = one contiguous chunk of
++# the live (m, n) tiles per XCD (block id mod 8), and inside it eight M-blocks are walked per
++# N column, so same-expert M-blocks read one w2 panel on one XCD close in time (w2 stays
++# non-temporal; cached w2 lost). Raced under graph replay on cold weights: gains at rows
++# 168-768; at R <= 144, R528 and R960 it ties or loses, so those keep the default order.
++_DSV41_G2_SPART_XCD = 808
++
++
++def _dsv41_g2_xcd_chunked(token_num):
++    return 168 <= token_num <= 768 and token_num != 528
++
++
+ def _flydsl_v2_stage2_wrapper(
+     inter_states,
+     w1,
+@@ -3553,6 +3566,9 @@ def _flydsl_v2_stage2_wrapper(
+     max_sorted = inter_states.shape[0]
+ 
+     token_num = out.shape[0]
++    if (model_dim, inter_dim) == (5120, 2304) and _dsv41_g2_xcd_chunked(token_num):
++        cfg = dict(cfg)
++        cfg["spart"] = _DSV41_G2_SPART_XCD
+     model_dim_runtime = out.shape[1]
+     if epilog == "scatter" and not is_mxfp4_moe_scatter_supported(
+         model_dim_runtime, topk
+-- 
+2.43.0
+

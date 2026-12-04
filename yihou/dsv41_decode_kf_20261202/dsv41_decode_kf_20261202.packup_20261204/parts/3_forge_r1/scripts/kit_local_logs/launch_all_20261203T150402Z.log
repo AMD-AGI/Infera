@@ -1,0 +1,18 @@
+[launch 15:04:04Z] started yihou-dsv41kf-c-mxfp8_gemm (GPU 0)
+[launch 15:04:04Z] started yihou-dsv41kf-c-sparse_mla (GPU 1)
+[launch 15:04:04Z] started yihou-dsv41kf-c-mhc_boundary (GPU 2)
+[launch 15:04:04Z] yihou-dsv41kf-c-moe_experts already running (left alone)
+[launch 15:04:04Z] yihou-dsv41kf-c-indexer already running (left alone)
+[launch 15:04:04Z] yihou-dsv41kf-remeasure already running (left alone)
+[launch 15:04:04Z] yihou-dsv41kf-monitor already running (left alone)
+[launch 15:04:04Z] yihou-dsv41kf-sync already running (left alone)
+yihou-dsv41kf-c-mhc_boundary Up Less than a second
+yihou-dsv41kf-c-sparse_mla Up Less than a second
+yihou-dsv41kf-c-mxfp8_gemm Up Less than a second
+yihou-dsv41kf-sync Up About a minute
+yihou-dsv41kf-monitor Up About a minute
+yihou-dsv41kf-remeasure Up About a minute
+yihou-dsv41kf-c-indexer Up About a minute
+yihou-dsv41kf-c-moe_experts Up About a minute
+[launch 15:04:04Z] progress: /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/STATUS.md (5 min), /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/<op>/phase.txt, /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/<op>/anchor.json, /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/remeasure/REMEASURE.log
+[launch_all 15:04:04Z] done. status: bash /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/status.sh 380625   (reads /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/STATUS.md; first anchor lines ~5-10 min after launch)

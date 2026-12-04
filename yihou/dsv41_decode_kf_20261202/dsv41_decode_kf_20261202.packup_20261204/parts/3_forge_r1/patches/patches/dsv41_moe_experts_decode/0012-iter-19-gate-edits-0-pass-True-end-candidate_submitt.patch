@@ -1,0 +1,83 @@
+From 9b32018c360035d57b4d697da16b84a5f92375dc Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 13:15:56 +0000
+Subject: [PATCH 12/12] iter-19: [gate edits=0 pass=True
+ end=candidate_submitted turns=22 mean_case_speed
+
+---
+ aiter/fused_moe.py                                | 13 +++++++++----
+ aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py |  8 ++++----
+ 2 files changed, 13 insertions(+), 8 deletions(-)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index 08c2b36..e897484 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -2671,12 +2671,13 @@ def _dsv41_small_r_row_token(token, model_dim, inter_dim, expert, topk, q_dtype_
+ # at bucket 32 a 64-wide N tile with a 2-way in-block K split doubles the live stage-1 workgroups over the 5 touched
+ # experts. At bucket 128 (R72-R120) the tile-32 3-waves/EU variant reads A scales by token (no sorted-scale scatter,
+ # plain per-token quant instead of the topk-replicating fused quant-sort): 1.8-3.0 us faster than the tuned w4 row.
+-# At bucket 256 the same route won R144/R168 but lost R192/R240 (net ~0). Bucket 512 (R288-R480) takes it since the
++# Bucket 256 (R144-R240) takes it too now that the scales are staged in LDS. Bucket 512 (R288-R480) takes it since the
+ # by-token scales are staged in LDS once per workgroup (stage 1 ~7 us cheaper at R480 than the global gather), which
+ # also removes mxfp4_moe_sort / the fused quant-sort: 1.4-6.9 us per call faster than the tuned w4 row.
+ _DSV41_SMALL_R_STAGE1 = {
+     32: "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8",
+     128: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
++    256: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
+     512: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
+ }
+ 
+@@ -2690,8 +2691,12 @@ _DSV41_FLYDSL_SORT_MIN_ROWS = 288
+ def _dsv41_stage1_a_scale_by_token(kernel_name1):
+     """DSv4.1 FlyDSL stage-1 variants that read A scales row-major by token id
+     (no sorted-scale scatter): the tile-32, 3-waves-per-EU names, which serve the
+-    small rows. Must match compile_mixed_moe_gemm1's a_scale_by_token key
+-    (tile_m == 32 and waves_per_eu == 3)."""
++    small rows, and every tile-64 name (the bucket-1024 rows, either width; the
++    host name is checked before the per-row t64 override, so the key must hold
++    for both). Must match compile_mixed_moe_gemm1's a_scale_by_token key
++    (tile_m == 32 and waves_per_eu == 3, or tile_m == 64)."""
++    if "_t64x" in kernel_name1:
++        return True
+     return "_t32x" in kernel_name1 and "_w3_" in kernel_name1
+ 
+ 
+@@ -4462,7 +4467,7 @@ def get_2stage_cfgs(
+     if (
+         cfg is not None
+         and config_file is None
+-        and (_row_token < 256 or _row_token == 512)
++        and (_row_token <= 256 or _row_token == 512)
+         and _is_dsv41_ep_a8w4(
+             model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep
+         )
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
+index 4b7f14d..deb72fd 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
+@@ -68,8 +68,9 @@ def compile_mixed_moe_gemm1(
+     # host passes A scales row-major by token (per_1x32 quant, no sorted-scale
+     # scatter); fused_moe.py's _dsv41_stage1_a_scale_by_token keys the same
+     # variants.  Keyed on w3 so the tile-32 w4 rows keep sorted scales; the
+-    # host routes buckets 32/128/512 to w3 rows (the common builder stages the
+-    # by-token scales in LDS once per workgroup).
++    # host routes buckets 32/128/256/512 to w3 rows.  The tile-64 rows (both
++    # widths) read by-token scales too.  The common builder stages the
++    # by-token scales in LDS once per workgroup.
+     a_scale_by_token = (
+         model_dim == 5120
+         and inter_dim == 2304
+@@ -79,8 +80,7 @@ def compile_mixed_moe_gemm1(
+         and b_dtype == "fp4"
+         and GateMode(gate_mode) == GateMode.INTERLEAVE
+         and not a_scale_one
+-        and tile_m == 32
+-        and waves_per_eu == 3
++        and ((tile_m == 32 and waves_per_eu == 3) or tile_m == 64)
+         and k_batch == 1
+     )
+     return compile_mixed_moe_gemm1_common(
+-- 
+2.43.0
+

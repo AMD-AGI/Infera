@@ -1,0 +1,44 @@
+From 264bf67df2e80fd23b572c9eccdff432dd6ac7e2 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:59:29 +0000
+Subject: [PATCH 9/9] iter-15: lane 3 of a fan-out round
+
+---
+ gemm_decode.py | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 8a60af3..839d4a8 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -53,13 +53,14 @@ from aiter.ops.triton.gemm.basic.gemm_afp8wfp8 import (  # noqa: E402
+     gemm_afp8wfp8, gemm_afp8wfp8_ragged_ring, gemm_afp8wfp8_ring)
+ 
+ 
+-def _plain(BM, BN, BK, split, warps=4, stages=2, group_m=1):
++def _plain(BM, BN, BK, split, warps=4, stages=2, group_m=1, b_cache=None):
+     """A full plain-kernel config (no packed path); split-K > 1 folds in the GEMM launch.
+ 
+     group_m > 1 (split 1) orders the M-blocks of one weight panel next to each other in the grid.
++    b_cache is the cache modifier of the weight (B) tile and scale loads (".cs": streaming, read-once weight).
+     """
+     return {"BLOCK_SIZE_M": BM, "BLOCK_SIZE_N": BN, "BLOCK_SIZE_K": BK, "num_warps": warps,
+-            "num_stages": stages, "waves_per_eu": 0, "matrix_instr_nonkdim": 16, "cache_modifier": None,
++            "num_stages": stages, "waves_per_eu": 0, "matrix_instr_nonkdim": 16, "cache_modifier": b_cache,
+             "NUM_KSPLIT": split, "N_FIRST": False, "REDUCE_BLOCK_SIZE_M": 32, "REDUCE_BLOCK_SIZE_N": 32,
+             "FUSED_SPLITK": split > 1, "GROUP_SIZE_M": group_m}
+ 
+@@ -80,7 +81,9 @@ _ROWS = {
+         6: _plain(16, 64, 256, 1, 4, 2),
+     },
+     (5120, 8192): {  # wo_b
+-        **_rows((72, 84, 96, 108, 120), _plain(64, 128, 256, 3, 4, 3)),
++        **_rows((72, 108), _plain(128, 64, 256, 3, 4, 3, b_cache=".cs")),
++        **_rows((84, 96), _plain(64, 128, 256, 3, 4, 3, b_cache=".cs")),
++        120: _plain(64, 128, 256, 3, 4, 3),
+         **_rows((132, 144, 156), _plain(64, 128, 256, 2, 4, 3)),
+         240: _plain(128, 128, 256, 3, 4, 2),
+     },
+-- 
+2.43.0
+

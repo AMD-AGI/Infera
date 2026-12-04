@@ -1,0 +1,4 @@
+607d64c 2026-12-03 21:15:56 +0000 iter-6: lane 3 of a fan-out round
+6a40c05 2026-12-03 20:11:22 +0000 iter-4: lane 2 of a fan-out round
+e07b5bd 2026-12-03 18:22:05 +0000 iter-1: lane 2 of a fan-out round
+6b6e908 2026-12-03 17:21:00 +0000 round-2 start: dsv41_indexer_decode round-1 best (9 patches from /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/final_20261203)

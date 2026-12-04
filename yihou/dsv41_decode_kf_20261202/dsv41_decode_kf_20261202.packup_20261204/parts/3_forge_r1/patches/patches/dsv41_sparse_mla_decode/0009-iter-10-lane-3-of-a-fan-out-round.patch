@@ -1,0 +1,38 @@
+From 3c7b36c4a196c18eed2dbcbaa7a7319bca69136c Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 11:41:50 +0000
+Subject: [PATCH 09/12] iter-10: lane 3 of a fan-out round
+
+---
+ .../_gluon_kernels/gfx950/attention/sparse_mla.py  | 14 ++++++++++----
+ 1 file changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index 644f135..5e5d1f2 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -520,11 +520,17 @@ class Cfg:
+         # separate rope part stays in registers.
+         Q_LDS = BLOCK_M >= 64 and not FP8_MFMA
+         self.Q_LDS = gl.constexpr(Q_LDS)
+-        self.q_shared = gl.constexpr(
+-            gl.PaddedSharedLayout.with_identity_for(
+-                [[128, 8]], [BLOCK_M, KV_DIM], [1, 0]
++        if DSV4_WALK and BLOCK_M >= 64:
++            # 16-B chunks XORed with (row & 15): with k_width 16 one b128 phase reads
++            # rows {0-3,12-15} at chunk c and {4-11} at c+2; the 1088-B padded pitch
++            # puts each pair of those rows on one bank group (2-way), the XOR does not.
++            self.q_shared = gl.constexpr(gl.SwizzledSharedLayout(8, 1, 16, [1, 0]))
++        else:
++            self.q_shared = gl.constexpr(
++                gl.PaddedSharedLayout.with_identity_for(
++                    [[128, 8]], [BLOCK_M, KV_DIM], [1, 0]
++                )
+             )
+-        )
+         # The rope buffer (K-only) exists when ROPE_SEPARATE, dead otherwise.
+         # compiler removes the dead code, so no side effect beyond eliminating errors
+         ROPE_L = ROPE_DIM if ROPE_DIM > 0 else 64
+-- 
+2.43.0
+

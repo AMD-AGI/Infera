@@ -1,0 +1,57 @@
+From bfe88b510b34ca6488d2e4e883d8b756c3c22918 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 16:18:53 +0000
+Subject: [PATCH 02/17] iter-1: lane 2 of a fan-out round
+
+---
+ mhc_decode.py | 13 ++++++++++---
+ 1 file changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index df01d5a..a3927c2 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -159,7 +159,7 @@ def _k2_kernel(
+     M, H, inv_h, eps, inv_k, rms_eps, grid_m,
+     MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_PAD: tl.constexpr,
+     SLICES_A: tl.constexpr, SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
+-    BM: tl.constexpr, BH: tl.constexpr,
++    BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr,
+ ):
+     """Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+     (hidden slice fastest): rstd from the [NUM_SLICES, BM] slice sums of squares in a fixed order, the bf16 norm
+@@ -174,6 +174,11 @@ def _k2_kernel(
+     else:
+         t = pid - M
+         nh = H // BH
++        if XCD_REMAP:
++            # bijective remap: XCD x (programs congruent mod 8) owns a contiguous run of NT / 8 tiles, so each
++            # row block's ysq strip is shared by <= 2 XCDs instead of 8 (NT = grid_m * nh is a multiple of 8)
++            nt8 = (grid_m * nh) // 8
++            t = (t % 8) * nt8 + t // 8
+         pid_h = t % nh
+         pid_m = t // nh
+         rows = pid_m * BM + tl.arange(0, BM)
+@@ -217,7 +222,9 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+     # [16, 64] tiles while the rows fit one 16-row block (M <= 16), else [16, 128] tiles: half the [slices, BM]
+     # ysq strip per lane of a 32-row tile at the same program count as [32, 64] (driver, graph replay, MI355X:
+     # 16x128 beat 32x128 by 0.3-0.6 us at M 60..240, 32x64 / 8x128 / 8x256 / 16x64 / 16x256 / 8x512 by 0-0.7 us;
+-    # at M 6..16 16x64 beat 16x128 by up to 0.15 us)
++    # at M 6..16 16x64 beat 16x128 by up to 0.15 us). XCD_REMAP (a bijection, taken whenever the tile count is a
++    # multiple of 8): 0.05-0.3 us faster at M 12..240, neutral at M 6; splitting the ysq strip into unmasked 64 + 16
++    # slice loads lost 0.1-0.3 us at M 18..180 (driver, graph replay, MI355X)
+     bm = _NORM_BM
+     bh = _NORM_BH if M <= _NORM_BM else 2 * _NORM_BH
+     grid_m = triton.cdiv(M, bm)
+@@ -228,7 +235,7 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+         M, H, 1.0 / H, 1e-20, 1.0 / (HC * H), 1e-20, grid_m,
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+-        BM=bm, BH=bh, num_warps=_K2_WARPS,
++        BM=bm, BH=bh, XCD_REMAP=(grid_m * (H // bh)) % 8 == 0, num_warps=_K2_WARPS,
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+ 
+-- 
+2.43.0
+

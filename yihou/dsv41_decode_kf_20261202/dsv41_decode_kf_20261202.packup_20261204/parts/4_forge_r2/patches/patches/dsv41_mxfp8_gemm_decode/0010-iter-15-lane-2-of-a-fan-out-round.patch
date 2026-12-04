@@ -1,0 +1,74 @@
+From dada034ddee4813d18b70f64462f74b398beb72c Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 20:52:09 +0000
+Subject: [PATCH 10/15] iter-15: lane 2 of a fan-out round
+
+---
+ .../_triton_kernels/gemm/basic/gemm_afp8wfp8.py     | 13 +++++++------
+ gemm_decode.py                                      | 10 ++++++----
+ 2 files changed, 13 insertions(+), 10 deletions(-)
+
+diff --git a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+index f2645bd..ec895e2 100644
+--- a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+@@ -782,13 +782,14 @@ def _paired_a_scales(as_ptr, soff, s_l: gl.constexpr, R: gl.constexpr, KG: gl.co
+ def _uniform_b_scales(bs_ptr, pid_n, bs_l: gl.constexpr, BN: gl.constexpr, KG: gl.constexpr, STEPS: gl.constexpr):
+     """Weight scales of every K step for one BN panel, from wave-uniform dword loads.
+ 
+-    The 32x32 weight scale of row n is row n // 32 of the scale table, so a BN panel reads only BN // 32 rows of
+-    K // 32 bytes; with BK = 128 one dword holds the 4 scale bytes of one K step. The dwords are loaded as
+-    uniform scalars (no per-lane vector-memory instruction) and each lane picks its row's dword and byte.
++    The 32x32 weight scale of row n is row n // 32 of the scale table, so a BN panel reads only
++    ceil(BN / 32) rows of K // 32 bytes (a 16-wide panel shares its row with its neighbour); with BK = 128 one
++    dword holds the 4 scale bytes of one K step. The dwords are loaded as uniform scalars (no per-lane
++    vector-memory instruction) and each lane picks its row's dword and byte.
+     """
+-    NB32: gl.constexpr = BN // 32
++    NB32: gl.constexpr = (BN + 31) // 32
+     KW: gl.constexpr = KG // 4
+-    bw = bs_ptr.to(gl.pointer_type(gl.uint32), bitcast=True) + pid_n * (NB32 * KW)
++    bw = bs_ptr.to(gl.pointer_type(gl.uint32), bitcast=True) + ((pid_n * BN) // 32) * KW
+     blk = (gl.arange(0, BN, gl.SliceLayout(1, bs_l)) // 32)[:, None]
+     sh = (gl.arange(0, 4, gl.SliceLayout(0, bs_l)) * 8)[None, :]
+     words = ()
+@@ -891,7 +892,7 @@ def _gemm_afp8wfp8_ring_kernel(
+     sa_t = ()
+     sb_t = ()
+     if BS_UNIFORM:
+-        # Weight scales from wave-uniform dwords (needs BK = 128, BN % 32 == 0).
++        # Weight scales from wave-uniform dwords (needs BK = 128; BN a multiple of 32, or 16).
+         gl.static_assert(BK == 128)
+         sb_t = _uniform_b_scales(bs_ptr + SOFF, pid_n, bs_l, BN, KG, STEPS)
+     if AS_PAIR:
+diff --git a/gemm_decode.py b/gemm_decode.py
+index b9691bd..cf7887a 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -92,7 +92,7 @@ _ROWS = {
+         **_rows((156, 168), _plain(64, 64, 512, 1, 4, 2, group_m=3)),
+     },
+     (1792, 5120): {  # wqkv_a
+-        **_rows((72, 84, 96, 108, 120), _plain(64, 32, 512, 2, 4, 3)),
++        **_rows((84, 96, 108, 120), _plain(64, 32, 512, 2, 4, 3)),
+         **_rows((132, 144, 156), _plain(32, 64, 256, 3, 4, 3)),
+         **_rows((168, 180, 192), _plain(64, 32, 256, 3, 4, 2)),
+     },
+@@ -136,9 +136,11 @@ _RING_ROWS = {
+         **_rows((132, 144, 156, 168), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 1, 1)),
+         240: (64, 64, 128, 5, 4, 1, 16, True, 0, 0, 1, 1),
+     },
+-    (1792, 5120): {  # wqkv_a: 16-row blocks of 16-wide panels, 16 of the 40 K steps in flight per workgroup
+-        **_rows((6, 12, 18, 24, 30), (16, 16, 128, 16, 1, 1, 16, True, 0, 1, 0, 1)),
+-        **_rows((36, 42, 48), (16, 16, 128, 16, 1, 1, 16, True, 0, 0, 0, 1)),
++    (1792, 5120): {  # wqkv_a: 16-row blocks of 16-wide panels, 12-16 of the 40 K steps in flight per workgroup;
++        # a 16-wide panel reads its 32-row weight-scale row as uniform dwords (shared with the neighbour panel).
++        **_rows((6, 12, 18, 24, 30), (16, 16, 128, 16, 1, 1, 16, True, 0, 1, 1, 1)),
++        **_rows((36, 42, 48), (16, 16, 128, 12, 1, 1, 16, True, 0, 0, 1, 1)),
++        72: (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1),
+     },
+     (5120, 8192): {  # wo_b: three 64-row M-blocks x 80 N-blocks, uniform weight and paired activation scales
+         # M <= 12: one 16-row block of 32-wide panels, K split 4 ways (640 workgroups), folded in split order.
+-- 
+2.43.0
+

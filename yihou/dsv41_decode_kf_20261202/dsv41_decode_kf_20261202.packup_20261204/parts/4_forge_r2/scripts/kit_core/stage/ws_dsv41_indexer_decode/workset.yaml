@@ -1,0 +1,39 @@
+schema_version: 1
+workset_id: dsv41_indexer_decode.gfx950
+image: lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 (sglang 5d521f0d2a, aiter 581579ab)
+produced_by: yihou/dsv41_decode_kf_20261202/forge/kit/build/make_ws.py
+timing: one CUDA graph of N calls on N rotated copies of every cold tensor; N = clamp(2 x 288 MiB / cold bytes, 4, 512); 5
+  groups x >= 10 replays; ms per call = median group
+gate:
+  ceiling_db: 20.0
+  rule: min(ceiling, incumbent worst SNR - 3 dB)
+  sealed: null
+cases_full: 0
+cases_forge: 0
+bins:
+  S: B 1-20 (graph buckets 1-8, 10..20)
+  M: B 21-40 (22..32, 40)
+weights: calls per decode step per case; per-bin speedup = sum w t_base / sum w t_cand, equal weight per graph bucket (no
+  occupancy weighting yet)
+kb: kernel-optimization-book
+data: data/idx/idx.<kind>.*.pt chains (kit/capture/sitecustomize.py; `make_ws.py refresh` after staging)
+operators:
+- operator_id: dsv41_indexer_decode
+  entry: indexer_decode.py
+  editable:
+  - indexer_decode.py
+  - aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4.py
+  - aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py
+  - sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py
+  - sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+  protected_files:
+    operators/dsv41_indexer_decode/forge_program.md: e3f26716b04a700e6f61b3d3188795eb2e1d77855c4bd90f14897f37e6fd4305
+    operators/dsv41_indexer_decode/invocation_spec.json: 0da6f588f94cb8a386664cbedbb9a6ee7e470eb718a2949d6917b31fdcd25c27
+    operators/dsv41_indexer_decode/run_forge.sh: f902637ef85e2b6232690c5dfe97b1a30a338ec656c59f82aa65d8799e389081
+    operators/dsv41_indexer_decode/scripts/baseline_entry.py: b8d341aa653c8783ff3a4ad0435e78d98310031fe79eaa870d12de33c0b4ea41
+    operators/dsv41_indexer_decode/scripts/forge_driver.py: a3dbbed04edd28c262cc7d12b63a8bb95eed9a4a8f4817bca2e95aee548d9507
+    operators/dsv41_indexer_decode/scripts/op_idx.py: 53ccabc3bcf7030c57e6811431965f426f5e4b9e84e606bf231f7a9b866796d6
+    operators/dsv41_indexer_decode/scripts/wsk.py: ad028bb3b22e8a4569c3699d9ea47138b1cdb76e191cffe16d767eebecb17c97
+    operators/dsv41_indexer_decode/tests/cases.json: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+    run_correctness.sh: ff7ab7ee1eb0b05f7a49d279f6c239fc77fae2319e445d1567ab96f1ff010605
+    run_performance.sh: 5caa7a11ceea926c33cbfc2c2d6872c18d9f5d499bb2e04421486f086256e3ea

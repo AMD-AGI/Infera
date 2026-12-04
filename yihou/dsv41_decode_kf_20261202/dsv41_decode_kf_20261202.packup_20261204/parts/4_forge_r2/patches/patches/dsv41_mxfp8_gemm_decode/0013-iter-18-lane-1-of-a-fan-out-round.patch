@@ -1,0 +1,35 @@
+From 4b8bcf3337165d069bc797ec77a198ae901d904e Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 22:00:21 +0000
+Subject: [PATCH 13/15] iter-18: lane 1 of a fan-out round
+
+---
+ gemm_decode.py | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index f60f700..a8264d7 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -78,14 +78,14 @@ _ROWS = {
+     },
+     (5120, 8192): {  # wo_b
+         **_rows((18, 24, 30), _plain(32, 32, 256, 3, 4, 3, b_cache=".cg")),
+-        **_rows((72, 108), _plain(128, 64, 256, 3, 4, 3, b_cache=".cs")),
++        **_rows((72, 108, 120), _plain(128, 64, 256, 3, 4, 3, b_cache=".cs")),
+         **_rows((84, 96), _plain(64, 128, 256, 3, 4, 3, b_cache=".cs")),
+-        120: _plain(64, 128, 256, 3, 4, 3),
+         **_rows((132, 144, 156), _plain(64, 128, 256, 2, 4, 3)),
+-        240: _plain(128, 128, 256, 3, 4, 2),
++        240: _plain(128, 128, 256, 3, 4, 2, b_cache=".cs"),
+     },
+     (4608, 5120): {  # gate_up
+-        **_rows((72, 84, 96), _plain(64, 64, 256, 3, 4, 2)),
++        # M 72-108: one 128-row M-block x 72 N-blocks, K split 3 (216 workgroups), weight streamed (.cs).
++        **_rows((72, 84, 96, 108), _plain(128, 64, 256, 3, 4, 3, b_cache=".cs")),
+         **_rows((156, 168), _plain(64, 64, 512, 1, 4, 2, group_m=3)),
+     },
+     (1792, 5120): {  # wqkv_a
+-- 
+2.43.0
+

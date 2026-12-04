@@ -1,0 +1,54 @@
+From c178189c1683e89e68ad252a34e642a9d88e8134 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 18:57:00 +0000
+Subject: [PATCH 07/15] iter-10: lane 1 of a fan-out round
+
+---
+ gemm_decode.py | 15 ++++++++++-----
+ 1 file changed, 10 insertions(+), 5 deletions(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 9298cbf..5c6111c 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -73,9 +73,6 @@ def _rows(ms, cfg):
+ # Per-(N, K) and per-M dispatch rows; any (N, K, M) not listed takes aiter's tuned JSON row.
+ _ROWS = {
+     (5120, 2304): {  # down
+-        **_rows((6, 12), _plain(16, 64, 256, 3, 4, 3)),
+-        **_rows((18, 24, 30), _plain(32, 32, 512, 1, 4, 3)),
+-        **_rows((72, 84, 96), _plain(32, 32, 512, 1, 4, 2)),
+         **_rows((108, 120), _plain(128, 32, 256, 1, 8, 3)),
+     },
+     (32768, 1280): {  # wq_b
+@@ -118,8 +115,12 @@ def _cfg(M, N, K):
+ _RING = (64, 32, 128, 5, 4, 1, 16, True, 0)
+ _RING_ROWS = {
+     (5120, 2304): {  # down: paired activation scales on most rows, uniform weight scales on the 32-wide panels
+-        72: (64, 64, 128, 6, 4, 1, 16, True, 0),
+-        **_rows((84, 96), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 0, 1)),
++        # M <= 60: 16- or 32-row blocks of 32-wide panels (160-640 workgroups) with half to two thirds of the
++        # 18 K steps in flight per workgroup.
++        **_rows((6, 12), (16, 32, 128, 12, 1, 2, 16, True, 0, 0, 1, 1)),
++        **_rows((18, 24, 30), (16, 32, 128, 9, 1, 2, 16, True, 0, 0, 1, 1)),
++        **_rows((36, 42, 48, 60), (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1)),
++        **_rows((72, 84, 96), (32, 64, 128, 9, 2, 2, 16, True, 0, 0, 1, 1)),
+         **_rows((108, 120), (64, 32, 128, 5, 4, 1, 16, True, 0, 0, 1, 1)),
+         132: (64, 64, 128, 6, 4, 1, 16, True, 0),
+         **_rows((144, 156), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 0, 1)),
+@@ -127,8 +128,12 @@ _RING_ROWS = {
+         240: (64, 64, 128, 4, 4, 1, 16, True, 0, 0, 0, 1),
+     },
+     (4608, 5120): {  # gate_up: three 64-row M-blocks x 72 N-blocks, every M-block of a panel on one XCD
++        **_rows((6, 24), (16, 32, 128, 12, 1, 2, 16, True, 0, 0, 1, 1)),
+         **_rows((132, 144, 156, 168), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 1, 1)),
+     },
++    (1792, 5120): {  # wqkv_a: 16-row blocks of 16-wide panels, 16 of the 40 K steps in flight per workgroup
++        **_rows((6, 18, 24), (16, 16, 128, 16, 1, 1, 16, True, 0, 0, 0, 1)),
++    },
+     (5120, 8192): {  # wo_b: three 64-row M-blocks x 80 N-blocks, uniform weight and paired activation scales
+         **_rows((132, 144, 156, 168), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 1, 1)),
+     },
+-- 
+2.43.0
+

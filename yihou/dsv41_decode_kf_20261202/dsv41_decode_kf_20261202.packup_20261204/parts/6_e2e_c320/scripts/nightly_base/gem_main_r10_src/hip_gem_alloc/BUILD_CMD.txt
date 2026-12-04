@@ -1,0 +1,1 @@
+gcc -O2 -Wall -shared -fPIC -D__HIP_PLATFORM_AMD__ -I/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/include /gem/src/hip_gem_alloc.c -o /tmp/libhip_gem_alloc.so -libverbs -lpthread -ldl

@@ -1,0 +1,39 @@
+From e21fba9c5cbd3130e32774c2ff2b1dc77edb2662 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:43:07 +0000
+Subject: [PATCH 07/12] iter-14: lane 3 of a fan-out round
+
+---
+ aiter/fused_moe.py | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index 6699c84..65128b0 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -3514,6 +3514,13 @@ def _stage2_scratch(slot, shape, dtype, device):
+ _DSV41_G2_SPART_XCD = 808
+ 
+ 
++# Same stage 2, bm64 rows: K tile 256 instead of the tuned 128 (half the serial K steps,
++# twice the w2 bytes per issue). Raced on interleaved pairs under graph replay on cold
++# weights: R672 -3.8/-4.7 us, R720 -2.1/-3.5, R960 -4.0/-1.7; it lost at R528-R624 and R768,
++# and BN 128 lost at R720, so only these rows switch.
++_DSV41_G2_BK256_ROWS = frozenset((672, 720, 960))
++
++
+ def _dsv41_g2_xcd_chunked(token_num):
+     return 168 <= token_num <= 768 and token_num != 528
+ 
+@@ -3569,6 +3576,8 @@ def _flydsl_v2_stage2_wrapper(
+     if (model_dim, inter_dim) == (5120, 2304) and _dsv41_g2_xcd_chunked(token_num):
+         cfg = dict(cfg)
+         cfg["spart"] = _DSV41_G2_SPART_XCD
++    if (model_dim, inter_dim) == (5120, 2304) and token_num in _DSV41_G2_BK256_ROWS:
++        bk = 256
+     model_dim_runtime = out.shape[1]
+     if epilog == "scatter" and not is_mxfp4_moe_scatter_supported(
+         model_dim_runtime, topk
+-- 
+2.43.0
+

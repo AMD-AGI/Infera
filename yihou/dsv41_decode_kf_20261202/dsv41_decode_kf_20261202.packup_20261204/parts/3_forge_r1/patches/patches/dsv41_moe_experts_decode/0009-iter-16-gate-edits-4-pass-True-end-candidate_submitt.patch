@@ -1,0 +1,40 @@
+From 1ec608eb265c91961a2616b17ccdf9d620a3467d Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 12:09:11 +0000
+Subject: [PATCH 09/12] iter-16: [gate edits=4 pass=True
+ end=candidate_submitted turns=56 mean_case_speed
+
+---
+ aiter/fused_moe.py | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index 5c8b2a6..1c5e4bc 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -3533,6 +3533,13 @@ _DSV41_G2_SPART_XCD = 808
+ # and BN 128 lost at R720, so only these rows switch.
+ _DSV41_G2_BK256_ROWS = frozenset((672, 720, 960))
+ 
++# Same stage 2, bm32 rows: N tile 128 instead of the tuned 256 (twice the live workgroups
++# over the touched experts' w2). Raced on interleaved pairs under graph replay on cold
++# weights: R120 -2.1 us, R144 -2.2 us, R240 -1.4 us, every pair the same sign; R288 about
++# -1 us on the median of 8 pairs; it tied at R48-R96 and R168, and lost at R192 and
++# R336-R480, so only these rows switch.
++_DSV41_G2_BN128_ROWS = frozenset((120, 144, 240, 288))
++
+ 
+ def _dsv41_g2_xcd_chunked(token_num):
+     return 168 <= token_num <= 768 and token_num != 528
+@@ -3591,6 +3598,8 @@ def _flydsl_v2_stage2_wrapper(
+         cfg["spart"] = _DSV41_G2_SPART_XCD
+     if (model_dim, inter_dim) == (5120, 2304) and token_num in _DSV41_G2_BK256_ROWS:
+         bk = 256
++    if (model_dim, inter_dim) == (5120, 2304) and token_num in _DSV41_G2_BN128_ROWS:
++        bn = 128
+     model_dim_runtime = out.shape[1]
+     if epilog == "scatter" and not is_mxfp4_moe_scatter_supported(
+         model_dim_runtime, topk
+-- 
+2.43.0
+

@@ -1,0 +1,1 @@
+2026-12-03T06:34:42Z ANCHOR_FAIL (anchor dsv41_mhc_boundary_decode: FAIL gate 28.40 dB (worst incumbent SNR 31.40); S: gm 0.8193 n=14 M: gm 0.8774 n=7; far cases [])

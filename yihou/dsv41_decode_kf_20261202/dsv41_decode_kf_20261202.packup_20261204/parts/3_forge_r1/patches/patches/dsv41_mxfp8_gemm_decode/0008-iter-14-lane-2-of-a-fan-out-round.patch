@@ -1,0 +1,114 @@
+From 1a856506b58a623cd82f6da2f84fa6b5b3b08dff Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:58:42 +0000
+Subject: [PATCH 8/9] iter-14: lane 2 of a fan-out round
+
+---
+ .../gemm/basic/gemm_afp8wfp8.py               | 28 ++++++++++++++-----
+ aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py  |  5 ++--
+ gemm_decode.py                                | 14 ++++++----
+ 3 files changed, 33 insertions(+), 14 deletions(-)
+
+diff --git a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+index 097c8fe..a8b56a5 100644
+--- a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+@@ -905,6 +905,7 @@ def _gemm_afp8wfp8_ragged_ring_kernel(
+     WARPS_N: gl.constexpr,
+     B_CG: gl.constexpr,
+     T_VEC: gl.constexpr,
++    EPI: gl.constexpr = 0,
+ ):
+     STEPS: gl.constexpr = K // BK
+     KG: gl.constexpr = K // 32
+@@ -1015,10 +1016,23 @@ def _gemm_afp8wfp8_ragged_ring_kernel(
+         acc = gl.amd.cdna4.mfma_scaled(a, sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
+         acc_t = gl.amd.cdna4.mfma_scaled(at, st_t[s], "e4m3", b, sb_t[s], "e4m3", acc_t)
+ 
+-    on = pid_n * BN + gl.arange(0, BN, gl.SliceLayout(0, mma))
+-    om = row0 + gl.arange(0, BM, gl.SliceLayout(1, mma))
+-    gl.store(c_ptr + om[:, None] * N + on[None, :], acc.to(c_ptr.dtype.element_ty),
+-             mask=(om[:, None] < M) & (on[None, :] < N))
+-    omt = row0 + BM + gl.arange(0, BM_T, gl.SliceLayout(1, mma))
+-    gl.store(c_ptr + omt[:, None] * N + on[None, :], acc_t.to(c_ptr.dtype.element_ty),
+-             mask=(omt[:, None] < M) & (on[None, :] < N))
++    if EPI == 1:
++        # Round to bf16 first, then exchange through LDS so each lane stores 16 contiguous bytes.
++        out_l: gl.constexpr = gl.BlockedLayout([1, 8], [64 // (BN // 8), BN // 8], [NW, 1], [1, 0])
++        ce = acc.to(c_ptr.dtype.element_ty)
++        ce = gl.convert_layout(ce, out_l)
++        on = pid_n * BN + gl.arange(0, BN, gl.SliceLayout(0, out_l))
++        om = row0 + gl.arange(0, BM, gl.SliceLayout(1, out_l))
++        gl.store(c_ptr + om[:, None] * N + on[None, :], ce, mask=(om[:, None] < M) & (on[None, :] < N))
++        cet = acc_t.to(c_ptr.dtype.element_ty)
++        cet = gl.convert_layout(cet, out_l)
++        omt = row0 + BM + gl.arange(0, BM_T, gl.SliceLayout(1, out_l))
++        gl.store(c_ptr + omt[:, None] * N + on[None, :], cet, mask=(omt[:, None] < M) & (on[None, :] < N))
++    else:
++        on = pid_n * BN + gl.arange(0, BN, gl.SliceLayout(0, mma))
++        om = row0 + gl.arange(0, BM, gl.SliceLayout(1, mma))
++        gl.store(c_ptr + om[:, None] * N + on[None, :], acc.to(c_ptr.dtype.element_ty),
++                 mask=(om[:, None] < M) & (on[None, :] < N))
++        omt = row0 + BM + gl.arange(0, BM_T, gl.SliceLayout(1, mma))
++        gl.store(c_ptr + omt[:, None] * N + on[None, :], acc_t.to(c_ptr.dtype.element_ty),
++                 mask=(omt[:, None] < M) & (on[None, :] < N))
+diff --git a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+index e242599..b5c69c5 100644
+--- a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+@@ -680,7 +680,8 @@ def gemm_afp8wfp8_ragged_ring(
+         _gemm_afp8wfp8_ragged_ring_kernel,
+     )
+ 
+-    BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, WPE = config
++    BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, WPE = config[:10]
++    EPI = config[10] if len(config) > 10 else 0
+     M, K = x.shape
+     N = w.shape[0]
+     assert x.is_contiguous() and w.is_contiguous() and w.shape[1] == K
+@@ -691,7 +692,7 @@ def gemm_afp8wfp8_ragged_ring(
+     grid = (triton.cdiv(M, BM + BMT) * (N // BN),)
+     _gemm_afp8wfp8_ragged_ring_kernel[grid](
+         x, w, y, x_scales.view(torch.uint8), w_scales.view(torch.uint8), M,
+-        N, K, BM, BMT, BN, BK, NBUF, WM, WN, CG, TV,
++        N, K, BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, EPI,
+         num_warps=WM * WN, waves_per_eu=WPE,
+     )
+     return y
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 3d98d3a..8a60af3 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -7,8 +7,9 @@ this checkout: aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py (host) and
+ aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py (kernel). Editable: this file and those two files.
+ Listed split-1 shapes run the Gluon async-copy ring kernel (_gemm_afp8wfp8_ring_kernel, same files): every scale
+ loaded before the tile copies, an NBUF-slot LDS ring of direct-to-LDS copies, one commit group per 128-K step.
+-Listed wq_b row counts between 128 and 192 run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a 128-row
+-main block plus a 32- or 64-row tail per workgroup, both MFMA chains fed by one B fragment per step.
++Listed wq_b row counts between 120 and 240 run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a main
++block plus a tail block of rows per workgroup, both MFMA chains fed by one B fragment per step, with the bf16
++output exchanged through LDS into 16-byte-per-lane stores.
+ Contract: same inputs, bf16 output of the dequantized product; dispatch by shape belongs here.
+ """
+ import importlib
+@@ -131,11 +132,14 @@ def _ring_cfg(M, N, K):
+ 
+ # Ragged-M buckets served by the ragged ring kernel: one workgroup per 128-wide N panel covers a
+ # 128-row main block plus a BM_T-row tail, sharing each B dot fragment (no padding to 256 rows).
+-# (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu).
++# (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu, EPI); EPI 1 rounds the accumulators
++# to bf16 and exchanges them through LDS so every lane stores 16 contiguous output bytes.
+ _RAGGED_ROWS = {
+     (32768, 1280): {  # wq_b
+-        **_rows((132, 144, 156), (128, 32, 128, 128, 3, 4, 1, 1, 16, 0)),
+-        **_rows((168, 180, 192), (128, 64, 128, 128, 3, 4, 1, 1, 16, 0)),
++        120: (64, 64, 128, 128, 4, 4, 1, 1, 16, 0, 1),
++        **_rows((132, 144, 156), (128, 32, 128, 128, 3, 4, 1, 1, 16, 0, 1)),
++        **_rows((168, 180, 192), (128, 64, 128, 128, 3, 4, 1, 1, 16, 0, 1)),
++        240: (128, 128, 128, 128, 3, 4, 1, 1, 16, 0, 1),
+     },
+ }
+ 
+-- 
+2.43.0
+

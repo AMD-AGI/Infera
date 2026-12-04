@@ -1,0 +1,53 @@
+{
+ "op": "dsv41_indexer_decode",
+ "verdict": "PASS-UNANCHORED",
+ "incumbent_worst_snr_db": 200.0,
+ "gate_db": 20.0,
+ "ceiling_db": 20.0,
+ "tolerance": 0.1,
+ "bins": {
+  "note": {
+   "n": 0,
+   "geomean_ratio": null,
+   "pass": true
+  }
+ },
+ "max_run_spread": 0.1101,
+ "spread_over_2pct": [
+  "idx_page8_R120_L8450_0",
+  "idx_plain_R24_L153621_0",
+  "idx_plain_R6_L4270_0",
+  "idx_source_R240_L8198_0"
+ ],
+ "cases": [],
+ "unanchored_cases": [
+  "idx_page8_R120_L131138_0",
+  "idx_page8_R120_L8450_0",
+  "idx_page8_R144_L131078_0",
+  "idx_page8_R144_L8402_0",
+  "idx_page8_R240_L8198_0",
+  "idx_page8_R24_L307242_0",
+  "idx_page8_R6_L131366_0",
+  "idx_page8_R6_L307278_0",
+  "idx_page8_R6_L8540_0",
+  "idx_plain_R120_L4225_0",
+  "idx_plain_R120_L65569_0",
+  "idx_plain_R144_L4201_0",
+  "idx_plain_R144_L65539_0",
+  "idx_plain_R240_L4099_0",
+  "idx_plain_R24_L153621_0",
+  "idx_plain_R6_L153639_0",
+  "idx_plain_R6_L4270_0",
+  "idx_plain_R6_L65683_0",
+  "idx_source_R120_L131138_0",
+  "idx_source_R120_L8450_0",
+  "idx_source_R144_L131078_0",
+  "idx_source_R144_L8402_0",
+  "idx_source_R240_L8198_0",
+  "idx_source_R24_L307242_0",
+  "idx_source_R6_L131366_0",
+  "idx_source_R6_L307278_0",
+  "idx_source_R6_L8540_0"
+ ],
+ "time": "2026-12-03T08:37:02Z"
+}

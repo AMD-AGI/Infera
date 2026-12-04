@@ -1,0 +1,261 @@
+From d5cee1ba38f8a752965bda268778b08a90c294a2 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 11:40:21 +0000
+Subject: [PATCH 08/12] iter-9: lane 1 of a fan-out round
+
+---
+ .../gfx950/attention/sparse_mla.py            | 139 +++++++++++++++++-
+ .../ops/triton/attention/pa_decode_sparse.py  |   7 +
+ sparse_mla_decode.py                          |  13 +-
+ 3 files changed, 150 insertions(+), 9 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index b21e615..644f135 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -2195,6 +2195,87 @@ def _xcd_work(GRID_ORDER: gl.constexpr, NUM_XCDS: gl.constexpr, SPLIT_K: gl.cons
+     return q, s, h
+ 
+ 
++@gluon.jit
++def _fold_merge_share(
++    j,
++    pm_row,
++    pl_row,
++    pa_row,
++    attn_sink_ptr,
++    o_row,
++    h_off,
++    out_stride1: gl.constexpr,
++    pm_stride_s: gl.constexpr,
++    pa_stride_s: gl.constexpr,
++    pa_stride_h: gl.constexpr,
++    num_heads: gl.constexpr,
++    HAS_SINK: gl.constexpr,
++    HEAD_SIZE: gl.constexpr,
++    BLOCK_M: gl.constexpr,
++    FOLD_SPLITS: gl.constexpr,
++    FOLD_NU: gl.constexpr,
++):
++    """Merge share j of a (row, head block): the 16-byte output units
++    [j*U/S, (j+1)*U/S) of U = BLOCK_M * HEAD_SIZE / 8, unit u = head h_off + u // (HEAD_SIZE/8),
++    columns 8 * (u % (HEAD_SIZE/8)) onwards. Every load is issued before the math."""
++    NUM_WARPS: gl.constexpr = gl.num_warps()
++    RCP_LN2: gl.constexpr = 1.4426950408889634
++    CPU: gl.constexpr = HEAD_SIZE // 8
++    U: gl.constexpr = BLOCK_M * CPU
++    MERGE_L: gl.constexpr = gl.BlockedLayout([1, 8], [64, 1], [NUM_WARPS, 1], [1, 0])
++    row_l: gl.constexpr = gl.SliceLayout(1, MERGE_L)
++    lo = (j * U) // FOLD_SPLITS
++    hi = ((j + 1) * U) // FOLD_SPLITS
++    u = lo + gl.arange(0, FOLD_NU, layout=row_l)
++    h = h_off + u // CPU
++    hmask = (u < hi) & (h < num_heads)
++    col = (u % CPU) * 8
++    offs8 = gl.arange(0, 8, layout=gl.SliceLayout(0, MERGE_L))
++    a_base = h[:, None] * pa_stride_h + col[:, None] + offs8[None, :]
++    m_fin = gl.full([FOLD_NU], float("-inf"), gl.float32, layout=row_l)
++    for s in gl.static_range(FOLD_SPLITS):
++        m_s = gl.amd.cdna4.buffer_load(
++            ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++            other=float("-inf"), cache=".cv",
++        )
++        m_fin = gl.maximum(m_fin, m_s)
++    if HAS_SINK:
++        sink = (
++            gl.amd.cdna4.buffer_load(
++                ptr=attn_sink_ptr, offsets=h, mask=hmask, other=float("-inf")
++            ).to(gl.float32)
++            * RCP_LN2
++        )
++        m_fin = gl.maximum(m_fin, sink)
++    l_fin = gl.zeros([FOLD_NU], gl.float32, layout=row_l)
++    acc = gl.zeros([FOLD_NU, 8], gl.float32, layout=MERGE_L)
++    for s in gl.static_range(FOLD_SPLITS):
++        m_s = gl.amd.cdna4.buffer_load(
++            ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++            other=float("-inf"), cache=".cv",
++        )
++        l_s = gl.amd.cdna4.buffer_load(
++            ptr=pl_row, offsets=h + s * pm_stride_s, mask=hmask,
++            other=0.0, cache=".cv",
++        )
++        tile = gl.amd.cdna4.buffer_load(
++            ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++            mask=hmask[:, None], other=0.0, cache=".cv",
++        )
++        # An unused split keeps m = -inf and an unwritten part_acc: add 0.
++        used = m_s > float("-inf")
++        w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
++        l_fin = l_fin + w * l_s
++        acc = acc + gl.where(used[:, None], w[:, None] * tile.to(gl.float32), 0.0)
++    if HAS_SINK:
++        l_fin = l_fin + gl.exp2(sink - m_fin)
++    o = acc * gl.where(l_fin > 0.0, 1.0 / l_fin, 0.0)[:, None]
++    o_off = (h[:, None] * out_stride1 + col[:, None] + offs8[None, :]).to(gl.int32)
++    gl.amd.cdna4.buffer_store(
++        o.to(o_row.dtype.element_ty), ptr=o_row, offsets=o_off, mask=hmask[:, None],
++    )
++
++
+ @gluon.jit
+ def _fold_merge(
+     cnt_ptr,
+@@ -2219,11 +2300,15 @@ def _fold_merge(
+     BLOCK_M: gl.constexpr,
+     FOLD_SPLITS: gl.constexpr,
+     FOLD_HC: gl.constexpr,
++    split_id,
++    FOLD_NU: gl.constexpr,
++    FOLD_POLL: gl.constexpr,
+ ):
+     """Split-KV combine folded into the attention launch: every split program of a
+     (row, head block) counts in on its own counter line once its write-through
+     partials have landed; the last to arrive merges all FOLD_SPLITS partials in
+-    split order (so the result does not depend on who merged) and resets the line."""
++    split order (so the result does not depend on who merged) and resets the line.
++    FOLD_NU > 0 distributes the merge instead (bounded wait, see below)."""
+     NUM_WARPS: gl.constexpr = gl.num_warps()
+     RCP_LN2: gl.constexpr = 1.4426950408889634
+     # Every wave's partial stores complete (s_waitcnt covers only its own wave),
+@@ -2236,7 +2321,47 @@ def _fold_merge(
+     )
+     gl.barrier()
+     ticket = gl.atomic_add(cnt_ptr + slot, 1, sem="relaxed", scope="gpu")
+-    if ticket == FOLD_SPLITS - 1:
++    if FOLD_NU > 0:
++        # Arrival word: bits 0-7 count the splits that published, bit 8 + s marks
++        # split s's share abandoned. The split that completes the count resets the
++        # word and merges its own share plus every abandoned one; the others wait,
++        # bounded, for the count (or the reset: their own +1 keeps the word nonzero
++        # until then) and merge their own share, or on timeout hand it over with a
++        # compare-swap. Each share is merged once by the same code in split order,
++        # so the output does not depend on who merged it.
++        own = 1 << split_id
++        if (ticket & 255) == FOLD_SPLITS - 1:
++            gl.atomic_xchg(cnt_ptr + slot, 0, sem="relaxed", scope="gpu")
++            todo = own | ((ticket >> 8) & ((1 << FOLD_SPLITS) - 1))
++        else:
++            todo = own
++            state = 0
++            it = 0
++            while state == 0:
++                w = gl.atomic_add(cnt_ptr + slot, 0, sem="relaxed", scope="gpu")
++                if ((w & 255) == FOLD_SPLITS) | (w == 0):
++                    state = 1
++                else:
++                    it += 1
++                    if it >= FOLD_POLL:
++                        prev = gl.atomic_cas(
++                            cnt_ptr + slot, w, w | (own << 8), sem="relaxed", scope="gpu"
++                        )
++                        if prev == w:
++                            state = 2
++            if state == 2:
++                todo = 0
++        q64 = query_idx.to(gl.int64)
++        for j in range(FOLD_SPLITS):
++            if ((todo >> j) & 1) != 0:
++                _fold_merge_share(
++                    j, part_m_ptr + q64 * pm_stride0, part_l_ptr + q64 * pm_stride0,
++                    part_acc_ptr + q64 * pa_stride0, attn_sink_ptr,
++                    out_ptr + q64 * out_stride0, h_off, out_stride1, pm_stride_s,
++                    pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE, BLOCK_M,
++                    FOLD_SPLITS, FOLD_NU,
++                )
++    elif ticket == FOLD_SPLITS - 1:
+         gl.atomic_xchg(cnt_ptr + slot, 0, sem="relaxed", scope="gpu")
+         MERGE_L: gl.constexpr = gl.BlockedLayout([1, 8], [1, 64], [NUM_WARPS, 1], [1, 0])
+         row_l: gl.constexpr = gl.SliceLayout(1, MERGE_L)
+@@ -2428,6 +2553,12 @@ def _sparse_mla(
+     FOLD: gl.constexpr = False,
+     FOLD_SPLITS: gl.constexpr = 1,
+     FOLD_HC: gl.constexpr = 16,
++    # FOLD_NU > 0: every split merges its own 1/FOLD_SPLITS of the head block's
++    # 16-byte output units (FOLD_NU = that count padded to a power of two) after a
++    # bounded wait on an arrival word (see _fold_merge_dist); 0 keeps the last to
++    # arrive merging everything.
++    FOLD_NU: gl.constexpr = 0,
++    FOLD_POLL: gl.constexpr = 4096,
+ ):
+     """One program = (query, split, head-block). Two-loop: main (SWA) then
+     extra (top-k). Without SPLIT_K it writes the output directly; otherwise it
+@@ -2777,7 +2908,7 @@ def _sparse_mla(
+                     part_m_ptr, part_l_ptr, part_acc_ptr, attn_sink_ptr, out_ptr,
+                     query_idx, h_off, out_stride0, out_stride1, pm_stride0, pm_stride_s,
+                     pa_stride0, pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE,
+-                    BLOCK_M, FOLD_SPLITS, FOLD_HC,
++                    BLOCK_M, FOLD_SPLITS, FOLD_HC, split_id, FOLD_NU, FOLD_POLL,
+                 )
+             return
+     elif SPLIT_K:
+@@ -2998,7 +3129,7 @@ def _sparse_mla(
+                 part_m_ptr, part_l_ptr, part_acc_ptr, attn_sink_ptr, out_ptr,
+                 query_idx, h_off, out_stride0, out_stride1, pm_stride0, pm_stride_s,
+                 pa_stride0, pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE,
+-                BLOCK_M, FOLD_SPLITS, FOLD_HC,
++                BLOCK_M, FOLD_SPLITS, FOLD_HC, split_id, FOLD_NU, FOLD_POLL,
+             )
+ 
+ 
+diff --git a/aiter/ops/triton/attention/pa_decode_sparse.py b/aiter/ops/triton/attention/pa_decode_sparse.py
+index cb0ebf4..127bfc5 100644
+--- a/aiter/ops/triton/attention/pa_decode_sparse.py
++++ b/aiter/ops/triton/attention/pa_decode_sparse.py
+@@ -706,6 +706,10 @@ def _staged_block_m(num_heads, num_queries, num_splits, row_tiles):
+ # Heads per merge chunk in the folded combine (8 and 16 timed level at 6 rows).
+ _FOLD_HC = 16
+ _FOLD_CNT = {}
++# Grids up to this many programs merge distributed (every split waits, bounded,
++# for its partners and merges its own share): only while the whole grid is
++# resident at once does a wait end before its bound.
++_FOLD_DIST_MAX_PROGRAMS = 256
+ 
+ 
+ def _fold_counters(form, size, device):
+@@ -1077,6 +1081,9 @@ def _pa_decode_sparse_gfx950_gluon(
+             FOLD_HC=min(BLOCK_M, _FOLD_HC),
+             PART_STORE_CACHE=".wt",
+         )
++        if num_queries * grid_splits * heads_blocks <= _FOLD_DIST_MAX_PROGRAMS:
++            units = -(-(BLOCK_M * head_dim // 8) // num_splits)
++            fold_kw["FOLD_NU"] = 1 << (units - 1).bit_length()
+     grid = (num_queries, grid_splits, heads_blocks)
+     _sparse_mla_gfx950[grid](
+         q,
+diff --git a/sparse_mla_decode.py b/sparse_mla_decode.py
+index 7e46f65..40aac3e 100644
+--- a/sparse_mla_decode.py
++++ b/sparse_mla_decode.py
+@@ -56,20 +56,23 @@ _INDPTR = {}
+ # the SWA tiles gets the short run) instead of its lowest. Raced per row count on the driver (not a formula: the grid's last-round fill and
+ # the tiles per split are discontinuous in T); rows not listed keep aiter's heuristic + sglang combine.
+ # fold: the aiter combine runs inside the attention launch (the last split program of a row and head block to
+-# arrive merges, in split order) instead of a second launch; at 6 rows its serial tail cost more than the launch.
++# arrive merges, in split order) instead of a second launch; grids of at most 256 programs merge distributed
++# (every split merges its own share after a bounded wait, see pa_decode_sparse._FOLD_DIST_MAX_PROGRAMS).
+ _SPLIT_PLAN = {
+-    6: (10, "aiter", None, False, False),
++    6: (10, "aiter", None, False, True),
+     12: (5, "aiter", None, False, True),
+-    18: (4, "aiter", 16, False, True),
+-    24: (4, "aiter", 16, False, True),
++    18: (5, "aiter", 32, False, True),
++    24: (5, "aiter", 32, False, True),
+     30: (4, "aiter", 16, False, True),
+     36: (3, "aiter", None, True, True),
+     42: (3, "aiter", None, True, True),
+-    48: (2, "aiter", None, False, True),
++    48: (5, "aiter", 64, False, True),
+     60: (2, "aiter", None, False, True),
+     72: (3, "aiter", 64, True, True),
+     84: (3, "aiter", 64, True, True),
+     96: (2, "aiter", 64, False, True),
++    108: (2, "aiter", 64, False, True),
++    120: (2, "aiter", 64, False, True),
+ }
+ 
+ 
+-- 
+2.43.0
+

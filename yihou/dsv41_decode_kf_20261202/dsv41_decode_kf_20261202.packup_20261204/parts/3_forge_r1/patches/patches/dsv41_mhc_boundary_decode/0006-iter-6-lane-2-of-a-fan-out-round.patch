@@ -1,0 +1,177 @@
+From bcf6d6246e03f53fdc5c194bfe1fec36b085f58b Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 08:18:03 +0000
+Subject: [PATCH 06/19] iter-6: lane 2 of a fan-out round
+
+---
+ mhc_decode.py                                 |   3 +-
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 125 ++++++++++++++++++
+ 2 files changed, 127 insertions(+), 1 deletion(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index dc2d8b8..3423b4e 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -6,7 +6,8 @@ entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weight)
+ y [M,5120] bf16, pre [M,4] f32, post [M,4] f32, comb [M,4,4] f32, x_fp8 [M,5120] e4m3, x_scale [M,160] ue8m0 bytes,
+ norm [M,5120] bf16); x [M,5120] bf16, residual [M,4,5120] bf16, post [M,4] f32, comb [M,4,4] f32, pre_prev [M,4] f32,
+ hc_fn [24,20480] f32, hc_scale [3], hc_base [24] f32, norm_weight [5120] bf16; hc_mult 4, sinkhorn 20 iters,
+-rms_eps 1e-20, hc_eps 1e-6, norm eps 1e-20. Two launches: _hc_boundary_partial_kernel (residual_out, y, the
++rms_eps 1e-20, hc_eps 1e-6, norm eps 1e-20. Two launches: _hc_boundary_partial_kernel (a 4-wave Gluon kernel, one
++copy per wave, while its grid fits one dispatch round; residual_out, y, the
+ [80 slices, M, 24] partials and the [80, M] slice sums of bf16(y)^2) and _k2_kernel (one program per row for the
+ reduce + sinkhorn, then norm + MXFP8 tiles whose rstd comes from the slice sums, so y is read once). Editable: this
+ file and, in this checkout, sglang/kernels/ops/layernorm/mhc_boundary_hip.py and
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index ca43060..3415d00 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -7,6 +7,8 @@ from typing import Optional, Tuple, Union
+ import torch
+ import triton
+ import triton.language as tl
++from triton.experimental import gluon
++from triton.experimental.gluon import language as gl
+ 
+ from sglang.kernels.jit.utils import cache_once, load_jit
+ from sglang.kernels.ops.layernorm.rmsnorm_fake_quant_amd_gfx95 import (
+@@ -650,6 +652,114 @@ def _hc_boundary_partial_kernel(
+             tl.store(ysq_ptr + pid_t * M + offs_m, tl.sum(yf * yf, axis=1), mask=mask_m)
+ 
+ 
++@gluon.jit
++def _hc_boundary_partial_kernel_gl(
++    x_ptr,
++    res_ptr,
++    post_in_ptr,
++    comb_in_ptr,
++    pre_prev_ptr,
++    w_ptr,
++    res_out_ptr,
++    y_ptr,
++    part_mix_ptr,
++    part_sq_ptr,
++    ysq_ptr,
++    M,
++    H,
++    x_stride_m,
++    res_stride_m,
++    w_stride_n,
++    HC: gl.constexpr,
++    MIX: gl.constexpr,
++    MIX_PAD: gl.constexpr,
++    BLOCK_M: gl.constexpr,
++    BLOCK_K: gl.constexpr,
++):
++    """Gluon, HAS_POST + HAS_COMBINE + ysq, 4 waves, grid (H // BLOCK_K, cdiv(M, BLOCK_M)): wave k owns hidden copy k.
++    Every [HC, BLOCK_M, BLOCK_K] tensor lives in the A-operand layout of a rank-3 bf16 [16, 16, 32] MFMA with
++    warps_per_cta [4, 1, 1], so res_out[k] = post[k]*x + sum_j comb[j,k]*res[j] (aiter::mhc_post's order) is
++    computed, stored and fed to the matrix core with no layout change; x / res are loaded by every wave (L1-served).
++    The mixing dot runs on split bf16 hc_fn terms (hi rtz + lo, chained on one accumulator). part_mix and y fold the
++    copy axis through one LDS exchange each (the copies land in a lane's registers, then gl.sum); part_sq and ysq
++    fold with gl.sum across the waves; every order is fixed."""
++    gl.static_assert(HC == 4)
++    mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,
++                                             warps_per_cta=[4, 1, 1])
++    a_l: gl.constexpr = gl.DotOperandLayout(0, mma, 8)
++    b_l: gl.constexpr = gl.DotOperandLayout(1, mma, 8)
++    a2: gl.constexpr = gl.SliceLayout(2, a_l)
++    a1: gl.constexpr = gl.SliceLayout(1, a_l)
++    pid_t = gl.program_id(0)
++    pid_m = gl.program_id(1)
++    # [HC, BLOCK_M, BLOCK_K] indices in a_l
++    c3 = gl.arange(0, HC, gl.SliceLayout(1, a2))[:, None][:, :, None]
++    rows = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(0, a2))
++    m3 = rows[None, :][:, :, None]
++    h3 = (pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, a1)))[None, :][:, None, :]
++    mm3 = m3 < M
++    m64 = m3.to(gl.int64)
++    # hc_fn: [HC, BLOCK_K, MIX_PAD] in the B-operand layout (8 consecutive hidden indices per lane)
++    b2: gl.constexpr = gl.SliceLayout(2, b_l)
++    b1: gl.constexpr = gl.SliceLayout(1, b_l)
++    wc = gl.arange(0, HC, gl.SliceLayout(1, b2))[:, None][:, :, None]
++    wh = (pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, b2)))[None, :][:, :, None]
++    wn = gl.arange(0, MIX_PAD, gl.SliceLayout(0, b1))[None, :][:, None, :]
++    w = gl.load(w_ptr + wn * w_stride_n + wc * H + wh, mask=wn < MIX, other=0.0)
++    xa = gl.load(x_ptr + m64 * x_stride_m + h3, mask=mm3, other=0.0).to(gl.float32)
++    r_off = m64 * res_stride_m + h3
++    r0 = gl.load(res_ptr + r_off + 0 * H, mask=mm3, other=0.0).to(gl.float32)
++    r1 = gl.load(res_ptr + r_off + 1 * H, mask=mm3, other=0.0).to(gl.float32)
++    r2 = gl.load(res_ptr + r_off + 2 * H, mask=mm3, other=0.0).to(gl.float32)
++    r3 = gl.load(res_ptr + r_off + 3 * H, mask=mm3, other=0.0).to(gl.float32)
++    # + 0.0 maps -0.0 to +0.0 as the Triton kernel's one-hot extraction does
++    pk = gl.load(post_in_ptr + m64 * HC + c3, mask=mm3, other=0.0) + 0.0
++    q0 = gl.load(comb_in_ptr + m64 * (HC * HC) + 0 * HC + c3, mask=mm3, other=0.0) + 0.0
++    q1 = gl.load(comb_in_ptr + m64 * (HC * HC) + 1 * HC + c3, mask=mm3, other=0.0) + 0.0
++    q2 = gl.load(comb_in_ptr + m64 * (HC * HC) + 2 * HC + c3, mask=mm3, other=0.0) + 0.0
++    q3 = gl.load(comb_in_ptr + m64 * (HC * HC) + 3 * HC + c3, mask=mm3, other=0.0) + 0.0
++    pp = gl.load(pre_prev_ptr + m64 * HC + c3, mask=mm3, other=0.0).to(gl.float32) + 0.0
++    v = xa * pk
++    v = v + r0 * q0
++    v = v + r1 * q1
++    v = v + r2 * q2
++    v = v + r3 * q3
++    vb = v.to(gl.bfloat16)
++    gl.store(res_out_ptr + m64 * (HC * H) + c3 * H + h3, vb, mask=mm3)
++    xt = vb.to(gl.float32)
++    w_hi = w.to(gl.bfloat16, fp_downcast_rounding="rtz")
++    w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)
++    acc = gl.amd.cdna4.mfma(vb, w_hi, gl.zeros([HC, BLOCK_M, MIX_PAD], gl.float32, mma))
++    acc = gl.amd.cdna4.mfma(vb, w_lo, acc)
++    # copy-axis folds through one LDS exchange each: the copy axis lands in a lane's registers
++    xs_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [2, 1, 0])
++    mx_l: gl.constexpr = gl.BlockedLayout([HC, 1, 2], [1, 16, 4], [1, 1, 4], [2, 1, 0])
++    acc_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, MIX_PAD], xs_l, acc)
++    mixv = gl.sum(acc_s.load(mx_l), axis=0)
++    om = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, mixv.type.layout))
++    on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))
++    gl.store(part_mix_ptr + (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,
++             mask=(om < M)[:, None] & (on < MIX)[None, :])
++    sq = gl.sum(gl.sum(xt * xt, axis=2), axis=0)
++    sm = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, sq.type.layout)
++    gl.store(part_sq_ptr + pid_t * M + sm, sq, mask=sm < M)
++    yx_l: gl.constexpr = gl.BlockedLayout([HC, 1, 4], [1, 16, 4], [1, 1, 4], [2, 1, 0])
++    t_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, BLOCK_K], xs_l, xt * pp)
++    y = gl.sum(t_s.load(yx_l), axis=0)
++    yb = y.to(gl.bfloat16)
++    ym = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, y.type.layout))
++    yh = pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, y.type.layout))
++    gl.store(y_ptr + ym.to(gl.int64)[:, None] * H + yh[None, :], yb, mask=(ym < M)[:, None])
++    yf = yb.to(gl.float32)
++    ys = gl.sum(yf * yf, axis=1)
++    gl.store(ysq_ptr + pid_t * M + ym, ys, mask=ym < M)
++
++
++_HC_BOUNDARY_GLUON = True
++_HC_BOUNDARY_GL_WARPS = 4
++_HC_BOUNDARY_GL_BLOCK_M = 16
++
++
+ @functools.cache
+ def _num_cus(dev: torch.device) -> int:
+     return torch.cuda.get_device_properties(dev).multi_processor_count
+@@ -745,6 +855,21 @@ def _hc_boundary_partials(
+         )
+         return part_mix, part_sq
+     mix_pad = max(16, triton.next_power_of_2(mix))
++    # The 4-wave Gluon kernel while its grid fits one dispatch round (one CTA per CU: M <= 48 on 256 CUs); past it
++    # co-resident CTAs repeat its per-wave x / residual loads and LDS reductions, and the Triton kernel is faster
++    # (MI355X: Gluon -0.3..-1.1 us at M6-48, +1.3..+6.9 us at M60-240). A row's part_mix / part_sq / ysq bits
++    # therefore depend on which side of this bound M falls (each side deterministic).
++    gl_bm = _HC_BOUNDARY_GL_BLOCK_M
++    if (_HC_BOUNDARY_GLUON and has_post and has_combine and ysq is not None and hc_mult == 4
++            and triton.cdiv(m, gl_bm) * num_slices <= _num_cus(dev)):
++        bm = gl_bm
++        _hc_boundary_partial_kernel_gl[(num_slices, triton.cdiv(m, bm))](
++            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
++            m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
++            HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_M=bm, BLOCK_K=_HC_BOUNDARY_BLOCK_K,
++            num_warps=_HC_BOUNDARY_GL_WARPS, enable_fp_fusion=False,
++        )
++        return part_mix, part_sq
+     narrow = dict(
+         BLOCK_M=_HC_BOUNDARY_BLOCK_M,
+         num_warps=_HC_BOUNDARY_NUM_WARPS,
+-- 
+2.43.0
+

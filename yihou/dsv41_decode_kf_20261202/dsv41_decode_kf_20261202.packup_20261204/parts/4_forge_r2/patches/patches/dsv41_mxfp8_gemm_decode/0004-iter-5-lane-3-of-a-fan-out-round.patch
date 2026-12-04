@@ -1,0 +1,43 @@
+From 702fe56bc9be68a3e923e26ca73956fbc3d9ad93 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 16:44:14 +0000
+Subject: [PATCH 04/15] iter-5: lane 3 of a fan-out round
+
+---
+ gemm_decode.py | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index af8ca14..2da464c 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -82,6 +82,8 @@ _ROWS = {
+         6: _plain(16, 64, 256, 1, 4, 2),
+     },
+     (5120, 8192): {  # wo_b
++        6: _plain(16, 32, 512, 4, 4, 2, b_cache=".cg"),
++        **_rows((18, 24, 30), _plain(32, 32, 256, 3, 4, 3, b_cache=".cg")),
+         **_rows((72, 108), _plain(128, 64, 256, 3, 4, 3, b_cache=".cs")),
+         **_rows((84, 96), _plain(64, 128, 256, 3, 4, 3, b_cache=".cs")),
+         120: _plain(64, 128, 256, 3, 4, 3),
+@@ -89,13 +91,14 @@ _ROWS = {
+         240: _plain(128, 128, 256, 3, 4, 2),
+     },
+     (4608, 5120): {  # gate_up
++        12: _plain(32, 32, 256, 5, 4, 2, b_cache=".cg"),
+         **_rows((72, 84, 96), _plain(64, 64, 256, 3, 4, 2)),
+         **_rows((156, 168), _plain(64, 64, 512, 1, 4, 2, group_m=3)),
+     },
+     (1792, 5120): {  # wqkv_a
+-        **_rows((72, 108, 120), _plain(64, 32, 512, 2, 4, 3)),
+-        144: _plain(32, 64, 256, 3, 4, 3),
+-        **_rows((132, 156, 168, 180, 192), _plain(64, 32, 256, 3, 4, 2)),
++        **_rows((72, 84, 96, 108, 120), _plain(64, 32, 512, 2, 4, 3)),
++        **_rows((132, 144, 156), _plain(32, 64, 256, 3, 4, 3)),
++        **_rows((168, 180, 192), _plain(64, 32, 256, 3, 4, 2)),
+     },
+ }
+ 
+-- 
+2.43.0
+

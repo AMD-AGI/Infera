@@ -1,0 +1,31 @@
+From 27a3e5fe4c602eb8e2bead74f2cf01ec65bafab7 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 10:51:57 +0000
+Subject: [PATCH 13/19] iter-14: lane 1 of a fan-out round
+
+---
+ mhc_decode.py | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 593d4d7..e3772f8 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -201,8 +201,12 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+     xq = torch.empty((M, H), dtype=torch.float8_e4m3fn, device=dev)
+     xs = torch.empty((M, H // 32), dtype=torch.uint8, device=dev)
+     norm = torch.empty((M, H), dtype=residual.dtype, device=dev)
+-    # one dispatch round of [16, 64] tiles at small M, else [32, 128] tiles (fewer programs)
+-    bm, bh = (_NORM_BM, _NORM_BH) if triton.cdiv(M, _NORM_BM) * (H // _NORM_BH) <= 256 else (32, 128)
++    # [16, 64] tiles while the rows fit one 16-row block (M <= 16), else [16, 128] tiles: half the [slices, BM]
++    # ysq strip per lane of a 32-row tile at the same program count as [32, 64] (driver, graph replay, MI355X:
++    # 16x128 beat 32x128 by 0.3-0.6 us at M 60..240, 32x64 / 8x128 / 8x256 / 16x64 / 16x256 / 8x512 by 0-0.7 us;
++    # at M 6..16 16x64 beat 16x128 by up to 0.15 us)
++    bm = _NORM_BM
++    bh = _NORM_BH if M <= _NORM_BM else 2 * _NORM_BH
+     grid_m = triton.cdiv(M, bm)
+     sa, sb = _hb._hc_slice_blocks(_NUM_SLICES)
+     _k2_kernel[(M + grid_m * (H // bh),)](
+-- 
+2.43.0
+

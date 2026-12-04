@@ -1,0 +1,149 @@
+From 5ad5e7fe7701bc7f14641915d4c1ecbaef18bd7d Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 07:02:57 +0000
+Subject: [PATCH 01/12] iter-1: lane 1 of a fan-out round
+
+---
+ .../ops/triton/attention/pa_decode_sparse.py  | 25 +++++++++++++++---
+ sparse_mla_decode.py                          | 26 +++++++++++++++++--
+ 2 files changed, 46 insertions(+), 5 deletions(-)
+
+diff --git a/aiter/ops/triton/attention/pa_decode_sparse.py b/aiter/ops/triton/attention/pa_decode_sparse.py
+index 1208c79..6f1edd0 100644
+--- a/aiter/ops/triton/attention/pa_decode_sparse.py
++++ b/aiter/ops/triton/attention/pa_decode_sparse.py
+@@ -113,6 +113,7 @@ def pa_decode_sparse(
+     inv_rope_positions: torch.Tensor | None = None,
+     inv_rope_cos_sin_cache: torch.Tensor | None = None,
+     out_mxfp8: tuple[torch.Tensor, torch.Tensor] | None = None,
++    gfx950_block_m: int | None = None,
+ ) -> torch.Tensor:
+     """Sparse paged-decode attention with split-K + widened BLOCK_H.
+ 
+@@ -383,6 +384,7 @@ def pa_decode_sparse(
+                 inv_rope_positions=inv_rope_positions,
+                 inv_rope_cos_sin_cache=inv_rope_cos_sin_cache,
+                 out_mxfp8=out_mxfp8,
++                block_m=gfx950_block_m,
+             )
+ 
+     assert extra_cache is None and extra_indices is None and extra_indptr is None, (
+@@ -669,6 +671,15 @@ def _dsv4_block_m(num_heads, num_queries, num_splits, row_tiles, has_extra):
+     )
+     if num_heads == 64 and has_extra and num_splits == 1 and rows_fill:
+         return 64
++    # One row per CU, more than half the CUs: 64-head programs (one per row)
++    # read each key tile once for all heads, where 16/32 re-gather it per block.
++    if (
++        num_heads == 64
++        and has_extra
++        and num_splits == 1
++        and num_sms // 2 < num_queries <= num_sms
++    ):
++        return 64
+     tiles = row_tiles / num_splits
+     if tiles > 1 and _rounds_suit_32(num_heads, num_queries, num_splits, tiles):
+         return 32
+@@ -746,6 +757,7 @@ def _pa_decode_sparse_gfx950_gluon(
+     inv_rope_positions=None,
+     inv_rope_cos_sin_cache=None,
+     out_mxfp8=None,
++    block_m=None,
+ ):
+     """Merged gfx950 gluon DSv4 sparse-MLA decode driver. Format from cache.ndim:
+     3D [nb, block, 584] -> packed fp8_dsv4_mla (uint8: 448 NoPE fp8 e4m3 OCP +
+@@ -894,6 +906,10 @@ def _pa_decode_sparse_gfx950_gluon(
+             )
+         elif staged_bf16:
+             BLOCK_M = _staged_block_m(num_heads, num_queries, num_splits, row_tiles)
++    if block_m is not None:
++        # The caller's per-shape choice (16, 32 or 64 heads per program).
++        assert num_heads % block_m == 0 and block_m in (16, 32, 64)
++        BLOCK_M = block_m
+     if BLOCK_M > 16:
+         num_warps = 8
+     HEAD_ALIGNED = num_heads % BLOCK_M == 0
+@@ -921,7 +937,9 @@ def _pa_decode_sparse_gfx950_gluon(
+     # Q is read once per query without split-K, and re-read by every split
+     q_cache = ".cg" if num_splits == 1 else ""
+     # skip_reduce hands the partials to the caller, so only our own reduce pads.
+-    grid_splits = num_splits if skip_reduce else _launch_splits(num_splits)
++    # Our reduce pads its split tile to a power of two and masks the extra
++    # slots, so the grid launches exactly num_splits (keeps xcd_remap on).
++    grid_splits = num_splits
+ 
+     if num_splits > 1:
+         part_m = torch.empty(
+@@ -1078,7 +1096,7 @@ def _pa_decode_sparse_gfx950_gluon(
+         XCD_REMAP=xcd_remap,
+         # Gather a tile ahead only for fp8_dsv4_mla's 32-head programs below prefill
+         # size.
+-        DSV4_PREFETCH=packed_fp8 and BLOCK_M == 32 and not prefill,
++        DSV4_PREFETCH=packed_fp8 and not prefill and BLOCK_M == 32,
+         num_warps=num_warps,
+         waves_per_eu=waves_per_eu,
+         **prefill_kw,
+@@ -1117,7 +1135,8 @@ def _pa_decode_sparse_gfx950_gluon(
+         ROPE_DIM=ROPE_DIM,
+         **epilogue,
+         # A 2-split tile spans two warps; more warps would hold duplicate lanes.
+-        num_warps=min(4, grid_splits),
++        # (a power of two: the Gluon layout's warps must multiply to it).
++        num_warps=1 << (min(4, grid_splits).bit_length() - 1),
+         enable_fp_fusion=True,
+     )
+     return out
+diff --git a/sparse_mla_decode.py b/sparse_mla_decode.py
+index 29de234..d3842f8 100644
+--- a/sparse_mla_decode.py
++++ b/sparse_mla_decode.py
+@@ -4,7 +4,8 @@ attention sink, bf16 out [T, 1, 64, 512].
+ 
+ entry(q, k_cache, indices, attn_sink, softmax_scale, extra_k_cache, extra_indices_in_kvcache, topk_length,
+ extra_topk_length) mirrors SGLang hip_flash_mla.aiter_sparse_decode_fwd (inv_rope None, non-deterministic mode):
+-aiter pa_decode_sparse(skip_reduce=True) -> split-KV partials combined by _gfx_sparse_decode_reduce_kernel.
++aiter pa_decode_sparse: split-KV count, combine and heads per program chosen per row count from _SPLIT_PLAN
++(aiter's own bf16-partial reduce where listed; else skip_reduce=True -> _gfx_sparse_decode_reduce_kernel).
+ Kernels in this checkout (editable): aiter/ops/triton/attention/pa_decode_sparse.py (host dispatch: splits, BLOCK_M),
+ aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py (gluon kernel + reduce),
+ sglang/kernels/ops/attention/sparse_decode_reduce_hip.py (split combine). T = 6..240 decode verify rows.
+@@ -49,6 +50,22 @@ from sglang.kernels.ops.attention.sparse_decode_reduce_hip import gfx_sparse_spl
+ 
+ _INDPTR = {}
+ 
++# Query rows -> (KV splits, combine, heads per program): "aiter" merges bf16 partials in aiter's own
++# reduce launch, "sglang" hands fp32 partials to gfx_sparse_split_reduce; heads per program None keeps
++# aiter's heuristic. Raced per row count on the driver (not a formula: the grid's last-round fill and
++# the tiles per split are discontinuous in T); rows not listed keep aiter's heuristic + sglang combine.
++_SPLIT_PLAN = {
++    6: (8, "aiter", None),
++    12: (8, "aiter", None),
++    18: (4, "aiter", 16),
++    24: (4, "aiter", 16),
++    30: (4, "aiter", 16),
++    36: (3, "aiter", None),
++    42: (3, "aiter", None),
++    48: (2, "aiter", None),
++    60: (2, "aiter", None),
++}
++
+ 
+ def _uniform_indptr(n, width, device):
+     key = (n, width, device)
+@@ -75,7 +92,12 @@ def entry(q, k_cache, indices, attn_sink, softmax_scale, extra_k_cache, extra_in
+     )
+     if n >= 1024:
+         extra["kv_splits"] = 1
+-    out = pa_decode_sparse(q3, cache, idx, indptr, attn_sink, softmax_scale, skip_reduce=True, **extra)
++    plan = _SPLIT_PLAN.get(n) if h == 64 else None
++    skip_reduce = True
++    if plan is not None:
++        extra["kv_splits"], combine, extra["gfx950_block_m"] = plan
++        skip_reduce = combine != "aiter"
++    out = pa_decode_sparse(q3, cache, idx, indptr, attn_sink, softmax_scale, skip_reduce=skip_reduce, **extra)
+     if isinstance(out, tuple):
+         part_acc, part_m, part_l = out
+         out = gfx_sparse_split_reduce(part_acc, part_m, part_l, attn_sink, q.dtype, inv_rope=None)
+-- 
+2.43.0
+

@@ -1,0 +1,1 @@
+{"ops": ["mhc", "smla", "gemm"], "hits": {"gemm": 1464, "mhc_boundary": 444, "mhc_norm": 444, "smla_n48": 228}}

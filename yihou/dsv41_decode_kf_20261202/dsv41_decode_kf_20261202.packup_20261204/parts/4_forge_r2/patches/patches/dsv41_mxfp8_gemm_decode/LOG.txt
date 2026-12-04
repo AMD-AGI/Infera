@@ -1,0 +1,15 @@
+950c607 2026-12-03 22:01:53 +0000 iter-20: lane 3 of a fan-out round
+a2e19a0 2026-12-03 22:01:05 +0000 iter-19: lane 2 of a fan-out round
+4b8bcf3 2026-12-03 22:00:21 +0000 iter-18: lane 1 of a fan-out round
+2893918 2026-12-03 21:23:34 +0000 iter-17: lane 3 of a fan-out round
+5931cbf 2026-12-03 20:52:57 +0000 iter-16: lane 3 of a fan-out round
+dada034 2026-12-03 20:52:09 +0000 iter-15: lane 2 of a fan-out round
+812f667 2026-12-03 20:10:48 +0000 iter-13: [gate edits=0 pass=True end=candidate_submitted turns=47 mean_case_speed
+2ccd53e 2026-12-03 19:38:47 +0000 iter-12: lane 1 of a fan-out round
+c178189 2026-12-03 18:57:00 +0000 iter-10: lane 1 of a fan-out round
+a98d5cc 2026-12-03 17:31:45 +0000 iter-7: [gate edits=0 pass=True end=candidate_submitted turns=35 mean_case_speed
+c211cd8 2026-12-03 17:12:10 +0000 iter-6: lane 2 of a fan-out round
+702fe56 2026-12-03 16:44:14 +0000 iter-5: lane 3 of a fan-out round
+80a1c28 2026-12-03 16:43:26 +0000 iter-4: lane 2 of a fan-out round
+beb5d72 2026-12-03 16:16:33 +0000 iter-2: lane 2 of a fan-out round
+edbc087 2026-12-03 15:04:04 +0000 round-2 start: dsv41_mxfp8_gemm_decode round-1 best (9 patches from /shared_nfs/yihou/dsv41_decode_kf/forge_status_campaigns/final_20261203)

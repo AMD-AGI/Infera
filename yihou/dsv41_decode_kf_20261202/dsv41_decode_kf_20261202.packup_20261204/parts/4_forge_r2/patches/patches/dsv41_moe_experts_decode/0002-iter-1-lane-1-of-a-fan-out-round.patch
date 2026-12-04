@@ -1,0 +1,309 @@
+From ab959edf5895d39bbecf5b8896c1451bd5655661 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Thu, 3 Dec 2026 17:15:52 +0000
+Subject: [PATCH 2/9] iter-1: lane 1 of a fan-out round
+
+---
+ aiter/fused_moe.py                            |  39 ++-
+ .../kernels/mixed_moe_gemm_2stage_common.py   | 224 ++++++++++++++++++
+ 2 files changed, 259 insertions(+), 4 deletions(-)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index e897484..aad292e 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -2145,8 +2145,7 @@ def _fused_moe_impl(
+             # An empty buffer also suppresses the sort's EP zero-fill.
+             sort_output = torch.empty((0, 0), dtype=dtype, device=topk_ids.device)
+         if (
+-            M >= _DSV41_FLYDSL_SORT_MIN_ROWS
+-            and asm_mode is AsmMoeMode.SORTED
++            asm_mode is AsmMoeMode.SORTED
+             and not need_local_topk_ids
+             and not runtime_stage2_reduce
+             and num_local_tokens is None
+@@ -2155,8 +2154,13 @@ def _fused_moe_impl(
+                 model_dim, inter_dim, E, topk, q_dtype_a, q_dtype_w, quant_type, expert_mask is not None
+             )
+         ):
+-            sorting_ret = _dsv41_flydsl_moe_sorting(
+-                topk_ids, topk_weight, global_E, model_dim, dtype, block_size_M, expert_mask, sort_output
++            # One-launch LDS sort below 288 rows (one graph node instead of Opus's two: 2-7% per call at R24-R240);
++            # from 288 rows FlyDSL's two-kernel sort ties or wins over it.
++            _sort = _dsv41_sort_zero if M < _DSV41_FLYDSL_SORT_MIN_ROWS else _dsv41_flydsl_moe_sorting
++            sorting_ret = (
++                _sort(topk_ids, topk_weight, global_E, E, model_dim, dtype, block_size_M, expert_mask, sort_output)
++                if _sort is _dsv41_sort_zero
++                else _sort(topk_ids, topk_weight, global_E, model_dim, dtype, block_size_M, expert_mask, sort_output)
+             )
+         else:
+             sorting_ret = moe_sorting(
+@@ -2738,6 +2742,33 @@ def _dsv41_flydsl_moe_sorting(topk_ids, topk_weights, num_experts, model_dim, mo
+     return sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf
+ 
+ 
++def _dsv41_sort_zero(topk_ids, topk_weights, num_experts, n_local, model_dim, moebuf_dtype, block_size, expert_mask,
++                     output):
++    """DSv4.1 EP sort in one launch (workgroup 0 sorts in LDS, the rest zero moe_buf): same buffers, sizes and bytes
++    as _dsv41_flydsl_moe_sorting, one graph node instead of two."""
++    from aiter.ops.flydsl.kernels.mixed_moe_gemm_2stage_common import compile_dsv41_sort_zero
++    from aiter.ops.flydsl.kernels.tensor_shim import _run_compiled
++    import flydsl.expr as fx
++
++    device = topk_ids.device
++    M, topk = topk_ids.shape
++    max_num_m_blocks = (M * topk + num_experts * block_size - topk + block_size - 1) // block_size
++    max_num_tokens_padded = max_num_m_blocks * block_size
++    sorted_ids = torch.empty(max_num_tokens_padded, dtype=dtypes.i32, device=device)
++    sorted_weights = torch.empty(max_num_tokens_padded, dtype=dtypes.fp32, device=device)
++    sorted_expert_ids = torch.empty(max_num_m_blocks, dtype=dtypes.i32, device=device)
++    num_valid_ids = torch.empty(2, dtype=dtypes.i32, device=device)
++    moe_buf = output if output is not None else torch.empty((M, model_dim), dtype=moebuf_dtype, device=device)
++    elems = moe_buf.numel() * moe_buf.element_size() // 4
++    n_zero = min(max((elems // 4 + 1023) // 1024, 1), 512) if elems else 0
++    launch = compile_dsv41_sort_zero(n_global_experts=num_experts, n_local_experts=n_local, topk=topk, tokens=M,
++                                     unit=int(block_size))
++    _run_compiled(launch, topk_ids, topk_weights.view(torch.int32), sorted_ids, sorted_weights.view(torch.int32),
++                  sorted_expert_ids, num_valid_ids, moe_buf.view(-1).view(torch.int32) if elems else sorted_ids,
++                  expert_mask, elems, 1 + n_zero, fx.Stream(torch.cuda.current_stream(device)))
++    return sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf
++
++
+ @dataclass
+ class MOEMetadata:
+     stage1: Callable | None
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+index 8cfeadf..18ae8d1 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+@@ -5408,3 +5408,227 @@ def compile_mixed_moe_gemm2_common(
+             )
+ 
+     return launch_mixed_moe_gemm2
++
++
++# ---------------------------------------------------------------------------
++# DSv4.1 EP decode: one-launch routing sort + moe_buf zeroing.
++# Workgroup 0 sorts every route of the call in LDS with a per-local-expert token
++# bitmask (an expert x token bit is set by LDS OR, which is order-independent;
++# a route's slot is the popcount of the bits below it, so no atomic hands out a
++# position); workgroups 1.. zero moe_buf with 16-byte stores. The outputs match
++# the Opus / FlyDSL counting sorts: per local expert (ascending global id) its
++# routes in ascending token order, packed (slot << 24) | token, each expert padded
++# to the unit with (topk << 24) | M and weight 0; one local expert id per unit
++# block; num_valid_ids = [padded rows, M]. Every region is written by one writer.
++# ---------------------------------------------------------------------------
++_DSV41_SORT_BLOCK = 1024
++
++import functools as _functools  # noqa: E402
++
++
++@_functools.cache
++def compile_dsv41_sort_zero(*, n_global_experts: int, n_local_experts: int, topk: int, tokens: int,
++                            unit: int):
++    from .moe_sorting_kernel import (
++        DPP_BANK_MASK, DPP_ROW_MASK, _allwave_inclusive_prefix_sum, _buf_iter, _gld, _gst, _lds_load_raw,
++        _lds_store_raw, _unwrap_val,
++    )
++
++    def _seg32_inclusive_scan(val, lane):
++        """Inclusive prefix sum within each 32-lane half of a wave (DPP rows of 16, then one bpermute)."""
++        zero_raw = _unwrap_val(fx.Int32(0))
++        l16 = lane & fx.Int32(15)
++        for shift in (1, 2, 4, 8):
++            remote = rocdl.update_dpp(T.i32, zero_raw, _unwrap_val(val), 0x110 + shift, DPP_ROW_MASK, DPP_BANK_MASK,
++                                      True)
++            val = (l16 >= fx.Int32(shift)).select(val + fx.Int32(remote), val)
++        src = (lane & fx.Int32(0x30)) - fx.Int32(1)
++        remote16 = rocdl.ds_bpermute(T.i32, src * fx.Int32(4), val)
++        return ((lane & fx.Int32(31)) >= fx.Int32(16)).select(val + fx.Int32(remote16), val)
++
++    BLK = _DSV41_SORT_BLOCK
++    WARP = 64
++    NWAVES = BLK // WARP
++    EG = n_global_experts
++    EL = n_local_experts
++    NW = (tokens + 31) // 32          # bitmask words per local expert
++    assert EG <= BLK and NW <= 32 and EL <= BLK
++    MAXB = (tokens + unit - 1) // unit  # blocks one expert can need (one route per token per expert)
++    ROUTES = tokens * topk
++
++    @fx.struct
++    class SortStorage:
++        bm: fx.Array[fx.Int32, EL * NW, 16]
++        wpre: fx.Array[fx.Int32, EL * NW, 16]
++        cnt: fx.Array[fx.Int32, EL, 16]
++        bpre: fx.Array[fx.Int32, EL, 16]
++        lidtab: fx.Array[fx.Int32, EG, 16]
++        scratch: fx.Array[fx.Int32, BLK // 64, 16]
++        scratch2: fx.Array[fx.Int32, BLK // 64, 16]
++
++    @flyc.kernel(known_block_size=[BLK, 1, 1])
++    def dsv41_sort_zero_kernel(
++        topk_ids_t: fx.Tensor,
++        topk_w_t: fx.Tensor,
++        sorted_ids_t: fx.Tensor,
++        sorted_w_t: fx.Tensor,
++        sorted_e_t: fx.Tensor,
++        nvalid_t: fx.Tensor,
++        moe_buf_t: fx.Tensor,
++        mask_t: fx.Tensor,
++        i32_moe_buf_elems: fx.Int32,
++    ):
++        bid = gpu.block_idx.x
++        tid = gpu.thread_idx.x
++        c0 = fx.Int32(0)
++        c1 = fx.Int32(1)
++        oob = fx.Int32(0x7FFFFFFF)
++        moe_buf_it = _buf_iter(moe_buf_t)
++
++        if bid != c0:
++            total_v4 = i32_moe_buf_elems >> 2
++            stride = (gpu.grid_dim.x - c1) * fx.Int32(BLK)
++            gid = (bid - c1) * fx.Int32(BLK) + tid
++            niters = (total_v4 + stride - c1) // stride
++            zv4 = fx.full(4, 0, fx.Int32)
++            for _z in range(c0, niters, c1):
++                idx = gid + fx.Int32(_z) * stride
++                fx.ptr_store(zv4, moe_buf_it + fx.Int64((idx < total_v4).select(idx * fx.Int32(4), oob)))
++
++        if bid == c0:
++            ids_it = _buf_iter(topk_ids_t)
++            w_it = _buf_iter(topk_w_t)
++            sid_it = _buf_iter(sorted_ids_t)
++            sw_it = _buf_iter(sorted_w_t)
++            se_it = _buf_iter(sorted_e_t)
++            nv_it = _buf_iter(nvalid_t)
++            mask_it = _buf_iter(mask_t)
++            lds = fx.SharedAllocator().allocate(SortStorage).peek()
++            bm = lds.bm.ptr
++            wpre = lds.wpre.ptr
++            cnt = lds.cnt.ptr
++            bpre = lds.bpre.ptr
++            lidtab = lds.lidtab.ptr
++            scratch = lds.scratch.ptr
++            scratch2 = lds.scratch2.ptr
++            lane = tid % fx.Int32(WARP)
++            wave = tid // fx.Int32(WARP)
++
++            # Route loads first: they are independent of every LDS phase below.
++            r_eid = []
++            r_w = []
++            for i in range_constexpr(0, ROUTES, BLK):
++                ridx = fx.Int32(i) + tid
++                rv = ridx < fx.Int32(ROUTES)
++                r_eid.append(_gld(ids_it, rv.select(ridx, oob)))
++                r_w.append(_gld(w_it, rv.select(ridx, oob)))
++            m_vals = [_gld(mask_it, (tid < fx.Int32(EG)).select(tid, oob))]
++
++            for i in range_constexpr(0, EL * NW, BLK):
++                idx = fx.Int32(i) + tid
++                _lds_store_raw(bm, c0, (idx < fx.Int32(EL * NW)).select(idx, c0))
++            # Global -> local expert id: inclusive prefix of the mask over the global ids (one per thread).
++            g_on = (tid < fx.Int32(EG)) & (m_vals[0] != c0)
++            _, g_incl = _allwave_inclusive_prefix_sum(g_on.select(c1, c0), lane, wave, scratch, NWAVES, WARP)
++            if tid < fx.Int32(EG):
++                _lds_store_raw(lidtab, g_on.select(g_incl - c1, fx.Int32(-1)), tid)
++            gpu.barrier()
++
++            r_loc = []
++            r_lid = []
++            for j, i in enumerate(range(0, ROUTES, BLK)):
++                ridx = fx.Int32(i) + tid
++                eid = r_eid[j]
++                inr = (ridx < fx.Int32(ROUTES)) & (eid >= c0) & (eid < fx.Int32(EG))
++                lid = _lds_load_raw(lidtab, inr.select(eid, c0))
++                on = inr & (lid >= c0) & (lid < fx.Int32(EL))
++                lid = on.select(lid, c0)
++                t = ridx // fx.Int32(topk)
++                fx.atomic_or(bm + fx.Int64(on.select(lid * fx.Int32(NW) + (t >> fx.Int32(5)), c0)),
++                             on.select(c1 << (t & fx.Int32(31)), c0), syncscope="workgroup")
++                r_loc.append(on)
++                r_lid.append(lid)
++            gpu.barrier()
++
++            # Per-expert word prefix: one 32-lane segment per expert (NW <= 32 words), segmented DPP scan.
++            lane32 = lane & fx.Int32(31)
++            for i in range_constexpr(0, EL * 32, BLK):
++                idx = fx.Int32(i) + tid
++                e = idx >> fx.Int32(5)
++                wv = (idx < fx.Int32(EL * 32)) & (lane32 < fx.Int32(NW))
++                widx = wv.select(e * fx.Int32(NW) + lane32, c0)
++                pc = wv.select(fx.ctpop(_lds_load_raw(bm, widx)), c0)
++                inc = _seg32_inclusive_scan(pc, lane)
++                if wv:
++                    _lds_store_raw(wpre, inc - pc, widx)
++                if (idx < fx.Int32(EL * 32)) & (lane32 == fx.Int32(31)):
++                    _lds_store_raw(cnt, inc, e)
++            gpu.barrier()
++
++            e_on = tid < fx.Int32(EL)
++            nb_t = e_on.select((_lds_load_raw(cnt, e_on.select(tid, c0)) + fx.Int32(unit - 1)) // fx.Int32(unit), c0)
++            _, b_incl = _allwave_inclusive_prefix_sum(nb_t, lane, wave, scratch2, NWAVES, WARP)
++            if e_on:
++                _lds_store_raw(bpre, b_incl - nb_t, tid)
++            if tid == fx.Int32(EL - 1):
++                _gst(nv_it, b_incl * fx.Int32(unit), c0)
++                _gst(nv_it, fx.Int32(tokens), c1)
++            gpu.barrier()
++
++            for j, i in enumerate(range(0, ROUTES, BLK)):
++                ridx = fx.Int32(i) + tid
++                on = r_loc[j]
++                lid = r_lid[j]
++                t = ridx // fx.Int32(topk)
++                s = ridx - t * fx.Int32(topk)
++                wd = lid * fx.Int32(NW) + (t >> fx.Int32(5))
++                word = _lds_load_raw(bm, wd)
++                below = fx.ctpop(word & ((c1 << (t & fx.Int32(31))) - c1))
++                pos = _lds_load_raw(bpre, lid) * fx.Int32(unit) + _lds_load_raw(wpre, wd) + below
++                spos = on.select(pos, oob)
++                _gst(sid_it, (s << fx.Int32(24)) | t, spos)
++                _gst(sw_it, r_w[j], spos)
++
++            sentinel = fx.Int32((topk << 24) | tokens)
++            for i in range_constexpr(0, EL * unit, BLK):
++                idx = fx.Int32(i) + tid
++                v = idx < fx.Int32(EL * unit)
++                e = v.select(idx // fx.Int32(unit), c0)
++                jj = idx - e * fx.Int32(unit)
++                ce = _lds_load_raw(cnt, e)
++                padded = (ce + fx.Int32(unit - 1)) // fx.Int32(unit) * fx.Int32(unit)
++                slot = _lds_load_raw(bpre, e) * fx.Int32(unit) + ce + jj
++                spos = (v & (ce + jj < padded)).select(slot, oob)
++                _gst(sid_it, sentinel, spos)
++                _gst(sw_it, c0, spos)
++
++            for i in range_constexpr(0, EL * MAXB, BLK):
++                idx = fx.Int32(i) + tid
++                v = idx < fx.Int32(EL * MAXB)
++                e = v.select(idx // fx.Int32(MAXB), c0)
++                k = idx - e * fx.Int32(MAXB)
++                nb = (_lds_load_raw(cnt, e) + fx.Int32(unit - 1)) // fx.Int32(unit)
++                spos = (v & (k < nb)).select(_lds_load_raw(bpre, e) + k, oob)
++                _gst(se_it, e, spos)
++
++    @flyc.jit
++    def launch_dsv41_sort_zero(
++        topk_ids_t: fx.Tensor,
++        topk_w_t: fx.Tensor,
++        sorted_ids_t: fx.Tensor,
++        sorted_w_t: fx.Tensor,
++        sorted_e_t: fx.Tensor,
++        nvalid_t: fx.Tensor,
++        moe_buf_t: fx.Tensor,
++        mask_t: fx.Tensor,
++        i32_moe_buf_elems: fx.Int32,
++        n_grid: fx.Int32,
++        stream: fx.Stream = None,
++    ):
++        stream = stream if stream is not None else fx.Stream(None)
++        dsv41_sort_zero_kernel(
++            topk_ids_t, topk_w_t, sorted_ids_t, sorted_w_t, sorted_e_t, nvalid_t, moe_buf_t, mask_t,
++            i32_moe_buf_elems,
++        ).launch(grid=(n_grid, 1, 1), block=(BLK, 1, 1), stream=stream)
++
++    return launch_dsv41_sort_zero
+-- 
+2.43.0
+

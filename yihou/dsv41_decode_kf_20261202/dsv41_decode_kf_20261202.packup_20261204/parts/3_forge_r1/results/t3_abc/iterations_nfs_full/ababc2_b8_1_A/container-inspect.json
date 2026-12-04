@@ -1,0 +1,340 @@
+[
+  {
+    "Id": "5b6b209254840a53ea309a53b4def873a9b844f3d95b34290634f51e9ec70b87",
+    "Created": "2026-12-03T12:31:50.355202258Z",
+    "Path": "sleep",
+    "Args": [
+      "infinity"
+    ],
+    "State": {
+      "Status": "running",
+      "Running": true,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 1500645,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "2026-12-03T12:31:50.374225857Z",
+      "FinishedAt": "0001-01-01T00:00:00Z"
+    },
+    "Image": "sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d",
+    "ResolvConfPath": "/mnt/m2m_nobackup/docker/containers/5b6b209254840a53ea309a53b4def873a9b844f3d95b34290634f51e9ec70b87/resolv.conf",
+    "HostnamePath": "/mnt/m2m_nobackup/docker/containers/5b6b209254840a53ea309a53b4def873a9b844f3d95b34290634f51e9ec70b87/hostname",
+    "HostsPath": "/mnt/m2m_nobackup/docker/containers/5b6b209254840a53ea309a53b4def873a9b844f3d95b34290634f51e9ec70b87/hosts",
+    "LogPath": "/mnt/m2m_nobackup/docker/containers/5b6b209254840a53ea309a53b4def873a9b844f3d95b34290634f51e9ec70b87/5b6b209254840a53ea309a53b4def873a9b844f3d95b34290634f51e9ec70b87-json.log",
+    "Name": "/yihou-dsv41-t3ab",
+    "RestartCount": 0,
+    "Driver": "overlayfs",
+    "Platform": "linux",
+    "MountLabel": "",
+    "ProcessLabel": "",
+    "AppArmorProfile": "docker-default",
+    "ExecIDs": null,
+    "HostConfig": {
+      "Binds": [
+        "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/work_t3:/out",
+        "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/cache_t3:/cache",
+        "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/models/DeepSeek-V4.1-Flash:/models/DeepSeek-V4.1-Flash:ro",
+        "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/kit_t3:/kit:ro"
+      ],
+      "ContainerIDFile": "",
+      "LogConfig": {
+        "Type": "json-file",
+        "Config": {}
+      },
+      "NetworkMode": "host",
+      "PortBindings": {},
+      "RestartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "AutoRemove": false,
+      "VolumeDriver": "",
+      "VolumesFrom": null,
+      "ConsoleSize": [
+        0,
+        0
+      ],
+      "CapAdd": [
+        "CAP_SYS_PTRACE"
+      ],
+      "CapDrop": null,
+      "CgroupnsMode": "private",
+      "Dns": null,
+      "DnsOptions": [],
+      "DnsSearch": [],
+      "ExtraHosts": null,
+      "GroupAdd": [
+        "video"
+      ],
+      "IpcMode": "host",
+      "Cgroup": "",
+      "Links": null,
+      "OomScoreAdj": 0,
+      "PidMode": "",
+      "Privileged": false,
+      "PublishAllPorts": false,
+      "ReadonlyRootfs": false,
+      "SecurityOpt": [
+        "seccomp=unconfined",
+        "label=disable"
+      ],
+      "UTSMode": "",
+      "UsernsMode": "",
+      "ShmSize": 68719476736,
+      "Runtime": "runc",
+      "Isolation": "",
+      "CpuShares": 0,
+      "Memory": 0,
+      "NanoCpus": 0,
+      "CgroupParent": "",
+      "BlkioWeight": 0,
+      "BlkioWeightDevice": [],
+      "BlkioDeviceReadBps": [],
+      "BlkioDeviceWriteBps": [],
+      "BlkioDeviceReadIOps": [],
+      "BlkioDeviceWriteIOps": [],
+      "CpuPeriod": 0,
+      "CpuQuota": 0,
+      "CpuRealtimePeriod": 0,
+      "CpuRealtimeRuntime": 0,
+      "CpusetCpus": "",
+      "CpusetMems": "",
+      "Devices": [
+        {
+          "PathOnHost": "/dev/kfd",
+          "PathInContainer": "/dev/kfd",
+          "CgroupPermissions": "rwm"
+        },
+        {
+          "PathOnHost": "/dev/dri",
+          "PathInContainer": "/dev/dri",
+          "CgroupPermissions": "rwm"
+        }
+      ],
+      "DeviceCgroupRules": null,
+      "DeviceRequests": null,
+      "MemoryReservation": 0,
+      "MemorySwap": 0,
+      "MemorySwappiness": null,
+      "OomKillDisable": null,
+      "PidsLimit": null,
+      "Ulimits": [
+        {
+          "Name": "memlock",
+          "Hard": -1,
+          "Soft": -1
+        },
+        {
+          "Name": "nofile",
+          "Hard": 1048576,
+          "Soft": 1048576
+        }
+      ],
+      "CpuCount": 0,
+      "CpuPercent": 0,
+      "IOMaximumIOps": 0,
+      "IOMaximumBandwidth": 0,
+      "MaskedPaths": [
+        "/proc/acpi",
+        "/proc/asound",
+        "/proc/interrupts",
+        "/proc/kcore",
+        "/proc/keys",
+        "/proc/latency_stats",
+        "/proc/sched_debug",
+        "/proc/scsi",
+        "/proc/timer_list",
+        "/proc/timer_stats",
+        "/sys/devices/virtual/powercap",
+        "/sys/firmware"
+      ],
+      "ReadonlyPaths": [
+        "/proc/bus",
+        "/proc/fs",
+        "/proc/irq",
+        "/proc/sys",
+        "/proc/sysrq-trigger"
+      ]
+    },
+    "Storage": {
+      "RootFS": {
+        "Snapshot": {
+          "Name": "overlayfs"
+        }
+      }
+    },
+    "Mounts": [
+      {
+        "Type": "bind",
+        "Source": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/cache_t3",
+        "Destination": "/cache",
+        "Mode": "",
+        "RW": true,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/kit_t3",
+        "Destination": "/kit",
+        "Mode": "ro",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/work_t3",
+        "Destination": "/out",
+        "Mode": "",
+        "RW": true,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/models/DeepSeek-V4.1-Flash",
+        "Destination": "/models/DeepSeek-V4.1-Flash",
+        "Mode": "ro",
+        "RW": false,
+        "Propagation": "rprivate"
+      }
+    ],
+    "Config": {
+      "Hostname": "crsuse2-m2m-v3-233",
+      "Domainname": "",
+      "User": "root",
+      "AttachStdin": false,
+      "AttachStdout": false,
+      "AttachStderr": false,
+      "Tty": false,
+      "OpenStdin": false,
+      "StdinOnce": false,
+      "Env": [
+        "SGLANG_DSV41_REASONING_EFFORT=high",
+        "SGLANG_USE_AITER=1",
+        "SGLANG_USE_ROCM700A=0",
+        "ROCM_QUICK_REDUCE_QUANTIZATION=INT8",
+        "SGLANG_DP_SHARED_EXPERT_LOCAL=1",
+        "SGLANG_HIP_DSV41_INDEX_K_PAGE8=1",
+        "SGLANG_PYSPY_DUMP_BEFORE_CRASH=0",
+        "PYTHONUNBUFFERED=1",
+        "PYTHONNOUSERSITE=1",
+        "SGLANG_HIP_FP4_INDEXER_ROWGROUP=1",
+        "HSA_USERPTR_FOR_PAGED_MEM=0",
+        "TMPDIR=/cache/tmp",
+        "TORCHINDUCTOR_CACHE_DIR=/cache/inductor",
+        "TORCH_BLAS_PREFER_HIPBLASLT=1",
+        "SGLANG_SHARED_EXPERT_TP1=1",
+        "SGLANG_CUDA_COREDUMP_BEFORE_CRASH=0",
+        "HSA_ENABLE_QUEUE_FAULT_MESSAGE=1",
+        "VLLM_CACHE_ROOT=/cache/vllm",
+        "ROCR_VISIBLE_DEVICES=0,1,2,3",
+        "TRITON_HIP_USE_ASYNC_COPY=0",
+        "SGLANG_OPT_HIP_FLYDSL_MXFP8=1",
+        "GPU_MAX_HW_QUEUES=5",
+        "SGLANG_TRITON_LOAD_WARNING_THRESHOLD_GB=1000",
+        "HOME=/cache/home",
+        "SGLANG_OPT_HIP_OPUS_SPARSE_PREFILL=true",
+        "SGLANG_DP_USE_REDUCE_SCATTER=1",
+        "SGLANG_AITER_CAPTURE_COPY_IN=1",
+        "XDG_CACHE_HOME=/cache/xdg",
+        "HF_HOME=/cache/hf",
+        "TRITON_CACHE_DIR=/cache/triton",
+        "SGLANG_DEFAULT_THINKING=1",
+        "HSA_NO_SCRATCH_RECLAIM=1",
+        "SGLANG_ENGRAM_HOST_GTT=1",
+        "SGLANG_DP_USE_GATHERV=1",
+        "PATH=/root/.cargo/bin:/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/go/bin",
+        "VIRTUAL_ENV=/opt/venv",
+        "ROCM_HOME=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel",
+        "ROCM_PATH=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel",
+        "CPATH=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/include",
+        "LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/lib",
+        "LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/lib",
+        "BUILD_VLLM=0",
+        "BUILD_TRITON=0",
+        "TRITON_REPO_DEFAULT=https://github.com/ROCm/triton.git",
+        "TRITON_COMMIT_DEFAULT=669b31acc1dd1b3fd93286afd5db67f65d9f7557",
+        "TRITON_WHEEL_VERSION_SUFFIX=.rocm10.0.0",
+        "BUILD_LLVM=0",
+        "BUILD_AITER_ALL=1",
+        "BUILD_MOONCAKE=1",
+        "AITER_COMMIT_DEFAULT=581579ab51ca26ddd4a08a6aa6aa983a78aaf276",
+        "PIP_CONSTRAINT=/etc/sglang/constraints/torch-rocm.txt",
+        "GPU_ARCH=gfx950-rocm1000",
+        "GPU_ARCH_LIST=gfx950",
+        "PYTORCH_ROCM_ARCH=gfx942;gfx950;gfx1250",
+        "TRITON_REPO=https://github.com/ROCm/triton.git",
+        "TRITON_COMMIT=669b31acc1dd1b3fd93286afd5db67f65d9f7557",
+        "TRITON_REVERT_COMMITS=",
+        "BUILD_UTLX=0",
+        "AITER_COMMIT=581579ab51ca26ddd4a08a6aa6aa983a78aaf276",
+        "RCCL_COMMIT=",
+        "SETUPTOOLS_SCM_PRETEND_VERSION=",
+        "AITER_USE_SYSTEM_TRITON=1",
+        "CARGO_BUILD_JOBS=4",
+        "DEBIAN_FRONTEND=noninteractive",
+        "LIBGL_ALWAYS_INDIRECT=1",
+        "SGLANG_DISABLE_CUDNN_CHECK=1",
+        "HIP_FORCE_DEV_KERNARG=1",
+        "SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN=1",
+        "SGLANG_INT4_WEIGHT=0",
+        "SGLANG_MOE_PADDING=1",
+        "SGLANG_ROCM_DISABLE_LINEARQUANT=0",
+        "SGLANG_ROCM_FUSED_DECODE_MLA=1",
+        "SGLANG_SET_CPU_AFFINITY=1",
+        "NCCL_MIN_NCHANNELS=112",
+        "TORCHINDUCTOR_MAX_AUTOTUNE=1",
+        "TORCHINDUCTOR_MAX_AUTOTUNE_POINTWISE=1"
+      ],
+      "Cmd": [
+        "infinity"
+      ],
+      "Image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201",
+      "Volumes": null,
+      "WorkingDir": "/sgl-workspace",
+      "Entrypoint": [
+        "sleep"
+      ],
+      "Labels": {
+        "kit": "inproc_bench",
+        "org.opencontainers.image.version": "24.04",
+        "owner": "yihou"
+      }
+    },
+    "NetworkSettings": {
+      "SandboxID": "ba09699f01de998334af879879c45871d612478f9c4b37306462d68058c4c0d5",
+      "SandboxKey": "/var/run/docker/netns/default",
+      "Ports": {},
+      "Networks": {
+        "host": {
+          "IPAMConfig": null,
+          "Links": null,
+          "Aliases": null,
+          "DriverOpts": null,
+          "GwPriority": 0,
+          "NetworkID": "c14d714d6a9b9e6af46f527c14dbcaf42175276847374e7fb41a3019252bf397",
+          "EndpointID": "c095cc1280897f0091d527e4c87e2156a063f030e4a6173ef81e804040b51c12",
+          "Gateway": "",
+          "IPAddress": "",
+          "MacAddress": "",
+          "IPPrefixLen": 0,
+          "IPv6Gateway": "",
+          "GlobalIPv6Address": "",
+          "GlobalIPv6PrefixLen": 0,
+          "DNSNames": null
+        }
+      }
+    },
+    "ImageManifestDescriptor": {
+      "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+      "digest": "sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d",
+      "size": 11403,
+      "platform": {
+        "architecture": "amd64",
+        "os": "linux"
+      }
+    }
+  }
+]
