@@ -76,7 +76,16 @@ def _patch(m):
     @functools.wraps(orig_can)
     def _can(self, sizes):
         ok = orig_can(self, sizes)
-        k = ("can", name(self), ok)
+        sig = _ctx()
+        try:
+            from vllm.forward_context import get_forward_context
+
+            c = get_forward_context()
+            bd = c.batch_descriptor
+            sig = (str(c.cudagraph_runtime_mode), getattr(bd, "uniform", None), getattr(bd, "num_reqs", None) is None)
+        except Exception:  # noqa: BLE001
+            pass
+        k = ("can", name(self), ok, sizes is None, sig)
         _cnt[k] += 1
         if _cnt[k] <= _N or _cnt[k] % 10000 == 0:
             _log(f"_can_use_aiter_ag_rs[{name(self)}] -> {ok} (#{_cnt[k]}): {_why(self, sizes)}")
@@ -92,7 +101,7 @@ def _patch(m):
         def make(orig, fn):
             @functools.wraps(orig)
             def w(self, input_, *a, **k):
-                key = (fn, name(self))
+                key = (fn, name(self), _ctx().split(" bd=")[0])
                 _cnt[key] += 1
                 if _cnt[key] <= _N or _cnt[key] % 10000 == 0:
                     sizes = k.get("sizes", a[1] if len(a) > 1 else None)

@@ -753,3 +753,9 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 新发现：(1) aiter IPC AG/RS 已在 DP 组初始化（AG 上限 32 MB），但 trace 中 MoE 通信全是 RCCL（每次 ~31 µs 固定 + ~41 GB/s）→ 查原因（d_agrs_probe）；(2) 共享专家与路由 gate GEMM 同时起跑互相拖慢（路由 21 → 59 µs，~1.5 ms / 步）；(3) decode 的 MoE GEMM 变体从未搜过（P 才搜过）。
 - 候选排序：#1 MoE AG / combine 走 aiter IPC（−1.5~−3 ms，2–4%）；#2 共享专家推迟到 dispatch 量化之后（−1~−1.5 ms）；#3 decode GEMM1 / GEMM2 变体微基准（−1~−3 ms）；#4 decode MXFP4 dispatch（数值变化）；#5 MoE sort dispatch policy 1（env，−0.6~+0.3）；#6 GEMM2 列切分 + kick。长期：indexer（sglang#47897 gluon 思路）、mega_mhc 重写。
 - 安排：E/160 = **k30（#5，env）+ d_agrs_probe**（只记录 AG/RS 判定，不改行为）；#1 / #2 待探针结果写补丁；#3 写微基准脚本后用 burst 跑。
+
+## 12-04 05:20 decode MoE AG 为何不走 aiter IPC（d_agrs_probe，E/160 起栈）+ 后续排队
+- 探针：dp 组 `use_aiter_ag_rs=True`、aiter comm 已启用、四个 AG 张量 `should_custom_ag` 全为 True；profile run（mode=NONE、bd.uniform=False）时判定 False。原探针只记前 12 次，图捕获期的判定未记到 → 改为按（图模式, uniform, sizes）签名各记一次，burst6（k94 = k24 + 探针，STOP_AFTER_SMOKE）复查。combine 走我们的 `fp8_combine_g` send/recv，不经过 reduce_scatter → #1 只涉及 dispatch AG。
+- #4（D MXFP4 dispatch）：`p_fp4_passthrough` 明确只在非图捕获下生效，D 在 FULL 图 → 需要改补丁，暂缓。
+- decode MoE GEMM 变体微基准：burst 382244（等节点）。
+- A/260 = **k31（k24 + decode aux 流普通优先级，#2 的 env 版）**筛选，对照 A/250（同节点 k24）。
