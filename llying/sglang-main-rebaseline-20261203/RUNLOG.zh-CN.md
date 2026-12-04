@@ -234,3 +234,4 @@
 - 10:35 **B0ix（#47897 + #47872）门禁冒烟失败**（burst 383173，v3-170）：`long_prefix_cold`（66k 前缀，第一次）输出 "CEDCEDCED4729"，`long_prefix_repeat` 正确。已确认补丁生效（挂载的文件在容器里，`SGLANG_DSA_TOPK_TRITON=1` 在引擎进程上，gluon 模块能导入，没有 Traceback）。B0 的同一检查一直通过，所以错误来自这两个补丁之一（PR 本身，或者我对 #47897 的手动合并）。
   - holder 队列里的 B0ix 计分及其前后两次基线已改为 `.skip`。
   - burst 上分开测：082 只开 #47872（`config/B0ix-topk.env`），083 只开 #47897（`config/B0ix-logits.env`），都只跑冒烟；排在两个剖析项之后。
+- 10:41 B0ix 门禁 GSM8K：strict 0.9682 / flexible 0.9704（B0 0.9719 / 0.9735，在噪声内）。短上下文正确，错误只出现在 66k 长上下文的冷请求上，像是长序列下 kernel 的问题（top-k 候选数或 logits 的 split），等 082 / 083 分开定位。
