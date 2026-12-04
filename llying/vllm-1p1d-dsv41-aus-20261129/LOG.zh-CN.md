@@ -780,3 +780,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 计时（图内，200 次回放）：n = 48 / 512 / 1024 / 1536 每 rank —— aiter 19.3 / 63.5 / 112.2 / 159.8 µs vs PyNccl 14.7 / 57.6 / 102.3 / 147.8 µs（aiter 慢 7–24%）。aiter 每个张量一次 AG、各带一次跨卡屏障（4 次 / 层），RCCL 是一次分组调用；两者带宽都 ~50–55 GB/s（单条 xGMI）。打包成单缓冲最多追平 → **#1 放弃**（glm52 G49 的收益来自 GLM 的不同拓扑 / 调用形态）。
 - 补丁与单测保留在 w/instr/d_aiter_ag.py、w/scripts/d_aiter_ag_test.py。decode MoE 通信要省只能靠重叠（d-moe-overlap：GEMM2 列切分 + kick / SDMA）。
 - decode MoE GEMM 变体微基准 v1（dmv1）结果无效（GEMM1 覆盖未生效、计时有偏）→ 已重写 v2（aiter 自身 config 查表覆盖、ABAB 配对计时、控制组噪声），burst 382549 重跑。
+
+## 12-04 05:46 decode MoE GEMM 变体微基准 v2（dmv2，burst 382549，v3-237）
+- 对照组噪声 ≤0.3%（GEMM1 / 2 / 整次调用）。同一行内只有 GEMM2 的 spart 变体（sp201 / sp401）有效：GEMM2 ×1.08–1.18，但整次调用只 ×1.01–1.03（M 2070–3072），2048 桶无收益 → c960 下约 0.5% / 步，**单独不值得占一轮**。GEMM1 变体无收益。
+- **新发现：桶边界跳变**。M=2048（2048 桶行：bf16 输出 GEMM1 + 非 layout GEMM2）GEMM1 510.8 + GEMM2 304.8 µs；M=2070（4096 桶行：fp8 输出 GEMM1 w4 + layout GEMM2）582.8 + 306.5 µs → 跨过 2048 个聚合 token（k=2 下每 rank >341 请求，c960 约一半的步、更高并发下大多数步）每层多 72 µs、每步约 +3 ms。
+- 跨桶整行替换这次没测成（aiter config 路线缺列失败，回退到只换 kernel 名的路线，无法改 block_m / 输出布局）→ 已让 agent 修好整行路线、扫 2048 / 1024 / bm32 行在 M 2070–3584 的耗时，并准备 decode 专用的改写 CSV（AITER_CONFIG_FMOE 类 env，无 Python 补丁）作为 k33。

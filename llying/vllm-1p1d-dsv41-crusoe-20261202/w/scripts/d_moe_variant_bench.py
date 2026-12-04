@@ -90,6 +90,7 @@ sys.path.insert(0, "/shared_nfs/liyingli/vllm-pd-dpsk/w/instr")
 import torch  # noqa: E402
 
 import aiter  # noqa: E402
+import d_moe_variant as DMV  # noqa: E402  (env popped above: helpers only, no patch)
 import aiter.fused_moe as fm  # noqa: E402
 
 AROOT = os.path.dirname(aiter.__file__)
@@ -326,7 +327,10 @@ def _g2s(*a, **k):
         kn1, kn2, bm = want(v)
         if ST["route"] == "cfg":
             b = G2S_SIG.bind(*a, **k)
-            b.arguments["config_file"] = _cfg_file(b.arguments["token"], kn1, kn2, bm)
+            # same row-file builder as the engine override (instr/d_moe_variant.py): copy of the merged tuned-CSV
+            # row(s) of this call with the kernels / block_m replaced (dmv2: the per-model csv lacks index columns)
+            b.arguments["config_file"] = DMV.make_cfg_file(b.arguments, DEF["kn1"], DEF["kn2"], DEF["block_m"],
+                                                           kn1, kn2, bm)
             md = ORIG_G2S(*b.args, **b.kwargs)
             route = "cfg"
         else:
