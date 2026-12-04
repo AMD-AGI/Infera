@@ -83,10 +83,22 @@ profile)
     sleep "${PROFILE_WARM_S:-900}"
     curl -s -m 900 -X POST "http://$DECODE_NODE_IP:${DECODE_PORT:-27301}/start_profile" -H 'Content-Type: application/json' \
         ${PROFILE_ADMIN_KEY:+-H "Authorization: Bearer $PROFILE_ADMIN_KEY"} \
-        -d "{\"output_dir\": \"/tmp/sgl-prof\", \"num_steps\": ${PROFILE_STEPS:-40}, \"activities\": [\"GPU\", \"CPU\"]}" \
+        -d "{\"output_dir\": \"/tmp/sgl-prof\", \"num_steps\": ${PROFILE_STEPS:-10}, \"activities\": [\"GPU\", \"CPU\"]}" \
         > "$O/profile-req.txt" 2>&1
     say "start_profile rc=$? $(head -c 200 "$O/profile-req.txt")"
-    sleep 300
+    # Every rank logs "Stop profiling" after its steps; the trace export then takes minutes (a 40-step GPU + CPU trace
+    # took over 10 min). Wait for the stops, then for /tmp/sgl-prof to stop growing for 2 min, at most 45 min in all.
+    t1=$(date +%s); last=-1; still=0
+    while (( $(date +%s) - t1 < 2700 )); do
+        sleep 30
+        stops=$(docker logs "${CTR:-glm52_agentx}-decode" 2>&1 | grep -ac "Stop profiling")
+        (( stops >= 4 )) || continue
+        size=$(docker exec "${CTR:-glm52_agentx}-decode" du -sb /tmp/sgl-prof 2>/dev/null | cut -f1)
+        if [[ -n "$size" && "$size" == "$last" && "$size" != 0 ]]; then still=$((still + 30)); else still=0; fi
+        last=$size
+        (( still >= 120 )) && break
+    done
+    say "profile export settled after $(( $(date +%s) - t1 )) s (stops=${stops:-0}, bytes=${last})"
     docker cp "${CTR:-glm52_agentx}-decode:/tmp/sgl-prof" "$O/decode-prof" > /dev/null 2>&1
     say "decode traces: $(ls "$O/decode-prof" 2>/dev/null | wc -l) files, $(du -sh "$O/decode-prof" 2>/dev/null | cut -f1)"
     docker logs --since 20m "${CTR:-glm52_agentx}-decode" 2>&1 | grep -a "Decode batch" | tail -200 > "$O/decode-batches.txt"

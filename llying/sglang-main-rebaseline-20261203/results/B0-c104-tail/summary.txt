@@ -1,1 +1,6 @@
 2026-12-04T11:44:38Z [B0-c104-tail] start score variant=B0 OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-026 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T11:48:17Z [B0-c104-tail] up in 199 s
+2026-12-04T11:48:17Z [B0-c104-tail] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T11:48:17Z [B0-c104-tail] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T13:12:35Z [B0-c104-tail] score rc=0: | C104 | 45,380 | 380.9 | 3.091 | 11,198 / 5 | 48.6 / 43.4 | 20.6 / 23.1 | 4.10 / 12.92 / 6.28 | 52.5 | 95.90% (96.43%) |
+2026-12-04T13:12:35Z [B0-c104-tail] end (5257 s since up)
