@@ -774,3 +774,9 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 
 ## 12-04 05:32 E/160 k30（decode MoE sort dispatch policy 1）：**decode 步 ~88 → 145 ms，吞吐 −36% → 放弃**
 - 481,163（窗口 498,413 vs E/150 k24 775,162），交互 17.0（k24 32.5）；decode-only 均步 145–148 ms @ 460 请求（k24 ~88 ms @ ~358）。gsm8k 0.960。单 kernel 排序在 ~2k 行 / 384 专家下远慢于 auto 选的多阶段（aiter 的 auto 选择正确）。
+
+## 12-04 05:38 #1 aiter IPC AG（instr/d_aiter_ag，单测 burst 382527）：**正确但更慢 → 放弃**
+- 2 卡、vLLM DP2、43 层 × 4 张量（MXFP8 hidden + topk w/ids + e8m0）图内 AG：捕获 / 注册 / 20 轮交错回放逐位一致（PASS）。
+- 计时（图内，200 次回放）：n = 48 / 512 / 1024 / 1536 每 rank —— aiter 19.3 / 63.5 / 112.2 / 159.8 µs vs PyNccl 14.7 / 57.6 / 102.3 / 147.8 µs（aiter 慢 7–24%）。aiter 每个张量一次 AG、各带一次跨卡屏障（4 次 / 层），RCCL 是一次分组调用；两者带宽都 ~50–55 GB/s（单条 xGMI）。打包成单缓冲最多追平 → **#1 放弃**（glm52 G49 的收益来自 GLM 的不同拓扑 / 调用形态）。
+- 补丁与单测保留在 w/instr/d_aiter_ag.py、w/scripts/d_aiter_ag_test.py。decode MoE 通信要省只能靠重叠（d-moe-overlap：GEMM2 列切分 + kick / SDMA）。
+- decode MoE GEMM 变体微基准 v1（dmv1）结果无效（GEMM1 覆盖未生效、计时有偏）→ 已重写 v2（aiter 自身 config 查表覆盖、ABAB 配对计时、控制组噪声），burst 382549 重跑。

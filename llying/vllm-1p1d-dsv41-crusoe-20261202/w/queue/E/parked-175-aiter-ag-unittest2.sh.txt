@@ -1,0 +1,3 @@
+# Retry of E/165 (the test's "patched" assertion checked __module__, which functools.wraps keeps as vLLM's; now a marker attr).
+EST_MIN=20
+entry_main() { GPUS=$DECODE_GPUS bash "$W/scripts/d_aiter_ag_test.sh" "$RUN"; local rc=$?; echo "$(ts) $RUN: rc=$rc $(tail -1 "$W/logs/d-aiter-ag-test/$RUN.log")" | tee -a "$W/logs/summary.log"; return $rc; }

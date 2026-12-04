@@ -167,6 +167,7 @@ def _patch(m):
                  f"out={_desc(outs)} (aiter calls so far {C['cap_aiter']})")
         return outs[0] if single else outs
 
+    all_gatherv._vpd_d_aiter_ag = True
     cls.all_gatherv = all_gatherv
 
     # Track the vLLM aiter capture() context (entered by GroupCoordinator.graph_capture for the dp group) and time the

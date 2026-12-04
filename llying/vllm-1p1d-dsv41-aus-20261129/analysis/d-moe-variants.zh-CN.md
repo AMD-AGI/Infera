@@ -1,7 +1,42 @@
-# D（decode）MoE GEMM1 / GEMM2 现成变体微基准（MI355X，2026-12-04，脚本已就绪，尚未运行）
+# D（decode）MoE GEMM1 / GEMM2 现成变体微基准（MI355X，2026-12-04；dmv1 作废，v2 待重跑）
 
 对应 d-step-breakdown 第 4 节候选 #3。目标：在 decode 的 M 上搜索 aiter 自带的 a8w4 FlyDSL GEMM1 / GEMM2 变体，看有没有哪个变体读权重更接近 8 TB/s 峰值。
 现状：GEMM1 约 458 µs/次、GEMM2 约 250 µs/次（每层），合计约 29 ms / 76 ms 步；每层每 rank 读 3.61 GB 专家权重，实测约 5.1 TB/s。
+
+## 12-04 第一次运行 dmv1（burst 382470）作废，脚本已改为 v2
+
+dmv1 的 SUMMARY（GEMM1 x1.18、GEMM2 x1.16）**不可信**，原因有三：
+
+1. **替换路径不对。**
+   - a8w4 路径根本不调 `_make_mxfp4_metadata`（日志里写的是 "via partial"），v1 只改了 stage partial 的 `kernelName`。
+   - metadata 的其余部分仍是默认行的：中间结果 fp8/bf16、v2 输出布局、reduce epilog、block_m。
+   - 结果：
+     - 'tuple' object has no attribute 'view' 44 个；
+     - "Runtime reduce overrides require a recognized FlyDSL stage2 kernel" 102 个；
+     - 整行 block_m 改不了，52 个；
+     - 部分 GEMM1 名字实际没有生效。
+2. **GEMM1 在 profiler 里看不到。**
+   - fp8 输出的 GEMM1 GPU kernel 名不含 v1 正则里的 `moe1` / `gemm1`，所以 "prof g1 0"。
+   - 所有 g1 变体的 kernel 集合都是空集，空集等于空集，于是全被判成 SAMEK。
+3. **计时失真。**
+   - v1 的"单独计时"用 CUDA event。FlyDSL 的 Python 发射比 0.3 ms 的 GPU sleep 还慢，所以 event 时间里混进了 host 发射时间：默认 GEMM1 测出 630 µs，trace 里是 458 µs。
+   - profiler 的数值随运行顺序漂移：同一个 GEMM2，先测时 244 µs，后测时 300–315 µs。
+   - 两种计时对 sp201 给出相反的结论。
+
+v2（同一个文件）的改法：
+
+- **替换走 aiter 自己的行逻辑。** `get_2stage_cfgs(..., config_file=<单行 csv>)`，这一行就是本桶 `dsv41_fp8_tuned_fmoe.csv` 的行，只换 kernelName1 / kernelName2 / block_m。
+  - 用控制变体 `ctl`（原行经同一条路径）验证 kernel 名与默认一致；不一致时自动退回 partial，并在日志里写明。
+  - 每个变体都检查 metadata 里的名字和请求的一致，不一致报 NOT APPLIED。
+- **不再按名字分类。** 每个 stage 调用单独重放，以 GPU sleep kernel 作为分隔，把时间线切开，切出来的所有 kernel 都算这个 stage 的。
+  - SAMEK 改为：启动的 kernel 名与默认完全相同。SAMEK 不参与评选。
+- **主指标改为 profiler 设备时间。**
+  - 每次变体调用都和一次默认调用配对（ABAB；每轮交替先后，变体顺序也打乱），加速 = 1 / median(变体 / 默认)。
+  - 同时打印默认自己的 p10 / p90 和 ctl 的比值，作为噪声底。
+  - event 时间和 host 发射时间仍然打印，只作对照。
+- **新增 combo。** 前 `--top` 个 GEMM1 × 前 `--top` 个 GEMM2 组成整行，同样做正确性检查和配对计时（stage1、stage2、整个调用）。
+- **网格调整。** 去掉 a8w4 不支持的 persist（aiter 会 assert）。BN64 只在 BM32 下生成。非 layout GEMM2 的 BM 必须等于 block_m。
+  如果 GEMM1 变体和默认 GEMM2 的中间格式不兼容，就换一个 GEMM2 再试。
 
 ## 形状与默认行
 

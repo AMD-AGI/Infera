@@ -88,7 +88,7 @@ def main():
     C = d_aiter_ag.C
     dpg = get_dp_group()
     comm = dpg.device_communicator
-    assert ccm.CudaCommunicator.all_gatherv.__module__ == "d_aiter_ag", "all_gatherv not patched"
+    assert getattr(ccm.CudaCommunicator.all_gatherv, "_vpd_d_aiter_ag", False), "all_gatherv not patched"
     ac = getattr(comm, "aiter_ar_comm", None)
     impl = getattr(ac, "aiter_ca", None)
     names = sorted(a for a in dir(type(impl)) if any(k in a.lower() for k in ("gather", "regist", "pool", "captur")))
