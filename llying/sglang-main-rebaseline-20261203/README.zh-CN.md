@@ -38,8 +38,8 @@ PR 状态是 12-03 用 `gh` 查的。整理稿 `SGLANG-HISTORY.md` 在 `../vllm-
   1. SGLang 1.0 去掉了 `--enable-dp-attention`，Infera 包装层需要 `effective_dp_size`（本地分支 `llying/sglang-attn-dp-size`，`f97a0218`，未推送）。
   2. Infera 镜像删掉了 cargo，SGLang 退回 Python TreeCore；但 Rust TreeCore 在我们的生产配置下输出乱码（GSM8K 0.917），官方镜像上复现不出来，暂不报上游（D19、D20）。
   3. 官方镜像里 TreeCore 的选择取决于 rustup 下载是否在 10 s 内完成，同一服务的不同 rank 可能不一致。
-- v3-026 节点（**队首基线 43,865 被新节点首轮的 KFD 撤队列拖低，差值待队尾基线重算**）：K4（decode 0.93）42,261（−3.7%）；**W=400k 45,608（+4.0%）**；DSA aiter 42,528（−3.0%）；DSA tilelang 41,123（−6.3%）。B0 保持 K3 + triton DSA，W=400k 待队尾基线确认后采用。
-- 进行中：W=400k + prefill_complete 组合、队尾基线；decode 剖析（B0 vs R，逐 kernel）；#47897 + #47872（indexer，open PR）的门禁和计分。
+- v3-026 节点（按无撤队列的队尾基线 45,380 计算；队首基线 43,865 被新节点首轮的 KFD 撤队列拖低，作废）：K4（decode 0.93）42,261（−6.9%）；W=400k 45,608（+0.5%，噪声内）；DSA aiter 42,528（−6.3%）；DSA tilelang 41,123（−9.4%）；**W=400k + prefill_complete 46,267（+2.0%，当前最佳 B0best）**。B0 保持 K3 + triton DSA。
+- 进行中：decode 剖析（B0 vs R，逐 kernel，第一次因导出时间不够没拿到 trace，已修正重跑）；#47897 + #47872（indexer，open PR，单独各自冒烟通过，同时开的那次冷请求出错，正在重复）；第二组实验（B0best 上的 prefill chunk 4096、C120）等 hyperloom 名额。
 
 ---
 
