@@ -42,5 +42,6 @@
 | k26 | P MoE 头尾空等回收：共享专家挪进 AG1 / RS3 窗口 + 不等长分块（改 p_moe_chunk2） | crusoe | 放弃（E/110，v3-030） | 单测 −3.44 ms / 步，引擎内 P 满步不变（窗口 +0.3%）；共享专家窗口单测即更差 |
 | NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定·延后（12-03 用户决定：B300 对标 recipe 均为 fp8 KV，改用 FP4 KV 有不对等嫌疑；先做其他项，最后再议） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；如重启需 InferenceX 书面确认 |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
-| k27 | k23 + prefill max-num-batched-tokens 32768 + prefill GMU 0.93（k14 的 32k 步 P 每 token −13%，但起栈后空闲仅 0.6 GiB → OOM；降 GMU 留 ~6.4 GiB） | crusoe | 进行中（E/130，v3-030，12-03 22:40 UTC） | |
+| k27 | k23 + prefill max-num-batched-tokens 32768 + prefill GMU 0.93（k14 的 32k 步 P 每 token −13%，但起栈后空闲仅 0.6 GiB → OOM；降 GMU 留 ~6.4 GiB） | crusoe | 筛选完成（E/130，v3-030） | P 每 token −15%、整轮无 OOM、命中不变；c960 端到端持平（D 受限）→ k29 = k24 + k27 @ c1024 正式（A/240） |
 | k28 | k23 + prefill max-num-batched-tokens 24576 + prefill GMU 0.94（k27 的中间点 / 备选） | crusoe | 进行中（E/140 排队，v3-030，12-03 23:45 UTC） | |
+| k93 | decode 剖析诊断（k24 + D rocprofiler + 经典执行器，不计分）→ D 步分解 | crusoe | 进行中（E/150 排队，v3-030） | |
