@@ -228,6 +228,7 @@ mega_mhc(pre-attn) 46 → wq_a bmm 20 → quant → wq_b mxpsh 58 → prep 27 �
 - **代价**：脚本约半天，加一次 burst（第 3 节）；patch 复用 `p_gemm2_variant.py`，加 D 映射。
 - **数值**：atomic 累加顺序级（约 1 bf16 ulp），过 gsm8k。
 - **steplog 判据**：截距下降（这部分是固定成本），斜率不变。
+- **脚本已就绪（12-04，未运行）**：`w/scripts/d_moe_variant_bench.py` + `.sh`，运行方法、变体集合、只给 D 用的替换设计见 `d-moe-variants.zh-CN.md`。注意每 rank 的 hidden 是 5120。
 
 ### #4 D MoE dispatch 改 MXFP4（改数值）
 
