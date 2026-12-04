@@ -3,3 +3,4 @@
 # clearly better than A/210, switch ARM to arms/k24-k23-k2.sh before this entry starts.
 source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_c30.inc
 ARM=arms/k23-k11-dmns512-cushion.sh CONC=1024 GATE=0 EST_MIN=190; export ARM CONC GATE
+# rc=143 node=crsuse2-m2m-v3-059 job=377382 run=cr-A-230-k23-c1024-formal-1204T0015 start=2026-12-04T00:15:28Z min=2
