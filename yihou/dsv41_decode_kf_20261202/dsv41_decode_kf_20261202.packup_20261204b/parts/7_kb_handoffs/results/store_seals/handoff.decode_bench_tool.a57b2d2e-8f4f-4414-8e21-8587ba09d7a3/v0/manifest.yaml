@@ -1,0 +1,6 @@
+digest:
+  sha256: 0eb2351cc3519943de06db70a8b6fe6f3bf737c8b9fe5a8484c6c77a6a10d156
+algorithm: agent_sys.handoff.tree.v1
+kind: decode_bench_tool
+producer: 77b034c8-8058-516f-b82a-048e25e01e7c
+created_at: '2026-12-04T09:09:39.492429+00:00'

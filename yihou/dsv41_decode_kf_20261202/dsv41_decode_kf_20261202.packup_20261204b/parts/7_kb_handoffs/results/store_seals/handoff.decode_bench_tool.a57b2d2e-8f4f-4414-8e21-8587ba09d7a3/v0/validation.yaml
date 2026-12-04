@@ -1,0 +1,12 @@
+verdicts:
+- validator: check_decode_bench_tool
+  result: true
+  strength: strong
+  dimension: completeness
+  task_id: 77b034c8-8058-516f-b82a-048e25e01e7c
+  agent_id: null
+  environment:
+    source: skillkit (Claude Code, not the agent_sys runtime)
+    task_label: build_tool#1
+    zone: /tmp/astk-100882/validation/seal.decode_bench_tool/check_decode_bench_tool/validation-i9q1vb9c
+  at: '2026-12-04T09:09:39.497655+00:00'

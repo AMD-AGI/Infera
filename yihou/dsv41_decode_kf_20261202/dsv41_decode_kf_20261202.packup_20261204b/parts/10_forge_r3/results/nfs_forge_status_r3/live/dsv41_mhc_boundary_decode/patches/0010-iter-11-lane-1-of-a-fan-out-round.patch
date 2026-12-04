@@ -1,0 +1,279 @@
+From 61b3faad094a809013c1d4e59d10a170019dd276 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 13:57:15 +0000
+Subject: [PATCH 10/15] iter-11: lane 1 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 142 +++++++++++++++---
+ 1 file changed, 125 insertions(+), 17 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 2351dbb..7e0d87e 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1218,6 +1218,40 @@ def _gl_persist_mpart(k: gl.constexpr, vb, w_s, hi_s, lo_s, acc, b_l: gl.constex
+     return acc
+ 
+ 
++@gluon.jit
++def _gl_persist_trim_offs(w_stride_n, H, HC: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr,
++                          BLOCK_K: gl.constexpr, NWT: gl.constexpr):
++    """hc_fn DMA offsets for rows 0-15 and 16-23 of each copy's MIX_PAD rows (rows MIX..MIX_PAD-1 are not copied):
++    [HC, 16 | 8, BLOCK_K] in a [1, 1, 4] / [1, 4, 16] / [NWT, 1, 1] layout, wave k copying copy k (4 rows x 256 B per
++    dwordx4), the same chunk swizzle as the full copy (LDS row r = k * MIX_PAD + n, chunk c ^ (r % 16) = c ^ (n % 16))."""
++    gl.static_assert(NWT == HC and MIX_PAD == 32 and MIX == 24 and BLOCK_K == 64)
++    c3_l: gl.constexpr = gl.BlockedLayout([1, 1, 4], [1, 4, 16], [NWT, 1, 1], [2, 1, 0])
++    tk = gl.arange(0, HC, gl.SliceLayout(1, gl.SliceLayout(2, c3_l)))
++    tc = gl.arange(0, BLOCK_K, gl.SliceLayout(0, gl.SliceLayout(1, c3_l)))
++    tn16 = gl.arange(0, 16, gl.SliceLayout(0, gl.SliceLayout(2, c3_l)))
++    tn8 = 16 + gl.arange(0, 8, gl.SliceLayout(0, gl.SliceLayout(2, c3_l)))
++    k3 = (tk * H)[:, None, None]
++    c3 = tc[None, None, :]
++    g16 = ((c3 // 4) ^ (tn16 % 16)[None, :, None]) * 4 + (c3 % 4)
++    g8 = ((c3 // 4) ^ (tn8 % 16)[None, :, None]) * 4 + (c3 % 4)
++    w16 = k3 + (tn16 * w_stride_n)[None, :, None] + g16
++    w8 = k3 + (tn8 * w_stride_n)[None, :, None] + g8
++    w16 = gl.max_contiguous(gl.multiple_of(w16, [1, 1, 4]), [1, 1, 4])
++    w8 = gl.max_contiguous(gl.multiple_of(w8, [1, 1, 4]), [1, 1, 4])
++    return w16, w8
++
++
++@gluon.jit
++def _gl_persist_trim_copy(w_s, w_ptr, w16, w8, HC: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_K: gl.constexpr,
++                          NWT: gl.constexpr):
++    """The trimmed hc_fn DMA (_gl_persist_trim_offs) into the two .slice subviews of w_s's linear 3-D view; the
++    caller commits. B column n only reaches acc column n, so the uncopied rows only reach unstored columns."""
++    lin3: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [2, 1, 0])
++    w3 = w_s._reinterpret(gl.float32, [HC, MIX_PAD, BLOCK_K], lin3)
++    gl.amd.cdna4.async_copy.buffer_load_to_shared(w3.slice(0, 16, dim=1), w_ptr, w16)
++    gl.amd.cdna4.async_copy.buffer_load_to_shared(w3.slice(16, 8, dim=1), w_ptr, w8)
++
++
+ @gluon.jit
+ def _hc_boundary_partial_kernel_gl_persist(
+     # gl4's kernarg order (14 preloaded SGPRs: x / residual, M, H, their row strides, the coefficients); the slice
+@@ -1254,6 +1288,7 @@ def _hc_boundary_partial_kernel_gl_persist(
+     ROWS: gl.constexpr = 0,
+     LOAD_LAYOUT: gl.constexpr = 0,
+     APATH: gl.constexpr = 0,
++    DMA_TRIM: gl.constexpr = 0,
+ ):
+     """The rows kernel (_hc_boundary_partial_kernel_gl_rows, same arithmetic and folds, bitwise the same outputs)
+     with one load phase per CTA: the CTA's four fp32 hc_fn tiles go straight to LDS by DMA ([HC * MIX_PAD, BLOCK_K],
+@@ -1263,7 +1298,9 @@ def _hc_boundary_partial_kernel_gl_persist(
+     LOAD_LAYOUT (NW 4, WN 1, ORDER 1; 0 = all a_l): digits (load, compute, store) of the x / residual loads, the
+     hc_post / y A-path and the residual_out / y stores, each a _gl_persist_ld_layout (0 a_l, 1 ld_l, 2 cs_l); the
+     bf16 copy goes to a_l for the MFMA by lane shuffles (no LDS). residual_out / y / part_mix keep the LOAD_LAYOUT 0
+-    arithmetic; part_sq / ysq reduce in another order."""
++    arithmetic; part_sq / ysq reduce in another order.
++    DMA_TRIM (NW * WN == HC): the DMA copies rows 0..MIX-1 of each copy only (_gl_persist_trim_offs); rows MIX.. of
++    w_s are left unwritten and reach only the unstored accumulator columns."""
+     gl.static_assert(HC == 4)
+     BLOCK_M: gl.constexpr = 16 * NW
+     RB: gl.constexpr = ROWS if ROWS else BLOCK_M
+@@ -1330,9 +1367,14 @@ def _hc_boundary_partial_kernel_gl_persist(
+     w_off = (cn * w_stride_n + ck * H)[:, None] + gcol
+     w_off = gl.max_contiguous(gl.multiple_of(w_off, [1, 4]), [1, 4])
+     wmask = (cn < MIX)[:, None] & (cc >= 0)[None, :]
++    if DMA_TRIM:
++        w16, w8 = _gl_persist_trim_offs(w_stride_n, H, HC, MIX, MIX_PAD, BLOCK_K, NWT)
+     if ORDER == 0:
+-        gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l),
+-                                                      w_ptr, w_off, mask=wmask)
++        if DMA_TRIM:
++            _gl_persist_trim_copy(w_s, w_ptr, w16, w8, HC, MIX_PAD, BLOCK_K, NWT)
++        else:
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l), w_ptr, w_off, mask=wmask)
+         gl.amd.cdna4.async_copy.commit_group()
+     la = gl.arange(0, BLOCK_M, gl.SliceLayout(1, a_l))
+     lr = gl.arange(0, BLOCK_M, gl.SliceLayout(1, ld_l))
+@@ -1387,8 +1429,11 @@ def _hc_boundary_partial_kernel_gl_persist(
+         # hc_fn DMA after the register loads: they retire first (in-order vmcnt), so the hc_post / y / sq VALU of
+         # all four copies runs while the DMA is still in flight; the pins keep LLVM from sinking the DMA below it
+         _gl_sched_fence()
+-        gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l),
+-                                                      w_ptr, w_off, mask=wmask)
++        if DMA_TRIM:
++            _gl_persist_trim_copy(w_s, w_ptr, w16, w8, HC, MIX_PAD, BLOCK_K, NWT)
++        else:
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l), w_ptr, w_off, mask=wmask)
+         gl.amd.cdna4.async_copy.commit_group()
+         xa = _gl_pin_bf16(xa)
+         r0 = _gl_pin_bf16(r0)
+@@ -1579,6 +1624,7 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+     PM_LINE: gl.constexpr = 0,
+     ROWS: gl.constexpr = 0,
+     RSW: gl.constexpr = (1, 1),
++    DMA_TRIM: gl.constexpr = 0,
+ ):
+     """_hc_boundary_partial_kernel_gl_persist (ORDER 1, per-wave split) with the 64-wide hidden slice split over two
+     wave groups: wave (kh, i) owns rows 16 i.. and hidden columns 32 kh.. of the slice (a rank-3 [2, NW, 1] MFMA, the
+@@ -1674,10 +1720,28 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+     part_sq_ptr += sl + zf
+     ysq_ptr += ysq_b + zf
+     w_ptr += col0 + zf
+-    w_off = (cn * (w_stride_n + zf) + ck * H + ckh * KH)[:, None] + gcol
+-    w_off = gl.max_contiguous(gl.multiple_of(w_off, [1, 4]), [1, 4])
+-    gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [2 * WR, KH], lin_l),
+-                                                  w_ptr, w_off, mask=wmask)
++    if DMA_TRIM:
++        # rows 0-15 / 16-23 of each (kh, k) copy's MIX_PAD rows ([2 * HC, 16 | 8, KH] views, 8 rows x 128 B per
++        # dwordx4; rows MIX.. are not copied and reach only accumulator columns zeroed below)
++        gl.static_assert(MIX_PAD == 32 and MIX == 24)
++        t_l: gl.constexpr = gl.BlockedLayout([1, 1, 4], [1, 8, 8], [NWT, 1, 1], [2, 1, 0])
++        tj = gl.arange(0, 2 * HC, gl.SliceLayout(1, gl.SliceLayout(2, t_l)))
++        tc = gl.arange(0, KH, gl.SliceLayout(0, gl.SliceLayout(1, t_l)))[None, None, :]
++        tn16 = gl.arange(0, 16, gl.SliceLayout(0, gl.SliceLayout(2, t_l)))
++        tn8 = 16 + gl.arange(0, 8, gl.SliceLayout(0, gl.SliceLayout(2, t_l)))
++        tb = ((tj % HC) * H + (tj // HC) * KH)[:, None, None]
++        w16 = tb + (tn16 * (w_stride_n + zf))[None, :, None] + ((tc // 4) ^ (tn16 % 8)[None, :, None]) * 4 + tc % 4
++        w8 = tb + (tn8 * (w_stride_n + zf))[None, :, None] + ((tc // 4) ^ (tn8 % 8)[None, :, None]) * 4 + tc % 4
++        w16 = gl.max_contiguous(gl.multiple_of(w16, [1, 1, 4]), [1, 1, 4])
++        w8 = gl.max_contiguous(gl.multiple_of(w8, [1, 1, 4]), [1, 1, 4])
++        w3 = w_s._reinterpret(gl.float32, [2 * HC, MIX_PAD, KH], gl.SwizzledSharedLayout(1, 1, 1, [2, 1, 0]))
++        gl.amd.cdna4.async_copy.buffer_load_to_shared(w3.slice(0, 16, dim=1), w_ptr, w16)
++        gl.amd.cdna4.async_copy.buffer_load_to_shared(w3.slice(16, 8, dim=1), w_ptr, w8)
++    else:
++        w_off = (cn * (w_stride_n + zf) + ck * H + ckh * KH)[:, None] + gcol
++        w_off = gl.max_contiguous(gl.multiple_of(w_off, [1, 4]), [1, 4])
++        gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [2 * WR, KH], lin_l),
++                                                      w_ptr, w_off, mask=wmask)
+     gl.amd.cdna4.async_copy.commit_group()
+     xa = _gl_pin_bf16(xa)
+     r0 = _gl_pin_bf16(r0)
+@@ -1717,6 +1781,8 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+         hsq = gl.convert_layout((s0 + s1) + (s2 + s3), e_l)
+         hysq = gl.convert_layout(gl.sum(yf * yf, axis=2), e_l)
+         on3 = gl.arange(0, MIX_PAD, gl.SliceLayout(0, gl.SliceLayout(1, mma)))[None, None, :]
++        if DMA_TRIM:
++            acc = gl.where(on3 < MIX, acc, 0.0)
+         acc = gl.where(on3 == MIX, hsq[:, :, None], gl.where(on3 == MIX + 1, hysq[:, :, None], acc))
+         if PACK == 2:
+             # the two halves through one LDS buffer, read back 4 columns per lane over all waves
+@@ -1788,7 +1854,7 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+                       NW: gl.constexpr, WN: gl.constexpr, SHARED_SPLIT: gl.constexpr, ORDER: gl.constexpr = 0,
+                       RO_CACHE: gl.constexpr = "", Y_CACHE: gl.constexpr = "",
+                       YSQ_CACHE: gl.constexpr = "", PM_LINE: gl.constexpr = 0, LOAD_LAYOUT: gl.constexpr = 0,
+-                      APATH: gl.constexpr = 0):
++                      APATH: gl.constexpr = 0, DMA_TRIM: gl.constexpr = 0):
+     """The body of _hc_boundary_partial_kernel_gl_persist for the [16 * NW]-row block at row0 (same arithmetic, same
+     PM_LINE part_mix layouts; LOAD_LAYOUT as there, ORDER 0 too)."""
+     BLOCK_M: gl.constexpr = 16 * NW
+@@ -1843,9 +1909,14 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+     w_off = (cn * w_stride_n + ck * H)[:, None] + gcol
+     w_off = gl.max_contiguous(gl.multiple_of(w_off, [1, 4]), [1, 4])
+     wmask = (cn < MIX)[:, None] & (cc >= 0)[None, :]
++    if DMA_TRIM:
++        w16, w8 = _gl_persist_trim_offs(w_stride_n, H, HC, MIX, MIX_PAD, BLOCK_K, NWT)
+     if ORDER == 0:
+-        gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l),
+-                                                      w_ptr, w_off, mask=wmask)
++        if DMA_TRIM:
++            _gl_persist_trim_copy(w_s, w_ptr, w16, w8, HC, MIX_PAD, BLOCK_K, NWT)
++        else:
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l), w_ptr, w_off, mask=wmask)
+         gl.amd.cdna4.async_copy.commit_group()
+     lr = gl.arange(0, BLOCK_M, gl.SliceLayout(1, a_l))
+     rl = gl.minimum(lr, M - 1 - row0)
+@@ -1901,8 +1972,11 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+         # hc_fn DMA after the register loads: they retire first (in-order vmcnt), so the hc_post / y / sq VALU of
+         # all four copies runs while the DMA is still in flight; the pins keep LLVM from sinking the DMA below it
+         _gl_sched_fence()
+-        gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l),
+-                                                      w_ptr, w_off, mask=wmask)
++        if DMA_TRIM:
++            _gl_persist_trim_copy(w_s, w_ptr, w16, w8, HC, MIX_PAD, BLOCK_K, NWT)
++        else:
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l), w_ptr, w_off, mask=wmask)
+         gl.amd.cdna4.async_copy.commit_group()
+         xa = _gl_pin_bf16(xa)
+         r0 = _gl_pin_bf16(r0)
+@@ -2119,6 +2193,7 @@ def _hc_boundary_partial_kernel_gl_persist2(
+     APATH: gl.constexpr = 0,
+     TSW: gl.constexpr = (1, 1),
+     ASW: gl.constexpr = (1, 1),
++    DMA_TRIM: gl.constexpr = 0,
+ ):
+     """Two roles in one 4-wave grid (H // BLOCK_K, NP + cdiv(M - 64 * NP, 16)): NP 64-row persist blocks (NW 4, WN 1,
+     shared split) cover rows [0, 64 * NP), 16-row gl4 blocks (NSPLIT 1) the rest; each row's outputs are bitwise
+@@ -2138,7 +2213,7 @@ def _hc_boundary_partial_kernel_gl_persist2(
+         _gl_persist_block(pid_t, pb * 64, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr, res_out_ptr,
+                           y_ptr, part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,
+                           HC, MIX, MIX_PAD, BLOCK_K, 4, 1, 1, ORDER, RO_CACHE, Y_CACHE, YSQ_CACHE, PM_LINE,
+-                          LOAD_LAYOUT, APATH)
++                          LOAD_LAYOUT, APATH, DMA_TRIM)
+     else:
+         _gl4_tail_block(pid_t, 4 * NP + tb, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr,
+                         res_out_ptr, y_ptr, part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m,
+@@ -2386,6 +2461,38 @@ _HC_BOUNDARY_GL_PERSIST2_TSW = (4, 16)
+ _HC_BOUNDARY_GL_PERSIST2_ASW = (4, 8)
+ 
+ 
++# hc_fn DMA trim (DMA_TRIM, _gl_persist_trim_offs / the K-split's own): copy rows 0..MIX-1 of each copy's MIX_PAD rows as
++# two .slice DMAs (16 + 8 rows), not the masked full [HC * MIX_PAD] copy whose rows MIX.. were issued as zero-filling
++# DMA instructions. The uncopied rows reach only accumulator columns that are never stored (K-split zeroes them before
++# its whole-line scratch store), so all 8 outputs stay bitwise (checked at M18-240 after a kernel that filled every
++# CU's LDS with NaN). ((max M, flag), ...), first match wins, past the table 0. ISA: persist 8 -> 6 dwordx4 ... lds per
++# wave (VMEM 30 -> 28 at LDL 222, 24 -> 22 at LDL 0; 152 -> 148 VGPRs at M108), persist2 8 -> 6 (206 VGPRs), K-split
++# NW2 8 -> 6, NW1 16 -> 12; s_barrier, shared and the 14-SGPR preload unchanged. MI355X, whole call, driver graph
++# replay, 4 interleaved runs per arm (us, off -> on): persist M108 9.520 -> 9.492 (3 of 4), M120 9.774 -> 9.796, M132
++# 10.06 -> 9.95, M144 10.22 -> 10.01, M156 10.16 -> 10.05, M168 10.30 -> 10.20, M180 10.31 -> 10.24, M192 10.50 ->
++# 10.41 (all 4 of 4 from M132); persist2 M240 11.362 -> 11.313 (4 of 4).
++_HC_BOUNDARY_GL_DMA_TRIM = ((120, 0), (240, 1))
++# the same trim on the K-split kernel, same runs plus 4 per-case pairs (us, off -> on): M18 7.021 -> 7.057, M24 6.995
++# -> 7.034, M42 7.325 -> 7.354, M48 7.288 -> 7.317 (NW1, every run slower), M60 7.608 -> 7.569 and 7.558 -> 7.534
++# (4 of 4 twice), M72 7.544 -> 7.617 and 7.547 -> 7.588, M84 7.872 -> 7.812 (mixed) and 7.811 -> 7.842, M96 7.910 ->
++# 7.935: on at M60 only.
++_HC_BOUNDARY_GL_KSPLIT_DMA_TRIM = ((48, 0), (60, 1))
++
++
++def _gl_dma_trim(m: int) -> int:
++    for hi, v in _HC_BOUNDARY_GL_DMA_TRIM:
++        if m <= hi:
++            return v
++    return 0
++
++
++def _gl_dma_trim_ks(m: int) -> int:
++    for hi, v in _HC_BOUNDARY_GL_KSPLIT_DMA_TRIM:
++        if m <= hi:
++            return v
++    return 0
++
++
+ def _gl_persist_ldl(m: int) -> int:
+     for hi, v in _HC_BOUNDARY_GL_PERSIST_LDL:
+         if m <= hi:
+@@ -2673,7 +2780,7 @@ def _hc_boundary_partials(
+             ysq_ptr=ysq,
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=ks,
+             PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=krows, num_warps=2 * ks, enable_fp_fusion=_gl_ksplit_fma(m),
+-            RSW=_gl_ksplit_swz(m), llvm_fn_attrs=_GL_NO_IMPLICIT_ATTRS,
++            RSW=_gl_ksplit_swz(m), DMA_TRIM=_gl_dma_trim_ks(m), llvm_fn_attrs=_GL_NO_IMPLICIT_ATTRS,
+         )
+         return _ret(1)
+     if (route == "persist" and mix_pad == 32 and _gl_persist_cfg(m) is not None
+@@ -2689,7 +2796,7 @@ def _hc_boundary_partials(
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
+             SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=rows, num_warps=nw * wn,
+             LOAD_LAYOUT=_gl_persist_ldl(m) if (nw, wn) == (4, 1) and _HC_BOUNDARY_GL_PERSIST_ORDER == 1 else 0,
+-            APATH=_HC_BOUNDARY_GL_PERSIST_APATH,
++            APATH=_HC_BOUNDARY_GL_PERSIST_APATH, DMA_TRIM=_gl_dma_trim(m) if (nw, wn) == (4, 1) else 0,
+             enable_fp_fusion=(nw, wn, shared) in _HC_BOUNDARY_GL_PERSIST_FMA, llvm_fn_attrs=_GL_NO_IMPLICIT_ATTRS,
+         )
+         return _ret(1)
+@@ -2705,6 +2812,7 @@ def _hc_boundary_partials(
+             BUF=_HC_BOUNDARY_GL_PERSIST2_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),
+             PM_LINE=line, num_warps=4, LOAD_LAYOUT=_HC_BOUNDARY_GL_PERSIST2_LDL if _HC_BOUNDARY_GL_PERSIST2_ORDER == 0 else 0,
+             APATH=_HC_BOUNDARY_GL_PERSIST2_APATH, TSW=_HC_BOUNDARY_GL_PERSIST2_TSW, ASW=_HC_BOUNDARY_GL_PERSIST2_ASW,
++            DMA_TRIM=_gl_dma_trim(m),
+             enable_fp_fusion=_HC_BOUNDARY_GL_PERSIST2_FMA,
+             # TAIL_FIRST reads gl.num_programs(1) (the dispatch packet)
+             llvm_fn_attrs="" if _HC_BOUNDARY_GL_PERSIST2_TAIL_FIRST else _GL_NO_IMPLICIT_ATTRS,
+-- 
+2.43.0
+

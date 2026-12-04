@@ -1,0 +1,154 @@
+From 30202ceb7e383a282374334ebf91131afb632bf1 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 15:24:32 +0000
+Subject: [PATCH 13/15] iter-15: lane 1 of a fan-out round
+
+---
+ mhc_decode.py                                 | 10 +++-
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 60 ++++++++++++++++---
+ 2 files changed, 60 insertions(+), 10 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 923176f..4d8f904 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -66,8 +66,14 @@ _NORM_BH = 64             # norm tile columns (two MXFP8 groups)
+ # Gluon: the same tag in every program of a launch, a new one in each of 3 eager launches, on a second stream and in
+ # each of 5 replays of one graph; descriptor enables the dispatch_id / queue_ptr user SGPRs. Price of the boundary it
+ # would remove (MI355X, driver graph replay, 2 runs): one empty 256-program launch chained between launch 1 and K2
+-# +1.51 us at M6 / M12 / M48, a second +1.68 us; the in-launch hand-off cost (slot publish + bounded poll) is not
+-# measured yet and comes off that.
++# +1.51 us at M6 / M12 / M48, a second +1.68 us. In-launch hand-off priced at M6 (one-wave Triton probe: the Triton
++# launch-1 body + K2's roles, grid (80, 1 + 2), slots zeroed per call in every arm, graph of 40 rotated calls, median
++# of 5 replays, 4 interleaved rounds): producer-side ".wt" stores + vmcnt(0) + one ".wt" flag per producer CTA, every
++# consumer polling the 80 flags (volatile ".cv", s_sleep 1, bounded 2e4) and reading partials / y / ysq with ".cv":
++# 13.60 us against 12.09 for the same two launches with ".wt" producer stores (13.26 with plain ones), so one launch
++# was 1.5 us slower than two; tail after the producer 4.87 us fused against 3.36 as a second launch. Outputs
++# byte-equal to two launches over 20 replays alternating two input sets, 0 timeouts. Priced out on this arrival
++# design (every consumer waits on all 80 slice flags, since each norm row's rstd needs every slice's ysq).
+ _FUSED_M = ()
+ # one wave per program: the reduce + sinkhorn row is a latency chain (no cross-wave reduce at 1 warp) and the norm
+ # tiles are small; 1 warp beat 4 and 2 at M 6..240 (graph replay, MI355X)
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index fcde60e..32b4673 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -652,6 +652,22 @@ def _hc_boundary_partial_kernel(
+             tl.store(ysq_ptr + pid_t * M + offs_m, tl.sum(yf * yf, axis=1), mask=mask_m)
+ 
+ 
++@gluon.jit
++def _gl_st(base, offs, v, mask, CACHE: gl.constexpr):
++    """A masked store: "" / ".cs" / ".wt" a gl.store with that cache string; "b" / "b.cs" / "b.wt" a buffer store
++    (int32 element offsets, the caller proves every byte below 2**31 - 2) with the cache string after the "b"."""
++    if CACHE == "":
++        gl.store(base + offs, v, mask=mask)
++    elif CACHE == "b":
++        gl.amd.cdna4.buffer_store(v, base, offs.to(gl.int32), mask=gl.broadcast(mask, offs)[0])
++    elif CACHE == "b.wt":
++        gl.amd.cdna4.buffer_store(v, base, offs.to(gl.int32), mask=gl.broadcast(mask, offs)[0], cache=".wt")
++    elif CACHE == "b.cs":
++        gl.amd.cdna4.buffer_store(v, base, offs.to(gl.int32), mask=gl.broadcast(mask, offs)[0], cache=".cs")
++    else:
++        gl.store(base + offs, v, mask=mask, cache_modifier=CACHE)
++
++
+ @gluon.jit
+ def _hc_gl_mix_tail(vb, w, part_mix_ptr, pid_t, pid_m, M, col0, ncols, mma: gl.constexpr, xs_l: gl.constexpr,
+                     mx_l: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_M: gl.constexpr):
+@@ -748,6 +764,10 @@ def _hc_boundary_partial_kernel_gl(
+     BUF: gl.constexpr = False,
+     TSW: gl.constexpr = (1, 1),
+     ASW: gl.constexpr = (1, 1),
++    RO_CACHE: gl.constexpr = "",
++    Y_CACHE: gl.constexpr = "",
++    PM_CACHE: gl.constexpr = "",
++    SQ_CACHE: gl.constexpr = "",
+ ):
+     """Gluon, HAS_POST + HAS_COMBINE + ysq, 4 waves, grid (H // BLOCK_K, cdiv(M, BLOCK_M), NSPLIT): wave k owns hidden
+     copy k; program n of axis 2 owns mixing columns [n * MIX_PAD, (n + 1) * MIX_PAD) (NCOL == 0), or with NCOL > 0
+@@ -831,21 +851,21 @@ def _hc_boundary_partial_kernel_gl(
+     yx_l: gl.constexpr = gl.BlockedLayout([HC, 1, 4], [1, 16, 4], [1, 1, 4], [2, 1, 0])
+     # the y path first: its stores, LDS fold and part_sq / ysq sums run while the MFMA chain is in flight
+     if pid_n == 0:
+-        gl.store(res_out_ptr + m64 * (HC * H) + c3 * H + h3, vb, mask=mm3)
++        _gl_st(res_out_ptr, m64 * (HC * H) + c3 * H + h3, vb, mm3, RO_CACHE)
+         xt = vb.to(gl.float32)
+         # copy-axis folds through one LDS exchange each: the copy axis lands in a lane's registers
+         t_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, BLOCK_K], ts_l, xt * pp)
+         sq = gl.sum(gl.sum(xt * xt, axis=2), axis=0)
+         sm = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, sq.type.layout)
+-        gl.store(part_sq_ptr + pid_t * M + sm, sq, mask=sm < M)
++        _gl_st(part_sq_ptr, pid_t * M + sm, sq, sm < M, SQ_CACHE)
+         y = gl.sum(t_s.load(yx_l), axis=0)
+         yb = y.to(gl.bfloat16)
+         ym = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, y.type.layout))
+         yh = pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, y.type.layout))
+-        gl.store(y_ptr + ym.to(gl.int64)[:, None] * H + yh[None, :], yb, mask=(ym < M)[:, None])
++        _gl_st(y_ptr, ym.to(gl.int64)[:, None] * H + yh[None, :], yb, (ym < M)[:, None], Y_CACHE)
+         yf = yb.to(gl.float32)
+         ys = gl.sum(yf * yf, axis=1)
+-        gl.store(ysq_ptr + pid_t * M + ym, ys, mask=ym < M)
++        _gl_st(ysq_ptr, pid_t * M + ym, ys, ym < M, SQ_CACHE)
+     if Y_ONLY0:
+         if pid_n > 0:
+             _hc_gl_mix_tail(vb, w, part_mix_ptr, pid_t, pid_m, M, col0, ncols, mma, xs_l, mx_l,
+@@ -862,13 +882,13 @@ def _hc_boundary_partial_kernel_gl(
+         om = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, mixv.type.layout))
+         if NCOL == 0:
+             on = pid_n * MIX_PAD + gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))
+-            gl.store(part_mix_ptr + (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,
+-                     mask=(om < M)[:, None] & (on < MIX)[None, :])
++            _gl_st(part_mix_ptr, (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,
++                   (om < M)[:, None] & (on < MIX)[None, :], PM_CACHE)
+         else:
+             ol = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))
+             on = col0 + ol
+-            gl.store(part_mix_ptr + (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,
+-                     mask=(om < M)[:, None] & ((ol < ncols) & (on < MIX))[None, :])
++            _gl_st(part_mix_ptr, (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,
++                   (om < M)[:, None] & ((ol < ncols) & (on < MIX))[None, :], PM_CACHE)
+ 
+ 
+ @gluon.jit
+@@ -2293,6 +2313,29 @@ _HC_BOUNDARY_Y_PCACHE = ((192, ""), (240, ".cs"))
+ _HC_BOUNDARY_YSQ_CACHE = ((240, ""),)
+ 
+ 
++# gl4 (the 4-wave 16-row kernel, M <= 12) store form per M bucket ((max M, string), applied to residual_out, y,
++# part_mix and part_sq / ysq; see _gl_st): "b" = buffer stores (no exec branch per masked vector), bitwise the same.
++# Whole call (graph of 40 rotated calls, MI355X, 2 interleaved runs per arm): "b" on all four 7.89 -> 7.76 / 7.78 us at
++# M6, 8.42 -> 8.36 / 8.35 us at M12; residual_out alone -0.10..-0.15 / -0.01..-0.05 us; "b.wt" on residual_out alone
++# matched "b", on residual_out + y +0.0..+0.1 us over base, on all four +0.0..+0.08; "b.cs" on residual_out matched "b";
++# the pointer path's ".wt" (volatile, a wait per store) lost 0.6-1.5 us, ".cs" level with unhinted. On the protected
++# driver M6 read the other way (6.397 / 6.411 -> 6.443 / 6.437 us, 2 interleaved runs), so M6 stays on gl.store;
++# M12 6.835 -> 6.765 us
++_HC_BOUNDARY_GL4_STORE = ((6, ""), (12, "b"))
++
++
++def _gl4_store(m: int, *ts) -> dict:
++    """The gl4 store strings, the buffer form only when every byte of each stored tensor is below 2**31 - 2."""
++    c = ""
++    for hi, v in _HC_BOUNDARY_GL4_STORE:
++        if m <= hi:
++            c = v
++            break
++    if c.startswith("b") and not all(t.numel() * t.element_size() < 2 ** 31 - 2 for t in ts):
++        c = ""
++    return dict(RO_CACHE=c, Y_CACHE=c, PM_CACHE=c, SQ_CACHE=c)
++
++
+ def _hc_ysq_cache(m: int) -> str:
+     for hi, c in _HC_BOUNDARY_YSQ_CACHE:
+         if m <= hi:
+@@ -2875,6 +2918,7 @@ def _hc_boundary_partials(
+             BUF=_HC_BOUNDARY_GL_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),
+             num_warps=_HC_BOUNDARY_GL_WARPS,
+             enable_fp_fusion=False, TSW=_HC_BOUNDARY_GL_TSW, ASW=_HC_BOUNDARY_GL_ASW, **_gl_wpe(_HC_BOUNDARY_GL_WPE, m),
++            **_gl4_store(m, residual_out, y, part_mix, part_sq, ysq),
+         )
+         return _ret(0)
+     narrow = dict(
+-- 
+2.43.0
+

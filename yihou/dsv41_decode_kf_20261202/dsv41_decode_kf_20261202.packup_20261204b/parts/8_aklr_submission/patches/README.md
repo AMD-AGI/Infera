@@ -1,0 +1,15 @@
+# Patches: one folder per AKLR draft PR
+
+Each folder: `000N-*.patch` = `git format-patch 61fb0fce43f81f892e4e28ade66fdd7e826a76a9..HEAD` from
+`/var/tmp/yihou/aklr_pr/<op>/AKLR` (exported 2026-12-04T15:49Z); `DIFFSTAT.txt`; `PR_BODY.md` (working copy),
+`PR_BODY.gh.md` (= live PR body byte-for-byte at 15:49Z), older body versions where they exist.
+Commits: author yihou, `Signed-off-by` present, no `Co-Authored-By` (REVIEW.md cross-cutting row).
+`REVIEW.md` = adversarial review of all 5 (read-only, ~10:30Z) + re-review of smla/moe/indexer after fixes (~11:08Z).
+
+| op | PR | patches | what | fix history |
+|---|---|---|---|---|
+| mhc | #510 | 0001 `753e54610` | `deepseek_v4_hc_boundary_norm_mxfp8@1.0`: mHC boundary + following norm as one op at decode rows; extends the 0.5.23 hc_boundary route; reached only under DP attention (`_can_fuse_mhc` false). Kernel = Forge 9c51a1a (28/29 jit functions AST-identical, 1 differs by module prefix). | none; review flagged a convention risk (route returns buffers unwritten, launch deferred) - explained in PR body |
+| gemm | #511 | 0001 `bdd656697` | `mxfp8_linear@1.0` on gfx950 aiter route (`--fp8-gemm-backend aiter` needed); 5 shapes. Kernel = Forge 950c607 with split-K removed (no cross-call workspace). | none |
+| smla | #512 | 0001 `f068c49bd`, 0002 `703629d65`, 0003 `185aab284` | `dsv4_sparse_decode@1.0`: sparse decode attention at 64-head DPA decode rows 6-240, extends `dsv4_decode_route`; 2 gluon schemas (`5072cd13`, `cc0f3d00`). | 0002: review blocker - `functools.cache`d counter buffer and `_uniform_indptr` device tensor kept across calls (ops_tutorial rules 4, 7) -> per-call `torch.zeros`. 0003: GPU validate on v3-136 13:36Z gave `platform_fault` "Dsv4SparseDecodeBaseline.baseline() got an unexpected keyword argument 'kv_cache_layout'" on every workload -> Baseline accepts it; GPU bench PASSED after (v3-221 15:21Z). Body versions: `PR_BODY.f068c49b.md`, `PR_BODY.703629d6.md`, current `PR_BODY.md`. |
+| moe | #513 | 0001 `82bbe0408`, 0002 `091875f20` | `fused_moe@1.0` route extension to EP4 on 0.5.23. | 0001 alone shipped no kernel (schema had no `kernel.sources`) - review blocker. 0002 adds a self-contained FlyDSL schema `c670e725` (18 FlyDSL sources, `requires {"flydsl": ">=0.4.0"}`, 21 workloads, port of Forge 97b6aa9; no aiter PR needed). Pre-kernel body: `results/cpu_checks/moe/scratch/PR_BODY.before_kernel.md`; port diffs vs aiter sources: `results/cpu_checks/moe/scratch/*.diff`. |
+| indexer | #514 | 0001 `768493c03`, 0002 `d37381b04` | DSA low-ratio indexer at DSpark verify rows, 3 contracts (plain / source / reindex), all 8 layers. | 0001 imported `sglang` top-k in the kernel (not an allowed `requires` library) and covered only the candidate-source layer. 0002: top-k -> `aiter.ops.topk.top_k_per_row_decode` (`requires aiter`), scope all 8 layers, body section "What is Forge's and what is not", 2% e2e stated as unlikely (indexer = 2.0% of step kernel time in one profile). pytest failures identical to main (34, `results/cpu_checks/indexer/work/fail_*.txt`). |

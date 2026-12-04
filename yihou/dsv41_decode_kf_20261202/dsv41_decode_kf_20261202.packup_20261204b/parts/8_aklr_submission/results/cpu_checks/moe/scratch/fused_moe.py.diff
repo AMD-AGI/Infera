@@ -1,0 +1,578 @@
+--- /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/stage/engine_dsv41_moe_experts_decode/aiter/fused_moe.py	2026-12-02 11:50:58.787771400 +0000
++++ /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay5/root_r2/src/dsv41_moe_experts_decode/aiter/fused_moe.py	2026-12-04 02:23:59.486768300 +0000
+@@ -1743,7 +1743,7 @@
+ 
+     def _resolve_metadata(disable_inline_sort=False, exclude_mxmoe=False):
+         metadata = get_2stage_cfgs(
+-            get_padded_M(M),
++            _dsv41_cfg_bucket(M, model_dim, inter_dim, E, topk),
+             model_dim,
+             inter_dim,
+             E,
+@@ -2144,22 +2144,63 @@
+             # The reducer overwrites the final output, including masked rows.
+             # An empty buffer also suppresses the sort's EP zero-fill.
+             sort_output = torch.empty((0, 0), dtype=dtype, device=topk_ids.device)
+-        sorting_ret = moe_sorting(
+-            topk_ids,
+-            topk_weight,
+-            global_E,
+-            model_dim,
+-            dtype,
+-            block_size_M,
+-            expert_mask,
+-            num_local_tokens,
+-            moe_sorting_dispatch_policy,
+-            return_local_topk_ids=need_local_topk_ids,
+-            accumulate=not runtime_stage2_reduce
+-            and asm_mode is not AsmMoeMode.POST_REDUCE,
+-            flat=asm_mode,
+-            output=sort_output,
+-        )
++        if (
++            asm_mode is AsmMoeMode.SORTED
++            and not need_local_topk_ids
++            and not runtime_stage2_reduce
++            and num_local_tokens is None
++            and block_size_M in (32, 64)
++            and _is_dsv41_ep_a8w4(
++                model_dim, inter_dim, E, topk, q_dtype_a, q_dtype_w, quant_type, expert_mask is not None
++            )
++        ):
++            # One-launch LDS sort (up to 1024 rows): sort + moe_buf zeroing + (below) the MXFP8 activation quant in
++            # one graph node instead of three.
++            _sort = _dsv41_sort_zero if M < _DSV41_FLYDSL_SORT_MIN_ROWS else _dsv41_flydsl_moe_sorting
++            # Fold the MXFP8 activation quant into the same launch exactly where fused_moe_2stages would otherwise
++            # run per_1x32_mx_quant_hip(shuffle=False) (its dsv41 by-token branch): byte-identical a1 / a1_scale.
++            fold_quant = (
++                _sort is _dsv41_sort_zero
++                and gate_mode == GateMode.INTERLEAVE
++                and quant_type == QuantType.per_1x32
++                and q_dtype_a == dtypes.fp8
++                and w1.dtype == dtypes.fp4x2
++                and dtype in (dtypes.bf16, dtypes.fp16)
++                and metadata.prequant
++                and not _MOE_A8W4_BYPASS_QUANT
++                and hidden_states.dtype == dtypes.bf16
++                and hidden_states.dim() == 2
++                and hidden_states.is_contiguous()
++                and hidden_states.shape[1] % 32 == 0
++                and getattr(metadata.stage1, "func", None) is _flydsl_stage1_wrapper
++                and _dsv41_stage1_a_scale_by_token(metadata.stage1.keywords.get("kernelName", ""))
++            )
++            if _sort is _dsv41_sort_zero:
++                sorting_ret = _sort(topk_ids, topk_weight, global_E, E, model_dim, dtype, block_size_M, expert_mask,
++                                    sort_output, hidden=hidden_states if fold_quant else None)
++                if fold_quant:
++                    prequantized_a1, prequantized_a1_scale = sorting_ret[5], sorting_ret[6]
++                    sorting_ret = sorting_ret[:5]
++            else:
++                sorting_ret = _sort(topk_ids, topk_weight, global_E, model_dim, dtype, block_size_M, expert_mask,
++                                    sort_output)
++        else:
++            sorting_ret = moe_sorting(
++                topk_ids,
++                topk_weight,
++                global_E,
++                model_dim,
++                dtype,
++                block_size_M,
++                expert_mask,
++                num_local_tokens,
++                moe_sorting_dispatch_policy,
++                return_local_topk_ids=need_local_topk_ids,
++                accumulate=not runtime_stage2_reduce
++                and asm_mode is not AsmMoeMode.POST_REDUCE,
++                flat=asm_mode,
++                output=sort_output,
++            )
+         if need_local_topk_ids:
+             (
+                 sorted_ids,
+@@ -2630,6 +2671,245 @@
+     return _PADDED_M_TIERS[0]
+ 
+ 
++def _is_dsv41_ep_a8w4(model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep):
++    """DSv4.1-Flash routed experts under EP4: 96 local experts, top-6, MXFP8 x MXFP4 per-1x32."""
++    return (
++        is_ep
++        and model_dim == 5120
++        and inter_dim == 2304
++        and expert == 96
++        and topk == 6
++        and q_dtype_a == dtypes.fp8
++        and q_dtype_w == dtypes.fp4x2
++        and q_type == QuantType.per_1x32
++    )
++
++
++# Tuning bucket per DSv4.1 EP4 row. R528 (bucket 1024) takes bucket 512's tile-32 pair (t32x128 stage 1 with by-token
++# A scales, the w1 cache policy and the uniform w1 descriptor; bm32 stage 2): 1.1% faster than t64x128 in 6 of 6
++# interleaved graph-replay pairs. R576-R672 tied, R720/R768/R960 lost 3-9%; the reverse move (R480 onto bucket 1024's
++# t64x128) lost ~1.5% (6 of 8 pairs), so the 64-row workgroup does not pay below R528.
++_DSV41_BUCKET_DOWN_ROWS = frozenset((528,))
++
++
++def _dsv41_cfg_bucket(M, model_dim, inter_dim, expert, topk):
++    """Tuning bucket for runtime M; DSv4.1 EP4 rows listed in _DSV41_BUCKET_DOWN_ROWS take bucket 512."""
++    if M in _DSV41_BUCKET_DOWN_ROWS and (model_dim, inter_dim, expert, topk) == (5120, 2304, 96, 6):
++        return 512
++    return get_padded_M(M)
++
++
++def _dsv41_small_r_row_token(token, model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep):
++    """Bucket 32 (R24) reuses bucket 64's row: fp8 stage-1 output in the v2 sorted layout feeds the port stage 2
++    directly, which drops the inter-stage quant+sort launch and replaces the slower mfma_moe2 stage 2."""
++    if token == 32 and _is_dsv41_ep_a8w4(model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep):
++        return 64
++    return token
++
++
++# Stage-1 kernel override per original bucket (before the remap above) for the DSv4.1 EP4 shape, raced offline:
++# at bucket 32 a 64-wide N tile with a 2-way in-block K split doubles the live stage-1 workgroups over the 5 touched
++# experts; bucket 64 (R48) takes the same tile (~1.1% median over the t32x128 row, 7 of 8 interleaved pairs; the
++# 4-way K split lost ~8% at R24: 8 waves at 146 VGPRs leave one workgroup per CU). At bucket 128 (R72-R120) the tile-32 3-waves/EU variant reads A scales by token (no sorted-scale scatter,
++# plain per-token quant instead of the topk-replicating fused quant-sort): 1.8-3.0 us faster than the tuned w4 row.
++# Bucket 256 (R144-R240) takes it too now that the scales are staged in LDS. Bucket 512 (R288-R480) takes it since the
++# by-token scales are staged in LDS once per workgroup (stage 1 ~7 us cheaper at R480 than the global gather), which
++# also removes mxfp4_moe_sort / the fused quant-sort: 1.4-6.9 us per call faster than the tuned w4 row.
++_DSV41_SMALL_R_STAGE1 = {
++    32: "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8",
++    64: "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8",
++    128: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
++    256: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
++    512: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
++}
++
++# Sort route for the DSv4.1 EP4 shape: below this many global rows the one-launch LDS sort (_dsv41_sort_zero, which
++# also folds the MXFP8 activation quant) runs; from it up, FlyDSL's two-kernel counting sort (byte-identical sorted
++# ids / weights / expert ids / valid counts and the same moe_buf zeroing at sort block 32 and 64). With the quant
++# folded the one-launch prologue won on every DSv4.1 row (R24-R960) in interleaved graph-replay pairs, so the
++# crossover sits at the LDS sort's capacity (32 bitmask words per expert: 1024 rows).
++_DSV41_FLYDSL_SORT_MIN_ROWS = 1025
++
++
++def _dsv41_stage1_a_scale_by_token(kernel_name1):
++    """DSv4.1 FlyDSL stage-1 variants that read A scales row-major by token id
++    (no sorted-scale scatter): the tile-32, 3-waves-per-EU names, which serve the
++    small rows, and every tile-64 name (the bucket-1024 rows, either width; the
++    host name is checked before the per-row t64 override, so the key must hold
++    for both). Must match compile_mixed_moe_gemm1's a_scale_by_token key
++    (tile_m == 32 and waves_per_eu == 3, or tile_m == 64)."""
++    if "_t64x" in kernel_name1:
++        return True
++    return "_t32x" in kernel_name1 and "_w3_" in kernel_name1
++
++
++# Stage-1 override per actual global row count on the bucket-1024 (t64) rows of the DSv4.1 EP4 shape: a 128-wide
++# N tile doubles the live stage-1 workgroups (36 x M-blocks instead of 18 x M-blocks), which shortens the last
++# dispatch round where it is mostly empty. Raced under graph replay on cold weights, interleaved pairs: R720 2.5-3%,
++# R528 ~1.7%, R624 ~0.6% faster; R576/R768/R960 were noise and R672 lost ~2%, so those keep t64x256.
++# The w4 B-nontemporal policy stays: b_nt=0 (cached w1) lost 2-6% at R720 on either tile width.
++# With the uniform w1 descriptor (_DSV41_S1_T64_PIPE_ROWS) t64x256 gains more than t64x128, so R624 moved back to
++# t64x256 (~1.2% faster, ABBA pairs); R528 was a wash and R720 still favours t64x128 (~1-2%).
++_DSV41_S1_T64_NAME = "flydsl_moe1_afp8_wfp4_bf16_t64x256x256_w4_gui_fp8"
++_DSV41_S1_T64N128_NAME = "flydsl_moe1_afp8_wfp4_bf16_t64x128x256_w3_gui_fp8"
++_DSV41_S1_ROW_NAMES = {720: _DSV41_S1_T64N128_NAME}  # R528 runs bucket 512's t32 pair (_DSV41_BUCKET_DOWN_ROWS)
++
++
++_DSV41_S1_T32N128_NAME = "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8"
++# Per-M-block w1 cache policy (b_nt bits 8-9, see compile_mixed_moe_gemm1_common): on padded
++# (XCD-aligned) stage-1 rows where experts own several M-blocks, a block whose sorted neighbour
++# has the same expert loads w1 cached so the neighbour re-reads it from L2; single blocks stream.
++# Policy 1 (cached when either neighbour block has the row's expert) raced under graph replay against the all-nt
++# incumbent and policy 2 (next-neighbour only): it won on the padded t32x128 rows R168-R480 and on R720; R624 and the
++# unpadded rows (no same-XCD neighbour) keep the single nt binary. Keyed by row, checked against the resolved name.
++_DSV41_S1_BPOL_ROWS = {
++    168: (_DSV41_S1_T32N128_NAME, 1), 192: (_DSV41_S1_T32N128_NAME, 1), 240: (_DSV41_S1_T32N128_NAME, 1), 288: (_DSV41_S1_T32N128_NAME, 1),
++    336: (_DSV41_S1_T32N128_NAME, 1), 384: (_DSV41_S1_T32N128_NAME, 1), 432: (_DSV41_S1_T32N128_NAME, 1),
++    480: (_DSV41_S1_T32N128_NAME, 1), 528: (_DSV41_S1_T32N128_NAME, 1), 720: (_DSV41_S1_T64N128_NAME, 1),
++}
++
++
++def _dsv41_stage1_b_nt(kernel_name1, token_num, b_nt):
++    """Encode the per-M-block w1 cache policy into b_nt bits 8-9 on the rows that race it."""
++    row = _DSV41_S1_BPOL_ROWS.get(token_num)
++    if row is None or row[0] != kernel_name1:
++        return b_nt
++    return b_nt | (row[1] << 8)
++
++
++# b_nt bits 11-12 on the t64 rows (bit 10 is reserved for the t32 pair split): bit 12 pins the M-block expert id to an
++# SGPR so the w1 buffer descriptor is uniform and its loads lose the readfirstlane waterfall (every w1 load sat in
++# its own loop: 160 per body on t64x256, 80 on t64x128). Keyed by row -> (name, B stages, uniform descriptor).
++# ABBA pairs under graph replay: t64x256 rows 1.5-2.0% faster, R528 ~1%, R720 (two-body bpol binary) neutral; with
++# the neighbour ids pinned too (bru2), R720 lost 0.2-1.9% in 4 of 4 interleaved 21-case pairs, so it stays off there.
++# B stages 3 (bit 11, t64x256 only): a three-stage w1 register ring keeps two B tiles in flight per wave (324 VGPRs,
++# still 1 WG/CU, no scratch). Interleaved whole-call pairs: R576 -1..-4 us, R624 ~-1.5, R672 ~-1, R768 ~-1.8,
++# R960 ~-0.5 (2 of 3).
++_DSV41_S1_T64_PIPE_ROWS = {
++    576: (_DSV41_S1_T64_NAME, 3, True),
++    624: (_DSV41_S1_T64_NAME, 3, True), 672: (_DSV41_S1_T64_NAME, 3, True),
++    720: (_DSV41_S1_T64N128_NAME, 2, False), 768: (_DSV41_S1_T64_NAME, 3, True),
++    960: (_DSV41_S1_T64_NAME, 3, True),
++}
++
++
++def _dsv41_stage1_t64_pipe(kernel_name1, token_num, b_nt):
++    """OR the t64 pipeline bits (11: three-stage B, 12: uniform w1 descriptor) into b_nt on the rows listed."""
++    row = _DSV41_S1_T64_PIPE_ROWS.get(token_num)
++    if row is None or "_t64x" not in kernel_name1 or row[0] != kernel_name1:
++        return b_nt
++    assert not (b_nt >> 10) & 1, "t64 rows never carry the t32 pair-split bit"
++    return b_nt | (int(row[1] == 3) << 11) | (int(bool(row[2])) << 12)
++
++
++# Bit 12 on the t32 rows: the same uniform w1 descriptor (plus SGPR-pinned neighbour ids, so the bpol body choice is
++# a scalar branch). Only the unpadded t32x128 binary (R72-R144) carried the waterfall (80 w1-load loops, 158 -> 144
++# VGPRs with the bit), yet removing it did not pay: 6 interleaved 21-case pairs had R144 1-2% slower, R72/R96 ~0.4%
++# slower, R120 flat, and R24 (kw2) ~0.5% slower in 4 of 6, so those rows keep the plain binaries. The bpol and kw2
++# binaries were already loop-free; there the bit only makes the body choice scalar.
++_DSV41_S1_T32_KW2_NAME = "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8"
++_DSV41_S1_T32_BRU_ROWS = frozenset((48, 168, 192, 240, 288, 336, 384, 432, 480, 528))
++
++
++def _dsv41_stage1_t32_bru(kernel_name1, token_num, b_nt):
++    """OR bit 12 (uniform w1 descriptor) into b_nt on the t32 rows listed, when the resolved name matches."""
++    if token_num not in _DSV41_S1_T32_BRU_ROWS or "_t32x" not in kernel_name1:
++        return b_nt
++    b_nt |= 1 << 12
++    if token_num in _DSV41_S1_PAIR_ROWS and kernel_name1 == _DSV41_S1_T32N128_NAME and (b_nt >> 8) & 0x3:
++        b_nt |= 1 << 10
++    return b_nt
++
++
++# Bit 10 on the bpol+bru2 t32x128 rows: pair mode.  The 32-row sort stays; a 64-row compute tile lets a block with a
++# same-expert successor compute both blocks with one pass over w1 (the successor exits), so the second block no longer
++# re-streams w1 from L2 into its own CU.  Off on every row: the 64-row pair body is 242 VGPRs / 60.7 KB LDS (2 WG/CU,
++# no scratch) and its stage 1 ran 93.2 -> 111.9 us at R480 and 82.3 -> 94.3 us at R336 (whole call +11 us at both,
++# 0 of 4 graph-replay pairs faster), while followers-exit-only bounded the gain at 0.8 / 3.9 us.
++_DSV41_S1_PAIR_ROWS = frozenset()
++
++
++# R120 on the kw2 tile (both with bit 12) raced neutral against t32x128 (median +0.06%, 5 interleaved pairs), so the
++# bucket-128 rows keep t32x128.
++def _dsv41_stage1_row_override(kernel_name1, token_num):
++    if token_num is None or kernel_name1 != _DSV41_S1_T64_NAME:
++        return kernel_name1
++    return _DSV41_S1_ROW_NAMES.get(token_num, kernel_name1)
++
++
++def _dsv41_flydsl_moe_sorting(topk_ids, topk_weights, num_experts, model_dim, moebuf_dtype, block_size, expert_mask,
++                              output):
++    """FlyDSL sort with a per-call workspace (the kernel initializes every workspace word it reads, so torch.empty is
++    enough); the launcher's own workspace cache is bypassed so nothing persists across calls."""
++    from aiter.ops.flydsl.kernels.moe_sorting_kernel import moe_sorting_flydsl, moe_sorting_get_workspace_size
++
++    device = topk_ids.device
++    M, topk = topk_ids.shape
++    max_num_m_blocks = (M * topk + num_experts * block_size - topk + block_size - 1) // block_size
++    max_num_tokens_padded = max_num_m_blocks * block_size
++    sorted_ids = torch.empty(max_num_tokens_padded, dtype=dtypes.i32, device=device)
++    sorted_weights = torch.empty(max_num_tokens_padded, dtype=dtypes.fp32, device=device)
++    sorted_expert_ids = torch.empty(max_num_m_blocks, dtype=dtypes.i32, device=device)
++    num_valid_ids = torch.empty(2, dtype=dtypes.i32, device=device)
++    moe_buf = output if output is not None else torch.empty((M, model_dim), dtype=moebuf_dtype, device=device)
++    ws_size = moe_sorting_get_workspace_size(M, num_experts, topk, block_size)
++    workspace = torch.empty(ws_size, dtype=torch.int32, device=device) if ws_size > 0 else None
++    moe_sorting_flydsl(topk_ids, topk_weights, sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf,
++                       num_experts, int(block_size), expert_mask, None, workspace)
++    return sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf
++
++
++# Rows served by the three-barrier sort head (compile_dsv41_sort_zero fast_head; same bytes out). Chosen per row
++# by whole-call interleaved A/B in two graph-capture orders: R24..R384 read 0.2..0.9 us faster in both; R432 was
++# within 0.1-0.2 us, and R480 / R528..R960 read slower or flipped sign with the capture order: six-barrier head.
++_DSV41_FAST_SORT_ROWS = frozenset((24, 48, 72, 96, 120, 144, 168, 192, 240, 288, 336, 384))
++
++
++def _dsv41_sort_zero(topk_ids, topk_weights, num_experts, n_local, model_dim, moebuf_dtype, block_size, expert_mask,
++                     output, hidden=None):
++    """DSv4.1 EP sort in one launch (workgroup 0 sorts in LDS, the rest zero moe_buf): same buffers, sizes and bytes
++    as _dsv41_flydsl_moe_sorting, one graph node instead of two. With `hidden` (bf16 [M, model_dim], contiguous)
++    workgroups 1..n_quant also write its MXFP8 quant (fp8 [M, model_dim], e8m0 [M, model_dim // 32], the bytes of
++    per_1x32_mx_quant_hip(..., shuffle=False)), returned as two extra outputs: one node instead of three."""
++    from aiter.ops.flydsl.kernels.mixed_moe_gemm_2stage_common import (
++        compile_dsv41_sort_zero, dsv41_sort_zero_quant_groups,
++    )
++    from aiter.ops.flydsl.kernels.tensor_shim import _run_compiled
++    import flydsl.expr as fx
++
++    device = topk_ids.device
++    M, topk = topk_ids.shape
++    max_num_m_blocks = (M * topk + num_experts * block_size - topk + block_size - 1) // block_size
++    max_num_tokens_padded = max_num_m_blocks * block_size
++    sorted_ids = torch.empty(max_num_tokens_padded, dtype=dtypes.i32, device=device)
++    sorted_weights = torch.empty(max_num_tokens_padded, dtype=dtypes.fp32, device=device)
++    sorted_expert_ids = torch.empty(max_num_m_blocks, dtype=dtypes.i32, device=device)
++    num_valid_ids = torch.empty(2, dtype=dtypes.i32, device=device)
++    moe_buf = output if output is not None else torch.empty((M, model_dim), dtype=moebuf_dtype, device=device)
++    elems = moe_buf.numel() * moe_buf.element_size() // 4
++    n_zero = min(max((elems // 4 + 1023) // 1024, 1), 512) if elems else 0
++    fast_head = M in _DSV41_FAST_SORT_ROWS
++    if hidden is not None:
++        n_quant = dsv41_sort_zero_quant_groups(M, hidden.shape[1])
++        a1 = torch.empty(hidden.shape, dtype=dtypes.fp8, device=device)
++        a1_scale = torch.empty((M, hidden.shape[1] // 32), dtype=torch.uint8, device=device)
++        launch = compile_dsv41_sort_zero(n_global_experts=num_experts, n_local_experts=n_local, topk=topk, tokens=M,
++                                         unit=int(block_size), model_dim=int(hidden.shape[1]), n_quant=n_quant,
++                                         fast_head=fast_head)
++        _run_compiled(launch, topk_ids, topk_weights.view(torch.int32), sorted_ids, sorted_weights.view(torch.int32),
++                      sorted_expert_ids, num_valid_ids, moe_buf.view(-1).view(torch.int32) if elems else sorted_ids,
++                      expert_mask, elems, hidden.view(torch.int32), a1.view(torch.int32), a1_scale,
++                      1 + n_quant + n_zero, fx.Stream(torch.cuda.current_stream(device)))
++        return (sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf, a1,
++                a1_scale.view(dtypes.fp8_e8m0))
++    launch = compile_dsv41_sort_zero(n_global_experts=num_experts, n_local_experts=n_local, topk=topk, tokens=M,
++                                     unit=int(block_size), fast_head=fast_head)
++    _run_compiled(launch, topk_ids, topk_weights.view(torch.int32), sorted_ids, sorted_weights.view(torch.int32),
++                  sorted_expert_ids, num_valid_ids, moe_buf.view(-1).view(torch.int32) if elems else sorted_ids,
++                  expert_mask, elems, 1 + n_zero, fx.Stream(torch.cuda.current_stream(device)))
++    return sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf
++
++
+ @dataclass
+ class MOEMetadata:
+     stage1: Callable | None
+@@ -2729,6 +3009,7 @@
+         inter_dim_pad, model_dim_pad, bias1
+     )
+     moe_kernels = _get_flydsl_moe_kernels()
++    kernelName = _dsv41_stage1_row_override(kernelName, _kwargs.get("dsv41_token_num"))
+     parsed = moe_kernels.get_flydsl_kernel_params(kernelName)
+     if parsed is None:
+         raise ValueError(f"Invalid FlyDSL kernel name: {kernelName}")
+@@ -2767,7 +3048,10 @@
+         k_batch=parsed.get("k_batch", 1),
+         # None, matching stage 2: the int4 registry emits no waves_per_eu key.
+         waves_per_eu=parsed.get("waves_per_eu", None),
+-        b_nt=parsed.get("b_nt", 2),
++        b_nt=_dsv41_stage1_t32_bru(kernelName, _kwargs.get("dsv41_token_num"),
++                                   _dsv41_stage1_t64_pipe(kernelName, _kwargs.get("dsv41_token_num"),
++                                                          _dsv41_stage1_b_nt(kernelName, _kwargs.get("dsv41_token_num"),
++                                                                             parsed.get("b_nt", 2)))),
+         gate_mode=parsed.get("gate_mode", "separated"),
+         inter_dim_pad=inter_dim_pad,
+         model_dim_pad=model_dim_pad,
+@@ -3434,6 +3718,42 @@
+     return buf[:nbytes].view(dtype).view(shape)
+ 
+ 
++# A8W4 stage 2 at model_dim 5120 / inter_dim 2304 (DSv4.1-Flash EP4 decode): tile order
++# GroupNum 8 x M01 8 instead of the default 4 x 2. Eight groups = one contiguous chunk of
++# the live (m, n) tiles per XCD (block id mod 8), and inside it eight M-blocks are walked per
++# N column, so same-expert M-blocks read one w2 panel on one XCD close in time (w2 stays
++# non-temporal; cached w2 lost). Raced under graph replay on cold weights: gains at rows
++# 168-768; at R <= 144, R528 and R960 it ties or loses, so those keep the default order.
++_DSV41_G2_SPART_XCD = 808
++
++
++# Same stage 2, bm64 rows: K tile 256 instead of the tuned 128 (half the serial K steps,
++# twice the w2 bytes per issue). Raced on interleaved pairs under graph replay on cold
++# weights: R672 -3.8/-4.7 us, R720 -2.1/-3.5, R960 -4.0/-1.7; it lost at R528-R624 and R768,
++# and BN 128 lost at R720, so only these rows switch.
++_DSV41_G2_BK256_ROWS = frozenset((672, 720, 960))
++
++# Same stage 2, bm32 rows: N tile 128 instead of the tuned 256 (twice the live workgroups
++# over the touched experts' w2). Raced on interleaved pairs under graph replay on cold
++# weights: R120 -2.1 us, R144 -2.2 us, R240 -1.4 us, every pair the same sign; R288 about
++# -1 us on the median of 8 pairs; it tied at R48-R96 and R168, and lost at R192 and
++# R336-R480, so only these rows switch.
++_DSV41_G2_BN128_ROWS = frozenset((120, 144, 240, 288))
++
++
++# Same stage 2: w2 loaded cached by the M-blocks whose sort-order neighbour has the same expert,
++# non-temporal by the rest (mxfp4_gemm2.mxfp4_moe_gemm2_bpol). Raced on whole-suite interleaved
++# pairs under graph replay on cold weights, every pair the same sign: R336 -0.7..-1.1 us, R384
++# -1.0..-1.5, R432 -2.8..-3.3, R480 -2.4..-3.4, R720 -0.3..-3.3. It tied at R168-R288 and R528
++# and lost 1-3 us at R576, R624, R768 and R960 (bm64), so only these rows switch.
++_DSV41_G2_BPOL_ROWS = frozenset((336, 384, 432, 480, 720))
++
++
++def _dsv41_g2_xcd_chunked(token_num):
++    # R528 joined once it moved to the bm32 stage 2 (_DSV41_BUCKET_DOWN_ROWS): ~0.8% faster, 5 of 5 pairs.
++    return 168 <= token_num <= 768
++
++
+ def _flydsl_v2_stage2_wrapper(
+     inter_states,
+     w1,
+@@ -3482,6 +3802,13 @@
+     max_sorted = inter_states.shape[0]
+ 
+     token_num = out.shape[0]
++    if (model_dim, inter_dim) == (5120, 2304) and _dsv41_g2_xcd_chunked(token_num):
++        cfg = dict(cfg)
++        cfg["spart"] = _DSV41_G2_SPART_XCD
++    if (model_dim, inter_dim) == (5120, 2304) and token_num in _DSV41_G2_BK256_ROWS:
++        bk = 256
++    if (model_dim, inter_dim) == (5120, 2304) and token_num in _DSV41_G2_BN128_ROWS:
++        bn = 128
+     model_dim_runtime = out.shape[1]
+     if epilog == "scatter" and not is_mxfp4_moe_scatter_supported(
+         model_dim_runtime, topk
+@@ -3559,6 +3886,45 @@
+             # leaves their per-route slots unwritten. Zero them before the
+             # masked reduction to prevent speculative loads of stale NaN data.
+             target.zero_()
++    # The installed launcher reads an unset spart as its default order 402.
++    _g2_spart_eff = 402 if cfg["spart"] is None else int(cfg["spart"])
++    if (
++        (model_dim, inter_dim) == (5120, 2304)
++        and token_num in _DSV41_G2_BPOL_ROWS
++        and epilog == "atomic"
++        and cfg["use_nt"]
++        and not cfg["persist"]
++        and bias2 is None
++        and not use_valid_token_count
++        and _g2_spart_eff > 0
++    ):
++        from aiter.ops.flydsl.kernels.mxfp4_gemm2 import mxfp4_moe_gemm2_bpol
++
++        mxfp4_moe_gemm2_bpol(
++            inter_sorted_quant=_mxfp4_scale_u8(inter_states),
++            inter_sorted_shuffled_scale=_mxfp4_scale_u8(a2_scale),
++            w2_u8=_mxfp4_scale_u8(w2),
++            w2_scale_u8=_mxfp4_scale_u8(w2_scale),
++            sorted_expert_ids=sorted_expert_ids,
++            cumsum_tensor=num_valid_ids,
++            sorted_token_ids=sorted_token_ids,
++            sorted_weights=sorted_weights,
++            out=out,
++            M_logical=token_num,
++            max_sorted=max_sorted,
++            NE=num_experts,
++            D_HIDDEN=model_dim,
++            D_INTER=inter_dim,
++            topk=topk,
++            BM=bm,
++            BN=bn,
++            BK=bk,
++            SBM=sbm,
++            a_dtype=cfg["a_dtype"],
++            b_dtype=cfg["b_dtype"],
++            g2_spart=_g2_spart_eff,
++        )
++        return out
+     mxfp4_moe_gemm2(
+         inter_sorted_quant=_mxfp4_scale_u8(inter_states),
+         inter_sorted_shuffled_scale=_mxfp4_scale_u8(a2_scale),
+@@ -4029,6 +4395,28 @@
+     return _swiglu_limit_is_active(swiglu_limit)
+ 
+ 
++# A8W4 MoE at model_dim 5120 / inter_dim 2304 (DSv4.1-Flash EP4 decode): per padded-M
++# kernel pairs that replace the tuned row, raced under graph replay on cold weights.
++# Padded M 32: the fp8-out stage 1 writes the sorted MXFP8 intermediate itself, so the
++# bf16 intermediate and the separate quant-sort launch go away; stage 2 is the layout
++# gemm2 (BN 128, BK 256, cached w2 loads), the pair padded M 64 runs.
++_DSV41_DECODE_ROUTES = {
++    (32, "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui",
++     "flydsl_moe2_afp8_wfp4_bf16_t32x128x128_atomic_bnt2"): (
++        "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
++        "flydsl_moe2_layout_afp8_wfp4_bf16_t32x128x256_atomic_sbm32",
++    ),
++}
++
++
++def _dsv41_decode_route(token, model_dim, inter_dim, kernelName1, kernelName2):
++    if (model_dim, inter_dim) != (5120, 2304):
++        return kernelName1, kernelName2
++    return _DSV41_DECODE_ROUTES.get(
++        (token, kernelName1, kernelName2), (kernelName1, kernelName2)
++    )
++
++
+ @functools.lru_cache(maxsize=2048)
+ def get_2stage_cfgs(
+     token,
+@@ -4066,6 +4454,10 @@
+     _has_input_activation_scales=False,
+ ):
+     gate_mode = GateMode(gate_mode)
++    _row_token = token
++    token = _dsv41_small_r_row_token(
++        token, model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep
++    )
+     cktile_mxfp4_unsafe = q_dtype_w == dtypes.fp4x2 and inter_dim % 256 != 0
+     flydsl_can_take_over = _can_reroute_mxfp4_to_flydsl(
+         model_dim=model_dim,
+@@ -4296,6 +4688,18 @@
+ 
+     cfg = _lookup_cfg(active_cfg_2stages)
+     if (
++        cfg is not None
++        and config_file is None
++        and (_row_token <= 256 or _row_token == 512)
++        and _is_dsv41_ep_a8w4(
++            model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep
++        )
++    ):
++        _kn1 = _DSV41_SMALL_R_STAGE1.get(_row_token)
++        if _kn1 is not None:
++            cfg = dict(cfg)
++            cfg["kernelName1"] = _kn1
++    if (
+         cfg is None
+         and config_file is None
+         and os.environ.get("AITER_ONLINE_TUNE", "0") == "1"
+@@ -4730,6 +5134,10 @@
+     ):
+         kernelName2 = kernelName2.replace("_afp4_", "_afp8_", 1)
+ 
++    kernelName1, kernelName2 = _dsv41_decode_route(
++        token, model_dim, inter_dim, kernelName1, kernelName2
++    )
++
+     reroute_a16wmix_bf16 = _can_reroute_bf16_to_a16wmix(
+         gfx=gfx,
+         model_dim=model_dim,
+@@ -5479,7 +5887,7 @@
+         _normalize_mxfp4_activation_params(activation, beta, linear_beta, swiglu_limit)
+     )
+     metadata = get_2stage_cfgs(
+-        get_padded_M(token_num),  # consider token_num > 1024 as prefill
++        _dsv41_cfg_bucket(token_num, model_dim, inter_dim, E, topk),  # consider token_num > 1024 as prefill
+         model_dim,
+         inter_dim,
+         E,
+@@ -5583,6 +5991,29 @@
+                 token_num=token_num,
+                 cols=model_dim,
+             )
++        elif (
++            _is_dsv41_ep_a8w4(
++                model_dim, inter_dim, E, topk, q_dtype_a, q_dtype_w, quant_type,
++                expert_mask is not None,
++            )
++            and gate_mode == GateMode.INTERLEAVE
++            and getattr(metadata.stage1, "func", None) is _flydsl_stage1_wrapper
++            and _dsv41_stage1_a_scale_by_token(
++                metadata.stage1.keywords.get("kernelName", "")
++            )
++        ):
++            # DSv4.1: the FlyDSL stage 1 reads A scales by token id from the
++            # row-major [token_num, model_dim // 32] e8m0 buffer
++            # (a_scale_by_token), so no sorted-scale scatter is needed.
++            a1, a1_scale = aiter.ops.quant.per_1x32_mx_quant_hip(
++                hidden_states,
++                scale=None,
++                quant_dtype=dtypes.fp8,
++                scale_type=dtypes.fp8_e8m0,
++                shuffle=False,
++                num_rows=num_local_tokens,
++                num_rows_factor=1,
++            )
+         else:
+             # stage1 input is not topk-replicated, so M==token_num and the HIP
+             # launcher infers TOPK=1 from input.numel() / (cols * token_num).
+@@ -5737,6 +6168,8 @@
+         extra_stage1_args["m_indices"] = m_indices
+         extra_stage1_args["moe_buf"] = _sort_moe_buf
+         extra_stage2_args["reverse_sorted"] = reverse_sorted
++    if stage1_func is _flydsl_stage1_wrapper and (model_dim, inter_dim) == (5120, 2304):
++        extra_stage1_args["dsv41_token_num"] = token_num
+     _stage1_call = functools.partial(
+         metadata.stage1,
+         a1,

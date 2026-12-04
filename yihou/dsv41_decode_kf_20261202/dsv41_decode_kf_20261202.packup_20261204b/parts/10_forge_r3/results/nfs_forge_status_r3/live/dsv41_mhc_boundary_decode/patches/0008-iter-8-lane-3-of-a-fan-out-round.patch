@@ -1,0 +1,120 @@
+From a05c58e95c3515029579f351c01f6f81962d63d1 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 12:43:26 +0000
+Subject: [PATCH 08/15] iter-8: lane 3 of a fan-out round
+
+---
+ mhc_decode.py | 42 +++++++++++++++++++++++++++---------------
+ 1 file changed, 27 insertions(+), 15 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 5a914a9..ae5c045 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -88,6 +88,10 @@ _K2_ROW_XCD = (108, 120, 144, 156, 180, 192, 240)
+ # interleaved runs, -0.09..+0.02 us elsewhere. H itself stays a runtime argument: H constexpr (which also folds the
+ # row / scale-byte address arithmetic) lost 0.1-0.23 us at M 18..108 (driver, graph replay, MI355X)
+ _K2_NH_SKIP = (132, 168)
++# M whose norm tiles take rstd as v_rsq (tl.math.rsqrt) instead of 1 / sqrt_rn: not bitwise (<= 1 ulp of rstd), same
++# SNR. 0.06-0.19 us faster at these M in 4 of 4 interleaved runs; lost 0.035 us at M 48 and 0.21 us at M 240, < 0.02 us
++# either way elsewhere (driver, graph replay, MI355X)
++_K2_NORM_RSQ = (60, 72, 84, 96, 108, 120, 132, 156, 168, 180, 192)
+ 
+ 
+ def _k2_norm_first(M):
+@@ -175,8 +179,8 @@ def _sk_chain(c):
+ 
+ @triton.jit
+ def _k2_sinkhorn_row(
+-    row, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, m, inv_k, rms_eps,
+-    MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_A: tl.constexpr,
++    row, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, m, inv_k: tl.constexpr,
++    rms_eps: tl.constexpr, MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_A: tl.constexpr,
+     SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr, PM_LINE: tl.constexpr = 0,
+ ):
+     """_hb._hc_mix_reduce_sinkhorn_row with every partial load issued before the first reduce: the partials are
+@@ -206,7 +210,7 @@ def _k2_sinkhorn_row(
+     # softmax (2 ds_write_b128 + 2 ds_read_b32 and 8 permlane + 24 DPP -> 4 permlane + 8 DPP). The tile loads as
+     # [HC (j), REP, HC (k)]: with k the only contiguous axis the coalescer orders the rest by axis index (lane = k + 4j +
+     # 16 rep) and the permute to [REP, HC, HC] relabels it with no data movement; `z` (a runtime 0 of unknown
+-    # divisibility) drops the alignment proof so the loads stay one element per lane instead of dwordx4 + a conversion.
++    # divisibility, from the preloaded M) drops the alignment proof so the loads stay one element per lane instead of dwordx4 + a conversion.
+     # RA vs the [SG, 16] tile: 0.06-0.16 us faster at M 6..48 / 84, -0.02..+0.02 at 60 / 72 / 96 / 120..144, +0.05 at
+     # M 108; at PM_LINE 1 (M 120..240) +0.01-0.04 us, so that class keeps the [SG, 16] tile (driver, graph replay,
+     # MI355X, 4 interleaved runs per arm)
+@@ -214,7 +218,7 @@ def _k2_sinkhorn_row(
+     if RA:
+         tl.static_assert(SG == 4 * REP)
+         rep3 = tl.arange(0, REP)[None, :, None]
+-        z = (inv_k < 0.0).to(tl.int32)
++        z = (m < 0).to(tl.int32)
+         c3 = j[:, None, None] * HC + j[None, None, :] + rep3 * 0 + z
+         acc_c0 = tl.zeros([HC, REP, HC], tl.float32)
+         acc_c1 = tl.zeros([HC, REP, HC], tl.float32)
+@@ -303,21 +307,25 @@ def _k2_sinkhorn_row(
+ 
+ @triton.jit
+ def _k2_kernel(
+-    y_ptr, w_ptr, ysq_ptr, out_fq_ptr, out_norm_ptr, out_scale_ptr,
+-    part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr,
+-    M, H, inv_h, eps, inv_k, rms_eps, grid_m,
++    part_mix_ptr, y_ptr, ysq_ptr, w_ptr, part_sq_ptr, M, H, grid_m, YSQ_M1,
++    scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, out_fq_ptr, out_norm_ptr, out_scale_ptr,
++    inv_h: tl.constexpr, eps: tl.constexpr, inv_k: tl.constexpr, rms_eps: tl.constexpr,
+     MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_PAD: tl.constexpr,
+     SLICES_A: tl.constexpr, SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
+     BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,
+-    YSQ_M1, YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
++    YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
+     YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0, ROW_XCD: tl.constexpr = 0,
+-    NH: tl.constexpr = 0,
++    NH: tl.constexpr = 0, NORM_RSQ: tl.constexpr = 0,
+ ):
+     """ysq: slice-major [NUM_SLICES, M] (YSQ_TILED 0) or row-block tiled [grid_m, NUM_SLICES, BM] (1), as launch 1
+     reports it. Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+     (hidden slice fastest): rstd from the [NUM_SLICES, BM] slice sums of squares in a fixed order, the bf16 norm
+     and its per-32 MXFP8 codes + ue8m0 exponents. NORM_FIRST swaps the order: the norm tiles take programs
+-    [0, NT) and the sinkhorn rows follow."""
++    [0, NT) and the sinkhorn rows follow. Argument order: every pointer and int either role needs before its first
++    load sits in the first 0x38 kernarg bytes, the ones the prologue preloads into SGPRs, so neither role waits on an
++    s_load (lgkmcnt(0)) before issuing its loads (0.08-0.50 us faster at M 18..240, 6 of 6 interleaved runs); then the
++    sinkhorn row's pointers, then the outputs. The float scalars are constexprs (from H at launch, no kernarg load:
++    a further 0.03-0.14 us at M 6..48 / 72 / 96..156, 4 of 4 runs; bitwise, the same fp32 values)."""
+     pid = tl.program_id(0)
+     if NH > 0:
+         # tile count per row block as a constant: t % nh, t // nh and grid_m * nh fold to multiplies
+@@ -397,7 +405,10 @@ def _k2_kernel(
+             sq = tl.load(ysq_ptr + sl[:, None] * ym + rows[None, :],
+                          mask=(sl < NUM_SLICES)[:, None] & (rows < ym)[None, :], other=0.0)
+         var = tl.sum(sq, axis=0) * inv_h
+-        rstd = 1.0 / tl.sqrt_rn(var + eps)
++        if NORM_RSQ:
++            rstd = tl.math.rsqrt(var + eps)
++        else:
++            rstd = 1.0 / tl.sqrt_rn(var + eps)
+         nb = (y * rstd[:, None] * w[None, :]).to(out_norm_ptr.dtype.element_ty)
+         if OUT_CACHE == "":
+             tl.store(out_norm_ptr + off, nb, mask=m2)
+@@ -465,14 +476,15 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+     # the row class must start at a multiple of 8 for row % 8 to name its XCD group
+     rx = int(M > 8 and (not nf or nt % 8 == 0) and M in _K2_ROW_XCD)
+     _k2_kernel[(M + grid_m * (H // bh),)](
+-        y, norm_weight, ysq, xq, norm, xs,
+-        part_mix, part_sq, hc_scale.float(), hc_base.float(), pre_o, post_o, comb_o,
+-        M, H, 1.0 / H, 1e-20, 1.0 / (HC * H), 1e-20, grid_m,
++        part_mix_ptr=part_mix, y_ptr=y, ysq_ptr=ysq, w_ptr=norm_weight, part_sq_ptr=part_sq, M=M, H=H,
++        grid_m=grid_m, out_fq_ptr=xq, out_norm_ptr=norm, out_scale_ptr=xs, scale_ptr=hc_scale.float(),
++        base_ptr=hc_base.float(), pre_ptr=pre_o, post_ptr=post_o, comb_ptr=comb_o,
++        inv_h=1.0 / H, eps=1e-20, inv_k=1.0 / (HC * H), rms_eps=1e-20,
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+         BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa, NORM_FIRST=nf,
+         **_k2_flags(M, ysq_layout), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa, XCD_OFF=_K2_XCD_OFF if xa else 0,
+-        ROW_XCD=rx, NH=H // bh if M not in _K2_NH_SKIP else 0,
++        NORM_RSQ=M in _K2_NORM_RSQ, ROW_XCD=rx, NH=H // bh if M not in _K2_NH_SKIP else 0,
+         num_warps=_K2_WARPS,
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+-- 
+2.43.0
+

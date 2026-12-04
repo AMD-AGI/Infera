@@ -1,0 +1,4 @@
+f121c72216092e53dbb0d033835f426402b92318cf2107aee74ccb48c7badd20  s16-nax2-2p1d4-stickyp2-mr1024-m085d084/stages.txt
+-rw-r--r-- 1 yihou ubuntu 5007758 Dec  4 14:27 s16-nax2-2p1d4-stickyp2-mr1024-m085d084/stages.txt
+83b4a7d858e3757d45e3a52a9cb1798232b4a32c4f96436ffcde1ee892293a24  s16-nax3-2p1d4-stickyp2-mr1024-m085d084/stages.txt
+-rw-r--r-- 1 yihou ubuntu 4818028 Dec  4 15:48 s16-nax3-2p1d4-stickyp2-mr1024-m085d084/stages.txt

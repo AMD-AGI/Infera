@@ -1,0 +1,6 @@
+digest:
+  sha256: 950f151ffcc401b7a49653abfd0750d07e7f7a8216a92439713f20301a6cad65
+algorithm: agent_sys.handoff.tree.v1
+kind: kernel_campaign_result
+producer: 84418754-ad1d-5783-8aaa-f34bacf3edf6
+created_at: '2026-12-04T09:52:39.570209+00:00'

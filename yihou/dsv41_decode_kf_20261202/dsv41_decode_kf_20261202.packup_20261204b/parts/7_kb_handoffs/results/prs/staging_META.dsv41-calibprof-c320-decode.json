@@ -1,0 +1,32 @@
+{
+  "type": "handoff",
+  "user": "yihou",
+  "tier": "staging",
+  "summary": "Calibrated rocprofiler e2e profile of the DSv4.1-Flash PD decode engine at AgentX c320 (SGLang 1.0 nightly): VERIFY 33.5 ms/step, MoE 33.9%, collectives 20.3%, FP8 GEMM 13.3%, sparse MLA 8.4%, mHC 6.2%; .pth hook fix for SGLang 1.0 rank env",
+  "tags": [
+    "sglang",
+    "deepseek-v4.1-flash",
+    "mi355x",
+    "decode",
+    "pd-disaggregation",
+    "rocprofiler",
+    "calibprof",
+    "profiling"
+  ],
+  "context": {
+    "model": "DeepSeek-V4.1-Flash",
+    "engine": "sglang",
+    "engine_version": "1.0.0.dev20261201",
+    "gpu": "MI355X",
+    "image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201"
+  },
+  "source": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/kb_handoffs_20261204/store/handoff.calibprof_server_profile.65a8c656-02a7-46b0-b922-8053788cd0d0/v1",
+  "source_host": "smc300x-ccs-aus-a16-19",
+  "created": "2026-12-04T09:56:43+00:00",
+  "agent_sys_commit": "962845a65c03e1195dab41ae9a2d97940a415a63",
+  "sealed": true,
+  "digest": "b1dc6ef0f19e7af2c5b328822e9de2d1e891b6933f52dbb37b51a5d42fe8f5d0",
+  "handoff_kind": "calibprof_server_profile",
+  "name": "dsv41-calibprof-c320-decode",
+  "promoted": "2026-12-04T09:58:36+00:00"
+}

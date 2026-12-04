@@ -1,0 +1,25 @@
+From 442c5180a01ea14c8c5f579b4eb48fba7d7b782e Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 14:44:42 +0000
+Subject: [PATCH 4/4] iter-7: lane 1 of a fan-out round
+
+---
+ aiter/ops/triton/attention/pa_decode_sparse.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/aiter/ops/triton/attention/pa_decode_sparse.py b/aiter/ops/triton/attention/pa_decode_sparse.py
+index 20d2e15..0c0da16 100644
+--- a/aiter/ops/triton/attention/pa_decode_sparse.py
++++ b/aiter/ops/triton/attention/pa_decode_sparse.py
+@@ -1202,7 +1202,7 @@ def _pa_decode_sparse_gfx950_gluon(
+             HAS_INVALID=has_invalid,
+             UNPEEL=unpeel,
+             XCD_REMAP=get_num_xcds(),
+-            DSV4_PREFETCH=True,
++            DSV4_PREFETCH=3,
+             num_warps=num_warps,
+             waves_per_eu=1,  # at most one program per CU
+             **prefill_kw,
+-- 
+2.43.0
+

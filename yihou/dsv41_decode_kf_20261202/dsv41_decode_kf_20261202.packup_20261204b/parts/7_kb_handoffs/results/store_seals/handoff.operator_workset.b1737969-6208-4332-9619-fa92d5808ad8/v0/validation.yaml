@@ -1,0 +1,12 @@
+verdicts:
+- validator: check_operator_workset
+  result: true
+  strength: strong
+  dimension: completeness
+  task_id: f16f3e50-474c-5bd8-a486-465daff78e67
+  agent_id: null
+  environment:
+    source: skillkit (Claude Code, not the agent_sys runtime)
+    task_label: operator_workset_extraction#1
+    zone: /tmp/astk-100882/validation/seal.operator_workset/check_operator_workset/validation-3sevkpuy
+  at: '2026-12-04T09:10:13.764081+00:00'

@@ -1,0 +1,23 @@
+verdicts:
+- validator: check_calibprof_evidence
+  result: true
+  strength: strong
+  dimension: trustworthiness
+  task_id: a252476a-5595-5a51-80b4-05e6dd62e32f
+  agent_id: null
+  environment:
+    source: skillkit (Claude Code, not the agent_sys runtime)
+    task_label: calibprof_profile#1
+    zone: /tmp/astk-100882/validation/seal.calibprof_server_profile.1/check_calibprof_evidence/validation-33npny7x
+  at: '2026-12-04T09:52:21.479145+00:00'
+- validator: check_calibprof_server_profile
+  result: true
+  strength: strong
+  dimension: completeness
+  task_id: a252476a-5595-5a51-80b4-05e6dd62e32f
+  agent_id: null
+  environment:
+    source: skillkit (Claude Code, not the agent_sys runtime)
+    task_label: calibprof_profile#1
+    zone: /tmp/astk-100882/validation/seal.calibprof_server_profile.1/check_calibprof_server_profile/validation-qo3pl3pr
+  at: '2026-12-04T09:52:21.479145+00:00'

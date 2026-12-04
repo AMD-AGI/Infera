@@ -1,0 +1,189 @@
+From 37b6c9614707854aaeacffbc7c3705fa9a1146f2 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 12:03:06 +0000
+Subject: [PATCH 05/15] iter-4: lane 2 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 68 ++++++++++++++++---
+ 1 file changed, 57 insertions(+), 11 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 627fb3f..59ec785 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1240,6 +1240,7 @@ def _hc_boundary_partial_kernel_gl_persist(
+     PM_LINE: gl.constexpr = 0,
+     ROWS: gl.constexpr = 0,
+     LOAD_LAYOUT: gl.constexpr = 0,
++    APATH: gl.constexpr = 0,
+ ):
+     """The rows kernel (_hc_boundary_partial_kernel_gl_rows, same arithmetic and folds, bitwise the same outputs)
+     with one load phase per CTA: the CTA's four fp32 hc_fn tiles go straight to LDS by DMA ([HC * MIX_PAD, BLOCK_K],
+@@ -1330,6 +1331,14 @@ def _hc_boundary_partial_kernel_gl_persist(
+         m2 = (row0 + lr < M)[:, None]
+         rl = gl.minimum(lr, M - 1 - row0)
+         rla = gl.minimum(la, M - 1 - row0)
++    # APATH bit 1 (CML only): the coefficients load straight in SliceLayout(1, cm_l) (no coefficient converts)
++    CDIR: gl.constexpr = CML and (APATH // 2) % 2 == 1
++    if CDIR:
++        lcm = gl.arange(0, BLOCK_M, gl.SliceLayout(1, cm_l))
++        if ROWS:
++            rla = gl.minimum(lcm, gl.minimum(RB - 1, M - 1 - row0))
++        else:
++            rla = gl.minimum(lcm, M - 1 - row0)
+     hk = gl.arange(0, BLOCK_K, gl.SliceLayout(0, ld_l))
+     lc = gl.arange(0, BLOCK_M, gl.SliceLayout(1, st_l))
+     hc = gl.arange(0, BLOCK_K, gl.SliceLayout(0, st_l))
+@@ -1383,21 +1392,33 @@ def _hc_boundary_partial_kernel_gl_persist(
+             r1 = gl.convert_layout(r1, cm_l)
+             r2 = gl.convert_layout(r2, cm_l)
+             r3 = gl.convert_layout(r3, cm_l)
+-        if CML:
++        CCVT: gl.constexpr = CML and (APATH // 2) % 2 == 0
++        if CCVT:
+             p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs_cvt(p0, q00, q01, q02, q03, pp0, cm_l)
+             p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs_cvt(p1, q10, q11, q12, q13, pp1, cm_l)
+             p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs_cvt(p2, q20, q21, q22, q23, pp2, cm_l)
+             p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs_cvt(p3, q30, q31, q32, q33, pp3, cm_l)
++        # APATH bit 0 (CML only): each bf16 copy goes to a_l right after its A-path, not all four after the last
++        CEARLY: gl.constexpr = CML and APATH % 2 == 1
++        CLATE: gl.constexpr = CML and APATH % 2 == 0
+         y = gl.zeros([BLOCK_M, BLOCK_K], gl.float32, cm_l)
+         vb0, y, s0 = _gl_persist_apart_st(0, st_l, STY != CMY, xa, r0, r1, r2, r3, p0, q00, q01, q02, q03, pp0, y, ro_off, m2,
+                                        res_out_ptr, H, RO_CACHE)
++        if CEARLY:
++            vb0 = gl.convert_layout(vb0, a_l)
+         vb1, y, s1 = _gl_persist_apart_st(1, st_l, STY != CMY, xa, r0, r1, r2, r3, p1, q10, q11, q12, q13, pp1, y, ro_off, m2,
+                                        res_out_ptr, H, RO_CACHE)
++        if CEARLY:
++            vb1 = gl.convert_layout(vb1, a_l)
+         vb2, y, s2 = _gl_persist_apart_st(2, st_l, STY != CMY, xa, r0, r1, r2, r3, p2, q20, q21, q22, q23, pp2, y, ro_off, m2,
+                                        res_out_ptr, H, RO_CACHE)
++        if CEARLY:
++            vb2 = gl.convert_layout(vb2, a_l)
+         vb3, y, s3 = _gl_persist_apart_st(3, st_l, STY != CMY, xa, r0, r1, r2, r3, p3, q30, q31, q32, q33, pp3, y, ro_off, m2,
+                                        res_out_ptr, H, RO_CACHE)
+-        if CML:
++        if CEARLY:
++            vb3 = gl.convert_layout(vb3, a_l)
++        if CLATE:
+             vb0 = gl.convert_layout(vb0, a_l)
+             vb1 = gl.convert_layout(vb1, a_l)
+             vb2 = gl.convert_layout(vb2, a_l)
+@@ -1443,6 +1464,12 @@ def _hc_boundary_partial_kernel_gl_persist(
+     else:
+         gl.amd.cdna4.buffer_store(ybs, y_ptr, lc[:, None] * H + hc[None, :], mask=m2, cache=Y_CACHE)
+     yf = yb.to(gl.float32)
++    # APATH bit 2 (CML only): ysq / part_sq stored straight from SliceLayout(1, cm_l) (lanes holding one row store
++    # the same value), not converted to SliceLayout(1, a_l) first
++    SDIR: gl.constexpr = CML and (APATH // 4) % 2 == 1
++    SCVT: gl.constexpr = CML and (APATH // 4) % 2 == 0
++    if SDIR:
++        la = gl.arange(0, BLOCK_M, gl.SliceLayout(1, cm_l))
+     rm = row0 + la < M
+     if ROWS:
+         rm = rm & (la < RB)
+@@ -1453,7 +1480,7 @@ def _hc_boundary_partial_kernel_gl_persist(
+         yq_off = (yg // 16) * ysq_s16 + yg % 16
+     ysq = gl.sum(yf * yf, axis=1)
+     ssq = (s0 + s1) + (s2 + s3)
+-    if CML:
++    if SCVT:
+         ysq = gl.convert_layout(ysq, gl.SliceLayout(1, a_l))
+         ssq = gl.convert_layout(ssq, gl.SliceLayout(1, a_l))
+     if YSQ_CACHE == "":
+@@ -1738,7 +1765,8 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+                       HC: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_K: gl.constexpr,
+                       NW: gl.constexpr, WN: gl.constexpr, SHARED_SPLIT: gl.constexpr, ORDER: gl.constexpr = 0,
+                       RO_CACHE: gl.constexpr = "", Y_CACHE: gl.constexpr = "",
+-                      YSQ_CACHE: gl.constexpr = "", PM_LINE: gl.constexpr = 0, LOAD_LAYOUT: gl.constexpr = 0):
++                      YSQ_CACHE: gl.constexpr = "", PM_LINE: gl.constexpr = 0, LOAD_LAYOUT: gl.constexpr = 0,
++                      APATH: gl.constexpr = 0):
+     """The body of _hc_boundary_partial_kernel_gl_persist for the [16 * NW]-row block at row0 (same arithmetic, same
+     PM_LINE part_mix layouts; LOAD_LAYOUT as there, ORDER 0 too)."""
+     BLOCK_M: gl.constexpr = 16 * NW
+@@ -1818,11 +1846,16 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+     ro_off = lc[:, None] * (HC * H) + hc[None, :]
+     if STY != 0:
+         ro_off = gl.max_contiguous(gl.multiple_of(ro_off, [1, 8]), [1, 8])
++    # APATH bit 1 (CMY != 0, ORDER 0): the coefficients load straight in SliceLayout(1, cm_l) (no coefficient converts)
++    CDIR: gl.constexpr = CMY != 0 and ORDER == 0 and (APATH // 2) % 2 == 1
++    rlk = rl
++    if CDIR:
++        rlk = gl.minimum(gl.arange(0, BLOCK_M, gl.SliceLayout(1, cm_l)), M - 1 - row0)
+     if ORDER == 0:
+-        p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+-        p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+-        p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+-        p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs(0, rlk, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs(1, rlk, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs(2, rlk, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs(3, rlk, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+     else:
+         p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs_raw(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+         p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs_raw(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+@@ -1836,7 +1869,8 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+             r1 = gl.convert_layout(r1, cm_l)
+             r2 = gl.convert_layout(r2, cm_l)
+             r3 = gl.convert_layout(r3, cm_l)
+-        if CMY != 0:
++        CCVT: gl.constexpr = CMY != 0 and ((APATH // 2) % 2 == 0 or ORDER != 0)
++        if CCVT:
+             p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs_cvt(p0, q00, q01, q02, q03, pp0, cm_l)
+             p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs_cvt(p1, q10, q11, q12, q13, pp1, cm_l)
+             p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs_cvt(p2, q20, q21, q22, q23, pp2, cm_l)
+@@ -2055,6 +2089,7 @@ def _hc_boundary_partial_kernel_gl_persist2(
+     Y_PCACHE: gl.constexpr = "",
+     PM_LINE: gl.constexpr = 0,
+     LOAD_LAYOUT: gl.constexpr = 0,
++    APATH: gl.constexpr = 0,
+ ):
+     """Two roles in one 4-wave grid (H // BLOCK_K, NP + cdiv(M - 64 * NP, 16)): NP 64-row persist blocks (NW 4, WN 1,
+     shared split) cover rows [0, 64 * NP), 16-row gl4 blocks (NSPLIT 1) the rest; each row's outputs are bitwise
+@@ -2074,7 +2109,7 @@ def _hc_boundary_partial_kernel_gl_persist2(
+         _gl_persist_block(pid_t, pb * 64, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr, res_out_ptr,
+                           y_ptr, part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,
+                           HC, MIX, MIX_PAD, BLOCK_K, 4, 1, 1, ORDER, RO_CACHE, Y_CACHE, YSQ_CACHE, PM_LINE,
+-                          LOAD_LAYOUT)
++                          LOAD_LAYOUT, APATH)
+     else:
+         _gl4_tail_block(pid_t, 4 * NP + tb, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr,
+                         res_out_ptr, y_ptr, part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m,
+@@ -2289,7 +2324,16 @@ _HC_BOUNDARY_GL_PERSIST_BALANCE = (96, 192, 4)
+ # 10.82, M168 11.02 / 11.52 / 11.24 / 11.31 / 11.62 / 10.97, M180 11.12 / 11.63 / 11.37 / 11.33 / 11.67 / 11.01, M192
+ # 11.45 / 11.83 / 11.45 / 11.43 / 11.81 / 11.16; arms 100 / 011 (ld_l loads / ld_l stores only) +0.12 / +0.6-0.8 us:
+ # the store lane order, not lines per instruction, is the cost. All arms: no LDS, no new s_barrier, <= 172 VGPRs.
+-_HC_BOUNDARY_GL_PERSIST_LDL = ((156, 0), (192, 222))
++# With _HC_BOUNDARY_GL_PERSIST_APATH 2, whole set, one run each (us, ((156, 0), (192, 222)) APATH 0 -> ((0, 0),
++# 222 everywhere) APATH 2): M108 10.08 -> 10.11, M120 10.22 -> 10.31, M132 10.53 -> 10.46, M144 10.75 -> 10.59, M156
++# 10.80 -> 10.57, M168 10.96 -> 10.76, M180 10.98 -> 10.76, M192 11.16 -> 10.92: 222 from M132 on.
++_HC_BOUNDARY_GL_PERSIST_LDL = ((120, 0), (192, 222))
++# persist / persist2 APATH bits (CML builds only; bitwise the same outputs): 1 converts each bf16 copy to a_l right
++# after its A-path (no ISA change at M168: LLVM already placed them), 2 loads the coefficients straight in
++# SliceLayout(1, cm_l) (M168: ds_bpermute 84 -> 36, 148 -> 136 VGPRs; persist2 M240 188 -> 206 VGPRs, 0 spills, 12.72
++# -> 12.56 us), 4 (persist) stores ysq / part_sq from SliceLayout(1, cm_l) (ds_bpermute 36 -> 32).
++_HC_BOUNDARY_GL_PERSIST_APATH = 2
++_HC_BOUNDARY_GL_PERSIST2_APATH = 2
+ # the same digits for persist2's 64-row blocks (ORDER 0, M193-240). M240, same runs: 0 13.40 / 13.40, 222 12.78 /
+ # 12.78, 022 13.70 / 13.69, 002 13.23 / 13.21 us (222: 188 VGPRs, 0 spills, no LDS growth)
+ _HC_BOUNDARY_GL_PERSIST2_LDL = 222
+@@ -2596,6 +2640,7 @@ def _hc_boundary_partials(
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
+             SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=rows, num_warps=nw * wn,
+             LOAD_LAYOUT=_gl_persist_ldl(m) if (nw, wn) == (4, 1) and _HC_BOUNDARY_GL_PERSIST_ORDER == 1 else 0,
++            APATH=_HC_BOUNDARY_GL_PERSIST_APATH,
+             enable_fp_fusion=(nw, wn, shared) in _HC_BOUNDARY_GL_PERSIST_FMA,
+         )
+         return _ret(1)
+@@ -2609,6 +2654,7 @@ def _hc_boundary_partials(
+             W_LATE=_HC_BOUNDARY_GL_PERSIST2_W_LATE, RO_CACHE=_hc_ro_cache(m), RO_PCACHE=_hc_ro_pcache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), Y_PCACHE=_hc_y_pcache(m),
+             BUF=_HC_BOUNDARY_GL_PERSIST2_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),
+             PM_LINE=line, num_warps=4, LOAD_LAYOUT=_HC_BOUNDARY_GL_PERSIST2_LDL if _HC_BOUNDARY_GL_PERSIST2_ORDER == 0 else 0,
++            APATH=_HC_BOUNDARY_GL_PERSIST2_APATH,
+             enable_fp_fusion=_HC_BOUNDARY_GL_PERSIST2_FMA,
+         )
+         return _ret(1)
+-- 
+2.43.0
+

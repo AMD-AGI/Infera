@@ -1,0 +1,4 @@
+ddd1583 2026-12-04 15:36:45 +0000 iter-18: lane 1 of a fan-out round
+49c30d3 2026-12-04 13:59:02 +0000 iter-13: lane 1 of a fan-out round
+f01b388 2026-12-04 11:29:08 +0000 iter-5: stacked iterations 2 and 3; no Implementer session
+fad269a 2026-12-04 09:37:07 +0000 round-3 start: dsv41_mxfp8_gemm_decode round-2 best (15 patches from /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/final_r2_20261203)

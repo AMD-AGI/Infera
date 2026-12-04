@@ -1,0 +1,990 @@
+{
+  "rendered_at": 1796398039.1809788,
+  "campaign_root": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/runs/dsv41_mhc_boundary_decode/engine/forge_experiments",
+  "live": {
+    "status": "running",
+    "termination_reason": "",
+    "deadline_unix": 1796413164.7196558,
+    "time_remaining_sec": 15125.53905415535,
+    "anchor_label": "the starting kernel",
+    "serving_speedup": null,
+    "usage_path": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/runs/dsv41_mhc_boundary_decode/engine/forge_experiments/llm_usage.json",
+    "early_stop": {
+      "enabled": false,
+      "window_hours": 3.0,
+      "min_gain": 0.02,
+      "priority_gain": 0.03,
+      "exhaust_after": 2
+    }
+  },
+  "campaign": {
+    "campaign_id": "6ff465c0dbc245ca96d669282bbd9226",
+    "git_branch": "forge/dsv41_mhc_boundary_decode",
+    "session_status": "running",
+    "session_index": 1,
+    "iteration": 17,
+    "search_mode": "EXPLOIT",
+    "termination_reason": "",
+    "search_start_mean_case_speedup": 1.0,
+    "cumulative": {
+      "iterations": 17,
+      "kept": 14,
+      "reverted": 3
+    },
+    "best": {
+      "commit_hash": "2870e6445e6e8e22346e5ded0bfaeacfaed51dbb",
+      "iteration": 17,
+      "mean_case_speedup": 1.1130762182660183,
+      "plan": "# Lane plan: persist/persist2 launch 1 (M108\u2013240). R3 two-phase issue, time-boxed; R2 full-line part_mix store as the fa",
+      "source": "iteration",
+      "wall_ms": 0.0084
+    },
+    "stall": {
+      "last_supervisor_attempt_iter": 0,
+      "last_supervisor_iter": 0,
+      "no_improvement_iters": 0,
+      "unresolved_stall_iters": 0
+    }
+  },
+  "iterations": [
+    {
+      "iter": 1,
+      "ts": "2026-12-04 11:10:07",
+      "decision": "KEEP",
+      "score": 1.0027326480411798,
+      "best_after": 1.0027326480411798,
+      "plan": "# Lane 1 plan: make the launch-1 activation path line-dense (persist, then persist2, then K-split), with timed abandon p",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.00035720573844243603
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 2,
+      "ts": "2026-12-04 11:11:23",
+      "decision": "KEEP",
+      "score": 1.006390952938144,
+      "best_after": 1.006390952938144,
+      "plan": "# Lane 2 plan: K2 dataflow in `mhc_decode.py` (`_k2_kernel` / `_k2_sinkhorn_row`): small bitwise K2 cuts plus a scratch ",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0037353806892209,
+        "sigma": 0.00021621258834590216
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 3,
+      "ts": "2026-12-04 12:01:44",
+      "decision": "KEEP",
+      "score": 1.0169371736136168,
+      "best_after": 1.0169371736136168,
+      "plan": "# Lane plan: launch-1 small-M routes (gl4 at M6\u201312, K-split at M18\u201396), joint lane\n\n## 0. What I read and what it change",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0073973438910822,
+        "sigma": 0.0005275738963106879
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 4,
+      "ts": "2026-12-04 12:03:06",
+      "decision": "KEEP",
+      "score": 1.0224866843092277,
+      "best_after": 1.0224866843092277,
+      "plan": "# Lane plan: launch-1 persist and persist2 A-path, M108\u2013240 (joint lane)\n\n## Scope\n\n**What this lane owns.**\n- In `sglan",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0179541107872303,
+        "sigma": 0.00013619457167033853
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 5,
+      "ts": "2026-12-04 12:04:22",
+      "decision": "REVERT_PERF",
+      "score": 1.0230029769539792,
+      "best_after": 1.0224866843092277,
+      "plan": "# Lane plan: K2 tables plus a scratch D5 (single fused launch) pricing probe\n\n## What this lane is for, and what it leav",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0236166065458716,
+        "sigma": 0.0006702338090646956
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 6,
+      "ts": "2026-12-04 12:40:53",
+      "decision": "KEEP",
+      "score": 1.026575331506441,
+      "best_after": 1.026575331506441,
+      "plan": "# Lane plan: fuse the two launches into one at small M (D5) on the gl4 path (M6, M12), with a gl4 kernarg-preload fallba",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0235091709935369,
+        "sigma": 6.714203538979712e-05
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 7,
+      "ts": "2026-12-04 12:42:10",
+      "decision": "KEEP",
+      "score": 1.02769310102965,
+      "best_after": 1.02769310102965,
+      "plan": "# Lane plan: launch-1 data path for K-split (M18\u201396), persist (M108\u2013192) and persist2 (M240). Joint lane, time-boxed.\n\n#",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0276019068379474,
+        "sigma": 0.00038783268407848446
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 8,
+      "ts": "2026-12-04 12:43:26",
+      "decision": "KEEP",
+      "score": 1.066600519505292,
+      "best_after": 1.066600519505292,
+      "plan": "# Lane plan: the second launch (`_k2_kernel`): kernarg-preload reorder, then N1, then a K2 table re-race\n\n## What this l",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0287207941306795,
+        "sigma": 0.000484570646358266
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 9,
+      "ts": "2026-12-04 13:22:39",
+      "decision": "REVERT_PERF",
+      "score": 1.066879752314817,
+      "best_after": 1.066600519505292,
+      "plan": "# Lane plan: K2 role contention at M108\u2013M240 (joint, time-boxed)\n\n## What this lane owns and what it is after\n\nThis lane",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0676671200247974,
+        "sigma": 0.00043778720293253663
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 10,
+      "ts": "2026-12-04 13:23:54",
+      "decision": "KEEP",
+      "score": 1.092052702170785,
+      "best_after": 1.092052702170785,
+      "plan": "# Lane plan: launch-1 producers other than gl4 (K-split at M18\u201396, persist at M108\u2013192, persist2 at M240). Joint lane, t",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0676671200247974,
+        "sigma": 0.0005200171494510887
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 11,
+      "ts": "2026-12-04 13:57:15",
+      "decision": "KEEP",
+      "score": 1.0945580662426875,
+      "best_after": 1.0945580662426875,
+      "plan": "# Lane plan: launch-1 producers other than gl4 (persist, persist2, K-split). Joint lane: lever A first, then B1 with its",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0931447548729558,
+        "sigma": 0.0005664905145076706
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 12,
+      "ts": "2026-12-04 13:58:31",
+      "decision": "KEEP",
+      "score": 1.0957784824773855,
+      "best_after": 1.0957784824773855,
+      "plan": "# Plan for the K2 lane: separate the rows and norm roles onto different XCDs at M \u2265 108, with the pre-chain overlap as t",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0956526243089302,
+        "sigma": 0.00046270502079629675
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 13,
+      "ts": "2026-12-04 14:42:34",
+      "decision": "KEEP",
+      "score": 1.1027015338294424,
+      "best_after": 1.1027015338294424,
+      "plan": "# Lane plan: D5 single-launch pricing on the M6/M12 (gl4) ground, then a gl4 role-split fallback (joint, time-boxed)\n\n##",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.096874260959863,
+        "sigma": 0.00029206887071281856
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 14,
+      "ts": "2026-12-04 14:43:58",
+      "decision": "REVERT_PERF",
+      "score": 1.10286334927791,
+      "best_after": 1.1027015338294424,
+      "plan": "# K2 rows lane plan (joint): line-dense partial read (LD), the PM_LINE flips it enables, and a fallback behind a fixed a",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.1038042353632718,
+        "sigma": 0.00019486097725981714
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 15,
+      "ts": "2026-12-04 15:24:32",
+      "decision": "KEEP",
+      "score": 1.1045641552771404,
+      "best_after": 1.1045641552771404,
+      "plan": "# Lane plan (joint, time-boxed): measure what one fused launch costs at M6 (X and S), then fall back to a gl4 store-hint",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.1038042353632718,
+        "sigma": 0.00030032010475888594
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 16,
+      "ts": "2026-12-04 15:25:56",
+      "decision": "KEEP",
+      "score": 1.1113358091757861,
+      "best_after": 1.1113358091757861,
+      "plan": "# K2 lane plan (joint): LD line-dense rows read at PM_LINE 1, then the K2 `waves_per_eu` race\n\n## 0. Before building, ch",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.105802797727705,
+        "sigma": 0.0007347231701333362
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 17,
+      "ts": "2026-12-04 15:27:19",
+      "decision": "KEEP",
+      "score": 1.1130762182660183,
+      "best_after": 1.1130762182660183,
+      "plan": "# Lane plan: persist/persist2 launch 1 (M108\u2013240). R3 two-phase issue, time-boxed; R2 full-line part_mix store as the fa",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.1124690462451277,
+        "sigma": 0.0006722000620273695
+      },
+      "skill_reads": []
+    }
+  ],
+  "rounds": [
+    {
+      "iter": 17,
+      "ts": "2026-12-04 15:27:19",
+      "decision": "KEEP",
+      "score": 1.1130762182660183,
+      "best_after": 1.1130762182660183,
+      "plan": "# Lane plan: persist/persist2 launch 1 (M108\u2013240). R3 two-phase issue, time-boxed; R2 full-line part_mix store as the fallback\n\n## What I checked, and how it changes the plan\n\n### Source (canonical 4ee3bbb, `mhc_boundary_hip.py`)\n\n**Load and wait structure (`:1379\u20131484`).**\n- ORDER 1 persist issues, in order: `xa, r0..r3` (`:1410\u20131414`), then the 24 coefficients, `_gl_sched_fence()`, the hc_fn DMA and `commit_group`.\n- It then **pins** `xa, r0..r3` and the coefficients (`:1438\u20131446`). A pin is a non-pure asm that takes the register as an input, so the pins are where LLVM puts the single `s_waitcnt vmcnt(<DMA count>)`.\n- All four `_gl_persist_apart_st` calls follow, then `wait_group(0)`, then the MFMAs.\n- So the wait point is set by the pin. R3 must split the pins: pin h0, run phase A, pin h1, run phase B. Splitting the loads alone changes nothing.\n\n**What a \"column half\" is in `a_l`.**\n- Per KB `triton/gluon/layouts.md` \u00a73, the A operand of 16\u00d716\u00d732 bf16 at `k_width=8` holds K 0\u20137 in registers, with lane bits 4\u20135 at K+8 and K+16.\n- On a 64-wide K, register bit 3 is therefore column 32.\n- **At LOAD_LAYOUT 0 (M108/120) each tensor's two `dwordx4` per lane already are the column halves.** The split adds no load instructions: it is still 10 activation loads per wave, issued h0 \u00d75 and then h1 \u00d75.\n\n**What a \"column half\" is in `cs_l` (LDL 222, M132\u2013192).**\n- `_gl_persist_ld_layout(\u2026, 2)` (`:1138`): register bit 3 is **row 8**, and column 32 is a lane bit.\n- A column split there would halve the line density that 222 exists to get.\n- **At 222 split by row half instead** (the second `dwordx4` covers rows +8). Rows are independent through hc_post, y and sq, so this is the same lever. The lane text says \"column half\"; this is the one deliberate deviation, and it matches the iter 4 note on 222.\n\n**Today's epilogue (`:1553\u20131557`).** At PM_LINE 1 it stores `ssq` as a scattered 4 B store at `la*lstride` (column MIX), plus `acc` masked to `on < MIX`. With DMA_TRIM on, `acc` columns\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.1124690462451277,
+        "sigma": 0.0006722000620273695
+      },
+      "skill_reads": [],
+      "best_before": 1.1113358091757861,
+      "delta_vs_best_pct": 0.157,
+      "turns": null,
+      "account": "lane 3 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 16,
+      "ts": "2026-12-04 15:25:56",
+      "decision": "KEEP",
+      "score": 1.1113358091757861,
+      "best_after": 1.1113358091757861,
+      "plan": "# K2 lane plan (joint): LD line-dense rows read at PM_LINE 1, then the K2 `waves_per_eu` race\n\n## 0. Before building, check whether last round already measured LD\n\n**This lane's main step was already planned last round.** Iteration 14's plan (index.jsonl line 14) has the same LD design, the same gate Ms and the same abandon rule. Its candidate came back **REVERT_PERF at +0.015% mean**. `candidates/iter_014/notes.md` does not exist. So I cannot tell whether LD was built and lost, or whether that lane never reached it and landed only its HOIST/ROW_OV fallback.\n\n**Implementer, first 5 minutes:** read whatever `candidates/iter_014/` and `orchestration/iter_014/` hold (patch, report, any notes).\n\n- **If LD arm times are recorded and failed the gate** (not \u22650.03 \u00b5s faster in \u22653 of 4 runs at \u22652 of {M120, M168, M192}):\n  - do not rebuild LD;\n  - write those numbers into a source comment beside the new `_K2_LD = ()` table;\n  - go straight to \u00a73, the `waves_per_eu` race.\n- **If LD was never built or timed:** run \u00a71\u2013\u00a72 as written.\n- Write which case applied as the first line of `notes.md`.\n\n## What this lane owns, and what I left out\n\n**Owned:**\n- the rows read path in `_k2_sinkhorn_row` (`mhc_decode.py:203-328`);\n- the K2 launch block in `entry()` (`:523-547`): its num_warps, a new `waves_per_eu` table, and a new `_K2_LD` table.\n\n**Left out:**\n\n| Item | Why it is left out |\n|---|---|\n| **LD at M108** | `_HC_BOUNDARY_PM_LINE` is `(108, 0)` (`mhc_boundary_hip.py:2392`), so M108's partials are not 32-float lines. LD has nothing to read there unless that table changes, and the table is frozen and in a file this lane does not own. The \"flip at M108 after M120 adopts\" step cannot be reached this round. Record it as a next-round item if LD wins at M120. |\n| PM_LINE 2 arm (M18\u201324, M48\u201396) | The critic dropped it. RA avoids exactly the redistribution LD would add back. |\n| REP = 4 rows per wave (compute specialist #3) | Needs LD adopted first, changes the reduce order (not bitwise), a\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.105802797727705,
+        "sigma": 0.0007347231701333362
+      },
+      "skill_reads": [],
+      "best_before": 1.1045641552771404,
+      "delta_vs_best_pct": 0.613,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 15,
+      "ts": "2026-12-04 15:24:32",
+      "decision": "KEEP",
+      "score": 1.1045641552771404,
+      "best_after": 1.1045641552771404,
+      "plan": "# Lane plan (joint, time-boxed): measure what one fused launch costs at M6 (X and S), then fall back to a gl4 store-hint race\n\n## 0. Before planning: four facts that change the brief\n\n1. **G0 already passed, so do not redo it.** The `_FUSED_M` comment (`mhc_decode.py:62-70`) records two things:\n   - The dispatch_id/queue_ptr tag works in plain Triton and in Gluon, through eager launches, a second stream and graph replays.\n   - One empty chained launch costs **+1.51 \u00b5s** at M6/M12/M48 (+1.68 \u00b5s for a second).\n   - What is still missing is X (the hand-off cost) and S (the saving). The `kernarg_preload_length` with the tag on was not recorded either, so step (3) only means reading a descriptor.\n2. **The lane's fallback F1 has already been measured, and it lost.** The `_HC_BOUNDARY_GL_WPE` comment (`mhc_boundary_hip.py:2611-2613`) says so: \"splitting the Y_ONLY0 body into a y role (no hc_fn load) and a mix role (no pre_prev load)\u2026 bitwise\u2026 +0.08..+0.12 / +0.05 us at M6 / M12\". Rebuilding it would spend a session on a known loss. I replace it in \u00a73.\n3. **The fence protocol in the brief is what the KB says costs microseconds.** The brief specifies a `buffer_wbl2` release plus a `buffer_inv sc1` acquire.\n   - `attention/split_kv.md` \u00a73, \"No agent-scope fence\": release 5.1 \u00b5s plus acquire 1.3 \u00b5s (E13). \"Get cross-CU visibility from per-instruction scope bits.\"\n   - `gemm/wait_free_fold.md` E11: acq_rel cost 23.30 \u00b5s against 12.87 \u00b5s with monotonic ordering.\n   - `split_kv.md` \u00a72 step 1 and E53: a plain load can return the previous launch's value. The frozen K2 roles load partials with plain loads.\n   - So I make the scope-bit form the primary arm: write-through stores, then `vmcnt(0)`, a flag store, and SC1 loads on the consumer side. The fence form becomes a secondary arm that only puts a price on it.\n   - Also, gfx950 is a gfx9 part. It has no `vscnt`; stores are counted in `vmcnt`.\n4. **gl4 has no spare columns.** At M6/M12 it writes the PM_LINE 0 layout: `[80, M, 24]`, \n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.1038042353632718,
+        "sigma": 0.00030032010475888594
+      },
+      "skill_reads": [],
+      "best_before": 1.1027015338294424,
+      "delta_vs_best_pct": 0.169,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 14,
+      "ts": "2026-12-04 14:43:58",
+      "decision": "REVERT_PERF",
+      "score": 1.10286334927791,
+      "best_after": 1.1027015338294424,
+      "plan": "# K2 rows lane plan (joint): line-dense partial read (LD), the PM_LINE flips it enables, and a fallback behind a fixed abandon point\n\n## Bottom line\n\n- **The main bet is a line-dense partial read in `_k2_sinkhorn_row`.** At PM_LINE 1 (M120\u2013240) each row's partials are 80 full 128 B lines. Today the rows role reads them as 20 narrow loads (pre, post, comb `[SG,16]`, sq) that use 16\u201364 B of each line. The new read takes them as 10 `dwordx4`, each covering 8 full lines (the memory specialist's Recommendation A).\n- **Joint step:** once the reader is cheaper, flip `_HC_BOUNDARY_PM_LINE` at M108 from 0 to 1. That entry was measured 0.00 \u00b5s either way with the old reader. Optionally extend LD to the PM_LINE 2 routes as well.\n- **Fallback:** the lane's bitwise schedule cuts (address hoisting, ROW_OV) on the RA routes.\n- **Expected value (argued, not measured):** 0.05\u20130.25 \u00b5s on the rows-binding and tie cases at M108\u2013192, about +0.3\u20131% on the 21-case mean. This does not move toward 2\u00d7. It is the strongest lever this lane's ground holds.\n\n## Ground, and what I had to leave out\n\n**Owned and used:**\n- the `_k2_sinkhorn_row` load loop and redistribution;\n- the `_HC_BOUNDARY_PM_LINE` table (in `mhc_boundary_hip.py:2392`);\n- the K2 launch call in `entry()`.\n\n**Left out:**\n\n| Item | Why it is out |\n|---|---|\n| D4 pre-fold | Needs launch-1 kernel bodies (not owned). Both the memory and algorithm specialists argue it should not be funded. |\n| Barrier-free `ds_bpermute` coefficient broadcast in persist | Launch-1 body, not owned. |\n| gl4 A-path VALU trim | Lane 3's ground. |\n| ysq strip, `_SK_CHAIN` interleaving, `_K2_SEG` | Not owned. The specialists also rank them as near-zero or high risk. |\n| The `(12, 0)` PM_LINE entry | Stays 0: gl4 writes the old layout, lines lost there (+0.05..+0.11 \u00b5s), and M6/12 belong to lane 3's fused route. |\n\n**Merge discipline:**\n- Lane 3 may call `_k2_sinkhorn_row` from its fused consumers. Put every new path behind a new constexpr (`LD: tl.constexpr \n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.1038042353632718,
+        "sigma": 0.00019486097725981714
+      },
+      "skill_reads": [],
+      "best_before": 1.1027015338294424,
+      "delta_vs_best_pct": 0.015,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 13,
+      "ts": "2026-12-04 14:42:34",
+      "decision": "KEEP",
+      "score": 1.1027015338294424,
+      "best_after": 1.1027015338294424,
+      "plan": "# Lane plan: D5 single-launch pricing on the M6/M12 (gl4) ground, then a gl4 role-split fallback (joint, time-boxed)\n\n## 0. Why the plan is shaped this way\n\n**The record problem comes before the strategy problem.** Two earlier attempts on this ground left nothing behind:\n- Iteration 9's D5 lane and iteration 11's lane 3 (D5-C) have no lines in `candidates/index.jsonl`. Lines 11\u201312 hold only DMA_TRIM and SEG.\n- No `candidates/iter_012/notes.md` exists.\n- From `run_state.json`, a round's wall time, minus planning and measurement, leaves an Implementer about 18\u201345 minutes.\n\nThat is not enough for the build the algorithm specialist describes, which needs all of these:\n- a Gluon port of both K2 roles that comes out bitwise;\n- a dispatch-id tag;\n- slot polling, a sealed hand-off and a `--stress` pass.\n\n**This session ships no D5 build.** It delivers four things:\n1. **G0**: whether a per-launch tag (dispatch id plus queue pointer) can be reached from this toolchain at all.\n2. **X and the saving S**, measured with the real K2 consumer code at P = 80, 160 and 240.\n3. A durable record of both, in the notes after every arm and as a comment in the canonical file.\n4. A measured candidate from the gl4 fallback.\n\nThe shippable D5 build is deferred to a round that can afford it, and only if G0 passes and S clears the bar.\n\n**What I checked in the source, and the specialist claims it changes:**\n\n| Source fact | Consequence |\n|---|---|\n| The algorithm specialist's G1 (a Gluon kernel cannot call `@triton.jit` code) is real. But the plain-Triton launch-1 kernel `_hc_boundary_partial_kernel` (`mhc_boundary_hip.py:~520\u2013653`) uses only `tl.program_id(0/1)`. It writes `[80, M, 24]` + `[80, M]` + slice-major ysq, the PM_LINE 0 layout the K2 roles read at gl4 M. | A **plain-Triton** fused pricing kernel can call that body and the **unchanged** `_k2_sinkhorn_row` / `_k2_norm_tile` (`mhc_decode.py:194, 322`). Real consumer work is priced without a Gluon port. |\n| That producer's grid is (80, c\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.096874260959863,
+        "sigma": 0.00029206887071281856
+      },
+      "skill_reads": [],
+      "best_before": 1.0957784824773855,
+      "delta_vs_best_pct": 0.632,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 12,
+      "ts": "2026-12-04 13:58:31",
+      "decision": "KEEP",
+      "score": 1.0957784824773855,
+      "best_after": 1.0957784824773855,
+      "plan": "# Plan for the K2 lane: separate the rows and norm roles onto different XCDs at M \u2265 108, with the pre-chain overlap as the fallback (joint, time-boxed)\n\n## What this lane owns and what it leaves out\n\n**Owned:** `_k2_kernel` (K2) in `mhc_decode.py`, its launch call inside `entry()`, the pid-to-role mapping and the `_K2_*` / `_NORM_FIRST_*` tables. New row-helper variants go in **new functions**.\n\n**Not edited by this lane:**\n- `_sk_chain_asm`, `_sk_chain`, `_k2_sinkhorn_row` and the norm body semantics. Lane 3's fused path calls them, so they stay byte-for-byte as they are.\n- The gl4 early branch that lane 3 adds at the top of `entry()`. Keep my edits to the K2 launch block and the tables below it, so the two lanes do not conflict at merge.\n- Anything in `mhc_boundary_hip.py`.\n\n**Left out because it needs another lane's code or was already priced:**\n- **Pre-folding the partials in launch 1 (D4).** This is the main remedy if the contention turns out to be memory-path (b/d) contention, but it lives in launch-1 code.\n- **Two-wave norm programs.** `num_warps` applies to the whole kernel, and rows lost at 2 warps (`mhc_decode.py:62-64`).\n- **Filling the chain's `s_nop`s with norm work.** That needs `_SK_CHAIN` edited, and it is frozen.\n- **Tile shapes and the 64+16 strip split.** Both already lost.\n\n## What the evidence says, and how I judged the specialists' advice\n\n- **The excess is real but was measured on the previous code (a05c58e).** K2 time minus its slower role was 0.28 / 0.60 / 1.05 / 0.50 \u00b5s at M108 / 144 / 192 / 240 (report \u00a72). Dispatch cost (\u2264 0.11 \u00b5s for an empty grid) and program order (NORM_FIRST flip within \u00b10.08 \u00b5s) were ruled out. K2's code has not changed since a05c58e, but launch 1 has (D1), and that changes when the partials arrive. **So the first measurement is to re-establish the excess on 145ae4f.**\n- **Hypothesis (a), SIMD issue sharing, is the least likely.** In the driver regime K2's issue wait is 2% (M108 and M192), and the mean wave lifetime \n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0956526243089302,
+        "sigma": 0.00046270502079629675
+      },
+      "skill_reads": [],
+      "best_before": 1.0945580662426875,
+      "delta_vs_best_pct": 0.111,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 11,
+      "ts": "2026-12-04 13:57:15",
+      "decision": "KEEP",
+      "score": 1.0945580662426875,
+      "best_after": 1.0945580662426875,
+      "plan": "# Lane plan: launch-1 producers other than gl4 (persist, persist2, K-split). Joint lane: lever A first, then B1 with its LOAD_LAYOUT re-race\n\n## 0. What I checked, and how it changes the specialist's plan\n\n**Source at 145ae4f** (`sglang/kernels/ops/layernorm/mhc_boundary_hip.py`):\n\n**persist**\n- The persist kernel copies the hc_fn tile into LDS by DMA (asynchronous copy). It does this in one `buffer_load_to_shared` call into the linear 2-D view `[HC*MIX_PAD, BLOCK_K]`, laid out by `cp_l = [1,4],[4,16],[4,1]` and masked by `wmask = cn < MIX`.\n  - Wave k covers copy k's 32 rows, so its last 2 of 8 DMA instructions are fully masked.\n  - Locations: :1324\u20131335 (ORDER 0) and :1389\u20131392 (ORDER 1).\n- `_gl_persist_block` has the same code (:1837\u20131849, :1903\u20131906). It is called with `(4,1,1)`, i.e. SHARED_SPLIT 1.\n\n**K-split**\n- The buffer is `w_s [2, WR, KH]`, copied by DMA through a `[2*WR, KH]` view with `cp_l [1,4],[8,8],[NWT,1]`, swizzle phase `R % 8` (:1635\u20131681).\n- At NW2, wave 3 gets only rows n = 24..31, so all 8 of its DMA instructions are dead.\n- D1 already moved `w_off` below `_gl_sched_fence_z()`. Lever A must leave that alone.\n\n**Coefficients**\n- persist ORDER 1 loads them with `_gl_persist_coefs_raw` (6 loads per copy) at `rla` in `SliceLayout(1, cm_l)` when CDIR is set (222/APATH 2), then pins them and adds `+ 0.0`.\n- K-split calls the same helper, so it must not change. B1 gets new helpers.\n\n**Membar barriers that already exist**\n- `wait_group(0)` before the MFMAs is followed by a cross-wave read of every copy's B. That needs a barrier, and one already exists, so A adds none.\n\n**Why A and B1 did not land in iter 10 is not recorded anywhere I could read.** The iter 10 plan included both, but the index only records D1, and `candidates/iter_010/` has no `notes.md`. Step 0 recovers the reason.\n\n**Two feasibility corrections to the memory specialist's mechanism**\n\n1. **A single 24-row view probably cannot be expressed.**\n   - Gluon/Triton distributed tensors and `\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0931447548729558,
+        "sigma": 0.0005664905145076706
+      },
+      "skill_reads": [],
+      "best_before": 1.092052702170785,
+      "delta_vs_best_pct": 0.229,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 10,
+      "ts": "2026-12-04 13:23:54",
+      "decision": "KEEP",
+      "score": 1.092052702170785,
+      "best_after": 1.092052702170785,
+      "plan": "# Lane plan: launch-1 producers other than gl4 (K-split at M18\u201396, persist at M108\u2013192, persist2 at M240). Joint lane, time-boxed.\n\n## 0. What I checked, and what it changes\n\n**Source (a05c58e, `sglang/kernels/ops/layernorm/mhc_boundary_hip.py`)**\n- **Argument order.** persist (:1215), K-split (:1540) and persist2 (:2083) all use `x, res, post, comb, pre_prev, w, res_out, y, part_mix, part_sq, ysq, M, H, x_stride_m, res_stride_m, w_stride_n`. All three call sites (:2639, :2653, :2665) pass these positionally.\n- **Internal helpers are unaffected by a reorder.** `_gl_persist_block` and `_gl4_tail_block` take their arguments by name from inside persist2, so only the three kernel signatures and their three launch calls change.\n- **K-split and persist (ORDER 1) issue order.** The kernel first computes `w_off = cn*w_stride_n + ck*H` (it sits above the loads in the source). It then issues the activations and the coefficients through `_gl_persist_coefs_raw`, then `_gl_sched_fence()`, then the DMA.\n  - Consequence: copying gl4's order puts `w_ptr`/`w_stride_n` outside the 14-SGPR window.\n  - If LLVM schedules the `w_off` arithmetic above the first `buffer_load`, the `lgkmcnt(0)` comes back. The gate has to check for this specifically.\n- **persist2's persist blocks (ORDER 0)** issue the DMA first. That needs `w_ptr`, `w_stride_n` and `H` before anything else.\n- **Masked DMA rows (lever A) are real issued instructions.** KB `triton/gluon/memory.md` \u00a73\u20134 says a masked buffer lane sends offset `0x80000000`, which reads as 0. So today the masked hc_fn rows (n = 24\u201331) are full DMA instructions that issue and write zeros into LDS.\n  - Dropping them leaves those LDS rows **uninitialised**. The MFMA output columns 24\u201331 then carry garbage, so the plan must deal with that (Step 2).\n  - persist's `cp_l` is `[1,4],[4,16],[4,1]`: 8 DMA instructions per wave, of which waves 2\u20133 have 4 fully masked.\n  - K-split's `cp_l` is `[1,4],[8,8],[NWT,1]`: at NW2, **wave 3 owns rows 24\u201331 of every 3\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0676671200247974,
+        "sigma": 0.0005200171494510887
+      },
+      "skill_reads": [],
+      "best_before": 1.066600519505292,
+      "delta_vs_best_pct": 2.386,
+      "turns": null,
+      "account": "lane 3 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 9,
+      "ts": "2026-12-04 13:22:39",
+      "decision": "REVERT_PERF",
+      "score": 1.066879752314817,
+      "best_after": 1.066600519505292,
+      "plan": "# Lane plan: K2 role contention at M108\u2013M240 (joint, time-boxed)\n\n## What this lane owns and what it is after\n\nThis lane owns the K2 work at M108\u2013M240. That covers the `_k2_kernel` body, the K2 launch call and its program-id class mapping, and the K2 tables (`_NORM_FIRST_*`, `_K2_ROW_XCD`, `_K2_NORM_RSQ`, `_K2_OUT_CACHE`, tile size and warp count).\n\n**The measured problem.** Canonical K2 runs well above the slower of its two roles. The numbers below are from the bundle's own probe, each at its case's representative:\n\n| M | canonical K2 | rows only | norm only | excess over slower role | NORM_FIRST flipped |\n|---|---|---|---|---|---|\n| 108 | 2.14 | 1.81 | 1.64 | 0.33 | 2.19 |\n| 144 | 2.54 | 1.81 | 1.94 | 0.60 | 2.51 |\n| 192 | 3.02 | 1.94 | 1.85 | **1.09** | **2.94** (all 14 samples faster) |\n| 240 | 2.61 | 1.92 | 2.04 | 0.57 | 2.93 (rows-first is canonical here) |\n\nValues are \u00b5s above the second-launch floor.\n\n**What is already ruled out.** An empty kernel with K2's grid costs \u2264 0.11 \u00b5s, so dispatch is not the cause. The flip result conflicts with the comment at `mhc_decode.py:65-68`, which says norm-first won by 0.03\u20130.10 \u00b5s at M144\u2013192.\n\n**What is still open.** I agree with the compute specialist that the existing counters argue against hypothesis (a), SIMD issue sharing, but do not settle it:\n- K2's issue wait is 2% at M108/M192 and 6% at M240 in the driver regime.\n- Mean K2 wave lifetime grows only 4% from M108 to M192 (5783 \u2192 6025 cycles), while K2 work grows by 0.84 \u00b5s.\n\nThis points to start skew or a tail at the end of the kernel (c), or to stretching that a wave-mean hides. That is an inference, not a profiler fact. I add one hypothesis the analyses do not name. **(d): per-CU vector-memory sharing.** Rows waves would queue behind co-resident norm waves' load and store traffic in the same CU's TA/TD. That shows up as `vmcnt` time, not issue wait. At M192 there are about 2.6 waves per CU, so co-residency on a CU is near-certain even when SIMD sharing is not.\n\nS\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0676671200247974,
+        "sigma": 0.00043778720293253663
+      },
+      "skill_reads": [],
+      "best_before": 1.066600519505292,
+      "delta_vs_best_pct": 0.026,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 8,
+      "ts": "2026-12-04 12:43:26",
+      "decision": "KEEP",
+      "score": 1.066600519505292,
+      "best_after": 1.066600519505292,
+      "plan": "# Lane plan: the second launch (`_k2_kernel`): kernarg-preload reorder, then N1, then a K2 table re-race\n\n## What this lane owns, and what I left out\n\nThis lane owns three things for every M that still runs two launches:\n- the body and signature of `_k2_kernel`, plus the helper `_k2_sinkhorn_row`, which only K2 calls;\n- the `_k2_kernel[...]` launch call in `entry`;\n- the module-level K2 tables: `_NORM_FIRST_*`, `_K2_ROW_XCD`, `_K2_NH_SKIP`, `_K2_XCD_AFFINE`, `_YSQ_*`, `_K2_OUT_CACHE`.\n\nI left these out on purpose:\n- **Overlapping the pre/post reductions with the sinkhorn chain's `s_nop` slots.** This would mean editing `_sk_chain_asm` / `_SK_CHAIN` / `_SK_ROW` / `_SK_COL`. Lane 1's fused route plans to reuse that DPP sequence, so those names must stay byte-for-byte unchanged in this lane. The compute analysis also puts the gain at \u22640.03\u20130.05 \u00b5s on 3 cases.\n- **Pre-folding ysq and part_sq in launch 1 (report D2, lever 1).** That needs edits to launch 1, which belongs to other lanes.\n- **Every edit to gl4, K-split, persist or persist2, and the small-M fused route branch.**\n\n## Diagnosis (evidence I checked myself)\n\n**What the K2 ISA shows** (`cases/mhc_M108-1fc5be9a/profile/kineto/isa/_k2_kernel.s`, lines 11\u201336):\n- The compatibility prologue fills `s[2:15]`, which is kernarg bytes 0x00\u20130x37. With the current signature that holds only the first 7 pointers: `y, w, ysq, out_fq, out_norm, out_scale, part_mix`.\n- `.LBB0_0` then issues `s_load_dword 0x80` (grid_m) and `s_load_dwordx2 0x68` (M, H), and waits `s_waitcnt lgkmcnt(0)` at line 36. Only after that wait can it pick the role, compute `nh`, or form any address.\n- The rows role pays a second serial wait (line 102, `lgkmcnt(0)`). Line 73 loads `inv_k` (0x78), and `v_cmp_lt_f32 vcc, s6, 0` uses it. That compare is `z = (inv_k < 0.0)`, and `z` feeds every comb-partial address (`c3`).\n- So the rows role (which binds at M6\u201318) waits through 2\u20133 SMEM round trips before its first `buffer_load`. The norm role waits through 1\u2013\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0287207941306795,
+        "sigma": 0.000484570646358266
+      },
+      "skill_reads": [],
+      "best_before": 1.02769310102965,
+      "delta_vs_best_pct": 3.786,
+      "turns": null,
+      "account": "lane 3 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 7,
+      "ts": "2026-12-04 12:42:10",
+      "decision": "KEEP",
+      "score": 1.02769310102965,
+      "best_after": 1.02769310102965,
+      "plan": "# Lane plan: launch-1 data path for K-split (M18\u201396), persist (M108\u2013192) and persist2 (M240). Joint lane, time-boxed.\n\n## What this lane is betting on, and why\n\nThree analyses bear on this ground. I checked their claims against the current source at 37b6c96.\n\n**Stale profile.** The profile was taken at 9046a06. The persist route has changed since then: LDL 222, plus APATH 2 / CDIR coefficient loads at M132\u2013192. So every instruction count below has to be re-taken at the current commit before anything is coded.\n\n**Main lever: the coefficient loads.** Recommended by the memory specialist; I confirmed the code.\n- K-split (`mhc_boundary_hip.py:1651-1654`), the persist block (`:1855-1863`) and persist2's persist block all read the coefficients through `_gl_persist_coefs[_raw]` (`:1107-1115`).\n- That is 6 scalar `buffer_load`s per copy, 24 per lane. The stale ISA shows them merged into 14 instructions, against 5 activation dwordx4 loads per wave in K-split and 10 in persist.\n- The data sits in natural order. `comb[r, j, 0:4]` is 16 contiguous bytes holding q_j for all four copies, and `post[r,0:4]` and `pre_prev[r,0:4]` are one 16-B vector each. Six dwordx4 loads per row group would therefore replace the scalar loads.\n- This goes straight at the measured bottleneck: in the ATT trace, 53\u201356% of stall cycles are on `buffer_load` issue, and register loads are 31.8% (persist) and 36.4% (K-split) of that.\n- Expected gain (argued, not measured): about 0.05\u20130.25 \u00b5s per case on 13\u201317 cases. It is largest on K-split NW2 (M60\u201396), where coefficients are about 74% of the register-load instructions.\n- **Biggest uncertainty:** the back-pressure may follow bytes in flight rather than instruction count. If so, the gain shrinks.\n\n**Other analyses' levers, and what I rejected:**\n- Wider activation vectors: dropped, they are already 16 B per lane.\n- More hc_fn reuse per CTA: dropped, DRAM bytes already equal logical bytes, and bigger CTAs have already lost.\n- Re-splitting the 222/0 table: d\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0276019068379474,
+        "sigma": 0.00038783268407848446
+      },
+      "skill_reads": [],
+      "best_before": 1.026575331506441,
+      "delta_vs_best_pct": 0.109,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 6,
+      "ts": "2026-12-04 12:40:53",
+      "decision": "KEEP",
+      "score": 1.026575331506441,
+      "best_after": 1.026575331506441,
+      "plan": "# Lane plan: fuse the two launches into one at small M (D5) on the gl4 path (M6, M12), with a gl4 kernarg-preload fallback\n\n## What this lane is for, and what it leaves out\n\nEvery case spends 23\u201345% of its time on the two launch floors. The share is largest at M6 (45%) and M12 (42%), and those two M run the gl4 producer. Three things are measured (`report.md` \u00a72):\n- The second launch costs **3.32 \u00b5s** at M6: the K2 floor plus K2 work.\n- Today's call takes 6.86 \u00b5s at M6 and 7.41 \u00b5s at M12.\n- The D5 probe has now been deferred twice. The critic asked that it be priced before anything else.\n\nThis lane prices one-launch fusion and, if it pays, lands it for M6 and M12. Whatever happens to D5, it also lands a small change that keeps outputs bit-for-bit identical (the fallback).\n\n**Left out because other lanes own the code, or because it needs code they own:**\n- **D5 on the K-split route (M18\u201348).** The algorithm analysis rates it a \"likely win\", but the K-split kernel belongs to lane 2. This lane only collects timing at M24 on gl4 forced there, as information for next round.\n- **The B0 design, where consumer CTAs poll with a bound.** It needs to be worth more than the last-arriver arm first, and it is mainly a fix for M \u2265 48.\n- **Any edit to `_k2_kernel`, its launch, or the K2 tables.** The sinkhorn and norm tail is ported into the new kernel instead.\n\nWhat this lane owns, as it lands in code:\n- `_hc_boundary_partial_kernel_gl` (gl4) and its launch site in `_hc_boundary_partials`, for the fallback only.\n- A new fused Gluon kernel.\n- An early-return route branch at the top of `mhc_decode.entry`.\n\n**Placement, to limit merge friction.** Lane 2 edits `mhc_boundary_hip.py` heavily, and lane 3 edits `_k2_kernel` and its call. So:\n- Put the fused kernel in a new section of `mhc_decode.py`, above `entry`.\n- Import the gluon helpers it needs from `_hb`: `_gl4_act_loads`, `_gl_ld`, `_gl_sched_fence`. These can be called across modules, the same way `_hb._hc_rcp` already is.\n- Copy\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0235091709935369,
+        "sigma": 6.714203538979712e-05
+      },
+      "skill_reads": [],
+      "best_before": 1.0224866843092277,
+      "delta_vs_best_pct": 0.4,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 5,
+      "ts": "2026-12-04 12:04:22",
+      "decision": "REVERT_PERF",
+      "score": 1.0230029769539792,
+      "best_after": 1.0224866843092277,
+      "plan": "# Lane plan: K2 tables plus a scratch D5 (single fused launch) pricing probe\n\n## What this lane is for, and what it leaves out\n\n**Landing value.** Nearly none. The K2 module tables have been raced many times. Their own comments record measured arms worth 0.03\u20130.33 \u00b5s each. In canonical 70c8d18, the critic's K2 micro items are already in: constexpr `NH` with `_K2_NH_SKIP`, pre/post moved after the sinkhorn chain, and the rep-0 comb store. Only the table re-race is left to land, and it is worth about 0.03\u20130.15 \u00b5s, close to the \u00b10.15 \u00b5s noise.\n\n**Information value.** High. Fusing the two launches into one (D5) is the only route that removes the 1.43\u20131.59 \u00b5s second launch floor and the ~400-cycle K2 kernarg prologue on all 21 cases. The report deprioritized it on `barrier_probe2`, which tested a grid-wide acq_rel barrier. That is not the design here: in this design producers never wait. The algorithm specialist built nothing and spent no probes, so the open questions are still open:\n- Can Triton or Gluon get a tag that is unique to each launch?\n- What is the hand-off latency?\n- What is the net saving?\n\nThis lane prices D5 first and lands the table re-race second.\n\n**Left out on purpose:**\n- **D2 lever 1** (pre-folding ysq/part_sq in launch 1). It needs launch-1 store sites, which lanes 1 and 2 own. Folding 80 slices down to 8\u201310 values also needs a cross-CTA counter, which hits the same tag problem as D5. The specialist's argument that the net is about 0 is sound:\n  - the tiled ysq strip is already one contiguous 5 KB block;\n  - `_K2_XCD_AFFINE`'s own note disproves the premise that y is read from the writer XCD's L2;\n  - part_sq already sits in column MIX of the PM_LINE lines.\n- **Any actual D5 port.** That is a multi-round job across five Gluon launch-1 routes and inline-asm sinkhorn, and it touches lane 1 and lane 2 code.\n- **Sinkhorn chain changes.** The `s_nop`s are the minimum DPP and transcendental wait states of a strictly dependent chain (report \u00a73). A scaling-\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0236166065458716,
+        "sigma": 0.0006702338090646956
+      },
+      "skill_reads": [],
+      "best_before": 1.0224866843092277,
+      "delta_vs_best_pct": 0.05,
+      "turns": null,
+      "account": "lane 3 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 4,
+      "ts": "2026-12-04 12:03:06",
+      "decision": "KEEP",
+      "score": 1.0224866843092277,
+      "best_after": 1.0224866843092277,
+      "plan": "# Lane plan: launch-1 persist and persist2 A-path, M108\u2013240 (joint lane)\n\n## Scope\n\n**What this lane owns.**\n- In `sglang/kernels/ops/layernorm/mhc_boundary_hip.py`:\n  - `_hc_boundary_partial_kernel_gl_persist`, which serves M108\u2013192.\n  - `_gl_persist_block`, the 64-row blocks of `_hc_boundary_partial_kernel_gl_persist2`, which serves M240.\n  - Their A-path helpers.\n- The `_HC_BOUNDARY_GL_PERSIST_LDL`, `_PERSIST2_LDL` and `_ORDER` tables.\n- The persist and persist2 launch branches.\n\n**What it does not touch.**\n- The `_gl4_tail_block` inside persist2. It has gl4 arithmetic and is next to the memory lane's ground.\n- The gl4 and K-split kernels.\n- The route thresholds.\n- K2, and D5.\n\nShared helpers that the K-split kernel also uses (`_gl_pin_bf16`, `_gl_sched_fence`) must not change behaviour. Every new mechanism goes behind a new constexpr or a new helper, so the K-split code builds exactly as before and the memory lane's patch stacks cleanly.\n\n**Realistic ceiling.** Each case is 10\u201312.7 \u00b5s, and every lever here is worth 0.05\u20130.3 \u00b5s (argued, not probed; no specialist spent a probe). Expect about 1\u20133% on 9 of the 21 cases. This lane cannot reach the operator's 2\u00d7 target.\n\n## What the source says now (checked at 70c8d18)\n\n1. **c1 only applies to persist.**\n   - In persist with ORDER 1, the four `convert_layout(vbk, a_l)` calls are grouped after all four `_gl_persist_apart_st` calls, before `wait_group` (lines 1397\u20131401).\n   - In `_gl_persist_block` with ORDER 0 (persist2), each convert already sits right before its `_gl_persist_mpart` (cumulative patch, lines 430\u2013444).\n   - So c1 is a no-op for M240.\n2. **Layout 222 runs more converts than \"4 tile converts\".** It has:\n   - 5 load converts: none, because LDY == CMY.\n   - 24 coefficient converts (`_gl_persist_coefs_cvt`, a_l slice \u2192 cs_l slice). Each lane then needs rows r and r+8.\n   - 4 tile converts. cs_l \u2192 a_l swaps register bit 3 (row 8) with a lane bit and permutes the lane bits, so it is not an xor pattern and come\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0179541107872303,
+        "sigma": 0.00013619457167033853
+      },
+      "skill_reads": [],
+      "best_before": 1.0169371736136168,
+      "delta_vs_best_pct": 0.546,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 3,
+      "ts": "2026-12-04 12:01:44",
+      "decision": "KEEP",
+      "score": 1.0169371736136168,
+      "best_after": 1.0169371736136168,
+      "plan": "# Lane plan: launch-1 small-M routes (gl4 at M6\u201312, K-split at M18\u201396), joint lane\n\n## 0. What I read and what it changes\n\n- **Source.** Launch 1 for M6\u201396 has not changed since the analysis commit. The cumulative patch 9046a06\u219270c8d18 touches only the persist, persist_block and persist2 code, their tables and the persist launch inside `mhc_boundary_hip.py`. So the bundle's ISA and counter facts for gl4 and K-split still describe the current code. Only the whole-call times are stale, because K2 changed.\n- **Persist precedent (`_HC_BOUNDARY_GL_PERSIST_LDL` comment).** The coalesced layout 222 lost at 36\u201352 rows per CTA (M108 +0.33, M132 +0.16, M156 +0.03 \u00b5s). It won only from about 56 rows (M168 \u22120.05, M192 \u22120.29). The store-only arm 002 lost +0.45 at M108.\n  - K-split NW2 carries 32 rows per CTA and NW1 carries 6\u201316, which is below every persist breakeven.\n  - I therefore treat the K-split lane-order port as a **speculative, time-boxed arm with an uncertain sign**, not as the expected win the memory specialist implies (\u22120.05 to \u22120.2 \u00b5s).\n  - What works in its favour: a K-split wave holds one `dwordx4` per tensor, half of persist's two, and the coefficients need no converts. So the fixed convert cost should be about half of persist's.\n- **KB checked against the plan (`triton/gluon/layouts.md`):**\n  - **\u00a77 table.** cs_k\u2192a_l changes lane order only: lane bits {col8, col16, row1..row8} rotate, registers stay the same, and there is no register\u2013lane transposition. That lowers to `ds_bpermute_b32` index shuffles with no LDS allocated. Moving data across waves would be an LDS round trip plus an `s_barrier`.\n    - So the ISA should show about 4 `ds_bpermute_b32` per copy (16 per wave), not DPP or permlane. This corrects the specialist's \"DPP / swizzle / permlane\".\n  - **\u00a71.** `gl.static_print(gl.to_linear_layout(a_l, shape))` gives the exact warp_bases.\n  - **\u00a76.1.** The `max_contiguous`/`multiple_of` hints are what keep `dwordx4` loads and stores.\n  - **\u00a74 and \u00a75.** On thes\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0073973438910822,
+        "sigma": 0.0005275738963106879
+      },
+      "skill_reads": [],
+      "best_before": 1.006390952938144,
+      "delta_vs_best_pct": 1.048,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 2,
+      "ts": "2026-12-04 11:11:23",
+      "decision": "KEEP",
+      "score": 1.006390952938144,
+      "best_after": 1.006390952938144,
+      "plan": "# Lane 2 plan: K2 dataflow in `mhc_decode.py` (`_k2_kernel` / `_k2_sinkhorn_row`): small bitwise K2 cuts plus a scratch price for the single-launch design (D5)\n\n## Verdict and what changed after review\n\n- **The kept candidate stays K2-only and bitwise in every output.** It is items a\u2013d in Step 2, done first so the fallback lands whatever the probes show. It is worth about 0.03\u20130.15 \u00b5s per call, which is at the \u00b10.15 \u00b5s noise floor the report states (`report.md` \u00a72). The source comments already record many measured variants at this level (lines 186\u2013208, 400\u2013405), so this change alone does not justify the session.\n- **The D2 cost arm is removed.** It needed a never-reset counter inside a scratch copy of launch 1, it could not be kept, and the specialist had already argued it breaks even or loses at M6\u201348. Only the cheap **D2 bound arm** remains, as a ceiling.\n- **The freed budget goes to a scratch probe that prices D5, the single-launch design.** It is the only lever that could save about 1.5 \u00b5s on every case: the second floor of 1.43\u20131.59 \u00b5s plus the K2 kernel-argument wait of about 400 cycles per wave (`report.md` \u00a72, \u00a73 ATT).\n  - The report deprioritized D5 because of `cross_case/barrier_probe2`. That probe measured a *grid-wide barrier*: +1.5 \u00b5s at 16 programs, and 176 of 240 programs hit the poll bound at 240 programs.\n  - The design priced here is different. Producer CTAs never wait. Consumer CTAs wait a bounded time on a flag for their row block, and hand their work to the last producer to arrive if they time out.\n  - No one has measured this design. The probe is what the round learns.\n- **Ownership.** All probe code is scratch, in a standalone file. It must not touch `mhc_boundary_hip.py` or any launch-1 kernel (lane 1's ground), and it must not reach the candidate.\n\n## Source facts behind the kept items (`mhc_decode.py` @ 9046a06)\n\n**a. Runtime `H`.**\n- `H` is a runtime argument (line 297). `nh = H // BH` is computed before the role branch (line 310), but BH \n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0037353806892209,
+        "sigma": 0.00021621258834590216
+      },
+      "skill_reads": [],
+      "best_before": 1.0027326480411798,
+      "delta_vs_best_pct": 0.365,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 1,
+      "ts": "2026-12-04 11:10:07",
+      "decision": "KEEP",
+      "score": 1.0027326480411798,
+      "best_after": 1.0027326480411798,
+      "plan": "# Lane 1 plan: make the launch-1 activation path line-dense (persist, then persist2, then K-split), with timed abandon points\n\n## Changes from the critic review\n\n- **ISA pass condition corrected (\u00a72, Step 1, check 2).** A `ds_swizzle_b32` or `ds_bpermute_b32` that needs no LDS allocation and no barrier is now allowed. Only a real LDS round trip fails the check.\n- **Fallbacks reordered (\u00a73).** The two-phase A-path (F1) is now the main fallback. Masking the idle wave is a short side item (F3), priced in step 0 and kept only on a clear signal.\n- **The file question is settled.** `source_map.md` lists `sglang/kernels/ops/layernorm/mhc_boundary_hip.py` as editable, so there is no stop to confirm it.\n- **Scope with the other lane.** Pricing a single fused launch (D5) is now lane 2's scratch probe. This lane only stays out of its way (\u00a75).\n\n## 0. Diagnosis, with what I checked in the source and the KB\n\n**What the profiler measured (report \u00a73):**\n- Launch 1 is limited by memory-request issue plus serial VALU, not by bandwidth.\n- Issue wait in the driver regime is 23% of wave time in persist and 41% in persist2.\n- In persist, ATT puts 31.8% of stall cycles on issuing the register `buffer_load`s and 21.5% on the LDS-DMA.\n\n**What the source shows:**\n- In `_hc_boundary_partial_kernel_gl_persist` (mhc_boundary_hip.py:1256\u20131270), x and r0..r3 load in `a_l = DotOperandLayout(0, mma, 8)`.\n- Per the memory specialist's ISA reading, each `dwordx4` covers 16 rows \u00d7 64 B, i.e. 16 half-used 128-B lines. The residual_out and y stores (:1134, :1340) have the same shape.\n- No lane remap inside `a_l` fixes this, because lanes 0\u201315 are always the 16 MFMA rows.\n\n**Supporting evidence for line count as the cost:**\n- The `_HC_BOUNDARY_GL_PERSIST_BALANCE` comment (:2109\u20132115) records that the cost \"tracks the slowest CTA's distinct rows (about 20\u201330 ns per row), not the active waves.\"\n- That fits a per-line cost.\n- It also predicts that masking idle-wave loads is worth almost nothing, which is w\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.00035720573844243603
+      },
+      "skill_reads": [],
+      "best_before": 1.0,
+      "delta_vs_best_pct": 0.273,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "mhc_M6",
+      "anchor_ms": 0.007015,
+      "best_ms": 0.006398,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M12",
+      "anchor_ms": 0.007648,
+      "best_ms": 0.006731,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M18",
+      "anchor_ms": 0.007494,
+      "best_ms": 0.006772,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M24",
+      "anchor_ms": 0.0076,
+      "best_ms": 0.006702,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M30",
+      "anchor_ms": 0.007792,
+      "best_ms": 0.007018,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M36",
+      "anchor_ms": 0.007912,
+      "best_ms": 0.007117,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M42",
+      "anchor_ms": 0.007923,
+      "best_ms": 0.007159,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M48",
+      "anchor_ms": 0.007976,
+      "best_ms": 0.006955,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M60",
+      "anchor_ms": 0.008644,
+      "best_ms": 0.00746,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M72",
+      "anchor_ms": 0.00852,
+      "best_ms": 0.007548,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M84",
+      "anchor_ms": 0.008865,
+      "best_ms": 0.007795,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M96",
+      "anchor_ms": 0.008973,
+      "best_ms": 0.007917,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M108",
+      "anchor_ms": 0.010156,
+      "best_ms": 0.009284,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M120",
+      "anchor_ms": 0.010232,
+      "best_ms": 0.009486,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M132",
+      "anchor_ms": 0.010504,
+      "best_ms": 0.009877,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M144",
+      "anchor_ms": 0.010798,
+      "best_ms": 0.009968,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M156",
+      "anchor_ms": 0.010806,
+      "best_ms": 0.010014,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M168",
+      "anchor_ms": 0.010999,
+      "best_ms": 0.010236,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M180",
+      "anchor_ms": 0.011103,
+      "best_ms": 0.0102,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M192",
+      "anchor_ms": 0.011422,
+      "best_ms": 0.010367,
+      "unscored": false
+    },
+    {
+      "case_id": "mhc_M240",
+      "anchor_ms": 0.013418,
+      "best_ms": 0.011204,
+      "unscored": false
+    }
+  ],
+  "usage": {
+    "input_tokens": 2854,
+    "output_tokens": 2051560,
+    "cache_creation_input_tokens": 12118073,
+    "cache_read_input_tokens": 134428407,
+    "total_cost_usd": 155.697963,
+    "calls": 87,
+    "cost_available": true,
+    "cost_source": "provider",
+    "updated_at": "2026-12-04T15:23:14.570276"
+  },
+  "supervisor": "",
+  "events": [
+    {
+      "type": "search_policy_decision",
+      "iter": 4,
+      "ts": "2026-12-04 12:01:44",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 5,
+      "ts": "2026-12-04 12:03:06",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 6,
+      "ts": "2026-12-04 12:04:22",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 7,
+      "ts": "2026-12-04 12:40:53",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 8,
+      "ts": "2026-12-04 12:42:10",
+      "detail": "mode=DIVERSIFY, mode_changed=True, objective_kind=DISCOVER_NEW_MECHANISM, reason_codes=['DIMINISHING_RETURNS'], residence_iterations_remaining=0, window_gain_ratio=0.024892430736378195"
+    },
+    {
+      "type": "analysis_result",
+      "iter": 9,
+      "ts": "2026-12-04 12:58:21",
+      "detail": "analysis_commit=a05c58e95c3515029579f351c01f6f81962d63d1, artifact_path=/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/runs/dsv41_mhc_boundary_decode/engine/forge_experiments/analysis/a05c58e95c3515029579f351c01f6f81962d63d1/generation-001, attempt=1, available_tier=profiled, checkpoint_level=publish"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 9,
+      "ts": "2026-12-04 12:58:21",
+      "detail": "mode=EXPLOIT, mode_changed=True, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 10,
+      "ts": "2026-12-04 13:22:39",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 11,
+      "ts": "2026-12-04 13:23:54",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 12,
+      "ts": "2026-12-04 13:57:15",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 13,
+      "ts": "2026-12-04 13:58:31",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 14,
+      "ts": "2026-12-04 14:42:34",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 15,
+      "ts": "2026-12-04 14:43:58",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 16,
+      "ts": "2026-12-04 15:24:32",
+      "detail": "mode=DIVERSIFY, mode_changed=True, objective_kind=DISCOVER_NEW_MECHANISM, reason_codes=['DIMINISHING_RETURNS'], residence_iterations_remaining=0, window_gain_ratio=0.035593115770707145"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 17,
+      "ts": "2026-12-04 15:25:56",
+      "detail": "mode=EXPLOIT, mode_changed=True, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    }
+  ],
+  "inbox": {
+    "pending": [],
+    "active": []
+  },
+  "directions": {},
+  "noise_floor": {},
+  "ablation": {},
+  "finalize": {}
+}

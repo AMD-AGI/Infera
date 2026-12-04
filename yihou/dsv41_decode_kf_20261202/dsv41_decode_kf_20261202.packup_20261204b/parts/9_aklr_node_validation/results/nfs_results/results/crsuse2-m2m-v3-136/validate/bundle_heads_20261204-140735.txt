@@ -1,0 +1,9 @@
+d0327461e15ba756e7d59a7881531b987d3d9aa4	worktrees/merge_wt/HEAD
+61fb0fce43f81f892e4e28ade66fdd7e826a76a9	refs/heads/main
+d0327461e15ba756e7d59a7881531b987d3d9aa4	refs/heads/local/dsv41-all-20261204a
+d0327461e15ba756e7d59a7881531b987d3d9aa4	refs/heads/local/dsv41-all
+703629d65317ff32c11bca255367f1f243c87514	refs/heads/dsv41-decode-smla
+091875f2026f897aa2c42b3fa6d626a839878266	refs/heads/dsv41-decode-moe
+753e54610a34a76d077a453a912567f27056d9aa	refs/heads/dsv41-decode-mhc
+d37381b044437156a7474fbfff42240d3b9fcaa3	refs/heads/dsv41-decode-indexer
+bdd6566976ea48441848cc0d142a3e39554f1c46	refs/heads/dsv41-decode-gemm

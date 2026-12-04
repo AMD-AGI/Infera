@@ -1,0 +1,103 @@
+From 70c8d1805ebc4ff42c295727261c4c44269b9a6e Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 11:11:23 +0000
+Subject: [PATCH 03/15] iter-2: lane 2 of a fan-out round
+
+---
+ mhc_decode.py | 37 +++++++++++++++++++++++++++----------
+ 1 file changed, 27 insertions(+), 10 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 5088464..5a914a9 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -84,6 +84,10 @@ _K2_XCD_OFF = 0
+ # us at M 18 / 48..96 (the [slices, M, 32] line partials), with norm tiles first switched off it lost 0.13-0.23 us at
+ # M 30..108 (driver, graph replay, MI355X)
+ _K2_ROW_XCD = (108, 120, 144, 156, 180, 192, 240)
++# M keeping the runtime tile count per row block (NH 0): the constexpr NH lost 0.06-0.08 us at M 132 / 168 in 3 of 3
++# interleaved runs, -0.09..+0.02 us elsewhere. H itself stays a runtime argument: H constexpr (which also folds the
++# row / scale-byte address arithmetic) lost 0.1-0.23 us at M 18..108 (driver, graph replay, MI355X)
++_K2_NH_SKIP = (132, 168)
+ 
+ 
+ def _k2_norm_first(M):
+@@ -271,11 +275,6 @@ def _k2_sinkhorn_row(
+     sq = tl.sum(acc_sq, axis=0)
+     rsqrt = tl.math.rsqrt(sq * inv_k + rms_eps)
+ 
+-    pre = tl.sigmoid(a_pre * rsqrt * s0 + b_pre) + EPS
+-    tl.store(pre_ptr + row * HC + j, pre)
+-    post = 2.0 * tl.sigmoid(a_post * rsqrt * s1 + b_post)
+-    tl.store(post_ptr + row * HC + j, post)
+-
+     if RA:
+         comb = a_comb * rsqrt * s2 + b_comb
+     else:
+@@ -285,9 +284,21 @@ def _k2_sinkhorn_row(
+     tl.static_assert(EPS == 1e-6)
+     tl.static_assert(ITERS == _SK_ITERS)
+     comb = _sk_chain(comb)
++    # pre / post after the sinkhorn chain: ahead of it their sigmoids, stores and a vmcnt wait sat on the rows role's
++    # critical path (0.01-0.07 us at M 6..108, driver, graph replay, MI355X, 3 interleaved runs)
++    pre = tl.sigmoid(a_pre * rsqrt * s0 + b_pre) + EPS
++    tl.store(pre_ptr + row * HC + j, pre)
++    post = 2.0 * tl.sigmoid(a_post * rsqrt * s1 + b_post)
++    tl.store(post_ptr + row * HC + j, post)
+     rr = tl.arange(0, REP)[:, None, None]
+-    comb = tl.sum(tl.where(rr == 0, comb, 0.0), axis=0)
+-    tl.store(comb_ptr + row * HC * HC + jj * HC + kk, comb)
++    if RA:
++        # rep 0's lanes store the tile (no cross-lane fold after the chain); bitwise the same as the fold (sinkhorn
++        # values are > 0). Not on PM_LINE 1: its broadcast tile's rep 0 lanes are not the folded value there
++        tl.store(comb_ptr + row * HC * HC + jj[None, :, :] * HC + kk[None, :, :] + rr * 0, comb,
++                 mask=(rr == 0) & (jj[None, :, :] >= 0))
++    else:
++        comb = tl.sum(tl.where(rr == 0, comb, 0.0), axis=0)
++        tl.store(comb_ptr + row * HC * HC + jj * HC + kk, comb)
+ 
+ 
+ @triton.jit
+@@ -300,6 +311,7 @@ def _k2_kernel(
+     BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,
+     YSQ_M1, YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
+     YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0, ROW_XCD: tl.constexpr = 0,
++    NH: tl.constexpr = 0,
+ ):
+     """ysq: slice-major [NUM_SLICES, M] (YSQ_TILED 0) or row-block tiled [grid_m, NUM_SLICES, BM] (1), as launch 1
+     reports it. Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+@@ -307,7 +319,11 @@ def _k2_kernel(
+     and its per-32 MXFP8 codes + ue8m0 exponents. NORM_FIRST swaps the order: the norm tiles take programs
+     [0, NT) and the sinkhorn rows follow."""
+     pid = tl.program_id(0)
+-    nh = H // BH
++    if NH > 0:
++        # tile count per row block as a constant: t % nh, t // nh and grid_m * nh fold to multiplies
++        nh: tl.constexpr = NH
++    else:
++        nh = H // BH
+     if NORM_FIRST:
+         is_row = pid >= grid_m * nh
+         row = pid - grid_m * nh
+@@ -356,7 +372,8 @@ def _k2_kernel(
+         r64 = rows.to(tl.int64)
+         m2 = rmask[:, None]
+         off = r64[:, None] * H + cols[None, :]
+-        # y and w do not depend on rstd: issue them ahead of the ysq strip so their round trip overlaps it
++        # y and w do not depend on rstd: issue them ahead of the ysq strip so their round trip overlaps it (strip
++        # first: -0.02..+0.05 us, no gain, driver, graph replay, MI355X, 3 interleaved runs)
+         y = tl.load(y_ptr + off, mask=m2, other=0.0).to(tl.float32)
+         w = tl.load(w_ptr + cols).to(tl.float32)
+         sl = tl.arange(0, SLICES_PAD)
+@@ -455,7 +472,7 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+         BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa, NORM_FIRST=nf,
+         **_k2_flags(M, ysq_layout), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa, XCD_OFF=_K2_XCD_OFF if xa else 0,
+-        ROW_XCD=rx,
++        ROW_XCD=rx, NH=H // bh if M not in _K2_NH_SKIP else 0,
+         num_warps=_K2_WARPS,
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+-- 
+2.43.0
+

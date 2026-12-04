@@ -1,0 +1,129 @@
+From 1314adaeba773f575bdc64966a2e53c5249612fc Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 12:01:44 +0000
+Subject: [PATCH 04/15] iter-3: lane 1 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 48 ++++++++++++++++---
+ 1 file changed, 42 insertions(+), 6 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 5cff6c0..627fb3f 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -743,6 +743,8 @@ def _hc_boundary_partial_kernel_gl(
+     NCOL: gl.constexpr = 0,
+     W_LATE: gl.constexpr = False,
+     BUF: gl.constexpr = False,
++    TSW: gl.constexpr = (1, 1),
++    ASW: gl.constexpr = (1, 1),
+ ):
+     """Gluon, HAS_POST + HAS_COMBINE + ysq, 4 waves, grid (H // BLOCK_K, cdiv(M, BLOCK_M), NSPLIT): wave k owns hidden
+     copy k; program n of axis 2 owns mixing columns [n * MIX_PAD, (n + 1) * MIX_PAD) (NCOL == 0), or with NCOL > 0
+@@ -820,7 +822,8 @@ def _hc_boundary_partial_kernel_gl(
+         w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)
+         acc = gl.amd.cdna4.mfma(vb, w_hi, gl.zeros([HC, BLOCK_M, MIX_PAD], gl.float32, mma))
+         acc = gl.amd.cdna4.mfma(vb, w_lo, acc)
+-    xs_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [2, 1, 0])
++    ts_l: gl.constexpr = gl.SwizzledSharedLayout(TSW[0], 1, TSW[1], [2, 1, 0])
++    xs_l: gl.constexpr = gl.SwizzledSharedLayout(ASW[0], 1, ASW[1], [2, 1, 0])
+     mx_l: gl.constexpr = gl.BlockedLayout([HC, 1, MIX_PAD // 16], [1, 16, 4], [1, 1, 4], [2, 1, 0])
+     yx_l: gl.constexpr = gl.BlockedLayout([HC, 1, 4], [1, 16, 4], [1, 1, 4], [2, 1, 0])
+     # the y path first: its stores, LDS fold and part_sq / ysq sums run while the MFMA chain is in flight
+@@ -828,7 +831,7 @@ def _hc_boundary_partial_kernel_gl(
+         gl.store(res_out_ptr + m64 * (HC * H) + c3 * H + h3, vb, mask=mm3)
+         xt = vb.to(gl.float32)
+         # copy-axis folds through one LDS exchange each: the copy axis lands in a lane's registers
+-        t_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, BLOCK_K], xs_l, xt * pp)
++        t_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, BLOCK_K], ts_l, xt * pp)
+         sq = gl.sum(gl.sum(xt * xt, axis=2), axis=0)
+         sm = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, sq.type.layout)
+         gl.store(part_sq_ptr + pid_t * M + sm, sq, mask=sm < M)
+@@ -1532,6 +1535,7 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+     YSQ_CACHE: gl.constexpr = "",
+     PM_LINE: gl.constexpr = 0,
+     ROWS: gl.constexpr = 0,
++    RSW: gl.constexpr = (1, 1),
+ ):
+     """_hc_boundary_partial_kernel_gl_persist (ORDER 1, per-wave split) with the 64-wide hidden slice split over two
+     wave groups: wave (kh, i) owns rows 16 i.. and hidden columns 32 kh.. of the slice (a rank-3 [2, NW, 1] MFMA, the
+@@ -1667,10 +1671,11 @@ def _hc_boundary_partial_kernel_gl_ksplit(
+         acc = gl.where(on3 == MIX, hsq[:, :, None], gl.where(on3 == MIX + 1, hysq[:, :, None], acc))
+         if PACK == 2:
+             # the two halves through one LDS buffer, read back 4 columns per lane over all waves
+-            r_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [2, 1, 0])
++            r_l: gl.constexpr = gl.SwizzledSharedLayout(RSW[0], 1, RSW[1], [2, 1, 0])
+             r_s = gl.allocate_shared_memory(gl.float32, [2, BLOCK_M, MIX_PAD], r_l, acc)
+             c_l: gl.constexpr = gl.BlockedLayout([1, 4], [8, 8], [NWT, 1], [1, 0])
+-            r2_s = r_s._reinterpret(gl.float32, [2 * BLOCK_M, MIX_PAD], gl.SwizzledSharedLayout(1, 1, 1, [1, 0]))
++            r2_s = r_s._reinterpret(gl.float32, [2 * BLOCK_M, MIX_PAD],
++                                    gl.SwizzledSharedLayout(RSW[0], 1, RSW[1], [1, 0]))
+             acc = r2_s.slice(0, BLOCK_M, dim=0).load(c_l) + r2_s.slice(BLOCK_M, BLOCK_M, dim=0).load(c_l)
+         else:
+             acc = gl.sum(acc, axis=0)
+@@ -2328,7 +2333,8 @@ _HC_BOUNDARY_GL_KSPLIT_MINB = ((32, 3),)
+ # v_fma per wave, -22..-28 VALU, VGPRs flat (92 -> 91 at NW 2), 0 spills; residual_out / y / x_fp8 / scales / norm
+ # stay bitwise, pre / post / comb move ~1 ulp (run-to-run byte-identical). MI355X, whole call, driver graph replay,
+ # 3 interleaved runs per arm (us): M60 -0.04 / -0.08, M72 -0.09 / -0.10, M84 -0.06 / -0.08 (two sessions); M96 +0.02 /
+-# +0.01 and NW 1 (M18-48) -0.013..+0.029, so off there.
++# +0.01 and NW 1 (M18-48) -0.013..+0.029, so off there. Re-timed with the r_s swizzle (_HC_BOUNDARY_GL_KSPLIT_SWZ),
++# 3 interleaved runs: M96 on 8.759-8.770 against off 8.749-8.773, still neutral.
+ _HC_BOUNDARY_GL_KSPLIT_FMA = ((48, False), (84, True))
+ 
+ 
+@@ -2403,6 +2409,35 @@ _HC_BOUNDARY_GL_W_LATE = True
+ _HC_BOUNDARY_GL_BUF = True
+ 
+ 
++# The 16-row kernel's two copy-fold LDS buffers as (vec, max_phase) XOR swizzles on 16-byte fp32 chunks: t_s
++# (256-byte rows) and acc_s (128-byte rows, 64 at MIX_PAD 16; the phase wraps at the row's chunk count). Both are
++# written in the MFMA A-operand / accumulator layouts with 16 lanes on 16 rows of one column chunk, which with plain
++# row-major rows puts every row on the same banks. Bitwise the same outputs (addresses only); shared bytes, barriers
++# and the b128 LDS widths unchanged. Driver graph replay (MI355X, us, M6 / M12, two runs): plain 7.05 / 7.66;
++# (4, 16) + (4, 8) 6.87-6.89 / 7.41-7.44; (4, 8) + (4, 4), (4, 16) + (4, 4), (4, 8) + (4, 8), (8, 8) + (4, 4) within
++# 0.04 of it; only one buffer swizzled (t_s 4x16 or acc_s 4x8) 7.02-7.03 / 7.56-7.76 -- with the 3-way column split
++# program 0 folds only t_s and programs 1-2 only acc_s, so the slower of the two sets the time.
++_HC_BOUNDARY_GL_TSW = (4, 16)
++_HC_BOUNDARY_GL_ASW = (4, 8)
++# The K-split kernel's PACK 2 half-fold buffer r_s ([2, BLOCK_M, 32] fp32, written from the MFMA accumulator, read
++# back 8 lanes per 128-byte row) as a (vec, max_phase) swizzle per M bucket; its flat [2 * BLOCK_M, 32] view keeps
++# the phase as BLOCK_M % 8 == 0. Bitwise the same outputs. Driver graph replay (MI355X, us, two to three runs):
++# M18 / 24 / 30 / 36 / 42 plain 7.46 / 7.54-7.58 / 7.75 / 7.89-7.90 / 7.88; (4, 4) 7.44 / 7.49-7.50 / 7.66-7.68 /
++# 7.82-7.84 / 7.84-7.85; (4, 8) 7.49-7.50 / 7.55 / 7.73 / 7.86-7.87 / 7.86-7.89 (M18 +0.03 in 3 of 3); (8, 4), (2, 4)
++# within 0.02 of (4, 4); (4, 2) 7.48-7.49 / 7.60 / 7.78. M48 / 60 / 72 / 84 / 96 plain 7.93-7.96 / 8.63 / 8.53-8.55 /
++# 8.88-8.89 / 8.93; (4, 8) 7.81-7.82 / 8.43-8.44 / 8.34-8.35 / 8.68-8.69 / 8.73-8.75; (4, 4) 7.84-7.85 / 8.47 /
++# 8.38-8.40 / 8.73-8.74 / 8.76-8.79; (8, 4) 7.85-7.87 / 8.46 / 8.36-8.39 / 8.71 / 8.73-8.76; (2, 16) narrowed the
++# r_s writes to ds_write_b64.
++_HC_BOUNDARY_GL_KSPLIT_SWZ = ((42, (4, 4)), (240, (4, 8)))
++
++
++def _gl_ksplit_swz(m: int):
++    for max_m, v in _HC_BOUNDARY_GL_KSPLIT_SWZ:
++        if m <= max_m:
++            return v
++    return (1, 1)
++
++
+ @functools.cache
+ def _num_cus(dev: torch.device) -> int:
+     return torch.cuda.get_device_properties(dev).multi_processor_count
+@@ -2546,6 +2581,7 @@ def _hc_boundary_partials(
+             m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=ks,
+             PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=krows, num_warps=2 * ks, enable_fp_fusion=_gl_ksplit_fma(m),
++            RSW=_gl_ksplit_swz(m),
+         )
+         return _ret(1)
+     if (route == "persist" and mix_pad == 32 and _gl_persist_cfg(m) is not None
+@@ -2605,7 +2641,7 @@ def _hc_boundary_partials(
+             NSPLIT=ns, NCOL0=ncol0, NCOL=ncol, W_LATE=_HC_BOUNDARY_GL_W_LATE,
+             BUF=_HC_BOUNDARY_GL_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),
+             num_warps=_HC_BOUNDARY_GL_WARPS,
+-            enable_fp_fusion=False,
++            enable_fp_fusion=False, TSW=_HC_BOUNDARY_GL_TSW, ASW=_HC_BOUNDARY_GL_ASW,
+         )
+         return _ret(0)
+     narrow = dict(
+-- 
+2.43.0
+

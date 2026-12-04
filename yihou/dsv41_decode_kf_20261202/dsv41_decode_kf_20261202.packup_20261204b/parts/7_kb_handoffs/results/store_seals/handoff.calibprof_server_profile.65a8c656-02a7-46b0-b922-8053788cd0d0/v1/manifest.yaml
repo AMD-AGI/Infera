@@ -1,0 +1,6 @@
+digest:
+  sha256: b1dc6ef0f19e7af2c5b328822e9de2d1e891b6933f52dbb37b51a5d42fe8f5d0
+algorithm: agent_sys.handoff.tree.v1
+kind: calibprof_server_profile
+producer: a252476a-5595-5a51-80b4-05e6dd62e32f
+created_at: '2026-12-04T09:52:21.474367+00:00'

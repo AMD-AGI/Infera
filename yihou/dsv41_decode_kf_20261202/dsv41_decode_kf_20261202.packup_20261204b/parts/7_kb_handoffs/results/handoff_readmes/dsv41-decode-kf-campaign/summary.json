@@ -1,0 +1,236 @@
+{
+  "status": "open",
+  "outcome": "partial",
+  "status_note": "Campaign outcome is PARTIAL: per-op 2x not met (best 1.78x mHC), decode step -30% not met; the e2e >=10% gate was met only on the all-lines and running 21-40 step medians (single run per arm, no noise band). 'status' uses the package enum: 'open' because the task's 'kept' rule needs a delta beyond a measured noise band and no band was measured.",
+  "node_id": "dsv41-decode-kf-campaign",
+  "title": "DSv4.1-Flash decode (SGLang 1.0 nightly PD, MI355X): KernelForge rounds 1-2 on 5 D-engine ops, overlay5q integration, c320 AgentX e2e D step -10.4%",
+  "kind": "kernel_campaign_result",
+  "dates_utc": {
+    "start": "2026-12-02T08:20Z",
+    "end": "2026-12-04T07:15Z"
+  },
+  "full_kit": {
+    "repo": "infera",
+    "branch": "internal dev branch",
+    "commit": "626535bab27ca4731e172acaeef88d2de9610e21",
+    "path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204",
+    "note": "commit holds the slim subset (GIT_SLIM.md: 2521 files); the full 101 MB packup is untracked in the local worktree and on cluster A NFS ${NFS_ROOT}/dsv41_decode_kf/packup_backup_20261204/; kit_t3.tgz (239,816 B, sha256 cacdbdea962f3dd10a636f92cac4cb4e991c4b0bff27211d8058efe95a0a1085) is only in the untracked copy"
+  },
+  "operator": {
+    "engine": "SGLang 5d521f0d2a D engine, TP4 DPA4 EP4, DSPARK block 5 (verify rows 6B, draft rows 5B per rank)",
+    "ops": [
+      "dense MXFP8 GEMM (dsv41_mxfp8_gemm_decode)",
+      "sparse MLA (dsv41_sparse_mla_decode)",
+      "mHC boundary + norm chain (dsv41_mhc_boundary_decode)",
+      "routed MoE experts A8W4 (dsv41_moe_experts_decode)",
+      "DSA indexer logits + top-k (dsv41_indexer_decode)",
+      "plus aiter-main 826369e9a MoE router top-k (not a Forge op)"
+    ],
+    "share_of_step_tool3_B32_L128k_ms": {
+      "moe_experts": 11.82,
+      "collective": 5.67,
+      "gemm_fp8_dense": 4.43,
+      "sparse_attention": 2.69,
+      "mhc_norm": 2.09,
+      "indexer_logits_q": 0.48,
+      "indexer_topk_select": 0.21,
+      "total_gpu_busy": 32.86,
+      "step_p50": 33.33
+    },
+    "share_calib_e2e_verify_pct": {
+      "moe": 33.9,
+      "collectives": 20.3,
+      "dense_fp8_gemm": 13.3,
+      "smla": 8.4,
+      "mhc": 6.2
+    },
+    "served_buckets": "bin S = D running/rank 1-20 (verify T 6..120), bin M = 21-40 (T 132..240); ISL/OSL capped at P90, above -> original kernels",
+    "ceiling": "top-4 at 2x: -35..-37% only if collectives also 2x; compute families alone (MoE, dense GEMM, smla, mHC = 64% at B32/L128k) at 2x -> about -32%"
+  },
+  "campaign": {
+    "hyperloom": "7d51b4af18a34e012e5192b9e4c32a60ff9cf1cd (embedded KernelForge)",
+    "backend": "Claude Code CLI 2.1.335, model Claude-Opus-5.5[1m] via gateway",
+    "input_mode": "workset (own kit: make_ws.py, workset template v2, real-input kfcap capture for MoE routing and 63 indexer chains)",
+    "gate": "sealed gate = min(ceiling, worst incumbent SNR - 3 dB); round-2 gates: indexer 20.0, MoE 30.0, smla 25.0, mHC 28.402, GEMM 45.0 dB (part 4 REPRODUCE A1, from STATUS.md / remeasure json gate_db)",
+    "gpu": "MI355X gfx950, one GPU per campaign, 5 campaigns in parallel on one 8-GPU node",
+    "round1": {
+      "window": "2026-12-03 05:42Z-13:36Z, 8 h budget each",
+      "heads": {
+        "mhc": "bd6b9b8",
+        "smla": "711a545",
+        "indexer": "894edf9",
+        "moe": "9b32018",
+        "gemm": "264bf67"
+      }
+    },
+    "round2": {
+      "window": "2026-12-03 15:04Z-23:14Z, 8 h budget, start = round-1 best, per-op research briefs",
+      "heads": {
+        "mhc": "9c51a1a",
+        "smla": "7c59eef",
+        "indexer": "607d64c",
+        "moe": "97b6aa9",
+        "gemm": "950c607"
+      },
+      "patches_in_series_0001_is_round1_best_squashed": {
+        "mhc": 17,
+        "smla": 7,
+        "indexer": 4,
+        "moe": 9,
+        "gemm": 15
+      },
+      "terminal": "GEMM/smla/mHC FORGE_EXIT rc=0; MoE/indexer stopped by exit_stop at 23:13-23:14Z"
+    },
+    "integrated": {
+      "overlay4": "mHC e1e5921 + smla 7c59eef + GEMM 950c607",
+      "overlay5/5q": "moe 97b6aa9, indexer 607d64c, smla 7c59eef, mhc 9c51a1a, gemm 950c607, topk aiter main 826369e9a"
+    },
+    "final_remeasure_r2_cumulative_vs_production": {
+      "mhc 9c51a1a": {
+        "S": 1.784,
+        "M": 1.756
+      },
+      "smla 7c59eef": {
+        "S": 1.448,
+        "M": 1.534
+      },
+      "indexer 607d64c": {
+        "S": 1.224,
+        "M": 1.316
+      },
+      "gemm 950c607": {
+        "S": 1.145,
+        "M": 1.166
+      },
+      "moe 97b6aa9": {
+        "S": 1.156,
+        "M": 1.14
+      }
+    },
+    "bar_2x_per_op": "not met by any op"
+  },
+  "aklr_kb": {
+    "option_used": "A",
+    "aklr_revision": "3e4ed985088574601e07766562d7a7a8d1180691",
+    "kb_path": "harness/skills/kernel-optimization-book",
+    "delivery_evidence": "every campaign phase.txt line 'FORGE fresh (gate .., 8h, model Claude-Opus-5.5[1m], KB ${NODE_SCRATCH}/dsv41_decode_kf/forge/src/aklr/harness/skills/kernel-optimization-book)'",
+    "option_b_prepared_not_used": "AKLR 5d59c935 + Hyperloom fa94e001, KB harness/skills/aklr-kb",
+    "consulted_references": "not recorded per iteration in this handoff (per-iteration logs are in the forge_results.tgz files, see LARGE_FILES.md)",
+    "unanswered_questions": "not recorded"
+  },
+  "kernel_ab": {
+    "timing_mode": "tool3 = in-process SGLang DSPARK spec-decode step in the serving image, CUDA-graph replay, step p50; L=131072, OSL 256, accept 3.51 simulated (realized 3.569)",
+    "overlay4_r2": {
+      "B8": [
+        21.143,
+        20.099,
+        -4.94
+      ],
+      "B32": [
+        33.315,
+        31.797,
+        -4.56
+      ],
+      "B40": [
+        37.074,
+        35.329,
+        -4.71
+      ]
+    },
+    "overlay5_r5_all6": {
+      "B8": [
+        21.245,
+        19.613,
+        -7.68
+      ],
+      "B32": [
+        33.373,
+        31.475,
+        -5.69
+      ],
+      "B40": [
+        37.251,
+        35.318,
+        -5.19
+      ]
+    },
+    "r5_A_noise_B32": "4 runs within 0.122 ms (0.37%)",
+    "loo_B32_ms_saved": {
+      "mhc": 0.734,
+      "smla": 0.708,
+      "gemm": 0.561,
+      "indexer": 0.222,
+      "moe": 0.189,
+      "topk": 0.124,
+      "sum": 2.538,
+      "measured_total": 1.898,
+      "note": "not additive, single runs"
+    },
+    "gate_user": ">=10% step gain -> e2e; not met (-5.2..-7.7%); user approved the e2e anyway 2026-12-04 03:40Z"
+  },
+  "e2e": {
+    "workload": "AgentX c320, FAST 1200 s window, 2P1D p2d4 one node (P TP2 DPA2 EP2 x2, D TP4 DPA4 EP4), Mooncake same node, sgl-router sticky, HiCache ratio 1.5 on P",
+    "reference": "arm A s16-k5a182 native image",
+    "candidate": "arm X2 s16-k5q182 overlay5q on D only",
+    "invalid_run": "X1 s16-k5x182: overlay mounted but never activated (namespace-package trap) = second native run",
+    "d_step_median_ms_estimated_from_log": {
+      "running_1_20": [
+        23.46,
+        21.32,
+        -9.1
+      ],
+      "running_21_40": [
+        34.93,
+        31.06,
+        -11.1
+      ],
+      "running_41_64": [
+        40.07,
+        39.91,
+        -0.4
+      ],
+      "all": [
+        32.95,
+        29.53,
+        -10.4
+      ]
+    },
+    "itl_p50_ms": [
+      9.93,
+      8.68,
+      -12.6
+    ],
+    "interactivity_p50": [
+      100.73,
+      115.27,
+      14.4
+    ],
+    "tok_s_gpu": [
+      188194.2,
+      192909.4,
+      2.5
+    ],
+    "ttft_p50_s": [
+      1.068,
+      1.05,
+      -1.6
+    ],
+    "replicates": "1 per arm, same node, sequential; X1-vs-A (two native runs) differed by -0.3% tok/s/GPU, +0.9% ITL p50, +0.5..+0.7% step bins",
+    "noise_band": "not measured with replicates; X1 vs A gives one native-vs-native pair (<=1%)",
+    "engagement": "all 6 ops hit in the 4 D scheduler ranks (kfov dumps); counters count eager + capture calls, not graph replays",
+    "acceptance": "SIMULATED (SGLANG_SIMULATE_ACC_LEN=3.51); speed only, no correctness evidence end to end",
+    "vs_target": "-30% step: not met; >=10% gate: met on all-lines and running 21-40 medians",
+    "x2_server_log_sha256": "38b498b109c29c680691bb83d1585fcf73d0e741a374367e2ce01d18c00a4004 (d0/server.log, 3,749,983 B)"
+  },
+  "correctness": "per-op sealed re-measures report correctness True against sealed gates; no end-to-end correctness evidence (simulated acceptance)",
+  "transferability": "[arch:gfx950]",
+  "evidence": "mixed",
+  "gaps": [
+    "t3_r5 needs NFS-staged inputs not in the handoff or commit 626535bab (round2/ab_overlay5_stage, round2/ab_overlay5_topk, forge_kit round2/ab_seq_v2.sh, refs/aiter_main, kit_t3.tgz); node-script layout fixed to ${NODE_SCRATCH}/dsv41_decode_kf",
+    "e2e: base chain scripts are in the commit (parts/6_e2e_c320/scripts/nightly_base) but the client venv, dataset copy, GEM allocator build and the expected NFS layout are not",
+    "r2_apply to the recorded base tree needs the sealed worksets that exist only in the NFS forge_results.tgz files; bundles need the exact base commit; unverified from handoff + commit alone",
+    "host driver, GPU firmware, NIC and CPU/RAM not captured",
+    "single e2e run per arm, no replicate noise band; D step estimated from log lines; acceptance simulated",
+    "desensitized copies (scripts/diffs/patch headers) are not byte-identical to the commit originals; patch author lines and bundle objects keep the original owner identity"
+  ]
+}

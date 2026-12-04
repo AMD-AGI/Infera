@@ -1,0 +1,32 @@
+{
+  "type": "handoff",
+  "user": "yihou",
+  "tier": "staging",
+  "summary": "5 DSv4.1-Flash decode operator worksets (MoE A8W4 EP4, sparse MLA, mHC, MXFP8 GEMM, DSA indexer) from real-traffic capture (routing + indexer chains), bins B 0-20 / 20-40, gates",
+  "tags": [
+    "sglang",
+    "deepseek-v4.1-flash",
+    "mi355x",
+    "decode",
+    "pd-disaggregation",
+    "workset",
+    "kernelforge",
+    "real-routing"
+  ],
+  "context": {
+    "model": "DeepSeek-V4.1-Flash",
+    "engine": "sglang",
+    "engine_version": "1.0.0.dev20261201",
+    "gpu": "MI355X",
+    "image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201"
+  },
+  "source": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/kb_handoffs_20261204/store/handoff.operator_workset.b1737969-6208-4332-9619-fa92d5808ad8/v2",
+  "source_host": "smc300x-ccs-aus-a16-19",
+  "created": "2026-12-04T09:57:53+00:00",
+  "agent_sys_commit": "962845a65c03e1195dab41ae9a2d97940a415a63",
+  "sealed": true,
+  "digest": "9401c45e823d3657d655b3b7ce3f16b0c25576dc84f49b95a0f05ebd2b795e31",
+  "handoff_kind": "operator_workset",
+  "name": "dsv41-decode-worksets-kfcap",
+  "promoted": "2026-12-04T09:59:00+00:00"
+}

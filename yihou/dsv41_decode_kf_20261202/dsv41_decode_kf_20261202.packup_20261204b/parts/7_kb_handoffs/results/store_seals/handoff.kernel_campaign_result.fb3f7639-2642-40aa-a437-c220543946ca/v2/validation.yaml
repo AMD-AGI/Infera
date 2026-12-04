@@ -1,0 +1,12 @@
+verdicts:
+- validator: check_kernel_campaign_result
+  result: true
+  strength: strong
+  dimension: completeness
+  task_id: 84418754-ad1d-5783-8aaa-f34bacf3edf6
+  agent_id: null
+  environment:
+    source: skillkit (Claude Code, not the agent_sys runtime)
+    task_label: kf_kernel_optimization#1
+    zone: /tmp/astk-100882/validation/seal.kernel_campaign_result.2/check_kernel_campaign_result/validation-gxzwlze7
+  at: '2026-12-04T09:55:13.281106+00:00'

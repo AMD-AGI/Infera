@@ -1,0 +1,11 @@
+    device          	   node GUID
+    ------          	----------------
+    mlx5_0          	cea41cfffec0595c
+    ionic_0         	069081fffe4292e9
+    ionic_1         	069081fffe43e919
+    ionic_2         	069081fffe43b301
+    ionic_3         	069081fffe43d6e9
+    ionic_4         	069081fffe42afe1
+    ionic_5         	069081fffe42e2c9
+    ionic_6         	069081fffe4154a1
+    ionic_7         	069081fffe43e3c1

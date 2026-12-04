@@ -1,0 +1,32 @@
+{
+  "type": "handoff",
+  "user": "yihou",
+  "tier": "staging",
+  "summary": "MXFP8 Triton GEMM retune for DSv4.1-Flash decode on SGLang 1.0 nightly: rejected, no step gain (shipped tiles within 1.00-1.09x of best; tool3 A/B -0.05..-0.47%, B40 +1.0%)",
+  "tags": [
+    "sglang",
+    "deepseek-v4.1-flash",
+    "mi355x",
+    "decode",
+    "pd-disaggregation",
+    "gemm",
+    "triton",
+    "tuning"
+  ],
+  "context": {
+    "model": "DeepSeek-V4.1-Flash",
+    "engine": "sglang",
+    "engine_version": "1.0.0.dev20261201",
+    "gpu": "MI355X",
+    "image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201"
+  },
+  "source": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/kb_handoffs_20261204/store/handoff.gemm_tuned_configs.638895a5-3318-410a-aa03-fcc73936754c/v1",
+  "source_host": "smc300x-ccs-aus-a16-19",
+  "created": "2026-12-04T09:57:01+00:00",
+  "agent_sys_commit": "962845a65c03e1195dab41ae9a2d97940a415a63",
+  "sealed": true,
+  "digest": "47f5d01403854dd82b6a3722c6d25456a6201de193640714d8d0bbe6720c692d",
+  "handoff_kind": "gemm_tuned_configs",
+  "name": "dsv41-gemm-retune-nightly",
+  "promoted": "2026-12-04T09:58:47+00:00"
+}

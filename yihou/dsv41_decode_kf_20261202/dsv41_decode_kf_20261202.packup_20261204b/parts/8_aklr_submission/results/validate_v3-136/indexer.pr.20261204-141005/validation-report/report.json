@@ -1,0 +1,2562 @@
+{
+  "head_sha": "d37381b044437156a7474fbfff42240d3b9fcaa3",
+  "base_sha": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+  "platform": {
+    "arch": "gfx950",
+    "hardware": "MI355X",
+    "n_visible_devices": 2,
+    "rocm_version": "7.15.26333",
+    "torch_version": "2.11.0+rocm10.0.0",
+    "triton_version": "3.8.0",
+    "flydsl_version": "0.5.0"
+  },
+  "schema_paths": [
+    "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+    "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+    "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json"
+  ],
+  "bench_paths": [
+    "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+    "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+    "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json"
+  ],
+  "validators": [
+    {
+      "name": "audit",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 0.4694193840259686
+    },
+    {
+      "name": "bench",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 74.49338214693125,
+      "records": [
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 6,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0441805,
+              0.0631122,
+              0.06070450000000001
+            ],
+            "opponent_ms": [
+              0.305012,
+              0.34794375,
+              0.35248820000000003
+            ],
+            "ratio": 2.0,
+            "speedup": 6.046
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 12,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0801537,
+              0.07751630000000001,
+              0.0650164
+            ],
+            "opponent_ms": [
+              0.3670369,
+              0.456886,
+              0.4317413
+            ],
+            "ratio": 2.0,
+            "speedup": 5.638
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 18,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0953698,
+              0.093777,
+              0.11269770000000001
+            ],
+            "opponent_ms": [
+              0.470398,
+              0.5265385499999999,
+              0.5401702500000001
+            ],
+            "ratio": 2.0,
+            "speedup": 5.101
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 24,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.1308578,
+              0.1356651,
+              0.0959291
+            ],
+            "opponent_ms": [
+              0.57911545,
+              0.5933595500000001,
+              0.5502876
+            ],
+            "ratio": 2.0,
+            "speedup": 4.806
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 30,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.1457781,
+              0.14468595,
+              0.1239538
+            ],
+            "opponent_ms": [
+              0.6014238,
+              0.58145565,
+              0.5923438
+            ],
+            "ratio": 2.0,
+            "speedup": 4.295
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 36,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.19189879999999998,
+              0.2837151,
+              0.2491711
+            ],
+            "opponent_ms": [
+              0.53619945,
+              0.617112,
+              0.5675954999999999
+            ],
+            "ratio": 2.0,
+            "speedup": 2.401
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 42,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.3112671,
+              0.3251407,
+              0.32152400000000003
+            ],
+            "opponent_ms": [
+              0.6041118,
+              0.6437117000000001,
+              0.6286392999999999
+            ],
+            "ratio": 1.9585324241557511,
+            "speedup": 1.959
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 48,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.32802000000000003,
+              0.3218442,
+              0.31225574999999994
+            ],
+            "opponent_ms": [
+              0.5977992,
+              0.6015678,
+              0.6209833
+            ],
+            "ratio": 1.8921451933793714,
+            "speedup": 1.892
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 60,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.36849695,
+              0.360908,
+              0.37156829999999996
+            ],
+            "opponent_ms": [
+              0.641416,
+              0.6830249,
+              0.6561125999999999
+            ],
+            "ratio": 1.7984369377011025,
+            "speedup": 1.798
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 72,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.370369,
+              0.36467625000000004,
+              0.3860048
+            ],
+            "opponent_ms": [
+              1.19101655,
+              1.2259422,
+              1.22008575
+            ],
+            "ratio": 2.0,
+            "speedup": 3.245
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 84,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.44952179999999997,
+              0.4560858,
+              0.43075339999999995
+            ],
+            "opponent_ms": [
+              1.0939567000000001,
+              1.21185705,
+              1.24123735
+            ],
+            "ratio": 2.0,
+            "speedup": 2.651
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 96,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.4808694,
+              0.47278279999999995,
+              0.47150135
+            ],
+            "opponent_ms": [
+              1.20323435,
+              1.2602062,
+              1.22453505
+            ],
+            "ratio": 2.0,
+            "speedup": 2.587
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 108,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.48431035,
+              0.5365029,
+              0.52506645
+            ],
+            "opponent_ms": [
+              1.2517053,
+              1.3392092,
+              1.3319749
+            ],
+            "ratio": 2.0,
+            "speedup": 2.539
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 120,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.4994941,
+              0.5939838,
+              0.5853912
+            ],
+            "opponent_ms": [
+              1.3100508999999998,
+              1.2701326,
+              1.361873
+            ],
+            "ratio": 2.0,
+            "speedup": 2.354
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 132,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.5473426,
+              0.6093039,
+              0.6477119
+            ],
+            "opponent_ms": [
+              1.3734899,
+              1.3614991,
+              1.4991142
+            ],
+            "ratio": 2.0,
+            "speedup": 2.35
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 144,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.6593361,
+              0.616528,
+              0.6419121
+            ],
+            "opponent_ms": [
+              1.41722705,
+              1.3166795,
+              1.4519916
+            ],
+            "ratio": 2.0,
+            "speedup": 2.182
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 156,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.7197611,
+              0.6640010000000001,
+              0.7078488000000001
+            ],
+            "opponent_ms": [
+              1.49986085,
+              1.42404165,
+              1.4649324
+            ],
+            "ratio": 2.0,
+            "speedup": 2.099
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 168,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.742481,
+              0.712733,
+              0.7224332
+            ],
+            "opponent_ms": [
+              1.5827113000000002,
+              1.4593094999999998,
+              1.4668649999999999
+            ],
+            "ratio": 2.0,
+            "speedup": 2.069
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 180,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.7594171000000001,
+              0.78693765,
+              0.8056897000000001
+            ],
+            "opponent_ms": [
+              1.4967315,
+              1.4593563500000002,
+              1.52256355
+            ],
+            "ratio": 1.904425803983512,
+            "speedup": 1.904
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 192,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.8185548,
+              0.7933939,
+              0.7276971999999999
+            ],
+            "opponent_ms": [
+              1.5291422,
+              1.4984816,
+              1.5177550499999999
+            ],
+            "ratio": 1.9180689830992266,
+            "speedup": 1.945
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json",
+          "workload": {
+            "axes": {
+              "n_rows": 240,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerPlainVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.9561238,
+              0.98815685,
+              0.9950606000000001
+            ],
+            "opponent_ms": [
+              1.6205361,
+              1.69245335,
+              1.67217175
+            ],
+            "ratio": 1.6959859549054046,
+            "speedup": 1.696
+          },
+          "kernel_hash": "39a8f663574c71ef021d1676d67b3790808e38353f6786211f0e39077b6db89a",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 6,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0184401,
+              0.021440099999999997,
+              0.021584100000000002
+            ],
+            "opponent_ms": [
+              0.02722,
+              0.030116900000000002,
+              0.0319938
+            ],
+            "ratio": 1.4539408214225302,
+            "speedup": 1.454
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 12,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.021816250000000002,
+              0.0227602,
+              0.0224728
+            ],
+            "opponent_ms": [
+              0.0300065,
+              0.03367895,
+              0.0315665
+            ],
+            "ratio": 1.419261160032628,
+            "speedup": 1.419
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 18,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0235603,
+              0.022944150000000003,
+              0.0231121
+            ],
+            "opponent_ms": [
+              0.0330009,
+              0.0359204,
+              0.0336401
+            ],
+            "ratio": 1.4723486971389927,
+            "speedup": 1.472
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 24,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0237361,
+              0.0241522,
+              0.0250481
+            ],
+            "opponent_ms": [
+              0.033111699999999994,
+              0.03389365,
+              0.035014
+            ],
+            "ratio": 1.3987289580313451,
+            "speedup": 1.399
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 30,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.025392199999999997,
+              0.0252161,
+              0.02537615
+            ],
+            "opponent_ms": [
+              0.0363134,
+              0.03658575,
+              0.0366503
+            ],
+            "ratio": 1.4417306886580568,
+            "speedup": 1.442
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 36,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0270402,
+              0.026479999999999997,
+              0.02672815
+            ],
+            "opponent_ms": [
+              0.0363033,
+              0.0379845,
+              0.0350472
+            ],
+            "ratio": 1.361767677798587,
+            "speedup": 1.362
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 42,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.02746835,
+              0.0273841,
+              0.026856150000000002
+            ],
+            "opponent_ms": [
+              0.037377900000000006,
+              0.03873055,
+              0.0374509
+            ],
+            "ratio": 1.3896923735287618,
+            "speedup": 1.39
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 48,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.027720099999999998,
+              0.0276321,
+              0.0271762
+            ],
+            "opponent_ms": [
+              0.0377666,
+              0.03775215,
+              0.0371437
+            ],
+            "ratio": 1.3651460252633634,
+            "speedup": 1.365
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 60,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.030440099999999998,
+              0.0307841,
+              0.0310241
+            ],
+            "opponent_ms": [
+              0.0412835,
+              0.0415972,
+              0.0417238
+            ],
+            "ratio": 1.3507788284725972,
+            "speedup": 1.351
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 72,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0316641,
+              0.0316243,
+              0.031652200000000005
+            ],
+            "opponent_ms": [
+              0.045320150000000003,
+              0.042196899999999996,
+              0.045429449999999996
+            ],
+            "ratio": 1.399498587413263,
+            "speedup": 1.399
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 84,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0337121,
+              0.03329615,
+              0.033792100000000005
+            ],
+            "opponent_ms": [
+              0.0460011,
+              0.0430675,
+              0.0440937
+            ],
+            "ratio": 1.3205853391975775,
+            "speedup": 1.321
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 96,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0341042,
+              0.03323245,
+              0.0340962
+            ],
+            "opponent_ms": [
+              0.046717999999999996,
+              0.047167,
+              0.0458176
+            ],
+            "ratio": 1.377292583567668,
+            "speedup": 1.377
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 108,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.03655255,
+              0.0356003,
+              0.0367201
+            ],
+            "opponent_ms": [
+              0.045643649999999994,
+              0.0479472,
+              0.0516374
+            ],
+            "ratio": 1.3323273107006743,
+            "speedup": 1.332
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 120,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.039136199999999996,
+              0.0386482,
+              0.03868
+            ],
+            "opponent_ms": [
+              0.0501617,
+              0.0497185,
+              0.050311499999999995
+            ],
+            "ratio": 1.2895980840087726,
+            "speedup": 1.29
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 132,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0404721,
+              0.0372362,
+              0.0362163
+            ],
+            "opponent_ms": [
+              0.0518697,
+              0.05158065,
+              0.051400100000000004
+            ],
+            "ratio": 1.3607545003952737,
+            "speedup": 1.361
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 144,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0388569,
+              0.0387848,
+              0.03851205
+            ],
+            "opponent_ms": [
+              0.0519738,
+              0.05303125,
+              0.05245495
+            ],
+            "ratio": 1.355581052354164,
+            "speedup": 1.356
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 156,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0409921,
+              0.039432100000000005,
+              0.0375444
+            ],
+            "opponent_ms": [
+              0.05451399999999999,
+              0.053486000000000006,
+              0.0528432
+            ],
+            "ratio": 1.36420827293937,
+            "speedup": 1.364
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 168,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.04188025,
+              0.0420723,
+              0.0443049
+            ],
+            "opponent_ms": [
+              0.0592709,
+              0.056839150000000005,
+              0.056127350000000006
+            ],
+            "ratio": 1.3429776481657936,
+            "speedup": 1.343
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 180,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0431683,
+              0.04317220000000001,
+              0.0402401
+            ],
+            "opponent_ms": [
+              0.0588503,
+              0.058482900000000004,
+              0.059172249999999996
+            ],
+            "ratio": 1.395155114642119,
+            "speedup": 1.395
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 192,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0418641,
+              0.0459123,
+              0.04820865
+            ],
+            "opponent_ms": [
+              0.060315400000000005,
+              0.0614216,
+              0.061141
+            ],
+            "ratio": 1.347086133210894,
+            "speedup": 1.347
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+          "workload": {
+            "axes": {
+              "n_rows": 240,
+              "n_pages": 16388,
+              "page_columns": 2048
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerReindexVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0531807,
+              0.053977,
+              0.0526726
+            ],
+            "opponent_ms": [
+              0.0650972,
+              0.065808,
+              0.0651946
+            ],
+            "ratio": 1.2269730555953062,
+            "speedup": 1.227
+          },
+          "kernel_hash": "c094089951d4750293e47bc08c93de3c5327a5c7d3db839b9a98aca5eeb9e092",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 6,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0341235,
+              0.0691641,
+              0.0725675
+            ],
+            "opponent_ms": [
+              0.4207624,
+              0.3215777,
+              0.3923378
+            ],
+            "ratio": 2.0,
+            "speedup": 6.768
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 12,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0763308,
+              0.1008578,
+              0.1059378
+            ],
+            "opponent_ms": [
+              0.5257387,
+              0.4946872,
+              0.571931
+            ],
+            "ratio": 2.0,
+            "speedup": 5.671
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 18,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0699436,
+              0.08391180000000001,
+              0.08894305
+            ],
+            "opponent_ms": [
+              0.5881605999999999,
+              0.5934543999999999,
+              0.6054006000000001
+            ],
+            "ratio": 2.0,
+            "speedup": 7.397
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 24,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.1239119,
+              0.12088190000000001,
+              0.13436195
+            ],
+            "opponent_ms": [
+              0.7389928,
+              0.7093174,
+              0.6940288
+            ],
+            "ratio": 2.0,
+            "speedup": 5.654
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 30,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.1463851,
+              0.153708,
+              0.13205005
+            ],
+            "opponent_ms": [
+              0.7439665,
+              0.7570006,
+              0.71525755
+            ],
+            "ratio": 2.0,
+            "speedup": 5.137
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 36,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.1581519,
+              0.1688421,
+              0.17422015
+            ],
+            "opponent_ms": [
+              0.8229005,
+              0.80675935,
+              0.8186464499999999
+            ],
+            "ratio": 2.0,
+            "speedup": 4.889
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 42,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.1831761,
+              0.13615815,
+              0.1897962
+            ],
+            "opponent_ms": [
+              0.8267035999999999,
+              0.73110725,
+              0.8593384000000001
+            ],
+            "ratio": 2.0,
+            "speedup": 4.787
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 48,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.14594069999999998,
+              0.20092959999999999,
+              0.19597979999999998
+            ],
+            "opponent_ms": [
+              0.78849975,
+              0.8710414999999999,
+              0.8854933
+            ],
+            "ratio": 2.0,
+            "speedup": 4.73
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 60,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.2003875,
+              0.20795065,
+              0.22618619999999998
+            ],
+            "opponent_ms": [
+              0.8386576,
+              0.7899947,
+              0.8815732000000001
+            ],
+            "ratio": 2.0,
+            "speedup": 3.957
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 72,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.2814937,
+              0.2734937,
+              0.2784005
+            ],
+            "opponent_ms": [
+              1.3519334,
+              1.3892986999999999,
+              1.2661460999999998
+            ],
+            "ratio": 2.0,
+            "speedup": 4.805
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 84,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.29079699999999997,
+              0.311106,
+              0.3117672
+            ],
+            "opponent_ms": [
+              1.47361695,
+              1.44450965,
+              1.4289599000000002
+            ],
+            "ratio": 2.0,
+            "speedup": 4.76
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 96,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.33174770000000003,
+              0.3301547,
+              0.34817719999999996
+            ],
+            "opponent_ms": [
+              1.5234927,
+              1.5105483,
+              1.5742866
+            ],
+            "ratio": 2.0,
+            "speedup": 4.563
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 108,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.38621855,
+              0.37442705,
+              0.3834417
+            ],
+            "opponent_ms": [
+              1.5980165,
+              1.4744769500000001,
+              1.5857932
+            ],
+            "ratio": 2.0,
+            "speedup": 4.069
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 120,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.4172117,
+              0.4385285,
+              0.4357871
+            ],
+            "opponent_ms": [
+              1.5994667,
+              1.64680705,
+              1.5836705
+            ],
+            "ratio": 2.0,
+            "speedup": 3.74
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 132,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.462244,
+              0.4667921,
+              0.4632941
+            ],
+            "opponent_ms": [
+              1.64476765,
+              1.5658094999999999,
+              1.5186420999999999
+            ],
+            "ratio": 2.0,
+            "speedup": 3.395
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 144,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.3458246,
+              0.32507949999999997,
+              0.32154405
+            ],
+            "opponent_ms": [
+              1.6779643,
+              1.6832541500000002,
+              1.73184325
+            ],
+            "ratio": 2.0,
+            "speedup": 5.134
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 156,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.34411859999999994,
+              0.37588135,
+              0.4290654
+            ],
+            "opponent_ms": [
+              1.7148366999999998,
+              1.7403406000000001,
+              1.8297268
+            ],
+            "ratio": 2.0,
+            "speedup": 4.617
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 168,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.31262080000000003,
+              0.33408129999999997,
+              0.4277286
+            ],
+            "opponent_ms": [
+              1.66677775,
+              1.7313252000000001,
+              1.7894861499999999
+            ],
+            "ratio": 2.0,
+            "speedup": 4.871
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 180,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.3698782,
+              0.44283609999999995,
+              0.41112485
+            ],
+            "opponent_ms": [
+              1.7922004,
+              1.810861,
+              1.7360649499999998
+            ],
+            "ratio": 2.0,
+            "speedup": 4.374
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 192,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.378865,
+              0.4709563,
+              0.4883925
+            ],
+            "opponent_ms": [
+              1.7002813999999997,
+              1.8236799000000001,
+              1.9271103
+            ],
+            "ratio": 2.0,
+            "speedup": 4.093
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json",
+          "workload": {
+            "axes": {
+              "n_rows": 240,
+              "n_pages": 16388
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.dsv4_low_ratio_indexer.baseline.Dsv4IndexerSourceVerifyBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.45709900000000003,
+              0.4801991,
+              0.5372334000000001
+            ],
+            "opponent_ms": [
+              1.973198,
+              1.9976486999999998,
+              1.9483146999999998
+            ],
+            "ratio": 2.0,
+            "speedup": 4.023
+          },
+          "kernel_hash": "914149fc358b0b6fe73948fde8afba2edb2b38a837614ef004e644a12b568130",
+          "trace_trials": []
+        }
+      ],
+      "demotions": [],
+      "profile": {
+        "num_trials": 3,
+        "graph_budget_ms": 20.0,
+        "max_log_ratio": 0.6931471805599453
+      },
+      "protocol": "79641a0229d579ec",
+      "bars": {
+        "hard_entry": 1.05,
+        "soft_entry": 1.03,
+        "retain": 0.99
+      },
+      "evaluations": {
+        "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16388_topk512/86fc02c8f3bbf9a8.json": {
+          "n_rows=6,n_pages=16388": {
+            "axes": {
+              "n_rows": 6,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 6.046,
+            "microseconds": 60.7
+          },
+          "n_rows=12,n_pages=16388": {
+            "axes": {
+              "n_rows": 12,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 5.638,
+            "microseconds": 77.5
+          },
+          "n_rows=18,n_pages=16388": {
+            "axes": {
+              "n_rows": 18,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 5.101,
+            "microseconds": 95.4
+          },
+          "n_rows=24,n_pages=16388": {
+            "axes": {
+              "n_rows": 24,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.806,
+            "microseconds": 131.0
+          },
+          "n_rows=30,n_pages=16388": {
+            "axes": {
+              "n_rows": 30,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.295,
+            "microseconds": 145.0
+          },
+          "n_rows=36,n_pages=16388": {
+            "axes": {
+              "n_rows": 36,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 2.401,
+            "microseconds": 249.0
+          },
+          "n_rows=42,n_pages=16388": {
+            "axes": {
+              "n_rows": 42,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 1.959,
+            "microseconds": 322.0
+          },
+          "n_rows=48,n_pages=16388": {
+            "axes": {
+              "n_rows": 48,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 1.892,
+            "microseconds": 322.0
+          },
+          "n_rows=60,n_pages=16388": {
+            "axes": {
+              "n_rows": 60,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 1.798,
+            "microseconds": 368.0
+          },
+          "n_rows=72,n_pages=16388": {
+            "axes": {
+              "n_rows": 72,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 3.245,
+            "microseconds": 370.0
+          },
+          "n_rows=84,n_pages=16388": {
+            "axes": {
+              "n_rows": 84,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 2.651,
+            "microseconds": 450.0
+          },
+          "n_rows=96,n_pages=16388": {
+            "axes": {
+              "n_rows": 96,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 2.587,
+            "microseconds": 473.0
+          },
+          "n_rows=108,n_pages=16388": {
+            "axes": {
+              "n_rows": 108,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 2.539,
+            "microseconds": 525.0
+          },
+          "n_rows=120,n_pages=16388": {
+            "axes": {
+              "n_rows": 120,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 2.354,
+            "microseconds": 585.0
+          },
+          "n_rows=132,n_pages=16388": {
+            "axes": {
+              "n_rows": 132,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 2.35,
+            "microseconds": 609.0
+          },
+          "n_rows=144,n_pages=16388": {
+            "axes": {
+              "n_rows": 144,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 2.182,
+            "microseconds": 642.0
+          },
+          "n_rows=156,n_pages=16388": {
+            "axes": {
+              "n_rows": 156,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 2.099,
+            "microseconds": 708.0
+          },
+          "n_rows=168,n_pages=16388": {
+            "axes": {
+              "n_rows": 168,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 2.069,
+            "microseconds": 722.0
+          },
+          "n_rows=180,n_pages=16388": {
+            "axes": {
+              "n_rows": 180,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 1.904,
+            "microseconds": 787.0
+          },
+          "n_rows=192,n_pages=16388": {
+            "axes": {
+              "n_rows": 192,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 1.945,
+            "microseconds": 793.0
+          },
+          "n_rows=240,n_pages=16388": {
+            "axes": {
+              "n_rows": 240,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 1.696,
+            "microseconds": 988.0
+          }
+        },
+        "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json": {
+          "n_rows=6,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 6,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.454,
+            "microseconds": 21.4
+          },
+          "n_rows=12,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 12,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.419,
+            "microseconds": 22.5
+          },
+          "n_rows=18,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 18,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.472,
+            "microseconds": 23.1
+          },
+          "n_rows=24,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 24,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.399,
+            "microseconds": 24.2
+          },
+          "n_rows=30,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 30,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.442,
+            "microseconds": 25.4
+          },
+          "n_rows=36,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 36,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.362,
+            "microseconds": 26.7
+          },
+          "n_rows=42,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 42,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.39,
+            "microseconds": 27.4
+          },
+          "n_rows=48,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 48,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.365,
+            "microseconds": 27.6
+          },
+          "n_rows=60,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 60,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.351,
+            "microseconds": 30.8
+          },
+          "n_rows=72,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 72,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.399,
+            "microseconds": 31.7
+          },
+          "n_rows=84,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 84,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.321,
+            "microseconds": 33.7
+          },
+          "n_rows=96,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 96,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.377,
+            "microseconds": 34.1
+          },
+          "n_rows=108,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 108,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.332,
+            "microseconds": 36.6
+          },
+          "n_rows=120,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 120,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.29,
+            "microseconds": 38.7
+          },
+          "n_rows=132,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 132,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.361,
+            "microseconds": 37.2
+          },
+          "n_rows=144,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 144,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.356,
+            "microseconds": 38.8
+          },
+          "n_rows=156,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 156,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.364,
+            "microseconds": 39.4
+          },
+          "n_rows=168,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 168,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.343,
+            "microseconds": 42.1
+          },
+          "n_rows=180,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 180,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.395,
+            "microseconds": 43.2
+          },
+          "n_rows=192,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 192,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.347,
+            "microseconds": 45.9
+          },
+          "n_rows=240,n_pages=16388,page_columns=2048": {
+            "axes": {
+              "n_rows": 240,
+              "n_pages": 16388,
+              "page_columns": 2048
+            },
+            "accuracy": "passed",
+            "speedup": 1.227,
+            "microseconds": 53.2
+          }
+        },
+        "aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/95942120541bbb83.json": {
+          "n_rows=6,n_pages=16388": {
+            "axes": {
+              "n_rows": 6,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 6.768,
+            "microseconds": 69.2
+          },
+          "n_rows=12,n_pages=16388": {
+            "axes": {
+              "n_rows": 12,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 5.671,
+            "microseconds": 101.0
+          },
+          "n_rows=18,n_pages=16388": {
+            "axes": {
+              "n_rows": 18,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 7.397,
+            "microseconds": 83.9
+          },
+          "n_rows=24,n_pages=16388": {
+            "axes": {
+              "n_rows": 24,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 5.654,
+            "microseconds": 124.0
+          },
+          "n_rows=30,n_pages=16388": {
+            "axes": {
+              "n_rows": 30,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 5.137,
+            "microseconds": 146.0
+          },
+          "n_rows=36,n_pages=16388": {
+            "axes": {
+              "n_rows": 36,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.889,
+            "microseconds": 169.0
+          },
+          "n_rows=42,n_pages=16388": {
+            "axes": {
+              "n_rows": 42,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.787,
+            "microseconds": 183.0
+          },
+          "n_rows=48,n_pages=16388": {
+            "axes": {
+              "n_rows": 48,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.73,
+            "microseconds": 196.0
+          },
+          "n_rows=60,n_pages=16388": {
+            "axes": {
+              "n_rows": 60,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 3.957,
+            "microseconds": 208.0
+          },
+          "n_rows=72,n_pages=16388": {
+            "axes": {
+              "n_rows": 72,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.805,
+            "microseconds": 278.0
+          },
+          "n_rows=84,n_pages=16388": {
+            "axes": {
+              "n_rows": 84,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.76,
+            "microseconds": 311.0
+          },
+          "n_rows=96,n_pages=16388": {
+            "axes": {
+              "n_rows": 96,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.563,
+            "microseconds": 332.0
+          },
+          "n_rows=108,n_pages=16388": {
+            "axes": {
+              "n_rows": 108,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.069,
+            "microseconds": 383.0
+          },
+          "n_rows=120,n_pages=16388": {
+            "axes": {
+              "n_rows": 120,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 3.74,
+            "microseconds": 436.0
+          },
+          "n_rows=132,n_pages=16388": {
+            "axes": {
+              "n_rows": 132,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 3.395,
+            "microseconds": 463.0
+          },
+          "n_rows=144,n_pages=16388": {
+            "axes": {
+              "n_rows": 144,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 5.134,
+            "microseconds": 325.0
+          },
+          "n_rows=156,n_pages=16388": {
+            "axes": {
+              "n_rows": 156,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.617,
+            "microseconds": 376.0
+          },
+          "n_rows=168,n_pages=16388": {
+            "axes": {
+              "n_rows": 168,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.871,
+            "microseconds": 334.0
+          },
+          "n_rows=180,n_pages=16388": {
+            "axes": {
+              "n_rows": 180,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.374,
+            "microseconds": 411.0
+          },
+          "n_rows=192,n_pages=16388": {
+            "axes": {
+              "n_rows": 192,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.093,
+            "microseconds": 471.0
+          },
+          "n_rows=240,n_pages=16388": {
+            "axes": {
+              "n_rows": 240,
+              "n_pages": 16388
+            },
+            "accuracy": "passed",
+            "speedup": 4.023,
+            "microseconds": 480.0
+          }
+        }
+      },
+      "skipped_schemas": {},
+      "soft_admissions": []
+    }
+  ]
+}

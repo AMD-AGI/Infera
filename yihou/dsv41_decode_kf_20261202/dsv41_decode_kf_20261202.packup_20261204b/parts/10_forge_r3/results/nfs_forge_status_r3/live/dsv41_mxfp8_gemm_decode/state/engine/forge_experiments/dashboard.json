@@ -1,0 +1,1576 @@
+{
+  "rendered_at": 1796398657.343598,
+  "campaign_root": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/runs/dsv41_mxfp8_gemm_decode/engine/forge_experiments",
+  "live": {
+    "status": "running",
+    "termination_reason": "",
+    "deadline_unix": 1796412907.4271426,
+    "time_remaining_sec": 14250.084008932114,
+    "anchor_label": "the starting kernel",
+    "serving_speedup": null,
+    "usage_path": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/runs/dsv41_mxfp8_gemm_decode/engine/forge_experiments/llm_usage.json",
+    "early_stop": {
+      "enabled": false,
+      "window_hours": 3.0,
+      "min_gain": 0.02,
+      "priority_gain": 0.03,
+      "exhaust_after": 2
+    }
+  },
+  "campaign": {
+    "campaign_id": "0e3affa91bd8494c983402010ed69765",
+    "git_branch": "forge/dsv41_mxfp8_gemm_decode",
+    "session_status": "running",
+    "session_index": 1,
+    "iteration": 19,
+    "search_mode": "EXPLOIT",
+    "termination_reason": "",
+    "search_start_mean_case_speedup": 1.0,
+    "cumulative": {
+      "iterations": 19,
+      "kept": 3,
+      "reverted": 16
+    },
+    "best": {
+      "commit_hash": "ddd15832cab9e4b11c2f6fb1889718faa931e1d1",
+      "iteration": 18,
+      "mean_case_speedup": 1.010836217408639,
+      "plan": "# Lane plan: algorithm-1 (joint), split-K on the ring kernel for wo_b and gate_up\n\nThe plan in order: re-land last round",
+      "source": "iteration",
+      "wall_ms": 0.0102
+    },
+    "stall": {
+      "last_supervisor_attempt_iter": 18,
+      "last_supervisor_iter": 18,
+      "no_improvement_iters": 1,
+      "unresolved_stall_iters": 1
+    }
+  },
+  "iterations": [
+    {
+      "iter": 1,
+      "ts": "2026-12-04 10:31:00",
+      "decision": "REVERT_PERF",
+      "score": 0.9994438885694793,
+      "best_after": 1.0,
+      "plan": "# Lane 1 plan: ragged-ring mainloop and ragged routing (joint lane)\n\nThe critic found this lane sound. This version adds",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.00028036708389807225
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 2,
+      "ts": "2026-12-04 10:31:44",
+      "decision": "REVERT_PERF",
+      "score": 0.9985929902141605,
+      "best_after": 1.0,
+      "plan": "# Lane plan: ring kernel. Split K across the waves inside one workgroup first (time-boxed), then a cheaper cross-workgro",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.000580160269289017
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 3,
+      "ts": "2026-12-04 10:59:41",
+      "decision": "REVERT_PERF",
+      "score": 1.0022723193788226,
+      "best_after": 1.0,
+      "plan": "# Lane 1 plan: register prefetch of LDS fragments (PF) in both Gluon main loops, plus re-tuning the G2 and ragged rows\n\n",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0025693270697937,
+        "sigma": 0.001524042817172935
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 4,
+      "ts": "2026-12-04 11:28:17",
+      "decision": "REVERT_PERF",
+      "score": 1.000539377078629,
+      "best_after": 1.0,
+      "plan": "# Lane 1 plan: register prefetch of LDS fragments (PF) in the ring and ragged kernels, plus reroutes of my own table key",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.0004497458478164519
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 5,
+      "ts": "2026-12-04 11:29:08",
+      "decision": "KEEP",
+      "score": 1.0020569030247848,
+      "best_after": 1.0020569030247848,
+      "plan": "stacked candidates 2+3: # Lane plan: ring kernel. Split K across the waves inside one workgroup first (time-boxed), then",
+      "model": "",
+      "session_end_reason": "",
+      "lane_id": null,
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.00042325956222658494
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 6,
+      "ts": "2026-12-04 11:29:53",
+      "decision": "REVERT_PERF",
+      "score": 1.0022555881072832,
+      "best_after": 1.0020569030247848,
+      "plan": "# Lane 3 plan (algorithm-1): a deterministic split-K ragged kernel for wo_b and gate_up, joint lane\n\n## 0. Boundary: wha",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0030589599278095,
+        "sigma": 0.0001513722765461305
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 7,
+      "ts": "2026-12-04 11:59:42",
+      "decision": "REVERT_PERF",
+      "score": 1.0028628358126246,
+      "best_after": 1.0020569030247848,
+      "plan": "The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was writ",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0050432929646538,
+        "sigma": 0.0017714312010499327
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 8,
+      "ts": "2026-12-04 12:30:05",
+      "decision": "REVERT_PERF",
+      "score": 1.0034489215479274,
+      "best_after": 1.0020569030247848,
+      "plan": "# Lane 2 plan: ring-kernel fold cost and ring/plain routing for small and mid M (joint lane)\n\n## Summary\n\nThe main bet i",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0037799239495937,
+        "sigma": 0.001022041022011445
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 9,
+      "ts": "2026-12-04 13:10:11",
+      "decision": "REVERT_PERF",
+      "score": 1.0010049570438646,
+      "best_after": 1.0020569030247848,
+      "plan": "# Lane 2 plan (memory-2, joint): bank the measured A8 win and gate_up_M120, then add an uneven ring split-K for wo_b M36",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0030589599278095,
+        "sigma": 0.0004762732914498207
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 10,
+      "ts": "2026-12-04 13:29:58",
+      "decision": "REVERT_PERF",
+      "score": 1.0013958352575276,
+      "best_after": 1.0020569030247848,
+      "plan": "# Lane 1 plan, iteration 9: ring kernel family and dispatch for every key except wo_b/gate_up M132\u2013240\n\nThis lane is **j",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0030589599278095,
+        "sigma": 0.0003694828189770112
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 11,
+      "ts": "2026-12-04 13:30:42",
+      "decision": "REVERT_PERF",
+      "score": 1.0012909595747184,
+      "best_after": 1.0020569030247848,
+      "plan": "stacked candidates 3+8: # Lane 1 plan: register prefetch of LDS fragments (PF) in both Gluon main loops, plus re-tuning ",
+      "model": "",
+      "session_end_reason": "",
+      "lane_id": null,
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.003069770949574,
+        "sigma": 0.0006008009270861608
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 12,
+      "ts": "2026-12-04 13:31:25",
+      "decision": "REVERT_PERF",
+      "score": 1.0006800599342587,
+      "best_after": 1.0020569030247848,
+      "plan": "# Lane plan (memory-2, joint): split-K in the ragged ring kernel for wo_b and gate_up at M132\u2013240\n\n## 0. What iteration ",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0033743120877625,
+        "sigma": 0.000781445010763421
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 13,
+      "ts": "2026-12-04 13:59:02",
+      "decision": "KEEP",
+      "score": 1.0049700659914917,
+      "best_after": 1.0049700659914917,
+      "plan": "# Lane 1 plan: ring-kernel family, joint lane (D1 banking stack, then D3 split rows and the fold-cost measurement)\n\n## W",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0030589599278095,
+        "sigma": 0.00020626675106003245
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 14,
+      "ts": "2026-12-04 14:21:13",
+      "decision": "REVERT_PERF",
+      "score": 1.0051832117297905,
+      "best_after": 1.0049700659914917,
+      "plan": "Now the kernel file.\n# Lane plan: uneven split-K in the ring kernel (joint lane) for wo_b M36\u2013240 and gate_up M96\u2013240\n\n#",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0066867841502247,
+        "sigma": 0.0010183024223293473
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 15,
+      "ts": "2026-12-04 14:21:56",
+      "decision": "REVERT_PERF",
+      "score": 1.005093886935784,
+      "best_after": 1.0049700659914917,
+      "plan": "# Lane plan: G5 (wq_b M60\u2013M240 on the ragged ring), knock-out attribution, then an L2 prefetch of B, with a launch-const",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0059750360574833,
+        "sigma": 0.00022897014912899707
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 16,
+      "ts": "2026-12-04 14:52:08",
+      "decision": "REVERT_PERF",
+      "score": 1.0042892724421815,
+      "best_after": 1.0049700659914917,
+      "plan": "# Lane 1 plan (algorithm-1, joint): shifted-window uneven split-K in the ring kernel, for wo_b and gate_up\n\n## What this",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0067054347131719,
+        "sigma": 0.0010293653410327636
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 17,
+      "ts": "2026-12-04 14:52:52",
+      "decision": "REVERT_PERF",
+      "score": 1.0050986295672513,
+      "best_after": 1.0049700659914917,
+      "plan": "# Lane plan for compute-2: a 1\u20132-wave ring kernel fork that prefetches LDS fragments with a forced instruction order (jo",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.007103362066196,
+        "sigma": 0.0012654031469092745
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 18,
+      "ts": "2026-12-04 15:36:45",
+      "decision": "KEEP",
+      "score": 1.010836217408639,
+      "best_after": 1.010836217408639,
+      "plan": "# Lane plan: algorithm-1 (joint), split-K on the ring kernel for wo_b and gate_up\n\nThe plan in order: re-land last round",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.006478085415659,
+        "sigma": 0.0008945089936501803
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 19,
+      "ts": "2026-12-04 15:37:37",
+      "decision": "REVERT_PERF",
+      "score": 1.010814334488754,
+      "best_after": 1.010836217408639,
+      "plan": "# Lane plan: ragged kernel (joint lane). A_REG moves A out of LDS into registers, then the B-only ring is re-tuned, afte",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0118470536260475,
+        "sigma": 0.0004881732771476397
+      },
+      "skill_reads": []
+    }
+  ],
+  "rounds": [
+    {
+      "iter": 19,
+      "ts": "2026-12-04 15:37:37",
+      "decision": "REVERT_PERF",
+      "score": 1.010814334488754,
+      "best_after": 1.010836217408639,
+      "plan": "# Lane plan: ragged kernel (joint lane). A_REG moves A out of LDS into registers, then the B-only ring is re-tuned, after a knock-out gate\n\n## 0. Ground, and what this lane leaves out\n\n**This lane owns:**\n- `_gemm_afp8wfp8_ragged_ring_kernel`, kernel file L1041\u20131247.\n- `gemm_afp8wfp8_ragged_ring`, host file L693\u2013731. Append one optional tuple field at index 14, `A_REG`, after `PF`. It defaults to 0.\n- Every entry of `_RAGGED_ROWS` (`gemm_decode.py` L178\u2013200).\n\n**Rows:**\n- **Primary:** wq_b M132\u2013M240.\n  - Bundle facts: hot/cold 0.90\u20130.94, VGPR 272\u2013328, 1 wave per SIMD, NBUF 3, 976\u20131398 ns per hot step against about 427 ns of MFMA issue at M240.\n- **Rollout, and part of the fallback (see \u00a73):** wq_b M72\u2013M120.\n- **Stretch:** wq_b M24\u2013M60, down M108/M120/M240 and gate_up M240. These keep their current config unless they measure \u22651.03\u00d7.\n\n**Left out:**\n- **The ring kernel.** That includes the ring version of A_REG and KPAIR; both belong to the ring kernel's owner.\n- **The 32\u00d732\u00d764 MFMA.** This kernel already reads each element once per wave per step, so the instruction shape does not change LDS bytes.\n- **gate_up_M240.** Its `_RAGGED_ROWS` key stays as it is unless A_REG wins on it. If another lane's ring row beats it at merge, deleting the key is a merge decision.\n\n## 1. Prior evidence on these rows (read from disk while planning)\n\nThis is the fourth attempt on wq_b M72\u2013M240. Earlier attempts:\n- iter_001 and iter_003: PF and warp layouts.\n- f01b388d probes: PF at 0.969\u20131.014\u00d7, 2\u00d72 warps at 1.01\u20131.03\u00d7.\n- iter_015: knock-out attribution plus an L2 prefetch of B.\n\n**iter_015's record** (`candidates/iter_015/`):\n- On disk there are only `meta.json`, `change.diff` and `validation.txt`. **The knock-out table (KO_LDS / KO_A / KO_B / KO_MMA) is not among them.**\n- The landed diff is that plan's *fallback*: PF=1 on M132\u2013M192 and NBUF 4\u21925 at M60. So its joint step (the L2 prefetch) did not survive its own gates. The reason is not recorded.\n- Scored times for those fallback rows, a\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0118470536260475,
+        "sigma": 0.0004881732771476397
+      },
+      "skill_reads": [],
+      "best_before": 1.010836217408639,
+      "delta_vs_best_pct": -0.002,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 18,
+      "ts": "2026-12-04 15:36:45",
+      "decision": "KEEP",
+      "score": 1.010836217408639,
+      "best_after": 1.010836217408639,
+      "plan": "# Lane plan: algorithm-1 (joint), split-K on the ring kernel for wo_b and gate_up\n\nThe plan in order: re-land last round's proven uneven-split code and the two small wins it produced. Then measure where the time goes on 2-D split tiles at 160 and at 240 workgroups. Build the distributed fold only if those measurements show the copy rate is there. KPAIR is an optional last item.\n\n## What this lane owns and what it leaves out\n\n**Owned:**\n- **Ring kernel:** all of `_gemm_afp8wfp8_ring_kernel` (kernel file L837\u20131029), including the main loop (L973\u2013998) and the fold with `cnt` (L1012\u20131029).\n- **Ring host wrapper:** `gemm_afp8wfp8_ring` (host L635\u2013690).\n- **Plain fused split-K path:** owned, but no edits are planned. It stays the incumbent for G6/G7.\n- **Table entries in `gemm_decode.py`:** the `_RING_ROWS` and `_ROWS` entries for wo_b at every M, and for gate_up M18, M72\u2013M120 and M180\u2013M240.\n\n**Facts from the source that constrain the work:**\n- **Only wo_b M6/M12 run the fold today.** They are the only ring rows with SPLITS > 1. down_M192 is SPLITS=1 with SC_ORDER=2. Every other lane's rows use only the split-1 path. That path must compile to identical ISA on down_M132, down_M192, wqkv_a_M6, gate_up_M60 and gate_up_M132.\n- **The splits of a tile already share an XCD.** The mapping at L909 is `tile=(pid//8//S)*8+pid%8`.\n- **Fold loads already use the MFMA layout.** `local` is built from `SliceLayout(\u2026, mma)`, so `gl.where(split==s, acc, v)` needs no `convert_layout`.\n\n**Left out:**\n- **gate_up_M240:** shadowed by `_RAGGED_ROWS`, which another lane owns.\n- **down M108/M120/M240:** ragged rows, and K = 2304 is too short for a split to pay.\n- **Non-power-of-two tiles (BM 96, BN 144/160):** Gluon shapes must be powers of two.\n- **A held in registers, and the per-wave K split:** other lanes own these.\n- **KPAIR on gate_up/down G2 rows:** I may build it as a default-off constexpr, but I serve it only on wo_b rows (see Phase 4).\n\n## Evidence I am now using, and how it changes the\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.006478085415659,
+        "sigma": 0.0008945089936501803
+      },
+      "skill_reads": [],
+      "best_before": 1.0049700659914917,
+      "delta_vs_best_pct": 0.584,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 17,
+      "ts": "2026-12-04 14:52:52",
+      "decision": "REVERT_PERF",
+      "score": 1.0050986295672513,
+      "best_after": 1.0049700659914917,
+      "plan": "# Lane plan for compute-2: a 1\u20132-wave ring kernel fork that prefetches LDS fragments with a forced instruction order (joint lane)\n\n## 0. What this lane owns and what it does not\n\n**What it owns.** This lane owns three pieces of code and nothing else:\n- a new kernel, `_gemm_afp8wfp8_ring_pf_kernel`, in the aiter kernel file;\n- a new host wrapper, `gemm_afp8wfp8_ring_pf`, in the aiter host file;\n- a new table `_RING_PF_ROWS` in `gemm_decode.py`, plus one lookup line in `entry()`.\n\n**Rows.** 17 rows, all currently on the ring kernel (configs read from `gemm_decode.py` L111\u2013140):\n\n| rows | waves (WARPS_M\u00d7N) | incumbent config |\n|---|---|---|\n| wqkv_a M6, M12 | 1 (A8) | 16\u00d716, NBUF 16 |\n| wqkv_a M18, M24, M30 | 1 | 16\u00d716, NBUF 16 |\n| wqkv_a M42, M48 | 1 | 16\u00d716, NBUF 12, 336 workgroups |\n| wqkv_a M36, M60 | 2 (2\u00d71) | 32\u00d716, NBUF 12 |\n| down M6, M12 | 2 (1\u00d72) | 16\u00d732, NBUF 12 |\n| down M18, M24, M30 | 2 (1\u00d72) | 16\u00d732, NBUF 9 |\n| down M36\u2013M60 | 2 (2\u00d71) | 32\u00d732, NBUF 9 |\n\nSo 7 rows run one wave and 10 run two. The fork must support NW \u2208 {1, 2}. The critic was right on this point.\n\n**What is left out.** The following belong to other lanes and are not touched:\n- the ring kernel body, `_ring_scales`, `_RING_ROWS`, the ragged kernel and `_RAGGED_ROWS`;\n- the existing `_RING_ROWS` entries for these 17 rows. `_RING_PF_ROWS` is checked first and shadows them. Any row that is not kept simply stays out of the new table.\n\nThe strongest structural idea for these rows is the analysis's \"more issuing waves per CU\". That idea needs a different copy ownership and grid in the ring kernel, so it is not in this lane's ground. The most this lane can contribute is evidence for it, through the attribution described in step B.\n\n## 1. What the source and evidence establish\n\n- **Incumbent loop order** (kernel L985\u2013998), per step: `wait_group` \u2192 `ds_read`(s) \u2192 refill of slot (s+NBUF\u22121)%NBUF = (s\u22121)%NBUF \u2192 MFMA(s). The loop is fully unrolled straight-line code. On wqkv_a_M6 that is 40 MFMAs, 160 `ds_\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.007103362066196,
+        "sigma": 0.0012654031469092745
+      },
+      "skill_reads": [],
+      "best_before": 1.0049700659914917,
+      "delta_vs_best_pct": 0.013,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 16,
+      "ts": "2026-12-04 14:52:08",
+      "decision": "REVERT_PERF",
+      "score": 1.0042892724421815,
+      "best_after": 1.0049700659914917,
+      "plan": "# Lane 1 plan (algorithm-1, joint): shifted-window uneven split-K in the ring kernel, for wo_b and gate_up\n\n## What this lane owns, and what it leaves out\n\n**Owned**\n- `_gemm_afp8wfp8_ring_kernel`, kernel file L836\u20131029.\n- The `gemm_afp8wfp8_ring` host wrapper, host file L635\u2013690.\n- The dispatch lines for wo_b (every M) and gate_up M96\u2013M192 in `gemm_decode.py`.\n\n**Left out on purpose**\n- **gate_up_M240 stays on its ragged row.** The dispatch note said to delete it from `_RAGGED_ROWS`. The lane ground forbids that, and the memory specialist points out that deleting it throws away a measured 1.057\u00d7 keep. No `_RAGGED_ROWS` edit this round.\n- **gate_up M72/M84** are outside the ground; they stay on plain row L85.\n- **down and wqkv_a ring rows, the ragged kernel, and `entry()` order** belong to lanes 2 and 3.\n- **`_ring_scales`:** no change to its signature or its asserts. Lane 2's fork calls it.\n- **`_ROWS` L85/L86** are not edited. Ring keys already shadow them, because `entry()` checks ragged, then ring, then plain.\n\n## Current state of the rows I serve (from source and canonical timings)\n\n| rows | served by today | \u00b5s now |\n|---|---|---|\n| wo_b M6/M12 | ring 16\u00d732, S4 (RAG = 0) | 10.19 / 10.59 |\n| wo_b M18\u201330 | plain 32\u00d732 S3 | 10.84\u201311.59 |\n| wo_b M36\u201360 | aiter JSON | 13.18\u201313.75 |\n| wo_b M72, M108, M120 | plain 128\u00d764 S3 .cs | 15.32, 17.53, 18.00 |\n| wo_b M84/M96 | plain 64\u00d7128 S3 | 15.46 / 15.59 |\n| wo_b M132\u2013168 | ring 64\u00d764 split-1 (240 WG, 64 steps) | 17.96\u201320.64 |\n| wo_b M180/M192 | JSON | 21.41 / 21.55 |\n| wo_b M240 | plain 128\u00d7128 S3 | 24.33 |\n| gate_up M96/M108 | plain 128\u00d764 S3 (L85) | 11.92 / 12.18 |\n| gate_up M120 | JSON | 14.58 |\n| gate_up M132\u2013168 | ring 64\u00d764 split-1 | 11.75\u201314.77 |\n| gate_up M180/M192 | JSON | 15.06 / 15.18 |\n\n**What blocks S3 today**\n- The kernel has `static_assert(K % (BK*SPLITS) == 0)` (L870).\n- wo_b has KS = 64 steps and gate_up has KS = 40. Neither divides by 3.\n- With S3, the XCD mapping `tile=(pid//8//S)*8+pid%8` gives 80 til\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0067054347131719,
+        "sigma": 0.0010293653410327636
+      },
+      "skill_reads": [],
+      "best_before": 1.0049700659914917,
+      "delta_vs_best_pct": -0.068,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 15,
+      "ts": "2026-12-04 14:21:56",
+      "decision": "REVERT_PERF",
+      "score": 1.005093886935784,
+      "best_after": 1.0049700659914917,
+      "plan": "# Lane plan: G5 (wq_b M60\u2013M240 on the ragged ring), knock-out attribution, then an L2 prefetch of B, with a launch-constant fallback\n\n## Scope and what this lane leaves out\n\n**Owned by this lane**\n- The main loop of `_gemm_afp8wfp8_ragged_ring_kernel`. The lane brief calls it `_gemm_afp8wfp8_ragged_kernel`; its actual location is `aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py` L1040\u20131247.\n  - The wq_b rows have no PF element (config length 13), so they all run the **non-PF branch, L1196\u20131226**. That branch is the code to edit.\n- The wq_b keys of `_RAGGED_ROWS` in `gemm_decode.py` L184\u2013188 (M60, 72, 84, 96, 108, 120, 132, 144, 156, 168, 180, 192, 240) and their launch constants.\n- An append-only edit to `gemm_afp8wfp8_ragged_ring` (host L693\u2013731). New kernel constexprs have to reach the kernel somehow, and no other lane owns this wrapper. Add trailing config elements after `PF` that default to 0, so every existing row launches exactly as it does today.\n\n**Left out on purpose**\n- The ring kernel and wqkv_a (lanes 1 and 3).\n- `entry()`.\n- The ragged rows that are not wq_b: down M108/120/240 and gate_up M240. If the prefetch works, it would probably help down M108/120/240 as well, but those keys are not in this lane. Record that as a follow-up.\n- wq_b M24\u2013M48. Their ragged keys are outside the lane, and the analyses put them within about 1.2\u00d7 of their stream read anyway.\n- The analyses' \"A from global memory straight to VGPR\" idea for the G2 ring rows. It belongs to the ring kernel.\n\n**Where the specialist analyses disagree, and the side this plan takes**\n- The analysis labels G5 as limited by the MFMA/LDS chain. The compute specialist argues against that from the bundle's own numbers:\n  - The per-CU fetch rate stays flat at 29\u201335 B/ns while MFMA work per step grows about 8\u00d7.\n  - Per-step time scales with bytes per step: about 30 ns/KB at both M24 and M240.\n  - The fragment prefetch (PF) and the 2\u00d72 warp layout both measured flat or slightly worse.\n- I ac\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0059750360574833,
+        "sigma": 0.00022897014912899707
+      },
+      "skill_reads": [],
+      "best_before": 1.0049700659914917,
+      "delta_vs_best_pct": 0.012,
+      "turns": null,
+      "account": "lane 3 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 14,
+      "ts": "2026-12-04 14:21:13",
+      "decision": "REVERT_PERF",
+      "score": 1.0051832117297905,
+      "best_after": 1.0049700659914917,
+      "plan": "Now the kernel file.\n# Lane plan: uneven split-K in the ring kernel (joint lane) for wo_b M36\u2013240 and gate_up M96\u2013240\n\n## What this lane is betting on, and the facts behind it\n\nThese facts come from reading the source at 49c30d3:\n\n- **Why the target grids are out of reach today.** The ring kernel (`_gemm_afp8wfp8_ring_kernel`, kernel file L836\u20131029) has a `static_assert(K % (BK*SPLITS) == 0)`. wo_b has 64 K steps of 128 and gate_up has 40. Neither divides by 3, so the grids that fill about 240 of 256 CUs (wo_b) or 216 (gate_up) cannot be built with 128-row tiles. That is why the biggest gaps sit on the aiter plain kernel:\n  - wo_b_M240 at 24.33 \u00b5s (plain 128\u00d7128 S3, `_ROWS` L81)\n  - wo_b M72\u2013120 at 15.3\u201318.0 \u00b5s (plain 128\u00d764 / 64\u00d7128 S3, L78\u201379)\n  - wo_b M36\u201360 and M180/192, gate_up M120/180/192 on aiter's JSON rows\n- **The one-line model** (report \u00a71.2, still interpretation, not a profiler fact): time \u2248 ~1.9 \u00b5s graph-node floor + (bytes the busiest CU copies \u00f7 per-CU copy rate).\n  - The incumbent ring rows imply 56 B/ns per CU (wo_b_M168: 1.05 MB in 20.64 \u2212 1.9 \u00b5s) and 66 B/ns (gate_up_M132).\n  - The plain kernel implies about 35 B/ns (wo_b_M108: 540 KB in 17.5 \u2212 1.9 \u00b5s).\n  - Moving the same tile geometry from the plain copy path to the ring copy path should therefore gain on its own. That is the hypothesis to test.\n- **The fold needs no new mechanism.** The existing last-arriver fold (L1012\u20131029) is already deterministic: it sums slots 0..S\u22121 in fixed order, keeps the counter per tile, and runs every split of a tile on one XCD (L909). Uneven splits only change where each split's K window starts.\n\nAll predicted speedups below are **argued, not measured**. No probe ran this round.\n\n| rows (incumbent \u00b5s) | new ring row | WGs | busiest-CU bytes | predicted |\n|---|---|---|---|---|\n| wo_b M240 (24.33) | 128\u00d7128 S3 uneven (22/21/21 steps) | 240 | 721 KB | 1.35\u20131.5\u00d7 |\n| wo_b M180, M192 (21.4, 21.6) | 128\u00d7128 S3 | 240 | 721 KB | 1.2\u20131.3\u00d7 |\n| wo_b M168 (20.64) | 128\u00d7128 S3 \n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0066867841502247,
+        "sigma": 0.0010183024223293473
+      },
+      "skill_reads": [],
+      "best_before": 1.0049700659914917,
+      "delta_vs_best_pct": 0.021,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 13,
+      "ts": "2026-12-04 13:59:02",
+      "decision": "KEEP",
+      "score": 1.0049700659914917,
+      "best_after": 1.0049700659914917,
+      "plan": "# Lane 1 plan: ring-kernel family, joint lane (D1 banking stack, then D3 split rows and the fold-cost measurement)\n\n## What I checked in the source before planning\n\n- **Dispatch order in `entry()` is ragged, then ring, then plain.** A `_RING_ROWS` key overrides a `_ROWS` key for the same M.\n  - gate_up_M120 appears in no table today. It falls through to aiter's JSON row, which explains 14.59 \u00b5s against 11.72 \u00b5s at M132.\n  - The ring kernel splits K evenly: `static_assert(K % (BK*SPLITS)==0)` at kernel L870.\n  - wqkv_a and gate_up both have 40 K-steps, so the legal split counts are S \u2208 {2, 4, 5, 8}. wo_b has 64 steps.\n  - Uneven splits are out of this lane's scope, so S3 and S6 rows are not possible here.\n- **Split grid and its limits.** The grid is `ceil(tiles/8)*8*S`. The tile\u2192XCD mapping is `pid%8` (L909), and the counter limit is 65536/32 = 2048 tiles (host L677). Every candidate below fits that limit.\n- **Cost of the fold.** The last-arriving workgroup reads S fp32 partials of BM\u00b7BN\u00b74 B each (L1013\u20131018). At large tiles this read is the main unknown, and it is why the fold cost F is measured in Phase 2.\n- **The iter_008 diff.**\n  - What it changes: it removes the `M <= 8` guard on A8, sets `tiles = cdiv(M, 8 if A8 else BM)*panels`, uses `row0 = pid_m*RB` throughout, and adds the `om_live` mask.\n  - Only wqkv_a M6, wqkv_a M12 and wo_b M6 carry A8=1.\n  - For wo_b_M6 (S4, M \u2264 8) the tile count does not change, but the bitwise gate still has to pass.\n- **Dict override in the wqkv_a block.** L143, L144 and L146 override M84/96, M120 and M156 from the L141 list. Every new wqkv_a entry goes **after L146**. Leave the old one-wave 84/96/120 lines where they are as the fallback.\n\nTuple order used below: `(BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, WPE, B_CG, BSU, ASP, SPLITS, SC_ORDER, A8)`.\n\n## Phase 0 (\u22645% of the session): KB reading and baselines\n\n- **Read these KB cards and write a `KB: matched/no-match` line for each.**\n\n  | Card | Question it answers |\n  |---|---|\n  | `g\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0030589599278095,
+        "sigma": 0.00020626675106003245
+      },
+      "skill_reads": [],
+      "best_before": 1.0020569030247848,
+      "delta_vs_best_pct": 0.291,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 12,
+      "ts": "2026-12-04 13:31:25",
+      "decision": "REVERT_PERF",
+      "score": 1.0006800599342587,
+      "best_after": 1.0020569030247848,
+      "plan": "# Lane plan (memory-2, joint): split-K in the ragged ring kernel for wo_b and gate_up at M132\u2013240\n\n## 0. What iteration 8 produced on this ground\n\nIteration 8 produced nothing on this ground. The only source hunk in its `change.diff` is the wqkv_a A8 change. In its bench, every key this lane owns sits at its canonical time:\n\n| Key | Iteration 8 time | Canonical time |\n|---|---|---|\n| wo_b_M240 | 24.31 \u00b5s | 24.34 \u00b5s |\n| gate_up_M240 | 17.85 \u00b5s | 17.84 \u00b5s |\n| wo_b M132\u2013192 | 18.18\u201321.55 \u00b5s | same |\n| gate_up M132\u2013192 | 11.72\u201315.21 \u00b5s | same |\n\nThere is no ledger, and the cause is unrecorded. Iterations 6 and 7 are the same: three sessions planned this mechanism and none left a measurement. This plan therefore does three things:\n- It builds the **real producer first**. The \"timing-only\" arm is that same producer launched without its reducer, so no throwaway code is written.\n- It puts hard checkpoints at fixed fractions of the session.\n- It makes the ledger a deliverable at every checkpoint, not only at the end.\n\n## 1. Source facts this plan relies on (read from source, not inferred)\n\nAll of these are in `_gemm_afp8wfp8_ragged_ring_kernel`, aiter kernel file L1031\u20131237, and its host function `gemm_afp8wfp8_ragged_ring` (L692\u2013730).\n\n- `STEPS = K // BK` is fully unrolled (`static_range`). `pid_m = pid // GRID_N`, `row0 = pid_m * ROWS`.\n- A rows are clamped to `M-1`, so a padded block copies as many bytes as a full one.\n- The scale paths:\n  - `_paired_a_scales(as_ptr, a_soff, \u2026)` takes a byte offset per lane. It is correct only if that offset (row start plus K start) is 8-byte aligned, which means the split's start step must be **even**.\n  - `_uniform_b_scales(bs_ptr, \u2026)` indexes dword `s` from `bs_ptr`. The ring kernel already passes `bs_ptr + SOFF` (L824).\n  - The non-paired paths are `as_ptr + a_soff + s*SG` and `bs_ptr + b_soff + s*SG`.\n- The ring kernel's split pattern (L905\u2013917) is the template to copy:\n  - `tile = (pid//8//S)*8 + pid%8`, `split = pid//8 % S`, so all\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0033743120877625,
+        "sigma": 0.000781445010763421
+      },
+      "skill_reads": [],
+      "best_before": 1.0020569030247848,
+      "delta_vs_best_pct": -0.137,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 11,
+      "ts": "2026-12-04 13:30:42",
+      "decision": "REVERT_PERF",
+      "score": 1.0012909595747184,
+      "best_after": 1.0020569030247848,
+      "plan": "stacked candidates 3+8: # Lane 1 plan: register prefetch of LDS fragments (PF) in both Gluon main loops, plus re-tuning the G2 and ragged rows\n\n## Ground and scope\n\n**Edits in this lane:**\n- In `aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py`:\n  - the main loop of `_gemm_afp8wfp8_ring_kernel` (L946\u2013971, prologue included);\n  - the body of `_gemm_afp8wfp8_ragged_ring_kernel` (L1118\u20131148).\n- Threading `PF` through the host wrappers `gemm_afp8wfp8_ring` (host L635\u2013687) and `gemm_afp8wfp8_ragged_ring` (host L690\u2013726).\n- In `gemm_decode.py`: the G2 entries of `_RING_ROWS` and all of `_RAGGED_ROWS`.\n\n**Not touched:**\n- the ring split-K fold block (L981\u2013998) and `_split_counters`;\n- the G1 1-wave and 2-wave small-tile rows (Lane 2's KW kernel);\n- any new kernel;\n- the `wo_b` and `gate_up` plain rows (Lane 3).\n\n**Left out, and why:**\n- 32x32x64 MFMA: a second mechanism, and it does not reduce LDS bytes per FLOP (compute specialist \u00a71).\n- Porting PF into Lane 3's split-ragged copy: next round's first stacking item.\n- `wqkv_a_M156` on the ragged kernel: the bytes model predicts at least 573 KB per workgroup against 491 KB today, so a loss.\n\n## The mechanism: why it should help, and a correction to the specialist\n\n**Evidence (report \u00a74.5 and the G5/G2 ISA):**\n- Ragged kernel at `wq_b_M240`: each step issues its 20 `ds_read_b128` only after the vmcnt wait and `s_barrier`. The MFMAs then trickle behind partial `lgkmcnt` waits. One step takes about 1.4 \u00b5s, against an argued ~0.9 \u00b5s of MFMA issue plus LDS traffic.\n- Ring kernel, 64\u00d764 rows: four serialized `ds_read\u2192lgkmcnt(0)\u2192MFMA` round trips per step, about 250 ns against ~215 ns measured.\n\n**PF removes that chain:** step s's MFMAs run on registers filled during step s\u22121.\n\n**Correction:** the compute specialist argued that PF costs one step of copy lookahead at NBUF 3, and proposed split-half ordering to win it back. That cost only appears if the refill copy stays after the reads. Issuing the refill right after eac\n\u2026",
+      "model": "",
+      "session_end_reason": "",
+      "lane_id": null,
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.003069770949574,
+        "sigma": 0.0006008009270861608
+      },
+      "skill_reads": [],
+      "best_before": 1.0020569030247848,
+      "delta_vs_best_pct": -0.076,
+      "turns": null,
+      "account": "stacked iterations 3 and 8; no Implementer session",
+      "validation": ""
+    },
+    {
+      "iter": 10,
+      "ts": "2026-12-04 13:29:58",
+      "decision": "REVERT_PERF",
+      "score": 1.0013958352575276,
+      "best_after": 1.0020569030247848,
+      "plan": "# Lane 1 plan, iteration 9: ring kernel family and dispatch for every key except wo_b/gate_up M132\u2013240\n\nThis lane is **joint**. It is time-boxed, and the fallback is committed before the joint step begins.\n\nI read three things before planning: the current `gemm_decode.py`, the ring kernel and its launcher (`_gemm_afp8wfp8_ring_kernel` L837\u20131019, host L635\u2013689), and `candidates/iter_008/change.diff`. I did not run anything, and I did not open the KB cards. The Implementer must read them (see \u00a77). Every timing prediction below is argued from the byte model and the iteration-8 bench, not measured.\n\n## 0. What iteration 8 produced on this ground (state it in the ledger header)\n\n- **Landed and measured:** only the A8 hunk. wqkv_a_M12 went from 4.888 to 4.298 \u00b5s (iteration 7 measured 4.300). The round mean was 1.00345 against a bar of 1.00378, so it was reverted. The change is reproduced, and it is **re-applied here verbatim**.\n- **gate_up_M120:** iteration 8's `gemm_decode.py` hunk touches only the wqkv_a (6,12) rows, and the bench still reads 14.61 \u00b5s. The plain 128\u00d764 S3 arm either never ran or ran with no time recorded. **Cause unrecorded.** The ring M132-tuple arm was never planned before this round.\n- **wqkv_a split-K ring rows:** the critic says iteration 8 swept 128\u00d764 S4 and 64\u00d764 S2 and recorded nothing. Spend at most ~5 minutes looking for iteration-8 lane notes under `forge_experiments/orchestration/iter_008/`. If numbers turn up, put them in the ledger and use them to order the arms. If not, write \"iteration 8: unrecorded\" and continue. This round's D3 numbers are then the first recorded ones.\n- **wq_b_M84:** the race the supervisor proposed changes nothing, because M84 already shares M96's ragged tuple (`_rows((72,84,96), \u2026)`). **Retire it in writing.** The ~2% gap to M96 under an identical config is unexplained and stays unmeasured.\n\n## 1. What I decided, and why\n\n| Item | Verdict | Reason |\n|---|---|---|\n| A8 re-apply | **Do first, unchanged** | Measured t\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0030589599278095,
+        "sigma": 0.0003694828189770112
+      },
+      "skill_reads": [],
+      "best_before": 1.0020569030247848,
+      "delta_vs_best_pct": -0.066,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 9,
+      "ts": "2026-12-04 13:10:11",
+      "decision": "REVERT_PERF",
+      "score": 1.0010049570438646,
+      "best_after": 1.0020569030247848,
+      "plan": "# Lane 2 plan (memory-2, joint): bank the measured A8 win and gate_up_M120, then add an uneven ring split-K for wo_b M36\u2013120\n\n## 1. What iteration 8 produced on this lane's ground\n\nIteration 8 ran this same lane. Its plan text is stored in `candidates/iter_008/meta.json`. I read its `change.diff`, `meta.json`, `validation.txt` and line 8 of `candidates/index.jsonl`.\n\n**What landed** (`change.diff`): only the A8 8-row M-block change for wqkv_a_M12. It has three parts:\n- In the ring kernel: `row0 = pid_m * RB` (RB is 8 under A8, otherwise BM), `_ring_scales(\u2026, row0, \u2026)`, and the `om_live` store and fold masks.\n- In the host wrapper: the `M <= 8` condition removed from A8, and `tiles = cdiv(M, 8 if A8 else BM) * (N // BN)`.\n- In the table: the wqkv_a row is now `_rows((6, 12), (16,16,128,16,1,1,16,True,0,1,1,1,1,0,1))`.\n\n**What it measured:**\n- wqkv_a_M12: 4.297 / 4.298 / 4.303 \u00b5s in the three bench runs, against 4.888 canonical, about 1.137\u00d7. According to iteration 8's plan and the critic, iteration 7 measured the same 4.300 \u00b5s.\n- Mean: 1.00345 against an unpaired keep bar of 1.00378 (\u03c3 0.00102), so REVERT_PERF.\n- Unchanged: gate_up_M120 14.646 / 14.527 / 14.610 \u00b5s (its route did not change), wo_b M36\u2013120 13.21\u201318.03 \u00b5s, and wqkv_a M60\u2013240.\n\n**What it did not record:**\n- the fold-ladder (A1) numbers;\n- the own-acc fold edit and the counter assert, neither of which is in the diff;\n- the BM 128 compile check;\n- the A4 sweep (wo_b_M48 at 64\u00d764 S2/S4, wo_b_M96 at 128\u00d764 S2/S4, wqkv_a_M96/M240 at 128\u00d764 S4 and 64\u00d764 S2);\n- whether the gate_up_M120 plain-row step was ever run.\n\n`validation.txt` says only \"PASS SNR=55.5dB\". I could not list `orchestration/iter_008/`, so lane notes there are unverified.\n\n**Consequences for this plan:**\n- The A8 change is re-applied as it is and committed first.\n- gate_up_M120 cannot be retired on the evidence, so it gets one short measurement (\u00a73, step 0.3).\n- Iteration 8's split candidates were all even splits (S2 or S4), because the kernel \n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0030589599278095,
+        "sigma": 0.0004762732914498207
+      },
+      "skill_reads": [],
+      "best_before": 1.0020569030247848,
+      "delta_vs_best_pct": -0.105,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 8,
+      "ts": "2026-12-04 12:30:05",
+      "decision": "REVERT_PERF",
+      "score": 1.0034489215479274,
+      "best_after": 1.0020569030247848,
+      "plan": "# Lane 2 plan: ring-kernel fold cost and ring/plain routing for small and mid M (joint lane)\n\n## Summary\n\nThe main bet is the fold-cost measurement (A1) and the single-M-block split-K ring rows it prices: wo_b M36\u2013120, wqkv_a M60\u2013240 and gate_up M36\u2013120. These rows decide whether the round clears the keep bar. Phase B is not a fallback list this time. It runs only if A1 and A2 produce a fold cost that changes the iter-7 comparisons; otherwise it is dropped.\n\n## Changes after the critic review\n\n| Critic concern | Resolution |\n|---|---|\n| gate_up_M120 has been called \"banked\" in three plans and never measured | It is step 0.3, measured alone. Both times are recorded whatever the result. If the plain row loses, the notes retire the claim. |\n| Phase B repeats iter 7's table lane | I read `candidates/iter_007/meta.json` and `change.diff`. Iter 7 ran wo_b M6/M12 at split 1, gate_up M12 on a 2-wave row at NBUF 12/20, and gate_up M6 on deeper rows. None landed, and no per-arm times were recorded. Phase B now re-races only the fold-dependent rows, and only if A1/A2 show a materially lower fold cost. gate_up M12 off the 1-wave row, gate_up M18, and the standalone residency audit are dropped. |\n| Lanes 1 and 2 must make their fold measurements comparable | \u00a7A1 defines the arms and units, and \u00a7Merge says what is handed to Lane 1. Both lanes use the same fold-edit idiom (\u00a7A2). |\n| No guard on the shared split-counter buffer | One host assert: ring tiles \u2264 1024 at SPLITS > 1 (\u00a7A2.4). |\n| Every arm needs a recorded result | \u00a7Ledger is a deliverable. Arms that lost, failed to compile, or were rejected on residency are recorded too. |\n\n## Corrections to my own draft (from the source)\n\n- **Only wo_b M6 and M12 run the ring fold today.** Both are 16\u00d732 tiles at SPLITS 4 (640 workgroups), and M6 also has A8. The down M192 row is `(64,64,128,6,4,1,16,True,0, CG=1, BSU=0, ASP=1, SPLITS=1, SC_ORDER=2)`, so it runs **split 1** and has no fold. The fold edit therefore changes no row outside\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0037799239495937,
+        "sigma": 0.001022041022011445
+      },
+      "skill_reads": [],
+      "best_before": 1.0020569030247848,
+      "delta_vs_best_pct": 0.139,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 7,
+      "ts": "2026-12-04 11:59:42",
+      "decision": "REVERT_PERF",
+      "score": 1.0028628358126246,
+      "best_after": 1.0020569030247848,
+      "plan": "The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.\n# Lane 3 (memory-3) final plan: deepen ring residency and in-flight bytes on the ring rows this lane owns (table edits only)\n\n## Changes made after the critic review\n\n| Critic concern | Resolution in this plan |\n|---|---|\n| No per-row evidence for the residency-cliff mechanism | Every candidate row logs grid, LDS per workgroup, R, dispatch rounds and per-CU fetch rate (\u00a73). Rows whose log does not change are not timed. |\n| The plan still referred to the Lane 2 prefetch lane, which this round dropped | Removed. Lanes are renumbered: the algorithm lane is **Lane 1** and this lane is **Lane 3**. No lane 2 runs this round. |\n| The KW contingency (split K across the waves of one workgroup) repeated iter 2 | **Dropped.** The iter-2 diff landed only A8 and contains no WK code. The iter-2 meta shows `REVERT_PERF` at 0.99859 mean with SNR 55.5 dB passing. The step-0 post-mortem (\u00a72) records what can and cannot be learned from it. |\n| Gates were not explicit | \u00a76 lists the keep bar, SNR on all 105 cases, a two-run bitwise check, graph replay, and a no-regression rule for rows this lane does not own. |\n| Merge and dispatch order were unclear | \u00a77: this lane adds no `entry()` branch and changes no kernel or host code. Lane 1's new branch goes above ragged and ring. |\n| A structural challenger (a different kernel structure) was out of scope | Recorded under \"Next round\" (\u00a79). |\n\nOne correction of my own: the draft's **down M6/M12 at NBUF 18** step is removed. down has K = 9 steps of BK 128, so the current NBUF 12 already holds all of K. More slots cannot add depth.\n\n## 1. Scope and constraints\n\n**This lane owns these `_RING_ROWS` keys in `gemm_decode.py`:**\n- wqkv_a M6\u201348\n- gate_up M6, M12, M24, M30, M36\u201360 (not M18)\n- down M6\u201360\n- wo_b M6 and M12\n\n**Not owned:\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0050432929646538,
+        "sigma": 0.0017714312010499327
+      },
+      "skill_reads": [],
+      "best_before": 1.0020569030247848,
+      "delta_vs_best_pct": 0.08,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 6,
+      "ts": "2026-12-04 11:29:53",
+      "decision": "REVERT_PERF",
+      "score": 1.0022555881072832,
+      "best_after": 1.0020569030247848,
+      "plan": "# Lane 3 plan (algorithm-1): a deterministic split-K ragged kernel for wo_b and gate_up, joint lane\n\n## 0. Boundary: what this lane edits and what it leaves alone\n\n**Edits only `gemm_decode.py`**, the one editable source listed for this lane. The new Gluon kernel, its host wrapper and its launch site all live in that file. The lane does not edit either aiter file.\n\nFrom the aiter host module it imports, read-only:\n- `_split_counters`\n- `_CNT_STRIDE`\n- `_SPLIT_COUNTERS`\n\nThat host module sets `_SPLIT_COUNTERS = 1<<16` and `_CNT_STRIDE = 32`, which is room for 2048 tiles. The largest padded tile count here is 80, so the coverage question the specialist left open is settled from source.\n\nIt does not import `_ring_scales`, `_uniform_b_scales` or `_paired_a_scales`. Those helpers load scales at a static step index `s` from a scalar base, so they cannot clamp per step, and Lane 1 may change them. The lane writes a small local scale loader instead (\u00a72.3).\n\n**Dispatch keys this lane owns:**\n- wo_b M18\u2013240\n- gate_up M18 and M72\u2013240, including the `_ROWS` plain entries\n\nThe new branch goes at the top of `entry()`. On these keys a row may also point at the unchanged ring, ragged or plain paths, always with PF=0.\n\n**What this lane leaves out:**\n- **wqkv_a_M168.** It is in the target list, but Lane 1's ground owns that key. This lane times the new kernel there in a scratch run only, reports the number for the merge race, and adds no table entry.\n- **Register prefetch (PF) of LDS fragments in the new kernel.** This would attack the binding per-step cost at M \u2265 132. It is Lane 1's mechanism, and copying it into this kernel would spend two sessions on one change. It is a follow-up port once Lane 1's PF numbers exist.\n- **The fold.** The lane reuses the ring's fold sequence (L982\u2013998) as is. A cheaper fold, such as the tag-stamped wait-free fold, is out of scope this round; the critic retired the urandom tag.\n\n## 1. Judgement of the evidence\n\n- **Where the gain is (profiled).** G6 (\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0030589599278095,
+        "sigma": 0.0001513722765461305
+      },
+      "skill_reads": [],
+      "best_before": 1.0020569030247848,
+      "delta_vs_best_pct": 0.02,
+      "turns": null,
+      "account": "lane 3 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 5,
+      "ts": "2026-12-04 11:29:08",
+      "decision": "KEEP",
+      "score": 1.0020569030247848,
+      "best_after": 1.0020569030247848,
+      "plan": "stacked candidates 2+3: # Lane plan: ring kernel. Split K across the waves inside one workgroup first (time-boxed), then a cheaper cross-workgroup fold as fallback\n\n## What changed after review\n\n- **Ceiling stated.** wqkv_a_M6 cannot gain more than about 1.35\u00d7 before it hits the same-bytes stream read (4.42 \u00b5s against 3.28 \u00b5s, report \u00a74.1). A 1.1\u00d7 result counts as success.\n- **Controls fixed.** down_M240 and wqkv_a_M156 move to the ragged kernel at merge. wq_b_M6 and wq_b_M18 are added as the controls that stay on this kernel after merge.\n- **Counter allocator.** This lane owns `_split_counters`. Lane 3 will call it read-only for its new split kernel, so its interface and its \"the folder resets its word to 0\" rule are frozen.\n- **No large-M wqkv_a rollout here.** wqkv_a M60\u2013240 is dropped from Phase 2 step 4, so Lane 3 can race its split-ragged kernel on wqkv_a_M168 against an unchanged incumbent. down M72\u2013120 and large-M wqkv_a are written down as not covered this round.\n\n## What this lane owns, and what it must not change\n\n**Owned:**\n- `_gemm_afp8wfp8_ring_kernel` in the kernel file, L836\u2013998, including the fold at L982\u2013998.\n- `gemm_afp8wfp8_ring` in the host file, L635\u2013687.\n- The counter allocator `_split_counters` / `_split_counters_keyed`, together with `_SPLIT_COUNTERS` and `_CNT_STRIDE` (host L30\u201350).\n- `_RING_ROWS` entries for wqkv_a M6\u2013M144 and M168\u2013M240, gate_up M6\u2013M60, down M6\u2013M120, and wo_b M6/M12.\n\n**Shared kernel, other rows: they must stay bitwise identical and as fast as now.**\n- wq_b M6\u201318 stays on the ring after merge. It is the control that matters at merge time.\n- down M132\u2013240 and wqkv_a M156 move to Lane 1's ragged rows at merge.\n- gate_up M132\u2013168, M240 and wo_b M132\u2013168 move to Lane 3's table at merge.\n- Until merge, every row above is still a kernel-regression control in this lane's checkout.\n\nSo every new feature is a constexpr that defaults to off. With it off, the compiled kernel is unchanged.\n\n**Frozen for Lane 3**, which reads the count\n\u2026",
+      "model": "",
+      "session_end_reason": "",
+      "lane_id": null,
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.00042325956222658494
+      },
+      "skill_reads": [],
+      "best_before": 1.0,
+      "delta_vs_best_pct": 0.206,
+      "turns": null,
+      "account": "stacked iterations 2 and 3; no Implementer session",
+      "validation": ""
+    },
+    {
+      "iter": 4,
+      "ts": "2026-12-04 11:28:17",
+      "decision": "REVERT_PERF",
+      "score": 1.000539377078629,
+      "best_after": 1.0,
+      "plan": "# Lane 1 plan: register prefetch of LDS fragments (PF) in the ring and ragged kernels, plus reroutes of my own table keys\n\n## What this lane owns, and what it leaves out\n\n**Kernel code I edit:**\n- `_gemm_afp8wfp8_ring_kernel`, at L836\u2013998 of the kernel file `aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py`.\n- `_gemm_afp8wfp8_ragged_ring_kernel`, at L1010\u20131169 of the same file.\n- Their host wrappers, at L635\u2013726 of `aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py`.\n- `_ring_scales` and `_uniform_b_scales`, which I don't expect to need to change.\n\n**Table keys I own** (`gemm_decode.py`): wq_b M24\u2013240, down M72\u2013240, and wqkv_a M60\u2013240.\n\n**Left out, because other lanes own it:**\n- **PF on the 64-row ring rows of gate_up and wo_b** (gate_up M132\u2013168 and M240, wo_b M132\u2013168). These sit in the dispatch target list, but the table keys belong to Lane 3. I may time them with PF=1 through a local override that never gets committed, and report the numbers for the merge race. I will not add table entries for them.\n- **The gate_up_M240 ragged reroute** proposed in the compute analysis. That key is Lane 3's.\n- **The SPLITS>1 fold block** (L981\u2013998) and `_split_counters`. These stay byte-identical. PF is only allowed when SPLITS==1.\n- **PF on 1-wave ring rows** (wqkv_a M84, 96, 120). On MI355X a DMA write was seen to overtake an earlier `ds_read` from the same wave (memory.md \u00a711). With one wave, `gl.barrier()` emits no `s_barrier`. These rows stay at PF=0, and the kernel asserts `NW >= 2` whenever PF is on.\n- **Not attempted this round:** the 32\u00d732\u00d764 MFMA and an 8-warp ragged kernel. The analyses argue they are low value or high cost.\n\n## Judgement on the evidence\n\n- **Ragged wq_b at M\u226572 (G5) is where PF should pay off.**\n  - The ISA shows the step's `ds_read`s issued only after `vmcnt` and `s_barrier`. The pipe is about 30% MFMA-busy: 1398 ns per step hot at M240, against a 427 ns MFMA floor.\n  - The kernel copies only 29\u201335 B/ns per CU.\n  - My estimate of the LDS tra\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.0004497458478164519
+      },
+      "skill_reads": [],
+      "best_before": 1.0,
+      "delta_vs_best_pct": 0.054,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 3,
+      "ts": "2026-12-04 10:59:41",
+      "decision": "REVERT_PERF",
+      "score": 1.0022723193788226,
+      "best_after": 1.0,
+      "plan": "# Lane 1 plan: register prefetch of LDS fragments (PF) in both Gluon main loops, plus re-tuning the G2 and ragged rows\n\n## Ground and scope\n\n**Edits in this lane:**\n- In `aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py`:\n  - the main loop of `_gemm_afp8wfp8_ring_kernel` (L946\u2013971, prologue included);\n  - the body of `_gemm_afp8wfp8_ragged_ring_kernel` (L1118\u20131148).\n- Threading `PF` through the host wrappers `gemm_afp8wfp8_ring` (host L635\u2013687) and `gemm_afp8wfp8_ragged_ring` (host L690\u2013726).\n- In `gemm_decode.py`: the G2 entries of `_RING_ROWS` and all of `_RAGGED_ROWS`.\n\n**Not touched:**\n- the ring split-K fold block (L981\u2013998) and `_split_counters`;\n- the G1 1-wave and 2-wave small-tile rows (Lane 2's KW kernel);\n- any new kernel;\n- the `wo_b` and `gate_up` plain rows (Lane 3).\n\n**Left out, and why:**\n- 32x32x64 MFMA: a second mechanism, and it does not reduce LDS bytes per FLOP (compute specialist \u00a71).\n- Porting PF into Lane 3's split-ragged copy: next round's first stacking item.\n- `wqkv_a_M156` on the ragged kernel: the bytes model predicts at least 573 KB per workgroup against 491 KB today, so a loss.\n\n## The mechanism: why it should help, and a correction to the specialist\n\n**Evidence (report \u00a74.5 and the G5/G2 ISA):**\n- Ragged kernel at `wq_b_M240`: each step issues its 20 `ds_read_b128` only after the vmcnt wait and `s_barrier`. The MFMAs then trickle behind partial `lgkmcnt` waits. One step takes about 1.4 \u00b5s, against an argued ~0.9 \u00b5s of MFMA issue plus LDS traffic.\n- Ring kernel, 64\u00d764 rows: four serialized `ds_read\u2192lgkmcnt(0)\u2192MFMA` round trips per step, about 250 ns against ~215 ns measured.\n\n**PF removes that chain:** step s's MFMAs run on registers filled during step s\u22121.\n\n**Correction:** the compute specialist argued that PF costs one step of copy lookahead at NBUF 3, and proposed split-half ordering to win it back. That cost only appears if the refill copy stays after the reads. Issuing the refill right after each step's barrier keeps t\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0025693270697937,
+        "sigma": 0.001524042817172935
+      },
+      "skill_reads": [],
+      "best_before": 1.0,
+      "delta_vs_best_pct": 0.227,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 2,
+      "ts": "2026-12-04 10:31:44",
+      "decision": "REVERT_PERF",
+      "score": 0.9985929902141605,
+      "best_after": 1.0,
+      "plan": "# Lane plan: ring kernel. Split K across the waves inside one workgroup first (time-boxed), then a cheaper cross-workgroup fold as fallback\n\n## What changed after review\n\n- **Ceiling stated.** wqkv_a_M6 cannot gain more than about 1.35\u00d7 before it hits the same-bytes stream read (4.42 \u00b5s against 3.28 \u00b5s, report \u00a74.1). A 1.1\u00d7 result counts as success.\n- **Controls fixed.** down_M240 and wqkv_a_M156 move to the ragged kernel at merge. wq_b_M6 and wq_b_M18 are added as the controls that stay on this kernel after merge.\n- **Counter allocator.** This lane owns `_split_counters`. Lane 3 will call it read-only for its new split kernel, so its interface and its \"the folder resets its word to 0\" rule are frozen.\n- **No large-M wqkv_a rollout here.** wqkv_a M60\u2013240 is dropped from Phase 2 step 4, so Lane 3 can race its split-ragged kernel on wqkv_a_M168 against an unchanged incumbent. down M72\u2013120 and large-M wqkv_a are written down as not covered this round.\n\n## What this lane owns, and what it must not change\n\n**Owned:**\n- `_gemm_afp8wfp8_ring_kernel` in the kernel file, L836\u2013998, including the fold at L982\u2013998.\n- `gemm_afp8wfp8_ring` in the host file, L635\u2013687.\n- The counter allocator `_split_counters` / `_split_counters_keyed`, together with `_SPLIT_COUNTERS` and `_CNT_STRIDE` (host L30\u201350).\n- `_RING_ROWS` entries for wqkv_a M6\u2013M144 and M168\u2013M240, gate_up M6\u2013M60, down M6\u2013M120, and wo_b M6/M12.\n\n**Shared kernel, other rows: they must stay bitwise identical and as fast as now.**\n- wq_b M6\u201318 stays on the ring after merge. It is the control that matters at merge time.\n- down M132\u2013240 and wqkv_a M156 move to Lane 1's ragged rows at merge.\n- gate_up M132\u2013168, M240 and wo_b M132\u2013168 move to Lane 3's table at merge.\n- Until merge, every row above is still a kernel-regression control in this lane's checkout.\n\nSo every new feature is a constexpr that defaults to off. With it off, the compiled kernel is unchanged.\n\n**Frozen for Lane 3**, which reads the counters without changing the\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.000580160269289017
+      },
+      "skill_reads": [],
+      "best_before": 1.0,
+      "delta_vs_best_pct": -0.141,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 1,
+      "ts": "2026-12-04 10:31:00",
+      "decision": "REVERT_PERF",
+      "score": 0.9994438885694793,
+      "best_after": 1.0,
+      "plan": "# Lane 1 plan: ragged-ring mainloop and ragged routing (joint lane)\n\nThe critic found this lane sound. This version adds the two small corrections it asked for and states how this lane coordinates with Lanes 2 and 3 at merge time:\n- PF=1 (register prefetch at occupancy 1) and the 8-warp layout at occupancy 2 are two separate ways to get overlap. They are not expected to work together at M \u2265 132.\n- Lane 1 routes two rows that Lane 2 had named as controls; the merge rule for those rows is in its own section below.\n\n## Ground\n\n**What this lane owns:**\n- The body of `_gemm_afp8wfp8_ragged_ring_kernel` (aiter kernel file, L1010\u20131169).\n- The ragged host wrapper `gemm_afp8wfp8_ragged_ring` (host L690\u2013726). Its only change is an optional 14th tuple field, `PF`.\n- `_RAGGED_ROWS` in `gemm_decode.py`.\n\n**Target cases (37):**\n- wq_b M24\u2013M240. This is the core of the lane.\n- down M132\u2013M240 and wqkv_a_M156. These leave the ring through new `_RAGGED_ROWS` entries. `entry()` checks the ragged table before `_RING_ROWS` (gemm_decode.py L198\u2013204), so a ragged entry overrides the ring row at the same M. No ring row is deleted.\n\n**Not in this lane:**\n- **Ring kernel, its host wrapper, `_split_counters` and the G3 fold:** Lane 2 owns these.\n- **The new split-ragged kernel, its table, and wo_b / gate_up routing:** Lane 3 owns these.\n  - Lane 3 starts from a copy of today's ragged kernel, so it will not get this lane's prefetch this round.\n  - If PF=1 is kept, porting it to Lane 3's kernel is the first item next round.\n- **wq_b M6\u2013M18:** these are ring rows already at 1.02\u20131.07\u00d7 the same-bytes stream read, so there is no headroom.\n- **wqkv_a rows other than M156:** this lane adds no entries for them. Large-M wqkv_a is either Lane 3's stretch probe (wqkv_a_M168) or next round's first item, so this lane stays off it to avoid colliding.\n\n## Diagnosis this plan acts on\n\n- **wq_b M72\u2013M240 is limited by the per-step schedule, not by copy bytes** (report \u00a74.5; compute analysis).\n  - At M240 each \n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.00028036708389807225
+      },
+      "skill_reads": [],
+      "best_before": 1.0,
+      "delta_vs_best_pct": -0.056,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "down_M6",
+      "anchor_ms": 0.003984,
+      "best_ms": 0.00396,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M12",
+      "anchor_ms": 0.004164,
+      "best_ms": 0.004164,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M18",
+      "anchor_ms": 0.004356,
+      "best_ms": 0.004353,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M24",
+      "anchor_ms": 0.004402,
+      "best_ms": 0.004383,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M30",
+      "anchor_ms": 0.004738,
+      "best_ms": 0.004738,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M36",
+      "anchor_ms": 0.005188,
+      "best_ms": 0.005182,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M42",
+      "anchor_ms": 0.00528,
+      "best_ms": 0.005301,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M48",
+      "anchor_ms": 0.005379,
+      "best_ms": 0.005353,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M60",
+      "anchor_ms": 0.005646,
+      "best_ms": 0.005669,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M72",
+      "anchor_ms": 0.006115,
+      "best_ms": 0.00613,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M84",
+      "anchor_ms": 0.006182,
+      "best_ms": 0.006193,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M96",
+      "anchor_ms": 0.006358,
+      "best_ms": 0.006374,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M108",
+      "anchor_ms": 0.007278,
+      "best_ms": 0.006823,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M120",
+      "anchor_ms": 0.007568,
+      "best_ms": 0.006821,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M132",
+      "anchor_ms": 0.006771,
+      "best_ms": 0.006736,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M144",
+      "anchor_ms": 0.006848,
+      "best_ms": 0.006873,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M156",
+      "anchor_ms": 0.007167,
+      "best_ms": 0.007185,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M168",
+      "anchor_ms": 0.007452,
+      "best_ms": 0.007445,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M180",
+      "anchor_ms": 0.007782,
+      "best_ms": 0.007788,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M192",
+      "anchor_ms": 0.007845,
+      "best_ms": 0.007837,
+      "unscored": false
+    },
+    {
+      "case_id": "down_M240",
+      "anchor_ms": 0.010023,
+      "best_ms": 0.008604,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M6",
+      "anchor_ms": 0.006584,
+      "best_ms": 0.006529,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M12",
+      "anchor_ms": 0.007134,
+      "best_ms": 0.007118,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M18",
+      "anchor_ms": 0.007668,
+      "best_ms": 0.007672,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M24",
+      "anchor_ms": 0.007667,
+      "best_ms": 0.007679,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M30",
+      "anchor_ms": 0.007742,
+      "best_ms": 0.007743,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M36",
+      "anchor_ms": 0.008831,
+      "best_ms": 0.00876,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M42",
+      "anchor_ms": 0.008821,
+      "best_ms": 0.008787,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M48",
+      "anchor_ms": 0.009044,
+      "best_ms": 0.009026,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M60",
+      "anchor_ms": 0.00994,
+      "best_ms": 0.009946,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M72",
+      "anchor_ms": 0.011274,
+      "best_ms": 0.011271,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M84",
+      "anchor_ms": 0.011565,
+      "best_ms": 0.011566,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M96",
+      "anchor_ms": 0.01194,
+      "best_ms": 0.01194,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M108",
+      "anchor_ms": 0.012197,
+      "best_ms": 0.012188,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M120",
+      "anchor_ms": 0.014499,
+      "best_ms": 0.014559,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M132",
+      "anchor_ms": 0.011627,
+      "best_ms": 0.01173,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M144",
+      "anchor_ms": 0.012701,
+      "best_ms": 0.012757,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M156",
+      "anchor_ms": 0.013904,
+      "best_ms": 0.014003,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M168",
+      "anchor_ms": 0.014683,
+      "best_ms": 0.014742,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M180",
+      "anchor_ms": 0.015021,
+      "best_ms": 0.015084,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M192",
+      "anchor_ms": 0.015125,
+      "best_ms": 0.015223,
+      "unscored": false
+    },
+    {
+      "case_id": "gate_up_M240",
+      "anchor_ms": 0.018995,
+      "best_ms": 0.017844,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M6",
+      "anchor_ms": 0.010187,
+      "best_ms": 0.009852,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M12",
+      "anchor_ms": 0.010412,
+      "best_ms": 0.010224,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M18",
+      "anchor_ms": 0.01094,
+      "best_ms": 0.010653,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M24",
+      "anchor_ms": 0.011185,
+      "best_ms": 0.0109,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M30",
+      "anchor_ms": 0.01159,
+      "best_ms": 0.011224,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M36",
+      "anchor_ms": 0.013228,
+      "best_ms": 0.01148,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M42",
+      "anchor_ms": 0.013381,
+      "best_ms": 0.011878,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M48",
+      "anchor_ms": 0.013328,
+      "best_ms": 0.012316,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M60",
+      "anchor_ms": 0.013785,
+      "best_ms": 0.013059,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M72",
+      "anchor_ms": 0.015259,
+      "best_ms": 0.015273,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M84",
+      "anchor_ms": 0.015571,
+      "best_ms": 0.015527,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M96",
+      "anchor_ms": 0.015703,
+      "best_ms": 0.01573,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M108",
+      "anchor_ms": 0.017573,
+      "best_ms": 0.017514,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M120",
+      "anchor_ms": 0.018042,
+      "best_ms": 0.018025,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M132",
+      "anchor_ms": 0.018185,
+      "best_ms": 0.018101,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M144",
+      "anchor_ms": 0.018628,
+      "best_ms": 0.01863,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M156",
+      "anchor_ms": 0.019097,
+      "best_ms": 0.019144,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M168",
+      "anchor_ms": 0.020647,
+      "best_ms": 0.020615,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M180",
+      "anchor_ms": 0.021405,
+      "best_ms": 0.021372,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M192",
+      "anchor_ms": 0.021567,
+      "best_ms": 0.021545,
+      "unscored": false
+    },
+    {
+      "case_id": "wo_b_M240",
+      "anchor_ms": 0.024415,
+      "best_ms": 0.024354,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M6",
+      "anchor_ms": 0.007985,
+      "best_ms": 0.008114,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M12",
+      "anchor_ms": 0.008051,
+      "best_ms": 0.008244,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M18",
+      "anchor_ms": 0.008425,
+      "best_ms": 0.008443,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M24",
+      "anchor_ms": 0.008482,
+      "best_ms": 0.008615,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M30",
+      "anchor_ms": 0.008904,
+      "best_ms": 0.009034,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M36",
+      "anchor_ms": 0.009532,
+      "best_ms": 0.00962,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M42",
+      "anchor_ms": 0.009576,
+      "best_ms": 0.009516,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M48",
+      "anchor_ms": 0.009671,
+      "best_ms": 0.009806,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M60",
+      "anchor_ms": 0.010015,
+      "best_ms": 0.010037,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M72",
+      "anchor_ms": 0.010679,
+      "best_ms": 0.010864,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M84",
+      "anchor_ms": 0.011379,
+      "best_ms": 0.011656,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M96",
+      "anchor_ms": 0.011338,
+      "best_ms": 0.011265,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M108",
+      "anchor_ms": 0.011808,
+      "best_ms": 0.011793,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M120",
+      "anchor_ms": 0.01187,
+      "best_ms": 0.012574,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M132",
+      "anchor_ms": 0.013597,
+      "best_ms": 0.01347,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M144",
+      "anchor_ms": 0.013492,
+      "best_ms": 0.014015,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M156",
+      "anchor_ms": 0.014283,
+      "best_ms": 0.014236,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M168",
+      "anchor_ms": 0.014193,
+      "best_ms": 0.014338,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M180",
+      "anchor_ms": 0.014656,
+      "best_ms": 0.014408,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M192",
+      "anchor_ms": 0.014885,
+      "best_ms": 0.014863,
+      "unscored": false
+    },
+    {
+      "case_id": "wq_b_M240",
+      "anchor_ms": 0.016872,
+      "best_ms": 0.017117,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M6",
+      "anchor_ms": 0.004418,
+      "best_ms": 0.00435,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M12",
+      "anchor_ms": 0.004882,
+      "best_ms": 0.004292,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M18",
+      "anchor_ms": 0.004572,
+      "best_ms": 0.004567,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M24",
+      "anchor_ms": 0.004609,
+      "best_ms": 0.004614,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M30",
+      "anchor_ms": 0.005048,
+      "best_ms": 0.005042,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M36",
+      "anchor_ms": 0.005261,
+      "best_ms": 0.005268,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M42",
+      "anchor_ms": 0.005424,
+      "best_ms": 0.005426,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M48",
+      "anchor_ms": 0.005438,
+      "best_ms": 0.005452,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M60",
+      "anchor_ms": 0.006498,
+      "best_ms": 0.006489,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M72",
+      "anchor_ms": 0.006613,
+      "best_ms": 0.006598,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M84",
+      "anchor_ms": 0.00715,
+      "best_ms": 0.007163,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M96",
+      "anchor_ms": 0.007184,
+      "best_ms": 0.007194,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M108",
+      "anchor_ms": 0.006976,
+      "best_ms": 0.006974,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M120",
+      "anchor_ms": 0.007321,
+      "best_ms": 0.007324,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M132",
+      "anchor_ms": 0.007958,
+      "best_ms": 0.007966,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M144",
+      "anchor_ms": 0.00828,
+      "best_ms": 0.008284,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M156",
+      "anchor_ms": 0.00897,
+      "best_ms": 0.008968,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M168",
+      "anchor_ms": 0.009402,
+      "best_ms": 0.008945,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M180",
+      "anchor_ms": 0.009461,
+      "best_ms": 0.008981,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M192",
+      "anchor_ms": 0.009469,
+      "best_ms": 0.008992,
+      "unscored": false
+    },
+    {
+      "case_id": "wqkv_a_M240",
+      "anchor_ms": 0.010025,
+      "best_ms": 0.009269,
+      "unscored": false
+    }
+  ],
+  "usage": {
+    "input_tokens": 3596,
+    "output_tokens": 3029583,
+    "cache_creation_input_tokens": 30641679,
+    "cache_read_input_tokens": 178783175,
+    "total_cost_usd": 369.158037,
+    "calls": 146,
+    "cost_available": true,
+    "cost_source": "provider",
+    "updated_at": "2026-12-04T15:36:00.241054"
+  },
+  "supervisor": "",
+  "events": [
+    {
+      "type": "supervisor_ruling",
+      "iter": 9,
+      "ts": "2026-12-04 12:44:07",
+      "detail": "interaction_path=forge_experiments/supervisor/intervention_iter_009.md, reason=no other relay profile is available, ruling_len=9972, ruling_path=forge_experiments/supervisor/latest.md"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 9,
+      "ts": "2026-12-04 12:44:07",
+      "detail": "mode=DIVERSIFY, mode_changed=True, objective_kind=DISCOVER_NEW_MECHANISM, reason_codes=['NO_IMPROVEMENT_STALL'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 10,
+      "ts": "2026-12-04 13:10:11",
+      "detail": "mode=DIVERSIFY, mode_changed=False, objective_kind=DISCOVER_NEW_MECHANISM, reason_codes=['NO_IMPROVEMENT_STALL'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 11,
+      "ts": "2026-12-04 13:29:58",
+      "detail": "mode=DIVERSIFY, mode_changed=False, objective_kind=DISCOVER_NEW_MECHANISM, reason_codes=['NO_IMPROVEMENT_STALL'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 12,
+      "ts": "2026-12-04 13:30:42",
+      "detail": "mode=DIVERSIFY, mode_changed=False, objective_kind=DISCOVER_NEW_MECHANISM, reason_codes=['NO_IMPROVEMENT_STALL'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "supervisor_ruling",
+      "iter": 13,
+      "ts": "2026-12-04 13:33:45",
+      "detail": "interaction_path=forge_experiments/supervisor/intervention_iter_013.md, reason=no other relay profile is available, ruling_len=9075, ruling_path=forge_experiments/supervisor/latest.md"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 13,
+      "ts": "2026-12-04 13:33:45",
+      "detail": "mode=DIVERSIFY, mode_changed=False, objective_kind=DISCOVER_NEW_MECHANISM, reason_codes=['NO_IMPROVEMENT_STALL'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 14,
+      "ts": "2026-12-04 13:59:02",
+      "detail": "mode=EXPLOIT, mode_changed=True, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 15,
+      "ts": "2026-12-04 14:21:13",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 16,
+      "ts": "2026-12-04 14:21:56",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 17,
+      "ts": "2026-12-04 14:52:08",
+      "detail": "mode=DIVERSIFY, mode_changed=True, objective_kind=DISCOVER_NEW_MECHANISM, reason_codes=['NO_IMPROVEMENT_STALL'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "analysis_result",
+      "iter": 18,
+      "ts": "2026-12-04 15:03:32",
+      "detail": "analysis_commit=49c30d3f4088ab9b3c738dd5ec3f84f36ea57b32, artifact_path=/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/runs/dsv41_mxfp8_gemm_decode/engine/forge_experiments/analysis/49c30d3f4088ab9b3c738dd5ec3f84f36ea57b32/generation-001, attempt=1, available_tier=profiled, checkpoint_level=published"
+    },
+    {
+      "type": "supervisor_ruling",
+      "iter": 18,
+      "ts": "2026-12-04 15:06:07",
+      "detail": "interaction_path=forge_experiments/supervisor/intervention_iter_018.md, reason=no other relay profile is available, ruling_len=7764, ruling_path=forge_experiments/supervisor/latest.md"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 18,
+      "ts": "2026-12-04 15:06:07",
+      "detail": "mode=DIVERSIFY, mode_changed=False, objective_kind=DISCOVER_NEW_MECHANISM, reason_codes=['NO_IMPROVEMENT_STALL'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 19,
+      "ts": "2026-12-04 15:36:45",
+      "detail": "mode=EXPLOIT, mode_changed=True, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    }
+  ],
+  "inbox": {
+    "pending": [],
+    "active": []
+  },
+  "directions": {},
+  "noise_floor": {},
+  "ablation": {},
+  "finalize": {}
+}

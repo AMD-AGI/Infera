@@ -1,0 +1,10 @@
+setup rc=0 2026-12-04T09:36:01Z host=crsuse2-m2m-v3-194
+[ctr_setup 09:35:39Z] python /opt/venv/bin/python3 3.12.3; hyperloom 7d51b4af18a34e012e5192b9e4c32a60ff9cf1cd aklr 3e4ed985088574601e07766562d7a7a8d1180691
+venv sees /sgl-workspace/aiter/aiter/__init__.py None
+[ctr_setup 09:35:44Z] constraints: torch==2.11.0+rocm10.0.0 triton==3.8.0+git669b31ac.rocm10.0.0 amd-aiter==0.1.29.dev156+g581579ab5.d20261201 sglang==1.0.0.dev20261201+g5d521f0d2a numpy==2.3.5 flydsl==0.4.2 
+kernelforge /mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/src/hyperloom/src/kernelforge/__init__.py torch 2.11.0+rocm10.0.0 hip 7.15.26333
+[ctr_setup 09:35:54Z] kernelforge from /mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/src/hyperloom/src/kernelforge/__init__.py
+[ctr_setup 09:35:58Z] claude 2.1.336 (Claude Code)
+[ctr_setup 09:35:59Z] gateway OK (model Claude-Opus-5.5[1m])
+forge_sources.json written
+[ctr_setup 09:36:00Z] SETUP DONE

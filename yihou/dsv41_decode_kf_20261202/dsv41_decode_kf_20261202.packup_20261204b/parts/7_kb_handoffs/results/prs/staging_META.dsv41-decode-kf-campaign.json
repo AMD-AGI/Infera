@@ -1,0 +1,37 @@
+{
+  "type": "handoff",
+  "user": "yihou",
+  "tier": "staging",
+  "summary": "DSv4.1-Flash decode on MI355X (SGLang 1.0 nightly PD): 2 KernelForge rounds on 5 ops (best mHC 1.78x, smla 1.53x, indexer 1.32x, GEMM 1.17x, MoE 1.16x), integrated via sitecustomize overlay; c320 AgentX e2e D step -10.4%, interactivity +14.4%; namespace-package activation trap",
+  "tags": [
+    "sglang",
+    "deepseek-v4.1-flash",
+    "mi355x",
+    "decode",
+    "pd-disaggregation",
+    "kernelforge",
+    "hyperloom",
+    "moe",
+    "sparse-mla",
+    "mhc",
+    "dsa-indexer",
+    "mxfp8-gemm",
+    "overlay"
+  ],
+  "context": {
+    "model": "DeepSeek-V4.1-Flash",
+    "engine": "sglang",
+    "engine_version": "1.0.0.dev20261201",
+    "gpu": "MI355X",
+    "image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201"
+  },
+  "source": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/kb_handoffs_20261204/store/handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v2",
+  "source_host": "smc300x-ccs-aus-a16-19",
+  "created": "2026-12-04T09:56:00+00:00",
+  "agent_sys_commit": "962845a65c03e1195dab41ae9a2d97940a415a63",
+  "sealed": true,
+  "digest": "052dc80ba9a29d58d6a415d3ef1d34af0e48e623d0d4db2b3cdf8b46026c331b",
+  "handoff_kind": "kernel_campaign_result",
+  "name": "dsv41-decode-kf-campaign",
+  "promoted": "2026-12-04T09:58:09+00:00"
+}

@@ -1,0 +1,78 @@
+diff --color -ru handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v1/content/README.md handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v2/content/README.md
+--- handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v1/content/README.md	2026-12-04 09:51:39.264167000 +0000
++++ handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v2/content/README.md	2026-12-04 09:55:04.044667600 +0000
+@@ -226,7 +226,7 @@
+   `.patch` and the objects inside the `.bundle` files (git history); the in-container mount point `/yihou/run` used by
+   the launchers, `dbg_args.nul` and `zz_kfov5.pth` (the `.pth` runs in a stripped environment and cannot read
+   `${OWNER_TAG}`); file and directory names that exist in commit 626535bab (`yihou_n182_*.sh`, `launch_nt1s_yihou.sh`,
+-  `dsv41_llying_repro`, `result_yihou.json`, the AKLR wheel local version `+g7ce3f94.yihou`, the `yihou/` workspace dir).
++  `dsv41_ref_repro`, `result_yihou.json`, the AKLR wheel local version `+g7ce3f94.yihou`, the `yihou/` workspace dir).
+ - Incident during the fix pass (2026-12-04): a full home quota truncated 161 files of this content dir to 0 bytes.
+   All 161 were restored byte-identical from the sealed v0 copy (checked with uncached reads against v0) before any
+   edit; no evidence was lost by that incident.
+diff --color -ru handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v1/content/items/code/e2e_launch/go_cru_nightly_kfov5.sh handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v2/content/items/code/e2e_launch/go_cru_nightly_kfov5.sh
+--- handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v1/content/items/code/e2e_launch/go_cru_nightly_kfov5.sh	2026-12-04 09:48:15.777893000 +0000
++++ handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v2/content/items/code/e2e_launch/go_cru_nightly_kfov5.sh	2026-12-04 09:55:04.062451500 +0000
+@@ -1,7 +1,7 @@
+ #!/bin/bash
+ OWNER_TAG=${OWNER_TAG:-yihou}   # your own name tag (container prefix / guards)
+ # go_cru_nightly_kfov5.sh (2026-12-04) = go_cru_nightly.sh with (1) the model taken from SGL_MODEL (node-local copy made
+-# for tool3, ${NODE_SCRATCH}/dsv41_decode_kf/models/...) instead of stage_model.sh into dsv41_llying_repro, checked by
++# for tool3, ${NODE_SCRATCH}/dsv41_decode_kf/models/...) instead of stage_model.sh into dsv41_ref_repro, checked by
+ # its 48 safetensors; (2) s3_pd_2p1d4_8_kfov5.sh (PD_D_VOLS). Everything else (flags, env, router, client) unchanged.
+ # go_np1d4 (10:40Z) = go_np1d3 dca... + PPOL (router prefill policy) via s3_pd_np1d4.sh/lib4.
+ # go_np1d13 (20:20Z) = go_np1d12 b67f5f26 + DPOL (router decode policy via lib5/np1d5); tag gets "p2" when DPOL=power_of_two.
+@@ -24,7 +24,7 @@
+ # Usage: go_np1d2.sh <job> <node_tag> [NP=2] [conc]
+ JOB=${1:?}; NODE=${2:?}; CONC=${3:?}
+ N=${NFS_ROOT:?}/dsv41_vllm_pd_20261119; S=$N/ws/scripts/sgl; C=$N/runs/chain; D=/sgl-workspace/sglang/python/sglang/srt
+-LT=${NODE_SCRATCH:?}/dsv41_sgl/triton_cache; M=${NODE_SCRATCH:?}/dsv41_llying_repro/models/DeepSeek-V4.1-Flash
++LT=${NODE_SCRATCH:?}/dsv41_sgl/triton_cache; M=${NODE_SCRATCH:?}/dsv41_ref_repro/models/DeepSeek-V4.1-Flash
+ IMG=${IMG:-lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201}; O=$N/overlays/p7_vllm_kvfmt_decode
+ OV=""; [ "${E2:-1}" = 1 ] && OV="$N/overlays/e2_engram_gtt_main/engram.py:$D/layers/engram.py"
+ mkdir -p ${NODE_SCRATCH:?}/dsv41_sgl "$LT"
+diff --color -ru handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v1/content/items/code/e2e_launch/s3_pd_lib8_kfov5.sh handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v2/content/items/code/e2e_launch/s3_pd_lib8_kfov5.sh
+--- handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v1/content/items/code/e2e_launch/s3_pd_lib8_kfov5.sh	2026-12-04 09:48:49.547059800 +0000
++++ handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v2/content/items/code/e2e_launch/s3_pd_lib8_kfov5.sh	2026-12-04 09:55:04.085840300 +0000
+@@ -57,7 +57,7 @@
+   [[ "$TAG" =~ ^[a-z0-9][a-z0-9._-]{0,40}$ ]] || { echo "bad tag $TAG" >&2; exit 2; }
+   if [ -n "${NFS_ROOT:-}" ] && [ -d "$NFS_ROOT" ]; then   # cluster A (original test: the cluster A NFS dir exists)
+     source ${NFS_ROOT:?}/dsv41_vllm_pd_20261119/ws/scripts/kit/cru_env.sh; KIT=$DSV41_NFS_ROOT/ws/scripts/kit
+-    M=${SGL_MODEL:-${NODE_SCRATCH:?}/dsv41_llying_repro/models/DeepSeek-V4.1-Flash}
++    M=${SGL_MODEL:-${NODE_SCRATCH:?}/dsv41_ref_repro/models/DeepSeek-V4.1-Flash}
+     LBASE=${SGL_LOCAL:-${NODE_SCRATCH:?}/dsv41_sgl}/$TAG
+   else                                # cluster B
+     export DSV41_NFS_ROOT=${NFS_ROOT_B:?}/dsv41_vllm_pd_20261119 DSV41_LOCAL_ROOT=${NODE_SCRATCH_B:?}/dsv41_vllm_pd_20261119
+diff --color -ru handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v1/content/items/code/e2e_patches/go_cru_nightly_to_kfov5.diff handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v2/content/items/code/e2e_patches/go_cru_nightly_to_kfov5.diff
+--- handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v1/content/items/code/e2e_patches/go_cru_nightly_to_kfov5.diff	2026-12-04 09:48:15.693065300 +0000
++++ handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v2/content/items/code/e2e_patches/go_cru_nightly_to_kfov5.diff	2026-12-04 09:55:04.053344600 +0000
+@@ -3,7 +3,7 @@
+ @@ -1,4 +1,7 @@
+  #!/bin/bash
+ +# go_cru_nightly_kfov5.sh (2026-12-04) = go_cru_nightly.sh with (1) the model taken from SGL_MODEL (node-local copy made
+-+# for tool3, ${NODE_SCRATCH}/dsv41_decode_kf/models/...) instead of stage_model.sh into dsv41_llying_repro, checked by
+++# for tool3, ${NODE_SCRATCH}/dsv41_decode_kf/models/...) instead of stage_model.sh into dsv41_ref_repro, checked by
+ +# its 48 safetensors; (2) s3_pd_2p1d4_8_kfov5.sh (PD_D_VOLS). Everything else (flags, env, router, client) unchanged.
+  # go_np1d4 (10:40Z) = go_np1d3 dca... + PPOL (router prefill policy) via s3_pd_np1d4.sh/lib4.
+  # go_np1d13 (20:20Z) = go_np1d12 b67f5f26 + DPOL (router decode policy via lib5/np1d5); tag gets "p2" when DPOL=power_of_two.
+@@ -12,7 +12,7 @@
+  IMG=${IMG:-lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201}; O=$N/overlays/p7_vllm_kvfmt_decode
+  OV=""; [ "${E2:-1}" = 1 ] && OV="$N/overlays/e2_engram_gtt_main/engram.py:$D/layers/engram.py"
+  mkdir -p ${NODE_SCRATCH}/dsv41_sgl "$LT"
+--bash $N/llying_repro/w/scripts/stage_model.sh > $C/stage-$NODE.log 2>&1 &
++-bash $N/ref_repro/w/scripts/stage_model.sh > $C/stage-$NODE.log 2>&1 &
+ +M=${SGL_MODEL:?SGL_MODEL}; export SGL_MODEL
+  docker image inspect $IMG > /dev/null 2>&1 || docker pull $IMG > $C/pull-$NODE.log 2>&1; CI=lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111; docker image inspect $CI > /dev/null 2>&1 || docker pull $CI >> $C/pull-$NODE.log 2>&1
+ -wait; [ -f "$M/.complete" ] || { echo "$(date -u +%FT%TZ) go_np1d2: model not staged"; exit 1; }
+diff --color -ru handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v1/content/items/spec/mission.md handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v2/content/items/spec/mission.md
+--- handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v1/content/items/spec/mission.md	2026-12-04 09:48:49.586386800 +0000
++++ handoff.kernel_campaign_result.fb3f7639-2642-40aa-a437-c220543946ca/v2/content/items/spec/mission.md	2026-12-04 09:55:04.071793300 +0000
+@@ -145,7 +145,7 @@
+   smla overlay hit counted only at B8 (smla_n48=228); not at B32/B40 in the rank-0 sample. One B32 A repeat rc=137.
+ - Results: NFS t3_abc_20261203/r2_ab, forge_status_consolidated/ab_table_abr2.md.
+ - forge2 CLEAN 23:47:20Z. Pack: NFS forge_status_consolidated/final_r2_20261203 (28 MB). smla overlay plan covers rows <= 120 only
+-  (B8 = 48 rows); B32/B40 ran without smla in the A/B. Left on node (not ours): dsv41_llying_repro, gpu-stress-scratch.
++  (B8 = 48 rows); B32/B40 ran without smla in the A/B. Left on node (not ours): dsv41_ref_repro, gpu-stress-scratch.
+ 
+ ## 2026-12-04 ~01:40Z user decision: integrate all 5 ops into tool3, gate e2e at >=10% step
+ - upstream aiter main: only the op with a local win (MoE router topk_gating vwave, 317->203 us/step); nothing else.

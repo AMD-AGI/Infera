@@ -1,0 +1,615 @@
+{
+  "rendered_at": 1796398371.75105,
+  "campaign_root": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/runs/dsv41_sparse_mla_decode/engine/forge_experiments",
+  "live": {
+    "status": "running",
+    "termination_reason": "",
+    "deadline_unix": 1796413026.1554954,
+    "time_remaining_sec": 14654.404734134674,
+    "anchor_label": "the starting kernel",
+    "serving_speedup": null,
+    "usage_path": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/runs/dsv41_sparse_mla_decode/engine/forge_experiments/llm_usage.json",
+    "early_stop": {
+      "enabled": false,
+      "window_hours": 3.0,
+      "min_gain": 0.02,
+      "priority_gain": 0.03,
+      "exhaust_after": 2
+    }
+  },
+  "campaign": {
+    "campaign_id": "709a47cf629f44bca250443eb77a9039",
+    "git_branch": "forge/dsv41_sparse_mla_decode",
+    "session_status": "running",
+    "session_index": 1,
+    "iteration": 8,
+    "search_mode": "EXPLOIT",
+    "termination_reason": "",
+    "search_start_mean_case_speedup": 1.0,
+    "cumulative": {
+      "iterations": 8,
+      "kept": 3,
+      "reverted": 5
+    },
+    "best": {
+      "commit_hash": "442c5180a01ea14c8c5f579b4eb48fba7d7b782e",
+      "iteration": 7,
+      "mean_case_speedup": 1.015593986972075,
+      "plan": "# Lane 1 plan (joint): bank the ROW_CROSS prefetch fix, price Phase A before building it, and switch to the stage-overla",
+      "source": "iteration",
+      "wall_ms": 0.0264
+    },
+    "stall": {
+      "last_supervisor_attempt_iter": 5,
+      "last_supervisor_iter": 5,
+      "no_improvement_iters": 1,
+      "unresolved_stall_iters": 1
+    }
+  },
+  "iterations": [
+    {
+      "iter": 1,
+      "ts": "2026-12-04 10:35:17",
+      "decision": "KEEP",
+      "score": 1.0011832878038294,
+      "best_after": 1.0011832878038294,
+      "plan": "# Lane 2 plan: the fixed path after the tile walk (fold, merges, ROW_CROSS crossing)\n\nThis lane covers the merge helpers",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.00027014255559236147
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 2,
+      "ts": "2026-12-04 11:14:30",
+      "decision": "REVERT_PERF",
+      "score": 1.0003726236613169,
+      "best_after": 1.0011832878038294,
+      "plan": "# Lane 3 plan (iteration 2): small-T split fold and fixed path, T6\u2013T48\n\nThis plan supersedes the draft. Changes made aft",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0021844710916332,
+        "sigma": 0.0003030361516935701
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 3,
+      "ts": "2026-12-04 12:26:07",
+      "decision": "NO_CHANGES",
+      "score": null,
+      "best_after": 1.0011832878038294,
+      "plan": "No change kept; incumbent kernel and dispatch table left unchanged.",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "block_budget_exhausted",
+      "lane_id": null,
+      "direction_id": null,
+      "keep_bar": null,
+      "skill_reads": [
+        "kernel-optimization-book/attention/INDEX.md",
+        "kernel-optimization-book/attention/workflow.md",
+        "kernel-optimization-book/attention/softmax.md"
+      ]
+    },
+    {
+      "iter": 4,
+      "ts": "2026-12-04 13:02:25",
+      "decision": "REVERT_PERF",
+      "score": 1.0017360257149364,
+      "best_after": 1.0011832878038294,
+      "plan": "# Plan for the publish / count-in / merge lane (iteration 4)\n\nThis lane covers `_rc_merge`, the ROW_CROSS piece loop's o",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0021844710916332,
+        "sigma": 0.00014981324566775453
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 5,
+      "ts": "2026-12-04 13:50:27",
+      "decision": "REVERT_PERF",
+      "score": 0.9999452708799444,
+      "best_after": 1.0011832878038294,
+      "plan": "# Lane plan (iteration 5): cross-program partial exchange \u2014 fold share, partial-store epilogue and `_rc_merge` (joint la",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0021844710916332,
+        "sigma": 8.371131735387908e-05
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 6,
+      "ts": "2026-12-04 14:09:15",
+      "decision": "KEEP",
+      "score": 1.0131072206424598,
+      "best_after": 1.0131072206424598,
+      "plan": "Issue the next key tile's loads before staging the current tile",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "candidate_submitted",
+      "lane_id": null,
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0021844710916332,
+        "sigma": 0.00031072292618454256
+      },
+      "skill_reads": [
+        "kernel-optimization-book/patterns/low_cu_utilization.md",
+        "kernel-optimization-book/attention/INDEX.md",
+        "kernel-optimization-book/attention/workflow.md",
+        "kernel-optimization-book/attention/attribution.md",
+        "kernel-optimization-book/attention/lds.md",
+        "kernel-optimization-book/attention/split_kv.md"
+      ]
+    },
+    {
+      "iter": 7,
+      "ts": "2026-12-04 14:44:42",
+      "decision": "KEEP",
+      "score": 1.015593986972075,
+      "best_after": 1.015593986972075,
+      "plan": "# Lane 1 plan (joint): bank the ROW_CROSS prefetch fix, price Phase A before building it, and switch to the stage-overla",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0141203278631024,
+        "sigma": 0.0005463551799761562
+      },
+      "skill_reads": []
+    },
+    {
+      "iter": 8,
+      "ts": "2026-12-04 15:32:31",
+      "decision": "NO_CHANGES",
+      "score": null,
+      "best_after": 1.015593986972075,
+      "plan": "no change kept; incumbent kernel and dispatch left as is",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "candidate_submitted",
+      "lane_id": null,
+      "direction_id": null,
+      "keep_bar": null,
+      "skill_reads": [
+        "kernel-optimization-book/attention/schedule_sync.md",
+        "kernel-optimization-book/attention/registers_occupancy.md"
+      ]
+    }
+  ],
+  "rounds": [
+    {
+      "iter": 8,
+      "ts": "2026-12-04 15:32:31",
+      "decision": "NO_CHANGES",
+      "score": null,
+      "best_after": 1.015593986972075,
+      "plan": "no change kept; incumbent kernel and dispatch left as is",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "candidate_submitted",
+      "lane_id": null,
+      "direction_id": null,
+      "keep_bar": null,
+      "skill_reads": [
+        "kernel-optimization-book/attention/schedule_sync.md",
+        "kernel-optimization-book/attention/registers_occupancy.md"
+      ],
+      "best_before": null,
+      "delta_vs_best_pct": null,
+      "turns": 50,
+      "account": "# Iteration 8 record\n\n**Outcome:** the code is unchanged from iter 7, so the empty diff was handed off. The stop hook timed the unchanged kernel nine times, scoring it between 1.0148\u00d7 and 1.0163\u00d7. The required score was about 1.0166\u20131.0171\u00d7.\n\n**Step \u22121 (recovering iteration 7):** I found no `lessons/iter_007.md`, no stash and no branch. The iter-7 diff contains only the change of ROW_CROSS to `DSV4_PREFETCH=3`.\n\n**Control:** one full suite on GPU 0 scored 1.0138\u00d7, with T240 at 43.37 \u00b5s, T120 at 27.70, T144 at 38.62, T72 at 23.00 and T48 at 18.11.\n\n**Directions attempted (all completed and reverted):**\n\n1. **F1: `deq=\"asm\"` for 64-head builds.**\n   - SNR was 53.0, 51.2 and 51.2 dB at T240, T120 and T144.\n   - It was slower on every case: T240 45.53, T120 28.51, T144 39.71, T72 23.51 and T48 18.47 \u00b5s.\n2. **First step of the two-buffer ring: 64 heads with 32-key tiles and a 4\u00d72 warp grid.**\n   - The 4\u00d72 grid at BLOCK_K=64 was correct: T240 at 53.0 dB. It was not timed.\n   - At BLOCK_K=32 the output was wrong: T240 at 0.607 dB and T48 at 2.108 dB.\n   - T240 gave the same 0.607 dB with DSV4_PREFETCH set to 0, 1 or 3.\n   - I did not find the cause. The ring itself was not built and not timed, so this direction is incomplete.\n3. **ROW_CROSS tiles per program.** The incumbent value was fastest at every case:\n   - T132: 6 \u2192 38.18 \u00b5s; 5 \u2192 40.81; 7 \u2192 40.09; 8 \u2192 42.75.\n   - T144: 6 \u2192 38.39 \u00b5s; 5 \u2192 40.92; 7 \u2192 40.35; 8 \u2192 43.07.\n   - T156: 7 \u2192 40.95 \u00b5s; 5 \u2192 41.36; 6 \u2192 41.30; 8 \u2192 44.02.\n   - T168: 7 \u2192 41.26 \u00b5s; 5 \u2192 41.59; 6 \u2192 41.62; 8 \u2192 44.14.\n4. **ROW_CROSS turned on at T180.** 8 tiles per program ran at 45.18 \u00b5s (51.16 dB) and 9 tiles at 47.45 \u00b5s, against 41.86 \u00b5s on the normal path.\n5. **`_SPLIT_PLAN` split counts at small T:**\n   - T6: incumbent 10 splits at 9.66 \u00b5s; 8 \u2192 11.31; 12 \u2192 11.16.\n   - T12: incumbent 5 at 11.09 \u00b5s; 4 \u2192 13.16; 6 \u2192 12.85.\n   - T18: incumbent 6 at 13.70 and 13.68 \u00b5s (two runs); 5 \u2192 13.60, which is within noise and was not kept; 8 \u2192 36.44.\n   - T24: incumbent 10 at 14.83 \u00b5s; 8 \u2192 16.13; 12 \u2192 28.82.\n   - T30: incumbent 4 at 16.48 \u00b5s; 5 \u2192 21.18; 3 \u2192 17.65.\n\nHELD-FIXED: BLOCK_M=64, BLOCK_K=64, num_warps=8, DSV4_PREFETCH=3, the incumbent `_SPLIT_PLAN`, `_UNIFORM_ROWS` and `_RC_MAXP=3`. For direction 5, every plan field other than the split count was held at its incumbent value.\n\nNEGATIVES: deq=asm for BM64 (T240/T120/T144/T72/T48); ROW_CROSS lengths other than 6/6/7/7 (T132/T144/T156/T168); ROW_CROSS at T180 with 8 and 9 tiles per program; split counts other than the incumbent at T6/T12/T24/T30, and 8 splits at T18; BLOCK_K=32 at 64 heads, which was incorrect (0.6 dB at T240, 2.1 dB at T48)\n\nDISPROOF: none\n\nKB: matched attention/schedule_sync.md \u00a72\nKB: matched attention/schedule_sync.md \u00a78\nKB: matched attention/schedule_sync.md \u00a710\nKB: matched attention/registers_occupancy.md \u00a75\nKB: matched attention/registers_occupancy.md \u00a78\n\nSCOPE: measured on smla_T108, smla_T12, smla_T120, smla_T132, smla_T144, smla_T156, smla_T168, smla_T18, smla_T180, smla_T192, smla_T24, smla_T240, smla_T30, smla_T36, smla_T42, smla_T48, smla_T6, smla_T60, smla_T72, smla_T84, smla_T96 | held fixed BLOCK_M=64, BLOCK_K=64, num_warps=8, DSV4_PREFETCH=3, _RC_MAXP=3`. For direction 5 | carries a measured negative | no feasibility claim\n\nOUTCOME: NO_CHANGES | session ended: candidate_submitted",
+      "validation": ""
+    },
+    {
+      "iter": 7,
+      "ts": "2026-12-04 14:44:42",
+      "decision": "KEEP",
+      "score": 1.015593986972075,
+      "best_after": 1.015593986972075,
+      "plan": "# Lane 1 plan (joint): bank the ROW_CROSS prefetch fix, price Phase A before building it, and switch to the stage-overlap ping-pong if Phase A is priced out\n\n## Decision\n\nThe session runs in this order:\n1. **Bank the fallback first.** Change `DSV4_PREFETCH` to 3 on the ROW_CROSS launch, so the session has a measured candidate early.\n2. **Price Phase A with a timing-only pre-gate.** Phase A is scaled-fp8 QK on dims 0\u2013383. V stays bf16, so Phase A adds a raw fp8 store to `_stage`, which is already the most expensive measured part of the tile body. The pre-gate checks whether that added store eats the MFMA saving.\n3. **Build Phase A only if the pre-gate passes.** If the pre-gate kills it, or Phase A fails a later gate with at least 40% of the budget left, spend the rest on an in-kernel stage-overlap ping-pong. That change targets `_stage` itself. It keeps host `BLOCK_K` at 64 and does not touch the 16-head path.\n\nPhase A and the ping-pong are never stacked in one measurement.\n\n## Evidence this rests on\n\n**Measured** (`lessons/iter_006.md` \u00a71, single driver runs at T240 / T120; control 44.46 / 28.31 \u00b5s):\n\n| Arm removed | Saving at T240 | Saving at T120 |\n|---|---|---|\n| `_stage` emptied | 14.4 \u00b5s | 6.1 \u00b5s |\n| Q\u00b7K MFMA | 6.05 \u00b5s | 3.13 \u00b5s |\n| P\u00b7V MFMA | 7.7 \u00b5s | 4.1 \u00b5s |\n| Chunk-0 Q reused, chunk-0 K reused | none | none |\n| Gather forced cache-hot | 7.3 \u00b5s | 2.6 \u00b5s |\n\nSo LDS read bytes do not limit the tile; staging and the MFMA chains do.\n\n**Read from source:**\n- `kv_smem` is single-buffered.\n- In `_dsv4_segment` (`sparse_mla.py:1952-2068`), each tile runs stage \u2192 barrier \u2192 QK/softmax/PV \u2192 barrier, and the program fits one per CU. Staging therefore never overlaps the MFMAs.\n- `PREFETCH=3` only issues the next gather early; the convert and `ds_write` stay on the critical path.\n- The ROW_CROSS launch passes `DSV4_PREFETCH=True`, which is mode 1 (`pa_decode_sparse.py:1205`). The normal BM64 launch passes 3 (`:1295`).\n- This matches iteration 6's result: T132\u2013T168 moved on\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "1",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0141203278631024,
+        "sigma": 0.0005463551799761562
+      },
+      "skill_reads": [],
+      "best_before": 1.0131072206424598,
+      "delta_vs_best_pct": 0.245,
+      "turns": null,
+      "account": "lane 1 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 6,
+      "ts": "2026-12-04 14:09:15",
+      "decision": "KEEP",
+      "score": 1.0131072206424598,
+      "best_after": 1.0131072206424598,
+      "plan": "Issue the next key tile's loads before staging the current tile",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "candidate_submitted",
+      "lane_id": null,
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0021844710916332,
+        "sigma": 0.00031072292618454256
+      },
+      "skill_reads": [
+        "kernel-optimization-book/patterns/low_cu_utilization.md",
+        "kernel-optimization-book/attention/INDEX.md",
+        "kernel-optimization-book/attention/workflow.md",
+        "kernel-optimization-book/attention/attribution.md",
+        "kernel-optimization-book/attention/lds.md",
+        "kernel-optimization-book/attention/split_kv.md"
+      ],
+      "best_before": 1.0011832878038294,
+      "delta_vs_best_pct": 1.191,
+      "turns": 46,
+      "account": "# Iteration 6 record: lane compute\n\n## 1. Per-tile ablation (completed, timing-only)\n\nThese were copies of the incumbent kernel with one component removed each, so their outputs were wrong by design. Each was a single driver run (`--bench-mode --warmup 3 --iters 20`) on GPUs 0\u20135. The control ran twice, on GPU 0 and GPU 1.\n\n| Arm | T240 (\u00b5s) | T120 (\u00b5s) |\n|---|---|---|\n| Control, two runs | 44.46 / 44.43 | 28.31 / 28.23 |\n| Q\u00b7K MFMA removed | 38.41 | 25.18 |\n| Chunk-0 Q reused for all four chunks | 44.83 | 28.04 |\n| Chunk-0 K reused for all four chunks | 44.28 | 28.09 |\n| P\u00b7V MFMA removed | 36.78 | 24.22 |\n| P `convert_layout` replaced by a constant | 43.40 | 27.67 |\n| Row-max exchange replaced by a constant | 44.37 | 29.29 |\n| `_stage` emptied (no dequant, no LDS store, gather dead-code eliminated) | 30.10 | 22.23 |\n| Gather slots forced to `k & 3` (cache-hot) | 37.19 | 25.71 |\n\nA further arm stored the raw fp8 bytes as bf16 instead of dequantizing. It hit a `CompilationError` and was not measured.\n\n## 2. Load prefetch two tiles ahead (completed, reverted)\n\nT240 51.97, T120 31.43, T144 38.57 and T72 25.63 \u00b5s. The current one-tile-ahead load measured 44.52, 28.24, 38.41 and 23.58 \u00b5s in the same session. I read the register counts from the Triton cache by compile order: 256 VGPRs with 14\u201317 spilled. That attribution to this build is an inference.\n\nHELD-FIXED: BLOCK_M=64, BLOCK_K=64, num_warps=8 (2\u00d74 warp grid), bf16 MFMA 16x16x32, DEFER_L on, the incumbent `_SPLIT_PLAN`/`_ROW_CROSS`/`_UNIFORM_ROWS`, fold `selfreset`, BLOCK_M=32 programs kept prefetch mode 1.\n\n## 3. Next tile's loads issued before staging the current tile (submitted)\n\nThis is `DSV4_PREFETCH=3` for BLOCK_M=64.\n- **Speed:** T240 43.16, T120 27.64, T144 38.27, T72 22.93 \u00b5s.\n- **Full suite (one run, GPU 0 against the incumbent on GPU 1):** 1.0126 against the incumbent's 0.9993.\n- **By case:** T36\u2013T120 and T180\u2013T240 were 1.6\u20132.9% faster; T132\u2013T168 were within \u00b10.2%.\n- **Build:** 248\u2013254 VGPRs, 0 spills.\n- **Correctness:** all 21 cases passed, worst SNR 51.15 dB. T72, T144 and T240 were bitwise-identical across two runs.\n\nNEGATIVES: prefetch two tiles ahead (T240, T120, T144, T72). The timing-only probe arms \"reuse chunk-0 Q\" (T240 44.83 \u00b5s) and \"row-max exchange replaced by a constant\" (T120 29.29 \u00b5s) also read slower than the control.\n\nDISPROOF: none\n\nKB: matched attention/INDEX.md \"Route by shape\"\nKB: matched attention/workflow.md Step 4\nKB: matched attention/workflow.md \"Usually dead\"\nKB: matched attention/attribution.md \u00a75\nKB: matched attention/attribution.md \u00a76\n\nSCOPE: measured on smla_T108, smla_T12, smla_T120, smla_T132, smla_T144, smla_T156, smla_T168, smla_T18, smla_T180, smla_T192, smla_T24, smla_T240, smla_T30, smla_T36, smla_T42, smla_T48, smla_T6, smla_T60, smla_T72, smla_T84, smla_T96 | held fixed BLOCK_M=64, BLOCK_K=64, num_warps=8 (2\u00d74 warp grid) | carries a measured negative | no feasibility claim\n\nOUTCOME: KEEP | mean case speedup 1.013107x vs best 1.013107x | wall 0.0265 ms vs best 0.0265 ms | snr 51.2 dB | session ended: candidate_submitted",
+      "validation": ""
+    },
+    {
+      "iter": 5,
+      "ts": "2026-12-04 13:50:27",
+      "decision": "REVERT_PERF",
+      "score": 0.9999452708799444,
+      "best_after": 1.0011832878038294,
+      "plan": "# Lane plan (iteration 5): cross-program partial exchange \u2014 fold share, partial-store epilogue and `_rc_merge` (joint lane)\n\n## What changed after the critic review\n\n1. **New Step \u22121 recovers iteration 4's results before anything is built.** I confirmed the critic's point from `candidates/index.jsonl` line 3. Iteration 4's submitted candidate came from this lane's ground. Its plan was a batched `_rc_merge`, a stamp build, R2 pre-issue and R3 deferred ticket, plus an F1 `.cv` poll. It scored a mean of 1.00174 against 1.00118 (+0.055%) and was REVERT_PERF. Neither `lessons/iter_004.md` nor `orchestration/iter_004/lane_algorithm/measurements.md` exists, so nobody knows which steps were in that candidate or what they did per case. `run_state.json` shows `phase: stalled_explore`, `search_mode: DIVERSIFY`, `NO_IMPROVEMENT_STALL` and 3 unresolved stall iterations.\n2. **2b is cut to a protocol-free substitution.**\n   - The designated merger and the `_rc_merge` batching are removed. Iterations 1 and 4 planned them, and iteration 4 submitted the batching, which landed level.\n   - What remains: the existing last arriver takes its own piece's tile from registers instead of re-reading it.\n   - It runs only if R0 prices the merge at \u2265 1 \u00b5s and Step \u22121 does not show the substitution was already tried.\n3. **Step 3 (`.cg` share loads behind an XCC-ID guard) is removed from this round.**\n   - The `.cg` probe already failed the graph guard (report \u00a73.4).\n   - A driver pass cannot prove the guard is safe.\n   - It could not fit in the session after the joint step anyway.\n4. **Step 1's `FOLD_BATCH` comment states the real intent.** The batch is for one program per CU; it is keyed on split counts only as a stand-in. A coordination rule is added: lane 1 does not re-race BM16 split counts this round.\n5. **The `metadata.shared` gate is measured against this lane's own incumbent (404441a)**, not against lane 1's build, because lane 1 is expected to change LDS.\n\nThe own-slice step (2a) stays a\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0021844710916332,
+        "sigma": 8.371131735387908e-05
+      },
+      "skill_reads": [],
+      "best_before": 1.0011832878038294,
+      "delta_vs_best_pct": -0.124,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 4,
+      "ts": "2026-12-04 13:02:25",
+      "decision": "REVERT_PERF",
+      "score": 1.0017360257149364,
+      "best_after": 1.0011832878038294,
+      "plan": "# Plan for the publish / count-in / merge lane (iteration 4)\n\nThis lane covers `_rc_merge`, the ROW_CROSS piece loop's order from piece A's stores to piece B's start, the split-KV fold (`_fold_merge`, `_fold_merge_share`, the FOLD_NU poll) and a stamp build used only for measurement. The main targets are T132\u2013T168. The fold cases T6\u2013T48 come in mainly through the stamp measurements.\n\n## 0. What the evidence settles before any edit\n\nThese come from reading the source and the patch. None of it was measured by me.\n\n- **`_rc_merge` has never been batched.**\n  - In the canonical commit (`sparse_mla.py:2513-2611`) it still runs `BLOCK_M // FOLD_HC` head chunks one after another. The launch passes `FOLD_HC = 16`, so that is 4 chunks.\n  - Each chunk loads m for every piece and takes the max. It then loads m again, plus l and the tile, does the math, and stores its output rows.\n  - The only change iteration 1 kept is the `_fold_merge_share` batch (the c6cbc1b\u2192404441a patch). Iteration 1's plan named the `_rc_merge` batch as the change that \"always lands\", but it is not in the tree. Whether it was tried and lost is unknown. Step 0 finds out.\n- **Why the serial chunks probably cost round trips** (my inference; check it in the KB card `hardware/gfx950/memory_and_sync.md` \u00a71): on gfx9 `vmcnt` counts stores as well as loads, in order. So chunk *k+1*'s loads cannot be waited on without also waiting for chunk *k*'s output store. The likely tail is up to 4 \u00d7 (m round trip, then m/l/tile round trip) plus the store acknowledgements.\n- **The merge is on the critical path in almost every T132\u2013T168 program.**\n  - With L = 6\u20137 and 10 tiles per row, a program's sub 0 is the tail piece of row r, and its sub 1 is piece 0 of row r+1.\n  - Piece 0 finishes at the end of its program, so it is usually the last to arrive. It runs the merge as the program's very last act.\n  - KB `attention/split_kv.md` \u00a73 (E10) prices one dependent merge round trip at about 1 \u00b5s in a comparable Triton reduce.\n- **T\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0021844710916332,
+        "sigma": 0.00014981324566775453
+      },
+      "skill_reads": [],
+      "best_before": 1.0011832878038294,
+      "delta_vs_best_pct": 0.055,
+      "turns": null,
+      "account": "lane 3 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 3,
+      "ts": "2026-12-04 12:26:07",
+      "decision": "NO_CHANGES",
+      "score": null,
+      "best_after": 1.0011832878038294,
+      "plan": "No change kept; incumbent kernel and dispatch table left unchanged.",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "block_budget_exhausted",
+      "lane_id": null,
+      "direction_id": null,
+      "keep_bar": null,
+      "skill_reads": [
+        "kernel-optimization-book/attention/INDEX.md",
+        "kernel-optimization-book/attention/workflow.md",
+        "kernel-optimization-book/attention/softmax.md"
+      ],
+      "best_before": null,
+      "delta_vs_best_pct": null,
+      "turns": 60,
+      "account": "# Iteration 3 record (lane 1, joint compute lane): incomplete, cut off\n\nThis session did not end by choice. It was cut off with `block_budget_exhausted` after ten rejected stop attempts. The tree was left identical to the incumbent (404441a), so the submitted diff is empty. When it was cut off, I had just finished a read-only check of the KV-gather cache hint, which I never measured. I had built nothing from the plan's fp8-QK, F2, G0a, G0a2 or G0b steps or its V0 barrier check. The plan's ISA barrier table was not produced.\n\n## How measurements were taken\n\n- Each number is a single run: driver `--bench-mode --warmup 3 --iters 20 --shape CASE_ID=\u2026` on GPU 1. There were no alternated pairs.\n- Incumbent figures come from one full-suite run on unchanged files, in \u00b5s:\n\n| T6 | T12 | T18 | T24 | T30 | T36 | T48 | T60 | T72 | T84 | T96 | T108 | T120 | T144 | T180 | T192 | T240 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| 9.62 | 11.09 | 13.62 | 14.87 | 16.41 | 17.65 | 18.29 | 21.02 | 23.62 | 24.56 | 27.37 | 28.01 | 28.26 | 38.43 | 43.02 | 43.33 | 44.52 |\n\n- The hook's own readings of the unchanged incumbent ranged from 0.99997\u00d7 to 1.0015\u00d7.\n\n## Directions attempted (all completed and reverted unless noted)\n\n1. **G0c ablation: drop the accumulator rescale `acc*alpha_pv`.** Timing only; the output is wrong. T240 41.77, T120 27.12, T48 17.83, T144 37.73 \u00b5s.\n\n2. **Lazy accumulator rescale, threshold 8 log2.** The decision was a separate cross-warp `gl.max` over `m_block > m_i + TH`. T240 46.82, T120 29.63, T48 18.84, T144 39.28 \u00b5s.\n\n3. **Lazy rescale with the flags fused into the row-max exchange.**\n   - With `red_smem` sized `[3*BM, NW]`, the build hit an assertion: \"shape must be a postive power of 2\".\n   - With `[4*BM, NW]`: T240 46.01, T120 29.32, T48 18.68, T144 38.84 \u00b5s.\n   - That build used 248 VGPRs and 13 `s_barrier`. In the ISA, `s_and_b64` rose from 36 to 46 and `s_or_b64` from 10 to 18, compared with the variant in item 5.\n\n4. **Same as item 3, with the rescale branch moved after the V reads and the P pack.** T240 46.20, T120 29.34, T48 18.80 \u00b5s.\n\n5. **Same as item 3, with the branch body removed.** Timing only; the output is wrong. T240 42.87, T120 28.31 \u00b5s.\n\n6. **Same as item 3, with threshold 64.** T240 46.18, T120 29.35 \u00b5s.\n\n7. **Same as item 3, with the decision moved to an SGPR.** This used inline asm `v_readfirstlane_b32` with an `=s` output.\n   - The first version took `readfirstlane` before the final reduction, which was wrong: T240 46.35 \u00b5s.\n   - The corrected version reduced first, then applied `readfirstlane`: T240 46.66 \u00b5s.\n   - I did not check the ISA for `s_cbranch_scc`.\n\n8. **New `_ROW_CROSS` rows `180:8`, `192:8`, `240:10`.** T180 45.45, T192 45.46, T240 46.21 \u00b5s.\n\n9. **Split-count changes at T6, T12 and T60\u2013T84.**\n   - T6 (10 \u2192 8 / 12 / 16 splits): 11.11 / 11.00 / 12.40 \u00b5s.\n   - T12 (5 \u2192 4 / 6 / 8 splits): 13.30 / 12.96 / 13.14 \u00b5s.\n   - T60 (4 \u2192 5 / 3 splits): 33.90 / 23.48 \u00b5s.\n   - T72 (3 \u2192 4 splits): 35.69 \u00b5s.\n   - T84 (3 \u2192 4 splits): 36.56 \u00b5s.\n\n10. **Long-last flip on, at 2 splits.** T96 27.51, T108 28.35, T120 28.45 \u00b5s.\n\n11. **XCD remap and heads-per-program changes at T18\u2013T36.**\n    - T24 with xcd remap on: 14.96 \u00b5s.\n    - T36 with xcd remap on: 18.18 \u00b5s.\n    - T30 at 5 splits and 64 heads: 17.76 \u00b5s.\n    - T18 at 10 splits and 64 heads: 16.00 \u00b5s.\n\n12. **T60 and T240 added to `_UNIFORM_ROWS`.** T60 21.19, T240 45.46 \u00b5s.\n\n13. **Gather cache hint.** Source read only. `packed_fp8` already sets `GATHER_CACHE=\"\"`. I made no edit and took no measurement; I was in this direction when the session was cut off.\n\n## Held-fixed values\n\nHELD-FIXED (items 2\u20137): incumbent `_SPLIT_PLAN`, `_ROW_CROSS` and `_UNIFORM_ROWS`; BLOCK_M=64, BLOCK_K=64, num_warps=8 as a 2\u00d74 warp grid, DEFER_L on, bf16 QK and PV MFMA 16x16x32. Threshold 8, except threshold 64 in item 6.\n\nHELD-FIXED (items 8\u201312): incumbent kernel source. In each run every other tuple field kept its incumbent value, and the fold mode was `selfreset`.\n\nNEGATIVES: lazy rescale in every form (items 2, 3, 4, 6, 7); `_ROW_CROSS` 180:8, 192:8 and 240:10; T6 splits 8/12/16; T12 splits 4/6/8; T60 splits 3/5; T72 and T84 splits 4; long-last flip at T96, T108 and T120; T24 and T36 xcd remap; T18 and T30 at 64 heads; `_UNIFORM_ROWS` +60 and +240.\n\nDISPROOF: disproved \u2014 `measurements.md` claims gluon exposes no scalar uniform branch. Reach class (b), inline asm, applies. The `=s` `v_readfirstlane` inline asm in item 7 compiled and ran. That the branch is actually uniform in the ISA was not checked; grepping the T240 `.amdgcn` for `s_cbranch_scc` would check it.\n\nDISPROOF: untested \u2014 the claim that the gather already uses the cached path, leaving no room on that knob. The check would be to grep the T240 `.amdgcn` for cache bits (`sc0`, `sc1`, `nt`) on `buffer_load_dwordx4`. Reach class (c) is the one involved: `GATHER_CACHE` is a constexpr set in `pa_decode_sparse.py`, which is an editable file. Classes (a), (b) and (d) are not relevant to it.\n\nKB: matched attention/INDEX.md \"Route by shape\" (decode with few query rows per head)\nKB: matched attention/workflow.md Step 4 (price the stall pool before scheduling) and \"Usually dead\"\nKB: matched attention/softmax.md \u00a76.3 (lazy rescale, wave-uniform branch, E38 if-conversion)\nKB: matched attention/softmax.md \u00a76.1 (\u2212inf guards)\n\nSCOPE: measured on smla_T108, smla_T12, smla_T120, smla_T132, smla_T144, smla_T156, smla_T168, smla_T18, smla_T180, smla_T192, smla_T24, smla_T240, smla_T30, smla_T36, smla_T42, smla_T48, smla_T6, smla_T60, smla_T72, smla_T84, smla_T96 | held fixed (not recorded) | carries a measured negative | feasibility claim disproved by `measurements.md` claims gluon exposes no scalar uniform branch. Reach class (b), inline asm, applies. The `=s` `v_readf ...\n\nOUTCOME: NO_CHANGES | session ended: block_budget_exhausted",
+      "validation": ""
+    },
+    {
+      "iter": 2,
+      "ts": "2026-12-04 11:14:30",
+      "decision": "REVERT_PERF",
+      "score": 1.0003726236613169,
+      "best_after": 1.0011832878038294,
+      "plan": "# Lane 3 plan (iteration 2): small-T split fold and fixed path, T6\u2013T48\n\nThis plan supersedes the draft. Changes made after the critic review:\n\n1. Step 0 now starts by reading iteration 1's outcomes. Stamp tables that already exist are reused, not rebuilt.\n2. This lane now also owns the start-up (prologue) order of the small-T fixed path: the `_dsv4_segment` prologue and the order in which Q is staged outside ROW_CROSS. It is a branch, taken when the stamps qualify it. Seam rules with lane 1 are in \u00a72.\n3. The lane's recorded `fallback` field is replaced (\u00a71). It no longer names the per-call zeroed counter, which \u00a70 rejects.\n\n## 0. What is fact, what is argued, and what changes from the draft\n\n### Facts from the source and run state\n\n**What iteration 1 kept.** The only kept change is the `_fold_merge_share` batch, used when `FOLD_SPLITS \u2265 4` (deltas patch). Its own comment records a race result: faster at 5 splits, slower at 2 and 3. Every case of mine runs 4\u201310 splits, so all of them already take the batched path. The mean moved +0.12%.\n- **Implication:** batching the merge loads on the split path is spent. It is not a lever this round.\n\n**Today's fold chain** (`sparse_mla.py:2400-2449`). All of T6\u2013T48 take the distributed fold (`FOLD_NU > 0`, `pa_decode_sparse.py:1116-1120`). After its partial `.wt` store, each program runs:\n1. `vmcnt(0)`, then a barrier.\n2. A gpu-scope `atomic_add` ticket.\n3. A poll that does an RMW `atomic_add(cnt, 0)` on every iteration, bounded by `FOLD_POLL` = 4096.\n4. The batched share merge.\n5. The output store.\n\nThe bf16 partial already goes out as 16 B contiguous stores (`:3510-3527`, KB `split_kv.md` \u00a76 E44).\n\n**Today's prologue order**, non-ROW_CROSS path (`:3240-3306`, then `_dsv4_segment:1910-1950`):\n1. The first tile's slot ids are issued (`PRE_IDS`).\n2. Q's `buffer_load` is issued.\n3. Q is stored to LDS (BM64) or `convert_layout`'d (BM16). Either way the program waits for Q to land.\n4. `_segment` starts, and only then issues the first\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "3",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.0021844710916332,
+        "sigma": 0.0003030361516935701
+      },
+      "skill_reads": [],
+      "best_before": 1.0011832878038294,
+      "delta_vs_best_pct": -0.081,
+      "turns": null,
+      "account": "lane 3 of a fan-out round",
+      "validation": ""
+    },
+    {
+      "iter": 1,
+      "ts": "2026-12-04 10:35:17",
+      "decision": "KEEP",
+      "score": 1.0011832878038294,
+      "best_after": 1.0011832878038294,
+      "plan": "# Lane 2 plan: the fixed path after the tile walk (fold, merges, ROW_CROSS crossing)\n\nThis lane covers the merge helpers `_rc_merge` and `_fold_merge_share`, the fold epilogue sequence (`sparse_mla.py:2361-2366`), and the ROW_CROSS sub-loop sequence (`:2908-3045`). The main targets are T132\u2013T168. The split cases T6\u2013T120 gain only if the Step 0 measurements show their merge path is exposed.\n\n## Changes after the critic review\n\n- **Step 0 now times the fixed path.** It adds an `s_memtime`/`s_memrealtime`-stamped measurement build for T144, T24 and T48. Before, it only counted ISA waits. The stamps decide whether R1 on the split path is worth doing and how much of the ~8 \u00b5s crossing cost R2 and R3 can actually remove.\n- **R3 runs last, and only if stamps justify it.** It needs R1 and R2 settled first, plus a re-stamp showing the merger's tail is still exposed. The time box stays.\n- **New rule for the code both lanes edit.** This lane decides the order of the ROW_CROSS Q block (`:2949-2967`). Lane 1 later swaps in `_stage_q` as a single call on top. VGPRs on the ROW_CROSS build (254 today) are checked after every step.\n- **Precondition added.** The KEEP gate must accept edits under `engine/aiter/...`.\n- **Coverage gap recorded.** The T6\u2013T48 fixed path is not covered this round; it is handed to the next round with the stamp data.\n\n## Precondition (before any edit)\n\n1. **Confirm the KEEP gate accepts edits to `engine/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py`.** `context.editable_sources` lists only `sparse_mla_decode.py`, but the operator contract allows the three kernel files. Every change in this lane is in `sparse_mla.py`. If the gate rejects them, stop and report the blocker; there is nothing in the entry file this lane could land instead.\n2. **Read the KB pages yourself and record the notes** (see the last section): `attention/split_kv.md` \u00a72\u2013\u00a73, `gemm/wait_free_fold.md` (How to write, Counter-signals, Cost and risk), and `triton/SKILL.md` rules\n\u2026",
+      "model": "Claude-Opus-5.5[1m]",
+      "session_end_reason": "",
+      "lane_id": "2",
+      "direction_id": null,
+      "keep_bar": {
+        "mode": "unpaired",
+        "required": 1.001,
+        "sigma": 0.00027014255559236147
+      },
+      "skill_reads": [],
+      "best_before": 1.0,
+      "delta_vs_best_pct": 0.118,
+      "turns": null,
+      "account": "lane 2 of a fan-out round",
+      "validation": ""
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "smla_T6",
+      "anchor_ms": 0.009717,
+      "best_ms": 0.009855,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T12",
+      "anchor_ms": 0.011218,
+      "best_ms": 0.01107,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T18",
+      "anchor_ms": 0.013448,
+      "best_ms": 0.013618,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T24",
+      "anchor_ms": 0.014893,
+      "best_ms": 0.014785,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T30",
+      "anchor_ms": 0.016482,
+      "best_ms": 0.016434,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T36",
+      "anchor_ms": 0.017726,
+      "best_ms": 0.017382,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T42",
+      "anchor_ms": 0.018614,
+      "best_ms": 0.018102,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T48",
+      "anchor_ms": 0.01857,
+      "best_ms": 0.018057,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T60",
+      "anchor_ms": 0.020985,
+      "best_ms": 0.020575,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T72",
+      "anchor_ms": 0.02365,
+      "best_ms": 0.022988,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T84",
+      "anchor_ms": 0.02452,
+      "best_ms": 0.023828,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T96",
+      "anchor_ms": 0.02725,
+      "best_ms": 0.026776,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T108",
+      "anchor_ms": 0.028011,
+      "best_ms": 0.027425,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T120",
+      "anchor_ms": 0.028267,
+      "best_ms": 0.027637,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T132",
+      "anchor_ms": 0.038015,
+      "best_ms": 0.037908,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T144",
+      "anchor_ms": 0.038172,
+      "best_ms": 0.038576,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T156",
+      "anchor_ms": 0.04192,
+      "best_ms": 0.040905,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T168",
+      "anchor_ms": 0.042321,
+      "best_ms": 0.041282,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T180",
+      "anchor_ms": 0.042999,
+      "best_ms": 0.041843,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T192",
+      "anchor_ms": 0.04324,
+      "best_ms": 0.042052,
+      "unscored": false
+    },
+    {
+      "case_id": "smla_T240",
+      "anchor_ms": 0.044483,
+      "best_ms": 0.043271,
+      "unscored": false
+    }
+  ],
+  "usage": {
+    "input_tokens": 3172,
+    "output_tokens": 2275312,
+    "cache_creation_input_tokens": 13925401,
+    "cache_read_input_tokens": 132026702,
+    "total_cost_usd": 196.775966,
+    "calls": 107,
+    "cost_available": true,
+    "cost_source": "provider",
+    "updated_at": "2026-12-04T15:32:51.363918"
+  },
+  "supervisor": "",
+  "events": [
+    {
+      "type": "session_started",
+      "iter": 0,
+      "ts": "2026-12-04 09:40:07",
+      "detail": ""
+    },
+    {
+      "type": "analysis_result",
+      "iter": 0,
+      "ts": "2026-12-04 10:05:12",
+      "detail": "analysis_commit=c6cbc1be389bd5ac59d8068b5433bcad64e75782, artifact_path=/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/runs/dsv41_sparse_mla_decode/engine/forge_experiments/analysis/c6cbc1be389bd5ac59d8068b5433bcad64e75782/generation-001, attempt=1, available_tier=profiled, checkpoint_level=published"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 1,
+      "ts": "2026-12-04 10:05:12",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 2,
+      "ts": "2026-12-04 10:35:17",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 3,
+      "ts": "2026-12-04 11:14:30",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 4,
+      "ts": "2026-12-04 12:26:44",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['CANONICAL_GAIN_AVAILABLE'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "analysis_result",
+      "iter": 5,
+      "ts": "2026-12-04 13:21:13",
+      "detail": "analysis_commit=404441a82e253716dd05b1a7f89fd410dbf05259, artifact_path=/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/runs/dsv41_sparse_mla_decode/engine/forge_experiments/analysis/404441a82e253716dd05b1a7f89fd410dbf05259/generation-001, attempt=1, available_tier=profiled, checkpoint_level=published"
+    },
+    {
+      "type": "supervisor_ruling",
+      "iter": 5,
+      "ts": "2026-12-04 13:22:43",
+      "detail": "interaction_path=forge_experiments/supervisor/intervention_iter_005.md, reason=no other relay profile is available, ruling_len=9685, ruling_path=forge_experiments/supervisor/latest.md"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 5,
+      "ts": "2026-12-04 13:22:43",
+      "detail": "mode=DIVERSIFY, mode_changed=True, objective_kind=DISCOVER_NEW_MECHANISM, reason_codes=['NO_IMPROVEMENT_STALL'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 6,
+      "ts": "2026-12-04 13:50:27",
+      "detail": "mode=DIVERSIFY, mode_changed=False, objective_kind=DISCOVER_NEW_MECHANISM, reason_codes=['NO_IMPROVEMENT_STALL'], residence_iterations_remaining=0, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 7,
+      "ts": "2026-12-04 14:09:36",
+      "detail": "mode=EXPLOIT, mode_changed=True, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['DIVERSIFY_PLAN_CREATED'], residence_iterations_remaining=2, window_gain_unavailable=short_window"
+    },
+    {
+      "type": "search_policy_decision",
+      "iter": 8,
+      "ts": "2026-12-04 14:44:42",
+      "detail": "mode=EXPLOIT, mode_changed=False, objective_kind=IMMEDIATE_CANONICAL_GAIN, reason_codes=['MODE_RESIDENCE'], residence_iterations_remaining=1, window_gain_unavailable=short_window"
+    }
+  ],
+  "inbox": {
+    "pending": [],
+    "active": []
+  },
+  "directions": {},
+  "noise_floor": {},
+  "ablation": {},
+  "finalize": {}
+}

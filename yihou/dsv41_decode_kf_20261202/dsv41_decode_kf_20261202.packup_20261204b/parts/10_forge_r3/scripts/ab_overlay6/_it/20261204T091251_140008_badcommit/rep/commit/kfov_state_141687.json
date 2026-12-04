@@ -1,0 +1,34 @@
+{
+"pid": 141687,
+"ppid": 140008,
+"time": 1796375594.5741847,
+"argv": [
+"/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/_it/20261204T091251_140008_badcommit/driver.py",
+"commit"
+],
+"flags": {
+"isolated": 0,
+"no_site": 0,
+"ignore_environment": 0,
+"no_user_site": 0,
+"safe_path": false
+},
+"sitecustomize": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/sitecustomize.py",
+"ops": [
+"smla"
+],
+"done": [],
+"ready": [],
+"patched": [],
+"entries": [],
+"hits": {},
+"site_modules_imported": [],
+"sglang_imported": false,
+"env": {
+"KFOV_ROOT": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/_it/20261204T091251_140008_badcommit/root",
+"KFOV_TOPK_SO": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/_it/20261204T091251_140008_badcommit/fake_topk.so",
+"KFOV_REPORT": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/_it/20261204T091251_140008_badcommit/rep/commit",
+"KFOV_OPS": "smla",
+"FLYDSL_RUNTIME_CACHE_DIR": "/cache/flydsl_kfov5"
+}
+}

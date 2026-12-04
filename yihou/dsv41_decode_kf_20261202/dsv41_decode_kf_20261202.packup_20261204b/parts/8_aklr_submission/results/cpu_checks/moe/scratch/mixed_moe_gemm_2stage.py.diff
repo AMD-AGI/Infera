@@ -1,0 +1,55 @@
+--- /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/kit/stage/engine_dsv41_moe_experts_decode/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py	2026-12-01 09:12:47.000000000 +0000
++++ /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay5/root_r2/src/dsv41_moe_experts_decode/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py	2026-12-04 02:23:59.373255900 +0000
+@@ -18,6 +18,14 @@
+     validate_moe_dtypes,
+ )
+ 
++# Stage-1 grid.x is padded to a multiple of the 8 XCDs (same-expert M-blocks of one
++# N-column share an XCD) only from this many tokens on, per tile_m: below it most
++# experts own one M-block, so there is no reuse to gain and the padding columns are
++# dead slots. Raced under graph replay on the DSv4.1 EP4 decode buckets.
++# t32 threshold: R168 pads (with the per-block w1 policy, -2.2 us); R144/R120 lost ~4-5 us padded.
++_STAGE1_PAD_MIN_TOKENS = {32: 168, 64: 576}
++
++
+ __all__ = [
+     "GateMode",
+     "compile_mixed_moe_gemm1",
+@@ -57,7 +65,27 @@
+     v2_output_layout: bool = False,
+ ):
+     """Compile an ordinary stage1 MoE kernel."""
++    # DSv4.1-Flash EP4 routed experts, small-row variants (t32, 3 waves/EU): the
++    # host passes A scales row-major by token (per_1x32 quant, no sorted-scale
++    # scatter); fused_moe.py's _dsv41_stage1_a_scale_by_token keys the same
++    # variants.  Keyed on w3 so the tile-32 w4 rows keep sorted scales; the
++    # host routes buckets 32/128/256/512 to w3 rows.  The tile-64 rows (both
++    # widths) read by-token scales too.  The common builder stages the
++    # by-token scales in LDS once per workgroup.
++    a_scale_by_token = (
++        model_dim == 5120
++        and inter_dim == 2304
++        and experts == 96
++        and topk == 6
++        and a_dtype == "fp8"
++        and b_dtype == "fp4"
++        and GateMode(gate_mode) == GateMode.INTERLEAVE
++        and not a_scale_one
++        and ((tile_m == 32 and waves_per_eu == 3) or tile_m == 64)
++        and k_batch == 1
++    )
+     return compile_mixed_moe_gemm1_common(
++        a_scale_by_token=a_scale_by_token,
+         model_dim=model_dim,
+         inter_dim=inter_dim,
+         experts=experts,
+@@ -84,6 +112,9 @@
+         xcd_swizzle=xcd_swizzle,
+         k_wave=k_wave,
+         v2_output_layout=v2_output_layout,
++        pad_gx_xcd=True,
++        pad_min_tokens=_STAGE1_PAD_MIN_TOKENS.get(tile_m, 0),
++        clamp_gy_local=True,
+     )
+ 
+ 

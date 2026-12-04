@@ -1,0 +1,520 @@
+{
+ "status": "open",
+ "evidence": "tool3 15-point grid + tool2 5-point run completed on 2026-12-02 with real weights at the D topology; graph counters == iterations at every tool3 point; direct comparison with the real PD D log at one batch bin (B32: -3.8 % at L128k, -1.6 % at L300k) and indirect at B~37 (busy +1.4 % vs calibrated e2e profile); B~12 not run; no same-node repeat pair",
+ "transferability": [
+  "specific: DeepSeek-V4.1-Flash, SGLang 5d521f0d2a",
+  "arch:DSA",
+  "arch:SWA-hybrid-KV",
+  "arch:DSPARK/MTP",
+  "agnostic: port-and-calibrate method"
+ ],
+ "image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201@sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d",
+ "sglang": "5d521f0d2a",
+ "aiter": "581579ab",
+ "kit": "infera 626535bab dev/yihou/dsv41 yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/1_measure",
+ "runs": [
+  {
+   "tool": "tool3",
+   "point": "t3g_b16_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 16,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 25.76,
+   "tpot_ms": 7.22,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b16_l300k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=307200, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 16,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 26.12,
+   "tpot_ms": 7.32,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b16_l32k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=32768, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 16,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 25.54,
+   "tpot_ms": 7.15,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b24_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 24,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 31.42,
+   "tpot_ms": 8.8,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b24_l300k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=307200, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 24,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 31.89,
+   "tpot_ms": 8.93,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b24_l32k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=32768, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 24,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 31.1,
+   "tpot_ms": 8.71,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b32_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 32,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 33.33,
+   "tpot_ms": 9.34,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b32_l300k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=307200, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 32,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 34.06,
+   "tpot_ms": 9.54,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b32_l32k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=32768, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 32,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 32.95,
+   "tpot_ms": 9.23,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b40_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 40,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 37.19,
+   "tpot_ms": 10.42,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b40_l300k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=307200, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 40,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 37.93,
+   "tpot_ms": 10.63,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b40_l32k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=32768, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 40,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 36.84,
+   "tpot_ms": 10.32,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b8_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 8,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 21.19,
+   "tpot_ms": 5.94,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b8_l300k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=307200, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 8,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 21.39,
+   "tpot_ms": 5.99,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b8_l32k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=32768, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 8,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 21.14,
+   "tpot_ms": 5.92,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3p_b32_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 32,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 34.96,
+   "tpot_ms": 9.8,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": []
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "host busy compiling during run"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3s4_b8_l8k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=8192, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 8,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 18.07,
+   "tpot_ms": 4.93,
+   "realized_accept": 3.6667,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": []
+   },
+   "gate": {
+    "graph_target": 18,
+    "graph_draft": 18,
+    "verify_iterations": 18,
+    "pass": true
+   },
+   "note": "smoke"
+  },
+  {
+   "tool": "tool2",
+   "point": "t2m4_l4k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, ISL 4096, balanced routing",
+   "batch_per_rank": 8,
+   "metric": "graph forward ms per DSPARK step (sum of forwards), rank max",
+   "value": 22.416,
+   "rollup_ms": 22.084,
+   "gate": {
+    "rollup_over_forward": 0.985
+   },
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "tool2",
+   "point": "t2m4_l4k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, ISL 4096, balanced routing",
+   "batch_per_rank": 16,
+   "metric": "graph forward ms per DSPARK step (sum of forwards), rank max",
+   "value": 25.276,
+   "rollup_ms": 25.068,
+   "gate": {
+    "rollup_over_forward": 0.992
+   },
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "tool2",
+   "point": "t2m4_l4k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, ISL 4096, balanced routing",
+   "batch_per_rank": 24,
+   "metric": "graph forward ms per DSPARK step (sum of forwards), rank max",
+   "value": 30.048,
+   "rollup_ms": 29.85,
+   "gate": {
+    "rollup_over_forward": 0.993
+   },
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "tool2",
+   "point": "t2m4_l4k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, ISL 4096, balanced routing",
+   "batch_per_rank": 32,
+   "metric": "graph forward ms per DSPARK step (sum of forwards), rank max",
+   "value": 31.229,
+   "rollup_ms": 30.916,
+   "gate": {
+    "rollup_over_forward": 0.99
+   },
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "tool2",
+   "point": "t2m4_l4k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, ISL 4096, balanced routing",
+   "batch_per_rank": 40,
+   "metric": "graph forward ms per DSPARK step (sum of forwards), rank max",
+   "value": 34.362,
+   "rollup_ms": 34.207,
+   "gate": {
+    "rollup_over_forward": 0.995
+   },
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "server",
+   "point": "e2e v200mp D log running 21-40",
+   "metric": "D step ms p50 (running*accept/gen_tput)",
+   "value": 34.63,
+   "running_mean": 31.8,
+   "ctx_per_req_p50_k": 194.9,
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "server",
+   "point": "e2e v200mp D log running 1-20",
+   "metric": "D step ms p50",
+   "value": 23.63,
+   "running_mean": 11.9,
+   "ctx_per_req_p50_k": 160.3,
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "server",
+   "point": "e2e v200c2 calibrated profile bs 36-38",
+   "metric": "GPU ms per iteration VERIFY+DRAFT (profiler loaded)",
+   "value": 36.14,
+   "simulated_accept": 3.51
+  }
+ ],
+ "gaps": [
+  "Generator of results/t3_grid_steptime.md (headline step ms p50) was not saved; items/codes/regen/step_table.py is a 2026-12-04 reconstruction: 13/17 rows exact, 4 rows differ by 0.01 ms (t3s4_b8_l8k, t3g_b32_l32k mean, t3g_b8_l128k, t3p_b32_l128k mean); calibration rows exact.",
+  "items/command assembled from the kit steps, never run as one script.",
+  "Calibration bar (>= 3 batch sizes within ~5 %) not met: direct at B32 only, indirect at B~37; no same-node repeat pair (noise floor unmeasured).",
+  "Reference e2e launch chain depends on scripts / allocator / caches on the original cluster NFS not shipped here.",
+  "Copied scripts and notes are desensitized edits (not byte-identical to commit 626535bab; quoted md5/sha256 refer to originals; not re-run after edit); patches/*.diff, s3.log and *_yihou file names keep original owner literals.",
+  "Host driver / firmware / NIC / CPU not captured."
+ ],
+ "desensitized": "2026-12-04: paths -> README Environment variables, hosts -> node A/B, clusters -> cluster A/B, scheduler -> LOGIN_HOST/REMOTE_SH/NODE_EXEC, job id -> <job>, teammate -> role + PROFILER_FORK_URL, guards -> OWNER_TAG (default yihou)"
+}

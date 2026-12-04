@@ -1,0 +1,1076 @@
+{
+  "head_sha": "091875f2026f897aa2c42b3fa6d626a839878266",
+  "base_sha": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+  "platform": {
+    "arch": "gfx950",
+    "hardware": "MI355X",
+    "n_visible_devices": 4,
+    "rocm_version": "7.15.26333",
+    "torch_version": "2.11.0+rocm10.0.0",
+    "triton_version": "3.8.0",
+    "flydsl_version": "0.5.0"
+  },
+  "schema_paths": [
+    "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json"
+  ],
+  "bench_paths": [
+    "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json"
+  ],
+  "validators": [
+    {
+      "name": "audit",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 0.5738983959890902
+    },
+    {
+      "name": "bench",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 77.68879918800667,
+      "records": [
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.08174050000000001,
+              0.0944654,
+              0.1019847
+            ],
+            "opponent_ms": [
+              0.093929,
+              0.10608915,
+              0.11372940000000001
+            ],
+            "ratio": 1.1290143068272285,
+            "speedup": 1.129
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 48
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.1470267,
+              0.1679983,
+              0.1669929
+            ],
+            "opponent_ms": [
+              0.1526149,
+              0.16966189999999998,
+              0.16811949999999998
+            ],
+            "ratio": 1.018122611928887,
+            "speedup": 1.018
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 72
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.20083109999999998,
+              0.2031287,
+              0.19964690000000002
+            ],
+            "opponent_ms": [
+              0.21130300000000002,
+              0.2099445,
+              0.20712610000000004
+            ],
+            "ratio": 1.0410223537137817,
+            "speedup": 1.041
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 96
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.2278553,
+              0.2082944,
+              0.2298954
+            ],
+            "opponent_ms": [
+              0.24348505,
+              0.2189363,
+              0.23736609999999997
+            ],
+            "ratio": 1.0506238439278575,
+            "speedup": 1.051
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 120
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.2340775,
+              0.23990735000000002,
+              0.2493477
+            ],
+            "opponent_ms": [
+              0.249767,
+              0.2509365,
+              0.2524966
+            ],
+            "ratio": 1.0416343164259774,
+            "speedup": 1.042
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.2538393,
+              0.26515455,
+              0.24723895
+            ],
+            "opponent_ms": [
+              0.26448875,
+              0.27984850000000006,
+              0.2503667
+            ],
+            "ratio": 1.0365190911387117,
+            "speedup": 1.037
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 168
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.2571174,
+              0.268076,
+              0.267199
+            ],
+            "opponent_ms": [
+              0.27081,
+              0.27522225,
+              0.2655801
+            ],
+            "ratio": 1.0243298902981501,
+            "speedup": 1.024
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 192
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.2674517,
+              0.25730780000000003,
+              0.2750433
+            ],
+            "opponent_ms": [
+              0.2780168,
+              0.2715968,
+              0.27605350000000006
+            ],
+            "ratio": 1.0326738684733452,
+            "speedup": 1.033
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 240
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.2776221,
+              0.2705634,
+              0.2844191
+            ],
+            "opponent_ms": [
+              0.28869639999999996,
+              0.2790884,
+              0.2867202
+            ],
+            "ratio": 1.0264076214475615,
+            "speedup": 1.026
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 288
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.28233975,
+              0.27945739999999997,
+              0.2818661
+            ],
+            "opponent_ms": [
+              0.2927299,
+              0.2959703,
+              0.29037769999999996
+            ],
+            "ratio": 1.0419558816997545,
+            "speedup": 1.042
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 336
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.2899619,
+              0.2902491,
+              0.2867674
+            ],
+            "opponent_ms": [
+              0.2973138,
+              0.29203205,
+              0.29187949999999996
+            ],
+            "ratio": 1.0164106189407804,
+            "speedup": 1.016
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 384
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.2824814,
+              0.28302879999999997,
+              0.2901903
+            ],
+            "opponent_ms": [
+              0.29894750000000003,
+              0.29805165,
+              0.2932112
+            ],
+            "ratio": 1.0403701372666438,
+            "speedup": 1.04
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 432
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.2916501,
+              0.2930473,
+              0.2834717
+            ],
+            "opponent_ms": [
+              0.2947153,
+              0.2929875,
+              0.30066000000000004
+            ],
+            "ratio": 1.0233070240901863,
+            "speedup": 1.023
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 480
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.28488579999999997,
+              0.29613140000000004,
+              0.2952119
+            ],
+            "opponent_ms": [
+              0.3039474,
+              0.29301910000000003,
+              0.29456340000000003
+            ],
+            "ratio": 1.0174849829167234,
+            "speedup": 1.017
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 528
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.28689025,
+              0.2869137,
+              0.2857425
+            ],
+            "opponent_ms": [
+              0.3214762,
+              0.32034,
+              0.31994880000000003
+            ],
+            "ratio": 1.1189212520102756,
+            "speedup": 1.119
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 576
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.32764730000000003,
+              0.32069709999999996,
+              0.3270143
+            ],
+            "opponent_ms": [
+              0.3140041,
+              0.3219877,
+              0.3125555
+            ],
+            "ratio": 0.9724735364835162,
+            "speedup": 0.972
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 624
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.32161925,
+              0.32152440000000004,
+              0.3288921
+            ],
+            "opponent_ms": [
+              0.32187595,
+              0.32331560000000004,
+              0.3133399
+            ],
+            "ratio": 0.986068665730364,
+            "speedup": 0.986
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 672
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.3291389,
+              0.32045254999999995,
+              0.3302168
+            ],
+            "opponent_ms": [
+              0.31488740000000004,
+              0.3239554,
+              0.3161234
+            ],
+            "ratio": 0.9746567175104143,
+            "speedup": 0.975
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 720
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.3098124,
+              0.32267770000000007,
+              0.3235587
+            ],
+            "opponent_ms": [
+              0.3247963,
+              0.3143714,
+              0.3157232
+            ],
+            "ratio": 0.9988798581150948,
+            "speedup": 0.999
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 768
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.32308020000000004,
+              0.33333,
+              0.3311076
+            ],
+            "opponent_ms": [
+              0.32539605,
+              0.31536400000000003,
+              0.31536379999999997
+            ],
+            "ratio": 0.9681904156964244,
+            "speedup": 0.968
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 960
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.3268431,
+              0.3351086,
+              0.33512924999999993
+            ],
+            "opponent_ms": [
+              0.33142404999999997,
+              0.3191914,
+              0.3201474
+            ],
+            "ratio": 0.9735299509784856,
+            "speedup": 0.974
+          },
+          "kernel_hash": "ea5d9160d3e145a6ed565d6145699a1c5c655a3171630afa35831a0d015c6d51",
+          "trace_trials": []
+        }
+      ],
+      "demotions": [
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 48
+            }
+          },
+          "detail": "ratio 1.018 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 72
+            }
+          },
+          "detail": "ratio 1.041 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 120
+            }
+          },
+          "detail": "ratio 1.042 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144
+            }
+          },
+          "detail": "ratio 1.037 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 168
+            }
+          },
+          "detail": "ratio 1.024 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 192
+            }
+          },
+          "detail": "ratio 1.033 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 240
+            }
+          },
+          "detail": "ratio 1.026 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 288
+            }
+          },
+          "detail": "ratio 1.042 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 336
+            }
+          },
+          "detail": "ratio 1.016 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 384
+            }
+          },
+          "detail": "ratio 1.040 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 432
+            }
+          },
+          "detail": "ratio 1.023 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 480
+            }
+          },
+          "detail": "ratio 1.017 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 576
+            }
+          },
+          "detail": "ratio 0.972 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 624
+            }
+          },
+          "detail": "ratio 0.986 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 672
+            }
+          },
+          "detail": "ratio 0.975 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 720
+            }
+          },
+          "detail": "ratio 0.999 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 768
+            }
+          },
+          "detail": "ratio 0.968 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 960
+            }
+          },
+          "detail": "ratio 0.974 over the baseline aklr.plugins.aiter.provider.fused_moe.baseline.FusedMoeBaseline does not clear hard_entry"
+        }
+      ],
+      "profile": {
+        "num_trials": 3,
+        "graph_budget_ms": 20.0,
+        "max_log_ratio": 0.6931471805599453
+      },
+      "protocol": "79641a0229d579ec",
+      "bars": {
+        "hard_entry": 1.05,
+        "soft_entry": 1.03,
+        "retain": 0.99
+      },
+      "evaluations": {
+        "aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/c670e72552835ecb.json": {
+          "n_tokens=24": {
+            "axes": {
+              "n_tokens": 24
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.129,
+            "microseconds": 94.5
+          },
+          "n_tokens=48": {
+            "axes": {
+              "n_tokens": 48
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.018,
+            "microseconds": 167.0
+          },
+          "n_tokens=72": {
+            "axes": {
+              "n_tokens": 72
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.041,
+            "microseconds": 201.0
+          },
+          "n_tokens=96": {
+            "axes": {
+              "n_tokens": 96
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.051,
+            "microseconds": 228.0
+          },
+          "n_tokens=120": {
+            "axes": {
+              "n_tokens": 120
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.042,
+            "microseconds": 240.0
+          },
+          "n_tokens=144": {
+            "axes": {
+              "n_tokens": 144
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.037,
+            "microseconds": 254.0
+          },
+          "n_tokens=168": {
+            "axes": {
+              "n_tokens": 168
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.024,
+            "microseconds": 267.0
+          },
+          "n_tokens=192": {
+            "axes": {
+              "n_tokens": 192
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.033,
+            "microseconds": 267.0
+          },
+          "n_tokens=240": {
+            "axes": {
+              "n_tokens": 240
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.026,
+            "microseconds": 278.0
+          },
+          "n_tokens=288": {
+            "axes": {
+              "n_tokens": 288
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.042,
+            "microseconds": 282.0
+          },
+          "n_tokens=336": {
+            "axes": {
+              "n_tokens": 336
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.016,
+            "microseconds": 290.0
+          },
+          "n_tokens=384": {
+            "axes": {
+              "n_tokens": 384
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.04,
+            "microseconds": 283.0
+          },
+          "n_tokens=432": {
+            "axes": {
+              "n_tokens": 432
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.023,
+            "microseconds": 292.0
+          },
+          "n_tokens=480": {
+            "axes": {
+              "n_tokens": 480
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.017,
+            "microseconds": 295.0
+          },
+          "n_tokens=528": {
+            "axes": {
+              "n_tokens": 528
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 1.119,
+            "microseconds": 287.0
+          },
+          "n_tokens=576": {
+            "axes": {
+              "n_tokens": 576
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 0.972,
+            "microseconds": 327.0
+          },
+          "n_tokens=624": {
+            "axes": {
+              "n_tokens": 624
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 0.986,
+            "microseconds": 322.0
+          },
+          "n_tokens=672": {
+            "axes": {
+              "n_tokens": 672
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 0.975,
+            "microseconds": 329.0
+          },
+          "n_tokens=720": {
+            "axes": {
+              "n_tokens": 720
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 0.999,
+            "microseconds": 323.0
+          },
+          "n_tokens=768": {
+            "axes": {
+              "n_tokens": 768
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 0.968,
+            "microseconds": 331.0
+          },
+          "n_tokens=960": {
+            "axes": {
+              "n_tokens": 960
+            },
+            "scalars": {
+              "swiglu_limit": 10.0
+            },
+            "accuracy": "passed",
+            "speedup": 0.974,
+            "microseconds": 335.0
+          }
+        }
+      },
+      "skipped_schemas": {},
+      "soft_admissions": []
+    }
+  ]
+}

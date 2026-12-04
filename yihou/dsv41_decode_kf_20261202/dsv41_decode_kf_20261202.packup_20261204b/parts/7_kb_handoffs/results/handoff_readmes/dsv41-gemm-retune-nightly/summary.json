@@ -1,0 +1,117 @@
+{
+  "status": "rejected",
+  "node_id": "dsv41-gemm-retune-nightly",
+  "title": "DSv4.1-Flash PD decode (D engine), aiter Triton MXFP8 W32X32 tile retune on SGLang 1.0 nightly, MI355X: no step gain, rejected",
+  "kind": "gemm_tuned_configs",
+  "date_utc": "2026-12-02T17:25Z/2026-12-02T18:35Z",
+  "transferability": "Same image (aiter 581579ab), same model and D layout (TP4 DPA4 EP4, DSPARK block 5, verify M=6*bs, draft M=5*bs), gfx950. Results are conditional on the reduced search space (BLOCK_M<=64, BLOCK_N<=64).",
+  "evidence": [
+    "items/result/part2_results/ab_step_ms_p50.csv",
+    "items/result/part2_results/tuned_vs_shipped_tile.csv",
+    "items/result/part2_results/RESULT.orig.md",
+    "items/result/part2_results/local/ab_table.md",
+    "items/result/part2_results/local/vs_before.md",
+    "items/result/part2_results/local/ab/",
+    "items/result/tuned/tri_w32x32_final/ + tri_w32x32_final.sha256"
+  ],
+  "headline": {
+    "metric": "tool3 in-process decode step p50 (ms), L=131072, OSL 256, interleaved A/B then B/A",
+    "reference": "shipped aiter 581579ab GEMM-AFP8WFP8_A32_W32X32 tiles",
+    "value": {
+      "B8": 21.15,
+      "B16": 25.58,
+      "B32": 33.13,
+      "B40": 37.62
+    },
+    "reference_value": {
+      "B8": 21.16,
+      "B16": 25.67,
+      "B32": 33.28,
+      "B40": 37.24
+    },
+    "delta_pct": {
+      "B8": -0.05,
+      "B16": -0.35,
+      "B32": -0.47,
+      "B40": 1.03
+    },
+    "concurrency": "B/rank 8, 16, 32, 40 (tool3 offline, not serving)",
+    "shape": "dense MXFP8 GEMMs of the verify (M=6*bs) and draft (M=5*bs) decode forward"
+  },
+  "runs": [
+    {
+      "run": "tool3 A/B pass1+pass2",
+      "change": "tuned W32X32 family mounted :ro",
+      "B": 8,
+      "A_ms": 21.16,
+      "B_ms": 21.15,
+      "delta_pct": -0.05,
+      "status": "neutral"
+    },
+    {
+      "run": "tool3 A/B pass1+pass2",
+      "change": "tuned W32X32 family mounted :ro",
+      "B": 16,
+      "A_ms": 25.67,
+      "B_ms": 25.58,
+      "delta_pct": -0.35,
+      "status": "small gain (<0.5 %), B faster in both passes, significance not tested"
+    },
+    {
+      "run": "tool3 A/B pass1+pass2",
+      "change": "tuned W32X32 family mounted :ro",
+      "B": 32,
+      "A_ms": 33.28,
+      "B_ms": 33.13,
+      "delta_pct": -0.47,
+      "status": "small gain (<0.5 %), B faster in both passes, significance not tested"
+    },
+    {
+      "run": "tool3 A/B pass1+pass2",
+      "change": "tuned W32X32 family mounted :ro",
+      "B": 40,
+      "A_ms": 37.24,
+      "B_ms": 37.62,
+      "delta_pct": 1.03,
+      "status": "rejected (slower in both passes)"
+    }
+  ],
+  "noise_band": "2 passes per arm; per-B pass-to-pass spread A 0.85/0.23/0.09/0.54 %, B 0.09/0.16/0.82/0.11 % at B8/16/32/40 (recomputed from ab_step_ms_p50.csv). The source's 'A spread 0.1-0.9 %' is the range across B. Only B8 is inside the noise per point; B16/B32 were faster in both passes (<0.5 %), significance not tested; B40 slower in both passes.",
+  "tile_level": {
+    "main_verify_gemms_best_vs_shipped": "0.94-1.09x at most swept Ms; exceptions >= 1.1x: wo_b 5120x8192 M144/156 1.11x, shared down 5120x2304 M96 1.15x",
+    "draft_wq_a_1280x5120": "1.46-2.34x (14.4-16.0 us -> 6.1-10.4 us); no shipped file (DEFAULT.json at every M); 3 calls/step, ~20-30 us/step (<0.1%); step effect not measurable",
+    "in_model_dense_fp8_family_B32": "4.43 -> 4.36 ms/step (profiled A/B, per RESULT.orig.md)"
+  },
+  "knobs": [
+    "aiter Triton JSON family GEMM-AFP8WFP8_A32_W32X32 (the group32 CSV is inert for these GEMMs)",
+    "exact decode M bounds inserted (add_exact_m_bounds.py)",
+    "reduced SEARCH_SPACE (patches/space_dsv41.py.patch)",
+    "W32X32 sweep registration (patches/tuning_kernels_w32x32.py.txt)"
+  ],
+  "lessons": [
+    "On this image the DSv4.1 dense MXFP8 GEMMs take their tile from the Triton JSON family W32X32, not from the group32 CSV row: a CSV retune changes nothing.",
+    "The aiter 581579ab sweep tool has no W32X32 entry; a registration patch was needed.",
+    "Shipped tiles are already within ~1.1x of the reduced-space best at decode M for the 5 main verify GEMMs; tile tuning does not approach the 2x per-op target.",
+    "The only clear win (draft wq_a, no shipped file) is under 0.1% of the step."
+  ],
+  "open_directions": [
+    "B40 regression not explained: per-kernel profile A/B at B40 (only B8/B32 profiled)",
+    "Bin-S verify Ms 6-42, 60-84, 108, 120 not swept (except wo_b/gate_up M6/M12 partial)",
+    "Shapes not swept: indexer wq_b 4096x1280, Engram wkv 25600x6144, draft 512x5120, commit-KV 1536x5120, main_proj 5120x15360",
+    "wo_a mxscale BMM and bf16 tgemm tuners not run; full search space not run",
+    "No serving e2e A/B of the tuned family (tool3 only)"
+  ],
+  "full_kit": {
+    "repo": "infera",
+    "branch": "internal dev branch",
+    "commit": "626535bab27ca4731e172acaeef88d2de9610e21",
+    "path": "${OWNER_DIR}/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204",
+    "part": "parts/2_gemm_tune"
+  },
+  "gaps": [
+    "reduction scripts for ab_table.md / sweep_table.md / vs_before.md not saved; kernel_table.py invocation not logged",
+    "node-local raw sweep records (tri_runs/) lost at node cleanup",
+    "items/command not turnkey: manual NFS staging and tool3 kit build; all Environment variables must be set",
+    "host driver / firmware / CPU / RAM of the tuning node not captured"
+  ]
+}

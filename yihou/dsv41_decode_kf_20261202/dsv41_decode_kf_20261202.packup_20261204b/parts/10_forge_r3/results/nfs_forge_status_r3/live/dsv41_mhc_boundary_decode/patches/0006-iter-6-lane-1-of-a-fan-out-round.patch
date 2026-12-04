@@ -1,0 +1,58 @@
+From 4851958c7e114d45b90abcef953e57662e66bb1c Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 12:40:53 +0000
+Subject: [PATCH 06/15] iter-6: lane 1 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py   | 17 ++++++++++-------
+ 1 file changed, 10 insertions(+), 7 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 59ec785..5843113 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -717,22 +717,25 @@ def _gl4_act_loads(x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, m3, c
+ 
+ @gluon.jit
+ def _hc_boundary_partial_kernel_gl(
++    # argument order = kernarg order: the first 14 SGPRs are preloaded, so what the first loads need (x / residual,
++    # their row strides, M, H, then the coefficients) comes first and the activation loads issue before any
++    # s_waitcnt lgkmcnt on the kernarg segment
+     x_ptr,
+     res_ptr,
++    M,
++    H,
++    x_stride_m,
++    res_stride_m,
+     post_in_ptr,
+     comb_in_ptr,
+     pre_prev_ptr,
+     w_ptr,
++    w_stride_n,
+     res_out_ptr,
+     y_ptr,
+     part_mix_ptr,
+     part_sq_ptr,
+     ysq_ptr,
+-    M,
+-    H,
+-    x_stride_m,
+-    res_stride_m,
+-    w_stride_n,
+     HC: gl.constexpr,
+     MIX: gl.constexpr,
+     MIX_PAD: gl.constexpr,
+@@ -2681,8 +2684,8 @@ def _hc_boundary_partials(
+                     ns, tile, ncol0, ncol = z, 16, c0, c
+                 break
+         _hc_boundary_partial_kernel_gl[(num_slices, triton.cdiv(m, bm), ns)](
+-            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,
+-            m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),
++            x, residual, m, h, x.stride(0), residual.stride(0), post_in, comb_in, pre_prev, hc_fn, hc_fn.stride(0),
++            residual_out, y, part_mix, part_sq, ysq,
+             HC=hc_mult, MIX=mix, MIX_PAD=tile, BLOCK_M=bm, BLOCK_K=_HC_BOUNDARY_BLOCK_K,
+             NSPLIT=ns, NCOL0=ncol0, NCOL=ncol, W_LATE=_HC_BOUNDARY_GL_W_LATE,
+             BUF=_HC_BOUNDARY_GL_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),
+-- 
+2.43.0
+

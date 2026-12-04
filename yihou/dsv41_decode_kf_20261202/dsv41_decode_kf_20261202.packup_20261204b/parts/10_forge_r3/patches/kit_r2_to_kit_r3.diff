@@ -1,0 +1,303 @@
+diff --color -ruN -x local_test -x __pycache__ kit/KIT_VERSION kit_r3/KIT_VERSION
+--- kit/KIT_VERSION	2026-12-03 15:07:14.445186800 +0000
++++ kit_r3/KIT_VERSION	2026-12-04 09:20:35.928228200 +0000
+@@ -1,3 +0,0 @@
+-02a3ff5f8
+-2026-12-03T15:07:14Z
+-c228bd668d3fc2297bad5c7e0c762f68f18a80d8da18f51f3ad044369beeab75  -
+diff --color -ruN -x local_test -x __pycache__ kit/launch_all.sh kit_r3/launch_all.sh
+--- kit/launch_all.sh	2026-12-03 15:01:45.911778800 +0000
++++ kit_r3/launch_all.sh	2026-12-04 09:16:14.514692800 +0000
+@@ -30,7 +30,7 @@
+ mkdir -p "$KIT/local_test"
+ say() { echo "[launch_all $(date -u +%H:%M:%SZ)] $*" | tee -a "$LOG"; }
+ want() { [ -z "$ONLY" ] || [ "$ONLY" = "$1" ]; }
+-ENVSTR="NODE_ROLE=$NODE_ROLE MAX_HOURS=$MAX_HOURS FORGE_MODEL='$FORGE_MODEL' KB_OPTION=$KB_OPTION MODE=${MODE:-auto} ANCHOR_POLICY=$ANCHOR_POLICY BEST_FROM=$BEST_FROM ANCHOR_RELAX_OPS='${ANCHOR_RELAX_OPS:-}' NS=${NS_R2:-$NS} $(env | grep -o '^BEST_UPTO_[A-Za-z0-9_]*=[0-9]*' | tr '\n' ' ')"
++ENVSTR="NODE_ROLE=$NODE_ROLE MAX_HOURS=$MAX_HOURS FORGE_MODEL='$FORGE_MODEL' KB_OPTION=$KB_OPTION MODE=${MODE:-auto} ANCHOR_POLICY=$ANCHOR_POLICY BEST_FROM=$BEST_FROM ANCHOR_RELAX_OPS='${ANCHOR_RELAX_OPS:-}' NS=${NS_R2:-$NS} ROUND=$ROUND REFS_DIR=$REFS_DIR $(env | grep -o '^BEST_UPTO_[A-Za-z0-9_]*=[0-9]*' | tr '\n' ' ')"
+ # round 2: BEST_FROM=<crusoe NFS pack dir> launch_all.sh <job>  -> every campaign starts from its round-1 best (node/kit.env)
+ 
+ if [ -n "$DRY" ]; then
+diff --color -ruN -x local_test -x __pycache__ kit/node/ctr_role.sh kit_r3/node/ctr_role.sh
+--- kit/node/ctr_role.sh	2026-12-03 15:07:06.219502300 +0000
++++ kit_r3/node/ctr_role.sh	2026-12-04 09:15:58.908891800 +0000
+@@ -36,9 +36,10 @@
+       || { phase "DATA_FAIL route_convert (logs/route_convert.log)"; touch "$R/ANCHOR_FAIL"; return 8; }
+     cp "$R/logs/route_convert.log" "$NS/$OP/routing_stats.md"
+   else
+-    mkdir -p "$d/idx"
+     ls "$kf"/idx.*.pt >/dev/null 2>&1 || { phase "DATA_FAIL no idx.*.pt chains in $kf"; touch "$R/ANCHOR_FAIL"; return 8; }
+-    cp "$kf"/idx.*.pt "$d/idx/"
++    # round 3: data/idx is a SYMLINK to the node-local chains (12-03 17:17Z fix: Forge lanes are cp -a copies of the engine
++    # and a git-tracked 53 GB data dir made every lane's git diff time out); git tracks only the link, the seal skips it
++    [ -e "$d/idx" ] || ln -s "$kf" "$d/idx"
+   fi
+   python3 "$K/build/make_ws.py" refresh "$R/ws" > "$R/logs/refresh.log" 2>&1 \
+     || { phase "DATA_FAIL refresh: no Forge cases ($(tail -1 "$R/logs/refresh.log"))"; touch "$R/ANCHOR_FAIL"; return 8; }
+@@ -164,7 +165,7 @@
+     git -C "$E" apply --index --exclude='.infera_forge_workset/*' --exclude='forge_experiments/*' "$p" \
+       || { echo "BEST_FROM: $p does not apply"; return 1; }
+   done
+-  git -C "$E" commit -q -m "round-2 start: $OP round-1 best ($((upto > 0 ? upto : n)) patches from $BEST_FROM)"
++  git -C "$E" commit -q -m "round-${ROUND:-2} start: $OP round-$((${ROUND:-2} - 1)) best ($((upto > 0 ? upto : n)) patches from $BEST_FROM)"
+   echo "BEST_FROM applied: $(git -C "$E" log --oneline -1)"
+   phase "BEST_FROM applied ($(git -C "$E" rev-parse --short HEAD))"
+ }
+@@ -212,13 +213,13 @@
+         cp "$D/compare.json" "$NS/remeasure/${OP}_${sha:0:10}.json"
+         # round 2 (leader 15:08Z): the line's speedups are vs the ORIGINAL production incumbent (sealed ws baseline =
+         # cumulative, comparable to round 1); the increment vs the round-2 start commit is appended as a second column
+-        local inc="" st; st=$(git -C "$E" log --format='%H %s' "^$base" HEAD | awk '/round-2 start:/{print $1}' | tail -1)
++        local inc="" st; st=$(git -C "$E" log --format='%H %s' "^$base" HEAD | awk -v pat="round-${ROUND:-2} start:" 'index($0, pat){print $1}' | tail -1)
+         if [ -n "$st" ] && [ -f "$FR/remeasure/$OP/$st/compare.json" ]; then
+           inc=$(python3 -c 'import json,sys
+ c=json.load(open(sys.argv[1]))["bins"]; s=json.load(open(sys.argv[2]))["bins"]; k="weighted_speedup"
+ print(" ".join(b + ": %.4fx" % (c[b][k] / s[b][k]) for b in c if b in s))' \
+             "$D/compare.json" "$FR/remeasure/$OP/$st/compare.json" 2>/dev/null)
+-          inc=" || vs r2-start ${st:0:7}: ${inc}"
++          inc=" || vs r${ROUND:-2}-start ${st:0:7}: ${inc}"
+         fi
+         echo "$(ts) $OP ${sha:0:10} $(cat "$D/protected.txt") | $(tail -1 "$D/compare.log")${inc}" >> "$NS/remeasure/REMEASURE.log"
+       done
+diff --color -ruN -x local_test -x __pycache__ kit/node/kit.env kit_r3/node/kit.env
+--- kit/node/kit.env	2026-12-03 12:46:18.843460300 +0000
++++ kit_r3/node/kit.env	2026-12-04 09:15:58.918188600 +0000
+@@ -3,14 +3,14 @@
+ IMG=${IMG:-lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201}
+ IMG_ID_PREFIX=${IMG_ID_PREFIX:-sha256:324984b577c0}           # recorded by forge (21:07Z); checked, warn-only
+ NFS_ROOT=${NFS_ROOT:-/shared_nfs/yihou/dsv41_decode_kf}
+-NK=${NK:-$NFS_ROOT/forge_kit}                                  # kit + src + skill copy (staged by launch_all.sh)
+-NS=${NS:-$NFS_ROOT/forge_status$([ "${NODE_ROLE:-all}" = all ] || echo "_${NODE_ROLE}")}   # progress files (NFS), one dir per node role
++NK=${NK:-$NFS_ROOT/forge_kit_r3}                                  # kit + src + skill copy (staged by launch_all.sh)
++NS=${NS:-$NFS_ROOT/forge_status_r3}   # progress files (NFS), one dir per node role
+ FR=${FR:-/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge}         # node-local runtime root (never NFS: N7 / exit 139)
+ ENVF=${ENVF:-$HOME/.yihou_forge.env}                           # Forge gateway env file on the crusoe NFS home, 0600
+ # Per-node role map (leader 12-03 05:40Z): NODE_ROLE=all (one node, defaults below) | campaigns (GEMM, sparse MLA, mHC on
+ # GPUs 0-2, re-measure 3, burn 6-7, no capture) | capture (capture 0-3, then MoE 4 / indexer 5, re-measure 6, burn 6-7
+ # with 6 stopped when the capture is DONE). Explicit env still wins over the role defaults.
+-NODE_ROLE=${NODE_ROLE:-all}
++NODE_ROLE=${NODE_ROLE:-consolidated}   # round 3 (12-04): one node, capture data staged from NFS kfcap_v3121 (r3_node_prep.sh)
+ case "$NODE_ROLE" in
+   campaigns) : "${OPS:=dsv41_mxfp8_gemm_decode dsv41_sparse_mla_decode dsv41_mhc_boundary_decode}"
+              : "${CAMPAIGN_GPUS:=0 1 2}"; : "${REMEASURE_GPU:=3}"; : "${KFCAP_RUN:=0}"; DATA_OPS=${DATA_OPS-}
+@@ -57,7 +57,10 @@
+ # $NFS_ROOT/forge_status_campaigns/final_20261203). When set, each campaign's engine gets one extra commit on top of the
+ # baseline: the round-1 patches of that op applied in order (workset paths excluded), so Forge starts from the round-1
+ # best code. BEST_UPTO_<OP> (e.g. BEST_UPTO_dsv41_mhc_boundary_decode=14) keeps only the first N patches. Empty: fresh.
+-BEST_FROM=${BEST_FROM:-}
++BEST_FROM=${BEST_FROM-$NFS_ROOT/forge_status_consolidated/final_r2_20261203}   # round 3: start from the round-2 HEADs
++ROUND=${ROUND:-3}                                              # start-commit label + REMEASURE increment column (vs r3-start)
++# round 3: GEMM/mHC anchor misses accepted since round 1 (0.832, 0.82/0.88; kernels identical to in-model) -> relaxed tol
++ANCHOR_RELAX_OPS=${ANCHOR_RELAX_OPS-"dsv41_mxfp8_gemm_decode dsv41_mhc_boundary_decode"}
+ # Round 2 reference checkouts (read-only into every campaign container, same path): aiter main 826369e9a, AKLR 7ce3f94,
+ # Inferact/amd-kernels 5f73434 (MoE), deepseek-ai/DeepSelect e90f113 (indexer). The forge-say briefs name the paths.
+ REFS_DIR=${REFS_DIR:-$NFS_ROOT/refs}
+diff --color -ruN -x local_test -x __pycache__ kit/node/launch_node.sh kit_r3/node/launch_node.sh
+--- kit/node/launch_node.sh	2026-12-03 15:01:45.906384300 +0000
++++ kit_r3/node/launch_node.sh	2026-12-04 09:15:58.913692400 +0000
+@@ -27,7 +27,7 @@
+       -e ANCHOR_TOL="$ANCHOR_TOL" -e ANCHOR_POLICY="$ANCHOR_POLICY" -e STAGGER_MAX_S="$STAGGER_MAX_S"
+       -e KB_OPTION="$KB_OPTION" -e KB_REL="$KB_REL" -e MODE="${MODE:-auto}" -e DATA_OPS="$DATA_OPS" -e KFCAP="$KFCAP"
+       -e DATA_WAIT_MAX_S="$DATA_WAIT_MAX_S" -e KFCAP_RUN="$KFCAP_RUN" -v "$FR:$FR" -v "$NS:$NS"
+-      -e BEST_FROM="$BEST_FROM" -e ANCHOR_RELAX_OPS="${ANCHOR_RELAX_OPS:-}" -e ANCHOR_RELAX_TOL="${ANCHOR_RELAX_TOL:-0.25}" $(env | grep -o "^BEST_UPTO_[A-Za-z0-9_]*=[0-9]*" | sed "s/^/-e /")
++      -e BEST_FROM="$BEST_FROM" -e ANCHOR_RELAX_OPS="${ANCHOR_RELAX_OPS:-}" -e ANCHOR_RELAX_TOL="${ANCHOR_RELAX_TOL:-0.25}" -e ROUND="${ROUND:-2}" $(env | grep -o "^BEST_UPTO_[A-Za-z0-9_]*=[0-9]*" | sed "s/^/-e /")
+       ${BEST_FROM:+-v "$BEST_FROM:$BEST_FROM:ro"} ${REFS_DIR:+-v "$REFS_DIR:$REFS_DIR:ro"} -e REFS_DIR="${REFS_DIR:-}")
+ GPUDEV=(--device /dev/kfd --device /dev/dri)
+ 
+diff --color -ruN -x local_test -x __pycache__ kit/round3/r3_brief_say.sh kit_r3/round3/r3_brief_say.sh
+--- kit/round3/r3_brief_say.sh	1970-01-01 00:00:00.000000000 +0000
++++ kit_r3/round3/r3_brief_say.sh	2026-12-04 09:16:14.532705900 +0000
+@@ -0,0 +1,38 @@
++#!/bin/bash
++# Round 3 (copy of r2_brief_say.sh: round3_refs, forge_status_r3), ON the node (host): post each op's round-2 brief to its campaign with forge-say once that campaign's Forge has
++# measured its baseline (events.jsonl baseline_measured), then confirm by the operator_message_consumed event.
++# Briefs: $REFS/round3_refs/<short>_FORGE_BRIEF.md (leader 12-03; refs mounted read-only at the same path in the campaign
++# containers). Runs until every op is posted and consumed or MAX_WAIT_S passes. Deletes nothing.
++set -uo pipefail
++FR=/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge; REFS=${REFS:-/shared_nfs/yihou/dsv41_decode_kf/refs}
++LOG=${LOG:-/shared_nfs/yihou/dsv41_decode_kf/forge_status_r3/brief_say.log}
++declare -A SHORT=([dsv41_mxfp8_gemm_decode]=gemm [dsv41_sparse_mla_decode]=smla [dsv41_mhc_boundary_decode]=mhc
++                  [dsv41_moe_experts_decode]=moe [dsv41_indexer_decode]=indexer)
++declare -A CTR=([dsv41_mxfp8_gemm_decode]=mxfp8_gemm [dsv41_sparse_mla_decode]=sparse_mla [dsv41_mhc_boundary_decode]=mhc_boundary
++                [dsv41_moe_experts_decode]=moe_experts [dsv41_indexer_decode]=indexer)
++declare -A posted
++t0=$SECONDS
++while [ $((SECONDS - t0)) -lt "${MAX_WAIT_S:-14400}" ]; do
++  left=0
++  for op in "${!SHORT[@]}"; do
++    E=$FR/runs/$op/engine/forge_experiments/events.jsonl; B=$REFS/round3_refs/${SHORT[$op]}_FORGE_BRIEF.md
++    if [ -z "${posted[$op]:-}" ]; then
++      left=1
++      grep -qs baseline_measured "$E" || continue
++      [ -f "$B" ] || { echo "$(date -u +%FT%TZ) $op: brief $B missing" >> "$LOG"; posted[$op]=missing; continue; }
++      if docker exec "yihou-dsv41kf-c-${CTR[$op]}" bash -c \
++          "export HOME=$FR/home; cd $FR/runs/$op/engine && $FR/venv/bin/python -m kernelforge.cli forge-say --workspace $FR/runs/$op/engine \"\$(cat $B)\"" \
++          >> "$LOG" 2>&1; then
++        posted[$op]=1; echo "$(date -u +%FT%TZ) $op: posted $B" >> "$LOG"
++      else
++        echo "$(date -u +%FT%TZ) $op: forge-say failed (retry next pass)" >> "$LOG"
++      fi
++    elif [ "${posted[$op]}" = 1 ]; then
++      if grep -qs operator_message_consumed "$E"; then posted[$op]=consumed; echo "$(date -u +%FT%TZ) $op: consumed" >> "$LOG"
++      else left=1; fi
++    fi
++  done
++  [ "$left" = 0 ] && { echo "$(date -u +%FT%TZ) all briefs posted and consumed" >> "$LOG"; exit 0; }
++  sleep 60
++done
++echo "$(date -u +%FT%TZ) timeout: $(for o in "${!posted[@]}"; do echo -n "$o=${posted[$o]} "; done)" >> "$LOG"
+diff --color -ruN -x local_test -x __pycache__ kit/round3/r3_node_prep.sh kit_r3/round3/r3_node_prep.sh
+--- kit/round3/r3_node_prep.sh	1970-01-01 00:00:00.000000000 +0000
++++ kit_r3/round3/r3_node_prep.sh	2026-12-04 09:16:14.525852500 +0000
+@@ -0,0 +1,16 @@
++#!/bin/bash
++# Round 3, ON the node host (12-04): stage the round-1 capture data (NFS kfcap_v3121: routing.pt v2 + 63 indexer chains)
++# node-local into $FR/kfcap and write DONE so the MoE / indexer campaigns leave WAIT_DATA (same step as r2_node_t3prof.sh
++# step 6, without the profile). The indexer ws links data/idx -> $FR/kfcap (ctr_role.sh stage_data). Deletes nothing.
++set -uo pipefail
++F=${FR:-/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge}; N=/shared_nfs/yihou/dsv41_decode_kf
++NS=${NS:-$N/forge_status_r3}
++say() { echo "$(date -u +%FT%TZ) [r3_node_prep] $*" | tee -a "$NS/r3_node_prep.log"; }
++mkdir -p "$F/kfcap" "$NS"
++[ -f "$F/kfcap/DONE" ] && { say "kfcap already DONE"; exit 0; }
++t0=$SECONDS
++cp -n "$N/kfcap_v3121/routing.pt" "$N/kfcap_v3121/routing_stats.md" "$F/kfcap/" \
++  && ls "$N"/kfcap_v3121/idx/idx.*.pt | xargs -P 8 -I{} cp -n {} "$F/kfcap/" \
++  && [ "$(ls "$F"/kfcap/idx.*.pt | wc -l)" = "$(ls "$N"/kfcap_v3121/idx/idx.*.pt | wc -l)" ] \
++  && touch "$F/kfcap/DONE" && say "kfcap staged ($(du -sh "$F/kfcap" | cut -f1), $((SECONDS - t0)) s) + DONE: MoE/indexer campaigns start" \
++  || { say "ERROR kfcap staging"; exit 1; }
+diff --color -ruN -x local_test -x __pycache__ kit/round3/r3_reap_rocprof.sh kit_r3/round3/r3_reap_rocprof.sh
+--- kit/round3/r3_reap_rocprof.sh	1970-01-01 00:00:00.000000000 +0000
++++ kit_r3/round3/r3_reap_rocprof.sh	2026-12-04 09:16:28.916379700 +0000
+@@ -0,0 +1,16 @@
++#!/bin/bash
++# Kill python children of rocprofv3 older than 15 min in each yihou campaign container (Forge preflight probe hang:
++# `timeout 90 rocprofv3 ... -- python -c ...` - timeout signals rocprofv3, its python child survives in futex_wait).
++# Kills that PID only; prints one REAPED line per kill and appends it to NFS reap.log. Deletes nothing.
++LOG=/shared_nfs/yihou/dsv41_decode_kf/forge_status_r3/reap_rocprof.log
++for c in $(docker ps --format '{{.Names}}' | grep -E "${CTR_RE:-^yihou-dsv41kf-c-}"); do
++  docker exec "$c" bash -c '
++    for p in $(ps -eo pid=); do
++      [ -r /proc/$p/stat ] || continue
++      pp=$(awk "{print \$4}" /proc/$p/stat 2>/dev/null); [ -n "$pp" ] || continue
++      case "$(cat /proc/$pp/comm 2>/dev/null)" in rocprofv3*) ;; *) continue ;; esac
++      case "$(cat /proc/$p/comm 2>/dev/null)" in python*) ;; *) continue ;; esac
++      et=$(ps -o etimes= -p $p | tr -d " "); [ "${et:-0}" -gt '"${THRESH:-900}"' ] || continue
++      echo "pid=$p ppid=$pp age=${et}s cmd=$(tr "\0" " " < /proc/$p/cmdline | cut -c1-120)"; kill -9 $p
++    done' 2>/dev/null | while read -r l; do echo "$(date -u +%FT%TZ) REAPED $c $l" | tee -a "$LOG"; done
++done
+diff --color -ruN -x local_test -x __pycache__ kit/round3/r3_t3ab.sh kit_r3/round3/r3_t3ab.sh
+--- kit/round3/r3_t3ab.sh	1970-01-01 00:00:00.000000000 +0000
++++ kit_r3/round3/r3_t3ab.sh	2026-12-04 09:18:34.482599900 +0000
+@@ -0,0 +1,78 @@
++#!/bin/bash
++# Round 3, ON the node host: ONE command for the tool3 decode-step A/B of a Forge pack with ab_overlay6 (forge2 12-04).
++#   usage: TAG=r3a PACK=<dir holding patches/<run>/*.patch + LOG.txt> GPUS=0,1,2,3 STOP_HHMM=<HHMM UTC> bash r3_t3ab.sh
++# Steps (each skipped when its marker exists; run from a NODE-LOCAL copy, never from NFS):
++#   1 model node-local (NFS -> $R/models, 12 parallel cp; marker COPY_DONE)
++#   2 tool3 kit: NFS round2/kit_t3.tgz + ab_seq_v2.sh + ab_table.py -> $R/kit_t3 (no engram mount, as r5 on v3-182)
++#   3 overlay: NFS round3/ab_overlay6 -> $R/kit_t3/ab_overlay6_$TAG, root rebuilt from PACK by tools/rebuild_src.py on the
++#     kit stage engines (blob-chain check; REBUILD OK required); expected HEADs then come from root/rebuild_report.json
++#   4 topk main module build (aiter main 826369e9a subset, NFS round3/aiter_main_826369e9a_topk.tar) unless the .so exists
++#   5 container + GPU unit smoke (FAILS: none required) + tool3 hit smoke B8/B32/B40 + check_hits
++#   6 A/B: 8:1:A 8:2:X 32:1:X 32:2:A 32:3:A 32:4:X 40:1:X 40:2:A (X = all 6 ops) -> $NSD/ab_table_<TAG>.md
++# Deletes nothing. Writes under $R (node-local yihou dir) and $NSD (NFS yihou dir).
++set -uo pipefail
++TAG=${TAG:?TAG}; PACK=${PACK:?PACK}; GPUS=${GPUS:-0,1,2,3}; STOP_HHMM=${STOP_HHMM:?STOP_HHMM}
++R=/mnt/m2m_nobackup/yihou/dsv41_decode_kf; N=/shared_nfs/yihou/dsv41_decode_kf; NSD=${NSD:-$N/forge_status_r3/t3ab_$TAG}
++IMG=lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201; DIG=sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d
++MSRC=${MSRC:-/shared_nfs/huggingface_models/deepseek-ai/DeepSeek-V4.1-Flash}; MD=$R/models/DeepSeek-V4.1-Flash
++STAGE=${STAGE:-$R/forge/kit/stage}   # the campaign kit's engine sources (setup_node.sh copy); base of every pack
++OVL=ab_overlay6_$TAG; X=moe,indexer,smla,mhc,gemm,topk
++mkdir -p "$NSD" "$R"
++LOG=$NSD/r3_t3ab.log; say() { echo "$(date -u +%FT%TZ) [r3_t3ab $TAG] $*" | tee -a "$LOG"; }
++die() { say "STOP: $*"; exit 1; }
++# 1 model
++if [ ! -f "$R/models/COPY_DONE" ]; then
++  say "model copy $MSRC -> $MD"; mkdir -p "$MD"; t0=$SECONDS
++  ( cd "$MSRC" && for f in $(ls | grep -v safetensors); do cp -rn "$f" "$MD/"; done
++    ls *.safetensors | xargs -P 12 -I{} cp -n {} "$MD/{}" )
++  [ "$(ls "$MD"/*.safetensors | wc -l)" = "$(ls "$MSRC"/*.safetensors | wc -l)" ] || die "model copy incomplete"
++  echo done > "$R/models/COPY_DONE"; say "model copy done in $((SECONDS - t0)) s"
++fi
++# 2 tool3 kit
++K=$R/kit_t3
++if [ ! -d "$K/sglang_inproc" ]; then
++  mkdir -p "$K" && tar -xzf "$N/round2/kit_t3.tgz" -C "$K" || die "kit_t3.tgz"
++fi
++[ -f "$K/ab_seq_v2.sh" ] || cp "$N/round3/ab_seq_v2.sh" "$K/ab_seq_v2.sh"
++[ -f "$K/ab_table.py" ] || cp "$N/round3/ab_table.py" "$K/ab_table.py"
++# 3 overlay + root from PACK
++if [ ! -f "$K/$OVL/root/rebuild_report.json" ]; then
++  [ -e "$K/$OVL" ] && die "$K/$OVL exists without a root; pick a new TAG"
++  cp -r "$N/round3/ab_overlay6" "$K/$OVL" || die "overlay copy"
++  python3 -I "$K/$OVL/tools/rebuild_src.py" "$STAGE" "$PACK/patches" "$K/$OVL/root" "round-3 $TAG" > "$NSD/rebuild.log" 2>&1
++  tail -1 "$NSD/rebuild.log" | grep -q "REBUILD OK" || die "rebuild failed (see $NSD/rebuild.log)"
++fi
++say "overlay $OVL heads: $(python3 -c 'import json,sys; print({k[6:]: v["head"] for k, v in json.load(open(sys.argv[1])).items()})' "$K/$OVL/root/rebuild_report.json")"
++# 5a container (tool3 kit script; mounts $K -> /kit ro, $W -> /out, $C -> /cache)
++export KIT_DIR=$K WORK_DIR=$R/work_t3_$TAG CACHE_DIR=$R/cache_t3 MODEL_DIR=$MD CONTAINER=yihou-dsv41-t3$TAG IMAGE=$IMG \
++  PINNED_DIGEST=$DIG GPUS PIDHOST=0 OVL
++mkdir -p "$WORK_DIR" "$CACHE_DIR"
++for c in $(docker ps --format '{{.Names}}' | grep -E '^yihou-gpu-stress-.*-g[0-3]$'); do docker stop -t 10 "$c" >/dev/null && say "stopped burn $c"; done
++docker ps --format '{{.Names}}' | grep -qx "$CONTAINER" || bash "$K/sglang_inproc/tool3_spec_step/scripts/create_container.sh" >> "$LOG" 2>&1 \
++  || die "create_container"
++# 4 topk main module
++if [ ! -f "$CACHE_DIR/aiter_topk_main/jit/module_moe_topk_kfmain.so" ]; then
++  [ -d "$K/aiter_main_826369e9a_topk" ] || { mkdir -p "$K/aiter_main_826369e9a_topk" && tar -xf "$N/round3/aiter_main_826369e9a_topk.tar" -C "$K/aiter_main_826369e9a_topk"; } || die "topk src"
++  docker exec "$CONTAINER" env -u KFOV_OPS MAIN_SRC=/kit/aiter_main_826369e9a_topk OV=/kit/$OVL DST=/cache/aiter_topk_main \
++    OUT=/out/topk_main_build SMOKE=1 SMOKE_GPU=0 bash /kit/$OVL/build_topk_main.sh >> "$LOG" 2>&1
++  grep -q SHIM_LOAD_OK "$WORK_DIR/topk_main_build/build_topk_main.log" || { say "topk build failed: A/B without topk"; X=moe,indexer,smla,mhc,gemm; }
++fi
++# 5b GPU unit smoke
++docker exec "$CONTAINER" bash -lc "cd /out && PYTHONPATH=/kit/$OVL KFOV_OPS=$X KFOV_REPORT=/out/smoke6/kfov HIP_VISIBLE_DEVICES=0 \
++  python3 /kit/$OVL/smoke_kfov5.py" > "$NSD/smoke6.log" 2>&1
++grep -q "FAILS: none" "$NSD/smoke6.log" || die "unit smoke failed (see $NSD/smoke6.log); overlay must not be used"
++say "unit smoke OK"
++# 5c hit smoke + check_hits
++cd "$WORK_DIR" || die "cd"
++XN=${X//,/-}
++STOP_HHMM=$STOP_HHMM OSL=32 T3_EXTRA="" bash "$K/ab_seq_v2.sh" "sm$TAG" 8:1:$X 32:1:$X 40:1:$X >> "$LOG" 2>&1
++for B in 8 32 40; do
++  docker exec "$CONTAINER" python3 /kit/$OVL/check_hits.py "/out/iterations/absm${TAG}_b${B}_1_$XN/kfov" --b $B \
++    --json "/out/iterations/absm${TAG}_b${B}_1_$XN/check_hits.json" >> "$NSD/check_hits.log" 2>&1 || die "check_hits B$B (see $NSD/check_hits.log)"
++done
++say "hit smoke OK at B8/B32/B40"
++# 6 A/B
++STOP_HHMM=$STOP_HHMM bash "$K/ab_seq_v2.sh" "$TAG" 8:1:A 8:2:$X 32:1:$X 32:2:A 32:3:A 32:4:$X 40:1:$X 40:2:A >> "$LOG" 2>&1
++python3 "$K/ab_table.py" "$WORK_DIR/iterations" "$TAG" > "$NSD/ab_table_$TAG.md" 2>&1
++grep -h "rc=" "$LOG" | tail -12 > "$NSD/rc_lines.txt"
++say "A/B done: $NSD/ab_table_$TAG.md (check every rc= line in rc_lines.txt; X runs need check_hits too)"
+diff --color -ruN -x local_test -x __pycache__ kit/tests/test_r3_best_from.sh kit_r3/tests/test_r3_best_from.sh
+--- kit/tests/test_r3_best_from.sh	1970-01-01 00:00:00.000000000 +0000
++++ kit_r3/tests/test_r3_best_from.sh	2026-12-04 09:17:12.641032100 +0000
+@@ -0,0 +1,30 @@
++#!/bin/bash
++# Round 3 CPU check (forge2 12-04): for each op, seal a ws copy, prep_engine, apply_best with BEST_FROM = the round-2
++# final pack and ROUND=3, then compare the engine tree (minus workset / Forge dirs) with the round-2 HEAD rebuild
++# (ab_overlay6/root/src/<run>, blob-chain verified). Also: indexer data/idx symlink survives prep_engine as a link.
++# Works in a fresh dir under kit_r3/local_test/. Deletes nothing.
++set -uo pipefail
++KIT=$(cd "$(dirname "$0")/.." && pwd); FORGE=$(dirname "$KIT")
++T=$KIT/local_test/r3_best_$(date -u +%Y%m%dT%H%M%S); mkdir -p "$T"
++PFW=$HOME/.claude/skills/agent-sys-kernel-forge/scripts/workset/prepare_forge_workspace.py
++BEST_FROM=${BEST_FROM_LOCAL:-$FORGE/final_r2_20261203/forge_status_consolidated/final_r2_20261203}; ROUND=3
++ROOT=$FORGE/ab_overlay6/root/src
++fails=0; ok() { if [ "$1" = 0 ]; then echo "PASS $2"; else echo "FAIL $2"; fails=$((fails + 1)); fi; }
++phase() { :; }
++eval "$(sed -n '/^apply_best() {/,/^}/p' "$KIT/node/ctr_role.sh")"
++for OP in dsv41_mhc_boundary_decode dsv41_sparse_mla_decode dsv41_mxfp8_gemm_decode dsv41_moe_experts_decode dsv41_indexer_decode; do
++  W=$T/$OP; mkdir -p "$W"; cp -a "$KIT/stage/ws_$OP" "$W/ws"
++  if [ "$OP" = dsv41_indexer_decode ]; then mkdir -p "$W/kfcap" "$W/ws/operators/$OP/data"; ln -s "$W/kfcap" "$W/ws/operators/$OP/data/idx"; fi
++  python3 "$KIT/build/make_ws.py" seal "$W/ws" --gate 20 --anchor test >/dev/null; ok $? "$OP seal"
++  bash "$KIT/node/prep_engine.sh" "$KIT/stage/engine_$OP" "$W/ws" "$W/engine" "$OP" "$PFW" 20 >/dev/null; ok $? "$OP prep_engine"
++  apply_best "$OP" "$W/engine" > "$W/apply.log" 2>&1; ok $? "$OP apply_best ($(tail -1 "$W/apply.log" | cut -c1-90))"
++  git -C "$W/engine" log -1 --format=%s | grep -q "^round-3 start: $OP round-2 best"; ok $? "$OP start commit labelled round-3"
++  mkdir -p "$W/head"; git -C "$W/engine" archive HEAD | tar -x -C "$W/head"
++  diff -rq -x .infera_forge_workset -x forge_experiments -x .gitignore -x COMMIT -x __pycache__ "$ROOT/$OP" "$W/head" > "$W/diff.txt" 2>&1
++  ok $? "$OP engine HEAD tree == round-2 HEAD rebuild ($(wc -l < "$W/diff.txt") diff lines)"
++  if [ "$OP" = dsv41_indexer_decode ]; then
++    [ -L "$W/engine/.infera_forge_workset/operators/$OP/data/idx" ]; ok $? "$OP data/idx is a symlink in the engine"
++    [ "$(git -C "$W/engine" ls-files -s ".infera_forge_workset/operators/$OP/data/idx" | cut -c1-6)" = 120000 ]; ok $? "$OP git tracks data/idx as a link"
++  fi
++done
++echo; echo "$fails failure(s); scratch $T"

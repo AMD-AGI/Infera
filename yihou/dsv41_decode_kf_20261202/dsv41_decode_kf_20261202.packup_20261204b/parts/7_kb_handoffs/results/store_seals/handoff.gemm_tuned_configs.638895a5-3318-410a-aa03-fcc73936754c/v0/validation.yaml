@@ -1,0 +1,12 @@
+verdicts:
+- validator: check_gemm_tuned_configs
+  result: true
+  strength: strong
+  dimension: completeness
+  task_id: ebc83257-d066-5802-8517-801f5bf55c68
+  agent_id: null
+  environment:
+    source: skillkit (Claude Code, not the agent_sys runtime)
+    task_label: gemm_retune#1
+    zone: /tmp/astk-100882/validation/seal.gemm_tuned_configs/check_gemm_tuned_configs/validation-qad6_on8
+  at: '2026-12-04T09:08:45.529516+00:00'

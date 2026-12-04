@@ -1,0 +1,32 @@
+{
+  "type": "handoff",
+  "user": "yihou",
+  "tier": "staging",
+  "summary": "tool2 (per-op) and tool3 (spec-step) in-process decode bench ported to SGLang 1.0 nightly 5d521f0d2a for DSv4.1-Flash; 15-point B x L grid, parity vs PD D log within -1.6..-3.8% at B32",
+  "tags": [
+    "sglang",
+    "deepseek-v4.1-flash",
+    "mi355x",
+    "decode",
+    "pd-disaggregation",
+    "tool3",
+    "tool2",
+    "inprocess-bench"
+  ],
+  "context": {
+    "model": "DeepSeek-V4.1-Flash",
+    "engine": "sglang",
+    "engine_version": "1.0.0.dev20261201",
+    "gpu": "MI355X",
+    "image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201"
+  },
+  "source": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/kb_handoffs_20261204/store/handoff.decode_bench_tool.a57b2d2e-8f4f-4414-8e21-8587ba09d7a3/v1",
+  "source_host": "smc300x-ccs-aus-a16-19",
+  "created": "2026-12-04T09:56:24+00:00",
+  "agent_sys_commit": "962845a65c03e1195dab41ae9a2d97940a415a63",
+  "sealed": true,
+  "digest": "ed6a611d612f24eb34caa3385691692072855fa2c076340aa2e2195cc8787929",
+  "handoff_kind": "decode_bench_tool",
+  "name": "dsv41-decode-bench-tool-nightly",
+  "promoted": "2026-12-04T09:58:23+00:00"
+}

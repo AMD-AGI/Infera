@@ -1,0 +1,11 @@
+ 9 files changed, 2193 insertions(+)
+ .../layers/dsv4_low_ratio_indexer/__init__.py      |  10 +
+ .../sglang/layers/dsv4_low_ratio_indexer/api.py    | 243 +++++++++++++
+ .../layers/dsv4_low_ratio_indexer/baseline.py      | 177 +++++++++
+ .../layers/dsv4_low_ratio_indexer/contract.py      | 287 +++++++++++++++
+ .../86fc02c8f3bbf9a8.json                          | 334 +++++++++++++++++
+ .../4078538e35038768.json                          | 398 +++++++++++++++++++++
+ .../95942120541bbb83.json                          | 354 ++++++++++++++++++
+ .../layers/dsv4_low_ratio_indexer/reference.py     | 324 +++++++++++++++++
+ tests/plugins/sglang/cases.py                      |  66 ++++
+ 9 files changed, 2193 insertions(+)

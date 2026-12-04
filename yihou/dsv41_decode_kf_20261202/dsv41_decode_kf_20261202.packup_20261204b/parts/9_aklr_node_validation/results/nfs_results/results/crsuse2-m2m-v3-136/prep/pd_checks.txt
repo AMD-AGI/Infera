@@ -1,0 +1,20 @@
+BASE_OK disaggregation/mooncake/conn.py
+BASE_OK disaggregation/mooncake/utils.py
+BASE_OK layers/engram.py
+plugins: [('sgl_amd_mono', 'sgl_amd_mono:register_specs'), ('smg-servicer', 'smg_grpc_servicer.sglang.plugin:register'), ('smg-zmq', 'smg_grpc_servicer.sglang.zmq_plugin:register')]
+no sgl-router binary
+FLAG_OK --attn-dp-size
+FLAG_OK --enable-dp-lm-head
+FLAG_OK --enable-dp-attention-local-control-broadcast
+FLAG_OK --load-balance-method
+FLAG_OK --swa-prefix-tails
+FLAG_OK --enable-decoder-swa-bounded-replay
+FLAG_OK --tokenizer-backend
+FLAG_OK --image-processor-backend
+FLAG_OK --engine-info-bootstrap-port
+FLAG_OK --kv-events-config
+FLAG_OK --load-publish-endpoint
+FLAG_OK --enable-hierarchical-cache
+FLAG_OK --hicache-ratio
+FLAG_OK --enforce-shared-experts-fusion
+FLAG_MISSING --engram-config

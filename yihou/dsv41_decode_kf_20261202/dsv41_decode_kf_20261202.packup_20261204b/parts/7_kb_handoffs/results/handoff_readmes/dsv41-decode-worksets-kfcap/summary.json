@@ -1,0 +1,138 @@
+{
+ "status": "open",
+ "status_note": "shipped worksets are pre-seal staged copies (gate.sealed null, indexer cases.json empty); the sealed copies consumed by Forge rounds 1-2 are not shipped (NFS archive only); refresh + seal required before a campaign; GEMM/mHC anchor failures overridden without a measured cause; per-bucket occupancy weights not applied; indexer reference not independent",
+ "model": "deepseek-ai/DeepSeek-V4.1-Flash",
+ "layout": "PD 2P1D, D engine TP4 attn-DP4 EP4, DSPARK block 5 (verify rows 6B, draft 5B), simulated accept 3.51",
+ "framework": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d (sglang 5d521f0d2a, aiter 581579ab), MI355X gfx950",
+ "live_batch": {
+  "source": "v200mp D log, 2026-12-02 14:13-14:33Z, AgentX c320",
+  "bins": {
+   "S_running_1_20": {
+    "samples": 1269,
+    "running_mean": 11.9,
+    "step_ms_p50": 23.63,
+    "ctx_per_req_mean": 162800
+   },
+   "M_running_21_40": {
+    "samples": 2455,
+    "running_mean": 31.8,
+    "step_ms_p50": 34.63,
+    "ctx_per_req_mean": 197200
+   }
+  },
+  "per_bucket_mass": "assumed: equal weight per graph bucket inside a bin (no occupancy weighting applied)"
+ },
+ "capture": {
+  "name": "kfcap_v3121",
+  "when": "2026-12-03 05:40-07:00Z",
+  "path": "${NFS_ROOT}/dsv41_decode_kf/kfcap_v3121/",
+  "bytes": 56452183921,
+  "files": 71,
+  "indexer_chains": 63,
+  "routing_pt_sha256": "1c6a1330c91cb3df63eda99698416af7abad11490769604c5518e25ca1c4d47d",
+  "waves": "8192:160,131072:96,307200:24",
+  "decode": "greedy, DSPARK accept 5.97-6.00"
+ },
+ "coverage_pct": 63.3,
+ "coverage_note": "my arithmetic: (MoE 11.69 + GEMM 4.80 + sMLA 2.90 + mHC 2.31 + indexer 1.16) / 36.14 ms, calibrated e2e bs37 V+D (HOT_OPS); upper bound",
+ "non_kernel": {
+  "communication_pct": 20.1,
+  "elementwise_pct": 4.4,
+  "other_pct": 5.7
+ },
+ "ranked_ops": [
+  {
+   "op": "dsv41_moe_experts_decode",
+   "share_pct": 32.3,
+   "round1_S_M": [
+    1.0652,
+    1.0762
+   ],
+   "route": "kf"
+  },
+  {
+   "op": "dsv41_mxfp8_gemm_decode",
+   "share_pct": 13.3,
+   "round1_S_M": [
+    1.0524,
+    1.0896
+   ],
+   "route": "kf"
+  },
+  {
+   "op": "dsv41_sparse_mla_decode",
+   "share_pct": 8.0,
+   "round1_S_M": [
+    1.4226,
+    1.4901
+   ],
+   "route": "kf"
+  },
+  {
+   "op": "dsv41_mhc_boundary_decode",
+   "share_pct": 6.4,
+   "round1_S_M": [
+    1.5802,
+    1.4867
+   ],
+   "route": "kf"
+  },
+  {
+   "op": "dsv41_indexer_decode",
+   "share_pct": 3.2,
+   "round1_S_M": [
+    1.1456,
+    1.2012
+   ],
+   "route": "kf"
+  },
+  {
+   "op": "collectives",
+   "share_pct": 20.1,
+   "route": "non-kernel"
+  }
+ ],
+ "reference_vs_production": {
+  "dsv41_moe_experts_decode": {
+   "method": "MXFP8(x) -> aiter torch_moe_stage1/2 on logical weights, fp32",
+   "agreement": "incumbent 36.45 dB SNR",
+   "gate": 30.0
+  },
+  "dsv41_sparse_mla_decode": {
+   "method": "fp32 gather + softmax with sink",
+   "agreement": "HEAD worst 51.17 dB",
+   "gate": 25.0
+  },
+  "dsv41_mhc_boundary_decode": {
+   "method": "fp32 torch, all 8 outputs incl. fp8 dequant",
+   "agreement": "incumbent worst 31.402 dB",
+   "gate": 28.402
+  },
+  "dsv41_mxfp8_gemm_decode": {
+   "method": "fp32 dequantized matmul",
+   "agreement": "HEAD worst 55.47 dB",
+   "gate": 45.0
+  },
+  "dsv41_indexer_decode": {
+   "method": "engine's own recorded outputs (not independent)",
+   "agreement": "set recall 1.0 (200 dB)",
+   "gate": 20.0
+  }
+ },
+ "full_kit": {
+  "repo": "infera",
+  "branch": "dev/yihou/dsv41",
+  "commit": "626535bab27ca4731e172acaeef88d2de9610e21",
+  "path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204"
+ },
+ "share_basis": "all share_pct / coverage_pct / non_kernel over VERIFY+DRAFT kernel time 36.14 ms per step (HOT_OPS calib column, bs37); my arithmetic",
+ "gaps": [
+  "sealed worksets not shipped (pre-seal staged copies only)",
+  "items/command stops after step 1 unless IMG_SGLANG_PY is set (in-image sglang python/ path not recorded)",
+  "indexer refresh needs the 63 captured chains (56.4 GB, cluster NFS only, not shipped)",
+  "GEMM / mHC anchor failures overridden without a measured cause",
+  "tests/, launch_all.sh, status.sh, node/ only in infera commit 626535bab",
+  "routing.pt pickle embeds a node-scratch user path (binary, sha256-pinned; not rewritten)",
+  "host driver / firmware versions not captured"
+ ]
+}

@@ -1,0 +1,52 @@
+From 39ab04172f34d23cf2289fab526e320992dcd707 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 15:25:56 +0000
+Subject: [PATCH 14/15] iter-16: lane 2 of a fan-out round
+
+---
+ mhc_decode.py | 22 +++++++++++++++++++++-
+ 1 file changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 4d8f904..f7250d7 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -127,6 +127,26 @@ def _k2_xcd_affine(M):
+ _K2_SEG = ((132, 5),)
+ 
+ 
++# LLVM machine-scheduler strategy of K2 per M (llvm_fn_attrs amdgpu-sched-strategy; same instructions reordered, all 8
++# outputs bitwise identical, 0 spills, VGPRs 56-81 so occupancy unchanged). Unset vs max-ilp vs iterative-maxocc, 11
++# interleaved full-suite runs (us): max-ilp -0.10..-0.16 at M 18..48 in every run, -0.07 at M 240, +0.06..+0.24 at
++# M 108..192; iterative-maxocc -0.03..-0.10 at M 144 / 156 / 180 / 192 / 240 in >= 3 of 4 runs, M 120 -0.03 / 0.00
++# (left unset), +-0.02 elsewhere. max-memory-clause lost +0.03..+0.26 at M 18..132; iterative-minreg lost 2-3.5 us
++# everywhere; iterative-ilp does not compile (LLVM "Virtual register defs don't dominate all uses"). waves_per_eu 1 / 2
++# compile to the unset ISA (58 VGPRs sits under every cap), 4 / 8 change the schedule but lost +0.01..+0.07 at M 108..
++# 240 and tied elsewhere; amdgpu-ieee false tied everywhere (+-0.03) (driver, graph replay, MI355X)
++_K2_SCHED = ((18, "max-ilp"), (24, "max-ilp"), (30, "max-ilp"), (36, "max-ilp"), (42, "max-ilp"), (48, "max-ilp"),
++             (144, "iterative-maxocc"), (156, "iterative-maxocc"), (180, "iterative-maxocc"),
++             (192, "iterative-maxocc"), (240, "iterative-maxocc"))
++
++
++def _k2_launch_opts(M):
++    for m, v in _K2_SCHED:
++        if M == m:
++            return dict(llvm_fn_attrs=[["amdgpu-sched-strategy", v]])
++    return {}
++
++
+ def _k2_seg(M):
+     for m, v in _K2_SEG:
+         if M == m:
+@@ -549,7 +569,7 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+         BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa and not seg, NORM_FIRST=nf,
+         **_k2_flags(M, ysq_layout), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa, XCD_OFF=_K2_XCD_OFF if xa else 0,
+         NORM_RSQ=M in _K2_NORM_RSQ, ROW_XCD=rx, NH=H // bh if M not in _K2_NH_SKIP else 0,
+-        SEG=seg, num_warps=_K2_WARPS,
++        SEG=seg, num_warps=_K2_WARPS, **_k2_launch_opts(M),
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+ 
+-- 
+2.43.0
+

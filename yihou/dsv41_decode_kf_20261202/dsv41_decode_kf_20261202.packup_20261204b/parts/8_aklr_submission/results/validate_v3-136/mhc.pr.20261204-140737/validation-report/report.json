@@ -1,0 +1,902 @@
+{
+  "head_sha": "753e54610a34a76d077a453a912567f27056d9aa",
+  "base_sha": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+  "platform": {
+    "arch": "gfx950",
+    "hardware": "MI355X",
+    "n_visible_devices": 4,
+    "rocm_version": "7.15.26333",
+    "torch_version": "2.11.0+rocm10.0.0",
+    "triton_version": "3.8.0",
+    "flydsl_version": "0.5.0"
+  },
+  "schema_paths": [
+    "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json"
+  ],
+  "bench_paths": [
+    "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json"
+  ],
+  "validators": [
+    {
+      "name": "audit",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 0.3691161109600216
+    },
+    {
+      "name": "bench",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 32.71061655099038,
+      "records": [
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 6
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.007456,
+              0.0074561,
+              0.0074881
+            ],
+            "opponent_ms": [
+              0.0156322,
+              0.0147521,
+              0.01488805
+            ],
+            "ratio": 1.9888991742607087,
+            "speedup": 2.02
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 12
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.007944,
+              0.0079442,
+              0.0079521
+            ],
+            "opponent_ms": [
+              0.0149762,
+              0.014984,
+              0.014951999999999998
+            ],
+            "ratio": 1.8838767320596321,
+            "speedup": 1.884
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 18
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.007792,
+              0.0077681,
+              0.00772
+            ],
+            "opponent_ms": [
+              0.015024100000000002,
+              0.01491205,
+              0.014992
+            ],
+            "ratio": 1.9298998816202182,
+            "speedup": 1.93
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0079761,
+              0.007904,
+              0.007944
+            ],
+            "opponent_ms": [
+              0.015071999999999999,
+              0.015112,
+              0.015024000000000001
+            ],
+            "ratio": 1.897581987846859,
+            "speedup": 1.898
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 30
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.008104,
+              0.0081361,
+              0.008112
+            ],
+            "opponent_ms": [
+              0.01527225,
+              0.015288099999999999,
+              0.0153282
+            ],
+            "ratio": 1.8843779565571346,
+            "speedup": 1.884
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 36
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.008248,
+              0.008256,
+              0.008232
+            ],
+            "opponent_ms": [
+              0.015312000000000001,
+              0.015344149999999999,
+              0.015352099999999999
+            ],
+            "ratio": 1.859971470264424,
+            "speedup": 1.86
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 42
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.00824405,
+              0.008256099999999999,
+              0.008223999999999999
+            ],
+            "opponent_ms": [
+              0.01555205,
+              0.01549215,
+              0.015496100000000002
+            ],
+            "ratio": 1.882381711328188,
+            "speedup": 1.882
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 48
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0085121,
+              0.00848,
+              0.00844
+            ],
+            "opponent_ms": [
+              0.01527215,
+              0.015352099999999999,
+              0.0152161
+            ],
+            "ratio": 1.8024591732261288,
+            "speedup": 1.802
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 60
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.00891205,
+              0.009048200000000001,
+              0.008936
+            ],
+            "opponent_ms": [
+              0.016672100000000002,
+              0.0166641,
+              0.016664
+            ],
+            "ratio": 1.8590432210280685,
+            "speedup": 1.859
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 72
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.00916815,
+              0.009144000000000001,
+              0.009136
+            ],
+            "opponent_ms": [
+              0.016832,
+              0.01683205,
+              0.0168482
+            ],
+            "ratio": 1.8402807161350638,
+            "speedup": 1.84
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 84
+            }
+          },
+          "verdict": "numeric_mismatch",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": null,
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 96
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0094641,
+              0.0095441,
+              0.009464150000000001
+            ],
+            "opponent_ms": [
+              0.016648049999999998,
+              0.0166161,
+              0.016672
+            ],
+            "ratio": 1.753859305278007,
+            "speedup": 1.754
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 108
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0104561,
+              0.01074405,
+              0.01066405
+            ],
+            "opponent_ms": [
+              0.01873215,
+              0.0186642,
+              0.0187522
+            ],
+            "ratio": 1.7622320830810339,
+            "speedup": 1.762
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 120
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0106242,
+              0.0107681,
+              0.01072
+            ],
+            "opponent_ms": [
+              0.018968,
+              0.018944500000000003,
+              0.0189401
+            ],
+            "ratio": 1.770457955507647,
+            "speedup": 1.77
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 132
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.011016,
+              0.011024,
+              0.011008
+            ],
+            "opponent_ms": [
+              0.019896,
+              0.01996,
+              0.0198642
+            ],
+            "ratio": 1.8070712588154205,
+            "speedup": 1.807
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144
+            }
+          },
+          "verdict": "numeric_mismatch",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": null,
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 156
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0113241,
+              0.01136015,
+              0.0113761
+            ],
+            "opponent_ms": [
+              0.0208403,
+              0.02083215,
+              0.020824549999999997
+            ],
+            "ratio": 1.8348934106313837,
+            "speedup": 1.835
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 168
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.01151615,
+              0.01150405,
+              0.0115201
+            ],
+            "opponent_ms": [
+              0.02112,
+              0.021216099999999998,
+              0.02103215
+            ],
+            "ratio": 1.8346065448096744,
+            "speedup": 1.835
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 180
+            }
+          },
+          "verdict": "numeric_mismatch",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": null,
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 192
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.01197605,
+              0.01197605,
+              0.011928000000000001
+            ],
+            "opponent_ms": [
+              0.02095215,
+              0.021032000000000002,
+              0.02095255
+            ],
+            "ratio": 1.7540840815274592,
+            "speedup": 1.754
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 240
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline.HcBoundaryNormBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.01429205,
+              0.014104,
+              0.01416
+            ],
+            "opponent_ms": [
+              0.023704,
+              0.02370445,
+              0.02370415
+            ],
+            "ratio": 1.6710596123064576,
+            "speedup": 1.671
+          },
+          "kernel_hash": "6a951376962d0138771b91b285b5d2132cb3f8ca50f918e339133a69772e4e8b",
+          "trace_trials": []
+        }
+      ],
+      "demotions": [
+        {
+          "code": "numeric_mismatch",
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 84
+            }
+          },
+          "detail": "trial 1: y: violation_fraction 2.33e-06, peak_bound_multiple 1.05, 0 non-finite mismatches"
+        },
+        {
+          "code": "numeric_mismatch",
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144
+            }
+          },
+          "detail": "trial 0: pre_out: violation_fraction 0.00174, peak_bound_multiple 1.63, 0 non-finite mismatches; post_out: violation_fraction 0.00174, peak_bound_multiple 1.18, 0 non-finite mismatches"
+        },
+        {
+          "code": "numeric_mismatch",
+          "schema_path": "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 180
+            }
+          },
+          "detail": "trial 0: y: violation_fraction 1.09e-06, peak_bound_multiple 2.32, 0 non-finite mismatches"
+        }
+      ],
+      "profile": {
+        "num_trials": 3,
+        "graph_budget_ms": 20.0,
+        "max_log_ratio": 0.6931471805599453
+      },
+      "protocol": "79641a0229d579ec",
+      "bars": {
+        "hard_entry": 1.05,
+        "soft_entry": 1.03,
+        "retain": 0.99
+      },
+      "evaluations": {
+        "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json": {
+          "n_tokens=6": {
+            "axes": {
+              "n_tokens": 6
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 2.02,
+            "microseconds": 7.46
+          },
+          "n_tokens=12": {
+            "axes": {
+              "n_tokens": 12
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.884,
+            "microseconds": 7.94
+          },
+          "n_tokens=18": {
+            "axes": {
+              "n_tokens": 18
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.93,
+            "microseconds": 7.77
+          },
+          "n_tokens=24": {
+            "axes": {
+              "n_tokens": 24
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.898,
+            "microseconds": 7.94
+          },
+          "n_tokens=30": {
+            "axes": {
+              "n_tokens": 30
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.884,
+            "microseconds": 8.11
+          },
+          "n_tokens=36": {
+            "axes": {
+              "n_tokens": 36
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.86,
+            "microseconds": 8.25
+          },
+          "n_tokens=42": {
+            "axes": {
+              "n_tokens": 42
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.882,
+            "microseconds": 8.24
+          },
+          "n_tokens=48": {
+            "axes": {
+              "n_tokens": 48
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.802,
+            "microseconds": 8.48
+          },
+          "n_tokens=60": {
+            "axes": {
+              "n_tokens": 60
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.859,
+            "microseconds": 8.94
+          },
+          "n_tokens=72": {
+            "axes": {
+              "n_tokens": 72
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.84,
+            "microseconds": 9.14
+          },
+          "n_tokens=84": {
+            "axes": {
+              "n_tokens": 84
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "failed"
+          },
+          "n_tokens=96": {
+            "axes": {
+              "n_tokens": 96
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.754,
+            "microseconds": 9.46
+          },
+          "n_tokens=108": {
+            "axes": {
+              "n_tokens": 108
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.762,
+            "microseconds": 10.7
+          },
+          "n_tokens=120": {
+            "axes": {
+              "n_tokens": 120
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.77,
+            "microseconds": 10.7
+          },
+          "n_tokens=132": {
+            "axes": {
+              "n_tokens": 132
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.807,
+            "microseconds": 11.0
+          },
+          "n_tokens=144": {
+            "axes": {
+              "n_tokens": 144
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "failed"
+          },
+          "n_tokens=156": {
+            "axes": {
+              "n_tokens": 156
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.835,
+            "microseconds": 11.4
+          },
+          "n_tokens=168": {
+            "axes": {
+              "n_tokens": 168
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.835,
+            "microseconds": 11.5
+          },
+          "n_tokens=180": {
+            "axes": {
+              "n_tokens": 180
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "failed"
+          },
+          "n_tokens=192": {
+            "axes": {
+              "n_tokens": 192
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.754,
+            "microseconds": 12.0
+          },
+          "n_tokens=240": {
+            "axes": {
+              "n_tokens": 240
+            },
+            "scalars": {
+              "rms_eps": 9.999999682655225e-21,
+              "norm_eps": 9.999999682655225e-21
+            },
+            "accuracy": "passed",
+            "speedup": 1.671,
+            "microseconds": 14.2
+          }
+        }
+      },
+      "skipped_schemas": {},
+      "soft_admissions": []
+    }
+  ]
+}

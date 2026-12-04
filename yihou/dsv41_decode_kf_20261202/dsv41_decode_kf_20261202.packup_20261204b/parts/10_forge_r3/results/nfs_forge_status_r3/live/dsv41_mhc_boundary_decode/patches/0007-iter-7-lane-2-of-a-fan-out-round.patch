@@ -1,0 +1,89 @@
+From 799398bfbf38fd03b2db529047dce72e62e11add Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 12:42:10 +0000
+Subject: [PATCH 07/15] iter-7: lane 2 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 24 +++++++++++++++----
+ 1 file changed, 19 insertions(+), 5 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 5843113..44ce2ba 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1985,7 +1985,8 @@ def _gl4_tail_block(pid_t, pid_m, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_
+                     part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,
+                     HC: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_M: gl.constexpr,
+                     BLOCK_K: gl.constexpr, W_LATE: gl.constexpr = False, BUF: gl.constexpr = False,
+-                    RO_PCACHE: gl.constexpr = "", Y_PCACHE: gl.constexpr = "", PM_LINE: gl.constexpr = 0):
++                    RO_PCACHE: gl.constexpr = "", Y_PCACHE: gl.constexpr = "", PM_LINE: gl.constexpr = 0,
++                    TSW: gl.constexpr = (1, 1), ASW: gl.constexpr = (1, 1)):
+     """The body of _hc_boundary_partial_kernel_gl at NSPLIT 1, NCOL 0 for the 16-row block pid_m (same arithmetic).
+     PM_LINE 1 / 2: part_mix / part_sq as the persist kernel's [M, slices, MIX_PAD] / [slices, M, MIX_PAD] lines.
+     Load order and form follow _HC_BOUNDARY_GL_PERSIST2_W_LATE / _BUF (persist2 passes them): bitwise either way."""
+@@ -2030,7 +2031,9 @@ def _gl4_tail_block(pid_t, pid_m, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_
+     w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)
+     acc = gl.amd.cdna4.mfma(vb, w_hi, gl.zeros([HC, BLOCK_M, MIX_PAD], gl.float32, mma))
+     acc = gl.amd.cdna4.mfma(vb, w_lo, acc)
+-    xs_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [2, 1, 0])
++    # t_s / acc_s as (vec, max_phase) XOR swizzles (TSW / ASW; (1, 1) = plain row-major), as the 16-row kernel's
++    ts_l: gl.constexpr = gl.SwizzledSharedLayout(TSW[0], 1, TSW[1], [2, 1, 0])
++    xs_l: gl.constexpr = gl.SwizzledSharedLayout(ASW[0], 1, ASW[1], [2, 1, 0])
+     mx_l: gl.constexpr = gl.BlockedLayout([HC, 1, MIX_PAD // 16], [1, 16, 4], [1, 1, 4], [2, 1, 0])
+     yx_l: gl.constexpr = gl.BlockedLayout([HC, 1, 4], [1, 16, 4], [1, 1, 4], [2, 1, 0])
+     if RO_PCACHE == "":
+@@ -2038,7 +2041,7 @@ def _gl4_tail_block(pid_t, pid_m, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_
+     else:
+         gl.store(res_out_ptr + m64 * (HC * H) + c3 * H + h3, vb, mask=mm3, cache_modifier=RO_PCACHE)
+     xt = vb.to(gl.float32)
+-    t_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, BLOCK_K], xs_l, xt * pp)
++    t_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, BLOCK_K], ts_l, xt * pp)
+     sq = gl.sum(gl.sum(xt * xt, axis=2), axis=0)
+     sm = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, sq.type.layout)
+     if PM_LINE == 1:
+@@ -2093,6 +2096,8 @@ def _hc_boundary_partial_kernel_gl_persist2(
+     PM_LINE: gl.constexpr = 0,
+     LOAD_LAYOUT: gl.constexpr = 0,
+     APATH: gl.constexpr = 0,
++    TSW: gl.constexpr = (1, 1),
++    ASW: gl.constexpr = (1, 1),
+ ):
+     """Two roles in one 4-wave grid (H // BLOCK_K, NP + cdiv(M - 64 * NP, 16)): NP 64-row persist blocks (NW 4, WN 1,
+     shared split) cover rows [0, 64 * NP), 16-row gl4 blocks (NSPLIT 1) the rest; each row's outputs are bitwise
+@@ -2116,7 +2121,7 @@ def _hc_boundary_partial_kernel_gl_persist2(
+     else:
+         _gl4_tail_block(pid_t, 4 * NP + tb, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr,
+                         res_out_ptr, y_ptr, part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m,
+-                        w_stride_n, HC, MIX, MIX_PAD, 16, BLOCK_K, W_LATE, BUF, RO_PCACHE, Y_PCACHE, PM_LINE)
++                        w_stride_n, HC, MIX, MIX_PAD, 16, BLOCK_K, W_LATE, BUF, RO_PCACHE, Y_PCACHE, PM_LINE, TSW, ASW)
+ 
+ 
+ # _hc_boundary_partial_kernel_gl_persist where _HC_BOUNDARY_GL_ROUTE says "persist": ((max M, (NW, WN, SHARED_SPLIT)),
+@@ -2340,6 +2345,15 @@ _HC_BOUNDARY_GL_PERSIST2_APATH = 2
+ # the same digits for persist2's 64-row blocks (ORDER 0, M193-240). M240, same runs: 0 13.40 / 13.40, 222 12.78 /
+ # 12.78, 022 13.70 / 13.69, 002 13.23 / 13.21 us (222: 188 VGPRs, 0 spills, no LDS growth)
+ _HC_BOUNDARY_GL_PERSIST2_LDL = 222
++# persist2's 16-row tail blocks: t_s / acc_s (vec, max_phase) XOR swizzles, as _HC_BOUNDARY_GL_TSW / _ASW for the
++# 16-row kernel ((1, 1) = the plain row-major buffers it had). Bitwise the same outputs (all 8 at M200 / M240), 206
++# VGPRs / 0 spills, 32 KB shared, same ds_* ops and s_barrier count. MI355X, whole call, driver graph replay, 4
++# interleaved runs (us, M240): plain 12.548-12.563, (4, 16) + (4, 8) 12.158-12.174, (4, 8) + (4, 4) 12.154-12.168.
++# TAIL_FIRST True re-raced with the swizzle: 13.15-13.18 against 12.16-12.19 (3 runs), kept False. APATH 6 for persist
++# (ysq / part_sq from SliceLayout(1, cm_l), bitwise, ds_bpermute 36 -> 32) within 0.01 us at M132 / 168 / 192 (3
++# runs, M192 mixed), kept 2.
++_HC_BOUNDARY_GL_PERSIST2_TSW = (4, 16)
++_HC_BOUNDARY_GL_PERSIST2_ASW = (4, 8)
+ 
+ 
+ def _gl_persist_ldl(m: int) -> int:
+@@ -2657,7 +2671,7 @@ def _hc_boundary_partials(
+             W_LATE=_HC_BOUNDARY_GL_PERSIST2_W_LATE, RO_CACHE=_hc_ro_cache(m), RO_PCACHE=_hc_ro_pcache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), Y_PCACHE=_hc_y_pcache(m),
+             BUF=_HC_BOUNDARY_GL_PERSIST2_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),
+             PM_LINE=line, num_warps=4, LOAD_LAYOUT=_HC_BOUNDARY_GL_PERSIST2_LDL if _HC_BOUNDARY_GL_PERSIST2_ORDER == 0 else 0,
+-            APATH=_HC_BOUNDARY_GL_PERSIST2_APATH,
++            APATH=_HC_BOUNDARY_GL_PERSIST2_APATH, TSW=_HC_BOUNDARY_GL_PERSIST2_TSW, ASW=_HC_BOUNDARY_GL_PERSIST2_ASW,
+             enable_fp_fusion=_HC_BOUNDARY_GL_PERSIST2_FMA,
+         )
+         return _ret(1)
+-- 
+2.43.0
+
