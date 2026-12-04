@@ -37,6 +37,7 @@
 | D21 | 12-04 00:05 | 计分队列里的 B0pc C136 换成 **B0pc C112** | B0pc 在 C120 已经低于 C104（45,383 vs 46,098），C136 基本只会更低；C112 能更准地确定 104–120 之间的最优点 | 照原计划跑 C136 |
 | D22 | 12-04 00:45 | K4 用 decode `--mem-fraction-static 0.93` 重测（061） | 0.95 下 K4 运行中才加载的 Triton kernel 需要约 3.1 GB scratch，而当时只剩 0.98 GiB，decode 崩溃；0.93 多留约 6 GB，KV 少约 2% | 预加载 kernel（要改 sglang）；放弃 K4 |
 | D23 | 12-04 07:45 | 在队尾基线之前加 **B0 W=400k + prefill_complete C104**（068） | 这两项是目前 B0 上有收益的上游选项（同节点 +4.0%、+1.3%），作用的机制不同（decode DP 均衡 / 晚分配），需要确认能否叠加；放在队首和队尾基线之间，比较最干净 | 等用户回来再排 |
+| D24 | 12-04 09:00 | v3-026 上剩余两项给 W=400k + prefill_complete 组合和队尾基线；B0ix（#47897 + #47872）放到下一台 holder，前后各一次 B0 基线 | holder 在 12:17 后不能开始新项；队尾基线必须留在本节点；B0ix 还要先过 burst 门禁，时间上来不及插在这台节点上 | 去掉队尾基线（就无法校正节点漂移） |
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
 - `env.sh`：
@@ -223,3 +224,8 @@
   `| C104 | 45,608 | 381.6 | 3.083 | 11,173 / 8 | 50.3 / 46.7 | 19.9 / 21.4 | 4.16 / 14.68 / 6.88 | 52.3 | 95.87% (96.44%) |`
 - 08:41 **B0 + `--dsa-decode-backend aiter` C104：42,528**，同节点队首基线 43,865（**−3.0%**）。ITL p50 / p90 20.6 / 23.0 → 22.9 / 25.2 ms，decode 每步更慢。和 vLLM 上"aiter asm 稀疏 MLA 3.3 ms vs KF 6.8 ms"的结论不一致：SGLang 的 aiter DSA 后端可能没有走 vLLM 用的 asm kernel（`mla_a8w8_qh16_qseqlen4`），而 triton 后端已经有 #47278 针对 GLM-5.2 64 头 FP8 调过的 split-K decode plan。**不采用**；具体 kernel 以后面的 decode 剖析为准。
   `| C104 | 42,528 | 359.7 | 2.924 | 10,610 / 12 | 43.6 / 39.6 | 22.9 / 25.2 | 4.54 / 15.25 / 7.01 | 57.2 | 95.82% (96.37%) |`
+- 09:00 **按用户确认的顺序开始执行"收益大的项"**（见对话中的计划：decode 每步 → 并发 / prefill）：
+  1. **decode 剖析**（burst 383173，排队中）：`item_v2.sh` 新增 `profile` 类型，AgentX 负载跑到稳态（15 分钟）后调用 decode 的 `/start_profile` 采 40 步，所有 DP rank 都采；变体 `B0prof` / `Rprof` 加 `DEBUG_CLR_GRAPH_PACKET_CAPTURE=0` 让 graph 里的 kernel 可见。B0 和 R 在同一台 burst 节点上各采一次，逐 kernel 对比。
+  2. **#47897 + #47872（open PR，indexer 打分 + top-k）**：两者都是纯 Python（Gluon / Triton kernel）。#47872 直接应用；#47897 和 main 冲突（main 给 `aiter_paged_mqa_logits` 加了 `next_n`），手动合并：保留 main 的 `next_n` reshape，在 reshape 前用 `supported()` 判断是否走 gluon kernel（kernel 本身支持 `next_n`，列有效条件和 aiter 版一致）。文件在 `patches-ix/`（含合并后的 diff），变体 `B0ix` 只挂到 decode，并设 `SGLANG_DSA_TOPK_TRITON=1`。先过 burst 门禁（079），再计分（holder 队列 081）。**仅用于测量收益，合入前不能提交 InferenceX。**
+  - 队列调整（D24）：holder 382080 在 12:17 之后不能再开始新项，v3-026 上只放 tilelang → W=400k + prefill_complete 组合 → 队尾基线；B0ix 放到下一台 holder，前后各加一次 B0 基线（080 head3、089 tail3）。
+- 08:43 DSA tilelang C104 开始计分（约 10:15 出结果）。

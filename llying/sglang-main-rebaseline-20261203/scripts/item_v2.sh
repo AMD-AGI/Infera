@@ -15,7 +15,7 @@ say() { echo "$(date -u +%FT%TZ) [$name] $*" | tee -a "$O/summary.txt" >> "$W/re
 set -a; . "$W/config/site.env"; . "$W/config/$variant.env"; for kv in ${OVR:-}; do export "$kv"; done; set +a
 export CONC=$conc
 golden() { case $1 in 3) echo 2.99;; 4) echo 3.33;; 5) echo 3.61;; esac; }
-if [[ $kind == score ]]; then export SIM_ACCEPT_LEN=$(golden "$MTP_STEPS"); else export SIM_ACCEPT_LEN=; fi
+if [[ $kind == score || $kind == profile ]]; then export SIM_ACCEPT_LEN=$(golden "$MTP_STEPS"); else export SIM_ACCEPT_LEN=; fi
 ip=$(ip -o -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") {print $(i + 1); exit}}')
 export PREFILL_NODE_IP=$ip DECODE_NODE_IP=$ip
 [[ -n "$IMAGE" ]] || { say "variant $variant has no IMAGE"; exit 1; }
@@ -74,6 +74,22 @@ score)
     row=$(python3 "$K/engine/agentx/summarize.py" "$WORK_DIR/runs/$RUN_ID" 2>/dev/null | tail -1)
     echo "$row" > "$O/score-row.md"
     say "score rc=$rc: $row" ;;
+profile)
+    # Steady-state AgentX load at the golden acceptance, then a torch-profiler trace of PROFILE_STEPS steps on every
+    # decode rank (the variant sets DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 so kernels inside HIP graphs show up); the traces
+    # are copied out of the decode container into results/NAME/decode-prof/. Not a score: the load is cut short.
+    DURATION=${PROFILE_LOAD_S:-1500} bash -c "cd $K && bash engine/agentx/agentx.sh" > "$O/agentx.log" 2>&1 &
+    load=$!
+    sleep "${PROFILE_WARM_S:-900}"
+    curl -s -m 900 -X POST "http://$DECODE_NODE_IP:${DECODE_PORT:-27301}/start_profile" -H 'Content-Type: application/json' \
+        -d "{\"output_dir\": \"/tmp/sgl-prof\", \"num_steps\": ${PROFILE_STEPS:-40}, \"activities\": [\"GPU\", \"CPU\"]}" \
+        > "$O/profile-req.txt" 2>&1
+    say "start_profile rc=$? $(head -c 200 "$O/profile-req.txt")"
+    sleep 300
+    docker cp "${CTR:-glm52_agentx}-decode:/tmp/sgl-prof" "$O/decode-prof" > /dev/null 2>&1
+    say "decode traces: $(ls "$O/decode-prof" 2>/dev/null | wc -l) files, $(du -sh "$O/decode-prof" 2>/dev/null | cut -f1)"
+    docker logs --since 20m "${CTR:-glm52_agentx}-decode" 2>&1 | grep -a "Decode batch" | tail -200 > "$O/decode-batches.txt"
+    wait $load ;;
 *) say "unknown kind $kind" ;;
 esac
 python3 "$W/scripts/kfd_evict_summary.py" "$O" > "$O/kfd_evictions.txt" 2>&1 || true

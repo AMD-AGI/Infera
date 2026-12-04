@@ -300,3 +300,7 @@
 2026-12-04T07:17:15Z [B0dsaaiter-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
 2026-12-04T08:41:21Z [B0dsaaiter-c104] score rc=0: | C104 | 42,528 | 359.7 | 2.924 | 10,610 / 12 | 43.6 / 39.6 | 22.9 / 25.2 | 4.54 / 15.25 / 7.01 | 57.2 | 95.82% (96.37%) |
 2026-12-04T08:41:22Z [B0dsaaiter-c104] end (5245 s since up)
+2026-12-04T08:43:54Z [B0dsatilelang-c104] start score variant=B0 OVR='DECODE_EXTRA_ARGS=--dsa-decode-backend=tilelang' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-026 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T08:47:53Z [B0dsatilelang-c104] up in 219 s
+2026-12-04T08:47:53Z [B0dsatilelang-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T08:47:53Z [B0dsatilelang-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
