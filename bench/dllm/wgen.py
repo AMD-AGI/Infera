@@ -96,7 +96,9 @@ rows = []
 t_all = time.perf_counter()
 with torch.inference_mode():
     for c in cands:
-        wl = DLLMWorkload(prompt_len=P, gen_len=G, block_len=c["block"], steps=STEPS, cache=c["cache"])
+        wl = DLLMWorkload(
+            prompt_len=P, gen_len=G, block_len=c["block"], steps=STEPS, cache=c["cache"]
+        )
         warm = DLLMWorkload(
             prompt_len=P,
             gen_len=G,
@@ -110,7 +112,9 @@ with torch.inference_mode():
         try:
             run(warm, c["batch"])
             ms = [run(wl, c["batch"]) for _ in range(2)]
-            row.update(meas_ms=sum(ms) / 2, runs_ms=ms, peak_gb=torch.cuda.max_memory_allocated() / 1e9)
+            row.update(
+                meas_ms=sum(ms) / 2, runs_ms=ms, peak_gb=torch.cuda.max_memory_allocated() / 1e9
+            )
         except torch.OutOfMemoryError:
             row.update(oom=True)
         rows.append(row)

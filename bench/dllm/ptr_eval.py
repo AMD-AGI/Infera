@@ -60,9 +60,7 @@ for preset, p in pred["study_a"].items():
         rows.append({**c, **{k: r.get(k) for k in ("meas_ms", "oom", "peak_gb")}})
     ok = [r for r in rows if r.get("meas_ms")]
     tput = lambda r, k="meas_ms": r["batch"] * G / (r[k] / 1e3)  # noqa: E731
-    err = {
-        k: sum(abs(r[k] / r["meas_ms"] - 1) for r in ok) / len(ok) for k in ("sim_ms", "anc_ms")
-    }
+    err = {k: sum(abs(r[k] / r["meas_ms"] - 1) for r in ok) / len(ok) for k in ("sim_ms", "anc_ms")}
     rho = {
         k: spearman([tput(r, k) for r in ok], [tput(r) for r in ok]) for k in ("sim_ms", "anc_ms")
     }
@@ -103,8 +101,11 @@ for preset, p in pred["study_a"].items():
                 r for r in band if r["meas_ms"] <= lim
             ]
             inband = {key(r) for r in band}
-            score = lambda r: tput(r) if key(r) in inband else tput(r, "anc_ms")  # noqa: E731
-            pk = max(cand, key=score) if cand else None
+            pk = (
+                max(cand, key=lambda r: tput(r) if key(r) in inband else tput(r, "anc_ms"))
+                if cand
+                else None
+            )
             runs_s = sum(3 * r["meas_ms"] / 1e3 for r in band) + (m["load_s"] if band else 0.0)
             if pk is None:
                 dec["two_stage"] = {

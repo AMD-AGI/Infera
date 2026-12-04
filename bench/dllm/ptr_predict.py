@@ -71,7 +71,12 @@ def pick(cands, key, slo):
     return {k: best[k] for k in ("cache", "block", "batch")}
 
 
-res = {"created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "P": P, "G": G, "steps": STEPS}
+res = {
+    "created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    "P": P,
+    "G": G,
+    "steps": STEPS,
+}
 if held_out:
     res["two_stage_band"] = BAND
 

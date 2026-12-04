@@ -33,7 +33,11 @@ model = (
     .eval()
 )
 cfg = model.config
-H, KVH, HD = cfg.num_attention_heads, cfg.num_key_value_heads, cfg.hidden_size // cfg.num_attention_heads
+H, KVH, HD = (
+    cfg.num_attention_heads,
+    cfg.num_key_value_heads,
+    cfg.hidden_size // cfg.num_attention_heads,
+)
 hq = H // tp
 kvl = max(1, KVH // tp)
 kv0 = (r * KVH // tp) if tp <= KVH else r // (tp // KVH)
