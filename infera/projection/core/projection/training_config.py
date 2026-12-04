@@ -2057,6 +2057,16 @@ def convert_config_to_inference_config(
         for f in fields(request):
             if f.name in source and source[f.name] is not None:
                 setattr(request, f.name, source[f.name])
+    # A model with a lightning indexer attends to the window it selects, and its
+    # preset names that window (top-level ``sparse_attention_topk``). Left to
+    # the flag alone the model was priced with its indexer and dense attention
+    # over the whole context as well: MiniMax-M3 at 150k tokens of context read
+    # sixty times its attention, and its ceiling fell below the served curve.
+    # ``--sparse-attention-topk 0`` still prices it dense.
+    if all(source.get("sparse_attention_topk") is None for source in (yaml_inf, overrides)):
+        topk = int(getattr(args, "sparse_attention_topk", 0) or 0)
+        if topk > 0 and int(getattr(training_config.model_config, "sparse_index_n_heads", 0) or 0):
+            request.sparse_attention_topk = topk
 
     # ---- Collective (feature B) + disaggregation (feature A) configs ----
     collective = InferenceCollectiveConfig()

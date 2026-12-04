@@ -115,6 +115,16 @@ def test_the_cache_ceiling_drops_the_windowed_pool_limit():
     assert des._swa_cache(cfg, 1_000_000, 64)
 
 
+def test_a_preset_s_sparse_window_is_the_default():
+    """A model with a lightning indexer attends to the window its preset names;
+    left to a flag, its prefill attended to the whole prompt."""
+    spec = {"model": "minimax_m3", "weight_dtype": "bf16", "tp": 4, "input_len": 131072}
+    default, named = _run(spec), _run({**spec, "sparse_attention_topk": 2048})
+    assert default["ttft_ms"] == pytest.approx(named["ttft_ms"])
+    assert default["decode_step_ms"] == pytest.approx(named["decode_step_ms"])
+    assert default["ttft_ms"] < 0.5 * _run({**spec, "sparse_attention_topk": 0})["ttft_ms"]
+
+
 def test_bound_and_lever_names_are_checked():
     assert parse_levers("fusion, overlap,fusion") == ("fusion", "overlap")
     assert "cache" in LEVERS and InferenceRequestConfig().ceiling_levers == LEVERS
