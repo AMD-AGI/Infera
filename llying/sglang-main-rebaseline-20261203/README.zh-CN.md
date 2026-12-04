@@ -38,7 +38,8 @@ PR 状态是 12-03 用 `gh` 查的。整理稿 `SGLANG-HISTORY.md` 在 `../vllm-
   1. SGLang 1.0 去掉了 `--enable-dp-attention`，Infera 包装层需要 `effective_dp_size`（本地分支 `llying/sglang-attn-dp-size`，`f97a0218`，未推送）。
   2. Infera 镜像删掉了 cargo，SGLang 退回 Python TreeCore；但 Rust TreeCore 在我们的生产配置下输出乱码（GSM8K 0.917），官方镜像上复现不出来，暂不报上游（D19、D20）。
   3. 官方镜像里 TreeCore 的选择取决于 rustup 下载是否在 10 s 内完成，同一服务的不同 rank 可能不一致。
-- 计分队列还在跑：K4、B0pc C112、W=400k、DSA aiter、DSA tilelang、队尾基线。
+- v3-026 节点（同节点队首基线 43,865）：K4（decode 0.93）42,261（−3.7%）；**W=400k 45,608（+4.0%）**；DSA aiter 42,528（−3.0%）；DSA tilelang 41,123（−6.3%）。B0 保持 K3 + triton DSA，W=400k 待队尾基线确认后采用。
+- 进行中：W=400k + prefill_complete 组合、队尾基线；decode 剖析（B0 vs R，逐 kernel）；#47897 + #47872（indexer，open PR）的门禁和计分。
 
 ---
 

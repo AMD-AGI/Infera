@@ -304,3 +304,5 @@
 2026-12-04T08:47:53Z [B0dsatilelang-c104] up in 219 s
 2026-12-04T08:47:53Z [B0dsatilelang-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
 2026-12-04T08:47:53Z [B0dsatilelang-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T10:12:03Z [B0dsatilelang-c104] score rc=0: | C104 | 41,123 | 350.8 | 2.846 | 10,328 / 3 | 42.1 / 36.4 | 23.8 / 27.5 | 5.28 / 16.16 / 7.67 | 59.7 | 95.78% (96.34%) |
+2026-12-04T10:12:03Z [B0dsatilelang-c104] end (5269 s since up)

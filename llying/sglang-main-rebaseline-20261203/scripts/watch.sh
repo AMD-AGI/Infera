@@ -7,7 +7,7 @@ declare -A seen
 prev=""
 first=1
 while true; do
-    cur=$(squeue -u liyingli -h -o "%i %j %T %N" 2>/dev/null | grep -v lyl-dsv41 | sort)
+    cur=$(squeue -u liyingli -h -o "%i %j %T %N" 2>/dev/null | grep -vE "lyl-dsv41|lyl-rc-" | sort)
     if [[ "$cur" != "$prev" ]]; then
         comm -13 <(echo "$prev") <(echo "$cur") | grep . | sed 's/^/JOB now: /'
         for j in $(comm -23 <(echo "$prev" | awk '{print $1}') <(echo "$cur" | awk '{print $1}')); do

@@ -229,3 +229,5 @@
   2. **#47897 + #47872（open PR，indexer 打分 + top-k）**：两者都是纯 Python（Gluon / Triton kernel）。#47872 直接应用；#47897 和 main 冲突（main 给 `aiter_paged_mqa_logits` 加了 `next_n`），手动合并：保留 main 的 `next_n` reshape，在 reshape 前用 `supported()` 判断是否走 gluon kernel（kernel 本身支持 `next_n`，列有效条件和 aiter 版一致）。文件在 `patches-ix/`（含合并后的 diff），变体 `B0ix` 只挂到 decode，并设 `SGLANG_DSA_TOPK_TRITON=1`。先过 burst 门禁（079），再计分（holder 队列 081）。**仅用于测量收益，合入前不能提交 InferenceX。**
   - 队列调整（D24）：holder 382080 在 12:17 之后不能再开始新项，v3-026 上只放 tilelang → W=400k + prefill_complete 组合 → 队尾基线；B0ix 放到下一台 holder，前后各加一次 B0 基线（080 head3、089 tail3）。
 - 08:43 DSA tilelang C104 开始计分（约 10:15 出结果）。
+- 10:12 **B0 + `--dsa-decode-backend tilelang` C104：41,123**，同节点队首基线 43,865（**−6.3%**），ITL p50 / p90 20.6 / 23.0 → 23.8 / 27.5 ms。**不采用**。DSA decode 后端结论：triton（含 #47278 的 GLM-5.2 split-K decode plan）> aiter（−3.0%）> tilelang（−6.3%），B0 保持 triton。sparse MLA 能不能再快，要看 decode 剖析里它占多少。
+  `| C104 | 41,123 | 350.8 | 2.846 | 10,328 / 3 | 42.1 / 36.4 | 23.8 / 27.5 | 5.28 / 16.16 / 7.67 | 59.7 | 95.78% (96.34%) |`
