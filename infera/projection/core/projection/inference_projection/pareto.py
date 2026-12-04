@@ -1180,6 +1180,52 @@ def project_point(task: dict[str, Any]) -> ParetoPoint:
 # -- frontier ----------------------------------------------------------------
 
 
+def _rank_load_samples() -> dict | None:
+    """The MoE profiler's table of sampled busiest-rank loads, if it can be had."""
+    try:
+        from ..module_profilers import moe_mlp
+
+        return moe_mlp._RANK_LOAD_SAMPLES
+    except Exception:  # noqa: BLE001 - sharing the table is only ever a saving
+        return None
+
+
+def _project_point_in_worker(task: dict[str, Any]) -> tuple[ParetoPoint, dict]:
+    """``project_point`` for a forked worker: the point, and what it sampled.
+
+    A worker lives for one point, so anything it works out dies with it. The
+    busiest-rank load of an expert-parallel MoE is the expensive case: it is
+    sampled per (experts, top-k, EP, tokens, skew), the same few dozen entries
+    for every point of a model, and sampling them was most of a point's time.
+    The entries are seeded from their own arguments, so they are the same in
+    every process and the parent can hand them to the workers it forks next.
+    """
+    table = _rank_load_samples()
+    known = set(table) if table is not None else set()
+    pt = project_point(task)
+    try:
+        learned = {k: v for k, v in (table or {}).items() if k not in known}
+    except Exception:  # noqa: BLE001
+        learned = {}
+    return pt, learned
+
+
+def _keep_rank_load_samples(learned: Any) -> None:
+    """Parent side of ``_project_point_in_worker``: keep what a worker sampled."""
+    table = _rank_load_samples()
+    if table is None or not isinstance(learned, dict) or not learned:
+        return
+    try:
+        from ..module_profilers import moe_mlp
+
+        if len(table) + len(learned) > moe_mlp._RANK_LOAD_SAMPLES_MAX:
+            return
+        for k, v in learned.items():
+            table.setdefault(k, v)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def pareto_front(points: Sequence[ParetoPoint], x: str, y: str) -> list[ParetoPoint]:
     """Points no other point matches-or-beats on both axes, ordered along ``x``."""
     xb, yb = METRICS[x][1], METRICS[y][1]
@@ -1462,13 +1508,14 @@ def run(
             while queue and len(live) < jobs:
                 t = queue.pop(0)
                 ex = ProcessPoolExecutor(max_workers=1, mp_context=ctx)
-                live[ex.submit(project_point, t)] = (t, ex)
+                live[ex.submit(_project_point_in_worker, t)] = (t, ex)
             finished, _ = wait(list(live), return_when=FIRST_COMPLETED)
             for f in finished:
                 t, ex = live.pop(f)
                 ex.shutdown(wait=False)
                 try:
-                    p = f.result()
+                    p, learned = f.result()
+                    _keep_rank_load_samples(learned)
                 except Exception as exc:  # noqa: BLE001 - a dead worker loses one point
                     p = ParetoPoint(**t["point"], feasible=False)
                     p.reason = f"worker failed: {type(exc).__name__}: {str(exc)[:200]}"

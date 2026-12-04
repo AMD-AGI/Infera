@@ -4,7 +4,6 @@
 # See LICENSE for license information.
 ###############################################################################
 
-import functools
 import os
 
 from infera.projection.core.projection.base_module_profiler import BaseModuleProfiler
@@ -151,8 +150,27 @@ def _expert_hit_fraction(num_experts: int, topk: int, tokens: int, skew: float =
 _RANK_LOAD_GRID = tuple(1 << i for i in range(13))  # 1 .. 4096 tokens
 
 
-@functools.lru_cache(maxsize=1024)
+# What ``_busiest_rank_load_at`` has sampled so far, by its arguments. The
+# sampler is seeded from them, so an entry is the same whichever process drew
+# it; a table rather than an ``lru_cache`` so that a sweep can pass what one
+# worker sampled on to the workers it forks afterwards (``pareto.run``).
+_RANK_LOAD_SAMPLES: dict[tuple, tuple] = {}
+_RANK_LOAD_SAMPLES_MAX = 1024
+
+
 def _busiest_rank_load_at(num_experts: int, topk: int, ep: int, tokens: int, skew: float):
+    """``_sample_busiest_rank_load``, sampled once per argument set."""
+    key = (num_experts, topk, ep, tokens, skew)
+    hit = _RANK_LOAD_SAMPLES.get(key)
+    if hit is None:
+        hit = _sample_busiest_rank_load(num_experts, topk, ep, tokens, skew)
+        if len(_RANK_LOAD_SAMPLES) >= _RANK_LOAD_SAMPLES_MAX:
+            _RANK_LOAD_SAMPLES.clear()
+        _RANK_LOAD_SAMPLES[key] = hit
+    return hit
+
+
+def _sample_busiest_rank_load(num_experts: int, topk: int, ep: int, tokens: int, skew: float):
     """Busiest EP rank's load over the mean rank's, in one MoE layer of one step.
 
     Returns ``(rows, experts)``: the ratio of the hottest rank's routed tokens to
