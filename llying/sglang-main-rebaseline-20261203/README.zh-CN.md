@@ -28,7 +28,7 @@ PR 状态是 12-03 用 `gh` 查的。整理稿 `SGLANG-HISTORY.md` 在 `../vllm-
 |---|---|---|---|
 | R | PR #235 原 kit（v0.5.22，含补丁 / KF / GEMM 表 / FP8 draft） | **53,537**（历史 53,351） | – |
 | B0 | SGLang 1.0 main（rocm10 nightly）+ Mooncake #5584 + sglang #50938，无补丁 | 45,494（−15.0%） | 43,844 |
-| B0 + `prefill_complete` | 晚分配（两侧） | **46,098**（+1.3%，TTFT p90 −26%） | 45,383 |
+| B0 + `prefill_complete` | 晚分配（两侧） | **46,098**（+1.3%，TTFT p90 −26%） | 45,383（C112：46,039） |
 
 - B0 比 R 低 15%，差距几乎全在 decode 每步（ITL p50 14.4 → 20.5 ms），对应 KF MoE / KF top-k / FP8 draft / GEMM 表（历史上合计约 +11–12%，按你的意见不做）。KF 的 sparse MLA 已由 #47278 并入 triton 后端。
 - decode KV 容量筛选：`--mem-fraction-static 0.955` +1.0% KV（0.96 起不来）；decode chunk 8192、graph bs 128 不改变 KV。

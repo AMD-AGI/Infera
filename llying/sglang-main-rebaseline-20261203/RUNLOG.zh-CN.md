@@ -211,3 +211,5 @@
   - 原因：decode 在服务开始后才加载 K4 特有的 Triton kernel（`_fused_dsa_decode_metadata_kernel`、`_fused_dsa_draft_extend_metadata_kernel`），当时显存只剩 0.98 GiB（SGLang 自己也打了警告）。随后一个 kernel 启动需要 1,024 B × 12,032 × 256 ≈ 3.1 GB 的 scratch，HSA 分配失败（`HSA_STATUS_ERROR_OUT_OF_RESOURCES` / `hipErrorLaunchOutOfResources`），decode 进程直接退出。
   - 处理（D22）：K4 改用 decode `--mem-fraction-static 0.93`（约多留 6 GB）重排 061。这也说明 0.95 在 K3 下余量也不大，K3 的长时间计分目前没出问题。
   - 部分结果（不计分）：`| C104 | 34,891 | 288.8 | 3.037 | 2,051 / 237 | 51.5 / 42.3 | 19.4 / 23.7 | 5.10 / 14.21 / 7.05 | 40.9 | 94.77% (95.27%) |`
+- 02:15 **B0 + prefill_complete C112：46,039**（C104 46,098，C120 45,383）。晚分配下 104–112 基本持平，C104 仍略好；最优并发就在 C104 附近，后面的实验继续用 C104。
+  `| C112 | 46,039 | 385.4 | 3.106 | 11,268 / 10 | 48.4 / 41.8 | 20.7 / 23.9 | 5.01 / 13.26 / 7.02 | 54.6 | 95.74% (96.38%) |`
