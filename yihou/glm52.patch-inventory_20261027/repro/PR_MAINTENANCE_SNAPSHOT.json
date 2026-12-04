@@ -1,7 +1,177 @@
 {
-  "checked_at_utc": "2026-12-04T06:16:55.507349+00:00",
+  "checked_at_utc": "2026-12-04T12:10:48.719073+00:00",
   "author": "dorado269",
   "prs": [
+    {
+      "repo": "AMD-AGI/AKLR",
+      "number": 514,
+      "url": "https://github.com/AMD-AGI/AKLR/pull/514",
+      "title": "feat(plugins/sglang): DeepSeek-V4.1's low-ratio indexer on all three branches at DSpark verify rows (SGLang 0.5.23)",
+      "state": "OPEN",
+      "isDraft": true,
+      "owned": true,
+      "author": {
+        "id": "U_kgDOETNnUQ",
+        "is_bot": false,
+        "login": "dorado269",
+        "name": ""
+      },
+      "updatedAt": "2026-12-04T11:10:39Z",
+      "mergedAt": null,
+      "closedAt": null,
+      "headRefOid": "d37381b044437156a7474fbfff42240d3b9fcaa3",
+      "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+      "headRefName": "dsv41-decode-indexer",
+      "baseRefName": "main",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "labels": [],
+      "assignees": [],
+      "reviewRequests": [],
+      "unresolved_review_threads": 0,
+      "latest_check_counts": {
+        "SKIPPED": 13,
+        "SUCCESS": 2
+      },
+      "checks_url": "https://github.com/AMD-AGI/AKLR/pull/514/checks"
+    },
+    {
+      "repo": "AMD-AGI/AKLR",
+      "number": 513,
+      "url": "https://github.com/AMD-AGI/AKLR/pull/513",
+      "title": "feat(sglang): DeepSeek-V4.1-Flash's MoE experts at EP4 through fused_moe@1.0 on SGLang 0.5.23",
+      "state": "OPEN",
+      "isDraft": true,
+      "owned": true,
+      "author": {
+        "id": "U_kgDOETNnUQ",
+        "is_bot": false,
+        "login": "dorado269",
+        "name": ""
+      },
+      "updatedAt": "2026-12-04T11:10:36Z",
+      "mergedAt": null,
+      "closedAt": null,
+      "headRefOid": "091875f2026f897aa2c42b3fa6d626a839878266",
+      "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+      "headRefName": "dsv41-decode-moe",
+      "baseRefName": "main",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "labels": [],
+      "assignees": [],
+      "reviewRequests": [],
+      "unresolved_review_threads": 0,
+      "latest_check_counts": {
+        "SKIPPED": 13,
+        "SUCCESS": 2
+      },
+      "checks_url": "https://github.com/AMD-AGI/AKLR/pull/513/checks"
+    },
+    {
+      "repo": "AMD-AGI/AKLR",
+      "number": 512,
+      "url": "https://github.com/AMD-AGI/AKLR/pull/512",
+      "title": "perf(sglang): dsv4_sparse_decode@1.0, DeepSeek-V4.1-Flash's sparse decode attention at the DP-attention decode rows",
+      "state": "OPEN",
+      "isDraft": true,
+      "owned": true,
+      "author": {
+        "id": "U_kgDOETNnUQ",
+        "is_bot": false,
+        "login": "dorado269",
+        "name": ""
+      },
+      "updatedAt": "2026-12-04T11:10:33Z",
+      "mergedAt": null,
+      "closedAt": null,
+      "headRefOid": "703629d65317ff32c11bca255367f1f243c87514",
+      "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+      "headRefName": "dsv41-decode-smla",
+      "baseRefName": "main",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "labels": [],
+      "assignees": [],
+      "reviewRequests": [],
+      "unresolved_review_threads": 0,
+      "latest_check_counts": {
+        "SKIPPED": 13,
+        "SUCCESS": 2
+      },
+      "checks_url": "https://github.com/AMD-AGI/AKLR/pull/512/checks"
+    },
+    {
+      "repo": "AMD-AGI/AKLR",
+      "number": 511,
+      "url": "https://github.com/AMD-AGI/AKLR/pull/511",
+      "title": "feat(sglang): DeepSeek-V4.1-Flash's MXFP8 linears at decode rows on gfx950's aiter route",
+      "state": "OPEN",
+      "isDraft": true,
+      "owned": true,
+      "author": {
+        "id": "U_kgDOETNnUQ",
+        "is_bot": false,
+        "login": "dorado269",
+        "name": ""
+      },
+      "updatedAt": "2026-12-04T10:34:35Z",
+      "mergedAt": null,
+      "closedAt": null,
+      "headRefOid": "bdd6566976ea48441848cc0d142a3e39554f1c46",
+      "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+      "headRefName": "dsv41-decode-gemm",
+      "baseRefName": "main",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "labels": [],
+      "assignees": [],
+      "reviewRequests": [],
+      "unresolved_review_threads": 0,
+      "latest_check_counts": {
+        "SKIPPED": 13,
+        "SUCCESS": 2
+      },
+      "checks_url": "https://github.com/AMD-AGI/AKLR/pull/511/checks"
+    },
+    {
+      "repo": "AMD-AGI/AKLR",
+      "number": 510,
+      "url": "https://github.com/AMD-AGI/AKLR/pull/510",
+      "title": "perf(sglang): DeepSeek-V4.1's mHC boundary and the norm after it as one op at decode rows",
+      "state": "OPEN",
+      "isDraft": true,
+      "owned": true,
+      "author": {
+        "id": "U_kgDOETNnUQ",
+        "is_bot": false,
+        "login": "dorado269",
+        "name": ""
+      },
+      "updatedAt": "2026-12-04T10:34:31Z",
+      "mergedAt": null,
+      "closedAt": null,
+      "headRefOid": "753e54610a34a76d077a453a912567f27056d9aa",
+      "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+      "headRefName": "dsv41-decode-mhc",
+      "baseRefName": "main",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "labels": [],
+      "assignees": [],
+      "reviewRequests": [],
+      "unresolved_review_threads": 0,
+      "latest_check_counts": {
+        "SKIPPED": 13,
+        "SUCCESS": 2
+      },
+      "checks_url": "https://github.com/AMD-AGI/AKLR/pull/510/checks"
+    },
     {
       "repo": "sgl-project/sglang",
       "number": 54695,
@@ -75,15 +245,15 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-03T04:08:23Z",
+      "updatedAt": "2026-12-04T06:59:48Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "8a5f7d3669bc5473ef2b5624375bf1b8ac4e59c4",
       "baseRefOid": "8f78c2b88e044fb16b52116aeb833295b76a0841",
       "headRefName": "yihou/mi355x-dsv41flash-sglang-release-pd-c768",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "",
       "labels": [
         {
@@ -118,11 +288,10 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 1,
-        "IN_PROGRESS": 1,
-        "QUEUED": 2,
-        "SKIPPED": 12,
-        "SUCCESS": 7
+        "CANCELLED": 1,
+        "FAILURE": 3,
+        "SKIPPED": 17,
+        "SUCCESS": 14
       },
       "checks_url": "https://github.com/SemiAnalysisAI/InferenceX/pull/5345/checks"
     },
@@ -168,7 +337,7 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "QUEUED": 7,
+        "CANCELLED": 7,
         "SUCCESS": 9
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/259/checks"
@@ -1097,8 +1266,8 @@
       "baseRefOid": "e1cd0c55e553b3f9440f23835e9ac2777f2bfe92",
       "headRefName": "yihou/kf-triton-topk-gfx950",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1187,10 +1356,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-04T03:11:38Z",
+      "updatedAt": "2026-12-04T06:17:14Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "9ebdae9a166385b6d306bafed2bc995ee604e008",
+      "headRefOid": "240fcd366b1e0025eab03dcfba6573fd15d3adcb",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -1309,8 +1478,8 @@
       "baseRefOid": "5d521f0d2a2be2b89e813776b07d1a826e1f5014",
       "headRefName": "yihou/kf-fused-indexer-gfx950",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -2408,7 +2577,7 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "SUCCESS": 2
+        "SUCCESS": 1
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/156/checks"
     },
@@ -4149,8 +4318,8 @@
       "baseRefOid": "a09c1a096c6b888932bdc813fd37d0b3e38a6e02",
       "headRefName": "amd-dsa-logits-hist-slot",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -4257,11 +4426,11 @@
         "login": "YAMY1234",
         "name": "YAMY"
       },
-      "updatedAt": "2026-12-04T01:32:40Z",
+      "updatedAt": "2026-12-04T06:26:53Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "4c1d3cf35d803bf5c2bff2a69b059a2b7dbb164a",
-      "baseRefOid": "a5105b626750d276c25cf649fd9b70ab5e2e5a01",
+      "headRefOid": "80026dbd722b7c5b3547d19583c58fd4569e711c",
+      "baseRefOid": "0179a48e23e934b0d3f9cee39162f39e7a252dba",
       "headRefName": "pp-fix/mooncake-transfer-room-parallel",
       "baseRefName": "main",
       "mergeable": "MERGEABLE",
@@ -4362,9 +4531,11 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 16,
-        "SKIPPED": 91,
-        "SUCCESS": 45
+        "FAILURE": 1,
+        "IN_PROGRESS": 1,
+        "QUEUED": 6,
+        "SKIPPED": 78,
+        "SUCCESS": 85
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/42163/checks"
     },
