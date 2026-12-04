@@ -18,3 +18,9 @@
 - 03:35:23 正式 AgentX 刚开始即被 shared-medium 作业 37404 抢占（batch QOS 可被 perf / shared-medium 抢占；我们能用的 QOS 都可被抢占，normal 优先级 0）。37103 已重排（Restarts=5）。无分。
 - 风险：被抢占时 docker 容器不随 srun 结束，n06-33 上可能残留 lyl-dsv41-* 容器（我们已无权登录）；下次拿到节点 run_aus.sh 会先删同名容器。
 - 修正：pipeline_aus.sh "decode on golden" 日志写死 3.51，改为打印 `${GOLDEN_AL}`（实际一直是 3.26）。
+
+## 12-03 03:50 → 12-04 08:50 等节点期间
+- 37103 被抢占后一直排不到（Compute-DCPT 20 台中 14 台 drain / 维护，余 6 台全被 shared-medium 占用，前面至少 9 个作业；n06-33 已因 RVS 诊断 drain）。
+- AUS 复现目标随 crusoe 最好更新：k10 @ c896 → k11 @ c960（12-03 14:35）→ **k24 @ c960**（12-04 03:25，crusoe 737,652）。移植 k11 / k23 / k24 arm 与 instr `d_alloc_cushion`；`scripts/auto_resume.sh` 拿到节点自动：停遗留容器 → 加载镜像 → 页缓存 > 500 GB 时 node_prime → node_bench → f02-k24-c960（GATE=1）。
+- 离线准备 **OffloadingConnector A/B**（未运行）：`arms/o01-k24-offload.sh` + `analysis/offloading-connector-ab.zh-CN.md`。要点：每个 P DP 引擎 cpu_bytes_to_use 400e9（2 × 400 GB = UMBP 800 GB）；必须加载 `offload_canonical`（否则 aiter sparse MLA 被关、fp8 KV 起不来）和 `offload_vmm3`；必须 SESSION_AFFINITY=prefill（crusoe 关亲和时崩到 ~250k）。
+- 注意：A（k24，亲和关）与 B（offload，亲和开）不是单变量；另跑 A' = k24 + UMBP 800 GB + SESSION_AFFINITY=prefill 拆分。顺序：f02（A）→ A' → o01（B）。B 的 AgentX runtime.env 写 KV_OFFLOADING=none（kit agentx.sh:67-68），提交前需修 kit。
