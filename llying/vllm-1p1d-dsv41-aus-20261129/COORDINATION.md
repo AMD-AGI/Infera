@@ -45,3 +45,4 @@
 | k27 | k23 + prefill max-num-batched-tokens 32768 + prefill GMU 0.93（k14 的 32k 步 P 每 token −13%，但起栈后空闲仅 0.6 GiB → OOM；降 GMU 留 ~6.4 GiB） | crusoe | 筛选完成（E/130，v3-030） | P 每 token −15%、整轮无 OOM、命中不变；c960 端到端持平（D 受限）→ k29 = k24 + k27 @ c1024 正式（A/240） |
 | k28 | k23 + prefill max-num-batched-tokens 24576 + prefill GMU 0.94（k27 的中间点 / 备选） | crusoe | 放弃（E/140，v3-030） | P 每 token −8%（k27 −15%）；被 k27 支配；decode 饱和下 P 余量不转化为吞吐 |
 | k93 | decode 剖析诊断（k24 + D rocprofiler + 经典执行器，不计分）→ D 步分解 | crusoe | 进行中（E/150 排队，v3-030） | |
+| k30 | k24 + decode VLLM_ROCM_AITER_MOE_DISPATCH_POLICY=1（d-step-breakdown #5）+ d_agrs_probe（查 decode MoE AG/RS 为何不走 aiter IPC，#1） | crusoe | 进行中（E/160，v3-030，12-04 03:55 UTC） | |

@@ -5,3 +5,4 @@
 source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_c30.inc
 ARM=arms/k93-dprof-diag.sh CONC=960 GATE=0 PROFILE_AT=900 DURATION=1500 ANALYSIS_SKIP_S=0 EST_MIN=80 AX_RETRY_S=99999
 export ARM CONC GATE PROFILE_AT DURATION ANALYSIS_SKIP_S AX_RETRY_S
+# rc=0 node=crsuse2-m2m-v3-059 job=377382 run=cr-A-240-k93-dprof-diag-1204T0211 start=2026-12-04T02:11:43Z min=76

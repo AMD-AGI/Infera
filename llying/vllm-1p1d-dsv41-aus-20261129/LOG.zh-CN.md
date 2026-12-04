@@ -745,3 +745,11 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 ## 12-04 02:31 E/140 k28（k23 + P 24k 步 + P GMU 0.94）@ c960：P 每 token −8%，窗口 772,544（持平）
 - P 满步 24k：357.8 / 370.8 ms（ctx 0.42M）→ 14.6 / 15.1 µs/token（k23 16.0，k27 13.7）；最小空闲 5.2 / 5.5 GiB；P KV 3,863 万 token（k23 4,803 万，k27 3,162 万）；TTFT p50 / p90（窗口）2.37 / 4.43。
 - 步长–每 token 关系：16k 16.0 → 24k 14.8 → 32k 13.7 µs。由于 decode 已饱和（A/230），P 侧余量现在不转化为吞吐；**k27（P 余量 +15%）搁置**，等 D 每请求成本下降、P 重新成为限制时再叠加。k28 放弃（被 k27 支配）。
+
+## 12-04 03:50 decode 步分解（analysis/d-step-breakdown.zh-CN.md，agent；A/240 k93 trace，k24 @ c960）
+- trace 有效性：FULL_DECODE_ONLY 图开启（82 次 hipGraphLaunch / 3 s，非图步 0.2%），图内 kernel 全部记录（GPU 忙 3.23 s / 跨度 3.13 s）；经典执行器 + rocprofiler 比生产慢 ~3–4%，只看 kernel 时间。
+- 每步 76.2 ms（~350 请求 / rank）：**MoE 61%** —— GEMM1 18.8 ms（24.6%）、通信 AG + FP8 combine 11.7 ms（15.4%，全部暴露）、GEMM2 10.3 ms（13.5%）、路由 2.3、sort 1.5、量化 1.2；注意力稠密 GEMM 7.7；mHC 4.45；sparse MLA 4.35；indexer 4.8（随上下文增长）；lm_head 1.9；草稿模型合计 4.4。
+- decode MoE 为跨 DP 的 TP2（每 rank 全部 384 专家、中间维减半），每层每 rank 读 3.61 GB 专家权重、~5.1 TB/s → **权重带宽受限、与 batch 无关**（约 34 ms / 步固定），其余 ~0.118 ms / 请求。EP、换 GEMM1 tile 不减权重读取。
+- 新发现：(1) aiter IPC AG/RS 已在 DP 组初始化（AG 上限 32 MB），但 trace 中 MoE 通信全是 RCCL（每次 ~31 µs 固定 + ~41 GB/s）→ 查原因（d_agrs_probe）；(2) 共享专家与路由 gate GEMM 同时起跑互相拖慢（路由 21 → 59 µs，~1.5 ms / 步）；(3) decode 的 MoE GEMM 变体从未搜过（P 才搜过）。
+- 候选排序：#1 MoE AG / combine 走 aiter IPC（−1.5~−3 ms，2–4%）；#2 共享专家推迟到 dispatch 量化之后（−1~−1.5 ms）；#3 decode GEMM1 / GEMM2 变体微基准（−1~−3 ms）；#4 decode MXFP4 dispatch（数值变化）；#5 MoE sort dispatch policy 1（env，−0.6~+0.3）；#6 GEMM2 列切分 + kick。长期：indexer（sglang#47897 gluon 思路）、mega_mhc 重写。
+- 安排：E/160 = **k30（#5，env）+ d_agrs_probe**（只记录 AG/RS 判定，不改行为）；#1 / #2 待探针结果写补丁；#3 写微基准脚本后用 burst 跑。
