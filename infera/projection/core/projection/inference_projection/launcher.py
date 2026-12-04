@@ -88,6 +88,8 @@ _ARG_TO_FIELD = {
     "kernel_launch_latency_us": "kernel_launch_latency_us",
     "kernels_per_layer": "kernels_per_layer",
     "decode_kernel_occupancy_us": "decode_kernel_occupancy_us",
+    "ceiling_kernel_efficiency": "ceiling_kernel_efficiency",
+    "ceiling_kernel_occupancy_us": "ceiling_kernel_occupancy_us",
 }
 
 # Feature B (custom collective ops): CLI arg → ``collective_<field>`` key.
@@ -268,7 +270,13 @@ def _print_performance(inference_config, perf, gpu_cost_per_hour=None) -> None:
     if getattr(req, "fusions", ()):
         feats.append("fusions=" + "+".join(req.fusions))
     if getattr(req, "projection_bound", "expected") == "ceiling":
-        feats.append("bound=ceiling(" + "+".join(req.ceiling_levers) + ")")
+        reach = ""
+        if req.resolved_ceiling_efficiency() < 1.0 or req.resolved_ceiling_occupancy_us() > 0.0:
+            reach = (
+                f"@{req.resolved_ceiling_efficiency():g}peak"
+                f"+{req.resolved_ceiling_occupancy_us():g}us/kernel"
+            )
+        feats.append("bound=ceiling(" + "+".join(req.ceiling_levers) + ")" + reach)
     if getattr(req, "speculative_draft_cost_factor", 0.0):
         feats.append(f"draft_cost={req.speculative_draft_cost_factor:.2f}")
     if getattr(req, "request_rate", 0.0) and (req.arrival_model or "closed") != "closed":

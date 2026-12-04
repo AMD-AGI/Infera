@@ -115,6 +115,52 @@ def test_the_cache_ceiling_drops_the_windowed_pool_limit():
     assert des._swa_cache(cfg, 1_000_000, 64)
 
 
+_REACH = ("--ceiling-kernel-efficiency", "0.85", "--ceiling-kernel-occupancy-us", "0.8")
+
+
+@pytest.mark.parametrize("spec", [_DENSE, _MOE], ids=["dense", "moe"])
+def test_a_reachable_ceiling_sits_between_today_and_the_physical_floor(spec):
+    """No kernel runs at the datasheet peak and a step is not one kernel: with a
+    reachable efficiency and occupancy the ceiling is slower than the physical
+    floor, still faster than today, and still under each lever alone."""
+    exp, floor = _run(spec), _ceiling(spec)
+    reach = _run(spec, "--bound", "ceiling", *_REACH)
+    assert floor["decode_step_ms"] < reach["decode_step_ms"] < exp["decode_step_ms"]
+    for lever in LEVERS:
+        one = _run(spec, "--bound", "ceiling", "--ceiling-levers", lever, *_REACH)
+        assert one["decode_step_ms"] <= exp["decode_step_ms"] + 1e-9, lever
+        assert one["decode_step_ms"] >= reach["decode_step_ms"] - 1e-9, lever
+
+
+def test_a_replayed_step_never_costs_more_at_the_kernel_ceiling(monkeypatch):
+    """The kernels' floors are derived apart from the step the projector prices:
+    where they come out above it, the replay keeps the projector's price."""
+    from types import SimpleNamespace
+
+    from infera.projection.core.projection.inference_projection import des, step_mix
+
+    kernel = des._CostKernel.__new__(des._CostKernel)
+    kernel._p = SimpleNamespace(_at_ceiling=lambda lever: lever == "kernel")
+    kernel._pool, kernel._q = "engine", 1
+    cost = ("mixed", 4, 8192, 65536, 65536, 1)
+    monkeypatch.setattr(step_mix, "cost_step_ms", lambda *a, **k: 30.0)
+    assert kernel._sped_up(20.0, cost) == 20.0
+    assert kernel._sped_up(40.0, cost) == 30.0
+
+
+def test_the_launch_ceiling_keeps_occupancy_on_the_kernels_fusion_left():
+    spec = {**_MOE, "decode_kernel_occupancy_us": 2.0}
+
+    def step(levers, occ):
+        flags = ("--ceiling-levers", levers, "--ceiling-kernel-occupancy-us", str(occ))
+        return _run(spec, "--bound", "ceiling", *flags)["decode_step_ms"]
+
+    none, kept = _ceiling(spec, "launch")["decode_step_ms"], step("launch", 0.8)
+    assert none < kept < _run(spec)["decode_step_ms"]
+    assert step("launch", 50.0) == pytest.approx(step("launch", 2.0))  # never above today's
+    assert step("launch,fusion", 0.8) < kept  # a fused kernel takes its occupancy with it
+
+
 def test_a_preset_s_sparse_window_is_the_default():
     """A model with a lightning indexer attends to the window its preset names;
     left to a flag, its prefill attended to the whole prompt."""
@@ -134,3 +180,8 @@ def test_bound_and_lever_names_are_checked():
         parse_levers("")
     with pytest.raises(ValueError):
         check_bound(InferenceRequestConfig(projection_bound="optimistic"), benchmark=False)
+    for bad in ({"ceiling_kernel_efficiency": 1.2}, {"ceiling_kernel_occupancy_us": -1.0}):
+        with pytest.raises(ValueError):
+            check_bound(InferenceRequestConfig(**bad), benchmark=False)
+    req = InferenceRequestConfig(decode_kernel_occupancy_us=2.0, ceiling_kernel_occupancy_us=5.0)
+    assert req.resolved_ceiling_occupancy_us() == 2.0 and req.resolved_ceiling_efficiency() == 1.0

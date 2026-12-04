@@ -625,16 +625,26 @@ def _levers(projector) -> tuple:
     return tuple(lv for lv in LEVERS if at is not None and at(lv)) if callable(at) else ()
 
 
-def ceiling_us(timed, levers) -> float:
-    """A step's kernel time with ``levers`` at their physical best: fused kernels cost
-    nothing, every kernel runs at its physical floor (``Timer.floor_us``; the engine's
-    kernels and any whose traffic isn't known cost nothing), and collectives hide
-    behind the step's compute up to that compute."""
+def ceiling_us(timed, levers, efficiency: float = 1.0, occupancy_us: float = 0.0) -> float:
+    """A step's kernel time with ``levers`` at their best: fused kernels cost nothing,
+    every kernel runs at its physical floor (``Timer.floor_us``; the engine's kernels
+    and any whose traffic isn't known cost nothing), and collectives hide behind the
+    step's compute up to that compute.
+
+    ``efficiency`` is the fraction of peak the kernel lever reaches and
+    ``occupancy_us`` what issuing a kernel costs on top: a kernel then takes its floor
+    over ``efficiency`` plus ``occupancy_us``, and no longer than it does today."""
     compute = comm = 0.0
+    eff = efficiency if 0.0 < efficiency < 1.0 else 1.0
     for row, t, n in timed:
         if "fusion" in levers and row.get("op") in FUSED_AT_CEILING:
             continue
-        us = row.get("floor_us") if "kernel" in levers else t
+        us = t
+        if "kernel" in levers:
+            us = row.get("floor_us")
+            if us is not None and (eff < 1.0 or occupancy_us > 0.0):
+                reach = us / eff + occupancy_us
+                us = max(us, min(t, reach)) if t is not None else reach
         us = (us or 0.0) * n
         if row.get("kind") == "collective":
             comm += us
@@ -645,21 +655,44 @@ def ceiling_us(timed, levers) -> float:
     return compute + comm
 
 
+def _reach(cfg, levers, floors: bool) -> tuple[float, float]:
+    """``(efficiency, occupancy_us)`` of the kernel lever on this deployment (``ceiling_us``).
+
+    A profiled kernel's time holds its own occupancy, so its ceiling keeps what the
+    launch lever leaves of it, or today's without that lever. A step priced from
+    floors alone (``floors``) pays occupancy beside its kernels instead
+    (``beside_kernels_ms``)."""
+    req = getattr(cfg, "request_config", None)
+    if "kernel" not in levers or not hasattr(req, "resolved_ceiling_efficiency"):
+        return 1.0, 0.0
+    eff = req.resolved_ceiling_efficiency()
+    if floors:
+        return eff, 0.0
+    if eff >= 1.0 and req.resolved_ceiling_occupancy_us() <= 0.0:
+        return 1.0, 0.0  # the physical floor: nothing of today's is kept
+    return eff, (
+        req.resolved_ceiling_occupancy_us() if "launch" in levers else req.today_occupancy_us()
+    )
+
+
 def cost_step_ms(calibration, projector, pool: str, q_len: int, cost) -> float:
     """A DES step priced as ``cost`` on the calibrated stack: its kernels' calibrated
     time, the engine's kernels, and the stack's measured gap between them. Under the
     ceiling bound its levers act on those terms (``ceiling_us``; launch drops the gap).
-    An empty calibration prices the ceiling's kernel floors without a profile."""
+    An empty calibration prices the ceiling's kernel floors without a profile, and the
+    projector adds what such a step pays beside its kernels."""
     memo = calibration.__dict__.setdefault("_cost_ms", {})
     levers = _levers(projector)
-    key = (id(projector), pool, q_len, tuple(cost), levers)
+    cfg = projector.cfg
+    floors = calibration is projector.__dict__.get("_floor_pricing")
+    eff, occ = _reach(cfg, levers, floors)
+    key = (id(projector), pool, q_len, tuple(cost), levers, eff, occ)
     if key in memo:
         return memo[key]
     trace = _cost_trace(calibration, projector, pool, q_len, calibration)
-    cfg = projector.cfg
     step = step_of_cost(cfg, cost, q_len)
     timed = _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step)
-    us = ceiling_us(timed, levers)
+    us = ceiling_us(timed, levers, eff, occ)
     scale = calibration.prefill_scale(pool) if cost[0] != "decode" and "kernel" not in levers else 1.0
     if scale != 1.0:
         # What the prefill adds to the step: its kernels less those of its
@@ -671,10 +704,16 @@ def cost_step_ms(calibration, projector, pool: str, q_len: int, cost) -> float:
             rows = ceiling_us(
                 _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), alone),
                 levers,
+                eff,
+                occ,
             )
         us = min(us, rows) + scale * max(0.0, us - rows)
     gap = 0.0 if "launch" in levers else calibration.step_gap_us(pool, cost[0])
-    memo[key] = (us + gap) / 1000.0
+    ms = (us + gap) / 1000.0
+    beside = getattr(projector, "beside_kernels_ms", None)
+    if floors and callable(beside):
+        ms = beside(ms, cost[0], int(cost[1]), q_len)
+    memo[key] = ms
     return memo[key]
 
 

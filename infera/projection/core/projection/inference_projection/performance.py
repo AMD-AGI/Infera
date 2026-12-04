@@ -738,6 +738,12 @@ class InferencePerformanceProjector:
     def _at_ceiling(self, lever: str) -> bool:
         return self.cfg.request_config.at_ceiling(lever)
 
+    def _ceiling_levers(self) -> tuple:
+        """The levers this projection prices at their best (none at the expected bound)."""
+        from .ceiling import LEVERS
+
+        return tuple(lv for lv in LEVERS if self._at_ceiling(lv))
+
     @contextlib.contextmanager
     def bound(self, projection_bound: str, levers=None):
         """Price inside the block at ``projection_bound``, optionally with only
@@ -3482,15 +3488,30 @@ class InferencePerformanceProjector:
             decode_kernels_per_layer,
         )
 
-        if self._at_ceiling("launch"):
-            return 0.0
-        return self.cfg.request_config.resolved_decode_occupancy_ms(
+        req = self.cfg.request_config
+        today = req.resolved_decode_occupancy_ms(
             self.cfg.model_config.num_layers,
-            decode_kernels_per_layer(
-                self.cfg.model_config,
-                self.cfg.request_config.sparse_attention_topk,
-            ),
+            decode_kernels_per_layer(self.cfg.model_config, req.sparse_attention_topk),
         )
+        if self._at_ceiling("launch"):
+            # Graph replay removes the host dispatch, not the kernels: what is
+            # left is the ceiling's occupancy on each (0 by default).
+            occ = req.today_occupancy_us()
+            return today * req.resolved_ceiling_occupancy_us() / occ if occ > 0.0 else 0.0
+        return today
+
+    def beside_kernels_ms(self, kernels_ms: float, kind: str, batch: int, q_len: int) -> float:
+        """A step priced from its kernels' floors (``step_mix.cost_step_ms``), with
+        what it pays beside them: the per-step overhead, on a decode step the
+        occupancy of the kernels fusion left, on a mixed one its penalty. All of it
+        is the launch lever's, and nothing at that lever's default best."""
+        ov = self._decode_step_overhead_ms()
+        if kind != "decode":
+            return kernels_ms * (1.0 + self._mixed_batch_penalty()) + ov
+        occ = self._decode_occupancy_ms()
+        if occ > 0.0 and self._at_ceiling("fusion"):
+            occ = max(0.0, occ - sum(s.ms for s in self._fusion_rows(max(1, batch), q_len)))
+        return kernels_ms + ov + occ
 
     def _fusion_rows(self, batch: int, q_len: int) -> list:
         from .fusion import savings
@@ -3514,6 +3535,9 @@ class InferencePerformanceProjector:
         )
 
         occ_us = float(DEFAULT_DECODE_OCCUPANCY_US if occ is None else occ)
+        if self._at_ceiling("launch"):
+            # A fused kernel takes with it the occupancy the launch ceiling left.
+            occ_us = req.resolved_ceiling_occupancy_us()
         rows = savings(
             self.cfg.model_config,
             self.cfg.model_parallel_config,
@@ -3529,10 +3553,10 @@ class InferencePerformanceProjector:
         if at_ceiling:
             # Every pattern is fused here, and the layer compute has already
             # dropped their element-wise traffic; what is left is their kernels'
-            # fixed cost, which the launch ceiling has already taken away.
+            # fixed cost, at whatever the launch ceiling left of it.
             from dataclasses import replace as _replace
 
-            per = 0.0 if self._at_ceiling("launch") else occ_us / 1000.0
+            per = occ_us / 1000.0
             rows = [_replace(s, bytes=0.0, ms=s.kernels * per) for s in rows]
         return rows
 
@@ -4184,11 +4208,20 @@ class InferencePerformanceProjector:
             from .des import _floor_pricing
             from .step_mix import cost_step_ms
 
+            # The kernels at their floors, and what the step pays beside them
+            # (``beside_kernels_ms``), as the DES prices the same step. The
+            # floors are derived apart from the step priced below, and a lever
+            # only speeds a step up: where they come out above it, it stands.
             step = cost_step_ms(
                 _floor_pricing(self), self, "engine", q_len, ("decode", batch, kv_len)
             )
-            step += self._decode_step_overhead_ms() + self._decode_occupancy_ms()
+            with self.bound("ceiling", [lv for lv in self._ceiling_levers() if lv != "kernel"]):
+                step = min(step, self._modelled_decode_step_ms(batch, kv_len, q_len))
             return max(step, self._decode_floor_ms(batch), self._launch_latency_floor_ms())
+        return self._modelled_decode_step_ms(batch, kv_len, q_len)
+
+    def _modelled_decode_step_ms(self, batch: int, kv_len: int, q_len: int = 1) -> float:
+        """The decode step from the layer models, its kernels as they run today."""
         ft = self._forward_times(batch, q_len, "decode", kv_len)
         per_token = ft.total_ms / max(1, q_len)
         draft = self._draft_overhead_ms(

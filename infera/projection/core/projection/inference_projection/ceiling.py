@@ -28,6 +28,19 @@ ceiling prices the same deployment with each lever at its physical best:
 The DES prices each step from its kernels under these levers, so a measurement
 above the ceiling is a modelling error to fix, not a better kernel. The
 headroom, split by lever, is what a tuning loop has left to chase, and where.
+
+The physical best is a bound, not a target: no kernel runs at the datasheet
+peak, and a step is not one kernel. Two request fields say what can be reached
+instead, and the ceiling is then the best a stack could be built to:
+
+  * ``ceiling_kernel_efficiency`` (``--ceiling-kernel-efficiency``) -- the
+    fraction of peak the kernel lever prices at: a kernel takes its floor over
+    this, and never longer than it takes today.
+  * ``ceiling_kernel_occupancy_us`` (``--ceiling-kernel-occupancy-us``) -- the
+    device occupancy the launch lever leaves on each kernel fusion did not
+    remove. Graph replay takes the host dispatch away, not the kernels, so a
+    decode step of a few rows stays bound by how many kernels it issues, and
+    fusion is what shortens it.
 """
 
 from __future__ import annotations
@@ -51,6 +64,11 @@ def check_bound(req, *, benchmark: bool) -> None:
     bad = [n for n in getattr(req, "ceiling_levers", ()) if n not in LEVERS]
     if bad:
         raise ValueError(f"ceiling levers {bad!r}: choose from {', '.join(LEVERS)}")
+    eff = float(getattr(req, "ceiling_kernel_efficiency", 1.0) or 0.0)
+    if not 0.0 < eff <= 1.0:
+        raise ValueError(f"ceiling kernel efficiency {eff:g}: a fraction of peak in (0, 1]")
+    if float(getattr(req, "ceiling_kernel_occupancy_us", 0.0) or 0.0) < 0.0:
+        raise ValueError("ceiling kernel occupancy must be >= 0 us")
     if bound == "ceiling" and benchmark:
         raise ValueError(
             "the ceiling bound is priced from the simulator; a measured anchor "

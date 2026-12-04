@@ -991,10 +991,32 @@ class InferenceRequestConfig:
     # modelling error rather than a better kernel.
     projection_bound: str = "expected"
     ceiling_levers: tuple = ("overlap", "fusion", "launch", "kernel", "cache")
+    # What the ceiling can reach, where the physical best is not reachable. The
+    # kernel lever prices a kernel at this fraction of the datasheet peak (its
+    # FLOPs, its HBM bytes, a collective's link bytes): 1.0 is the physical
+    # floor, which no kernel runs at. The launch lever leaves this much device
+    # occupancy on every kernel fusion did not remove: 0 is one persistent
+    # kernel per step.
+    ceiling_kernel_efficiency: float = 1.0
+    ceiling_kernel_occupancy_us: float = 0.0
 
     def at_ceiling(self, lever: str) -> bool:
         """Whether ``lever`` is priced at its physical best in this projection."""
         return self.projection_bound == "ceiling" and lever in self.ceiling_levers
+
+    def resolved_ceiling_efficiency(self) -> float:
+        """The fraction of peak the ceiling's kernels run at, in ``(0, 1]``."""
+        eff = float(self.ceiling_kernel_efficiency or 1.0)
+        return min(1.0, eff) if eff > 0.0 else 1.0
+
+    def today_occupancy_us(self) -> float:
+        """Per-kernel occupancy as the stack runs today (``resolved_decode_occupancy_ms``)."""
+        occ = self.decode_kernel_occupancy_us
+        return max(0.0, float(DEFAULT_DECODE_OCCUPANCY_US if occ is None else occ))
+
+    def resolved_ceiling_occupancy_us(self) -> float:
+        """Per-kernel occupancy the launch ceiling leaves: never above today's."""
+        return max(0.0, min(self.today_occupancy_us(), float(self.ceiling_kernel_occupancy_us or 0.0)))
 
     def resolved_max_context_len(self) -> int:
         if self.max_context_len is not None:

@@ -205,6 +205,11 @@ def test_the_ceiling_s_levers_act_on_a_calibrated_step():
     # Every kernel at its floor; the engine's unmodelled kernels cost nothing.
     assert sm.ceiling_us(rows, ("kernel",)) == 107.0
     assert sm.ceiling_us(rows[2:3], ("overlap",)) == 30.0  # nothing to hide behind
+    # A reachable ceiling: the floor over an efficiency plus what issuing the kernel
+    # costs, and no kernel slower than it is today.
+    assert sm.ceiling_us(rows, ("kernel",), 0.8) == pytest.approx(75.0 + 2.5 + 25.0 + 31.25)
+    assert sm.ceiling_us(rows, ("kernel",), 0.5) == pytest.approx(100.0 + 4.0 + 30.0 + 40.0)
+    assert sm.ceiling_us(rows, ("kernel",), 1.0, 3.0) == pytest.approx(63.0 + 8.0 + 23.0 + 28.0)
 
     p = _Timed(_cfg())
     gapped = kc.Calibration.parse({**CAL, "steps": STEPS})

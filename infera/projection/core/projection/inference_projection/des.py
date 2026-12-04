@@ -371,12 +371,19 @@ class _CostKernel:
 
     def _sped_up(self, v: float, cost: tuple) -> float:
         cal = kernel_calibration.active()
-        if cal is None:
-            cal = _floor_pricing(self._p)
         if cal is not None:
             from .step_mix import cost_step_ms
 
             v = cost_step_ms(cal, self._p, self._pool, self._q, cost)
+        elif (cal := _floor_pricing(self._p)) is not None:
+            from .step_mix import cost_step_ms
+
+            # A lever only speeds a step up. ``v`` is the projector's price with
+            # the other levers at their best, and the kernels' floors are derived
+            # apart from it: where they come out above it (a prefill whose GEMMs
+            # Origami already prices near peak, against a floor over a reachable
+            # efficiency), the step keeps the price it has.
+            v = min(v, cost_step_ms(cal, self._p, self._pool, self._q, cost))
         sp = kernel_speedups.active()
         if sp is None:
             return v

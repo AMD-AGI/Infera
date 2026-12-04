@@ -1598,6 +1598,22 @@ def _add_inference_args(parser):
         "cache (the prefix cache keeps every prefix it has seen).",
     )
     kern.add_argument(
+        "--ceiling-kernel-efficiency",
+        type=float,
+        default=None,
+        help="The fraction of the datasheet peak (compute, HBM bandwidth, link "
+        "bandwidth) the ceiling's kernel lever prices a kernel at. Default 1.0, "
+        "the physical floor no kernel runs at; 0.85 is what a tuned kernel reaches.",
+    )
+    kern.add_argument(
+        "--ceiling-kernel-occupancy-us",
+        type=float,
+        default=None,
+        help="Device occupancy (us) the ceiling's launch lever leaves on each kernel "
+        "that fusion did not remove, capped at today's. Default 0: one persistent "
+        "kernel per step. Graph replay removes the host dispatch, not the kernels.",
+    )
+    kern.add_argument(
         "--headroom",
         action="store_true",
         default=False,
