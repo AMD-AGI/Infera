@@ -237,13 +237,27 @@ def _busiest_rank_load(
             if int(k) == ep:
                 pts = sorted((int(t), float(r), float(e)) for t, r, e in v)
                 break
-    if pts is None:
-        grid = [t for t in _RANK_LOAD_GRID]
-        pts = [
-            (t, *_busiest_rank_load_at(num_experts, min(topk, num_experts), ep, t, round(skew, 3)))
-            for t in grid
-        ]
     t = max(1, int(tokens))
+    if pts is None:
+        # The sampled router, on a grid of token counts. Only the grid points
+        # either side of ``t`` are read, so only those are sampled: each costs
+        # tens of milliseconds, and a projection asks about a handful of batch
+        # sizes. The arithmetic is the measured table's below, pair for pair.
+        def at(grid_tokens):
+            return _busiest_rank_load_at(
+                num_experts, min(topk, num_experts), ep, grid_tokens, round(skew, 3)
+            )
+
+        grid = _RANK_LOAD_GRID
+        if t <= grid[0]:
+            return at(grid[0])
+        if t >= grid[-1]:
+            return at(grid[-1])
+        for t0, t1 in zip(grid, grid[1:]):
+            if t0 <= t <= t1:
+                (r0, e0), (r1, e1) = at(t0), at(t1)
+                w = (math.log(t) - math.log(t0)) / (math.log(t1) - math.log(t0))
+                return r0 + w * (r1 - r0), e0 + w * (e1 - e0)
     if t <= pts[0][0]:
         return pts[0][1], pts[0][2]
     if t >= pts[-1][0]:

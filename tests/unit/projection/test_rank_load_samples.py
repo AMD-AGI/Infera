@@ -156,3 +156,89 @@ def test_a_worker_that_dies_still_costs_only_its_point(monkeypatch):
     by_c = {p.concurrency: p for p in pts}
     assert by_c[1].feasible and by_c[4].feasible
     assert not by_c[2].feasible and by_c[2].reason.startswith("worker failed")
+
+
+# --- only the grid points a token count sits between are sampled ----------------
+
+
+def _every_grid_point(num_experts, topk, ep, tokens, skew):
+    """``_busiest_rank_load`` as it was: the whole grid sampled, then interpolated."""
+    import math
+
+    pts = [
+        (
+            t,
+            *moe_mlp._sample_busiest_rank_load(
+                num_experts, min(topk, num_experts), ep, t, round(skew, 3)
+            ),
+        )
+        for t in moe_mlp._RANK_LOAD_GRID
+    ]
+    t = max(1, int(tokens))
+    if t <= pts[0][0]:
+        return pts[0][1], pts[0][2]
+    if t >= pts[-1][0]:
+        return pts[-1][1], pts[-1][2]
+    for (t0, r0, e0), (t1, r1, e1) in zip(pts, pts[1:]):
+        if t0 <= t <= t1:
+            w = (math.log(t) - math.log(t0)) / (math.log(t1) - math.log(t0))
+            return r0 + w * (r1 - r0), e0 + w * (e1 - e0)
+    return pts[-1][1], pts[-1][2]
+
+
+_TOKENS = sorted(
+    {0, 1, 3, 5, 7.9, 100, 1000, 3000, 4097, 100000}
+    | {t + d for t in moe_mlp._RANK_LOAD_GRID for d in (-1, 0, 1)}
+)
+
+
+@pytest.mark.parametrize(
+    "num_experts,topk,ep,skew",
+    [(16, 2, 4, 0.0), (16, 2, 8, 0.7), (32, 4, 2, 0.3004), (8, 16, 4, 0.0), (64, 8, 16, 1.0)],
+)
+def test_interpolation_is_what_sampling_the_whole_grid_gave(num_experts, topk, ep, skew):
+    for tokens in _TOKENS:
+        got = moe_mlp._busiest_rank_load(num_experts, topk, ep, tokens, skew)
+        ref = _every_grid_point(num_experts, topk, ep, tokens, skew)
+        assert _bits(got) == _bits(ref), tokens
+        assert [type(x) for x in got] == [type(x) for x in ref], tokens
+
+
+@pytest.mark.parametrize(
+    "tokens,sampled",
+    [
+        (0, [1]),
+        (1, [1]),
+        (2, [1, 2]),  # a grid point is read as the top of the interval below it
+        (3, [2, 4]),
+        (64, [32, 64]),
+        (100, [64, 128]),
+        (4095, [2048, 4096]),
+        (4096, [4096]),
+        (50000, [4096]),
+    ],
+)
+def test_only_the_neighbouring_grid_points_are_sampled(monkeypatch, tokens, sampled):
+    seen = []
+    sample = moe_mlp._sample_busiest_rank_load
+    monkeypatch.setattr(
+        moe_mlp, "_sample_busiest_rank_load", lambda *a: (seen.append(a[3]), sample(*a))[1]
+    )
+    moe_mlp._busiest_rank_load(16, 2, 4, tokens)
+    assert seen == sampled
+
+
+def test_a_measured_table_is_still_read_instead_of_sampling(monkeypatch):
+    def no_sampling(*a):
+        raise AssertionError("the measured table covers this EP")
+
+    monkeypatch.setattr(moe_mlp, "_sample_busiest_rank_load", no_sampling)
+    table = {4: [[1, 2.0, 1.5], [64, 1.25, 1.125], [4096, 1.0, 1.0]]}
+    assert moe_mlp._busiest_rank_load(16, 2, 4, 1, table=table) == (2.0, 1.5)
+    assert moe_mlp._busiest_rank_load(16, 2, 4, 64, table=table) == (1.25, 1.125)
+    assert moe_mlp._busiest_rank_load(16, 2, 4, 9999, table=table) == (1.0, 1.0)
+    low, high = moe_mlp._busiest_rank_load(16, 2, 4, 8, table=table)
+    assert 1.25 < low < 2.0 and 1.125 < high < 1.5
+    split = {"decode": table, "prefill": {4: [[1, 3.0, 2.0]]}}
+    assert moe_mlp._busiest_rank_load(16, 2, 4, 64, table=split, phase="prefill") == (3.0, 2.0)
+    assert moe_mlp._busiest_rank_load(16, 2, 4, 64, table=split) == (1.25, 1.125)
