@@ -80,6 +80,11 @@ _CTX_BUCKET = 256
 # Query-token bucket for prefill chunk sizes (heterogeneous per step); keeps the
 # mixed-step cost cache small without materially changing the composed cost.
 _TOK_BUCKET = 64
+# Advance a stretch of decode-only steps in ``simulate_once`` without rebuilding
+# the schedule for each one. The stretch is stepped with the same arithmetic,
+# in the same order, as the general path, so results are identical with this
+# off; it exists as a switch for the test that checks exactly that.
+_FAST_DECODE_RUNS = True
 
 
 def _slope(xs: list[float], ys: list[float]) -> float:
@@ -100,7 +105,13 @@ def _pct(xs: list[float], p: float) -> float:
     """Linear-interpolation percentile (p in [0, 1]); 0.0 for empty input."""
     if not xs:
         return 0.0
-    s = sorted(xs)
+    return _pct_sorted(sorted(xs), p)
+
+
+def _pct_sorted(s: list[float], p: float) -> float:
+    """``_pct`` over a list that is already sorted ascending."""
+    if not s:
+        return 0.0
     if len(s) == 1:
         return s[0]
     k = (len(s) - 1) * p
@@ -109,6 +120,19 @@ def _pct(xs: list[float], p: float) -> float:
     if f == c:
         return s[int(k)]
     return s[f] * (c - k) + s[c] * (k - f)
+
+
+def _dist(xs: list[float]) -> dict[str, float]:
+    """Mean and percentiles of one latency sample."""
+    # One sort serves all three percentiles; the inter-token sample of a long
+    # run holds millions of gaps.
+    s = sorted(xs)
+    return {
+        "mean": (sum(xs) / len(xs)) if xs else 0.0,
+        "p50": _pct_sorted(s, 0.50),
+        "p90": _pct_sorted(s, 0.90),
+        "p99": _pct_sorted(s, 0.99),
+    }
 
 
 @dataclass
@@ -928,6 +952,13 @@ def simulate_once(
     if int(getattr(kernel, "_sync", 1)) <= 1:
         delay_passes = 0
     delay_seen: dict[int, int] = {}
+    # See ``_FAST_DECODE_RUNS``. Per-step records and a shape trace want every
+    # step's composition, so they take the general path throughout.
+    fast_decode = _FAST_DECODE_RUNS and not record_steps and not kernel.recording()
+    # Steps to leave before looking for a decode-only stretch again, and how
+    # many looks in a row found none. Either path gives the same step, so this
+    # only decides where the time goes.
+    fast_wait = fast_miss = 0
     # A session replay stops issuing at the horizon and lets what is already
     # in flight finish, which is what the harness reports over.
     while (
@@ -968,6 +999,125 @@ def simulate_once(
                 now = max(now, min(nxt))
                 continue
             break
+
+        # 2b) A stretch of decode-only steps over an unchanged batch. Once every
+        #     resident sequence is decoding and nothing can be admitted, each
+        #     step until the next arrival or the next completion schedules the
+        #     same sequences for the same tokens, so the general path below
+        #     would rebuild an identical schedule every time. Step through the
+        #     stretch here instead and hand back before the step in which a
+        #     sequence could finish, which the general path retires.
+        if fast_wait > 0:
+            fast_wait -= 1
+        elif (
+            fast_decode
+            and running
+            and running[-1].prefill_done
+            and (not waiting or len(running) >= max_running)
+        ):
+            nb = len(running)
+            # ``room``: the fewest tokens any sequence has left. A step commits
+            # at most ``q_len`` per sequence, so nobody finishes while it is
+            # larger than that.
+            room = 0
+            ctx_sum = 0
+            if token_budget <= 0 or token_budget >= nb * q_len:
+                room = math.inf
+                for r in running:
+                    if not r.prefill_done:
+                        room = 0
+                        break
+                    left = r.output_len - r.generated
+                    if left < room:
+                        room = left
+                    ctx_sum += r.prompt_len + r.generated
+            if room <= q_len:
+                fast_miss += 1
+                fast_wait = min(fast_miss - 1, 16)
+            else:
+                fast_miss = 0
+                # Nothing is due now (it was just ingested); the stretch ends
+                # at whatever comes due first.
+                t_evt = pending[next_arrival].arrival_ms if next_arrival < n else math.inf
+                for h in (arrivals_heap, fe_heap, load_heap):
+                    if h and h[0][0] < t_evt:
+                        t_evt = h[0][0]
+                nwait = len(waiting)
+                if delay_passes > 0 and waiting:
+                    # The prefill delayer starts counting passes for the queue's
+                    # head at the first step that sees it behind a decode.
+                    delay_seen.setdefault(waiting[0].idx, steps)
+                took = 0
+                if spec_k <= 0:
+                    # One token per sequence per step. A sequence's gaps after
+                    # the first are the same for all of them, so they are
+                    # collected once and appended after the stretch.
+                    gaps: list[float] = []
+                    first_dt = first_now = 0.0
+                    while True:
+                        step_dt = kernel.decode_step_ms(nb, int(ctx_sum / nb), kvs=None)
+                        before = now
+                        now += step_dt
+                        busy_ms += step_dt
+                        if took == 0:
+                            first_dt, first_now = step_dt, now
+                        else:
+                            gaps.append(now - before)
+                        took += 1
+                        ctx_sum += nb
+                        room -= 1
+                        backlog.append((now, nwait))
+                        pk_kv_sum += kv_used
+                        if (
+                            room <= q_len
+                            or steps >= max_steps
+                            or not (now < horizon or session_mode)
+                            or t_evt <= now + 1e-9
+                        ):
+                            break
+                        steps += 1
+                    for r in running:
+                        last = r.last_emit_ms
+                        r.itls.append((first_now - last) if last >= 0 else first_dt)
+                        r.itls.extend(gaps)
+                        r.generated += took
+                        r.last_emit_ms = now
+                else:
+                    while True:
+                        step_dt = kernel.decode_step_ms(nb, int(ctx_sum / nb), kvs=None)
+                        now += step_dt
+                        busy_ms += step_dt
+                        room = math.inf
+                        for r in running:
+                            left = r.output_len - r.generated
+                            acc = _sample_accepted(rng, spec_k, accept, left, spec_rates)
+                            r.generated += acc
+                            gap = (now - r.last_emit_ms) if r.last_emit_ms >= 0 else step_dt
+                            r.last_emit_ms = now
+                            per_tok = gap / acc
+                            r.itls.extend([per_tok] * acc)
+                            ctx_sum += acc
+                            left -= acc
+                            if left < room:
+                                room = left
+                        took += 1
+                        backlog.append((now, nwait))
+                        pk_kv_sum += kv_used
+                        if (
+                            room <= q_len
+                            or steps >= max_steps
+                            or not (now < horizon or session_mode)
+                            or t_evt <= now + 1e-9
+                        ):
+                            break
+                        steps += 1
+                pk_steps += took
+                pk_batch += nb * took
+                pk_maxbatch = max(pk_maxbatch, nb)
+                pk_decode_reqs += nb * took
+                pk_qtokens += nb * q_len * took
+                pk_kv_peak = max(pk_kv_peak, kv_used)
+                continue
 
         # 3) Build the step: Phase 1 (running) then Phase 2 (admit), sharing the
         #    per-step token budget. ``scheduled`` = (req, q, is_prefill, kv_start).
@@ -1316,7 +1466,7 @@ def simulate_once(
     ]
     itl_all: list[float] = []
     for r in sample:
-        itl_all.extend(x + detok_ms for x in r.itls)
+        itl_all.extend([x + detok_ms for x in r.itls])
 
     makespan = max((r.finish_ms for r in done), default=0.0)
     total_out = sum(r.generated for r in done)
@@ -1370,12 +1520,7 @@ def simulate_once(
         saturated = True
 
     def dist(xs: list[float]) -> dict[str, float]:
-        return {
-            "mean": (sum(xs) / len(xs)) if xs else 0.0,
-            "p50": _pct(xs, 0.50),
-            "p90": _pct(xs, 0.90),
-            "p99": _pct(xs, 0.99),
-        }
+        return _dist(xs)
 
     packing = {
         "num_steps": float(pk_steps),
@@ -2164,12 +2309,7 @@ def _aggregate_instances(results: list[DESResult], prefix_summary: dict[str, flo
         return out
 
     def dist(xs: list[float]) -> dict[str, float]:
-        return {
-            "mean": (sum(xs) / len(xs)) if xs else 0.0,
-            "p50": _pct(xs, 0.50),
-            "p90": _pct(xs, 0.90),
-            "p99": _pct(xs, 0.99),
-        }
+        return _dist(xs)
 
     n_inst = max(1, len(results))
     makespan = max((r.makespan_ms for r in results), default=0.0)
@@ -2811,7 +2951,7 @@ def simulate_disaggregated(
     ]
     itl_all: list[float] = []
     for r in sample:
-        itl_all.extend(x + detok_ms for x in r.itls)
+        itl_all.extend([x + detok_ms for x in r.itls])
 
     makespan = max((r.finish_ms for r in done), default=0.0)
     total_out = sum(r.generated for r in done)
@@ -2839,12 +2979,7 @@ def simulate_disaggregated(
         saturated = True
 
     def dist(xs: list[float]) -> dict[str, float]:
-        return {
-            "mean": (sum(xs) / len(xs)) if xs else 0.0,
-            "p50": _pct(xs, 0.50),
-            "p90": _pct(xs, 0.90),
-            "p99": _pct(xs, 0.99),
-        }
+        return _dist(xs)
 
     steps = p_steps + d_steps
     packing = {
