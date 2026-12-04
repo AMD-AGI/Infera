@@ -49,3 +49,4 @@
 | k31 | k24 + decode aux（共享专家）流恢复普通优先级（d-step-breakdown #2：共享专家与路由 gate GEMM 抢资源，~1.5 ms / 步） | crusoe | 放弃（A/260，v3-059） | 同请求数下 decode 步长不变（66–81 ms 各档 ±0.6 ms） |
 | d_aiter_ag | decode MoE dispatch AG 改走 aiter IPC custom AG（d-step-breakdown #1） | crusoe | 放弃（单测 burst 382527） | 图内逐位正确，但 aiter 比 PyNccl 慢 7–24%（4 次带屏障的 AG vs 1 次分组 RCCL） |
 | k33 | k24 + decode 专用 aiter MoE 表：E384/top-6 的 4096 桶改用 2048 桶行（dmv3：MoE 整次 ×1.03–1.10 @ 2070–3072 token） | crusoe | 进行中（E/180 排队，v3-030，12-04 06:10 UTC） | |
+| k32 | k24 + decode 共享专家放主流（VLLM_DISABLE_SHARED_EXPERTS_STREAM=1） | crusoe | 放弃（E/170，v3-030） | 同请求数下 decode 步长 +0.2…+1.6 ms |
