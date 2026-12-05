@@ -102,7 +102,7 @@ export ROUTER_RUST_LOG=${ROUTER_RUST_LOG:-info,infera_router::render_probe=debug
 ((${ROUTER_BACKLOG_SHIM:-1})) && cp "$W/instr/listen_backlog.so" "$LOG_DIR/listen_backlog.so" && export ROUTER_PRELOAD=$LOG_DIR/listen_backlog.so
 case $UMBP_POOL in
     vmm) cp "${UMBP_VMM_SO:-$W/instr/umbp_vmm_pool.so}" "$LOG_DIR/umbp_vmm_pool.so" && export UMBP_PRELOAD_EXTRA=$LOG_DIR/umbp_vmm_pool.so
-         export UMBP_ENV_EXTRA="UMBP_VMM_NUMA=$UMBP_VMM_NUMA" ;;
+         export UMBP_ENV_EXTRA="${UMBP_ENV_EXTRA:+$UMBP_ENV_EXTRA }UMBP_VMM_NUMA=$UMBP_VMM_NUMA" ;;
     pinned) cp "$W/instr/umbp_pinned_pool.so" "$LOG_DIR/" && export UMBP_PRELOAD_EXTRA=$LOG_DIR/umbp_pinned_pool.so ;;
     register) ;;
     *) echo "UMBP_POOL must be vmm, pinned or register, got $UMBP_POOL" >&2; exit 1 ;;
