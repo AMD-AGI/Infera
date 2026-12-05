@@ -293,3 +293,8 @@
   - **#50827**（GLM-5.2 路由 + MoE sort 融合，open）：依赖 sglang #43126（`aiter_presort`）和一个配套的 aiter PR（plain-layout presort，aiter main `43688772` 里没有 `register_presorted_moe`），PR 里的数据是 EP4 上测的，我们 decode 是 EP1。**依赖链太长、形状不同，先降级不做**；本地已能干净合到 22b626be16 上（排除测试文件），以后需要时再用。
   - **#46486**（GLM-5 decode MLA 链 Gluon kernel，open，3,830 行，和 main 冲突）：需要手工合并；等 Gluon MoE 的结果出来之后，看 decode 里 MLA 链还剩多少再决定。
   - 先做收益最确定的 **Gluon MoE**。
+- 05:40 **B0 decode 剖析拿到 trace**（holder 385681，v3-193；GPU only、不带栈，导出 661 s，4 个 rank 共 7.3 MB，存在 `profiles/B0-decode-20261205/`，分析输出 `profiles/B0-decode-20261205.analysis.txt`；脚本 `profiles/analyze_trace.py`）。
+  - 10 个 profile step，每个 rank 约 267 ms kernel 时间，**约 26.8 ms / step**（含 verify 和草稿相关的 forward，不是单个 ITL）。每步各类 kernel 的时间（ms，4 个 rank 平均）：other 7.31，**moe 6.25**，elementwise 4.36，**comm 4.21**，gemm 2.87，sparse_mla 1.60，norm_rope 1.18，topk 0.85，quant 0.39，indexer 0.11（B0 没开 #47897，indexer 这里是 aiter 的 kernel，被归到 other 的比较多，分类要细化）。
+  - 单个最大的 kernel：`ncclDevKernel_Generic_1` **4.0 ms**（RCCL，不是 aiter 的 custom allreduce）；aiter MoE `gemm1_a4w4_port_...`（3.5 ms）、`gemm2_a4w4_port_...`（1.65 ms）；hipBLASLt GEMM `Cijk_..._MT256x16x128` 2.8 ms；`_gemm_a16_w16_kernel` 1.3 ms；**`alloc_extend_kernel` 1.17 ms 和 `Memcpy DtoD` 1.15 ms（KV 分配和拷贝，不是计算）**；sparse MLA 只有 0.85 + 0.38 ms（#47278 的 split-K 已经很高效）。
+  - **修正之前的判断**：MoE GEMM（gemm1 + gemm2 + ck moe 约 5.6 ms）不是最大头；通信（约 4.2 ms，主要是 RCCL）和 dense GEMM（约 2.9 ms）加起来更大。
+  - 下一步：等 R 的剖析（队列第二项）逐 kernel 对比，找出 B0 比 R 慢约 6 ms 里每一类各占多少。
