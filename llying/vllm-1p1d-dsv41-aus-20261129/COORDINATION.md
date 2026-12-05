@@ -56,3 +56,4 @@
 | k33 | k24 + decode 专用 aiter MoE 表：E384/top-6 的 4096 桶改用 2048 桶行（dmv3：MoE 整次 ×1.03–1.10 @ 2070–3072 token） | crusoe | 进行中（E/180 排队，v3-030，12-04 06:10 UTC） | |
 | k32 | k24 + decode 共享专家放主流（VLLM_DISABLE_SHARED_EXPERTS_STREAM=1） | crusoe | 放弃（E/170，v3-030） | 同请求数下 decode 步长 +0.2…+1.6 ms |
 | k47 (a01 重认领) | P wq_b GEMM 尾段直接写 fp8 q（含 RoPE），注意力回到原生 fp8-q kernel（analysis/p-wqb-fusion） | crusoe | 放弃（单测 wqb2） | 数值 PASS；RoPE 尾段使 GEMM +270–300 µs，抵消注意力收益，净 −27…+144 µs / 层 |
+| k45 | k43 + P 共享专家窗口（p_moe_chunk3 SHEXP_WINDOW=1，32k） | crusoe | 完成（H/055 正式 c1152） | **841,193**（crusoe 最好，+1.5% vs k43）；k43 = k39 + D combine / GEMM2 重叠（828,836，交互 +4–11%） |
