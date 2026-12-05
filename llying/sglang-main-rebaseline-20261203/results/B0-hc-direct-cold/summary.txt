@@ -1,0 +1,7 @@
+2026-12-05T08:19:02Z [B0-hc-direct-cold] start cold variant=B0 OVR='PREFILL_EXTRA_ARGS=--hicache-io-backend=direct' conc=104 K=3 sim=real node=crsuse2-m2m-v3-168 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T08:22:32Z [B0-hc-direct-cold] up in 189 s
+2026-12-05T08:22:32Z [B0-hc-direct-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T08:22:32Z [B0-hc-direct-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T08:24:37Z [B0-hc-direct-cold] cold sequential rc=1 cold-prefix: 13/24 correct (1500 lines: 4/8, 6000 lines: 4/8, 12000 lines: 5/8)
+2026-12-05T08:24:43Z [B0-hc-direct-cold] cold 4-parallel rc=1 cold-prefix: 20/24 correct (1500 lines: 6/8, 6000 lines: 7/8, 12000 lines: 7/8)
+2026-12-05T08:24:43Z [B0-hc-direct-cold] end (320 s since up)
