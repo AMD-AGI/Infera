@@ -113,3 +113,14 @@
   → load 的时间 85–90% 花在排队（排在 store 后面），服务本身只要 26 ms；p90 排队 523 ms ≈ 1.2 个 32k P 步。与 a04 分析一致（93% 的 store 是重复块、与 load 共用 4 线程池）。
 - 调度侧（engine-core）：build_connector_meta 10–12 / 30–37 ms（p50 / p90），host lookup 1–2 / 13–14 ms，偶发 928 ms 的 batch_exists；P 开着 async scheduling → 与上一步 forward 重叠，基本不在关键路径。
 - 下一轮 f09 = u02（+ 写前去重）@ c1216，同节点对照本轮：看 load 排队是否大降、store 对象数 −90%+、命中 / 每分钟重算不升（LRU 老化风险）。
+
+## 12-05 22:19 f09 u02（k39 + 计时 + 写前去重）@ c1216：812,131（f08 805,621，+0.8%，略超同节点噪声 ~0.4%）
+- 去重生效：稳态跳过 93.6–93.7%（与分析的 93.6% 重复率一致），batch_exists 2 / 5–8 ms，无回退 / 超时；命中 0.980 不变，TTFT 7.35/17.06 s，P 节奏 457 ms，D 拟合 21.5 + 0.134 × r。
+- **整轮稳态窗口中位数（每 rank）对比**：
+  | | store 排队 p50/p90 | store 服务 p50/p90 | load 排队 p50/p90 | load 服务 p50/p90 |
+  |---|---|---|---|---|
+  | f08 u01 | 505 / 777 | 46 / 511 | 174 / 523 | 26 / 73 |
+  | f09 u02 去重 | 487 / 752 | 33 / 502 | 171 / 502 | 40 / 99 |
+  → 去重几乎没改变排队：store 作业的时间主要不是 put，而是池线程在 `_store_sync` 里 `event.synchronize()` 等本步 GPU forward 结束（embedded.py:605-610 记录事件、:628-629 阻塞，最长 ~一个 450 ms 的 P 步），4 个池线程大多停在 GPU 事件上，load 排在它们后面。中途几个窗口 load 排队降到 5–8 ms 是瞬时现象。
+- 修法（instr/umbp_load_pool，均未在真机跑过）：load 独立线程池（VPD_UMBP_LOAD_POOL）+ store 等 GPU 事件改由单个调度线程按序等待、就绪后才占池线程（VPD_UMBP_STORE_DEFER）+ flush 计时。arms u04（去重 + load 独立池）、u05（u04 + defer）。
+- 队列（chain_u2）：f10 u05 @ c1216 → f11 u01 @ c1280 → f12 u05 @ c1280。
