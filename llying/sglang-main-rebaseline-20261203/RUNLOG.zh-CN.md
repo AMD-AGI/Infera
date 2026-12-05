@@ -41,6 +41,7 @@
 | D25 | 12-04 10:50 | 新节点的第一项先跑不计分的预热（或先 drop caches + compact 内存），再跑基线；v3-026 的各项差值以队尾基线为准 | v3-026 的队首基线那一轮有 1,611 s 的 KFD 撤队列（新节点第一轮内存整理），基线被拖低约若干 % | 每项都配对跑基线（成本翻倍） |
 | D26 | 12-04 11:50 | 新的最佳配置 **B0best** = B0 + W=400k + prefill_complete；下一台 holder 的队列：预热（不计分，900 s）→ B0best C104 队首基线 → B0best + prefill chunk 4096 → B0best C120 → B0best C104 队尾基线 | 组合在 v3-026 上最高（46,267）；第二组（prefill 每个 stage）的第一个筛选项是 chunk 4096（vLLM 上同类改动 +5.2%）；C120 看晚分配 + DP 均衡后拐点有没有右移；队列提前排好，避免 holder 空闲退出后重新排队 | 等 decode 剖析结果再排 |
 | D27 | 12-04 17:25 | 先测 #47897 + #47872 的性能：B0best + 两个 PR（`config/B0bestix.env`）排进 holder 队列（094） | 冒烟 3 次 1 次失败、单独各自通过、GSM8K 正常，像偶发但不能排除；先看收益是否值得，收益明显再专门做多次长上下文正确性重复测试并反馈上游，没收益就不再投入 | 先查清偶发错误再测性能 |
+| D28 | 12-05 11:55 | 冷前缀正确性这条线停止，B0 的 HiCache 池按 PR 5138 的 250 GB；不再做二分 / 机制探索，取消 R 带上限对照 | 5138 已经用 250 GB 池、`srun mem: 0`，sweep 能过；我把本地测试环境（强制 docker cap + 真实接受）里的现象当成评测约束，花了大量时间，而性能优化没有推进 | 继续查机制（用户明确不要） |
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
 - `env.sh`：
@@ -388,3 +389,6 @@
   `| C104 | 46,188 | 385.5 | 3.122 | 11,318 / 0 | 49.4 / 46.3 | 20.2 / 21.6 | 4.18 / 12.65 / 6.24 | 52.4 | 95.91% (96.46%) |`
   - 不符合预期（MoE 是 decode 每步最大的 GPU 时间块之一，换成专门调过的 kernel 应该有变化）。需要 trace 确认 Gluon 路径下 decode 里的 MoE kernel 到底是不是换了、换了之后快不快；**这一项没有开剖析**，需要用 `B0prof` 的方式重跑一次带 Gluon 的剖析，和 B0 的 trace（`profiles/B0-decode-20261205/`）对比。
 - 11:10 burst 385952（v3-136）第三次被 `amd-collectives-qos` 抢占（SIGTERM 清理生效），Gluon 剖析在导出期间丢失。**剖析不再放 burst**，放到 holder 队列：096b（200 GB 池）→ 096p（Gluon 剖析）→ 098（B0bestix + chunk 4096）→ 099（队尾基线）；B0bestix 的第二次计分（097）挪到 `.later`（和 v3-213 上的 49,850 重复，时间装不下）。
+- 11:55 **用户指出**：PR 5138（InferenceX，用户自己的 open PR，GLM-5.2 MXFP4 AgentX P/D behind Infera router）已经把 HiCache 设成 250 GB / stage（`write_back` / `kernel` / `page_first`，`kv_events: true`，注释写着"1 TB pinned HiCache pool per prefill"），且 `srun_options.mem: "0"` 和 `mem: "0"`（对 worker 不设内存上限），sweep 能通过。我读 `CONFIGS.md` 就推断"真实评测会强制每角色上限"，据此把本地测试环境里（强制 docker `--memory` + 真实接受的冷长前缀）出现的现象当成了评测约束，在这条线上花了大量时间（二分、机制推测并撤回、200 GB 池、R 带上限对照）。
+  - **决定（D28）**：冷前缀这条线**停止**：不再做二分和机制探索；B0 的 HiCache 池按 5138 的实际设置（250 GB）；R 带上限对照（burst 386113）已取消；200 GB 池的计分（096b，已跑 1 小时，约 12:20 结束）让它跑完，仅作参考，不作为目标配置。已得到的事实保留在 RUNLOG 里（250 GB 池 + docker 内存上限 + 真实接受下 B0 约 18% 的冷长前缀请求出错；去掉任一条件或池 ≤ 225 GB 干净），如果以后 5138 的 sweep 里 eval 出问题再回头看。
+  - **回到优化主线**：decode 每步 B0 比 R 多 9 ms（elementwise +3.0、other +2.5、comm +2.0）；已知可用项：#47897 + #47872（+7.1%，组内 PR）、prefill chunk 4096（+1.3%）、Gluon MoE（无收益，剖析中）。
