@@ -102,3 +102,14 @@
 - 吞吐 820,269、TTFT p50/p90 4.58/10.94 s、交互 31.5/30.0，与 k39 两轮在噪声内 → c1152 受 P 限制，多 1.9% D KV 不转化为吞吐；配置安全，留作高并发（c1216+）的 D 侧余量。
 - 事故：本轮 AgentX 出分后 pipeline 报 `scripts/pipeline_aus.sh: error reading input file: Stale file handle`、rc=2，赛后分析 / 收尾段丢失 —— 原因是运行中原地修改了 pipeline_aus.sh（UMBP_ENV_EXTRA 追加修正）；bash 逐段读脚本，NFS 上原地改写导致句柄失效。之后改脚本一律写新文件再 mv，且不在轮次运行时改。分数行已记录，可用。
 - 接着：chain_u 已启动 f08（u01：k39 + umbp_xfer_timing @ c1216），4 个 P 进程 `[umbp_xfer_timing] patched` 均出现。
+
+## 12-05 20:18 f08 u01（k39 + umbp_xfer_timing）@ c1216：805,621（vs c1152 ~820k，−1.8%；与 crusoe "峰值在 c1152" 一致）
+- TTFT p50/p90 7.37/15.97 s（c1152 4.6–4.8/10.9–11.3）、交互 30.6/28.2、命中 0.980（不变）；P 节奏 456 ms、32k 满步；D 拟合 23.1 + 0.133 × r、在跑 ~360、无 FULL 图步 3%（c1152 1%）；KFD 17.9 s。
+- **传输池计时（每 rank，60 s 窗口中位数，210 个窗口）**：
+  | | 速率 | 排队 p50 / p90 | 服务 p50 / p90 |
+  |---|---|---|---|
+  | store | 70 GB/min（~1.17 GB/s）、37.7 万对象/min | 468 / 728 ms | 55 / 528 ms |
+  | load | 54 GB/min、28.9 万对象/min | **174 / 523 ms** | **26 / 73 ms** |
+  → load 的时间 85–90% 花在排队（排在 store 后面），服务本身只要 26 ms；p90 排队 523 ms ≈ 1.2 个 32k P 步。与 a04 分析一致（93% 的 store 是重复块、与 load 共用 4 线程池）。
+- 调度侧（engine-core）：build_connector_meta 10–12 / 30–37 ms（p50 / p90），host lookup 1–2 / 13–14 ms，偶发 928 ms 的 batch_exists；P 开着 async scheduling → 与上一步 forward 重叠，基本不在关键路径。
+- 下一轮 f09 = u02（+ 写前去重）@ c1216，同节点对照本轮：看 load 排队是否大降、store 对象数 −90%+、命中 / 每分钟重算不升（LRU 老化风险）。
