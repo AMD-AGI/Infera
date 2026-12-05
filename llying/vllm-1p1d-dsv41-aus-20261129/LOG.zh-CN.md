@@ -933,3 +933,13 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 所有稠密 MXFP8 GEMM（P、D）已走 aiter gfx950 / 256 CU 的逐形状调优行（dsv41_a8w8_blockscale_mxscale_bpreshuffle_tuned_gemm.csv、dsv4 batched bmm 表），trace 耗时与调优表 us 相差 ±3%，2.0–2.7 PF 也是调优器测到的最好值；"w_scale 1x32 untuned" 日志来自另一个 kernel 类的 can_implement 探测，与实际路径无关。换现成配置估计仅 P 0…−2 ms、D 0…−0.2 ms（≤0.3%）→ 不单独占轮。微基准脚本（dense_gemm_bench）与 env 覆盖路线（AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_MXSCALE_BPRESHUFFLE 等）已备好，留作搭车。
 - 真正的空间在 kernel 融合：wq_b 输出（2 GiB bf16 / 层）与 q RMSNorm + fp8 输出融合（P 约 −8…−12 ms）、wo_a 直接输出 MXFP8 给 wo_b —— 需要写 kernel，排在 mHC 之后评估。
 - #1 = **k43（instr/d_moe_overlap：w2 原地按列重排为 2 份，GEMM2 前半完成即在高优先级 comm 流发 FP8 combine）**，2 卡单测 burst 385732（版式逐字节、eager / 图内数值、M 1024 / 2048 / 2560 每层计时，目标 ≥40 µs / 层）。
+
+## 12-05 07:10 mHC 提速可行性（analysis/mhc-speedup.zh-CN.md，agent）：现实收益 +0.8…+2%（下调，原估 +2.8–3.1%）
+- mHC：4 路残差流、20 次 Sinkhorn（4×4），每层 2 个 seam；本质访存受限（~10 FLOP/B，每 token ~103 KB / post seam）。
+- P 大块变体（每 seam ~800 µs、4.25 TB/s）受占用率 / 延迟限制（154 KiB LDS、226 VGPR → 每 CU 1 个 WG，tile 内串行无重叠），不是带宽或同步；Engram 的 mhc_post 已到 5.8 TB/s。D（~963 行）~3 TB/s，受延迟 / split-K 同步限制。
+- **新发现**：
+  1. 第 0 层入口 seam 走慢的 TileLang 路径（P ~3.3 ms + 周边展开拷贝 / norm / 量化 ~2.9 ms）；
+  2. D 在 >1024 行（c1152 生产的 342–400 请求 / rank = 1026–1200 行）落入 mid2048 split 2 变体，只占 144–160 CU，每次 45–48 µs（vs 33 µs）→ 每步约 +0.9 ms 的"悬崖"；
+  3. 镜像的 aiter 早于 aiter#8694（gfx950 上 packed FP32 op_sel 与同 SIMD 的 MFMA 并发时丢流项的隐患），我们的 aux 流并发 GEMM 符合触发条件 —— gsm8k 目前正常，但是回移植的另一个理由。
+- 排序：① 第 0 层入口 seam 改走现成 3-D Mega-MHC no-post 分支（补丁 instr/mhc_l0_mega 已写，P −3.4 ms，D −0.3…−1.3）；② D >1024 行悬崖（split 4 / 5 或 FlyDSL 配置，D −0.6…−0.9）；③ 回移植上游 mega_mhc（#7818 / #8694 / #8663 / #8840，P −2 + 修隐患）；④ aiter FlyDSL Mega-MHC 在 P 32k；⑤ 新的持久化大 T kernel（P −5…−6，1–2 周）。
+- 单测 + seam 扫描（mhc_test，A：补丁对 fp64 参考 / stock / 图；B：expand vs cat；C：post seam 各 split / FlyDSL 配置在 963–32768 行）→ burst 385754。
