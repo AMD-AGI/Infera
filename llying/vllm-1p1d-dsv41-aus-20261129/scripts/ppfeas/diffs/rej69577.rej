@@ -1,0 +1,10 @@
+--- vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py
++++ vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py
+@@ -3488,6 +3619,7 @@ def _build_pull_metadata(
+                 list(groups) for groups in self.region_shared_groups
+             ],
+             registered_row_offsets=self.region_row_offsets,
++            logical_regions=self.logical_regions,
+             requires_draft_context_kv=self.projects_draft_context_kv,
+         )
+ 

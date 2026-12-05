@@ -1,0 +1,628 @@
+diff --git a/tests/v1/kv_connector/unit/test_mooncake_connector.py b/tests/v1/kv_connector/unit/test_mooncake_connector.py
+index 3591eefe12f7..8f1157b684da 100644
+--- a/tests/v1/kv_connector/unit/test_mooncake_connector.py
++++ b/tests/v1/kv_connector/unit/test_mooncake_connector.py
+@@ -3,6 +3,7 @@
+ 
+ import asyncio
+ import contextlib
++import ctypes
+ import errno
+ import os
+ import signal
+@@ -12,6 +13,7 @@
+ import threading
+ import time
+ from collections.abc import Callable
++from dataclasses import replace
+ from types import SimpleNamespace
+ from unittest.mock import AsyncMock, MagicMock, patch
+ 
+@@ -2708,6 +2710,7 @@ def test_register_kv_caches_collapses_shared_mla_storage(
+         _make_packed_mla_kv_cache_config(num_blocks, num_groups=num_groups)
+     ) as (worker, reg):
+         backing = torch.zeros((num_blocks, packed_row), dtype=torch.uint8)
++        worker.use_mla = True
+         worker.register_kv_caches(
+             {
+                 "model.layers.0.mla_attn": backing,
+@@ -2727,6 +2730,233 @@ def test_register_kv_caches_collapses_shared_mla_storage(
+     if expected_group_index == _SHARED_REGION_GROUP_ID:
+         assert worker.region_shared_groups == [(0, 1)]
+ 
++    assert [r.layer_name for r in worker.logical_regions] == [
++        "model.layers.0.mla_attn",
++        "model.layers.1.indexer",
++    ]
++    assert [r.group_index for r in worker.logical_regions] == [0, num_groups - 1]
++    assert all(r.page_spec for r in worker.logical_regions)
++    wire = _xfer_meta([], {}, logical_regions=worker.logical_regions)
++    assert (
++        msgspec.msgpack.decode(
++            msgspec.msgpack.encode(wire), type=MooncakeXferMetadata
++        ).logical_regions
++        == worker.logical_regions
++    )
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("consumer_groups", [(0, 1), (3, 1)])
++@pytest.mark.parametrize("remote_tp_rank", [0, 7])
++async def test_mapped_swa_views_copy_each_groups_own_pages(
++    consumer_groups, remote_tp_rank
++):
++    """PP stages keep aliases whose consumer groups and row strides differ."""
++    page = 16
++    source = np.full((8, 2 * page), 0xA5, dtype=np.uint8)
++    destination = np.full((8, 4 * page), 0xEE, dtype=np.uint8)
++    expected = destination.copy()
++    local_blocks = [[2, 3, 4], [5, 6, 7]]
++    remote_blocks: list[list[int]] = [[], [], [], []]
++    remote_blocks[consumer_groups[0]] = [0, 2, 3]
++    remote_blocks[consumer_groups[1]] = [6, 7]
++    for group, blocks in enumerate(local_blocks):
++        for block in blocks:
++            source[block, :page] = 10 * group + block
++    expected[2, :page] = 3
++    expected[3, :page] = 4
++    expected[6, page : 2 * page] = 16
++    expected[7, page : 2 * page] = 17
++    regions = [
++        TransferRegion(
++            layer_name=f"model.layers.{12 + i}.attn.swa_cache",
++            layer_index=12 + i,
++            base_addr=source.ctypes.data,
++            block_len=source.strides[0],
++            kv_block_len=page,
++            group_index=i,
++            page_spec="same-swa-page",
++        )
++        for i in range(2)
++    ]
++    remote = [
++        replace(
++            region,
++            base_addr=destination.ctypes.data + i * page,
++            block_len=destination.strides[0],
++            group_index=consumer_groups[i],
++        )
++        for i, region in enumerate(regions)
++    ]
++    aligned_p, aligned_d, err = _align_transfer_regions(
++        regions, remote, allow_group_mapping=True
++    )
++    assert err is None
++    writes = np.zeros_like(destination)
++    with mooncake_register_worker(
++        _make_packed_mla_kv_cache_config(8, num_groups=2)
++    ) as (worker, _):
++        worker.use_mla = True
++        worker.tp_size = 4
++        worker.tp_rank = remote_tp_rank // 2
++        worker.pp_size = 2
++        worker.transfer_topo.is_mla = True
++        for local, peer in zip(aligned_p, aligned_d):
++            send = SendBlockMeta(
++                p_req_id="p",
++                transfer_id="xfer",
++                local_block_ids=local_blocks,
++                ready=asyncio.Event(),
++            )
++            meta = _xfer_meta(
++                [peer],
++                {"d": ("xfer", remote_blocks)},
++                remote_tp_size=8,
++                remote_tp_rank=remote_tp_rank,
++            )
++            src, dst, lengths, errors, error = await worker._build_transfer_params(
++                [("d", send)], meta, [local], [peer]
++            )
++            assert errors == [] and error is None
++            for source_ptr, dest_ptr, length in zip(src, dst, lengths):
++                ctypes.memmove(int(dest_ptr), int(source_ptr), int(length))
++                offset = int(dest_ptr) - destination.ctypes.data
++                writes.reshape(-1)[offset : offset + int(length)] += 1
++    np.testing.assert_array_equal(destination, expected)
++    np.testing.assert_array_equal(writes, (expected != 0xEE).astype(np.uint8))
++
++
++@pytest.mark.asyncio
++async def test_mapped_pages_reject_missing_source_and_incompatible_semantics():
++    local = replace(_region(0x1000), page_spec="swa", group_index=0)
++    remote = replace(local, base_addr=0x2000, group_index=1)
++    with mooncake_register_worker(
++        _make_packed_mla_kv_cache_config(8, num_groups=2)
++    ) as (worker, _):
++        worker.use_mla = True
++        worker.pp_size = 2
++        bad = SendBlockMeta(
++            p_req_id="p",
++            transfer_id="xfer",
++            local_block_ids=[[0, 2], []],
++            ready=asyncio.Event(),
++        )
++        good = replace(bad, local_block_ids=[[1, 2], []])
++        meta = _xfer_meta(
++            [remote], {"bad": ("xfer", [[], [3, 4]]), "good": ("xfer", [[], [3, 4]])}
++        )
++        src, dst, lengths, errors, error = await worker._build_transfer_params(
++            [("bad", bad), ("good", good)], meta, [local], [remote]
++        )
++        assert errors == ["bad"] and "source page is a null block" in error
++        assert sum(lengths) == 2 * local.kv_block_len
++        assert len(src) == len(dst) == 1
++        meta.req_blocks["good"] = ("xfer", [[3, 4]])
++        src, _, _, errors, error = await worker._build_transfer_params(
++            [("good", good)], meta, [local], [remote]
++        )
++        assert len(src) == 0 and errors == ["good"] and "missing KV group" in error
++    for incompatible in (
++        replace(remote, page_spec="full-attention"),
++        replace(remote, page_spec=""),
++        replace(remote, kv_block_len=128),
++    ):
++        assert (
++            _align_transfer_regions([local], [incompatible], allow_group_mapping=True)[
++                2
++            ]
++            is not None
++        )
++
++
++@pytest.mark.parametrize("remote_pp", [1, 2])
++def test_logical_regions_only_override_heterogeneous_pp(remote_pp):
++    """Same-PP and old-peer layouts retain the legacy registered view."""
++    with mooncake_register_worker(_make_packed_mla_kv_cache_config(8)) as (worker, _):
++        worker.use_mla = True
++        worker.pp_size = 2
++        caches = {
++            name: torch.zeros((8, 16, 64), dtype=torch.uint8)
++            for name in worker._layer_specs
++        }
++        worker.register_kv_caches(caches)
++        assert worker.logical_regions
++        meta = _xfer_meta(
++            worker.logical_regions,
++            {},
++            remote_pp_size=remote_pp,
++            logical_regions=list(worker.logical_regions),
++        )
++        before = worker._prepare_transfer_regions(meta)
++        assert before[2] is None
++        if remote_pp == 1:
++            meta.logical_regions = meta.logical_regions[:1]
++            assert (
++                "no matching consumer occurrence"
++                in worker._prepare_transfer_regions(meta)[2]
++            )
++            meta.logical_regions = list(worker.logical_regions)
++            for i, region in enumerate(meta.logical_regions):
++                meta.logical_regions[i] = replace(region, page_spec="incompatible")
++            assert worker._prepare_transfer_regions(meta)[2] is not None
++        else:
++            meta.logical_regions = [
++                replace(r, page_spec="incompatible") for r in meta.logical_regions
++            ]
++            assert worker._prepare_transfer_regions(meta) == before
++        meta.logical_regions = []
++        assert worker._prepare_transfer_regions(meta)[2] is None
++
++
++def test_logical_regions_resolve_packed_shared_group_mismatch():
++    """A PP shard keeps both aliases when D has four differently numbered groups."""
++    with mooncake_register_worker(
++        _make_packed_mla_kv_cache_config(8, num_groups=2)
++    ) as (worker, _):
++        worker.use_mla = True
++        worker.pp_size = 2
++        backing = torch.zeros((8, 256), dtype=torch.uint8)
++        worker.register_kv_caches(dict.fromkeys(worker._layer_specs, backing))
++        legacy = _region(
++            0x9000,
++            layer_name=worker.registered_layer_names[0],
++            group_index=-1,
++            shared_group_ids=(0, 1, 2, 3),
++            row_offset=0,
++        )
++        logical = [
++            replace(r, base_addr=0x9000, group_index=g)
++            for r, g in zip(worker.logical_regions, (3, 1))
++        ]
++        meta = _xfer_meta([legacy], {}, remote_pp_size=1, logical_regions=logical)
++        local, remote, error = worker._prepare_transfer_regions(meta)
++        assert error is None and len(local) == len(remote) == 2
++        assert [r.group_index for r in local] == [0, 1]
++        assert [r.group_index for r in remote] == [3, 1]
++        # An old peer still exercises the strict legacy shared-group check.
++        meta.logical_regions = []
++        assert "shared-group set mismatch" in worker._prepare_transfer_regions(meta)[2]
++
++
++@pytest.mark.parametrize("constraint", ["pcp", "dcp", "split", "opaque"])
++def test_logical_regions_require_complete_unsplit_pages(constraint):
++    with mooncake_register_worker(_make_packed_mla_kv_cache_config(8)) as (worker, _):
++        worker.use_mla = True
++        caches = {
++            name: torch.zeros((8, 256), dtype=torch.uint8)
++            for name in worker._layer_specs
++        }
++        assert worker._get_logical_transfer_regions(caches)
++        if constraint == "pcp":
++            worker.vllm_config.parallel_config.prefill_context_parallel_size = 2
++        elif constraint == "dcp":
++            worker.vllm_config.parallel_config.decode_context_parallel_size = 2
++        elif constraint == "split":
++            worker._physical_blocks_per_logical_kv_block = 2
++        else:
++            worker.opaque_packed_storages.add(1)
++        assert worker._get_logical_transfer_regions(caches) == []
++
+ 
+ def test_block_ids_for_region_flattens_shared_groups():
+     ids = [[10, 11], [12]]
+@@ -3055,6 +3285,14 @@ def test_pp_mismatch_rejects_opaque_row_in_both_directions():
+     assert not _pp_mismatch_hides_packed_layers(
+         2, 1, local_has_opaque_row=False, **page_view
+     )
++    # A named contiguous view can fill its row without hiding layer identities.
++    assert not _pp_mismatch_hides_packed_layers(
++        2,
++        1,
++        local_has_opaque_row=False,
++        remote_has_logical_regions=True,
++        **opaque_row,
++    )
+ 
+ 
+ def test_prepare_transfer_regions_reuses_success_and_error():
+diff --git a/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py b/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py
+index ce74b4bcaa95..890fcf4f3ffd 100644
+--- a/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py
++++ b/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py
+@@ -12,7 +12,7 @@
+ from collections import OrderedDict, defaultdict
+ from collections.abc import Collection
+ from concurrent.futures import ThreadPoolExecutor
+-from dataclasses import dataclass
++from dataclasses import dataclass, replace
+ from enum import IntEnum
+ from typing import TYPE_CHECKING, Any, Final
+ 
+@@ -153,6 +153,7 @@ class TransferRegion:
+     shared_group_ids: tuple[int, ...] = ()
+     # Byte offset of this view from the start of its block row.
+     row_offset: int = 0
++    page_spec: str = ""
+ 
+ 
+ def _block_ids_for_region(
+@@ -421,6 +422,7 @@ def _align_transfer_regions(
+     remote_regions: list[TransferRegion],
+     *,
+     allow_partial_layers: bool = False,
++    allow_group_mapping: bool = False,
+ ) -> tuple[list[TransferRegion], list[TransferRegion], str | None]:
+     """Align KV transfer regions by registered layer-name occurrence.
+ 
+@@ -473,7 +475,15 @@ def keyed_regions(
+                     f"{remote_region.layer_index}."
+                 ),
+             )
+-        if local_region.group_index != remote_region.group_index:
++        if allow_group_mapping:
++            if (
++                not local_region.page_spec
++                or local_region.page_spec != remote_region.page_spec
++                or local_region.kv_block_len != remote_region.kv_block_len
++                or min(local_region.group_index, remote_region.group_index) < 0
++            ):
++                return [], [], f"Mooncake incompatible logical page: {key[0]}."
++        elif local_region.group_index != remote_region.group_index:
+             return (
+                 [],
+                 [],
+@@ -485,7 +495,8 @@ def keyed_regions(
+                 ),
+             )
+         if (
+-            local_region.shared_group_ids
++            not allow_group_mapping
++            and local_region.shared_group_ids
+             and remote_region.shared_group_ids
+             and local_region.shared_group_ids != remote_region.shared_group_ids
+         ):
+@@ -633,6 +644,7 @@ def _pp_mismatch_hides_packed_layers(
+     remote_row_offsets: list[int],
+     remote_kv_block_lens: list[int],
+     remote_block_lens: list[int],
++    remote_has_logical_regions: bool = False,
+ ) -> bool:
+     """A row that dropped per-layer names cannot be aligned across PP sizes.
+ 
+@@ -641,8 +653,11 @@ def _pp_mismatch_hides_packed_layers(
+     """
+     if local_pp_size == remote_pp_size:
+         return False
+-    return local_has_opaque_row or _has_opaque_packed_row(
+-        remote_row_offsets, remote_kv_block_lens, remote_block_lens
++    return local_has_opaque_row or (
++        not remote_has_logical_regions
++        and _has_opaque_packed_row(
++            remote_row_offsets, remote_kv_block_lens, remote_block_lens
++        )
+     )
+ 
+ 
+@@ -674,6 +689,7 @@ class MooncakeXferMetadata(
+     # Byte offset of each registered view from its block row. -1 means the
+     # peer did not send the field, so the run must not be promoted.
+     registered_row_offsets: list[int] = msgspec.field(default_factory=list)
++    logical_regions: list[TransferRegion] = msgspec.field(default_factory=list)
+     remote_pp_size: int = 1
+     # Random per register_kv_caches, so ids never repeat across restarts.
+     # 0 means the peer sends the layout on every pull.
+@@ -1478,6 +1494,7 @@ def __init__(
+         self.region_shared_groups: list[tuple[int, ...]] = []
+         # Parallel to registered regions. -1 is not a packed row view.
+         self.region_row_offsets: list[int] = []
++        self.logical_regions: list[TransferRegion] = []
+         self.opaque_packed_storages: set[int] = set()
+         self.seen_base_addresses: list[int] = []
+         self._kv_data_lens: list[int] = []
+@@ -1823,6 +1840,7 @@ async def send_kv_to_decode(
+             remote_row_offsets=meta.registered_row_offsets,
+             remote_kv_block_lens=meta.kv_block_lens,
+             remote_block_lens=meta.block_lens,
++            remote_has_logical_regions=bool(meta.logical_regions),
+         ):
+             msg = (
+                 "Mooncake non-page-contiguous packed regions keep only the "
+@@ -2097,8 +2115,26 @@ async def _build_transfer_params(
+         err_reqs: list[ReqId] = []
+         err_msg: str | None = None
+         remote_session = f"{agent_meta.remote_hostname}:{agent_meta.remote_port}"
++        mapped_groups = (
++            bool(local_regions)
++            and all(r.page_spec for r in local_regions)
++            and self.pp_size != agent_meta.remote_pp_size
++        )
++        group_pairs = (
++            list(
++                dict.fromkeys(
++                    (local.group_index, remote.group_index)
++                    for local, remote in zip(local_regions, remote_regions)
++                )
++            )
++            if mapped_groups
++            else []
++        )
++        pair_indices = {pair: i for i, pair in enumerate(group_pairs)}
+ 
+         for d_req_id, send_meta in ready_reqs:
++            if not local_regions:
++                continue
+             _, remote_block_ids_per_group = agent_meta.req_blocks[d_req_id]
+ 
+             if not remote_block_ids_per_group or all(
+@@ -2106,7 +2142,9 @@ async def _build_transfer_params(
+             ):
+                 continue
+ 
+-            if len(send_meta.local_block_ids) != len(remote_block_ids_per_group):
++            if not mapped_groups and len(send_meta.local_block_ids) != len(
++                remote_block_ids_per_group
++            ):
+                 logger.error(
+                     "req %s: KV group count mismatch: local=%d, remote=%d",
+                     d_req_id,
+@@ -2126,9 +2164,23 @@ async def _build_transfer_params(
+             remote_block_ids_by_group: list[list[int]] = []
+             has_block_error = False
+             group_specs = self.kv_cache_config.transfer_groups
+-            for group_index, (local_group, remote_group) in enumerate(
+-                zip(send_meta.local_block_ids, remote_block_ids_per_group)
+-            ):
++            pairs = (
++                group_pairs
++                if mapped_groups
++                else [(i, i) for i in range(len(send_meta.local_block_ids))]
++            )
++            for group_index, remote_group_index in pairs:
++                if (
++                    group_index < 0
++                    or group_index >= len(send_meta.local_block_ids)
++                    or remote_group_index < 0
++                    or remote_group_index >= len(remote_block_ids_per_group)
++                ):
++                    has_block_error = True
++                    err_msg = "Mooncake logical page references a missing KV group."
++                    break
++                local_group = send_meta.local_block_ids[group_index]
++                remote_group = remote_block_ids_per_group[remote_group_index]
+                 is_mamba_group = issubclass(
+                     group_specs[group_index].manager_cls, MambaManager
+                 )
+@@ -2163,6 +2215,18 @@ async def _build_transfer_params(
+                 elif n_local > n_remote:
+                     # Partial prefix cache hit: just read uncomputed blocks.
+                     local_group = local_group[-n_remote:] if n_remote > 0 else []
++                if mapped_groups:
++                    valid_pairs = [
++                        (p, d)
++                        for p, d in zip(local_group, remote_group)
++                        if d != NULL_BLOCK_ID
++                    ]
++                    if any(p == NULL_BLOCK_ID for p, _ in valid_pairs):
++                        has_block_error = True
++                        err_msg = "Mooncake required source page is a null block."
++                        break
++                    local_group = [p for p, _ in valid_pairs]
++                    remote_group = [d for _, d in valid_pairs]
+                 local_block_ids_by_group.append(local_group)
+                 remote_block_ids_by_group.append(remote_group)
+ 
+@@ -2196,16 +2260,21 @@ async def _build_transfer_params(
+             # Regions of the same KV group share block ids; group them once.
+             block_runs: dict[tuple[int, tuple[int, ...]], tuple[np.ndarray, ...]] = {}
+             for local_region, remote_region in zip(local_regions, remote_regions):
+-                assert local_region.group_index == remote_region.group_index, (
+-                    "Aligned Mooncake transfer regions must belong to the same "
+-                    "KV group."
++                assert (
++                    mapped_groups
++                    or local_region.group_index == remote_region.group_index
++                ), "Aligned Mooncake transfer regions must belong to the same KV group."
++                group_index = (
++                    pair_indices[(local_region.group_index, remote_region.group_index)]
++                    if mapped_groups
++                    else local_region.group_index
+                 )
+-                group_key = (local_region.group_index, local_region.shared_group_ids)
++                group_key = (group_index, local_region.shared_group_ids)
+                 if group_key not in block_runs:
+                     local_ids = np.asarray(
+                         _block_ids_for_region(
+                             local_block_ids_by_group,
+-                            local_region.group_index,
++                            group_index,
+                             local_region.shared_group_ids,
+                         ),
+                         dtype=np.int64,
+@@ -2213,8 +2282,8 @@ async def _build_transfer_params(
+                     remote_ids = np.asarray(
+                         _block_ids_for_region(
+                             remote_block_ids_by_group,
+-                            remote_region.group_index,
+-                            local_region.shared_group_ids,
++                            group_index if mapped_groups else remote_region.group_index,
++                            remote_region.shared_group_ids,
+                         ),
+                         dtype=np.int64,
+                     )
+@@ -2465,9 +2534,7 @@ def register_kv_caches(self, kv_caches: dict[str, torch.Tensor]):
+                     view_addr = storage_addr
+                     kv_block_len = block_stride
+                     self.opaque_packed_storages.add(storage_addr)
+-                # Same PP on both sides still aligns by the first layer name.
+-                # A remote PP mismatch is rejected at send time, once the
+-                # peer's PP size is known.
++                # Legacy peers align collapsed views by the first layer name.
+                 dedupe_key = (view_addr, block_stride, kv_block_len)
+                 region_idx = packed_view_to_region.get(dedupe_key)
+                 if region_idx is not None:
+@@ -2545,6 +2612,7 @@ def register_kv_caches(self, kv_caches: dict[str, torch.Tensor]):
+         self.kv_caches_base_addr = region_base_addresses
+         self.seen_base_addresses = kv_data_ptrs
+         self._kv_data_lens = kv_data_lens
++        self.logical_regions = self._get_logical_transfer_regions(kv_caches)
+ 
+         if not kv_data_ptrs:
+             raise RuntimeError("No KV cache tensors were registered with Mooncake.")
+@@ -3152,6 +3220,56 @@ def start_load_kv(self, metadata: MooncakeConnectorMetadata):
+                 self.record_send_reqs(metadata), self.sender_loop
+             )
+ 
++    def _get_logical_transfer_regions(
++        self, kv_caches: dict[str, torch.Tensor]
++    ) -> list[TransferRegion]:
++        """Keep independently paged views for unsplit MLA PP handoffs."""
++        parallel = self.vllm_config.parallel_config
++        if (
++            not self.use_mla
++            or self._physical_blocks_per_logical_kv_block != 1
++            or parallel.prefill_context_parallel_size != 1
++            or parallel.decode_context_parallel_size != 1
++            or self.opaque_packed_storages
++        ):
++            return []
++        regions: list[TransferRegion] = []
++        for name, cache in kv_caches.items():
++            if name not in self._layer_specs:
++                continue
++            spec = self._layer_specs[name]
++            group_id = self.kv_cache_config.transfer_group_index_by_layer[name]
++            group = self.kv_cache_config.transfer_groups[group_id]
++            if (
++                not isinstance(spec, AttentionSpec)
++                or not (
++                    isinstance(spec, MLAAttentionSpec)
++                    or issubclass(group.manager_cls, CircularBufferManager)
++                )
++                or cache.ndim < 2
++                or not cache[0].is_contiguous()
++                or not 0 < cache[0].nbytes <= cache.stride(0) * cache.element_size()
++            ):
++                return []
++            regions.append(
++                TransferRegion(
++                    layer_name=name,
++                    layer_index=extract_layer_index(name),
++                    base_addr=cache.data_ptr(),
++                    block_len=cache.stride(0) * cache.element_size(),
++                    kv_block_len=cache[0].nbytes,
++                    group_index=group_id,
++                    page_spec=repr(
++                        (
++                            replace(spec, page_size_padded=None),
++                            group.manager_config,
++                            self.cache_config.cache_dtype,
++                        )
++                    ),
++                )
++            )
++        return regions
++
+     def _producer_cache_is_replicated(self) -> bool:
+         return self.transfer_topo.local_replicates_kv_cache
+ 
+@@ -3180,6 +3298,7 @@ def _prepare_transfer_regions(
+             tuple(meta.registered_group_indices),
+             tuple(tuple(groups) for groups in meta.registered_shared_group_ids),
+             tuple(meta.registered_row_offsets),
++            tuple(meta.logical_regions),
+         )
+         cached = self._prepared_transfer_regions.get(cache_key)
+         if cached is not None:
+@@ -3242,12 +3361,24 @@ def finish(
+             remote_shared,
+             remote_row_offsets,
+         )
++        map_groups = (
++            self.pp_size != meta.remote_pp_size
++            and bool(self.logical_regions)
++            and bool(meta.logical_regions)
++        )
++        if map_groups:
++            local_regions = self.logical_regions
++            remote_regions = meta.logical_regions
+         pre_align_local = local_regions
+         pre_align_remote = remote_regions
+         local_regions, remote_regions, align_err = _align_transfer_regions(
+             local_regions,
+             remote_regions,
+-            allow_partial_layers=meta.remote_pp_size != self.pp_size,
++            allow_partial_layers=(
++                meta.remote_pp_size != self.pp_size
++                and (not map_groups or meta.remote_pp_size > 1)
++            ),
++            allow_group_mapping=map_groups,
+         )
+         if align_err is not None:
+             return finish([], [], align_err)
+@@ -3263,7 +3394,7 @@ def finish(
+         # gating on use_mla alone would promote and then fail the length check
+         # for a non-replicated MLA rank with tp_ratio != 1.
+         tp_ratio = _get_tp_ratio(self.tp_size, meta.remote_tp_size)
+-        if tp_ratio == 1 or self._producer_cache_is_replicated():
++        if not map_groups and (tp_ratio == 1 or self._producer_cache_is_replicated()):
+             covered_both_sides = len(local_regions) == len(pre_align_local) and len(
+                 remote_regions
+             ) == len(pre_align_remote)
+@@ -3357,6 +3488,7 @@ def _build_pull_metadata(
+                 list(groups) for groups in self.region_shared_groups
+             ],
+             registered_row_offsets=self.region_row_offsets,
++            logical_regions=self.logical_regions,
+             requires_draft_context_kv=self.projects_draft_context_kv,
+         )
+ 
