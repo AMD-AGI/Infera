@@ -1,0 +1,9 @@
+2026-12-04T20:58:38Z [R-profile-r3] start profile variant=Rprof OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-213 image=infera-sglang:v0522-fdbafb60
+2026-12-04T21:04:13Z [R-profile-r3] loaded infera-sglang:v0522-fdbafb60 in 335 s
+2026-12-04T21:09:43Z [R-profile-r3] up in 329 s
+2026-12-04T21:09:43Z [R-profile-r3] kv prefill0:  1 #tokens: 10738496, KV size: 108.97 GB; 2 #tokens: 10738496, KV size: 121.81 GB; 1 #tokens: 10738496, KV size: 124.45 GB; 1 #tokens: 10738496, KV size: 7.08 GB;
+2026-12-04T21:09:43Z [R-profile-r3] kv decode:  4 #tokens: 3093760, KV size: 137.44 GB; 4 #tokens: 3093760, KV size: 2.04 GB;
+2026-12-04T21:24:43Z [R-profile-r3] start_profile rc=0 Start profiling.
+2026-12-04T21:31:44Z [R-profile-r3] profile export settled after 421 s (stops=4, bytes=10)
+2026-12-04T21:31:44Z [R-profile-r3] decode traces: 0 files, 0
+2026-12-04T21:56:48Z [R-profile-r3] end (3154 s since up)
