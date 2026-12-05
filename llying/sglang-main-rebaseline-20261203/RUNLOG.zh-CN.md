@@ -313,3 +313,5 @@
   - 这条线的风险：如果 B0 在生产负载下也有低概率输出乱码，所有计分里的数字都要小心。GSM8K 一直正常（0.97），AgentX 的 eval 在 InferenceX 里会跑，所以要在 B0 本身上也做长前缀冷请求的重复测试（至少 10 次，不同长度）。
 - 07:16 B0gather 门禁 GSM8K：strict 0.9682 / flexible 0.9689（B0 0.9719 / 0.9735，噪声内），真实接受长度 2.80（B0ix 3.63）。短上下文没问题，错误只在 66k 冷长前缀上，GSM8K 看不出来。
   - 新增冷前缀重复测试（`kit/engine/cold_prefix.py`、`cold.sh`，`item_v2.sh` 的 `cold` 类型）：3 种长度（约 16k / 66k / 130k token）× 8 次，每次新 needle + 不同填充（保证冷），先逐个发，再 4 个并发。burst 队列 093 B0、094 B0ix、095 B0gather。**关键是 B0 本身是不是干净的。**
+- 07:28 **Gluon MoE 草稿层 A/B**（目标层 `--moe-runner-backend gluon`，草稿层 `--speculative-moe-runner-backend aiter`；burst 385689）：冒烟 6/6，**GSM8K strict 0.9735 / flexible 0.9735（B0 0.9719 / 0.9735，一致），真实接受长度 3.66（恢复，全开 Gluon 时 2.58）**。**问题在草稿层**：Gluon 的 NextN BF16 kernel 和 aiter 的 BF16 路径数值有差异，拉低了接受率；目标层用 Gluon 没问题。decode KV 恢复为 3,129,856（和 B0 相同），所以全开时多出来的 +2.1% KV 来自草稿层走 Gluon 的那部分。
+  - 配置 `B0bestgluonmoe` 改为目标层 Gluon + 草稿层 aiter，计分项（holder 096a）已启用；草稿层完全是原来的 aiter 路径，Check 13 无变化。
