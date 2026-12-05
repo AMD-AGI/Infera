@@ -68,3 +68,10 @@
 - 捕获尺寸 240 → 192、最大 2304 → 1536 生效，但 CUDA 图池仍 4.48 GiB、D KV 仍 108.26 GiB / 70.81 M token：图共享同一内存池，池大小不随尺寸数 / 最大尺寸变化 → 不给 KV 腾内存。
 - 作为 k39 同节点重复：f05 820,846 / f06 817,913，差 0.36%（AUS 同节点噪声量级）；TTFT 4.60/11.09、交互 31.7/29.9、P 节奏 442 ms、D 拟合 22.8 + 0.129 × r，与 f05 一致。
 - crusoe 同期：k43（D combine / GEMM2 重叠）D 步 −4…−6 ms，但 c1152 正式只 +0.1% → c1152 已 P 受限。
+
+## 12-05 15:30–16:05 a01 方案 (b) 探针（p_smla_rope_test probe32k，n04-33 GPU 2）：attention 侧判据通过
+- 测的是 k02（attention 读 raw bf16 q）相对原生（读 fp8 q）在 attention kernel 内多花的时间 = (b)（wq_b epilogue 直接出 RoPE 后的 fp8 q、attention 改回读 fp8）在 attention 侧能拿回的部分：
+  - N 16384：csa 1610.6 → 1740.9 µs（+130），swa 437.4 → 529.8 µs（+92）
+  - N 32768：csa 3018.0 → 3280.9 µs（**+263**），swa 849.5 → 1074.0 µs（**+225**）
+- 判据（attention 差 + GEMM epilogue 节省 / 2 ≥ 0.2 ms / 层）：32k 下仅 attention 侧已 0.22–0.26 ms / 层 ≥ 0.2 → 通过；按全部注意力层计约 −8…−11 ms / 32k 满步（P 满步 ~442–449 ms 的 ~2–2.5%），GEMM 侧（打包 fp8 存储）另计、未测。前提：epilogue 里做 RoPE + fp8 不比现在的 bf16 存储慢。
+- c1152 已 P 受限（crusoe k43：D −4…−6 ms / 步只换来 +0.1%），P 每步 −2% 理论上可直接转成吞吐 ~+1%（加 k43 一起可能更多）。代价：改 vendored aiter FlyDSL mxpsh kernel 的 epilogue（4–6 天量级）、数值非逐位（GATE=1）。→ 是否立项交用户（列入待 review）。
