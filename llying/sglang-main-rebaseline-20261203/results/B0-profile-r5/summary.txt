@@ -1,0 +1,2 @@
+2026-12-05T05:02:58Z [B0-profile-r5] start profile variant=B0prof OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-193 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T05:05:32Z [B0-profile-r5] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 154 s

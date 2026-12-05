@@ -289,3 +289,7 @@
   - 不改数值、已合入上游，可以直接进 InferenceX。MoE GEMM 是 decode 每步里最大的一块（R 上 KF 17.7 ms），所以这是最值得先测的项。
   - 先在 burst 上过门禁（`B0gluonmoe`，只给 decode 开；burst 090），通过后再把计分项（holder 队列 096a，`B0bestgluonmoe`）启用。
   - 同时确认：small-M MoE（#41871，已合入）默认开（`SGLANG_ROCM_SMALLM_MOE=True`）；#50113（128 列）还是 open 且冲突。
+- 05:45 候选表里 decode 每步的几项核对：
+  - **#50827**（GLM-5.2 路由 + MoE sort 融合，open）：依赖 sglang #43126（`aiter_presort`）和一个配套的 aiter PR（plain-layout presort，aiter main `43688772` 里没有 `register_presorted_moe`），PR 里的数据是 EP4 上测的，我们 decode 是 EP1。**依赖链太长、形状不同，先降级不做**；本地已能干净合到 22b626be16 上（排除测试文件），以后需要时再用。
+  - **#46486**（GLM-5 decode MLA 链 Gluon kernel，open，3,830 行，和 main 冲突）：需要手工合并；等 Gluon MoE 的结果出来之后，看 decode 里 MLA 链还剩多少再决定。
+  - 先做收益最确定的 **Gluon MoE**。
