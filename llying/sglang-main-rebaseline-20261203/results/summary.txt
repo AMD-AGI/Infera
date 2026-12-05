@@ -627,3 +627,4 @@
 2026-12-05T15:15:48Z [B0bestix-small-c104] score rc=1: | C104 | 24,060 | 213.7 | 2.538 | 836 / 122 | 84.0 / 76.8 | 11.9 / 13.0 | 1.47 / 6.20 / 2.88 | 23.1 | 93.74% (94.17%) |
 2026-12-05T15:15:48Z [B0bestix-small-c104] end (1939 s since up)
 2026-12-05T16:25:00Z [B0bestixp-c104] start score variant=B0bestixp OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-236 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T16:28:53Z [B0bestixp-c104] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 233 s
