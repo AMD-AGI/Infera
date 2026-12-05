@@ -42,7 +42,7 @@
 | k26 | P MoE 头尾空等回收：共享专家挪进 AG1 / RS3 窗口 + 不等长分块（改 p_moe_chunk2） | crusoe | 放弃（E/110，v3-030） | 单测 −3.44 ms / 步，引擎内 P 满步不变（窗口 +0.3%）；共享专家窗口单测即更差 |
 | k39-AUS | k39（k38 + k27 P 侧；AUS 按 crusoe LOG 重建 arm，D a4w4 表在 AUS 生成并 PASS）@ c1152 在 AUS 复现（crusoe 827,487） | AUS | 完成（f05，AUS n04-33，12-05 13:20） | **820,846**（crusoe 827,487 的 −0.8%，跨集群复现成立）；gsm8k 0.970；交互 32.0/30.3；TTFT 4.84/11.32 s；命中 0.980；P 满步 32k、节奏 446 ms；D 拟合 22.6 + 0.129×r、在跑 355 |
 | a01 | P wq_b 输出与 q RMSNorm + fp8 量化融合（k39 步分解 #4 衍生项：wq_b 每层 2 GiB bf16 中间结果，预计 P −8…−12 ms / 32k 步）；先可行性分析 + 2 卡单测 | AUS | 放弃（可行性分析，analysis/p-wqb-qnorm-fusion.zh-CN.md） | 前提不成立：V4.1 wq_b 之后无 q RMSNorm（attention.py:1230 apply_q_norm=False，q_norm 在 wq_b 输入侧）；k02 已去掉 wq_b 后的 Q 处理遍。剩余 (a) qr norm+MXFP8 合并 −0.6…−0.9 ms/步（噪声下）、(b) wq_b epilogue 出 fp8 q −4…−8 ms/步但 c1152 仅 +0.1…+0.3%（D KV 封顶前 P 加速不提峰值）→ 暂不做 |
-| a02 | k39 + decode 图捕获上限 2304 → 1536（k=2 时纯解码步 ≤ 512 × 3 = 1536 token，上限以上的图从不回放；vLLM 把图池内存从 KV 预算里扣）→ D KV ↑（c1152 下 D KV 是瓶颈） | AUS | 进行中（AUS n04-33，c1152，12-05 13:40 UTC） | |
+| a02 | k39 + decode 图捕获上限 2304 → 1536（k=2 时纯解码步 ≤ 512 × 3 = 1536 token，上限以上的图从不回放；vLLM 把图池内存从 KV 预算里扣）→ D KV ↑（c1152 下 D KV 是瓶颈） | AUS | 放弃（f06，AUS n04-33） | 817,913（−0.36% vs f05，噪声内）：图共享内存池，池仍 4.48 GiB、D KV 不变 |
 | NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定·延后（12-03 用户决定：B300 对标 recipe 均为 fp8 KV，改用 FP4 KV 有不对等嫌疑；先做其他项，最后再议） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；如重启需 InferenceX 书面确认 |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
 | k27 | k23 + prefill max-num-batched-tokens 32768 + prefill GMU 0.93（k14 的 32k 步 P 每 token −13%，但起栈后空闲仅 0.6 GiB → OOM；降 GMU 留 ~6.4 GiB） | crusoe | 筛选完成（E/130，v3-030） | P 每 token −15%、整轮无 OOM、命中不变；c960 端到端持平（D 受限）→ k29 = k24 + k27 @ c1024 正式（A/240） |
