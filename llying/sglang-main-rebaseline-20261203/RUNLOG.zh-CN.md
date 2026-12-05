@@ -320,3 +320,6 @@
   - **随机，不是内容决定的**：同一个请求逐个发错、并发时对，或者反过来（`12000 i=3` 逐个错、并发对；`1500 i=2` 逐个对、并发错）。16k 也出错，所以不是长度的函数。
   - GSM8K 一直正常（0.97）是因为那些请求的 prefill 很短（< 1k token）；AgentX 的请求全是长前缀，会大量踩到这条路径。**这可能是 B0 比 R 慢的一部分原因**（错误输出会拉低草稿接受率、影响后续轮次），不只是 kernel 的 9 ms。
   - 对照：R 的冷前缀测试（burst 092a）、B0ix / B0gather（094 / 095）。**如果 R 是干净的，B0 的所有结果都要重新审视。**
+- 07:55 B0 冷前缀失败时的日志：没有 abort / retract / 传输错误 / NaN，是静默错误；失败请求的 decode 日志里**接受长度只有 1.07–1.12（accept rate 0.03–0.04）**，而 GSM8K 时是 3.6，说明草稿几乎全被拒绝。可能的方向：（a）草稿层读到的 KV 不对（kit README note 10 写过：prefill 的 NextN 层 KV 没传过去，decode 的草稿层读未初始化 KV）；（b）SGLang 1.0 在 ROCm 上默认打开 `speculative_use_rejection_sampling`（`speculative_hook.py`：HIP + EAGLE + topk=1 时自动开），R（v0.5.22）没有这个路径。
+  - **注意测试条件和计分不同**：冷前缀测试和冒烟一样是"真实接受"模式（`SGLANG_SIMULATE_ACC_LEN` 为空），而计分时 `SGLANG_SIMULATE_ACC_LEN` 开着，上游代码里这时**不会**自动开 rejection sampling（`simulate_acc_len <= 0` 才开）。所以要单独验证：这个错误在计分模式下是否存在，以及它对 AgentX 分数的影响有多大。
+  - 等 R 的冷前缀对照（burst 092a）。R 干净 → 差异来自 SGLang 1.0 / 新镜像；R 也有 → 这是 PD + MTP 长前缀的通用问题，和 B0 比 R 慢无关。

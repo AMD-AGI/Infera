@@ -480,3 +480,4 @@
 2026-12-05T07:37:41Z [B0-cold] cold sequential rc=1 cold-prefix: 19/24 correct (1500 lines: 7/8, 6000 lines: 6/8, 12000 lines: 6/8)
 2026-12-05T07:37:53Z [B0-cold] cold 4-parallel rc=1 cold-prefix: 19/24 correct (1500 lines: 7/8, 6000 lines: 6/8, 12000 lines: 6/8)
 2026-12-05T07:37:53Z [B0-cold] end (430 s since up)
+2026-12-05T07:40:12Z [R-cold] start cold variant=R OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-168 image=infera-sglang:v0522-fdbafb60
