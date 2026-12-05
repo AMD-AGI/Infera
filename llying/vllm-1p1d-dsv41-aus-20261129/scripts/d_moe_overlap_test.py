@@ -8,17 +8,17 @@ disabled, never rearranged), one for the overlap layer (rearranged in place by t
 through vLLM's real FusedMoEKernelModularImpl.apply (prepare = quant + AG, experts, finalize = combine).
   1. layout: after the first overlap call, every column part of the rearranged w2 / scale == aiter's shuffle of the raw
      column slice (bytewise); the stock copy untouched.
-  2. numerics (eager) for several splits (equal / unequal / zero rows / below the minimum -> split-only / tiny M -> bf16
-     dispatch + split-only): overlap layer vs stock layer rel diff within 3x the larger run-to-run noise + TOL, finite,
-     and the expected path taken (overlap counter vs split-only counter).
+  2. numerics (eager) for several splits (equal / unequal / zero rows / forced one-exchange split path / below fp8_combine_g min -> copy-back / tiny M -> bf16
+     dispatch + copy-back): overlap layer vs stock layer rel diff within 3x the larger run-to-run noise + TOL, finite,
+     and the expected path taken (overlap / one-exchange / copy-back counters).
   3. graphs per gathered M in MS: one overlap layer captured, REPLAYS replays with new data vs eager (within 3x eager
      noise + TOL).
   4. timing per M (graph, LAYERS chained layers per replay, a residual/norm stand-in between layers, shared-expert
      stand-in on a high-priority aux stream if SHEXP=1): whole MoE layer (dispatch + experts + combine) stock vs overlap
-     vs split-only (rearranged, no overlap: the cost of the split itself); min over ROUNDS alternating rounds, max over
+     vs split-only (rearranged, no overlap, one exchange: the cost of the split itself); min over ROUNDS alternating rounds, max over
      ranks; prints us/layer saved and whether TARGET_US (40) is met.
 Prints "RESULT PASS" / "RESULT FAIL" last (rank 0; correctness only, timing is reported separately).
-Env: MS (1024,2048,2560), LAYERS (12), TIME_REPLAYS (30), ROUNDS (3), REPLAYS (10), SHEXP (1), SHEXP_INTER (1152),
+Env: MS (1024,1536,2048,2560), LAYERS (12), TIME_REPLAYS (30), ROUNDS (3), REPLAYS (10), SHEXP (1), SHEXP_INTER (1152),
 TOL (2e-3), TARGET_US (40), QUANT (triton), VPD_D_MOE_OVERLAP_K (2), VPD_D_MOE_OVERLAP_MIN_TOKENS (1024),
 VPD_D_MOE_OVERLAP_KICK (1), VPD_D_MOE_OVERLAP_PRIO (hi), AITER_CONFIG_FMOE (default: k39's a4map4096to2048s table).
 """
@@ -30,7 +30,7 @@ import types
 H, E, TOPK = 5120, 384, 6
 INTER = int(os.environ.get("INTER", "1152"))
 LIMIT = 10.0
-MS = [int(s) for s in os.environ.get("MS", "1024,2048,2560").split(",")]
+MS = [int(s) for s in os.environ.get("MS", "1024,1536,2048,2560").split(",")]
 LAYERS = int(os.environ.get("LAYERS", "12"))
 TIME_REPLAYS = int(os.environ.get("TIME_REPLAYS", "30"))
 ROUNDS = int(os.environ.get("ROUNDS", "3"))
@@ -229,7 +229,7 @@ def main():
         return (x_in.float() + 0.1 * yc * torch.rsqrt(yc.square().mean(-1, keepdim=True) + 1e-6)).to(torch.bfloat16)
 
     def counts():
-        return DMO._st["n_overlap"], DMO._st["n_split"]
+        return DMO._st["n_overlap"], DMO._st["n_fused"], DMO._st["n_split"]
 
     # ---------------- 1. layout ----------------
     with override_forward_context(ctx_for((1024, 1024))):
@@ -260,11 +260,16 @@ def main():
     dist.barrier()
 
     # ---------------- 2. numerics (eager) ----------------
-    need = max(DMO._MIN, FC._MIN)
-    cases = [(512, 512), (1024, 1024), (1280, 1280), (1100, 948), (1536, 0), (0, 1536), (384, 384), (32, 32)]
-    for ci, sizes in enumerate(cases):
+    # (sizes, overlap minimum for this case: None = module default, BIG = force the one-exchange split path)
+    BIG = 1 << 40
+    cases = [((512, 512), None), ((1024, 1024), None), ((1280, 1280), None), ((1100, 948), None), ((1536, 0), None),
+             ((0, 1536), None), ((1024, 1024), BIG), ((1100, 948), BIG), ((1536, 0), BIG), ((0, 1536), BIG),
+             ((384, 384), None), ((32, 32), None)]
+    min0 = DMO._MIN
+    for ci, (sizes, mn) in enumerate(cases):
         M = sum(sizes)
-        want = "overlap" if M >= need else "split"
+        DMO._MIN = min0 if mn is None else mn
+        want = "overlap" if M >= max(DMO._MIN, FC._MIN) else ("one-exchange" if M >= FC._MIN else "copy-back")
         with override_forward_context(ctx_for(sizes)):
             g = torch.Generator(device=dev).manual_seed(300 + ci * 10 + rank)
             n = sizes[rank]
@@ -277,14 +282,16 @@ def main():
             c1 = counts()
             ov2 = run("overlap", x, tw, tid).clone()
             torch.cuda.synchronize()
-        took = "overlap" if c1[0] == c0[0] + 1 else ("split" if c1[1] == c0[1] + 1 else "?")
+        DMO._MIN = min0
+        took = ("overlap" if c1[0] == c0[0] + 1 else "one-exchange" if c1[1] == c0[1] + 1
+                else "copy-back" if c1[2] == c0[2] + 1 else "?")
         noise = max(rel(st2, st1), rel(ov2, ov1))
         d = rel(ov1, st1)
         good = finite(ov1) and d <= 3 * noise + TOL and took == want
         ok = all_ok(good)
         print(f"RESULT numerics rank {rank} sizes {sizes} (M {M}): path {took} (want {want}), overlap vs stock rel "
               f"{d:.2e}, run-to-run stock {rel(st2, st1):.2e} overlap {rel(ov2, ov1):.2e}, finite {finite(ov1)} -> "
-              f"{check(f'numerics {sizes}', ok)}", flush=True)
+              f"{check(f'numerics {sizes} min {DMO._MIN if mn is None else mn}', ok)}", flush=True)
         dist.barrier()
 
     # ---------------- 3./4. graphs + timing ----------------
@@ -340,8 +347,10 @@ def main():
                     torch.cuda.synchronize()
                 c1 = counts()
                 dist.barrier()
-                # captured: one_ov 1 + overlap LAYERS overlap calls, split LAYERS split-only calls
-                cap_ok = c1[0] - c0[0] == 1 + LAYERS and c1[1] - c0[1] == LAYERS
+                # captured: one_ov 1 + overlap chain LAYERS overlap calls; split chain LAYERS one-exchange calls
+                # (copy-back instead when M is below fp8_combine_g's minimum)
+                si = 1 if M >= FC._MIN else 2
+                cap_ok = c1[0] - c0[0] == (1 + LAYERS if M >= max(min0, FC._MIN) else 0) and c1[si] - c0[si] == LAYERS
                 gr, o = graphs["one_ov"]
                 bad, worst, nzm = 0, 0.0, 0.0
                 for i in range(REPLAYS):
@@ -353,8 +362,8 @@ def main():
                     bad += not (d <= 3 * nzm + TOL and finite(o))
                 ok = all_ok(bad == 0 and cap_ok)
                 print(f"RESULT replay rank {rank} M {M}: overlap layer graph vs eager over {REPLAYS} replays: rel max "
-                      f"{worst:.2e}, eager run-to-run max {nzm:.2e}, outside 3x noise (+{TOL:g}) {bad}; captured overlap / "
-                      f"split calls {c1[0] - c0[0]} / {c1[1] - c0[1]} (want {1 + LAYERS} / {LAYERS}) -> "
+                      f"{worst:.2e}, eager run-to-run max {nzm:.2e}, outside 3x noise (+{TOL:g}) {bad}; captured calls "
+                      f"overlap / one-exchange / copy-back {[c1[i] - c0[i] for i in range(3)]} (ok {cap_ok}) -> "
                       f"{check(f'replay M {M}', ok)}", flush=True)
                 new_data(0)
                 tres = {}
@@ -381,7 +390,9 @@ def main():
                 print(f"RESULT timing M {M} ({sizes[0]}+{sizes[1]} tokens, {LAYERS} layers, graph, us/layer incl. "
                       f"residual stand-in{' + shexp stand-in' if SHEXP else ''}, min of {ROUNDS} rounds, max over ranks): "
                       f"stock {tres['stock']:.1f}, overlap {tres['overlap']:.1f} (saved {sv:+.1f}), split-only "
-                      f"{tres['split']:.1f} (split cost {tres['split'] - tres['stock']:+.1f}); chained output rel "
+                      f"{tres['split']:.1f} ({'one exchange' if M >= FC._MIN else 'copy-back'}, cost "
+                      f"{tres['split'] - tres['stock']:+.1f}; overlap vs split-only {tres['split'] - tres['overlap']:+.1f}); "
+                      f"chained output rel "
                       f"overlap vs stock {d_chain:.2e}; target {TARGET_US:g} us/layer "
                       f"{'MET' if sv >= TARGET_US else 'NOT MET'}", flush=True)
             del graphs

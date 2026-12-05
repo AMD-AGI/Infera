@@ -27,8 +27,13 @@ How (decode leg only; does nothing unless VPD_D_MOE_OVERLAP=1):
   part, ncclSend/Recv (PyNccl, explicit stream), dequant-adds own + received into output[:, k*H/K:(k+1)*H/K]. The
   main stream waits for the comm stream at the end of the experts; the finalize (stock combine) is then skipped for
   that call. Scratch comes from the caching allocator / graph pool; no host sync; capture-safe like fp8_combine_g.
-- Otherwise (below the minimum, DBO, ...) a rearranged layer runs split GEMM2 without comm and the parts are copied
-  back to [M, H] (one M x H copy) before the stock finalize (fp8_combine_g or bf16 reduce-scatter).
+- Below VPD_D_MOE_OVERLAP_MIN_TOKENS but >= fp8_combine_g's minimum ("one exchange"): split GEMM2 without overlap,
+  then fp8_combine_g on all parts with ONE send/recv on the main stream (same bytes / numerics, no copy back).
+  Below fp8_combine_g's minimum or with DBO: split GEMM2, parts copied back to [M, H], stock finalize (bf16 RS).
+  dmo1 (burst 385732, 12-05): graph us/layer saved vs stock M 1024 / 2048 / 2560: -4.2 / +29.3 / +47.6; the old
+  copy-back fallback cost +20..+32, i.e. overlap beat it at every M >= 1024 -> default minimum stays 1024.
+- When we combine ourselves, the experts get output_alias=None: with one rank at 0 rows vLLM aliased fused_out to the
+  M-row output, and the scrambled [K, M, H/K] moe_out copied into it clobbered the combine (dmo1 FAIL, (1536, 0)).
 Numerics: GEMM2's K-reduction per column is unchanged, only the top-k atomic order differs (run-to-run noise source);
 combine numerics = fp8_combine_g.
 Env: VPD_D_MOE_OVERLAP=1, VPD_D_MOE_OVERLAP_K (2; H % (K*128) == 0), VPD_D_MOE_OVERLAP_MIN_TOKENS (1024),
@@ -58,7 +63,7 @@ _REG = {}  # w2 data_ptr -> _Layer
 _COMM = {}  # device index -> comm stream
 _KER = {}
 _MD = {}
-_st = {"n_overlap": 0, "n_split": 0, "n_stock": 0, "layers": 0, "logged": 0, "skip": 0, "patched": False,
+_st = {"n_overlap": 0, "n_fused": 0, "n_split": 0, "n_stock": 0, "layers": 0, "logged": 0, "skip": 0, "patched": False,
        "afm": False}
 
 
@@ -67,13 +72,14 @@ def _log(msg):
 
 
 def _counters(where):
-    _log(f"counters ({where}): overlap {_st['n_overlap']}, split-only {_st['n_split']}, stock {_st['n_stock']}; "
+    _log(f"counters ({where}): overlap {_st['n_overlap']}, split one-exchange {_st['n_fused']}, split copy-back "
+         f"{_st['n_split']}, stock {_st['n_stock']}; "
          f"layers rearranged {_st['layers']} (K {_K}, min tokens {_MIN}, kick {int(_KICK)})")
 
 
 def _count(key):
     _st[key] += 1
-    n = _st["n_overlap"] + _st["n_split"] + _st["n_stock"]
+    n = _st["n_overlap"] + _st["n_fused"] + _st["n_split"] + _st["n_stock"]
     if n in (1, 100, 10000, 1000000):
         _counters(f"{n} calls")
 
@@ -83,7 +89,7 @@ class _Layer:
 
 
 class _Ctx:
-    __slots__ = ("sizes", "r", "output", "comm", "pyn", "hold", "done", "end")
+    __slots__ = ("mode", "sizes", "r", "output", "comm", "pyn", "hold", "done", "end")
 
 
 class _State:
@@ -265,14 +271,15 @@ def _ctx_for(self, a1q, output, H):
         return None
     M = a1q.shape[0]
     sizes = list(mgr._get_sizes(M // 2, group))
-    if len(sizes) != 2 or sum(sizes) != M or M < max(_MIN, fp8_combine_g._MIN):
-        return None
+    if len(sizes) != 2 or sum(sizes) != M or M < fp8_combine_g._MIN:
+        return None  # below fp8_combine_g's minimum the stock combine is a bf16 reduce-scatter: copy-back + stock
     r = group.rank_in_group
     if output is None or output.dim() != 2 or output.shape != (sizes[r], H) or not output.is_contiguous():
         # sizes come from dp_metadata on both ranks: a mismatch here would desynchronize the collectives
         raise RuntimeError(f"[d_moe_overlap] output {None if output is None else tuple(output.shape)} does not match "
                            f"sizes {sizes} rank {r} hidden {H}")
     ctx = _Ctx()
+    ctx.mode = "overlap" if M >= _MIN else "fused"
     ctx.sizes, ctx.r, ctx.output, ctx.pyn = sizes, r, output, pyn
     ctx.comm = _comm_stream(a1q.device)
     ctx.hold, ctx.done, ctx.end = [], False, None
@@ -324,6 +331,47 @@ def _combine_part(ctx, y, k, hk, cur, kick):
         cur.wait_event(kev)
 
 
+def _combine_fused(ctx, parts, hk):
+    """No overlap: fp8_combine_g on all K column parts with ONE exchange on the current stream (same wire bytes and
+    numerics as fp8_combine_g, K quant / dequant launches, no copy back to [M, H])."""
+    import torch
+    import triton
+
+    quant_kernel, dequant_add_kernel = _kernels()
+    pyn, sizes, r = ctx.pyn, ctx.sizes, ctx.r
+    p = 1 - r
+    offs = (0, sizes[0])
+    K = parts.shape[0]
+    H = K * hk
+    dev = parts.device
+    sq = torch.empty(sizes[p], H, dtype=torch.float8_e4m3fn, device=dev)
+    ss = torch.empty(sizes[p], H // _G, dtype=torch.float32, device=dev)
+    rq = torch.empty(sizes[r], H, dtype=torch.float8_e4m3fn, device=dev)
+    rs = torch.empty(sizes[r], H // _G, dtype=torch.float32, device=dev)
+    gg = triton.cdiv(hk // _G, _GPB)
+    hg = hk // _G
+    if sizes[p]:
+        for k in range(K):
+            peer = parts[k][offs[p]: offs[p] + sizes[p]]
+            q, sc = sq[:, k * hk:(k + 1) * hk], ss[:, k * hg:(k + 1) * hg]
+            quant_kernel[(sizes[p], gg)](peer, q, sc, peer.stride(0), q.stride(0), sc.stride(0), hk, G=_G, GPB=_GPB)
+    pyn.group_start()
+    if sizes[p]:
+        pyn.send(sq, p)
+        pyn.send(ss, p)
+    if sizes[r]:
+        pyn.recv(rq, p)
+        pyn.recv(rs, p)
+    pyn.group_end()
+    if sizes[r]:
+        for k in range(K):
+            own = parts[k][offs[r]: offs[r] + sizes[r]]
+            q, sc = rq[:, k * hk:(k + 1) * hk], rs[:, k * hg:(k + 1) * hg]
+            out = ctx.output[:, k * hk:(k + 1) * hk]
+            dequant_add_kernel[(sizes[r], gg)](own, q, sc, out, own.stride(0), q.stride(0), sc.stride(0),
+                                               out.stride(0), hk, G=_G, GPB=_GPB)
+
+
 def _wants_model_dim(fn):
     kw = getattr(fn, "keywords", None) or {}
     if "model_dim" in kw:
@@ -364,13 +412,17 @@ def _override(st, ordinary_stage2, stage2_args, stage2_kwargs):
         if md:
             kw["model_dim"] = hk
         ordinary_stage2(a2, w1, lay.w_parts[k], sid, seid, nv, parts[k], topk, **kw)
-        if ctx is not None:
+        if ctx is not None and ctx.mode == "overlap":
             _combine_part(ctx, parts[k], k, hk, cur, _KICK and k < K - 1)
-    if ctx is not None:
+    if ctx is not None and ctx.mode == "overlap":
         ctx.hold.append(moe_out)
         end = torch.cuda.Event()
         end.record(ctx.comm)
         ctx.end = end
+        ctx.done = True
+        return moe_out
+    if ctx is not None:  # "fused": one exchange for all parts, no copy back
+        _combine_fused(ctx, parts, hk)
         ctx.done = True
         return moe_out
     out = torch.empty_like(moe_out)
@@ -435,13 +487,22 @@ def _patch(m):
         st.ctx = _ctx_for(self, a1q, b.get("output_alias"), lay.H) if a1q.shape[0] > 0 else None
         _tls.cur = st
         try:
-            out = orig_fe(self, *args, **kwargs)
+            if st.ctx is None:
+                out = orig_fe(self, *args, **kwargs)
+            else:
+                # we write the combined result into `output` ourselves: the experts must not alias their [M, H] buffer
+                # to it (vLLM does when one rank has 0 rows, output then has M rows; the copy of the scrambled
+                # moe_out into it would overwrite / race the combine)
+                out = orig_fe(self, **{**b, "output_alias": None})
         finally:
             _tls.cur = None
         if a1q.shape[0] > 0 and not st.hit:
             raise RuntimeError("[d_moe_overlap] rearranged w2 but aiter did not run fused_moe_2stages with it")
         ctx = st.ctx
-        if ctx is not None and ctx.done:
+        if ctx is not None and ctx.done and ctx.mode == "fused":
+            _tls.pending = out
+            _count("n_fused")
+        elif ctx is not None and ctx.done:
             torch.cuda.current_stream().wait_event(ctx.end)
             ctx.hold.clear()
             _tls.pending = out

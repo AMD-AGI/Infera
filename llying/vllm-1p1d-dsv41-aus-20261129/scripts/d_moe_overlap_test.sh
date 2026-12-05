@@ -7,7 +7,7 @@
 # logs/d-moe-overlap-test/<name>.log. Takes ~10-20 min.
 #   GPUS=<a>,<b> bash scripts/d_moe_overlap_test.sh <name> [VAR=value ...]
 #   (on a job node: srun --jobid=<job> --overlap -w <node> -N1 env GPUS=6,7 bash scripts/d_moe_overlap_test.sh <name>)
-# VAR=value pairs go into the container: MS (1024,2048,2560), LAYERS (12), TIME_REPLAYS (30), ROUNDS (3), REPLAYS (10),
+# VAR=value pairs go into the container: MS (1024,1536,2048,2560), LAYERS (12), TIME_REPLAYS (30), ROUNDS (3), REPLAYS (10),
 # SHEXP (1), TOL (2e-3), TARGET_US (40), QUANT (triton|hip), VPD_D_MOE_OVERLAP_K (2), VPD_D_MOE_OVERLAP_MIN_TOKENS
 # (1024), VPD_D_MOE_OVERLAP_KICK (1), VPD_D_MOE_OVERLAP_PRIO (hi|normal), AITER_CONFIG_FMOE (default k39's
 # $W/tune/dmoe/a4map4096to2048s/tuned_fmoe.csv), DEBUG_HIP_GRAPH_CLASSIC_PATH=1 (classic graph executor).
