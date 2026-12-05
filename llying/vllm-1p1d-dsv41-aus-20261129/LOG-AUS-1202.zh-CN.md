@@ -24,3 +24,12 @@
 - AUS 复现目标随 crusoe 最好更新：k10 @ c896 → k11 @ c960（12-03 14:35）→ **k24 @ c960**（12-04 03:25，crusoe 737,652）。移植 k11 / k23 / k24 arm 与 instr `d_alloc_cushion`；`scripts/auto_resume.sh` 拿到节点自动：停遗留容器 → 加载镜像 → 页缓存 > 500 GB 时 node_prime → node_bench → f02-k24-c960（GATE=1）。
 - 离线准备 **OffloadingConnector A/B**（未运行）：`arms/o01-k24-offload.sh` + `analysis/offloading-connector-ab.zh-CN.md`。要点：每个 P DP 引擎 cpu_bytes_to_use 400e9（2 × 400 GB = UMBP 800 GB）；必须加载 `offload_canonical`（否则 aiter sparse MLA 被关、fp8 KV 起不来）和 `offload_vmm3`；必须 SESSION_AFFINITY=prefill（crusoe 关亲和时崩到 ~250k）。
 - 注意：A（k24，亲和关）与 B（offload，亲和开）不是单变量；另跑 A' = k24 + UMBP 800 GB + SESSION_AFFINITY=prefill 拆分。顺序：f02（A）→ A' → o01（B）。B 的 AgentX runtime.env 写 KV_OFFLOADING=none（kit agentx.sh:67-68），提交前需修 kit。
+
+## 12-05 05:28 37103 拿到 n04-33 → f02 **k24 @ c960 = 732,494 tok/s/GPU**（AUS 新最好）
+- 节点：amdgpu 6.16（peermem）；开局页缓存 1,677 GB → node_prime 430 s 后 316 GB。node_bench：P 对 AG/RS 56.5/54.4、D 对 56.3/50.7 GB/s（第二台节点 D 对 RS 同样低 ~6–7%，像是 GPU 4,5 拓扑固有，不是单节点问题）；bf16 GEMM 1,456–1,491 TFLOP/s。
+- 起服务 758 s；D KV 70.81 M token/rank（f01 k10 为 62.28 M，+13.7%，k23 的 max-num-seqs 512 + 6 GiB cushion 生效：两 rank reserved 269.04 → 275.04 GiB）；P KV 50.37 M/rank；k=2、synthetic AL 2.43；门禁 gsm8k 0.980、needle 全对。
+- **AgentX c960（101 min，3600 s 计分窗）：732,494 tok/s/GPU**，输出 5,413；交互 p50/p90 32.6/30.7 tok/s/user；TTFT p50/p90 2.24/5.55 s；前缀命中 0.981（trace 理论 0.967）；83,500/94,125 请求完成。
+- 分量：P 节奏均 244 ms、每步均 13.8k token（p50 16,384，满步）、两 rank 合计 ~112k tok/s；D 节奏均 68.3 ms、每步均 311.6 请求；D 纯解码拟合 dt = 21.2 ms + 0.149 ms × reqs（e06b c30 为 20.1 + 0.237；k=2 每请求 3 token 且 k07/k08 后斜率大降）；无 FULL 图的 D 步 49 / 52,740（0%）。
+- 噪声项：KFD 驱逐 23 次 ≥ 500 ms、共 62.9 s；>5 s 停顿 2 次（P 两 rank 各 7 s）；UMBP 窗口内 0 不可用、6 次无响应告警。
+- 对比：crusoe 同配置 737,652（−0.7%，跨集群在误差内）→ **k24 跨集群复现成立**；AUS 旧最好 685,292（e06b，n10-29，不同节点）。
+- 接下来（同节点 OffloadingConnector A/B，已认领）：f03 = A'（k24 + UMBP 800 GB + SESSION_AFFINITY=prefill，GATE=0）→ f04 = B（o01：OffloadingConnector 2×400 GB + 亲和 prefill，GATE=1）。
