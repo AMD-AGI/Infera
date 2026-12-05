@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-05T18:09:56.642418+00:00",
+  "checked_at_utc": "2026-12-05T21:13:23.904844+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -363,8 +363,8 @@
       "baseRefOid": "129ca31a89430fc3c23199699b737a7b3df957d0",
       "headRefName": "yihou/mi355x-dsv41flash-sglang-2p1d",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
       "labels": [],
       "assignees": [],
@@ -1356,10 +1356,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-05T15:10:49Z",
+      "updatedAt": "2026-12-05T18:10:14Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "063613ca888cb41c75c41b527bafd094887d894a",
+      "headRefOid": "202db666d4937d74dee5c6faf0735328f3347138",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -4318,8 +4318,8 @@
       "baseRefOid": "a09c1a096c6b888932bdc813fd37d0b3e38a6e02",
       "headRefName": "amd-dsa-logits-hist-slot",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
