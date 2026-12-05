@@ -481,3 +481,16 @@
 2026-12-05T07:37:53Z [B0-cold] cold 4-parallel rc=1 cold-prefix: 19/24 correct (1500 lines: 7/8, 6000 lines: 6/8, 12000 lines: 6/8)
 2026-12-05T07:37:53Z [B0-cold] end (430 s since up)
 2026-12-05T07:40:12Z [R-cold] start cold variant=R OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-168 image=infera-sglang:v0522-fdbafb60
+2026-12-05T07:45:45Z [R-cold] loaded infera-sglang:v0522-fdbafb60 in 333 s
+2026-12-05T07:46:06Z [B0best-warmup2] score rc=0: | C104 | 39,295 | 345.4 | 3.372 | 3,130 / 3 | 48.5 / 46.4 | 20.6 / 21.5 | 4.07 / 16.05 / 7.08 | 46.2 | 94.75% (95.23%) |
+2026-12-05T07:46:06Z [B0best-warmup2] end (2452 s since up)
+2026-12-05T07:48:26Z [B0best-c104-head2] start score variant=B0best OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-193 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T07:51:19Z [R-cold] up in 334 s
+2026-12-05T07:51:19Z [R-cold] kv prefill0:  1 #tokens: 10738496, KV size: 108.97 GB; 2 #tokens: 10738496, KV size: 121.81 GB; 1 #tokens: 10738496, KV size: 124.45 GB; 1 #tokens: 10738496, KV size: 7.08 GB;
+2026-12-05T07:51:19Z [R-cold] kv decode:  4 #tokens: 3093760, KV size: 137.44 GB; 4 #tokens: 3093760, KV size: 2.04 GB;
+2026-12-05T07:52:55Z [B0best-c104-head2] up in 249 s
+2026-12-05T07:52:55Z [B0best-c104-head2] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T07:52:55Z [B0best-c104-head2] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T07:53:49Z [R-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T07:53:59Z [R-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T07:53:59Z [R-cold] end (494 s since up)
