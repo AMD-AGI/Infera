@@ -459,3 +459,9 @@
 2026-12-05T07:05:58Z [B0gather-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
 2026-12-05T07:05:58Z [B0gather-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
 2026-12-05T07:06:18Z [B0gather-gate] smoke rc=1 {"name": "long_prefix_repeat", "elapsed_s": 1.347, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 5/6 checks passed FAILED: long_prefix_cold 
+2026-12-05T07:08:45Z [B0best-warmup2] up in 211 s
+2026-12-05T07:08:45Z [B0best-warmup2] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T07:08:45Z [B0best-warmup2] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T07:16:11Z [B0gather-gate] gsm8k rc=0 2026-12-05:07:06:55 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-05T07:16:11Z [B0gather-gate] real accept mean 2.80 over 1019 decode log lines
+2026-12-05T07:16:12Z [B0gather-gate] end (823 s since up)

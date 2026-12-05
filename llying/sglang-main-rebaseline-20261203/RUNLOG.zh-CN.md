@@ -311,3 +311,5 @@
 - 07:06 **B0gather 门禁冒烟失败**（`SGLANG_HIP_DP_FUSED_PAD_GATHER=1` + `SGLANG_HIP_DP_MASK_PAD_TOPK=1`，decode；burst 385689，v3-168）：`long_prefix_cold` 输出 "CEDCED to7 next orarth susp bil..." 乱码，`long_prefix_repeat` 正确。
   - **和 B0ix 上午那次失败症状相同**（"CEDCEDCED4729"）：都是 "CED" 开头后乱码、都只在第一次长前缀（冷）请求上、都在 decode 一侧改了东西之后。B0ix 是 3 次冒烟 1 次出错，这两个开关是 1 次就出错。**可能是同一个潜在问题（冷长前缀请求刚进入 decode 时，MAX_LEN gather 的 padding 行处理），这两个开关放大了它；B0 本身也可能有很低概率的同类问题。**
   - 这条线的风险：如果 B0 在生产负载下也有低概率输出乱码，所有计分里的数字都要小心。GSM8K 一直正常（0.97），AgentX 的 eval 在 InferenceX 里会跑，所以要在 B0 本身上也做长前缀冷请求的重复测试（至少 10 次，不同长度）。
+- 07:16 B0gather 门禁 GSM8K：strict 0.9682 / flexible 0.9689（B0 0.9719 / 0.9735，噪声内），真实接受长度 2.80（B0ix 3.63）。短上下文没问题，错误只在 66k 冷长前缀上，GSM8K 看不出来。
+  - 新增冷前缀重复测试（`kit/engine/cold_prefix.py`、`cold.sh`，`item_v2.sh` 的 `cold` 类型）：3 种长度（约 16k / 66k / 130k token）× 8 次，每次新 needle + 不同填充（保证冷），先逐个发，再 4 个并发。burst 队列 093 B0、094 B0ix、095 B0gather。**关键是 B0 本身是不是干净的。**

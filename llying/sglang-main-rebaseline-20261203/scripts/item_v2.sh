@@ -70,6 +70,13 @@ smoke|gate)
     fi
     docker logs "${CTR:-glm52_agentx}-decode" 2>&1 | grep -aoh 'accept len: [0-9.]*' | awk '{s += $3; n++} END {if (n) printf "%.2f %d\n", s / n, n}' |
         { read -r m n; say "real accept mean ${m:-?} over ${n:-0} decode log lines"; } ;;
+cold)
+    # repeated cold long-prefix correctness (kit/engine/cold_prefix.py): 3 lengths x COLD_REPEATS fresh needles, one at a
+    # time, then 4 at once (several cold prefills entering decode together)
+    (cd "$K" && COLD_REPEATS=${COLD_REPEATS:-8} COLD_PAR=1 bash engine/cold.sh) > "$O/cold-seq.log" 2>&1
+    say "cold sequential rc=$? $(tail -1 "$O/cold-seq.log" | cut -c1-200)"
+    (cd "$K" && COLD_REPEATS=${COLD_REPEATS:-8} COLD_PAR=4 bash engine/cold.sh) > "$O/cold-par4.log" 2>&1
+    say "cold 4-parallel rc=$? $(tail -1 "$O/cold-par4.log" | cut -c1-200)" ;;
 score)
     DURATION=${DURATION:-3600} bash -c "cd $K && bash engine/agentx/agentx.sh" > "$O/agentx.log" 2>&1
     rc=$?
