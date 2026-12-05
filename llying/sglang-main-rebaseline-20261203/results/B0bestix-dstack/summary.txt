@@ -1,0 +1,1 @@
+2026-12-05T16:44:04Z [B0bestix-dstack] start profile variant=B0bestix-dstack OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-073 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f

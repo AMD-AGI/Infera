@@ -45,6 +45,7 @@
 | D29 | 12-05 12:10 | holder 队列改成 20 分钟筛选模式：B0bestix 为底，逐个测 5138 里 B0 没用过的设置（DP gather 开关、K5、关 custom all-reduce、GATHERV、FLYDSL sorting、index_share=false），有明显收益再全长复测 | 单项全长约 1.5 小时，筛选约 27 分钟，同样的时间能测 3 倍的候选；这些设置来自用户正在 sweep 的 recipe | 继续全长逐项 |
 | D30 | 12-05 12:20 | 撤掉 5138 派生的筛选项；按 vLLM 71k recipe 的主杠杆排：B0bestix + chunk 4096 扫并发 C104 / C120 / C136 / C152（C ≥ 136 用 W=125k），加 DP gather 开关 | vLLM 从 C104 到 C152 多了约 +18%，是最大的杠杆；我们的 decode 已经因为 #47897 + #47872 快了 2.6 ms、prefill 分块后 TTFT −30%，拐点可能右移 | 继续按 5138 的设置筛（用户否决：5138 只有 37k） |
 | D31 | 12-05 16:30 | 按收益排序推进（见 17:30 记录）：#48302 + gather 开关 → 层外投机簿记 patch → decode KV（kernel 预加载、移植 MXFP4 indexer K cache）→ prefill #52629 → 加并发 → dense FP8 | 用户要求按收益而不是难易；收益来自 decode trace 和日志的瓶颈分析 | 按难易逐项测 |
+| D32 | 12-05 16:48 | **dense 在线 FP8（hipBLASLt PTPC）与 MXFP4 indexer K cache 提前，和层外簿记 patch 并行开发**（先以 patch 方式测）。两项同时作用于两个瓶颈：decode KV 容量（vLLM 实测 KV +8.1% / +2.9%）和 prefill 每级时间（dense GEMM 快 33–54%；indexer 读的字节减半，fp8_mqa_logits 占 prefill 每级 14–25%）。vLLM 成对收益 +3.2% / +1.3%。FP4 indexer：镜像已有 `--enable-dsa-fp4-indexer`，但只支持 DCP 分片；#53424 放开 DCP1，仍拒绝 PD + HiCache、要求无 Hadamard，需要自己补 PD / HiCache 的 scale buffer 传输和草稿层保持 FP8。dense FP8：照搬 vLLM 的 261 层选择，GEMM 走 hipBLASLt（`torch._scaled_mm` rowwise），草稿层和 lm_head 不动 | C104 时 decode KV p90 0.98、prefill 约 90% 忙，单独加 decode 速度或单独加 KV 都会被另一侧卡住；这两项是 vLLM 线里同时缓解两侧的项。D9 记的"上游受阻"按用户 12-05 指示改为自己写 patch | 等层外簿记 patch 测完再开工（串行，慢一周） |
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
 - `env.sh`：
