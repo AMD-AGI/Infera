@@ -13,7 +13,7 @@
 # Check: decode.log "[d_a4w4_dispatch] ... patched", "moe_problem_size (fp4x2 K x2)", "sizes [..] ... capturing True",
 # counters with fp4 passthrough > 0; aiter "using 2stage" lines show flydsl_mxmoe_g1_a4w4_* / moe1_afp4 kernels; no
 # "staying off" / "patch ... failed"; no a8w4 (afp8) kernels for E384. Judge: steplog-d decode-only fit vs k24, same node.
-source /shared_nfs/liyingli/vllm-pd-dpsk/w/arms/k24-k23-k2.sh
+source /perf_apps/liyingli/bench_agentx/dsv41-opt-20261129/w/arms/k24-k23-k2.sh
 _d=(); for _e in "${D_ENV_X[@]}"; do
     [[ $_e == VPD_D_FP8_DISPATCH=* || $_e == VPD_D_FP4_DISPATCH=* || $_e == VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=* ]] || _d+=("$_e")
 done; D_ENV_X=("${_d[@]}")
@@ -26,7 +26,7 @@ done
 # M 6 rel 0.85 vs a8w4) are replaced by verified neighbours. DMOE_A4_TAG=none runs aiter's stock a4w4 rows.
 DMOE_A4_TAG=${DMOE_A4_TAG:-a4map4096to2048s}
 if [[ $DMOE_A4_TAG != none ]]; then
-    _dmoe=/shared_nfs/liyingli/vllm-pd-dpsk/w/tune/dmoe/$DMOE_A4_TAG
+    _dmoe=/perf_apps/liyingli/bench_agentx/dsv41-opt-20261129/w/tune/dmoe/$DMOE_A4_TAG
     [[ -r $_dmoe/tuned_fmoe.csv ]] && grep "^RESULT" "$_dmoe/make.log" 2>/dev/null | tail -1 | grep -q PASS && grep -q -- "--act fp4" "$_dmoe/README" || {
         echo "k38: DMOE_A4_TAG=$DMOE_A4_TAG: $_dmoe not a verified --act fp4 table (tuned_fmoe.csv, RESULT PASS, README)" >&2; exit 1; }
     [[ " ${EXTRA_MOUNTS:-} " == *" $_dmoe:"* ]] || EXTRA_MOUNTS="${EXTRA_MOUNTS:-} $_dmoe:$_dmoe:ro"

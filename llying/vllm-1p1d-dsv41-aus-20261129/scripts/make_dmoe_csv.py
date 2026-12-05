@@ -17,7 +17,7 @@ configs/model_configs/*tuned_fmoe*.csv into /tmp/aiter_configs/tuned_fmoe.csv; A
      bucket of the target shape and of the draft shape: only the target buckets may change, and they must equal the
      source bucket's row. Prints 'RESULT PASS' / 'RESULT FAIL'.
 
-  python3 make_dmoe_csv.py --map 4096=2048,8192=2048 [--out /shared_nfs/liyingli/vllm-pd-dpsk/w/tune/dmoe/<tag>]
+  python3 make_dmoe_csv.py --map 4096=2048,8192=2048 [--out /perf_apps/liyingli/bench_agentx/dsv41-opt-20261129/w/tune/dmoe/<tag>]
   python3 make_dmoe_csv.py --row "4096:64|<kernelName1>|<kernelName2>"   (explicit names; other columns from the 4096 row)
   python3 make_dmoe_csv.py --act fp4 --map 4096=2048   (the a4w4 rows: fp4x2 activations, gate SEPARATED, i.e. decode
       with VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1 + instr/d_a4w4_dispatch; --row then needs full kernel names)
@@ -40,7 +40,7 @@ G2N = "flydsl_moe2_afp8_wfp4_bf16_"
 ap = argparse.ArgumentParser()
 ap.add_argument("--map", default="", help="target=source bucket pairs, e.g. 4096=2048,8192=2048")
 ap.add_argument("--row", default="", help="explicit rows: '<bucket>:<bm>|<kn1>|<kn2>[;...]' ('-' keeps the value)")
-ap.add_argument("--out", default="/shared_nfs/liyingli/vllm-pd-dpsk/w/tune/dmoe/default")
+ap.add_argument("--out", default="/perf_apps/liyingli/bench_agentx/dsv41-opt-20261129/w/tune/dmoe/default")
 ap.add_argument("--act", default=os.environ.get("DMOE_ACT", "fp8"), choices=("fp8", "fp4"),
                 help="activation dtype of the rows to replace: fp8 (a8w4, default) or fp4 (a4w4 dsv4)")
 ap.add_argument("--verify-only", default="", help="only run the verification against this existing file")

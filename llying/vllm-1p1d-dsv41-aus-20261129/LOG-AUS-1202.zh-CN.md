@@ -41,3 +41,14 @@
 | f03 A' | UMBP / prefill | 731,479（−0.14%） | 32.5/30.5 | 2.03/5.98 | 0.981 | 21.0 + 0.150×r | 12.8 s |
 - 结论：k24 + UMBP 下会话亲和对吞吐无影响（噪声内）；TTFT p50 −9%、p90 +8%。D 拟合、P 节奏（248 vs 244 ms）、命中率都相同 → UMBP 共享池使 P 选择无关紧要，c960 仍受 D 限制。
 - 因此 o01（OffloadingConnector + 亲和）与 f03 对比即为主机层单变量 A/B。f04-o01-c960 已接着启动（GATE=1）。
+
+## 12-05 11:22 f04 = B（o01：OffloadingConnector 2 × 400 GB + 亲和 prefill）@ c960：695,858（−4.9% vs A'）→ 放弃，保留 UMBP
+| 轮 | 主机层 / 亲和 | tok/s/GPU | 交互 p50/p90 | TTFT p50/p90 | P 节奏均 | D 在跑均 | D 拟合 |
+|---|---|---|---|---|---|---|---|
+| f02 A | UMBP / off | 732,494 | 32.6/30.7 | 2.24/5.55 | 244 ms | 304 | 21.2 + 0.149×r |
+| f03 A' | UMBP / prefill | 731,479 | 32.5/30.5 | 2.03/5.98 | 248 ms | 303 | 21.0 + 0.150×r |
+| f04 B | Offloading / prefill | **695,858** | 34.0/31.0 | **5.71/17.96** | 261 ms | 273 | 20.2 + 0.155×r |
+- 门禁通过（gsm8k 0.975、needle 全对）；offload_canonical / offload_vmm3 两 P rank 均生效，每 rank 一个 368.5 GiB VMM CPU 张量（~2.12 M 块 ≈ 272 M token / rank，私有池）。
+- 机理：B 的 P 节奏 +5%（261 vs 248 ms，每步 token 也更多 14.6k vs 14.0k）→ P 排队拉长 TTFT（p50 ×2.8、p90 ×3）→ 闭环里 D 在跑请求 303 → 273，D 吃不满，吞吐 −4.9%。命中率汇总相同（0.981），差别在 P 每步成本：OffloadingConnector 的 CPU→GPU 装载 / 写回占用 P 步（UMBP 走 MORI 独立进程与 GatherFragments kernel），且每 rank 私有池不能跨 rank 共享。
+- 结论：**主机层保留 UMBP**；OffloadingConnector 作为后备路线的结论是"可用（通过门禁、无崩溃）但慢 ~5%"。需要的话下一步可用 rocprof 看 B 的 P 步内 offload 装载开销。
+- 下一项（已认领 k39-AUS）：f05 = k39 @ c1152（GATE=1）。k39 = k38（D a4w4 MoE + MXFP4 AG 直通）+ k27 P 侧（P 32k 步 + P GMU 0.93）；crusoe 未推送 k39 arm，按其 LOG 在 AUS 重建 `arms/k39-k38-k27p.sh`；D a4w4 表 `tune/dmoe/a4map4096to2048s` 在 n04-33 GPU 2 上生成，校验 RESULT PASS。

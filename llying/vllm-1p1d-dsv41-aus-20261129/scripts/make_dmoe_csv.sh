@@ -6,7 +6,7 @@
 #   GPU=0 bash scripts/make_dmoe_csv.sh <tag> --act fp4 --map 4096=2048 --verify-only $W/tune/dmoe/<tag>/tuned_fmoe.csv
 #   (the last RESULT line of make.log counts)
 set -uo pipefail
-W=/shared_nfs/liyingli/vllm-pd-dpsk/w
+W=/perf_apps/liyingli/bench_agentx/dsv41-opt-20261129/w
 source "$W/scripts/env.sh"
 TAG=${1:?usage: GPU=<n> bash scripts/make_dmoe_csv.sh <tag> --map T=S[,..] | --row ...}; shift
 OUT=$W/tune/dmoe/$TAG
