@@ -6,3 +6,4 @@
 2026-12-05T05:27:40Z [B0-profile-r5] start_profile rc=0 Start profiling.
 2026-12-05T05:38:41Z [B0-profile-r5] profile export settled after 661 s (stops=4, bytes=7579495)
 2026-12-05T05:38:41Z [B0-profile-r5] decode traces: 4 files, 7.3M
+2026-12-05T06:04:01Z [B0-profile-r5] end (3466 s since up)

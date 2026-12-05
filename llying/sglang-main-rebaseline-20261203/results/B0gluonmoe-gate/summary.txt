@@ -1,0 +1,2 @@
+2026-12-05T06:35:11Z [B0gluonmoe-gate] start gate variant=B0gluonmoe OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-168 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T06:39:34Z [B0gluonmoe-gate] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 262 s
