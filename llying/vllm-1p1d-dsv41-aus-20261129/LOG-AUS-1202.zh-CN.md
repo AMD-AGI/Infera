@@ -33,3 +33,11 @@
 - 噪声项：KFD 驱逐 23 次 ≥ 500 ms、共 62.9 s；>5 s 停顿 2 次（P 两 rank 各 7 s）；UMBP 窗口内 0 不可用、6 次无响应告警。
 - 对比：crusoe 同配置 737,652（−0.7%，跨集群在误差内）→ **k24 跨集群复现成立**；AUS 旧最好 685,292（e06b，n10-29，不同节点）。
 - 接下来（同节点 OffloadingConnector A/B，已认领）：f03 = A'（k24 + UMBP 800 GB + SESSION_AFFINITY=prefill，GATE=0）→ f04 = B（o01：OffloadingConnector 2×400 GB + 亲和 prefill，GATE=1）。
+
+## 12-05 09:28 f03 = A'（k24 + UMBP 800 GB + SESSION_AFFINITY=prefill）@ c960：731,479
+| 轮 | 主机层 / 亲和 | tok/s/GPU | 交互 p50/p90 | TTFT p50/p90 | 命中 | D 拟合 | KFD 驱逐 |
+|---|---|---|---|---|---|---|---|
+| f02 A | UMBP / off | 732,494 | 32.6/30.7 | 2.24/5.55 | 0.981 | 21.2 + 0.149×r | 62.9 s |
+| f03 A' | UMBP / prefill | 731,479（−0.14%） | 32.5/30.5 | 2.03/5.98 | 0.981 | 21.0 + 0.150×r | 12.8 s |
+- 结论：k24 + UMBP 下会话亲和对吞吐无影响（噪声内）；TTFT p50 −9%、p90 +8%。D 拟合、P 节奏（248 vs 244 ms）、命中率都相同 → UMBP 共享池使 P 选择无关紧要，c960 仍受 D 限制。
+- 因此 o01（OffloadingConnector + 亲和）与 f03 对比即为主机层单变量 A/B。f04-o01-c960 已接着启动（GATE=1）。
