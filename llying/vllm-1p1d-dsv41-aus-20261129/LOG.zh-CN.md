@@ -943,3 +943,7 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
   3. 镜像的 aiter 早于 aiter#8694（gfx950 上 packed FP32 op_sel 与同 SIMD 的 MFMA 并发时丢流项的隐患），我们的 aux 流并发 GEMM 符合触发条件 —— gsm8k 目前正常，但是回移植的另一个理由。
 - 排序：① 第 0 层入口 seam 改走现成 3-D Mega-MHC no-post 分支（补丁 instr/mhc_l0_mega 已写，P −3.4 ms，D −0.3…−1.3）；② D >1024 行悬崖（split 4 / 5 或 FlyDSL 配置，D −0.6…−0.9）；③ 回移植上游 mega_mhc（#7818 / #8694 / #8663 / #8840，P −2 + 修隐患）；④ aiter FlyDSL Mega-MHC 在 P 32k；⑤ 新的持久化大 T kernel（P −5…−6，1–2 周）。
 - 单测 + seam 扫描（mhc_test，A：补丁对 fp64 参考 / stock / 图；B：expand vs cat；C：post seam 各 split / FlyDSL 配置在 963–32768 行）→ burst 385754。
+
+## 12-05 06:39 单测结果：k43（D combine / GEMM2 重叠）有效但有边界 bug；mHC 现成替代全部无收益
+- **k43**（burst 385732）：图内每层 MoE（含残差 / 共享专家替身）stock vs 重叠 —— 聚合 M 1024：−4.2 µs（变慢），2048：+29.3，2560：+47.6 µs → 生产 c1152（每 rank ~1050–1200 行，聚合 ~2100–2400）约 −1.3…−2 ms / 步；只切分不重叠的代价 +20…+32 µs。**数值 FAIL**：一侧 rank 0 token 的不均等切分（1536 / 0、0 / 1536）→ 修复中（并把启用门槛提到聚合 ≥1536–2048）。
+- **mHC**（burst 385754）：post seam 在 963–32768 行的所有 split / FlyDSL 配置都不比 stock 快（×0.87–1.005）→ 选项 ②④ 放弃；第 0 层入口 seam 补丁实测 D −28 µs / 步、P（32k）−0.67 ms / 步（另 cat 展开再省一些）→ <0.2%，降为搭车项。mHC 剩下的只有回移植上游 kernel（#7818 / #8694，P −2 ms + 修 gfx950 隐患）和新写持久化 kernel，成本高、收益 ≤1%，暂缓。
