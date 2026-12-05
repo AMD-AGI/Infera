@@ -75,3 +75,16 @@
   - N 32768：csa 3018.0 → 3280.9 µs（**+263**），swa 849.5 → 1074.0 µs（**+225**）
 - 判据（attention 差 + GEMM epilogue 节省 / 2 ≥ 0.2 ms / 层）：32k 下仅 attention 侧已 0.22–0.26 ms / 层 ≥ 0.2 → 通过；按全部注意力层计约 −8…−11 ms / 32k 满步（P 满步 ~442–449 ms 的 ~2–2.5%），GEMM 侧（打包 fp8 存储）另计、未测。前提：epilogue 里做 RoPE + fp8 不比现在的 bf16 存储慢。
 - c1152 已 P 受限（crusoe k43：D −4…−6 ms / 步只换来 +0.1%），P 每步 −2% 理论上可直接转成吞吐 ~+1%（加 k43 一起可能更多）。代价：改 vendored aiter FlyDSL mxpsh kernel 的 epilogue（4–6 天量级）、数值非逐位（GATE=1）。→ 是否立项交用户（列入待 review）。
+
+## 12-05 16:30 f04（OffloadingConnector）慢 4.9% 的进一步分析（steplog-p，f03 vs f04 同节点）
+| 指标 | f03 UMBP | f04 Offloading | 差 |
+|---|---|---|---|
+| P 实际计算 token（整轮） | 681.3 M | 682.3 M | 持平 |
+| 完成请求 | 83,419 | 79,542 | −4.6% |
+| 每请求 P 计算 token | 8,167 | 8,578 | **+5.0%（重算更多）** |
+| 16k 满步 dt p50 / 均值 | 243.9 / 259.0 ms | 248.4 / 268.5 ms | **+1.8% / +3.7%**（ctx_sum p50 反而更小 180k vs 189k） |
+| P 每 token | 16.94 µs | 17.61 µs | +4.0% |
+| P 等待均值 / 排队时间均值 | 27 / 2.19 s | 73 / 6.60 s | ×2.7 / ×3 |
+- 修正结论：两项叠加，每请求 P 成本 +7–9%：①重算 +5%（私有池每 rank ~272 M token 不能跨 rank 共享；UMBP 为 ~800 GB 共享池）；②同样满步 +2–4%（offload 装载 / 写回在 P 步内的开销）。c960 下 P 已近饱和 → 排队 ×3 → 闭环里 D 在跑 303 → 273 → 吞吐 −4.9%。
+- 未闭合：两轮服务端汇总命中率都是 0.981，与"重算 +5%"不一致（推测该指标不分 GPU / 主机层命中或口径不同）；本轮未采 prompt_tokens_by_source，私有池命中更低未直接证实。UMBP 明显更优，不再为该路线投入节点时间。
+- B300 Dynamo 用的是 SimpleCPUOffloadConnector（每 rank 70 GiB、lazy、NIXL），不是 OffloadingConnector；NVIDIA 上没有 UMBP（MORI），vLLM 自带 offload 是最直接的选择，且其主机层只是辅助、配会话亲和。GLM 实测 Simple 比写穿 Offloading 差 16–20%；UMBP lazy（c31）在 crusoe 崩塌 → 共享池 + 写穿仍是我们负载下的最优。
