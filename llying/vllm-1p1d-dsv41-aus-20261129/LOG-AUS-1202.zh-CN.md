@@ -52,3 +52,8 @@
 - 机理：B 的 P 节奏 +5%（261 vs 248 ms，每步 token 也更多 14.6k vs 14.0k）→ P 排队拉长 TTFT（p50 ×2.8、p90 ×3）→ 闭环里 D 在跑请求 303 → 273，D 吃不满，吞吐 −4.9%。命中率汇总相同（0.981），差别在 P 每步成本：OffloadingConnector 的 CPU→GPU 装载 / 写回占用 P 步（UMBP 走 MORI 独立进程与 GatherFragments kernel），且每 rank 私有池不能跨 rank 共享。
 - 结论：**主机层保留 UMBP**；OffloadingConnector 作为后备路线的结论是"可用（通过门禁、无崩溃）但慢 ~5%"。需要的话下一步可用 rocprof 看 B 的 P 步内 offload 装载开销。
 - 下一项（已认领 k39-AUS）：f05 = k39 @ c1152（GATE=1）。k39 = k38（D a4w4 MoE + MXFP4 AG 直通）+ k27 P 侧（P 32k 步 + P GMU 0.93）；crusoe 未推送 k39 arm，按其 LOG 在 AUS 重建 `arms/k39-k38-k27p.sh`；D a4w4 表 `tune/dmoe/a4map4096to2048s` 在 n04-33 GPU 2 上生成，校验 RESULT PASS。
+
+## 12-05 12:25–12:50 a01（P wq_b + q RMSNorm + fp8 融合）可行性：放弃
+- 来源：crusoe k39 步分解 #4 衍生项（"wq_b 输出 2 GiB bf16 / 层与 q RMSNorm + fp8 融合，P −8…−12 ms"）。AUS 认领后做离线可行性（`analysis/p-wqb-qnorm-fusion.zh-CN.md`）。
+- **前提不成立**：V4.1 的 wq_b 之后没有 q RMSNorm（`vllm/models/deepseek_v41/attention.py:1230` `apply_q_norm=False`，q_norm 作用在 wq_b 输入 qr 上，rank 1280；只有 V4.0 才有 wq_b 后的逐头 norm）；k02（p_smla_rope）已让 sparse MLA 直接读 bf16 q，wq_b 后的 RoPE + fp8 遍已经不存在。原估计重复计入了下游读 2 GiB，并假设输出可完全不写。
+- 剩余：(a) qr 的 RMSNorm 与 MXFP8 量化合并（attention / indexer 两路 wq_b 共用）−0.6…−0.9 ms / 步，噪声下；(b) wq_b FlyDSL epilogue 做 RoPE 直接出 fp8 q，−4…−8 ms / 32k 步，但 c1152 端到端仅 +0.1…+0.3%（D KV 封顶，P 加速只降 TTFT），需改 vendored FlyDSL kernel 4–6 天。→ 都不做；(b) 留作与 D 侧项配对时的备选（文档里有 1 GPU 探针与 2 卡单测方案）。
