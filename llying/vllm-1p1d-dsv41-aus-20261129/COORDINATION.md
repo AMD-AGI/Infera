@@ -21,7 +21,7 @@
 | k06 | decode GMU 0.96 @ c928 | crusoe | 放弃（D/020，v3-018） | 窗口 −0.3%：D KV +3% 但 c928 下 D 受每步计算限制（~350 请求 / rank） |
 | c32 | D 单 kernel top-k（vllm#65742） | crusoe | 完成（与 c33 合为 k07：D/040 c928、A/080 c896） | 有效：窗口 +1.0%（v3-018 c928）/ +0.9%（v3-059 c896），D 步 −1.2 ms；纳入 k09 |
 | c33 | D FlyDSL sparse MLA（vllm#68996） | crusoe | 完成（与 c32 合为 k07） | 有效（同上）；FlyDSL 0.4.2 可编译；纳入 k09 |
-| OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定；以 k24 为基础：A = f02（UMBP，亲和关）、A' = UMBP + 亲和 prefill、B = o01（OffloadingConnector 2×400 GB + 亲和 prefill）@ c960 | AUS | 进行中（AUS n04-33：A' → o01，12-05 07:45 UTC） | |
+| OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定；以 k24 为基础：A = f02（UMBP，亲和关）、A' = UMBP + 亲和 prefill、B = o01（OffloadingConnector 2×400 GB + 亲和 prefill）@ c960 | AUS | 完成（AUS n04-33，f02 / f03 / f04） | A 732,494；A' 731,479（亲和无影响）；**B 695,858（−4.9% vs A'）**：TTFT p50/p90 2.03/5.98 → 5.71/17.96 s，P 节奏 248 → 261 ms，D 在跑 303 → 273；保留 UMBP，OffloadingConnector 放弃 |
 | k03 | UMBP touch_gpu_hits（vllm#70776） | crusoe | 放弃 | 镜像 MoRI 1.2.3.post1 无 batch_touch，补丁自动关闭 |
 | --max-model-len 收紧 | survey #2c | crusoe | 放弃 | 全量 trace in+out 最大 996,579，>512K 占 11% |
 | k08 | decode FULL 图捕获上限 1728 → 2304 token（k=4 覆盖 345 → 460 请求）@ c928 | crusoe | 筛选完成（D/045，v3-018 c928） | **有效**：无图 decode 步 75%→0%，D 均步 105.7→97.8 ms，窗口 +4.4%、交互 +9%；纳入 k10 |
@@ -40,6 +40,7 @@
 | k23 | k11 + decode max-num-seqs 512 + 6 GiB 预留分配块（instr/d_alloc_cushion）+ decode GMU 0.945（修复 k15 系列的运行期碎片化 OOM） | crusoe | 筛选完成（E/080 c960）；A/200 正式 @ c992 进行中 | 整轮无 OOM、运行期 reserved 不涨；decode KV +9.2%，KV p90 0.99→0.87（vs 同节点 k10）；窗口 768,422 |
 | k25 | k23 + P 路由 top-k 用 Triton dsv4_topk（P 侧打开 VPD_D_TOPK1） | crusoe | 放弃（E/100，v3-030） | P 满步拟合截距不变；窗口 +1.6% 为节点漂移 |
 | k26 | P MoE 头尾空等回收：共享专家挪进 AG1 / RS3 窗口 + 不等长分块（改 p_moe_chunk2） | crusoe | 放弃（E/110，v3-030） | 单测 −3.44 ms / 步，引擎内 P 满步不变（窗口 +0.3%）；共享专家窗口单测即更差 |
+| k39-AUS | k39（k38 + k27 P 侧；AUS 按 crusoe LOG 重建 arm，D a4w4 表在 AUS 生成并 PASS）@ c1152 在 AUS 复现（crusoe 827,487） | AUS | 进行中（AUS n04-33，GATE=1，12-05 11:30 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定·延后（12-03 用户决定：B300 对标 recipe 均为 fp8 KV，改用 FP4 KV 有不对等嫌疑；先做其他项，最后再议） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；如重启需 InferenceX 书面确认 |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
 | k27 | k23 + prefill max-num-batched-tokens 32768 + prefill GMU 0.93（k14 的 32k 步 P 每 token −13%，但起栈后空闲仅 0.6 GiB → OOM；降 GMU 留 ~6.4 GiB） | crusoe | 筛选完成（E/130，v3-030） | P 每 token −15%、整轮无 OOM、命中不变；c960 端到端持平（D 受限）→ k29 = k24 + k27 @ c1024 正式（A/240） |
