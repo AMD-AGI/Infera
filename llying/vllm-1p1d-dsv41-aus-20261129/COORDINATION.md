@@ -21,7 +21,7 @@
 | k06 | decode GMU 0.96 @ c928 | crusoe | 放弃（D/020，v3-018） | 窗口 −0.3%：D KV +3% 但 c928 下 D 受每步计算限制（~350 请求 / rank） |
 | c32 | D 单 kernel top-k（vllm#65742） | crusoe | 完成（与 c33 合为 k07：D/040 c928、A/080 c896） | 有效：窗口 +1.0%（v3-018 c928）/ +0.9%（v3-059 c896），D 步 −1.2 ms；纳入 k09 |
 | c33 | D FlyDSL sparse MLA（vllm#68996） | crusoe | 完成（与 c32 合为 k07） | 有效（同上）；FlyDSL 0.4.2 可编译；纳入 k09 |
-| OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定 | AUS | 计划（不占位） | |
+| OffloadingConnector A/B | 主机层换成 vLLM OffloadingConnector + 会话绑定；以 k24 为基础：A = f02（UMBP，亲和关）、A' = UMBP + 亲和 prefill、B = o01（OffloadingConnector 2×400 GB + 亲和 prefill）@ c960 | AUS | 进行中（AUS n04-33：A' → o01，12-05 07:45 UTC） | |
 | k03 | UMBP touch_gpu_hits（vllm#70776） | crusoe | 放弃 | 镜像 MoRI 1.2.3.post1 无 batch_touch，补丁自动关闭 |
 | --max-model-len 收紧 | survey #2c | crusoe | 放弃 | 全量 trace in+out 最大 996,579，>512K 占 11% |
 | k08 | decode FULL 图捕获上限 1728 → 2304 token（k=4 覆盖 345 → 460 请求）@ c928 | crusoe | 筛选完成（D/045，v3-018 c928） | **有效**：无图 decode 步 75%→0%，D 均步 105.7→97.8 ms，窗口 +4.4%、交互 +9%；纳入 k10 |
@@ -29,7 +29,7 @@
 | k10 | k09 + k08（P：k01 + k02；D：c32 + c33 + 图上限 2304） | crusoe | 正式完成 c896 / c928 / c960（A/100、A/110、A/130） | **718,880**（A/130 正式 c960，v3-059，crusoe 最好）；705,485（c928）；694,221（c896）；同节点 c30 @ c928 680,089 |
 | k11 | k10 + DSpark k=3（黄金 AL 2.90；k08 后 D 成本结构变化，重新评估 k）；k10 / k11 @ c960 并发扫描 | crusoe | 正式完成 c928 / c960 / c992（A/140、A/150、A/190 复测、A/170） | **734,003**（A/190 正式 c960 复测，v3-059，crusoe 最好；A/150 730,276，重复性 ≤0.5%）；c928 723,640；c992 725,696 |
 | k12 | k10 + decode prefill-schedule-interval 2 → 1 @ c928 | crusoe | 放弃（A/120，v3-059） | 窗口 +0.5%（噪声内），D 等待 / 在跑不变 |
-| k10-AUS → k24-AUS | 改为 k24 @ c960（crusoe 当前最好 737,652）在 AUS 复现（跨集群确认；成为 AUS 基线，后续 OffloadingConnector A/B 的 A 侧）；k10 @ c896 门禁已过（gsm8k 0.985）后被抢占 | AUS | 进行中（f02-k24-c960 在 AUS n04-33 跑，GATE=1，12-05 05:30 UTC） | |
+| k10-AUS → k24-AUS | 改为 k24 @ c960（crusoe 当前最好 737,652）在 AUS 复现（跨集群确认；成为 AUS 基线，后续 OffloadingConnector A/B 的 A 侧）；k10 @ c896 门禁已过（gsm8k 0.985）后被抢占 | AUS | 完成（f02，AUS n04-33，12-05 07:39） | **732,494**（crusoe 737,652 的 −0.7%，跨集群复现）；门禁 gsm8k 0.980；交互 p50/p90 32.6/30.7；TTFT 2.24/5.55 s；命中 0.981；D KV 70.8M/rank |
 | k13 | k10 + decode GMU 0.96（c960 下 D KV p90 0.97，已近饱和） | crusoe | 延后（被 k15 优先：同为 D KV，k15 +8% 且不压缩运行余量） | |
 | k14 | k10 + prefill max-num-batched-tokens 16384 → 32768 | crusoe | 放弃（E/050，v3-030） | AgentX 第 70 分钟 prefill 显存耗尽（HSA_STATUS_ERROR_OUT_OF_RESOURCES） |
 | k15 | k10 + decode --max-num-seqs 512（indexer decode logits 工作区按 S×(k+1) 行预留 18 GiB，−8 GiB 非 KV → D KV +8%） | crusoe | 暂停 | 起栈 KV +8.5%，但运行期 torch 预留 +4 GiB（k=3 时预热第 45–47 分钟 OOM）；诊断中 |
