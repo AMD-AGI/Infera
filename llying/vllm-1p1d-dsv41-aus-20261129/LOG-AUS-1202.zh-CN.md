@@ -96,3 +96,9 @@
 - `batch_exists got no reply within 1s` 每 13.6–13.9 min（f05）出现，与按实测写入率填满 20% 池的时间吻合 → 服务端水位批量逐出（0.9 → 0.7）造成的停顿，期间新准入请求按未命中处理（scheduler.py:528）。
 - 候选（按序）：① 写前去重（store 线程先 batch_exists，只 put 缺失）→ 独占写锁 put −93%、load 不再排在重复 store 后；c1152 0…+0.5%，高并发 load 延迟下降；风险：重复 put 若在刷新 LRU，热前缀可能老化。② load 独立传输线程 / num_workers 8。③ 服务端逐出水位（提高低水位缩短停顿）。高并发时再试 early load。
 - 下一步（自主执行）：实现 `umbp_xfer_timing`（store/load 排队与服务时间、batch_exists 延迟、逐出计数）与 `umbp_store_dedup` 两个 instr；节点上先跑 k39 + 计时 @ c1216 / c1280 摸清高并发下的命中与 load 行为，再上去重 / 线程数 A/B。
+
+## 12-05 18:18 f07 a03（k39 + D cushion 4 GiB + D GMU 0.952）@ c1152：820,269（f05 820,846 / f06 817,913，持平）
+- D KV 108.26 → 110.28 GiB、70.81 → 72.13 M token / rank（+1.9%，与预测一致）；整轮无 OOM，D reserved 最大 275.06 GiB 平坦（k18 / k20 在第 45–47 分钟 OOM 的窗口安全通过）；门禁 gsm8k 0.975。
+- 吞吐 820,269、TTFT p50/p90 4.58/10.94 s、交互 31.5/30.0，与 k39 两轮在噪声内 → c1152 受 P 限制，多 1.9% D KV 不转化为吞吐；配置安全，留作高并发（c1216+）的 D 侧余量。
+- 事故：本轮 AgentX 出分后 pipeline 报 `scripts/pipeline_aus.sh: error reading input file: Stale file handle`、rc=2，赛后分析 / 收尾段丢失 —— 原因是运行中原地修改了 pipeline_aus.sh（UMBP_ENV_EXTRA 追加修正）；bash 逐段读脚本，NFS 上原地改写导致句柄失效。之后改脚本一律写新文件再 mv，且不在轮次运行时改。分数行已记录，可用。
+- 接着：chain_u 已启动 f08（u01：k39 + umbp_xfer_timing @ c1216），4 个 P 进程 `[umbp_xfer_timing] patched` 均出现。
