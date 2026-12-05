@@ -350,3 +350,8 @@
   - 汇总（B0，prefill 一侧）：HiCache 关 48/48；KV events 关 48/48；主机池 40 GB 48/48；基线（250 GB，开 events）38/48；写策略 write_through 40/48；IO direct 33/48；布局 layer_first 38/48。
   - 候选机制：(a) B0 给每个角色设了 docker 内存上限 1,539,698 MiB（InferenceX 口径），4 个 PP rank × 250 GB 的固定内存池 + 4 × 约 14–20 GB 的 DSA indexer 主机池 ≈ 1.1 TB，加上进程和页缓存，离上限不远，R 没有设上限；(b) 池大小本身。**用两项分开**：102 B0 不设内存上限（250 GB），103 主机池 100 GB（有上限）。
   - 如果 102 干净：问题是内存上限（和 InferenceX 口径冲突，要找出实际的内存占用并留够余量）；如果 103 干净而 102 不干净：池大小才是原因。官方镜像复现（104 / 105）排在后面。
+- 08:50 **B0 不设内存上限（HiCache 250 GB、KV events 开）：冷前缀 48/48 全对**。HiCache 关 / KV events 关 / 主机池 40 GB / 不设内存上限，每一项单独去掉都干净；基线（有上限、250 GB、events 开）约 21% 出错。
+  - **直接证据**（`kfd_evictions.txt`）：只有失败的基线那次（B0-cold）有 KFD 撤队列（9 次 ≥ 500 ms，共 335 s）、compact_stall 12、**页迁移 70,451 次**；所有干净的运行都是 0 次撤队列、0 次页迁移（B0-nohicache 0、B0-nokvev 0、B0-hc-small 0、B0-nocap 0）。
+  - **机制判断**：prefill 在 InferenceX 内存上限（1,539,698 MiB / 角色）下，4 个 PP rank × 250 GB 的 HiCache 固定池 + DSA indexer 主机池 + 进程内存离上限很近，内核回收 / 整理内存时迁移了页面或撤销 GPU 队列，KV 在传输或读写时被破坏，输出随机出错。和 12-03 记录的"新节点第一轮 KFD 撤队列"是同类问题。关 KV events 为什么也干净还没弄清（猜测：事件对象占内存，把总量推过阈值；待验证）。
+  - **对 InferenceX 的意义**：在每角色 1.47 TiB 的上限内，需要找到不触发撤队列的最大 HiCache 主机池。排 103（100 GB）、104（150 GB）、105（200 GB）确定边界；官方镜像复现（原 104 / 105）改成 `.later`，因为问题和 cgroup 内存上限有关，要带 `--memory` 才有意义。
+  - 之后还要验证：边界尺寸下的计分、HiCache 命中率（AgentX cache hit）有没有因为池变小而掉分。
