@@ -564,3 +564,4 @@
 2026-12-05T09:10:08Z [B0-hc200-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
 2026-12-05T09:10:13Z [B0-hc200-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
 2026-12-05T09:10:13Z [B0-hc200-cold] end (310 s since up)
+2026-12-05T09:12:54Z [B0-hc225-cold] start cold variant=B0 OVR='HICACHE_SIZE_GB=225' conc=104 K=3 sim=real node=crsuse2-m2m-v3-168 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f

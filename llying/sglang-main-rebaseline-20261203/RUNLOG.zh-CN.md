@@ -376,3 +376,4 @@
   - **机制未知**。可以用的实际结论：**B0 的 HiCache 主机池用 200 GB 以内**（已验证 48/48），代价是缓存容量比 R 少 20%，要看对 AgentX 命中率和分数的影响。
   - 待做：(a) 把 B0best 队首基线之后的计分改用 200 GB 池，量化代价；(b) 225 GB 精确边界；(c) 机制不明，之后有时间再用官方镜像带 `--memory` 复现。
 - 09:15 排队：holder 096b（B0best，HiCache 池 200 GB，C104，量化小池对分数的代价，排在 B0best 队首基线之后）；burst 106（225 GB 冷前缀边界）、107（200 GB 第二次独立起栈复核）。
+- 09:15 burst 385689（v3-168，跑了 2 小时 40 分）又被 `amd-collectives-qos` 抢占（`PreemptedBy=385950`，`PreemptMode=Cancel`）。上次加的 SIGTERM 清理生效（runner 日志 "taking the containers down"）；已完成的结果都已记录，只有 225 GB 冷前缀（跑到一半）和 200 GB 复核没完成，重新提交 burst 补上。
