@@ -283,3 +283,9 @@
   - **decode 剖析第 4 次（B0 r4、R r3）仍然没拿到 trace**：profiler 启动正常，B0 只有 3 个 rank 打了 "Stop profiling"，导出的文件一直不出现，脚本等满 45 分钟后放弃。原因没查清，需要单独定位（小 trace、单 rank）。
   - 重新提交 holder 385681（hyperloom 名额已空）：预热 → B0best 队首基线 → B0bestix 重复 → B0bestix + chunk 4096 → B0best 队尾基线。
 - 05:00 **剖析导出问题的原因找到了**：SGLang 的 `_ProfilerTorch` 在 `with_stack` 没指定时默认 `True`（`profile_utils.py`），每个 kernel 都带 Python 调用栈，trace 非常大，`export_chrome_trace` 要几十分钟，而且导出后还有一次 `torch.distributed.barrier` 等最慢的 rank。日志里每个 rank 只有 "Stop profiling..."，没有 "Profiling done"，正好对应。修正：请求里显式 `with_stack: false, record_shapes: false, activities: ["GPU"]`。B0 / R 剖析（094a / 094b）放回 holder 队列最前面。
+- 05:30 用户确认 #47897 / #47872 是组内 PR、之前做 recipe 时已经用过，不需要再对外反馈；继续找新的优化点。
+- 05:30 **新发现：上游已经合入原生 GLM MXFP4 Gluon MoE 后端（#41639，11-02），`--moe-runner-backend gluon` 一个参数就能打开，之前一直没注意到**。
+  - 代码（`glm_mxfp4_gluon.py`）：`(total TP, EP) = (4, 1)` 对应每 rank 256 个本地专家、intermediate 512，正是 decode（TP4 + attn-DP4，EP=1）；也支持 NextN 草稿层（TP4 下 64 个本地专家）。只支持 GLM-5.2 / 5.3 的 Quark MXFP4 checkpoint，要求 top-8 路由、1 个 shared expert，GLM-5.2 满足。后端整层融合路由 + 路由专家 + shared expert，不满足契约时报错而不是静默退回别的 kernel。
+  - 不改数值、已合入上游，可以直接进 InferenceX。MoE GEMM 是 decode 每步里最大的一块（R 上 KF 17.7 ms），所以这是最值得先测的项。
+  - 先在 burst 上过门禁（`B0gluonmoe`，只给 decode 开；burst 090），通过后再把计分项（holder 队列 096a，`B0bestgluonmoe`）启用。
+  - 同时确认：small-M MoE（#41871，已合入）默认开（`SGLANG_ROCM_SMALLM_MOE=True`）；#50113（128 列）还是 open 且冲突。
