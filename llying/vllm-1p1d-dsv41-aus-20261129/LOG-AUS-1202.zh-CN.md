@@ -88,3 +88,11 @@
 - 修正结论：两项叠加，每请求 P 成本 +7–9%：①重算 +5%（私有池每 rank ~272 M token 不能跨 rank 共享；UMBP 为 ~800 GB 共享池）；②同样满步 +2–4%（offload 装载 / 写回在 P 步内的开销）。c960 下 P 已近饱和 → 排队 ×3 → 闭环里 D 在跑 303 → 273 → 吞吐 −4.9%。
 - 未闭合：两轮服务端汇总命中率都是 0.981，与"重算 +5%"不一致（推测该指标不分 GPU / 主机层命中或口径不同）；本轮未采 prompt_tokens_by_source，私有池命中更低未直接证实。UMBP 明显更优，不再为该路线投入节点时间。
 - B300 Dynamo 用的是 SimpleCPUOffloadConnector（每 rank 70 GiB、lazy、NIXL），不是 OffloadingConnector；NVIDIA 上没有 UMBP（MORI），vLLM 自带 offload 是最直接的选择，且其主机层只是辅助、配会话亲和。GLM 实测 Simple 比写穿 Offloading 差 16–20%；UMBP lazy（c31）在 crusoe 崩塌 → 共享池 + 写穿仍是我们负载下的最优。
+
+## 12-05 17:00 a04 主机层写 / 读策略专项：分析结论（analysis/umbp-write-policy.zh-CN.md）
+- write-back / lazy **打不开 P 算力**：write-through 的 store 已在关键路径外（计算流只记 event，传输线程发 gRPC put，UMBP 服务进程拷贝），c1152 新数据 ~93 MB/s / rank。真正的问题是 **93.6% 的 put 是重复块**（f05：7,743 对象/s 写入，仅 ~498/s 新），占服务端独占写锁、与 load 共用 4 线程传输池。
+- c31（UMBP lazy）丢命中的两个代码级原因：lazy 扫描窗口按"两步计算 token"估（scheduler.py:414-454），不含异步 load 的块 → c896 只覆盖每步逐出的 ~35%、c1152 ~23%，其余未写即逐出；且跳过 SWA bounded-replay 组；另一 DP rank 在块被逐出前看不到新块（c31 关亲和）。量级核对：P 命中 0.962 → 0.836，重算 ×4.4，预测吞吐 ×0.23、实测 ×0.285。（修正：b300-reanalysis 里"UMBP lazy 可与关亲和叠加"不成立。）write-back 需要把脏块钉在 GPU 直到写出 → 反而多占 P 显存。
+- 并发维度（AUS 计数）：800 GB 池下 P 重算 c832–c960 3.67–3.73%、c1152 3.91%，几乎平坦（449 GB 池在 c832 已有容量悬崖）；随并发增长的是"GPU 命中 → 主机层 load"：主机命中占比 17–22% → 34%（c960 → c1152），load 延迟 0.14–0.18 s → 0.40 s（≈一个 32k P 步，主要因每步只查一次完成）；GPU 前缀缓存 ~53 s 一轮换。P 饱和 → 池写入速率封顶 → 池驻留 ~50–65 min，c1216–c1344 不会因容量崩命中（P 变快后会按比例缩短）。SWA replay 每请求 ~120–160 token = P 计划 token 的 2.4–3.1%，比写策略能拿回的都大。P 稳态利用 ~97%，丢失的 token 槽 ~90% 发生在等待队列非空时 → 准入 / load 流水问题。
+- `batch_exists got no reply within 1s` 每 13.6–13.9 min（f05）出现，与按实测写入率填满 20% 池的时间吻合 → 服务端水位批量逐出（0.9 → 0.7）造成的停顿，期间新准入请求按未命中处理（scheduler.py:528）。
+- 候选（按序）：① 写前去重（store 线程先 batch_exists，只 put 缺失）→ 独占写锁 put −93%、load 不再排在重复 store 后；c1152 0…+0.5%，高并发 load 延迟下降；风险：重复 put 若在刷新 LRU，热前缀可能老化。② load 独立传输线程 / num_workers 8。③ 服务端逐出水位（提高低水位缩短停顿）。高并发时再试 early load。
+- 下一步（自主执行）：实现 `umbp_xfer_timing`（store/load 排队与服务时间、batch_exists 延迟、逐出计数）与 `umbp_store_dedup` 两个 instr；节点上先跑 k39 + 计时 @ c1216 / c1280 摸清高并发下的命中与 load 行为，再上去重 / 线程数 A/B。
