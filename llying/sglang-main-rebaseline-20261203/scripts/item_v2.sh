@@ -96,7 +96,7 @@ profile)
     else prof_port=${DECODE_PORT:-27301} prof_ctr=${CTR:-glm52_agentx}-decode; fi
     curl -s -m 900 -X POST "http://$DECODE_NODE_IP:$prof_port/start_profile" -H 'Content-Type: application/json' \
         ${PROFILE_ADMIN_KEY:+-H "Authorization: Bearer $PROFILE_ADMIN_KEY"} \
-        -d "{\"output_dir\": \"/tmp/sgl-prof\", \"num_steps\": ${PROFILE_STEPS:-10}, \"activities\": [\"GPU\"], \"with_stack\": false, \"record_shapes\": false}" \
+        -d "{\"output_dir\": \"/tmp/sgl-prof\", \"num_steps\": ${PROFILE_STEPS:-10}, \"activities\": ${PROFILE_ACTIVITIES:-[\"GPU\"]}, \"with_stack\": ${PROFILE_WITH_STACK:-false}, \"record_shapes\": false}" \
         > "$O/profile-req.txt" 2>&1
     say "start_profile rc=$? $(head -c 200 "$O/profile-req.txt")"
     # Every rank logs "Stop profiling" after its steps; the trace export then takes minutes (a 40-step GPU + CPU trace
