@@ -78,14 +78,15 @@ score)
     say "score rc=$rc: $row" ;;
 profile)
     # Steady-state AgentX load at the golden acceptance, then a torch-profiler trace of PROFILE_STEPS steps on every
-    # decode rank (the variant sets DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 so kernels inside HIP graphs show up); the traces
+    # decode rank, GPU activity only and without Python stacks (SGLang defaults with_stack to True, which made the export
+    # outlast 45 min: 12-04 runs r2-r4) (the variant sets DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 so kernels inside HIP graphs show up); the traces
     # are copied out of the decode container into results/NAME/decode-prof/. Not a score: the load is cut short.
     DURATION=${PROFILE_LOAD_S:-1500} bash -c "cd $K && bash engine/agentx/agentx.sh" > "$O/agentx.log" 2>&1 &
     load=$!
     sleep "${PROFILE_WARM_S:-900}"
     curl -s -m 900 -X POST "http://$DECODE_NODE_IP:${DECODE_PORT:-27301}/start_profile" -H 'Content-Type: application/json' \
         ${PROFILE_ADMIN_KEY:+-H "Authorization: Bearer $PROFILE_ADMIN_KEY"} \
-        -d "{\"output_dir\": \"/tmp/sgl-prof\", \"num_steps\": ${PROFILE_STEPS:-10}, \"activities\": [\"GPU\", \"CPU\"]}" \
+        -d "{\"output_dir\": \"/tmp/sgl-prof\", \"num_steps\": ${PROFILE_STEPS:-10}, \"activities\": [\"GPU\"], \"with_stack\": false, \"record_shapes\": false}" \
         > "$O/profile-req.txt" 2>&1
     say "start_profile rc=$? $(head -c 200 "$O/profile-req.txt")"
     # Every rank logs "Stop profiling" after its steps; the trace export then takes minutes (a 40-step GPU + CPU trace

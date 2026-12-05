@@ -282,3 +282,4 @@
   - chunk 4096：+1.3%，TTFT p50 −30%，需要在基线配对下确认。C120 仍然不超过 C104。
   - **decode 剖析第 4 次（B0 r4、R r3）仍然没拿到 trace**：profiler 启动正常，B0 只有 3 个 rank 打了 "Stop profiling"，导出的文件一直不出现，脚本等满 45 分钟后放弃。原因没查清，需要单独定位（小 trace、单 rank）。
   - 重新提交 holder 385681（hyperloom 名额已空）：预热 → B0best 队首基线 → B0bestix 重复 → B0bestix + chunk 4096 → B0best 队尾基线。
+- 05:00 **剖析导出问题的原因找到了**：SGLang 的 `_ProfilerTorch` 在 `with_stack` 没指定时默认 `True`（`profile_utils.py`），每个 kernel 都带 Python 调用栈，trace 非常大，`export_chrome_trace` 要几十分钟，而且导出后还有一次 `torch.distributed.barrier` 等最慢的 rank。日志里每个 rank 只有 "Stop profiling..."，没有 "Profiling done"，正好对应。修正：请求里显式 `with_stack: false, record_shapes: false, activities: ["GPU"]`。B0 / R 剖析（094a / 094b）放回 holder 队列最前面。
