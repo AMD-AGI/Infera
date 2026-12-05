@@ -57,3 +57,9 @@
 - 来源：crusoe k39 步分解 #4 衍生项（"wq_b 输出 2 GiB bf16 / 层与 q RMSNorm + fp8 融合，P −8…−12 ms"）。AUS 认领后做离线可行性（`analysis/p-wqb-qnorm-fusion.zh-CN.md`）。
 - **前提不成立**：V4.1 的 wq_b 之后没有 q RMSNorm（`vllm/models/deepseek_v41/attention.py:1230` `apply_q_norm=False`，q_norm 作用在 wq_b 输入 qr 上，rank 1280；只有 V4.0 才有 wq_b 后的逐头 norm）；k02（p_smla_rope）已让 sparse MLA 直接读 bf16 q，wq_b 后的 RoPE + fp8 遍已经不存在。原估计重复计入了下游读 2 GiB，并假设输出可完全不写。
 - 剩余：(a) qr 的 RMSNorm 与 MXFP8 量化合并（attention / indexer 两路 wq_b 共用）−0.6…−0.9 ms / 步，噪声下；(b) wq_b FlyDSL epilogue 做 RoPE 直接出 fp8 q，−4…−8 ms / 32k 步，但 c1152 端到端仅 +0.1…+0.3%（D KV 封顶，P 加速只降 TTFT），需改 vendored FlyDSL kernel 4–6 天。→ 都不做；(b) 留作与 D 侧项配对时的备选（文档里有 1 GPU 探针与 2 卡单测方案）。
+
+## 12-05 13:20 f05 **k39 @ c1152 = 820,846 tok/s/GPU**（AUS 新最好；crusoe 同配置 827,487 / 828,090，−0.8%）
+- 门禁 gsm8k 0.970、needle 全对；d_a4w4_dispatch 4 个 D 进程均 patched，前 1 万次调用 fp4 直通 7,287 / <513 token 走 bf16 2,713；只有 FlyDSL a4w4 kernel，无 afp8。P KV 90.6 GiB/rank（GMU 0.93），D KV 70.81 M token/rank。
+- AgentX c1152（105 min）：输出 6,141 tok/s/GPU；交互 p50/p90 32.0/30.3；TTFT p50/p90 4.84/11.32 s（crusoe H/030 4.84/11.79）；命中 0.980；95,475/108,223 请求。
+- 分量：P 满步 32k（p50 32,768）、节奏均 446 ms（crusoe 步分解 449 ms）、两 rank 合计 ~131.6k tok/s；D 节奏 69.5 ms、每步 359.8 请求、拟合 22.6 + 0.129 × r（k24 f02 为 21.2 + 0.149 × r）、无 FULL 图步 1%。KFD 驱逐 12.2 s；>5 s 停顿 4 次（P 两 rank 各 ~17 s）。
+- 结论：k39 跨集群复现成立（−0.8%，与 k24 的 −0.7% 一致，AUS 节点系统性略低 <1%）。相对 AUS f02 k24 @ c960 +12.1%。
