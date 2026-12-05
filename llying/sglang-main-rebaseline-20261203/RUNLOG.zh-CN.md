@@ -430,3 +430,10 @@
   - 传输不是瓶颈（等传输的请求少）；DP rank 之间均衡（每 rank 运行请求差 < 1.2）。
   - **手段（按瓶颈）**：(1) decode step GPU 时间：elementwise / 通信 —— DP gather 两个开关（`FUSED_PAD_GATHER` 去掉 masked_fill + copy-in、`MASK_PAD_TOPK` 去掉 pad 行的 MoE 计算），以及 MoE token all-gather 走 RCCL 而非 aiter 的原因（R 是 aiter，2.1 vs 3.6 ms）；(2) prefill 计算：**之前从没剖析过 prefill**，先剖析看每级时间花在哪（attention / indexer / MoE / HiCache 读回）；(3) decode KV：小项打包。
   - **holder 队列（全长 3600 s）**：140 B0bestix + DP gather 开关（对比 v3-213 上的 B0bestix 49,850，B0best 在两台节点差 0.4%，不重跑基线）→ 141 B0bestix **prefill 剖析**（`PROFILE_ROLE=prefill`，12 步，GPU only）→ 142 小项打包（chunk 4096 + decode mem 0.955）。
+- 16:20 **更正**：我在 12:40 以后说"200 GB 那项还在跑"是错的，没有看时间。实际 12:19 那项就结束了，之后 140 / 141 / 142 全部跑完，holder 在 15:23 因队列空退出，**节点空了约 1 小时**（16:20 重新提交 holder 386427）。
+- 结果（v3-193）：
+  - **140 B0bestix + DP gather 两个开关：49,739**（B0bestix 49,850，−0.2%），**无收益**。`| C104 | 49,739 | 411.6 | 3.326 | 12,064 / 5 | 57.9 / 53.9 | 17.3 / 18.6 | 4.09 / 9.04 / 5.60 | 46.1 | 95.94% (96.51%) |`
+  - **142 小项打包（chunk 4096 + decode mem 0.955）：29 分钟时 decode 崩溃**（服务中途才加载的 Triton kernel 遇到只剩 0.77 GiB 显存，和 K4 那次同一个问题）。**decode mem 0.955 不安全**，不再用。
+  - **141 prefill 剖析拿到**（`profiles/B0bestix-prefill-20261205/`，4 个 PP stage，12 步）：每级 GPU 约 520 ms/步（PP3 约 630 ms）；最大三块是 `ncclDevKernel_Generic_1` 15–37%（TP1×PP4 下是 stage 间 send/recv，**主要是等上游**），`fp8_mqa_logits`（indexer 打分，FlyDSL）14–25%，`_sparse_mla_fwd_split_dim_kernel` 18–21%；MoE 约 9%，HiCache 读回约 4%。扣掉等待后四级计算 5.1 / 4.6 / 5.3 / 4.8 s，**基本均衡，prefill 是被 indexer + 稀疏注意力的计算卡住**。
+  - prefill 手段：**#52629**（组内 PR，open，可合并）：gfx950 上 prefill indexer 打分可选用 Gluon kernel（`SGLANG_USE_GLUON_DSA_PREFILL_LOGITS=1`），微基准 341 → 257–262 µs（约快 25%），PR 里精度一致；按 indexer 占比预计 prefill 快 4–6%。`triton_sparse_mla`（prefill 稀疏注意力 union）只支持 CUDA，排除。
+  - 队列：150 **B0bestixp**（B0bestix + #52629，只给 prefill，`patches-ix2/`）全长计分。

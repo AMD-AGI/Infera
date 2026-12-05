@@ -1,0 +1,8 @@
+2026-12-05T13:49:03Z [B0bestix-pprof] start profile variant=B0bestix-pprof OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-193 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T13:52:43Z [B0bestix-pprof] up in 199 s
+2026-12-05T13:52:43Z [B0bestix-pprof] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T13:52:43Z [B0bestix-pprof] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T14:07:43Z [B0bestix-pprof] start_profile rc=0 Start profiling.
+2026-12-05T14:10:13Z [B0bestix-pprof] profile export settled after 150 s (stops=4, bytes=8640858)
+2026-12-05T14:10:13Z [B0bestix-pprof] prefill traces: 4 files, 8.3M
+2026-12-05T14:40:35Z [B0bestix-pprof] end (3071 s since up)

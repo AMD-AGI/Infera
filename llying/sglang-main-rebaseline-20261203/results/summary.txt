@@ -604,3 +604,25 @@
 2026-12-05T10:52:53Z [B0gluon-profile] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
 2026-12-05T10:52:53Z [B0gluon-profile] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
 2026-12-05T11:07:54Z [B0gluon-profile] start_profile rc=0 Start profiling.
+2026-12-05T12:16:50Z [B0best-hc200-c104] score rc=0: | C104 | 46,461 | 388.3 | 3.146 | 11,409 / 9 | 50.9 / 47.4 | 19.6 / 21.1 | 4.32 / 12.49 / 6.68 | 52.0 | 95.49% (96.46%) |
+2026-12-05T12:16:50Z [B0best-hc200-c104] end (5220 s since up)
+2026-12-05T12:19:03Z [B0bestixg-c104] start score variant=B0bestixg OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-193 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T12:22:57Z [B0bestixg-c104] up in 213 s
+2026-12-05T12:22:57Z [B0bestixg-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T12:22:57Z [B0bestixg-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T13:46:43Z [B0bestixg-c104] score rc=0: | C104 | 49,739 | 411.6 | 3.326 | 12,064 / 5 | 57.9 / 53.9 | 17.3 / 18.6 | 4.09 / 9.04 / 5.60 | 46.1 | 95.94% (96.51%) |
+2026-12-05T13:46:43Z [B0bestixg-c104] end (5239 s since up)
+2026-12-05T13:49:03Z [B0bestix-pprof] start profile variant=B0bestix-pprof OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-193 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T13:52:43Z [B0bestix-pprof] up in 199 s
+2026-12-05T13:52:43Z [B0bestix-pprof] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T13:52:43Z [B0bestix-pprof] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T14:07:43Z [B0bestix-pprof] start_profile rc=0 Start profiling.
+2026-12-05T14:10:13Z [B0bestix-pprof] profile export settled after 150 s (stops=4, bytes=8640858)
+2026-12-05T14:10:13Z [B0bestix-pprof] prefill traces: 4 files, 8.3M
+2026-12-05T14:40:35Z [B0bestix-pprof] end (3071 s since up)
+2026-12-05T14:43:08Z [B0bestix-small-c104] start score variant=B0bestix-small OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-193 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T14:46:57Z [B0bestix-small-c104] up in 208 s
+2026-12-05T14:46:57Z [B0bestix-small-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T14:46:57Z [B0bestix-small-c104] kv decode:  4 #tokens: 3161152, KV size: 140.43 GB; 4 #tokens: 3161152, KV size: 2.08 GB;
+2026-12-05T15:15:48Z [B0bestix-small-c104] score rc=1: | C104 | 24,060 | 213.7 | 2.538 | 836 / 122 | 84.0 / 76.8 | 11.9 / 13.0 | 1.47 / 6.20 / 2.88 | 23.1 | 93.74% (94.17%) |
+2026-12-05T15:15:48Z [B0bestix-small-c104] end (1939 s since up)

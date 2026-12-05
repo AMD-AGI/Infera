@@ -2,3 +2,5 @@
 2026-12-05T10:52:50Z [B0best-hc200-c104] up in 180 s
 2026-12-05T10:52:50Z [B0best-hc200-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
 2026-12-05T10:52:50Z [B0best-hc200-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T12:16:50Z [B0best-hc200-c104] score rc=0: | C104 | 46,461 | 388.3 | 3.146 | 11,409 / 9 | 50.9 / 47.4 | 19.6 / 21.1 | 4.32 / 12.49 / 6.68 | 52.0 | 95.49% (96.46%) |
+2026-12-05T12:16:50Z [B0best-hc200-c104] end (5220 s since up)
