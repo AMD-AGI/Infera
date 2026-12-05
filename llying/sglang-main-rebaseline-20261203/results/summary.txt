@@ -543,3 +543,10 @@
 2026-12-05T08:47:45Z [B0-nocap-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
 2026-12-05T08:47:51Z [B0-nocap-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
 2026-12-05T08:47:51Z [B0-nocap-cold] end (322 s since up)
+2026-12-05T08:50:11Z [B0-hc100-cold] start cold variant=B0 OVR='HICACHE_SIZE_GB=100' conc=104 K=3 sim=real node=crsuse2-m2m-v3-168 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T08:53:20Z [B0-hc100-cold] up in 168 s
+2026-12-05T08:53:20Z [B0-hc100-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T08:53:21Z [B0-hc100-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T08:55:17Z [B0-hc100-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:55:24Z [B0-hc100-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:55:24Z [B0-hc100-cold] end (292 s since up)
