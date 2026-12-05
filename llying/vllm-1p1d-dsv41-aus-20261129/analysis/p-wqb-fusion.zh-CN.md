@@ -69,7 +69,7 @@ Gluon Q_RAW 的 `rot_fp8` / `rope_fma` 照抄了这个顺序。这也是我们�
 ## 4. 实现（env 门控，只用于 prefill，不重建镜像，未上 GPU）
 
 **`w/instr/vendor/flydsl-mxpsh-q8rope/`**
-- `mkvendor.py` 从 aiter 0.1.29 的 `kernels/gemm/mxscale_preshuffle.py`（blob 22993d47）生成 `mxscale_preshuffle_q8rope.py`（blob 5fa37a9e）。
+- `mkvendor.py` 从 aiter 0.1.29 的 `kernels/gemm/mxscale_preshuffle.py`（blob 22993d47）生成 `mxscale_preshuffle_q8rope.py`（blob 761c17ff）。
 - 每处改动都标了 "vpd q8"：
   - 新的 Constexpr `epi`（"q8" / "q8rope"）和 `epi_pack`（0 = 逐字节存储；1 = 4 个 lane × 4 行在 lane 间做 4×4 转置后写 dword）；
   - 新的 launcher `launch_gemm_epi`。cos|sin 表和 q_scale_inv 两个指针借用 kernel 参数里 `arg_out` / `arg_semaphore` 两个槽位，它们本来只给 split-K fused 用；
