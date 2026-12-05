@@ -341,3 +341,4 @@
   - 说明问题出在**prefill 的 KV events 和 HiCache 同时开启**的交互上（R 的 kit 也是两个都开，但 R 是 v0.5.22 + 补丁，没有这个问题）。
   - 影响：Infera 的 kv-aware 路由依赖 prefill 的 KV events，关掉 events 会让路由退化；HiCache 提供 AgentX 的缓存命中，关掉会掉分。两个都不能随便关，要找出具体机制。
   - 继续二分 HiCache 的维度（写策略 / IO 后端 / 内存布局 / 主机池大小，都在 KV events 开启的条件下，098–101），再对照 R 带的 HiCache 补丁。
+- 08:17 HiCache 写策略改 `write_through`（098）：冷前缀 40/48（逐个 19/24、4 并发 21/24），和基线（38/48）一样。**写策略不是原因**。
