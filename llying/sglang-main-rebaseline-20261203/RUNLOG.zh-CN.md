@@ -42,6 +42,7 @@
 | D26 | 12-04 11:50 | 新的最佳配置 **B0best** = B0 + W=400k + prefill_complete；下一台 holder 的队列：预热（不计分，900 s）→ B0best C104 队首基线 → B0best + prefill chunk 4096 → B0best C120 → B0best C104 队尾基线 | 组合在 v3-026 上最高（46,267）；第二组（prefill 每个 stage）的第一个筛选项是 chunk 4096（vLLM 上同类改动 +5.2%）；C120 看晚分配 + DP 均衡后拐点有没有右移；队列提前排好，避免 holder 空闲退出后重新排队 | 等 decode 剖析结果再排 |
 | D27 | 12-04 17:25 | 先测 #47897 + #47872 的性能：B0best + 两个 PR（`config/B0bestix.env`）排进 holder 队列（094） | 冒烟 3 次 1 次失败、单独各自通过、GSM8K 正常，像偶发但不能排除；先看收益是否值得，收益明显再专门做多次长上下文正确性重复测试并反馈上游，没收益就不再投入 | 先查清偶发错误再测性能 |
 | D28 | 12-05 11:55 | 冷前缀正确性这条线停止，B0 的 HiCache 池按 PR 5138 的 250 GB；不再做二分 / 机制探索，取消 R 带上限对照 | 5138 已经用 250 GB 池、`srun mem: 0`，sweep 能过；我把本地测试环境（强制 docker cap + 真实接受）里的现象当成评测约束，花了大量时间，而性能优化没有推进 | 继续查机制（用户明确不要） |
+| D29 | 12-05 12:10 | holder 队列改成 20 分钟筛选模式：B0bestix 为底，逐个测 5138 里 B0 没用过的设置（DP gather 开关、K5、关 custom all-reduce、GATHERV、FLYDSL sorting、index_share=false），有明显收益再全长复测 | 单项全长约 1.5 小时，筛选约 27 分钟，同样的时间能测 3 倍的候选；这些设置来自用户正在 sweep 的 recipe | 继续全长逐项 |
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
 - `env.sh`：
@@ -394,3 +395,11 @@
   - **回到优化主线**：decode 每步 B0 比 R 多 9 ms（elementwise +3.0、other +2.5、comm +2.0）；已知可用项：#47897 + #47872（+7.1%，组内 PR）、prefill chunk 4096（+1.3%）、Gluon MoE（无收益，剖析中）。
 - 12:00 **不重复测已有结果**（用户指出）。逐项核对：#47897 + #47872（49,850，+7.1%，基线漂移约 ±1%，不需要重测）、chunk 4096（+1.3%，不需要）、Gluon MoE（−0.3%；用现成日志确认它确实生效：4 个 decode rank 都打印 "GLM Gluon MoE TP4/EP1 uses fused shared expert"，`moe_runner_backend: gluon`、草稿层 `aiter`，所以没有收益是真的；剖析项 096p 取消）。**唯一没做过的是 DP gather 两个开关的计分**（之前只做过一次受冷前缀问题干扰的冒烟，GSM8K 0.968 正常）。
   - holder 队列改为：096b（200 GB 池，跑完仅作参考）→ **097g B0bestixg C104**（B0bestix + 两个 DP gather 开关，首次计分，`config/B0bestixg.env`）→ 098 B0bestix + chunk 4096（已确认项的组合）→ 099 队尾基线。
+- 12:10 **读 PR 5138 的完整 recipe（InferenceX，用户的 open PR；`gh pr diff 5138`）**，和 B0 对照，B0 没用过的设置：
+  - 镜像 `lmsysorg/sglang-rocm:v0.5.23-rocm720-mi35x-20261117`（官方镜像，无补丁）；**MTP 5/1/6（K5）**（B0 是 K3，K4 在 0.95 下崩、0.93 下 −6.9%，K5 没测过）；decode `mem-fraction-static 0.92`；
+  - `json-model-override-args: {"index_share_for_mtp_iteration":false}`（B0 用 checkpoint 自带的 true，R 显式传 true）；
+  - **`disable-custom-all-reduce: true`**（注释："AITER custom all-reduce garbles decode output under DP attention with CUDA graphs"，B0 decode 开着）；
+  - 环境变量 `SGLANG_DP_USE_GATHERV=1`、`AITER_USE_FLYDSL_MOE_SORTING=1`、`SGLANG_OPT_USE_TOPK_V2=true`、`SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=0`；
+  - 形状：1P1D，P4 + D8（decode TP8 / DP8，conc 32/48/64/88，`decode-request-weight 1000000`），override 是 P4 + D4。
+- 12:10 **复盘（回答用户"为什么每次质问才分析、优化为什么慢"）**：(1) 没有从已有的东西出发：用户的 recipe（5138）和组内 PR 都在，我却自己重建 B0 再靠试错找差异，5138 的这份设置直到被问才读；(2) 对每个新现象都追到底，没有按"是否挡住目标"分级、也没有时间盒（Rust TreeCore 约 4.5 小时、冷前缀约 4.5 小时、剖析 4 次失败），而且把本地测试环境的现象当成了评测约束；(3) 单个实验太贵：每项 3600 s 全长 + 起栈约 1.5 小时，holder 上约一半时间花在基线和先验很低的负结果上（K4、aiter、tilelang、C112 / C120、Gluon、200 GB 池）；用户给的规则里"先用筛选轮淘汰、筛选只看稳态窗口"我没有用。
+  - **改为筛选模式（D29）**：每项 `DURATION=1200`（20 分钟，约 27 分钟含起栈），基线用同样时长的 S0；holder 队列（B0bestix 为底）：S0 → S1 DP gather 开关 → S2 K5（decode 0.92）→ S3 关 custom all-reduce → S4 `SGLANG_DP_USE_GATHERV=1` → S5 `AITER_USE_FLYDSL_MOE_SORTING=1` → S6 `index_share=false` → S0 队尾；约 3.5 小时。筛选看 ITL p50 / p90 和吞吐，只有明显收益（≥ 3% 或 ITL p50 ≥ 0.5 ms）的才用全长复测并叠加。旧的 097g / 098 / 099 放 `.later`。
