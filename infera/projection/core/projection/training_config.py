@@ -636,9 +636,13 @@ class InferenceRequestConfig:
     # -- ``speculative_acceptance_length`` (tokens per step) or
     # ``speculative_acceptance_rate`` (a flat per-draft rate in [0, 1]), at
     # ``speculative_num_tokens`` -- rescales the curve through that point.
+    # ``speculative_acceptance_depth`` is the depth that length was measured
+    # at, when another depth is projected: the curve, through that point, then
+    # gives the acceptance at the projected one.
     speculative_acceptance_curve: str | None = None
     speculative_thinking: str = "on"
     speculative_acceptance_length: float = 0.0
+    speculative_acceptance_depth: int = 0
     speculative_acceptance_rate: float = 0.0
     # Moves acceptance from coding, where the curves were measured, to another
     # SPEED-Bench entropy class (low / mixed / high, or a number on -1..1).
@@ -999,10 +1003,30 @@ class InferenceRequestConfig:
     # kernel per step.
     ceiling_kernel_efficiency: float = 1.0
     ceiling_kernel_occupancy_us: float = 0.0
+    # A lever on part of the step's kernels, which is how one change is priced
+    # (``inference_projection.directions``). ``ceiling_kernel_ops``: the kernel
+    # lever prices only the kernels whose op matches one of these names
+    # (``fnmatch`` patterns) and leaves the rest as they run today.
+    # ``ceiling_fused_ops``: the fusion lever folds exactly these ops instead of
+    # its own list. ``ceiling_kernel_target``: what the kernel lever prices a
+    # kernel at. "floor" is its physical floor (over the efficiency above);
+    # "estimate" is the simulator's own estimate of the kernel as it is written,
+    # efficiently implemented, which a calibrated stack runs above; "body" is
+    # that estimate with a call still costing what launching it costs today.
+    ceiling_kernel_ops: tuple = ()
+    ceiling_fused_ops: tuple = ()
+    ceiling_kernel_target: str = "floor"
 
     def at_ceiling(self, lever: str) -> bool:
         """Whether ``lever`` is priced at its physical best in this projection."""
         return self.projection_bound == "ceiling" and lever in self.ceiling_levers
+
+    def ceiling_scoped(self, lever: str) -> bool:
+        """Whether ``lever`` acts on named kernels or to a named target. Such a
+        lever is priced from the step's kernels, by the replay."""
+        if lever == "kernel":
+            return bool(self.ceiling_kernel_ops) or self.ceiling_kernel_target != "floor"
+        return lever == "fusion" and bool(self.ceiling_fused_ops)
 
     def resolved_ceiling_efficiency(self) -> float:
         """The fraction of peak the ceiling's kernels run at, in ``(0, 1]``."""

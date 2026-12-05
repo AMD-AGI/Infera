@@ -736,7 +736,10 @@ class InferencePerformanceProjector:
         return bool(self._meas_whole or self._meas_layer)
 
     def _at_ceiling(self, lever: str) -> bool:
-        return self.cfg.request_config.at_ceiling(lever)
+        # A lever on named kernels is not this projector's to price: the replay
+        # prices it from the step's kernels (``step_mix.cost_step_ms``, ``scoped_left``).
+        req = self.cfg.request_config
+        return req.at_ceiling(lever) and not req.ceiling_scoped(lever)
 
     def _ceiling_levers(self) -> tuple:
         """The levers this projection prices at their best (none at the expected bound)."""
@@ -3974,6 +3977,9 @@ class InferencePerformanceProjector:
         k = int(req.speculative_num_tokens or 0)
         al = float(getattr(req, "speculative_acceptance_length", 0.0) or 0.0)
         if k > 0 and al > 1.0:
+            # Measured at another depth than the one projected: the curve is
+            # rescaled through the measured point and read at this one.
+            k = int(getattr(req, "speculative_acceptance_depth", 0) or 0) or k
             return (k, min(al, float(k + 1)))
         return reference_from_rate(k, float(req.speculative_acceptance_rate or 0.0))
 

@@ -464,6 +464,13 @@ def _add_inference_args(parser):
         "through that point; takes precedence over --speculative-acceptance-rate.",
     )
     parser.add_argument(
+        "--speculative-acceptance-depth",
+        type=int,
+        default=None,
+        help="The draft depth --speculative-acceptance-length was measured at, when "
+        "another depth is projected (default: --speculative-num-tokens).",
+    )
+    parser.add_argument(
         "--speculative-acceptance-curve",
         default=None,
         help="Acceptance-length file to read instead of the model's own: a path, "
@@ -1612,6 +1619,31 @@ def _add_inference_args(parser):
         help="Device occupancy (us) the ceiling's launch lever leaves on each kernel "
         "that fusion did not remove, capped at today's. Default 0: one persistent "
         "kernel per step. Graph replay removes the host dispatch, not the kernels.",
+    )
+    kern.add_argument(
+        "--ceiling-kernel-ops",
+        type=str,
+        default=None,
+        help="Comma-separated kernel ops (names or fnmatch patterns, as the kernel report "
+        "lists them) the ceiling's kernel lever is limited to; the rest run as today. "
+        "Priced by a DES replay, from the step's kernels.",
+    )
+    kern.add_argument(
+        "--ceiling-fused-ops",
+        type=str,
+        default=None,
+        help="Comma-separated kernel ops the ceiling's fusion lever folds into their "
+        "neighbours, instead of its own list. Priced by a DES replay.",
+    )
+    kern.add_argument(
+        "--ceiling-kernel-target",
+        choices=["floor", "estimate", "body"],
+        default=None,
+        help="What the ceiling's kernel lever prices a kernel at. floor (default): its "
+        "physical floor. estimate: the simulator's estimate of the kernel as written, "
+        "efficiently implemented, which a --kernel-calibration runs above. body: that "
+        "estimate, a call still costing what launching it costs today. Both act on the "
+        "kernels a kernel model prices (Origami, SDPA, collectives), not on roofline ones.",
     )
     kern.add_argument(
         "--headroom",

@@ -53,12 +53,35 @@ kernel headroom (DeepSeek-V4 at 535k tokens of context: 2.1x where its kernels
 have 1.26x). A collective keeps its latency under the kernel lever: at decode
 message sizes it is not bound by link bandwidth, and ``overlap`` is the lever
 that hides it.
+
+A lever can also be held to part of the step, which is how one change is
+priced rather than a bound on all of them (:mod:`directions`):
+
+  * ``ceiling_kernel_ops`` (``--ceiling-kernel-ops``) -- the kernel lever acts
+    on the kernels whose op is named, and the rest run as today.
+  * ``ceiling_fused_ops`` (``--ceiling-fused-ops``) -- the fusion lever folds
+    the named ops and no others.
+  * ``ceiling_kernel_target`` (``--ceiling-kernel-target``) -- what the kernel
+    lever prices a kernel at, instead of its floor. ``estimate`` is the
+    simulator's estimate of it: the kernel as it is written, efficiently
+    implemented and as light to launch as the simulators assume. A
+    calibration says how far above that the stack runs it today. ``body`` is
+    the same estimate with a call still costing what launching it costs today
+    (a calibration's ``min_us``): a faster kernel body does not remove its
+    launch, fewer or lighter launches do. Both are a kernel model's estimate
+    (Origami, the SDPA simulator, the collectives model): a kernel the
+    simulators only have the flop/byte roofline for is left as it runs.
+
+Such a lever is priced by the replay from the step's kernels
+(``step_mix.cost_step_ms`` under a calibration, ``step_mix.scoped_step_ms``
+without one); the analytic projection leaves it out.
 """
 
 from __future__ import annotations
 
 LEVERS = ("overlap", "fusion", "launch", "kernel", "cache")
 BOUNDS = ("expected", "ceiling")
+KERNEL_TARGETS = ("floor", "estimate", "body")
 
 
 def parse_levers(text) -> tuple:
@@ -66,6 +89,14 @@ def parse_levers(text) -> tuple:
     bad = [n for n in names if n not in LEVERS]
     if bad or not names:
         raise ValueError(f"ceiling levers {bad or names!r}: choose from {', '.join(LEVERS)}")
+    return tuple(dict.fromkeys(names))
+
+
+def parse_ops(text) -> tuple:
+    """Kernel op names (or ``fnmatch`` patterns) a lever is limited to, comma-separated."""
+    names = [t.strip() for t in str(text or "").split(",") if t.strip()]
+    if not names:
+        raise ValueError("a lever's ops: name at least one kernel op")
     return tuple(dict.fromkeys(names))
 
 
@@ -81,6 +112,11 @@ def check_bound(req, *, benchmark: bool) -> None:
         raise ValueError(f"ceiling kernel efficiency {eff:g}: a fraction of peak in (0, 1]")
     if float(getattr(req, "ceiling_kernel_occupancy_us", 0.0) or 0.0) < 0.0:
         raise ValueError("ceiling kernel occupancy must be >= 0 us")
+    target = getattr(req, "ceiling_kernel_target", "floor")
+    if target not in KERNEL_TARGETS:
+        raise ValueError(
+            f"ceiling kernel target {target!r}: choose from {', '.join(KERNEL_TARGETS)}"
+        )
     if bound == "ceiling" and benchmark:
         raise ValueError(
             "the ceiling bound is priced from the simulator; a measured anchor "

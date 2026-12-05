@@ -875,6 +875,10 @@ _META = {
     "est_source",
     "est_us_base",
     "speedup",
+    "floor_us",
+    "floor_bound",
+    "model_us",
+    "min_us",
 }
 
 

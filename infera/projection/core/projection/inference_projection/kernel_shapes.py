@@ -1100,6 +1100,18 @@ class Timer:
         peak = spec_peak_tflops(self.arch, k.dtype)
         return 1e6 * max(nbytes / (self.hbm_peak * 1e9), flops / (peak * 1e12))
 
+    def floor_bound(self, k: Kernel) -> str | None:
+        """What sets ``floor_us``: the kernel's "bytes" over HBM, its "flops" at peak
+        compute, or a collective's bytes over the "link"."""
+        d = dict(k.dims)
+        if k.kind == "collective":
+            return "link"
+        flops, nbytes = _traffic(k, d)
+        if not flops and not nbytes:
+            return None
+        peak = spec_peak_tflops(self.arch, k.dtype)
+        return "bytes" if nbytes / (self.hbm_peak * 1e9) >= flops / (peak * 1e12) else "flops"
+
     def _comm_floor_us(self, k: Kernel, d: dict) -> float | None:
         args = getattr(self.comm, "_args", None)
         if args is None or not d.get("bytes"):
@@ -1332,6 +1344,14 @@ class KernelTrace(gemm_shapes.GemmTrace):
             row["est_source"] = src
             fl = self.floor(pool, k) if estimate else None
             row["floor_us"] = None if fl is None else round(fl, 3)
+            if fl is not None:
+                timer = self._timers.get(pool) or self._timers.get(pool.split("/", 1)[0])
+                row["floor_bound"] = timer.floor_bound(k)
+            if estimate and self.calibration is not None:
+                # What the calibration moved the row from, and the least a call costs.
+                model = self.estimate(pool, k)[0]
+                row["model_us"] = None if model is None else round(model, 3)
+                row["min_us"] = round(self.calibration.min_us(row), 3)
             busy[pool] += (us or 0.0) * n
             out.append(row)
         out += self._extra_rows(busy)
@@ -1350,13 +1370,22 @@ class KernelTrace(gemm_shapes.GemmTrace):
         )
         return out
 
+    def estimate(self, pool: str, k: Kernel) -> tuple[float | None, str | None]:
+        """One call of ``k`` on ``pool`` as the simulators estimate it, memoised: an
+        efficient implementation of the kernel, before any calibration or speedup."""
+        memo = self.__dict__.setdefault("_estimated", {})
+        key = (pool, k)
+        if key not in memo:
+            timer = self._timers.get(pool) or self._timers.get(pool.split("/", 1)[0])
+            memo[key] = timer.us(k) if timer is not None else (None, None)
+        return memo[key]
+
     def time(self, pool: str, k: Kernel) -> tuple[float | None, str | None]:
         """One call of ``k`` on ``pool``, memoised, calibrated, before any speedup."""
         memo = self.__dict__.setdefault("_timed", {})
         key = (pool, k)
         if key not in memo:
-            timer = self._timers.get(pool) or self._timers.get(pool.split("/", 1)[0])
-            us, src = timer.us(k) if timer is not None else (None, None)
+            us, src = self.estimate(pool, k)
             if us is not None and self.calibration is not None:
                 row = {"pool": pool, "kind": k.kind, "op": k.op, "dtype": k.dtype, **dict(k.dims)}
                 f = self.calibration.factor(row)

@@ -371,6 +371,7 @@ class _CostKernel:
 
     def _sped_up(self, v: float, cost: tuple) -> float:
         cal = kernel_calibration.active()
+        scoped = cal is None  # levers on named kernels are still to price
         if cal is not None:
             from .step_mix import cost_step_ms
 
@@ -394,6 +395,16 @@ class _CostKernel:
                 # are derived apart from it: where they come out above it, the
                 # step keeps the price it has.
                 v = min(v, cost_step_ms(cal, self._p, self._pool, self._q, cost))
+                scoped = False  # ``cost_step_ms`` priced them with the floors
+        if scoped:
+            # A lever held to named kernels, without a profile: the projector's
+            # step, its kernels scaled by what the lever leaves of them.
+            from .step_mix import scoped_left
+
+            left = scoped_left(self._p, self._pool, self._q, cost)
+            if left < 1.0:
+                ov = self._p._decode_step_overhead_ms()
+                v = ov + max(0.0, v - ov) * left
         sp = kernel_speedups.active()
         if sp is None:
             return v
