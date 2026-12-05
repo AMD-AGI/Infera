@@ -408,3 +408,25 @@
   - vLLM 71k 的关键杠杆（`../vllm-to-sglang-backport-20261202/` 2.1 节）：**并发从 C104 推到 C120 / C136 / C152（+6.9% / +6.4% / +3.8%，合计约 +18%）**；prefill 分块 4096 + 长请求阈值（+5.2%）；decode KV 容量（激活预留 2048、dense FP8、MXFP4 indexer）；MTP K4；每层 MoE all-gather 合并。
   - 我们已有：B0bestix（B0best + #47897 + #47872）C104 49,850，decode ITL p50 17.4 ms（B0best 20.0）；chunk 4096 +1.3%、TTFT p50 −30%。B0best 在 C120 不如 C104，但那是 decode 更慢的配置。**decode 变快、prefill 分块变小之后，并发拐点能不能像 vLLM 一样右移，是最大的未知数**。
   - **新队列（D30，20 分钟筛选）**：S0 B0bestix C104（基线）→ S1 + DP gather 开关（MoE 通信，对应 vLLM a42）→ **V1–V4：B0bestix + chunk 4096 在 C104 / C120 / C136 / C152**（C ≥ 136 用 DP 权重 125k，vLLM 的高并发设置）→ S0 队尾。拐点之后的最佳点用全长确认。
+- 12:40 **用户纠正**：20 分钟筛选不可靠（AgentX 的上下文随时间变长，短窗口的长度分布不一样）；在 C104 两侧已饱和时加并发没有意义，要先做瓶颈分析（计算还是容量、P 还是 D、调度还是传输），针对瓶颈找手段或自己实现，小项叠在一起测。队列里的 20 分钟项全部撤掉（`.hold`）。
+- 12:40 **瓶颈分析（`scripts/bottleneck.py`，从引擎日志统计稳态窗口 2,907 s；`profiles/bottleneck.py`）**：
+
+  | C104（除注明） | R | B0best | B0best C120 | B0bestix | B0best + chunk 4096 |
+  |---|---|---|---|---|---|
+  | decode KV 占用 mean / p90 | 0.87 / 0.98 | 0.84 / 0.98 | 0.90 / 0.99 | 0.81 / 0.98 | 0.84 / 0.98 |
+  | decode 等 KV 的请求（prealloc）/ rank | 0.61 | 3.51 | 5.84 | 3.19 | 3.62 |
+  | decode 正在传输的请求 / rank | 4.29 | 1.12 | 1.28 | 1.23 | 0.82 |
+  | decode 运行中请求 / rank | 12.8 | 15.7 | 16.9 | 14.9 | 15.9 |
+  | decode 生成吞吐 / rank（tok/s） | 909 | 799 | 827 | 854 | 806 |
+  | **每请求 decode 速度（tok/s）** | **70.8** | **51.0** | 49.0 | **57.2** | 50.8 |
+  | prefill 新 token / s（首级） | 17,008 | 15,100 | 17,177 | 16,066 | 15,207 |
+  | prefill 排队请求 / 排队 token | 3.3 / 524k | 1.8 / 244k | 3.1 / 674k | 2.1 / 268k | 4.7 / 648k |
+  | prefill 已算完、等 decode 收的请求 | 9.1 | 12.1 | 20.7 | 10.5 | 9.3 |
+  | 缓存命中（按 token） | 96.2% | 96.1% | 95.5% | 96.1% | 96.1% |
+
+  - **decode 是容量 + 计算双重受限**：KV p90 0.98（满），B0 每 rank 3–6 个请求在等 KV，prefill 一侧还有 10–20 个算完的请求等 decode 收（晚分配把等待从 decode 移到了 prefill）。C120 只是让等待变长（prealloc 5.8、等 decode 的 20.7），吞吐不涨，所以**单纯加并发没用**。
+  - **每请求 decode 速度是 B0 和 R 的主要差距**：R 70.8 tok/s，B0best 51.0（−28%），B0bestix 57.2（−19%）。KV 满的情况下运行中的请求数基本固定，吞吐 ≈ 请求数 × 每请求速度，所以 decode step 的 GPU 时间（剖析里多 9 ms：elementwise +3.0、other +2.5、通信 +2.0）直接决定吞吐。
+  - **prefill 接近饱和**：每级 8k 块几乎满（p50 8,140），新 token 15–17k/s，排队非零；需求约 14.5k/s（总吞吐的 ~3.9% 是未命中的新 token），利用率约 90%。decode 一变快，**prefill 就会成为瓶颈**（用户的担心成立）。chunk 4096 只改善 TTFT p50，没有提升 prefill 的计算吞吐（15.2k/s），排队反而更多。
+  - 传输不是瓶颈（等传输的请求少）；DP rank 之间均衡（每 rank 运行请求差 < 1.2）。
+  - **手段（按瓶颈）**：(1) decode step GPU 时间：elementwise / 通信 —— DP gather 两个开关（`FUSED_PAD_GATHER` 去掉 masked_fill + copy-in、`MASK_PAD_TOPK` 去掉 pad 行的 MoE 计算），以及 MoE token all-gather 走 RCCL 而非 aiter 的原因（R 是 aiter，2.1 vs 3.6 ms）；(2) prefill 计算：**之前从没剖析过 prefill**，先剖析看每级时间花在哪（attention / indexer / MoE / HiCache 读回）；(3) decode KV：小项打包。
+  - **holder 队列（全长 3600 s）**：140 B0bestix + DP gather 开关（对比 v3-213 上的 B0bestix 49,850，B0best 在两台节点差 0.4%，不重跑基线）→ 141 B0bestix **prefill 剖析**（`PROFILE_ROLE=prefill`，12 步，GPU only）→ 142 小项打包（chunk 4096 + decode mem 0.955）。
