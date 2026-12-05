@@ -337,3 +337,7 @@
   - decode 侧没有 HiCache，所以是 prefill 一侧的 HiCache 影响了传给 decode 的 KV（或者 prefill 自己的 KV）。R 能干净，差别可能在 R 带的补丁（`SGLANG_HICACHE_BACKUP_BLOCK_QUOTA`、`SGLANG_EVICT_HEADROOM_TOKENS`、HiCache 相关补丁）或 SGLang 1.0 对 HiCache 的改动。
   - **不能直接关掉 HiCache**：AgentX 的 cache hit 依赖它，计分会掉。要找出 HiCache 的哪一部分出问题，继续二分 HiCache 的维度（各 48 次）：写策略 `write_through`（默认值，kit 用 `write_back`，098）、IO 后端 `direct`（099）、内存布局 `layer_first`（100）、主机池缩小到 40 GB（101）；另有关 KV events（097，排在最前）。
   - 原来的 098–102（内存比例 / GEM / index_share）先放后面（`.later`）。
+- 08:08 **B0 关 prefill KV events：冷前缀 48/48 全对**（逐个 24/24、4 并发 24/24）。和关 HiCache 的结果一样：**单独关掉其中任何一个都干净，两个同时开就有约 21% 的冷前缀请求出错**。这和之前 B0rt 的单次二分一致，但现在每项 48 个样本，结论可靠。
+  - 说明问题出在**prefill 的 KV events 和 HiCache 同时开启**的交互上（R 的 kit 也是两个都开，但 R 是 v0.5.22 + 补丁，没有这个问题）。
+  - 影响：Infera 的 kv-aware 路由依赖 prefill 的 KV events，关掉 events 会让路由退化；HiCache 提供 AgentX 的缓存命中，关掉会掉分。两个都不能随便关，要找出具体机制。
+  - 继续二分 HiCache 的维度（写策略 / IO 后端 / 内存布局 / 主机池大小，都在 KV events 开启的条件下，098–101），再对照 R 带的 HiCache 补丁。

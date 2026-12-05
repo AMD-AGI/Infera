@@ -501,3 +501,10 @@
 2026-12-05T08:01:03Z [B0-nohicache-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
 2026-12-05T08:01:12Z [B0-nohicache-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
 2026-12-05T08:01:12Z [B0-nohicache-cold] end (295 s since up)
+2026-12-05T08:02:46Z [B0-nokvev-cold] start cold variant=B0 OVR='PREFILL_EXTRA_ARGS=--no-enable-kv-events' conc=104 K=3 sim=real node=crsuse2-m2m-v3-168 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T08:06:25Z [B0-nokvev-cold] up in 199 s
+2026-12-05T08:06:25Z [B0-nokvev-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T08:06:25Z [B0-nokvev-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T08:08:22Z [B0-nokvev-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:08:29Z [B0-nokvev-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:08:29Z [B0-nokvev-cold] end (323 s since up)
