@@ -43,6 +43,7 @@
 | D27 | 12-04 17:25 | 先测 #47897 + #47872 的性能：B0best + 两个 PR（`config/B0bestix.env`）排进 holder 队列（094） | 冒烟 3 次 1 次失败、单独各自通过、GSM8K 正常，像偶发但不能排除；先看收益是否值得，收益明显再专门做多次长上下文正确性重复测试并反馈上游，没收益就不再投入 | 先查清偶发错误再测性能 |
 | D28 | 12-05 11:55 | 冷前缀正确性这条线停止，B0 的 HiCache 池按 PR 5138 的 250 GB；不再做二分 / 机制探索，取消 R 带上限对照 | 5138 已经用 250 GB 池、`srun mem: 0`，sweep 能过；我把本地测试环境（强制 docker cap + 真实接受）里的现象当成评测约束，花了大量时间，而性能优化没有推进 | 继续查机制（用户明确不要） |
 | D29 | 12-05 12:10 | holder 队列改成 20 分钟筛选模式：B0bestix 为底，逐个测 5138 里 B0 没用过的设置（DP gather 开关、K5、关 custom all-reduce、GATHERV、FLYDSL sorting、index_share=false），有明显收益再全长复测 | 单项全长约 1.5 小时，筛选约 27 分钟，同样的时间能测 3 倍的候选；这些设置来自用户正在 sweep 的 recipe | 继续全长逐项 |
+| D30 | 12-05 12:20 | 撤掉 5138 派生的筛选项；按 vLLM 71k recipe 的主杠杆排：B0bestix + chunk 4096 扫并发 C104 / C120 / C136 / C152（C ≥ 136 用 W=125k），加 DP gather 开关 | vLLM 从 C104 到 C152 多了约 +18%，是最大的杠杆；我们的 decode 已经因为 #47897 + #47872 快了 2.6 ms、prefill 分块后 TTFT −30%，拐点可能右移 | 继续按 5138 的设置筛（用户否决：5138 只有 37k） |
 ## kit 改动（`kit/`，相对 PR #235 的 `examples/sglang_pd_glm5.2_agentx`）
 
 - `env.sh`：
@@ -403,3 +404,7 @@
   - 形状：1P1D，P4 + D8（decode TP8 / DP8，conc 32/48/64/88，`decode-request-weight 1000000`），override 是 P4 + D4。
 - 12:10 **复盘（回答用户"为什么每次质问才分析、优化为什么慢"）**：(1) 没有从已有的东西出发：用户的 recipe（5138）和组内 PR 都在，我却自己重建 B0 再靠试错找差异，5138 的这份设置直到被问才读；(2) 对每个新现象都追到底，没有按"是否挡住目标"分级、也没有时间盒（Rust TreeCore 约 4.5 小时、冷前缀约 4.5 小时、剖析 4 次失败），而且把本地测试环境的现象当成了评测约束；(3) 单个实验太贵：每项 3600 s 全长 + 起栈约 1.5 小时，holder 上约一半时间花在基线和先验很低的负结果上（K4、aiter、tilelang、C112 / C120、Gluon、200 GB 池）；用户给的规则里"先用筛选轮淘汰、筛选只看稳态窗口"我没有用。
   - **改为筛选模式（D29）**：每项 `DURATION=1200`（20 分钟，约 27 分钟含起栈），基线用同样时长的 S0；holder 队列（B0bestix 为底）：S0 → S1 DP gather 开关 → S2 K5（decode 0.92）→ S3 关 custom all-reduce → S4 `SGLANG_DP_USE_GATHERV=1` → S5 `AITER_USE_FLYDSL_MOE_SORTING=1` → S6 `index_share=false` → S0 队尾；约 3.5 小时。筛选看 ITL p50 / p90 和吞吐，只有明显收益（≥ 3% 或 ITL p50 ≥ 0.5 ms）的才用全长复测并叠加。旧的 097g / 098 / 099 放 `.later`。
+- 12:20 **用户纠正（再次）**：PR 5138 的最佳吞吐约 37k，R（53.5k）是从它往上调出来的；从 5138 取设置是往回走。**优化方向是 vLLM 最佳 recipe（71k）+ 我们的实验数据**。D29 里 5138 派生的筛选项（K5、关 custom AR、GATHERV、FLYDSL sorting、index_share=false）全部撤掉（`.dropped`）。
+  - vLLM 71k 的关键杠杆（`../vllm-to-sglang-backport-20261202/` 2.1 节）：**并发从 C104 推到 C120 / C136 / C152（+6.9% / +6.4% / +3.8%，合计约 +18%）**；prefill 分块 4096 + 长请求阈值（+5.2%）；decode KV 容量（激活预留 2048、dense FP8、MXFP4 indexer）；MTP K4；每层 MoE all-gather 合并。
+  - 我们已有：B0bestix（B0best + #47897 + #47872）C104 49,850，decode ITL p50 17.4 ms（B0best 20.0）；chunk 4096 +1.3%、TTFT p50 −30%。B0best 在 C120 不如 C104，但那是 decode 更慢的配置。**decode 变快、prefill 分块变小之后，并发拐点能不能像 vLLM 一样右移，是最大的未知数**。
+  - **新队列（D30，20 分钟筛选）**：S0 B0bestix C104（基线）→ S1 + DP gather 开关（MoE 通信，对应 vLLM a42）→ **V1–V4：B0bestix + chunk 4096 在 C104 / C120 / C136 / C152**（C ≥ 136 用 DP 权重 125k，vLLM 的高并发设置）→ S0 队尾。拐点之后的最佳点用全长确认。
