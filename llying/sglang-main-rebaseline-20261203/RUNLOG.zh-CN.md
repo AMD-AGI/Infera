@@ -333,3 +333,7 @@
 - 08:05 **R 的冷前缀对照：48/48 全对**（逐个 24/24，4 并发 24/24）；B0 两轮各 19/24。按 21% 的失败率，R 全对的概率约 1e-5，差异真实。输出本身是乱码，说明是**目标模型**的输出错了（KV 或注意力 / indexer），接受长度塌是后果；收回"草稿层读到错误 KV"的说法。
   - 用户指出：这个集群上不用 GEM 内存池就跑不起来原来那么大的 mem_fraction，所以 `B0nogem`（不得不降到 0.45 / 0.60）同时改了"有没有 GEM"和"内存比例"，不能单独解释。**补控制项**：`B0lowmem`（带 GEM、同样 0.45 / 0.60，098）；再单独测内存比例（带 GEM）：只 decode 0.60（101）、只 prefill 0.45（102）。`B0nogem`（099）只和 `B0lowmem` 比。
   - burst 二分队列（每项 48 次冷前缀）：096 关 prefill HiCache、097 关 prefill KV events、098 B0lowmem（控制）、099 B0nogem、100 `index_share_for_mtp_iteration` 显式、101 decode 0.60、102 prefill 0.45。
+- 08:02 **B0 关 prefill HiCache：冷前缀 48/48 全对**（逐个 24/24、4 并发 24/24；B0 基线 38/48；按 21% 失败率全对概率约 1e-5）。**错误和 prefill 的 HiCache 路径有关**（B0 的配置是 `--enable-hierarchical-cache --hicache-size 250 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first`）。
+  - decode 侧没有 HiCache，所以是 prefill 一侧的 HiCache 影响了传给 decode 的 KV（或者 prefill 自己的 KV）。R 能干净，差别可能在 R 带的补丁（`SGLANG_HICACHE_BACKUP_BLOCK_QUOTA`、`SGLANG_EVICT_HEADROOM_TOKENS`、HiCache 相关补丁）或 SGLang 1.0 对 HiCache 的改动。
+  - **不能直接关掉 HiCache**：AgentX 的 cache hit 依赖它，计分会掉。要找出 HiCache 的哪一部分出问题，继续二分 HiCache 的维度（各 48 次）：写策略 `write_through`（默认值，kit 用 `write_back`，098）、IO 后端 `direct`（099）、内存布局 `layer_first`（100）、主机池缩小到 40 GB（101）；另有关 KV events（097，排在最前）。
+  - 原来的 098–102（内存比例 / GEM / index_share）先放后面（`.later`）。
