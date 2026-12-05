@@ -1,0 +1,1343 @@
+From 753e54610a34a76d077a453a912567f27056d9aa Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 10:04:55 +0000
+Subject: [PATCH 1/2] perf(sglang): DeepSeek-V4.1's mHC boundary and the norm
+ after it as one op at decode rows
+
+deepseek_v4_hc_boundary_norm_mxfp8@1.0: sglang 0.5.23's hc_boundary_fused_deferred
+followed by rmsnorm_with_sinkhorn(emit_fp8=True) on its y, as one op. The boundary's
+route holds the call (no launch) in a HcCoefficients subclass; the norm's route
+(deepseek_v4_hc_sinkhorn's, extended) runs the op with the norm's arguments, else
+sglang's boundary launch first and sglang's norm. A Triton/Gluon kernel from
+KernelForge (two launches: boundary partials with row-count routes, then reduce +
+sinkhorn + norm + MXFP8 tiles), 21 workloads at the verify rows of graph bs 1..40.
+
+Signed-off-by: yihou <yihou@amd.com>
+---
+ .../deepseek_v4_hc_boundary_norm/__init__.py  |   6 +
+ .../deepseek_v4_hc_boundary_norm/api.py       | 229 +++++++++
+ .../deepseek_v4_hc_boundary_norm/baseline.py  |  61 +++
+ .../deepseek_v4_hc_boundary_norm/contract.py  | 196 ++++++++
+ .../302dc22940e43d78.json                     | 443 ++++++++++++++++++
+ .../deepseek_v4_hc_boundary_norm/reference.py |  84 ++++
+ .../models/deepseek_v4_hc_sinkhorn/api.py     |  11 +-
+ tests/plugins/sglang/cases.py                 |  26 +
+ .../models/test_hc_boundary_norm_routes.py    | 178 +++++++
+ 9 files changed, 1232 insertions(+), 2 deletions(-)
+ create mode 100644 aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/__init__.py
+ create mode 100644 aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/api.py
+ create mode 100644 aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/baseline.py
+ create mode 100644 aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/contract.py
+ create mode 100644 aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json
+ create mode 100644 aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/reference.py
+ create mode 100644 tests/plugins/sglang/models/test_hc_boundary_norm_routes.py
+
+diff --git a/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/__init__.py b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/__init__.py
+new file mode 100644
+index 000000000..58e8a0f5d
+--- /dev/null
++++ b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/__init__.py
+@@ -0,0 +1,6 @@
++# SPDX-License-Identifier: MIT
++# Copyright (C) 2026, Advanced Micro Devices, Inc. All rights reserved.
++
++from aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.api import deepseek_v4_hc_boundary_norm_mxfp8
++
++__all__ = ["deepseek_v4_hc_boundary_norm_mxfp8"]
+diff --git a/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/api.py b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/api.py
+new file mode 100644
+index 000000000..1a157db3f
+--- /dev/null
++++ b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/api.py
+@@ -0,0 +1,229 @@
++# SPDX-License-Identifier: MIT
++# Copyright (C) 2026, Advanced Micro Devices, Inc. All rights reserved.
++
++"""sglang runs a decode boundary as two launches with the statistics between them held in ``HcCoefficients``:
++``hc_boundary_fused_deferred`` then ``rmsnorm_with_sinkhorn`` on its y. The op is the pair, so the boundary's
++route launches nothing: it returns sglang's outputs unwritten with a ``PendingBoundary`` holding the call, and the
++norm's route (``deepseek_v4_hc_sinkhorn``'s, one route a target) runs the op on it with the norm's own arguments.
++Anything else that reads the coefficients first (``pre`` / ``post`` / ``comb``, ``materialize``, another norm)
++runs sglang's boundary launch on the same buffers first, so it sees what sglang would have produced."""
++
++from __future__ import annotations
++
++import functools
++
++from aklr.core.runtime.dispatch import FallbackReason, api
++from aklr.plugins.sglang.hook import sglang_route
++from aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.contract import (
++    DEEPSEEK_V4_HC_BOUNDARY_NORM_MXFP8,
++)
++from aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.reference import HC_EPS
++
++__all__ = ["deepseek_v4_hc_boundary_norm_mxfp8", "is_pending", "norm_with_pending_boundary"]
++
++
++@api(DEEPSEEK_V4_HC_BOUNDARY_NORM_MXFP8)
++def deepseek_v4_hc_boundary_norm_mxfp8(
++    x,
++    residual,
++    post,
++    comb,
++    pre_prev,
++    hc_fn,
++    hc_scale,
++    hc_base,
++    norm_weight,
++    rms_eps,
++    norm_eps,
++    sinkhorn_iters=20,
++    residual_out=None,
++    y=None,
++    pre_out=None,
++    post_out=None,
++    comb_out=None,
++    x_fp8=None,
++    x_scale=None,
++    norm=None,
++): ...
++
++
++@functools.cache
++def _pending_class(coefficients_class):
++    """``PendingBoundary``, a ``coefficients_class`` (sglang's ``HcCoefficients``) whose boundary launch has not
++    run, made on first use so that sglang is imported only where it runs."""
++    from sglang.kernels.ops.layernorm import mhc_boundary_hip as hb
++
++    class PendingBoundary(coefficients_class):
++        """A boundary call held until the norm that reads its y: ``residual_out`` and ``y`` are the buffers
++        sglang's caller already holds. ``flush`` runs sglang's own boundary launch into them and turns this into
++        the coefficients sglang would have returned; the op, when it serves the norm, writes them and pre / post /
++        comb instead."""
++
++        def __init__(self, call, residual_out, y):  # no base __init__: there are no partials yet
++            self.call = call
++            self.residual_out = residual_out
++            self.y = y
++            self.num_rows = y.shape[0]
++            self.materialized = False
++            self.pending = True
++
++        def flush(self):
++            if not self.pending:
++                return
++            self.pending = False
++            c = self.call
++            # sglang's hc_boundary_fused_deferred from its launch on, into the buffers handed out
++            part_mix, part_sq = hb._hc_boundary_partials(
++                c["x"],
++                c["residual"],
++                c["post"],
++                c["comb"],
++                c["pre_prev"],
++                c["hc_fn"],
++                self.residual_out,
++                self.y,
++                hc_mult=c["hc_mult"],
++            )
++            coefficients_class.__init__(
++                self,
++                part_mix,
++                part_sq,
++                c["hc_scale"],
++                c["hc_base"],
++                k=c["hc_mult"] * c["residual"].shape[2],
++                rms_eps=c["rms_eps"],
++                mix=c["hc_fn"].shape[0],
++                hc_mult=c["hc_mult"],
++                num_slices=part_sq.shape[0],
++                sinkhorn_iters=c["sinkhorn_iters"],
++                hc_eps=c["hc_eps"],
++            )
++
++        def materialize(self):
++            self.flush()
++            coefficients_class.materialize(self)
++
++    return PendingBoundary
++
++
++def is_pending(coefficients) -> bool:
++    """Whether ``coefficients`` is a boundary this module's route holds unlaunched."""
++    return getattr(coefficients, "pending", False) is True
++
++
++@sglang_route(
++    "sglang.kernels.ops.layernorm.mhc_boundary_hip.hc_boundary_fused_deferred", versions=("0.5.23",)
++)
++def hc_boundary_fused_deferred(
++    x,
++    residual,
++    post_in,
++    comb_in,
++    pre_prev,
++    hc_fn,
++    hc_scale,
++    hc_base,
++    hc_mult,
++    sinkhorn_iters,
++    rms_eps,
++    hc_eps,
++):
++    """A boundary with a pending post and a collapse, held for the norm on its y (see the module docstring).
++    Without either, or off DeepSeek-V4's constants, sglang's own call."""
++    import torch
++    from sglang.kernels.ops.layernorm.mhc_boundary_hip import HcCoefficients
++    from sglang.srt.runtime_context import get_exec
++
++    if (
++        x is None
++        or pre_prev is None
++        or post_in is None
++        or comb_in is None
++        or get_exec().deterministic.enable_deterministic_inference
++        or hc_mult != 4
++        or sinkhorn_iters != 20
++        or hc_eps != HC_EPS
++        or residual.dim() != 3
++        or residual.shape[1] != hc_mult
++        or residual.shape[0] == 0
++        or not residual.is_contiguous()
++        or residual.dtype != torch.bfloat16
++        or x.shape != (residual.shape[0], residual.shape[2])
++        or not x.is_contiguous()
++        or hc_fn.dtype != torch.float32
++        or not hc_fn.is_contiguous()
++    ):
++        return FallbackReason.OUT_OF_CONTRACT
++    m, _, h = residual.shape
++    call = {
++        "x": x,
++        "residual": residual,
++        # as sglang's hc_boundary_fused_deferred takes them
++        "post": post_in.contiguous().float(),
++        "comb": comb_in.contiguous().float(),
++        "pre_prev": pre_prev.contiguous(),
++        "hc_fn": hc_fn,
++        "hc_scale": hc_scale,
++        "hc_base": hc_base,
++        "hc_mult": hc_mult,
++        "sinkhorn_iters": sinkhorn_iters,
++        "rms_eps": rms_eps,
++        "hc_eps": hc_eps,
++    }
++    residual_out = torch.empty_like(residual)
++    y = torch.empty((m, h), dtype=residual.dtype, device=residual.device)
++    return residual_out, y, _pending_class(HcCoefficients)(call, residual_out, y)
++
++
++def norm_with_pending_boundary(x, weight, eps, coefficients, *, emit_fp8, fake_quant):
++    """``rmsnorm_with_sinkhorn``'s result through the op, for a pending boundary whose y is ``x``; ``None`` where
++    the op does not run, the boundary then launched by sglang (``flush``) for sglang's norm to follow."""
++    import torch
++    from sglang.kernels.ops.quantization.mxfp8_amd_gfx95 import Mxfp8Activation
++
++    c = coefficients
++    if (
++        emit_fp8
++        and fake_quant
++        and x.dim() == 2
++        and x.is_contiguous()
++        and (x.data_ptr(), tuple(x.shape)) == (c.y.data_ptr(), tuple(c.y.shape))
++        and weight.dim() == 1
++        and weight.dtype == x.dtype
++        and weight.is_contiguous()
++        and c.call["pre_prev"].dtype == torch.float32
++        and c.call["hc_scale"].numel() == 3
++    ):
++        call, (m, h), dev = c.call, x.shape, x.device
++        out = {
++            "pre_out": torch.empty((m, 4), dtype=torch.float32, device=dev),
++            "post_out": torch.empty((m, 4), dtype=torch.float32, device=dev),
++            "comb_out": torch.empty((m, 4, 4), dtype=torch.float32, device=dev),
++            "x_fp8": torch.empty((m, h), dtype=torch.float8_e4m3fn, device=dev),
++            "x_scale": torch.empty((m, h // 32), dtype=torch.uint8, device=dev),
++            "norm": torch.empty((m, h), dtype=x.dtype, device=dev),
++        }
++        result = deepseek_v4_hc_boundary_norm_mxfp8(
++            call["x"],
++            call["residual"],
++            call["post"],
++            call["comb"],
++            call["pre_prev"],
++            call["hc_fn"],
++            call["hc_scale"].float().contiguous(),
++            call["hc_base"].float().contiguous(),
++            weight,
++            call["rms_eps"],
++            eps,
++            call["sinkhorn_iters"],
++            residual_out=c.residual_out,
++            y=c.y,
++            **out,
++        )
++        if not isinstance(result, FallbackReason):
++            c.pending = False
++            c._pre, c._post, c._comb = out["pre_out"], out["post_out"], out["comb_out"]
++            c.materialized = True
++            return Mxfp8Activation(out["x_fp8"], out["x_scale"]), out["norm"]
++    c.flush()
++    return None
+diff --git a/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/baseline.py b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/baseline.py
+new file mode 100644
+index 000000000..40712a204
+--- /dev/null
++++ b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/baseline.py
+@@ -0,0 +1,61 @@
++# SPDX-License-Identifier: MIT
++# Copyright (C) 2026, Advanced Micro Devices, Inc. All rights reserved.
++
++from aklr.core.contract.baseline import OpBaseline
++
++__all__ = ["HcBoundaryNormBaseline"]
++
++
++class HcBoundaryNormBaseline(OpBaseline):
++    def baseline(
++        self,
++        *,
++        x,
++        residual,
++        post,
++        comb,
++        pre_prev,
++        hc_fn,
++        hc_scale,
++        hc_base,
++        norm_weight,
++        rms_eps,
++        norm_eps,
++        sinkhorn_iters=20,
++        **_,
++    ):
++        """What sglang 0.5.23 runs on HIP at a decode boundary whose norm feeds MXFP8 operands:
++        hc_boundary_fused_deferred (_hc_boundary_partials' launch), then rmsnorm_with_sinkhorn with
++        emit_fp8, which hosts the coefficients' reduce + sinkhorn in the norm launch."""
++        from sglang.kernels.ops.layernorm.mhc_boundary_hip import (
++            hc_boundary_fused_deferred,
++            rmsnorm_with_sinkhorn,
++        )
++
++        from aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.reference import HC_EPS
++
++        residual_out, y, coefficients = hc_boundary_fused_deferred(
++            x,
++            residual,
++            post,
++            comb,
++            pre_prev,
++            hc_fn,
++            hc_scale,
++            hc_base,
++            residual.shape[1],
++            sinkhorn_iters,
++            rms_eps,
++            HC_EPS,
++        )
++        quant, norm = rmsnorm_with_sinkhorn(y, norm_weight, norm_eps, coefficients, emit_fp8=True)
++        return {
++            "residual_out": residual_out,
++            "y": y,
++            "pre_out": coefficients._pre,
++            "post_out": coefficients._post,
++            "comb_out": coefficients._comb,
++            "x_fp8": quant.q,
++            "x_scale": quant.scale,
++            "norm": norm,
++        }
+diff --git a/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/contract.py b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/contract.py
+new file mode 100644
+index 000000000..61fd76653
+--- /dev/null
++++ b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/contract.py
+@@ -0,0 +1,196 @@
++# SPDX-License-Identifier: MIT
++# Copyright (C) 2026, Advanced Micro Devices, Inc. All rights reserved.
++
++"""DeepSeek-V4's mHC sublayer boundary at decode rows with the norm that follows it, as sglang runs the pair on HIP
++when the norm feeds MXFP8 operands: ``hc_boundary_fused_deferred`` (the pending hc_post of the sublayer output onto
++the residual copies, the collapse by the previous pre, the split-K mixing statistics) and ``rmsnorm_with_sinkhorn``
++with ``emit_fp8`` (the statistics' reduce + sinkhorn into pre / post / comb, and the RMSNorm of the collapse with its
++per-32 fp8 e4m3 + ue8m0 quantization), ``kernels/ops/layernorm/mhc_boundary_hip.py``. One op for the pair: the
++statistics between the two launches are the kernel's own scratch, in whatever layout it chooses."""
++
++from __future__ import annotations
++
++from aklr.core.contract.op import OpContract
++from aklr.core.contract.semantics import DType, FiniteDistribution, SqnrBound, ToleranceBound
++from aklr.core.contract.spec import (
++    DTypeSpec,
++    LayoutVariant,
++    LayoutVariantsSpec,
++    ScalarSpec,
++    TensorSpec,
++    attr,
++    axis,
++    derived_axis,
++)
++from aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.baseline import HcBoundaryNormBaseline
++from aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.reference import HcBoundaryNormReference
++
++__all__ = ["CONTRACTS", "DEEPSEEK_V4_HC_BOUNDARY_NORM_MXFP8"]
++
++_BF16 = DTypeSpec(any_of=(DType.BFLOAT16,))
++_F32 = DTypeSpec(any_of=(DType.FLOAT32,))
++_FINITE = FiniteDistribution()
++# one bf16 rounding apart: two correct kernels may contract a multiply-add or sum in another fp32 order
++_BF16_ROUNDING = ToleranceBound(absolute_tolerance=1e-2, relative_tolerance=1e-2)
++# float32 against the float64 reference through the mixing dot over hc_mult * hidden_size columns, the
++# rsqrt, the sigmoids and the sinkhorn's normalisations
++_COEFFICIENTS = ToleranceBound(absolute_tolerance=1e-3, relative_tolerance=1e-3)
++_FLOAT32_LARGEST = 3.4028234663852886e38
++
++DEEPSEEK_V4_HC_BOUNDARY_NORM_MXFP8 = OpContract(
++    contract_id="deepseek_v4_hc_boundary_norm_mxfp8@1.0",
++    description=(
++        "residual_out[:, k] = post[k] * x + sum_j comb[j, k] * residual[:, j] (fp32, multiplies and adds in that "
++        "order), rounded to bf16; y = sum_k pre_prev[k] * residual_out[:, k] (fp32, copy order), rounded to bf16; "
++        "mix = residual_out flattened @ hc_fn^T, sq = sum of residual_out**2 over hc_mult * hidden_size columns, "
++        "r = 1 / sqrt(sq / (hc_mult * hidden_size) + rms_eps); pre_out = sigmoid(mix[:, :hc] r hc_scale[0] + "
++        "hc_base[:hc]) + 1e-6; post_out = 2 sigmoid(mix[:, hc:2hc] r hc_scale[1] + hc_base[hc:2hc]); comb_out = the "
++        "row softmax of (mix[:, 2hc:] r hc_scale[2] + hc_base[2hc:]) as [hc, hc], + 1e-6, over its column sums + "
++        "1e-6, then sinkhorn_iters - 1 times its row sums + 1e-6, then its column sums + 1e-6, divide it (fp32; "
++        "1e-6 is DeepSeek-V4's hc_eps); norm = y / sqrt(mean(y**2) + norm_eps) * norm_weight, rounded to bf16; each "
++        "32 consecutive columns of norm quantized to fp8 e4m3 by the smallest power of two >= their amax / 448 "
++        "(amax floored at 1e-10, exponent clamped to [1, 254]): x_fp8 holds norm / scale, clamped to +-448, and "
++        "x_scale the scale's ue8m0 exponent byte."
++    ),
++    op_type="deepseek_v4_hc_boundary_norm",
++    axes={
++        "n_tokens": axis("Rows in this call.", 1, 65536, is_var=True),
++        "hc_mult": axis("Residual copies: 4.", 4, 4),
++        "hidden_size": axis("Hidden size.", 64, 65536, multiple_of=64),
++        "n_mix": axis("Mixing coefficients per row: (2 + hc_mult) * hc_mult.", 24, 24),
++        "flat_size": derived_axis("Columns of hc_fn: hc_mult * hidden_size.", "hc_mult * hidden_size"),
++        "n_scales": derived_axis("Scales per norm row: one per 32 columns.", "hidden_size // 32"),
++    },
++    attrs={
++        "sinkhorn_iters": attr(
++            "Sinkhorn iterations.", 20, default=20, param_name="sinkhorn_iters", abbrev="iters"
++        ),
++    },
++    inputs={
++        "x": TensorSpec(
++            description="The sublayer's output rows, whose post is pending.",
++            shape=("n_tokens", "hidden_size"),
++            dtype=_BF16,
++            distribution=_FINITE,
++        ),
++        "residual": TensorSpec(
++            description="The residual copies before the post.",
++            shape=("n_tokens", "hc_mult", "hidden_size"),
++            dtype=_BF16,
++            distribution=_FINITE,
++        ),
++        "post": TensorSpec(
++            description="The pending post per copy.",
++            shape=("n_tokens", "hc_mult"),
++            dtype=_F32,
++            distribution=_FINITE,
++        ),
++        "comb": TensorSpec(
++            description="The pending comb, [j, k] mixes copy j into copy k.",
++            shape=("n_tokens", "hc_mult", "hc_mult"),
++            dtype=_F32,
++            distribution=_FINITE,
++        ),
++        "pre_prev": TensorSpec(
++            description="The previous pre: each copy's collapse weight.",
++            shape=("n_tokens", "hc_mult"),
++            dtype=_F32,
++            distribution=_FINITE,
++        ),
++        "hc_fn": TensorSpec(
++            description="The mixing projection, fp32.",
++            shape=("n_mix", "flat_size"),
++            dtype=_F32,
++            distribution=_FINITE,
++            lifetime="weight",
++        ),
++        "hc_scale": TensorSpec(
++            description="The scales of pre, post and comb's statistics.",
++            shape=(3,),
++            dtype=_F32,
++            distribution=_FINITE,
++            lifetime="weight",
++        ),
++        "hc_base": TensorSpec(
++            description="The biases of pre, post and comb.",
++            shape=("n_mix",),
++            dtype=_F32,
++            distribution=_FINITE,
++            lifetime="weight",
++        ),
++        "norm_weight": TensorSpec(
++            description="The RMSNorm's weight.",
++            shape=("hidden_size",),
++            dtype=_BF16,
++            distribution=_FINITE,
++            lifetime="weight",
++        ),
++        "rms_eps": ScalarSpec(
++            description="Added to the copies' mean square (the layer's rms_norm_eps).",
++            dtype=DType.FLOAT32,
++            interval=(2.0**-149, _FLOAT32_LARGEST),
++        ),
++        "norm_eps": ScalarSpec(
++            description="Added to the collapse's mean square: the norm's variance_epsilon.",
++            dtype=DType.FLOAT32,
++            interval=(2.0**-149, _FLOAT32_LARGEST),
++        ),
++    },
++    outputs={
++        "residual_out": TensorSpec(
++            description="The residual copies after the post, bf16.",
++            shape=("n_tokens", "hc_mult", "hidden_size"),
++            dtype=_BF16,
++            error_bounds=_BF16_ROUNDING,
++        ),
++        "y": TensorSpec(
++            description="The collapse, bf16: the norm's input.",
++            shape=("n_tokens", "hidden_size"),
++            dtype=_BF16,
++            error_bounds=_BF16_ROUNDING,
++        ),
++        "pre_out": TensorSpec(
++            description="Each copy's collapse weight for the next boundary.",
++            shape=("n_tokens", "hc_mult"),
++            dtype=_F32,
++            error_bounds=_COEFFICIENTS,
++        ),
++        "post_out": TensorSpec(
++            description="Each copy's post weight for this sublayer's output.",
++            shape=("n_tokens", "hc_mult"),
++            dtype=_F32,
++            error_bounds=_COEFFICIENTS,
++        ),
++        "comb_out": TensorSpec(
++            description="The copies' mix, [j, k] mixing copy j into copy k.",
++            shape=("n_tokens", "hc_mult", "hc_mult"),
++            dtype=_F32,
++            error_bounds=_COEFFICIENTS,
++        ),
++        # A bf16 norm value can round to its neighbour and a group's amax can cross a power of two, which halves
++        # or doubles its 32 codes: the codes' SQNR bound leaves room for that, a scale may move by one.
++        "x_fp8": TensorSpec(
++            description="Each norm element over its group's scale, fp8 e4m3.",
++            shape=("n_tokens", "hidden_size"),
++            dtype=DTypeSpec(any_of=(DType.FLOAT8_E4M3FN,)),
++            error_bounds=SqnrBound(min_sqnr_db=25.0),
++        ),
++        "x_scale": TensorSpec(
++            description="The ue8m0 exponent byte of each 32 columns' scale: scale = 2**(byte - 127).",
++            shape=("n_tokens", "n_scales"),
++            dtype=DTypeSpec(any_of=(DType.UINT8,)),
++            error_bounds=ToleranceBound(absolute_tolerance=1, relative_tolerance=0),
++        ),
++        "norm": TensorSpec(
++            description="The RMSNorm of y, bf16.",
++            shape=("n_tokens", "hidden_size"),
++            dtype=_BF16,
++            error_bounds=_BF16_ROUNDING,
++        ),
++    },
++    layout_variants=LayoutVariantsSpec(by_name={"row_major": LayoutVariant()}),
++    reference=HcBoundaryNormReference(),
++    baseline=HcBoundaryNormBaseline(),
++)
++
++CONTRACTS = (DEEPSEEK_V4_HC_BOUNDARY_NORM_MXFP8,)
+diff --git a/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json
+new file mode 100644
+index 000000000..be7fc0cc7
+--- /dev/null
++++ b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json
+@@ -0,0 +1,443 @@
++{
++  "schema_version": 5,
++  "name": "deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24",
++  "contract_id": "deepseek_v4_hc_boundary_norm_mxfp8@1.0",
++  "description": "residual_out[:, k] = post[k] * x + sum_j comb[j, k] * residual[:, j] (fp32, multiplies and adds in that order), rounded to bf16; y = sum_k pre_prev[k] * residual_out[:, k] (fp32, copy order), rounded to bf16; mix = residual_out flattened @ hc_fn^T, sq = sum of residual_out**2 over hc_mult * hidden_size columns, r = 1 / sqrt(sq / (hc_mult * hidden_size) + rms_eps); pre_out = sigmoid(mix[:, :hc] r hc_scale[0] + hc_base[:hc]) + 1e-6; post_out = 2 sigmoid(mix[:, hc:2hc] r hc_scale[1] + hc_base[hc:2hc]); comb_out = the row softmax of (mix[:, 2hc:] r hc_scale[2] + hc_base[2hc:]) as [hc, hc], + 1e-6, over its column sums + 1e-6, then sinkhorn_iters - 1 times its row sums + 1e-6, then its column sums + 1e-6, divide it (fp32; 1e-6 is DeepSeek-V4's hc_eps); norm = y / sqrt(mean(y**2) + norm_eps) * norm_weight, rounded to bf16; each 32 consecutive columns of norm quantized to fp8 e4m3 by the smallest power of two >= their amax / 448 (amax floored at 1e-10, exponent clamped to [1, 254]): x_fp8 holds norm / scale, clamped to +-448, and x_scale the scale's ue8m0 exponent byte.",
++  "op_type": "deepseek_v4_hc_boundary_norm",
++  "axes": {
++    "n_tokens": {
++      "type": "var",
++      "description": "Rows in this call."
++    },
++    "hc_mult": {
++      "type": "const",
++      "value": 4,
++      "description": "Residual copies: 4."
++    },
++    "hidden_size": {
++      "type": "const",
++      "value": 5120,
++      "description": "Hidden size."
++    },
++    "n_mix": {
++      "type": "const",
++      "value": 24,
++      "description": "Mixing coefficients per row: (2 + hc_mult) * hc_mult."
++    },
++    "flat_size": {
++      "type": "const",
++      "value": 20480,
++      "description": "Columns of hc_fn: hc_mult * hidden_size."
++    },
++    "n_scales": {
++      "type": "const",
++      "value": 160,
++      "description": "Scales per norm row: one per 32 columns."
++    }
++  },
++  "attrs": {
++    "sinkhorn_iters": 20
++  },
++  "inputs": {
++    "x": {
++      "shape": [
++        "n_tokens",
++        "hidden_size"
++      ],
++      "dtype": "bfloat16",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "The sublayer's output rows, whose post is pending."
++    },
++    "residual": {
++      "shape": [
++        "n_tokens",
++        "hc_mult",
++        "hidden_size"
++      ],
++      "dtype": "bfloat16",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "The residual copies before the post."
++    },
++    "post": {
++      "shape": [
++        "n_tokens",
++        "hc_mult"
++      ],
++      "dtype": "float32",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "The pending post per copy."
++    },
++    "comb": {
++      "shape": [
++        "n_tokens",
++        "hc_mult",
++        "hc_mult"
++      ],
++      "dtype": "float32",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "The pending comb, [j, k] mixes copy j into copy k."
++    },
++    "pre_prev": {
++      "shape": [
++        "n_tokens",
++        "hc_mult"
++      ],
++      "dtype": "float32",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "The previous pre: each copy's collapse weight."
++    },
++    "hc_fn": {
++      "shape": [
++        "n_mix",
++        "flat_size"
++      ],
++      "dtype": "float32",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "The mixing projection, fp32."
++    },
++    "hc_scale": {
++      "shape": [3],
++      "dtype": "float32",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "The scales of pre, post and comb's statistics."
++    },
++    "hc_base": {
++      "shape": [
++        "n_mix"
++      ],
++      "dtype": "float32",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "The biases of pre, post and comb."
++    },
++    "norm_weight": {
++      "shape": [
++        "hidden_size"
++      ],
++      "dtype": "bfloat16",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "The RMSNorm's weight."
++    },
++    "rms_eps": {
++      "shape": null,
++      "dtype": "float32",
++      "description": "Added to the copies' mean square (the layer's rms_norm_eps)."
++    },
++    "norm_eps": {
++      "shape": null,
++      "dtype": "float32",
++      "description": "Added to the collapse's mean square: the norm's variance_epsilon."
++    }
++  },
++  "outputs": {
++    "residual_out": {
++      "shape": [
++        "n_tokens",
++        "hc_mult",
++        "hidden_size"
++      ],
++      "dtype": "bfloat16",
++      "description": "The residual copies after the post, bf16."
++    },
++    "y": {
++      "shape": [
++        "n_tokens",
++        "hidden_size"
++      ],
++      "dtype": "bfloat16",
++      "description": "The collapse, bf16: the norm's input."
++    },
++    "pre_out": {
++      "shape": [
++        "n_tokens",
++        "hc_mult"
++      ],
++      "dtype": "float32",
++      "description": "Each copy's collapse weight for the next boundary."
++    },
++    "post_out": {
++      "shape": [
++        "n_tokens",
++        "hc_mult"
++      ],
++      "dtype": "float32",
++      "description": "Each copy's post weight for this sublayer's output."
++    },
++    "comb_out": {
++      "shape": [
++        "n_tokens",
++        "hc_mult",
++        "hc_mult"
++      ],
++      "dtype": "float32",
++      "description": "The copies' mix, [j, k] mixing copy j into copy k."
++    },
++    "x_fp8": {
++      "shape": [
++        "n_tokens",
++        "hidden_size"
++      ],
++      "dtype": "float8_e4m3fn",
++      "description": "Each norm element over its group's scale, fp8 e4m3."
++    },
++    "x_scale": {
++      "shape": [
++        "n_tokens",
++        "n_scales"
++      ],
++      "dtype": "uint8",
++      "description": "The ue8m0 exponent byte of each 32 columns' scale: scale = 2**(byte - 127)."
++    },
++    "norm": {
++      "shape": [
++        "n_tokens",
++        "hidden_size"
++      ],
++      "dtype": "bfloat16",
++      "description": "The RMSNorm of y, bf16."
++    }
++  },
++  "workloads": [
++    {
++      "axes": {
++        "n_tokens": 6
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 12
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 18
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 24
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 30
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 36
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 42
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 48
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 60
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 72
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 84
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 96
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 108
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 120
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 132
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 144
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 156
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 168
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 180
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 192
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 240
++      },
++      "scalars": {
++        "rms_eps": 9.999999682655225e-21,
++        "norm_eps": 9.999999682655225e-21
++      }
++    }
++  ],
++  "layout_variants": {
++    "by_name": {
++      "row_major": {
++        "layouts": {},
++        "detect_facts": []
++      }
++    }
++  },
++  "compare": {
++    "determinism": "bitwise"
++  },
++  "kernel": {
++    "language": "triton",
++    "targets": [
++      {
++        "arch": "gfx950",
++        "hardware": "MI355X"
++      }
++    ],
++    "requires": {
++      "triton": ">=3.8"
++    },
++    "author": "yihou (KernelForge)",
++    "entry_point": "kernel.py::run",
++    "sources": [
++      {
++        "path": "boundary.py",
++        "content": "\"\"\"The first launch of DeepSeek-V4's mHC sublayer boundary on gfx950 (sglang's _hc_boundary_partials with the\ndecode routes added): the pending hc_post onto the residual copies, the collapse by the previous pre, the split-K\nmixing partials per 64-column hidden slice and the slice sums of squares of bf16(y). Routes by row count: a 4-wave\nGluon kernel (one copy per wave), Gluon K-split / persist kernels with hc_fn moved to LDS behind the activation loads,\n64-row + 16-row tail blocks, and the Triton kernel past them. The partials come back as [slices, M, MIX] plus\n[slices, M] sums, or as 32-float lines with the sums in column MIX; ysq as [slices, M] or row-block tiled\n[cdiv(M, 16), slices, 16]; the third return value names the ysq layout.\"\"\"\n\nimport functools\nfrom typing import Optional, Tuple\n\nimport torch\nimport triton\nimport triton.language as tl\nfrom triton.experimental import gluon\nfrom triton.experimental.gluon import language as gl\n\n# CDNA has no tf32 (the CUDA kernel uses tf32x3): the mixing dot runs on the bf16 MFMA with hc_fn split into\n# MIX_TERMS bf16 terms (activations are bf16 already)\n_HC_MIX_TERMS = 2\n\n# a CTA owns every HC copy of its tile: a row's fp32 operation order depends on (H, HC), not on M\n_HC_BOUNDARY_BLOCK_M = 16\n_HC_BOUNDARY_BLOCK_K = 64\n_HC_BOUNDARY_NUM_WARPS = 2\n_HC_BOUNDARY_NUM_STAGES = 1\n\n\n@triton.jit\ndef _hc_rcp(s):\n    \"\"\"1/s as one v_rcp_f32 (1 ulp; s is a softmax / sinkhorn sum, a normal positive fp32).\"\"\"\n    return tl.inline_asm_elementwise(\n        \"v_rcp_f32 $0, $1\", \"=v,v\", [s], dtype=tl.float32, is_pure=True, pack=1\n    )\n\n\ndef _hc_sinkhorn_rep(num_warps: int) -> int:\n    \"\"\"Copies of the 4x4 sinkhorn tile that give every lane of the launch one element.\"\"\"\n    return num_warps * 64 // 16\n\n\ndef _hc_slice_blocks(num_slices: int) -> Tuple[int, int]:\n    \"\"\"(SLICES_A, SLICES_B): a power-of-two block and a power-of-two (masked if short) rest.\"\"\"\n    a = triton.next_power_of_2(num_slices)\n    if a != num_slices:\n        a //= 2\n    rest = num_slices - a\n    return a, (triton.next_power_of_2(rest) if rest else 0)\n\n\n@triton.jit\ndef _hc_boundary_partial_kernel(\n    x_ptr,\n    res_ptr,\n    post_in_ptr,\n    comb_in_ptr,\n    pre_prev_ptr,\n    w_ptr,\n    res_out_ptr,\n    y_ptr,\n    part_mix_ptr,\n    part_sq_ptr,\n    M,\n    H,\n    x_stride_m,\n    res_stride_m,\n    w_stride_n,\n    HC: tl.constexpr,\n    MIX: tl.constexpr,\n    MIX_PAD: tl.constexpr,\n    BLOCK_M: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n    MIX_TERMS: tl.constexpr,\n    HAS_POST: tl.constexpr,\n    HAS_COMBINE: tl.constexpr,\n    W_PREFETCH: tl.constexpr,\n    ysq_ptr=None,\n    WRITE_YSQ: tl.constexpr = False,\n):\n    \"\"\"Grid (H // BLOCK_K, cdiv(M, BLOCK_M)), one hidden slice of every copy per program: the slice index is the\n    fastest grid axis, so (80 slices = 0 mod 8) every row block of a slice lands on the same XCD and shares its hc_fn\n    slice in that L2. HAS_POST: res_out[k] = post[k]*x + sum_j comb[j,k]*res[j] in aiter::mhc_post's order, read back\n    as bf16 for the statistics; HAS_COMBINE: y = sum_k pre_prev[k] * copy_k in _hc_combine_kernel's order.\n    W_PREFETCH: load all four hc_fn tiles before the copy loop (small M) instead of each where it is used.\n    WRITE_YSQ: also store ysq[slice, row] = sum over the slice of bf16(y)^2 (the next RMSNorm's statistics).\"\"\"\n    tl.static_assert(HC == 4)\n    pid_t = tl.program_id(0)\n    pid_m = tl.program_id(1)\n    # int64: offs_m * (HC * H) passes 2**31 at ~105k rows of H=5120\n    offs_m = (pid_m * BLOCK_M + tl.arange(0, BLOCK_M)).to(tl.int64)\n    mask_m = offs_m < M\n    offs_h = pid_t * BLOCK_K + tl.arange(0, BLOCK_K)\n    offs_n = tl.arange(0, MIX_PAD)\n    mask_n = offs_n < MIX\n    m2 = mask_m[:, None]\n    w_off = offs_n[None, :] * w_stride_n + offs_h[:, None]\n    if HAS_POST:\n        xa = tl.load(\n            x_ptr + offs_m[:, None] * x_stride_m + offs_h[None, :], mask=m2, other=0.0\n        ).to(tl.float32)\n        r_off = offs_m[:, None] * res_stride_m + offs_h[None, :]\n        r0 = tl.load(res_ptr + r_off + 0 * H, mask=m2, other=0.0).to(tl.float32)\n        r1 = tl.load(res_ptr + r_off + 1 * H, mask=m2, other=0.0).to(tl.float32)\n        r2 = tl.load(res_ptr + r_off + 2 * H, mask=m2, other=0.0).to(tl.float32)\n        r3 = tl.load(res_ptr + r_off + 3 * H, mask=m2, other=0.0).to(tl.float32)\n        # one tile load per coefficient tensor; a one-hot sum extracts a column exactly (per-column loads\n        # instead moved the elementwise chain into the load layout and rematerialized it per dot: 1.4-2x slower)\n        cj = tl.arange(0, HC)\n        post_tile = tl.load(\n            post_in_ptr + offs_m[:, None] * HC + cj[None, :], mask=m2, other=0.0\n        ).to(tl.float32)\n        cc = tl.arange(0, HC * HC)\n        comb_tile = tl.load(\n            comb_in_ptr + offs_m[:, None] * (HC * HC) + cc[None, :], mask=m2, other=0.0\n        ).to(tl.float32)\n    if HAS_COMBINE:\n        pj = tl.arange(0, HC)\n        pre_tile = tl.load(\n            pre_prev_ptr + offs_m[:, None] * HC + pj[None, :], mask=m2, other=0.0\n        ).to(tl.float32)\n        y = tl.zeros([BLOCK_M, BLOCK_K], dtype=tl.float32)\n    if W_PREFETCH:\n        w0 = tl.load(w_ptr + w_off + 0 * H, mask=mask_n[None, :], other=0.0)\n        w1 = tl.load(w_ptr + w_off + 1 * H, mask=mask_n[None, :], other=0.0)\n        w2 = tl.load(w_ptr + w_off + 2 * H, mask=mask_n[None, :], other=0.0)\n        w3 = tl.load(w_ptr + w_off + 3 * H, mask=mask_n[None, :], other=0.0)\n    acc = tl.zeros([BLOCK_M, MIX_PAD], dtype=tl.float32)\n    acc_lo = tl.zeros([BLOCK_M, MIX_PAD], dtype=tl.float32)\n    if MIX_TERMS == 3:\n        acc_lo2 = tl.zeros([BLOCK_M, MIX_PAD], dtype=tl.float32)\n    sq = tl.zeros([BLOCK_M], dtype=tl.float32)\n    for k in tl.static_range(HC):\n        if HAS_POST:\n            pk = tl.sum(tl.where((cj == k)[None, :], post_tile, 0.0), axis=1)\n            c0 = tl.sum(tl.where((cc == 0 * HC + k)[None, :], comb_tile, 0.0), axis=1)\n            c1 = tl.sum(tl.where((cc == 1 * HC + k)[None, :], comb_tile, 0.0), axis=1)\n            c2 = tl.sum(tl.where((cc == 2 * HC + k)[None, :], comb_tile, 0.0), axis=1)\n            c3 = tl.sum(tl.where((cc == 3 * HC + k)[None, :], comb_tile, 0.0), axis=1)\n            v = xa * pk[:, None]\n            v += r0 * c0[:, None]\n            v += r1 * c1[:, None]\n            v += r2 * c2[:, None]\n            v += r3 * c3[:, None]\n            vb = v.to(res_out_ptr.dtype.element_ty)\n            tl.store(\n                res_out_ptr + offs_m[:, None] * (HC * H) + k * H + offs_h[None, :],\n                vb,\n                mask=m2,\n            )\n            xb = vb.to(tl.bfloat16)\n            xt = vb.to(tl.float32)\n        else:\n            xb = tl.load(\n                x_ptr + offs_m[:, None] * x_stride_m + k * H + offs_h[None, :],\n                mask=m2,\n                other=0.0,\n            ).to(tl.bfloat16)\n            xt = xb.to(tl.float32)\n        if HAS_COMBINE:\n            pp = tl.sum(tl.where((pj == k)[None, :], pre_tile, 0.0), axis=1)\n            y += pp[:, None] * xt\n        if W_PREFETCH:\n            if k == 0:\n                w_tile = w0\n            elif k == 1:\n                w_tile = w1\n            elif k == 2:\n                w_tile = w2\n            else:\n                w_tile = w3\n        else:\n            # loading each copy's tile where it is used keeps fewer live registers than prefetching all four\n            w_tile = tl.load(w_ptr + w_off + k * H, mask=mask_n[None, :], other=0.0)\n        # fp32 hc_fn split into bf16 terms: every bf16 x bf16 product is exact in fp32, so only the fp32\n        # accumulation rounds (two terms keep 16 significant bits of each weight, three all 24)\n        w_hi = w_tile.to(tl.bfloat16, fp_downcast_rounding=\"rtz\")\n        w_res = w_tile - w_hi.to(tl.float32)\n        if MIX_TERMS == 3:\n            w_mid = w_res.to(tl.bfloat16, fp_downcast_rounding=\"rtz\")\n            w_lo = (w_res - w_mid.to(tl.float32)).to(tl.bfloat16)\n            acc_lo2 = tl.dot(xb, w_lo, acc_lo2)\n        else:\n            w_mid = w_res.to(tl.bfloat16)\n        acc = tl.dot(xb, w_hi, acc)\n        acc_lo = tl.dot(xb, w_mid, acc_lo)\n        sq += tl.sum(xt * xt, axis=1)\n    if MIX_TERMS == 3:\n        acc_lo = acc_lo + acc_lo2\n    tl.store(\n        part_mix_ptr + (pid_t * M + offs_m[:, None]) * MIX + offs_n[None, :],\n        acc + acc_lo,\n        mask=m2 & mask_n[None, :],\n    )\n    tl.store(part_sq_ptr + pid_t * M + offs_m, sq, mask=mask_m)\n    if HAS_COMBINE:\n        yb = y.to(y_ptr.dtype.element_ty)\n        tl.store(\n            y_ptr + offs_m[:, None] * H + offs_h[None, :],\n            yb,\n            mask=m2,\n        )\n        if WRITE_YSQ:\n            yf = yb.to(tl.float32)\n            tl.store(ysq_ptr + pid_t * M + offs_m, tl.sum(yf * yf, axis=1), mask=mask_m)\n\n\n@gluon.jit\ndef _hc_gl_mix_tail(vb, w, part_mix_ptr, pid_t, pid_m, M, col0, ncols, mma: gl.constexpr, xs_l: gl.constexpr,\n                    mx_l: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_M: gl.constexpr):\n    \"\"\"The mixing dot of _hc_boundary_partial_kernel_gl for a program that skips the y path: the same split-bf16\n    MFMA chain, copy fold tree and masked part_mix store as its uneven-partition branch.\"\"\"\n    w_hi = w.to(gl.bfloat16, fp_downcast_rounding=\"rtz\")\n    w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)\n    acc = gl.amd.cdna4.mfma(vb, w_hi, gl.zeros([vb.shape[0], BLOCK_M, MIX_PAD], gl.float32, mma))\n    acc = gl.amd.cdna4.mfma(vb, w_lo, acc)\n    acc_s = gl.allocate_shared_memory(gl.float32, [vb.shape[0], BLOCK_M, MIX_PAD], xs_l, acc)\n    fa = gl.reshape(gl.permute(acc_s.load(mx_l), [1, 2, 0]), [BLOCK_M, MIX_PAD, 2, 2])\n    fe, fo = gl.split(fa)\n    f0, f2 = gl.split(fe)\n    f1, f3 = gl.split(fo)\n    mixv = (f0 + f1) + (f2 + f3)\n    om = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, mixv.type.layout))\n    ol = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))\n    on = col0 + ol\n    gl.store(part_mix_ptr + (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,\n             mask=(om < M)[:, None] & ((ol < ncols) & (on < MIX))[None, :])\n\n\n@gluon.jit\ndef _gl_ld(ptr, offs, mask, BUF: gl.constexpr):\n    \"\"\"A masked load reading 0 off the mask: a buffer load (one offset select, no exec branch; int32 element offsets)\n    or a gl.load (exec-mask branch around each vector).\"\"\"\n    if BUF:\n        full = gl.broadcast(mask, offs)[0]\n        return gl.amd.cdna4.buffer_load(ptr, offs, mask=full)\n    else:\n        return gl.load(ptr + offs, mask=mask, other=0.0)\n\n\n@gluon.jit\ndef _gl4_act_loads(x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, m3, c3, h3, M, H, x_stride_m,\n                   res_stride_m, HC: gl.constexpr, BUF: gl.constexpr):\n    \"\"\"x / residual (raw bf16) and the fp32 coefficients of the rows m3 < M (0 elsewhere), copy c3, hidden h3.\"\"\"\n    mm3 = m3 < M\n    if BUF:\n        r_off = m3 * res_stride_m + h3\n        x_off = m3 * x_stride_m + h3\n        c_off = m3 * HC + c3\n        cc_off = m3 * (HC * HC) + c3\n    else:\n        m64 = m3.to(gl.int64)\n        r_off = m64 * res_stride_m + h3\n        x_off = m64 * x_stride_m + h3\n        c_off = m64 * HC + c3\n        cc_off = m64 * (HC * HC) + c3\n    xa = _gl_ld(x_ptr, x_off, mm3, BUF)\n    r0 = _gl_ld(res_ptr, r_off + 0 * H, mm3, BUF)\n    r1 = _gl_ld(res_ptr, r_off + 1 * H, mm3, BUF)\n    r2 = _gl_ld(res_ptr, r_off + 2 * H, mm3, BUF)\n    r3 = _gl_ld(res_ptr, r_off + 3 * H, mm3, BUF)\n    pk = _gl_ld(post_in_ptr, c_off, mm3, BUF)\n    q0 = _gl_ld(comb_in_ptr, cc_off + 0 * HC, mm3, BUF)\n    q1 = _gl_ld(comb_in_ptr, cc_off + 1 * HC, mm3, BUF)\n    q2 = _gl_ld(comb_in_ptr, cc_off + 2 * HC, mm3, BUF)\n    q3 = _gl_ld(comb_in_ptr, cc_off + 3 * HC, mm3, BUF)\n    pp = _gl_ld(pre_prev_ptr, c_off, mm3, BUF).to(gl.float32)\n    return xa, r0, r1, r2, r3, pk, q0, q1, q2, q3, pp\n\n\n@gluon.jit\ndef _hc_boundary_partial_kernel_gl(\n    x_ptr,\n    res_ptr,\n    post_in_ptr,\n    comb_in_ptr,\n    pre_prev_ptr,\n    w_ptr,\n    res_out_ptr,\n    y_ptr,\n    part_mix_ptr,\n    part_sq_ptr,\n    ysq_ptr,\n    M,\n    H,\n    x_stride_m,\n    res_stride_m,\n    w_stride_n,\n    HC: gl.constexpr,\n    MIX: gl.constexpr,\n    MIX_PAD: gl.constexpr,\n    BLOCK_M: gl.constexpr,\n    BLOCK_K: gl.constexpr,\n    NSPLIT: gl.constexpr = 1,\n    NCOL0: gl.constexpr = 0,\n    NCOL: gl.constexpr = 0,\n    W_LATE: gl.constexpr = False,\n    BUF: gl.constexpr = False,\n):\n    \"\"\"Gluon, HAS_POST + HAS_COMBINE + ysq, 4 waves, grid (H // BLOCK_K, cdiv(M, BLOCK_M), NSPLIT): wave k owns hidden\n    copy k; program n of axis 2 owns mixing columns [n * MIX_PAD, (n + 1) * MIX_PAD) (NCOL == 0), or with NCOL > 0\n    program 0 owns NCOL0 columns and each later program NCOL (NCOL0 = 0: program 0 loads no hc_fn bytes and stores\n    no part_mix); only n = 0 writes residual_out / y / part_sq / ysq.\n    Every [HC, BLOCK_M, BLOCK_K] tensor lives in the A-operand layout of a rank-3 bf16 [16, 16, 32] MFMA with\n    warps_per_cta [4, 1, 1], so res_out[k] = post[k]*x + sum_j comb[j,k]*res[j] (aiter::mhc_post's order) is\n    computed, stored and fed to the matrix core with no layout change; x / res are loaded by every wave (L1-served).\n    The mixing dot runs on split bf16 hc_fn terms (hi rtz + lo, chained on one accumulator). part_mix and y fold the\n    copy axis through one LDS exchange each (the copies land in a lane's registers, then a fixed tree); part_sq and ysq\n    fold with gl.sum across the waves; every order is fixed.\"\"\"\n    gl.static_assert(HC == 4)\n    mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,\n                                             warps_per_cta=[4, 1, 1])\n    a_l: gl.constexpr = gl.DotOperandLayout(0, mma, 8)\n    b_l: gl.constexpr = gl.DotOperandLayout(1, mma, 8)\n    a2: gl.constexpr = gl.SliceLayout(2, a_l)\n    a1: gl.constexpr = gl.SliceLayout(1, a_l)\n    pid_t = gl.program_id(0)\n    pid_m = gl.program_id(1)\n    if NSPLIT > 1:\n        pid_n = gl.program_id(2)\n    else:\n        pid_n = 0\n    # [HC, BLOCK_M, BLOCK_K] indices in a_l\n    c3 = gl.arange(0, HC, gl.SliceLayout(1, a2))[:, None][:, :, None]\n    rows = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(0, a2))\n    m3 = rows[None, :][:, :, None]\n    h3 = (pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, a1)))[None, :][:, None, :]\n    mm3 = m3 < M\n    m64 = m3.to(gl.int64)\n    # hc_fn: [HC, BLOCK_K, MIX_PAD] in the B-operand layout (8 consecutive hidden indices per lane); with NSPLIT\n    # programs along axis 2, program n owns mixing columns [n * MIX_PAD, (n + 1) * MIX_PAD)\n    b2: gl.constexpr = gl.SliceLayout(2, b_l)\n    b1: gl.constexpr = gl.SliceLayout(1, b_l)\n    wc = gl.arange(0, HC, gl.SliceLayout(1, b2))[:, None][:, :, None]\n    wh = (pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, b2)))[None, :][:, :, None]\n    if NCOL == 0:\n        wn = (pid_n * MIX_PAD + gl.arange(0, MIX_PAD, gl.SliceLayout(0, b1)))[None, :][:, None, :]\n        w_msk = wn < MIX\n    else:\n        # uneven partition: program 0 owns columns [0, NCOL0), program n >= 1 owns NCOL columns after them\n        # (NCOL0 <= NCOL, so col0 = max(n * NCOL + NCOL0 - NCOL, 0)); NCOL0 = 0 leaves program 0 the y path only\n        col0 = gl.maximum(pid_n * NCOL + (NCOL0 - NCOL), 0)\n        ncols = NCOL - (pid_n == 0).to(gl.int32) * (NCOL - NCOL0)\n        wl = gl.arange(0, MIX_PAD, gl.SliceLayout(0, b1))[None, :][:, None, :]\n        wn = col0 + wl\n        w_msk = (wl < ncols) & (wn < MIX)\n    w_off = wn * w_stride_n + wc * H + wh\n    if not W_LATE:\n        w = _gl_ld(w_ptr, w_off, w_msk, BUF)\n    xa, r0, r1, r2, r3, pk, q0, q1, q2, q3, pp = _gl4_act_loads(\n        x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, m3, c3, h3, M, H, x_stride_m, res_stride_m, HC, BUF)\n    if W_LATE:\n        # hc_fn issued after x / residual / coefficients behind a scheduling fence (see _HC_BOUNDARY_GL_W_LATE)\n        _gl_sched_fence()\n        w = _gl_ld(w_ptr, w_off, w_msk, BUF)\n    # + 0.0 maps -0.0 to +0.0 as the Triton kernel's one-hot extraction does\n    pk, q0, q1, q2, q3, pp = pk + 0.0, q0 + 0.0, q1 + 0.0, q2 + 0.0, q3 + 0.0, pp + 0.0\n    xa = xa.to(gl.float32)\n    r0 = r0.to(gl.float32)\n    r1 = r1.to(gl.float32)\n    r2 = r2.to(gl.float32)\n    r3 = r3.to(gl.float32)\n    v = xa * pk\n    v = v + r0 * q0\n    v = v + r1 * q1\n    v = v + r2 * q2\n    v = v + r3 * q3\n    vb = v.to(gl.bfloat16)\n    # NCOL0 == 0 (with NCOL > 0): program 0 runs the y path only, the others the mixing dot only\n    Y_ONLY0: gl.constexpr = NCOL > 0 and NCOL0 == 0\n    if not Y_ONLY0:\n        w_hi = w.to(gl.bfloat16, fp_downcast_rounding=\"rtz\")\n        w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)\n        acc = gl.amd.cdna4.mfma(vb, w_hi, gl.zeros([HC, BLOCK_M, MIX_PAD], gl.float32, mma))\n        acc = gl.amd.cdna4.mfma(vb, w_lo, acc)\n    xs_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [2, 1, 0])\n    mx_l: gl.constexpr = gl.BlockedLayout([HC, 1, MIX_PAD // 16], [1, 16, 4], [1, 1, 4], [2, 1, 0])\n    yx_l: gl.constexpr = gl.BlockedLayout([HC, 1, 4], [1, 16, 4], [1, 1, 4], [2, 1, 0])\n    # the y path first: its stores, LDS fold and part_sq / ysq sums run while the MFMA chain is in flight\n    if pid_n == 0:\n        gl.store(res_out_ptr + m64 * (HC * H) + c3 * H + h3, vb, mask=mm3)\n        xt = vb.to(gl.float32)\n        # copy-axis folds through one LDS exchange each: the copy axis lands in a lane's registers\n        t_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, BLOCK_K], xs_l, xt * pp)\n        sq = gl.sum(gl.sum(xt * xt, axis=2), axis=0)\n        sm = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, sq.type.layout)\n        gl.store(part_sq_ptr + pid_t * M + sm, sq, mask=sm < M)\n        y = gl.sum(t_s.load(yx_l), axis=0)\n        yb = y.to(gl.bfloat16)\n        ym = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, y.type.layout))\n        yh = pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, y.type.layout))\n        gl.store(y_ptr + ym.to(gl.int64)[:, None] * H + yh[None, :], yb, mask=(ym < M)[:, None])\n        yf = yb.to(gl.float32)\n        ys = gl.sum(yf * yf, axis=1)\n        gl.store(ysq_ptr + pid_t * M + ym, ys, mask=ym < M)\n    if Y_ONLY0:\n        if pid_n > 0:\n            _hc_gl_mix_tail(vb, w, part_mix_ptr, pid_t, pid_m, M, col0, ncols, mma, xs_l, mx_l,\n                            MIX=MIX, MIX_PAD=MIX_PAD, BLOCK_M=BLOCK_M)\n    else:\n        acc_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, MIX_PAD], xs_l, acc)\n        # the copy fold of part_mix as an explicit (c0 + c1) + (c2 + c3) tree: the order gl.sum takes over 4 in-thread\n        # copies at MIX_PAD 32, kept explicit so the bits do not depend on MIX_PAD (the N split)\n        fa = gl.reshape(gl.permute(acc_s.load(mx_l), [1, 2, 0]), [BLOCK_M, MIX_PAD, 2, 2])\n        fe, fo = gl.split(fa)\n        f0, f2 = gl.split(fe)\n        f1, f3 = gl.split(fo)\n        mixv = (f0 + f1) + (f2 + f3)\n        om = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, mixv.type.layout))\n        if NCOL == 0:\n            on = pid_n * MIX_PAD + gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))\n            gl.store(part_mix_ptr + (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,\n                     mask=(om < M)[:, None] & (on < MIX)[None, :])\n        else:\n            ol = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))\n            on = col0 + ol\n            gl.store(part_mix_ptr + (pid_t * M + om[:, None]) * MIX + on[None, :], mixv,\n                     mask=(om < M)[:, None] & ((ol < ncols) & (on < MIX))[None, :])\n\n\n@gluon.jit\ndef _gl_rows_coefs(k: gl.constexpr, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC: gl.constexpr):\n    \"\"\"Row coefficients of copy k (block-local rows rl, clamped in range: no mask). + 0.0 maps -0.0 to +0.0 as the\n    Triton kernel's one-hot extraction does.\"\"\"\n    pk = gl.amd.cdna4.buffer_load(post_in_ptr, rl * HC + k) + 0.0\n    q0 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (0 * HC + k)) + 0.0\n    q1 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (1 * HC + k)) + 0.0\n    q2 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (2 * HC + k)) + 0.0\n    q3 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (3 * HC + k)) + 0.0\n    pp = gl.amd.cdna4.buffer_load(pre_prev_ptr, rl * HC + k).to(gl.float32) + 0.0\n    return pk, q0, q1, q2, q3, pp\n\n\n@gluon.jit\ndef _gl_rows_copy(k: gl.constexpr, xa, r0, r1, r2, r3, w, pk, q0, q1, q2, q3, pp, y, acc, ro_off, m2,\n                  res_out_ptr, H):\n    \"\"\"Copy k of one row block: stores res_out[k] (from the A-operand layout), adds its pre_prev[k] term to y and\n    its split-bf16 mixing dot (hi rtz, then lo) to acc (the caller passes zeros: one accumulator per copy, as one\n    chain over the copies serialized the MFMAs); returns y, its row sum of squares and acc.\"\"\"\n    v = xa.to(gl.float32) * pk[:, None]\n    v = v + r0.to(gl.float32) * q0[:, None]\n    v = v + r1.to(gl.float32) * q1[:, None]\n    v = v + r2.to(gl.float32) * q2[:, None]\n    v = v + r3.to(gl.float32) * q3[:, None]\n    vb = v.to(gl.bfloat16)\n    gl.amd.cdna4.buffer_store(vb, res_out_ptr, ro_off + k * H, mask=m2)\n    xt = vb.to(gl.float32)\n    y = y + xt * pp[:, None]\n    sq = gl.sum(xt * xt, axis=1)\n    w_hi = w.to(gl.bfloat16, fp_downcast_rounding=\"rtz\")\n    w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)\n    acc = gl.amd.cdna4.mfma(vb, w_hi, acc)\n    acc = gl.amd.cdna4.mfma(vb, w_lo, acc)\n    return y, sq, acc\n\n\n@gluon.jit\ndef _hc_boundary_partial_kernel_gl_rows(\n    x_ptr,\n    res_ptr,\n    post_in_ptr,\n    comb_in_ptr,\n    pre_prev_ptr,\n    w_ptr,\n    res_out_ptr,\n    y_ptr,\n    part_mix_ptr,\n    part_sq_ptr,\n    ysq_ptr,\n    M,\n    H,\n    x_stride_m,\n    res_stride_m,\n    w_stride_n,\n    HC: gl.constexpr,\n    MIX: gl.constexpr,\n    MIX_PAD: gl.constexpr,\n    BLOCK_K: gl.constexpr,\n    NW: gl.constexpr,\n    WN: gl.constexpr,\n    PF: gl.constexpr,\n):\n    \"\"\"Gluon, HAS_POST + HAS_COMBINE + ysq, grid (H // BLOCK_K, cdiv(M, 16 * NW)), NW x WN waves: each wave owns 16\n    rows (and MIX_PAD / WN mixing columns) and runs all four copies, so x / residual are loaded once per wave and every\n    copy fold stays in registers, no LDS. The [16 * NW, BLOCK_K] tiles live in the A-operand layout of a bf16\n    [16, 16, 32] MFMA and the fp32 hc_fn tile is loaded straight into the B-operand layout and split there into bf16 hi\n    (rtz) + lo terms. Copy folds, all fixed: part_mix and part_sq (c0 + c1) + (c2 + c3), y\n    sequential from copy 0 (residual_out and y match the Triton kernel bitwise).\n    PF = 2 DMAs the four hc_fn tiles to LDS after the register loads (one VMEM phase, no VGPRs held for them: register\n    loads of hc_fn were sunk by LLVM to their uses, one exposed round trip per tile); PF = 4 loads the four hc_fn tiles\n    up front, PF = 1 issues copy k + 1's load before copy k's work (both compile to the sunk order).\"\"\"\n    gl.static_assert(HC == 4)\n    BLOCK_M: gl.constexpr = 16 * NW\n    mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,\n                                             warps_per_cta=[NW, WN])\n    a_l: gl.constexpr = gl.DotOperandLayout(0, mma, 8)\n    b_l: gl.constexpr = gl.DotOperandLayout(1, mma, 8)\n    pid_t = gl.program_id(0)\n    pid_m = gl.program_id(1)\n    # every access is a buffer op: the CTA's origin rides the scalar base, lanes take 32-bit block-local offsets\n    row0 = pid_m * BLOCK_M\n    r0_64 = row0.to(gl.int64)\n    col0 = pid_t * BLOCK_K\n    x_ptr += r0_64 * x_stride_m + col0\n    res_ptr += r0_64 * res_stride_m + col0\n    res_out_ptr += r0_64 * (HC * H) + col0\n    y_ptr += r0_64 * H + col0\n    post_in_ptr += r0_64 * HC\n    comb_in_ptr += r0_64 * (HC * HC)\n    pre_prev_ptr += r0_64 * HC\n    w_ptr += col0\n    sl = pid_t * M + row0\n    part_mix_ptr += sl.to(gl.int64) * MIX\n    part_sq_ptr += sl\n    ysq_ptr += sl\n    lr = gl.arange(0, BLOCK_M, gl.SliceLayout(1, a_l))\n    m2 = (row0 + lr < M)[:, None]\n    # loads read row min(row, M - 1): no load masks (stores stay masked)\n    rl = gl.minimum(lr, M - 1 - row0)\n    hk = gl.arange(0, BLOCK_K, gl.SliceLayout(0, a_l))\n    wk = gl.arange(0, BLOCK_K, gl.SliceLayout(1, b_l))\n    wn = gl.arange(0, MIX_PAD, gl.SliceLayout(0, b_l))\n    w_off = wn[None, :] * w_stride_n + wk[:, None]\n    wmask = (wn < MIX)[None, :] & (wk >= 0)[:, None]\n    if PF == 2:\n        xa = gl.amd.cdna4.buffer_load(x_ptr, rl[:, None] * x_stride_m + hk[None, :])\n        r_off = rl[:, None] * res_stride_m + hk[None, :]\n        r0 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 0 * H)\n        r1 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 1 * H)\n        r2 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 2 * H)\n        r3 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 3 * H)\n        p0, q00, q01, q02, q03, pp0 = _gl_rows_coefs(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p1, q10, q11, q12, q13, pp1 = _gl_rows_coefs(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p2, q20, q21, q22, q23, pp2 = _gl_rows_coefs(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p3, q30, q31, q32, q33, pp3 = _gl_rows_coefs(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        # the four hc_fn tiles DMA'd straight to LDS ([copy * MIX_PAD + n, k], 16 B per lane), no VGPRs held;\n        # rows n >= MIX read row MIX - 1 (no mask): they reach only acc columns the store drops\n        cp_l: gl.constexpr = gl.BlockedLayout([1, 4], [4, 16], [NW * WN, 1], [1, 0])\n        cr = gl.arange(0, HC * MIX_PAD, gl.SliceLayout(1, cp_l))\n        ck = gl.arange(0, BLOCK_K, gl.SliceLayout(0, cp_l))\n        cn = gl.minimum(cr % MIX_PAD, MIX - 1)\n        c_off = (cn * w_stride_n + (cr // MIX_PAD) * H)[:, None] + ck[None, :]\n        w_s = gl.allocate_shared_memory(gl.float32, [HC * MIX_PAD, BLOCK_K],\n                                        gl.SwizzledSharedLayout(1, 1, 1, [1, 0]))\n        gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s, w_ptr, c_off)\n        gl.amd.cdna4.async_copy.commit_group()\n        gl.amd.cdna4.async_copy.wait_group(0)\n        w0 = w_s.slice(0 * MIX_PAD, MIX_PAD).permute((1, 0)).load(b_l)\n        w1 = w_s.slice(1 * MIX_PAD, MIX_PAD).permute((1, 0)).load(b_l)\n        w2 = w_s.slice(2 * MIX_PAD, MIX_PAD).permute((1, 0)).load(b_l)\n        w3 = w_s.slice(3 * MIX_PAD, MIX_PAD).permute((1, 0)).load(b_l)\n    else:\n        w0 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 0 * H, mask=wmask, other=0.0)\n        w1 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 1 * H, mask=wmask, other=0.0)\n        if PF == 4:\n            w2 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 2 * H, mask=wmask, other=0.0)\n            w3 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 3 * H, mask=wmask, other=0.0)\n        xa = gl.amd.cdna4.buffer_load(x_ptr, rl[:, None] * x_stride_m + hk[None, :])\n        r_off = rl[:, None] * res_stride_m + hk[None, :]\n        r0 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 0 * H)\n        r1 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 1 * H)\n        r2 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 2 * H)\n        r3 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 3 * H)\n        p0, q00, q01, q02, q03, pp0 = _gl_rows_coefs(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p1, q10, q11, q12, q13, pp1 = _gl_rows_coefs(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p2, q20, q21, q22, q23, pp2 = _gl_rows_coefs(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p3, q30, q31, q32, q33, pp3 = _gl_rows_coefs(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n    ro_off = lr[:, None] * (HC * H) + hk[None, :]\n    y = gl.zeros([BLOCK_M, BLOCK_K], gl.float32, a_l)\n    zacc = gl.zeros([BLOCK_M, MIX_PAD], gl.float32, mma)\n    y, s0, a0 = _gl_rows_copy(0, xa, r0, r1, r2, r3, w0, p0, q00, q01, q02, q03, pp0, y, zacc,\n                                 ro_off, m2, res_out_ptr, H)\n    if PF == 1:\n        w2 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 2 * H, mask=wmask, other=0.0)\n    y, s1, a1 = _gl_rows_copy(1, xa, r0, r1, r2, r3, w1, p1, q10, q11, q12, q13, pp1, y, zacc,\n                                 ro_off, m2, res_out_ptr, H)\n    if PF == 1:\n        w3 = gl.amd.cdna4.buffer_load(w_ptr, w_off + 3 * H, mask=wmask, other=0.0)\n    y, s2, a2 = _gl_rows_copy(2, xa, r0, r1, r2, r3, w2, p2, q20, q21, q22, q23, pp2, y, zacc,\n                                 ro_off, m2, res_out_ptr, H)\n    y, s3, a3 = _gl_rows_copy(3, xa, r0, r1, r2, r3, w3, p3, q30, q31, q32, q33, pp3, y, zacc,\n                                 ro_off, m2, res_out_ptr, H)\n    yb = y.to(gl.bfloat16)\n    gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2)\n    yf = yb.to(gl.float32)\n    rm = row0 + lr < M\n    gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, lr, mask=rm)\n    gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)\n    om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))\n    on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))\n    acc = (a0 + a1) + (a2 + a3)\n    gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :],\n                              mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])\n\n\n@gluon.jit\ndef _gl_persist_coefs(k: gl.constexpr, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC: gl.constexpr):\n    \"\"\"Copy of _gl_rows_coefs (same arithmetic).\"\"\"\n    pk = gl.amd.cdna4.buffer_load(post_in_ptr, rl * HC + k) + 0.0\n    q0 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (0 * HC + k)) + 0.0\n    q1 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (1 * HC + k)) + 0.0\n    q2 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (2 * HC + k)) + 0.0\n    q3 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (3 * HC + k)) + 0.0\n    pp = gl.amd.cdna4.buffer_load(pre_prev_ptr, rl * HC + k).to(gl.float32) + 0.0\n    return pk, q0, q1, q2, q3, pp\n\n\n@gluon.jit\ndef _gl_persist_copy(k: gl.constexpr, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, pk, q0, q1, q2, q3, pp, y, acc, ro_off,\n                     m2, res_out_ptr, H, b_l: gl.constexpr, MIX_PAD: gl.constexpr, SHARED_SPLIT: gl.constexpr,\n                     RO_CACHE: gl.constexpr = \"\"):\n    \"\"\"Copy of _gl_rows_copy with the fp32 hc_fn tile of copy k read from LDS (rows k * MIX_PAD.., [N, K]).\"\"\"\n    v = xa.to(gl.float32) * pk[:, None]\n    v = v + r0.to(gl.float32) * q0[:, None]\n    v = v + r1.to(gl.float32) * q1[:, None]\n    v = v + r2.to(gl.float32) * q2[:, None]\n    v = v + r3.to(gl.float32) * q3[:, None]\n    vb = v.to(gl.bfloat16)\n    if RO_CACHE == \"\":\n        gl.amd.cdna4.buffer_store(vb, res_out_ptr, ro_off + k * H, mask=m2)\n    else:\n        gl.amd.cdna4.buffer_store(vb, res_out_ptr, ro_off + k * H, mask=m2, cache=RO_CACHE)\n    xt = vb.to(gl.float32)\n    y = y + xt * pp[:, None]\n    sq = gl.sum(xt * xt, axis=1)\n    if SHARED_SPLIT:\n        w_hi = hi_s.slice(k * MIX_PAD, MIX_PAD, dim=0).permute((1, 0)).load(b_l)\n        w_lo = lo_s.slice(k * MIX_PAD, MIX_PAD, dim=0).permute((1, 0)).load(b_l)\n    else:\n        w = w_s.slice(k * MIX_PAD, MIX_PAD, dim=0).permute((1, 0)).load(b_l)\n        w_hi = w.to(gl.bfloat16, fp_downcast_rounding=\"rtz\")\n        w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)\n    acc = gl.amd.cdna4.mfma(vb, w_hi, acc)\n    acc = gl.amd.cdna4.mfma(vb, w_lo, acc)\n    return y, sq, acc\n\n\n@gluon.jit\ndef _gl_pin_bf16(t):\n    \"\"\"An impure empty asm with a tied operand: memory-ordered after the preceding DMA issue, so the arithmetic on\n    its result cannot be scheduled above that DMA (LLVM otherwise sinks the DMA below the A-path).\"\"\"\n    return gl.inline_asm_elementwise(\"\", \"=v,0\", [t], dtype=gl.bfloat16, is_pure=False, pack=2)\n\n\n@gluon.jit\ndef _gl_sched_fence():\n    \"\"\"An impure empty scalar asm: no memory access is scheduled across it.\"\"\"\n    gl.inline_asm_elementwise(\"s_mov_b32 $0, 0\", \"=s\", [], dtype=gl.int32, is_pure=False, pack=1)\n\n\n@gluon.jit\ndef _gl_pin_f32(t):\n    return gl.inline_asm_elementwise(\"\", \"=v,0\", [t], dtype=gl.float32, is_pure=False, pack=1)\n\n\n@gluon.jit\ndef _gl_persist_coefs_raw(k: gl.constexpr, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC: gl.constexpr):\n    \"\"\"_gl_persist_coefs's loads without the + 0.0 (_gl_persist_coefs_pin applies it after the pin).\"\"\"\n    pk = gl.amd.cdna4.buffer_load(post_in_ptr, rl * HC + k)\n    q0 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (0 * HC + k))\n    q1 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (1 * HC + k))\n    q2 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (2 * HC + k))\n    q3 = gl.amd.cdna4.buffer_load(comb_in_ptr, rl * (HC * HC) + (3 * HC + k))\n    pp = gl.amd.cdna4.buffer_load(pre_prev_ptr, rl * HC + k).to(gl.float32)\n    return pk, q0, q1, q2, q3, pp\n\n\n@gluon.jit\ndef _gl_persist_coefs_pin(pk, q0, q1, q2, q3, pp):\n    \"\"\"Pin each raw coefficient, then the same + 0.0 as _gl_persist_coefs (same values).\"\"\"\n    return (_gl_pin_f32(pk) + 0.0, _gl_pin_f32(q0) + 0.0, _gl_pin_f32(q1) + 0.0, _gl_pin_f32(q2) + 0.0,\n            _gl_pin_f32(q3) + 0.0, _gl_pin_f32(pp) + 0.0)\n\n\n@gluon.jit\ndef _gl_persist_apart(k: gl.constexpr, xa, r0, r1, r2, r3, pk, q0, q1, q2, q3, pp, y, ro_off, m2, res_out_ptr, H,\n                      RO_CACHE: gl.constexpr = \"\"):\n    \"\"\"The register half of _gl_persist_copy (same arithmetic): residual_out of copy k, its y term and sum of\n    squares; returns the bf16 copy for the MFMA half. RO_CACHE: the residual_out store's cache string (\"\" = none).\"\"\"\n    v = xa.to(gl.float32) * pk[:, None]\n    v = v + r0.to(gl.float32) * q0[:, None]\n    v = v + r1.to(gl.float32) * q1[:, None]\n    v = v + r2.to(gl.float32) * q2[:, None]\n    v = v + r3.to(gl.float32) * q3[:, None]\n    vb = v.to(gl.bfloat16)\n    if RO_CACHE == \"\":\n        gl.amd.cdna4.buffer_store(vb, res_out_ptr, ro_off + k * H, mask=m2)\n    else:\n        gl.amd.cdna4.buffer_store(vb, res_out_ptr, ro_off + k * H, mask=m2, cache=RO_CACHE)\n    xt = vb.to(gl.float32)\n    y = y + xt * pp[:, None]\n    sq = gl.sum(xt * xt, axis=1)\n    return vb, y, sq\n\n\n@gluon.jit\ndef _gl_persist_mpart(k: gl.constexpr, vb, w_s, hi_s, lo_s, acc, b_l: gl.constexpr, MIX_PAD: gl.constexpr,\n                      SHARED_SPLIT: gl.constexpr):\n    \"\"\"The MFMA half of _gl_persist_copy (same split, same two-MFMA chain).\"\"\"\n    if SHARED_SPLIT:\n        w_hi = hi_s.slice(k * MIX_PAD, MIX_PAD, dim=0).permute((1, 0)).load(b_l)\n        w_lo = lo_s.slice(k * MIX_PAD, MIX_PAD, dim=0).permute((1, 0)).load(b_l)\n    else:\n        w = w_s.slice(k * MIX_PAD, MIX_PAD, dim=0).permute((1, 0)).load(b_l)\n        w_hi = w.to(gl.bfloat16, fp_downcast_rounding=\"rtz\")\n        w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)\n    acc = gl.amd.cdna4.mfma(vb, w_hi, acc)\n    acc = gl.amd.cdna4.mfma(vb, w_lo, acc)\n    return acc\n\n\n@gluon.jit\ndef _hc_boundary_partial_kernel_gl_persist(\n    x_ptr,\n    res_ptr,\n    post_in_ptr,\n    comb_in_ptr,\n    pre_prev_ptr,\n    w_ptr,\n    res_out_ptr,\n    y_ptr,\n    part_mix_ptr,\n    part_sq_ptr,\n    ysq_ptr,\n    M,\n    H,\n    x_stride_m,\n    res_stride_m,\n    w_stride_n,\n    HC: gl.constexpr,\n    MIX: gl.constexpr,\n    MIX_PAD: gl.constexpr,\n    BLOCK_K: gl.constexpr,\n    NW: gl.constexpr,\n    WN: gl.constexpr,\n    SHARED_SPLIT: gl.constexpr,\n    ORDER: gl.constexpr = 0,\n    RO_CACHE: gl.constexpr = \"\",\n    Y_CACHE: gl.constexpr = \"\",\n    YSQ_CACHE: gl.constexpr = \"\",\n    PM_LINE: gl.constexpr = 0,\n    ROWS: gl.constexpr = 0,\n):\n    \"\"\"The rows kernel (_hc_boundary_partial_kernel_gl_rows, same arithmetic and folds, bitwise the same outputs)\n    with one load phase per CTA: the CTA's four fp32 hc_fn tiles go straight to LDS by DMA ([HC * MIX_PAD, BLOCK_K],\n    N-major, 16-byte chunks XOR-swizzled by row so the B-operand reads are conflict free; rows past MIX read 0), then\n    x / residual / coefficients are issued, then one wait. Each wave reads its B columns from LDS per copy.\n    ROWS (0 = BLOCK_M): the CTA's row stride; tile rows from ROWS on re-read row ROWS - 1 and store nothing.\"\"\"\n    gl.static_assert(HC == 4)\n    BLOCK_M: gl.constexpr = 16 * NW\n    RB: gl.constexpr = ROWS if ROWS else BLOCK_M\n    gl.static_assert(RB <= BLOCK_M)\n    NWT: gl.constexpr = NW * WN\n    mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,\n                                             warps_per_cta=[NW, WN])\n    a_l: gl.constexpr = gl.DotOperandLayout(0, mma, 8)\n    b_l: gl.constexpr = gl.DotOperandLayout(1, mma, 8)\n    cp_l: gl.constexpr = gl.BlockedLayout([1, 4], [4, 16], [NWT, 1], [1, 0])\n    sw_l: gl.constexpr = gl.SwizzledSharedLayout(4, 1, 16, [1, 0])\n    lin_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [1, 0])\n    pid_t = gl.program_id(0)\n    pid_m = gl.program_id(1)\n    row0 = pid_m * RB\n    r0_64 = row0.to(gl.int64)\n    col0 = pid_t * BLOCK_K\n    x_ptr += r0_64 * x_stride_m + col0\n    res_ptr += r0_64 * res_stride_m + col0\n    res_out_ptr += r0_64 * (HC * H) + col0\n    y_ptr += r0_64 * H + col0\n    post_in_ptr += r0_64 * HC\n    comb_in_ptr += r0_64 * (HC * HC)\n    pre_prev_ptr += r0_64 * HC\n    w_ptr += col0\n    sl = pid_t * M + row0\n    if PM_LINE == 1:\n        # row-major [M, slices, MIX_PAD] lines: part_mix in columns 0..MIX-1, part_sq in column MIX of the same line\n        part_mix_ptr += (r0_64 * gl.num_programs(0) + pid_t) * MIX_PAD\n        part_sq_ptr = part_mix_ptr + MIX\n        lstride = gl.num_programs(0) * MIX_PAD\n    elif PM_LINE == 2:\n        # slice-major [slices, M, MIX_PAD] lines\n        part_mix_ptr += sl.to(gl.int64) * MIX_PAD\n        part_sq_ptr = part_mix_ptr + MIX\n        lstride = MIX_PAD\n    else:\n        part_mix_ptr += sl.to(gl.int64) * MIX\n        part_sq_ptr += sl\n    # ysq row-block tiled [cdiv(M, 16), slices, 16]: row g at (g // 16) * slices * 16 + g % 16 (with RB % 16 == 0\n    # the base folds row0 and the CTA indexes by local row)\n    if RB % 16 == 0:\n        ysq_ptr += row0 * gl.num_programs(0) + pid_t * 16\n    else:\n        ysq_ptr += pid_t * 16\n    ysq_s16 = gl.num_programs(0) * 16\n    # hc_fn: LDS row r = k * MIX_PAD + n, 16-byte chunk c holds global chunk c ^ (r % 16)\n    w_s = gl.allocate_shared_memory(gl.float32, [HC * MIX_PAD, BLOCK_K], sw_l)\n    cr = gl.arange(0, HC * MIX_PAD, gl.SliceLayout(1, cp_l))\n    cc = gl.arange(0, BLOCK_K, gl.SliceLayout(0, cp_l))\n    cn = cr % MIX_PAD\n    ck = cr // MIX_PAD\n    gcol = ((cc[None, :] // 4) ^ (cr[:, None] % 16)) * 4 + (cc[None, :] % 4)\n    w_off = (cn * w_stride_n + ck * H)[:, None] + gcol\n    w_off = gl.max_contiguous(gl.multiple_of(w_off, [1, 4]), [1, 4])\n    wmask = (cn < MIX)[:, None] & (cc >= 0)[None, :]\n    if ORDER == 0:\n        gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l),\n                                                      w_ptr, w_off, mask=wmask)\n        gl.amd.cdna4.async_copy.commit_group()\n    lr = gl.arange(0, BLOCK_M, gl.SliceLayout(1, a_l))\n    if ROWS:\n        m2 = ((row0 + lr < M) & (lr < RB))[:, None]\n        rl = gl.minimum(lr, gl.minimum(RB - 1, M - 1 - row0))\n    else:\n        m2 = (row0 + lr < M)[:, None]\n        rl = gl.minimum(lr, M - 1 - row0)\n    hk = gl.arange(0, BLOCK_K, gl.SliceLayout(0, a_l))\n    xa = gl.amd.cdna4.buffer_load(x_ptr, rl[:, None] * x_stride_m + hk[None, :])\n    r_off = rl[:, None] * res_stride_m + hk[None, :]\n    r0 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 0 * H)\n    r1 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 1 * H)\n    r2 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 2 * H)\n    r3 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 3 * H)\n    ro_off = lr[:, None] * (HC * H) + hk[None, :]\n    if ORDER == 0:\n        p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n    else:\n        p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs_raw(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs_raw(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs_raw(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs_raw(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n    if ORDER == 1:\n        # hc_fn DMA after the register loads: they retire first (in-order vmcnt), so the hc_post / y / sq VALU of\n        # all four copies runs while the DMA is still in flight; the pins keep LLVM from sinking the DMA below it\n        _gl_sched_fence()\n        gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l),\n                                                      w_ptr, w_off, mask=wmask)\n        gl.amd.cdna4.async_copy.commit_group()\n        xa = _gl_pin_bf16(xa)\n        r0 = _gl_pin_bf16(r0)\n        r1 = _gl_pin_bf16(r1)\n        r2 = _gl_pin_bf16(r2)\n        r3 = _gl_pin_bf16(r3)\n        p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs_pin(p0, q00, q01, q02, q03, pp0)\n        p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs_pin(p1, q10, q11, q12, q13, pp1)\n        p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs_pin(p2, q20, q21, q22, q23, pp2)\n        p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs_pin(p3, q30, q31, q32, q33, pp3)\n        y = gl.zeros([BLOCK_M, BLOCK_K], gl.float32, a_l)\n        vb0, y, s0 = _gl_persist_apart(0, xa, r0, r1, r2, r3, p0, q00, q01, q02, q03, pp0, y, ro_off, m2,\n                                       res_out_ptr, H, RO_CACHE)\n        vb1, y, s1 = _gl_persist_apart(1, xa, r0, r1, r2, r3, p1, q10, q11, q12, q13, pp1, y, ro_off, m2,\n                                       res_out_ptr, H, RO_CACHE)\n        vb2, y, s2 = _gl_persist_apart(2, xa, r0, r1, r2, r3, p2, q20, q21, q22, q23, pp2, y, ro_off, m2,\n                                       res_out_ptr, H, RO_CACHE)\n        vb3, y, s3 = _gl_persist_apart(3, xa, r0, r1, r2, r3, p3, q30, q31, q32, q33, pp3, y, ro_off, m2,\n                                       res_out_ptr, H, RO_CACHE)\n    gl.amd.cdna4.async_copy.wait_group(0)\n    if SHARED_SPLIT:\n        # the hi (rtz) / lo split once per CTA (not once per wave), into two bf16 [N, K] LDS tiles\n        wf = w_s.load(cp_l)\n        whi = wf.to(gl.bfloat16, fp_downcast_rounding=\"rtz\")\n        wlo = (wf - whi.to(gl.float32)).to(gl.bfloat16)\n        hs_l: gl.constexpr = gl.SwizzledSharedLayout(8, 1, 8, [1, 0])\n        hi_s = gl.allocate_shared_memory(gl.bfloat16, [HC * MIX_PAD, BLOCK_K], hs_l, whi)\n        lo_s = gl.allocate_shared_memory(gl.bfloat16, [HC * MIX_PAD, BLOCK_K], hs_l, wlo)\n    else:\n        hi_s = w_s\n        lo_s = w_s\n    zacc = gl.zeros([BLOCK_M, MIX_PAD], gl.float32, mma)\n    if ORDER == 1:\n        a0 = _gl_persist_mpart(0, vb0, w_s, hi_s, lo_s, zacc, b_l, MIX_PAD, SHARED_SPLIT)\n        a1 = _gl_persist_mpart(1, vb1, w_s, hi_s, lo_s, zacc, b_l, MIX_PAD, SHARED_SPLIT)\n        a2 = _gl_persist_mpart(2, vb2, w_s, hi_s, lo_s, zacc, b_l, MIX_PAD, SHARED_SPLIT)\n        a3 = _gl_persist_mpart(3, vb3, w_s, hi_s, lo_s, zacc, b_l, MIX_PAD, SHARED_SPLIT)\n    else:\n        y = gl.zeros([BLOCK_M, BLOCK_K], gl.float32, a_l)\n        y, s0, a0 = _gl_persist_copy(0, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p0, q00, q01, q02, q03, pp0, y, zacc,\n                                     ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT,\n                                     RO_CACHE)\n        y, s1, a1 = _gl_persist_copy(1, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p1, q10, q11, q12, q13, pp1, y, zacc,\n                                     ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT,\n                                     RO_CACHE)\n        y, s2, a2 = _gl_persist_copy(2, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p2, q20, q21, q22, q23, pp2, y, zacc,\n                                     ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT,\n                                     RO_CACHE)\n        y, s3, a3 = _gl_persist_copy(3, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p3, q30, q31, q32, q33, pp3, y, zacc,\n                                     ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT,\n                                     RO_CACHE)\n    yb = y.to(gl.bfloat16)\n    if Y_CACHE == \"\":\n        gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2)\n    else:\n        gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2, cache=Y_CACHE)\n    yf = yb.to(gl.float32)\n    rm = row0 + lr < M\n    if ROWS:\n        rm = rm & (lr < RB)\n    if RB % 16 == 0:\n        yq_off = (lr // 16) * ysq_s16 + lr % 16\n    else:\n        yg = row0 + lr\n        yq_off = (yg // 16) * ysq_s16 + yg % 16\n    if YSQ_CACHE == \"\":\n        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, yq_off, mask=rm)\n    else:\n        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, yq_off, mask=rm, cache=YSQ_CACHE)\n    om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))\n    on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))\n    om_ok = row0 + om < M\n    if ROWS:\n        om_ok = om_ok & (om < RB)\n    acc = (a0 + a1) + (a2 + a3)\n    if PM_LINE:\n        gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr * lstride, mask=rm)\n        gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * lstride + on[None, :],\n                                  mask=om_ok[:, None] & (on < MIX)[None, :])\n    else:\n        gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)\n        gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :],\n                                  mask=om_ok[:, None] & (on < MIX)[None, :])\n\n\n@gluon.jit\ndef _gl_ksplit_apart(k: gl.constexpr, xa, r0, r1, r2, r3, pk, q0, q1, q2, q3, pp, y, ro_off, m3, res_out_ptr, H,\n                     RO_CACHE: gl.constexpr = \"\"):\n    \"\"\"_gl_persist_apart on the [2, BLOCK_M, BLOCK_K // 2] K-split tile (same per-element arithmetic).\"\"\"\n    v = xa.to(gl.float32) * pk[None, :, None]\n    v = v + r0.to(gl.float32) * q0[None, :, None]\n    v = v + r1.to(gl.float32) * q1[None, :, None]\n    v = v + r2.to(gl.float32) * q2[None, :, None]\n    v = v + r3.to(gl.float32) * q3[None, :, None]\n    vb = v.to(gl.bfloat16)\n    if RO_CACHE == \"\":\n        gl.amd.cdna4.buffer_store(vb, res_out_ptr, ro_off + k * H, mask=m3)\n    else:\n        gl.amd.cdna4.buffer_store(vb, res_out_ptr, ro_off + k * H, mask=m3, cache=RO_CACHE)\n    xt = vb.to(gl.float32)\n    y = y + xt * pp[None, :, None]\n    sq = gl.sum(xt * xt, axis=2)\n    return vb, y, sq\n\n\n@gluon.jit\ndef _gl_ksplit_mpart(k: gl.constexpr, vb, w_s, acc, b_l: gl.constexpr, MIX_PAD: gl.constexpr):\n    w = w_s.slice(k * MIX_PAD, MIX_PAD, dim=1).permute((0, 2, 1)).load(b_l)\n    w_hi = w.to(gl.bfloat16, fp_downcast_rounding=\"rtz\")\n    w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)\n    acc = gl.amd.cdna4.mfma(vb, w_hi, acc)\n    acc = gl.amd.cdna4.mfma(vb, w_lo, acc)\n    return acc\n\n\n@gluon.jit\ndef _hc_boundary_partial_kernel_gl_ksplit(\n    x_ptr,\n    res_ptr,\n    post_in_ptr,\n    comb_in_ptr,\n    pre_prev_ptr,\n    w_ptr,\n    res_out_ptr,\n    y_ptr,\n    part_mix_ptr,\n    part_sq_ptr,\n    ysq_ptr,\n    M,\n    H,\n    x_stride_m,\n    res_stride_m,\n    w_stride_n,\n    HC: gl.constexpr,\n    MIX: gl.constexpr,\n    MIX_PAD: gl.constexpr,\n    BLOCK_K: gl.constexpr,\n    NW: gl.constexpr,\n    PACK: gl.constexpr = 0,\n    RO_CACHE: gl.constexpr = \"\",\n    Y_CACHE: gl.constexpr = \"\",\n    YSQ_CACHE: gl.constexpr = \"\",\n    PM_LINE: gl.constexpr = 0,\n    ROWS: gl.constexpr = 0,\n):\n    \"\"\"_hc_boundary_partial_kernel_gl_persist (ORDER 1, per-wave split) with the 64-wide hidden slice split over two\n    wave groups: wave (kh, i) owns rows 16 i.. and hidden columns 32 kh.. of the slice (a rank-3 [2, NW, 1] MFMA, the\n    K half as batch), so no wave repeats another's hc_post / residual_out / y work. residual_out and y keep the\n    per-element arithmetic (bitwise persist); part_mix / part_sq / ysq fold each wave's half, then the two halves\n    (gl.sum over axis 0), a different association than persist.\"\"\"\n    gl.static_assert(HC == 4)\n    BLOCK_M: gl.constexpr = 16 * NW\n    RB: gl.constexpr = ROWS if ROWS else BLOCK_M\n    gl.static_assert(RB <= BLOCK_M)\n    KH: gl.constexpr = BLOCK_K // 2\n    NWT: gl.constexpr = 2 * NW\n    WR: gl.constexpr = HC * MIX_PAD\n    mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,\n                                             warps_per_cta=[2, NW, 1])\n    a_l: gl.constexpr = gl.DotOperandLayout(0, mma, 8)\n    b_l: gl.constexpr = gl.DotOperandLayout(1, mma, 8)\n    cp_l: gl.constexpr = gl.BlockedLayout([1, 4], [8, 8], [NWT, 1], [1, 0])\n    sw_l: gl.constexpr = gl.SwizzledSharedLayout(4, 1, 8, [2, 1, 0])\n    lin_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [1, 0])\n    pid_t = gl.program_id(0)\n    pid_m = gl.program_id(1)\n    row0 = pid_m * RB\n    r0_64 = row0.to(gl.int64)\n    col0 = pid_t * BLOCK_K\n    x_ptr += r0_64 * x_stride_m + col0\n    res_ptr += r0_64 * res_stride_m + col0\n    res_out_ptr += r0_64 * (HC * H) + col0\n    y_ptr += r0_64 * H + col0\n    post_in_ptr += r0_64 * HC\n    comb_in_ptr += r0_64 * (HC * HC)\n    pre_prev_ptr += r0_64 * HC\n    w_ptr += col0\n    sl = pid_t * M + row0\n    if PM_LINE == 1:\n        # row-major [M, slices, MIX_PAD] lines: part_mix in columns 0..MIX-1, part_sq in column MIX\n        part_mix_ptr += (r0_64 * gl.num_programs(0) + pid_t) * MIX_PAD\n        lstride = gl.num_programs(0) * MIX_PAD\n    elif PM_LINE == 2:\n        # slice-major [slices, M, MIX_PAD] lines\n        part_mix_ptr += sl.to(gl.int64) * MIX_PAD\n        lstride = MIX_PAD\n    else:\n        part_mix_ptr += sl.to(gl.int64) * MIX\n    part_sq_ptr += sl\n    # ysq row-block tiled [cdiv(M, 16), slices, 16]: row g at (g // 16) * slices * 16 + g % 16 (with RB % 16 == 0\n    # the base folds row0 and the CTA indexes by local row)\n    if RB % 16 == 0:\n        ysq_ptr += row0 * gl.num_programs(0) + pid_t * 16\n    else:\n        ysq_ptr += pid_t * 16\n    ysq_s16 = gl.num_programs(0) * 16\n    # hc_fn: LDS [2, HC * MIX_PAD, KH]; flat row R = kh * WR + k * MIX_PAD + n, 16-byte chunk c holds global chunk\n    # c ^ (R % 8) of K half kh (the (4, 1, 8) swizzle's phase, R % WR % 8 == R % 8)\n    w_s = gl.allocate_shared_memory(gl.float32, [2, WR, KH], sw_l)\n    cr = gl.arange(0, 2 * WR, gl.SliceLayout(1, cp_l))\n    cc = gl.arange(0, KH, gl.SliceLayout(0, cp_l))\n    ckh = cr // WR\n    cn = cr % MIX_PAD\n    ck = (cr % WR) // MIX_PAD\n    gcol = ((cc[None, :] // 4) ^ (cr[:, None] % 8)) * 4 + (cc[None, :] % 4)\n    w_off = (cn * w_stride_n + ck * H + ckh * KH)[:, None] + gcol\n    w_off = gl.max_contiguous(gl.multiple_of(w_off, [1, 4]), [1, 4])\n    wmask = (cn < MIX)[:, None] & (cc >= 0)[None, :]\n    a2: gl.constexpr = gl.SliceLayout(2, a_l)\n    a1: gl.constexpr = gl.SliceLayout(1, a_l)\n    kh3 = gl.arange(0, 2, gl.SliceLayout(1, a2))[:, None, None]\n    lr = gl.arange(0, BLOCK_M, gl.SliceLayout(0, a2))\n    lr3 = lr[None, :, None]\n    hk3 = gl.arange(0, KH, gl.SliceLayout(0, a1))[None, None, :]\n    if ROWS:\n        m3 = (row0 + lr3 < M) & (lr3 < RB) & (kh3 >= 0) & (hk3 >= 0)\n        rl = gl.minimum(lr, gl.minimum(RB - 1, M - 1 - row0))\n    else:\n        m3 = (row0 + lr3 < M) & (kh3 >= 0) & (hk3 >= 0)\n        rl = gl.minimum(lr, M - 1 - row0)\n    rl3 = rl[None, :, None]\n    col3 = kh3 * KH + hk3\n    xa = gl.amd.cdna4.buffer_load(x_ptr, rl3 * x_stride_m + col3)\n    r_off = rl3 * res_stride_m + col3\n    r0 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 0 * H)\n    r1 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 1 * H)\n    r2 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 2 * H)\n    r3 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 3 * H)\n    ro_off = lr3 * (HC * H) + col3\n    p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs_raw(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n    p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs_raw(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n    p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs_raw(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n    p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs_raw(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n    # hc_fn DMA after the register loads (persist ORDER 1)\n    _gl_sched_fence()\n    gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [2 * WR, KH], lin_l),\n                                                  w_ptr, w_off, mask=wmask)\n    gl.amd.cdna4.async_copy.commit_group()\n    xa = _gl_pin_bf16(xa)\n    r0 = _gl_pin_bf16(r0)\n    r1 = _gl_pin_bf16(r1)\n    r2 = _gl_pin_bf16(r2)\n    r3 = _gl_pin_bf16(r3)\n    p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs_pin(p0, q00, q01, q02, q03, pp0)\n    p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs_pin(p1, q10, q11, q12, q13, pp1)\n    p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs_pin(p2, q20, q21, q22, q23, pp2)\n    p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs_pin(p3, q30, q31, q32, q33, pp3)\n    y = gl.zeros([2, BLOCK_M, KH], gl.float32, a_l)\n    vb0, y, s0 = _gl_ksplit_apart(0, xa, r0, r1, r2, r3, p0, q00, q01, q02, q03, pp0, y, ro_off, m3, res_out_ptr, H,\n                                  RO_CACHE)\n    vb1, y, s1 = _gl_ksplit_apart(1, xa, r0, r1, r2, r3, p1, q10, q11, q12, q13, pp1, y, ro_off, m3, res_out_ptr, H,\n                                  RO_CACHE)\n    vb2, y, s2 = _gl_ksplit_apart(2, xa, r0, r1, r2, r3, p2, q20, q21, q22, q23, pp2, y, ro_off, m3, res_out_ptr, H,\n                                  RO_CACHE)\n    vb3, y, s3 = _gl_ksplit_apart(3, xa, r0, r1, r2, r3, p3, q30, q31, q32, q33, pp3, y, ro_off, m3, res_out_ptr, H,\n                                  RO_CACHE)\n    gl.amd.cdna4.async_copy.wait_group(0)\n    zacc = gl.zeros([2, BLOCK_M, MIX_PAD], gl.float32, mma)\n    a0 = _gl_ksplit_mpart(0, vb0, w_s, zacc, b_l, MIX_PAD)\n    a1_ = _gl_ksplit_mpart(1, vb1, w_s, zacc, b_l, MIX_PAD)\n    a2_ = _gl_ksplit_mpart(2, vb2, w_s, zacc, b_l, MIX_PAD)\n    a3 = _gl_ksplit_mpart(3, vb3, w_s, zacc, b_l, MIX_PAD)\n    yb = y.to(gl.bfloat16)\n    if Y_CACHE == \"\":\n        gl.amd.cdna4.buffer_store(yb, y_ptr, lr3 * H + col3, mask=m3)\n    else:\n        gl.amd.cdna4.buffer_store(yb, y_ptr, lr3 * H + col3, mask=m3, cache=Y_CACHE)\n    yf = yb.to(gl.float32)\n    acc = (a0 + a1_) + (a2_ + a3)\n    if PACK:\n        # each half's sum of squares rides in the accumulator's padding columns MIX / MIX + 1, so one cross-wave\n        # sum (one LDS round trip) folds the two halves of all three outputs\n        e_l: gl.constexpr = gl.SliceLayout(2, mma)\n        hsq = gl.convert_layout((s0 + s1) + (s2 + s3), e_l)\n        hysq = gl.convert_layout(gl.sum(yf * yf, axis=2), e_l)\n        on3 = gl.arange(0, MIX_PAD, gl.SliceLayout(0, gl.SliceLayout(1, mma)))[None, None, :]\n        acc = gl.where(on3 == MIX, hsq[:, :, None], gl.where(on3 == MIX + 1, hysq[:, :, None], acc))\n        if PACK == 2:\n            # the two halves through one LDS buffer, read back 4 columns per lane over all waves\n            r_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [2, 1, 0])\n            r_s = gl.allocate_shared_memory(gl.float32, [2, BLOCK_M, MIX_PAD], r_l, acc)\n            c_l: gl.constexpr = gl.BlockedLayout([1, 4], [8, 8], [NWT, 1], [1, 0])\n            r2_s = r_s._reinterpret(gl.float32, [2 * BLOCK_M, MIX_PAD], gl.SwizzledSharedLayout(1, 1, 1, [1, 0]))\n            acc = r2_s.slice(0, BLOCK_M, dim=0).load(c_l) + r2_s.slice(BLOCK_M, BLOCK_M, dim=0).load(c_l)\n        else:\n            acc = gl.sum(acc, axis=0)\n            c_l: gl.constexpr = gl.SliceLayout(0, mma)\n        om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, c_l))\n        on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, c_l))\n        if ROWS:\n            rm2 = ((row0 + om < M) & (om < RB))[:, None]\n        else:\n            rm2 = (row0 + om < M)[:, None]\n        if RB % 16 == 0:\n            yq2 = (om // 16) * ysq_s16 + om % 16\n        else:\n            yg2 = row0 + om\n            yq2 = (yg2 // 16) * ysq_s16 + yg2 % 16\n        z2 = on[None, :] * 0\n        if PM_LINE:\n            gl.static_assert(PACK == 2)\n            # one full 128-byte line per (row, slice); columns MIX + 1.. are never read\n            gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * lstride + on[None, :],\n                                      mask=rm2 & (on >= 0)[None, :])\n        else:\n            gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :],\n                                      mask=rm2 & (on < MIX)[None, :])\n            gl.amd.cdna4.buffer_store(acc, part_sq_ptr, om[:, None] + z2, mask=rm2 & (on == MIX)[None, :])\n        if YSQ_CACHE == \"\":\n            gl.amd.cdna4.buffer_store(acc, ysq_ptr, yq2[:, None] + z2, mask=rm2 & (on == MIX + 1)[None, :])\n        else:\n            gl.amd.cdna4.buffer_store(acc, ysq_ptr, yq2[:, None] + z2, mask=rm2 & (on == MIX + 1)[None, :], cache=YSQ_CACHE)\n    else:\n        ysq = gl.sum(gl.sum(yf * yf, axis=2), axis=0)\n        sq = gl.sum((s0 + s1) + (s2 + s3), axis=0)\n        rm = row0 + lr < M\n        if ROWS:\n            rm = rm & (lr < RB)\n        if RB % 16 == 0:\n            yq = (lr // 16) * ysq_s16 + lr % 16\n        else:\n            yg = row0 + lr\n            yq = (yg // 16) * ysq_s16 + yg % 16\n        if YSQ_CACHE == \"\":\n            gl.amd.cdna4.buffer_store(ysq, ysq_ptr, yq, mask=rm)\n        else:\n            gl.amd.cdna4.buffer_store(ysq, ysq_ptr, yq, mask=rm, cache=YSQ_CACHE)\n        gl.amd.cdna4.buffer_store(sq, part_sq_ptr, lr, mask=rm)\n        acc = gl.sum(acc, axis=0)\n        c_l: gl.constexpr = gl.SliceLayout(0, mma)\n        om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, c_l))\n        on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, c_l))\n        om_ok = row0 + om < M\n        if ROWS:\n            om_ok = om_ok & (om < RB)\n        gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * MIX + on[None, :],\n                                  mask=om_ok[:, None] & (on < MIX)[None, :])\n\n\n@gluon.jit\ndef _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr, res_out_ptr, y_ptr,\n                      part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,\n                      HC: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_K: gl.constexpr,\n                      NW: gl.constexpr, WN: gl.constexpr, SHARED_SPLIT: gl.constexpr, ORDER: gl.constexpr = 0,\n                      RO_CACHE: gl.constexpr = \"\", Y_CACHE: gl.constexpr = \"\",\n                      YSQ_CACHE: gl.constexpr = \"\", PM_LINE: gl.constexpr = 0):\n    \"\"\"The body of _hc_boundary_partial_kernel_gl_persist for the [16 * NW]-row block at row0 (same arithmetic, same\n    PM_LINE part_mix layouts).\"\"\"\n    BLOCK_M: gl.constexpr = 16 * NW\n    NWT: gl.constexpr = NW * WN\n    mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,\n                                             warps_per_cta=[NW, WN])\n    a_l: gl.constexpr = gl.DotOperandLayout(0, mma, 8)\n    b_l: gl.constexpr = gl.DotOperandLayout(1, mma, 8)\n    cp_l: gl.constexpr = gl.BlockedLayout([1, 4], [4, 16], [NWT, 1], [1, 0])\n    sw_l: gl.constexpr = gl.SwizzledSharedLayout(4, 1, 16, [1, 0])\n    lin_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [1, 0])\n    r0_64 = row0.to(gl.int64)\n    col0 = pid_t * BLOCK_K\n    x_ptr += r0_64 * x_stride_m + col0\n    res_ptr += r0_64 * res_stride_m + col0\n    res_out_ptr += r0_64 * (HC * H) + col0\n    y_ptr += r0_64 * H + col0\n    post_in_ptr += r0_64 * HC\n    comb_in_ptr += r0_64 * (HC * HC)\n    pre_prev_ptr += r0_64 * HC\n    w_ptr += col0\n    sl = pid_t * M + row0\n    if PM_LINE == 1:\n        part_mix_ptr += (r0_64 * gl.num_programs(0) + pid_t) * MIX_PAD\n        part_sq_ptr = part_mix_ptr + MIX\n        lstride = gl.num_programs(0) * MIX_PAD\n    elif PM_LINE == 2:\n        part_mix_ptr += sl.to(gl.int64) * MIX_PAD\n        part_sq_ptr = part_mix_ptr + MIX\n        lstride = MIX_PAD\n    else:\n        part_mix_ptr += sl.to(gl.int64) * MIX\n        part_sq_ptr += sl\n        lstride = MIX\n    # ysq row-block tiled [cdiv(M, 16), slices, 16] (row0 % 16 == 0): local row r at (r // 16) * slices * 16 + r % 16\n    ysq_ptr += row0 * gl.num_programs(0) + pid_t * 16\n    ysq_s16 = gl.num_programs(0) * 16\n    w_s = gl.allocate_shared_memory(gl.float32, [HC * MIX_PAD, BLOCK_K], sw_l)\n    cr = gl.arange(0, HC * MIX_PAD, gl.SliceLayout(1, cp_l))\n    cc = gl.arange(0, BLOCK_K, gl.SliceLayout(0, cp_l))\n    cn = cr % MIX_PAD\n    ck = cr // MIX_PAD\n    gcol = ((cc[None, :] // 4) ^ (cr[:, None] % 16)) * 4 + (cc[None, :] % 4)\n    w_off = (cn * w_stride_n + ck * H)[:, None] + gcol\n    w_off = gl.max_contiguous(gl.multiple_of(w_off, [1, 4]), [1, 4])\n    wmask = (cn < MIX)[:, None] & (cc >= 0)[None, :]\n    if ORDER == 0:\n        gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l),\n                                                      w_ptr, w_off, mask=wmask)\n        gl.amd.cdna4.async_copy.commit_group()\n    lr = gl.arange(0, BLOCK_M, gl.SliceLayout(1, a_l))\n    m2 = (row0 + lr < M)[:, None]\n    rl = gl.minimum(lr, M - 1 - row0)\n    hk = gl.arange(0, BLOCK_K, gl.SliceLayout(0, a_l))\n    xa = gl.amd.cdna4.buffer_load(x_ptr, rl[:, None] * x_stride_m + hk[None, :])\n    r_off = rl[:, None] * res_stride_m + hk[None, :]\n    r0 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 0 * H)\n    r1 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 1 * H)\n    r2 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 2 * H)\n    r3 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 3 * H)\n    ro_off = lr[:, None] * (HC * H) + hk[None, :]\n    if ORDER == 0:\n        p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n    else:\n        p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs_raw(0, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs_raw(1, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs_raw(2, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n        p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs_raw(3, rl, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)\n    if ORDER == 1:\n        # hc_fn DMA after the register loads: they retire first (in-order vmcnt), so the hc_post / y / sq VALU of\n        # all four copies runs while the DMA is still in flight; the pins keep LLVM from sinking the DMA below it\n        _gl_sched_fence()\n        gl.amd.cdna4.async_copy.buffer_load_to_shared(w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l),\n                                                      w_ptr, w_off, mask=wmask)\n        gl.amd.cdna4.async_copy.commit_group()\n        xa = _gl_pin_bf16(xa)\n        r0 = _gl_pin_bf16(r0)\n        r1 = _gl_pin_bf16(r1)\n        r2 = _gl_pin_bf16(r2)\n        r3 = _gl_pin_bf16(r3)\n        p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs_pin(p0, q00, q01, q02, q03, pp0)\n        p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs_pin(p1, q10, q11, q12, q13, pp1)\n        p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs_pin(p2, q20, q21, q22, q23, pp2)\n        p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs_pin(p3, q30, q31, q32, q33, pp3)\n        y = gl.zeros([BLOCK_M, BLOCK_K], gl.float32, a_l)\n        vb0, y, s0 = _gl_persist_apart(0, xa, r0, r1, r2, r3, p0, q00, q01, q02, q03, pp0, y, ro_off, m2,\n                                       res_out_ptr, H, RO_CACHE)\n        vb1, y, s1 = _gl_persist_apart(1, xa, r0, r1, r2, r3, p1, q10, q11, q12, q13, pp1, y, ro_off, m2,\n                                       res_out_ptr, H, RO_CACHE)\n        vb2, y, s2 = _gl_persist_apart(2, xa, r0, r1, r2, r3, p2, q20, q21, q22, q23, pp2, y, ro_off, m2,\n                                       res_out_ptr, H, RO_CACHE)\n        vb3, y, s3 = _gl_persist_apart(3, xa, r0, r1, r2, r3, p3, q30, q31, q32, q33, pp3, y, ro_off, m2,\n                                       res_out_ptr, H, RO_CACHE)\n    gl.amd.cdna4.async_copy.wait_group(0)\n    if SHARED_SPLIT:\n        # the hi (rtz) / lo split once per CTA (not once per wave), into two bf16 [N, K] LDS tiles\n        wf = w_s.load(cp_l)\n        whi = wf.to(gl.bfloat16, fp_downcast_rounding=\"rtz\")\n        wlo = (wf - whi.to(gl.float32)).to(gl.bfloat16)\n        hs_l: gl.constexpr = gl.SwizzledSharedLayout(8, 1, 8, [1, 0])\n        hi_s = gl.allocate_shared_memory(gl.bfloat16, [HC * MIX_PAD, BLOCK_K], hs_l, whi)\n        lo_s = gl.allocate_shared_memory(gl.bfloat16, [HC * MIX_PAD, BLOCK_K], hs_l, wlo)\n    else:\n        hi_s = w_s\n        lo_s = w_s\n    zacc = gl.zeros([BLOCK_M, MIX_PAD], gl.float32, mma)\n    if ORDER == 1:\n        a0 = _gl_persist_mpart(0, vb0, w_s, hi_s, lo_s, zacc, b_l, MIX_PAD, SHARED_SPLIT)\n        a1 = _gl_persist_mpart(1, vb1, w_s, hi_s, lo_s, zacc, b_l, MIX_PAD, SHARED_SPLIT)\n        a2 = _gl_persist_mpart(2, vb2, w_s, hi_s, lo_s, zacc, b_l, MIX_PAD, SHARED_SPLIT)\n        a3 = _gl_persist_mpart(3, vb3, w_s, hi_s, lo_s, zacc, b_l, MIX_PAD, SHARED_SPLIT)\n    else:\n        y = gl.zeros([BLOCK_M, BLOCK_K], gl.float32, a_l)\n        y, s0, a0 = _gl_persist_copy(0, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p0, q00, q01, q02, q03, pp0, y, zacc,\n                                     ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT,\n                                     RO_CACHE)\n        y, s1, a1 = _gl_persist_copy(1, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p1, q10, q11, q12, q13, pp1, y, zacc,\n                                     ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT,\n                                     RO_CACHE)\n        y, s2, a2 = _gl_persist_copy(2, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p2, q20, q21, q22, q23, pp2, y, zacc,\n                                     ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT,\n                                     RO_CACHE)\n        y, s3, a3 = _gl_persist_copy(3, xa, r0, r1, r2, r3, w_s, hi_s, lo_s, p3, q30, q31, q32, q33, pp3, y, zacc,\n                                     ro_off, m2, res_out_ptr, H, b_l, MIX_PAD, SHARED_SPLIT,\n                                     RO_CACHE)\n    yb = y.to(gl.bfloat16)\n    if Y_CACHE == \"\":\n        gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2)\n    else:\n        gl.amd.cdna4.buffer_store(yb, y_ptr, lr[:, None] * H + hk[None, :], mask=m2, cache=Y_CACHE)\n    yf = yb.to(gl.float32)\n    rm = row0 + lr < M\n    if YSQ_CACHE == \"\":\n        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, (lr // 16) * ysq_s16 + lr % 16, mask=rm)\n    else:\n        gl.amd.cdna4.buffer_store(gl.sum(yf * yf, axis=1), ysq_ptr, (lr // 16) * ysq_s16 + lr % 16, mask=rm, cache=YSQ_CACHE)\n    if PM_LINE:\n        gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr * lstride, mask=rm)\n    else:\n        gl.amd.cdna4.buffer_store((s0 + s1) + (s2 + s3), part_sq_ptr, lr, mask=rm)\n    om = gl.arange(0, BLOCK_M, gl.SliceLayout(1, mma))\n    on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mma))\n    acc = (a0 + a1) + (a2 + a3)\n    gl.amd.cdna4.buffer_store(acc, part_mix_ptr, om[:, None] * lstride + on[None, :],\n                              mask=(row0 + om < M)[:, None] & (on < MIX)[None, :])\n\n\n@gluon.jit\ndef _gl4_tail_block(pid_t, pid_m, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr, res_out_ptr, y_ptr,\n                    part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,\n                    HC: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_M: gl.constexpr,\n                    BLOCK_K: gl.constexpr, W_LATE: gl.constexpr = False, BUF: gl.constexpr = False,\n                    RO_PCACHE: gl.constexpr = \"\", Y_PCACHE: gl.constexpr = \"\", PM_LINE: gl.constexpr = 0):\n    \"\"\"The body of _hc_boundary_partial_kernel_gl at NSPLIT 1, NCOL 0 for the 16-row block pid_m (same arithmetic).\n    PM_LINE 1 / 2: part_mix / part_sq as the persist kernel's [M, slices, MIX_PAD] / [slices, M, MIX_PAD] lines.\n    Load order and form follow _HC_BOUNDARY_GL_PERSIST2_W_LATE / _BUF (persist2 passes them): bitwise either way.\"\"\"\n    mma: gl.constexpr = gl.amd.AMDMFMALayout(version=4, instr_shape=[16, 16, 32], transposed=True,\n                                             warps_per_cta=[4, 1, 1])\n    a_l: gl.constexpr = gl.DotOperandLayout(0, mma, 8)\n    b_l: gl.constexpr = gl.DotOperandLayout(1, mma, 8)\n    a2: gl.constexpr = gl.SliceLayout(2, a_l)\n    a1: gl.constexpr = gl.SliceLayout(1, a_l)\n    c3 = gl.arange(0, HC, gl.SliceLayout(1, a2))[:, None][:, :, None]\n    rows = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(0, a2))\n    m3 = rows[None, :][:, :, None]\n    h3 = (pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, a1)))[None, :][:, None, :]\n    mm3 = m3 < M\n    m64 = m3.to(gl.int64)\n    b2: gl.constexpr = gl.SliceLayout(2, b_l)\n    b1: gl.constexpr = gl.SliceLayout(1, b_l)\n    wc = gl.arange(0, HC, gl.SliceLayout(1, b2))[:, None][:, :, None]\n    wh = (pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, b2)))[None, :][:, :, None]\n    wn = gl.arange(0, MIX_PAD, gl.SliceLayout(0, b1))[None, :][:, None, :]\n    w_off = wn * w_stride_n + wc * H + wh\n    if not W_LATE:\n        w = _gl_ld(w_ptr, w_off, wn < MIX, BUF)\n    xa, r0, r1, r2, r3, pk, q0, q1, q2, q3, pp = _gl4_act_loads(\n        x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, m3, c3, h3, M, H, x_stride_m, res_stride_m, HC, BUF)\n    if W_LATE:\n        _gl_sched_fence()\n        w = _gl_ld(w_ptr, w_off, wn < MIX, BUF)\n    pk, q0, q1, q2, q3, pp = pk + 0.0, q0 + 0.0, q1 + 0.0, q2 + 0.0, q3 + 0.0, pp + 0.0\n    xa = xa.to(gl.float32)\n    r0 = r0.to(gl.float32)\n    r1 = r1.to(gl.float32)\n    r2 = r2.to(gl.float32)\n    r3 = r3.to(gl.float32)\n    v = xa * pk\n    v = v + r0 * q0\n    v = v + r1 * q1\n    v = v + r2 * q2\n    v = v + r3 * q3\n    vb = v.to(gl.bfloat16)\n    w_hi = w.to(gl.bfloat16, fp_downcast_rounding=\"rtz\")\n    w_lo = (w - w_hi.to(gl.float32)).to(gl.bfloat16)\n    acc = gl.amd.cdna4.mfma(vb, w_hi, gl.zeros([HC, BLOCK_M, MIX_PAD], gl.float32, mma))\n    acc = gl.amd.cdna4.mfma(vb, w_lo, acc)\n    xs_l: gl.constexpr = gl.SwizzledSharedLayout(1, 1, 1, [2, 1, 0])\n    mx_l: gl.constexpr = gl.BlockedLayout([HC, 1, MIX_PAD // 16], [1, 16, 4], [1, 1, 4], [2, 1, 0])\n    yx_l: gl.constexpr = gl.BlockedLayout([HC, 1, 4], [1, 16, 4], [1, 1, 4], [2, 1, 0])\n    if RO_PCACHE == \"\":\n        gl.store(res_out_ptr + m64 * (HC * H) + c3 * H + h3, vb, mask=mm3)\n    else:\n        gl.store(res_out_ptr + m64 * (HC * H) + c3 * H + h3, vb, mask=mm3, cache_modifier=RO_PCACHE)\n    xt = vb.to(gl.float32)\n    t_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, BLOCK_K], xs_l, xt * pp)\n    sq = gl.sum(gl.sum(xt * xt, axis=2), axis=0)\n    sm = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, sq.type.layout)\n    if PM_LINE == 1:\n        gl.store(part_sq_ptr + (sm * gl.num_programs(0) + pid_t) * MIX_PAD + MIX, sq, mask=sm < M)\n    elif PM_LINE == 2:\n        gl.store(part_sq_ptr + (pid_t * M + sm) * MIX_PAD + MIX, sq, mask=sm < M)\n    else:\n        gl.store(part_sq_ptr + pid_t * M + sm, sq, mask=sm < M)\n    y = gl.sum(t_s.load(yx_l), axis=0)\n    yb = y.to(gl.bfloat16)\n    ym = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, y.type.layout))\n    yh = pid_t * BLOCK_K + gl.arange(0, BLOCK_K, gl.SliceLayout(0, y.type.layout))\n    if Y_PCACHE == \"\":\n        gl.store(y_ptr + ym.to(gl.int64)[:, None] * H + yh[None, :], yb, mask=(ym < M)[:, None])\n    else:\n        gl.store(y_ptr + ym.to(gl.int64)[:, None] * H + yh[None, :], yb, mask=(ym < M)[:, None], cache_modifier=Y_PCACHE)\n    yf = yb.to(gl.float32)\n    ys = gl.sum(yf * yf, axis=1)\n    # ysq row-block tiled [cdiv(M, 16), slices, 16] (BLOCK_M == 16)\n    gl.store(ysq_ptr + (pid_m * gl.num_programs(0) + pid_t) * 16 + (ym - pid_m * BLOCK_M), ys, mask=ym < M)\n    acc_s = gl.allocate_shared_memory(gl.float32, [HC, BLOCK_M, MIX_PAD], xs_l, acc)\n    fa = gl.reshape(gl.permute(acc_s.load(mx_l), [1, 2, 0]), [BLOCK_M, MIX_PAD, 2, 2])\n    fe, fo = gl.split(fa)\n    f0, f2 = gl.split(fe)\n    f1, f3 = gl.split(fo)\n    mixv = (f0 + f1) + (f2 + f3)\n    om = pid_m * BLOCK_M + gl.arange(0, BLOCK_M, gl.SliceLayout(1, mixv.type.layout))\n    on = gl.arange(0, MIX_PAD, gl.SliceLayout(0, mixv.type.layout))\n    if PM_LINE == 1:\n        pm_off = (om[:, None] * gl.num_programs(0) + pid_t) * MIX_PAD + on[None, :]\n    elif PM_LINE == 2:\n        pm_off = (pid_t * M + om[:, None]) * MIX_PAD + on[None, :]\n    else:\n        pm_off = (pid_t * M + om[:, None]) * MIX + on[None, :]\n    gl.store(part_mix_ptr + pm_off, mixv, mask=(om < M)[:, None] & (on < MIX)[None, :])\n\n\n@gluon.jit\ndef _hc_boundary_partial_kernel_gl_persist2(\n    x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr, res_out_ptr, y_ptr, part_mix_ptr, part_sq_ptr,\n    ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,\n    HC: gl.constexpr, MIX: gl.constexpr, MIX_PAD: gl.constexpr, BLOCK_K: gl.constexpr, NP: gl.constexpr,\n    TAIL_FIRST: gl.constexpr,\n    ORDER: gl.constexpr = 0,\n    W_LATE: gl.constexpr = False,\n    BUF: gl.constexpr = False,\n    RO_CACHE: gl.constexpr = \"\",\n    RO_PCACHE: gl.constexpr = \"\",\n    Y_CACHE: gl.constexpr = \"\",\n    YSQ_CACHE: gl.constexpr = \"\",\n    Y_PCACHE: gl.constexpr = \"\",\n    PM_LINE: gl.constexpr = 0,\n):\n    \"\"\"Two roles in one 4-wave grid (H // BLOCK_K, NP + cdiv(M - 64 * NP, 16)): NP 64-row persist blocks (NW 4, WN 1,\n    shared split) cover rows [0, 64 * NP), 16-row gl4 blocks (NSPLIT 1) the rest; each row's outputs are bitwise\n    those of the kernel its role copies. TAIL_FIRST puts the tail blocks at the low pid_m.\"\"\"\n    pid_t = gl.program_id(0)\n    pid_m = gl.program_id(1)\n    if TAIL_FIRST:\n        ntail = gl.num_programs(1) - NP\n        is_persist = pid_m >= ntail\n        pb = pid_m - ntail\n        tb = pid_m\n    else:\n        is_persist = pid_m < NP\n        pb = pid_m\n        tb = pid_m - NP\n    if is_persist:\n        _gl_persist_block(pid_t, pb * 64, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr, res_out_ptr,\n                          y_ptr, part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m, w_stride_n,\n                          HC, MIX, MIX_PAD, BLOCK_K, 4, 1, 1, ORDER, RO_CACHE, Y_CACHE, YSQ_CACHE, PM_LINE)\n    else:\n        _gl4_tail_block(pid_t, 4 * NP + tb, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre_prev_ptr, w_ptr,\n                        res_out_ptr, y_ptr, part_mix_ptr, part_sq_ptr, ysq_ptr, M, H, x_stride_m, res_stride_m,\n                        w_stride_n, HC, MIX, MIX_PAD, 16, BLOCK_K, W_LATE, BUF, RO_PCACHE, Y_PCACHE, PM_LINE)\n\n\n# _hc_boundary_partial_kernel_gl_persist where _HC_BOUNDARY_GL_ROUTE says \"persist\": ((max M, (NW, WN, SHARED_SPLIT)),\n# ...), first match wins, past the table the Triton kernel. MI355X, launch 1 alone in graph replay (us, Triton -> NW 4\n# WN 1 shared split): M108 8.28 -> 7.50, M120 8.39 -> 7.57, M144 8.64 -> 7.76, M168 8.99 -> 7.94, M192 9.21 -> 8.12,\n# but M240 10.76 -> 10.85 (320 CTAs, past one CTA per CU). Per-wave split (SHARED_SPLIT 0) was 0.2-0.35 us slower; NW 2\n# WN 2 (the rows grid) +1.1 us, NW 8 WN 1 +2.5 us, NW 1 WN 1 tied at M108 and lost from M144 (+8 us at M240), NW 2 WN 1\n# +0.1..+1.4 us. At M <= 96 it takes the rows grid (NW 2 WN 2, per-wave split, bitwise the rows PF2 outputs; (2, 2, 1)\n# 0.02-0.04 us slower, NW 4 / NW 8 +0.45 / +2.2 us at M60-96). An 80-row CTA for M240 (240 CTAs, the 16-row tail stacked\n# one copy per wave) was bitwise but 11.61 against 10.79 us, at 242 VGPRs: five copies per wave against persist's four.\n_HC_BOUNDARY_GL_PERSIST_CFG = ((48, (1, 2, 0)), (96, (2, 2, 0)), (192, (4, 1, 1)))\n# persist load order (ORDER constexpr): 1 issues x / residual / coefficients, then (behind a scheduling fence) the hc_fn\n# DMA, so the hc_post / y / sq VALU and the residual_out stores of all four copies run while the DMA is in flight (one\n# vmcnt(8) before the MFMAs); bitwise the ORDER 0 outputs. Without the fence LLVM sank the DMA below the A-path (or two\n# loads below the DMA). MI355X, whole call, driver graph replay, 2 alternated runs: (4, 1, 1) M108 / M144 / M168 / M192\n# 12.45 / 12.86 / 13.37 / 13.93 -> 12.08-12.20 / 12.69 / 13.06 / 13.51-13.53 us; (2, 2, 0) M24 / M60 / M96 10.23 / 11.17\n# / 11.74 -> 9.99 / 10.83 / 11.40 (ORDER 1 without the fence: +0.1..+0.2 us at (2, 2, 0)). With it, persist beat rows at\n# M36 / M48 / M72 (-0.09 / -0.33 / -0.14 us) and gl4 at M18 (-0.41 us, gl4's bits change there), and 16-row CTAs\n# (1, 2, 0) beat (2, 2, 0) at M18-48 by 0.4-0.9 us ((1, 1, 0) / (1, 2, 1) slower at M24-30); (1, 2, 0) lost 1.2 us at M60\n# / M72 (past one dispatch round) and persist lost to gl4 at M6 / M12 (+1.2 / +0.8 us).\n_HC_BOUNDARY_GL_PERSIST_ORDER = 1\n# persist configurations compiled with FMA contraction (the hc_post chain and the y fold become v_fma / v_fmac: 52 of\n# them, static VALU 1145 -> 1083, 170 VGPRs either way). MI355X, whole call, driver graph replay, 2 alternated runs:\n# -0.07..-0.10 us at M108-192. (4, 1, 1) then no longer matches the rows / (2, 2, 0) / Triton bits (batch invariance\n# across the M96 / M97 route edge changes; each kernel stays deterministic). (2, 2, 0) stays unfused: it must stay\n# bitwise the rows kernel it alternates with in _HC_BOUNDARY_GL_ROUTE.\n_HC_BOUNDARY_GL_PERSIST_FMA = ((4, 1, 1),)\n# launch 1's residual_out store cache policy per M bucket ((max M, cache string), \"\" = unhinted; buffer_store path).\n# Nothing later in the call reads residual_out, so keeping its dirty lines in L2 buys nothing: \".wt\" (sc0 sc1) on the\n# persist route (M97-192), \".cs\" (sc0 nt) on the K-split (M37-96) and persist2 (M193-240) routes; whole-call graph A/B\n# in 2-4 interleaved runs per arm, every hinted run below every unhinted one (M24: no difference, left unhinted).\n_HC_BOUNDARY_RO_CACHE = ((36, \"\"), (96, \".cs\"), (192, \".wt\"), (240, \".cs\"))\n# the same for the pointer-path (gl.store) residual_out store of persist2's 16-row tail; \".wt\" there is volatile\n_HC_BOUNDARY_RO_PCACHE = ((192, \"\"), (240, \".cs\"))\n\n\ndef _hc_ro_cache(m: int) -> str:\n    for hi, c in _HC_BOUNDARY_RO_CACHE:\n        if m <= hi:\n            return c\n    return \"\"\n\n\ndef _hc_ro_pcache(m: int) -> str:\n    \"\"\"The same for a pointer-path (gl.store) residual_out store: \".wt\" there is volatile (a wait per store).\"\"\"\n    for hi, c in _HC_BOUNDARY_RO_PCACHE:\n        if m <= hi:\n            return c\n    return \"\"\n\n\n# cache string of launch 1's y store per M bucket (hi, string), ksplit / persist / persist2 buffer stores; Y_PCACHE the\n# persist2 tail's gl.store (pointer path: \".cs\" only). \"\" = unhinted. ksplit: \".wt\" 0.01-0.035 us faster at M 24..42,\n# \".cs\" 0.04-0.05 us at M 72..96; persist (M 108..192): \".wt\" lost 0.03-0.2 us, \".cs\" 0.01-0.06; persist2 M 240: \".cs\"\n# (both stores) 0.11 us faster (driver, graph replay, MI355X, 3 rotated runs per arm)\n_HC_BOUNDARY_Y_CACHE = ((12, \"\"), (42, \".wt\"), (96, \".cs\"), (192, \"\"), (240, \".cs\"))\n_HC_BOUNDARY_Y_PCACHE = ((192, \"\"), (240, \".cs\"))\n# the same for the ysq slice-sum stores (ksplit / persist / persist2's 64-row blocks; the tail stays unhinted). Those\n# routes store ysq row-block tiled [cdiv(M, 16), 80, 16] (a 16-row strip per slice is one aligned 64 B piece; the\n# next norm's [80, 16] strip is one contiguous block: 0.03-0.28 us faster than [80, M] at most M 18..240, +0.02 us\n# at M 30 / 48, mhc_decode._YSQ_TILED_VECTOR); the hints below\n# were measured on [80, M]:\n# \".wt\" lost 0.2-0.34 us at M 18..192 (sub-line 4 B stores past the L2 merge), \".cs\" neutral (same runs as above)\n_HC_BOUNDARY_YSQ_CACHE = ((240, \"\"),)\n\n\ndef _hc_ysq_cache(m: int) -> str:\n    for hi, c in _HC_BOUNDARY_YSQ_CACHE:\n        if m <= hi:\n            return c\n    return \"\"\n\n\ndef _hc_y_cache(m: int) -> str:\n    for hi, c in _HC_BOUNDARY_Y_CACHE:\n        if m <= hi:\n            return c\n    return \"\"\n\n\ndef _hc_y_pcache(m: int) -> str:\n    for hi, c in _HC_BOUNDARY_Y_PCACHE:\n        if m <= hi:\n            return c\n    return \"\"\n# _hc_boundary_partial_kernel_gl_persist2 past the route table up to this M: NP 64-row persist blocks (rows\n# [0, 64 * NP)) + 16-row gl4 tail blocks in one 4-wave grid, 32 KB LDS, 168 VGPRs, so a persist CTA and a tail CTA share\n# a CU (320 CTAs at M240 instead of persist's 4th 64-row block doubling 64 CUs). Rows below 64 * NP are bitwise persist\n# (4, 1, 1), the rest gl4 at NSPLIT 1 (fused when _HC_BOUNDARY_GL_PERSIST2_FMA, so not the unfused gl4 bits). MI355X,\n# whole call M240, driver graph replay, 2 runs each: Triton 16.80 / 16.83 us, persist2 unfused 16.32 / 16.30, fused\n# 16.23 / 16.28 / 16.21 / 16.21; tail blocks first (TAIL_FIRST) 17.11 / 17.11; NP 2 (7 tail blocks, 720 CTAs) 19.09 /\n# 19.05. Splitting M132 / M144 the same way (NP 2 + tail) tied persist (12.87-12.89 / 13.08-13.14 against\n# 12.90-12.92 / 13.08), so those stay on persist.\n_HC_BOUNDARY_GL_PERSIST2_MAX_M = 240\n_HC_BOUNDARY_GL_PERSIST2_BLOCKS = 3\n_HC_BOUNDARY_GL_PERSIST2_TAIL_FIRST = False\n_HC_BOUNDARY_GL_PERSIST2_FMA = True\n# ORDER 1 in persist2's persist blocks lost at M240 (16.22-16.24 -> 16.81-16.89 us with the fence, 16.99 without)\n_HC_BOUNDARY_GL_PERSIST2_ORDER = 0\n# persist2's tail blocks take gl4's load form below (_HC_BOUNDARY_GL_W_LATE / _BUF; bitwise canonical at M200 / M240,\n# 168 VGPRs either way). MI355X, whole call M240, graph replay of 40 rotated copies, 20 alternated reps, median:\n# masked buffer loads alone +0.04 us, late w alone (fence, no pins) -0.02, both -0.07 / -0.10 us (two batches); with\n# pins (_gl_pin_bf16 / _gl_pin_f32 on x / res / coefficients) late w forced vmcnt(0) right after the w issue and lost\n# +3.6 us; a masked buffer_store of residual_out on top tied (-0.07 / +0.02 / -0.03 us at M240 / M12 / M6), so not kept.\n# The persist2 grid is 480 CTAs at M240 (80 x (3 + 3)), not 320.\n_HC_BOUNDARY_GL_PERSIST2_W_LATE = True\n_HC_BOUNDARY_GL_PERSIST2_BUF = True\n# Which Gluon launch 1 serves M: ((max M, \"gl4\" | \"persist\" | \"rows\"), ...), first match wins; past the table the\n# Triton kernel. MI355X, launch 1 alone in graph replay, two runs in opposite arm order agreeing within 0.02 us\n# (us, gl4 / persist (2, 2, 0) / rows PF2): M18 5.92 / 5.84 / 6.19, M24 6.27 / 6.05 / 6.37, M30 6.45 / 6.23 / 6.55,\n# M36 6.49 / 6.31 / 6.08, M42 6.53 / 6.35 / 6.23, M48 6.56 / 6.37 / 6.36, M60 - / 6.46 / 6.66, M72 - / 6.52 / 6.37,\n# M84 - / 6.59 / 6.66, M96 - / 6.67 / 6.92. The 32-row grids (80-240 CTAs) beat gl4's 16-row grid from M24 on.\n# (Those times predate persist ORDER 1; with it persist serves M13-192, see _HC_BOUNDARY_GL_PERSIST_ORDER.)\n_HC_BOUNDARY_GL_ROUTE = ((12, \"gl4\"), (192, \"persist\"))\n\n\ndef _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev) -> bool:\n    \"\"\"The buffer-load form takes int32 element offsets and no tensor bound: every byte it reads must lie below\n    2**31 - 2 of its base (KB triton/gluon/memory.md 3).\"\"\"\n    lim = 2 ** 31 - 2\n    return (m * x.stride(0) * x.element_size() < lim and m * residual.stride(0) * residual.element_size() < lim\n            and hc_fn.shape[0] * hc_fn.stride(0) * hc_fn.element_size() < lim\n            and all(t.numel() * t.element_size() < lim and t.is_contiguous() for t in (post_in, comb_in, pre_prev)))\n\n\ndef _gl_route(m: int):\n    for max_m, route in _HC_BOUNDARY_GL_ROUTE:\n        if m <= max_m:\n            return route\n    return None\n\n\n# _hc_boundary_partial_kernel_gl_ksplit: ((max M, NW), ...), first match wins, NW 0 = not routed (gl4 / persist /\n# Triton as before). Its waves split the 64-wide slice into two 32-wide K halves (rank-3 [2, NW, 1] MFMA), where\n# persist (1, 2, 0) / (2, 2, 0) had both WN waves of a pair repeat the whole hc_post / residual_out / y A-path\n# (DotOperand A is replicated over the N waves, KB triton/gluon/layouts.md 3; rank-3 split-K summed over waves,\n# 6.7). Compiled for gfx950 (per wave): persist (2, 2, 0) 1208 VALU, 156 VGPRs, 24 buffer loads, 1 s_barrier; K-split NW 2 769 VALU, 92 VGPRs, 19 buffer loads, 3 s_barrier, 32 KB LDS.\n# residual_out / y stay bitwise persist; part_mix / part_sq / ysq add the two halves last (rel. diff ~1e-7), so a\n# row's partial bits differ from persist / rows / gl4 / Triton (each deterministic). MI355X, whole call, driver graph\n# replay (us, canonical -> K-split three gl.sum -> packed gl.sum -> packed hand fold (KSPLIT_PACK 2), two runs each\n# for the last two): M18 9.12 -> 8.57 -> 8.44 -> 8.29, M24 9.15-9.22 -> 8.65 -> 8.59 -> 8.46, M48 9.54 -> 9.11 -> 9.00\n# -> 8.86, M60 10.72 -> 9.92 -> 9.82 -> 9.73, M96 11.27 -> 10.46 -> 10.32 -> 10.30. NW 2 at M <= 48 tied persist and\n# NW 4 at M60-96 lost +1.2 us; at M6 / M12 (NW 1 against gl4) +0.46 / +0.09 us; past M96 NW 2 lost +0.27..+0.4 us at\n# M108-192 to persist (4, 1, 1) (NW 4: +0.6..+0.7) and tied persist2 at M240 (15.97 / 16.00).\n_HC_BOUNDARY_GL_KSPLIT_CFG = ((12, 0), (48, 1), (96, 2))\n# how the two K halves are folded: 0 three gl.sum(axis 0) (13 s_barrier), 1 part_sq / ysq packed into the\n# accumulator's padding columns MIX / MIX + 1 and one gl.sum (9), 2 packed, through one [2, BLOCK_M, MIX_PAD] LDS\n# buffer read back 4 columns per lane over all waves (3). Bitwise the same outputs.\n_HC_BOUNDARY_GL_KSPLIT_PACK = 2\n# part_mix layout of the K-split / persist kernels per M bucket ((max M, mode), ...), first match wins, past the\n# table 0: 0 [slices, M, MIX] + a separate [slices, M] part_sq; 1 row-major [M, slices, MIX_PAD] and 2 slice-major\n# [slices, M, MIX_PAD] full 128-byte lines with part_sq in column MIX (K-split: one full-line store, no masked part_sq\n# store), so launch 2's coefficient row reads 80 whole lines instead of 80 96-byte pieces + 80 scattered words.\n# Bitwise the same outputs (all 8, M12..240). MI355X, whole call, driver graph replay, 3 interleaved runs per arm (us,\n# mode 1 / mode 2 against 0): M18 -0.01 / -0.04, M24 -0.02 / -0.08, M30 +0.03 / 0.00, M36 +0.05 / -0.02, M42 +0.05 /\n# +0.03, M48 -0.05 / -0.15, M60 -0.12 / -0.14, M72 -0.22 / -0.27, M84 -0.25 / -0.23, M96 -0.23 / -0.30 (K-split);\n# M108 0.00 / +0.13, M120 -0.10 / +0.08, M132 -0.02 / +0.17, M144 -0.02 / +0.12, M156 -0.07 / +0.14, M168 -0.15 /\n# +0.02, M180 -0.16 / +0.06, M192 -0.15 / -0.15 (persist). M30-42 and M108: 5 runs, kept 0. M240 (persist2, both roles\n# write lines): 4 interleaved runs per arm, mode 0 / 1 / 2 14.29-14.37 / 13.44-13.47 / 13.64-13.76 us (M192 control\n# flat); all 8 outputs bitwise at M193 / 200 / 208 / 224 / 240 (NaN-filled scratch). The 16-row Gluon kernel (M6 / M12,\n# three programs sharing each line) lost with lines, mode 1 / 2 +0.06..+0.11 / +0.05..+0.06 us in 4 of 4 runs: it\n# writes the old layout.\n_HC_BOUNDARY_PM_LINE = ((12, 0), (24, 2), (42, 0), (96, 2), (108, 0), (192, 1), (240, 1))\n\n\ndef _hc_pm_line(m: int) -> int:\n    for max_m, on in _HC_BOUNDARY_PM_LINE:\n        if m <= max_m:\n            return on\n    return 0\n\n\ndef _gl_ksplit_nw(m: int):\n    \"\"\"NW of the K-split kernel for M (0: not routed).\"\"\"\n    for max_m, nw in _HC_BOUNDARY_GL_KSPLIT_CFG:\n        if m <= max_m:\n            return nw\n    return 0\n\n\n# persist (4, 1, 1)'s row stride per M bucket ((max M, ROWS), first match wins, 0 = the 64-row CTA): a 48-row stride\n# with the 4th wave masked (it re-reads row 47 and stores nothing), so per-SIMD work is unchanged and only per-CU VMEM /\n# store traffic and idle-CU fill change; all 8 outputs bitwise the 64-row CTA's (M97 / 100 / 108 / 120 / 128 / 132 /\n# 144), 152 VGPRs / 0 spills / 32 KB LDS in both builds. MI355X, whole call, driver graph replay, 3-5 interleaved runs\n# per arm (us, 64 -> 48): M108 10.86 / 10.84 / 10.82 -> 10.48-10.51, M120 10.92-10.94 -> 10.57-10.58, M132 11.06-11.33\n# -> 10.70-10.72, M144 11.46-11.47 -> 11.11-11.13; controls M96 9.31-9.35 / M156 11.30-11.35 flat. M144 gains as much as\n# M108 at the same 240 CTAs, so per-CU traffic, not idle-CU fill, is the component that pays. Past one dispatch round\n# it loses: 48 at M156-192 (320 CTAs) +1.8..+2.7 us, 32 at M108-144 (400 CTAs) +2.0..+2.4 us. residual_out \".cs\"\n# instead of \".wt\" under 48 at M108-144: +0.10..+0.18 us (kept \".wt\").\n_HC_BOUNDARY_GL_PERSIST_ROWS = ((96, 0), (144, 48), (192, 0))\n\n\n# Balanced stride over the same 3 row blocks for M97-192: round_up(cdiv(M, 3), 4) rows per CTA (< 64, else the 64-row\n# CTA), so the slowest CTA carries the fewest distinct rows at 240 CTAs; strides off a 16-row boundary index the tiled\n# ysq by global row. All 8 outputs bitwise the 64/48-row CTAs at M100-192 (NaN-filled scratch). MI355X, whole call,\n# driver graph replay, 4 interleaved runs per arm (us, table -> balanced): M108 10.61-10.62 -> 10.35-10.37 (36 rows),\n# M120 10.53-10.67 -> 10.30-10.32 (40), M132 10.65 -> 10.48-10.51 (44), M156 11.20-11.22 -> 10.86-10.87 (52), M168\n# 11.24-11.26 -> 11.00-11.01 (56), M180 11.34-11.37 -> 11.15-11.18 (60); controls M144 (48) / M192 (64) flat. The cost\n# tracks the slowest CTA's distinct rows (about 20-30 ns per row), not the active waves.\n_HC_BOUNDARY_GL_PERSIST_BALANCE = (96, 192, 4)\n\n\ndef _gl_persist_rows(m: int) -> int:\n    \"\"\"persist's row stride for M (0: the 64-row CTA): balanced over 3 blocks in the balance band, else the table.\"\"\"\n    lo, hi, q = _HC_BOUNDARY_GL_PERSIST_BALANCE\n    if lo < m <= hi:\n        rb = triton.cdiv(triton.cdiv(m, 3), q) * q\n        return rb if rb < 64 else 0\n    for max_m, rows in _HC_BOUNDARY_GL_PERSIST_ROWS:\n        if m <= max_m:\n            return rows\n    return 0\n\n\n# K-split row stride: the same cdiv(M, 16 * NW) row blocks with round_up(cdiv(M, blocks), 2) rows each (0 = the\n# [16 * NW]-row CTA), at NW 1 only. Bitwise the full-stride outputs at M13-90 (NaN-filled scratch). MI355X, whole call,\n# driver graph replay, 3 interleaved runs per arm (us, full -> balanced): M18 7.89-7.90 -> 7.84-7.85, M36 8.12-8.14 ->\n# 8.10-8.11, M42 8.17 -> 8.14-8.15, M24 tied; at NW 2 it lost (M72 8.80-8.81 -> 8.88-8.89, M84 9.03-9.05 -> 9.05-9.06,\n# M60 tied), with a rounding of 4 as with 2.\n_HC_BOUNDARY_GL_KSPLIT_BALANCE = ((1, 2),)\n\n\n# K-split's minimum row-block count per M bucket at NW 1 ((max M, blocks), first match wins, past the table the\n# cdiv(M, 16) blocks): M13-32 as 3 blocks of round_up(cdiv(M, 3), 2) rows (240 CTAs). All 8 outputs bitwise the\n# 16-row / balanced strides at M13-32 (NaN-filled scratch); 91 VGPRs, 0 spills in the ROWS 6/8/10 builds. MI355X,\n# whole call, driver graph replay, 3 interleaved runs per arm (us): M18 -0.040, M24 -0.055, M30 -0.093. 6 blocks\n# (480 CTAs, past one CTA per CU) lost +1.4..+1.6 us at every M <= 48; M12 on K-split at 3 x 4 rows tied gl4 (-0.011,\n# ranges overlap), so M <= 12 stays on gl4.\n_HC_BOUNDARY_GL_KSPLIT_MINB = ((32, 3),)\n# K-split per M bucket ((max M, enable_fp_fusion), first match wins, past the table False). FMA contraction gives 26\n# v_fma per wave, -22..-28 VALU, VGPRs flat (92 -> 91 at NW 2), 0 spills; residual_out / y / x_fp8 / scales / norm\n# stay bitwise, pre / post / comb move ~1 ulp (run-to-run byte-identical). MI355X, whole call, driver graph replay,\n# 3 interleaved runs per arm (us): M60 -0.04 / -0.08, M72 -0.09 / -0.10, M84 -0.06 / -0.08 (two sessions); M96 +0.02 /\n# +0.01 and NW 1 (M18-48) -0.013..+0.029, so off there.\n_HC_BOUNDARY_GL_KSPLIT_FMA = ((48, False), (84, True))\n\n\ndef _gl_ksplit_fma(m: int) -> bool:\n    for max_m, on in _HC_BOUNDARY_GL_KSPLIT_FMA:\n        if m <= max_m:\n            return on\n    return False\n\n\ndef _gl_ksplit_minb(m: int) -> int:\n    for max_m, b in _HC_BOUNDARY_GL_KSPLIT_MINB:\n        if m <= max_m:\n            return b\n    return 0\n\n\ndef _gl_ksplit_rows(m: int, ks: int) -> int:\n    \"\"\"K-split's row stride for M at NW = ks (0: the [16 * ks]-row CTA).\"\"\"\n    for nw, q in _HC_BOUNDARY_GL_KSPLIT_BALANCE:\n        if ks == nw:\n            bm = 16 * ks\n            blocks = max(triton.cdiv(m, bm), _gl_ksplit_minb(m))\n            rb = triton.cdiv(triton.cdiv(m, blocks), q) * q\n            return rb if rb < bm else 0\n    return 0\n\n\ndef _gl_persist_cfg(m: int):\n    \"\"\"(NW, WN, SHARED_SPLIT) for M, or None past the table (the Triton kernel).\"\"\"\n    for max_m, cfg in _HC_BOUNDARY_GL_PERSIST_CFG:\n        if m <= max_m:\n            return cfg\n    return None\n\n\n# _hc_boundary_partial_kernel_gl_rows where _HC_BOUNDARY_GL_ROUTE says \"rows\" (or persist cannot take M) while its\n# grid of [16 * NW]-row CTAs fits one dispatch round (M <= 96 on 256 CUs); past that the Triton kernel is faster. MI355X, whole call, driver graph replay\n# (us, Triton -> NW 2 WN 2): M60 13.08 -> 12.30, M72 13.27 -> 12.04, M84 13.54 -> 12.47, M96 13.61 -> 12.81, but M108\n# 13.99 -> 14.70 and M240 17.26 -> 20.4. WN 1 lost 0.5-1.0 us to WN 2 at M60-96, NW 1 / 4 lost 0.4-2.5 us, all four\n# hc_fn tiles up front (PF 4) lost 0.15 us, and one MFMA accumulator chained over the copies (instead of one per copy)\n# cost WN 1 about 4 us. The hc_fn tiles DMA'd to LDS (PF 2, bitwise the same outputs) took M60-96 another 0.39-0.42 us\n# below PF 1 (3 alternated driver runs); issuing that DMA before the register loads gained only 0.0-0.3 us, and register\n# loads forced up front (an impure ~{memory} asm, or waves_per_eu 1 / 2) lost 0.2-3 us.\n_HC_BOUNDARY_GL_ROWS_NW = 2\n_HC_BOUNDARY_GL_ROWS_WN = 2\n_HC_BOUNDARY_GL_ROWS_PF = 2\n\n\n_HC_BOUNDARY_GLUON = True\n_HC_BOUNDARY_GL_WARPS = 4\n_HC_BOUNDARY_GL_BLOCK_M = 16\n# split the mixing columns over 2 programs up to this M (bitwise the same outputs; MI355X, launch 1 alone in graph\n# replay: -0.6 us at M6-12, -0.5 at M18, -0.13 at M24, +0.32 at M30, +0.4..+0.5 at M36-48)\n_HC_BOUNDARY_GL_NSPLIT_MAX_M = 24\n# uneven column partitions, ((max_m, (programs, columns of program 0, columns of each later program)), ...), first\n# match wins; M past every entry takes the even split above. Bitwise the same outputs. Program 0 always carries the\n# y path (res_out / y / part_sq / ysq), so at M <= 16 it gets no mixing columns (and runs no MFMA) and two programs\n# take 12 each: 240 CTAs, one dispatch round (MI355X, launch 1 alone in graph replay: -0.83 us at M6-16, whole call\n# -1.0 us at M6 / M12; past one round, M18-48, it lost +0.3..+2.2 us, and 0+8+8+8 lost everywhere but M6). At M18 program 0 keeps 8 columns (-0.11 us); 8+16 and\n# 12+12 were within 0.01 us of 16+8 at M24.\n_HC_BOUNDARY_GL_SPLIT = ((16, (3, 0, 12)), (18, (2, 8, 16)))\n# gl4 load form (bitwise the same outputs, all 8 checked at M6 / M7 / M12): BUF issues the masked x / residual /\n# coefficient / hc_fn loads as buffer loads (masked lanes read 0 by the offset select) where gl.load put an exec-mask\n# branch around every vector and dword (KB triton/gluon/memory.md 4); W_LATE issues hc_fn after the activations behind\n# _gl_sched_fence (no operand pins). Program 0 (Y_ONLY0) still emits its fully masked hc_fn loads. One vmcnt(0)\n# remains before the hc_post chain either way; with gl.load the late order took 96 -> 76 VGPRs. MI355X, whole call,\n# graph replay of 40 rotated copies, 20 alternated reps, median (us, M6 / M12): BUF alone -0.09 / -0.22, W_LATE alone\n# -0.10 / -0.08, both -0.43 / -0.52 and -0.37 / -0.38 (two batches); W_LATE with pins (vmcnt(0) right after the late\n# hc_fn issue, 139 VGPRs) +1.39 / +2.90. Lane 1's fused copy of this body should take the same form.\n_HC_BOUNDARY_GL_W_LATE = True\n_HC_BOUNDARY_GL_BUF = True\n\n\n@functools.cache\ndef _num_cus(dev: torch.device) -> int:\n    return torch.cuda.get_device_properties(dev).multi_processor_count\n\n\ndef _hc_boundary_partials(\n    x: Optional[torch.Tensor],\n    residual: torch.Tensor,\n    post_in: Optional[torch.Tensor],\n    comb_in: Optional[torch.Tensor],\n    pre_prev: Optional[torch.Tensor],\n    hc_fn: torch.Tensor,\n    residual_out: Optional[torch.Tensor],\n    y: Optional[torch.Tensor],\n    *,\n    hc_mult: int,\n    ysq: Optional[torch.Tensor] = None,\n    pm_line: bool = False,\n    ysq_tiled: bool = False,\n):\n    \"\"\"The boundary's first launch: writes residual_out / y when given\n    and returns the [slices, M, MIX] mixing partials and [slices, M] row\n    sums of squares. pm_line (the caller reads either layout):\n    where the K-split, persist or persist2 kernel runs and _HC_BOUNDARY_PM_LINE allows it, part_mix comes back as\n    [M, slices, MIX_PAD] (mode 1) or [slices, M, MIX_PAD] (mode 2) full lines with part_sq in column MIX, and part_sq as an empty tensor. ysq_tiled (the caller reads either ysq\n    layout, ysq sized cdiv(M, 16) * slices * 16): a third value names the layout the launch actually wrote, 0 slice-major\n    [slices, M] (rows, 16-row Gluon, Triton), 1 row-block tiled [cdiv(M, 16), slices, 16] (K-split, persist,\n    persist2).\"\"\"\n\n    # the K-split / persist / persist2 writers store ysq tiled: a caller passing ysq must read the reported layout\n    assert ysq is None or ysq_tiled\n\n    def _ret(layout):\n        return (part_mix, part_sq, layout) if ysq_tiled else (part_mix, part_sq)\n\n    m, _, h = residual.shape\n    mix = hc_fn.shape[0]\n    dev = residual.device\n    has_post = x is not None\n    has_combine = pre_prev is not None\n    num_slices = h // _HC_BOUNDARY_BLOCK_K\n    mix_pad = max(16, triton.next_power_of_2(mix))\n    gluon = _HC_BOUNDARY_GLUON and has_post and has_combine and ysq is not None and hc_mult == 4\n    ks = _gl_ksplit_nw(m) if gluon and m > 0 else 0\n    ks_ok = bool(ks and mix_pad == 32 and mix < mix_pad\n                 and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0)\n    route = _gl_route(m) if gluon else None\n    ps_ok = bool(not ks_ok and route == \"persist\" and mix_pad == 32 and mix < mix_pad and _gl_persist_cfg(m) is not None\n                 and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0)\n    np2 = _HC_BOUNDARY_GL_PERSIST2_BLOCKS\n    # the persist2 launch's own predicate (its branch below tests this value): only a writer that will run may be\n    # handed a line buffer, else e.g. the Triton kernel past 2 * CUs would write [slices, M, MIX] into it unnoticed\n    p2_ok = bool(gluon and not ks and route is None and 64 * np2 < m <= _HC_BOUNDARY_GL_PERSIST2_MAX_M and mix_pad == 32\n                 and (np2 + triton.cdiv(m - 64 * np2, 16)) * num_slices <= 2 * _num_cus(dev)\n                 and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0)\n    line = (pm_line and _hc_pm_line(m)\n            and ((ks_ok and _HC_BOUNDARY_GL_KSPLIT_PACK == 2) or ps_ok or (p2_ok and mix < mix_pad)))\n    line = _hc_pm_line(m) if line else 0\n    if line:\n        # the layout is told by part_sq's rank (an empty tensor): 1 row-major, 2 slice-major\n        part_mix = torch.empty((m, num_slices, mix_pad) if line == 1 else (num_slices, m, mix_pad),\n                               dtype=torch.float32, device=dev)\n        part_sq = torch.empty((0,) * line, dtype=torch.float32, device=dev)\n    else:\n        part_mix = torch.empty((num_slices, m, mix), dtype=torch.float32, device=dev)\n        part_sq = torch.empty((num_slices, m), dtype=torch.float32, device=dev)\n    if m == 0:\n        return _ret(0)\n    placeholder = part_sq\n    # Gluon launch 1: the K-split kernel where _HC_BOUNDARY_GL_KSPLIT_CFG routes M, else by _HC_BOUNDARY_GL_ROUTE: the 4-wave 16-row kernel at small M, the 32-row persist / rows kernels\n    # (one load phase, hc_fn by DMA) up to M96 and persist (64-row CTAs) to M192, each while its grid fits one dispatch\n    # round; past them the Triton kernel. The persist and rows outputs are bitwise the same; a row's part_mix /\n    # part_sq / y / ysq bits differ between them and the 16-row kernel and the Triton kernel (each deterministic).\n    if ks and mix_pad == 32 and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0:\n        krows = _gl_ksplit_rows(m, ks)\n        _hc_boundary_partial_kernel_gl_ksplit[(num_slices, triton.cdiv(m, krows or 16 * ks))](\n            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix,\n            part_mix if line else part_sq, ysq,\n            m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),\n            HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=ks,\n            PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=krows, num_warps=2 * ks, enable_fp_fusion=_gl_ksplit_fma(m),\n        )\n        return _ret(1)\n    if (route == \"persist\" and mix_pad == 32 and _gl_persist_cfg(m) is not None\n            # the 16-byte hc_fn DMA needs offsets the launch proves 16-element aligned\n            and hc_fn.stride(0) % 16 == 0 and h % 16 == 0 and hc_fn.data_ptr() % 16 == 0):\n        nw, wn, shared = _gl_persist_cfg(m)\n        rows = _gl_persist_rows(m) if (nw, wn, shared) == (4, 1, 1) else 0\n        _hc_boundary_partial_kernel_gl_persist[(num_slices, triton.cdiv(m, rows or 16 * nw))](\n            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix,\n            part_mix if line else part_sq, ysq,\n            m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),\n            HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,\n            SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=rows, num_warps=nw * wn,\n            enable_fp_fusion=(nw, wn, shared) in _HC_BOUNDARY_GL_PERSIST_FMA,\n        )\n        return _ret(1)\n    if p2_ok:\n        _hc_boundary_partial_kernel_gl_persist2[(num_slices, np2 + triton.cdiv(m - 64 * np2, 16))](\n            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix,\n            part_mix if line else part_sq, ysq,\n            m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),\n            HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NP=np2,\n            TAIL_FIRST=_HC_BOUNDARY_GL_PERSIST2_TAIL_FIRST, ORDER=_HC_BOUNDARY_GL_PERSIST2_ORDER,\n            W_LATE=_HC_BOUNDARY_GL_PERSIST2_W_LATE, RO_CACHE=_hc_ro_cache(m), RO_PCACHE=_hc_ro_pcache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), Y_PCACHE=_hc_y_pcache(m),\n            BUF=_HC_BOUNDARY_GL_PERSIST2_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),\n            PM_LINE=line, num_warps=4,\n            enable_fp_fusion=_HC_BOUNDARY_GL_PERSIST2_FMA,\n        )\n        return _ret(1)\n    # the rows kernel where routed, or where persist's hc_fn alignment does not hold\n    nw, wn = _HC_BOUNDARY_GL_ROWS_NW, _HC_BOUNDARY_GL_ROWS_WN\n    if (route in (\"rows\", \"persist\") and mix_pad == 32\n            and triton.cdiv(m, 16 * nw) * num_slices <= _num_cus(dev)):\n        # block-local 32-bit buffer offsets: a CTA spans 16 * NW rows of residual_out, far below 2**31 bytes\n        _hc_boundary_partial_kernel_gl_rows[(num_slices, triton.cdiv(m, 16 * nw))](\n            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,\n            m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),\n            HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,\n            PF=_HC_BOUNDARY_GL_ROWS_PF, num_warps=nw * wn, enable_fp_fusion=False,\n        )\n        return _ret(0)\n    gl_bm = _HC_BOUNDARY_GL_BLOCK_M\n    if gluon and triton.cdiv(m, gl_bm) * num_slices <= _num_cus(dev):\n        bm = gl_bm\n        ns = 2 if m <= _HC_BOUNDARY_GL_NSPLIT_MAX_M and mix_pad % 32 == 0 else 1\n        tile, ncol0, ncol = mix_pad // ns, 0, 0\n        for max_m, (z, c0, c) in _HC_BOUNDARY_GL_SPLIT:\n            if m <= max_m:\n                if c0 <= c <= 16 and c0 + (z - 1) * c == mix:\n                    ns, tile, ncol0, ncol = z, 16, c0, c\n                break\n        _hc_boundary_partial_kernel_gl[(num_slices, triton.cdiv(m, bm), ns)](\n            x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, part_mix, part_sq, ysq,\n            m, h, x.stride(0), residual.stride(0), hc_fn.stride(0),\n            HC=hc_mult, MIX=mix, MIX_PAD=tile, BLOCK_M=bm, BLOCK_K=_HC_BOUNDARY_BLOCK_K,\n            NSPLIT=ns, NCOL0=ncol0, NCOL=ncol, W_LATE=_HC_BOUNDARY_GL_W_LATE,\n            BUF=_HC_BOUNDARY_GL_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),\n            num_warps=_HC_BOUNDARY_GL_WARPS,\n            enable_fp_fusion=False,\n        )\n        return _ret(0)\n    narrow = dict(\n        BLOCK_M=_HC_BOUNDARY_BLOCK_M,\n        num_warps=_HC_BOUNDARY_NUM_WARPS,\n        num_stages=_HC_BOUNDARY_NUM_STAGES,\n        matrix_instr_nonkdim=16,\n        enable_fp_fusion=False,\n    )\n    # One 16-row tile at every M (one per-row arithmetic). While the grid fits one dispatch round, all four hc_fn\n    # tiles are loaded up front (latency-bound); past it co-resident CTAs hide the latency and the prefetch's\n    # registers cost more. With the split-bf16 dot the 32-row tile lost to this at M60-96 (MI355X, measured).\n    cus = _num_cus(dev)\n    prefetch = triton.cdiv(m, _HC_BOUNDARY_BLOCK_M) * num_slices <= cus\n    launch = narrow\n    block_m = launch[\"BLOCK_M\"]\n    grid_m = triton.cdiv(m, block_m)\n    _hc_boundary_partial_kernel[(num_slices, grid_m)](\n        x if has_post else residual,\n        residual,\n        post_in if has_post else placeholder,\n        comb_in if has_post else placeholder,\n        pre_prev if has_combine else placeholder,\n        hc_fn,\n        residual_out if has_post else placeholder,\n        y if has_combine else placeholder,\n        part_mix,\n        part_sq,\n        m,\n        h,\n        x.stride(0) if has_post else residual.stride(0),\n        residual.stride(0),\n        hc_fn.stride(0),\n        HC=hc_mult,\n        MIX=mix,\n        MIX_PAD=mix_pad,\n        BLOCK_K=_HC_BOUNDARY_BLOCK_K,\n        MIX_TERMS=_HC_MIX_TERMS,\n        HAS_POST=has_post,\n        HAS_COMBINE=has_combine,\n        W_PREFETCH=prefetch,\n        ysq_ptr=ysq,\n        WRITE_YSQ=ysq is not None,\n        **launch,\n    )\n    return _ret(0)\n"
++      },
++      {
++        "path": "kernel.py",
++        "content": "\"\"\"DeepSeek-V4's mHC sublayer boundary at decode rows with the RMSNorm that follows it, on gfx950: the pending\nhc_post of the sublayer output onto the 4 residual copies, the collapse by the previous pre, the mixing statistics,\nthen the coefficients' reduce + sinkhorn and the norm of the collapse with its MXFP8 (fp8 e4m3 + ue8m0 per 32\ncolumns) quantization. Two launches. Launch 1 (boundary.py) writes residual_out, y, the mixing partials per 64-column\nhidden slice and the slice sums of squares of bf16(y). Launch 2 runs one program per row for the reduce + sinkhorn\n(every partial load issued before the first reduce, the sinkhorn after its first row normalisation one inline-asm DPP\nchain) and one program per [16, 64] / [16, 128] norm tile whose rstd comes from the slice sums of squares, so y is\nread once; the tile order groups each XCD's tiles on a contiguous run. hc_eps 1e-6 and 20 sinkhorn iterations are\ncompiled in; hidden_size is 80 slices of 64 columns.\"\"\"\n\nimport torch\nimport triton\nimport triton.language as tl\n\nfrom .boundary import _hc_boundary_partials, _hc_rcp, _hc_sinkhorn_rep, _hc_slice_blocks\n\n_NUM_SLICES = 80          # H // 64: launch 1's hidden slices, the granularity of ysq\n_NORM_BM = 16             # norm tile rows\n_NORM_BH = 64             # norm tile columns (two MXFP8 groups)\n# one wave per program: the reduce + sinkhorn row is a latency chain (no cross-wave reduce at 1 warp) and the norm\n# tiles are small; 1 warp beat 4 and 2 at M 6..240 (graph replay, MI355X)\n_K2_WARPS = 1\n# norm tiles take the low program ids (sinkhorn rows after them) for M in (16, 192]: 0.03-0.08 us faster at M 18..84\n# and 108..132 (driver, graph replay, MI355X, parent 8ddff47); re-timed after the line partials / K-split changes: at\n# M 96 0.03 us (pooled 10 runs, 9 faster) and at M 144..192 0.03-0.10 us faster in 4 of 4 interleaved runs, at M 240\n# rows first stays faster (0.19 us), at M 6 / 12 neutral\n_NORM_FIRST_LO = 16\n_NORM_FIRST_HI = 192\n_NORM_FIRST_SKIP = ()\n# extra M taking norm-first outside (LO, HI]\n_NORM_FIRST_ADD = ()\n# XCD-affine norm tile order per M bucket ((hi, value), ...): tile programs congruent to x mod 8 take the hidden slices\n# congruent to x mod 8 instead of XCD_REMAP's contiguous runs. Meant to read y from the L2 of launch 1's writer XCD (its\n# grid dim 0 is the 80 slices on every route), but the premise did not hold: a control shifted by 4 XCDs (XCD_OFF 4)\n# timed the same as the aligned order at every M, and both lost 0.05-0.2 us at M 18..240 (lost XCD_REMAP strip\n# locality). At M 6 the order is 0.05 us faster in 8 of 8 runs (aligned or shifted alike; M 12 lost 0.06 us)\n_K2_XCD_AFFINE = ((6, 1),)\n_K2_XCD_OFF = 0\n# M taking the row-class XCD grouping (ROW_XCD): the sinkhorn rows' programs congruent mod 8 (one XCD) take a contiguous\n# run of rows instead of every 8th row. Bitwise (a bijection of the rows). Faster in 5 of 5 interleaved runs at M 108\n# (0.15 us), 192 (0.11 us), 120 / 144 / 156 / 180 / 240 (0.03-0.04 us); neutral at M 6..42 / 132 / 168, lost 0.03-0.19\n# us at M 18 / 48..96 (the [slices, M, 32] line partials), with norm tiles first switched off it lost 0.13-0.23 us at\n# M 30..108 (driver, graph replay, MI355X)\n_K2_ROW_XCD = (108, 120, 144, 156, 180, 192, 240)\n\n\ndef _k2_norm_first(M):\n    return (_NORM_FIRST_LO < M <= _NORM_FIRST_HI and M not in _NORM_FIRST_SKIP) or M in _NORM_FIRST_ADD\n\n\ndef _k2_xcd_affine(M):\n    for hi, v in _K2_XCD_AFFINE:\n        if M <= hi:\n            return v\n    return 0\n# ysq strip without the M % 16 alignment proof from this M (see _k2_flags)\n_YSQ_SCALAR_MIN = 192\n# with the row-block tiled ysq (launch 1's K-split / persist / persist2 routes, M 13..240) the strip load hides the\n# alignment proof except at these M: the scalar strip beat the tiled dwordx4 strip by 0.15-0.33 us at M 108..192 and\n# 0.05-0.17 us at M 60..96 / 240, tied at M 18 / 24 (driver, graph replay, MI355X, 4 interleaved runs per arm); tiled\n# scalar vs the slice-major [80, M] strip: 0.03-0.28 us faster at M 18..24 / 42 / 60..96 / 120..240 in every run,\n# +0.01-0.02 us at M 30 / 48, mean 9.73 -> 9.67 us\n_YSQ_TILED_VECTOR = ()\n# cache string of the norm / x_fp8 stores per M bucket (hi, string); \"\" = unhinted. \".wt\" (buffer_store sc0 sc1, no\n# wait) beat \".cs\" (sc0 nt) by 0.06-0.39 us at M 48..240 and unhinted by 0.01-0.11 us at M 6..42, \".cs\" beat unhinted\n# by 0.02-0.24 us at M 48..240 (driver, graph replay, MI355X, 3 interleaved runs per arm, every run). The ue8m0 scale\n# bytes stay unhinted (sub-line byte stores rely on L2 merging)\n_K2_OUT_CACHE = ((240, \".wt\"),)\n\n\ndef _k2_out_cache(M):\n    for hi, c in _K2_OUT_CACHE:\n        if M <= hi:\n            return c\n    return \"\"\n\n\n@triton.jit\ndef _fp8_grid_quant_mul(xg):\n    \"\"\"fp8_grid_quant (smallest power of two >= amax / 448, ue8m0 exponent) with the divide by the power of two\n    as a multiply by its exact reciprocal 2^(127 - e), built from the exponent bits: bitwise the same codes\n    (e <= 247 for any finite bf16 amax, so the reciprocal stays a normal fp32).\"\"\"\n    amax = tl.maximum(tl.max(tl.abs(xg), axis=1), 1e-10)\n    raw = amax * (1.0 / 448.0)\n    bits = raw.to(tl.int32, bitcast=True)\n    e = (bits >> 23) & 0xFF\n    e = e + ((bits & 0x7FFFFF) != 0).to(tl.int32)\n    e = tl.minimum(tl.maximum(e, 1), 254)\n    inv = ((254 - tl.minimum(e, 253)) << 23).to(tl.float32, bitcast=True)\n    scaled = tl.clamp(xg * inv[:, None], -448.0, 448.0)\n    return scaled.to(tl.float8e4nv), e\n\n# the 4-lane sums of the one-wave [REP, 4, 4] sinkhorn tile (lane = rep*16 + 4j + k) as two DPP steps each\n_SK_ROW = (\"quad_perm:[2,3,0,1]\", \"quad_perm:[1,0,3,2]\")   # over k (lane bits 0-1): xor 2, then xor 1\n_SK_COL = (\"row_ror:8\", \"row_ror:4\")                         # over j (lane bits 2-3): ror 8, then ror 4\n\n\ndef _sk_chain_asm(iters):\n    \"\"\"The sinkhorn after the first row normalization as one asm block: a column half-step, then (iters - 1) x\n    (row, column). Half-step: t = x + x[p0]; c * v_rcp((t + 1e-6) + t[p1]). The eps add sits in the DPP read-after-\n    VALU gap (2 wait states: it + s_nop 0), off the dependent chain; s_nop 1 before the first DPP read of the fresh\n    product, s_nop 0 between v_rcp and its use (KB triton/gluon/wave_ops.md 9.2; LLVM pads neither inside inline\n    asm and adds an s_nop 0 between consecutive asm blocks, hence a single block). Operands: $4 the input, $0 / $2\n    ping-pong (ending in $0), $1 the sum, $3 the sum + eps.\"\"\"\n    halves = [_SK_COL] + [h for _ in range(iters - 1) for h in (_SK_ROW, _SK_COL)]\n    n = len(halves)\n    lines, cur = [], \"$4\"\n    for i, (p0, p1) in enumerate(halves):\n        dst = (\"$0\", \"$2\")[(n - 1 - i) % 2]\n        lines += [\"s_nop 1\", f\"v_add_f32_dpp $1, {cur}, {cur} {p0} row_mask:0xf bank_mask:0xf\",\n                  \"v_add_f32_e32 $3, 0x358637bd, $1\", \"s_nop 0\",\n                  f\"v_add_f32_dpp $1, $1, $3 {p1} row_mask:0xf bank_mask:0xf\",\n                  \"v_rcp_f32_e32 $1, $1\", \"s_nop 0\", f\"v_mul_f32_e32 {dst}, {cur}, $1\"]\n        cur = dst\n    return \"\\n\".join(lines)\n\n\n_SK_ITERS = tl.constexpr(20)\n_SK_CHAIN = tl.constexpr(_sk_chain_asm(_SK_ITERS.value))   # 0x358637bd = fp32(1e-6), the hc eps\n\n\n@triton.jit\ndef _sk_chain(c):\n    out, _t, _p, _e = tl.inline_asm_elementwise(_SK_CHAIN, \"=&v,=&v,=&v,=&v,v\", [c],\n                                                dtype=(tl.float32, tl.float32, tl.float32, tl.float32),\n                                                is_pure=True, pack=1)\n    return out\n\n\n@triton.jit\ndef _k2_sinkhorn_row(\n    row, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, m, inv_k, rms_eps,\n    MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_A: tl.constexpr,\n    SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr, PM_LINE: tl.constexpr = 0,\n):\n    \"\"\"sglang's _hc_mix_reduce_sinkhorn_row with every partial load issued before the first reduce: the partials are\n    fresh from launch 1 (another XCD's L2), so each load phase is a full round trip. Same tensors; the slice sums\n    run in a different fixed order (SLICES_A / SLICES_B are unused here). PM_LINE 1 / 2: the partials are [M, slices, 32]\n    / [slices, M, 32] lines with the slice sum of squares in column MIX, so a row reads 80 whole lines.\"\"\"\n    j = tl.arange(0, HC)\n    jj = j[:, None]\n    kk = j[None, :]\n    c16 = tl.arange(0, HC * HC)\n    # NUM_SLICES // SG slices per lane summed in ascending order, then one cross-lane fold over the SG slice groups:\n    # no masks, no padded slice block, a fixed summation order (DPP ops before the sinkhorn 63 -> 12 at M 12, the\n    # [SG, 16] comb tile loads as dwordx4). SG 16 vs the 64 + 16 slice-block reduce: 0.11-0.27 us faster at M 6..108,\n    # 0.04-0.13 us at 120..180, neutral at 192 / 240; SG 8 matched it at M <= 84 but lost up to 0.18 us at M 120..240\n    # (driver, graph replay, MI355X, 2 interleaved runs per arm)\n    SG: tl.constexpr = 16\n    SPL: tl.constexpr = NUM_SLICES // SG\n    tl.static_assert(NUM_SLICES % SG == 0)\n    sg = tl.arange(0, SG)\n    acc_pre = tl.zeros([SG, HC], tl.float32)\n    acc_post = tl.zeros([SG, HC], tl.float32)\n    acc_sq = tl.zeros([SG], tl.float32)\n    # RA (PM_LINE 0 / 2): the comb partials load straight into the sinkhorn's [REP, HC, HC] tile (lane = rep * 16 +\n    # 4j + k): lane rep owns the slice groups g * REP + rep (g = 0..3), each summed over its SPL slices in ascending\n    # order, then (g0 + g2) + (g1 + g3) and the rep fold on lane bits 4-5 -- the [SG, 16] tile's lane-butterfly pairing\n    # (sg ^ 8, ^ 4, ^ 2, ^ 1), so comb stays bitwise -- with no reshape / broadcast round trip through LDS before the\n    # softmax (2 ds_write_b128 + 2 ds_read_b32 and 8 permlane + 24 DPP -> 4 permlane + 8 DPP). The tile loads as\n    # [HC (j), REP, HC (k)]: with k the only contiguous axis the coalescer orders the rest by axis index (lane = k + 4j +\n    # 16 rep) and the permute to [REP, HC, HC] relabels it with no data movement; `z` (a runtime 0 of unknown\n    # divisibility) drops the alignment proof so the loads stay one element per lane instead of dwordx4 + a conversion.\n    # RA vs the [SG, 16] tile: 0.06-0.16 us faster at M 6..48 / 84, -0.02..+0.02 at 60 / 72 / 96 / 120..144, +0.05 at\n    # M 108; at PM_LINE 1 (M 120..240) +0.01-0.04 us, so that class keeps the [SG, 16] tile (driver, graph replay,\n    # MI355X, 4 interleaved runs per arm)\n    RA: tl.constexpr = PM_LINE != 1\n    if RA:\n        tl.static_assert(SG == 4 * REP)\n        rep3 = tl.arange(0, REP)[None, :, None]\n        z = (inv_k < 0.0).to(tl.int32)\n        c3 = j[:, None, None] * HC + j[None, None, :] + rep3 * 0 + z\n        acc_c0 = tl.zeros([HC, REP, HC], tl.float32)\n        acc_c1 = tl.zeros([HC, REP, HC], tl.float32)\n        acc_c2 = tl.zeros([HC, REP, HC], tl.float32)\n        acc_c3 = tl.zeros([HC, REP, HC], tl.float32)\n    else:\n        acc_comb = tl.zeros([SG, HC * HC], tl.float32)\n    for i in tl.static_range(SPL):\n        s = sg * SPL + i\n        if PM_LINE == 1:\n            off = (row * NUM_SLICES + s) * 32\n        elif PM_LINE == 2:\n            off = (s * m + row) * 32\n        else:\n            off = (s * m + row) * MIX\n        acc_pre += tl.load(part_mix_ptr + off[:, None] + j[None, :])\n        acc_post += tl.load(part_mix_ptr + off[:, None] + HC + j[None, :])\n        if RA:\n            for g in tl.static_range(4):\n                s3 = (g * REP + rep3) * SPL + i\n                if PM_LINE == 2:\n                    off3 = (s3 * m + row) * 32\n                else:\n                    off3 = (s3 * m + row) * MIX\n                v = tl.load(part_mix_ptr + off3 + 2 * HC + c3)\n                if g == 0:\n                    acc_c0 += v\n                elif g == 1:\n                    acc_c1 += v\n                elif g == 2:\n                    acc_c2 += v\n                else:\n                    acc_c3 += v\n        else:\n            acc_comb += tl.load(part_mix_ptr + off[:, None] + 2 * HC + c16[None, :])\n        if PM_LINE:\n            acc_sq += tl.load(part_mix_ptr + off + MIX)\n        else:\n            acc_sq += tl.load(part_sq_ptr + s * m + row)\n    # the scale / base loads after the partial loads (issued ahead of them: 0.05-0.15 us slower at every M)\n    s0 = tl.load(scale_ptr + 0)\n    s1 = tl.load(scale_ptr + 1)\n    s2 = tl.load(scale_ptr + 2)\n    b_pre = tl.load(base_ptr + j)\n    b_post = tl.load(base_ptr + HC + j)\n    if RA:\n        b_comb = tl.permute(tl.load(base_ptr + 2 * HC + c3), (1, 0, 2))\n    else:\n        b_comb = tl.load(base_ptr + 2 * HC + c16)\n\n    a_pre = tl.sum(acc_pre, axis=0)\n    a_post = tl.sum(acc_post, axis=0)\n    zero3 = tl.zeros([REP, HC, HC], dtype=tl.float32)\n    if RA:\n        a_comb = tl.sum(tl.permute((acc_c0 + acc_c2) + (acc_c1 + acc_c3), (1, 0, 2)), axis=0)[None, :, :] + zero3\n    else:\n        a_comb = tl.sum(acc_comb, axis=0)\n    sq = tl.sum(acc_sq, axis=0)\n    rsqrt = tl.math.rsqrt(sq * inv_k + rms_eps)\n\n    pre = tl.sigmoid(a_pre * rsqrt * s0 + b_pre) + EPS\n    tl.store(pre_ptr + row * HC + j, pre)\n    post = 2.0 * tl.sigmoid(a_post * rsqrt * s1 + b_post)\n    tl.store(post_ptr + row * HC + j, post)\n\n    if RA:\n        comb = a_comb * rsqrt * s2 + b_comb\n    else:\n        comb = tl.reshape(a_comb * rsqrt * s2 + b_comb, (HC, HC))[None, :, :] + zero3\n    comb = tl.exp(comb - tl.max(comb, axis=2)[:, :, None])\n    comb = comb * _hc_rcp(tl.sum(comb, axis=2))[:, :, None] + EPS\n    tl.static_assert(EPS == 1e-6)\n    tl.static_assert(ITERS == _SK_ITERS)\n    comb = _sk_chain(comb)\n    rr = tl.arange(0, REP)[:, None, None]\n    comb = tl.sum(tl.where(rr == 0, comb, 0.0), axis=0)\n    tl.store(comb_ptr + row * HC * HC + jj * HC + kk, comb)\n\n\n@triton.jit\ndef _k2_kernel(\n    y_ptr, w_ptr, ysq_ptr, out_fq_ptr, out_norm_ptr, out_scale_ptr,\n    part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr,\n    M, H, inv_h, eps, inv_k, rms_eps, grid_m,\n    MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_PAD: tl.constexpr,\n    SLICES_A: tl.constexpr, SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,\n    BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,\n    YSQ_M1, YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = \"\", PM_LINE: tl.constexpr = 0,\n    YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0, ROW_XCD: tl.constexpr = 0,\n):\n    \"\"\"ysq: slice-major [NUM_SLICES, M] (YSQ_TILED 0) or row-block tiled [grid_m, NUM_SLICES, BM] (1), as launch 1\n    reports it. Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile\n    (hidden slice fastest): rstd from the [NUM_SLICES, BM] slice sums of squares in a fixed order, the bf16 norm\n    and its per-32 MXFP8 codes + ue8m0 exponents. NORM_FIRST swaps the order: the norm tiles take programs\n    [0, NT) and the sinkhorn rows follow.\"\"\"\n    pid = tl.program_id(0)\n    nh = H // BH\n    if NORM_FIRST:\n        is_row = pid >= grid_m * nh\n        row = pid - grid_m * nh\n        t = pid\n    else:\n        is_row = pid < M\n        row = pid\n        t = pid - M\n    if is_row:\n        if ROW_XCD:\n            # rows congruent mod 8 share an XCD (the row class starts at a multiple of 8): give XCD x a contiguous run\n            # of q + (x < r) rows (a bijection on [0, M)), so neighbouring rows' partial lines come from one L2\n            xr = row % 8\n            row = xr * (M // 8) + tl.minimum(xr, M % 8) + row // 8\n        _k2_sinkhorn_row(\n            row, part_mix_ptr, part_sq_ptr, scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, M, inv_k, rms_eps,\n            MIX=MIX, HC=HC, NUM_SLICES=NUM_SLICES, SLICES_A=SLICES_A, SLICES_B=SLICES_B, ITERS=ITERS, EPS=EPS,\n            REP=REP, PM_LINE=PM_LINE,\n        )\n    else:\n        if XCD_AFFINE:\n            # program pid runs on XCD (pid + c) % 8 and launch 1 wrote slice s on XCD (s + c) % 8: give it the slices\n            # congruent to pid % 8 (XCD_OFF shifts that, a control). (pid % 8, t // 8) is a bijection of the NT tiles\n            # (NT = grid_m * nh a multiple of 8, pid - t a constant); BH 128 takes slices s0 and s0 + 8\n            NJ: tl.constexpr = NUM_SLICES // 8 // (BH // 64)\n            xg = (pid + XCD_OFF) % 8\n            idx = t // 8\n            pid_m = idx // NJ\n            s0 = xg + (BH // 64) * 8 * (idx % NJ)\n            cb = tl.arange(0, BH)\n            cols = (s0 + 8 * (cb // 64)) * 64 + cb % 64\n            gi = tl.arange(0, BH // 32)\n            gsl = (s0 + 8 * (gi // 2)) * 2 + gi % 2\n        else:\n            if XCD_REMAP:\n                # bijective remap: XCD x (programs congruent mod 8) owns a contiguous run of NT / 8 tiles, so each\n                # row block's ysq strip is shared by <= 2 XCDs instead of 8 (NT = grid_m * nh is a multiple of 8)\n                nt8 = (grid_m * nh) // 8\n                t = (t % 8) * nt8 + t // 8\n            pid_h = t % nh\n            pid_m = t // nh\n            cols = pid_h * BH + tl.arange(0, BH)\n            gsl = pid_h * (BH // 32) + tl.arange(0, BH // 32)\n        rows = pid_m * BM + tl.arange(0, BM)\n        rmask = rows < M\n        r64 = rows.to(tl.int64)\n        m2 = rmask[:, None]\n        off = r64[:, None] * H + cols[None, :]\n        # y and w do not depend on rstd: issue them ahead of the ysq strip so their round trip overlaps it\n        y = tl.load(y_ptr + off, mask=m2, other=0.0).to(tl.float32)\n        w = tl.load(w_ptr + cols).to(tl.float32)\n        sl = tl.arange(0, SLICES_PAD)\n        # YSQ_SCALAR: the strip's row stride and row bound as YSQ_M1 - 1 (== M, YSQ_M1 = M + 1 at runtime), so the\n        # strip offsets carry no alignment proof\n        if YSQ_TILED:\n            # row-block tiled [grid_m, NUM_SLICES, BM]: the tile's strip is one contiguous 128 B-aligned block; no row\n            # mask (pad rows hold garbage that only reaches the masked-off rows' rstd). YSQ_SCALAR: the slice stride\n            # as YSQ_M1 - 1 (YSQ_M1 = BM + 1 at runtime), no alignment proof\n            if YSQ_SCALAR:\n                yst = YSQ_M1 - 1\n            else:\n                yst = BM\n            sq = tl.load(ysq_ptr + pid_m * (NUM_SLICES * BM) + sl[:, None] * yst + tl.arange(0, BM)[None, :],\n                         mask=(sl < NUM_SLICES)[:, None], other=0.0)\n        else:\n            if YSQ_SCALAR:\n                ym = YSQ_M1 - 1\n            else:\n                ym = M\n            sq = tl.load(ysq_ptr + sl[:, None] * ym + rows[None, :],\n                         mask=(sl < NUM_SLICES)[:, None] & (rows < ym)[None, :], other=0.0)\n        var = tl.sum(sq, axis=0) * inv_h\n        rstd = 1.0 / tl.sqrt_rn(var + eps)\n        nb = (y * rstd[:, None] * w[None, :]).to(out_norm_ptr.dtype.element_ty)\n        if OUT_CACHE == \"\":\n            tl.store(out_norm_ptr + off, nb, mask=m2)\n        else:\n            tl.store(out_norm_ptr + off, nb, mask=m2, cache_modifier=OUT_CACHE)\n        q8, e8 = _fp8_grid_quant_mul(tl.reshape(nb.to(tl.float32), (BM * BH // 32, 32)))\n        if OUT_CACHE == \"\":\n            tl.store(out_fq_ptr + off, tl.reshape(q8, (BM, BH)), mask=m2)\n        else:\n            tl.store(out_fq_ptr + off, tl.reshape(q8, (BM, BH)), mask=m2, cache_modifier=OUT_CACHE)\n        g = tl.reshape(e8.to(tl.uint8), (BM, BH // 32))\n        goff = r64[:, None] * (H // 32) + gsl[None, :]\n        tl.store(out_scale_ptr + goff, g, mask=m2)\n\n\ndef _k2_flags(M, ysq_layout=0):\n    \"\"\"Strip-load layout of the norm tiles. With no alignment proof on M the [slices, BM] ysq strip compiles to\n    scalar loads with the lanes along the slices; at M % 16 == 0 the launch marks M divisible by 16 and the strip\n    becomes 4-row dwordx4 vectors. Hiding the proof (stride and bound as YSQ_M1 - 1, YSQ_M1 = M + 1) won at M 192 / 240\n    (0.09 / 0.15 us), lost 0.03 us at M 96, neutral at 48 / 144; the reverse (M4 * 4 at M % 4 == 0) lost 0.1-0.3 us at\n    M 72..132 (driver, graph replay, MI355X, 5 interleaved runs per arm). ysq_layout 1 (row-block tiled, reported by\n    launch 1): the strip is one contiguous [slices, 16] block; see _YSQ_TILED_VECTOR.\"\"\"\n    if ysq_layout == 1:\n        return dict(YSQ_M1=_NORM_BM + 1, YSQ_SCALAR=M not in _YSQ_TILED_VECTOR, YSQ_TILED=1)\n    return dict(YSQ_M1=M + 1, YSQ_SCALAR=M >= _YSQ_SCALAR_MIN and M % 16 == 0)\n\n\ndef run(\n    *,\n    x,\n    residual,\n    post,\n    comb,\n    pre_prev,\n    hc_fn,\n    hc_scale,\n    hc_base,\n    norm_weight,\n    rms_eps,\n    norm_eps,\n    sinkhorn_iters,\n    residual_out,\n    y,\n    pre_out,\n    post_out,\n    comb_out,\n    x_fp8,\n    x_scale,\n    norm,\n):\n    M, HC, H = residual.shape\n    dev = residual.device\n    mix = hc_fn.shape[0]\n    grid_m = triton.cdiv(M, _NORM_BM)\n    # launch 1 writes either the slice-major [80, M] prefix or the row-block tiled [grid_m, 80, 16] layout and\n    # reports which (ysq_layout 0 / 1); pad rows of the tiled layout are never written and only reach masked rows\n    ysq = torch.empty((grid_m * _NUM_SLICES * _NORM_BM,), dtype=torch.float32, device=dev)\n    part_mix, part_sq, ysq_layout = _hc_boundary_partials(\n        x, residual, post.contiguous(), comb.contiguous(), pre_prev.contiguous(), hc_fn,\n        residual_out, y, hc_mult=HC, ysq=ysq, pm_line=True, ysq_tiled=True)\n    # launch 1 returns either the [slices, M, MIX] partials + [slices, M] sums, or 32-float lines with the sums in\n    # column MIX and an empty part_sq whose rank names the layout (1 [M, slices, 32], 2 [slices, M, 32]): decided\n    # from the shapes alone (graph-capture safe)\n    pm_line = part_sq.dim() if part_mix.dim() == 3 and part_mix.shape[-1] == 32 and part_sq.numel() == 0 else 0\n    if pm_line:\n        part_sq = part_mix\n    # [16, 64] tiles while the rows fit one 16-row block (M <= 16), else [16, 128] tiles\n    bm = _NORM_BM\n    bh = _NORM_BH if M <= _NORM_BM else 2 * _NORM_BH\n    sa, sb = _hc_slice_blocks(_NUM_SLICES)\n    nt = grid_m * (H // bh)\n    xa = _k2_xcd_affine(M) if H == _NUM_SLICES * 64 and nt % 8 == 0 and bh in (64, 128) else 0\n    nf = _k2_norm_first(M)\n    # the row class must start at a multiple of 8 for row % 8 to name its XCD group\n    rx = int(M > 8 and (not nf or nt % 8 == 0) and M in _K2_ROW_XCD)\n    _k2_kernel[(M + nt,)](\n        y, norm_weight, ysq, x_fp8, norm, x_scale,\n        part_mix, part_sq, hc_scale, hc_base, pre_out, post_out, comb_out,\n        M, H, 1.0 / H, norm_eps, 1.0 / (HC * H), rms_eps, grid_m,\n        MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),\n        SLICES_A=sa, SLICES_B=sb, ITERS=sinkhorn_iters, EPS=1e-6, REP=_hc_sinkhorn_rep(_K2_WARPS),\n        BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa, NORM_FIRST=nf,\n        **_k2_flags(M, ysq_layout), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa,\n        XCD_OFF=_K2_XCD_OFF if xa else 0, ROW_XCD=rx,\n        num_warps=_K2_WARPS,\n    )\n"
++      }
++    ]
++  }
++}
+diff --git a/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/reference.py b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/reference.py
+new file mode 100644
+index 000000000..4240be322
+--- /dev/null
++++ b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/reference.py
+@@ -0,0 +1,84 @@
++# SPDX-License-Identifier: MIT
++# Copyright (C) 2026, Advanced Micro Devices, Inc. All rights reserved.
++
++import torch
++
++from aklr.core.contract.reference import OpReference
++
++__all__ = ["HC_EPS", "HcBoundaryNormReference"]
++
++# DeepSeek-V4's hc_eps (its config's, as sglang's layers pass it)
++HC_EPS = 1e-6
++
++
++class HcBoundaryNormReference(OpReference):
++    def reference(
++        self,
++        *,
++        x,
++        residual,
++        post,
++        comb,
++        pre_prev,
++        hc_fn,
++        hc_scale,
++        hc_base,
++        norm_weight,
++        rms_eps,
++        norm_eps,
++        sinkhorn_iters=20,
++        **_,
++    ):
++        """The post's multiplies and adds float32 in the stated order (separate torch ops round each), rounded to
++        bf16; the collapse float32 in copy order, rounded to bf16; the mixing statistics, the coefficients and the
++        norm's rstd float64, the coefficients rounded once to float32; the norm rounded to bf16, then the per-32
++        fp8 e4m3 quantization of that bf16 norm (scale multiply rounded to float32, exponent rounded upward and
++        clamped to [1, 254], codes clamped to +-448)."""
++        hc = residual.shape[1]
++        copies, xf = residual.float(), x.float()
++        rows = []
++        for k in range(hc):
++            v = xf * post[:, k : k + 1]
++            for j in range(hc):
++                v = v + copies[:, j] * comb[:, j, k : k + 1]
++            rows.append(v.to(torch.bfloat16))
++        residual_out = torch.stack(rows, 1)
++        copies = residual_out.float()
++        y = torch.zeros_like(copies[:, 0])
++        for k in range(hc):
++            y = y + pre_prev[:, k : k + 1].float() * copies[:, k]
++        y = y.to(torch.bfloat16)
++
++        flat = residual_out.double().flatten(1)
++        mix = flat @ hc_fn.double().T
++        r = torch.rsqrt(flat.square().sum(-1) / flat.shape[1] + rms_eps)[:, None]
++        scale, base = hc_scale.double(), hc_base.double()
++        pre = torch.sigmoid(mix[:, :hc] * r * scale[0] + base[:hc]) + HC_EPS
++        post_out = 2 * torch.sigmoid(mix[:, hc : 2 * hc] * r * scale[1] + base[hc : 2 * hc])
++        c = (mix[:, 2 * hc :] * r * scale[2] + base[2 * hc :]).unflatten(-1, (hc, hc))
++        c = torch.softmax(c, -1) + HC_EPS
++        c = c / (c.sum(-2, keepdim=True) + HC_EPS)
++        for _ in range(sinkhorn_iters - 1):
++            c = c / (c.sum(-1, keepdim=True) + HC_EPS)
++            c = c / (c.sum(-2, keepdim=True) + HC_EPS)
++
++        yd = y.double()
++        rstd = torch.rsqrt(yd.square().mean(-1, keepdim=True) + norm_eps)
++        norm = (yd * rstd * norm_weight.double()).to(torch.bfloat16)
++        grouped = norm.float().reshape(norm.shape[0], -1, 32)
++        maximum = grouped.abs().amax(-1).clamp_min(1e-10)
++        raw = (maximum * (1.0 / 448.0)).contiguous().view(torch.int32)
++        exponent = (((raw >> 23) & 0xFF) + ((raw & 0x7FFFFF) != 0).to(torch.int32)).clamp(1, 254)
++        values = (grouped / (exponent << 23).contiguous().view(torch.float32).unsqueeze(-1)).clamp(
++            -448.0, 448.0
++        )
++        return {
++            "residual_out": residual_out,
++            "y": y,
++            "pre_out": pre.float(),
++            "post_out": post_out.float(),
++            "comb_out": c.float(),
++            "x_fp8": values.to(torch.float8_e4m3fn).reshape(norm.shape),
++            "x_scale": exponent.to(torch.uint8),
++            "norm": norm,
++        }
+diff --git a/aklr/plugins/sglang/models/deepseek_v4_hc_sinkhorn/api.py b/aklr/plugins/sglang/models/deepseek_v4_hc_sinkhorn/api.py
+index b62351955..9a77d434d 100644
+--- a/aklr/plugins/sglang/models/deepseek_v4_hc_sinkhorn/api.py
++++ b/aklr/plugins/sglang/models/deepseek_v4_hc_sinkhorn/api.py
+@@ -5,6 +5,7 @@ from __future__ import annotations
+ 
+ from aklr.core.runtime.dispatch import FallbackReason, api
+ from aklr.plugins.sglang.hook import sglang_route
++from aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm.api import is_pending, norm_with_pending_boundary
+ from aklr.plugins.sglang.models.deepseek_v4_hc_sinkhorn.contract import DEEPSEEK_V4_HC_SINKHORN
+ 
+ __all__ = ["MIN_FUSED_NORM_ROWS", "deepseek_v4_hc_sinkhorn"]
+@@ -101,9 +102,15 @@ def _hc_mix_reduce_sinkhorn_vec(
+     "sglang.kernels.ops.layernorm.mhc_boundary_hip.rmsnorm_with_sinkhorn", versions=("0.5.23",), around=True
+ )
+ def _rmsnorm_with_sinkhorn(orig, x, weight, eps, coefficients, *, emit_fp8=False, fake_quant=True):
+-    """From ``MIN_FUSED_NORM_ROWS`` rows, the pending coefficients through the op first; sglang's launch then finds
+-    them materialized and runs the norm alone. Below it, or where the op does not run, sglang's fused launch."""
++    """A boundary ``deepseek_v4_hc_boundary_norm`` holds unlaunched: the boundary and this norm as that one op,
++    else sglang's boundary launch first. From ``MIN_FUSED_NORM_ROWS`` rows, the pending coefficients through the op
++    first; sglang's launch then finds them materialized and runs the norm alone. Below it, or where the op does not
++    run, sglang's fused launch."""
+     c = coefficients
++    if is_pending(c):
++        out = norm_with_pending_boundary(x, weight, eps, c, emit_fp8=emit_fp8, fake_quant=fake_quant)
++        if out is not None:
++            return out
+     if not c.materialized and c.num_rows >= MIN_FUSED_NORM_ROWS:
+         reason = _coefficients(
+             c.part_mix,
+diff --git a/tests/plugins/sglang/cases.py b/tests/plugins/sglang/cases.py
+index d7313caa0..7d580ec51 100644
+--- a/tests/plugins/sglang/cases.py
++++ b/tests/plugins/sglang/cases.py
+@@ -1354,6 +1354,32 @@ SMALL_POINTS: tuple[PointSpec, ...] = (
+         attrs={"sinkhorn_iters": 20},
+         layout_variant_name="row_major",
+     ),
++    # DeepSeek-V4's mHC boundary at decode rows with the norm after it, emitting MXFP8 operands
++    PointSpec(
++        contract_id="deepseek_v4_hc_boundary_norm_mxfp8@1.0",
++        axes={"n_tokens": 6, "hc_mult": 4, "hidden_size": 256, "n_mix": 24},
++        dtypes={
++            "x": "bfloat16",
++            "residual": "bfloat16",
++            "post": "float32",
++            "comb": "float32",
++            "pre_prev": "float32",
++            "hc_fn": "float32",
++            "hc_scale": "float32",
++            "hc_base": "float32",
++            "norm_weight": "bfloat16",
++            "residual_out": "bfloat16",
++            "y": "bfloat16",
++            "pre_out": "float32",
++            "post_out": "float32",
++            "comb_out": "float32",
++            "x_fp8": "float8_e4m3fn",
++            "x_scale": "uint8",
++            "norm": "bfloat16",
++        },
++        attrs={"sinkhorn_iters": 20},
++        layout_variant_name="row_major",
++    ),
+     # DeepSeek-V4.1's grouped output-LoRA projection, two groups as TP4 shards them
+     PointSpec(
+         contract_id="deepseek_v4_wo_a_mxfp8@1.0",
+diff --git a/tests/plugins/sglang/models/test_hc_boundary_norm_routes.py b/tests/plugins/sglang/models/test_hc_boundary_norm_routes.py
+new file mode 100644
+index 000000000..8d8744fae
+--- /dev/null
++++ b/tests/plugins/sglang/models/test_hc_boundary_norm_routes.py
+@@ -0,0 +1,178 @@
++# SPDX-License-Identifier: MIT
++# Copyright (C) 2026, Advanced Micro Devices, Inc. All rights reserved.
++
++"""The held mHC boundary and the norm that runs it as one op, on stand-ins of sglang 0.5.23's mhc_boundary_hip."""
++
++import sys
++from types import ModuleType, SimpleNamespace
++
++import pytest
++import torch
++
++from aklr.core.runtime.dispatch import FallbackReason
++from aklr.plugins.sglang import hook
++from aklr.plugins.sglang.models.deepseek_v4_hc_boundary_norm import api
++
++ROUTES = {declared.target: declared.route for declared in hook.routes()}
++_HB = "sglang.kernels.ops.layernorm.mhc_boundary_hip"
++BOUNDARY = ROUTES[f"{_HB}.hc_boundary_fused_deferred"]
++NORM = ROUTES[f"{_HB}.rmsnorm_with_sinkhorn"]
++M, H = 6, 128
++
++
++class Mxfp8Activation(SimpleNamespace):
++    def __init__(self, q, scale):
++        super().__init__(q=q, scale=scale)
++
++
++@pytest.fixture
++def sglang(monkeypatch):
++    """Stand-ins of the modules the routes import; ``launches`` records sglang's own launches."""
++    launches = []
++
++    class HcCoefficients:
++        def __init__(
++            self, part_mix, part_sq, hc_scale, hc_base, *, k, rms_eps, mix, hc_mult, num_slices, **_
++        ):
++            self.part_mix, self.part_sq, self.num_rows = part_mix, part_sq, part_sq.shape[1]
++            self._pre = torch.empty(self.num_rows, hc_mult)
++            self.materialized = False
++
++        def materialize(self):
++            if not self.materialized:
++                self.materialized = True
++                launches.append("reduce_sinkhorn")
++                self._pre.fill_(3.0)
++
++        @property
++        def pre(self):
++            self.materialize()
++            return self._pre
++
++    def partials(x, residual, post_in, comb_in, pre_prev, hc_fn, residual_out, y, *, hc_mult):
++        launches.append(("boundary", residual_out, y))
++        residual_out.fill_(1.0)
++        y.fill_(2.0)
++        return torch.zeros(H // 64, M, 24), torch.zeros(H // 64, M)
++
++    hb = ModuleType(_HB)
++    hb.__dict__.update({"HcCoefficients": HcCoefficients, "_hc_boundary_partials": partials})
++    quant = ModuleType("sglang.kernels.ops.quantization.mxfp8_amd_gfx95")
++    quant.Mxfp8Activation = Mxfp8Activation
++    context = ModuleType("sglang.srt.runtime_context")
++    context.get_exec = lambda: SimpleNamespace(
++        deterministic=SimpleNamespace(enable_deterministic_inference=False)
++    )
++    for module in (hb, quant, context):
++        parent = module.__name__.rpartition(".")[0]
++        while parent:
++            package = sys.modules.get(parent)
++            if package is None or not hasattr(package, "__path__"):
++                package = ModuleType(parent)
++                package.__path__ = []
++                monkeypatch.setitem(sys.modules, parent, package)
++            parent = parent.rpartition(".")[0]
++        monkeypatch.setitem(sys.modules, module.__name__, module)
++    monkeypatch.setattr(sys.modules["sglang.kernels.ops.layernorm"], "mhc_boundary_hip", hb, raising=False)
++    return launches
++
++
++def boundary(x=True):
++    """The route's call at a decode boundary with a pending post."""
++    return BOUNDARY(
++        torch.randn(M, H).bfloat16() if x else None,
++        torch.randn(M, 4, H).bfloat16(),
++        torch.rand(M, 4),
++        torch.rand(M, 4, 4),
++        torch.rand(M, 4),
++        torch.randn(24, 4 * H),
++        torch.rand(3),
++        torch.randn(24),
++        4,
++        20,
++        1e-20,
++        1e-6,
++    )
++
++
++def sglangs_norm(launches):
++    def orig(x, weight, eps, coefficients, *, emit_fp8=False, fake_quant=True):
++        launches.append("norm")
++        return "sglang", "sglang"
++
++    return orig
++
++
++def test_a_boundary_without_a_pending_post_stays_on_sglang(sglang):
++    assert boundary(x=False) is FallbackReason.OUT_OF_CONTRACT
++    assert sglang == []
++
++
++def test_a_held_boundary_read_before_its_norm_runs_sglangs_launch_into_the_buffers_it_handed_out(sglang):
++    residual_out, y, coefficients = boundary()
++    assert sglang == [] and api.is_pending(coefficients)
++    assert torch.equal(coefficients.pre, torch.full((M, 4), 3.0))
++    assert [type(e) for e in sglang] == [tuple, str]
++    _, launched_residual_out, launched_y = sglang[0]
++    assert launched_residual_out is residual_out and launched_y is y
++    assert torch.equal(y, torch.full((M, H), 2.0).bfloat16()) and not api.is_pending(coefficients)
++
++
++def test_the_norm_of_a_held_boundary_runs_the_op_on_the_boundarys_buffers(sglang, monkeypatch):
++    asked = {}
++
++    def op(*args, **outputs):
++        asked["args"], asked["outputs"] = args, outputs
++        for name in ("pre_out", "post_out", "comb_out", "norm"):
++            outputs[name].fill_(5.0)
++        return tuple(outputs.values())
++
++    monkeypatch.setattr(api, "deepseek_v4_hc_boundary_norm_mxfp8", op)
++    residual_out, y, coefficients = boundary()
++    weight = torch.ones(H).bfloat16()
++    quant, norm = NORM(sglangs_norm(sglang), y, weight, 1e-20, coefficients, emit_fp8=True)
++    assert sglang == []  # neither sglang launch ran
++    assert asked["outputs"]["residual_out"] is residual_out and asked["outputs"]["y"] is y
++    assert asked["args"][8] is weight and asked["args"][10] == 1e-20
++    assert quant.q is asked["outputs"]["x_fp8"] and quant.scale is asked["outputs"]["x_scale"]
++    assert norm is asked["outputs"]["norm"]
++    assert coefficients.materialized and torch.equal(coefficients.pre, torch.full((M, 4), 5.0))
++    assert sglang == []
++
++
++@pytest.mark.parametrize(
++    ("emit_fp8", "fake_quant", "op_result"),
++    [(True, True, FallbackReason.NO_WORKLOAD), (False, True, None), (True, False, None)],
++    ids=["op_declines", "fp8_grid", "no_quant"],
++)
++def test_any_other_norm_of_a_held_boundary_runs_sglangs_boundary_then_sglangs_norm(
++    sglang, monkeypatch, emit_fp8, fake_quant, op_result
++):
++    def op(*args, **outputs):
++        if op_result is None:
++            pytest.fail("the op was asked")
++        return op_result
++
++    monkeypatch.setattr(api, "deepseek_v4_hc_boundary_norm_mxfp8", op)
++    _, y, coefficients = boundary()
++    out = NORM(
++        sglangs_norm(sglang),
++        y,
++        torch.ones(H).bfloat16(),
++        1e-20,
++        coefficients,
++        emit_fp8=emit_fp8,
++        fake_quant=fake_quant,
++    )
++    assert out == ("sglang", "sglang")
++    assert [e if isinstance(e, str) else e[0] for e in sglang] == ["boundary", "norm"]
++    assert not api.is_pending(coefficients)
++
++
++def test_the_norm_of_another_tensor_runs_sglangs_boundary_first(sglang, monkeypatch):
++    monkeypatch.setattr(
++        api, "deepseek_v4_hc_boundary_norm_mxfp8", lambda *a, **k: pytest.fail("the op was asked")
++    )
++    _, y, coefficients = boundary()
++    NORM(sglangs_norm(sglang), y.clone(), torch.ones(H).bfloat16(), 1e-20, coefficients, emit_fp8=True)
++    assert [e if isinstance(e, str) else e[0] for e in sglang] == ["boundary", "norm"]
+-- 
+2.34.1
+

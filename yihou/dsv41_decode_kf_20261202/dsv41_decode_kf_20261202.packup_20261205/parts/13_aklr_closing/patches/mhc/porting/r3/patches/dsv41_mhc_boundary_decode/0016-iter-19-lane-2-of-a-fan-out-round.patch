@@ -1,0 +1,112 @@
+From ba8be71fde8e7e36e2b4f609d25c5c7ae25e25f2 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 16:05:38 +0000
+Subject: [PATCH 16/22] iter-19: lane 2 of a fan-out round
+
+---
+ mhc_decode.py | 44 +++++++++++++++++++++++++++++++++++++++-----
+ 1 file changed, 39 insertions(+), 5 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index f7250d7..da52894 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -140,6 +140,25 @@ _K2_SCHED = ((18, "max-ilp"), (24, "max-ilp"), (30, "max-ilp"), (36, "max-ilp"),
+              (192, "iterative-maxocc"), (240, "iterative-maxocc"))
+ 
+ 
++# M whose norm tiles (row-block tiled ysq) sum the strip as a [4, BM] accumulator over slices g + 4 i (STRIP_IL): the
++# canonical [128, 16] strip already compiles to 21 scalar loads per lane (the slice mask folds the 48 pad slots away at
++# compile time) and the same 4-group cross-lane fold, but builds the 20 addresses with ~9 more v_mad_u64_u32; the
++# [4, BM] form builds them as an add chain (M 144 ISA: 11 -> 2 v_mad_u64_u32, same loads / ds_* / 56 VGPRs). Not
++# bitwise (the canonical in-lane sum is a tree: norm / x_fp8 / x_scale differ at 12 of 21 M), deterministic, same
++# SNR. 0.02-0.05 us faster at M 24..48 in 3 of 3 runs (and 3-4 of 4 in a first set, M 18 included), lost 0.02-0.06 us
++# at M 60..192 (driver, graph replay, MI355X, 4 + 3 interleaved runs per arm). Contiguous slice groups g * 20 + i (N1)
++# compile to the same 20 loads + fold: no structural change, not timed. Loading w as a [BM, BH] broadcast in the y
++# tile's layout (removes the w ds_write_b64 + 4 ds_read_b128 conversion, VGPRs 64 -> 53, bitwise) lost 0.04-0.18 us
++# at M 60..120 / 168 / 180 in 4 of 4 runs and tied elsewhere: the norm role is not bound on that LDS round trip.
++# Remaining norm-role LDS: rstd -> y rows 2 ds_bpermute, the bf16 store's [1,16]x[8,8] -> [1,8]x[4,16] conversion
++# 16 ds_bpermute (layout of the fp8 reshape)
++_K2_STRIP_IL = (18, 24, 30, 36, 42, 48)
++
++
++def _k2_strip_il(M):
++    return int(M in _K2_STRIP_IL)
++
++
+ def _k2_launch_opts(M):
+     for m, v in _K2_SCHED:
+         if M == m:
+@@ -232,7 +251,8 @@ def _k2_sinkhorn_row(
+     rms_eps: tl.constexpr, MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_A: tl.constexpr,
+     SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr, PM_LINE: tl.constexpr = 0,
+ ):
+-    """_hb._hc_mix_reduce_sinkhorn_row with every partial load issued before the first reduce: the partials are
++    """_hb._hc_mix_reduce_sinkhorn_row with every partial load issued before the first reduce (ISA at M 108 and 240:
++    20 / 35 partial loads, none issued after the first vmcnt wait, so there is no chunked issue left to burst): the partials are
+     fresh from launch 1 (another XCD's L2), so each load phase is a full round trip. Same tensors; the slice sums
+     run in a different fixed order (SLICES_A / SLICES_B are unused here). PM_LINE 1 / 2: the partials are [M, slices, 32]
+     / [slices, M, 32] lines with the slice sum of squares in column MIX, so a row reads 80 whole lines."""
+@@ -360,6 +380,7 @@ def _k2_norm_tile(
+     inv_h: tl.constexpr, eps: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_PAD: tl.constexpr, BM: tl.constexpr,
+     BH: tl.constexpr, XCD_REMAP: tl.constexpr, YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr,
+     YSQ_TILED: tl.constexpr, XCD_AFFINE: tl.constexpr, XCD_OFF: tl.constexpr, NORM_RSQ: tl.constexpr,
++    STRIP_IL: tl.constexpr = 0,
+ ):
+     """One [BM, BH] norm tile t (the norm role of _k2_kernel)."""
+     if XCD_AFFINE:
+@@ -397,7 +418,19 @@ def _k2_norm_tile(
+     sl = tl.arange(0, SLICES_PAD)
+     # YSQ_SCALAR: the strip's row stride and row bound as YSQ_M1 - 1 (== M, YSQ_M1 = M + 1 at runtime), so the
+     # strip offsets carry no alignment proof
+-    if YSQ_TILED:
++    if STRIP_IL and YSQ_TILED:
++        # [4, BM] strip accumulated over slices g + 4 i (i ascending): the register order of the [SLICES_PAD, BM]
++        # strip's in-lane reduce, then the same 4-group cross-lane fold
++        if YSQ_SCALAR:
++            yst = YSQ_M1 - 1
++        else:
++            yst = BM
++        g4 = tl.arange(0, 4)
++        sbase = ysq_ptr + pid_m * (NUM_SLICES * BM) + g4[:, None] * yst + tl.arange(0, BM)[None, :]
++        sq = tl.zeros([4, BM], tl.float32)
++        for i in tl.static_range(NUM_SLICES // 4):
++            sq += tl.load(sbase + (4 * i) * yst)
++    elif YSQ_TILED:
+         # row-block tiled [grid_m, NUM_SLICES, BM]: the tile's strip is one contiguous 128 B-aligned block; no row
+         # mask (pad rows hold garbage that only reaches the masked-off rows' rstd). YSQ_SCALAR: the slice stride
+         # as YSQ_M1 - 1 (YSQ_M1 = BM + 1 at runtime), no alignment proof
+@@ -445,6 +478,7 @@ def _k2_kernel(
+     YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
+     YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0, ROW_XCD: tl.constexpr = 0,
+     NH: tl.constexpr = 0, NORM_RSQ: tl.constexpr = 0, SEG: tl.constexpr = 0, SEG_OFF: tl.constexpr = 0,
++    STRIP_IL: tl.constexpr = 0,
+ ):
+     """ysq: slice-major [NUM_SLICES, M] (YSQ_TILED 0) or row-block tiled [grid_m, NUM_SLICES, BM] (1), as launch 1
+     reports it. Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+@@ -496,11 +530,11 @@ def _k2_kernel(
+             if is_norm:
+                 _k2_norm_tile(pid, t, part_mix_ptr, y_ptr, ysq_ptr, w_ptr, M, H, grid_m, YSQ_M1, nh, out_fq_ptr,
+                               out_norm_ptr, out_scale_ptr, inv_h, eps, NUM_SLICES, SLICES_PAD, BM, BH, XCD_REMAP,
+-                              YSQ_SCALAR, OUT_CACHE, YSQ_TILED, XCD_AFFINE, XCD_OFF, NORM_RSQ)
++                              YSQ_SCALAR, OUT_CACHE, YSQ_TILED, XCD_AFFINE, XCD_OFF, NORM_RSQ, STRIP_IL)
+         else:
+             _k2_norm_tile(pid, t, part_mix_ptr, y_ptr, ysq_ptr, w_ptr, M, H, grid_m, YSQ_M1, nh, out_fq_ptr,
+                           out_norm_ptr, out_scale_ptr, inv_h, eps, NUM_SLICES, SLICES_PAD, BM, BH, XCD_REMAP,
+-                          YSQ_SCALAR, OUT_CACHE, YSQ_TILED, XCD_AFFINE, XCD_OFF, NORM_RSQ)
++                          YSQ_SCALAR, OUT_CACHE, YSQ_TILED, XCD_AFFINE, XCD_OFF, NORM_RSQ, STRIP_IL)
+ 
+ 
+ def _k2_flags(M, ysq_layout=0):
+@@ -569,7 +603,7 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+         BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa and not seg, NORM_FIRST=nf,
+         **_k2_flags(M, ysq_layout), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa, XCD_OFF=_K2_XCD_OFF if xa else 0,
+         NORM_RSQ=M in _K2_NORM_RSQ, ROW_XCD=rx, NH=H // bh if M not in _K2_NH_SKIP else 0,
+-        SEG=seg, num_warps=_K2_WARPS, **_k2_launch_opts(M),
++        SEG=seg, STRIP_IL=_k2_strip_il(M), num_warps=_K2_WARPS, **_k2_launch_opts(M),
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+ 
+-- 
+2.43.0
+

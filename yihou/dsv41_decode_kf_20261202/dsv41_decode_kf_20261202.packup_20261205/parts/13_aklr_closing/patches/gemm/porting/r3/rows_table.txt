@@ -1,0 +1,123 @@
+## mxfp8_linear_n1792_k5120 (wqkv_a), 16 workloads
+  m=6    ring   Forge r3 1.305x  4.360 us vs 5.690 us         0.5.23 validate (round-2 kernel): 1.045
+  m=12   ring   Forge r3 1.298x  4.310 us vs 5.597 us         0.5.23 validate (round-2 kernel): 1.142
+  m=18   ring   Forge r3 1.245x  4.590 us vs 5.714 us         0.5.23 validate (round-2 kernel): 1.169
+  m=24   ring   Forge r3 1.270x  4.617 us vs 5.864 us         0.5.23 validate (round-2 kernel): 1.186
+  m=30   ring   Forge r3 1.182x  5.038 us vs 5.953 us         0.5.23 validate (round-2 kernel): 1.188
+  m=42   ring   Forge r3 1.237x  5.478 us vs 6.778 us         0.5.23 validate (round-2 kernel): 1.186
+  m=48   ring   Forge r3 1.246x  5.463 us vs 6.805 us         0.5.23 validate (round-2 kernel): 1.201
+  m=60   ring   Forge r3 1.061x  6.503 us vs 6.899 us         0.5.23 validate (round-2 kernel): 1.067
+  m=108  ring   Forge r3 1.260x  6.996 us vs 8.818 us         0.5.23 validate (round-2 kernel): 1.309
+  m=132  ring   Forge r3 1.228x  7.971 us vs 9.792 us         0.5.23 validate (round-2 kernel): 1.247
+  m=144  ring   Forge r3 1.192x  8.312 us vs 9.908 us         0.5.23 validate (round-2 kernel): 1.229
+  m=156  ring   Forge r3 1.128x  8.876 us vs 10.015 us        0.5.23 validate (round-2 kernel): 1.08
+  m=168  ring   Forge r3 1.134x  8.987 us vs 10.192 us        0.5.23 validate (round-2 kernel): 1.06
+  m=180  ring   Forge r3 1.146x  9.000 us vs 10.312 us        0.5.23 validate (round-2 kernel): 1.05
+  m=192  ring   Forge r3 1.156x  9.018 us vs 10.422 us        0.5.23 validate (round-2 kernel): 1.035
+  m=240  ring   Forge r3 1.156x  9.283 us vs 10.730 us        0.5.23 validate (round-2 kernel): 1.003
+## mxfp8_linear_n32768_k1280 (wq_b), 32 workloads
+  m=5    ring   Forge r3 draft row, config of m=6, not timed  0.5.23 validate (round-2 kernel): -
+  m=6    ring   Forge r3 1.214x  7.894 us vs 9.582 us         0.5.23 validate (round-2 kernel): 1.151
+  m=10   ring   Forge r3 draft row, config of m=12, not timed 0.5.23 validate (round-2 kernel): -
+  m=12   ring   Forge r3 1.159x  8.196 us vs 9.496 us         0.5.23 validate (round-2 kernel): 1.069
+  m=15   ragged Forge r3 draft row, config of m=24, not timed 0.5.23 validate (round-2 kernel): -
+  m=20   ragged Forge r3 draft row, config of m=24, not timed 0.5.23 validate (round-2 kernel): -
+  m=24   ragged Forge r3 1.157x  8.970 us vs 10.379 us        0.5.23 validate (round-2 kernel): 1.077
+  m=25   ragged Forge r3 draft row, config of m=30, not timed 0.5.23 validate (round-2 kernel): -
+  m=30   ragged Forge r3 1.206x  8.798 us vs 10.609 us        0.5.23 validate (round-2 kernel): 1.107
+  m=40   ragged Forge r3 draft row, config of m=48, not timed 0.5.23 validate (round-2 kernel): -
+  m=48   ragged Forge r3 1.054x  9.667 us vs 10.193 us        0.5.23 validate (round-2 kernel): 1.056
+  m=70   ragged Forge r3 draft row, config of m=72, not timed 0.5.23 validate (round-2 kernel): -
+  m=72   ragged Forge r3 1.232x  10.629 us vs 13.100 us       0.5.23 validate (round-2 kernel): 1.264
+  m=80   ragged Forge r3 draft row, config of m=84, not timed 0.5.23 validate (round-2 kernel): -
+  m=84   ragged Forge r3 1.220x  10.896 us vs 13.297 us       0.5.23 validate (round-2 kernel): 1.246
+  m=90   ragged Forge r3 draft row, config of m=96, not timed 0.5.23 validate (round-2 kernel): -
+  m=96   ragged Forge r3 1.198x  11.261 us vs 13.488 us       0.5.23 validate (round-2 kernel): 1.247
+  m=100  ragged Forge r3 draft row, config of m=108, not timed 0.5.23 validate (round-2 kernel): -
+  m=108  ragged Forge r3 1.212x  11.358 us vs 13.763 us       0.5.23 validate (round-2 kernel): 1.223
+  m=110  ragged Forge r3 draft row, config of m=120, not timed 0.5.23 validate (round-2 kernel): -
+  m=120  ragged Forge r3 1.112x  11.773 us vs 13.090 us       0.5.23 validate (round-2 kernel): 1.128
+  m=130  ragged Forge r3 draft row, config of m=132, not timed 0.5.23 validate (round-2 kernel): -
+  m=132  ragged Forge r3 1.236x  13.010 us vs 16.085 us       0.5.23 validate (round-2 kernel): 1.303
+  m=140  ragged Forge r3 draft row, config of m=144, not timed 0.5.23 validate (round-2 kernel): -
+  m=144  ragged Forge r3 1.215x  13.449 us vs 16.346 us       0.5.23 validate (round-2 kernel): 1.318
+  m=150  ragged Forge r3 draft row, config of m=156, not timed 0.5.23 validate (round-2 kernel): -
+  m=156  ragged Forge r3 1.266x  13.559 us vs 17.163 us       0.5.23 validate (round-2 kernel): 1.243
+  m=160  ragged Forge r3 draft row, config of m=168, not timed 0.5.23 validate (round-2 kernel): -
+  m=168  ragged Forge r3 1.157x  14.476 us vs 16.743 us       0.5.23 validate (round-2 kernel): 1.318
+  m=180  ragged Forge r3 1.214x  14.534 us vs 17.637 us       0.5.23 validate (round-2 kernel): 1.324
+  m=192  ragged Forge r3 1.157x  14.876 us vs 17.217 us       0.5.23 validate (round-2 kernel): 1.32
+  m=240  ragged Forge r3 1.225x  16.694 us vs 20.445 us       0.5.23 validate (round-2 kernel): 1.117
+## mxfp8_linear_n4608_k5120 (gate_up), 26 workloads
+  m=5    ring   Forge r3 draft row, config of m=6, not timed  0.5.23 validate (round-2 kernel): -
+  m=6    ring   Forge r3 1.200x  6.526 us vs 7.829 us         0.5.23 validate (round-2 kernel): 1.088
+  m=10   ring   Forge r3 draft row, config of m=12, not timed 0.5.23 validate (round-2 kernel): -
+  m=12   ring   Forge r3 1.106x  7.148 us vs 7.905 us         0.5.23 validate (round-2 kernel): 1.089
+  m=15   ring   Forge r3 draft row, config of m=18, not timed 0.5.23 validate (round-2 kernel): -
+  m=18   ring   Forge r3 1.063x  7.504 us vs 7.979 us         0.5.23 validate (round-2 kernel): -
+  m=20   ring   Forge r3 draft row, config of m=24, not timed 0.5.23 validate (round-2 kernel): -
+  m=24   ring   Forge r3 1.049x  7.870 us vs 8.258 us         0.5.23 validate (round-2 kernel): 1.086
+  m=25   ring   Forge r3 draft row, config of m=30, not timed 0.5.23 validate (round-2 kernel): -
+  m=30   ring   Forge r3 1.097x  7.811 us vs 8.569 us         0.5.23 validate (round-2 kernel): 1.168
+  m=35   ring   Forge r3 draft row, config of m=36, not timed 0.5.23 validate (round-2 kernel): -
+  m=36   ring   Forge r3 1.157x  8.839 us vs 10.223 us        0.5.23 validate (round-2 kernel): 1.227
+  m=40   ring   Forge r3 draft row, config of m=42, not timed 0.5.23 validate (round-2 kernel): -
+  m=42   ring   Forge r3 1.153x  8.849 us vs 10.202 us        0.5.23 validate (round-2 kernel): 1.227
+  m=48   ring   Forge r3 1.137x  9.067 us vs 10.314 us        0.5.23 validate (round-2 kernel): 1.225
+  m=50   ring   Forge r3 draft row, config of m=60, not timed 0.5.23 validate (round-2 kernel): -
+  m=60   ring   Forge r3 1.095x  9.599 us vs 10.512 us        0.5.23 validate (round-2 kernel): -
+  m=130  ring   Forge r3 draft row, config of m=132, not timed 0.5.23 validate (round-2 kernel): -
+  m=132  ring   Forge r3 1.345x  11.708 us vs 15.745 us       0.5.23 validate (round-2 kernel): 1.115
+  m=140  ring   Forge r3 draft row, config of m=144, not timed 0.5.23 validate (round-2 kernel): -
+  m=144  ring   Forge r3 1.262x  12.779 us vs 16.131 us       0.5.23 validate (round-2 kernel): 1.145
+  m=150  ring   Forge r3 draft row, config of m=156, not timed 0.5.23 validate (round-2 kernel): -
+  m=156  ring   Forge r3 1.163x  14.016 us vs 16.304 us       0.5.23 validate (round-2 kernel): 1.137
+  m=160  ring   Forge r3 draft row, config of m=168, not timed 0.5.23 validate (round-2 kernel): -
+  m=168  ring   Forge r3 1.137x  14.774 us vs 16.793 us       0.5.23 validate (round-2 kernel): 1.114
+  m=240  ragged Forge r3 1.138x  17.866 us vs 20.336 us       0.5.23 validate (round-2 kernel): 1.128
+## mxfp8_linear_n5120_k2304 (down), 38 workloads
+  m=5    ring   Forge r3 draft row, config of m=6, not timed  0.5.23 validate (round-2 kernel): -
+  m=6    ring   Forge r3 1.700x  3.963 us vs 6.737 us         0.5.23 validate (round-2 kernel): 1.304
+  m=10   ring   Forge r3 draft row, config of m=12, not timed 0.5.23 validate (round-2 kernel): -
+  m=12   ring   Forge r3 1.628x  4.158 us vs 6.768 us         0.5.23 validate (round-2 kernel): 1.204
+  m=15   ring   Forge r3 draft row, config of m=18, not timed 0.5.23 validate (round-2 kernel): -
+  m=18   ring   Forge r3 1.362x  4.357 us vs 5.934 us         0.5.23 validate (round-2 kernel): 1.433
+  m=20   ring   Forge r3 draft row, config of m=24, not timed 0.5.23 validate (round-2 kernel): -
+  m=24   ring   Forge r3 1.369x  4.397 us vs 6.021 us         0.5.23 validate (round-2 kernel): 1.378
+  m=25   ring   Forge r3 draft row, config of m=30, not timed 0.5.23 validate (round-2 kernel): -
+  m=30   ring   Forge r3 1.267x  4.742 us vs 6.010 us         0.5.23 validate (round-2 kernel): 1.362
+  m=35   ring   Forge r3 draft row, config of m=36, not timed 0.5.23 validate (round-2 kernel): -
+  m=36   ring   Forge r3 1.229x  5.188 us vs 6.376 us         0.5.23 validate (round-2 kernel): 1.418
+  m=40   ring   Forge r3 draft row, config of m=42, not timed 0.5.23 validate (round-2 kernel): -
+  m=42   ring   Forge r3 1.205x  5.349 us vs 6.446 us         0.5.23 validate (round-2 kernel): 1.419
+  m=48   ring   Forge r3 1.211x  5.414 us vs 6.556 us         0.5.23 validate (round-2 kernel): 1.418
+  m=50   ring   Forge r3 draft row, config of m=60, not timed 0.5.23 validate (round-2 kernel): -
+  m=60   ring   Forge r3 1.172x  5.696 us vs 6.676 us         0.5.23 validate (round-2 kernel): 1.384
+  m=70   ring   Forge r3 draft row, config of m=72, not timed 0.5.23 validate (round-2 kernel): -
+  m=72   ring   Forge r3 1.551x  5.785 us vs 8.970 us         0.5.23 validate (round-2 kernel): 1.484
+  m=80   ring   Forge r3 draft row, config of m=84, not timed 0.5.23 validate (round-2 kernel): -
+  m=84   ring   Forge r3 1.489x  6.052 us vs 9.009 us         0.5.23 validate (round-2 kernel): 1.73
+  m=90   ring   Forge r3 draft row, config of m=96, not timed 0.5.23 validate (round-2 kernel): -
+  m=96   ring   Forge r3 1.422x  6.316 us vs 8.981 us         0.5.23 validate (round-2 kernel): 1.729
+  m=100  ragged Forge r3 draft row, config of m=108, not timed 0.5.23 validate (round-2 kernel): -
+  m=108  ragged Forge r3 1.384x  6.825 us vs 9.447 us         0.5.23 validate (round-2 kernel): 1.266
+  m=110  ragged Forge r3 draft row, config of m=120, not timed 0.5.23 validate (round-2 kernel): -
+  m=120  ragged Forge r3 1.398x  6.823 us vs 9.540 us         0.5.23 validate (round-2 kernel): 1.267
+  m=130  ring   Forge r3 draft row, config of m=132, not timed 0.5.23 validate (round-2 kernel): -
+  m=132  ring   Forge r3 1.407x  6.638 us vs 9.340 us         0.5.23 validate (round-2 kernel): 1.231
+  m=140  ring   Forge r3 draft row, config of m=144, not timed 0.5.23 validate (round-2 kernel): -
+  m=144  ring   Forge r3 1.330x  6.810 us vs 9.057 us         0.5.23 validate (round-2 kernel): 1.228
+  m=150  ring   Forge r3 draft row, config of m=156, not timed 0.5.23 validate (round-2 kernel): -
+  m=156  ring   Forge r3 1.312x  7.148 us vs 9.378 us         0.5.23 validate (round-2 kernel): 1.231
+  m=160  ring   Forge r3 draft row, config of m=168, not timed 0.5.23 validate (round-2 kernel): -
+  m=168  ring   Forge r3 1.262x  7.446 us vs 9.395 us         0.5.23 validate (round-2 kernel): 1.232
+  m=180  ring   Forge r3 1.213x  7.826 us vs 9.494 us         0.5.23 validate (round-2 kernel): 1.221
+  m=192  ring   Forge r3 1.180x  7.915 us vs 9.337 us         0.5.23 validate (round-2 kernel): 1.218
+  m=240  ragged Forge r3 1.302x  8.611 us vs 11.210 us        0.5.23 validate (round-2 kernel): 1.133
+## mxfp8_linear_n5120_k8192 (wo_b), 6 workloads
+  m=130  ring   Forge r3 draft row, config of m=132, not timed 0.5.23 validate (round-2 kernel): -
+  m=132  ring   Forge r3 1.290x  17.808 us vs 22.978 us       0.5.23 validate (round-2 kernel): 1.127
+  m=140  ring   Forge r3 draft row, config of m=144, not timed 0.5.23 validate (round-2 kernel): -
+  m=144  ring   Forge r3 1.300x  18.315 us vs 23.812 us       0.5.23 validate (round-2 kernel): 1.177
+  m=150  ring   Forge r3 draft row, config of m=156, not timed 0.5.23 validate (round-2 kernel): -
+  m=156  ring   Forge r3 1.260x  19.136 us vs 24.108 us       0.5.23 validate (round-2 kernel): 1.187

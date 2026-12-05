@@ -1,0 +1,378 @@
+{
+  "schema_version": 5,
+  "name": "mxfp8_linear_n1536_k5120",
+  "contract_id": "mxfp8_linear@1.0",
+  "description": "out[m, n] = sum_k x[m, k] * x_scale[m, k // 32] * w[n, k] * w_scale[n // 32, k // 32], in bf16: x and w fp8 e4m3, their scales ue8m0 (2**(byte - 127)), one per 1 x 32 of x and per 32 x 32 block of w.",
+  "op_type": "mxfp8_linear",
+  "axes": {
+    "m": {
+      "type": "var",
+      "description": "Rows in this call."
+    },
+    "n": {
+      "type": "const",
+      "value": 1536,
+      "description": "Output columns: the weight's rows."
+    },
+    "k": {
+      "type": "const",
+      "value": 5120,
+      "description": "The reduction."
+    },
+    "n_blocks": {
+      "type": "const",
+      "value": 48,
+      "description": "Rows of the weight's scales: one per 32 weight rows."
+    },
+    "k_blocks": {
+      "type": "const",
+      "value": 160,
+      "description": "Scales per row: one per 32 columns of the reduction."
+    }
+  },
+  "attrs": {},
+  "inputs": {
+    "x": {
+      "shape": [
+        "m",
+        "k"
+      ],
+      "dtype": "float8_e4m3fn",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The activation, fp8 e4m3."
+    },
+    "x_scale": {
+      "shape": [
+        "m",
+        "k_blocks"
+      ],
+      "dtype": "float8_e8m0",
+      "distribution": {
+        "kind": "log_uniform",
+        "log2_lo": -8,
+        "log2_hi": 8
+      },
+      "description": "The activation's scale per 1 x 32."
+    },
+    "w": {
+      "shape": [
+        "n",
+        "k"
+      ],
+      "dtype": "float8_e4m3fn",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The weight, [n, k] row-major (not preshuffled)."
+    },
+    "w_scale": {
+      "shape": [
+        "n_blocks",
+        "k_blocks"
+      ],
+      "dtype": "float8_e8m0",
+      "distribution": {
+        "kind": "log_uniform",
+        "log2_lo": -8,
+        "log2_hi": 8
+      },
+      "description": "The weight's scale per 32 x 32 block, compact: one row per 32 weight rows."
+    }
+  },
+  "outputs": {
+    "out": {
+      "shape": [
+        "m",
+        "n"
+      ],
+      "dtype": "bfloat16",
+      "description": "x @ w.T, dequantized, bf16."
+    }
+  },
+  "workloads": [
+    {
+      "axes": {
+        "m": 6
+      }
+    },
+    {
+      "axes": {
+        "m": 12
+      }
+    },
+    {
+      "axes": {
+        "m": 18
+      }
+    },
+    {
+      "axes": {
+        "m": 24
+      }
+    },
+    {
+      "axes": {
+        "m": 30
+      }
+    },
+    {
+      "axes": {
+        "m": 36
+      }
+    },
+    {
+      "axes": {
+        "m": 42
+      }
+    },
+    {
+      "axes": {
+        "m": 48
+      }
+    },
+    {
+      "axes": {
+        "m": 54
+      }
+    },
+    {
+      "axes": {
+        "m": 60
+      }
+    },
+    {
+      "axes": {
+        "m": 66
+      }
+    },
+    {
+      "axes": {
+        "m": 72
+      }
+    },
+    {
+      "axes": {
+        "m": 78
+      }
+    },
+    {
+      "axes": {
+        "m": 84
+      }
+    },
+    {
+      "axes": {
+        "m": 90
+      }
+    },
+    {
+      "axes": {
+        "m": 96
+      }
+    },
+    {
+      "axes": {
+        "m": 102
+      }
+    },
+    {
+      "axes": {
+        "m": 108
+      }
+    },
+    {
+      "axes": {
+        "m": 114
+      }
+    },
+    {
+      "axes": {
+        "m": 120
+      }
+    },
+    {
+      "axes": {
+        "m": 126
+      }
+    },
+    {
+      "axes": {
+        "m": 132
+      }
+    },
+    {
+      "axes": {
+        "m": 138
+      }
+    },
+    {
+      "axes": {
+        "m": 144
+      }
+    },
+    {
+      "axes": {
+        "m": 150
+      }
+    },
+    {
+      "axes": {
+        "m": 156
+      }
+    },
+    {
+      "axes": {
+        "m": 162
+      }
+    },
+    {
+      "axes": {
+        "m": 168
+      }
+    },
+    {
+      "axes": {
+        "m": 174
+      }
+    },
+    {
+      "axes": {
+        "m": 180
+      }
+    },
+    {
+      "axes": {
+        "m": 186
+      }
+    },
+    {
+      "axes": {
+        "m": 192
+      }
+    },
+    {
+      "axes": {
+        "m": 198
+      }
+    },
+    {
+      "axes": {
+        "m": 204
+      }
+    },
+    {
+      "axes": {
+        "m": 210
+      }
+    },
+    {
+      "axes": {
+        "m": 216
+      }
+    },
+    {
+      "axes": {
+        "m": 222
+      }
+    },
+    {
+      "axes": {
+        "m": 228
+      }
+    },
+    {
+      "axes": {
+        "m": 234
+      }
+    },
+    {
+      "axes": {
+        "m": 240
+      }
+    },
+    {
+      "axes": {
+        "m": 246
+      }
+    },
+    {
+      "axes": {
+        "m": 252
+      }
+    },
+    {
+      "axes": {
+        "m": 258
+      }
+    },
+    {
+      "axes": {
+        "m": 264
+      }
+    },
+    {
+      "axes": {
+        "m": 270
+      }
+    },
+    {
+      "axes": {
+        "m": 276
+      }
+    },
+    {
+      "axes": {
+        "m": 282
+      }
+    },
+    {
+      "axes": {
+        "m": 288
+      }
+    },
+    {
+      "axes": {
+        "m": 294
+      }
+    },
+    {
+      "axes": {
+        "m": 300
+      }
+    },
+    {
+      "axes": {
+        "m": 306
+      }
+    },
+    {
+      "axes": {
+        "m": 312
+      }
+    }
+  ],
+  "layout_variants": {
+    "by_name": {
+      "row_major": {
+        "layouts": {},
+        "detect_facts": []
+      }
+    }
+  },
+  "compare": {
+    "determinism": "bitwise"
+  },
+  "kernel": {
+    "language": "triton",
+    "targets": [
+      {
+        "arch": "gfx950",
+        "hardware": "MI355X"
+      }
+    ],
+    "entry_point": "kernel.py::run",
+    "sources": []
+  }
+}

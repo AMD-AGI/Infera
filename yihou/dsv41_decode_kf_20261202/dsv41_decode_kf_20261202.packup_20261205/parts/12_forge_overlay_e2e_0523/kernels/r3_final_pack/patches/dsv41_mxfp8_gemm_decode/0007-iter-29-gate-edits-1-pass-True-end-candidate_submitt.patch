@@ -1,0 +1,38 @@
+From 02f7f9d0ce04d89f13fe4bbe9ff88ebf1476294e Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 17:44:07 +0000
+Subject: [PATCH 7/7] iter-29: [gate edits=1 pass=True end=candidate_submitted
+ turns=40 mean_case_speed
+
+---
+ gemm_decode.py | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index bc61989..3862d8f 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -129,7 +129,8 @@ _RING_ROWS = {
+         **_rows((18, 30), (16, 32, 128, 9, 1, 2, 16, True, 0, 0, 1, 1)),
+         24: (16, 32, 128, 9, 1, 2, 16, True, 0, 0, 1, 1, 1, 1),
+         **_rows((36, 42, 48, 60), (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1)),
+-        **_rows((72, 84, 96), (32, 64, 128, 9, 2, 2, 16, True, 0, 1, 1, 1)),
++        # M 72-96: 32-row M-blocks of 64-wide panels on two-wave (2 x 1) workgroups (3 x 80 = 240 workgroups).
++        **_rows((72, 84, 96), (32, 64, 128, 9, 2, 1, 16, True, 0, 1, 1, 1)),
+         **_rows((132, 144, 156), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 0, 1)),
+         **_rows((168, 180), (64, 64, 128, 6, 4, 1, 16, True, 0, 1, 0, 1)),
+         192: (64, 64, 128, 6, 4, 1, 16, True, 0, 1, 0, 1, 1, 2),
+@@ -164,8 +165,8 @@ _RING_ROWS = {
+         # M 84, 96, 120: 16-row M-blocks of 32-wide panels on one-wave workgroups (336-448 workgroups).
+         **_rows((84, 96), (16, 32, 128, 8, 1, 1, 16, True, 0, 0, 1, 1)),
+         120: (16, 32, 128, 8, 1, 1, 16, False, 0, 0, 1, 1),
+-        # M 156: three 64-row M-blocks of 32-wide panels (168 workgroups).
+-        156: (64, 32, 128, 7, 4, 1, 16, True, 0, 0, 1, 1),
++        # M 156: one-wave workgroups on five 32-row M-blocks of 32-wide panels (280 workgroups), a 7-slot ring.
++        156: (32, 32, 128, 7, 1, 1, 16, True, 0, 0, 1, 1),
+         # M 168-240: one-wave workgroups on 32-row M-blocks of 32-wide panels (336-448 workgroups), a 7- or
+         # 6-slot ring (LDS for two or three workgroups per CU).
+         **_rows((168, 180), (32, 32, 128, 7, 1, 1, 16, True, 0, 0, 1, 1)),
+-- 
+2.43.0
+

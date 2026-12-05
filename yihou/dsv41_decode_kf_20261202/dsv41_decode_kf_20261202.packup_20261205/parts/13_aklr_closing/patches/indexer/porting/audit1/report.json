@@ -1,0 +1,28 @@
+{
+  "head_sha": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+  "base_sha": null,
+  "platform": {
+    "arch": "unknown",
+    "hardware": "unknown",
+    "n_visible_devices": 0,
+    "rocm_version": "unknown",
+    "torch_version": "2.15.0+cpu",
+    "triton_version": "unknown",
+    "flydsl_version": "unknown"
+  },
+  "schema_paths": [
+    "aklr/plugins/sglang/layers/dsv4_indexer_source/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/1118f1b440a20334.json"
+  ],
+  "bench_paths": [
+    "aklr/plugins/sglang/layers/dsv4_indexer_source/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16388_topk512_topk_blocks2048/1118f1b440a20334.json"
+  ],
+  "validators": [
+    {
+      "name": "audit",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 0.38289313577115536
+    }
+  ]
+}

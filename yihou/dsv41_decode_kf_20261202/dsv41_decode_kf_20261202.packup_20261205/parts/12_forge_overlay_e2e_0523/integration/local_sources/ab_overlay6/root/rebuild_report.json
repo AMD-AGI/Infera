@@ -1,0 +1,134 @@
+{
+ "dsv41_mhc_boundary_decode": {
+  "head": "9c51a1a",
+  "patches": 17,
+  "files": {
+   "mhc_decode.py": {
+    "blob": "50884648ac9d",
+    "expect": "5088464",
+    "ok": true,
+    "patches": 12
+   },
+   "sglang/kernels/ops/layernorm/mhc_boundary_hip.py": {
+    "blob": "6513f67f8943",
+    "expect": "6513f67",
+    "ok": true,
+    "patches": 9
+   }
+  }
+ },
+ "dsv41_sparse_mla_decode": {
+  "head": "7c59eef",
+  "patches": 7,
+  "files": {
+   "aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py": {
+    "blob": "1c41b9fd11bb",
+    "expect": "1c41b9f",
+    "ok": true,
+    "patches": 5
+   },
+   "aiter/ops/triton/attention/pa_decode_sparse.py": {
+    "blob": "89bed6638b2e",
+    "expect": "89bed66",
+    "ok": true,
+    "patches": 4
+   },
+   "sparse_mla_decode.py": {
+    "blob": "fadf820e769d",
+    "expect": "fadf820",
+    "ok": true,
+    "patches": 5
+   }
+  }
+ },
+ "dsv41_mxfp8_gemm_decode": {
+  "head": "950c607",
+  "patches": 15,
+  "files": {
+   "aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py": {
+    "blob": "5a935a155303",
+    "expect": "5a935a1",
+    "ok": true,
+    "patches": 6
+   },
+   "aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py": {
+    "blob": "3411c505b2be",
+    "expect": "3411c50",
+    "ok": true,
+    "patches": 6
+   },
+   "gemm_decode.py": {
+    "blob": "02320e6d22c6",
+    "expect": "02320e6",
+    "ok": true,
+    "patches": 15
+   }
+  }
+ },
+ "dsv41_moe_experts_decode": {
+  "head": "97b6aa9",
+  "patches": 9,
+  "files": {
+   "aiter/fused_moe.py": {
+    "blob": "4429858da46b",
+    "expect": "4429858",
+    "ok": true,
+    "patches": 8
+   },
+   "aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py": {
+    "blob": "51a239ae3bfb",
+    "expect": "51a239a",
+    "ok": true,
+    "patches": 2
+   },
+   "aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py": {
+    "blob": "9e96e57bfb27",
+    "expect": "9e96e57",
+    "ok": true,
+    "patches": 8
+   },
+   "moe_decode.py": {
+    "blob": "a515048d57ad",
+    "expect": "a515048",
+    "ok": true,
+    "patches": 1
+   },
+   "aiter/ops/flydsl/kernels/mxfp4_gemm2.py": {
+    "blob": "88746cb5b98b",
+    "expect": "88746cb",
+    "ok": true,
+    "patches": 1
+   }
+  }
+ },
+ "dsv41_indexer_decode": {
+  "head": "607d64c",
+  "patches": 4,
+  "files": {
+   "aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py": {
+    "blob": "9b7411bac9f9",
+    "expect": "9b7411b",
+    "ok": true,
+    "patches": 4
+   },
+   "indexer_decode.py": {
+    "blob": "c4e7a37015b0",
+    "expect": "c4e7a37",
+    "ok": true,
+    "patches": 1
+   },
+   "sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py": {
+    "blob": "eddd756604a6",
+    "expect": "eddd756",
+    "ok": true,
+    "patches": 1
+   },
+   "sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py": {
+    "blob": "e06dbc113ceb",
+    "expect": "e06dbc1",
+    "ok": true,
+    "patches": 2
+   }
+  }
+ }
+}

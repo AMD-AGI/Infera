@@ -1,0 +1,39 @@
+schema_version: 1
+workset_id: dsv41_sparse_mla_decode.gfx950
+image: lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 (sglang 5d521f0d2a, aiter 581579ab)
+produced_by: yihou/dsv41_decode_kf_20261202/forge/kit/build/make_ws.py
+timing: one CUDA graph of N calls on N rotated copies of every cold tensor; N = clamp(2 x 288 MiB / cold bytes, 4, 512); 5
+  groups x >= 10 replays; ms per call = median group
+gate:
+  ceiling_db: 25.0
+  rule: min(ceiling, incumbent worst SNR - 3 dB)
+  sealed: 25.0
+cases_full: 21
+cases_forge: 21
+bins:
+  S: B 1-20 (graph buckets 1-8, 10..20)
+  M: B 21-40 (22..32, 40)
+weights: calls per decode step per case; per-bin speedup = sum w t_base / sum w t_cand, equal weight per graph bucket (no
+  occupancy weighting yet)
+kb: kernel-optimization-book
+data: null
+operators:
+- operator_id: dsv41_sparse_mla_decode
+  entry: sparse_mla_decode.py
+  editable:
+  - sparse_mla_decode.py
+  - aiter/ops/triton/attention/pa_decode_sparse.py
+  - aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+  - sglang/kernels/ops/attention/sparse_decode_reduce_hip.py
+  protected_files:
+    operators/dsv41_sparse_mla_decode/forge_program.md: 6da1de69f68c6b89942aab495218c11aecefe6473d24154fe78bdf2ad611260f
+    operators/dsv41_sparse_mla_decode/invocation_spec.json: 089d6ed482a2dd2bd7e2a2cd3e8ff043c52a9c1e8b0c1a05e5ff2fbd666c81a2
+    operators/dsv41_sparse_mla_decode/run_forge.sh: 03e3916fb01339f1666fa7dc4b380d50724bdbf2f796e74c54256649f9e779ea
+    operators/dsv41_sparse_mla_decode/scripts/baseline_entry.py: b6467b09d0a27d572db75dd265b8e5cf7e36c82a02e72a3a62fa1d670392ee13
+    operators/dsv41_sparse_mla_decode/scripts/forge_driver.py: 7a8f2b589e2eb3234f5c79f11195b6849cdd1c9a3f332fe23be171e2175b5631
+    operators/dsv41_sparse_mla_decode/scripts/gate.json: 70ef1f11ee897cce5b88191d9e63ff571d29fe4897c3ad41c62217d4a1a9bde3
+    operators/dsv41_sparse_mla_decode/scripts/op_smla.py: f12c319b99460aa06c9d95d3ac961ac9404b1c84feb82adc13ce06d35fccc72c
+    operators/dsv41_sparse_mla_decode/scripts/wsk.py: bddc00022bc4809687cd29ef882482b7ccd96ba6abe4591217737a3350e375f8
+    operators/dsv41_sparse_mla_decode/tests/cases.json: d2bb0c55b37c5ffefcc1b1fda6d58cd248144dee6b4ae0581da5980c735be635
+    run_correctness.sh: 340017f955397e2b5ea507421a8b95d121f177340ab0e38ef0ca28f179b2fefd
+    run_performance.sh: 1024d9ca49c1be223d91fccc0a9decd1b697ac49aa38bf87302447a0f2eee300

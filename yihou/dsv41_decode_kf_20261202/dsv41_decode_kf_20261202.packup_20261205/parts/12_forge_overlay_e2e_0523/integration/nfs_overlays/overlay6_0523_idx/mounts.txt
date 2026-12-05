@@ -1,0 +1,5 @@
+# arm idx-on: 4-op overlay + Forge round-3 indexer 7a52496 (0.5.23 port, private 1.0 top-k stack) + flydsl 0.4.2 (forge2 12-05). D only. flydsl 0.4.2 (PyPI wheel, unpacked) is first on sys.path via the .pth.
+ab_overlay6:/kfov6
+flydsl042:/kfov6_flydsl
+topk:/kfov5_topk
+zz_kfov6_0523.pth:/opt/venv/lib/python3.12/site-packages/zz_kfov6_0523.pth

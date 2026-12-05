@@ -1,0 +1,123 @@
+From 6bdd3d4934a1f88bdb6510551424912684752613 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 14:09:15 +0000
+Subject: [PATCH 3/8] iter-6: [gate edits=0 pass=True end=candidate_submitted
+ turns=46 mean_case_speed
+
+---
+ .../gfx950/attention/sparse_mla.py            | 57 ++++++++++++++-----
+ .../ops/triton/attention/pa_decode_sparse.py  |  7 ++-
+ 2 files changed, 48 insertions(+), 16 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index 95ba5de..f59f106 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -1892,7 +1892,8 @@ def _dsv4_segment(
+ ):
+     """The fp8_dsv4_mla walk (UNI_TILE). A tile's slot ids are read a tile ahead
+     of its gathers; PREFETCH also issues the gathers a tile ahead, after staging
+-    the current tile, so the in-flight tile needs no back-edge copy.
++    the current tile (1) or before it (3: the stage also covers their latency),
++    so the in-flight tile needs no back-edge copy.
+     PRE = 1: ids_pre holds this segment's first-tile slot ids, issued by the caller
+     (ahead of Q); PRE = 2: they are this segment's only where pre_here holds."""
+     BK: gl.constexpr = cfg.BLOCK_K
+@@ -1950,6 +1951,35 @@ def _dsv4_segment(
+                 ids = ids1
+             for t in range(n):
+                 k_t = lo + t * BK
++                if PREFETCH == 3:
++                    # Issue the next tile's gathers before staging this one: the
++                    # stage time also covers their latency.
++                    cur = tile
++                    tile = _dsv4_gather(
++                        cfg,
++                        seg,
++                        k_t + BK,
++                        hi,
++                        offs_full,
++                        offs_rope,
++                        k_rng_slot,
++                        k_rng_rope,
++                        k_rng_col,
++                        ids,
++                    )
++                    ids = _dsv4_slot_ids(
++                        cfg, base, k_t + 2 * BK, hi, k_rng_slot, k_rng_rope, k_rng_col
++                    )
++                    _stage(
++                        cfg,
++                        seg,
++                        cur[0],
++                        _dsv4_scales(cfg, seg, cur[1]),
++                        cur[2],
++                        kv_smem,
++                        rope_smem,
++                    )
++                    valid = cur[3] != 0
+                 if not PREFETCH:
+                     tile = _dsv4_gather(
+                         cfg,
+@@ -1963,19 +1993,20 @@ def _dsv4_segment(
+                         k_rng_col,
+                         ids,
+                     )
+-                _stage(
+-                    cfg,
+-                    seg,
+-                    tile[0],
+-                    _dsv4_scales(cfg, seg, tile[1]),
+-                    tile[2],
+-                    kv_smem,
+-                    rope_smem,
+-                )
+-                valid = tile[3] != 0
++                if PREFETCH != 3:
++                    _stage(
++                        cfg,
++                        seg,
++                        tile[0],
++                        _dsv4_scales(cfg, seg, tile[1]),
++                        tile[2],
++                        kv_smem,
++                        rope_smem,
++                    )
++                    valid = tile[3] != 0
+                 # In flight during this tile's dots; past the range the ids clamp to
+                 # the last one.
+-                if PREFETCH:
++                if PREFETCH == 1:
+                     tile = _dsv4_gather(
+                         cfg,
+                         seg,
+@@ -1991,7 +2022,7 @@ def _dsv4_segment(
+                     ids = _dsv4_slot_ids(
+                         cfg, base, k_t + 2 * BK, hi, k_rng_slot, k_rng_rope, k_rng_col
+                     )
+-                else:
++                elif not PREFETCH:
+                     ids = _dsv4_slot_ids(
+                         cfg, base, k_t + BK, hi, k_rng_slot, k_rng_rope, k_rng_col
+                     )
+diff --git a/aiter/ops/triton/attention/pa_decode_sparse.py b/aiter/ops/triton/attention/pa_decode_sparse.py
+index 89bed66..20d2e15 100644
+--- a/aiter/ops/triton/attention/pa_decode_sparse.py
++++ b/aiter/ops/triton/attention/pa_decode_sparse.py
+@@ -1289,9 +1289,10 @@ def _pa_decode_sparse_gfx950_gluon(
+         HAS_INVALID=has_invalid,
+         UNPEEL=unpeel,
+         XCD_REMAP=xcd_remap,
+-        # Gather a tile ahead only for fp8_dsv4_mla's 32-head programs below prefill
+-        # size.
+-        DSV4_PREFETCH=packed_fp8 and not prefill and BLOCK_M in (32, 64),
++        # fp8_dsv4_mla's 32/64-head programs below prefill size gather a tile ahead;
++        # the 64-head ones issue it before staging the current tile (3), so the
++        # stage also covers the cold gather's latency. Two tiles ahead (2) spills.
++        DSV4_PREFETCH=(3 if BLOCK_M == 64 else 1) if packed_fp8 and not prefill and BLOCK_M in (32, 64) else 0,
+         num_warps=num_warps,
+         waves_per_eu=waves_per_eu,
+         **prefill_kw,
+-- 
+2.43.0
+

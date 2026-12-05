@@ -1,0 +1,12 @@
+ .../plugins/sglang/layers/mxfp8_linear/__init__.py |   8 +
+ aklr/plugins/sglang/layers/mxfp8_linear/api.py     |  55 ++++
+ .../plugins/sglang/layers/mxfp8_linear/baseline.py |  26 ++
+ .../plugins/sglang/layers/mxfp8_linear/contract.py |  88 ++++++
+ .../mxfp8_linear_n1792_k5120/8356fa1a82d26774.json | 207 ++++++++++++++
+ .../b0b94d7eec571672.json                          | 287 +++++++++++++++++++
+ .../mxfp8_linear_n4608_k5120/5913ea7a3f13edcf.json | 257 +++++++++++++++++
+ .../mxfp8_linear_n5120_k2304/e61be5db35c23b64.json | 317 +++++++++++++++++++++
+ .../mxfp8_linear_n5120_k8192/285e5c7c15dbbc69.json | 157 ++++++++++
+ .../sglang/layers/mxfp8_linear/reference.py        |  23 ++
+ tests/plugins/sglang/cases.py                      |  15 +
+ 11 files changed, 1440 insertions(+)

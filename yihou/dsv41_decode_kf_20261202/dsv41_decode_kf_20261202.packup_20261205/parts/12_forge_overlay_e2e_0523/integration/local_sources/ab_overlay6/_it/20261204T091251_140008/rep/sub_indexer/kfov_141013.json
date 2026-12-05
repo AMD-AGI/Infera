@@ -1,0 +1,59 @@
+{
+"pid": 141013,
+"ops": [
+"indexer"
+],
+"hits": {},
+"root": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/_it/20261204T091251_140008/root",
+"order": [
+"indexer"
+],
+"entries": {
+"indexer": {
+"file": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/_it/20261204T091251_140008/root/src/dsv41_indexer_decode/indexer_decode.py",
+"commit": "607d64c dsv41_indexer_decode fake checkout for test_sitecustomize5"
+}
+},
+"isolation": {
+"ok": true,
+"finders_probed": 15,
+"problems": []
+},
+"trigger": "sglang",
+"expect_from": "builtin round-2 table",
+"expect": {
+"mhc": "9c51a1a",
+"indexer": "607d64c",
+"smla": "7c59eef",
+"gemm": "950c607",
+"moe": "97b6aa9"
+},
+"editable_from": {},
+"editable": {
+"mhc": [
+"sglang.kernels.ops.layernorm.rmsnorm_fake_quant_amd_gfx95",
+"sglang.kernels.ops.layernorm.mhc_boundary_hip"
+],
+"indexer": [
+"aiter.ops.flydsl.kernels.mqa_logits.pa_mqa_logits_fp4",
+"aiter.ops.flydsl.kernels.mqa_logits.pa_mqa_logits_fp4_rowgroup",
+"sglang.kernels.ops.attention.dsv4.fp4_indexer_hip",
+"sglang.kernels.ops.attention.dsv4.candidate_blocks_hip"
+],
+"smla": [
+"aiter.ops.triton._gluon_kernels.gfx950.attention.sparse_mla",
+"aiter.ops.triton.attention.pa_decode_sparse",
+"sglang.kernels.ops.attention.sparse_decode_reduce_hip"
+],
+"gemm": [
+"aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8",
+"aiter.ops.triton.gemm.basic.gemm_afp8wfp8"
+],
+"moe": [
+"aiter.ops.flydsl.kernels.mixed_moe_gemm_2stage_common",
+"aiter.ops.flydsl.kernels.mixed_moe_gemm_2stage",
+"aiter.ops.flydsl.kernels.mxfp4_gemm2",
+"aiter.fused_moe"
+]
+}
+}

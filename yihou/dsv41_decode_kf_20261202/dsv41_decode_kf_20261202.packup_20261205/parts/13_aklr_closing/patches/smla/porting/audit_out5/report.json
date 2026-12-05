@@ -1,0 +1,30 @@
+{
+  "head_sha": "185aab284b0d9945b67702b4bd2f2df720c1903e",
+  "base_sha": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+  "platform": {
+    "arch": "unknown",
+    "hardware": "unknown",
+    "n_visible_devices": 0,
+    "rocm_version": "unknown",
+    "torch_version": "2.12.1+cpu",
+    "triton_version": "unknown",
+    "flydsl_version": "unknown"
+  },
+  "schema_paths": [
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/11913c73ec449bba.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/c948cc26eca226c4.json"
+  ],
+  "bench_paths": [
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/11913c73ec449bba.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/c948cc26eca226c4.json"
+  ],
+  "validators": [
+    {
+      "name": "audit",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 0.6640990227460861
+    }
+  ]
+}

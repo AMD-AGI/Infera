@@ -1,0 +1,352 @@
+From f01b388dd6d28e6279f87ea0e436b08a3f5e6b5b Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 11:29:08 +0000
+Subject: [PATCH 2/7] iter-5: stacked iterations 2 and 3; no Implementer
+ session
+
+---
+ .../gemm/basic/gemm_afp8wfp8.py               | 134 +++++++++++++-----
+ aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py  |  12 +-
+ gemm_decode.py                                |  32 +++--
+ 3 files changed, 130 insertions(+), 48 deletions(-)
+
+diff --git a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+index 5a935a1..1bbc579 100644
+--- a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+@@ -859,7 +859,10 @@ def _gemm_afp8wfp8_ring_kernel(
+     SPLITS: gl.constexpr = 1,
+     CNT_STRIDE: gl.constexpr = 32,
+     SC_ORDER: gl.constexpr = 0,
++    A8: gl.constexpr = 0,
+ ):
++    # A8 (BM 16, M <= 8): A is copied as an 8-row tile into rows 0-7 of each A slot; rows 8-15 hold stale LDS and
++    # feed only output rows >= 8, which are never stored.
+     # SC_ORDER > 0: the scale loads are issued after the SC_ORDER-th prologue copy group instead of before all
+     # copies (copies retire in order with them, so their first use also waits for those groups).
+     # SPLITS > 1: each workgroup walks K // SPLITS of K; all splits of a tile run on one XCD and the tile's
+@@ -934,7 +937,25 @@ def _gemm_afp8wfp8_ring_kernel(
+     if SPLITS > 1:
+         a_off += KOFF
+         b_off += KOFF
+-    a_off = gl.max_contiguous(gl.multiple_of(a_off, [1, 16]), [1, 16])
++    if A8:
++        gl.static_assert((BM == 16) & (BK == 128) & ((NW == 1) | (NW == 2) | (NW == 4)))
++        # One wave: a 16-byte copy per lane; more waves: 4-byte copies (an LDS DMA moves 4, 12 or 16 bytes a lane).
++        AV: gl.constexpr = 16 if NW == 1 else 4
++        copy8: gl.constexpr = gl.BlockedLayout([1, AV], [64 * AV // BK, BK // AV], [NW, 1], [1, 0])
++        lr8 = gl.arange(0, 8, gl.SliceLayout(1, copy8))
++        cols8 = gl.arange(0, BK, gl.SliceLayout(0, copy8))
++        if SWZ:
++            a_col8 = cols8[None, :] ^ ((lr8[:, None] % 8) * 16)
++        else:
++            a_col8 = cols8[None, :] + 0 * lr8[:, None]
++        a_off = gl.minimum(pid_m * BM + lr8, M - 1)[:, None] * K + a_col8
++        if SPLITS > 1:
++            a_off += KOFF
++        a_off = gl.max_contiguous(gl.multiple_of(a_off, [1, AV]), [1, AV])
++        AR: gl.constexpr = 8
++    else:
++        a_off = gl.max_contiguous(gl.multiple_of(a_off, [1, 16]), [1, 16])
++        AR: gl.constexpr = BM
+     b_off = gl.max_contiguous(gl.multiple_of(b_off, [1, 16]), [1, 16])
+ 
+     a_bufs = ()
+@@ -945,7 +966,7 @@ def _gemm_afp8wfp8_ring_kernel(
+ 
+     for s in gl.static_range(NBUF - 1):
+         if s < STEPS:
+-            gl.amd.cdna4.async_copy.buffer_load_to_shared(a_bufs[s]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + s * BK)
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(a_bufs[s]._reinterpret(gl.float8e4nv, [BM, BK], lin).slice(0, AR, dim=0), a_ptr, a_off + s * BK)
+             gl.amd.cdna4.async_copy.buffer_load_to_shared(b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK,
+                                                            cache_modifier=CM)
+             gl.amd.cdna4.async_copy.commit_group()
+@@ -963,7 +984,7 @@ def _gemm_afp8wfp8_ring_kernel(
+         a = a_bufs[s % NBUF].load(a_dot)
+         b = b_bufs[s % NBUF].permute((1, 0)).load(b_dot)
+         if s + NBUF - 1 < STEPS:
+-            gl.amd.cdna4.async_copy.buffer_load_to_shared(a_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + (s + NBUF - 1) * BK
++            gl.amd.cdna4.async_copy.buffer_load_to_shared(a_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BM, BK], lin).slice(0, AR, dim=0), a_ptr, a_off + (s + NBUF - 1) * BK
+             )
+             gl.amd.cdna4.async_copy.buffer_load_to_shared(b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF - 1) * BK,
+                 cache_modifier=CM)
+@@ -1028,6 +1049,7 @@ def _gemm_afp8wfp8_ragged_ring_kernel(
+     EPI: gl.constexpr = 0,
+     BS_UNIFORM: gl.constexpr = 0,
+     AS_PAIR: gl.constexpr = 0,
++    PF: gl.constexpr = 0,
+ ):
+     STEPS: gl.constexpr = K // BK
+     KG: gl.constexpr = K // 32
+@@ -1115,37 +1137,83 @@ def _gemm_afp8wfp8_ragged_ring_kernel(
+         t_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BM_T, BK], sh),)
+         b_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BN, BK], sh),)
+ 
+-    for s in gl.static_range(NBUF - 1):
+-        if s < STEPS:
+-            gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                a_bufs[s]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + s * BK)
+-            gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                t_bufs[s]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + s * BK)
+-            gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK, cache_modifier=CM)
+-            gl.amd.cdna4.async_copy.commit_group()
+-
+-    acc = gl.zeros([BM, BN], gl.float32, mma)
+-    acc_t = gl.zeros([BM_T, BN], gl.float32, mma)
+-    for s in gl.static_range(STEPS):
+-        if STEPS - 1 - s < NBUF - 2:
+-            gl.amd.cdna4.async_copy.wait_group(STEPS - 1 - s)
++    if PF:
++        # PF: as in the ring kernel, step s's two MFMA chains run on fragments read during step s-1.
++        gl.static_assert(NW >= 2)
++        for s in gl.static_range(NBUF):
++            if s < STEPS:
++                gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                    a_bufs[s]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + s * BK)
++                gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                    t_bufs[s]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + s * BK)
++                gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                    b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK, cache_modifier=CM)
++                gl.amd.cdna4.async_copy.commit_group()
++        if NBUF < STEPS:
++            gl.amd.cdna4.async_copy.wait_group(NBUF - 1)
+         else:
+-            gl.amd.cdna4.async_copy.wait_group(NBUF - 2)
+-        b = b_bufs[s % NBUF].permute((1, 0)).load(b_dot)
+-        a = a_bufs[s % NBUF].load(a_dot)
+-        at = t_bufs[s % NBUF].load(a_dot)
+-        if s + NBUF - 1 < STEPS:
+-            gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                a_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + (s + NBUF - 1) * BK)
+-            gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                t_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + (s + NBUF - 1) * BK)
+-            gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF - 1) * BK,
+-                cache_modifier=CM)
+-            gl.amd.cdna4.async_copy.commit_group()
+-        acc = gl.amd.cdna4.mfma_scaled(a, sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
+-        acc_t = gl.amd.cdna4.mfma_scaled(at, st_t[s], "e4m3", b, sb_t[s], "e4m3", acc_t)
++            gl.amd.cdna4.async_copy.wait_group(STEPS - 1)
++        b = b_bufs[0].permute((1, 0)).load(b_dot)
++        a = a_bufs[0].load(a_dot)
++        at = t_bufs[0].load(a_dot)
++        acc = gl.zeros([BM, BN], gl.float32, mma)
++        acc_t = gl.zeros([BM_T, BN], gl.float32, mma)
++        for s in gl.static_range(STEPS):
++            if s + 1 < STEPS:
++                if STEPS - 2 - s < NBUF - 2:
++                    gl.amd.cdna4.async_copy.wait_group(STEPS - 2 - s)
++                else:
++                    gl.amd.cdna4.async_copy.wait_group(NBUF - 2)
++                if s + NBUF < STEPS:
++                    gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                        a_bufs[s % NBUF]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + (s + NBUF) * BK)
++                    gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                        t_bufs[s % NBUF]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + (s + NBUF) * BK)
++                    gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                        b_bufs[s % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF) * BK,
++                        cache_modifier=CM)
++                    gl.amd.cdna4.async_copy.commit_group()
++                bn = b_bufs[(s + 1) % NBUF].permute((1, 0)).load(b_dot)
++                an = a_bufs[(s + 1) % NBUF].load(a_dot)
++                atn = t_bufs[(s + 1) % NBUF].load(a_dot)
++            acc = gl.amd.cdna4.mfma_scaled(a, sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
++            acc_t = gl.amd.cdna4.mfma_scaled(at, st_t[s], "e4m3", b, sb_t[s], "e4m3", acc_t)
++            if s + 1 < STEPS:
++                a = an
++                at = atn
++                b = bn
++    else:
++        for s in gl.static_range(NBUF - 1):
++            if s < STEPS:
++                gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                    a_bufs[s]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + s * BK)
++                gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                    t_bufs[s]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + s * BK)
++                gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                    b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK, cache_modifier=CM)
++                gl.amd.cdna4.async_copy.commit_group()
++
++        acc = gl.zeros([BM, BN], gl.float32, mma)
++        acc_t = gl.zeros([BM_T, BN], gl.float32, mma)
++        for s in gl.static_range(STEPS):
++            if STEPS - 1 - s < NBUF - 2:
++                gl.amd.cdna4.async_copy.wait_group(STEPS - 1 - s)
++            else:
++                gl.amd.cdna4.async_copy.wait_group(NBUF - 2)
++            b = b_bufs[s % NBUF].permute((1, 0)).load(b_dot)
++            a = a_bufs[s % NBUF].load(a_dot)
++            at = t_bufs[s % NBUF].load(a_dot)
++            if s + NBUF - 1 < STEPS:
++                gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                    a_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BM, BK], lin), a_ptr, a_off + (s + NBUF - 1) * BK)
++                gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                    t_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + (s + NBUF - 1) * BK)
++                gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                    b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF - 1) * BK,
++                    cache_modifier=CM)
++                gl.amd.cdna4.async_copy.commit_group()
++            acc = gl.amd.cdna4.mfma_scaled(a, sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
++            acc_t = gl.amd.cdna4.mfma_scaled(at, st_t[s], "e4m3", b, sb_t[s], "e4m3", acc_t)
+ 
+     if EPI == 1:
+         # Round to bf16 first, then exchange through LDS so each lane stores 16 contiguous bytes.
+diff --git a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+index 3411c50..2117f2d 100644
+--- a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+@@ -643,7 +643,7 @@ def gemm_afp8wfp8_ring(
+     """MXFP8 GEMM (1x32 activation, 32x32 weight e8m0 scales) on the
+     Gluon async-copy ring kernel. ``config`` is
+     (BM, BN, BK, NBUF, WARPS_M, WARPS_N, INSTR, SWZ, waves_per_eu[, B_CG[, BS_UNIFORM[, AS_PAIR[, SPLITS[,
+-    SC_ORDER]]]]]); SC_ORDER=s > 0 issues the scale loads after the s-th prologue copy group (0: before them);
++    SC_ORDER[, A8]]]]]]); A8=1 copies A as an 8-row tile when M <= 8 (BM 16); SC_ORDER=s > 0 issues the scale loads after the s-th prologue copy group (0: before them);
+     SPLITS > 1 splits K evenly and folds the fp32 partials in split order on the tile's XCD;
+     B_CG=1 puts the .cg cache hint on the B tile copies; BS_UNIFORM=1 reads the weight scales
+     as wave-uniform dwords (BK 128) instead of one byte load per lane and row.
+@@ -666,6 +666,8 @@ def gemm_afp8wfp8_ring(
+     SPLITS = int(config[12]) if len(config) > 12 else 1
+     SCO = int(config[13]) if len(config) > 13 else 0
+     SCO = SCO if SCO < min(NBUF, K // BK // SPLITS + 1) else 0
++    # A8: an 8-row A copy when every live row of the 16-row block fits in 8 rows.
++    A8 = int(config[14]) if len(config) > 14 and M <= 8 and BM == 16 and BK == 128 and WM * WN in (1, 2, 4) else 0
+     y = torch.empty((M, N), dtype=dtype, device=x.device)
+     tiles = triton.cdiv(M, BM) * (N // BN)
+     ws = cnt = y
+@@ -681,7 +683,7 @@ def gemm_afp8wfp8_ring(
+     grid = (tiles,) if SPLITS == 1 else (-(-tiles // 8) * 8 * SPLITS,)
+     _gemm_afp8wfp8_ring_kernel[grid](
+         x, w, y, x_scales.view(torch.uint8), w_scales.view(torch.uint8), M, ws, cnt,
+-        N, K, BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, CG, BSU, ASP, SPLITS, _CNT_STRIDE, SCO,
++        N, K, BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, CG, BSU, ASP, SPLITS, _CNT_STRIDE, SCO, A8,
+         num_warps=WM * WN, waves_per_eu=WPE,
+     )
+     return y
+@@ -697,7 +699,8 @@ def gemm_afp8wfp8_ragged_ring(
+ ) -> torch.Tensor:
+     """Split-1 MXFP8 GEMM on the ragged-M ring kernel: each workgroup covers
+     BM + BM_T rows (main block plus tail) of one BN panel. ``config`` is
+-    (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu[, EPI[, BS_UNIFORM]]);
++    (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu[, EPI[, BS_UNIFORM[, AS_PAIR[, PF]]]]);
++    PF=1 (two or more warps) reads each step's LDS fragments into registers during the previous step;
+     T_VEC is the bytes per lane of the tail tile copy (16, or 8 when the tail is
+     shorter than 8 rows per warp). Requires contiguous operands, row-major
+     scales and N % BN == K % BK == 0.
+@@ -710,6 +713,7 @@ def gemm_afp8wfp8_ragged_ring(
+     EPI = config[10] if len(config) > 10 else 0
+     BSU = int(config[11] if len(config) > 11 else 0) if w_scales.data_ptr() % 4 == 0 else 0
+     ASP = int(config[12] if len(config) > 12 else 0) if x_scales.data_ptr() % 8 == 0 else 0
++    PF = int(config[13]) if len(config) > 13 else 0
+     M, K = x.shape
+     N = w.shape[0]
+     assert x.is_contiguous() and w.is_contiguous() and w.shape[1] == K
+@@ -720,7 +724,7 @@ def gemm_afp8wfp8_ragged_ring(
+     grid = (triton.cdiv(M, BM + BMT) * (N // BN),)
+     _gemm_afp8wfp8_ragged_ring_kernel[grid](
+         x, w, y, x_scales.view(torch.uint8), w_scales.view(torch.uint8), M,
+-        N, K, BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, EPI, BSU, ASP,
++        N, K, BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, EPI, BSU, ASP, PF,
+         num_warps=WM * WN, waves_per_eu=WPE,
+     )
+     return y
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 02320e6..615b390 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -9,7 +9,7 @@ Listed shapes run the Gluon async-copy ring kernel (_gemm_afp8wfp8_ring_kernel,
+ loaded before the tile copies or, on listed rows, after the first few copy groups (on listed rows the weight scales as wave-uniform scalar dwords and/or the activation
+ scales two K steps per 8-byte load), an NBUF-slot LDS ring of direct-to-LDS copies, one commit group per 128-K step; on rows with a K split, a fixed-order fp32 fold by the tile's last
+ workgroup to arrive.
+-Listed wq_b row counts between 24 and 240 run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a main
++Listed wq_b row counts between 24 and 240 (and down M 108, 120, 240, gate_up M 240) run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a main
+ block plus a tail block of rows per workgroup, both MFMA chains fed by one B fragment per step, with the bf16
+ output exchanged through LDS into 16-byte-per-lane stores.
+ Contract: same inputs, bf16 output of the dequantized product; dispatch by shape belongs here.
+@@ -98,7 +98,7 @@ def _cfg(M, N, K):
+ 
+ # Split-1 buckets served by the Gluon async-copy ring kernel:
+ # (BM, BN, BK, NBUF, WARPS_M, WARPS_N, MFMA nonK, XOR-swizzled LDS, waves_per_eu[, B_CG[, BS_UNIFORM, AS_PAIR[,
+-# SPLITS[, SC_ORDER]]]]). SC_ORDER s > 0 issues the scale loads after the first s tile-copy groups. B_CG streams the weight tile copies past L2 (.cg). BS_UNIFORM reads the weight scales of the panel as
++# SPLITS[, SC_ORDER[, A8]]]]]). A8 copies A as an 8-row tile at M <= 8 (one 16-row block). SC_ORDER s > 0 issues the scale loads after the first s tile-copy groups. B_CG streams the weight tile copies past L2 (.cg). BS_UNIFORM reads the weight scales of the panel as
+ # wave-uniform dwords; AS_PAIR loads two K steps of activation scales per 8-byte load: both cut the per-lane byte
+ # loads queued ahead of the first tile copy. SPLITS > 1 splits K evenly; all splits of a tile run on one XCD and the
+ # last to arrive sums the fp32 partials in split order (deterministic).
+@@ -107,18 +107,16 @@ _RING_ROWS = {
+     (5120, 2304): {  # down: paired activation scales on most rows, uniform weight scales on the 32-wide panels
+         # M <= 60: 16- or 32-row blocks of 32-wide panels (160-640 workgroups) with half to two thirds of the
+         # 18 K steps in flight per workgroup.
+-        # M12, M24, M192, M240: the scale loads after the first 1, 1, 2, 3 tile-copy groups (SC_ORDER).
++        # M12, M24, M192: the scale loads after the first 1, 1, 2 tile-copy groups (SC_ORDER).
+         6: (16, 32, 128, 12, 1, 2, 16, True, 0, 0, 1, 1),
+         12: (16, 32, 128, 12, 1, 2, 16, True, 0, 0, 1, 1, 1, 1),
+         **_rows((18, 30), (16, 32, 128, 9, 1, 2, 16, True, 0, 0, 1, 1)),
+         24: (16, 32, 128, 9, 1, 2, 16, True, 0, 0, 1, 1, 1, 1),
+         **_rows((36, 42, 48, 60), (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1)),
+         **_rows((72, 84, 96), (32, 64, 128, 9, 2, 2, 16, True, 0, 1, 1, 1)),
+-        **_rows((108, 120), (64, 32, 128, 5, 4, 1, 16, True, 0, 0, 1, 1)),
+         **_rows((132, 144, 156), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 0, 1)),
+         **_rows((168, 180), (64, 64, 128, 6, 4, 1, 16, True, 0, 1, 0, 1)),
+         192: (64, 64, 128, 6, 4, 1, 16, True, 0, 1, 0, 1, 1, 2),
+-        240: (64, 64, 128, 4, 4, 1, 16, True, 0, 0, 0, 1, 1, 3),
+     },
+     (4608, 5120): {  # gate_up: three or four 64-row M-blocks x 72 N-blocks, every M-block of a panel on one XCD
+         6: (16, 32, 128, 12, 1, 2, 16, True, 0, 1, 1, 1),
+@@ -130,11 +128,11 @@ _RING_ROWS = {
+         # M 36-60: two 32-row M-blocks of 32-wide panels (288 workgroups, two per CU by LDS).
+         **_rows((36, 42, 48, 60), (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1)),
+         **_rows((132, 144, 156, 168), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 1, 1)),
+-        240: (64, 64, 128, 5, 4, 1, 16, True, 0, 0, 1, 1),
+     },
+     (1792, 5120): {  # wqkv_a: M <= 48 16-row blocks of 16-wide panels, 12-16 of the 40 K steps in flight per
+         # workgroup; a 16-wide panel reads its 32-row weight-scale row as uniform dwords (shared with the neighbour).
+-        **_rows((6, 12, 18, 24, 30), (16, 16, 128, 16, 1, 1, 16, True, 0, 1, 1, 1)),
++        6: (16, 16, 128, 16, 1, 1, 16, True, 0, 1, 1, 1, 1, 0, 1),
++        **_rows((12, 18, 24, 30), (16, 16, 128, 16, 1, 1, 16, True, 0, 1, 1, 1)),
+         **_rows((42, 48), (16, 16, 128, 12, 1, 1, 16, True, 0, 0, 1, 1)),
+         # M 36 and 60: two 32-row M-blocks of 16-wide panels (224 workgroups).
+         36: (32, 16, 128, 12, 2, 1, 16, True, 0, 0, 1, 1),
+@@ -154,7 +152,8 @@ _RING_ROWS = {
+     },
+     (5120, 8192): {  # wo_b: three 64-row M-blocks x 80 N-blocks, uniform weight and paired activation scales
+         # M <= 12: one 16-row block of 32-wide panels, K split 4 ways (640 workgroups), folded in split order.
+-        **_rows((6, 12), (16, 32, 128, 4, 1, 2, 16, True, 0, 1, 1, 1, 4)),
++        6: (16, 32, 128, 4, 1, 2, 16, True, 0, 1, 1, 1, 4, 0, 1),
++        12: (16, 32, 128, 4, 1, 2, 16, True, 0, 1, 1, 1, 4),
+         **_rows((132, 144, 156, 168), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 1, 1)),
+     },
+ }
+@@ -167,9 +166,10 @@ def _ring_cfg(M, N, K):
+ 
+ # Ragged-M buckets served by the ragged ring kernel: one workgroup per BN-wide N panel covers a
+ # BM-row main block plus a BM_T-row tail, sharing each B dot fragment (no padding to the next power of two).
+-# (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu, EPI, BS_UNIFORM, AS_PAIR); EPI 1 rounds
+-# the accumulators to bf16 and exchanges them through LDS so every lane stores 16 contiguous output bytes;
+-# BS_UNIFORM and AS_PAIR are the ring kernel's scale-load options.
++# (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu, EPI, BS_UNIFORM, AS_PAIR[, PF]); EPI 1
++# rounds the accumulators to bf16 and exchanges them through LDS so every lane stores 16 contiguous output bytes;
++# BS_UNIFORM and AS_PAIR are the ring kernel's scale-load options; PF 1 reads each step's LDS fragments into
++# registers during the previous step (refill issued right after the step's barrier, same copy look-ahead).
+ _RAGGED_ROWS = {
+     (32768, 1280): {  # wq_b
+         # M 24-60: a 16- or 32-row main block plus a 16- or 32-row tail per 128-wide panel (256 workgroups).
+@@ -182,6 +182,16 @@ _RAGGED_ROWS = {
+         **_rows((168, 180, 192), (128, 64, 128, 128, 3, 4, 1, 1, 16, 0, 1, 1, 1)),
+         240: (128, 128, 128, 128, 3, 4, 1, 1, 16, 0, 1, 1, 1),
+     },
++    (5120, 2304): {  # down
++        # M 108, 120: a 32-row main block plus a 16-row tail per 64-wide panel (3 x 80 = 240 workgroups, one
++        # dispatch round) instead of 64-row blocks of 32-wide panels (320 workgroups).
++        **_rows((108, 120), (32, 16, 64, 128, 6, 2, 2, 1, 16, 0, 1, 1, 1)),
++        # M 240: 64 + 16 rows (3 x 80 = 240 workgroups) instead of four 64-row M-blocks (320).
++        240: (64, 16, 64, 128, 4, 4, 1, 1, 16, 0, 1, 1, 1, 1),
++    },
++    (4608, 5120): {  # gate_up M 240: 64 + 16 rows (3 x 72 = 216 workgroups) instead of four 64-row M-blocks (288).
++        240: (64, 16, 64, 128, 4, 4, 1, 1, 16, 0, 1, 1, 1, 1),
++    },
+ }
+ 
+ 
+-- 
+2.43.0
+

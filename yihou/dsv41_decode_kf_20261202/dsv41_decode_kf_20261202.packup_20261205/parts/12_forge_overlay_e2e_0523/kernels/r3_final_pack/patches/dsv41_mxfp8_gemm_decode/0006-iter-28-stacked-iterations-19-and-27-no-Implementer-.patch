@@ -1,0 +1,153 @@
+From 1f083f19c91be5a99440bee204d0f6da02180975 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 17:22:41 +0000
+Subject: [PATCH 6/7] iter-28: stacked iterations 19 and 27; no Implementer
+ session
+
+---
+ .../gemm/basic/gemm_afp8wfp8.py               | 44 +++++++++++++++++--
+ aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py  |  9 ++--
+ gemm_decode.py                                | 11 ++++-
+ 3 files changed, 56 insertions(+), 8 deletions(-)
+
+diff --git a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+index be4bb99..717322c 100644
+--- a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+@@ -1084,6 +1084,7 @@ def _gemm_afp8wfp8_ragged_ring_kernel(
+     BS_UNIFORM: gl.constexpr = 0,
+     AS_PAIR: gl.constexpr = 0,
+     PF: gl.constexpr = 0,
++    A_REG: gl.constexpr = 0,
+ ):
+     STEPS: gl.constexpr = K // BK
+     KG: gl.constexpr = K // 32
+@@ -1091,6 +1092,7 @@ def _gemm_afp8wfp8_ragged_ring_kernel(
+     NW: gl.constexpr = WARPS_M * WARPS_N
+     GRID_N: gl.constexpr = N // BN
+     ROWS: gl.constexpr = BM + BM_T
++    gl.static_assert(not (A_REG and PF))
+     gl.static_assert(N % BN == 0)
+     gl.static_assert(K % BK == 0)
+     gl.static_assert(NBUF >= 2)
+@@ -1167,11 +1169,47 @@ def _gemm_afp8wfp8_ragged_ring_kernel(
+     t_bufs = ()
+     b_bufs = ()
+     for i in gl.static_range(NBUF):
+-        a_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BM, BK], sh),)
+-        t_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BM_T, BK], sh),)
++        if not A_REG:
++            a_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BM, BK], sh),)
++            t_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BM_T, BK], sh),)
+         b_bufs += (gl.allocate_shared_memory(gl.float8e4nv, [BN, BK], sh),)
+ 
+-    if PF:
++    if A_REG:
++        # A_REG: each wave reads only its own rows of A, so the main and tail A tiles are loaded straight into the
++        # MFMA operand layout (no LDS); only B goes through the ring. A(g) is issued in the same iteration as B's
++        # copy for step g, just before it, so the wait that lands B(g) has also retired A(g) (in-order returns).
++        ra = gl.minimum(row0 + gl.arange(0, BM, gl.SliceLayout(1, a_dot)), M - 1)
++        rt = gl.minimum(row0 + BM + gl.arange(0, BM_T, gl.SliceLayout(1, a_dot)), M - 1)
++        ka = gl.arange(0, BK, gl.SliceLayout(0, a_dot))
++        a_roff = gl.max_contiguous(gl.multiple_of(ra[:, None] * K + ka[None, :], [1, 16]), [1, 16])
++        t_roff = gl.max_contiguous(gl.multiple_of(rt[:, None] * K + ka[None, :], [1, 16]), [1, 16])
++        a_t = ()
++        at_t = ()
++        for s in gl.static_range(NBUF - 1):
++            if s < STEPS:
++                a_t += (gl.amd.cdna4.buffer_load(a_ptr, a_roff + s * BK),)
++                at_t += (gl.amd.cdna4.buffer_load(a_ptr, t_roff + s * BK),)
++                gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                    b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK, cache_modifier=CM)
++                gl.amd.cdna4.async_copy.commit_group()
++        acc = gl.zeros([BM, BN], gl.float32, mma)
++        acc_t = gl.zeros([BM_T, BN], gl.float32, mma)
++        for s in gl.static_range(STEPS):
++            if STEPS - 1 - s < NBUF - 2:
++                gl.amd.cdna4.async_copy.wait_group(STEPS - 1 - s)
++            else:
++                gl.amd.cdna4.async_copy.wait_group(NBUF - 2)
++            b = b_bufs[s % NBUF].permute((1, 0)).load(b_dot)
++            if s + NBUF - 1 < STEPS:
++                a_t += (gl.amd.cdna4.buffer_load(a_ptr, a_roff + (s + NBUF - 1) * BK),)
++                at_t += (gl.amd.cdna4.buffer_load(a_ptr, t_roff + (s + NBUF - 1) * BK),)
++                gl.amd.cdna4.async_copy.buffer_load_to_shared(
++                    b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr,
++                    b_off + (s + NBUF - 1) * BK, cache_modifier=CM)
++                gl.amd.cdna4.async_copy.commit_group()
++            acc = gl.amd.cdna4.mfma_scaled(a_t[s], sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
++            acc_t = gl.amd.cdna4.mfma_scaled(at_t[s], st_t[s], "e4m3", b, sb_t[s], "e4m3", acc_t)
++    elif PF:
+         # PF: as in the ring kernel, step s's two MFMA chains run on fragments read during step s-1.
+         gl.static_assert(NW >= 2)
+         for s in gl.static_range(NBUF):
+diff --git a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+index f860f38..d05b51b 100644
+--- a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+@@ -708,8 +708,10 @@ def gemm_afp8wfp8_ragged_ring(
+ ) -> torch.Tensor:
+     """Split-1 MXFP8 GEMM on the ragged-M ring kernel: each workgroup covers
+     BM + BM_T rows (main block plus tail) of one BN panel. ``config`` is
+-    (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu[, EPI[, BS_UNIFORM[, AS_PAIR[, PF]]]]);
+-    PF=1 (two or more warps) reads each step's LDS fragments into registers during the previous step;
++    (BM, BM_T, BN, BK, NBUF, WARPS_M, WARPS_N, B_CG, T_VEC, waves_per_eu[, EPI[, BS_UNIFORM[, AS_PAIR[, PF[,
++    A_REG]]]]]); PF=1 (two or more warps) reads each step's LDS fragments into registers during the previous step;
++    A_REG=1 (not with PF) loads the activation tiles straight into the MFMA operand layout, only the weight tile
++    goes through the LDS ring (bitwise-equal output);
+     T_VEC is the bytes per lane of the tail tile copy (16, or 8 when the tail is
+     shorter than 8 rows per warp). Requires contiguous operands, row-major
+     scales and N % BN == K % BK == 0.
+@@ -723,6 +725,7 @@ def gemm_afp8wfp8_ragged_ring(
+     BSU = int(config[11] if len(config) > 11 else 0) if w_scales.data_ptr() % 4 == 0 else 0
+     ASP = int(config[12] if len(config) > 12 else 0) if x_scales.data_ptr() % 8 == 0 else 0
+     PF = int(config[13]) if len(config) > 13 else 0
++    AREG = int(config[14]) if len(config) > 14 else 0
+     M, K = x.shape
+     N = w.shape[0]
+     assert x.is_contiguous() and w.is_contiguous() and w.shape[1] == K
+@@ -733,7 +736,7 @@ def gemm_afp8wfp8_ragged_ring(
+     grid = (triton.cdiv(M, BM + BMT) * (N // BN),)
+     _gemm_afp8wfp8_ragged_ring_kernel[grid](
+         x, w, y, x_scales.view(torch.uint8), w_scales.view(torch.uint8), M,
+-        N, K, BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, EPI, BSU, ASP, PF,
++        N, K, BM, BMT, BN, BK, NBUF, WM, WN, CG, TV, EPI, BSU, ASP, PF, AREG,
+         num_warps=WM * WN, waves_per_eu=WPE,
+     )
+     return y
+diff --git a/gemm_decode.py b/gemm_decode.py
+index 6d5ce0c..bc61989 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -137,12 +137,17 @@ _RING_ROWS = {
+     (4608, 5120): {  # gate_up: three or four 64-row M-blocks x 72 N-blocks, every M-block of a panel on one XCD
+         6: (16, 32, 128, 12, 1, 2, 16, True, 0, 1, 1, 1),
+         12: (16, 32, 128, 13, 1, 1, 16, True, 0, 1, 1, 1),
++        # M 18 and 24: two 16-row M-blocks of 32-wide panels (288 workgroups); the weight copies stay cached (B_CG 0),
++        # since the panel's second M-block reads them again from L2.
++        18: (16, 32, 128, 9, 1, 2, 16, True, 0, 0, 1, 1),
+         24: (16, 32, 128, 12, 1, 2, 16, True, 0, 0, 1, 1),
+         # M 30: two 16-row M-blocks of 32-wide panels on one-wave workgroups (288 workgroups, 8 K steps in flight),
+         # unswizzled LDS.
+         30: (16, 32, 128, 8, 1, 1, 16, False, 0, 0, 1, 1),
+-        # M 36-60: two 32-row M-blocks of 32-wide panels (288 workgroups, two per CU by LDS).
+-        **_rows((36, 42, 48, 60), (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1)),
++        # M 36-60: two 32-row M-blocks of 32-wide panels (288 workgroups, two per CU by LDS); at M 60 one wave
++        # covers the 32 rows.
++        **_rows((36, 42, 48), (32, 32, 128, 9, 2, 1, 16, True, 0, 0, 1, 1)),
++        60: (32, 32, 128, 9, 1, 1, 16, True, 0, 0, 1, 1),
+         **_rows((132, 144, 156, 168), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 1, 1)),
+     },
+     (1792, 5120): {  # wqkv_a: M <= 48 16-row blocks of 16-wide panels, 12-16 of the 40 K steps in flight per
+@@ -182,6 +187,8 @@ _RING_ROWS = {
+         42: (64, 64, 128, 7, 4, 1, 16, True, 0, 1, 1, 1, 3),
+         60: (64, 64, 128, 6, 4, 1, 16, True, 0, 1, 1, 1, 3),
+         **_rows((132, 144, 156, 168), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 1, 1)),
++        # M 180: three 64-row M-blocks x 80 N-blocks with the weight copies streamed (.cg).
++        180: (64, 64, 128, 6, 4, 1, 16, True, 0, 1, 1, 1),
+     },
+ }
+ 
+-- 
+2.43.0
+

@@ -1,0 +1,155 @@
+From 9b6db8729f790953f875958394d02fe4fee3a5a5 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 19:01:00 +0000
+Subject: [PATCH 6/8] iter-6: lane 3 of a fan-out round
+
+---
+ .../attention/dsv4/candidate_blocks_hip.py    | 125 +++++++++++++++++-
+ 1 file changed, 124 insertions(+), 1 deletion(-)
+
+diff --git a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+index 7cd1c22..79ca403 100644
+--- a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+@@ -378,6 +378,117 @@ def _topk2tab_module():
+     )
+ 
+ 
++# Block top-k (INDICES, page size 1) whose rows just above Register4's 16384 stay register
++# resident: a five-vector Register select covers 20480 scores in one read, where the image's
++# level-2 kernel streams the row twice. Shorter rows take Register2/4, longer ones Streaming.
++_TOPK_WIDE_HOST = r"""
++namespace sglang {
++inline namespace SGL_TOPK_MODE_NAMESPACE {
++using RegisterWide = impl::TopKRegister<5>;
++inline constexpr uint32_t kRegWideMaxSeqLen = RegisterWide::kMaxSeqLen;  // 20480
++
++TOPK_KERNEL void topk_block_wide_kernel(const __grid_constant__ TopKPagedParams params) {
++  device::enable_smem_spilling();
++  __shared__ impl::MaxSmem<Register2::Smem, Register4::Smem, RegisterWide::Smem, Streaming::Smem> smem;
++  const auto bx = blockIdx.x;
++  auto problem = params.problem(bx);
++  if (problem.seq_len <= problem.topk) {
++    return trivial_transform<false, TopKMode::INDICES>(problem, params.get_transform<TopKMode::INDICES>(bx));
++  }
++  if (problem.seq_len <= kReg2MaxSeqLen) {
++    Register2::forward<false>(problem, &smem);
++  } else if (problem.seq_len <= kReg4MaxSeqLen) {
++    Register4::forward<false>(problem, &smem);
++  } else if (problem.seq_len <= kRegWideMaxSeqLen) {
++    RegisterWide::forward<false>(problem, &smem);
++  } else {
++    Streaming::forward<false>(problem, &smem);
++  }
++}
++
++template <bool kUsePDL>
++struct TopKBlockWide {
++  static void transform(
++      const tvm::ffi::TensorView scores, const tvm::ffi::TensorView seq_lens, const tvm::ffi::TensorView indices) {
++    using namespace host;
++    auto B = SymbolicSize{"batch_size"};
++    auto L = SymbolicSize{"max_seq_len"};
++    auto S = SymbolicSize{"score_stride"};
++    auto K = SymbolicSize{"topk"};
++    auto device_ = SymbolicDevice{};
++    device_.set_options<kDLGPU>();
++    TensorMatcher({B, L}).with_strides({S, 1}).with_dtype<score_t>().with_device(device_).verify(scores);
++    TensorMatcher({B}).with_dtype<int32_t>().with_device(device_).verify(seq_lens);
++    TensorMatcher({B, K}).with_strides({K, 1}).with_dtype<int32_t>().with_device(device_).verify(indices);
++    RuntimeCheck(S.unwrap() % 4 == 0, "score_stride must be a multiple of 4 (16-byte vectorized load)");
++    const auto topk = static_cast<uint32_t>(K.unwrap());
++    RuntimeCheck(topk > 0 && topk <= kMaxTopK, "topk must be in (0, 2048]");
++    const auto batch_size = static_cast<uint32_t>(B.unwrap());
++    const auto params = TopKPagedParams{
++        .scores = static_cast<const score_t*>(scores.data_ptr()),
++        .seq_lens = static_cast<const int32_t*>(seq_lens.data_ptr()),
++        .page_table = nullptr,
++        .page_indices = static_cast<int32_t*>(indices.data_ptr()),
++        .raw_indices = nullptr,
++        .metadata = nullptr,
++        .score_stride = S.unwrap(),
++        .page_table_stride = 0,
++        .topk = topk,
++        .page_bits = 0,
++        .static_cluster_floor = UINT32_MAX,
++        .batch_size = batch_size,
++        .out_stride = static_cast<int64_t>(topk),
++        .token_seq_lens = nullptr,
++        .out_offsets = nullptr,
++        .pool_bits = 0,
++        .out_cols = topk,
++    };
++    LaunchKernel(batch_size, kBlockSize, device_.unwrap()).config({.use_pdl = false}).launch(topk_block_wide_kernel, params);
++  }
++};
++}  // namespace SGL_TOPK_MODE_NAMESPACE
++}  // namespace sglang
++"""
++
++# rows of block scores the wide block top-k is routed for (Register4's limit, RegisterWide's)
++_WIDE_MIN_BLOCKS = 16384
++_WIDE_MAX_BLOCKS = 20480
++
++
++@functools.cache
++def _topk_wide_module():
++    """The image's top-k v2 plus the register-resident wide block top-k, built once (first eager call)."""
++    import hashlib
++    import pathlib
++    import tempfile
++
++    from sglang.kernels.arch import current_arch
++    from sglang.kernels.jit.utils import load_jit, make_cpp_args
++    from sglang.kernels.ops.attention.dsv4 import topk as _topk_mod
++    from sglang.kernels.ops.attention.dsv4.utils import make_name
++
++    src_path = pathlib.Path(_topk_mod.__file__).resolve().parents[3] / "jit" / "csrc" / "deepseek_v4" / "topk_v2.cuh"
++    text = src_path.read_text() + _TOPK_WIDE_HOST
++    digest = hashlib.sha1(text.encode()).hexdigest()[:16]
++    out_dir = pathlib.Path(tempfile.gettempdir()) / "sglang_topk_wide"
++    out_dir.mkdir(parents=True, exist_ok=True)
++    out = out_dir / f"topk_wide_{digest}.cuh"
++    if not out.exists():
++        tmp = out.with_suffix(f".{digest}.tmp")
++        tmp.write_text(text)
++        tmp.replace(out)
++    arch = current_arch()
++    args = make_cpp_args(arch.cuda is not None and arch.supports_pdl)
++    return load_jit(
++        make_name("topk_wide"),
++        *args,
++        f"mode{_TOPK_V2_MODE}_{digest}",
++        extra_cuda_cflags=[f"-DSGL_TOPK_MODE={_TOPK_V2_MODE}"],
++        cuda_files=[str(out)],
++        cuda_wrappers=[("topk_block_wide", f"TopKBlockWide<{args}>::transform")],
++    )
++
++
+ def _topk_two_table_hip(
+     scores: torch.Tensor,
+     seq_lens: torch.Tensor,
+@@ -1257,7 +1368,19 @@ def select_candidate_blocks_hip(
+     if use_kernel:
+         # exact top-k over the first ceil(len / block_size) block scores of each row, -1 padded
+         ids = torch.empty((rows, topk_blocks), dtype=torch.int32, device=device)
+-        topk_transform_paged_hip(scores, block_lens, None, ids, 1, None)
++        if (
++            rows
++            and _WIDE_MIN_BLOCKS < num_blocks <= _WIDE_MAX_BLOCKS
++            and scores.dtype == torch.float32
++            and scores.stride(1) == 1
++            and scores.stride(0) % 4 == 0
++            and block_lens.dtype == torch.int32
++            and block_lens.is_contiguous()
++        ):
++            # rows just above 16384 blocks (the 131K source layer): one register-resident read
++            _topk_wide_module().topk_block_wide(scores, block_lens, ids)
++        else:
++            topk_transform_paged_hip(scores, block_lens, None, ids, 1, None)
+     else:
+         picked = scores.topk(min(topk_blocks, num_blocks), dim=-1)
+         ids = picked.indices.to(torch.int32).masked_fill(
+-- 
+2.43.0
+

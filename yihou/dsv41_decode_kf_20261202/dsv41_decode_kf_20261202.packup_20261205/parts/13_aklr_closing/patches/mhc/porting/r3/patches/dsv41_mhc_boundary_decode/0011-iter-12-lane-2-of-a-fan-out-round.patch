@@ -1,0 +1,263 @@
+From a9e353bbb38c5d7ab354927ef089f6d9751e4d84 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 13:58:31 +0000
+Subject: [PATCH 11/22] iter-12: lane 2 of a fan-out round
+
+---
+ mhc_decode.py | 196 +++++++++++++++++++++++++++++++-------------------
+ 1 file changed, 122 insertions(+), 74 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index ae5c045..649e940 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -103,6 +103,19 @@ def _k2_xcd_affine(M):
+         if M <= hi:
+             return v
+     return 0
++# M whose K2 runs one role per XCD ((M, s), SEG): program groups congruent mod 8 below s run only sinkhorn rows, the
++# others only norm tiles (bitwise, a bijection of both roles; overrides NORM_FIRST / ROW_XCD / XCD_REMAP). s 2..6 lost
++# 0.1-1.75 us at M 108..240 (s 2 and 6 worst, rows confined to few XCDs or norm to few), so co-residency of the two
++# roles is not the excess K2 pays over its slower role; only M 132 at s 5 won, 0.08 us in 4 of 4 interleaved runs
++# (with the role groups shifted by 4 XCDs 0.03 us) (driver, graph replay, MI355X)
++_K2_SEG = ((132, 5),)
++
++
++def _k2_seg(M):
++    for m, v in _K2_SEG:
++        if M == m:
++            return v
++    return 0
+ # ysq strip without the M % 16 alignment proof from this M (see _k2_flags)
+ _YSQ_SCALAR_MIN = 192
+ # with the row-block tiled ysq (launch 1's K-split / persist / persist2 routes, M 13..240) the strip load hides the
+@@ -305,6 +318,86 @@ def _k2_sinkhorn_row(
+         tl.store(comb_ptr + row * HC * HC + jj * HC + kk, comb)
+ 
+ 
++@triton.jit
++def _k2_norm_tile(
++    pid, t, part_mix_ptr, y_ptr, ysq_ptr, w_ptr, M, H, grid_m, YSQ_M1, nh, out_fq_ptr, out_norm_ptr, out_scale_ptr,
++    inv_h: tl.constexpr, eps: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_PAD: tl.constexpr, BM: tl.constexpr,
++    BH: tl.constexpr, XCD_REMAP: tl.constexpr, YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr,
++    YSQ_TILED: tl.constexpr, XCD_AFFINE: tl.constexpr, XCD_OFF: tl.constexpr, NORM_RSQ: tl.constexpr,
++):
++    """One [BM, BH] norm tile t (the norm role of _k2_kernel)."""
++    if XCD_AFFINE:
++        # program pid runs on XCD (pid + c) % 8 and launch 1 wrote slice s on XCD (s + c) % 8: give it the slices
++        # congruent to pid % 8 (XCD_OFF shifts that, a control). (pid % 8, t // 8) is a bijection of the NT tiles
++        # (NT = grid_m * nh a multiple of 8, pid - t a constant); BH 128 takes slices s0 and s0 + 8
++        NJ: tl.constexpr = NUM_SLICES // 8 // (BH // 64)
++        xg = (pid + XCD_OFF) % 8
++        idx = t // 8
++        pid_m = idx // NJ
++        s0 = xg + (BH // 64) * 8 * (idx % NJ)
++        cb = tl.arange(0, BH)
++        cols = (s0 + 8 * (cb // 64)) * 64 + cb % 64
++        gi = tl.arange(0, BH // 32)
++        gsl = (s0 + 8 * (gi // 2)) * 2 + gi % 2
++    else:
++        if XCD_REMAP:
++            # bijective remap: XCD x (programs congruent mod 8) owns a contiguous run of NT / 8 tiles, so each
++            # row block's ysq strip is shared by <= 2 XCDs instead of 8 (NT = grid_m * nh is a multiple of 8)
++            nt8 = (grid_m * nh) // 8
++            t = (t % 8) * nt8 + t // 8
++        pid_h = t % nh
++        pid_m = t // nh
++        cols = pid_h * BH + tl.arange(0, BH)
++        gsl = pid_h * (BH // 32) + tl.arange(0, BH // 32)
++    rows = pid_m * BM + tl.arange(0, BM)
++    rmask = rows < M
++    r64 = rows.to(tl.int64)
++    m2 = rmask[:, None]
++    off = r64[:, None] * H + cols[None, :]
++    # y and w do not depend on rstd: issue them ahead of the ysq strip so their round trip overlaps it (strip
++    # first: -0.02..+0.05 us, no gain, driver, graph replay, MI355X, 3 interleaved runs)
++    y = tl.load(y_ptr + off, mask=m2, other=0.0).to(tl.float32)
++    w = tl.load(w_ptr + cols).to(tl.float32)
++    sl = tl.arange(0, SLICES_PAD)
++    # YSQ_SCALAR: the strip's row stride and row bound as YSQ_M1 - 1 (== M, YSQ_M1 = M + 1 at runtime), so the
++    # strip offsets carry no alignment proof
++    if YSQ_TILED:
++        # row-block tiled [grid_m, NUM_SLICES, BM]: the tile's strip is one contiguous 128 B-aligned block; no row
++        # mask (pad rows hold garbage that only reaches the masked-off rows' rstd). YSQ_SCALAR: the slice stride
++        # as YSQ_M1 - 1 (YSQ_M1 = BM + 1 at runtime), no alignment proof
++        if YSQ_SCALAR:
++            yst = YSQ_M1 - 1
++        else:
++            yst = BM
++        sq = tl.load(ysq_ptr + pid_m * (NUM_SLICES * BM) + sl[:, None] * yst + tl.arange(0, BM)[None, :],
++                     mask=(sl < NUM_SLICES)[:, None], other=0.0)
++    else:
++        if YSQ_SCALAR:
++            ym = YSQ_M1 - 1
++        else:
++            ym = M
++        sq = tl.load(ysq_ptr + sl[:, None] * ym + rows[None, :],
++                     mask=(sl < NUM_SLICES)[:, None] & (rows < ym)[None, :], other=0.0)
++    var = tl.sum(sq, axis=0) * inv_h
++    if NORM_RSQ:
++        rstd = tl.math.rsqrt(var + eps)
++    else:
++        rstd = 1.0 / tl.sqrt_rn(var + eps)
++    nb = (y * rstd[:, None] * w[None, :]).to(out_norm_ptr.dtype.element_ty)
++    if OUT_CACHE == "":
++        tl.store(out_norm_ptr + off, nb, mask=m2)
++    else:
++        tl.store(out_norm_ptr + off, nb, mask=m2, cache_modifier=OUT_CACHE)
++    q8, e8 = _fp8_grid_quant_mul(tl.reshape(nb.to(tl.float32), (BM * BH // 32, 32)))
++    if OUT_CACHE == "":
++        tl.store(out_fq_ptr + off, tl.reshape(q8, (BM, BH)), mask=m2)
++    else:
++        tl.store(out_fq_ptr + off, tl.reshape(q8, (BM, BH)), mask=m2, cache_modifier=OUT_CACHE)
++    g = tl.reshape(e8.to(tl.uint8), (BM, BH // 32))
++    goff = r64[:, None] * (H // 32) + gsl[None, :]
++    tl.store(out_scale_ptr + goff, g, mask=m2)
++
++
+ @triton.jit
+ def _k2_kernel(
+     part_mix_ptr, y_ptr, ysq_ptr, w_ptr, part_sq_ptr, M, H, grid_m, YSQ_M1,
+@@ -315,7 +408,7 @@ def _k2_kernel(
+     BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,
+     YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
+     YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0, ROW_XCD: tl.constexpr = 0,
+-    NH: tl.constexpr = 0, NORM_RSQ: tl.constexpr = 0,
++    NH: tl.constexpr = 0, NORM_RSQ: tl.constexpr = 0, SEG: tl.constexpr = 0, SEG_OFF: tl.constexpr = 0,
+ ):
+     """ysq: slice-major [NUM_SLICES, M] (YSQ_TILED 0) or row-block tiled [grid_m, NUM_SLICES, BM] (1), as launch 1
+     reports it. Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+@@ -332,7 +425,18 @@ def _k2_kernel(
+         nh: tl.constexpr = NH
+     else:
+         nh = H // BH
+-    if NORM_FIRST:
++    if SEG > 0:
++        # role per XCD: XCDs (pid + SEG_OFF) % 8 < SEG run only sinkhorn rows (a contiguous run each), the others only
++        # norm tiles (a contiguous tile run each); a bijection of both roles, padded programs do nothing
++        xr = (pid + SEG_OFF) % 8
++        q = pid // 8
++        is_row = (xr < SEG) & (q < M // SEG + (xr < M % SEG).to(tl.int32))
++        row = xr * (M // SEG) + tl.minimum(xr, M % SEG) + q
++        ntt = grid_m * nh
++        xn = xr - SEG
++        t = xn * (ntt // (8 - SEG)) + tl.minimum(xn, ntt % (8 - SEG)) + q
++        is_norm = (xr >= SEG) & (q < ntt // (8 - SEG) + (xn < ntt % (8 - SEG)).to(tl.int32))
++    elif NORM_FIRST:
+         is_row = pid >= grid_m * nh
+         row = pid - grid_m * nh
+         t = pid
+@@ -352,76 +456,15 @@ def _k2_kernel(
+             REP=REP, PM_LINE=PM_LINE,
+         )
+     else:
+-        if XCD_AFFINE:
+-            # program pid runs on XCD (pid + c) % 8 and launch 1 wrote slice s on XCD (s + c) % 8: give it the slices
+-            # congruent to pid % 8 (XCD_OFF shifts that, a control). (pid % 8, t // 8) is a bijection of the NT tiles
+-            # (NT = grid_m * nh a multiple of 8, pid - t a constant); BH 128 takes slices s0 and s0 + 8
+-            NJ: tl.constexpr = NUM_SLICES // 8 // (BH // 64)
+-            xg = (pid + XCD_OFF) % 8
+-            idx = t // 8
+-            pid_m = idx // NJ
+-            s0 = xg + (BH // 64) * 8 * (idx % NJ)
+-            cb = tl.arange(0, BH)
+-            cols = (s0 + 8 * (cb // 64)) * 64 + cb % 64
+-            gi = tl.arange(0, BH // 32)
+-            gsl = (s0 + 8 * (gi // 2)) * 2 + gi % 2
+-        else:
+-            if XCD_REMAP:
+-                # bijective remap: XCD x (programs congruent mod 8) owns a contiguous run of NT / 8 tiles, so each
+-                # row block's ysq strip is shared by <= 2 XCDs instead of 8 (NT = grid_m * nh is a multiple of 8)
+-                nt8 = (grid_m * nh) // 8
+-                t = (t % 8) * nt8 + t // 8
+-            pid_h = t % nh
+-            pid_m = t // nh
+-            cols = pid_h * BH + tl.arange(0, BH)
+-            gsl = pid_h * (BH // 32) + tl.arange(0, BH // 32)
+-        rows = pid_m * BM + tl.arange(0, BM)
+-        rmask = rows < M
+-        r64 = rows.to(tl.int64)
+-        m2 = rmask[:, None]
+-        off = r64[:, None] * H + cols[None, :]
+-        # y and w do not depend on rstd: issue them ahead of the ysq strip so their round trip overlaps it (strip
+-        # first: -0.02..+0.05 us, no gain, driver, graph replay, MI355X, 3 interleaved runs)
+-        y = tl.load(y_ptr + off, mask=m2, other=0.0).to(tl.float32)
+-        w = tl.load(w_ptr + cols).to(tl.float32)
+-        sl = tl.arange(0, SLICES_PAD)
+-        # YSQ_SCALAR: the strip's row stride and row bound as YSQ_M1 - 1 (== M, YSQ_M1 = M + 1 at runtime), so the
+-        # strip offsets carry no alignment proof
+-        if YSQ_TILED:
+-            # row-block tiled [grid_m, NUM_SLICES, BM]: the tile's strip is one contiguous 128 B-aligned block; no row
+-            # mask (pad rows hold garbage that only reaches the masked-off rows' rstd). YSQ_SCALAR: the slice stride
+-            # as YSQ_M1 - 1 (YSQ_M1 = BM + 1 at runtime), no alignment proof
+-            if YSQ_SCALAR:
+-                yst = YSQ_M1 - 1
+-            else:
+-                yst = BM
+-            sq = tl.load(ysq_ptr + pid_m * (NUM_SLICES * BM) + sl[:, None] * yst + tl.arange(0, BM)[None, :],
+-                         mask=(sl < NUM_SLICES)[:, None], other=0.0)
+-        else:
+-            if YSQ_SCALAR:
+-                ym = YSQ_M1 - 1
+-            else:
+-                ym = M
+-            sq = tl.load(ysq_ptr + sl[:, None] * ym + rows[None, :],
+-                         mask=(sl < NUM_SLICES)[:, None] & (rows < ym)[None, :], other=0.0)
+-        var = tl.sum(sq, axis=0) * inv_h
+-        if NORM_RSQ:
+-            rstd = tl.math.rsqrt(var + eps)
+-        else:
+-            rstd = 1.0 / tl.sqrt_rn(var + eps)
+-        nb = (y * rstd[:, None] * w[None, :]).to(out_norm_ptr.dtype.element_ty)
+-        if OUT_CACHE == "":
+-            tl.store(out_norm_ptr + off, nb, mask=m2)
+-        else:
+-            tl.store(out_norm_ptr + off, nb, mask=m2, cache_modifier=OUT_CACHE)
+-        q8, e8 = _fp8_grid_quant_mul(tl.reshape(nb.to(tl.float32), (BM * BH // 32, 32)))
+-        if OUT_CACHE == "":
+-            tl.store(out_fq_ptr + off, tl.reshape(q8, (BM, BH)), mask=m2)
++        if SEG > 0:
++            if is_norm:
++                _k2_norm_tile(pid, t, part_mix_ptr, y_ptr, ysq_ptr, w_ptr, M, H, grid_m, YSQ_M1, nh, out_fq_ptr,
++                              out_norm_ptr, out_scale_ptr, inv_h, eps, NUM_SLICES, SLICES_PAD, BM, BH, XCD_REMAP,
++                              YSQ_SCALAR, OUT_CACHE, YSQ_TILED, XCD_AFFINE, XCD_OFF, NORM_RSQ)
+         else:
+-            tl.store(out_fq_ptr + off, tl.reshape(q8, (BM, BH)), mask=m2, cache_modifier=OUT_CACHE)
+-        g = tl.reshape(e8.to(tl.uint8), (BM, BH // 32))
+-        goff = r64[:, None] * (H // 32) + gsl[None, :]
+-        tl.store(out_scale_ptr + goff, g, mask=m2)
++            _k2_norm_tile(pid, t, part_mix_ptr, y_ptr, ysq_ptr, w_ptr, M, H, grid_m, YSQ_M1, nh, out_fq_ptr,
++                          out_norm_ptr, out_scale_ptr, inv_h, eps, NUM_SLICES, SLICES_PAD, BM, BH, XCD_REMAP,
++                          YSQ_SCALAR, OUT_CACHE, YSQ_TILED, XCD_AFFINE, XCD_OFF, NORM_RSQ)
+ 
+ 
+ def _k2_flags(M, ysq_layout=0):
+@@ -475,17 +518,22 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+     nf = _k2_norm_first(M)
+     # the row class must start at a multiple of 8 for row % 8 to name its XCD group
+     rx = int(M > 8 and (not nf or nt % 8 == 0) and M in _K2_ROW_XCD)
+-    _k2_kernel[(M + grid_m * (H // bh),)](
++    seg = _k2_seg(M)
++    grid = M + nt
++    if seg:
++        xa, nf, rx = 0, False, 0
++        grid = 8 * max(triton.cdiv(M, seg), triton.cdiv(nt, 8 - seg))
++    _k2_kernel[(grid,)](
+         part_mix_ptr=part_mix, y_ptr=y, ysq_ptr=ysq, w_ptr=norm_weight, part_sq_ptr=part_sq, M=M, H=H,
+         grid_m=grid_m, out_fq_ptr=xq, out_norm_ptr=norm, out_scale_ptr=xs, scale_ptr=hc_scale.float(),
+         base_ptr=hc_base.float(), pre_ptr=pre_o, post_ptr=post_o, comb_ptr=comb_o,
+         inv_h=1.0 / H, eps=1e-20, inv_k=1.0 / (HC * H), rms_eps=1e-20,
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+-        BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa, NORM_FIRST=nf,
++        BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa and not seg, NORM_FIRST=nf,
+         **_k2_flags(M, ysq_layout), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa, XCD_OFF=_K2_XCD_OFF if xa else 0,
+         NORM_RSQ=M in _K2_NORM_RSQ, ROW_XCD=rx, NH=H // bh if M not in _K2_NH_SKIP else 0,
+-        num_warps=_K2_WARPS,
++        SEG=seg, num_warps=_K2_WARPS,
+     )
+     return res_out, y, pre_o, post_o, comb_o, xq, xs, norm
+ 
+-- 
+2.43.0
+

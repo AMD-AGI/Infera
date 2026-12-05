@@ -1,0 +1,3 @@
+95d358ca200083a1a731a4c6e2d71ce527bb10db 2026-12-05T03:49:51+00:00 perf(aiter): fused_moe@1.0 DSv4.1-Flash EP4 kernel, stage 2 BN 512 at 528 rows
+091875f2026f897aa2c42b3fa6d626a839878266 2026-12-04T11:06:33+00:00 feat(aiter): FlyDSL kernel for DeepSeek-V4.1-Flash's EP4 decode experts (fused_moe@1.0)
+82bbe0408c12d06e31b4eb3c2434bf89650dc6c1 2026-12-04T09:59:48+00:00 feat(sglang): DeepSeek-V4.1-Flash's MoE experts at EP4 through fused_moe@1.0 on SGLang 0.5.23

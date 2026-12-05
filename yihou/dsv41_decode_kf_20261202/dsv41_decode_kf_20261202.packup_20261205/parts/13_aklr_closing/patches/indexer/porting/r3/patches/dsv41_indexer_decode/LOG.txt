@@ -1,0 +1,8 @@
+7a52496 2026-12-04 19:36:37 +0000 iter-8: lane 2 of a fan-out round
+8b97fbc 2026-12-04 19:33:36 +0000 iter-7: lane 1 of a fan-out round
+9b6db87 2026-12-04 19:01:00 +0000 iter-6: lane 3 of a fan-out round
+f555cdf 2026-12-04 18:58:05 +0000 iter-5: lane 1 of a fan-out round
+3eb7761 2026-12-04 18:22:50 +0000 iter-4: lane 2 of a fan-out round
+9b61806 2026-12-04 18:09:03 +0000 iter-3: lane 1 of a fan-out round
+433fb1e 2026-12-04 17:36:02 +0000 iter-2: lane 1 of a fan-out round
+b766364 2026-12-04 16:08:43 +0000 round-3 start: dsv41_indexer_decode round-2 best (4 patches from /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/final_r2_20261203)

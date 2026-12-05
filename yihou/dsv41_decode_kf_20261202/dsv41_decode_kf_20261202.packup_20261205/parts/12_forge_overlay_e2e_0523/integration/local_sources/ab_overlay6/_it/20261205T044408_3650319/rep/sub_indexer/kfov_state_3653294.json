@@ -1,0 +1,34 @@
+{
+"pid": 3653294,
+"ppid": 3650319,
+"time": 1796445862.8992453,
+"argv": [
+"/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/_it/20261205T044408_3650319/driver.py",
+"sub_indexer"
+],
+"flags": {
+"isolated": 0,
+"no_site": 0,
+"ignore_environment": 0,
+"no_user_site": 0,
+"safe_path": false
+},
+"sitecustomize": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/sitecustomize.py",
+"ops": [
+"indexer"
+],
+"done": [],
+"ready": [],
+"patched": [],
+"entries": [],
+"hits": {},
+"site_modules_imported": [],
+"sglang_imported": false,
+"env": {
+"KFOV_ROOT": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/_it/20261205T044408_3650319/root",
+"KFOV_TOPK_SO": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/_it/20261205T044408_3650319/fake_topk.so",
+"KFOV_REPORT": "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/ab_overlay6/_it/20261205T044408_3650319/rep/sub_indexer",
+"KFOV_OPS": "indexer",
+"FLYDSL_RUNTIME_CACHE_DIR": "/cache/flydsl_kfov5"
+}
+}

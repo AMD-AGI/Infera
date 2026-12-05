@@ -1,0 +1,7 @@
+02f7f9d 2026-12-04 17:44:07 +0000 iter-29: [gate edits=1 pass=True end=candidate_submitted turns=40 mean_case_speed
+1f083f1 2026-12-04 17:22:41 +0000 iter-28: stacked iterations 19 and 27; no Implementer session
+c32f258 2026-12-04 15:59:03 +0000 iter-20: lane 1 of a fan-out round
+ddd1583 2026-12-04 15:36:45 +0000 iter-18: lane 1 of a fan-out round
+49c30d3 2026-12-04 13:59:02 +0000 iter-13: lane 1 of a fan-out round
+f01b388 2026-12-04 11:29:08 +0000 iter-5: stacked iterations 2 and 3; no Implementer session
+fad269a 2026-12-04 09:37:07 +0000 round-3 start: dsv41_mxfp8_gemm_decode round-2 best (15 patches from /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/final_r2_20261203)

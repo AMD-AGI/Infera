@@ -1,0 +1,442 @@
+From 433fb1e81957cc0d8b91362fb9ef13d31d3b8178 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 17:36:02 +0000
+Subject: [PATCH 2/8] iter-2: lane 1 of a fan-out round
+
+---
+ .../attention/dsv4/candidate_blocks_hip.py    | 398 ++++++++++++++++++
+ 1 file changed, 398 insertions(+)
+
+diff --git a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+index eddd756..77a74c1 100644
+--- a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+@@ -3,6 +3,7 @@ top blocks, the top-k within them, and the sorted paged top-k (the HIP side of c
+ 
+ from __future__ import annotations
+ 
++import functools
+ from typing import List, NamedTuple, Optional, Tuple
+ 
+ import torch
+@@ -37,6 +38,360 @@ def topk_transform_paged_hip(
+     )
+ 
+ 
++# topk_v2's mode for topk_transform_paged_v2 without `deterministic` (the image's
++# SGLANG_TOPK_V2_MODE default); the two-table build below takes the same tie policy.
++_TOPK_V2_MODE = 1
++
++# Textual patches over the image's topk_v2.cuh: the DUAL_OUTPUT raw output goes through a
++# second per-row table (id_table[c >> page_bits] << page_bits | c & mask) when one is given.
++_TOPK2TAB_PATCHES = (
++    (
++        "  uint32_t out_cols = 0;\n\n  SGL_DEVICE int32_t page_to_indices(uint32_t i) const {",
++        "  uint32_t out_cols = 0;\n  const int32_t* __restrict__ id_table = nullptr;\n\n"
++        "  SGL_DEVICE int32_t id_to_raw(int32_t i) const {\n"
++        "    if (id_table == nullptr || i < 0) return i;\n"
++        "    const uint32_t mask = (1u << page_bits) - 1u;\n"
++        "    return (id_table[static_cast<uint32_t>(i) >> page_bits] << page_bits) | (i & static_cast<int32_t>(mask));\n"
++        "  }\n"
++        "  SGL_DEVICE int32_t page_to_indices(uint32_t i) const {",
++        1,
++    ),
++    (
++        "  uint32_t pool_bits;\n  uint32_t out_cols;\n\n  SGL_DEVICE const GlobalMetadata& global() const {",
++        "  uint32_t pool_bits;\n  uint32_t out_cols;\n  const int32_t* __restrict__ id_table = nullptr;\n"
++        "  int64_t id_table_stride = 0;\n\n  SGL_DEVICE const GlobalMetadata& global() const {",
++        1,
++    ),
++    (
++        "        raw_indices == nullptr ? nullptr : raw_indices + batch_id * static_cast<int64_t>(topk)};\n",
++        "        raw_indices == nullptr ? nullptr : raw_indices + batch_id * static_cast<int64_t>(topk)};\n"
++        "    transform.id_table = id_table == nullptr ? nullptr : id_table + batch_id * id_table_stride;\n",
++        1,
++    ),
++    (
++        "transform.raw_out[tx] = tx < problem.seq_len ? static_cast<int32_t>(tx) : -1;",
++        "transform.raw_out[tx] = tx < problem.seq_len ? transform.id_to_raw(static_cast<int32_t>(tx)) : -1;",
++        1,
++    ),
++    (
++        "if constexpr (kMode == TopKMode::DUAL_OUTPUT) transform.raw_out[tx] = indices[i];",
++        "if constexpr (kMode == TopKMode::DUAL_OUTPUT) transform.raw_out[tx] = transform.id_to_raw(indices[i]);",
++        2,
++    ),
++)
++
++_TOPK2TAB_HOST = r"""
++namespace sglang {
++inline namespace SGL_TOPK_MODE_NAMESPACE {
++template <bool kUsePDL>
++struct TopKTwoTable {
++  // topk_transform_paged (DUAL_OUTPUT) whose raw output maps through id_table like the slots
++  // through slot_table: one launch, no plan (nothing on ROCm reads it below the cluster path).
++  static void transform(
++      const tvm::ffi::TensorView scores,
++      const tvm::ffi::TensorView seq_lens,
++      const tvm::ffi::TensorView slot_table,
++      const tvm::ffi::TensorView page_indices,
++      const uint32_t page_size,
++      const tvm::ffi::TensorView raw_indices,
++      const tvm::ffi::TensorView id_table) {
++    using namespace host;
++    auto B = SymbolicSize{"batch_size"};
++    auto L = SymbolicSize{"max_seq_len"};
++    auto S = SymbolicSize{"score_stride"};
++    auto K = SymbolicSize{"topk"};
++    auto device_ = SymbolicDevice{};
++    device_.set_options<kDLGPU>();
++    TensorMatcher({B, L}).with_strides({S, 1}).with_dtype<score_t>().with_device(device_).verify(scores);
++    TensorMatcher({B}).with_dtype<int32_t>().with_device(device_).verify(seq_lens);
++    TensorMatcher({B, -1}).with_strides({-1, 1}).with_dtype<int32_t>().with_device(device_).verify(slot_table);
++    TensorMatcher({B, -1}).with_strides({-1, 1}).with_dtype<int32_t>().with_device(device_).verify(id_table);
++    TensorMatcher({B, K}).with_strides({K, 1}).with_dtype<int32_t>().with_device(device_).verify(page_indices);
++    TensorMatcher({B, K}).with_strides({K, 1}).with_dtype<int32_t>().with_device(device_).verify(raw_indices);
++    RuntimeCheck(std::has_single_bit(page_size), "page_size must be power of 2");
++    RuntimeCheck(S.unwrap() % 4 == 0, "score_stride must be a multiple of 4 (16-byte vectorized load)");
++    const auto topk = static_cast<uint32_t>(K.unwrap());
++    RuntimeCheck(topk > 0 && topk <= kMaxTopK, "topk must be in (0, 2048]");
++    const auto max_seq_len = static_cast<uint32_t>(L.unwrap());
++    RuntimeCheck(max_seq_len <= kReg4MaxSeqLen, "two-table top-k: rows of at most 16384 scores");
++    const auto batch_size = static_cast<uint32_t>(B.unwrap());
++    const auto params = TopKPagedParams{
++        .scores = static_cast<const score_t*>(scores.data_ptr()),
++        .seq_lens = static_cast<const int32_t*>(seq_lens.data_ptr()),
++        .page_table = static_cast<const int32_t*>(slot_table.data_ptr()),
++        .page_indices = static_cast<int32_t*>(page_indices.data_ptr()),
++        .raw_indices = static_cast<int32_t*>(raw_indices.data_ptr()),
++        .metadata = nullptr,
++        .score_stride = S.unwrap(),
++        .page_table_stride = slot_table.stride(0),
++        .topk = topk,
++        .page_bits = static_cast<uint32_t>(std::countr_zero(page_size)),
++        .static_cluster_floor = UINT32_MAX,
++        .batch_size = batch_size,
++        .out_stride = static_cast<int64_t>(topk),
++        .token_seq_lens = nullptr,
++        .out_offsets = nullptr,
++        .pool_bits = 0,
++        .out_cols = topk,
++        .id_table = static_cast<const int32_t*>(id_table.data_ptr()),
++        .id_table_stride = id_table.stride(0),
++    };
++    const auto device = device_.unwrap();
++    if (max_seq_len <= kReg2MaxSeqLen) {
++      LaunchKernel(batch_size, kBlockSize, device)
++          .config({.use_pdl = kUsePDL})
++          .launch(topk_main_kernel<kUsePDL, /*kLevel=*/0, TopKMode::DUAL_OUTPUT>, params);
++    } else {
++      LaunchKernel(batch_size, kBlockSize, device)
++          .config({.use_pdl = kUsePDL})
++          .launch(topk_main_kernel<kUsePDL, /*kLevel=*/1, TopKMode::DUAL_OUTPUT>, params);
++    }
++  }
++};
++
++// Compact candidate row -> pool slots, in the top-k's epilogue: compact position c is real
++// position ids[c >> block_bits] << block_bits | c & block_mask; it is kept when its block is
++// published (>= 0) and it lies below seq_len, mapped to page_table[min(real >> page_bits,
++// n_pages - 1)] << page_bits | real & page_mask; kept entries packed first in staged order
++// (a fixed-order block prefix count), -1 after.
++struct CandMapParams {
++  const int32_t* __restrict__ ids;
++  const int32_t* __restrict__ seq_lens;
++  const int32_t* __restrict__ page_table;
++  int32_t* __restrict__ raw_indices;  // nullptr: slots only
++  int64_t ids_stride;
++  int64_t page_table_stride;
++  uint32_t n_pages;
++  uint32_t block_bits;
++  uint32_t page_bits;
++};
++
++inline constexpr uint32_t kCandWaves = kBlockSize / kWavefrontSize;
++inline constexpr uint32_t kCandItems = kMaxTopK / kBlockSize;
++
++template <int kLevel>
++TOPK_KERNEL void topk_cand_kernel(const __grid_constant__ TopKPagedParams params, const __grid_constant__ CandMapParams cp) {
++  device::enable_smem_spilling();
++  __shared__ impl::MaxSmem<Register2::Smem, Register4::Smem, Streaming::Smem> smem;
++  __shared__ int32_t s_topk_indices[kMaxTopK];
++  __shared__ uint32_t s_count[kCandItems * kCandWaves];
++  const auto bx = blockIdx.x;
++  auto problem = params.problem(bx);
++  int32_t* const out = params.get_output_ptr(bx);
++  const uint32_t topk = problem.topk;
++  if (problem.seq_len <= topk) {
++    for_each_item(topk, [&](uint32_t tx, uint32_t) {
++      s_topk_indices[tx] = tx < problem.seq_len ? static_cast<int32_t>(tx) : -1;
++    });
++  } else {
++    problem.out = s_topk_indices;
++    if constexpr (kLevel == 0) {
++      __builtin_assume(problem.seq_len <= kReg2MaxSeqLen);
++      Register2::forward<false>(problem, &smem);
++    } else {
++      __builtin_assume(problem.seq_len <= kReg4MaxSeqLen);
++      Register4::forward<false>(problem, &smem);
++    }
++  }
++  __syncthreads();
++  const int32_t* const ids = cp.ids + bx * cp.ids_stride;
++  const int32_t* const ptab = cp.page_table + bx * cp.page_table_stride;
++  const int32_t seq_len = cp.seq_lens[bx];
++  const int32_t bmask = (1 << cp.block_bits) - 1;
++  const int32_t pmask = (1 << cp.page_bits) - 1;
++  const uint32_t lane = threadIdx.x % kWavefrontSize;
++  const uint32_t wave = threadIdx.x / kWavefrontSize;
++  int32_t slot[kCandItems], real[kCandItems];
++  uint32_t rank[kCandItems];
++  bool valid[kCandItems];
++#pragma unroll
++  for (uint32_t i = 0; i < kCandItems; ++i) {
++    const uint32_t tx = i * kBlockSize + threadIdx.x;
++    const int32_t c = tx < topk ? s_topk_indices[tx] : -1;
++    valid[i] = false;
++    slot[i] = -1;
++    real[i] = -1;
++    if (c >= 0) {
++      const int32_t blk = ids[c >> cp.block_bits];
++      const int32_t r = blk * (1 << cp.block_bits) + (c & bmask);
++      if (blk >= 0 && r < seq_len) {
++        valid[i] = true;
++        real[i] = r;
++        const uint32_t pg = min(static_cast<uint32_t>(r) >> cp.page_bits, cp.n_pages - 1u);
++        slot[i] = ptab[pg] * (1 << cp.page_bits) + (r & pmask);
++      }
++    }
++    const uint64_t ballot = __ballot(valid[i]);
++    rank[i] = __popcll(ballot & ((uint64_t{1} << lane) - 1u));
++    if (lane == 0) s_count[i * kCandWaves + wave] = __popcll(ballot);
++  }
++  __syncthreads();
++  uint32_t total = 0;
++  uint32_t base[kCandItems];
++#pragma unroll
++  for (uint32_t j = 0; j < kCandItems * kCandWaves; ++j) {
++    const uint32_t n = s_count[j];
++#pragma unroll
++    for (uint32_t i = 0; i < kCandItems; ++i) {
++      if (j == i * kCandWaves + wave) base[i] = total;
++    }
++    total += n;
++  }
++#pragma unroll
++  for (uint32_t i = 0; i < kCandItems; ++i) {
++    const uint32_t tx = i * kBlockSize + threadIdx.x;
++    if (tx >= topk) continue;
++    if (valid[i]) {
++      out[base[i] + rank[i]] = slot[i];
++      if (cp.raw_indices != nullptr) cp.raw_indices[bx * params.out_stride + base[i] + rank[i]] = real[i];
++    }
++    if (tx >= total) {
++      out[tx] = -1;
++      if (cp.raw_indices != nullptr) cp.raw_indices[bx * params.out_stride + tx] = -1;
++    }
++  }
++}
++
++template <bool kUsePDL>
++struct TopKCandMap {
++  static void transform(
++      const tvm::ffi::TensorView scores,
++      const tvm::ffi::TensorView compact_lens,
++      const tvm::ffi::TensorView ids,
++      const tvm::ffi::TensorView seq_lens,
++      const tvm::ffi::TensorView page_table,
++      const tvm::ffi::TensorView page_indices,
++      const uint32_t page_size,
++      const uint32_t block_size,
++      const tvm::ffi::Optional<tvm::ffi::TensorView> raw_indices) {
++    using namespace host;
++    auto B = SymbolicSize{"batch_size"};
++    auto L = SymbolicSize{"max_seq_len"};
++    auto S = SymbolicSize{"score_stride"};
++    auto K = SymbolicSize{"topk"};
++    auto device_ = SymbolicDevice{};
++    device_.set_options<kDLGPU>();
++    TensorMatcher({B, L}).with_strides({S, 1}).with_dtype<score_t>().with_device(device_).verify(scores);
++    TensorMatcher({B}).with_dtype<int32_t>().with_device(device_).verify(compact_lens);
++    TensorMatcher({B}).with_dtype<int32_t>().with_device(device_).verify(seq_lens);
++    TensorMatcher({B, -1}).with_strides({-1, 1}).with_dtype<int32_t>().with_device(device_).verify(ids);
++    TensorMatcher({B, -1}).with_strides({-1, 1}).with_dtype<int32_t>().with_device(device_).verify(page_table);
++    TensorMatcher({B, K}).with_strides({K, 1}).with_dtype<int32_t>().with_device(device_).verify(page_indices);
++    int32_t* raw_ptr = nullptr;
++    if (raw_indices.has_value()) {
++      TensorMatcher({B, K}).with_strides({K, 1}).with_dtype<int32_t>().with_device(device_).verify(raw_indices.value());
++      raw_ptr = static_cast<int32_t*>(raw_indices.value().data_ptr());
++    }
++    RuntimeCheck(std::has_single_bit(page_size) && std::has_single_bit(block_size), "power-of-two sizes");
++    RuntimeCheck(S.unwrap() % 4 == 0, "score_stride must be a multiple of 4 (16-byte vectorized load)");
++    const auto topk = static_cast<uint32_t>(K.unwrap());
++    RuntimeCheck(topk > 0 && topk <= kMaxTopK, "topk must be in (0, 2048]");
++    const auto max_seq_len = static_cast<uint32_t>(L.unwrap());
++    RuntimeCheck(max_seq_len <= kReg4MaxSeqLen, "candidate top-k: rows of at most 16384 scores");
++    RuntimeCheck(page_table.size(1) > 0, "empty page table");
++    const auto batch_size = static_cast<uint32_t>(B.unwrap());
++    const auto params = TopKPagedParams{
++        .scores = static_cast<const score_t*>(scores.data_ptr()),
++        .seq_lens = static_cast<const int32_t*>(compact_lens.data_ptr()),
++        .page_table = nullptr,
++        .page_indices = static_cast<int32_t*>(page_indices.data_ptr()),
++        .raw_indices = nullptr,
++        .metadata = nullptr,
++        .score_stride = S.unwrap(),
++        .page_table_stride = 0,
++        .topk = topk,
++        .page_bits = 0,
++        .static_cluster_floor = UINT32_MAX,
++        .batch_size = batch_size,
++        .out_stride = static_cast<int64_t>(topk),
++        .token_seq_lens = nullptr,
++        .out_offsets = nullptr,
++        .pool_bits = 0,
++        .out_cols = topk,
++    };
++    const auto cp = CandMapParams{
++        .ids = static_cast<const int32_t*>(ids.data_ptr()),
++        .seq_lens = static_cast<const int32_t*>(seq_lens.data_ptr()),
++        .page_table = static_cast<const int32_t*>(page_table.data_ptr()),
++        .raw_indices = raw_ptr,
++        .ids_stride = ids.stride(0),
++        .page_table_stride = page_table.stride(0),
++        .n_pages = static_cast<uint32_t>(page_table.size(1)),
++        .block_bits = static_cast<uint32_t>(std::countr_zero(block_size)),
++        .page_bits = static_cast<uint32_t>(std::countr_zero(page_size)),
++    };
++    const auto device = device_.unwrap();
++    if (max_seq_len <= kReg2MaxSeqLen) {
++      LaunchKernel(batch_size, kBlockSize, device).config({.use_pdl = false}).launch(topk_cand_kernel<0>, params, cp);
++    } else {
++      LaunchKernel(batch_size, kBlockSize, device).config({.use_pdl = false}).launch(topk_cand_kernel<1>, params, cp);
++    }
++  }
++};
++}  // namespace SGL_TOPK_MODE_NAMESPACE
++}  // namespace sglang
++"""
++
++
++@functools.cache
++def _topk2tab_module():
++    """The image's top-k v2 with the two-table DUAL_OUTPUT epilogue, built once (first eager call)."""
++    import hashlib
++    import pathlib
++    import tempfile
++
++    from sglang.kernels.arch import current_arch
++    from sglang.kernels.jit.utils import load_jit, make_cpp_args
++    from sglang.kernels.ops.attention.dsv4 import topk as _topk_mod
++    from sglang.kernels.ops.attention.dsv4.utils import make_name
++
++    src_path = pathlib.Path(_topk_mod.__file__).resolve().parents[3] / "jit" / "csrc" / "deepseek_v4" / "topk_v2.cuh"
++    text = src_path.read_text()
++    for old, new, count in _TOPK2TAB_PATCHES:
++        if text.count(old) != count:
++            raise RuntimeError(f"topk_v2.cuh patch site changed: {old[:60]!r}")
++        text = text.replace(old, new)
++    text += _TOPK2TAB_HOST
++    digest = hashlib.sha1(text.encode()).hexdigest()[:16]
++    out_dir = pathlib.Path(tempfile.gettempdir()) / "sglang_topk2tab"
++    out_dir.mkdir(parents=True, exist_ok=True)
++    out = out_dir / f"topk2tab_{digest}.cuh"
++    if not out.exists():
++        tmp = out.with_suffix(f".{digest}.tmp")
++        tmp.write_text(text)
++        tmp.replace(out)
++    arch = current_arch()
++    args = make_cpp_args(arch.cuda is not None and arch.supports_pdl)
++    return load_jit(
++        make_name("topk2tab"),
++        *args,
++        f"mode{_TOPK_V2_MODE}_{digest}",
++        extra_cuda_cflags=[f"-DSGL_TOPK_MODE={_TOPK_V2_MODE}"],
++        cuda_files=[str(out)],
++        cuda_wrappers=[
++            ("topk_transform_two_table", f"TopKTwoTable<{args}>::transform"),
++            ("topk_transform_cand_map", f"TopKCandMap<{args}>::transform"),
++        ],
++    )
++
++
++def _topk_two_table_hip(
++    scores: torch.Tensor,
++    seq_lens: torch.Tensor,
++    slot_table: torch.Tensor,
++    page_indices: torch.Tensor,
++    page_size: int,
++    raw_indices: torch.Tensor,
++    id_table: torch.Tensor,
++) -> None:
++    """topk_transform_paged_hip with raw_indices mapped through id_table the way
++    page_indices maps through slot_table (both per row, page_size entries per table entry)."""
++    assert scores.stride(0) % 4 == 0, "top-k v2 needs 16-byte aligned score rows"
++    _topk2tab_module().topk_transform_two_table(
++        scores, seq_lens, slot_table, page_indices, page_size, raw_indices, id_table
++    )
++
++
+ def topk_transform_paged_sorted(
+     scores: torch.Tensor,
+     seq_lens: torch.Tensor,
+@@ -894,6 +1249,20 @@ def topk_compact_candidate_rows(
+         and raw_indices.dtype == torch.int32
+         and ids.stride(1) == 1
+     ):
++        if (
++            compact.shape[1] <= 16384
++            and page_indices.stride(0) == topk
++            and ids.shape[0] == rows
++            and ids.dtype == torch.int32
++            and compact_lens.dtype == torch.int32
++            and compact.dtype == torch.float32
++        ):
++            # one launch: the top-k writes the slots through slot_pages and the raw
++            # positions through ids (ids[c >> 3] << 3 | c & 7), no map launch after it
++            _topk_two_table_hip(
++                compact, compact_lens, slot_pages, page_indices, block_size, raw_indices, ids
++            )
++            return
+         topk_transform_paged_hip(
+             compact, compact_lens, slot_pages, page_indices, block_size, raw_indices
+         )
+@@ -919,6 +1288,35 @@ def topk_compact_candidate_rows(
+         )
+         return
+     seq_lens = seq_lens.to(torch.int32).contiguous()
++    if (
++        not sort_output
++        and rows
++        and compact.shape[1] <= 16384
++        and compact.dtype == torch.float32
++        and compact.stride(1) == 1
++        and compact.stride(0) % 4 == 0
++        and compact_lens.dtype == torch.int32
++        and compact_lens.is_contiguous()
++        and ids.dtype == torch.int32
++        and ids.stride(1) == 1
++        and ids.shape[0] == rows
++        and page_table.dtype == torch.int32
++        and page_table.stride(1) == 1
++        and page_table.shape[0] == rows
++        and page_table.shape[1] > 0
++        and page_size & (page_size - 1) == 0
++        and block_size & (block_size - 1) == 0
++        and page_indices.shape == (rows, topk)
++        and page_indices.stride() == (topk, 1)
++        and (raw_indices is None or (raw_indices.shape == (rows, topk) and raw_indices.stride() == (topk, 1)
++                                     and raw_indices.dtype == torch.int32))
++    ):
++        # one launch: the compact top-k maps its staged positions to slots (and raw
++        # positions) and packs the reachable ones first, no compact_pos and no map launch
++        _topk2tab_module().topk_transform_cand_map(
++            compact, compact_lens, ids, seq_lens, page_table, page_indices, page_size, block_size, raw_indices
++        )
++        return
+     assert compact.shape[1] <= candidates.compact_page_size
+     compact_pos = torch.empty((rows, topk), dtype=torch.int32, device=compact.device)
+     topk_transform_paged_hip(
+-- 
+2.43.0
+

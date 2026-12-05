@@ -1,0 +1,206 @@
+{
+  "schema_version": 5,
+  "name": "deepseek_v4_hc_boundary_hc_mult4_hidden_size5120_n_mix24_n_slices80",
+  "contract_id": "deepseek_v4_hc_boundary@1.0",
+  "description": "With no pending post: y = sum_k pre_prev[k] * residual[:, k] in fp32 (copy order), rounded to bf16; per slice s of n_slices over the hidden columns, part_mix[s] = sum_k residual[:, k, slice] hc_fn[:, k * H + slice]^T and part_sq[s] = sum_k sum residual[:, k, slice]**2, fp32.",
+  "op_type": "deepseek_v4_hc_boundary",
+  "axes": {
+    "n_tokens": {
+      "type": "var",
+      "description": "Rows in this call."
+    },
+    "hc_mult": {
+      "type": "const",
+      "value": 4,
+      "description": "Residual copies: 4."
+    },
+    "hidden_size": {
+      "type": "const",
+      "value": 5120,
+      "description": "Hidden size, a multiple of the slice width."
+    },
+    "n_mix": {
+      "type": "const",
+      "value": 24,
+      "description": "Mixing coefficients per row: (2 + hc_mult) * hc_mult."
+    },
+    "n_slices": {
+      "type": "const",
+      "value": 80,
+      "description": "Partials per row: hidden columns of every copy in slices of hidden_size // n_slices."
+    },
+    "flat_size": {
+      "type": "const",
+      "value": 20480,
+      "description": "Columns of hc_fn: hc_mult * hidden_size."
+    }
+  },
+  "attrs": {},
+  "inputs": {
+    "residual": {
+      "shape": [
+        "n_tokens",
+        "hc_mult",
+        "hidden_size"
+      ],
+      "dtype": "bfloat16",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The residual copies."
+    },
+    "pre_prev": {
+      "shape": [
+        "n_tokens",
+        "hc_mult"
+      ],
+      "dtype": "float32",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The previous pre: each copy's collapse weight."
+    },
+    "hc_fn": {
+      "shape": [
+        "n_mix",
+        "flat_size"
+      ],
+      "dtype": "float32",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The mixing projection, fp32."
+    }
+  },
+  "outputs": {
+    "y": {
+      "shape": [
+        "n_tokens",
+        "hidden_size"
+      ],
+      "dtype": "bfloat16",
+      "description": "The collapse sum_k pre[k] * copy_k (fp32 in copy order), bf16."
+    },
+    "part_mix": {
+      "shape": [
+        "n_slices",
+        "n_tokens",
+        "n_mix"
+      ],
+      "dtype": "float32",
+      "description": "Per slice s: sum over its columns of every copy of copy * hc_fn, fp32."
+    },
+    "part_sq": {
+      "shape": [
+        "n_slices",
+        "n_tokens"
+      ],
+      "dtype": "float32",
+      "description": "Per slice s: sum over its columns of every copy of copy**2, fp32."
+    }
+  },
+  "workloads": [
+    {
+      "axes": {
+        "n_tokens": 816
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 864
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 912
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 960
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1008
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1056
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1104
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1152
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1200
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1248
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1296
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1344
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1392
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1440
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1488
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1536
+      }
+    }
+  ],
+  "layout_variants": {
+    "by_name": {
+      "row_major": {
+        "layouts": {},
+        "detect_facts": []
+      }
+    }
+  },
+  "compare": {
+    "determinism": "bitwise"
+  },
+  "kernel": {
+    "language": "triton",
+    "targets": [
+      {
+        "arch": "gfx950",
+        "hardware": "MI355X"
+      }
+    ],
+    "entry_point": "kernel.py::run",
+    "sources": []
+  }
+}

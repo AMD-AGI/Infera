@@ -1,0 +1,958 @@
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index 1c41b9f..39fab09 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -361,6 +361,22 @@ class Cfg:
+     Q_LDS: gl.constexpr
+     q_shared: gl.constexpr
+     rope_shared: gl.constexpr
++    # MX_QK (64-head dsv4 programs): Q.K over the fp8 NoPE dims 0..MX_DIM-1 on
++    # mfma_scaled e4m3 x e4m3 [16,16,128] (raw cache K bytes + their ue8m0 scales,
++    # Q quantized once per program with a per-head power-of-two scale); the rest
++    # of the contraction stays on the bf16 dot over kv_smem.
++    MX_QK: gl.constexpr
++    MX_DIM: gl.constexpr
++    qk8_layout: gl.constexpr
++    q8_layout: gl.constexpr
++    k8_layout: gl.constexpr
++    qs_layout: gl.constexpr
++    ks_layout: gl.constexpr
++    q8a_shared: gl.constexpr
++    q8b_shared: gl.constexpr
++    k8a_shared: gl.constexpr
++    k8b_shared: gl.constexpr
++    sc8_shared: gl.constexpr
+ 
+     @gluon.constexpr_function
+     def __init__(
+@@ -389,6 +405,7 @@ class Cfg:
+         STAGED_K32=False,
+         BF16_GATHER=False,
+         SPLIT_K=False,
++        MX_QK=False,
+     ):
+         self.BLOCK_M = gl.constexpr(BLOCK_M)
+         self.BLOCK_K = gl.constexpr(BLOCK_K)
+@@ -451,6 +468,46 @@ class Cfg:
+         KW = MFMA_K // 2
+         self.q_layout = gl.constexpr(gl.DotOperandLayout(0, self.qk_layout, KW))
+         self.k_layout = gl.constexpr(gl.DotOperandLayout(1, self.qk_layout, KW))
++        MX_QK = (
++            MX_QK
++            and DSV4_WALK
++            and BLOCK_M >= 64
++            and BLOCK_K == 64
++            and NUM_WARPS == 8
++            and not FP8_MFMA
++            and not ASYNC_LDS
++            and not ROPE_SEPARATE
++            and KV_DIM == 512
++        )
++        self.MX_QK = gl.constexpr(MX_QK)
++        self.MX_DIM = gl.constexpr(384)
++        self.qk8_layout = gl.constexpr(
++            gl.amd.AMDMFMALayout(
++                version=4,
++                instr_shape=[16, 16, 128],
++                transposed=True,
++                warps_per_cta=[M_WARPS, NUM_WARPS // M_WARPS],
++            )
++        )
++        self.q8_layout = gl.constexpr(gl.DotOperandLayout(0, self.qk8_layout.value, 16))
++        self.k8_layout = gl.constexpr(gl.DotOperandLayout(1, self.qk8_layout.value, 16))
++        self.qs_layout = gl.constexpr(
++            gl.amd.cdna4.get_mfma_scale_layout(self.q8_layout.value, [BLOCK_M, 4])
++        )
++        self.ks_layout = gl.constexpr(
++            gl.amd.cdna4.get_mfma_scale_layout(self.k8_layout.value, [BLOCK_K, 4])
++        )
++        # Bank-conflict-free padded layouts for the k_width-16 b128 operand reads
++        # (rows permuted, 32 B pad per KB); the B buffers are [N, K] with K contiguous,
++        # read through .permute, so they take the A-side [rows, K] layout.
++        EPS = gl.amd.cdna4.compute_efficient_padded_shared_layout
++        self.q8a_shared = gl.constexpr(EPS(self.q8_layout.value, [BLOCK_M, 256], gl.uint8, True))
++        self.q8b_shared = gl.constexpr(EPS(self.q8_layout.value, [BLOCK_M, 128], gl.uint8, True))
++        self.k8a_shared = gl.constexpr(EPS(self.q8_layout.value, [BLOCK_K, 256], gl.uint8, True))
++        self.k8b_shared = gl.constexpr(EPS(self.q8_layout.value, [BLOCK_K, 128], gl.uint8, True))
++        self.sc8_shared = gl.constexpr(
++            gl.SwizzledSharedLayout(vec=1, per_phase=1, max_phase=1, order=[1, 0])
++        )
+         self.p_layout = gl.constexpr(gl.DotOperandLayout(0, self.pv_layout, KW))
+         self.v_layout = gl.constexpr(gl.DotOperandLayout(1, self.pv_layout, KW))
+ 
+@@ -608,6 +665,15 @@ class Fmt:
+     NG: gl.constexpr  # scale groups per row (KV_DIM // GROUP)
+     NARROW_SCALE: gl.constexpr
+     scl_l: gl.constexpr
++    # fp8_dsv4_mla on the bf16-dot walk: gather exactly the NOPE_DIM fp8 bytes as
++    # 256 + 128 + 64 column pieces (x0_l, x1_l, x2_l) whose rows sit on the same
++    # lanes as the rope gather's, instead of a KV_DIM-wide gather whose last 64
++    # bytes (the bf16 rope read as fp8) are dequantized and then overwritten.
++    EXACT: gl.constexpr
++    x0_l: gl.constexpr
++    x1_l: gl.constexpr
++    x2_l: gl.constexpr
++    ks_l: gl.constexpr  # cfg.MX_QK: [BLOCK_K, 16] ue8m0 per 32 NoPE dims, same rows
+     # packed-row addressing constants (element units named in the suffix)
+     TOK_U8: gl.constexpr  # bytes per token row inside a block (576 / 656)
+     TOK_U16: gl.constexpr  # the same row in bf16-view units
+@@ -664,6 +730,24 @@ class Fmt:
+         )
+         self.scl_l = gl.constexpr(gl.SliceLayout(2, scl_l3))
+ 
++        # Same threads [8, 8] x warps [NUM_WARPS, 1] row map as cfg.gather_rope_l, so
++        # the rope slot ids address all four pieces (no layout conversion).
++        NW = cfg.NUM_WARPS.value
++        EXACT = (
++            KIND == "fp8_dsv4_mla"
++            and DEQ == "upcast"
++            and USE_BUFFER_LOAD
++            and TW1 == 16  # the dsv4 walk
++            and not cfg.FP8_MFMA.value
++            and NOPE_DIM == 448
++            and KV_DIM == 512
++        )
++        self.EXACT = gl.constexpr(EXACT)
++        self.x0_l = gl.constexpr(gl.BlockedLayout([1, 32], [8, 8], [NW, 1], [1, 0]))
++        self.x1_l = gl.constexpr(gl.BlockedLayout([1, 16], [8, 8], [NW, 1], [1, 0]))
++        self.x2_l = gl.constexpr(gl.BlockedLayout([1, 8], [8, 8], [NW, 1], [1, 0]))
++        self.ks_l = gl.constexpr(gl.BlockedLayout([1, 2], [8, 8], [NW, 1], [1, 0]))
++
+         # dsv4 row: [NOPE_DIM fp8 | ROPE_DIM bf16] + 8 B UE8M0 per token after
+         # the block; dsmla row: [KV_DIM fp8 | NG f32 | ROPE_DIM bf16] inline.
+         if KIND == "fp8_dsv4_mla":
+@@ -928,41 +1012,118 @@ def _with_target(seg, target):
+     )
+ 
+ 
++@gluon.jit
++def _mx_q(cfg, q_ptr, q_base, q_stride1, n_heads, Q_CACHE: gl.constexpr):
++    """cfg.MX_QK: Q for _qk_scores as (fp8 dims 0-255, fp8 dims 256-383 in LDS,
++    bf16 dims 384-511 in LDS, [BLOCK_M, 4] ue8m0 in cfg.qs_layout). One
++    power-of-two scale per head over dims 0-383, chosen so |q| / scale <= 256
++    (e4m3 holds 448; the margin absorbs log2 rounding): no overflow."""
++    BM: gl.constexpr = cfg.BLOCK_M
++    LQ: gl.constexpr = gl.BlockedLayout([1, 8], [4, 16], [cfg.NUM_WARPS, 1], [1, 0])
++    rows = gl.arange(0, BM, layout=gl.SliceLayout(1, LQ))
++    rmask = (rows < n_heads)[:, None]
++    roff = q_base + rows * q_stride1
++    ca = gl.arange(0, 256, layout=gl.SliceLayout(0, LQ))
++    cb = gl.arange(0, 128, layout=gl.SliceLayout(0, LQ))
++    qa = gl.amd.cdna4.buffer_load(
++        ptr=q_ptr, offsets=(roff[:, None] + ca[None, :]).to(gl.int32), mask=rmask,
++        other=0.0, cache=Q_CACHE,
++    ).to(gl.float32)
++    qb = gl.amd.cdna4.buffer_load(
++        ptr=q_ptr, offsets=(roff[:, None] + (cb + 256)[None, :]).to(gl.int32), mask=rmask,
++        other=0.0, cache=Q_CACHE,
++    ).to(gl.float32)
++    qt = gl.amd.cdna4.buffer_load(
++        ptr=q_ptr, offsets=(roff[:, None] + (cb + 384)[None, :]).to(gl.int32), mask=rmask,
++        other=0.0, cache=Q_CACHE,
++    )
++    amax = gl.maximum(gl.max(gl.abs(qa), axis=1), gl.max(gl.abs(qb), axis=1))
++    e = gl.ceil(gl.log2(gl.maximum(amax, 1e-30) * (1.0 / 256.0)))
++    e = gl.minimum(gl.maximum(e, -120.0), 120.0)
++    inv = gl.exp2(-e)
++    q8a = gl.allocate_shared_memory(gl.uint8, [BM, 256], cfg.q8a_shared)
++    q8a.store((qa * inv[:, None]).to(gl.float8e4nv).to(gl.uint8, bitcast=True))
++    q8b = gl.allocate_shared_memory(gl.uint8, [BM, 128], cfg.q8b_shared)
++    q8b.store((qb * inv[:, None]).to(gl.float8e4nv).to(gl.uint8, bitcast=True))
++    q_tail = gl.allocate_shared_memory(gl.bfloat16, [BM, 128], cfg.q_shared)
++    q_tail.store(qt.to(gl.bfloat16))
++    LS: gl.constexpr = gl.BlockedLayout([1, 4], [16, 4], [cfg.NUM_WARPS, 1], [1, 0])
++    byte = gl.convert_layout((e + 127.0).to(gl.int32), gl.SliceLayout(1, LS))
++    qs = (byte[:, None] + gl.zeros([BM, 4], gl.int32, LS)).to(gl.uint8)
++    qs = gl.convert_layout(qs, cfg.qs_layout)
++    return (q8a, q8b, q_tail, qs)
++
++
++@gluon.jit
++def _mx_k_alloc(cfg):
++    """cfg.MX_QK: _stage's raw K and per-32 ue8m0 buffers (rope_smem's slot)."""
++    k8a = gl.allocate_shared_memory(gl.uint8, [cfg.BLOCK_K, 256], cfg.k8a_shared)
++    k8b = gl.allocate_shared_memory(gl.uint8, [cfg.BLOCK_K, 128], cfg.k8b_shared)
++    ksc = gl.allocate_shared_memory(gl.uint8, [cfg.BLOCK_K, 16], cfg.sc8_shared)
++    return (k8a, k8b, ksc)
++
++
+ @gluon.jit
+ def _qk_scores(cfg, q_dot, q_rope_dot, kv_smem, rope_smem):
+     """QK scores for one tile; ROPE_SEPARATE chains a second MFMA over the rope
+     buffer (MFMA accumulates natively, so KV_DIM + ROPE_DIM is two dots)."""
+-    S = gl.zeros([cfg.BLOCK_M, cfg.BLOCK_K], gl.float32, layout=cfg.qk_layout)
+-    if cfg.Q_LDS:
+-        # 128-dim chunks of Q and the matching K slice (one chunk below 128).
+-        QC: gl.constexpr = min(128, cfg.KV_DIM)
+-        gl.static_assert(cfg.KV_DIM % QC == 0, "Q_LDS chunks must tile KV_DIM")
+-        for c in gl.static_range(cfg.KV_DIM // QC):
+-            q_c = q_dot.slice(c * QC, QC, dim=1).load(cfg.q_layout)
+-            k_c = kv_smem.slice(c * QC, QC, dim=1).permute([1, 0]).load(cfg.k_layout)
+-            S = gl.amd.cdna4.mfma(q_c, k_c, S)
+-    else:
+-        if cfg.ASYNC_LDS and cfg.RELAXED_LOAD:
+-            # the async_wait already ordered the copy; stops the backend re-inserting
+-            # a conservative vmcnt(0) before every LDS read
+-            k = gl.amd.cdna4.async_copy.load_shared_relaxed(
+-                kv_smem.permute([1, 0]), cfg.k_layout
+-            )
+-        else:
+-            k = kv_smem.permute([1, 0]).load(cfg.k_layout)  # [KV_DIM, BLOCK_K]
+-        if cfg.ASYNC_LDS:
+-            k = k.to(gl.float8e4nv, bitcast=True)  # raw cache bytes; layout-preserving
+-        S = gl.amd.cdna4.mfma(q_dot, k, S)
+-    if cfg.ROPE_SEPARATE:
+-        if cfg.ASYNC_LDS and cfg.RELAXED_LOAD:
+-            k_rope = gl.amd.cdna4.async_copy.load_shared_relaxed(
+-                rope_smem.permute([1, 0]), cfg.k_layout
++    if cfg.MX_QK:
++        # q_dot = (fp8 Q dims 0-255, fp8 Q dims 256-383, bf16 Q dims 384-511, Q scales);
++        # rope_smem = (raw K dims 0-255, raw K dims 256-383, K ue8m0 per 32 dims).
++        q8a, q8b, q_tail, qs = q_dot
++        k8a, k8b, ksc = rope_smem
++        S8 = gl.zeros([cfg.BLOCK_M, cfg.BLOCK_K], gl.float32, layout=cfg.qk8_layout)
++        for c in gl.static_range(2):
++            a8 = q8a.slice(c * 128, 128, dim=1).load(cfg.q8_layout)
++            b8 = k8a.slice(c * 128, 128, dim=1).permute([1, 0]).load(cfg.k8_layout)
++            bs = ksc.slice(c * 4, 4, dim=1).load(cfg.ks_layout)
++            S8 = gl.amd.cdna4.mfma_scaled(
++                a8.to(gl.float8e4nv, bitcast=True), qs, "e4m3",
++                b8.to(gl.float8e4nv, bitcast=True), bs, "e4m3", S8,
+             )
++        a8 = q8b.load(cfg.q8_layout)
++        b8 = k8b.permute([1, 0]).load(cfg.k8_layout)
++        bs = ksc.slice(8, 4, dim=1).load(cfg.ks_layout)
++        S8 = gl.amd.cdna4.mfma_scaled(
++            a8.to(gl.float8e4nv, bitcast=True), qs, "e4m3",
++            b8.to(gl.float8e4nv, bitcast=True), bs, "e4m3", S8,
++        )
++        S = gl.convert_layout(S8, cfg.qk_layout, assert_trivial=True)
++        q_c = q_tail.load(cfg.q_layout)
++        k_c = kv_smem.slice(cfg.MX_DIM, 128, dim=1).permute([1, 0]).load(cfg.k_layout)
++        S = gl.amd.cdna4.mfma(q_c, k_c, S)
++    else:
++        S = gl.zeros([cfg.BLOCK_M, cfg.BLOCK_K], gl.float32, layout=cfg.qk_layout)
++        if cfg.Q_LDS:
++            # 128-dim chunks of Q and the matching K slice (one chunk below 128).
++            QC: gl.constexpr = min(128, cfg.KV_DIM)
++            gl.static_assert(cfg.KV_DIM % QC == 0, "Q_LDS chunks must tile KV_DIM")
++            for c in gl.static_range(cfg.KV_DIM // QC):
++                q_c = q_dot.slice(c * QC, QC, dim=1).load(cfg.q_layout)
++                k_c = kv_smem.slice(c * QC, QC, dim=1).permute([1, 0]).load(cfg.k_layout)
++                S = gl.amd.cdna4.mfma(q_c, k_c, S)
+         else:
+-            k_rope = rope_smem.permute([1, 0]).load(cfg.k_layout)
+-        if cfg.ASYNC_LDS:
+-            k_rope = k_rope.to(gl.float8e4nv, bitcast=True)
+-        S = gl.amd.cdna4.mfma(q_rope_dot, k_rope, S)
++            if cfg.ASYNC_LDS and cfg.RELAXED_LOAD:
++                # the async_wait already ordered the copy; stops the backend re-inserting
++                # a conservative vmcnt(0) before every LDS read
++                k = gl.amd.cdna4.async_copy.load_shared_relaxed(
++                    kv_smem.permute([1, 0]), cfg.k_layout
++                )
++            else:
++                k = kv_smem.permute([1, 0]).load(cfg.k_layout)  # [KV_DIM, BLOCK_K]
++            if cfg.ASYNC_LDS:
++                k = k.to(gl.float8e4nv, bitcast=True)  # raw cache bytes; layout-preserving
++            S = gl.amd.cdna4.mfma(q_dot, k, S)
++        if cfg.ROPE_SEPARATE:
++            if cfg.ASYNC_LDS and cfg.RELAXED_LOAD:
++                k_rope = gl.amd.cdna4.async_copy.load_shared_relaxed(
++                    rope_smem.permute([1, 0]), cfg.k_layout
++                )
++            else:
++                k_rope = rope_smem.permute([1, 0]).load(cfg.k_layout)
++            if cfg.ASYNC_LDS:
++                k_rope = k_rope.to(gl.float8e4nv, bitcast=True)
++            S = gl.amd.cdna4.mfma(q_rope_dot, k_rope, S)
+     return S
+ 
+ 
+@@ -1214,12 +1375,19 @@ def _gather_full(
+     return x_u8, sc, k_rope, valid
+ 
+ 
++@gluon.jit
++def _deq_piece(x_u8, sc, kv_smem, OFF: gl.constexpr):
++    """E8M0 upcast of one fp8 NoPE piece into kv_smem[:, OFF:OFF+W]."""
++    val = gl.amd.cdna4.scaled_upcast(x_u8.to(gl.float8e4nv, bitcast=True), sc, gl.bfloat16)
++    kv_smem.slice(OFF, x_u8.shape[1], dim=1).store(val)
++
++
+ @gluon.jit
+ def _stage(cfg, seg, x_u8, sc, k_rope, kv_smem, rope_smem):
+-    """Write one prefetched tile into the LDS buffer(s). The KV buffer is always the
+-    full KV_DIM-wide dequant: "fp8_dsv4_mla" gathers KV_DIM bytes too, the last 64 being
+-    bf16 rope read as garbage fp8 and overwritten by the slice-store below, so
+-    the gather stays pow-2 wide."""
++    """Write one prefetched tile into the LDS buffer(s). "fp8_dsv4_mla" with
++    fmt.EXACT dequantizes only its NOPE_DIM fp8 columns (three pieces); otherwise
++    it gathers KV_DIM bytes, the last 64 being bf16 rope read as garbage fp8 and
++    overwritten by the rope slice-store, so the gather stays pow-2 wide."""
+     fmt = seg.fmt
+     if cfg.FP8_MFMA:
+         # No dequant: the scale is folded outside the loop (qk_scale on the K
+@@ -1228,6 +1396,21 @@ def _stage(cfg, seg, x_u8, sc, k_rope, kv_smem, rope_smem):
+         kv_smem.store(x_u8.to(gl.float8e4nv, bitcast=True))
+         if cfg.ROPE_SEPARATE:
+             rope_smem.store(k_rope.to(gl.float8e4nv, bitcast=True))
++    elif fmt.EXACT:
++        # _dsv4_gather's three NoPE pieces: each piece's converts die at its stores.
++        if cfg.MX_QK:
++            # raw K bytes and ue8m0 scales for the scaled Q.K (V still reads the
++            # bf16 dequant of every piece below).
++            rope_smem[0].store(x_u8[0])
++            rope_smem[1].store(x_u8[1])
++            rope_smem[2].store(sc[3])
++            _deq_piece(x_u8[0], sc[0], kv_smem, 0)
++            _deq_piece(x_u8[1], sc[1], kv_smem, 256)
++        else:
++            _deq_piece(x_u8[0], sc[0], kv_smem, 0)
++            _deq_piece(x_u8[1], sc[1], kv_smem, 256)
++        _deq_piece(x_u8[2], sc[2], kv_smem, 384)
++        kv_smem.slice(fmt.NOPE_DIM, cfg.ROPE_DIM, dim=1).store(k_rope)
+     else:
+         _deq_store_tile(x_u8, sc, kv_smem, cfg, fmt)
+         if fmt.KIND == "fp8_dsv4_mla":
+@@ -1787,71 +1970,116 @@ def _dsv4_gather(
+         valid = k_start + k_rng_col < seg_hi
+     # carried as i32: a loop-carried i1 vector is repacked every iteration
+     valid = valid.to(gl.int32)
+-    bg, pg = _split_slot_pow2(cfg, s_g, SHIFT)
+     bgr, pgr = _split_slot_pow2(cfg, s_r, SHIFT)
+-    nope_row = bg * cs0 + pg * fmt.TOK_U8
+-    scl_row = bg * cs0 + (fmt.TOK_U8 << SHIFT) + pg * fmt.SCL_TRAILER_U8
+-    # Scales first (vmcnt counts in order), as the dwords holding each exponent
+-    # byte (_dsv4_scales extracts it; carried i8 would be repacked).
+-    if fmt.NARROW_SCALE and not fmt.USE_BUFFER_LOAD and cfg.SCL_DWORD:
+-        cols = gl.arange(0, fmt.NG, layout=gl.SliceLayout(0, fmt.scl_l))
+-        rows = gl.convert_layout(scl_row, gl.SliceLayout(1, fmt.scl_l))
+-        p32 = cache_ptr.to(gl.pointer_type(gl.int32), bitcast=True)
+-        sc = gl.load(
+-            p32 + ((rows[:, None] + (cols & -4)[None, :]) >> 2),
+-            cache_modifier=cfg.GATHER_CACHE,
+-        )
+-    elif fmt.NARROW_SCALE and not fmt.USE_BUFFER_LOAD:
+-        # pitch not 4-aligned: byte loads
+-        sc = _scale_load(
+-            cache_ptr,
+-            scl_row,
+-            scl_row,
+-            fmt.USE_BUFFER_LOAD,
+-            cfg.gather_l,
+-            fmt.scl_l,
+-            fmt.NG,
+-            cfg.KV_DIM,
+-            False,
+-            127,
+-            CACHE=cfg.GATHER_CACHE,
+-            RAW=True,
+-        )
+-    else:
+-        sc = _cache_load(
+-            cache_ptr,
+-            scl_row,
+-            offs_full // 64,
+-            fmt.USE_BUFFER_LOAD,
+-            CACHE=cfg.GATHER_CACHE,
+-        )
+-    if fmt.DEQ == "asm":
+-        # _scaled_upcast_asm reads the same bytes as int16 (4 packed fp8 per VGPR).
+-        offs_full16 = gl.arange(
+-            0, cfg.KV_DIM // 2, layout=gl.SliceLayout(0, cfg.gather16_l)
++    if fmt.EXACT:
++        # Rows from the rope slot ids (same lanes); scales first, then the NoPE
++        # pieces at columns 0, 256, 384, then the rope.
++        nope_r = bgr * cs0 + pgr * fmt.TOK_U8
++        scl_r = bgr * cs0 + (fmt.TOK_U8 << SHIFT) + pgr * fmt.SCL_TRAILER_U8
++        r0 = gl.convert_layout(nope_r, gl.SliceLayout(1, fmt.x0_l), assert_trivial=True)
++        r1 = gl.convert_layout(nope_r, gl.SliceLayout(1, fmt.x1_l), assert_trivial=True)
++        r2 = gl.convert_layout(nope_r, gl.SliceLayout(1, fmt.x2_l), assert_trivial=True)
++        q0 = gl.convert_layout(scl_r, gl.SliceLayout(1, fmt.x0_l), assert_trivial=True)
++        q1 = gl.convert_layout(scl_r, gl.SliceLayout(1, fmt.x1_l), assert_trivial=True)
++        q2 = gl.convert_layout(scl_r, gl.SliceLayout(1, fmt.x2_l), assert_trivial=True)
++        c0 = gl.arange(0, 256, layout=gl.SliceLayout(0, fmt.x0_l))
++        c1 = gl.arange(0, 128, layout=gl.SliceLayout(0, fmt.x1_l)) + 256
++        c2 = gl.arange(0, 64, layout=gl.SliceLayout(0, fmt.x2_l)) + 384
++        UBL: gl.constexpr = fmt.USE_BUFFER_LOAD
++        GC: gl.constexpr = cfg.GATHER_CACHE
++        if cfg.MX_QK:
++            # column j: the ue8m0 of NoPE dims 32j..32j+31 (byte j // 2); 12-15 unread
++            qk = gl.convert_layout(scl_r, gl.SliceLayout(1, fmt.ks_l), assert_trivial=True)
++            ck = gl.arange(0, 16, layout=gl.SliceLayout(0, fmt.ks_l)) // 2
++            sc = (
++                _cache_load(cache_ptr, q0, c0 // 64, UBL, CACHE=GC),
++                _cache_load(cache_ptr, q1, c1 // 64, UBL, CACHE=GC),
++                _cache_load(cache_ptr, q2, c2 // 64, UBL, CACHE=GC),
++                _cache_load(cache_ptr, qk, ck, UBL, CACHE=GC),
++            )
++        else:
++            sc = (
++                _cache_load(cache_ptr, q0, c0 // 64, UBL, CACHE=GC),
++                _cache_load(cache_ptr, q1, c1 // 64, UBL, CACHE=GC),
++                _cache_load(cache_ptr, q2, c2 // 64, UBL, CACHE=GC),
++            )
++        x_u8 = (
++            _cache_load(cache_ptr, r0, c0, UBL, CACHE=GC),
++            _cache_load(cache_ptr, r1, c1, UBL, CACHE=GC),
++            _cache_load(cache_ptr, r2, c2, UBL, CACHE=GC),
+         )
+-        x_u8 = _cache_load(
++        k_rope = _cache_load(
+             seg.alt_ptr,
+-            gl.convert_layout(nope_row >> 1, gl.SliceLayout(1, cfg.gather16_l)),
+-            offs_full16,
+-            fmt.USE_BUFFER_LOAD,
+-            CACHE=cfg.GATHER_CACHE,
++            bgr * (cs0 // 2) + pgr * fmt.TOK_U16 + fmt.ROPE_U16_OFF,
++            offs_rope,
++            UBL,
++            CACHE=GC,
+         )
+     else:
+-        x_u8 = _cache_load(
+-            cache_ptr,
+-            nope_row,
+-            offs_full,
++        bg, pg = _split_slot_pow2(cfg, s_g, SHIFT)
++        nope_row = bg * cs0 + pg * fmt.TOK_U8
++        scl_row = bg * cs0 + (fmt.TOK_U8 << SHIFT) + pg * fmt.SCL_TRAILER_U8
++        # Scales first (vmcnt counts in order), as the dwords holding each exponent
++        # byte (_dsv4_scales extracts it; carried i8 would be repacked).
++        if fmt.NARROW_SCALE and not fmt.USE_BUFFER_LOAD and cfg.SCL_DWORD:
++            cols = gl.arange(0, fmt.NG, layout=gl.SliceLayout(0, fmt.scl_l))
++            rows = gl.convert_layout(scl_row, gl.SliceLayout(1, fmt.scl_l))
++            p32 = cache_ptr.to(gl.pointer_type(gl.int32), bitcast=True)
++            sc = gl.load(
++                p32 + ((rows[:, None] + (cols & -4)[None, :]) >> 2),
++                cache_modifier=cfg.GATHER_CACHE,
++            )
++        elif fmt.NARROW_SCALE and not fmt.USE_BUFFER_LOAD:
++            # pitch not 4-aligned: byte loads
++            sc = _scale_load(
++                cache_ptr,
++                scl_row,
++                scl_row,
++                fmt.USE_BUFFER_LOAD,
++                cfg.gather_l,
++                fmt.scl_l,
++                fmt.NG,
++                cfg.KV_DIM,
++                False,
++                127,
++                CACHE=cfg.GATHER_CACHE,
++                RAW=True,
++            )
++        else:
++            sc = _cache_load(
++                cache_ptr,
++                scl_row,
++                offs_full // 64,
++                fmt.USE_BUFFER_LOAD,
++                CACHE=cfg.GATHER_CACHE,
++            )
++        if fmt.DEQ == "asm":
++            # _scaled_upcast_asm reads the same bytes as int16 (4 packed fp8 per VGPR).
++            offs_full16 = gl.arange(
++                0, cfg.KV_DIM // 2, layout=gl.SliceLayout(0, cfg.gather16_l)
++            )
++            x_u8 = _cache_load(
++                seg.alt_ptr,
++                gl.convert_layout(nope_row >> 1, gl.SliceLayout(1, cfg.gather16_l)),
++                offs_full16,
++                fmt.USE_BUFFER_LOAD,
++                CACHE=cfg.GATHER_CACHE,
++            )
++        else:
++            x_u8 = _cache_load(
++                cache_ptr,
++                nope_row,
++                offs_full,
++                fmt.USE_BUFFER_LOAD,
++                CACHE=cfg.GATHER_CACHE,
++            )
++        k_rope = _cache_load(
++            seg.alt_ptr,
++            bgr * (cs0 // 2) + pgr * fmt.TOK_U16 + fmt.ROPE_U16_OFF,
++            offs_rope,
+             fmt.USE_BUFFER_LOAD,
+             CACHE=cfg.GATHER_CACHE,
+         )
+-    k_rope = _cache_load(
+-        seg.alt_ptr,
+-        bgr * (cs0 // 2) + pgr * fmt.TOK_U16 + fmt.ROPE_U16_OFF,
+-        offs_rope,
+-        fmt.USE_BUFFER_LOAD,
+-        CACHE=cfg.GATHER_CACHE,
+-    )
+     return x_u8, sc, k_rope, valid
+ 
+ 
+@@ -1892,7 +2120,8 @@ def _dsv4_segment(
+ ):
+     """The fp8_dsv4_mla walk (UNI_TILE). A tile's slot ids are read a tile ahead
+     of its gathers; PREFETCH also issues the gathers a tile ahead, after staging
+-    the current tile, so the in-flight tile needs no back-edge copy.
++    the current tile (1) or before it (3: the stage also covers their latency),
++    so the in-flight tile needs no back-edge copy.
+     PRE = 1: ids_pre holds this segment's first-tile slot ids, issued by the caller
+     (ahead of Q); PRE = 2: they are this segment's only where pre_here holds."""
+     BK: gl.constexpr = cfg.BLOCK_K
+@@ -1950,6 +2179,35 @@ def _dsv4_segment(
+                 ids = ids1
+             for t in range(n):
+                 k_t = lo + t * BK
++                if PREFETCH == 3:
++                    # Issue the next tile's gathers before staging this one: the
++                    # stage time also covers their latency.
++                    cur = tile
++                    tile = _dsv4_gather(
++                        cfg,
++                        seg,
++                        k_t + BK,
++                        hi,
++                        offs_full,
++                        offs_rope,
++                        k_rng_slot,
++                        k_rng_rope,
++                        k_rng_col,
++                        ids,
++                    )
++                    ids = _dsv4_slot_ids(
++                        cfg, base, k_t + 2 * BK, hi, k_rng_slot, k_rng_rope, k_rng_col
++                    )
++                    _stage(
++                        cfg,
++                        seg,
++                        cur[0],
++                        _dsv4_scales(cfg, seg, cur[1]),
++                        cur[2],
++                        kv_smem,
++                        rope_smem,
++                    )
++                    valid = cur[3] != 0
+                 if not PREFETCH:
+                     tile = _dsv4_gather(
+                         cfg,
+@@ -1963,19 +2221,20 @@ def _dsv4_segment(
+                         k_rng_col,
+                         ids,
+                     )
+-                _stage(
+-                    cfg,
+-                    seg,
+-                    tile[0],
+-                    _dsv4_scales(cfg, seg, tile[1]),
+-                    tile[2],
+-                    kv_smem,
+-                    rope_smem,
+-                )
+-                valid = tile[3] != 0
++                if PREFETCH != 3:
++                    _stage(
++                        cfg,
++                        seg,
++                        tile[0],
++                        _dsv4_scales(cfg, seg, tile[1]),
++                        tile[2],
++                        kv_smem,
++                        rope_smem,
++                    )
++                    valid = tile[3] != 0
+                 # In flight during this tile's dots; past the range the ids clamp to
+                 # the last one.
+-                if PREFETCH:
++                if PREFETCH == 1:
+                     tile = _dsv4_gather(
+                         cfg,
+                         seg,
+@@ -1991,7 +2250,7 @@ def _dsv4_segment(
+                     ids = _dsv4_slot_ids(
+                         cfg, base, k_t + 2 * BK, hi, k_rng_slot, k_rng_rope, k_rng_col
+                     )
+-                else:
++                elif not PREFETCH:
+                     ids = _dsv4_slot_ids(
+                         cfg, base, k_t + BK, hi, k_rng_slot, k_rng_rope, k_rng_col
+                     )
+@@ -2256,10 +2515,15 @@ def _fold_merge_share(
+     BLOCK_M: gl.constexpr,
+     FOLD_SPLITS: gl.constexpr,
+     FOLD_NU: gl.constexpr,
++    own_tile,
++    own_s,
++    OWN_REG: gl.constexpr,
+ ):
+     """Merge share j of a (row, head block): the 16-byte output units
+     [j*U/S, (j+1)*U/S) of U = BLOCK_M * HEAD_SIZE / 8, unit u = head h_off + u // (HEAD_SIZE/8),
+-    columns 8 * (u % (HEAD_SIZE/8)) onwards. Every load is issued before the math."""
++    columns 8 * (u % (HEAD_SIZE/8)) onwards. Every load is issued before the math.
++    OWN_REG: split own_s's tile of this share is own_tile (registers, MERGE_L), not
++    re-read from memory (own_s = -1: every split's tile comes from memory)."""
+     NUM_WARPS: gl.constexpr = gl.num_warps()
+     RCP_LN2: gl.constexpr = 1.4426950408889634
+     CPU: gl.constexpr = HEAD_SIZE // 8
+@@ -2274,42 +2538,102 @@ def _fold_merge_share(
+     col = (u % CPU) * 8
+     offs8 = gl.arange(0, 8, layout=gl.SliceLayout(0, MERGE_L))
+     a_base = h[:, None] * pa_stride_h + col[:, None] + offs8[None, :]
+-    m_fin = gl.full([FOLD_NU], float("-inf"), gl.float32, layout=row_l)
+-    for s in gl.static_range(FOLD_SPLITS):
+-        m_s = gl.amd.cdna4.buffer_load(
+-            ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
+-            other=float("-inf"), cache=".cv",
+-        )
+-        m_fin = gl.maximum(m_fin, m_s)
+-    if HAS_SINK:
+-        sink = (
+-            gl.amd.cdna4.buffer_load(
+-                ptr=attn_sink_ptr, offsets=h, mask=hmask, other=float("-inf")
+-            ).to(gl.float32)
+-            * RCP_LN2
+-        )
+-        m_fin = gl.maximum(m_fin, sink)
+-    l_fin = gl.zeros([FOLD_NU], gl.float32, layout=row_l)
+-    acc = gl.zeros([FOLD_NU, 8], gl.float32, layout=MERGE_L)
+-    for s in gl.static_range(FOLD_SPLITS):
+-        m_s = gl.amd.cdna4.buffer_load(
+-            ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
+-            other=float("-inf"), cache=".cv",
+-        )
+-        l_s = gl.amd.cdna4.buffer_load(
+-            ptr=pl_row, offsets=h + s * pm_stride_s, mask=hmask,
+-            other=0.0, cache=".cv",
+-        )
+-        tile = gl.amd.cdna4.buffer_load(
+-            ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
+-            mask=hmask[:, None], other=0.0, cache=".cv",
+-        )
+-        # An unused split keeps m = -inf and a zero part_acc (written on its
+-        # early return): its weight is 0 and its tile adds 0.
+-        used = m_s > float("-inf")
+-        w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
+-        l_fin = l_fin + w * l_s
+-        acc = acc + w[:, None] * tile.to(gl.float32)
++    # From 4 splits on, every load (m, l and tile of each split, and the sink) issues
++    # in one batch before any math, m once (one memory round trip instead of m, then
++    # l and tile); raced per split count: faster at 5 splits, slower at 2 and 3. 16-head
++    # programs at 4 or 6 splits (two resident per CU) keep the two-pass share: the batch's
++    # loads in flight then compete with the CU's other program (raced: slower there).
++    if FOLD_SPLITS >= 4 and (BLOCK_M == 64 or FOLD_SPLITS == 5 or FOLD_SPLITS == 10):
++        ms = ()
++        ls = ()
++        tiles = ()
++        for s in gl.static_range(FOLD_SPLITS):
++            ms = ms + (gl.amd.cdna4.buffer_load(
++                ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++                other=float("-inf"), cache=".cv",
++            ),)
++            ls = ls + (gl.amd.cdna4.buffer_load(
++                ptr=pl_row, offsets=h + s * pm_stride_s, mask=hmask,
++                other=0.0, cache=".cv",
++            ),)
++            if OWN_REG:
++                t_s = gl.amd.cdna4.buffer_load(
++                    ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++                    mask=hmask[:, None] & (s != own_s), other=0.0, cache=".cv",
++                )
++                t_s = gl.where(s == own_s, own_tile, t_s)
++            else:
++                t_s = gl.amd.cdna4.buffer_load(
++                    ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++                    mask=hmask[:, None], other=0.0, cache=".cv",
++                )
++            tiles = tiles + (t_s,)
++        if HAS_SINK:
++            sink = (
++                gl.amd.cdna4.buffer_load(
++                    ptr=attn_sink_ptr, offsets=h, mask=hmask, other=float("-inf")
++                ).to(gl.float32)
++                * RCP_LN2
++            )
++        m_fin = gl.full([FOLD_NU], float("-inf"), gl.float32, layout=row_l)
++        for s in gl.static_range(FOLD_SPLITS):
++            m_fin = gl.maximum(m_fin, ms[s])
++        if HAS_SINK:
++            m_fin = gl.maximum(m_fin, sink)
++        l_fin = gl.zeros([FOLD_NU], gl.float32, layout=row_l)
++        acc = gl.zeros([FOLD_NU, 8], gl.float32, layout=MERGE_L)
++        for s in gl.static_range(FOLD_SPLITS):
++            m_s = ms[s]
++            # An unused split keeps m = -inf and a zero part_acc (written on its
++            # early return): its weight is 0 and its tile adds 0.
++            used = m_s > float("-inf")
++            w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
++            l_fin = l_fin + w * ls[s]
++            acc = acc + w[:, None] * tiles[s].to(gl.float32)
++    else:
++        m_fin = gl.full([FOLD_NU], float("-inf"), gl.float32, layout=row_l)
++        for s in gl.static_range(FOLD_SPLITS):
++            m_s = gl.amd.cdna4.buffer_load(
++                ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++                other=float("-inf"), cache=".cv",
++            )
++            m_fin = gl.maximum(m_fin, m_s)
++        if HAS_SINK:
++            sink = (
++                gl.amd.cdna4.buffer_load(
++                    ptr=attn_sink_ptr, offsets=h, mask=hmask, other=float("-inf")
++                ).to(gl.float32)
++                * RCP_LN2
++            )
++            m_fin = gl.maximum(m_fin, sink)
++        l_fin = gl.zeros([FOLD_NU], gl.float32, layout=row_l)
++        acc = gl.zeros([FOLD_NU, 8], gl.float32, layout=MERGE_L)
++        for s in gl.static_range(FOLD_SPLITS):
++            m_s = gl.amd.cdna4.buffer_load(
++                ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++                other=float("-inf"), cache=".cv",
++            )
++            l_s = gl.amd.cdna4.buffer_load(
++                ptr=pl_row, offsets=h + s * pm_stride_s, mask=hmask,
++                other=0.0, cache=".cv",
++            )
++            if OWN_REG:
++                tile = gl.amd.cdna4.buffer_load(
++                    ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++                    mask=hmask[:, None] & (s != own_s), other=0.0, cache=".cv",
++                )
++                tile = gl.where(s == own_s, own_tile, tile)
++            else:
++                tile = gl.amd.cdna4.buffer_load(
++                    ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++                    mask=hmask[:, None], other=0.0, cache=".cv",
++                )
++            # An unused split keeps m = -inf and a zero part_acc (written on its
++            # early return): its weight is 0 and its tile adds 0.
++            used = m_s > float("-inf")
++            w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
++            l_fin = l_fin + w * l_s
++            acc = acc + w[:, None] * tile.to(gl.float32)
+     if HAS_SINK:
+         l_fin = l_fin + gl.exp2(sink - m_fin)
+     o = acc * gl.where(l_fin > 0.0, 1.0 / l_fin, 0.0)[:, None]
+@@ -2319,6 +2643,46 @@ def _fold_merge_share(
+     )
+ 
+ 
++@gluon.jit
++def _fold_store_own(
++    own_tile,
++    pa_row,
++    h_off,
++    split_id,
++    pa_stride_s: gl.constexpr,
++    pa_stride_h: gl.constexpr,
++    num_heads: gl.constexpr,
++    HEAD_SIZE: gl.constexpr,
++    BLOCK_M: gl.constexpr,
++    FOLD_SPLITS: gl.constexpr,
++    FOLD_NU: gl.constexpr,
++    PART_STORE_CACHE: gl.constexpr,
++):
++    """Store split split_id's own share (MERGE_L units [lo, lo + FOLD_NU)) of its
++    partial, wait for this wave's stores, then the workgroup barrier."""
++    NUM_WARPS: gl.constexpr = gl.num_warps()
++    CPU: gl.constexpr = HEAD_SIZE // 8
++    U: gl.constexpr = BLOCK_M * CPU
++    MERGE_L: gl.constexpr = gl.BlockedLayout([1, 8], [64, 1], [NUM_WARPS, 1], [1, 0])
++    row_l: gl.constexpr = gl.SliceLayout(1, MERGE_L)
++    u = (split_id * U) // FOLD_SPLITS + gl.arange(0, FOLD_NU, layout=row_l)
++    h = h_off + u // CPU
++    col = (u % CPU) * 8
++    offs8 = gl.arange(0, 8, layout=gl.SliceLayout(0, MERGE_L))
++    gl.amd.cdna4.buffer_store(
++        own_tile, ptr=pa_row,
++        offsets=(split_id * pa_stride_s + h[:, None] * pa_stride_h + col[:, None] + offs8[None, :]).to(gl.int32),
++        mask=(h < num_heads)[:, None], cache=PART_STORE_CACHE,
++    )
++    VEC_L: gl.constexpr = gl.BlockedLayout([1], [64], [NUM_WARPS], [0])
++    z = gl.zeros([64 * NUM_WARPS], gl.int32, layout=VEC_L)
++    z = gl.inline_asm_elementwise(
++        "s_waitcnt vmcnt(0)\n v_mov_b32 $0, $1", "=v,v", [z], dtype=gl.int32,
++        is_pure=False, pack=1,
++    )
++    gl.barrier()
++
++
+ @gluon.jit
+ def _fold_merge(
+     cnt_ptr,
+@@ -2346,6 +2710,9 @@ def _fold_merge(
+     split_id,
+     FOLD_NU: gl.constexpr,
+     FOLD_POLL: gl.constexpr,
++    own_tile,
++    OWN_REG: gl.constexpr,
++    PART_STORE_CACHE: gl.constexpr,
+ ):
+     """Split-KV combine folded into the attention launch: every split program of a
+     (row, head block) counts in on its own counter line once its write-through
+@@ -2386,6 +2753,16 @@ def _fold_merge(
+                     state = 1
+                 else:
+                     it += 1
++                    if OWN_REG:
++                        if it == FOLD_POLL:
++                            # OWN_REG: the partial store skipped this split's own share
++                            # (it merges it from registers); before handing the share
++                            # over, publish it, completed by every wave.
++                            _fold_store_own(
++                                own_tile, part_acc_ptr + query_idx.to(gl.int64) * pa_stride0,
++                                h_off, split_id, pa_stride_s, pa_stride_h, num_heads,
++                                HEAD_SIZE, BLOCK_M, FOLD_SPLITS, FOLD_NU, PART_STORE_CACHE,
++                            )
+                     if it >= FOLD_POLL:
+                         prev = gl.atomic_cas(
+                             cnt_ptr + slot, w, w | (own << 8), sem="relaxed", scope="gpu"
+@@ -2402,7 +2779,8 @@ def _fold_merge(
+                     part_acc_ptr + q64 * pa_stride0, attn_sink_ptr,
+                     out_ptr + q64 * out_stride0, h_off, out_stride1, pm_stride_s,
+                     pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE, BLOCK_M,
+-                    FOLD_SPLITS, FOLD_NU,
++                    FOLD_SPLITS, FOLD_NU, own_tile,
++                    gl.where(j == split_id, split_id, -1), OWN_REG,
+                 )
+     elif ticket == FOLD_SPLITS - 1:
+         gl.atomic_xchg(cnt_ptr + slot, 0, sem="relaxed", scope="gpu")
+@@ -2716,6 +3094,8 @@ def _sparse_mla(
+     # by the caller), so the starts and lengths are row-id arithmetic, not loads.
+     UNI_MAIN_W: gl.constexpr = 0,
+     UNI_EXTRA_W: gl.constexpr = 0,
++    # Q.K over the fp8 NoPE dims on scaled fp8 MFMAs (Cfg.MX_QK; 64-head dsv4 builds).
++    MX_QK: gl.constexpr = False,
+ ):
+     """One program = (query, split, head-block). Two-loop: main (SWA) then
+     extra (top-k). Without SPLIT_K it writes the output directly; otherwise it
+@@ -2846,6 +3226,7 @@ def _sparse_mla(
+         STAGED_K32,
+         BF16_GATHER,
+         SPLIT_K=SPLIT_K,
++        MX_QK=MX_QK,
+     )
+     main_fmt = Fmt(
+         cfg,
+@@ -2960,11 +3341,16 @@ def _sparse_mla(
+                     [2 * BLOCK_M, cfg.N_WARPS],
+                     gl.SwizzledSharedLayout(vec=1, per_phase=1, max_phase=1, order=[1, 0]),
+                 )
+-                if cfg.Q_LDS:
++                if cfg.MX_QK:
++                    q_dot = _mx_q(cfg, q_ptr, row * q_stride0, q_stride1, num_heads, Q_CACHE)
++                    rc_k8 = _mx_k_alloc(cfg)
++                elif cfg.Q_LDS:
+                     q_dot = gl.allocate_shared_memory(gl.bfloat16, [BLOCK_M, HEAD_SIZE], cfg.q_shared)
+                     q_dot.store(q.to(gl.bfloat16))
++                    rc_k8 = kv_smem
+                 else:
+                     q_dot = gl.convert_layout(q, cfg.q_layout)
++                    rc_k8 = kv_smem
+                 m_i = gl.full(
+                     [BLOCK_M], float("-inf"), gl.float32, layout=gl.SliceLayout(1, cfg.qk_layout)
+                 )
+@@ -2980,12 +3366,12 @@ def _sparse_mla(
+                 )
+                 m_i, l_i, acc = _segment(
+                     cfg, rc_main_seg, q_dot, q_dot, rc_main_lo, rc_main_hi, m_i, l_i, acc,
+-                    head_mask_pv, qk_scale_rc, 1.0, kv_smem, kv_smem, red_smem,
++                    head_mask_pv, qk_scale_rc, 1.0, kv_smem, rc_k8, red_smem,
+                     DSV4_PREFETCH, rc_ids_pre, 1,
+                 )
+                 m_i, l_i, acc = _segment(
+                     cfg, rc_extra_seg, q_dot, q_dot, rc_extra_lo, rc_extra_hi, m_i, l_i, acc,
+-                    head_mask_pv, qk_scale_rc, 1.0, kv_smem, kv_smem, red_smem,
++                    head_mask_pv, qk_scale_rc, 1.0, kv_smem, rc_k8, red_smem,
+                     DSV4_PREFETCH, rc_ids_pre, 2, rc_extra_pre_here,
+                 )
+                 m_pv = gl.convert_layout(m_i, gl.SliceLayout(1, cfg.pv_layout))
+@@ -3165,6 +3551,7 @@ def _sparse_mla(
+                         query_idx, h_off, out_stride0, out_stride1, pm_stride0, pm_stride_s,
+                         pa_stride0, pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE,
+                         BLOCK_M, FOLD_SPLITS, FOLD_HC, split_id, FOLD_NU, FOLD_POLL,
++                        0, False, PART_STORE_CACHE,
+                     )
+                 return
+         elif SPLIT_K:
+@@ -3240,7 +3627,10 @@ def _sparse_mla(
+             # (nope and rope), so the fold below is one extra factor on qk_scale.
+             E4M3_MAX: gl.constexpr = 448.0
+             q_amax = gl.max(gl.max(gl.abs(q).to(gl.float32), axis=1), axis=0)
+-        if cfg.Q_LDS:
++        if cfg.MX_QK:
++            q_dot = _mx_q(cfg, q_ptr, query_idx * q_stride0 + h_off * q_stride1, q_stride1,
++                          num_heads - h_off, Q_CACHE)
++        elif cfg.Q_LDS:
+             q_dot = gl.allocate_shared_memory(
+                 gl.bfloat16, [BLOCK_M, HEAD_SIZE], cfg.q_shared
+             )
+@@ -3312,6 +3702,8 @@ def _sparse_mla(
+             rope_smem = gl.allocate_shared_memory(
+                 BUF_DT, [BLOCK_K, ROPE_DIM], cfg.rope_shared
+             )
++        elif cfg.MX_QK:
++            rope_smem = _mx_k_alloc(cfg)  # raw K + scales for the scaled Q.K
+         else:
+             rope_smem = kv_smem  # never read as the rope buffer in this geometry
+         # _dsv4_segment's row max / sum exchange.
+@@ -3475,14 +3867,51 @@ def _sparse_mla(
+                 a_off_st = (
+                     split_id * pa_stride_s + h_st[:, None] * pa_stride_h + offs_d_st[None, :]
+                 ).to(gl.int32)
++                # Distributed fold whose shares are whole heads held by the threads that
++                # merge them (ST_L unit (h, c) and MERGE_L unit h*64 + c/8 share a lane and
++                # warp): the own share stays in registers and is not stored (it is
++                # published only if this split hands its share over, see _fold_merge).
++                OWN_REG: gl.constexpr = (
++                    FOLD and FOLD_NU > 0 and FOLD_NU * FOLD_SPLITS == BLOCK_M * (HEAD_SIZE // 8)
++                    and FOLD_NU % (64 * NUM_WARPS) == 0
++                    and (FOLD_SPLITS == 2 or BLOCK_M == 16)  # raced: slower at 64 heads x 4 splits
++                )
++                if OWN_REG:
++                    SH_L: gl.constexpr = gl.BlockedLayout(
++                        [1, 1, 8], [1, 64, 1], [1, NUM_WARPS, 1], [2, 1, 0]
++                    )
++                    MRG_L: gl.constexpr = gl.BlockedLayout([1, 8], [64, 1], [NUM_WARPS, 1], [1, 0])
++                    sh = gl.convert_layout(
++                        gl.reshape(acc_st, [FOLD_SPLITS, FOLD_NU, 8]), SH_L
++                    )
++                    s_ix = gl.arange(
++                        0, FOLD_SPLITS,
++                        layout=gl.SliceLayout(1, gl.SliceLayout(2, SH_L)),
++                    )
++                    own_tile = gl.convert_layout(
++                        gl.sum(
++                            gl.where(s_ix[:, None, None] == split_id, sh.to(gl.float32), 0.0),
++                            axis=0,
++                        ).to(gl.bfloat16),
++                        MRG_L,
++                    )
++                    u_st = (h_st - h_off)[:, None] * (HEAD_SIZE // 8) + offs_d_st[None, :] // 8
++                    st_mask = (h_st < num_heads)[:, None] & (
++                        (u_st < split_id * FOLD_NU) | (u_st >= (split_id + 1) * FOLD_NU)
++                    )
++                else:
++                    own_tile = 0
++                    st_mask = (h_st < num_heads)[:, None]
+                 gl.amd.cdna4.buffer_store(
+                     acc_st,
+                     ptr=a_row_ptr,
+                     offsets=a_off_st,
+-                    mask=(h_st < num_heads)[:, None],
++                    mask=st_mask,
+                     cache=PART_STORE_CACHE,
+                 )
+             else:
++                OWN_REG: gl.constexpr = False
++                own_tile = 0
+                 gl.amd.cdna4.buffer_store(
+                     acc.to(part_acc_ptr.dtype.element_ty),
+                     ptr=a_row_ptr,
+@@ -3498,6 +3927,7 @@ def _sparse_mla(
+                     query_idx, h_off, out_stride0, out_stride1, pm_stride0, pm_stride_s,
+                     pa_stride0, pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE,
+                     BLOCK_M, FOLD_SPLITS, FOLD_HC, split_id, FOLD_NU, FOLD_POLL,
++                    own_tile, OWN_REG, PART_STORE_CACHE,
+                 )
+ 
+ 

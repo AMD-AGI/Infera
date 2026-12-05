@@ -1,0 +1,99 @@
+From 4ee3bbb58ac7708d66981354db061278aac90bc0 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 14:42:34 +0000
+Subject: [PATCH 12/22] iter-13: lane 1 of a fan-out round
+
+---
+ mhc_decode.py                                 | 10 ++++++
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 33 +++++++++++++++++--
+ 2 files changed, 40 insertions(+), 3 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 649e940..923176f 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -59,6 +59,16 @@ from sglang.kernels.ops.layernorm import mhc_boundary_hip as _hb  # noqa: E402
+ _NUM_SLICES = 80          # H // 64: launch 1's hidden slices, the granularity of ysq
+ _NORM_BM = 16             # norm tile rows
+ _NORM_BH = 64             # norm tile columns (two MXFP8 groups)
++# M routed to a single launch (launch 1 + K2 fused behind launch-tagged slots); none yet, record only. Per-launch tag:
++# an alwaysinline LLVM IR function returning dispatch.id * H1 + queue.ptr * H2 (H1, H2 odd), assembled to .bc and
++# called through triton.language.core.extern_elementwise(is_pure=False) with extern_libs={"<lib>": path} at launch;
++# the AMD backend links a lib only when its name is the callee's "__<lib>_" prefix. Probed in plain Triton and in
++# Gluon: the same tag in every program of a launch, a new one in each of 3 eager launches, on a second stream and in
++# each of 5 replays of one graph; descriptor enables the dispatch_id / queue_ptr user SGPRs. Price of the boundary it
++# would remove (MI355X, driver graph replay, 2 runs): one empty 256-program launch chained between launch 1 and K2
++# +1.51 us at M6 / M12 / M48, a second +1.68 us; the in-launch hand-off cost (slot publish + bounded poll) is not
++# measured yet and comes off that.
++_FUSED_M = ()
+ # one wave per program: the reduce + sinkhorn row is a latency chain (no cross-wave reduce at 1 warp) and the norm
+ # tiles are small; 1 warp beat 4 and 2 at M 6..240 (graph replay, MI355X)
+ _K2_WARPS = 1
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 7e0d87e..fcde60e 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -2605,6 +2605,33 @@ _HC_BOUNDARY_GL_SPLIT = ((16, (3, 0, 12)), (18, (2, 8, 16)))
+ # hc_fn issue, 139 VGPRs) +1.39 / +2.90. Lane 1's fused copy of this body should take the same form.
+ _HC_BOUNDARY_GL_W_LATE = True
+ _HC_BOUNDARY_GL_BUF = True
++# gl4 waves_per_eu per M bucket, ((max_m, wpe), ...), first match wins, 0 = unset (82 VGPRs); wpe 1 / 2 schedule the
++# same body at 139 VGPRs (one 240-CTA round, so occupancy is not what moves). Bitwise the same outputs. Driver graph
++# replay (MI355X, us, 5 alternated rounds): M12 unset 6.923-6.946, wpe 1 6.841-6.856, wpe 2 6.850-6.866; M6 unset
++# 6.411-6.447, wpe 1 6.451-6.474, wpe 2 6.433-6.476; wpe 4 (128 VGPRs) +1.1 us at both. Also measured and dropped:
++# splitting the Y_ONLY0 body into a y role (no hc_fn load) and a mix role (no pre_prev load) on the uniform pid_n,
++# bitwise, all loads still issued ahead of the first vmcnt (xa pinned after them), +0.08..+0.12 / +0.05 us at M6 / M12.
++_HC_BOUNDARY_GL_WPE = ((6, 0), (12, 1))
++
++
++# The K-split launch's waves_per_eu per M bucket (same table form; unset past it). Bitwise the same outputs. Driver
++# graph replay (MI355X, us, unset -> wpe 1, 2-3 alternated rounds each, every round): M18 6.99-7.01 -> 6.90-6.91, M24
++# 6.98-7.05 -> 6.85-6.90, M30 7.17-7.19 -> 7.12-7.13, M36 7.24-7.30 -> 7.17-7.18, M42 7.28-7.34 -> 7.18-7.20, M48
++# 7.31-7.32 -> 7.06-7.08, M60 7.53-7.58 -> 7.48-7.50, M72 7.54-7.56 -> 7.49-7.54, M84 7.83-7.86 -> 7.79-7.81; M96
++# 7.91 -> 7.90-7.92 (flat, left unset); wpe 2 between the two at M24 / M48, +0.07 at M96.
++_HC_BOUNDARY_GL_KSPLIT_WPE = ((84, 1),)
++# The persist launch's (M97..192) waves_per_eu, same form. Bitwise the same outputs. Driver graph replay (MI355X, us,
++# unset -> wpe 1, 3-5 alternated rounds, every round): M108 9.49-9.56 -> 9.42-9.46, M120 9.77-9.82 -> 9.68-9.69; lost
++# past one CTA per SIMD's worth of rows: M132 +0.23, M144 +0.31, M192 +0.33 (wpe 2: M108 +0.2, M144 +0.4).
++_HC_BOUNDARY_GL_PERSIST_WPE = ((120, 1),)
++
++
++def _gl_wpe(table, m: int) -> dict:
++    """waves_per_eu launch option from a ((max_m, wpe), ...) table, first match wins; 0 or past the table: unset."""
++    for max_m, wpe in table:
++        if m <= max_m:
++            return {"waves_per_eu": wpe} if wpe else {}
++    return {}
+ 
+ 
+ # The 16-row kernel's two copy-fold LDS buffers as (vec, max_phase) XOR swizzles on 16-byte fp32 chunks: t_s
+@@ -2779,7 +2806,7 @@ def _hc_boundary_partials(
+             res_out_ptr=residual_out, y_ptr=y, part_mix_ptr=part_mix, part_sq_ptr=part_mix if line else part_sq,
+             ysq_ptr=ysq,
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=ks,
+-            PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=krows, num_warps=2 * ks, enable_fp_fusion=_gl_ksplit_fma(m),
++            PACK=_HC_BOUNDARY_GL_KSPLIT_PACK, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=krows, num_warps=2 * ks, enable_fp_fusion=_gl_ksplit_fma(m), **_gl_wpe(_HC_BOUNDARY_GL_KSPLIT_WPE, m),
+             RSW=_gl_ksplit_swz(m), DMA_TRIM=_gl_dma_trim_ks(m), llvm_fn_attrs=_GL_NO_IMPLICIT_ATTRS,
+         )
+         return _ret(1)
+@@ -2794,7 +2821,7 @@ def _hc_boundary_partials(
+             res_out_ptr=residual_out, y_ptr=y, part_mix_ptr=part_mix, part_sq_ptr=part_mix if line else part_sq,
+             ysq_ptr=ysq,
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
+-            SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=rows, num_warps=nw * wn,
++            SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=rows, **_gl_wpe(_HC_BOUNDARY_GL_PERSIST_WPE, m), num_warps=nw * wn,
+             LOAD_LAYOUT=_gl_persist_ldl(m) if (nw, wn) == (4, 1) and _HC_BOUNDARY_GL_PERSIST_ORDER == 1 else 0,
+             APATH=_HC_BOUNDARY_GL_PERSIST_APATH, DMA_TRIM=_gl_dma_trim(m) if (nw, wn) == (4, 1) else 0,
+             enable_fp_fusion=(nw, wn, shared) in _HC_BOUNDARY_GL_PERSIST_FMA, llvm_fn_attrs=_GL_NO_IMPLICIT_ATTRS,
+@@ -2847,7 +2874,7 @@ def _hc_boundary_partials(
+             NSPLIT=ns, NCOL0=ncol0, NCOL=ncol, W_LATE=_HC_BOUNDARY_GL_W_LATE,
+             BUF=_HC_BOUNDARY_GL_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),
+             num_warps=_HC_BOUNDARY_GL_WARPS,
+-            enable_fp_fusion=False, TSW=_HC_BOUNDARY_GL_TSW, ASW=_HC_BOUNDARY_GL_ASW,
++            enable_fp_fusion=False, TSW=_HC_BOUNDARY_GL_TSW, ASW=_HC_BOUNDARY_GL_ASW, **_gl_wpe(_HC_BOUNDARY_GL_WPE, m),
+         )
+         return _ret(0)
+     narrow = dict(
+-- 
+2.43.0
+

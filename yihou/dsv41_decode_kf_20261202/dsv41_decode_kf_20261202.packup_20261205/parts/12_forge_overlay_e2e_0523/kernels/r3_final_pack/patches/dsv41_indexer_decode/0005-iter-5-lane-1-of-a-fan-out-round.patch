@@ -1,0 +1,171 @@
+From f555cdfa3c5599984e9f34dcb7fa8c209200e036 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 18:58:05 +0000
+Subject: [PATCH 5/8] iter-5: lane 1 of a fan-out round
+
+---
+ indexer_decode.py | 141 +++++++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 139 insertions(+), 2 deletions(-)
+
+diff --git a/indexer_decode.py b/indexer_decode.py
+index cc221dd..cb7f0bb 100644
+--- a/indexer_decode.py
++++ b/indexer_decode.py
+@@ -16,8 +16,8 @@ top-512 position lies in a kept block) instead of the whole context. When the ch
+ 8-position blocks, the row-group logits kernel also writes the block maxima, so the selection does not re-read the
+ logits plane; that launch also writes the selection's lengths and each row's newest-block +inf (above the
+ candidate cap) or the identity candidate blocks (at or below it), so the selection launches no fixup kernel.
+-Paged top-k rows of at most 16,384 fp32 scores (both outputs) run a patched build of the image's top-k v2 (same
+-mode, no plan): a threshold bin with more than 128 ties is narrowed by one out-of-line radix round on the key relative
++Paged top-k rows of at most 16,384 fp32 scores (both outputs), and the compact candidate rows whose raw output maps
++through a second table, run a patched build of the image's top-k v2 (same mode, no plan): a threshold bin with more than 128 ties is narrowed by one out-of-line radix round on the key relative
+ to the bin's lower edge, then ranked by the barrier-free warp paths, instead of four absolute 8-bit block rounds.
+ """
+ import functools
+@@ -289,6 +289,143 @@ def _topk_short_module():
+     )
+ 
+ 
++# Compact candidate rows with both slot and raw tables (page8 reindex above the candidate cap):
++# the same two-table epilogue as candidate_blocks_hip's build, over the short module's patched
++# selection (relative-key tie round), in a namespace of its own (its params layout differs).
++_SHORT2TAB_IMPL_PATCHES = tuple(
++    (old, "SGL_TOPK_CONCAT(topk_short2tab_mode_, SGL_TOPK_MODE)", count) if old.startswith("SGL_TOPK_CONCAT")
++    else (old, new, count) for old, new, count in _SHORT_IMPL_PATCHES)
++
++_SHORT2TAB_HOST = r"""
++namespace sglang {
++inline namespace SGL_TOPK_MODE_NAMESPACE {
++template <bool kUsePDL>
++struct TopKShortTwoTable {
++  // topk_transform_paged (DUAL_OUTPUT) whose raw output maps through id_table like the slots
++  // through slot_table: one launch, no plan.
++  static void transform(
++      const tvm::ffi::TensorView scores,
++      const tvm::ffi::TensorView seq_lens,
++      const tvm::ffi::TensorView slot_table,
++      const tvm::ffi::TensorView page_indices,
++      const uint32_t page_size,
++      const tvm::ffi::TensorView raw_indices,
++      const tvm::ffi::TensorView id_table) {
++    using namespace host;
++    auto B = SymbolicSize{"batch_size"};
++    auto L = SymbolicSize{"max_seq_len"};
++    auto S = SymbolicSize{"score_stride"};
++    auto K = SymbolicSize{"topk"};
++    auto device_ = SymbolicDevice{};
++    device_.set_options<kDLGPU>();
++    TensorMatcher({B, L}).with_strides({S, 1}).with_dtype<score_t>().with_device(device_).verify(scores);
++    TensorMatcher({B}).with_dtype<int32_t>().with_device(device_).verify(seq_lens);
++    TensorMatcher({B, -1}).with_strides({-1, 1}).with_dtype<int32_t>().with_device(device_).verify(slot_table);
++    TensorMatcher({B, -1}).with_strides({-1, 1}).with_dtype<int32_t>().with_device(device_).verify(id_table);
++    TensorMatcher({B, K}).with_strides({K, 1}).with_dtype<int32_t>().with_device(device_).verify(page_indices);
++    TensorMatcher({B, K}).with_strides({K, 1}).with_dtype<int32_t>().with_device(device_).verify(raw_indices);
++    RuntimeCheck(std::has_single_bit(page_size), "page_size must be power of 2");
++    RuntimeCheck(S.unwrap() % 4 == 0, "score_stride must be a multiple of 4 (16-byte vectorized load)");
++    const auto topk = static_cast<uint32_t>(K.unwrap());
++    RuntimeCheck(topk > 0 && topk <= kMaxTopK, "topk must be in (0, 2048]");
++    const auto max_seq_len = static_cast<uint32_t>(L.unwrap());
++    RuntimeCheck(max_seq_len <= kReg4MaxSeqLen, "two-table top-k: rows of at most 16384 scores");
++    const auto batch_size = static_cast<uint32_t>(B.unwrap());
++    const auto params = TopKPagedParams{
++        .scores = static_cast<const score_t*>(scores.data_ptr()),
++        .seq_lens = static_cast<const int32_t*>(seq_lens.data_ptr()),
++        .page_table = static_cast<const int32_t*>(slot_table.data_ptr()),
++        .page_indices = static_cast<int32_t*>(page_indices.data_ptr()),
++        .raw_indices = static_cast<int32_t*>(raw_indices.data_ptr()),
++        .metadata = nullptr,
++        .score_stride = S.unwrap(),
++        .page_table_stride = slot_table.stride(0),
++        .topk = topk,
++        .page_bits = static_cast<uint32_t>(std::countr_zero(page_size)),
++        .static_cluster_floor = UINT32_MAX,
++        .batch_size = batch_size,
++        .out_stride = static_cast<int64_t>(topk),
++        .token_seq_lens = nullptr,
++        .out_offsets = nullptr,
++        .pool_bits = 0,
++        .out_cols = topk,
++        .id_table = static_cast<const int32_t*>(id_table.data_ptr()),
++        .id_table_stride = id_table.stride(0),
++    };
++    const auto device = device_.unwrap();
++    if (max_seq_len <= kReg2MaxSeqLen) {
++      LaunchKernel(batch_size, kBlockSize, device)
++          .config({.use_pdl = kUsePDL})
++          .launch(topk_main_kernel<kUsePDL, /*kLevel=*/0, TopKMode::DUAL_OUTPUT>, params);
++    } else {
++      LaunchKernel(batch_size, kBlockSize, device)
++          .config({.use_pdl = kUsePDL})
++          .launch(topk_main_kernel<kUsePDL, /*kLevel=*/1, TopKMode::DUAL_OUTPUT>, params);
++    }
++  }
++};
++}  // namespace SGL_TOPK_MODE_NAMESPACE
++}  // namespace sglang
++"""
++
++
++@functools.cache
++def _topk_short2tab_module():
++    """topk_v2 with the two-table epilogue and the patched selection (impl inlined), built once."""
++    import hashlib
++    import tempfile
++
++    from sglang.kernels.arch import current_arch
++    from sglang.kernels.jit.utils import load_jit, make_cpp_args
++    from sglang.kernels.ops.attention.dsv4.utils import make_name
++
++    jit = pathlib.Path(sys.modules["sglang.kernels.jit.utils"].__file__).resolve().parent
++    if not (jit / "csrc").is_dir():
++        jit = jit.parent
++    v2 = (jit / "csrc" / "deepseek_v4" / "topk_v2.cuh").read_text()
++    impl = (jit / "include" / "sgl_kernel" / "deepseek_v4" / "topk_impl.cuh").read_text()
++    for old, new, count in _cb._TOPK2TAB_PATCHES:
++        if v2.count(old) != count:
++            raise RuntimeError(f"topk_v2.cuh patch site changed: {old[:60]!r}")
++        v2 = v2.replace(old, new)
++    for old, new, count in _SHORT2TAB_IMPL_PATCHES:
++        if impl.count(old) != count:
++            raise RuntimeError(f"topk_impl.cuh patch site changed: {old[:60]!r}")
++        impl = impl.replace(old, new)
++    inc = "#include <sgl_kernel/deepseek_v4/topk_impl.cuh>\n"
++    if v2.count(inc) != 1:
++        raise RuntimeError("topk_v2.cuh include site changed")
++    text = v2.replace(inc, impl + "\n") + _SHORT2TAB_HOST
++    digest = hashlib.sha1(text.encode()).hexdigest()[:16]
++    out_dir = pathlib.Path(tempfile.gettempdir()) / "sglang_topk_short2tab"
++    out_dir.mkdir(parents=True, exist_ok=True)
++    out = out_dir / f"topk_short2tab_{digest}.cuh"
++    if not out.exists():
++        tmp = out.with_suffix(f".{digest}.tmp")
++        tmp.write_text(text)
++        tmp.replace(out)
++    arch = current_arch()
++    args = make_cpp_args(arch.cuda is not None and arch.supports_pdl)
++    return load_jit(
++        make_name("topk_short2tab"),
++        *args,
++        f"mode{_cb._TOPK_V2_MODE}_{digest}",
++        extra_cuda_cflags=[f"-DSGL_TOPK_MODE={_cb._TOPK_V2_MODE}"],
++        cuda_files=[str(out)],
++        cuda_wrappers=[("topk_transform_short_two_table", f"TopKShortTwoTable<{args}>::transform")],
++    )
++
++
++def _topk_two_table(scores, seq_lens, slot_table, page_indices, page_size, raw_indices, id_table):
++    """candidate_blocks_hip._topk_two_table_hip on the short module's selection."""
++    assert scores.stride(0) % 4 == 0, "top-k v2 needs 16-byte aligned score rows"
++    _topk_short2tab_module().topk_transform_short_two_table(
++        scores, seq_lens, slot_table, page_indices, page_size, raw_indices, id_table)
++
++
++# topk_compact_candidate_rows calls it through the module global
++_cb._topk_two_table_hip = _topk_two_table
++
+ _topk_paged_image = _cb.topk_transform_paged_hip
+ 
+ 
+-- 
+2.43.0
+

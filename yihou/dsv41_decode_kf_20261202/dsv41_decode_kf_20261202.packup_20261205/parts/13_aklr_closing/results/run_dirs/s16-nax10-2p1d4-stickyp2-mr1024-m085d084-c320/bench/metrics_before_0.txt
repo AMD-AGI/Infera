@@ -1,0 +1,1050 @@
+# HELP sglang:failed_session_recoveries_total Number of mooncake_session_ids un-blacklisted via probe.
+# TYPE sglang:failed_session_recoveries_total counter
+sglang:failed_session_recoveries_total 0.0
+# HELP sglang:prefill_effective_tokens_total Effective prefill tokens with retracted-request re-counts excluded, updated on each log interval. mode: device_hit, host_hit, storage_hit, input. Windowed prefix cache hit rate = rate(sum of *_hit) / rate(sum of all modes); per-tier rate uses a single *_hit mode in the numerator.
+# TYPE sglang:prefill_effective_tokens_total counter
+sglang:prefill_effective_tokens_total{dp_rank="0",engine_type="prefill",mode="input",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 46.0
+sglang:prefill_effective_tokens_total{dp_rank="0",engine_type="prefill",mode="device_hit",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:prefill_effective_tokens_total{dp_rank="0",engine_type="prefill",mode="host_hit",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:prefill_effective_tokens_total{dp_rank="0",engine_type="prefill",mode="storage_hit",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:prefill_effective_tokens_total{dp_rank="1",engine_type="prefill",mode="input",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 49.0
+sglang:prefill_effective_tokens_total{dp_rank="1",engine_type="prefill",mode="device_hit",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:prefill_effective_tokens_total{dp_rank="1",engine_type="prefill",mode="host_hit",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:prefill_effective_tokens_total{dp_rank="1",engine_type="prefill",mode="storage_hit",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:scheduler_idle_seconds_total Total wall time while the scheduler has no runnable or queued work.
+# TYPE sglang:scheduler_idle_seconds_total counter
+sglang:scheduler_idle_seconds_total{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 126.94062102499998
+sglang:scheduler_idle_seconds_total{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 128.46911810400005
+# HELP sglang:scheduler_process_cpu_seconds_total Total CPU time consumed by the scheduler process across all threads.
+# TYPE sglang:scheduler_process_cpu_seconds_total counter
+sglang:scheduler_process_cpu_seconds_total{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 138.868648007
+sglang:scheduler_process_cpu_seconds_total{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 133.68101549700006
+# HELP sglang:scheduler_stage_seconds_total Total scheduler-loop wall time exclusively attributed to each stage. forward_overlap (full, partial, none): full=both endpoints active, partial=one, none=no observed overlap (including unavailable timing). Not exact overlapped/exposed seconds.
+# TYPE sglang:scheduler_stage_seconds_total counter
+sglang:scheduler_stage_seconds_total{category="other",dp_rank="0",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 3.3703668509999996
+sglang:scheduler_stage_seconds_total{category="recv_requests",dp_rank="0",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 8.720826407000002
+sglang:scheduler_stage_seconds_total{category="process_input_requests",dp_rank="0",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.7796468919999996
+sglang:scheduler_stage_seconds_total{category="get_next_batch_to_run",dp_rank="0",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 91.06996614300002
+sglang:scheduler_stage_seconds_total{category="process_queue",dp_rank="0",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.519614909
+sglang:scheduler_stage_seconds_total{category="run_batch",dp_rank="0",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 32.20284148500001
+sglang:scheduler_stage_seconds_total{category="process_batch_result",dp_rank="0",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0056793500000000005
+sglang:scheduler_stage_seconds_total{category="sanity_check_cache",dp_rank="0",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 6.688499635000001
+sglang:scheduler_stage_seconds_total{category="idle",dp_rank="0",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 15.196351993999995
+sglang:scheduler_stage_seconds_total{category="other",dp_rank="1",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.231375762999998
+sglang:scheduler_stage_seconds_total{category="recv_requests",dp_rank="1",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 8.572168309000004
+sglang:scheduler_stage_seconds_total{category="process_input_requests",dp_rank="1",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.8204687340000002
+sglang:scheduler_stage_seconds_total{category="get_next_batch_to_run",dp_rank="1",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 117.18583340399998
+sglang:scheduler_stage_seconds_total{category="process_queue",dp_rank="1",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.4761301810000003
+sglang:scheduler_stage_seconds_total{category="run_batch",dp_rank="1",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 8.415943148
+sglang:scheduler_stage_seconds_total{category="process_batch_result",dp_rank="1",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.004336848
+sglang:scheduler_stage_seconds_total{category="sanity_check_cache",dp_rank="1",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 6.539756308
+sglang:scheduler_stage_seconds_total{category="idle",dp_rank="1",engine_type="prefill",forward_overlap="none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 14.79682126
+# HELP sglang:dp_attention_tokens_total Tokens of MLP-sync steps on this DP rank. kind=scheduled: tokens this rank ran; kind=imbalance: tokens the busiest rank ran beyond this rank, i.e. capacity lost to DP imbalance on this rank. On speculative-decode steps the unit is batch rows (requests).
+# TYPE sglang:dp_attention_tokens_total counter
+sglang:dp_attention_tokens_total{dp_rank="0",engine_type="prefill",kind="scheduled",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_tokens_total{dp_rank="0",engine_type="prefill",kind="imbalance",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_tokens_total{dp_rank="1",engine_type="prefill",kind="scheduled",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_tokens_total{dp_rank="1",engine_type="prefill",kind="imbalance",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:dp_attention_steps_total MLP-sync steps on this DP rank. rank_state=idle: this rank had no tokens and only ran to keep the DP collectives in lockstep.
+# TYPE sglang:dp_attention_steps_total counter
+sglang:dp_attention_steps_total{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",rank_state="active",tp_rank="0"} 0.0
+sglang:dp_attention_steps_total{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",rank_state="idle",tp_rank="0"} 0.0
+sglang:dp_attention_steps_total{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",rank_state="active",tp_rank="1"} 0.0
+sglang:dp_attention_steps_total{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",rank_state="idle",tp_rank="1"} 0.0
+# HELP sglang:dp_attention_pairs_total Causal (query, key) pairs attended by MLP-sync steps on this DP rank, pricing every layer as full attention: a decode row reads its sequence, a prefill chunk its prefix plus the pairs within the chunk. kind=scheduled: this rank; kind=imbalance: the busiest rank's excess over this rank. The context-length counterpart of sglang:dp_attention_tokens_total; like it, speculative-decode steps count one query per row. Sliding-window layers execute fewer pairs than counted, so on hybrid-SWA models long rows are overstated.
+# TYPE sglang:dp_attention_pairs_total counter
+sglang:dp_attention_pairs_total{dp_rank="0",engine_type="prefill",kind="scheduled",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_pairs_total{dp_rank="0",engine_type="prefill",kind="imbalance",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_pairs_total{dp_rank="1",engine_type="prefill",kind="scheduled",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_pairs_total{dp_rank="1",engine_type="prefill",kind="imbalance",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:hicache_dropped_tokens_total The number of logical device KV tokens destroyed without a host backup. The pool label is always kv; reason is host_pressure for write-back failure, or write_through_unbacked_eviction when eager write-through did not complete before eviction.
+# TYPE sglang:hicache_dropped_tokens_total counter
+sglang:hicache_dropped_tokens_total{cache_type="UnifiedRadixCache",dp_rank="0",pool="kv",pp_rank="0",reason="host_pressure",tp_rank="0"} 0.0
+sglang:hicache_dropped_tokens_total{cache_type="UnifiedRadixCache",dp_rank="0",pool="kv",pp_rank="0",reason="write_through_unbacked_eviction",tp_rank="0"} 0.0
+sglang:hicache_dropped_tokens_total{cache_type="UnifiedRadixCache",dp_rank="1",pool="kv",pp_rank="0",reason="host_pressure",tp_rank="0"} 0.0
+sglang:hicache_dropped_tokens_total{cache_type="UnifiedRadixCache",dp_rank="1",pool="kv",pp_rank="0",reason="write_through_unbacked_eviction",tp_rank="0"} 0.0
+# HELP sglang:cuda_graph_passes_total Total number of forward passes categorized by CUDA graph.
+# TYPE sglang:cuda_graph_passes_total counter
+sglang:cuda_graph_passes_total{dp_rank="0",engine_type="prefill",mode="prefill_none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:cuda_graph_passes_total{dp_rank="1",engine_type="prefill",mode="prefill_none",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 2.0
+# HELP sglang:realtime_tokens_total Total number of tokens processed (updated on each log interval). mode: prefill_compute, prefill_cache, decode.
+# TYPE sglang:realtime_tokens_total counter
+sglang:realtime_tokens_total{dp_rank="0",engine_type="prefill",mode="prefill_compute",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 46.0
+sglang:realtime_tokens_total{dp_rank="1",engine_type="prefill",mode="prefill_compute",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 49.0
+# HELP sglang:dp_attention_token_imbalance_ratio Per MLP-sync step, max tokens over mean tokens across the DP ranks (1.0 = balanced, num_dp_ranks = one busy rank). Reported once per engine, by the scheduler of DP rank 0.
+# TYPE sglang:dp_attention_token_imbalance_ratio histogram
+sglang:dp_attention_token_imbalance_ratio_sum{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="1.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="2.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="2.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="3.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="4.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="7.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="15.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="20.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="30.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="45.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="60.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="0",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_count{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_token_imbalance_ratio_sum{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="1.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="2.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="2.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="3.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="4.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="7.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="15.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="20.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="30.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="45.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="60.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_bucket{dp_rank="1",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_token_imbalance_ratio_count{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:dp_attention_sync_wait_seconds Wall time of this DP rank's scheduler MLP-sync all-gather per step. On the gloo path (the default with overlap scheduling) this is waiting for the slowest rank; on the device-group paths it also includes the gather's stream sync.
+# TYPE sglang:dp_attention_sync_wait_seconds histogram
+sglang:dp_attention_sync_wait_seconds_sum{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.0001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.00025",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.0005",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.0025",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.005",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.01",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.025",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.05",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.1",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.25",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="0",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_count{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:dp_attention_sync_wait_seconds_sum{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.0001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.00025",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.0005",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.0025",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.005",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.01",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.025",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.05",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.1",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.25",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_bucket{dp_rank="1",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:dp_attention_sync_wait_seconds_count{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:per_stage_req_latency_seconds The latency of each stage of requests.
+# TYPE sglang:per_stage_req_latency_seconds histogram
+sglang:per_stage_req_latency_seconds_sum{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 0.004510006168857217
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.0016200000000000001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.0026244000000000007",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.004251528",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.006887475360000002",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.011157710083200004",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.018075490334784006",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.029282294342350097",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.047437316834607154",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.07684845327206359",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.12449449430074302",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.20168108076720373",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.3267233508428701",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.5292918283654495",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.8574527619520282",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="1.389073474362286",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="2.2502990284669036",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="3.6454844261163837",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="5.905684770308542",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="9.567209327899839",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="15.49887911119774",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="25.10818416014034",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="40.67525833942735",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="65.89391850987231",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="106.74814798599316",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="172.93199973730896",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="280.1498395744405",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="453.84274011059364",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="735.2252389791618",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="1191.064887146242",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_count{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_bootstrap",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_sum{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 35.46420429996215
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.0016200000000000001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.0026244000000000007",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.004251528",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.006887475360000002",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.011157710083200004",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.018075490334784006",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.029282294342350097",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.047437316834607154",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.07684845327206359",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.12449449430074302",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 2.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.20168108076720373",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.3267233508428701",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.5292918283654495",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.8574527619520282",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="1.389073474362286",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="2.2502990284669036",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="3.6454844261163837",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="5.905684770308542",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="9.567209327899839",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="15.49887911119774",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="25.10818416014034",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="40.67525833942735",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="65.89391850987231",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="106.74814798599316",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="172.93199973730896",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="280.1498395744405",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="453.84274011059364",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="735.2252389791618",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="1191.064887146242",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_count{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_forward",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_sum{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 0.0786744129145518
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.0016200000000000001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.0026244000000000007",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.004251528",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.006887475360000002",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.011157710083200004",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.018075490334784006",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.029282294342350097",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.047437316834607154",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 4.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.07684845327206359",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.12449449430074302",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.20168108076720373",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.3267233508428701",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.5292918283654495",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.8574527619520282",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="1.389073474362286",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="2.2502990284669036",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="3.6454844261163837",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="5.905684770308542",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="9.567209327899839",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="15.49887911119774",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="25.10818416014034",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="40.67525833942735",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="65.89391850987231",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="106.74814798599316",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="172.93199973730896",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="280.1498395744405",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="453.84274011059364",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="735.2252389791618",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="1191.064887146242",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="0",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_count{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="0"} 5.0
+sglang:per_stage_req_latency_seconds_sum{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 0.002519894973374903
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 2.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.0016200000000000001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 2.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.0026244000000000007",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.004251528",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.006887475360000002",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.011157710083200004",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.018075490334784006",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.029282294342350097",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.047437316834607154",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.07684845327206359",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.12449449430074302",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.20168108076720373",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.3267233508428701",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.5292918283654495",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.8574527619520282",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="1.389073474362286",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="2.2502990284669036",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="3.6454844261163837",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="5.905684770308542",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="9.567209327899839",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="15.49887911119774",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="25.10818416014034",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="40.67525833942735",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="65.89391850987231",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="106.74814798599316",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="172.93199973730896",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="280.1498395744405",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="453.84274011059364",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="735.2252389791618",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="1191.064887146242",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_count{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_bootstrap",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_sum{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 54.056939836009406
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.0016200000000000001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.0026244000000000007",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.004251528",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.006887475360000002",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.011157710083200004",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.018075490334784006",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.029282294342350097",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.047437316834607154",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.07684845327206359",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.12449449430074302",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.20168108076720373",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 1.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.3267233508428701",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 1.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.5292918283654495",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 1.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.8574527619520282",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 1.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="1.389073474362286",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 1.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="2.2502990284669036",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 1.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="3.6454844261163837",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 1.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="5.905684770308542",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 1.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="9.567209327899839",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 1.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="15.49887911119774",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 1.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="25.10818416014034",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 1.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="40.67525833942735",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="65.89391850987231",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="106.74814798599316",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="172.93199973730896",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="280.1498395744405",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="453.84274011059364",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="735.2252389791618",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="1191.064887146242",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_count{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_forward",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_sum{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 0.06351621320936829
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.0016200000000000001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.0026244000000000007",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 0.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.004251528",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 2.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.006887475360000002",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 2.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.011157710083200004",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 2.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.018075490334784006",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 2.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.029282294342350097",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 2.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.047437316834607154",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 2.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.07684845327206359",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.12449449430074302",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.20168108076720373",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.3267233508428701",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.5292918283654495",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.8574527619520282",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="1.389073474362286",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="2.2502990284669036",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="3.6454844261163837",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="5.905684770308542",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="9.567209327899839",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="15.49887911119774",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="25.10818416014034",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="40.67525833942735",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="65.89391850987231",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="106.74814798599316",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="172.93199973730896",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="280.1498395744405",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="453.84274011059364",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="735.2252389791618",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="1191.064887146242",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_bucket{dp_rank="1",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+sglang:per_stage_req_latency_seconds_count{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",stage="prefill_transfer_kv_cache",tp_rank="1"} 3.0
+# HELP sglang:queue_time_seconds Histogram of queueing time in seconds.
+# TYPE sglang:queue_time_seconds histogram
+sglang:queue_time_seconds_sum{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0037851008819416165
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 4.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.005",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.01",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.05",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.1",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.2",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="0.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="2.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="3.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="4.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="15.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="20.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="30.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="40.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="60.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="70.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="80.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="90.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="200.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="300.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="400.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="600.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="700.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="800.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="900.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="1200.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="1400.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="1600.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="1800.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="2000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="2500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="3000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_bucket{dp_rank="0",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_count{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.0
+sglang:queue_time_seconds_sum{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0027326360577717423
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.001",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 2.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.005",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.01",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.05",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.1",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.2",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="0.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="2.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="3.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="4.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="15.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="20.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="30.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="40.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="60.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="70.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="80.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="90.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="200.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="300.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="400.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="600.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="700.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="800.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="900.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="1200.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="1400.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="1600.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="1800.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="2000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="2500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="3000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_bucket{dp_rank="1",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+sglang:queue_time_seconds_count{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.0
+# HELP sglang:kv_transfer_latency_ms Histogram of KV cache transfer latency in ms.
+# TYPE sglang:kv_transfer_latency_ms histogram
+sglang:kv_transfer_latency_ms_sum{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 73.92775791231543
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="2.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="25.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="250.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="2500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="5000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="0",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_latency_ms_count{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_latency_ms_sum{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 57.55230505019426
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="2.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="25.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="250.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="2500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="5000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_latency_ms_bucket{dp_rank="1",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_latency_ms_count{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+# HELP sglang:kv_transfer_total_mb Histogram of KV cache transfer size in MB.
+# TYPE sglang:kv_transfer_total_mb histogram
+sglang:kv_transfer_total_mb_sum{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 12.8687744140625
+sglang:kv_transfer_total_mb_bucket{dp_rank="0",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="0",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="0",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="0",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="0",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="0",engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="0",engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="0",engine_type="prefill",le="5000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="0",engine_type="prefill",le="10000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="0",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_total_mb_count{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_total_mb_sum{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 19.1038818359375
+sglang:kv_transfer_total_mb_bucket{dp_rank="1",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="1",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="1",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="1",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="1",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="1",engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="1",engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="1",engine_type="prefill",le="5000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="1",engine_type="prefill",le="10000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_total_mb_bucket{dp_rank="1",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_total_mb_count{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+# HELP sglang:kv_transfer_speed_gb_s Histogram of KV cache transfer speed in GB/s.
+# TYPE sglang:kv_transfer_speed_gb_s histogram
+sglang:kv_transfer_speed_gb_s_sum{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.1699924746620698
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="0",engine_type="prefill",le="0.1",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="0",engine_type="prefill",le="0.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="0",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="0",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="0",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="0",engine_type="prefill",le="25.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="0",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="0",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="0",engine_type="prefill",le="200.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="0",engine_type="prefill",le="400.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="0",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_speed_gb_s_count{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_speed_gb_s_sum{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.3241596420705784
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="1",engine_type="prefill",le="0.1",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="1",engine_type="prefill",le="0.5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="1",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="1",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="1",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="1",engine_type="prefill",le="25.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="1",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="1",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="1",engine_type="prefill",le="200.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="1",engine_type="prefill",le="400.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_speed_gb_s_bucket{dp_rank="1",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_speed_gb_s_count{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+# HELP sglang:kv_transfer_bootstrap_ms Histogram of KV transfer bootstrap time in ms.
+# TYPE sglang:kv_transfer_bootstrap_ms histogram
+sglang:kv_transfer_bootstrap_ms_sum{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 4.332227981649339
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="2.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="25.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="250.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="2500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="0",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_bootstrap_ms_count{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_bootstrap_ms_sum{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.962528913281858
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="2.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="25.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="250.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="2500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_bootstrap_ms_bucket{dp_rank="1",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_bootstrap_ms_count{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+# HELP sglang:kv_transfer_alloc_ms Histogram of KV transfer allocation waiting time in ms.
+# TYPE sglang:kv_transfer_alloc_ms histogram
+sglang:kv_transfer_alloc_ms_sum{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0082401093095541
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="2.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="25.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="250.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="2500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="0",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_count{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.0
+sglang:kv_transfer_alloc_ms_sum{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.012770062312483788
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="2.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="5.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="25.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="50.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="250.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="2500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_bucket{dp_rank="1",engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+sglang:kv_transfer_alloc_ms_count{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.0
+# HELP sglang:process_cpu_seconds_total Total CPU time consumed by this process (user + system)
+# TYPE sglang:process_cpu_seconds_total counter
+sglang:process_cpu_seconds_total{component="detokenizer"} 0.08000000000000185
+sglang:process_cpu_seconds_total{component="data_parallel_controller"} 160.08999999999997
+sglang:process_cpu_seconds_total{component="tokenizer"} 3.700000000000001
+# HELP sglang:max_total_num_tokens Maximum total number of tokens in the KV cache pool.
+# TYPE sglang:max_total_num_tokens gauge
+sglang:max_total_num_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 3.5628544e+07
+sglang:max_total_num_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.5628544e+07
+# HELP sglang:max_total_num_tokens_swa Maximum total number of tokens in the SWA KV cache pool.
+# TYPE sglang:max_total_num_tokens_swa gauge
+sglang:max_total_num_tokens_swa{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.11744e+06
+sglang:max_total_num_tokens_swa{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.11744e+06
+# HELP sglang:weight_memory_usage_gb Memory used by model weights in GB.
+# TYPE sglang:weight_memory_usage_gb gauge
+sglang:weight_memory_usage_gb{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 152.93359375
+sglang:weight_memory_usage_gb{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 152.93359375
+# HELP sglang:kv_cache_memory_usage_gb Memory used by the KV cache pools in GB.
+# TYPE sglang:kv_cache_memory_usage_gb gauge
+sglang:kv_cache_memory_usage_gb{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_cache_memory_usage_gb{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:graph_memory_usage_gb Memory used by captured device graphs in GB.
+# TYPE sglang:graph_memory_usage_gb gauge
+sglang:graph_memory_usage_gb{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",phase="prefill",pp_rank="0",tp_rank="0"} 0.0
+sglang:graph_memory_usage_gb{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",phase="decode",pp_rank="0",tp_rank="0"} 0.0
+sglang:graph_memory_usage_gb{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",phase="target_verify",pp_rank="0",tp_rank="0"} 0.0
+sglang:graph_memory_usage_gb{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",phase="draft_prefill",pp_rank="0",tp_rank="0"} 0.0
+sglang:graph_memory_usage_gb{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",phase="draft_decode",pp_rank="0",tp_rank="0"} 0.0
+sglang:graph_memory_usage_gb{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",phase="draft_extend",pp_rank="0",tp_rank="0"} 0.0
+sglang:graph_memory_usage_gb{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",phase="prefill",pp_rank="0",tp_rank="1"} 0.0
+sglang:graph_memory_usage_gb{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",phase="decode",pp_rank="0",tp_rank="1"} 0.0
+sglang:graph_memory_usage_gb{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",phase="target_verify",pp_rank="0",tp_rank="1"} 0.0
+sglang:graph_memory_usage_gb{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",phase="draft_prefill",pp_rank="0",tp_rank="1"} 0.0
+sglang:graph_memory_usage_gb{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",phase="draft_decode",pp_rank="0",tp_rank="1"} 0.0
+sglang:graph_memory_usage_gb{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",phase="draft_extend",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:page_size KV cache page size in tokens.
+# TYPE sglang:page_size gauge
+sglang:page_size{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 256.0
+sglang:page_size{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 256.0
+# HELP sglang:num_pages Number of KV cache pages.
+# TYPE sglang:num_pages gauge
+sglang:num_pages{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 139174.0
+sglang:num_pages{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 139174.0
+# HELP sglang:context_len Maximum context length.
+# TYPE sglang:context_len gauge
+sglang:context_len{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.048576e+06
+sglang:context_len{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.048576e+06
+# HELP sglang:startup_available_gpu_memory_gb Available GPU memory in GB at startup.
+# TYPE sglang:startup_available_gpu_memory_gb gauge
+sglang:startup_available_gpu_memory_gb{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 37.8203125
+sglang:startup_available_gpu_memory_gb{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 37.8203125
+# HELP sglang:num_running_reqs The number of running requests.
+# TYPE sglang:num_running_reqs gauge
+sglang:num_running_reqs{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_running_reqs{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:num_queue_reqs The number of requests in the waiting queue.
+# TYPE sglang:num_queue_reqs gauge
+sglang:num_queue_reqs{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_queue_reqs{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:num_grammar_queue_reqs The number of requests in the grammar waiting queue.
+# TYPE sglang:num_grammar_queue_reqs gauge
+sglang:num_grammar_queue_reqs{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_grammar_queue_reqs{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:gen_throughput The generation throughput (token/s).
+# TYPE sglang:gen_throughput gauge
+sglang:gen_throughput{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:gen_throughput{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:cache_hit_rate The prefix cache hit rate.
+# TYPE sglang:cache_hit_rate gauge
+sglang:cache_hit_rate{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:cache_hit_rate{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:decode_sum_seq_lens The sum of all sequence lengths in decode.
+# TYPE sglang:decode_sum_seq_lens gauge
+sglang:decode_sum_seq_lens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:decode_sum_seq_lens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:token_usage The token usage.
+# TYPE sglang:token_usage gauge
+sglang:token_usage{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:token_usage{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:full_token_usage The token usage for full attention layers.
+# TYPE sglang:full_token_usage gauge
+sglang:full_token_usage{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:full_token_usage{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:swa_token_usage The token usage for SWA layers.
+# TYPE sglang:swa_token_usage gauge
+sglang:swa_token_usage{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:swa_token_usage{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:mamba_usage The token usage for Mamba layers.
+# TYPE sglang:mamba_usage gauge
+sglang:mamba_usage{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:mamba_usage{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:num_used_tokens The number of used tokens.
+# TYPE sglang:num_used_tokens gauge
+sglang:num_used_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_used_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:kv_available_tokens Number of free token slots in the KV cache pool.
+# TYPE sglang:kv_available_tokens gauge
+sglang:kv_available_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 3.5628544e+07
+sglang:kv_available_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 3.5628544e+07
+# HELP sglang:kv_evictable_tokens Number of evictable (radix-cached) token slots in the KV cache pool.
+# TYPE sglang:kv_evictable_tokens gauge
+sglang:kv_evictable_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_evictable_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:kv_used_tokens Number of actively used token slots in the KV cache pool.
+# TYPE sglang:kv_used_tokens gauge
+sglang:kv_used_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:kv_used_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:swa_available_tokens Number of free token slots in the SWA pool (hybrid-SWA only).
+# TYPE sglang:swa_available_tokens gauge
+sglang:swa_available_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1.11744e+06
+sglang:swa_available_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 1.11744e+06
+# HELP sglang:swa_evictable_tokens Number of evictable (radix-cached) token slots in the SWA pool.
+# TYPE sglang:swa_evictable_tokens gauge
+sglang:swa_evictable_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:swa_evictable_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:swa_used_tokens Number of actively used token slots in the SWA pool.
+# TYPE sglang:swa_used_tokens gauge
+sglang:swa_used_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:swa_used_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:mamba_available_tokens Number of free state slots in the mamba SSM pool (hybrid-SSM only).
+# TYPE sglang:mamba_available_tokens gauge
+sglang:mamba_available_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:mamba_available_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:mamba_evictable_tokens Number of evictable (radix-cached) state slots in the mamba SSM pool.
+# TYPE sglang:mamba_evictable_tokens gauge
+sglang:mamba_evictable_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:mamba_evictable_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:mamba_used_tokens Number of actively used state slots in the mamba SSM pool.
+# TYPE sglang:mamba_used_tokens gauge
+sglang:mamba_used_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:mamba_used_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:spec_accept_length Mean acceptance length of speculative decoding (accepted drafts + bonus token per forward).
+# TYPE sglang:spec_accept_length gauge
+sglang:spec_accept_length{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:spec_accept_length{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:spec_accept_rate Speculative acceptance rate (`accepted drafts / proposed drafts` in batch).
+# TYPE sglang:spec_accept_rate gauge
+sglang:spec_accept_rate{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:spec_accept_rate{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:spec_cap_length Mean DSpark confidence-scheduled verify window per verify step, incl the bonus slot (0 when no cap is scheduled).
+# TYPE sglang:spec_cap_length gauge
+sglang:spec_cap_length{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:spec_cap_length{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:spec_block_accept_length Mean uncapped full-block accept length per verify step (accept + cap-trimmed drafts; exact only in DSpark cap-accept mode).
+# TYPE sglang:spec_block_accept_length gauge
+sglang:spec_block_accept_length{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:spec_block_accept_length{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:spec_num_steps Currently active speculative_num_steps.
+# TYPE sglang:spec_num_steps gauge
+sglang:spec_num_steps{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:spec_num_steps{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:spec_num_draft_tokens Currently active speculative_num_draft_tokens (decouples from steps under topk>1).
+# TYPE sglang:spec_num_draft_tokens gauge
+sglang:spec_num_draft_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:spec_num_draft_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:num_prefill_bootstrap_queue_reqs The number of requests in the prefill bootstrap queue.
+# TYPE sglang:num_prefill_bootstrap_queue_reqs gauge
+sglang:num_prefill_bootstrap_queue_reqs{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_prefill_bootstrap_queue_reqs{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:num_prefill_inflight_queue_reqs The number of requests in the prefill inflight queue.
+# TYPE sglang:num_prefill_inflight_queue_reqs gauge
+sglang:num_prefill_inflight_queue_reqs{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_prefill_inflight_queue_reqs{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:num_decode_prealloc_queue_reqs The number of requests in the decode prealloc queue.
+# TYPE sglang:num_decode_prealloc_queue_reqs gauge
+sglang:num_decode_prealloc_queue_reqs{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_decode_prealloc_queue_reqs{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:num_decode_transfer_queue_reqs The number of requests in the decode transfer queue.
+# TYPE sglang:num_decode_transfer_queue_reqs gauge
+sglang:num_decode_transfer_queue_reqs{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_decode_transfer_queue_reqs{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:num_decode_host_receive_queue_reqs Requests in the decode transfer queue receiving into host memory or waiting for device admission.
+# TYPE sglang:num_decode_host_receive_queue_reqs gauge
+sglang:num_decode_host_receive_queue_reqs{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_decode_host_receive_queue_reqs{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:num_decode_deferred_kv_release_reqs The number of failed decode requests whose KV allocations are held pending transfer drain acknowledgement or timeout.
+# TYPE sglang:num_decode_deferred_kv_release_reqs gauge
+sglang:num_decode_deferred_kv_release_reqs{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_decode_deferred_kv_release_reqs{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:pending_prealloc_token_usage The token usage for pending preallocated tokens (not preallocated yet).
+# TYPE sglang:pending_prealloc_token_usage gauge
+sglang:pending_prealloc_token_usage{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:pending_prealloc_token_usage{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:prealloc_full_token_usage Share of the full-attention KV pool held by decode requests whose KV transfer is pending (preallocated, not yet running); same capacity basis as sglang:full_token_usage.
+# TYPE sglang:prealloc_full_token_usage gauge
+sglang:prealloc_full_token_usage{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:prealloc_full_token_usage{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:prealloc_swa_token_usage Share of the SWA KV pool held by decode requests whose KV transfer is pending; same capacity basis as sglang:swa_token_usage.
+# TYPE sglang:prealloc_swa_token_usage gauge
+sglang:prealloc_swa_token_usage{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:prealloc_swa_token_usage{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:utilization The utilization.
+# TYPE sglang:utilization gauge
+sglang:utilization{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} -1.0
+sglang:utilization{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} -1.0
+# HELP sglang:fwd_occupancy Forward pass GPU occupancy percentage.
+# TYPE sglang:fwd_occupancy gauge
+sglang:fwd_occupancy{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} NaN
+sglang:fwd_occupancy{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} NaN
+# HELP sglang:new_token_ratio The new token ratio.
+# TYPE sglang:new_token_ratio gauge
+sglang:new_token_ratio{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.21
+sglang:new_token_ratio{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.21
+# HELP sglang:is_cuda_graph Whether the batch is using CUDA graph.
+# TYPE sglang:is_cuda_graph gauge
+sglang:is_cuda_graph{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:is_cuda_graph{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:hicache_host_used_tokens Number of tokens currently used in the host KV cache.
+# TYPE sglang:hicache_host_used_tokens gauge
+sglang:hicache_host_used_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:hicache_host_used_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:hicache_host_total_tokens Total capacity of the host KV cache in tokens.
+# TYPE sglang:hicache_host_total_tokens gauge
+sglang:hicache_host_total_tokens{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 5.3442816e+07
+sglang:hicache_host_total_tokens{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 5.3442816e+07
+# HELP sglang:num_unique_running_routing_keys Number of unique routing keys in running batch.
+# TYPE sglang:num_unique_running_routing_keys gauge
+sglang:num_unique_running_routing_keys{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_unique_running_routing_keys{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:routing_key_running_req_count Distribution of routing keys by running request count (gt < count <= le).
+# TYPE sglang:routing_key_running_req_count gauge
+sglang:routing_key_running_req_count{dp_rank="0",engine_type="prefill",gt="0",le="1",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_running_req_count{dp_rank="0",engine_type="prefill",gt="1",le="2",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_running_req_count{dp_rank="0",engine_type="prefill",gt="2",le="3",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_running_req_count{dp_rank="0",engine_type="prefill",gt="3",le="5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_running_req_count{dp_rank="0",engine_type="prefill",gt="5",le="7",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_running_req_count{dp_rank="0",engine_type="prefill",gt="7",le="10",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_running_req_count{dp_rank="0",engine_type="prefill",gt="10",le="20",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_running_req_count{dp_rank="0",engine_type="prefill",gt="20",le="50",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_running_req_count{dp_rank="0",engine_type="prefill",gt="50",le="100",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_running_req_count{dp_rank="0",engine_type="prefill",gt="100",le="200",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_running_req_count{dp_rank="0",engine_type="prefill",gt="200",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_running_req_count{dp_rank="1",engine_type="prefill",gt="0",le="1",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_running_req_count{dp_rank="1",engine_type="prefill",gt="1",le="2",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_running_req_count{dp_rank="1",engine_type="prefill",gt="2",le="3",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_running_req_count{dp_rank="1",engine_type="prefill",gt="3",le="5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_running_req_count{dp_rank="1",engine_type="prefill",gt="5",le="7",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_running_req_count{dp_rank="1",engine_type="prefill",gt="7",le="10",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_running_req_count{dp_rank="1",engine_type="prefill",gt="10",le="20",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_running_req_count{dp_rank="1",engine_type="prefill",gt="20",le="50",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_running_req_count{dp_rank="1",engine_type="prefill",gt="50",le="100",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_running_req_count{dp_rank="1",engine_type="prefill",gt="100",le="200",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_running_req_count{dp_rank="1",engine_type="prefill",gt="200",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:routing_key_all_req_count Distribution of routing keys by running+waiting request count (gt < count <= le).
+# TYPE sglang:routing_key_all_req_count gauge
+sglang:routing_key_all_req_count{dp_rank="0",engine_type="prefill",gt="0",le="1",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_all_req_count{dp_rank="0",engine_type="prefill",gt="1",le="2",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_all_req_count{dp_rank="0",engine_type="prefill",gt="2",le="3",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_all_req_count{dp_rank="0",engine_type="prefill",gt="3",le="5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_all_req_count{dp_rank="0",engine_type="prefill",gt="5",le="7",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_all_req_count{dp_rank="0",engine_type="prefill",gt="7",le="10",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_all_req_count{dp_rank="0",engine_type="prefill",gt="10",le="20",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_all_req_count{dp_rank="0",engine_type="prefill",gt="20",le="50",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_all_req_count{dp_rank="0",engine_type="prefill",gt="50",le="100",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_all_req_count{dp_rank="0",engine_type="prefill",gt="100",le="200",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_all_req_count{dp_rank="0",engine_type="prefill",gt="200",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
+sglang:routing_key_all_req_count{dp_rank="1",engine_type="prefill",gt="0",le="1",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_all_req_count{dp_rank="1",engine_type="prefill",gt="1",le="2",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_all_req_count{dp_rank="1",engine_type="prefill",gt="2",le="3",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_all_req_count{dp_rank="1",engine_type="prefill",gt="3",le="5",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_all_req_count{dp_rank="1",engine_type="prefill",gt="5",le="7",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_all_req_count{dp_rank="1",engine_type="prefill",gt="7",le="10",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_all_req_count{dp_rank="1",engine_type="prefill",gt="10",le="20",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_all_req_count{dp_rank="1",engine_type="prefill",gt="20",le="50",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_all_req_count{dp_rank="1",engine_type="prefill",gt="50",le="100",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_all_req_count{dp_rank="1",engine_type="prefill",gt="100",le="200",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+sglang:routing_key_all_req_count{dp_rank="1",engine_type="prefill",gt="200",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:num_retracted_reqs The number of retracted requests.
+# TYPE sglang:num_retracted_reqs gauge
+sglang:num_retracted_reqs{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pid="442",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_retracted_reqs{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pid="443",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:num_paused_reqs The number of paused requests by async weight sync.
+# TYPE sglang:num_paused_reqs gauge
+sglang:num_paused_reqs{dp_rank="0",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="0",pid="442",pp_rank="0",tp_rank="0"} 0.0
+sglang:num_paused_reqs{dp_rank="1",engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",moe_ep_rank="1",pid="443",pp_rank="0",tp_rank="1"} 0.0
+# HELP sglang:startup_time_seconds Engine startup duration by phase in seconds.
+# TYPE sglang:startup_time_seconds gauge
+sglang:startup_time_seconds{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",phase="load_weight"} 53.89487860398367
+sglang:startup_time_seconds{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",phase="kv_cache_allocation"} 0.9982684190617874
+sglang:startup_time_seconds{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",phase="scheduler_e2e"} 82.9986585220322
+sglang:startup_time_seconds{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",phase="tokenizer_e2e"} 90.84603913396131
+# HELP sglang:startup_cuda_graph_time_seconds CUDA graph capture duration by phase in seconds.
+# TYPE sglang:startup_cuda_graph_time_seconds gauge
+sglang:startup_cuda_graph_time_seconds{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",phase="prefill"} 0.0
+sglang:startup_cuda_graph_time_seconds{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",phase="decode"} 0.0
+sglang:startup_cuda_graph_time_seconds{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",phase="target_verify"} 0.0
+sglang:startup_cuda_graph_time_seconds{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",phase="draft_prefill"} 0.0
+sglang:startup_cuda_graph_time_seconds{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",phase="draft_decode"} 0.0
+sglang:startup_cuda_graph_time_seconds{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash",phase="draft_extend"} 0.0
+# HELP sglang:routing_keys_active Number of unique routing keys with active requests
+# TYPE sglang:routing_keys_active gauge
+sglang:routing_keys_active 0.0
+# HELP sglang:http_requests_active Number of currently active HTTP requests
+# TYPE sglang:http_requests_active gauge
+sglang:http_requests_active{endpoint="/generate",method="POST"} 0.0
+sglang:http_requests_active{endpoint="/metrics",method="GET"} 1.0
+sglang:http_requests_active{endpoint="/freeze_gc",method="POST"} 0.0
+sglang:http_requests_active{endpoint="/server_info",method="GET"} 0.0
+sglang:http_requests_active{endpoint="/model_info",method="GET"} 0.0
+sglang:http_requests_active{endpoint="/health",method="GET"} 0.0
+# HELP sglang:http_requests_total Total number of HTTP requests by endpoint and method
+# TYPE sglang:http_requests_total counter
+sglang:http_requests_total{endpoint="/model_info",method="GET"} 3.0
+sglang:http_requests_total{endpoint="/generate",method="POST"} 6.0
+sglang:http_requests_total{endpoint="/health",method="GET"} 4.0
+sglang:http_requests_total{endpoint="/metrics",method="GET"} 10.0
+sglang:http_requests_total{endpoint="/freeze_gc",method="POST"} 2.0
+sglang:http_requests_total{endpoint="/server_info",method="GET"} 1.0
+# HELP sglang:http_responses_total Total number of HTTP responses by endpoint and status code
+# TYPE sglang:http_responses_total counter
+sglang:http_responses_total{endpoint="/model_info",method="GET",status_code="200"} 3.0
+sglang:http_responses_total{endpoint="/health",method="GET",status_code="503"} 2.0
+sglang:http_responses_total{endpoint="/metrics",method="GET",status_code="200"} 9.0
+sglang:http_responses_total{endpoint="/generate",method="POST",status_code="200"} 6.0
+sglang:http_responses_total{endpoint="/freeze_gc",method="POST",status_code="200"} 2.0
+sglang:http_responses_total{endpoint="/health",method="GET",status_code="200"} 2.0
+sglang:http_responses_total{endpoint="/server_info",method="GET",status_code="200"} 1.0
+# HELP sglang:prompt_tokens_total Number of prefill tokens processed.
+# TYPE sglang:prompt_tokens_total counter
+sglang:prompt_tokens_total{engine_type="prefill",is_streaming="false",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 93.0
+# HELP sglang:generation_tokens_total Number of generation tokens processed.
+# TYPE sglang:generation_tokens_total counter
+sglang:generation_tokens_total{engine_type="prefill",is_streaming="false",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+# HELP sglang:num_requests_total Number of requests processed.
+# TYPE sglang:num_requests_total counter
+sglang:num_requests_total{engine_type="prefill",is_streaming="false",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+# HELP sglang:e2e_request_latency_seconds Histogram of End-to-end request latency in seconds
+# TYPE sglang:e2e_request_latency_seconds histogram
+sglang:e2e_request_latency_seconds_sum{engine_type="prefill",is_streaming="false",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 125.96899181394838
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="0.1",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 0.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="0.2",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 0.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="0.4",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 2.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="0.6",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 2.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="0.8",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 2.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="1.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 2.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="2.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 2.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="4.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 2.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="6.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 2.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="8.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 2.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="10.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 2.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="20.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 2.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="40.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="60.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="80.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="200.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="400.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="600.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="1200.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="1800.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="2400.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:e2e_request_latency_seconds_bucket{engine_type="prefill",is_streaming="false",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:e2e_request_latency_seconds_count{engine_type="prefill",is_streaming="false",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+# HELP sglang:prompt_tokens_histogram Histogram of prompt token length.
+# TYPE sglang:prompt_tokens_histogram histogram
+sglang:prompt_tokens_histogram_sum{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 93.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="300.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="700.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="1500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="2000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="3000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="4000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="5000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="6000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="7000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="8000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="9000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="10000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="12500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="15000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="17500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="20000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="22500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="25000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="27500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="30000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="35000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="40000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="60000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="80000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="100000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="200000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="300000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="400000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="600000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="800000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="1e+06",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="1.1e+06",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_bucket{engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:prompt_tokens_histogram_count{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+# HELP sglang:uncached_prompt_tokens_histogram Histogram of uncached (compute) prompt token length.
+# TYPE sglang:uncached_prompt_tokens_histogram histogram
+sglang:uncached_prompt_tokens_histogram_sum{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 93.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="300.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="700.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="1500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="2000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="3000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="4000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="5000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="6000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="7000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="8000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="9000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="10000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="12500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="15000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="17500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="20000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="22500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="25000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="27500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="30000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="35000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="40000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="60000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="80000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="100000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="200000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="300000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="400000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="600000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="800000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="1e+06",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="1.1e+06",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_bucket{engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:uncached_prompt_tokens_histogram_count{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+# HELP sglang:generation_tokens_histogram Histogram of generation token length.
+# TYPE sglang:generation_tokens_histogram histogram
+sglang:generation_tokens_histogram_sum{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="100.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="300.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="700.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="1000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="1500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="2000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="3000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="4000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="5000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="6000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="7000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="8000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="9000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="10000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="12500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="15000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="17500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="20000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="22500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="25000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="27500.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="30000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="35000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="40000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="60000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="80000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="100000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="200000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="300000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="400000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="600000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="800000.0",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="1e+06",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="1.1e+06",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_bucket{engine_type="prefill",le="+Inf",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0
+sglang:generation_tokens_histogram_count{engine_type="prefill",model_name="deepseek-ai/DeepSeek-V4.1-Flash"} 6.0

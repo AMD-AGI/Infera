@@ -1,0 +1,670 @@
+From 82bbe0408c12d06e31b4eb3c2434bf89650dc6c1 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 09:59:48 +0000
+Subject: [PATCH 1/3] feat(sglang): DeepSeek-V4.1-Flash's MoE experts at EP4
+ through fused_moe@1.0 on SGLang 0.5.23
+
+dsv4_moe_experts_route now also takes the expert-parallel call of SGLang's
+aiter runner for DeepSeek-V4.1-Flash at EP4 (96 of 384 routed experts per
+rank, top 6, shared expert unfused, standard dispatcher) and hands the
+expert mask to fused_moe@1.0. Rank-local calls are unchanged; other EP
+sizes, the draft's experts under EP and MORI's EP fields stay on SGLang.
+
+Adds the kernel-less fused_moe@1.0 schema of that scenario at the 21 decode
+row counts of B/rank 1..40 (graph buckets x 6 DSpark verify rows x 4 DP
+ranks), and stand-in unit tests of the route.
+
+Signed-off-by: yihou <yihou@amd.com>
+---
+ .../cf850291411807e6.json                     | 403 ++++++++++++++++++
+ .../layers/moe_topk/dsv4_moe_experts_route.py |  38 +-
+ .../sglang/layers/moe_topk/__init__.py        |   0
+ .../moe_topk/test_dsv4_moe_experts_route.py   | 137 ++++++
+ 4 files changed, 570 insertions(+), 8 deletions(-)
+ create mode 100644 aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/cf850291411807e6.json
+ create mode 100644 tests/plugins/sglang/layers/moe_topk/__init__.py
+ create mode 100644 tests/plugins/sglang/layers/moe_topk/test_dsv4_moe_experts_route.py
+
+diff --git a/aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/cf850291411807e6.json b/aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/cf850291411807e6.json
+new file mode 100644
+index 000000000..80d3cadc6
+--- /dev/null
++++ b/aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/cf850291411807e6.json
+@@ -0,0 +1,403 @@
++{
++  "schema_version": 5,
++  "name": "fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384",
++  "contract_id": "fused_moe@1.0",
++  "description": "Route each token to its top-k experts, run both projections, combine.",
++  "op_type": "fused_moe",
++  "axes": {
++    "n_tokens": {
++      "type": "var",
++      "description": "Tokens routed in this call."
++    },
++    "model_dim": {
++      "type": "const",
++      "value": 5120,
++      "description": "Hidden size."
++    },
++    "n_experts": {
++      "type": "const",
++      "value": 96,
++      "description": "Local experts on this rank."
++    },
++    "topk": {
++      "type": "const",
++      "value": 6,
++      "description": "Experts per token."
++    },
++    "inter_dim": {
++      "type": "const",
++      "value": 2304,
++      "description": "Expert intermediate size."
++    },
++    "global_experts": {
++      "type": "const",
++      "value": 384,
++      "description": "Experts of the whole expert-parallel group."
++    },
++    "gate_up_rows": {
++      "type": "const",
++      "value": 4608,
++      "description": "w1 rows: gate and up concatenated."
++    },
++    "model_blocks": {
++      "type": "const",
++      "value": 160,
++      "description": "w1 scale columns."
++    },
++    "inter_blocks": {
++      "type": "const",
++      "value": 72,
++      "description": "w2 scale columns."
++    }
++  },
++  "attrs": {
++    "activation": "silu",
++    "quant_type": "per_1x32",
++    "doweight_stage1": false,
++    "gate_mode": "interleave",
++    "has_expert_mask": true,
++    "has_swiglu_limit": true,
++    "act_quant": 4
++  },
++  "inputs": {
++    "hidden_states": {
++      "shape": [
++        "n_tokens",
++        "model_dim"
++      ],
++      "dtype": "bfloat16",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "Token activations."
++    },
++    "w1": {
++      "shape": [
++        "n_experts",
++        "gate_up_rows",
++        "model_dim"
++      ],
++      "dtype": "float4_e2m1",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "Gate-up projection per expert: gate rows, then up rows."
++    },
++    "w2": {
++      "shape": [
++        "n_experts",
++        "model_dim",
++        "inter_dim"
++      ],
++      "dtype": "float4_e2m1",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "Down projection per expert."
++    },
++    "topk_weights": {
++      "shape": [
++        "n_tokens",
++        "topk"
++      ],
++      "dtype": "float32",
++      "distribution": {
++        "kind": "finite"
++      },
++      "description": "Routing weight of each chosen expert."
++    },
++    "topk_ids": {
++      "shape": [
++        "n_tokens",
++        "topk"
++      ],
++      "dtype": "int32",
++      "distribution": {
++        "kind": "int_range",
++        "lo": 0,
++        "hi": 383,
++        "distinct": true
++      },
++      "description": "Chosen experts per token, distinct within a row; global ids under expert parallelism."
++    },
++    "w1_scale": {
++      "shape": [
++        "n_experts",
++        "gate_up_rows",
++        "model_blocks"
++      ],
++      "dtype": "float8_e8m0",
++      "distribution": {
++        "kind": "log_uniform",
++        "log2_lo": -11,
++        "log2_hi": -5
++      },
++      "description": "Per 1 x 32 block of w1."
++    },
++    "w2_scale": {
++      "shape": [
++        "n_experts",
++        "model_dim",
++        "inter_blocks"
++      ],
++      "dtype": "float8_e8m0",
++      "distribution": {
++        "kind": "log_uniform",
++        "log2_lo": -11,
++        "log2_hi": -5
++      },
++      "description": "Per 1 x 32 block of w2."
++    },
++    "expert_mask": {
++      "shape": [
++        "global_experts"
++      ],
++      "dtype": "int32",
++      "distribution": {
++        "kind": "expert_mask",
++        "local_experts": 96
++      },
++      "description": "1 for the experts this rank holds, in the order w1 holds them."
++    },
++    "swiglu_limit": {
++      "shape": null,
++      "dtype": "float32",
++      "description": "Clamped SwiGLU bound: gate at most this, up within +/- this."
++    }
++  },
++  "outputs": {
++    "out": {
++      "shape": [
++        "n_tokens",
++        "model_dim"
++      ],
++      "dtype": "bfloat16",
++      "description": "Routing-weighted sum of the chosen experts' outputs; under expert parallelism, this rank's share."
++    }
++  },
++  "workloads": [
++    {
++      "axes": {
++        "n_tokens": 24
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 48
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 72
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 96
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 120
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 144
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 168
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 192
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 240
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 288
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 336
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 384
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 432
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 480
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 528
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 576
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 624
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 672
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 720
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 768
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    },
++    {
++      "axes": {
++        "n_tokens": 960
++      },
++      "scalars": {
++        "swiglu_limit": 10.0
++      }
++    }
++  ],
++  "layout_variants": {
++    "by_name": {
++      "gate_up_interleaved": {
++        "layouts": {
++          "w1": {
++            "kind": "gate_up_interleaved_weight",
++            "gate_up": true
++          },
++          "w2": {
++            "kind": "gate_up_interleaved_weight",
++            "gate_up": false
++          },
++          "w1_scale": {
++            "kind": "gate_up_interleaved_scales",
++            "gate_up": true
++          },
++          "w2_scale": {
++            "kind": "gate_up_interleaved_scales",
++            "gate_up": false
++          }
++        },
++        "detect_facts": [
++          {
++            "location": "tensor_attr",
++            "name": "w1.is_shuffled",
++            "expected_value": true
++          },
++          {
++            "location": "tensor_attr",
++            "name": "w2.is_shuffled",
++            "expected_value": true
++          },
++          {
++            "location": "tensor_attr",
++            "name": "w1_scale.ndim",
++            "expected_value": 2
++          }
++        ]
++      }
++    }
++  },
++  "compare": {
++    "determinism": "bounded"
++  },
++  "kernel": {
++    "language": "flydsl",
++    "targets": [
++      {
++        "arch": "gfx950",
++        "hardware": "MI355X"
++      }
++    ],
++    "entry_point": "kernel.py::run",
++    "sources": []
++  }
++}
+diff --git a/aklr/plugins/sglang/layers/moe_topk/dsv4_moe_experts_route.py b/aklr/plugins/sglang/layers/moe_topk/dsv4_moe_experts_route.py
+index 49d865ebc..ef95b099d 100644
+--- a/aklr/plugins/sglang/layers/moe_topk/dsv4_moe_experts_route.py
++++ b/aklr/plugins/sglang/layers/moe_topk/dsv4_moe_experts_route.py
+@@ -10,9 +10,15 @@ aiter alone. This route takes the call on SGLang's side instead: ``AiterRunnerCo
+ expert weights, routing and tokens to the same op, and returns what it returns.
+ 
+ Only the plain DeepSeek-V4.1 call is taken: MXFP4 experts with gate and up rows interleaved, a
+-clamped SwiGLU, bf16 tokens aiter quantizes to MXFP8, every expert on this rank, no bias, no
+-activation scale from a dispatcher, and no output buffer of a peer's arena. Expert parallelism,
+-MORI's EP fields, SiTUv2 and gpt-oss's separated gate stay on sglang.
++clamped SwiGLU, bf16 tokens aiter quantizes to MXFP8, no bias, no activation scale from a
++dispatcher, and no output buffer of a peer's arena. Either every expert is on this rank, or, under
++expert parallelism over four ranks with SGLang's standard dispatcher, the target's 96 of 384 routed
++experts, which the call names by SGLang's expert mask and the op takes with it. SGLang fuses the
++shared expert only without expert parallelism (``shared_experts_fusion_disable_reason`` of
++``DeepseekV4ForCausalLM``), so each rank's call holds the routed experts alone, top 6 of the global
++ids. MORI's EP fields (a dispatcher's activation scale, the rows it received), other
++expert-parallel sizes, DSpark's draft experts under expert parallelism, SiTUv2 and gpt-oss's
++separated gate stay on sglang.
+ 
+ SGLang pads each rank's intermediate size up to a multiple of 128 for the fp4 kernels (``fp8.py``,
+ ``layer.intermediate_pad``) and zeroes both the padded weights and their scales, then tells aiter
+@@ -95,6 +101,10 @@ def _interleaved(config) -> bool:
+ # DSpark's draft, each with the shared expert fused in. Another model's MoE reaches this runner too,
+ # and its call is for its own kernels to measure, not this route's.
+ _SHAPES = frozenset({(5120, 385, 7), (5120, 129, 4)})
++# Under expert parallelism over four ranks: the target's 96 local routed experts top 6, masked out of
++# the 384 global ones; the shared expert stays apart.
++_EP_SHAPES = frozenset({(5120, 96, 6)})
++_EP_GLOBAL_EXPERTS = 384
+ 
+ 
+ def _falls_back(self, runner_input, quant_info, hooks) -> bool:
+@@ -108,9 +118,19 @@ def _falls_back(self, runner_input, quant_info, hooks) -> bool:
+         if hidden.dim() == 2 and w1.dim() == 3 and runner_input.topk_ids.dim() == 2
+         else None
+     )
++    mask = quant_info.expert_mask
++    if mask is None:
++        if shape not in _SHAPES:
++            return True
++    elif (
++        shape not in _EP_SHAPES
++        or mask.dtype != torch.int32
++        or mask.dim() != 1
++        or mask.numel() != _EP_GLOBAL_EXPERTS
++    ):
++        return True
+     return (
+-        shape not in _SHAPES
+-        or hooks is not None
++        hooks is not None
+         or self.config.no_combine
+         or self.config.activation != "silu"
+         or runner_input.quant_type != AiterQuantType.PER_1X32
+@@ -120,7 +140,6 @@ def _falls_back(self, runner_input, quant_info, hooks) -> bool:
+         # the call's own tensors: a plain rank-local call, bf16 rows aiter quantizes itself
+         or hidden.dtype != torch.bfloat16
+         or hidden.shape[0] == 0
+-        or quant_info.expert_mask is not None
+         or quant_info.b13 is not None
+         or quant_info.b2 is not None
+         or quant_info.a13_scale is not None
+@@ -138,8 +157,9 @@ def _falls_back(self, runner_input, quant_info, hooks) -> bool:
+ 
+ @sglang_route("sglang.srt.layers.moe.moe_runner.aiter.AiterRunnerCore.run", versions=("0.5.23",))
+ def _aiter_runner_run(self, runner_input, quant_info, running_state, hooks=None):
+-    """DeepSeek-V4.1's MoE experts as one ``fused_moe`` op call, returned as an
+-    ``AiterRunnerOutput``; every other call of sglang's aiter runner stays on sglang."""
++    """DeepSeek-V4.1's MoE experts as one ``fused_moe`` op call, rank-local or under expert
++    parallelism, returned as an ``AiterRunnerOutput``; every other call of sglang's aiter runner stays
++    on sglang."""
+     from sglang.srt.layers.moe.moe_runner.aiter import AiterRunnerOutput
+ 
+     if switch(ENV_MOE_EXPERTS, "0", "1") == "0" or _aside.get() or _deterministic():
+@@ -160,6 +180,8 @@ def _aiter_runner_run(self, runner_input, quant_info, running_state, hooks=None)
+         "swiglu_limit": quant_info.swiglu_limit,
+         "gate_mode": "interleave",
+     }
++    if quant_info.expert_mask is not None:
++        arguments["expert_mask"] = quant_info.expert_mask
+     reason = fused_moe.fallback_reason(**arguments)
+     if reason is not None:
+         return reason
+diff --git a/tests/plugins/sglang/layers/moe_topk/__init__.py b/tests/plugins/sglang/layers/moe_topk/__init__.py
+new file mode 100644
+index 000000000..e69de29bb
+diff --git a/tests/plugins/sglang/layers/moe_topk/test_dsv4_moe_experts_route.py b/tests/plugins/sglang/layers/moe_topk/test_dsv4_moe_experts_route.py
+new file mode 100644
+index 000000000..0b56b181a
+--- /dev/null
++++ b/tests/plugins/sglang/layers/moe_topk/test_dsv4_moe_experts_route.py
+@@ -0,0 +1,137 @@
++# SPDX-License-Identifier: MIT
++# Copyright (C) 2026, Advanced Micro Devices, Inc. All rights reserved.
++
++"""The DeepSeek-V4.1 MoE experts route on stand-ins of sglang 0.5.23's aiter runner: which calls it hands to
++AKLR's ``fused_moe``, with what, and which it leaves to sglang."""
++
++import sys
++from types import ModuleType, SimpleNamespace
++
++import pytest
++import torch
++
++from aklr.core.runtime.dispatch import FallbackReason
++from aklr.plugins.sglang import hook
++from aklr.plugins.sglang.layers.moe_topk import dsv4_moe_experts_route as route
++
++TARGET = "sglang.srt.layers.moe.moe_runner.aiter.AiterRunnerCore.run"
++(RUN,) = (declared.route for declared in hook.routes() if declared.target == TARGET)
++
++ROWS = 24  # one DSpark verify step of a batch of one on each of four DP ranks
++
++
++class Op:
++    """fused_moe's api: takes every call, records what it was handed."""
++
++    def __init__(self):
++        self.calls = []
++
++    def fallback_reason(self, **kwargs):
++        return None
++
++    def __call__(self, **kwargs):
++        self.calls.append(kwargs)
++        return torch.ones(kwargs["hidden_states"].shape, dtype=torch.bfloat16)
++
++
++@pytest.fixture
++def op(monkeypatch):
++    """sglang 0.5.23's aiter runner module, environment and runtime context, on a gfx95 server serving the
++    interleaved gate-up layout; AKLR's fused_moe replaced by a recorder."""
++    runner = ModuleType("sglang.srt.layers.moe.moe_runner.aiter")
++    runner.AiterQuantType = SimpleNamespace(PER_1X32="per_1x32")
++    runner.AiterRunnerOutput = lambda hidden_states: SimpleNamespace(hidden_states=hidden_states)
++    environ = ModuleType("sglang.srt.environ")
++    environ.envs = SimpleNamespace(SGLANG_USE_AITER_MOE_GU_ITLV=SimpleNamespace(get=lambda: True))
++    utils = ModuleType("sglang.srt.utils")
++    utils.is_gfx95_supported = lambda: True
++    context = ModuleType("sglang.srt.runtime_context")
++    exec_config = SimpleNamespace(deterministic=SimpleNamespace(enable_deterministic_inference=False))
++    context.get_exec = lambda: exec_config
++    for module in (runner, environ, utils, context):
++        monkeypatch.setitem(sys.modules, module.__name__, module)
++    recorder = Op()
++    monkeypatch.setattr(route, "fused_moe", recorder)
++    return recorder
++
++
++def call(experts, topk, global_experts=None, **overrides):
++    """One call of AiterRunnerCore.run as DeepSeek-V4.1-Flash's MXFP4 experts reach it; ``global_experts`` set:
++    under expert parallelism, with SGLang's expert mask over them."""
++    mask = None
++    if global_experts is not None:
++        mask = torch.zeros(global_experts, dtype=torch.int32)
++        mask[:experts] = 1
++    runner_input = SimpleNamespace(
++        hidden_states=torch.zeros(ROWS, 5120, dtype=torch.bfloat16),
++        topk_ids=torch.zeros(ROWS, topk, dtype=torch.int32),
++        topk_weights=torch.zeros(ROWS, topk, dtype=torch.float32),
++        quant_type="per_1x32",
++        a1_scale=None,
++        num_local_tokens=None,
++        output=None,
++        output_dtype=None,
++    )
++    quant_info = SimpleNamespace(
++        w13_weight=torch.empty(experts, 4608, 2560, dtype=torch.uint8, device="meta"),
++        w2_weight=torch.empty(experts, 5120, 1152, dtype=torch.uint8, device="meta"),
++        w13_scale=torch.empty(experts * 4608, 160, dtype=torch.uint8, device="meta"),
++        w2_scale=torch.empty(experts * 5120, 72, dtype=torch.uint8, device="meta"),
++        expert_mask=mask,
++        fp8_activations=True,
++        swiglu_limit=10.0,
++        doweight_stage1=False,
++        b13=None,
++        b2=None,
++        a13_scale=None,
++        a2_scale=None,
++        hidden_pad=0,
++        fused_moe_kwargs=None,
++    )
++    for name, value in overrides.items():
++        setattr(runner_input if hasattr(runner_input, name) else quant_info, name, value)
++    runner = SimpleNamespace(
++        config=SimpleNamespace(no_combine=False, activation="silu", gate_up_interleaved=True)
++    )
++    return RUN(runner, runner_input, quant_info, {}), quant_info
++
++
++def test_expert_parallel_call_reaches_the_op_with_the_mask(op):
++    out, quant_info = call(96, 6, global_experts=384)
++
++    assert out.hidden_states.shape == (ROWS, 5120)
++    assert len(op.calls) == 1
++    assert op.calls[0]["expert_mask"] is quant_info.expert_mask
++
++
++def test_rank_local_call_reaches_the_op_without_a_mask(op):
++    call(385, 7)
++
++    assert len(op.calls) == 1
++    assert op.calls[0].get("expert_mask") is None
++
++
++@pytest.mark.parametrize(
++    ("experts", "topk", "global_experts", "overrides"),
++    [
++        (385, 7, 1540, {}),
++        (96, 6, None, {}),
++        (32, 3, 128, {}),
++        (96, 6, 768, {}),
++        (96, 6, 384, {"num_local_tokens": torch.full((1,), ROWS, dtype=torch.int32)}),
++        (96, 6, 384, {"a1_scale": torch.ones(ROWS, 160)}),
++    ],
++    ids=[
++        "shared-expert-fused-with-mask",
++        "ep-shape-without-mask",
++        "draft-experts-under-ep",
++        "ep8-mask",
++        "dispatcher-rows-received",
++        "dispatcher-activation-scale",
++    ],
++)
++def test_other_calls_stay_on_sglang(op, experts, topk, global_experts, overrides):
++    out, _ = call(experts, topk, global_experts=global_experts, **overrides)
++
++    assert out is FallbackReason.OUT_OF_CONTRACT
++    assert op.calls == []
+-- 
+2.34.1
+

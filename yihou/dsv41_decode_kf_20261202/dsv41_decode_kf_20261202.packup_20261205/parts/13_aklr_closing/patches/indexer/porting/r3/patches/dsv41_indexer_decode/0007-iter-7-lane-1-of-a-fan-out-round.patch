@@ -1,0 +1,211 @@
+From 8b97fbcc192e4522d0ea0e06462c23eaa2c96f41 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 19:33:36 +0000
+Subject: [PATCH 7/8] iter-7: lane 1 of a fan-out round
+
+---
+ .../attention/dsv4/candidate_blocks_hip.py    | 158 ++++++++++++++++--
+ 1 file changed, 146 insertions(+), 12 deletions(-)
+
+diff --git a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+index 79ca403..48406b7 100644
+--- a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+@@ -528,7 +528,7 @@ struct LongParams {
+ 
+ inline constexpr uint32_t kLongWaves = kBlockSize / kWavefrontSize;
+ inline constexpr uint32_t kLongSampleVecs = 512;  // 2048 sampled scores
+-inline constexpr uint32_t kLongOver = 4;          // aim at ~4k candidates
++inline constexpr uint32_t kLongOver = 2;          // aim at ~2k candidates (>= k on every row seen)
+ inline constexpr uint32_t kLongTileVecs = kWavefrontSize;  // 256 scores per wave tile
+ inline constexpr uint32_t kLongUnroll = 4;
+ 
+@@ -801,9 +801,126 @@ struct TopKLongPaged {
+ """
+ 
+ 
++# The long module's build of topk_impl.cuh: a frozen copy of the short-row tie patches (a threshold bin
++# with more than 128 ties takes one radix round on the key relative to the bin's lower edge, then the
++# warp ranks), in a namespace of its own.
++_LONG_IMPL_PATCHES = (
++    ("#pragma once\n", "", 1),
++    ("SGL_TOPK_CONCAT(topk_mode_, SGL_TOPK_MODE)", "SGL_TOPK_CONCAT(topk_long_mode_, SGL_TOPK_MODE)", 2),
++    (
++        "      TieHandleSmem* smem) {\n    constexpr auto is_greater = [](const TieValue& a, const TieValue& b) {",
++        "      TieHandleSmem* smem,\n      const uint32_t key_lo = 0,\n      const uint32_t key_bits = 0) {\n"
++        "    constexpr auto is_greater = [](const TieValue& a, const TieValue& b) {",
++        1,
++    ),
++    (
++        "    } else if (num_ties <= kWarpSize * 2) {\n      // 64 x 64 topk implementation",
++        "    } else if (key_bits != 0 && num_ties > kWarpSize * 4) {\n"
++        "      if (num_ties <= kBlockSize)\n"
++        "        return rel_tie_select<1>(tie_buffer, problem, base, num_ties, topk, smem, key_lo, key_bits);\n"
++        "      return rel_tie_select<2>(tie_buffer, problem, base, num_ties, topk, smem, key_lo, key_bits);\n"
++        "    } else if (num_ties <= kWarpSize * 2) {\n      // 64 x 64 topk implementation",
++        1,
++    ),
++    (
++        "    } else if (num_ties <= kBlockSize) {\n      // Common case: one candidate per thread.",
++        "    } else if (key_bits != 0 && num_ties <= kBlockSize) {\n"
++        "      return rel_tie_select<1>(tie_buffer, problem, base, num_ties, topk, smem, key_lo, key_bits);\n"
++        "    } else if (key_bits != 0) {\n"
++        "      return rel_tie_select<2>(tie_buffer, problem, base, num_ties, topk, smem, key_lo, key_bits);\n"
++        "    } else if (num_ties <= kBlockSize) {\n      // Common case: one candidate per thread.",
++        1,
++    ),
++    (
++        "  /// Threshold-digit search over the kRefineSize-bin refinement histogram in",
++        r"""  /// One 8-bit radix round on the top digit of the key relative to the bin's lower edge
++  /// (every tie lies in [key_lo, key_lo + 2^key_bits)): emits the ties above the matched
++  /// digit, stages its members (all threads have read the buffer before the first barrier)
++  /// and hands them to handle_tie's warp ranks (or its absolute radix rounds if > 128).
++  template <uint32_t kItems>
++  __device__ __noinline__ static void rel_tie_select(  //
++      const TieValue* tie_buffer,
++      const TopKProblem problem,
++      const uint32_t base,
++      const uint32_t num_ties,
++      const uint32_t topk,
++      TieHandleSmem* smem,
++      const uint32_t key_lo,
++      const uint32_t key_bits) {
++    const auto tx = threadIdx.x;
++    const auto lane_id = tx % kWarpSize;
++    const auto warp_id = broadcast(tx / kWarpSize);
++    const uint32_t shift = key_bits > 8 ? key_bits - 8 : 0;
++    TieValue tie[kItems];
++    uint32_t dig[kItems];
++    bool active[kItems];
++#pragma unroll
++    for (uint32_t i = 0; i < kItems; ++i) {
++      const auto t = tx + i * kBlockSize;
++      active[i] = t < num_ties;
++      tie[i] = active[i] ? tie_buffer[t] : TieValue::invalid();
++      dig[i] = active[i] ? min((extract_tie_key(tie[i].value) - key_lo) >> shift, kRadixSize - 1) : 0u;
++    }
++    if (tx < kRadixSize) smem->histogram[0][tx] = 0;
++    if (tx == kRadixSize) smem->counter = smem->counter_final = 0;
++    __syncthreads();
++#pragma unroll
++    for (uint32_t i = 0; i < kItems; ++i) {
++      if (active[i]) atomicAdd(&smem->histogram[0][dig[i]], 1);
++    }
++    __syncthreads();
++    uint32_t hist_val = 0;
++    uint32_t warp_inc = 0;
++    if (tx < kRadixSize) {
++      hist_val = smem->histogram[0][tx];
++      warp_inc = warp::inclusive_sum(hist_val, lane_id);
++      if (lane_id == kWarpSize - 1) smem->warp_sum[warp_id] = warp_inc;
++    }
++    __syncthreads();
++    if (tx < kRadixSize) {
++      const auto inter = warp::reduce_sum(lane_id < warp_id ? smem->warp_sum[lane_id] : 0);
++      const auto above = num_ties - (inter + warp_inc);
++      if (above < topk && above + hist_val >= topk) smem->match = {tx, above, hist_val};
++    }
++    __syncthreads();
++    const auto [thr, above_count, equal_count] = smem->match;
++    const auto stage = const_cast<TieValue*>(tie_buffer);
++#pragma unroll
++    for (uint32_t i = 0; i < kItems; ++i) {
++      if (!active[i]) continue;
++      if (dig[i] > thr) {
++        problem.emit(base + atomicAdd(&smem->counter, 1), tie[i].idx);
++      } else if (dig[i] == thr) {
++        stage[atomicAdd(&smem->counter_final, 1)] = tie[i];
++      }
++    }
++    __syncthreads();
++    handle_tie(stage, problem, base + above_count, equal_count, topk - above_count, smem);
++  }
++
++  /// Threshold-digit search over the kRefineSize-bin refinement histogram in""",
++        1,
++    ),
++    (
++        "    handle_staged_ties(problem, smem);\n  }\n};\n\n"
++        "// ---------------------------------------------------------------------------\n// Streaming path",
++        "    {\n"
++        "      const auto count_gt = smem->count_gt;\n"
++        "      const auto remain_topk = count_gt < topk ? topk - count_gt : 0;\n"
++        "      const auto tie_count = min(smem->count_eq, kMaxNumTie);\n"
++        "      const auto [key_lo, key_bits] = refine_key_range(v_lo, v_hi);\n"
++        "      handle_tie(smem->tie_values, problem, count_gt, tie_count, remain_topk, &smem->tie_handle, key_lo,\n"
++        "                 key_bits);\n"
++        "    }\n  }\n};\n\n"
++        "// ---------------------------------------------------------------------------\n// Streaming path",
++        1,
++    ),
++)
++
++
+ @functools.cache
+ def _topk_long_module():
+-    """The image's top-k v2 (unpatched) plus the long-row collect/select kernels, built once."""
++    """The image's top-k v2 (tie-patched impl inlined) plus the long-row collect/select kernels, built once."""
+     import hashlib
+     import pathlib
+     import tempfile
+@@ -813,8 +930,17 @@ def _topk_long_module():
+     from sglang.kernels.ops.attention.dsv4 import topk as _topk_mod
+     from sglang.kernels.ops.attention.dsv4.utils import make_name
+ 
+-    src_path = pathlib.Path(_topk_mod.__file__).resolve().parents[3] / "jit" / "csrc" / "deepseek_v4" / "topk_v2.cuh"
+-    text = src_path.read_text() + _TOPK_LONG_HOST
++    jit = pathlib.Path(_topk_mod.__file__).resolve().parents[3] / "jit"
++    v2 = (jit / "csrc" / "deepseek_v4" / "topk_v2.cuh").read_text()
++    impl = (jit / "include" / "sgl_kernel" / "deepseek_v4" / "topk_impl.cuh").read_text()
++    for old, new, count in _LONG_IMPL_PATCHES:
++        if impl.count(old) != count:
++            raise RuntimeError(f"topk_impl.cuh patch site changed: {old[:60]!r}")
++        impl = impl.replace(old, new)
++    inc = "#include <sgl_kernel/deepseek_v4/topk_impl.cuh>\n"
++    if v2.count(inc) != 1:
++        raise RuntimeError("topk_v2.cuh include site changed")
++    text = v2.replace(inc, impl + "\n") + _TOPK_LONG_HOST
+     digest = hashlib.sha1(text.encode()).hexdigest()[:16]
+     out_dir = pathlib.Path(tempfile.gettempdir()) / "sglang_topklong"
+     out_dir.mkdir(parents=True, exist_ok=True)
+@@ -839,13 +965,21 @@ _LONG_TILE = 256  # scores per wave tile
+ _LONG_WAVES = 16  # waves per 1024-thread workgroup
+ 
+ 
+-# Measured (warm, real planes): the select's fixed chain (counts -> densify -> register select ->
+-# remap -> page transform) costs ~15 us a row, so the long path pays only where the image streams
+-# whole rows one block each (48..128 rows of ~65K: 0.89-0.94x at 2 workgroups a row); 6-24 rows
+-# keep the image's split path (1.06-1.3x slower here) and 144 rows lose ~2% cold.
+-_LONG_MIN_ROWS = 48
+-_LONG_MAX_ROWS = 128
+-_LONG_SPLIT = 2
++# Measured (graph replay, real planes, tie-patched select, ~1-2k candidates a row): the long path
++# beats the image's split and streaming paths from 6 to 144 rows with the widest split that keeps
++# rows x split within one 256-CU round (16 above 128K scores, else 8).
++_LONG_MIN_ROWS = 6
++_LONG_MAX_ROWS = 144
++_LONG_MAX_SPLIT_WIDE = 16  # rows wider than 131072 scores
++_LONG_MAX_SPLIT = 8
++_LONG_ROUND = 256  # workgroups in one dispatch round
++
++
++def _long_split(rows: int, width: int) -> int:
++    split = _LONG_MAX_SPLIT_WIDE if width > 131072 else _LONG_MAX_SPLIT
++    while split > 1 and rows * split > _LONG_ROUND:
++        split //= 2
++    return split
+ 
+ 
+ def _topk_long_ok(scores, seq_lens, page_table, page_indices, page_size, raw_indices) -> bool:
+@@ -868,7 +1002,7 @@ def _topk_long_ok(scores, seq_lens, page_table, page_indices, page_size, raw_ind
+ 
+ def _topk_long_hip(scores, seq_lens, page_table, page_indices, page_size, raw_indices) -> None:
+     rows, width = scores.shape
+-    split = _LONG_SPLIT
++    split = _long_split(rows, width)
+     waves = split * _LONG_WAVES
+     ntiles = -(-(-(-width // 4)) // (_LONG_TILE // 4))
+     cap = -(-ntiles // waves) * _LONG_TILE
+-- 
+2.43.0
+

@@ -1,0 +1,231 @@
+From 05cd51ae1f3b91afded159016295709b602db084 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 16:33:46 +0000
+Subject: [PATCH 6/8] iter-11: lane 2 of a fan-out round
+
+---
+ .../gfx950/attention/sparse_mla.py            | 135 ++++++++++++++++--
+ 1 file changed, 124 insertions(+), 11 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index 8fbbdeb..850c5b5 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -2287,10 +2287,15 @@ def _fold_merge_share(
+     BLOCK_M: gl.constexpr,
+     FOLD_SPLITS: gl.constexpr,
+     FOLD_NU: gl.constexpr,
++    own_tile,
++    own_s,
++    OWN_REG: gl.constexpr,
+ ):
+     """Merge share j of a (row, head block): the 16-byte output units
+     [j*U/S, (j+1)*U/S) of U = BLOCK_M * HEAD_SIZE / 8, unit u = head h_off + u // (HEAD_SIZE/8),
+-    columns 8 * (u % (HEAD_SIZE/8)) onwards. Every load is issued before the math."""
++    columns 8 * (u % (HEAD_SIZE/8)) onwards. Every load is issued before the math.
++    OWN_REG: split own_s's tile of this share is own_tile (registers, MERGE_L), not
++    re-read from memory (own_s = -1: every split's tile comes from memory)."""
+     NUM_WARPS: gl.constexpr = gl.num_warps()
+     RCP_LN2: gl.constexpr = 1.4426950408889634
+     CPU: gl.constexpr = HEAD_SIZE // 8
+@@ -2323,10 +2328,18 @@ def _fold_merge_share(
+                 ptr=pl_row, offsets=h + s * pm_stride_s, mask=hmask,
+                 other=0.0, cache=".cv",
+             ),)
+-            tiles = tiles + (gl.amd.cdna4.buffer_load(
+-                ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
+-                mask=hmask[:, None], other=0.0, cache=".cv",
+-            ),)
++            if OWN_REG:
++                t_s = gl.amd.cdna4.buffer_load(
++                    ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++                    mask=hmask[:, None] & (s != own_s), other=0.0, cache=".cv",
++                )
++                t_s = gl.where(s == own_s, own_tile, t_s)
++            else:
++                t_s = gl.amd.cdna4.buffer_load(
++                    ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++                    mask=hmask[:, None], other=0.0, cache=".cv",
++                )
++            tiles = tiles + (t_s,)
+         if HAS_SINK:
+             sink = (
+                 gl.amd.cdna4.buffer_load(
+@@ -2376,10 +2389,17 @@ def _fold_merge_share(
+                 ptr=pl_row, offsets=h + s * pm_stride_s, mask=hmask,
+                 other=0.0, cache=".cv",
+             )
+-            tile = gl.amd.cdna4.buffer_load(
+-                ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
+-                mask=hmask[:, None], other=0.0, cache=".cv",
+-            )
++            if OWN_REG:
++                tile = gl.amd.cdna4.buffer_load(
++                    ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++                    mask=hmask[:, None] & (s != own_s), other=0.0, cache=".cv",
++                )
++                tile = gl.where(s == own_s, own_tile, tile)
++            else:
++                tile = gl.amd.cdna4.buffer_load(
++                    ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++                    mask=hmask[:, None], other=0.0, cache=".cv",
++                )
+             # An unused split keeps m = -inf and a zero part_acc (written on its
+             # early return): its weight is 0 and its tile adds 0.
+             used = m_s > float("-inf")
+@@ -2395,6 +2415,46 @@ def _fold_merge_share(
+     )
+ 
+ 
++@gluon.jit
++def _fold_store_own(
++    own_tile,
++    pa_row,
++    h_off,
++    split_id,
++    pa_stride_s: gl.constexpr,
++    pa_stride_h: gl.constexpr,
++    num_heads: gl.constexpr,
++    HEAD_SIZE: gl.constexpr,
++    BLOCK_M: gl.constexpr,
++    FOLD_SPLITS: gl.constexpr,
++    FOLD_NU: gl.constexpr,
++    PART_STORE_CACHE: gl.constexpr,
++):
++    """Store split split_id's own share (MERGE_L units [lo, lo + FOLD_NU)) of its
++    partial, wait for this wave's stores, then the workgroup barrier."""
++    NUM_WARPS: gl.constexpr = gl.num_warps()
++    CPU: gl.constexpr = HEAD_SIZE // 8
++    U: gl.constexpr = BLOCK_M * CPU
++    MERGE_L: gl.constexpr = gl.BlockedLayout([1, 8], [64, 1], [NUM_WARPS, 1], [1, 0])
++    row_l: gl.constexpr = gl.SliceLayout(1, MERGE_L)
++    u = (split_id * U) // FOLD_SPLITS + gl.arange(0, FOLD_NU, layout=row_l)
++    h = h_off + u // CPU
++    col = (u % CPU) * 8
++    offs8 = gl.arange(0, 8, layout=gl.SliceLayout(0, MERGE_L))
++    gl.amd.cdna4.buffer_store(
++        own_tile, ptr=pa_row,
++        offsets=(split_id * pa_stride_s + h[:, None] * pa_stride_h + col[:, None] + offs8[None, :]).to(gl.int32),
++        mask=(h < num_heads)[:, None], cache=PART_STORE_CACHE,
++    )
++    VEC_L: gl.constexpr = gl.BlockedLayout([1], [64], [NUM_WARPS], [0])
++    z = gl.zeros([64 * NUM_WARPS], gl.int32, layout=VEC_L)
++    z = gl.inline_asm_elementwise(
++        "s_waitcnt vmcnt(0)\n v_mov_b32 $0, $1", "=v,v", [z], dtype=gl.int32,
++        is_pure=False, pack=1,
++    )
++    gl.barrier()
++
++
+ @gluon.jit
+ def _fold_merge(
+     cnt_ptr,
+@@ -2422,6 +2482,9 @@ def _fold_merge(
+     split_id,
+     FOLD_NU: gl.constexpr,
+     FOLD_POLL: gl.constexpr,
++    own_tile,
++    OWN_REG: gl.constexpr,
++    PART_STORE_CACHE: gl.constexpr,
+ ):
+     """Split-KV combine folded into the attention launch: every split program of a
+     (row, head block) counts in on its own counter line once its write-through
+@@ -2462,6 +2525,16 @@ def _fold_merge(
+                     state = 1
+                 else:
+                     it += 1
++                    if OWN_REG:
++                        if it == FOLD_POLL:
++                            # OWN_REG: the partial store skipped this split's own share
++                            # (it merges it from registers); before handing the share
++                            # over, publish it, completed by every wave.
++                            _fold_store_own(
++                                own_tile, part_acc_ptr + query_idx.to(gl.int64) * pa_stride0,
++                                h_off, split_id, pa_stride_s, pa_stride_h, num_heads,
++                                HEAD_SIZE, BLOCK_M, FOLD_SPLITS, FOLD_NU, PART_STORE_CACHE,
++                            )
+                     if it >= FOLD_POLL:
+                         prev = gl.atomic_cas(
+                             cnt_ptr + slot, w, w | (own << 8), sem="relaxed", scope="gpu"
+@@ -2478,7 +2551,8 @@ def _fold_merge(
+                     part_acc_ptr + q64 * pa_stride0, attn_sink_ptr,
+                     out_ptr + q64 * out_stride0, h_off, out_stride1, pm_stride_s,
+                     pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE, BLOCK_M,
+-                    FOLD_SPLITS, FOLD_NU,
++                    FOLD_SPLITS, FOLD_NU, own_tile,
++                    gl.where(j == split_id, split_id, -1), OWN_REG,
+                 )
+     elif ticket == FOLD_SPLITS - 1:
+         gl.atomic_xchg(cnt_ptr + slot, 0, sem="relaxed", scope="gpu")
+@@ -3241,6 +3315,7 @@ def _sparse_mla(
+                         query_idx, h_off, out_stride0, out_stride1, pm_stride0, pm_stride_s,
+                         pa_stride0, pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE,
+                         BLOCK_M, FOLD_SPLITS, FOLD_HC, split_id, FOLD_NU, FOLD_POLL,
++                        0, False, PART_STORE_CACHE,
+                     )
+                 return
+         elif SPLIT_K:
+@@ -3551,14 +3626,51 @@ def _sparse_mla(
+                 a_off_st = (
+                     split_id * pa_stride_s + h_st[:, None] * pa_stride_h + offs_d_st[None, :]
+                 ).to(gl.int32)
++                # Distributed fold whose shares are whole heads held by the threads that
++                # merge them (ST_L unit (h, c) and MERGE_L unit h*64 + c/8 share a lane and
++                # warp): the own share stays in registers and is not stored (it is
++                # published only if this split hands its share over, see _fold_merge).
++                OWN_REG: gl.constexpr = (
++                    FOLD and FOLD_NU > 0 and FOLD_NU * FOLD_SPLITS == BLOCK_M * (HEAD_SIZE // 8)
++                    and FOLD_NU % (64 * NUM_WARPS) == 0
++                    and (FOLD_SPLITS == 2 or BLOCK_M == 16)  # raced: slower at 64 heads x 4 splits
++                )
++                if OWN_REG:
++                    SH_L: gl.constexpr = gl.BlockedLayout(
++                        [1, 1, 8], [1, 64, 1], [1, NUM_WARPS, 1], [2, 1, 0]
++                    )
++                    MRG_L: gl.constexpr = gl.BlockedLayout([1, 8], [64, 1], [NUM_WARPS, 1], [1, 0])
++                    sh = gl.convert_layout(
++                        gl.reshape(acc_st, [FOLD_SPLITS, FOLD_NU, 8]), SH_L
++                    )
++                    s_ix = gl.arange(
++                        0, FOLD_SPLITS,
++                        layout=gl.SliceLayout(1, gl.SliceLayout(2, SH_L)),
++                    )
++                    own_tile = gl.convert_layout(
++                        gl.sum(
++                            gl.where(s_ix[:, None, None] == split_id, sh.to(gl.float32), 0.0),
++                            axis=0,
++                        ).to(gl.bfloat16),
++                        MRG_L,
++                    )
++                    u_st = (h_st - h_off)[:, None] * (HEAD_SIZE // 8) + offs_d_st[None, :] // 8
++                    st_mask = (h_st < num_heads)[:, None] & (
++                        (u_st < split_id * FOLD_NU) | (u_st >= (split_id + 1) * FOLD_NU)
++                    )
++                else:
++                    own_tile = 0
++                    st_mask = (h_st < num_heads)[:, None]
+                 gl.amd.cdna4.buffer_store(
+                     acc_st,
+                     ptr=a_row_ptr,
+                     offsets=a_off_st,
+-                    mask=(h_st < num_heads)[:, None],
++                    mask=st_mask,
+                     cache=PART_STORE_CACHE,
+                 )
+             else:
++                OWN_REG: gl.constexpr = False
++                own_tile = 0
+                 gl.amd.cdna4.buffer_store(
+                     acc.to(part_acc_ptr.dtype.element_ty),
+                     ptr=a_row_ptr,
+@@ -3574,6 +3686,7 @@ def _sparse_mla(
+                     query_idx, h_off, out_stride0, out_stride1, pm_stride0, pm_stride_s,
+                     pa_stride0, pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE,
+                     BLOCK_M, FOLD_SPLITS, FOLD_HC, split_id, FOLD_NU, FOLD_POLL,
++                    own_tile, OWN_REG, PART_STORE_CACHE,
+                 )
+ 
+ 
+-- 
+2.43.0
+

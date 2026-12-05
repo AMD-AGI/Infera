@@ -1,0 +1,511 @@
+{
+  "schema_version": 5,
+  "name": "deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24",
+  "contract_id": "deepseek_v4_hc_boundary_norm_mxfp8@1.0",
+  "description": "residual_out[:, k] = post[k] * x + sum_j comb[j, k] * residual[:, j] (fp32, multiplies and adds in that order), rounded to bf16; y = sum_k pre_prev[k] * residual_out[:, k] (fp32, copy order), rounded to bf16; mix = residual_out flattened @ hc_fn^T, sq = sum of residual_out**2 over hc_mult * hidden_size columns, r = 1 / sqrt(sq / (hc_mult * hidden_size) + rms_eps); pre_out = sigmoid(mix[:, :hc] r hc_scale[0] + hc_base[:hc]) + 1e-6; post_out = 2 sigmoid(mix[:, hc:2hc] r hc_scale[1] + hc_base[hc:2hc]); comb_out = the row softmax of (mix[:, 2hc:] r hc_scale[2] + hc_base[2hc:]) as [hc, hc], + 1e-6, over its column sums + 1e-6, then sinkhorn_iters - 1 times its row sums + 1e-6, then its column sums + 1e-6, divide it (fp32; 1e-6 is DeepSeek-V4's hc_eps); norm = y / sqrt(mean(y**2) + norm_eps) * norm_weight, rounded to bf16; each 32 consecutive columns of norm quantized to fp8 e4m3 by the smallest power of two >= their amax / 448 (amax floored at 1e-10, exponent clamped to [1, 254]): x_fp8 holds norm / scale, clamped to +-448, and x_scale the scale's ue8m0 exponent byte.",
+  "op_type": "deepseek_v4_hc_boundary_norm",
+  "axes": {
+    "n_tokens": {
+      "type": "var",
+      "description": "Rows in this call."
+    },
+    "hc_mult": {
+      "type": "const",
+      "value": 4,
+      "description": "Residual copies: 4."
+    },
+    "hidden_size": {
+      "type": "const",
+      "value": 5120,
+      "description": "Hidden size."
+    },
+    "n_mix": {
+      "type": "const",
+      "value": 24,
+      "description": "Mixing coefficients per row: (2 + hc_mult) * hc_mult."
+    },
+    "flat_size": {
+      "type": "const",
+      "value": 20480,
+      "description": "Columns of hc_fn: hc_mult * hidden_size."
+    },
+    "n_scales": {
+      "type": "const",
+      "value": 160,
+      "description": "Scales per norm row: one per 32 columns."
+    }
+  },
+  "attrs": {
+    "sinkhorn_iters": 20
+  },
+  "inputs": {
+    "x": {
+      "shape": [
+        "n_tokens",
+        "hidden_size"
+      ],
+      "dtype": "bfloat16",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The sublayer's output rows, whose post is pending."
+    },
+    "residual": {
+      "shape": [
+        "n_tokens",
+        "hc_mult",
+        "hidden_size"
+      ],
+      "dtype": "bfloat16",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The residual copies before the post."
+    },
+    "post": {
+      "shape": [
+        "n_tokens",
+        "hc_mult"
+      ],
+      "dtype": "float32",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The pending post per copy."
+    },
+    "comb": {
+      "shape": [
+        "n_tokens",
+        "hc_mult",
+        "hc_mult"
+      ],
+      "dtype": "float32",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The pending comb, [j, k] mixes copy j into copy k."
+    },
+    "pre_prev": {
+      "shape": [
+        "n_tokens",
+        "hc_mult"
+      ],
+      "dtype": "float32",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The previous pre: each copy's collapse weight."
+    },
+    "hc_fn": {
+      "shape": [
+        "n_mix",
+        "flat_size"
+      ],
+      "dtype": "float32",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The mixing projection, fp32."
+    },
+    "hc_scale": {
+      "shape": [3],
+      "dtype": "float32",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The scales of pre, post and comb's statistics."
+    },
+    "hc_base": {
+      "shape": [
+        "n_mix"
+      ],
+      "dtype": "float32",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The biases of pre, post and comb."
+    },
+    "norm_weight": {
+      "shape": [
+        "hidden_size"
+      ],
+      "dtype": "bfloat16",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The RMSNorm's weight."
+    },
+    "rms_eps": {
+      "shape": null,
+      "dtype": "float32",
+      "description": "Added to the copies' mean square (the layer's rms_norm_eps)."
+    },
+    "norm_eps": {
+      "shape": null,
+      "dtype": "float32",
+      "description": "Added to the collapse's mean square: the norm's variance_epsilon."
+    }
+  },
+  "outputs": {
+    "residual_out": {
+      "shape": [
+        "n_tokens",
+        "hc_mult",
+        "hidden_size"
+      ],
+      "dtype": "bfloat16",
+      "description": "The residual copies after the post, bf16."
+    },
+    "y": {
+      "shape": [
+        "n_tokens",
+        "hidden_size"
+      ],
+      "dtype": "bfloat16",
+      "description": "The collapse, bf16: the norm's input."
+    },
+    "pre_out": {
+      "shape": [
+        "n_tokens",
+        "hc_mult"
+      ],
+      "dtype": "float32",
+      "description": "Each copy's collapse weight for the next boundary."
+    },
+    "post_out": {
+      "shape": [
+        "n_tokens",
+        "hc_mult"
+      ],
+      "dtype": "float32",
+      "description": "Each copy's post weight for this sublayer's output."
+    },
+    "comb_out": {
+      "shape": [
+        "n_tokens",
+        "hc_mult",
+        "hc_mult"
+      ],
+      "dtype": "float32",
+      "description": "The copies' mix, [j, k] mixing copy j into copy k."
+    },
+    "x_fp8": {
+      "shape": [
+        "n_tokens",
+        "hidden_size"
+      ],
+      "dtype": "float8_e4m3fn",
+      "description": "Each norm element over its group's scale, fp8 e4m3."
+    },
+    "x_scale": {
+      "shape": [
+        "n_tokens",
+        "n_scales"
+      ],
+      "dtype": "uint8",
+      "description": "The ue8m0 exponent byte of each 32 columns' scale: scale = 2**(byte - 127)."
+    },
+    "norm": {
+      "shape": [
+        "n_tokens",
+        "hidden_size"
+      ],
+      "dtype": "bfloat16",
+      "description": "The RMSNorm of y, bf16."
+    }
+  },
+  "workloads": [
+    {
+      "axes": {
+        "n_tokens": 264
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 288
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 312
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 336
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 360
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 384
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 432
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 480
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 528
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 576
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 624
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 672
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 720
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 768
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 816
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 864
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 912
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 960
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1008
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1056
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1104
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1152
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1200
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1248
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1296
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1344
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1392
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1440
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1488
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1536
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      }
+    }
+  ],
+  "layout_variants": {
+    "by_name": {
+      "row_major": {
+        "layouts": {},
+        "detect_facts": []
+      }
+    }
+  },
+  "compare": {
+    "determinism": "bitwise"
+  },
+  "kernel": {
+    "language": "triton",
+    "targets": [
+      {
+        "arch": "gfx950",
+        "hardware": "MI355X"
+      }
+    ],
+    "entry_point": "kernel.py::run",
+    "sources": []
+  }
+}

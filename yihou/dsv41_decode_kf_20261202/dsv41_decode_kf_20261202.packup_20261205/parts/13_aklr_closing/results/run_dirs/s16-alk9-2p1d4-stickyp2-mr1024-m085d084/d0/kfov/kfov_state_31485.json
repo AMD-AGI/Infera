@@ -1,0 +1,37 @@
+{
+"pid": 31485,
+"ppid": 30452,
+"time": 1796456761.6721022,
+"argv": [
+"/opt/venv/bin/rocminfo"
+],
+"flags": {
+"isolated": 0,
+"no_site": 0,
+"ignore_environment": 0,
+"no_user_site": 1,
+"safe_path": false
+},
+"sitecustomize": "/kfov6/sitecustomize.py",
+"ops": [
+"smla",
+"mhc",
+"gemm",
+"topk"
+],
+"done": [],
+"ready": [],
+"patched": [],
+"entries": [],
+"hits": {},
+"site_modules_imported": [],
+"sglang_imported": false,
+"env": {
+"KFOV_DUMP_S": "60",
+"KFOV_TOPK_SO": "/kfov5_topk/module_moe_topk_kfmain.so",
+"KFOV_OPS": "smla,mhc,gemm,topk",
+"KFOV_COMPAT": "0523",
+"KFOV_REPORT": "/yihou/run/kfov",
+"FLYDSL_RUNTIME_CACHE_DIR": "/cache/flydsl_kfov5"
+}
+}

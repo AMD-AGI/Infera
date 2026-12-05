@@ -1,0 +1,2156 @@
+From e6b6156f1b095f0f61d19db16aba8138eb6f4b8d Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 16:06:36 +0000
+Subject: [PATCH 1/2] round-3 start: dsv41_moe_experts_decode round-2 best (9
+ patches from
+ /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/final_r2_20261203)
+
+---
+ aiter/fused_moe.py                            |  471 +++++++-
+ .../flydsl/kernels/mixed_moe_gemm_2stage.py   |   31 +
+ .../kernels/mixed_moe_gemm_2stage_common.py   | 1038 ++++++++++++++++-
+ aiter/ops/flydsl/kernels/mxfp4_gemm2.py       |  161 +++
+ moe_decode.py                                 |    9 +-
+ 5 files changed, 1652 insertions(+), 58 deletions(-)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index d486b33..4429858 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -1743,7 +1743,7 @@ def _fused_moe_impl(
+ 
+     def _resolve_metadata(disable_inline_sort=False, exclude_mxmoe=False):
+         metadata = get_2stage_cfgs(
+-            get_padded_M(M),
++            _dsv41_cfg_bucket(M, model_dim, inter_dim, E, topk),
+             model_dim,
+             inter_dim,
+             E,
+@@ -2144,22 +2144,63 @@ def _fused_moe_impl(
+             # The reducer overwrites the final output, including masked rows.
+             # An empty buffer also suppresses the sort's EP zero-fill.
+             sort_output = torch.empty((0, 0), dtype=dtype, device=topk_ids.device)
+-        sorting_ret = moe_sorting(
+-            topk_ids,
+-            topk_weight,
+-            global_E,
+-            model_dim,
+-            dtype,
+-            block_size_M,
+-            expert_mask,
+-            num_local_tokens,
+-            moe_sorting_dispatch_policy,
+-            return_local_topk_ids=need_local_topk_ids,
+-            accumulate=not runtime_stage2_reduce
+-            and asm_mode is not AsmMoeMode.POST_REDUCE,
+-            flat=asm_mode,
+-            output=sort_output,
+-        )
++        if (
++            asm_mode is AsmMoeMode.SORTED
++            and not need_local_topk_ids
++            and not runtime_stage2_reduce
++            and num_local_tokens is None
++            and block_size_M in (32, 64)
++            and _is_dsv41_ep_a8w4(
++                model_dim, inter_dim, E, topk, q_dtype_a, q_dtype_w, quant_type, expert_mask is not None
++            )
++        ):
++            # One-launch LDS sort (up to 1024 rows): sort + moe_buf zeroing + (below) the MXFP8 activation quant in
++            # one graph node instead of three.
++            _sort = _dsv41_sort_zero if M < _DSV41_FLYDSL_SORT_MIN_ROWS else _dsv41_flydsl_moe_sorting
++            # Fold the MXFP8 activation quant into the same launch exactly where fused_moe_2stages would otherwise
++            # run per_1x32_mx_quant_hip(shuffle=False) (its dsv41 by-token branch): byte-identical a1 / a1_scale.
++            fold_quant = (
++                _sort is _dsv41_sort_zero
++                and gate_mode == GateMode.INTERLEAVE
++                and quant_type == QuantType.per_1x32
++                and q_dtype_a == dtypes.fp8
++                and w1.dtype == dtypes.fp4x2
++                and dtype in (dtypes.bf16, dtypes.fp16)
++                and metadata.prequant
++                and not _MOE_A8W4_BYPASS_QUANT
++                and hidden_states.dtype == dtypes.bf16
++                and hidden_states.dim() == 2
++                and hidden_states.is_contiguous()
++                and hidden_states.shape[1] % 32 == 0
++                and getattr(metadata.stage1, "func", None) is _flydsl_stage1_wrapper
++                and _dsv41_stage1_a_scale_by_token(metadata.stage1.keywords.get("kernelName", ""))
++            )
++            if _sort is _dsv41_sort_zero:
++                sorting_ret = _sort(topk_ids, topk_weight, global_E, E, model_dim, dtype, block_size_M, expert_mask,
++                                    sort_output, hidden=hidden_states if fold_quant else None)
++                if fold_quant:
++                    prequantized_a1, prequantized_a1_scale = sorting_ret[5], sorting_ret[6]
++                    sorting_ret = sorting_ret[:5]
++            else:
++                sorting_ret = _sort(topk_ids, topk_weight, global_E, model_dim, dtype, block_size_M, expert_mask,
++                                    sort_output)
++        else:
++            sorting_ret = moe_sorting(
++                topk_ids,
++                topk_weight,
++                global_E,
++                model_dim,
++                dtype,
++                block_size_M,
++                expert_mask,
++                num_local_tokens,
++                moe_sorting_dispatch_policy,
++                return_local_topk_ids=need_local_topk_ids,
++                accumulate=not runtime_stage2_reduce
++                and asm_mode is not AsmMoeMode.POST_REDUCE,
++                flat=asm_mode,
++                output=sort_output,
++            )
+         if need_local_topk_ids:
+             (
+                 sorted_ids,
+@@ -2630,6 +2671,245 @@ def get_padded_M(M):
+     return _PADDED_M_TIERS[0]
+ 
+ 
++def _is_dsv41_ep_a8w4(model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep):
++    """DSv4.1-Flash routed experts under EP4: 96 local experts, top-6, MXFP8 x MXFP4 per-1x32."""
++    return (
++        is_ep
++        and model_dim == 5120
++        and inter_dim == 2304
++        and expert == 96
++        and topk == 6
++        and q_dtype_a == dtypes.fp8
++        and q_dtype_w == dtypes.fp4x2
++        and q_type == QuantType.per_1x32
++    )
++
++
++# Tuning bucket per DSv4.1 EP4 row. R528 (bucket 1024) takes bucket 512's tile-32 pair (t32x128 stage 1 with by-token
++# A scales, the w1 cache policy and the uniform w1 descriptor; bm32 stage 2): 1.1% faster than t64x128 in 6 of 6
++# interleaved graph-replay pairs. R576-R672 tied, R720/R768/R960 lost 3-9%; the reverse move (R480 onto bucket 1024's
++# t64x128) lost ~1.5% (6 of 8 pairs), so the 64-row workgroup does not pay below R528.
++_DSV41_BUCKET_DOWN_ROWS = frozenset((528,))
++
++
++def _dsv41_cfg_bucket(M, model_dim, inter_dim, expert, topk):
++    """Tuning bucket for runtime M; DSv4.1 EP4 rows listed in _DSV41_BUCKET_DOWN_ROWS take bucket 512."""
++    if M in _DSV41_BUCKET_DOWN_ROWS and (model_dim, inter_dim, expert, topk) == (5120, 2304, 96, 6):
++        return 512
++    return get_padded_M(M)
++
++
++def _dsv41_small_r_row_token(token, model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep):
++    """Bucket 32 (R24) reuses bucket 64's row: fp8 stage-1 output in the v2 sorted layout feeds the port stage 2
++    directly, which drops the inter-stage quant+sort launch and replaces the slower mfma_moe2 stage 2."""
++    if token == 32 and _is_dsv41_ep_a8w4(model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep):
++        return 64
++    return token
++
++
++# Stage-1 kernel override per original bucket (before the remap above) for the DSv4.1 EP4 shape, raced offline:
++# at bucket 32 a 64-wide N tile with a 2-way in-block K split doubles the live stage-1 workgroups over the 5 touched
++# experts; bucket 64 (R48) takes the same tile (~1.1% median over the t32x128 row, 7 of 8 interleaved pairs; the
++# 4-way K split lost ~8% at R24: 8 waves at 146 VGPRs leave one workgroup per CU). At bucket 128 (R72-R120) the tile-32 3-waves/EU variant reads A scales by token (no sorted-scale scatter,
++# plain per-token quant instead of the topk-replicating fused quant-sort): 1.8-3.0 us faster than the tuned w4 row.
++# Bucket 256 (R144-R240) takes it too now that the scales are staged in LDS. Bucket 512 (R288-R480) takes it since the
++# by-token scales are staged in LDS once per workgroup (stage 1 ~7 us cheaper at R480 than the global gather), which
++# also removes mxfp4_moe_sort / the fused quant-sort: 1.4-6.9 us per call faster than the tuned w4 row.
++_DSV41_SMALL_R_STAGE1 = {
++    32: "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8",
++    64: "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8",
++    128: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
++    256: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
++    512: "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
++}
++
++# Sort route for the DSv4.1 EP4 shape: below this many global rows the one-launch LDS sort (_dsv41_sort_zero, which
++# also folds the MXFP8 activation quant) runs; from it up, FlyDSL's two-kernel counting sort (byte-identical sorted
++# ids / weights / expert ids / valid counts and the same moe_buf zeroing at sort block 32 and 64). With the quant
++# folded the one-launch prologue won on every DSv4.1 row (R24-R960) in interleaved graph-replay pairs, so the
++# crossover sits at the LDS sort's capacity (32 bitmask words per expert: 1024 rows).
++_DSV41_FLYDSL_SORT_MIN_ROWS = 1025
++
++
++def _dsv41_stage1_a_scale_by_token(kernel_name1):
++    """DSv4.1 FlyDSL stage-1 variants that read A scales row-major by token id
++    (no sorted-scale scatter): the tile-32, 3-waves-per-EU names, which serve the
++    small rows, and every tile-64 name (the bucket-1024 rows, either width; the
++    host name is checked before the per-row t64 override, so the key must hold
++    for both). Must match compile_mixed_moe_gemm1's a_scale_by_token key
++    (tile_m == 32 and waves_per_eu == 3, or tile_m == 64)."""
++    if "_t64x" in kernel_name1:
++        return True
++    return "_t32x" in kernel_name1 and "_w3_" in kernel_name1
++
++
++# Stage-1 override per actual global row count on the bucket-1024 (t64) rows of the DSv4.1 EP4 shape: a 128-wide
++# N tile doubles the live stage-1 workgroups (36 x M-blocks instead of 18 x M-blocks), which shortens the last
++# dispatch round where it is mostly empty. Raced under graph replay on cold weights, interleaved pairs: R720 2.5-3%,
++# R528 ~1.7%, R624 ~0.6% faster; R576/R768/R960 were noise and R672 lost ~2%, so those keep t64x256.
++# The w4 B-nontemporal policy stays: b_nt=0 (cached w1) lost 2-6% at R720 on either tile width.
++# With the uniform w1 descriptor (_DSV41_S1_T64_PIPE_ROWS) t64x256 gains more than t64x128, so R624 moved back to
++# t64x256 (~1.2% faster, ABBA pairs); R528 was a wash and R720 still favours t64x128 (~1-2%).
++_DSV41_S1_T64_NAME = "flydsl_moe1_afp8_wfp4_bf16_t64x256x256_w4_gui_fp8"
++_DSV41_S1_T64N128_NAME = "flydsl_moe1_afp8_wfp4_bf16_t64x128x256_w3_gui_fp8"
++_DSV41_S1_ROW_NAMES = {720: _DSV41_S1_T64N128_NAME}  # R528 runs bucket 512's t32 pair (_DSV41_BUCKET_DOWN_ROWS)
++
++
++_DSV41_S1_T32N128_NAME = "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8"
++# Per-M-block w1 cache policy (b_nt bits 8-9, see compile_mixed_moe_gemm1_common): on padded
++# (XCD-aligned) stage-1 rows where experts own several M-blocks, a block whose sorted neighbour
++# has the same expert loads w1 cached so the neighbour re-reads it from L2; single blocks stream.
++# Policy 1 (cached when either neighbour block has the row's expert) raced under graph replay against the all-nt
++# incumbent and policy 2 (next-neighbour only): it won on the padded t32x128 rows R168-R480 and on R720; R624 and the
++# unpadded rows (no same-XCD neighbour) keep the single nt binary. Keyed by row, checked against the resolved name.
++_DSV41_S1_BPOL_ROWS = {
++    168: (_DSV41_S1_T32N128_NAME, 1), 192: (_DSV41_S1_T32N128_NAME, 1), 240: (_DSV41_S1_T32N128_NAME, 1), 288: (_DSV41_S1_T32N128_NAME, 1),
++    336: (_DSV41_S1_T32N128_NAME, 1), 384: (_DSV41_S1_T32N128_NAME, 1), 432: (_DSV41_S1_T32N128_NAME, 1),
++    480: (_DSV41_S1_T32N128_NAME, 1), 528: (_DSV41_S1_T32N128_NAME, 1), 720: (_DSV41_S1_T64N128_NAME, 1),
++}
++
++
++def _dsv41_stage1_b_nt(kernel_name1, token_num, b_nt):
++    """Encode the per-M-block w1 cache policy into b_nt bits 8-9 on the rows that race it."""
++    row = _DSV41_S1_BPOL_ROWS.get(token_num)
++    if row is None or row[0] != kernel_name1:
++        return b_nt
++    return b_nt | (row[1] << 8)
++
++
++# b_nt bits 11-12 on the t64 rows (bit 10 is reserved for the t32 pair split): bit 12 pins the M-block expert id to an
++# SGPR so the w1 buffer descriptor is uniform and its loads lose the readfirstlane waterfall (every w1 load sat in
++# its own loop: 160 per body on t64x256, 80 on t64x128). Keyed by row -> (name, B stages, uniform descriptor).
++# ABBA pairs under graph replay: t64x256 rows 1.5-2.0% faster, R528 ~1%, R720 (two-body bpol binary) neutral; with
++# the neighbour ids pinned too (bru2), R720 lost 0.2-1.9% in 4 of 4 interleaved 21-case pairs, so it stays off there.
++# B stages 3 (bit 11, t64x256 only): a three-stage w1 register ring keeps two B tiles in flight per wave (324 VGPRs,
++# still 1 WG/CU, no scratch). Interleaved whole-call pairs: R576 -1..-4 us, R624 ~-1.5, R672 ~-1, R768 ~-1.8,
++# R960 ~-0.5 (2 of 3).
++_DSV41_S1_T64_PIPE_ROWS = {
++    576: (_DSV41_S1_T64_NAME, 3, True),
++    624: (_DSV41_S1_T64_NAME, 3, True), 672: (_DSV41_S1_T64_NAME, 3, True),
++    720: (_DSV41_S1_T64N128_NAME, 2, False), 768: (_DSV41_S1_T64_NAME, 3, True),
++    960: (_DSV41_S1_T64_NAME, 3, True),
++}
++
++
++def _dsv41_stage1_t64_pipe(kernel_name1, token_num, b_nt):
++    """OR the t64 pipeline bits (11: three-stage B, 12: uniform w1 descriptor) into b_nt on the rows listed."""
++    row = _DSV41_S1_T64_PIPE_ROWS.get(token_num)
++    if row is None or "_t64x" not in kernel_name1 or row[0] != kernel_name1:
++        return b_nt
++    assert not (b_nt >> 10) & 1, "t64 rows never carry the t32 pair-split bit"
++    return b_nt | (int(row[1] == 3) << 11) | (int(bool(row[2])) << 12)
++
++
++# Bit 12 on the t32 rows: the same uniform w1 descriptor (plus SGPR-pinned neighbour ids, so the bpol body choice is
++# a scalar branch). Only the unpadded t32x128 binary (R72-R144) carried the waterfall (80 w1-load loops, 158 -> 144
++# VGPRs with the bit), yet removing it did not pay: 6 interleaved 21-case pairs had R144 1-2% slower, R72/R96 ~0.4%
++# slower, R120 flat, and R24 (kw2) ~0.5% slower in 4 of 6, so those rows keep the plain binaries. The bpol and kw2
++# binaries were already loop-free; there the bit only makes the body choice scalar.
++_DSV41_S1_T32_KW2_NAME = "flydsl_moe1_afp8_wfp4_bf16_t32x64x256_w3_gui_kw2_fp8"
++_DSV41_S1_T32_BRU_ROWS = frozenset((48, 168, 192, 240, 288, 336, 384, 432, 480, 528))
++
++
++def _dsv41_stage1_t32_bru(kernel_name1, token_num, b_nt):
++    """OR bit 12 (uniform w1 descriptor) into b_nt on the t32 rows listed, when the resolved name matches."""
++    if token_num not in _DSV41_S1_T32_BRU_ROWS or "_t32x" not in kernel_name1:
++        return b_nt
++    b_nt |= 1 << 12
++    if token_num in _DSV41_S1_PAIR_ROWS and kernel_name1 == _DSV41_S1_T32N128_NAME and (b_nt >> 8) & 0x3:
++        b_nt |= 1 << 10
++    return b_nt
++
++
++# Bit 10 on the bpol+bru2 t32x128 rows: pair mode.  The 32-row sort stays; a 64-row compute tile lets a block with a
++# same-expert successor compute both blocks with one pass over w1 (the successor exits), so the second block no longer
++# re-streams w1 from L2 into its own CU.  Off on every row: the 64-row pair body is 242 VGPRs / 60.7 KB LDS (2 WG/CU,
++# no scratch) and its stage 1 ran 93.2 -> 111.9 us at R480 and 82.3 -> 94.3 us at R336 (whole call +11 us at both,
++# 0 of 4 graph-replay pairs faster), while followers-exit-only bounded the gain at 0.8 / 3.9 us.
++_DSV41_S1_PAIR_ROWS = frozenset()
++
++
++# R120 on the kw2 tile (both with bit 12) raced neutral against t32x128 (median +0.06%, 5 interleaved pairs), so the
++# bucket-128 rows keep t32x128.
++def _dsv41_stage1_row_override(kernel_name1, token_num):
++    if token_num is None or kernel_name1 != _DSV41_S1_T64_NAME:
++        return kernel_name1
++    return _DSV41_S1_ROW_NAMES.get(token_num, kernel_name1)
++
++
++def _dsv41_flydsl_moe_sorting(topk_ids, topk_weights, num_experts, model_dim, moebuf_dtype, block_size, expert_mask,
++                              output):
++    """FlyDSL sort with a per-call workspace (the kernel initializes every workspace word it reads, so torch.empty is
++    enough); the launcher's own workspace cache is bypassed so nothing persists across calls."""
++    from aiter.ops.flydsl.kernels.moe_sorting_kernel import moe_sorting_flydsl, moe_sorting_get_workspace_size
++
++    device = topk_ids.device
++    M, topk = topk_ids.shape
++    max_num_m_blocks = (M * topk + num_experts * block_size - topk + block_size - 1) // block_size
++    max_num_tokens_padded = max_num_m_blocks * block_size
++    sorted_ids = torch.empty(max_num_tokens_padded, dtype=dtypes.i32, device=device)
++    sorted_weights = torch.empty(max_num_tokens_padded, dtype=dtypes.fp32, device=device)
++    sorted_expert_ids = torch.empty(max_num_m_blocks, dtype=dtypes.i32, device=device)
++    num_valid_ids = torch.empty(2, dtype=dtypes.i32, device=device)
++    moe_buf = output if output is not None else torch.empty((M, model_dim), dtype=moebuf_dtype, device=device)
++    ws_size = moe_sorting_get_workspace_size(M, num_experts, topk, block_size)
++    workspace = torch.empty(ws_size, dtype=torch.int32, device=device) if ws_size > 0 else None
++    moe_sorting_flydsl(topk_ids, topk_weights, sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf,
++                       num_experts, int(block_size), expert_mask, None, workspace)
++    return sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf
++
++
++# Rows served by the three-barrier sort head (compile_dsv41_sort_zero fast_head; same bytes out). Chosen per row
++# by whole-call interleaved A/B in two graph-capture orders: R24..R384 read 0.2..0.9 us faster in both; R432 was
++# within 0.1-0.2 us, and R480 / R528..R960 read slower or flipped sign with the capture order: six-barrier head.
++_DSV41_FAST_SORT_ROWS = frozenset((24, 48, 72, 96, 120, 144, 168, 192, 240, 288, 336, 384))
++
++
++def _dsv41_sort_zero(topk_ids, topk_weights, num_experts, n_local, model_dim, moebuf_dtype, block_size, expert_mask,
++                     output, hidden=None):
++    """DSv4.1 EP sort in one launch (workgroup 0 sorts in LDS, the rest zero moe_buf): same buffers, sizes and bytes
++    as _dsv41_flydsl_moe_sorting, one graph node instead of two. With `hidden` (bf16 [M, model_dim], contiguous)
++    workgroups 1..n_quant also write its MXFP8 quant (fp8 [M, model_dim], e8m0 [M, model_dim // 32], the bytes of
++    per_1x32_mx_quant_hip(..., shuffle=False)), returned as two extra outputs: one node instead of three."""
++    from aiter.ops.flydsl.kernels.mixed_moe_gemm_2stage_common import (
++        compile_dsv41_sort_zero, dsv41_sort_zero_quant_groups,
++    )
++    from aiter.ops.flydsl.kernels.tensor_shim import _run_compiled
++    import flydsl.expr as fx
++
++    device = topk_ids.device
++    M, topk = topk_ids.shape
++    max_num_m_blocks = (M * topk + num_experts * block_size - topk + block_size - 1) // block_size
++    max_num_tokens_padded = max_num_m_blocks * block_size
++    sorted_ids = torch.empty(max_num_tokens_padded, dtype=dtypes.i32, device=device)
++    sorted_weights = torch.empty(max_num_tokens_padded, dtype=dtypes.fp32, device=device)
++    sorted_expert_ids = torch.empty(max_num_m_blocks, dtype=dtypes.i32, device=device)
++    num_valid_ids = torch.empty(2, dtype=dtypes.i32, device=device)
++    moe_buf = output if output is not None else torch.empty((M, model_dim), dtype=moebuf_dtype, device=device)
++    elems = moe_buf.numel() * moe_buf.element_size() // 4
++    n_zero = min(max((elems // 4 + 1023) // 1024, 1), 512) if elems else 0
++    fast_head = M in _DSV41_FAST_SORT_ROWS
++    if hidden is not None:
++        n_quant = dsv41_sort_zero_quant_groups(M, hidden.shape[1])
++        a1 = torch.empty(hidden.shape, dtype=dtypes.fp8, device=device)
++        a1_scale = torch.empty((M, hidden.shape[1] // 32), dtype=torch.uint8, device=device)
++        launch = compile_dsv41_sort_zero(n_global_experts=num_experts, n_local_experts=n_local, topk=topk, tokens=M,
++                                         unit=int(block_size), model_dim=int(hidden.shape[1]), n_quant=n_quant,
++                                         fast_head=fast_head)
++        _run_compiled(launch, topk_ids, topk_weights.view(torch.int32), sorted_ids, sorted_weights.view(torch.int32),
++                      sorted_expert_ids, num_valid_ids, moe_buf.view(-1).view(torch.int32) if elems else sorted_ids,
++                      expert_mask, elems, hidden.view(torch.int32), a1.view(torch.int32), a1_scale,
++                      1 + n_quant + n_zero, fx.Stream(torch.cuda.current_stream(device)))
++        return (sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf, a1,
++                a1_scale.view(dtypes.fp8_e8m0))
++    launch = compile_dsv41_sort_zero(n_global_experts=num_experts, n_local_experts=n_local, topk=topk, tokens=M,
++                                     unit=int(block_size), fast_head=fast_head)
++    _run_compiled(launch, topk_ids, topk_weights.view(torch.int32), sorted_ids, sorted_weights.view(torch.int32),
++                  sorted_expert_ids, num_valid_ids, moe_buf.view(-1).view(torch.int32) if elems else sorted_ids,
++                  expert_mask, elems, 1 + n_zero, fx.Stream(torch.cuda.current_stream(device)))
++    return sorted_ids, sorted_weights, sorted_expert_ids, num_valid_ids, moe_buf
++
++
+ @dataclass
+ class MOEMetadata:
+     stage1: Callable | None
+@@ -2729,6 +3009,7 @@ def _flydsl_stage1_wrapper(
+         inter_dim_pad, model_dim_pad, bias1
+     )
+     moe_kernels = _get_flydsl_moe_kernels()
++    kernelName = _dsv41_stage1_row_override(kernelName, _kwargs.get("dsv41_token_num"))
+     parsed = moe_kernels.get_flydsl_kernel_params(kernelName)
+     if parsed is None:
+         raise ValueError(f"Invalid FlyDSL kernel name: {kernelName}")
+@@ -2767,7 +3048,10 @@ def _flydsl_stage1_wrapper(
+         k_batch=parsed.get("k_batch", 1),
+         # None, matching stage 2: the int4 registry emits no waves_per_eu key.
+         waves_per_eu=parsed.get("waves_per_eu", None),
+-        b_nt=parsed.get("b_nt", 2),
++        b_nt=_dsv41_stage1_t32_bru(kernelName, _kwargs.get("dsv41_token_num"),
++                                   _dsv41_stage1_t64_pipe(kernelName, _kwargs.get("dsv41_token_num"),
++                                                          _dsv41_stage1_b_nt(kernelName, _kwargs.get("dsv41_token_num"),
++                                                                             parsed.get("b_nt", 2)))),
+         gate_mode=parsed.get("gate_mode", "separated"),
+         inter_dim_pad=inter_dim_pad,
+         model_dim_pad=model_dim_pad,
+@@ -3434,6 +3718,42 @@ def _stage2_scratch(slot, shape, dtype, device):
+     return buf[:nbytes].view(dtype).view(shape)
+ 
+ 
++# A8W4 stage 2 at model_dim 5120 / inter_dim 2304 (DSv4.1-Flash EP4 decode): tile order
++# GroupNum 8 x M01 8 instead of the default 4 x 2. Eight groups = one contiguous chunk of
++# the live (m, n) tiles per XCD (block id mod 8), and inside it eight M-blocks are walked per
++# N column, so same-expert M-blocks read one w2 panel on one XCD close in time (w2 stays
++# non-temporal; cached w2 lost). Raced under graph replay on cold weights: gains at rows
++# 168-768; at R <= 144, R528 and R960 it ties or loses, so those keep the default order.
++_DSV41_G2_SPART_XCD = 808
++
++
++# Same stage 2, bm64 rows: K tile 256 instead of the tuned 128 (half the serial K steps,
++# twice the w2 bytes per issue). Raced on interleaved pairs under graph replay on cold
++# weights: R672 -3.8/-4.7 us, R720 -2.1/-3.5, R960 -4.0/-1.7; it lost at R528-R624 and R768,
++# and BN 128 lost at R720, so only these rows switch.
++_DSV41_G2_BK256_ROWS = frozenset((672, 720, 960))
++
++# Same stage 2, bm32 rows: N tile 128 instead of the tuned 256 (twice the live workgroups
++# over the touched experts' w2). Raced on interleaved pairs under graph replay on cold
++# weights: R120 -2.1 us, R144 -2.2 us, R240 -1.4 us, every pair the same sign; R288 about
++# -1 us on the median of 8 pairs; it tied at R48-R96 and R168, and lost at R192 and
++# R336-R480, so only these rows switch.
++_DSV41_G2_BN128_ROWS = frozenset((120, 144, 240, 288))
++
++
++# Same stage 2: w2 loaded cached by the M-blocks whose sort-order neighbour has the same expert,
++# non-temporal by the rest (mxfp4_gemm2.mxfp4_moe_gemm2_bpol). Raced on whole-suite interleaved
++# pairs under graph replay on cold weights, every pair the same sign: R336 -0.7..-1.1 us, R384
++# -1.0..-1.5, R432 -2.8..-3.3, R480 -2.4..-3.4, R720 -0.3..-3.3. It tied at R168-R288 and R528
++# and lost 1-3 us at R576, R624, R768 and R960 (bm64), so only these rows switch.
++_DSV41_G2_BPOL_ROWS = frozenset((336, 384, 432, 480, 720))
++
++
++def _dsv41_g2_xcd_chunked(token_num):
++    # R528 joined once it moved to the bm32 stage 2 (_DSV41_BUCKET_DOWN_ROWS): ~0.8% faster, 5 of 5 pairs.
++    return 168 <= token_num <= 768
++
++
+ def _flydsl_v2_stage2_wrapper(
+     inter_states,
+     w1,
+@@ -3482,6 +3802,13 @@ def _flydsl_v2_stage2_wrapper(
+     max_sorted = inter_states.shape[0]
+ 
+     token_num = out.shape[0]
++    if (model_dim, inter_dim) == (5120, 2304) and _dsv41_g2_xcd_chunked(token_num):
++        cfg = dict(cfg)
++        cfg["spart"] = _DSV41_G2_SPART_XCD
++    if (model_dim, inter_dim) == (5120, 2304) and token_num in _DSV41_G2_BK256_ROWS:
++        bk = 256
++    if (model_dim, inter_dim) == (5120, 2304) and token_num in _DSV41_G2_BN128_ROWS:
++        bn = 128
+     model_dim_runtime = out.shape[1]
+     if epilog == "scatter" and not is_mxfp4_moe_scatter_supported(
+         model_dim_runtime, topk
+@@ -3559,6 +3886,45 @@ def _flydsl_v2_stage2_wrapper(
+             # leaves their per-route slots unwritten. Zero them before the
+             # masked reduction to prevent speculative loads of stale NaN data.
+             target.zero_()
++    # The installed launcher reads an unset spart as its default order 402.
++    _g2_spart_eff = 402 if cfg["spart"] is None else int(cfg["spart"])
++    if (
++        (model_dim, inter_dim) == (5120, 2304)
++        and token_num in _DSV41_G2_BPOL_ROWS
++        and epilog == "atomic"
++        and cfg["use_nt"]
++        and not cfg["persist"]
++        and bias2 is None
++        and not use_valid_token_count
++        and _g2_spart_eff > 0
++    ):
++        from aiter.ops.flydsl.kernels.mxfp4_gemm2 import mxfp4_moe_gemm2_bpol
++
++        mxfp4_moe_gemm2_bpol(
++            inter_sorted_quant=_mxfp4_scale_u8(inter_states),
++            inter_sorted_shuffled_scale=_mxfp4_scale_u8(a2_scale),
++            w2_u8=_mxfp4_scale_u8(w2),
++            w2_scale_u8=_mxfp4_scale_u8(w2_scale),
++            sorted_expert_ids=sorted_expert_ids,
++            cumsum_tensor=num_valid_ids,
++            sorted_token_ids=sorted_token_ids,
++            sorted_weights=sorted_weights,
++            out=out,
++            M_logical=token_num,
++            max_sorted=max_sorted,
++            NE=num_experts,
++            D_HIDDEN=model_dim,
++            D_INTER=inter_dim,
++            topk=topk,
++            BM=bm,
++            BN=bn,
++            BK=bk,
++            SBM=sbm,
++            a_dtype=cfg["a_dtype"],
++            b_dtype=cfg["b_dtype"],
++            g2_spart=_g2_spart_eff,
++        )
++        return out
+     mxfp4_moe_gemm2(
+         inter_sorted_quant=_mxfp4_scale_u8(inter_states),
+         inter_sorted_shuffled_scale=_mxfp4_scale_u8(a2_scale),
+@@ -4029,6 +4395,28 @@ def _can_reroute_bf16_to_a16wmix(
+     return _swiglu_limit_is_active(swiglu_limit)
+ 
+ 
++# A8W4 MoE at model_dim 5120 / inter_dim 2304 (DSv4.1-Flash EP4 decode): per padded-M
++# kernel pairs that replace the tuned row, raced under graph replay on cold weights.
++# Padded M 32: the fp8-out stage 1 writes the sorted MXFP8 intermediate itself, so the
++# bf16 intermediate and the separate quant-sort launch go away; stage 2 is the layout
++# gemm2 (BN 128, BK 256, cached w2 loads), the pair padded M 64 runs.
++_DSV41_DECODE_ROUTES = {
++    (32, "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui",
++     "flydsl_moe2_afp8_wfp4_bf16_t32x128x128_atomic_bnt2"): (
++        "flydsl_moe1_afp8_wfp4_bf16_t32x128x256_w3_gui_fp8",
++        "flydsl_moe2_layout_afp8_wfp4_bf16_t32x128x256_atomic_sbm32",
++    ),
++}
++
++
++def _dsv41_decode_route(token, model_dim, inter_dim, kernelName1, kernelName2):
++    if (model_dim, inter_dim) != (5120, 2304):
++        return kernelName1, kernelName2
++    return _DSV41_DECODE_ROUTES.get(
++        (token, kernelName1, kernelName2), (kernelName1, kernelName2)
++    )
++
++
+ @functools.lru_cache(maxsize=2048)
+ def get_2stage_cfgs(
+     token,
+@@ -4066,6 +4454,10 @@ def get_2stage_cfgs(
+     _has_input_activation_scales=False,
+ ):
+     gate_mode = GateMode(gate_mode)
++    _row_token = token
++    token = _dsv41_small_r_row_token(
++        token, model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep
++    )
+     cktile_mxfp4_unsafe = q_dtype_w == dtypes.fp4x2 and inter_dim % 256 != 0
+     flydsl_can_take_over = _can_reroute_mxfp4_to_flydsl(
+         model_dim=model_dim,
+@@ -4295,6 +4687,18 @@ def get_2stage_cfgs(
+         return result
+ 
+     cfg = _lookup_cfg(active_cfg_2stages)
++    if (
++        cfg is not None
++        and config_file is None
++        and (_row_token <= 256 or _row_token == 512)
++        and _is_dsv41_ep_a8w4(
++            model_dim, inter_dim, expert, topk, q_dtype_a, q_dtype_w, q_type, is_ep
++        )
++    ):
++        _kn1 = _DSV41_SMALL_R_STAGE1.get(_row_token)
++        if _kn1 is not None:
++            cfg = dict(cfg)
++            cfg["kernelName1"] = _kn1
+     if (
+         cfg is None
+         and config_file is None
+@@ -4730,6 +5134,10 @@ def get_2stage_cfgs(
+     ):
+         kernelName2 = kernelName2.replace("_afp4_", "_afp8_", 1)
+ 
++    kernelName1, kernelName2 = _dsv41_decode_route(
++        token, model_dim, inter_dim, kernelName1, kernelName2
++    )
++
+     reroute_a16wmix_bf16 = _can_reroute_bf16_to_a16wmix(
+         gfx=gfx,
+         model_dim=model_dim,
+@@ -5479,7 +5887,7 @@ def fused_moe_2stages(
+         _normalize_mxfp4_activation_params(activation, beta, linear_beta, swiglu_limit)
+     )
+     metadata = get_2stage_cfgs(
+-        get_padded_M(token_num),  # consider token_num > 1024 as prefill
++        _dsv41_cfg_bucket(token_num, model_dim, inter_dim, E, topk),  # consider token_num > 1024 as prefill
+         model_dim,
+         inter_dim,
+         E,
+@@ -5583,6 +5991,29 @@ def fused_moe_2stages(
+                 token_num=token_num,
+                 cols=model_dim,
+             )
++        elif (
++            _is_dsv41_ep_a8w4(
++                model_dim, inter_dim, E, topk, q_dtype_a, q_dtype_w, quant_type,
++                expert_mask is not None,
++            )
++            and gate_mode == GateMode.INTERLEAVE
++            and getattr(metadata.stage1, "func", None) is _flydsl_stage1_wrapper
++            and _dsv41_stage1_a_scale_by_token(
++                metadata.stage1.keywords.get("kernelName", "")
++            )
++        ):
++            # DSv4.1: the FlyDSL stage 1 reads A scales by token id from the
++            # row-major [token_num, model_dim // 32] e8m0 buffer
++            # (a_scale_by_token), so no sorted-scale scatter is needed.
++            a1, a1_scale = aiter.ops.quant.per_1x32_mx_quant_hip(
++                hidden_states,
++                scale=None,
++                quant_dtype=dtypes.fp8,
++                scale_type=dtypes.fp8_e8m0,
++                shuffle=False,
++                num_rows=num_local_tokens,
++                num_rows_factor=1,
++            )
+         else:
+             # stage1 input is not topk-replicated, so M==token_num and the HIP
+             # launcher infers TOPK=1 from input.numel() / (cols * token_num).
+@@ -5737,6 +6168,8 @@ def fused_moe_2stages(
+         extra_stage1_args["m_indices"] = m_indices
+         extra_stage1_args["moe_buf"] = _sort_moe_buf
+         extra_stage2_args["reverse_sorted"] = reverse_sorted
++    if stage1_func is _flydsl_stage1_wrapper and (model_dim, inter_dim) == (5120, 2304):
++        extra_stage1_args["dsv41_token_num"] = token_num
+     _stage1_call = functools.partial(
+         metadata.stage1,
+         a1,
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
+index 9756767..51a239a 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
+@@ -18,6 +18,14 @@ from .mixed_moe_gemm_2stage_common import (
+     validate_moe_dtypes,
+ )
+ 
++# Stage-1 grid.x is padded to a multiple of the 8 XCDs (same-expert M-blocks of one
++# N-column share an XCD) only from this many tokens on, per tile_m: below it most
++# experts own one M-block, so there is no reuse to gain and the padding columns are
++# dead slots. Raced under graph replay on the DSv4.1 EP4 decode buckets.
++# t32 threshold: R168 pads (with the per-block w1 policy, -2.2 us); R144/R120 lost ~4-5 us padded.
++_STAGE1_PAD_MIN_TOKENS = {32: 168, 64: 576}
++
++
+ __all__ = [
+     "GateMode",
+     "compile_mixed_moe_gemm1",
+@@ -57,7 +65,27 @@ def compile_mixed_moe_gemm1(
+     v2_output_layout: bool = False,
+ ):
+     """Compile an ordinary stage1 MoE kernel."""
++    # DSv4.1-Flash EP4 routed experts, small-row variants (t32, 3 waves/EU): the
++    # host passes A scales row-major by token (per_1x32 quant, no sorted-scale
++    # scatter); fused_moe.py's _dsv41_stage1_a_scale_by_token keys the same
++    # variants.  Keyed on w3 so the tile-32 w4 rows keep sorted scales; the
++    # host routes buckets 32/128/256/512 to w3 rows.  The tile-64 rows (both
++    # widths) read by-token scales too.  The common builder stages the
++    # by-token scales in LDS once per workgroup.
++    a_scale_by_token = (
++        model_dim == 5120
++        and inter_dim == 2304
++        and experts == 96
++        and topk == 6
++        and a_dtype == "fp8"
++        and b_dtype == "fp4"
++        and GateMode(gate_mode) == GateMode.INTERLEAVE
++        and not a_scale_one
++        and ((tile_m == 32 and waves_per_eu == 3) or tile_m == 64)
++        and k_batch == 1
++    )
+     return compile_mixed_moe_gemm1_common(
++        a_scale_by_token=a_scale_by_token,
+         model_dim=model_dim,
+         inter_dim=inter_dim,
+         experts=experts,
+@@ -84,6 +112,9 @@ def compile_mixed_moe_gemm1(
+         xcd_swizzle=xcd_swizzle,
+         k_wave=k_wave,
+         v2_output_layout=v2_output_layout,
++        pad_gx_xcd=True,
++        pad_min_tokens=_STAGE1_PAD_MIN_TOKENS.get(tile_m, 0),
++        clamp_gy_local=True,
+     )
+ 
+ 
+diff --git a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+index 7fb340c..9e96e57 100644
+--- a/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
++++ b/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+@@ -139,9 +139,59 @@ def compile_mixed_moe_gemm1_common(
+     shared_expert_id: int | None = None,
+     clamp_shared: bool = True,
+     v2_output_layout: bool = False,
++    pad_gx_xcd: bool = True,
++    clamp_gy_local: bool = True,
++    pad_min_tokens: int = 0,
++    a_scale_by_token: bool = False,
+ ):
+-    """Compile stage1 kernel: act(X @ W_gate.T, X @ W_up.T) -> [tokens*topk, inter_dim]."""
++    """Compile stage1 kernel: act(X @ W_gate.T, X @ W_up.T) -> [tokens*topk, inter_dim].
++
++    pad_gx_xcd pads grid.x to a multiple of 8 (XCDs) from pad_min_tokens tokens on
++    (0: always); below it the launch and the tile mapping are the unpadded ones.
++
++    b_nt: bits 0-7 are the w1 cache modifier; bits 8-9 pick a per-M-block policy
++    (0 off; 1 cached when either sorted neighbour block has the same expert;
++    2 cached when the next block has the same expert), non-temporal (bits 0-7)
++    otherwise. The policy only runs on the padded (XCD-aligned) grid.
++    Bit 12 pins the M-block's expert id, its sorted neighbours' ids (b_pol), the
++    XCD-rotation expert id and the valid-row count to SGPRs (readfirstlane) so
++    the w1 descriptor and the body branches are wave-uniform: no readfirstlane
++    waterfall around the w1 loads, scalar body choice (tile_m 32 and 64).
++    Bit 11 (t64x256 interleaved only) runs w1 as a three-stage register ring: the
++    half computing K-tile j issues B(j + 2), so B(j + 1) stays in flight across
++    the barrier; A and the scales keep their two-stage schedule."""
++    b_rsrc_uniform = bool((int(b_nt) >> 12) & 1)
++    b_ring3 = bool((int(b_nt) >> 11) & 1)
++    if b_ring3 and not (
++        tile_m == 64 and tile_n == 256 and k_wave == 1 and persist_m == 1
++        and shared_expert_id is None and gate_mode is GateMode.INTERLEAVE
++        and (model_dim // tile_k) % 2 == 0 and model_dim // tile_k >= 4
++        and k_batch == 1 and model_dim_pad == 0
++    ):
++        raise ValueError("b_nt bit 11 (three-stage B ring) is for the t64x256 interleaved kw1 tile only")
++    # Bit 10 (t32x128 interleaved kw1, bpol + bru2): pair mode.  The sort unit stays 32 rows,
++    # the compute tile becomes 64: a leader block computes its own rows and the next block's
++    # (same expert) with one pass over w1; that follower block exits.  A leader without a
++    # same-expert successor masks rows 32-63 at the store.
++    b_pair = bool((int(b_nt) >> 10) & 1)
++    if b_pair:
++        if b_ring3:
++            raise ValueError("b_nt bit 10 (pair mode) and bit 11 (B ring) are exclusive")
++        if not (
++            tile_m == 32 and tile_n == 128 and k_wave == 1 and persist_m == 1
++            and shared_expert_id is None and gate_mode is GateMode.INTERLEAVE
++            and b_rsrc_uniform and ((int(b_nt) >> 8) & 0x3) != 0
++        ):
++            raise ValueError("b_nt bit 10 (pair mode) is for the t32x128 interleaved kw1 bpol+bru2 tile only")
++        tile_m = 64
++    b_pol = (int(b_nt) >> 8) & 0x3
++    b_nt = int(b_nt) & 0xFF
+     heterogeneous_b = shared_expert_id is not None
++    if persist_m != 1 or xcd_swizzle > 0:
++        pad_gx_xcd = False
++    if xcd_swizzle > 0:
++        # The swizzle remaps over the full padded grid_y; a clamped grid would drop tiles.
++        clamp_gy_local = False
+     if heterogeneous_b and shared_expert_id != experts - 1:
+         raise ValueError(
+             "FHMoE stage1 requires shared_expert_id == experts - 1; "
+@@ -162,7 +212,7 @@ def compile_mixed_moe_gemm1_common(
+     is_f4_a = a_dtype == "fp4"
+     is_f4_b = b_dtype == "fp4"
+     is_f8_b = b_dtype == "fp8"
+-    sort_block_m = tile_m
++    sort_block_m = 32 if b_pair else tile_m
+     num_waves = min(4, tile_n // 32)
+     # K-wave groups reduce accumulators in LDS before the epilogue.
+     num_n_waves = num_waves
+@@ -212,6 +262,18 @@ def compile_mixed_moe_gemm1_common(
+     gate_up_interleave = gate_mode is GateMode.INTERLEAVE
+     gate_only = gate_mode is GateMode.GATE_ONLY
+ 
++    if pad_gx_xcd:
++        if mock_gate_only or gate_up_interleave:
++            _gx_static = (2 * inter_dim - 2 * inter_dim_pad + tile_n - 1) // tile_n
++        else:
++            _gx_static = (2 * inter_dim - 2 * inter_dim_pad + 2 * tile_n - 1) // tile_n // 2
++        if _gx_static % 8 == 0:
++            # Already XCD-aligned: the rotation is 0 and no column is padding.
++            pad_gx_xcd = False
++    if not pad_gx_xcd:
++        pad_min_tokens = 0
++        b_pol = 0
++
+     is_splitk = k_batch > 1
+     if mock_gate_only and not is_splitk:
+         raise ValueError("mock_gate_only requires k_batch > 1 (split-K)")
+@@ -255,6 +317,19 @@ def compile_mixed_moe_gemm1_common(
+     need_quant = need_fp4 or need_fp8
+     need_sort = need_quant
+ 
++    # By-token A scales staged in LDS: each workgroup copies its tile_m rows of
++    # e8m0 scales (k_in // 32 bytes per token) once, row-contiguous, into a
++    # table carved from the ping arena's occupancy padding; the K loop reads it
++    # with ds_read_b64 instead of a 16-row global gather per K step.
++    a_scale_by_token_lds = bool(
++        a_scale_by_token and use_async_copy and persist_m == 1
++        and (model_dim // 32) % 16 == 0 and model_dim_pad == 0
++    )
++    as_lds_chunks = (model_dim // 32) // 16
++    # 176 B rows (44 dwords): the 16 rows one ds_read_b64 touches fall on
++    # distinct bank pairs; 16 B aligned for the dwordx4 fill.
++    as_lds_stride_dw = (as_lds_chunks * 4) + 4
++    as_lds_bytes = int(tile_m) * as_lds_stride_dw * 4
+     fp4q_tag = "_fp4q" if need_fp4 else ""
+     fp8q_tag = "_fp8q" if need_fp8 else ""
+     sort_tag = "_sort" if need_sort else ""
+@@ -264,6 +339,10 @@ def compile_mixed_moe_gemm1_common(
+     go_tag = "_go" if mock_gate_only else ""
+     gui_tag = "_gui" if gate_up_interleave else ""
+     as1_tag = "_as1" if a_scale_one else ""
++    if a_scale_by_token:
++        as1_tag += "_atok"
++        if a_scale_by_token_lds:
++            as1_tag += "_lds"
+     xcd_tag = f"_xcd{xcd_swizzle}" if xcd_swizzle > 0 else ""
+     v2out_tag = "_v2out" if v2_output_layout else ""
+     # Keep the historical name for silu; swiglu/situv2 get distinct symbols so
+@@ -279,9 +358,20 @@ def compile_mixed_moe_gemm1_common(
+     kernel_version = (
+         35 if heterogeneous_b and is_f8_b else (34 if heterogeneous_b else 33)
+     )
++    # The w1 cache policy changes the binary: name it (default b_nt=2, no policy
++    # keeps the historical symbol) so a disk-cached kernel cannot alias another.
++    bnt_tag = (f"_bnt{b_nt}" if b_nt != 2 else "") + (f"_bpol{b_pol}" if b_pol else "")
++    if b_rsrc_uniform:
++        if tile_m not in (32, 64):
++            raise ValueError(f"b_nt bit 12 (uniform w1 descriptor) is for tile_m 32/64, got {tile_m}")
++        bnt_tag += "_bru2"
++    if b_pair:
++        bnt_tag += "_pair"
++    if b_ring3:
++        bnt_tag += "_b3"
+     module_name = (
+         f"mfma_moe1_silu_mul_a{a_dtype}_w{b_dtype}_{out_s}"
+-        f"_t{tile_m}x{tile_n}x{tile_k}_pm{persist_m}{fp4q_tag}{fp8q_tag}{sort_tag}{async_tag}{sk_tag}{kw_tag}{go_tag}{gui_tag}{as1_tag}{xcd_tag}{act_tag}{v2out_tag}{heterogeneous_tag}{shared_clamp_tag}_v{kernel_version}"
++        f"_t{tile_m}x{tile_n}x{tile_k}_pm{persist_m}{fp4q_tag}{fp8q_tag}{sort_tag}{async_tag}{sk_tag}{kw_tag}{go_tag}{gui_tag}{as1_tag}{xcd_tag}{act_tag}{v2out_tag}{heterogeneous_tag}{shared_clamp_tag}{bnt_tag}_v{kernel_version}"
+     ).replace("-", "_")
+ 
+     cshuffle_elem_bytes = 4 if need_quant else (4 if out_is_f32 else 2)
+@@ -325,6 +415,9 @@ def compile_mixed_moe_gemm1_common(
+ 
+     lds_ping_offset = 0
+     ping_arena_bytes = lds_ping_offset + ping_buffer_bytes
++    lds_as_offset_ping = _al(ping_arena_bytes, 16)
++    if a_scale_by_token_lds:
++        ping_arena_bytes = lds_as_offset_ping + as_lds_bytes
+ 
+     # Reproduce the legacy two-arena occupancy padding exactly so total LDS
+     # bytes (and thus waves/EU) are unchanged after the fly-smem migration.
+@@ -548,6 +641,21 @@ def compile_mixed_moe_gemm1_common(
+                 bx_persist = first_m + (workgroup_in_group % group_size_m)
+                 by = workgroup_in_group // group_size_m
+ 
++            # The launcher pads grid.x to a multiple of 8 (XCD count) so that the
++            # same-expert M-blocks at one N-tile land on one XCD under the
++            # hardware round-robin order; the padding columns exit below.
++            if const_expr(pad_gx_xcd):
++                if const_expr(mock_gate_only or gate_up_interleave):
++                    gx_real = (
++                        n_in - 2 * inter_dim_pad + tile_n - 1
++                    ) // tile_n
++                else:
++                    gx_real = (
++                        (n_in - 2 * inter_dim_pad + 2 * tile_n - 1)
++                        // tile_n
++                        // 2
++                    )
++
+             by_n = by * tile_n
+ 
+             k_base_idx = 0
+@@ -591,6 +699,11 @@ def compile_mixed_moe_gemm1_common(
+             lds_tid = fx.recast_iter(fx.Int32, lds_x_pong) + fx.Int64(
+                 lds_tid_offset_pong // 4
+             )
++            lds_as = None
++            if const_expr(a_scale_by_token_lds):
++                lds_as = fx.recast_iter(fx.Int32, lds_x_ping) + fx.Int64(
++                    lds_as_offset_ping // 4
++                )
+ 
+             c_a_pack = int(a_elem_vec_pack)
+             c_elem_bytes = int(a_elem_bytes)
+@@ -605,6 +718,10 @@ def compile_mixed_moe_gemm1_common(
+             num_valid_i32 = buffer_ops.buffer_load(
+                 numids_rsrc, fx.Int32(0), vec_width=1, dtype=T.i32
+             )
++            if const_expr(b_rsrc_uniform):
++                num_valid_i32 = fx.Int32(
++                    rocdl.readfirstlane(T.i32, fx.Int32(num_valid_i32))
++                )
+ 
+             sx_rsrc = 1
+             sw_rsrc = 1
+@@ -612,6 +729,10 @@ def compile_mixed_moe_gemm1_common(
+                 c32 = 32
+                 kblk = k_in // c32
+                 scale_rows = (sorted_m + 31) // 32 * 32
++                if const_expr(a_scale_by_token):
++                    # Row-major [tokens_in, kblk] e8m0 by token id: padding ids
++                    # (token == tokens_in) fall past the bound and read 0.
++                    scale_rows = tokens_in
+                 sx_nbytes_idx = scale_rows * kblk
+                 sx_nbytes_i32 = fx.Int32(sx_nbytes_idx)
+                 sx_rsrc = ptr_rsrc(arg_scale_x, sx_nbytes_i32)
+@@ -637,6 +758,28 @@ def compile_mixed_moe_gemm1_common(
+             expert_rsrc = ptr_rsrc(arg_expert_ids, eid_nbytes_i32)
+             bias_rsrc = ptr_rsrc(arg_bias, bias_nbytes) if enable_bias else None
+ 
++            if const_expr(pad_gx_xcd):
++                # Rotate the row's N-columns by (expert * gx_real) mod 8 so the
++                # real columns of a row cover the XCDs as if experts were laid
++                # out back to back (balanced across experts), while every
++                # M-block of one expert keeps column n on the same XCD.
++                # Below pad_min_tokens the launcher keeps grid.x = gx_real and
++                # this mapping reduces to the identity (rot 0, modulus gx_real).
++                gx_launch = (gx_real + 7) // 8 * 8
++                e_row = buffer_ops.buffer_load(
++                    expert_rsrc, bx_persist, vec_width=1, dtype=T.i32
++                )
++                if const_expr(b_rsrc_uniform):
++                    e_row = fx.Int32(rocdl.readfirstlane(T.i32, fx.Int32(e_row)))
++                rot = (fx.Index(e_row) * gx_real) % 8
++                if const_expr(pad_min_tokens > 0):
++                    pad_on = fx.Index(tokens_in) >= pad_min_tokens
++                    rot = pad_on.select(rot, 0)
++                    gx_launch = pad_on.select(gx_launch, gx_real)
++                by = (by + gx_launch - rot) % gx_launch
++                by_valid = fx.Int32(by) < fx.Int32(gx_real)
++                by_n = by * tile_n
++
+             # #3476: pad group-N (= inter_dim/32) up to a multiple of 8 so it
+             sorted_scale_cols = ((inter_dim // 32) + 7) // 8 * 8
+             sorted_scale_cols_i32 = fx.Int32(sorted_scale_cols)
+@@ -654,8 +797,10 @@ def compile_mixed_moe_gemm1_common(
+             # closures below see the current iteration's values.
+             bx = bx_m = bx_m_i32 = blk_valid = None
+             expert_i32 = expert_idx = exp_valid = is_shared_expert = None
++            reuse_b = None
++            row_lim_i32 = None
+ 
+-            def moe_gemm1_body(shared_b: bool = False):
++            def moe_gemm1_body(shared_b: bool = False, b_cm: int = b_nt):
+                 body_k_base_idx = k_base_idx
+                 body_lds_x_pong = lds_x_pong
+                 body_lds_x_ping = lds_x_ping
+@@ -883,7 +1028,7 @@ def compile_mixed_moe_gemm1_common(
+                             vec_elems=vec_elems,
+                             elem_bytes=b_elem_bytes,
+                             offset_in_bytes=(b_elem_bytes == 1),
+-                            cache_modifier=b_nt,
++                            cache_modifier=b_cm,
+                         )
+                         b_i64x2 = fx.Vector(b16).bitcast(i64_t)
+                         return (
+@@ -978,13 +1123,141 @@ def compile_mixed_moe_gemm1_common(
+                             up_mni * layout_b_scale.stride_n0 + scale_lane_elem
+                         )
+ 
+-                if const_expr(not a_scale_one):
++                if const_expr(not a_scale_one and not a_scale_by_token):
+                     a_scale_bases = []
+                     for mi in range_constexpr(m_repeat_packed):
+                         a_mni = mi + bx_m // scale_mn_pack // 16
+                         a_scale_bases.append(
+                             a_mni * layout_a_scale.stride_n0 + scale_lane_elem
+                         )
++                if const_expr(a_scale_by_token):
++                    # By-token A scales: lane (klane, r16) of packed row group mi
++                    # needs e8m0 bytes of rows m0 = 32*mi + r16 and m1 = m0 + 16
++                    # at scale columns 8*k1 + klane (kpack 0) and 8*k1 + 4 + klane
++                    # (kpack 1), packed as [m0k0, m1k0, m0k1, m1k1] -- the
++                    # preshuffled dword the sorted layout holds.  One 8-byte load
++                    # per row covers both kpacks.
++                    kblk_dw = (k_in // 32) // 4
++                    a_tok_bases = []
++                    for mi in range_constexpr(m_repeat_packed):
++                        for mh in range_constexpr(scale_mn_pack):
++                            srow = bx_m + mi * 32 + mh * 16 + lane_mod_16
++                            fused_s = buffer_ops.buffer_load(
++                                sorted_rsrc, srow, vec_width=1, dtype=T.i32
++                            )
++                            tok_s = fx.Uint32(fused_s) & fx.Uint32(mask24)
++                            tok_ok = tok_s < fx.Uint32(tokens_i32)
++                            tok_s = tok_ok.select(tok_s, fx.Uint32(tokens_i32))
++                            a_tok_bases.append(fx.Index(tok_s) * kblk_dw)
++                    a_tok_shift = fx.Uint32(fx.Int32(lane_div_16) * 8)
++                    if const_expr(a_scale_by_token_lds):
++                        a_tok_lds = []
++                        for mi in range_constexpr(m_repeat_packed):
++                            for mh in range_constexpr(scale_mn_pack):
++                                lrow = fx.Int32(mi * 32 + mh * 16) + fx.Int32(
++                                    lane_mod_16
++                                )
++                                a_tok_lds.append(lrow * as_lds_stride_dw)
++
++                def fill_a_scale_lds_issue():
++                    """Issue the row-contiguous dwordx4 loads of this tile's scales."""
++                    n_items = int(tile_m) * as_lds_chunks
++                    fills = []
++                    for it in range_constexpr((n_items + total_threads - 1) // total_threads):
++                        base = it * total_threads
++                        rem = n_items - base
++                        if const_expr(rem >= total_threads):
++                            item = fx.Int32(tx) + fx.Int32(base)
++                        else:
++                            # Surplus lanes repeat an item: same data, same slot.
++                            item = (fx.Int32(tx) % fx.Int32(rem)) + fx.Int32(base)
++                        row = item // fx.Int32(as_lds_chunks)
++                        ch = item % fx.Int32(as_lds_chunks)
++                        fused_f = buffer_ops.buffer_load(
++                            sorted_rsrc, fx.Index(bx_m) + fx.Index(row),
++                            vec_width=1, dtype=T.i32
++                        )
++                        tok_f = fx.Uint32(fused_f) & fx.Uint32(mask24)
++                        tok_okf = tok_f < fx.Uint32(tokens_i32)
++                        tok_f = tok_okf.select(tok_f, fx.Uint32(tokens_i32))
++                        v = buffer_ops.buffer_load(
++                            sx_rsrc,
++                            fx.Index(tok_f) * kblk_dw + fx.Index(ch) * 4,
++                            vec_width=4,
++                            dtype=T.i32,
++                            cache_modifier=0,
++                        )
++                        fills.append((row * as_lds_stride_dw + ch * 4, v))
++                    return fills
++
++                def fill_a_scale_lds_store(fills):
++                    for off, v in fills:
++                        fx.ptr_store(fx.Vector(v), lds_as + off)
++
++                def load_a_scale_dword(mi, k_off_dw, from_lds=True):
++                    """A-scale dword (pre-rearrange) for packed row group mi at the
++                    preshuffled K offset k_off_dw (dwords, a multiple of stride_k0)."""
++                    if const_expr(not a_scale_by_token):
++                        return buffer_ops.buffer_load(
++                            sx_rsrc,
++                            a_scale_bases[mi] + k_off_dw,
++                            vec_width=1,
++                            dtype=T.i32,
++                            cache_modifier=0,
++                        )
++                    # k1 = k_off_dw // 64; dword offset of byte 8*k1 = 2*k1.
++                    # Returned raw (one 8-byte load per row); the byte combine
++                    # waits until the MFMA consumes it (a_scale_value), so the
++                    # vmcnt wait it needs does not drain the B loads issued
++                    # after it.
++                    k_dw = k_off_dw // 32
++                    raw = []
++                    if const_expr(a_scale_by_token_lds and from_lds):
++                        for mh in range_constexpr(scale_mn_pack):
++                            raw.append(
++                                fx.ptr_load(
++                                    lds_as
++                                    + (a_tok_lds[mi * scale_mn_pack + mh] + fx.Int32(k_dw)),
++                                    result_type=fx.Vector.make_type(2, fx.Int32),
++                                )
++                            )
++                        return tuple(raw)
++                    for mh in range_constexpr(scale_mn_pack):
++                        raw.append(
++                            buffer_ops.buffer_load(
++                                sx_rsrc,
++                                a_tok_bases[mi * scale_mn_pack + mh] + k_dw,
++                                vec_width=2,
++                                dtype=T.i32,
++                                cache_modifier=0,
++                            )
++                        )
++                    return tuple(raw)
++
++                def a_scale_pack(s):
++                    """Tile entry for an A-scale dword (by-token: the raw loads)."""
++                    if const_expr(a_scale_by_token):
++                        return s
++                    return fx.Vector.from_elements([s], i32_t)
++
++                def a_scale_value(entry):
++                    """The i32 scale operand the MFMA takes, from a tile entry."""
++                    if const_expr(not a_scale_by_token):
++                        return fx.Vector(entry)[0]
++                    parts = []
++                    for mh in range_constexpr(scale_mn_pack):
++                        vv = fx.Vector(entry[mh])
++                        lo = (fx.Uint32(vv[0]) >> a_tok_shift) & fx.Uint32(0xFF)
++                        hi = (fx.Uint32(vv[1]) >> a_tok_shift) & fx.Uint32(0xFF)
++                        parts.append((lo, hi))
++                    (l0, h0), (l1, h1) = parts[0], parts[1]
++                    r = (
++                        l0
++                        | (l1 << fx.Uint32(8))
++                        | (h0 << fx.Uint32(16))
++                        | (h1 << fx.Uint32(24))
++                    )
++                    return fx.Int32(r).ir_value()
+ 
+                 c16_idx = 16
+                 c2_idx = 2
+@@ -1032,7 +1305,9 @@ def compile_mixed_moe_gemm1_common(
+                     as1_const = fx.Int32(0x7F7F7F7F)
+                     as1_vec = fx.Vector.from_elements([as1_const], i32_t)
+ 
+-                def prefetch_ab_scale_tile(base_k, ku_packed_limit=k_unroll_packed):
++                def prefetch_ab_scale_tile(
++                    base_k, ku_packed_limit=k_unroll_packed, a_from_lds=True
++                ):
+                     a_scale_tile = []
+                     gate_b_scale = []
+                     up_b_scale = (
+@@ -1044,15 +1319,9 @@ def compile_mixed_moe_gemm1_common(
+                             if const_expr(a_scale_one):
+                                 a_scale_tile.append(as1_vec)
+                             else:
+-                                s = buffer_ops.buffer_load(
+-                                    sx_rsrc,
+-                                    a_scale_bases[mi] + k_off,
+-                                    vec_width=1,
+-                                    dtype=T.i32,
+-                                    cache_modifier=0,
+-                                )
++                                s = load_a_scale_dword(mi, k_off, a_from_lds)
+                                 s = rearrange_a_scale(s)
+-                                a_scale_tile.append(fx.Vector.from_elements([s], i32_t))
++                                a_scale_tile.append(a_scale_pack(s))
+                         for ni in range_constexpr(num_acc_n_packed):
+                             gs = buffer_ops.buffer_load(
+                                 weight_scale_rsrc,
+@@ -1325,7 +1594,7 @@ def compile_mixed_moe_gemm1_common(
+                                             a_scale_i32 = a_scale[
+                                                 ku128 * m_repeat_packed + mi
+                                             ]
+-                                            a_scale_val = fx.Vector(a_scale_i32)[0]
++                                            a_scale_val = a_scale_value(a_scale_i32)
+                                             for imxdl in range_constexpr(pack_M):
+                                                 mi_idx = mi * pack_M + imxdl
+                                                 a_reg_idx = k_idx * m_repeat + mi_idx
+@@ -1463,6 +1732,7 @@ def compile_mixed_moe_gemm1_common(
+                     prev_up_bs,
+                     acc_gate,
+                     acc_up,
++                    b_ahead=0,
+                 ):
+                     """One flatmm-style interleaved half-iteration (deep pipeline).
+ 
+@@ -1476,7 +1746,8 @@ def compile_mixed_moe_gemm1_common(
+                       Phase N+1..: remaining B VMEM -> 4 MFMA(prev)
+                     """
+                     abs_k = body_k_base_idx + next_k_load
+-                    bk = abs_k // b_byte_div
++                    # b_ahead > 0 (three-stage ring): B runs one tile further ahead than A and the scales.
++                    bk = ((abs_k + b_ahead) if b_ahead else abs_k) // b_byte_div
+                     sk = abs_k // (pack_K * 128)
+                     k_off = sk * layout_b_scale.stride_k0
+ 
+@@ -1496,7 +1767,7 @@ def compile_mixed_moe_gemm1_common(
+ 
+                     prev_asvs = []
+                     for i_as in range_constexpr(len(prev_a_scale)):
+-                        prev_asvs.append(fx.Vector(prev_a_scale[i_as])[0])
++                        prev_asvs.append(a_scale_value(prev_a_scale[i_as]))
+                     prev_gsv_list = []
+                     for i_gs in range_constexpr(len(prev_gate_bs)):
+                         prev_gsv_list.append(fx.Vector(prev_gate_bs[i_gs])[0])
+@@ -1520,13 +1791,7 @@ def compile_mixed_moe_gemm1_common(
+                                     if const_expr(a_scale_one):
+                                         new_as_list.append(as1_const)
+                                     else:
+-                                        raw_as = buffer_ops.buffer_load(
+-                                            sx_rsrc,
+-                                            a_scale_bases[mi_p] + ku_off,
+-                                            vec_width=1,
+-                                            dtype=T.i32,
+-                                            cache_modifier=0,
+-                                        )
++                                        raw_as = load_a_scale_dword(mi_p, ku_off)
+                                         new_as_list.append(rearrange_a_scale(raw_as))
+                                 for gs_ni in range_constexpr(num_acc_n_packed):
+                                     gs_raw = buffer_ops.buffer_load(
+@@ -1644,12 +1909,7 @@ def compile_mixed_moe_gemm1_common(
+ 
+                     cur_a_scale = []
+                     for i_as in range_constexpr(len(new_as_list)):
+-                        cur_a_scale.append(
+-                            fx.Vector.from_elements(
+-                                [new_as_list[i_as]],
+-                                i32_t,
+-                            )
+-                        )
++                        cur_a_scale.append(a_scale_pack(new_as_list[i_as]))
+                     cur_gate_bs = []
+                     for i_gs in range_constexpr(len(new_gs_list)):
+                         cur_gate_bs.append(
+@@ -1680,6 +1940,9 @@ def compile_mixed_moe_gemm1_common(
+ 
+                 rocdl.sched_barrier(0)
+ 
++                as_fills = None
++                if const_expr(a_scale_by_token_lds):
++                    as_fills = fill_a_scale_lds_issue()
+                 k0 = body_k_base_idx
+                 if const_expr(use_async_copy):
+                     prefetch_x_to_lds(k0, body_lds_x_pong)
+@@ -1688,8 +1951,10 @@ def compile_mixed_moe_gemm1_common(
+                     store_x_tile_to_lds(x_regs0, body_lds_x_pong)
+                 rocdl.sched_barrier(0)
+                 k0_scale = body_k_base_idx // (pack_K * 128)
++                # The LDS scale table is valid only after the barrier below:
++                # the first tile keeps the global gather.
+                 a_scale_pong, gate_bs_pong, up_bs_pong = prefetch_ab_scale_tile(
+-                    k0_scale
++                    k0_scale, a_from_lds=False
+                 )
+                 c_tile_m_idx = tile_m
+                 tid_in_range = fx.Index(tx) < c_tile_m_idx
+@@ -1726,14 +1991,24 @@ def compile_mixed_moe_gemm1_common(
+ 
+                 k0_b = body_k_base_idx // b_byte_div
+                 gate_w0, up_w0 = load_b_tile(k0_b)
++                if const_expr(a_scale_by_token_lds):
++                    fill_a_scale_lds_store(as_fills)
+                 if const_expr(use_async_copy):
+                     rocdl.s_waitcnt(0)
+                 gpu.barrier()
+                 rocdl.sched_barrier(0)
++                if const_expr(b_ring3):
++                    # Ring: B(1) goes out before the first A reads and stays in flight.
++                    gate_w1r, up_w1r = load_b_tile((body_k_base_idx + tile_k) // b_byte_div)
++                    rocdl.sched_barrier(0)
+                 a_tile_pong = prefetch_full_a_from_lds(body_lds_x_pong)
+ 
+                 rocdl.sched_barrier(0)
+-                rocdl.s_waitcnt(6)
++                if const_expr(b_ring3):
++                    # lgkmcnt(0) only (vmcnt 63, expcnt 7): leave B(1) outstanding.
++                    rocdl.s_waitcnt(0xC07F)
++                else:
++                    rocdl.s_waitcnt(6)
+ 
+                 num_k_tiles_py = int(klen) // int(tile_k)
+                 odd_k_tiles = (num_k_tiles_py % 2) == 1
+@@ -1747,7 +2022,47 @@ def compile_mixed_moe_gemm1_common(
+ 
+                 rocdl.sched_barrier(0)
+ 
+-                if const_expr(k_main2_py > 0):
++                if const_expr(b_ring3):
++                    # Three-stage B ring: half j computes tile j and issues B(j + 2);
++                    # B(j + 1) stays in flight across the barrier.
++                    ring_prev_g, ring_prev_u = gate_w0, up_w0
++                    ring_mid_g, ring_mid_u = gate_w1r, up_w1r
++                    a_tile_cur = a_tile_pong
++                    a_scale_cur, gate_bs_cur, up_bs_cur = a_scale_pong, gate_bs_pong, up_bs_pong
++                    for k_iv_py in range_constexpr(0, k_main2_py, tile_k):
++                        j_even = ((k_iv_py // tile_k) % 2) == 0
++                        (
++                            a_tile_cur,
++                            ring_new_g,
++                            ring_new_u,
++                            a_scale_cur,
++                            gate_bs_cur,
++                            up_bs_cur,
++                            acc_gate,
++                            acc_up,
++                        ) = interleaved_half(
++                            body_lds_x_ping if j_even else body_lds_x_pong,
++                            body_lds_x_pong if j_even else body_lds_x_ping,
++                            k_iv_py + tile_k * 2,
++                            k_iv_py + tile_k,
++                            a_tile_cur,
++                            ring_prev_g,
++                            ring_prev_u,
++                            a_scale_cur,
++                            gate_bs_cur,
++                            up_bs_cur,
++                            acc_gate,
++                            acc_up,
++                            b_ahead=tile_k,
++                        )
++                        ring_prev_g, ring_prev_u = ring_mid_g, ring_mid_u
++                        ring_mid_g, ring_mid_u = ring_new_g, ring_new_u
++                    a_tile_pong = a_tile_cur
++                    a_scale_pong, gate_bs_pong, up_bs_pong = a_scale_cur, gate_bs_cur, up_bs_cur
++                    gate_w_pong, up_w_pong = ring_prev_g, ring_prev_u
++                    ring_tail_g, ring_tail_u = ring_mid_g, ring_mid_u
++
++                if const_expr(k_main2_py > 0 and not b_ring3):
+                     for k_iv_py in range_constexpr(0, k_main2_py, tile_k * 2):
+                         next_k_load_1 = k_iv_py + tile_k
+                         next_k_load_2 = k_iv_py + tile_k * 2
+@@ -1837,7 +2152,10 @@ def compile_mixed_moe_gemm1_common(
+                             ku_packed_limit=tail_ku_packed,
+                         )
+                     else:
+-                        gate_w_ping, up_w_ping = load_b_tile(k_tail1 // b_byte_div)
++                        if const_expr(b_ring3):
++                            gate_w_ping, up_w_ping = ring_tail_g, ring_tail_u
++                        else:
++                            gate_w_ping, up_w_ping = load_b_tile(k_tail1 // b_byte_div)
+                         (
+                             a_scale_ping,
+                             gate_bs_ping,
+@@ -2122,6 +2440,12 @@ def compile_mixed_moe_gemm1_common(
+                     fused2 = fx.ptr_load(lds_tid + fx.Int32(row_local)).ir_value()
+                     row_i32 = fx.Int32(row)
+                     row_valid0 = fx.Uint32(row_i32) < fx.Uint32(num_valid_i32)
++                    if const_expr(b_pair):
++                        # Single leaders own rows 0-31 only: rows 32-63 are the next
++                        # block's, written by that block's own workgroup.
++                        row_valid0 = row_valid0 & (
++                            fx.Uint32(row_i32) < fx.Uint32(row_lim_i32)
++                        )
+                     t = fused2 & mask24_i32
+                     s = fused2 >> 24
+                     t_ok = fx.Uint32(t) < fx.Uint32(tokens_i32_v)
+@@ -2624,25 +2948,105 @@ def compile_mixed_moe_gemm1_common(
+                             moe_gemm1_body(shared_b=True)
+                         else:
+                             moe_gemm1_body(shared_b=False)
++                    elif const_expr(b_pol):
++                        # Same-expert neighbour block on this XCD: w1 is re-read
++                        # from L2, so load it cached; otherwise stream it.
++                        if reuse_b:
++                            moe_gemm1_body(b_cm=0)
++                        else:
++                            moe_gemm1_body(b_cm=b_nt)
+                     else:
+                         moe_gemm1_body()
+ 
+             def _persist_iter(mi_p):
+                 nonlocal bx, bx_m, bx_m_i32, blk_valid
+                 nonlocal expert_i32, expert_idx, exp_valid, is_shared_expert
++                nonlocal reuse_b, row_lim_i32
+                 bx = bx_persist * c_pm + mi_p
+                 bx_m = bx * sort_block_m
+                 bx_m_i32 = fx.Int32(bx_m)
+                 blk_valid = fx.Uint32(bx_m_i32) < fx.Uint32(num_valid_i32)
++                if const_expr(pad_gx_xcd):
++                    blk_valid = blk_valid & by_valid
+                 expert_i32 = buffer_ops.buffer_load(
+                     expert_rsrc, bx, vec_width=1, dtype=T.i32
+                 )
++                if const_expr(b_rsrc_uniform):
++                    # One M-block has one expert: pin it to an SGPR so the w1
++                    # descriptor built from it is uniform (no waterfall loops).
++                    expert_i32 = fx.Int32(
++                        rocdl.readfirstlane(T.i32, fx.Int32(expert_i32))
++                    )
+                 expert_idx = fx.Index(expert_i32)
+                 exp_valid = fx.Uint32(expert_i32) < fx.Uint32(experts)
+                 if const_expr(heterogeneous_b):
+                     is_shared_expert = fx.Int32(expert_i32) == fx.Int32(
+                         shared_expert_id
+                     )
++                if const_expr(b_pol and not heterogeneous_b):
++                    e_nxt = buffer_ops.buffer_load(
++                        expert_rsrc, bx + 1, vec_width=1, dtype=T.i32
++                    )
++                    if const_expr(b_rsrc_uniform):
++                        e_nxt = fx.Int32(rocdl.readfirstlane(T.i32, fx.Int32(e_nxt)))
++                    nxt_m_i32 = fx.Int32((bx + 1) * sort_block_m)
++                    reuse_b = (fx.Int32(e_nxt) == fx.Int32(expert_i32)) & (
++                        fx.Uint32(nxt_m_i32) < fx.Uint32(num_valid_i32)
++                    )
++                    if const_expr(b_pair):
++                        # Run rank r = consecutive same-expert predecessors, capped at 8
++                        # (sorted order keeps an expert's blocks contiguous).  Pairs start at
++                        # even ranks: rank-odd blocks (r < 8) are followers whose rows their
++                        # predecessor computes; rank-even blocks with a same-expert successor
++                        # lead a pair.  Blocks of rank >= 8 run single.
++                        run_k = None
++                        rank = fx.Int32(0)
++                        for k in range_constexpr(1, 9):
++                            has_k = fx.Int32(bx) >= fx.Int32(k)
++                            e_k = buffer_ops.buffer_load(
++                                expert_rsrc,
++                                has_k.select(bx - k, bx),
++                                vec_width=1,
++                                dtype=T.i32,
++                            )
++                            e_k = fx.Int32(rocdl.readfirstlane(T.i32, fx.Int32(e_k)))
++                            same_k = (fx.Int32(e_k) == fx.Int32(expert_i32)) & has_k
++                            run_k = same_k if run_k is None else (run_k & same_k)
++                            rank = rank + run_k.select(fx.Int32(1), fx.Int32(0))
++                        rank_even = (rank & fx.Int32(1)) == fx.Int32(0)
++                        pair_lead = rank_even & (rank < fx.Int32(8)) & reuse_b
++                        e_nn = buffer_ops.buffer_load(
++                            expert_rsrc, bx + 2, vec_width=1, dtype=T.i32
++                        )
++                        e_nn = fx.Int32(rocdl.readfirstlane(T.i32, fx.Int32(e_nn)))
++                        nn_m_i32 = fx.Int32((bx + 2) * sort_block_m)
++                        same_nn = (fx.Int32(e_nn) == fx.Int32(expert_i32)) & (
++                            fx.Uint32(nn_m_i32) < fx.Uint32(num_valid_i32)
++                        )
++                        blk_valid = blk_valid & rank_even
++                        row_lim_i32 = bx_m_i32 + pair_lead.select(
++                            fx.Int32(2 * sort_block_m), fx.Int32(sort_block_m)
++                        )
++                        # w1 is re-read from L2 only by another block of the expert that
++                        # still runs: an earlier leader (r >= 2) or, for a pair, the block
++                        # two ahead; for a single block of rank 8, its successor.
++                        reuse_b = (rank >= fx.Int32(2)) | pair_lead.select(same_nn, reuse_b)
++                    elif const_expr(b_pol == 1):
++                        has_prv = fx.Int32(bx) > fx.Int32(0)
++                        e_prv = buffer_ops.buffer_load(
++                            expert_rsrc,
++                            has_prv.select(bx - 1, bx),
++                            vec_width=1,
++                            dtype=T.i32,
++                        )
++                        if const_expr(b_rsrc_uniform):
++                            e_prv = fx.Int32(
++                                rocdl.readfirstlane(T.i32, fx.Int32(e_prv))
++                            )
++                        same_prv = (fx.Int32(e_prv) == fx.Int32(expert_i32)) & has_prv
++                        reuse_b = reuse_b | same_prv
++                    if const_expr(pad_min_tokens > 0):
++                        reuse_b = reuse_b & pad_on
+                 _gemm1_dispatch()
+                 gpu.barrier()
+ 
+@@ -2783,7 +3187,18 @@ def compile_mixed_moe_gemm1_common(
+         a_scale_one,
+         xcd_swizzle,
+         v2_output_layout,
++        pad_gx_xcd,
++        clamp_gy_local,
++        pad_min_tokens,
++        a_scale_by_token,
++        b_nt,
++        b_pol,
++        ("bru2" if b_rsrc_uniform else None),
+     )
++    if b_pair:
++        cache_tag += ("pair",)
++    if b_ring3:
++        cache_tag += ("b3",)
+     if heterogeneous_b:
+         cache_tag += (shared_expert_id,)
+ 
+@@ -2838,8 +3253,26 @@ def compile_mixed_moe_gemm1_common(
+                 // 2
+             )
+ 
++        if const_expr(pad_gx_xcd and xcd_swizzle == 0):
++            if const_expr(pad_min_tokens > 0):
++                gx = (fx.Int64(i32_tokens_in) >= pad_min_tokens).select(
++                    (gx + 7) // 8 * 8, gx
++                )
++            else:
++                gx = (gx + 7) // 8 * 8
++
+         c_pm_l = persist_m
+         gy = (fx.Int64(i32_size_expert_ids_in) + c_pm_l - 1) // c_pm_l
++        if const_expr(clamp_gy_local):
++            # Launch only the M-blocks the sort can fill: every route plus at
++            # most sort_block_m - 1 padding rows per (local) expert.  The kernel
++            # argument keeps the padded size_expert_ids (it sizes buffers).
++            m_bound = (
++                fx.Int64(i32_tokens_in) * topk + experts * (sort_block_m - 1)
++                + sort_block_m - 1
++            ) // sort_block_m
++            gy_bound = (m_bound + c_pm_l - 1) // c_pm_l
++            gy = (gy_bound < gy).select(gy_bound, gy)
+ 
+         if const_expr(heterogeneous_b):
+             launcher = moe_gemm1(
+@@ -5177,3 +5610,538 @@ def compile_mixed_moe_gemm2_common(
+             )
+ 
+     return launch_mixed_moe_gemm2
++
++
++# ---------------------------------------------------------------------------
++# DSv4.1 EP decode: one-launch routing sort + moe_buf zeroing.
++# Workgroup 0 sorts every route of the call in LDS with a per-local-expert token
++# bitmask (an expert x token bit is set by LDS OR, which is order-independent;
++# a route's slot is the popcount of the bits below it, so no atomic hands out a
++# position); workgroups 1.. zero moe_buf with 16-byte stores. The outputs match
++# the Opus / FlyDSL counting sorts: per local expert (ascending global id) its
++# routes in ascending token order, packed (slot << 24) | token, each expert padded
++# to the unit with (topk << 24) | M and weight 0; one local expert id per unit
++# block; num_valid_ids = [padded rows, M]. Every region is written by one writer.
++# ---------------------------------------------------------------------------
++_DSV41_SORT_BLOCK = 1024
++
++import functools as _functools  # noqa: E402
++
++
++def dsv41_sort_zero_quant_groups(tokens: int, model_dim: int, cap: int = 160) -> int:
++    """Quant workgroups of the folded prologue: one thread per 1x32 group, at most `cap` workgroups (grid-strided)."""
++    return max(1, min((tokens * (model_dim // 32) + _DSV41_SORT_BLOCK - 1) // _DSV41_SORT_BLOCK, cap))
++
++
++@_functools.cache
++def compile_dsv41_sort_zero(*, n_global_experts: int, n_local_experts: int, topk: int, tokens: int,
++                            unit: int, model_dim: int = 0, n_quant: int = 0, fast_head: bool = False):
++    """model_dim / n_quant > 0 add the MXFP8 activation quant as workgroups 1..n_quant (the zeroing moves behind
++    them): byte-identical to per_1x32_mx_quant_hip(bf16 -> fp8 e4m3fn, e8m0 scales, shuffle=False) on gfx950 --
++    amax floored at 1e-10, scale = RoundUp(amax / 448) as a power of two, x / scale clamped to +-448, RNE convert.
++    fast_head: the sort runs three workgroup barriers instead of six -- the global -> local expert id from per-wave
++    ballots of the mask held in SGPRs (no LDS table), per-expert counts from LDS atomics during the bitmask pass,
++    the word scan in segments sized to the words per expert, and the block prefix in one wave. Same bytes out."""
++    from flydsl.compiler.ast_rewriter import ASTRewriter
++    _ast_transform = ASTRewriter.transform
++    from .moe_sorting_kernel import (
++        DPP_BANK_MASK, DPP_ROW_MASK, _allwave_inclusive_prefix_sum, _buf_iter, _dpp_intra_wave_prefix_sum, _gld,
++        _gst, _lds_load_raw, _lds_store_raw, _unwrap_val,
++    )
++
++    def _seg_inclusive_scan(val, lane, seg):
++        """Inclusive prefix sum within each `seg`-lane segment of a wave (seg a power of two <= 32)."""
++        if seg >= 32:
++            return _seg32_inclusive_scan(val, lane)
++        zero_raw = _unwrap_val(fx.Int32(0))
++        ls = lane & fx.Int32(seg - 1)
++        shift = 1
++        while shift < seg:
++            remote = rocdl.update_dpp(T.i32, zero_raw, _unwrap_val(val), 0x110 + shift, DPP_ROW_MASK, DPP_BANK_MASK,
++                                      True)
++            val = (ls >= fx.Int32(shift)).select(val + fx.Int32(remote), val)
++            shift *= 2
++        return val
++
++    def _seg32_inclusive_scan(val, lane):
++        """Inclusive prefix sum within each 32-lane half of a wave (DPP rows of 16, then one bpermute)."""
++        zero_raw = _unwrap_val(fx.Int32(0))
++        l16 = lane & fx.Int32(15)
++        for shift in (1, 2, 4, 8):
++            remote = rocdl.update_dpp(T.i32, zero_raw, _unwrap_val(val), 0x110 + shift, DPP_ROW_MASK, DPP_BANK_MASK,
++                                      True)
++            val = (l16 >= fx.Int32(shift)).select(val + fx.Int32(remote), val)
++        src = (lane & fx.Int32(0x30)) - fx.Int32(1)
++        remote16 = rocdl.ds_bpermute(T.i32, src * fx.Int32(4), val)
++        return ((lane & fx.Int32(31)) >= fx.Int32(16)).select(val + fx.Int32(remote16), val)
++
++    BLK = _DSV41_SORT_BLOCK
++    WARP = 64
++    NWAVES = BLK // WARP
++    EG = n_global_experts
++    EL = n_local_experts
++    NW = (tokens + 31) // 32          # bitmask words per local expert
++    assert EG <= BLK and NW <= 32 and EL <= BLK
++    MAXB = (tokens + unit - 1) // unit  # blocks one expert can need (one route per token per expert)
++    ROUTES = tokens * topk
++
++    @fx.struct
++    class SortStorage:
++        bm: fx.Array[fx.Int32, EL * NW, 16]
++        wpre: fx.Array[fx.Int32, EL * NW, 16]
++        cnt: fx.Array[fx.Int32, EL, 16]
++        bpre: fx.Array[fx.Int32, EL, 16]
++        lidtab: fx.Array[fx.Int32, EG, 16]
++        scratch: fx.Array[fx.Int32, BLK // 64, 16]
++        scratch2: fx.Array[fx.Int32, BLK // 64, 16]
++
++    @_ast_transform
++    def _zero_body(bid, tid, base, moe_buf_it, i32_moe_buf_elems, c0, c1, oob):
++        total_v4 = i32_moe_buf_elems >> 2
++        stride = (gpu.grid_dim.x - base) * fx.Int32(BLK)
++        gid = (bid - base) * fx.Int32(BLK) + tid
++        niters = (total_v4 + stride - c1) // stride
++        zv4 = fx.full(4, 0, fx.Int32)
++        for _z in range(c0, niters, c1):
++            idx = gid + fx.Int32(_z) * stride
++            fx.ptr_store(zv4, moe_buf_it + fx.Int64((idx < total_v4).select(idx * fx.Int32(4), oob)))
++
++    NQ = n_quant
++    QG = tokens * (model_dim // 32)    # 1x32 groups
++    QSTRIDE = NQ * BLK
++    QITERS = (QG + QSTRIDE - 1) // QSTRIDE if NQ else 0
++
++    @_ast_transform
++    def _quant_body(bid, tid, hid_t, a1_t, a1s_t, c0, c1, oob):
++        hid_it = _buf_iter(hid_t)     # bf16 pairs as i32
++        a1_it = _buf_iter(a1_t)       # fp8 quads as i32
++        a1s_it = _buf_iter(a1s_t)     # e8m0 bytes
++        v4i32 = T.vec(4, T.i32)
++        m_lo = fx.Int32(0x7FFF0000 | 0xFFFF)  # abs mask
++        hi_mask = fx.Int32(-65536)            # 0xFFFF0000
++        c16 = fx.Int32(16)
++        c23 = fx.Int32(23)
++        f_floor = fx.Float32(1e-10)
++        f_inv448 = fx.Float32(1.0 / 448.0)
++        f_hi = fx.Float32(448.0)
++        f_lo = fx.Float32(-448.0)
++        g0 = (bid - c1) * fx.Int32(BLK) + tid
++        for it in range_constexpr(QITERS):
++            g = g0 + fx.Int32(it * QSTRIDE)
++            gv = g < fx.Int32(QG)
++            gc = gv.select(g, c0)       # tail lanes re-read group 0 and store nothing
++            base = gc * fx.Int32(16)
++            words = []
++            for q in range_constexpr(4):
++                v = fx.Vector(fx.ptr_load(hid_it + fx.Int64(base + fx.Int32(q * 4)), v4i32))
++                for j in range_constexpr(4):
++                    words.append(v[j])
++            vals = []
++            amax_bits = fx.Int32(0)
++            for w in words:
++                lo = w << c16
++                hi = w & hi_mask
++                vals.append(lo.bitcast(fx.Float32))
++                vals.append(hi.bitcast(fx.Float32))
++                # |x| of a non-NaN float orders as its bit pattern.
++                amax_bits = fx.max(amax_bits, fx.max(lo & m_lo, hi & m_lo))
++            amax = fx.maxnumf(amax_bits.bitcast(fx.Float32), f_floor)
++            u = (amax * f_inv448).bitcast(fx.Int32)
++            ex = (u >> c23) & fx.Int32(0xFF)
++            bump = ((u & fx.Int32(0x7FFFFF)) != c0) & (ex < fx.Int32(0xFF))
++            ex = ex + bump.select(c1, c0)
++            inv = ((fx.Int32(254) - ex) << c23).bitcast(fx.Float32)
++            obase = gc * fx.Int32(8)
++            packed = []
++            for k in range_constexpr(8):
++                pw = c0
++                for h in range_constexpr(2):
++                    a = fx.minnumf(fx.maxnumf(vals[4 * k + 2 * h] * inv, f_lo), f_hi)
++                    b = fx.minnumf(fx.maxnumf(vals[4 * k + 2 * h + 1] * inv, f_lo), f_hi)
++                    pw = rocdl.cvt_pk_fp8_f32(T.i32, a, b, pw, h)
++                packed.append(pw)
++            v0 = fx.Vector.from_elements([packed[j] for j in range_constexpr(4)], fx.Int32)
++            v1 = fx.Vector.from_elements([packed[4 + j] for j in range_constexpr(4)], fx.Int32)
++            sb = fx.Int8(ex)
++            if gv:
++                fx.ptr_store(v0, a1_it + fx.Int64(obase))
++                fx.ptr_store(v1, a1_it + fx.Int64(obase + fx.Int32(4)))
++                _gst(a1s_it, sb, gc)
++
++    @flyc.kernel(known_block_size=[BLK, 1, 1])
++    def dsv41_sort_zero_quant_kernel(
++        topk_ids_t: fx.Tensor,
++        topk_w_t: fx.Tensor,
++        sorted_ids_t: fx.Tensor,
++        sorted_w_t: fx.Tensor,
++        sorted_e_t: fx.Tensor,
++        nvalid_t: fx.Tensor,
++        moe_buf_t: fx.Tensor,
++        mask_t: fx.Tensor,
++        i32_moe_buf_elems: fx.Int32,
++        hid_t: fx.Tensor,
++        a1_t: fx.Tensor,
++        a1s_t: fx.Tensor,
++    ):
++        bid = gpu.block_idx.x
++        tid = gpu.thread_idx.x
++        c0 = fx.Int32(0)
++        c1 = fx.Int32(1)
++        oob = fx.Int32(0x7FFFFFFF)
++        moe_buf_it = _buf_iter(moe_buf_t)
++        if bid > fx.Int32(NQ):
++            _zero_body(bid, tid, fx.Int32(NQ + 1), moe_buf_it, i32_moe_buf_elems, c0, c1, oob)
++        if (bid != c0) & (bid <= fx.Int32(NQ)):
++            _quant_body(bid, tid, hid_t, a1_t, a1s_t, c0, c1, oob)
++        if bid == c0:
++            _sort_body(tid, topk_ids_t, topk_w_t, sorted_ids_t, sorted_w_t, sorted_e_t, nvalid_t, mask_t, c0, c1,
++                       oob)
++
++    @flyc.kernel(known_block_size=[BLK, 1, 1])
++    def dsv41_sort_zero_kernel(
++        topk_ids_t: fx.Tensor,
++        topk_w_t: fx.Tensor,
++        sorted_ids_t: fx.Tensor,
++        sorted_w_t: fx.Tensor,
++        sorted_e_t: fx.Tensor,
++        nvalid_t: fx.Tensor,
++        moe_buf_t: fx.Tensor,
++        mask_t: fx.Tensor,
++        i32_moe_buf_elems: fx.Int32,
++    ):
++        bid = gpu.block_idx.x
++        tid = gpu.thread_idx.x
++        c0 = fx.Int32(0)
++        c1 = fx.Int32(1)
++        oob = fx.Int32(0x7FFFFFFF)
++        moe_buf_it = _buf_iter(moe_buf_t)
++
++        if bid != c0:
++            _zero_body(bid, tid, c1, moe_buf_it, i32_moe_buf_elems, c0, c1, oob)
++
++        if bid == c0:
++            _sort_body(tid, topk_ids_t, topk_w_t, sorted_ids_t, sorted_w_t, sorted_e_t, nvalid_t, mask_t, c0, c1,
++                       oob)
++
++    @_ast_transform
++    def _sort_body(tid, topk_ids_t, topk_w_t, sorted_ids_t, sorted_w_t, sorted_e_t, nvalid_t, mask_t, c0, c1, oob):
++        if True:
++            ids_it = _buf_iter(topk_ids_t)
++            w_it = _buf_iter(topk_w_t)
++            sid_it = _buf_iter(sorted_ids_t)
++            sw_it = _buf_iter(sorted_w_t)
++            se_it = _buf_iter(sorted_e_t)
++            nv_it = _buf_iter(nvalid_t)
++            mask_it = _buf_iter(mask_t)
++            lds = fx.SharedAllocator().allocate(SortStorage).peek()
++            bm = lds.bm.ptr
++            wpre = lds.wpre.ptr
++            cnt = lds.cnt.ptr
++            bpre = lds.bpre.ptr
++            lidtab = lds.lidtab.ptr
++            scratch = lds.scratch.ptr
++            scratch2 = lds.scratch2.ptr
++            lane = tid % fx.Int32(WARP)
++            wave = tid // fx.Int32(WARP)
++
++            # Route loads first: they are independent of every LDS phase below.
++            r_eid = []
++            r_w = []
++            for i in range_constexpr(0, ROUTES, BLK):
++                ridx = fx.Int32(i) + tid
++                rv = ridx < fx.Int32(ROUTES)
++                r_eid.append(_gld(ids_it, rv.select(ridx, oob)))
++                r_w.append(_gld(w_it, rv.select(ridx, oob)))
++            m_vals = [_gld(mask_it, (tid < fx.Int32(EG)).select(tid, oob))]
++
++            for i in range_constexpr(0, EL * NW, BLK):
++                idx = fx.Int32(i) + tid
++                _lds_store_raw(bm, c0, (idx < fx.Int32(EL * NW)).select(idx, c0))
++            # Global -> local expert id: inclusive prefix of the mask over the global ids (one per thread).
++            g_on = (tid < fx.Int32(EG)) & (m_vals[0] != c0)
++            _, g_incl = _allwave_inclusive_prefix_sum(g_on.select(c1, c0), lane, wave, scratch, NWAVES, WARP)
++            if tid < fx.Int32(EG):
++                _lds_store_raw(lidtab, g_on.select(g_incl - c1, fx.Int32(-1)), tid)
++            gpu.barrier()
++
++            r_loc = []
++            r_lid = []
++            for j, i in enumerate(range(0, ROUTES, BLK)):
++                ridx = fx.Int32(i) + tid
++                eid = r_eid[j]
++                inr = (ridx < fx.Int32(ROUTES)) & (eid >= c0) & (eid < fx.Int32(EG))
++                lid = _lds_load_raw(lidtab, inr.select(eid, c0))
++                on = inr & (lid >= c0) & (lid < fx.Int32(EL))
++                lid = on.select(lid, c0)
++                t = ridx // fx.Int32(topk)
++                # Only routes to a local expert issue the LDS atomic: an off lane OR-ing 0 into word 0 changes no
++                # bit but made every non-local route (~3/4 of them) contend on one LDS address (~4 us at R960).
++                if on:
++                    fx.atomic_or(bm + fx.Int64(lid * fx.Int32(NW) + (t >> fx.Int32(5))), c1 << (t & fx.Int32(31)),
++                                 syncscope="workgroup")
++                r_loc.append(on)
++                r_lid.append(lid)
++            gpu.barrier()
++
++            # Per-expert word prefix: one 32-lane segment per expert (NW <= 32 words), segmented DPP scan.
++            lane32 = lane & fx.Int32(31)
++            for i in range_constexpr(0, EL * 32, BLK):
++                idx = fx.Int32(i) + tid
++                e = idx >> fx.Int32(5)
++                wv = (idx < fx.Int32(EL * 32)) & (lane32 < fx.Int32(NW))
++                widx = wv.select(e * fx.Int32(NW) + lane32, c0)
++                pc = wv.select(fx.ctpop(_lds_load_raw(bm, widx)), c0)
++                inc = _seg32_inclusive_scan(pc, lane)
++                if wv:
++                    _lds_store_raw(wpre, inc - pc, widx)
++                if (idx < fx.Int32(EL * 32)) & (lane32 == fx.Int32(31)):
++                    _lds_store_raw(cnt, inc, e)
++            gpu.barrier()
++
++            e_on = tid < fx.Int32(EL)
++            nb_t = e_on.select((_lds_load_raw(cnt, e_on.select(tid, c0)) + fx.Int32(unit - 1)) // fx.Int32(unit), c0)
++            _, b_incl = _allwave_inclusive_prefix_sum(nb_t, lane, wave, scratch2, NWAVES, WARP)
++            if e_on:
++                _lds_store_raw(bpre, b_incl - nb_t, tid)
++            if tid == fx.Int32(EL - 1):
++                _gst(nv_it, b_incl * fx.Int32(unit), c0)
++                _gst(nv_it, fx.Int32(tokens), c1)
++            gpu.barrier()
++
++            for j, i in enumerate(range(0, ROUTES, BLK)):
++                ridx = fx.Int32(i) + tid
++                on = r_loc[j]
++                lid = r_lid[j]
++                t = ridx // fx.Int32(topk)
++                s = ridx - t * fx.Int32(topk)
++                wd = lid * fx.Int32(NW) + (t >> fx.Int32(5))
++                word = _lds_load_raw(bm, wd)
++                below = fx.ctpop(word & ((c1 << (t & fx.Int32(31))) - c1))
++                pos = _lds_load_raw(bpre, lid) * fx.Int32(unit) + _lds_load_raw(wpre, wd) + below
++                if on:
++                    _gst(sid_it, (s << fx.Int32(24)) | t, pos)
++                    _gst(sw_it, r_w[j], pos)
++
++            sentinel = fx.Int32((topk << 24) | tokens)
++            for i in range_constexpr(0, EL * unit, BLK):
++                idx = fx.Int32(i) + tid
++                v = idx < fx.Int32(EL * unit)
++                e = v.select(idx // fx.Int32(unit), c0)
++                jj = idx - e * fx.Int32(unit)
++                ce = _lds_load_raw(cnt, e)
++                padded = (ce + fx.Int32(unit - 1)) // fx.Int32(unit) * fx.Int32(unit)
++                slot = _lds_load_raw(bpre, e) * fx.Int32(unit) + ce + jj
++                if v & (ce + jj < padded):
++                    _gst(sid_it, sentinel, slot)
++                    _gst(sw_it, c0, slot)
++
++            for i in range_constexpr(0, EL * MAXB, BLK):
++                idx = fx.Int32(i) + tid
++                v = idx < fx.Int32(EL * MAXB)
++                e = v.select(idx // fx.Int32(MAXB), c0)
++                k = idx - e * fx.Int32(MAXB)
++                nb = (_lds_load_raw(cnt, e) + fx.Int32(unit - 1)) // fx.Int32(unit)
++                spos = (v & (k < nb)).select(_lds_load_raw(bpre, e) + k, oob)
++                _gst(se_it, e, spos)
++
++    CH = (EG + WARP - 1) // WARP                         # 64-expert mask chunks, one ballot each
++    SEG = 1 << max(NW - 1, 0).bit_length()               # word-scan segment: next power of two >= NW
++    SEG_SH = SEG.bit_length() - 1
++    NEPL = (EL + WARP - 1) // WARP                        # experts per lane in the one-wave block prefix
++    assert NEPL <= 2 and SEG <= 32
++
++    @_ast_transform
++    def _sort_body_fast(tid, topk_ids_t, topk_w_t, sorted_ids_t, sorted_w_t, sorted_e_t, nvalid_t, mask_t, c0, c1,
++                        oob):
++        if True:
++            ids_it = _buf_iter(topk_ids_t)
++            w_it = _buf_iter(topk_w_t)
++            sid_it = _buf_iter(sorted_ids_t)
++            sw_it = _buf_iter(sorted_w_t)
++            se_it = _buf_iter(sorted_e_t)
++            nv_it = _buf_iter(nvalid_t)
++            mask_it = _buf_iter(mask_t)
++            lds = fx.SharedAllocator().allocate(SortStorage).peek()
++            bm = lds.bm.ptr
++            wpre = lds.wpre.ptr
++            cnt = lds.cnt.ptr
++            bpre = lds.bpre.ptr
++            lane = tid % fx.Int32(WARP)
++            wave = tid // fx.Int32(WARP)
++
++            r_eid = []
++            r_w = []
++            for i in range_constexpr(0, ROUTES, BLK):
++                ridx = fx.Int32(i) + tid
++                rv = ridx < fx.Int32(ROUTES)
++                r_eid.append(_gld(ids_it, rv.select(ridx, oob)))
++                r_w.append(_gld(w_it, rv.select(ridx, oob)))
++            m_ch = []
++            for c in range_constexpr(CH):
++                gi = fx.Int32(c * WARP) + lane
++                m_ch.append(_gld(mask_it, (gi < fx.Int32(EG)).select(gi, oob)))
++
++            for i in range_constexpr(0, EL * NW, BLK):
++                idx = fx.Int32(i) + tid
++                _lds_store_raw(bm, c0, (idx < fx.Int32(EL * NW)).select(idx, c0))
++            if tid < fx.Int32(EL):
++                _lds_store_raw(cnt, c0, tid)
++            # The local id of global expert g is the number of local experts below g: every wave holds the whole
++            # mask as CH 64-bit ballots (wave-uniform), so the lookup needs neither an LDS table nor a barrier.
++            bal = []
++            for c in range_constexpr(CH):
++                bal.append(fx.Int64(rocdl.ballot(T.i64, m_ch[c] != c0)))
++            gpu.barrier()
++
++            one64 = fx.Int64(1)
++            r_loc = []
++            r_lid = []
++            for j, i in enumerate(range(0, ROUTES, BLK)):
++                ridx = fx.Int32(i) + tid
++                eid = r_eid[j]
++                inr = (ridx < fx.Int32(ROUTES)) & (eid >= c0) & (eid < fx.Int32(EG))
++                ge = inr.select(eid, c0)
++                ch = ge >> fx.Int32(6)
++                word = bal[0]
++                base = c0
++                acc = c0
++                for c in range_constexpr(1, CH):
++                    acc = acc + fx.Int32(fx.ctpop(bal[c - 1]))
++                    sel = ch == fx.Int32(c)
++                    word = sel.select(bal[c], word)
++                    base = sel.select(acc, base)
++                bit = fx.Int64(ge & fx.Int32(63))
++                lid = base + fx.Int32(fx.ctpop(word & ((one64 << bit) - one64)))
++                on = inr & (((word >> bit) & one64) != fx.Int64(0)) & (lid < fx.Int32(EL))
++                lid = on.select(lid, c0)
++                t = ridx // fx.Int32(topk)
++                if on:
++                    fx.atomic_or(bm + fx.Int64(lid * fx.Int32(NW) + (t >> fx.Int32(5))), c1 << (t & fx.Int32(31)),
++                                 syncscope="workgroup")
++                    fx.atomic_add(cnt + fx.Int64(lid), c1, syncscope="workgroup")
++                r_loc.append(on)
++                r_lid.append(lid)
++            gpu.barrier()
++
++            # Word prefix within each expert (segments of SEG lanes; nothing to scan with one word per expert).
++            if const_expr(NW > 1):
++                lseg = lane & fx.Int32(SEG - 1)
++                for i in range_constexpr(0, EL * SEG, BLK):
++                    idx = fx.Int32(i) + tid
++                    e = idx >> fx.Int32(SEG_SH)
++                    wv = (idx < fx.Int32(EL * SEG)) & (lseg < fx.Int32(NW))
++                    widx = wv.select(e * fx.Int32(NW) + lseg, c0)
++                    pc = wv.select(fx.ctpop(_lds_load_raw(bm, widx)), c0)
++                    inc = _seg_inclusive_scan(pc, lane, SEG)
++                    if wv:
++                        _lds_store_raw(wpre, inc - pc, widx)
++            # Block prefix over the experts in wave 0 (NEPL consecutive experts per lane).
++            if wave == c0:
++                eb = lane * fx.Int32(NEPL)
++                nbs = []
++                vs = []
++                tot = c0
++                for q in range_constexpr(NEPL):
++                    eq = eb + fx.Int32(q)
++                    vq = eq < fx.Int32(EL)
++                    nq = vq.select((_lds_load_raw(cnt, vq.select(eq, c0)) + fx.Int32(unit - 1)) // fx.Int32(unit),
++                                   c0)
++                    nbs.append(nq)
++                    vs.append(vq)
++                    tot = tot + nq
++                incl = _dpp_intra_wave_prefix_sum(tot, lane, WARP)
++                run = incl - tot
++                for q in range_constexpr(NEPL):
++                    if vs[q]:
++                        _lds_store_raw(bpre, run, eb + fx.Int32(q))
++                    run = run + nbs[q]
++                if lane == fx.Int32(WARP - 1):
++                    _gst(nv_it, incl * fx.Int32(unit), c0)
++                    _gst(nv_it, fx.Int32(tokens), c1)
++            gpu.barrier()
++
++            for j, i in enumerate(range(0, ROUTES, BLK)):
++                ridx = fx.Int32(i) + tid
++                on = r_loc[j]
++                lid = r_lid[j]
++                t = ridx // fx.Int32(topk)
++                s = ridx - t * fx.Int32(topk)
++                wd = lid * fx.Int32(NW) + (t >> fx.Int32(5))
++                word = _lds_load_raw(bm, wd)
++                below = fx.ctpop(word & ((c1 << (t & fx.Int32(31))) - c1))
++                pos = _lds_load_raw(bpre, lid) * fx.Int32(unit) + below
++                if const_expr(NW > 1):
++                    pos = pos + _lds_load_raw(wpre, wd)
++                if on:
++                    _gst(sid_it, (s << fx.Int32(24)) | t, pos)
++                    _gst(sw_it, r_w[j], pos)
++
++            sentinel = fx.Int32((topk << 24) | tokens)
++            for i in range_constexpr(0, EL * unit, BLK):
++                idx = fx.Int32(i) + tid
++                v = idx < fx.Int32(EL * unit)
++                e = v.select(idx // fx.Int32(unit), c0)
++                jj = idx - e * fx.Int32(unit)
++                ce = _lds_load_raw(cnt, e)
++                padded = (ce + fx.Int32(unit - 1)) // fx.Int32(unit) * fx.Int32(unit)
++                slot = _lds_load_raw(bpre, e) * fx.Int32(unit) + ce + jj
++                if v & (ce + jj < padded):
++                    _gst(sid_it, sentinel, slot)
++                    _gst(sw_it, c0, slot)
++
++            for i in range_constexpr(0, EL * MAXB, BLK):
++                idx = fx.Int32(i) + tid
++                v = idx < fx.Int32(EL * MAXB)
++                e = v.select(idx // fx.Int32(MAXB), c0)
++                k = idx - e * fx.Int32(MAXB)
++                nb = (_lds_load_raw(cnt, e) + fx.Int32(unit - 1)) // fx.Int32(unit)
++                spos = (v & (k < nb)).select(_lds_load_raw(bpre, e) + k, oob)
++                _gst(se_it, e, spos)
++
++    if fast_head:
++        _sort_body = _sort_body_fast  # noqa: F811
++
++    @flyc.jit
++    def launch_dsv41_sort_zero(
++        topk_ids_t: fx.Tensor,
++        topk_w_t: fx.Tensor,
++        sorted_ids_t: fx.Tensor,
++        sorted_w_t: fx.Tensor,
++        sorted_e_t: fx.Tensor,
++        nvalid_t: fx.Tensor,
++        moe_buf_t: fx.Tensor,
++        mask_t: fx.Tensor,
++        i32_moe_buf_elems: fx.Int32,
++        n_grid: fx.Int32,
++        stream: fx.Stream = None,
++    ):
++        stream = stream if stream is not None else fx.Stream(None)
++        dsv41_sort_zero_kernel(
++            topk_ids_t, topk_w_t, sorted_ids_t, sorted_w_t, sorted_e_t, nvalid_t, moe_buf_t, mask_t,
++            i32_moe_buf_elems,
++        ).launch(grid=(n_grid, 1, 1), block=(BLK, 1, 1), stream=stream)
++
++    @flyc.jit
++    def launch_dsv41_sort_zero_quant(
++        topk_ids_t: fx.Tensor,
++        topk_w_t: fx.Tensor,
++        sorted_ids_t: fx.Tensor,
++        sorted_w_t: fx.Tensor,
++        sorted_e_t: fx.Tensor,
++        nvalid_t: fx.Tensor,
++        moe_buf_t: fx.Tensor,
++        mask_t: fx.Tensor,
++        i32_moe_buf_elems: fx.Int32,
++        hid_t: fx.Tensor,
++        a1_t: fx.Tensor,
++        a1s_t: fx.Tensor,
++        n_grid: fx.Int32,
++        stream: fx.Stream = None,
++    ):
++        stream = stream if stream is not None else fx.Stream(None)
++        dsv41_sort_zero_quant_kernel(
++            topk_ids_t, topk_w_t, sorted_ids_t, sorted_w_t, sorted_e_t, nvalid_t, moe_buf_t, mask_t,
++            i32_moe_buf_elems, hid_t, a1_t, a1s_t,
++        ).launch(grid=(n_grid, 1, 1), block=(BLK, 1, 1), stream=stream)
++
++    return launch_dsv41_sort_zero_quant if NQ else launch_dsv41_sort_zero
+diff --git a/aiter/ops/flydsl/kernels/mxfp4_gemm2.py b/aiter/ops/flydsl/kernels/mxfp4_gemm2.py
+index 70008b8..88746cb 100644
+--- a/aiter/ops/flydsl/kernels/mxfp4_gemm2.py
++++ b/aiter/ops/flydsl/kernels/mxfp4_gemm2.py
+@@ -896,3 +896,164 @@ def _atomic_bf16_epilog(
+                     pk,
+                     syncscope=fx.rocdl.SyncScope.Agent,
+                 )
++
++
++# ---- DSv4.1 stage 2 with a per-M-block w2 cache policy (s2bpol) ----
++# The installed gemm2_a4w4_port tile is emitted twice through its composition hook: once with
++# non-temporal w2 loads and once with cached ones. Each workgroup takes the spatially local
++# (m, n) tile of the installed spart order, then loads w2 cached when a neighbouring sort block
++# in sorted order belongs to the same expert (another workgroup of the same XCD reads that w2
++# panel close in time) and non-temporal otherwise. A loads, scales, the atomic bf16 epilogue and
++# the reduction order are those of the installed kernel.
++G2_BPOL_CACHE = {}
++
++
++def _compile_g2_bpol(BM, BN, BK, SBM, INTER_MAX, HIDDEN_MAX, a_dtype, b_dtype, g2_spart):
++    import types
++
++    from .mxfp4_gemm_common import global_typed_ptr as _gptr
++    from .mxmoe_dispatcher import _spart_output_tile_index, compile_gemm2_a4w4_port
++
++    gnum = g2_spart // 100
++    m01 = g2_spart % 100
++    common = dict(
++        BM=BM, BN=BN, BK=BK, HIDDEN_MAX=HIDDEN_MAX, epilog="atomic", INTER_MAX=INTER_MAX,
++        a_dtype=a_dtype, b_dtype=b_dtype, topk=1, SBM=SBM, persist=False, g2_spart=0,
++        out_dtype="bf16",
++    )
++    held = {}
++
++    def _hold(*, module_name, emit_gemm2_tile, shared_storage):
++        held["tile"] = emit_gemm2_tile
++        return types.SimpleNamespace(compile_hints={})
++
++    compile_gemm2_a4w4_port(use_nt=False, _composition=_hold, **common)
++    tile_cached = held["tile"]
++
++    def _compose(*, module_name, emit_gemm2_tile, shared_storage):
++        tile_nt = emit_gemm2_tile
++        kname = f"{module_name}_spart{gnum}x{m01}_s2bpol1"
++
++        @flyc.kernel(name=kname, known_block_size=[256, 1, 1])
++        def gemm2_bpol_kernel(
++            arg_aq: fx.Int64,
++            arg_ascale: fx.Int64,
++            arg_bq: fx.Int64,
++            arg_bscale: fx.Int64,
++            arg_eids: fx.Int64,
++            arg_cumsum: fx.Int64,
++            arg_stids: fx.Int64,
++            arg_sweights: fx.Int64,
++            arg_out: fx.Int64,
++            i32_M: fx.Int32,
++            i32_max_m_blocks: fx.Int32,
++            i32_inter: fx.Int32,
++            i32_hidden: fx.Int32,
++        ):
++            tx_i32 = fx.Int32(gpu.thread_id("x"))
++            bx_i32 = fx.Int32(gpu.block_id("x"))
++            lane = tx_i32 % 64
++            wave = rocdl.readfirstlane(T.i32, tx_i32 // 64)
++            lds = fx.SharedAllocator().allocate(shared_storage).peek()
++            num_n_blocks = fx.Int32(fx.Uint32(i32_hidden) // fx.Uint32(BN))
++            cumsum0 = rocdl.readfirstlane(T.i32, _raw(_gptr(arg_cumsum, T.i32)[0]))
++            total_m_blocks = fx.Int32(fx.Uint32(cumsum0) // fx.Uint32(BM))
++            bound = total_m_blocks * num_n_blocks
++            if bx_i32 < bound:
++                m_block_idx, n_block_idx = _spart_output_tile_index(
++                    bx_i32, total_m_blocks, num_n_blocks, gnum, m01
++                )
++                eids = _gptr(arg_eids, T.i32)
++                nsb = fx.Int32(fx.Uint32(cumsum0) // fx.Uint32(SBM))
++                sb = fx.Int32(fx.Uint32(m_block_idx * fx.Int32(BM)) // fx.Uint32(SBM))
++                has_prev = sb > fx.Int32(0)
++                has_next = (sb + fx.Int32(1)) < nsb
++                i_prev = has_prev.select(sb - fx.Int32(1), sb)
++                i_next = has_next.select(sb + fx.Int32(1), sb)
++                e_cur = fx.Int32(eids[sb])
++                e_prev = has_prev.select(fx.Int32(eids[i_prev]), fx.Int32(-1))
++                e_next = has_next.select(fx.Int32(eids[i_next]), fx.Int32(-1))
++                n_same = (e_prev == e_cur).select(fx.Int32(1), fx.Int32(0)) + (
++                    e_next == e_cur
++                ).select(fx.Int32(1), fx.Int32(0))
++                n_same = rocdl.readfirstlane(T.i32, _raw(n_same))
++                tile_args = (
++                    arg_aq, arg_ascale, arg_bq, arg_bscale, arg_eids, arg_stids, arg_sweights,
++                    arg_out, arg_out, m_block_idx, n_block_idx, lane, wave, i32_M,
++                    i32_max_m_blocks, i32_inter, i32_hidden, lds,
++                )
++                if fx.Int32(n_same) > fx.Int32(0):
++                    tile_cached(*tile_args)
++                else:
++                    tile_nt(*tile_args)
++
++        @flyc.jit
++        def launch_gemm2_bpol(
++            arg_aq: fx.Int64,
++            arg_ascale: fx.Int64,
++            arg_bq: fx.Int64,
++            arg_bscale: fx.Int64,
++            arg_eids: fx.Int64,
++            arg_cumsum: fx.Int64,
++            arg_stids: fx.Int64,
++            arg_sweights: fx.Int64,
++            arg_out: fx.Int64,
++            i32_M: fx.Int32,
++            i32_max_m_blocks: fx.Int32,
++            i32_grid_blocks: fx.Int32,
++            i32_inter: fx.Int32,
++            i32_hidden: fx.Int32,
++            stream: fx.Stream,
++        ):
++            num_n_blocks = fx.Int32(fx.Uint32(i32_hidden) // fx.Uint32(BN))
++            grid_x = i32_grid_blocks * num_n_blocks
++            gemm2_bpol_kernel(
++                arg_aq, arg_ascale, arg_bq, arg_bscale, arg_eids, arg_cumsum, arg_stids,
++                arg_sweights, arg_out, i32_M, i32_max_m_blocks, i32_inter, i32_hidden,
++            ).launch(grid=(grid_x, 1, 1), block=(256, 1, 1), stream=stream)
++
++        return launch_gemm2_bpol
++
++    return compile_gemm2_a4w4_port(use_nt=True, _composition=_compose, **common)
++
++
++def mxfp4_moe_gemm2_bpol(
++    *, inter_sorted_quant, inter_sorted_shuffled_scale, w2_u8, w2_scale_u8, sorted_expert_ids,
++    cumsum_tensor, sorted_token_ids, sorted_weights, out, M_logical, max_sorted, NE, D_HIDDEN,
++    D_INTER, topk, BM, BN, BK, SBM, a_dtype, b_dtype, g2_spart, HIDDEN_MAX=8192,
++):
++    """Atomic bf16 stage 2 of mxfp4_moe_gemm2 (spart tile order) with the per-M-block w2 policy."""
++    import torch
++
++    from .mxmoe_dispatcher import _active_m_blocks_upper_bound
++    from .tensor_shim import _run_compiled
++
++    SBM = BM if SBM is None else SBM
++    assert D_HIDDEN % BN == 0 and D_INTER % BK == 0 and D_HIDDEN <= HIDDEN_MAX
++    assert g2_spart > 0 and out.dtype == torch.bfloat16
++    key = (BM, BN, BK, SBM, D_INTER, HIDDEN_MAX, a_dtype, b_dtype, g2_spart)
++    launch = G2_BPOL_CACHE.get(key)
++    if launch is None:
++        launch = _compile_g2_bpol(BM, BN, BK, SBM, D_INTER, HIDDEN_MAX, a_dtype, b_dtype, g2_spart)
++        G2_BPOL_CACHE[key] = launch
++    max_m_blocks = (max_sorted + BM - 1) // BM
++    grid_blocks = min(max_m_blocks, _active_m_blocks_upper_bound(M_logical, topk, NE, BM, SBM))
++    _run_compiled(
++        launch,
++        inter_sorted_quant.data_ptr(),
++        inter_sorted_shuffled_scale.data_ptr(),
++        w2_u8.data_ptr(),
++        w2_scale_u8.data_ptr(),
++        sorted_expert_ids.data_ptr(),
++        cumsum_tensor.data_ptr(),
++        sorted_token_ids.data_ptr(),
++        sorted_weights.data_ptr(),
++        out.data_ptr(),
++        M_logical,
++        max_m_blocks,
++        grid_blocks,
++        D_INTER,
++        D_HIDDEN,
++        torch.cuda.current_stream(),
++    )
++    return out
+diff --git a/moe_decode.py b/moe_decode.py
+index 5d638cb..a515048 100644
+--- a/moe_decode.py
++++ b/moe_decode.py
+@@ -5,10 +5,11 @@ entry(hidden, w1, w2, topk_weight, topk_ids, expert_mask, w1_scale, w2_scale) ->
+ (R = 24 x bucket global rows), w1 fp4x2 [96, 4608, 2560] + w1_scale e8m0 [96*4608, 160] (a16w4 shuffle, gate_up),
+ w2 fp4x2 [96, 5120, 1152] + w2_scale e8m0 [96*5120, 72], topk_ids i32 [R, 6] global ids, topk_weight f32 [R, 6],
+ expert_mask i32 [384] (1 = local). Output = sum over the row's LOCAL experts of weight x expert(row); other rows 0.
+-Today: aiter fused_moe -> opus_moe_sorting (x2), fused_mx_quant_moe_sort, FlyDSL mfma_moe1_silu_mul_afp8_wfp4
+-(aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py, mixed_moe_gemm_2stage.py), mxfp4_moe_sort, FlyDSL
+-gemm2_a4w4_port (aiter/ops/flydsl/kernels/mxfp4_gemm2.py); host dispatch aiter/fused_moe.py. Editable: this file and
+-those aiter files in this checkout. Decode rows are weight-bandwidth bound: bytes = experts touched x 18.8 MB.
++Path: aiter fused_moe (host dispatch by R, aiter/fused_moe.py) -> one FlyDSL prologue kernel (routing sort + MXFP8
++quant + output zeroing, dsv41_sort_zero_quant) -> FlyDSL stage 1 mfma_moe1_silu_mul_afp8_wfp4
++(aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py) -> FlyDSL stage 2 gemm2_a4w4_port from the installed
++aiter's mxmoe_dispatcher (atomic bf16 epilogue). Decode rows are weight-bandwidth bound: bytes = experts touched x
++18.8 MB.
+ """
+ import importlib
+ import importlib.abc
+-- 
+2.43.0
+

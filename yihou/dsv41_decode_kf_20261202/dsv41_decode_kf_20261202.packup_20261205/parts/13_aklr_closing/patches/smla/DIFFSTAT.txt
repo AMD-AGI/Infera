@@ -1,0 +1,10 @@
+ aklr/plugins/sglang/layers/sparse_mla/__init__.py  |   4 +-
+ aklr/plugins/sglang/layers/sparse_mla/api.py       |  21 +-
+ aklr/plugins/sglang/layers/sparse_mla/baseline.py  |  44 +-
+ aklr/plugins/sglang/layers/sparse_mla/contract.py  | 153 ++++++-
+ .../sglang/layers/sparse_mla/dsv4_decode_route.py  | 104 ++++-
+ .../9312457ff07117de.json                          | 453 +++++++++++++++++++++
+ .../7052455b48525830.json                          | 404 ++++++++++++++++++
+ aklr/plugins/sglang/layers/sparse_mla/reference.py |  90 ++++
+ tests/plugins/sglang/cases.py                      |  56 +++
+ 9 files changed, 1319 insertions(+), 10 deletions(-)

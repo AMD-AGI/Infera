@@ -1,0 +1,10 @@
+ .../deepseek_v4_hc_boundary_norm/__init__.py       |   6 +
+ .../models/deepseek_v4_hc_boundary_norm/api.py     | 229 +++++++++++
+ .../deepseek_v4_hc_boundary_norm/baseline.py       |  61 +++
+ .../deepseek_v4_hc_boundary_norm/contract.py       | 196 +++++++++
+ .../c422fca7236c2788.json                          | 443 +++++++++++++++++++++
+ .../deepseek_v4_hc_boundary_norm/reference.py      |  84 ++++
+ .../sglang/models/deepseek_v4_hc_sinkhorn/api.py   |  11 +-
+ tests/plugins/sglang/cases.py                      |  26 ++
+ .../sglang/models/test_hc_boundary_norm_routes.py  | 178 +++++++++
+ 9 files changed, 1232 insertions(+), 2 deletions(-)

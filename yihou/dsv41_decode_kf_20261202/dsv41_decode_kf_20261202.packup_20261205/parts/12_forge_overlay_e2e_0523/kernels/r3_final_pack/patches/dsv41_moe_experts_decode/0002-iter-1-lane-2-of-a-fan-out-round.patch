@@ -1,0 +1,38 @@
+From 43cfc9367e484504f956f00341ca3390771dc0b1 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 17:04:06 +0000
+Subject: [PATCH 2/2] iter-1: lane 2 of a fan-out round
+
+---
+ aiter/fused_moe.py | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/aiter/fused_moe.py b/aiter/fused_moe.py
+index 4429858..6b693c5 100644
+--- a/aiter/fused_moe.py
++++ b/aiter/fused_moe.py
+@@ -3740,6 +3740,12 @@ _DSV41_G2_BK256_ROWS = frozenset((672, 720, 960))
+ # R336-R480, so only these rows switch.
+ _DSV41_G2_BN128_ROWS = frozenset((120, 144, 240, 288))
+ 
++# Same stage 2, bm32 bk256 at R528: N tile 512 instead of 256 (half the tiles, each M-block's A
++# read half as often). Raced on adjacent interleaved pairs under graph replay on cold weights:
++# R528 -0.3..-1.7 us in 6 of 6 pairs; it lost 5 us at R168/R192 and 7 us at R432 (s2bpol), and
++# R336 tied, so only R528 switches.
++_DSV41_G2_BN512_ROWS = frozenset((528,))
++
+ 
+ # Same stage 2: w2 loaded cached by the M-blocks whose sort-order neighbour has the same expert,
+ # non-temporal by the rest (mxfp4_gemm2.mxfp4_moe_gemm2_bpol). Raced on whole-suite interleaved
+@@ -3809,6 +3815,8 @@ def _flydsl_v2_stage2_wrapper(
+         bk = 256
+     if (model_dim, inter_dim) == (5120, 2304) and token_num in _DSV41_G2_BN128_ROWS:
+         bn = 128
++    if (model_dim, inter_dim) == (5120, 2304) and token_num in _DSV41_G2_BN512_ROWS:
++        bn = 512
+     model_dim_runtime = out.shape[1]
+     if epilog == "scatter" and not is_mxfp4_moe_scatter_supported(
+         model_dim_runtime, topk
+-- 
+2.43.0
+

@@ -1,0 +1,138 @@
+From 404441a82e253716dd05b1a7f89fd410dbf05259 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 10:35:17 +0000
+Subject: [PATCH 2/8] iter-1: lane 2 of a fan-out round
+
+---
+ .../gfx950/attention/sparse_mla.py            | 115 ++++++++++++------
+ 1 file changed, 79 insertions(+), 36 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index 1c41b9f..95ba5de 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -2274,42 +2274,85 @@ def _fold_merge_share(
+     col = (u % CPU) * 8
+     offs8 = gl.arange(0, 8, layout=gl.SliceLayout(0, MERGE_L))
+     a_base = h[:, None] * pa_stride_h + col[:, None] + offs8[None, :]
+-    m_fin = gl.full([FOLD_NU], float("-inf"), gl.float32, layout=row_l)
+-    for s in gl.static_range(FOLD_SPLITS):
+-        m_s = gl.amd.cdna4.buffer_load(
+-            ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
+-            other=float("-inf"), cache=".cv",
+-        )
+-        m_fin = gl.maximum(m_fin, m_s)
+-    if HAS_SINK:
+-        sink = (
+-            gl.amd.cdna4.buffer_load(
+-                ptr=attn_sink_ptr, offsets=h, mask=hmask, other=float("-inf")
+-            ).to(gl.float32)
+-            * RCP_LN2
+-        )
+-        m_fin = gl.maximum(m_fin, sink)
+-    l_fin = gl.zeros([FOLD_NU], gl.float32, layout=row_l)
+-    acc = gl.zeros([FOLD_NU, 8], gl.float32, layout=MERGE_L)
+-    for s in gl.static_range(FOLD_SPLITS):
+-        m_s = gl.amd.cdna4.buffer_load(
+-            ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
+-            other=float("-inf"), cache=".cv",
+-        )
+-        l_s = gl.amd.cdna4.buffer_load(
+-            ptr=pl_row, offsets=h + s * pm_stride_s, mask=hmask,
+-            other=0.0, cache=".cv",
+-        )
+-        tile = gl.amd.cdna4.buffer_load(
+-            ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
+-            mask=hmask[:, None], other=0.0, cache=".cv",
+-        )
+-        # An unused split keeps m = -inf and a zero part_acc (written on its
+-        # early return): its weight is 0 and its tile adds 0.
+-        used = m_s > float("-inf")
+-        w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
+-        l_fin = l_fin + w * l_s
+-        acc = acc + w[:, None] * tile.to(gl.float32)
++    # From 4 splits on, every load (m, l and tile of each split, and the sink) issues
++    # in one batch before any math, m once (one memory round trip instead of m, then
++    # l and tile); raced per split count: faster at 5 splits, slower at 2 and 3.
++    if FOLD_SPLITS >= 4:
++        ms = ()
++        ls = ()
++        tiles = ()
++        for s in gl.static_range(FOLD_SPLITS):
++            ms = ms + (gl.amd.cdna4.buffer_load(
++                ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++                other=float("-inf"), cache=".cv",
++            ),)
++            ls = ls + (gl.amd.cdna4.buffer_load(
++                ptr=pl_row, offsets=h + s * pm_stride_s, mask=hmask,
++                other=0.0, cache=".cv",
++            ),)
++            tiles = tiles + (gl.amd.cdna4.buffer_load(
++                ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++                mask=hmask[:, None], other=0.0, cache=".cv",
++            ),)
++        if HAS_SINK:
++            sink = (
++                gl.amd.cdna4.buffer_load(
++                    ptr=attn_sink_ptr, offsets=h, mask=hmask, other=float("-inf")
++                ).to(gl.float32)
++                * RCP_LN2
++            )
++        m_fin = gl.full([FOLD_NU], float("-inf"), gl.float32, layout=row_l)
++        for s in gl.static_range(FOLD_SPLITS):
++            m_fin = gl.maximum(m_fin, ms[s])
++        if HAS_SINK:
++            m_fin = gl.maximum(m_fin, sink)
++        l_fin = gl.zeros([FOLD_NU], gl.float32, layout=row_l)
++        acc = gl.zeros([FOLD_NU, 8], gl.float32, layout=MERGE_L)
++        for s in gl.static_range(FOLD_SPLITS):
++            m_s = ms[s]
++            # An unused split keeps m = -inf and a zero part_acc (written on its
++            # early return): its weight is 0 and its tile adds 0.
++            used = m_s > float("-inf")
++            w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
++            l_fin = l_fin + w * ls[s]
++            acc = acc + w[:, None] * tiles[s].to(gl.float32)
++    else:
++        m_fin = gl.full([FOLD_NU], float("-inf"), gl.float32, layout=row_l)
++        for s in gl.static_range(FOLD_SPLITS):
++            m_s = gl.amd.cdna4.buffer_load(
++                ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++                other=float("-inf"), cache=".cv",
++            )
++            m_fin = gl.maximum(m_fin, m_s)
++        if HAS_SINK:
++            sink = (
++                gl.amd.cdna4.buffer_load(
++                    ptr=attn_sink_ptr, offsets=h, mask=hmask, other=float("-inf")
++                ).to(gl.float32)
++                * RCP_LN2
++            )
++            m_fin = gl.maximum(m_fin, sink)
++        l_fin = gl.zeros([FOLD_NU], gl.float32, layout=row_l)
++        acc = gl.zeros([FOLD_NU, 8], gl.float32, layout=MERGE_L)
++        for s in gl.static_range(FOLD_SPLITS):
++            m_s = gl.amd.cdna4.buffer_load(
++                ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++                other=float("-inf"), cache=".cv",
++            )
++            l_s = gl.amd.cdna4.buffer_load(
++                ptr=pl_row, offsets=h + s * pm_stride_s, mask=hmask,
++                other=0.0, cache=".cv",
++            )
++            tile = gl.amd.cdna4.buffer_load(
++                ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++                mask=hmask[:, None], other=0.0, cache=".cv",
++            )
++            # An unused split keeps m = -inf and a zero part_acc (written on its
++            # early return): its weight is 0 and its tile adds 0.
++            used = m_s > float("-inf")
++            w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
++            l_fin = l_fin + w * l_s
++            acc = acc + w[:, None] * tile.to(gl.float32)
+     if HAS_SINK:
+         l_fin = l_fin + gl.exp2(sink - m_fin)
+     o = acc * gl.where(l_fin > 0.0, 1.0 / l_fin, 0.0)[:, None]
+-- 
+2.43.0
+

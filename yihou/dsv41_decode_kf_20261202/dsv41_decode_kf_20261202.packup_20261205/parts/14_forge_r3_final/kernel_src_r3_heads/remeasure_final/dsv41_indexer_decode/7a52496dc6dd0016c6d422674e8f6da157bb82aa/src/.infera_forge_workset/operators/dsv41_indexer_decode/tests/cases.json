@@ -1,0 +1,884 @@
+[
+ {
+  "case_id": "idx_page8_R144_L8402_0",
+  "kind": "page8",
+  "B": 24,
+  "T": 144,
+  "lmax": 8402,
+  "file": "idx.page8.pid514.R144.L8402.0.pt",
+  "bin": "M",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R72_L8552_0",
+  "kind": "page8",
+  "B": 12,
+  "T": 72,
+  "lmax": 8552,
+  "file": "idx.page8.pid514.R72.L8552.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R12_L131354_0",
+  "kind": "page8",
+  "B": 2,
+  "T": 12,
+  "lmax": 131354,
+  "file": "idx.page8.pid515.R12.L131354.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R12_L307266_0",
+  "kind": "page8",
+  "B": 2,
+  "T": 12,
+  "lmax": 307266,
+  "file": "idx.page8.pid515.R12.L307266.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R120_L131138_0",
+  "kind": "page8",
+  "B": 20,
+  "T": 120,
+  "lmax": 131138,
+  "file": "idx.page8.pid515.R120.L131138.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R192_L8306_0",
+  "kind": "page8",
+  "B": 32,
+  "T": 192,
+  "lmax": 8306,
+  "file": "idx.page8.pid515.R192.L8306.0.pt",
+  "bin": "M",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R24_L131330_0",
+  "kind": "page8",
+  "B": 4,
+  "T": 24,
+  "lmax": 131330,
+  "file": "idx.page8.pid515.R24.L131330.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R24_L8642_0",
+  "kind": "page8",
+  "B": 4,
+  "T": 24,
+  "lmax": 8642,
+  "file": "idx.page8.pid515.R24.L8642.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R6_L131366_0",
+  "kind": "page8",
+  "B": 1,
+  "T": 6,
+  "lmax": 131366,
+  "file": "idx.page8.pid515.R6.L131366.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R96_L131186_0",
+  "kind": "page8",
+  "B": 16,
+  "T": 96,
+  "lmax": 131186,
+  "file": "idx.page8.pid515.R96.L131186.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R12_L8678_0",
+  "kind": "page8",
+  "B": 2,
+  "T": 12,
+  "lmax": 8678,
+  "file": "idx.page8.pid516.R12.L8678.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R240_L8198_0",
+  "kind": "page8",
+  "B": 40,
+  "T": 240,
+  "lmax": 8198,
+  "file": "idx.page8.pid516.R240.L8198.0.pt",
+  "bin": "M",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R6_L8540_0",
+  "kind": "page8",
+  "B": 1,
+  "T": 6,
+  "lmax": 8540,
+  "file": "idx.page8.pid516.R6.L8540.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R96_L8498_0",
+  "kind": "page8",
+  "B": 16,
+  "T": 96,
+  "lmax": 8498,
+  "file": "idx.page8.pid516.R96.L8498.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R120_L8450_0",
+  "kind": "page8",
+  "B": 20,
+  "T": 120,
+  "lmax": 8450,
+  "file": "idx.page8.pid517.R120.L8450.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R144_L131078_0",
+  "kind": "page8",
+  "B": 24,
+  "T": 144,
+  "lmax": 131078,
+  "file": "idx.page8.pid517.R144.L131078.0.pt",
+  "bin": "M",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R24_L307242_0",
+  "kind": "page8",
+  "B": 4,
+  "T": 24,
+  "lmax": 307242,
+  "file": "idx.page8.pid517.R24.L307242.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R48_L131282_0",
+  "kind": "page8",
+  "B": 8,
+  "T": 48,
+  "lmax": 131282,
+  "file": "idx.page8.pid517.R48.L131282.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R48_L8606_0",
+  "kind": "page8",
+  "B": 8,
+  "T": 48,
+  "lmax": 8606,
+  "file": "idx.page8.pid517.R48.L8606.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R6_L307278_0",
+  "kind": "page8",
+  "B": 1,
+  "T": 6,
+  "lmax": 307278,
+  "file": "idx.page8.pid517.R6.L307278.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_page8_R72_L131234_0",
+  "kind": "page8",
+  "B": 12,
+  "T": 72,
+  "lmax": 131234,
+  "file": "idx.page8.pid517.R72.L131234.0.pt",
+  "bin": "S",
+  "weight": 4,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R12_L65677_0",
+  "kind": "plain",
+  "B": 2,
+  "T": 12,
+  "lmax": 65677,
+  "file": "idx.plain.pid514.R12.L65677.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R6_L65683_0",
+  "kind": "plain",
+  "B": 1,
+  "T": 6,
+  "lmax": 65683,
+  "file": "idx.plain.pid514.R6.L65683.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R12_L4339_0",
+  "kind": "plain",
+  "B": 2,
+  "T": 12,
+  "lmax": 4339,
+  "file": "idx.plain.pid515.R12.L4339.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R120_L65569_0",
+  "kind": "plain",
+  "B": 20,
+  "T": 120,
+  "lmax": 65569,
+  "file": "idx.plain.pid515.R120.L65569.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R72_L65617_0",
+  "kind": "plain",
+  "B": 12,
+  "T": 72,
+  "lmax": 65617,
+  "file": "idx.plain.pid515.R72.L65617.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R12_L153633_0",
+  "kind": "plain",
+  "B": 2,
+  "T": 12,
+  "lmax": 153633,
+  "file": "idx.plain.pid516.R12.L153633.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R144_L4201_0",
+  "kind": "plain",
+  "B": 24,
+  "T": 144,
+  "lmax": 4201,
+  "file": "idx.plain.pid516.R144.L4201.0.pt",
+  "bin": "M",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R144_L65539_0",
+  "kind": "plain",
+  "B": 24,
+  "T": 144,
+  "lmax": 65539,
+  "file": "idx.plain.pid516.R144.L65539.0.pt",
+  "bin": "M",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R192_L4153_0",
+  "kind": "plain",
+  "B": 32,
+  "T": 192,
+  "lmax": 4153,
+  "file": "idx.plain.pid516.R192.L4153.0.pt",
+  "bin": "M",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R24_L4321_0",
+  "kind": "plain",
+  "B": 4,
+  "T": 24,
+  "lmax": 4321,
+  "file": "idx.plain.pid516.R24.L4321.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R24_L65665_0",
+  "kind": "plain",
+  "B": 4,
+  "T": 24,
+  "lmax": 65665,
+  "file": "idx.plain.pid516.R24.L65665.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R240_L4099_0",
+  "kind": "plain",
+  "B": 40,
+  "T": 240,
+  "lmax": 4099,
+  "file": "idx.plain.pid516.R240.L4099.0.pt",
+  "bin": "M",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R48_L65641_0",
+  "kind": "plain",
+  "B": 8,
+  "T": 48,
+  "lmax": 65641,
+  "file": "idx.plain.pid516.R48.L65641.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R6_L153639_0",
+  "kind": "plain",
+  "B": 1,
+  "T": 6,
+  "lmax": 153639,
+  "file": "idx.plain.pid516.R6.L153639.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R6_L4270_0",
+  "kind": "plain",
+  "B": 1,
+  "T": 6,
+  "lmax": 4270,
+  "file": "idx.plain.pid516.R6.L4270.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R72_L4276_0",
+  "kind": "plain",
+  "B": 12,
+  "T": 72,
+  "lmax": 4276,
+  "file": "idx.plain.pid516.R72.L4276.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R96_L4249_0",
+  "kind": "plain",
+  "B": 16,
+  "T": 96,
+  "lmax": 4249,
+  "file": "idx.plain.pid516.R96.L4249.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R96_L65593_0",
+  "kind": "plain",
+  "B": 16,
+  "T": 96,
+  "lmax": 65593,
+  "file": "idx.plain.pid516.R96.L65593.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R120_L4225_0",
+  "kind": "plain",
+  "B": 20,
+  "T": 120,
+  "lmax": 4225,
+  "file": "idx.plain.pid517.R120.L4225.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R24_L153621_0",
+  "kind": "plain",
+  "B": 4,
+  "T": 24,
+  "lmax": 153621,
+  "file": "idx.plain.pid517.R24.L153621.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_plain_R48_L4303_0",
+  "kind": "plain",
+  "B": 8,
+  "T": 48,
+  "lmax": 4303,
+  "file": "idx.plain.pid517.R48.L4303.0.pt",
+  "bin": "S",
+  "weight": 3,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R12_L131354_0",
+  "kind": "source",
+  "B": 2,
+  "T": 12,
+  "lmax": 131354,
+  "file": "idx.source.pid514.R12.L131354.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R12_L8678_0",
+  "kind": "source",
+  "B": 2,
+  "T": 12,
+  "lmax": 8678,
+  "file": "idx.source.pid514.R12.L8678.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R240_L8198_0",
+  "kind": "source",
+  "B": 40,
+  "T": 240,
+  "lmax": 8198,
+  "file": "idx.source.pid514.R240.L8198.0.pt",
+  "bin": "M",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R6_L131366_0",
+  "kind": "source",
+  "B": 1,
+  "T": 6,
+  "lmax": 131366,
+  "file": "idx.source.pid514.R6.L131366.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R120_L131138_0",
+  "kind": "source",
+  "B": 20,
+  "T": 120,
+  "lmax": 131138,
+  "file": "idx.source.pid516.R120.L131138.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R120_L8450_0",
+  "kind": "source",
+  "B": 20,
+  "T": 120,
+  "lmax": 8450,
+  "file": "idx.source.pid516.R120.L8450.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R144_L131078_0",
+  "kind": "source",
+  "B": 24,
+  "T": 144,
+  "lmax": 131078,
+  "file": "idx.source.pid516.R144.L131078.0.pt",
+  "bin": "M",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R24_L131330_0",
+  "kind": "source",
+  "B": 4,
+  "T": 24,
+  "lmax": 131330,
+  "file": "idx.source.pid516.R24.L131330.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R24_L307242_0",
+  "kind": "source",
+  "B": 4,
+  "T": 24,
+  "lmax": 307242,
+  "file": "idx.source.pid516.R24.L307242.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R48_L131282_0",
+  "kind": "source",
+  "B": 8,
+  "T": 48,
+  "lmax": 131282,
+  "file": "idx.source.pid516.R48.L131282.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R48_L8606_0",
+  "kind": "source",
+  "B": 8,
+  "T": 48,
+  "lmax": 8606,
+  "file": "idx.source.pid516.R48.L8606.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R6_L307278_0",
+  "kind": "source",
+  "B": 1,
+  "T": 6,
+  "lmax": 307278,
+  "file": "idx.source.pid516.R6.L307278.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R6_L8540_0",
+  "kind": "source",
+  "B": 1,
+  "T": 6,
+  "lmax": 8540,
+  "file": "idx.source.pid516.R6.L8540.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R72_L131234_0",
+  "kind": "source",
+  "B": 12,
+  "T": 72,
+  "lmax": 131234,
+  "file": "idx.source.pid516.R72.L131234.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R12_L307266_0",
+  "kind": "source",
+  "B": 2,
+  "T": 12,
+  "lmax": 307266,
+  "file": "idx.source.pid517.R12.L307266.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R144_L8402_0",
+  "kind": "source",
+  "B": 24,
+  "T": 144,
+  "lmax": 8402,
+  "file": "idx.source.pid517.R144.L8402.0.pt",
+  "bin": "M",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R192_L8306_0",
+  "kind": "source",
+  "B": 32,
+  "T": 192,
+  "lmax": 8306,
+  "file": "idx.source.pid517.R192.L8306.0.pt",
+  "bin": "M",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R24_L8642_0",
+  "kind": "source",
+  "B": 4,
+  "T": 24,
+  "lmax": 8642,
+  "file": "idx.source.pid517.R24.L8642.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R72_L8552_0",
+  "kind": "source",
+  "B": 12,
+  "T": 72,
+  "lmax": 8552,
+  "file": "idx.source.pid517.R72.L8552.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R96_L131186_0",
+  "kind": "source",
+  "B": 16,
+  "T": 96,
+  "lmax": 131186,
+  "file": "idx.source.pid517.R96.L131186.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "idx_source_R96_L8498_0",
+  "kind": "source",
+  "B": 16,
+  "T": 96,
+  "lmax": 8498,
+  "file": "idx.source.pid517.R96.L8498.0.pt",
+  "bin": "S",
+  "weight": 1,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ }
+]

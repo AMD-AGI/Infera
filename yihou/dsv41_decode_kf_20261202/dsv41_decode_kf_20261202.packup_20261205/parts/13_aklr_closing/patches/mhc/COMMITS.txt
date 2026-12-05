@@ -1,0 +1,2 @@
+ddc56a8eee2ced6f357e487f224eb0320b9f5fe6 2026-12-05T03:54:44+00:00 perf(sglang): mHC boundary + norm kernel from KernelForge round 3; unfused FMA at M 84/144/180
+753e54610a34a76d077a453a912567f27056d9aa 2026-12-04T10:04:55+00:00 perf(sglang): DeepSeek-V4.1's mHC boundary and the norm after it as one op at decode rows

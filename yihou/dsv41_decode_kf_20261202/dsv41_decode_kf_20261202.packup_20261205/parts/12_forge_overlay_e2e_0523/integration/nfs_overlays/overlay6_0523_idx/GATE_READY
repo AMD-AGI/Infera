@@ -1,0 +1,1 @@
+GATE_READY 2026-12-05T07:46:54Z (forge2): fixes for gate_idx2 07:43Z failure in: kf10_vendor + source_location.h (14 headers); smoke_idx_0523.py activation first (md5 85f7624c); build_topk_0523.sh e7373061, build_topk_main.sh 224d51c0. Not GPU-verified after the fix.

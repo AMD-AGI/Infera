@@ -1,0 +1,82 @@
+From c32f2584a52aea8d07b28e3b9e36a822195f36c6 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 15:59:03 +0000
+Subject: [PATCH 5/7] iter-20: lane 1 of a fan-out round
+
+---
+ gemm_decode.py | 33 +++++++++++++++++++++++++++++----
+ 1 file changed, 29 insertions(+), 4 deletions(-)
+
+diff --git a/gemm_decode.py b/gemm_decode.py
+index a4c224e..6d5ce0c 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -12,6 +12,8 @@ workgroup to arrive.
+ Listed wq_b row counts between 24 and 240 (and down M 108, 120, 240, gate_up M 240) run the ragged variant (_gemm_afp8wfp8_ragged_ring_kernel): a main
+ block plus a tail block of rows per workgroup, both MFMA chains fed by one B fragment per step, with the bf16
+ output exchanged through LDS into 16-byte-per-lane stores.
++On plain rows with a fused K split, a block of the partials' size is taken and released before the output is
++allocated, so the launcher's fp32 partials reuse one block from call to call instead of fresh memory.
+ Contract: same inputs, bf16 output of the dequantized product; dispatch by shape belongs here.
+ """
+ import importlib
+@@ -52,7 +54,7 @@ import functools  # noqa: E402
+ import torch  # noqa: E402
+ from aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8 import _get_config  # noqa: E402
+ from aiter.ops.triton.gemm.basic.gemm_afp8wfp8 import (  # noqa: E402
+-    gemm_afp8wfp8, gemm_afp8wfp8_ragged_ring, gemm_afp8wfp8_ring)
++    _split_k_partition, gemm_afp8wfp8, gemm_afp8wfp8_ragged_ring, gemm_afp8wfp8_ring)
+ 
+ 
+ def _plain(BM, BN, BK, split, warps=4, stages=2, group_m=1, b_cache=None):
+@@ -80,8 +82,8 @@ _ROWS = {
+         240: _plain(128, 128, 256, 3, 4, 2, b_cache=".cs"),
+     },
+     (4608, 5120): {  # gate_up
+-        # M 72-108: one 128-row M-block x 72 N-blocks, K split 3 (216 workgroups), weight streamed (.cs).
+-        **_rows((72, 84, 96, 108), _plain(128, 64, 256, 3, 4, 3, b_cache=".cs")),
++        # M 72-120: one 128-row M-block x 72 N-blocks, K split 3 (216 workgroups), weight streamed (.cs).
++        **_rows((72, 84, 96, 108, 120), _plain(128, 64, 256, 3, 4, 3, b_cache=".cs")),
+         **_rows((156, 168), _plain(64, 64, 512, 1, 4, 2, group_m=3)),
+     },
+ }
+@@ -95,6 +97,20 @@ def _cfg(M, N, K):
+     return _get_config(M, N, K, config_name="GEMM-AFP8WFP8_A32_W32X32")[0]
+ 
+ 
++
++@functools.cache
++def _partials_numel(M, N, K):
++    """fp32 elements of the plain launcher's fused split-K partials for this shape (0 when it does not fuse)."""
++    c = _cfg(M, N, K)
++    if c.get("packed") is not None or not c["FUSED_SPLITK"]:
++        return 0
++    bm, bn, bk = c["BLOCK_SIZE_M"], c["BLOCK_SIZE_N"], c["BLOCK_SIZE_K"]
++    splits = _split_k_partition(K, c["NUM_KSPLIT"], bk)[1]
++    if splits < 2:
++        return 0
++    return -(-M // bm) * -(-N // bn) * splits * bm * bn
++
++
+ # Split-1 buckets served by the Gluon async-copy ring kernel:
+ # (BM, BN, BK, NBUF, WARPS_M, WARPS_N, MFMA nonK, XOR-swizzled LDS, waves_per_eu[, B_CG[, BS_UNIFORM, AS_PAIR[,
+ # SPLITS[, SC_ORDER[, A8]]]]]). A8 makes the M-blocks 8 rows (an 8-row A copy into a 16-row block). SC_ORDER s > 0 issues the scale loads after the first s tile-copy groups. B_CG streams the weight tile copies past L2 (.cg). BS_UNIFORM reads the weight scales of the panel as
+@@ -223,5 +239,14 @@ def entry(xq, xs, w, ws):
+     if (ring is not None and xq.dtype == torch.float8_e4m3fn and w.dtype == torch.float8_e4m3fn
+             and xq.is_contiguous() and w.is_contiguous() and xs.is_contiguous() and ws.is_contiguous()):
+         return gemm_afp8wfp8_ring(xq, w, xs, ws, ring)
+-    return gemm_afp8wfp8(xq, w, xs, ws, dtype=torch.bfloat16, y=None, config=_cfg(M, N, K),
++    cfg = _cfg(M, N, K)
++    y = None
++    part = _partials_numel(M, N, K)
++    if part:
++        # Take the block the fused split-K partials will use before the output: the output then never splits the
++        # previous call's freed partials block, and the launcher's partials land on the same block every call.
++        hold = torch.empty(part, dtype=torch.float32, device=xq.device)
++        y = torch.empty((M, N), dtype=torch.bfloat16, device=xq.device)
++        del hold
++    return gemm_afp8wfp8(xq, w, xs, ws, dtype=torch.bfloat16, y=y, config=cfg,
+                          x_scale_group_size=32, w_scale_group_size=(32, 32), split_k=None)
+-- 
+2.43.0
+

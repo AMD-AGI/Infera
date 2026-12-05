@@ -1,0 +1,179 @@
+diff --color -ruN -x local_test -x __pycache__ /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204b/parts/10_forge_r3/scripts/kit_r3/launch_all.sh kit_r3/launch_all.sh
+--- /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204b/parts/10_forge_r3/scripts/kit_r3/launch_all.sh	2026-12-04 09:16:14.514692800 +0000
++++ kit_r3/launch_all.sh	2026-12-04 16:07:04.303781100 +0000
+@@ -85,6 +85,13 @@
+     "$SPUR" "spur exec $JOB env $ENVSTR bash $FR/kit/node/launch_node.sh" 2>&1 | tee -a "$LOG" | tail -20
+     rc=${PIPESTATUS[0]}
+     [ "$rc" = 0 ] || { say "launch FAILED rc=$rc"; exit 5; }
++    # round 3 incident 12-04 (6.5 h WAIT_DATA): with KFCAP_RUN=0 nothing else stages the capture data, so do it here, and
++    # start the brief poster + rocprof reaper; all three run detached from the node-local kit copy ($FR/kit/round3)
++    if [ "$KFCAP_RUN" = 0 ] && [ -n "${DATA_OPS// /}" ]; then
++      "$SPUR" "spur exec $JOB bash -c 'cd $FR && NS=$NS FR=$FR bash $FR/kit/round3/r3_node_prep.sh'" 2>&1 | tee -a "$LOG" | tail -3
++      grep -q "DONE" <(tail -3 "$LOG") || say "WARNING: data staging did not report DONE; data ops will sit in WAIT_DATA (ALERT after 15 min)"
++    fi
++    "$SPUR" "spur exec $JOB bash -c 'cd $FR && for s in r3_brief_say r3_reap_rocprof; do setsid nohup bash $FR/kit/round3/\$s.sh > $FR/\$s.out 2>&1 < /dev/null & done; sleep 2; ps -eo pid,args | grep -E \"r3_(brief_say|reap_rocprof)\" | grep -v grep'" 2>&1 | tee -a "$LOG" | tail -3
+   fi
+ fi
+ 
+diff --color -ruN -x local_test -x __pycache__ /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204b/parts/10_forge_r3/scripts/kit_r3/node/ctr_role.sh kit_r3/node/ctr_role.sh
+--- /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204b/parts/10_forge_r3/scripts/kit_r3/node/ctr_role.sh	2026-12-04 09:15:58.908891800 +0000
++++ kit_r3/node/ctr_role.sh	2026-12-04 16:07:04.335828900 +0000
+@@ -22,8 +22,15 @@
+ stage_data() {   # stage_data OP RUNDIR: wait for the capture run ($KFCAP/DONE), then put its data into the run's ws copy
+   local OP=$1 R=$2 t0=$SECONDS kf=${KFCAP:-$FR/kfcap}
+   phase "WAIT_DATA $kf/DONE (capture run, CHECKLIST 2b; max ${DATA_WAIT_MAX_S:-28800}s)"
++  local alerted=0
+   until [ -f "$kf/DONE" ]; do
+     [ $((SECONDS - t0)) -lt "${DATA_WAIT_MAX_S:-28800}" ] || { phase "DATA_TIMEOUT"; touch "$R/ANCHOR_FAIL"; return 8; }
++    # round 3 incident 12-04: a data op waited 6.5 h unnoticed; shout after WAIT_DATA_ALERT_S (default 15 min)
++    if [ "$alerted" = 0 ] && [ $((SECONDS - t0)) -ge "${WAIT_DATA_ALERT_S:-900}" ]; then
++      alerted=1
++      phase "WAIT_DATA_ALERT: $kf/DONE missing after $((SECONDS - t0)) s; stage the data (kit/round3/r3_node_prep.sh) NOW"
++      echo "$(ts) $OP waiting for $kf/DONE for $((SECONDS - t0)) s" >> "$NS/ALERT_WAIT_DATA"
++    fi
+     sleep 60
+   done
+   local d=$R/ws/operators/$OP/data
+diff --color -ruN -x local_test -x __pycache__ /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204b/parts/10_forge_r3/scripts/kit_r3/round3/r3_end.sh kit_r3/round3/r3_end.sh
+--- /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204b/parts/10_forge_r3/scripts/kit_r3/round3/r3_end.sh	1970-01-01 00:00:00.000000000 +0000
++++ kit_r3/round3/r3_end.sh	2026-12-04 16:08:57.281113000 +0000
+@@ -0,0 +1,53 @@
++#!/bin/bash
++# Round-3 end + clean on the node host (v3-194 / job 383145, lease 20:54Z), run detached from a copy OUTSIDE the dir it
++# deletes: /mnt/m2m_nobackup/yihou/r3_end_383145.sh. Timeline (leader 12-04 16:10Z: everything done before 20:50Z, round-3
++# tool3 A/B skipped on this node):
++#   until STOP_AT (HHMM, default 1955): stop each campaign container at its FORGE_EXIT; at STOP_AT stop the rest
++#   then: stop re-measure, final live sync, final sealed re-measure of every engine HEAD (one-off root containers, GPUs 0-4),
++#   pack -> $NS/final_r3_20261204 (patches primary), stop all yihou containers, remove our exited ones by name pattern,
++#   delete the node-local dir /mnt/m2m_nobackup/yihou/dsv41_decode_kf by literal path, verify. HARD_DEADLINE (HHMM, 2035):
++#   the re-measure step is abandoned at that time so pack + clean always run. Logs: $NS/r3_end.log.
++set -uo pipefail
++N=/shared_nfs/yihou/dsv41_decode_kf; NS=$N/forge_status_r3; R=/mnt/m2m_nobackup/yihou/dsv41_decode_kf; F=$R/forge
++IMG=lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201; LOG=$NS/r3_end.log
++STOP_AT=${STOP_AT:-1955}; HARD_DEADLINE=${HARD_DEADLINE:-2035}
++say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
++hhmm() { date -u +%H%M; }
++declare -A C=([dsv41_mxfp8_gemm_decode]=mxfp8_gemm [dsv41_sparse_mla_decode]=sparse_mla [dsv41_mhc_boundary_decode]=mhc_boundary
++              [dsv41_moe_experts_decode]=moe_experts [dsv41_indexer_decode]=indexer)
++say "r3_end armed: STOP_AT $STOP_AT, HARD_DEADLINE $HARD_DEADLINE"
++while :; do
++  left=0
++  for op in "${!C[@]}"; do
++    n=yihou-dsv41kf-c-${C[$op]}
++    docker ps --format '{{.Names}}' | grep -qx "$n" || continue
++    left=1
++    if grep -qs FORGE_EXIT "$NS/$op/phase.txt"; then
++      docker stop -t 30 "$n" >/dev/null && say "stopped $n at FORGE_EXIT ($(cut -c1-80 "$NS/$op/phase.txt"))"
++    elif [ "$(hhmm)" -ge "$STOP_AT" ]; then
++      docker stop -t 60 "$n" >/dev/null && say "stopped $n at $STOP_AT (budget not exhausted; $(cut -c1-60 "$NS/$op/phase.txt"))"
++    fi
++  done
++  [ "$left" = 0 ] && break
++  sleep 10
++done
++say "all campaign containers stopped"
++docker stop -t 20 yihou-dsv41kf-remeasure >/dev/null 2>&1 && say "stopped remeasure"
++docker exec -i yihou-dsv41kf-monitor bash -s once < "$N/node/yihou_ctr_sync.sh" > /dev/null 2>&1 && say "live sync final pass done"
++fin() { docker run --rm -i --name "yihou-dsv41kf-final-$2" --network host --ipc host --device /dev/kfd --device /dev/dri \
++    --group-add video -e IS_SANDBOX=1 -e FR=$F -e NS=$NS -v $F:$F -v $NS:$NS --entrypoint bash $IMG \
++    -s "$1" "$2" < "$N/node/yihou_ctr_final.sh" > "$NS/final_$1.log" 2>&1; say "final re-measure $1 GPU $2 rc=$?"; }
++fin dsv41_mxfp8_gemm_decode 0 & fin dsv41_sparse_mla_decode 1 & fin dsv41_mhc_boundary_decode 2 &
++fin dsv41_moe_experts_decode 3 & fin dsv41_indexer_decode 4 &
++until [ -z "$(jobs -rp)" ] || [ "$(hhmm)" -ge "$HARD_DEADLINE" ]; do sleep 10; done
++for g in 0 1 2 3 4; do docker ps --format '{{.Names}}' | grep -qx "yihou-dsv41kf-final-$g" \
++  && docker stop -t 10 "yihou-dsv41kf-final-$g" >/dev/null && say "final re-measure on GPU $g abandoned at HARD_DEADLINE"; done
++say "finals: $(tail -5 "$NS/remeasure_final/FINAL.log" 2>/dev/null | tr '\n' ' ')"
++docker exec -i yihou-dsv41kf-monitor bash -s "$NS/final_r3_20261204" < "$N/node/yihou_ctr_pack.sh" > "$NS/pack.log" 2>&1
++say "pack: $(du -sh "$NS/final_r3_20261204" | cut -f1) ($(ls "$NS/final_r3_20261204/patches" | tr '\n' ' '))"
++for c in $(docker ps --format '{{.Names}}' | grep -E '^yihou-(dsv41-|dsv41kf-|gpu-stress-)'); do docker stop -t 10 "$c" >/dev/null && say "stopped $c"; done
++for c in $(docker ps -a --filter status=exited --format '{{.Names}}' | grep -E '^yihou-(dsv41-|dsv41kf-|gpu-stress-)'); do docker rm "$c" >/dev/null && say "removed exited $c"; done
++docker run --rm -v /mnt/m2m_nobackup/yihou:/mnt/m2m_nobackup/yihou --entrypoint rm $IMG -rf /mnt/m2m_nobackup/yihou/dsv41_decode_kf
++say "node-local after delete: $(ls /mnt/m2m_nobackup/yihou/ | tr '\n' ' ')"
++say "containers: $(docker ps -a --format '{{.Names}}' | grep -c yihou) yihou; GPU use: $(rocm-smi --showuse | grep -o 'GPU use (%): [0-9]*' | grep -o '[0-9]*$' | tr '\n' ' ')"
++say R3_CLEAN_DONE
+diff --color -ruN -x local_test -x __pycache__ /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204b/parts/10_forge_r3/scripts/kit_r3/round3/r3_t3ab_oai.sh kit_r3/round3/r3_t3ab_oai.sh
+--- /home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204b/parts/10_forge_r3/scripts/kit_r3/round3/r3_t3ab_oai.sh	1970-01-01 00:00:00.000000000 +0000
++++ kit_r3/round3/r3_t3ab_oai.sh	2026-12-05 03:53:22.319283700 +0000
+@@ -0,0 +1,82 @@
++#!/bin/bash
++# Round-3 tool3 decode-step A/B on an OPENAI (smci355) node, ON the node host (forge2 12-05). = r3_t3ab.sh adapted:
++#   shared storage /perf_apps/yihou/dsv41_decode_kf/round3_oai (N) instead of crusoe NFS; node-local /data/yihou (R);
++#   model /perf_apps/data/models/DeepSeek-V4.1-Flash -> /data/yihou/dsv41_sgl/models/... (aklr_e2e go_oai_aklr.sh rule);
++#   the overlay root is PREBUILT on CPU ($N/ab_overlay6_r3/root from final_r3_20261204, REBUILD OK, shim CPU checks).
++#   usage: TAG=r3a GPUS=0,1,2,3 STOP_HHMM=<HHMM UTC> bash r3_t3ab_oai.sh      (run from a node-local copy)
++# Protocol = r5 on v3-182: A = native nightly, X = moe,indexer,smla,mhc,gemm,topk via ab_overlay6, B8/B32/B40 x L128k,
++#   8 runs 8:1:A 8:2:X 32:1:X 32:2:A 32:3:A 32:4:X 40:1:X 40:2:A, no engram mount. Gates before the A/B: GPU unit smoke
++#   "FAILS: none" and check_hits at B8/B32/B40. Deletes nothing. Writes under $R and $NSD.
++set -uo pipefail
++TAG=${TAG:?TAG}; GPUS=${GPUS:-0,1,2,3}; STOP_HHMM=${STOP_HHMM:?STOP_HHMM}
++N=/perf_apps/yihou/dsv41_decode_kf/round3_oai; R=/data/yihou/dsv41_decode_kf_t3; NSD=${NSD:-$N/t3ab_$TAG}
++IMG=lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201; DIG=sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d
++MSRC=/perf_apps/data/models/DeepSeek-V4.1-Flash; MD=/data/yihou/dsv41_sgl/models/DeepSeek-V4.1-Flash
++OVL=ab_overlay6_$TAG; X=moe,indexer,smla,mhc,gemm,topk
++mkdir -p "$NSD" "$R"
++LOG=$NSD/r3_t3ab.log; say() { echo "$(date -u +%FT%TZ) [r3_t3ab_oai $TAG $(hostname -s)] $*" | tee -a "$LOG"; }
++die() { say "STOP: $*"; exit 1; }
++say "start (GPUS $GPUS, STOP_HHMM $STOP_HHMM)"
++# 0 image
++docker image inspect "$IMG" > /dev/null 2>&1 || { say "pull $IMG"; docker pull "$IMG" >> "$NSD/pull.log" 2>&1 || die "image pull"; }
++[ "$(docker image inspect -f '{{.Id}}' "$IMG")" = "$DIG" ] || die "image digest differs from $DIG"
++# 1 model (node-local; skipped when the 48 shards and the byte total already match)
++mkdir -p "$MD"; t0=$SECONDS
++if [ "$(ls "$MD"/*.safetensors 2>/dev/null | wc -l)" != 48 ]; then
++  say "model copy $MSRC -> $MD"
++  (cd "$MSRC" && find . -type f -printf "%P\n" | xargs -P 24 -I{} sh -c "mkdir -p $MD/\$(dirname {}) && cp -n --preserve=timestamps {} $MD/{}")
++fi
++a=$(find "$MSRC" -type f -printf "%s\n" | awk '{s+=$1}END{print s}'); b=$(find "$MD" -type f -printf "%s\n" | awk '{s+=$1}END{print s}')
++[ "$a" = "$b" ] && [ -f "$MD/config.json" ] || die "model size mismatch $a vs $b"
++say "model ready ($((SECONDS - t0)) s)"
++# 2 tool3 kit (node-local: the docker daemon cannot read the root-squashed NFS home)
++K=$R/kit_t3
++[ -d "$K/sglang_inproc" ] || { mkdir -p "$K" && tar -xzf "$N/kit_t3.tgz" -C "$K"; } || die "kit_t3.tgz"
++[ -f "$K/ab_seq_v2.sh" ] || cp "$N/ab_seq_v2.sh" "$K/ab_seq_v2.sh"
++[ -f "$K/ab_table.py" ] || cp "$N/ab_table.py" "$K/ab_table.py"
++# 3 overlay with the prebuilt round-3 root
++if [ ! -d "$K/$OVL" ]; then
++  mkdir -p "$K/$OVL" && (cd "$N/ab_overlay6_r3" && tar -cf - --exclude _r3check --exclude _it --exclude __pycache__ .) | tar -xf - -C "$K/$OVL" \
++    || die "overlay copy"
++fi
++say "overlay $OVL heads: $(python3 -c 'import json,sys; print({k[6:]: v["head"] for k, v in json.load(open(sys.argv[1])).items()})' "$K/$OVL/root/rebuild_report.json")"
++# 4 container (kit script: $K -> /kit ro, $W -> /out, $C -> /cache)
++export KIT_DIR=$K WORK_DIR=$R/work_$TAG CACHE_DIR=$R/cache CONTAINER=yihou-dsv41-t3$TAG IMAGE=$IMG MODEL_DIR=$MD \
++  PINNED_DIGEST=$DIG GPUS PIDHOST=0 OVL
++mkdir -p "$WORK_DIR" "$CACHE_DIR"
++docker ps --format '{{.Names}}' | grep -qx "$CONTAINER" || bash "$K/sglang_inproc/tool3_spec_step/scripts/create_container.sh" >> "$LOG" 2>&1 \
++  || die "create_container"
++# 5 topk main module
++if [ ! -f "$CACHE_DIR/aiter_topk_main/jit/module_moe_topk_kfmain.so" ]; then
++  [ -d "$K/aiter_main_826369e9a_topk" ] || { mkdir -p "$K/aiter_main_826369e9a_topk" && tar -xf "$N/aiter_main_826369e9a_topk.tar" -C "$K/aiter_main_826369e9a_topk"; } || die "topk src"
++  docker exec "$CONTAINER" env -u KFOV_OPS MAIN_SRC=/kit/aiter_main_826369e9a_topk OV=/kit/$OVL DST=/cache/aiter_topk_main \
++    OUT=/out/topk_main_build SMOKE=1 SMOKE_GPU=0 bash /kit/$OVL/build_topk_main.sh >> "$LOG" 2>&1
++  if grep -q SHIM_LOAD_OK "$WORK_DIR/topk_main_build/build_topk_main.log"; then say "topk SHIM_LOAD_OK"
++  else say "topk build failed: A/B without topk"; X=moe,indexer,smla,mhc,gemm; fi
++  cp "$WORK_DIR"/topk_main_build/*.log "$WORK_DIR"/topk_main_build/*.json "$NSD/" 2>/dev/null
++fi
++# 6 GPU unit smoke (mhc SNR >= 28, gemm SNR >= 40, every site patched, COMMIT heads, topk .so)
++docker exec "$CONTAINER" bash -lc "cd /out && PYTHONPATH=/kit/$OVL KFOV_OPS=$X KFOV_REPORT=/out/smoke6/kfov HIP_VISIBLE_DEVICES=0 \
++  python3 /kit/$OVL/smoke_kfov5.py" > "$NSD/smoke6.log" 2>&1
++grep -q "FAILS: none" "$NSD/smoke6.log" || die "unit smoke failed (see $NSD/smoke6.log); the overlay must not be used"
++say "unit smoke OK"
++# 7 hit smoke + check_hits
++cd "$WORK_DIR" || die "cd"
++XN=${X//,/-}
++STOP_HHMM=$STOP_HHMM OSL=32 T3_EXTRA="" bash "$K/ab_seq_v2.sh" "sm$TAG" 8:1:$X 32:1:$X 40:1:$X >> "$LOG" 2>&1
++for B in 8 32 40; do
++  docker exec "$CONTAINER" python3 /kit/$OVL/check_hits.py "/out/iterations/absm${TAG}_b${B}_1_$XN/kfov" --b $B \
++    --json "/out/iterations/absm${TAG}_b${B}_1_$XN/check_hits.json" >> "$NSD/check_hits.log" 2>&1 \
++    || { say "check_hits B$B not clean (see check_hits.log)"; HITS_BAD=1; }
++done
++[ -z "${HITS_BAD:-}" ] && say "hit smoke OK at B8/B32/B40"
++# 8 A/B
++STOP_HHMM=$STOP_HHMM bash "$K/ab_seq_v2.sh" "$TAG" 8:1:A 8:2:$X 32:1:$X 32:2:A 32:3:A 32:4:$X 40:1:$X 40:2:A >> "$LOG" 2>&1
++python3 "$K/ab_table.py" "$WORK_DIR/iterations" "$TAG" > "$NSD/ab_table_$TAG.md" 2>&1
++for B in 8 32 40; do for d in "$WORK_DIR"/iterations/ab${TAG}_b${B}_*_moe-*; do [ -d "$d/kfov" ] || continue
++  docker exec "$CONTAINER" python3 /kit/$OVL/check_hits.py "/out/iterations/$(basename "$d")/kfov" --b $B \
++    --json "/out/iterations/$(basename "$d")/check_hits.json" >> "$NSD/check_hits_ab.log" 2>&1; done; done
++(cd "$WORK_DIR/iterations" && find ab${TAG}_* absm${TAG}_* -maxdepth 2 \( -name result_yihou.json -o -name launch_status.json \
++  -o -name config_yihou.json -o -name check_hits.json -o -path '*/kfov/*' \) | tar -cf - -T - | tar -xf - -C "$NSD")
++grep -h "rc=" "$LOG" | tail -12 > "$NSD/rc_lines.txt"
++say "A/B done: $NSD/ab_table_$TAG.md"

@@ -1,0 +1,15 @@
+{
+ "entry": "mhc_decode.py",
+ "sources": [
+  {
+   "owner": "sglang",
+   "rel": "sglang/kernels/ops/layernorm/mhc_boundary_hip.py",
+   "sha256": "54ddf23747a117d145748b39d5a421508b9e1dfbcdcfb35c6a160e8ade9b97d6"
+  },
+  {
+   "owner": "sglang",
+   "rel": "sglang/kernels/ops/layernorm/rmsnorm_fake_quant_amd_gfx95.py",
+   "sha256": "1e483388027409083c09e989e07ae2315ded4d82011d63e913c5166f65a2376a"
+  }
+ ]
+}

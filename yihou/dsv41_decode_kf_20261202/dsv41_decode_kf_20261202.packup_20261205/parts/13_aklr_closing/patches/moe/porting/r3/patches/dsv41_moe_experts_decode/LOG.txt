@@ -1,0 +1,2 @@
+43cfc93 2026-12-04 17:04:06 +0000 iter-1: lane 2 of a fan-out round
+e6b6156 2026-12-04 16:06:36 +0000 round-3 start: dsv41_moe_experts_decode round-2 best (9 patches from /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/final_r2_20261203)

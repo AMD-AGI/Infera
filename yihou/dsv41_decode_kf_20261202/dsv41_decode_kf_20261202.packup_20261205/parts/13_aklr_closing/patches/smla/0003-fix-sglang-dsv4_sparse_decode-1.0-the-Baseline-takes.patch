@@ -1,0 +1,35 @@
+From 185aab284b0d9945b67702b4bd2f2df720c1903e Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 15:08:19 +0000
+Subject: [PATCH 3/6] fix(sglang): dsv4_sparse_decode@1.0: the Baseline takes
+ kv_cache_layout
+
+The bench calls the Baseline with the whole call, kv_cache_layout among it (the
+layout variants' detect fact); Dsv4SparseDecodeBaseline.baseline did not accept
+it, so every workload ended in a platform fault.
+
+Signed-off-by: yihou <yihou@amd.com>
+---
+ aklr/plugins/sglang/layers/sparse_mla/baseline.py | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/aklr/plugins/sglang/layers/sparse_mla/baseline.py b/aklr/plugins/sglang/layers/sparse_mla/baseline.py
+index 170d272fb..dce166478 100644
+--- a/aklr/plugins/sglang/layers/sparse_mla/baseline.py
++++ b/aklr/plugins/sglang/layers/sparse_mla/baseline.py
+@@ -68,9 +68,11 @@ class Dsv4SparseDecodeBaseline(OpBaseline):
+         freqs=None,
+         positions=None,
+         output=None,
++        kv_cache_layout="row_major",
+     ):
+         """The call as DeepseekV4HipRadixBackend makes it: q as [tokens, 1, heads, 512], each index list as
+-        [tokens, 1, width], inv_rope = (freqs, positions) when the model passes it."""
++        [tokens, 1, width], inv_rope = (freqs, positions) when the model passes it. kv_cache_layout only names
++        how the pools are stored; they go to sglang's call as they are."""
+         from sglang.srt.layers.attention.hip_flash_mla import aiter_sparse_decode_fwd
+ 
+         n_tokens, n_heads, dim = q.shape
+-- 
+2.34.1
+

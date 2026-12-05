@@ -1,0 +1,26 @@
+[aiter] import [module_aiter_core] under /sgl-workspace/aiter/aiter/jit/module_aiter_core.so
+{
+ "sglang": "0.5.23",
+ "amd-aiter": "0.1.26.dev144+g285579b62.d20261030",
+ "triton": "3.8.0+git4cff872c.rocm10.0.0",
+ "flydsl": "0.4.0",
+ "torch": "2.11.0+rocm10.0.0",
+ "transformers": "5.19.0",
+ "aiter_direct_url": "{\"dir_info\": {\"editable\": true}, \"url\": \"file:///sgl-workspace/aiter\"}",
+ "hip": "7.15.26333",
+ "gpus": [
+  "gfx950:sramecc+:xnack-",
+  "gfx950:sramecc+:xnack-",
+  "gfx950:sramecc+:xnack-",
+  "gfx950:sramecc+:xnack-",
+  "gfx950:sramecc+:xnack-",
+  "gfx950:sramecc+:xnack-",
+  "gfx950:sramecc+:xnack-",
+  "gfx950:sramecc+:xnack-"
+ ],
+ "aiter_path": "/sgl-workspace/aiter/aiter",
+ "aiter_plugin": false
+}
+297e54fd105e974cdf401e5b4d20253a22c16f90
+297e54fd105e974cdf401e5b4d20253a22c16f90
+285579b6211b0da30f35b91a890c29c823597cd1

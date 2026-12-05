@@ -1,0 +1,167 @@
+Title: `perf(sglang): dsv4_sparse_decode@1.0, DeepSeek-V4.1-Flash's sparse decode attention at the DP-attention decode rows`
+
+Branch: `dorado269:dsv41-decode-smla` (head `f068c49bd`), base `AMD-AGI/AKLR:main` `61fb0fce4`. Draft. Refs #509.
+
+## Why
+
+Under DP attention every rank of DeepSeek-V4.1-Flash runs all 64 query heads, so the SWA + ratio-4 top-k layers'
+sparse decode (`hip_flash_mla.aiter_sparse_decode_fwd`) misses SGLang's 16-head swapab path and takes aiter's gluon
+`pa_decode_sparse` with aiter's occupancy heuristic and SGLang's fp32 split combine, at 6 rows a request (DSpark block 5).
+AKLR's `dsv4_decode_route` already sits on that function but declines 64 heads with a compressed list. This PR adds an
+op for those calls whose kernel is a KernelForge result: the same gluon kernel with a launch plan raced per decode row
+count (split count, heads per program, the combine folded into the attention launch, XCD placement, a row-crossing
+tile walk, constant row widths).
+
+## Scope
+
+- **New contract `dsv4_sparse_decode@1.0`** (package `sparse_mla`, op type `sparse_mla`): the call as
+  `aiter_sparse_decode_fwd` makes it on SGLang's V4 pool (padded 584-byte-slot pages): an SWA list and a compressed
+  list per token (-1: none), the per-head sink, `sm_scale`, and the optional inverse RoPE (`freqs`, `positions`,
+  SGLang's `inv_rope`). A reference (`reference.py`) and a baseline (SGLang 0.5.23's `aiter_sparse_decode_fwd` itself).
+- **Two Triton (gluon) schemas**, the same kernel sources, without and with the inverse RoPE: 64 heads, SWA page 256 x
+  128 slots, compressed page 64 x 512 slots, at 21 decode row counts: 6 x graph batch {1-8, 10-32 step 2, 40}, i.e.
+  6-240 rows, the CUDA-graph-padded verify rows of 1-40 running requests a rank. Rows 6-120 take the raced split plan
+  with the folded combine, 132-168 the row-crossing walk, 180-240 one split of 64-head programs.
+- **`dsv4_decode_route` (extended, still `versions=("0.5.23",)`, one route per target)**: any call with a
+  compressed list, bf16 q and contiguous index lists is first offered to the op; whatever the op does not serve
+  (no schema at that Point: other head counts, the ratio-128 layers, other row counts) continues on the route's
+  existing path unchanged. `AKLR_DSV4_SPARSE_DECODE=0` turns the op off with the rest of the route; `=bitwise` keeps the op off (its results are not SGLang's bits) and the route's bitwise case on.
+- Not covered: the ratio-128 layers (their compressed list's width follows the context), the SWA-only layers, 16 / 32
+  heads (TP), the DSpark draft's rows (5 a request), rows above 240. No aiter or SGLang change.
+
+## Tradeoffs
+
+- The kernel ships as AKLR sources, not as an aiter PR: `sparse_mla.py` is aiter's gfx950 gluon `sparse_mla.py`
+  as KernelForge left it (FOLD, ROW_CROSS, UNI_*_W, the split-ordering and XCD changes), whole, with its three aiter
+  helper imports inlined (`remap_xcd`, `strip_annotate`) or dropped (`make_kernel_repr`, kernel names only).
+  `kernel.py` restates aiter's `_pa_decode_sparse_gfx950_gluon` for this one format (fp8 DSv4 pages, both lists),
+  with the plan. The same kernel could later go to ROCm/aiter as `pa_decode_sparse`'s gfx950 options; not needed
+  for this op.
+- The fold's and the row-crossing walk's arrival counters are one zeroed buffer per shape, held in a compile
+  function: every launch leaves them zero again (the merging program resets its line), so they are not rewritten
+  before each launch as the kernel ABI's per-shape scratch rule reads. A fresh `torch.zeros` per call would satisfy
+  the rule at the cost of a memset launch per call; review may prefer it. Two launches of one shape running at once
+  on two streams would share the buffer (not a case SGLang's decode has, UNVERIFIED for two-batch overlap).
+- The inverse RoPE runs as a second (Triton) launch on the bf16 output, as SGLang's own one-split path does, not in
+  the attention launch's epilogue: aiter's epilogue excludes the fold and the row-crossing walk.
+- `sm_scale` is a compile-time constant of the gluon kernel (as in aiter): a new scale compiles a new variant on its
+  first call. SGLang passes one scale per model.
+
+## Verification
+
+**Environment**: head `f068c49bd`, base `61fb0fce4`; CPU only (no GPU run yet), Python 3.13, torch 2.12.1+cpu,
+FlyDSL 0.5.5 (pip), pydantic 2.14, ruff 0.15.12.
+**Gate overrides**: none.
+
+### Contracts
+
+```text
+$ python -m aklr export check
+rc=0
+```
+
+Workloads: NOT from an `AKLR_EXPORT` run (not run, see Not run). The row counts are the decode verify rows of
+DeepSeek-V4.1-Flash with DSpark block 5 (6 rows a request) at SGLang's decode graph batch sizes for 1-40 running
+requests a rank; the head count is DP attention's 64; the SWA width 128, compressed width 512 and the page sizes
+(256 SWA, 64 = 256 / 4 compressed) are those of the 64-head SWA + c4 DSv4 schemas already on main
+(`aiter/provider/mla/impls/flydsl/flash_mla_with_kvcache_..._n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512`),
+whose pool sizes (10543 / 105428 pages) are also the bench sizes here. Whether SGLang 0.5.23 at DP attention 4 calls
+exactly these Points is UNVERIFIED until the export below runs.
+
+### Declarations
+
+| contract | reference states | baseline calls | upstream @ commit |
+|---|---|---|---|
+| `dsv4_sparse_decode@1.0` (new) | float32: each slot decoded as `code * 2**(exp - 127)` for the 448 fp8 codes (exponent byte per 64 codes in the page trailer) then the 64 bf16 RoPE values; per head `softmax([q . k * sm_scale over both lists' valid slots, sink])` without the sink's column, times the keys (value = key, 512 wide); with `freqs`: the last 64 values as 32 complex pairs times `conj(freqs[pos, 2i] + i freqs[pos, 2i+1])`; output rounded to bf16 once | `sglang.srt.layers.attention.hip_flash_mla.aiter_sparse_decode_fwd(q[n,1,h,512], k_cache, indices[n,1,w], attn_sink, sm_scale, extra_k_cache=..., extra_indices_in_kvcache=..., inv_rope=(freqs, positions) or None)`: aiter gluon `pa_decode_sparse(skip_reduce=True)` + `gfx_sparse_split_reduce`, or one split + `_apply_inverse_rope` | SGLang 0.5.23 @ `297e54fd` (`python/sglang/srt/layers/attention/hip_flash_mla.py:56-151`) |
+
+The reference was checked on CPU against an independent restatement (Forge's `op_smla` reference: page dequant,
+softmax with the sink column, `view_as_complex` inverse RoPE) at both small Points: max |difference| 0.0.
+
+### Kernels
+
+Not measured by `aklr validate` yet (no GPU run on this head). What exists is KernelForge's own measurement of the
+same kernel and plan (commit `7c59eef` of the campaign), which differs from what CI will measure:
+
+| contract | schema | measured | accuracy (bound) | speedup (Forge harness, not AKLR) |
+|---|---|---|---|---|
+| `dsv4_sparse_decode@1.0` | `dsv4_sparse_decode_padded_pages_.../a3b0c885` (no inverse RoPE) | 0/21 | - (SqnrBound 25 dB) | Forge: rows 6-120 1.448x, rows 132-240 1.534x (min 1.478x), against SGLang 1.0.0.dev20261201's own call |
+| `dsv4_sparse_decode@1.0` | `dsv4_sparse_decode_inv_rope_pos_padded_pages_.../2daee9ca` | 0/21 | - (SqnrBound 25 dB) | not measured anywhere |
+
+Forge's setting vs this PR's bench (each may move the ratio; none measured): Forge timed SGLang 1.0 nightly
+(`5d521f0d2a`, aiter `581579ab`) as the baseline, not 0.5.23 + the image's AITER; both its pools had 256-slot pages and
+were small (under 2 GiB, so the kernel takes buffer loads and the row-crossing walk), while this PR's bench sizes put the
+compressed pool at 3.9 GB, where the kernel takes 64-bit global loads and rows 132-168 fall back from the row-crossing
+walk to the grid launch; Forge passed no inverse RoPE.
+
+`python -m aklr validate --validators audit --base upstream/main <the 2 schemas>`: **passed, 0 findings** (static,
+CPU).
+
+### End to end
+
+Not run (see Not run). This PR extends a route, so it needs >= 2% with `AKLR_DISABLE=dsv4_sparse_decode@1.0` vs on.
+Indirect evidence only, on another SGLang: on SGLang 1.0.0.dev20261201 PD (2P1D, D = TP4 DP attention 4 EP4,
+DSpark 5, AgentX c320), six KernelForge ops including this kernel and plan, installed by a site overlay (not AKLR),
+gave +2.5% tok/s/GPU and +14.4% interactivity p50 over the image, single run; this op alone was not isolated. An
+offline step A/B there (this kernel + two others, L128k) gave -4.6% to -4.9% decode step time at 8 / 32 / 40 requests
+a rank.
+
+### Code
+
+`pytest tests` (CPU, FlyDSL 0.5.5): **1699 passed, 366 skipped** on the head; `tests/core tests/plugins/sglang` on the head
+947 passed / 345 skipped vs 939 / 343 on base `61fb0fce4` (the difference: the two new small Points in
+`tests/plugins/sglang/cases.py`). No new unit test (the route change is a guard and a call; tests/AGENTS.md). `ruff check`,
+`ruff format --check` on the changed files: clean. `scripts/lint/check_{lint_scripts,no_comments,tests_layout,tests_scope}.py`:
+OK. No `aklr/core` change; no schema or measurement version change. CI's `aiter-test` / `sglang-test` / `vllm-test`:
+not run (needs `ci:gpu`).
+
+## Not run
+
+All GPU checks. The exact commands:
+
+1. Kernel validation on MI355X in CI's SGLang image with the stack's AITER (fills the Kernels table):
+
+   ```bash
+   docker run --rm -it --device=/dev/kfd --device=/dev/dri --group-add video --ipc=host --shm-size 64g \
+     -v "$PWD":/aklr -w /aklr \
+     lmsysorg/sglang:v0.5.23-rocm10-mi35x@sha256:cff45eca86da10fbe140f85df196ef241e932bbae8036afa45942e633c3ed6c5 bash -lc '
+     AITER_USE_SYSTEM_TRITON=1 pip install "amd-aiter @ git+https://github.com/ROCm/aiter.git@a6c759b1fc700cbe856ebc57770c549ac010ea3b" &&
+     pip install -e . &&
+     python -m aklr validate --base origin/main --validators audit,bench --num-trials 3 \
+       aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_*/*.json'
+   ```
+
+2. CI's `sglang-test` locally, same image (route parameters against the installed SGLang, every sglang schema):
+
+   ```bash
+   pytest tests/plugins/sglang && python -m aklr validate --under aklr/plugins/sglang
+   ```
+
+3. Workload provenance: `AKLR_EXPORT=1 AKLR_EXPORT_DIR=/abs/outside/aklr_export` on the e2e server below for one sweep,
+   then `python -m aklr export --from /abs/outside/aklr_export --to /abs/outside/aklr_export_out`, and compare its
+   `dsv4_sparse_decode` Points with the 21 here (row counts, page sizes, widths; whether the model passes `inv_rope`).
+4. End to end, >= 2%: the recipe `benchmarks/perf/e2e_perf/recipes/DeepSeek/mi355x/sglang/serving.dsv41flash-fp4-tp4.json`
+   with DP attention so that a rank runs 64 heads (`--tp 4 --dp-size 4 --enable-dp-attention`; that this launch works on
+   0.5.23 with DSpark is UNVERIFIED), `SGLANG_PLUGINS=aklr`, concurrency 8 / 32 / 64 / 128 / 160 (1-40 requests a rank),
+   the e2e client's arguments; one server per arm:
+
+   ```bash
+   # ops on (this PR's measurements from step 1): AKLR_MEASURED_DIR=<validate's measured schemas> (or AKLR_MIN_SPEEDUP=0)
+   # ops off: the same plus AKLR_DISABLE=dsv4_sparse_decode@1.0
+   AKLR_TRACE=all ...   # once, to confirm result=served for dsv4_sparse_decode@1.0 at the listed rows
+   ```
+
+Also not done: a CPU/GPU check that the 0.5.23 image's Triton (3.8.0 per #469) compiles the gluon kernel (it was
+developed on SGLang 1.0 nightly's image; Triton version there UNVERIFIED); the ratio-128 layers and the draft rows.
+
+## Risk
+
+Affects: DeepSeek-V4 sparse decode on SGLang 0.5.23 with AKLR on, gfx950, only where a rank runs 64 heads (DP
+attention) and the call matches a schema Point (the SWA + ratio-4 layers at 6-240 rows); every other call takes the
+route's existing path.
+
+If wrong: wrong attention output (the bound and the reference catch it in validation); a wrong or missing merge if the fold's arrival
+counters were ever left non-zero (per the kernel's comments the distributed merge waits with a bound and the
+last-arriver merge counts arrivals; not exercised on a GPU in this PR); or a slower step at the bench's large-pool regime, which validation would demote.
+
+Undo: `AKLR_DISABLE=dsv4_sparse_decode@1.0` (or `AKLR_DSV4_SPARSE_DECODE=0` for the whole route); otherwise `git revert`.
+No schema or measurement version changes.

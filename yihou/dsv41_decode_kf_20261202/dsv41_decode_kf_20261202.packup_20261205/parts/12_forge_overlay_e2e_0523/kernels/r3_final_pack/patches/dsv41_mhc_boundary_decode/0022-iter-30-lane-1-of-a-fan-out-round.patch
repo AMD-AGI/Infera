@@ -1,0 +1,150 @@
+From 3391e7dbca2c36dd2edb048ed5946fd353802e17 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 19:37:37 +0000
+Subject: [PATCH 22/22] iter-30: lane 1 of a fan-out round
+
+---
+ mhc_decode.py | 59 +++++++++++++++++++++++++++++++++++++++++++--------
+ 1 file changed, 50 insertions(+), 9 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index 3180926..351465f 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -194,6 +194,18 @@ _YSQ_TILED_VECTOR = ()
+ # by 0.02-0.24 us at M 48..240 (driver, graph replay, MI355X, 3 interleaved runs per arm, every run). The ue8m0 scale
+ # bytes stay unhinted (sub-line byte stores rely on L2 merging)
+ _K2_OUT_CACHE = ((240, ".wt"),)
++# K2's ue8m0 scale rows are 160 B, so a 16-row block is 20 whole 128 B lines but one tile writes 4 B of each of its
++# rows: a scale line is whole and single-writer only if one XCD runs every tile of its row block. XCD_REMAP's runs of
++# NT / 8 tiles split a block across two XCDs at each run edge inside a block (M 192: 4 of 12). M taking XCD_RB (program group x
++# runs row blocks x, x + 8, ... whole; padded to 8 * nh * cdiv(grid_m, 8) programs, pads idle; bitwise, all 8 outputs
++# byte-equal at all 21 M, 2 input sets, under arms 1 / 1 + XCD_OFF 4 / split). Call period, driver graph replay, 4
++# interleaved rounds (us): M 192 canonical 9.754-9.782, XCD_RB 9.625-9.667 (-0.115..-0.138, 4 of 4), XCD_OFF 4 the
++# same (9.633 / 9.638), split control (XCD x: last half of block x + first half of block x + 1, every block's lines on
++# two L2s) 9.928-10.167 (+0.30..+0.51 over XCD_RB). M 96 -0.022..-0.062 (4 of 4, split +0.13), M 156 -0.005..-0.036
++# (3 of 4, split +0.17). So split / partly written scale lines cost ~0.03 us per split block, not any dirty line.
++# Lost where whole blocks unbalance the XCDs: M 18 / 24 / 30 / 42 / 60 / 108 / 168 / 240 +0.05..+0.10, M 72 / 120
++# +0.03..+0.04, +-0.02 at M 6 / 12 / 36 / 48 / 84 / 132 / 144 / 180 (2 full-suite rounds)
++_K2_XCD_RB = (96, 156, 192)
+ 
+ # (kw2, _K2_KW2, takes precedence over this skip and over kw)
+ # M kept on _k2_kernel's window (part_sq / grid_m / YSQ_M1 preloaded, scale / base s_loaded behind an lgkmcnt(0)); every
+@@ -516,7 +528,7 @@ def _k2_kernel(
+     YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
+     YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0, ROW_XCD: tl.constexpr = 0,
+     NH: tl.constexpr = 0, NORM_RSQ: tl.constexpr = 0, SEG: tl.constexpr = 0, SEG_OFF: tl.constexpr = 0,
+-    STRIP_IL: tl.constexpr = 0, W_LATE: tl.constexpr = 0,
++    STRIP_IL: tl.constexpr = 0, W_LATE: tl.constexpr = 0, XCD_RB: tl.constexpr = 0,
+ ):
+     """ysq: slice-major [NUM_SLICES, M] (YSQ_TILED 0) or row-block tiled [grid_m, NUM_SLICES, BM] (1), as launch 1
+     reports it. Programs [0, M): the coefficient reduce + sinkhorn of one row; then one program per [BM, BH] norm tile
+@@ -545,13 +557,29 @@ def _k2_kernel(
+         t = xn * (ntt // (8 - SEG)) + tl.minimum(xn, ntt % (8 - SEG)) + q
+         is_norm = (xr >= SEG) & (q < ntt // (8 - SEG) + (xn < ntt % (8 - SEG)).to(tl.int32))
+     elif NORM_FIRST:
+-        is_row = pid >= grid_m * nh
+-        row = pid - grid_m * nh
++        if XCD_RB:
++            ntp = 8 * nh * ((grid_m + 7) // 8)
++        else:
++            ntp = grid_m * nh
++        is_row = pid >= ntp
++        row = pid - ntp
+         t = pid
+     else:
+         is_row = pid < M
+         row = pid
+         t = pid - M
++    valid = True
++    if XCD_RB:
++        # whole row blocks per XCD: program group x (pid congruent mod 8) takes row blocks x, x + 8, ... (all nh
++        # tiles each), so every 128 B line of the ue8m0 scale rows (a row block is 20 whole lines) has one writer
++        # L2; XCD_RB 2 is the split control (each XCD half of two neighbouring blocks). Padded tiles do nothing
++        xr = (pid + XCD_OFF) % 8
++        q = t // 8
++        tl_ = (xr + 8 * (q // nh)) * nh + q % nh
++        if XCD_RB == 2:
++            tl_ = (tl_ + nh // 2) % (8 * nh * ((grid_m + 7) // 8))
++        t = tl_
++        valid = t < grid_m * nh
+     if is_row:
+         if ROW_XCD:
+             # rows congruent mod 8 share an XCD (the row class starts at a multiple of 8): give XCD x a contiguous run
+@@ -569,6 +597,11 @@ def _k2_kernel(
+                 _k2_norm_tile(pid, t, part_mix_ptr, y_ptr, ysq_ptr, w_ptr, M, H, grid_m, YSQ_M1, nh, out_fq_ptr,
+                               out_norm_ptr, out_scale_ptr, inv_h, eps, NUM_SLICES, SLICES_PAD, BM, BH, XCD_REMAP,
+                               YSQ_SCALAR, OUT_CACHE, YSQ_TILED, XCD_AFFINE, XCD_OFF, NORM_RSQ, STRIP_IL, W_LATE)
++        elif XCD_RB:
++            if valid:
++                _k2_norm_tile(pid, t, part_mix_ptr, y_ptr, ysq_ptr, w_ptr, M, H, grid_m, YSQ_M1, nh, out_fq_ptr,
++                              out_norm_ptr, out_scale_ptr, inv_h, eps, NUM_SLICES, SLICES_PAD, BM, BH, 0,
++                              YSQ_SCALAR, OUT_CACHE, YSQ_TILED, 0, 0, NORM_RSQ, STRIP_IL, W_LATE)
+         else:
+             _k2_norm_tile(pid, t, part_mix_ptr, y_ptr, ysq_ptr, w_ptr, M, H, grid_m, YSQ_M1, nh, out_fq_ptr,
+                           out_norm_ptr, out_scale_ptr, inv_h, eps, NUM_SLICES, SLICES_PAD, BM, BH, XCD_REMAP,
+@@ -586,7 +619,7 @@ def _k2_kernel_kw(
+     YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
+     YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0, ROW_XCD: tl.constexpr = 0,
+     NH: tl.constexpr = 0, NORM_RSQ: tl.constexpr = 0, SEG: tl.constexpr = 0, SEG_OFF: tl.constexpr = 0,
+-    STRIP_IL: tl.constexpr = 0, W_LATE: tl.constexpr = 0,
++    STRIP_IL: tl.constexpr = 0, W_LATE: tl.constexpr = 0, XCD_RB: tl.constexpr = 0,
+ ):
+     """_k2_kernel with scale_ptr / base_ptr in the preloaded kernarg window (part_mix, y, ysq, w, scale, base, M, H:
+     14 SGPRs) instead of part_sq_ptr / grid_m / YSQ_M1, which are derived on the SALU: grid_m = cdiv(M, BM), YSQ_M1
+@@ -608,7 +641,7 @@ def _k2_kernel_kw(
+         scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, out_fq_ptr, out_norm_ptr, out_scale_ptr,
+         inv_h, eps, inv_k, rms_eps, MIX, HC, NUM_SLICES, SLICES_PAD, SLICES_A, SLICES_B, ITERS, EPS, REP,
+         BM, BH, XCD_REMAP, NORM_FIRST, YSQ_SCALAR, OUT_CACHE, PM_LINE, YSQ_TILED, XCD_AFFINE, XCD_OFF, ROW_XCD,
+-        NH, NORM_RSQ, SEG, SEG_OFF, STRIP_IL, W_LATE,
++        NH, NORM_RSQ, SEG, SEG_OFF, STRIP_IL, W_LATE, XCD_RB,
+     )
+ 
+ 
+@@ -622,7 +655,7 @@ def _k2_kernel_kw2(
+     YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
+     YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0, ROW_XCD: tl.constexpr = 0,
+     NH: tl.constexpr = 0, NORM_RSQ: tl.constexpr = 0, SEG: tl.constexpr = 0, SEG_OFF: tl.constexpr = 0,
+-    STRIP_IL: tl.constexpr = 0, W_LATE: tl.constexpr = 0,
++    STRIP_IL: tl.constexpr = 0, W_LATE: tl.constexpr = 0, XCD_RB: tl.constexpr = 0,
+ ):
+     """_k2_kernel_kw with pre / post / comb out of the kernarg segment: they are the fp32 tail of the ysq allocation
+     ([cdiv(M, BM) * NUM_SLICES * BM] sums, then [M, HC] pre, [M, HC] post, [M, HC, HC] comb, built on the host) and
+@@ -637,7 +670,7 @@ def _k2_kernel_kw2(
+         pre_ptr, pre_ptr + HC * M, pre_ptr + 2 * HC * M, out_fq_ptr, out_norm_ptr, out_scale_ptr,
+         inv_h, eps, inv_k, rms_eps, MIX, HC, NUM_SLICES, SLICES_PAD, SLICES_A, SLICES_B, ITERS, EPS, REP,
+         BM, BH, XCD_REMAP, NORM_FIRST, YSQ_SCALAR, OUT_CACHE, PM_LINE, YSQ_TILED, XCD_AFFINE, XCD_OFF, ROW_XCD,
+-        NH, NORM_RSQ, SEG, SEG_OFF, STRIP_IL, W_LATE,
++        NH, NORM_RSQ, SEG, SEG_OFF, STRIP_IL, W_LATE, XCD_RB,
+     )
+ 
+ 
+@@ -705,6 +738,13 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+     rx = int(M > 8 and (not nf or nt % 8 == 0) and M in _K2_ROW_XCD)
+     seg = _k2_seg(M)
+     grid = M + nt
++    # norm role in whole row blocks per XCD (_K2_XCD_RB): needs pid % 8 to name the XCD at the first norm program
++    rb = int(M in _K2_XCD_RB and (nf or M % 8 == 0) and not seg)
++    if rb:
++        xa = 0
++        grid = M + 8 * (H // bh) * triton.cdiv(grid_m, 8)
++    else:
++        rb = 0
+     if seg:
+         xa, nf, rx = 0, False, 0
+         grid = 8 * max(triton.cdiv(M, seg), triton.cdiv(nt, 8 - seg))
+@@ -731,8 +771,9 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+         inv_h=1.0 / H, eps=1e-20, inv_k=1.0 / (HC * H), rms_eps=1e-20,
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+-        BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa and not seg, NORM_FIRST=nf,
+-        **flags, OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa, XCD_OFF=_K2_XCD_OFF if xa else 0,
++        BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa and not seg and not rb, NORM_FIRST=nf, XCD_RB=rb,
++        **flags, OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa,
++        XCD_OFF=_K2_XCD_OFF if xa else 0,
+         NORM_RSQ=M in _K2_NORM_RSQ, ROW_XCD=rx, NH=H // bh if M not in _K2_NH_SKIP else 0,
+         SEG=seg, STRIP_IL=_k2_strip_il(M), num_warps=_K2_WARPS, **_k2_launch_opts(M),
+     )
+-- 
+2.43.0
+

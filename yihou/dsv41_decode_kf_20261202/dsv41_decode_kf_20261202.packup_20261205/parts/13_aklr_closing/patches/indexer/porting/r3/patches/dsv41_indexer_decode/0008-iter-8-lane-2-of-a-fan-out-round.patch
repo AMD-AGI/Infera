@@ -1,0 +1,159 @@
+From 7a52496dc6dd0016c6d422674e8f6da157bb82aa Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 19:36:37 +0000
+Subject: [PATCH 8/8] iter-8: lane 2 of a fan-out round
+
+---
+ .../attention/dsv4/candidate_blocks_hip.py    | 129 +++++++++++++++++-
+ 1 file changed, 127 insertions(+), 2 deletions(-)
+
+diff --git a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+index 48406b7..92f4291 100644
+--- a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+@@ -450,6 +450,122 @@ struct TopKBlockWide {
+ }  // namespace sglang
+ """
+ 
++# The wide block top-k's own copy of the relative-key tie round over topk_impl.cuh (the short
++# module's patches, in a namespace of their own): the Register paths' threshold-bin ties take one
++# radix round on the key relative to the bin's lower edge before the warp ranks.
++_WIDE_IMPL_PATCHES = (
++    ("#pragma once\n", "", 1),
++    ("SGL_TOPK_CONCAT(topk_mode_, SGL_TOPK_MODE)", "SGL_TOPK_CONCAT(topk_wide_rel_mode_, SGL_TOPK_MODE)", 2),
++    (
++        "      TieHandleSmem* smem) {\n    constexpr auto is_greater = [](const TieValue& a, const TieValue& b) {",
++        "      TieHandleSmem* smem,\n      const uint32_t key_lo = 0,\n      const uint32_t key_bits = 0) {\n"
++        "    constexpr auto is_greater = [](const TieValue& a, const TieValue& b) {",
++        1,
++    ),
++    (
++        "    } else if (num_ties <= kWarpSize * 2) {\n      // 64 x 64 topk implementation",
++        "    } else if (key_bits != 0 && num_ties > kWarpSize * 4) {\n"
++        "      if (num_ties <= kBlockSize)\n"
++        "        return rel_tie_select<1>(tie_buffer, problem, base, num_ties, topk, smem, key_lo, key_bits);\n"
++        "      return rel_tie_select<2>(tie_buffer, problem, base, num_ties, topk, smem, key_lo, key_bits);\n"
++        "    } else if (num_ties <= kWarpSize * 2) {\n      // 64 x 64 topk implementation",
++        1,
++    ),
++    (
++        "    } else if (num_ties <= kBlockSize) {\n      // Common case: one candidate per thread.",
++        "    } else if (key_bits != 0 && num_ties <= kBlockSize) {\n"
++        "      return rel_tie_select<1>(tie_buffer, problem, base, num_ties, topk, smem, key_lo, key_bits);\n"
++        "    } else if (key_bits != 0) {\n"
++        "      return rel_tie_select<2>(tie_buffer, problem, base, num_ties, topk, smem, key_lo, key_bits);\n"
++        "    } else if (num_ties <= kBlockSize) {\n      // Common case: one candidate per thread.",
++        1,
++    ),
++    (
++        "  /// Threshold-digit search over the kRefineSize-bin refinement histogram in",
++        r"""  /// One 8-bit radix round on the top digit of the key relative to the bin's lower edge
++  /// (every tie lies in [key_lo, key_lo + 2^key_bits)): emits the ties above the matched
++  /// digit, stages its members (all threads have read the buffer before the first barrier)
++  /// and hands them to handle_tie's warp ranks (or its absolute radix rounds if > 128).
++  template <uint32_t kItems>
++  __device__ __noinline__ static void rel_tie_select(  //
++      const TieValue* tie_buffer,
++      const TopKProblem problem,
++      const uint32_t base,
++      const uint32_t num_ties,
++      const uint32_t topk,
++      TieHandleSmem* smem,
++      const uint32_t key_lo,
++      const uint32_t key_bits) {
++    const auto tx = threadIdx.x;
++    const auto lane_id = tx % kWarpSize;
++    const auto warp_id = broadcast(tx / kWarpSize);
++    const uint32_t shift = key_bits > 8 ? key_bits - 8 : 0;
++    TieValue tie[kItems];
++    uint32_t dig[kItems];
++    bool active[kItems];
++#pragma unroll
++    for (uint32_t i = 0; i < kItems; ++i) {
++      const auto t = tx + i * kBlockSize;
++      active[i] = t < num_ties;
++      tie[i] = active[i] ? tie_buffer[t] : TieValue::invalid();
++      dig[i] = active[i] ? min((extract_tie_key(tie[i].value) - key_lo) >> shift, kRadixSize - 1) : 0u;
++    }
++    if (tx < kRadixSize) smem->histogram[0][tx] = 0;
++    if (tx == kRadixSize) smem->counter = smem->counter_final = 0;
++    __syncthreads();
++#pragma unroll
++    for (uint32_t i = 0; i < kItems; ++i) {
++      if (active[i]) atomicAdd(&smem->histogram[0][dig[i]], 1);
++    }
++    __syncthreads();
++    uint32_t hist_val = 0;
++    uint32_t warp_inc = 0;
++    if (tx < kRadixSize) {
++      hist_val = smem->histogram[0][tx];
++      warp_inc = warp::inclusive_sum(hist_val, lane_id);
++      if (lane_id == kWarpSize - 1) smem->warp_sum[warp_id] = warp_inc;
++    }
++    __syncthreads();
++    if (tx < kRadixSize) {
++      const auto inter = warp::reduce_sum(lane_id < warp_id ? smem->warp_sum[lane_id] : 0);
++      const auto above = num_ties - (inter + warp_inc);
++      if (above < topk && above + hist_val >= topk) smem->match = {tx, above, hist_val};
++    }
++    __syncthreads();
++    const auto [thr, above_count, equal_count] = smem->match;
++    const auto stage = const_cast<TieValue*>(tie_buffer);
++#pragma unroll
++    for (uint32_t i = 0; i < kItems; ++i) {
++      if (!active[i]) continue;
++      if (dig[i] > thr) {
++        problem.emit(base + atomicAdd(&smem->counter, 1), tie[i].idx);
++      } else if (dig[i] == thr) {
++        stage[atomicAdd(&smem->counter_final, 1)] = tie[i];
++      }
++    }
++    __syncthreads();
++    handle_tie(stage, problem, base + above_count, equal_count, topk - above_count, smem);
++  }
++
++  /// Threshold-digit search over the kRefineSize-bin refinement histogram in""",
++        1,
++    ),
++    (
++        "    handle_staged_ties(problem, smem);\n  }\n};\n\n"
++        "// ---------------------------------------------------------------------------\n// Streaming path",
++        "    {\n"
++        "      const auto count_gt = smem->count_gt;\n"
++        "      const auto remain_topk = count_gt < topk ? topk - count_gt : 0;\n"
++        "      const auto tie_count = min(smem->count_eq, kMaxNumTie);\n"
++        "      const auto [key_lo, key_bits] = refine_key_range(v_lo, v_hi);\n"
++        "      handle_tie(smem->tie_values, problem, count_gt, tie_count, remain_topk, &smem->tie_handle, key_lo,\n"
++        "                 key_bits);\n"
++        "    }\n  }\n};\n\n"
++        "// ---------------------------------------------------------------------------\n// Streaming path",
++        1,
++    ),
++)
++
+ # rows of block scores the wide block top-k is routed for (Register4's limit, RegisterWide's)
+ _WIDE_MIN_BLOCKS = 16384
+ _WIDE_MAX_BLOCKS = 20480
+@@ -467,8 +583,17 @@ def _topk_wide_module():
+     from sglang.kernels.ops.attention.dsv4 import topk as _topk_mod
+     from sglang.kernels.ops.attention.dsv4.utils import make_name
+ 
+-    src_path = pathlib.Path(_topk_mod.__file__).resolve().parents[3] / "jit" / "csrc" / "deepseek_v4" / "topk_v2.cuh"
+-    text = src_path.read_text() + _TOPK_WIDE_HOST
++    jit = pathlib.Path(_topk_mod.__file__).resolve().parents[3] / "jit"
++    v2 = (jit / "csrc" / "deepseek_v4" / "topk_v2.cuh").read_text()
++    impl = (jit / "include" / "sgl_kernel" / "deepseek_v4" / "topk_impl.cuh").read_text()
++    for old, new, count in _WIDE_IMPL_PATCHES:
++        if impl.count(old) != count:
++            raise RuntimeError(f"topk_impl.cuh patch site changed: {old[:60]!r}")
++        impl = impl.replace(old, new)
++    inc = "#include <sgl_kernel/deepseek_v4/topk_impl.cuh>\n"
++    if v2.count(inc) != 1:
++        raise RuntimeError("topk_v2.cuh include site changed")
++    text = v2.replace(inc, impl + "\n") + _TOPK_WIDE_HOST
+     digest = hashlib.sha1(text.encode()).hexdigest()[:16]
+     out_dir = pathlib.Path(tempfile.gettempdir()) / "sglang_topk_wide"
+     out_dir.mkdir(parents=True, exist_ok=True)
+-- 
+2.43.0
+

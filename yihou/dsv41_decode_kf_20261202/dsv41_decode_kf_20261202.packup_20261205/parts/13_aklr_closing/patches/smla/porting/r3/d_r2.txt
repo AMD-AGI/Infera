@@ -1,0 +1,56 @@
+52,54c52,78
+< from aiter.ops.triton._triton_kernels.common.pid_preprocessing import remap_xcd
+< from aiter.ops.triton.utils._triton.kernel_repr import make_kernel_repr
+< from aiter.ops.triton.utils.common_utils import strip_annotate
+---
+> import triton
+> import triton.language as tl
+> 
+> 
+> def strip_annotate(cls):
+>     """Neutralize '__annotate__' so Triton's aggregate hash walker skips it (Python 3.14, PEP 649);
+>     a no-op before 3.14. (aiter.ops.triton.utils.common_utils.strip_annotate)"""
+>     _ = cls.__annotations__
+>     cls.__annotate__ = None
+>     return cls
+> 
+> 
+> @triton.jit
+> def remap_xcd(pid, GRID_MN, NUM_XCDS: tl.constexpr = 8):
+>     """pid renumbered so consecutive ids share an XCD: XCDs are assigned round-robin over the linear workgroup
+>     id. (aiter.ops.triton._triton_kernels.common.pid_preprocessing.remap_xcd)"""
+>     pids_per_xcd = (GRID_MN + NUM_XCDS - 1) // NUM_XCDS
+>     tall_xcds = GRID_MN % NUM_XCDS
+>     if tall_xcds == 0:
+>         tall_xcds = tl.cast(NUM_XCDS, tall_xcds.type)
+>     xcd = pid % NUM_XCDS
+>     local_pid = pid // NUM_XCDS
+>     if xcd < tall_xcds:
+>         pid = xcd * pids_per_xcd + local_pid
+>     else:
+>         pid = tall_xcds * pids_per_xcd + (xcd - tall_xcds) * (pids_per_xcd - 1) + local_pid
+>     return pid
+2571,2576d2594
+< _sparse_mla_repr = make_kernel_repr(
+<     "_sparse_mla",
+<     ["BLOCK_M", "BLOCK_K", "HEAD_SIZE", "SPLIT_K", "MAIN_FMT", "ROPE_SEPARATE"],
+< )
+< 
+< 
+2579,2582c2597
+< @gluon.jit(
+<     repr=_sparse_mla_repr,
+<     do_not_specialize=["pm_stride0", "num_splits", "main_num_splits"],
+< )
+---
+> @gluon.jit(do_not_specialize=["pm_stride0", "num_splits", "main_num_splits"])
+3509,3515c3524
+< _sparse_mla_reduce_repr = make_kernel_repr(
+<     "_sparse_mla_reduce",
+<     ["BLOCK_M", "HEAD_SIZE", "NUM_SPLITS"],
+< )
+< 
+< 
+< @gluon.jit(repr=_sparse_mla_reduce_repr)
+---
+> @gluon.jit

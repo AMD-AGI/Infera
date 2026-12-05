@@ -1,0 +1,160 @@
+{
+ "mode": "correctness",
+ "impl": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/remeasure_final/dsv41_sparse_mla_decode/538599273f2560d2f461b4bdcfc1881936f666e2/src/sparse_mla_decode.py",
+ "gate_db": 25.0,
+ "passed": true,
+ "operators": [
+  {
+   "operator_id": "dsv41_sparse_mla_decode",
+   "shapes": [
+    {
+     "case_id": "smla_T6",
+     "bin": "S",
+     "snr_db": 51.318,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T12",
+     "bin": "S",
+     "snr_db": 51.422,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T18",
+     "bin": "S",
+     "snr_db": 51.413,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T24",
+     "bin": "S",
+     "snr_db": 51.386,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T30",
+     "bin": "S",
+     "snr_db": 51.241,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T36",
+     "bin": "S",
+     "snr_db": 51.251,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T42",
+     "bin": "S",
+     "snr_db": 51.259,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T48",
+     "bin": "S",
+     "snr_db": 51.222,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T60",
+     "bin": "S",
+     "snr_db": 51.227,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T72",
+     "bin": "S",
+     "snr_db": 51.195,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T84",
+     "bin": "S",
+     "snr_db": 51.218,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T96",
+     "bin": "S",
+     "snr_db": 51.211,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T108",
+     "bin": "S",
+     "snr_db": 51.179,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T120",
+     "bin": "S",
+     "snr_db": 51.169,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T132",
+     "bin": "M",
+     "snr_db": 51.192,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T144",
+     "bin": "M",
+     "snr_db": 51.183,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T156",
+     "bin": "M",
+     "snr_db": 51.169,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T168",
+     "bin": "M",
+     "snr_db": 51.151,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T180",
+     "bin": "M",
+     "snr_db": 47.474,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T192",
+     "bin": "M",
+     "snr_db": 47.518,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "smla_T240",
+     "bin": "M",
+     "snr_db": 47.553,
+     "allclose": true,
+     "outputs": {}
+    }
+   ]
+  }
+ ]
+}

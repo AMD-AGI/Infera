@@ -1,0 +1,82 @@
+{
+  "schema_version": 2,
+  "status": "complete",
+  "missing_fields": [],
+  "logical_operator": "dsv41_moe_experts_decode",
+  "kernel_id": null,
+  "device_symbol": null,
+  "description": "Routed MoE experts at decode (EP4: 96 local of 384, top-6, A8W4 MXFP8 x MXFP4, swiglu 10): aiter fused_moe (sorting + quant + FlyDSL moe1 SiLU-mul GEMM + FlyDSL gemm2), R = 24 x graph bucket global rows, captured routing per bucket; target: close to the weight-bandwidth floor.",
+  "environment": {
+    "gpu_target": "gfx950",
+    "framework": "sglang"
+  },
+  "implementation": {
+    "source_owner": "aiter+sglang",
+    "image_repo_path": "",
+    "sources": [
+      "moe_decode.py",
+      "aiter/fused_moe.py",
+      "aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py",
+      "aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py",
+      "aiter/ops/flydsl/kernels/mxfp4_gemm2.py"
+    ],
+    "editable_sources": [
+      "moe_decode.py",
+      "aiter/fused_moe.py",
+      "aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py",
+      "aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py",
+      "aiter/ops/flydsl/kernels/mxfp4_gemm2.py"
+    ],
+    "target_kernel_functions": [
+      "entry"
+    ],
+    "source_resolution_method": null,
+    "kernel_backend": "flydsl"
+  },
+  "tests": {
+    "cases_file": "tests/cases.json",
+    "driver_contract": {
+      "driver": "scripts/forge_driver.py",
+      "protected": true,
+      "case_selectors": [
+        "moe_R24",
+        "moe_R48",
+        "moe_R72",
+        "moe_R96",
+        "moe_R120",
+        "moe_R144",
+        "moe_R168",
+        "moe_R192",
+        "moe_R240",
+        "moe_R288",
+        "moe_R336",
+        "moe_R384",
+        "moe_R432",
+        "moe_R480",
+        "moe_R528",
+        "moe_R576",
+        "moe_R624",
+        "moe_R672",
+        "moe_R720",
+        "moe_R768",
+        "moe_R960"
+      ],
+      "selector_flag": "--shape CASE_ID=<id>",
+      "correctness_invocation": "python scripts/forge_driver.py",
+      "bench_invocation": "python scripts/forge_driver.py --bench-mode",
+      "stdout_keys": [
+        "SNR",
+        "allclose",
+        "case_snr",
+        "case_allclose",
+        "case_ms",
+        "mean_ms"
+      ]
+    }
+  },
+  "targets": {
+    "snr_db": "scripts/gate.json (sealed after the anchor run)",
+    "correctness_gate": "the worst-case SNR over every case (and every output) must be at or above the sealed gate",
+    "speedup_baseline": "production baseline_entry.py, same driver, rotated cold copies"
+  }
+}

@@ -1,0 +1,171 @@
+From ddd15832cab9e4b11c2f6fb1889718faa931e1d1 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 15:36:45 +0000
+Subject: [PATCH 4/7] iter-18: lane 1 of a fan-out round
+
+---
+ .../gemm/basic/gemm_afp8wfp8.py               | 36 +++++++++++++++----
+ aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py  | 16 ++++++---
+ gemm_decode.py                                | 10 ++++--
+ 3 files changed, 50 insertions(+), 12 deletions(-)
+
+diff --git a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+index 22f774f..be4bb99 100644
+--- a/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+@@ -860,6 +860,7 @@ def _gemm_afp8wfp8_ring_kernel(
+     CNT_STRIDE: gl.constexpr = 32,
+     SC_ORDER: gl.constexpr = 0,
+     A8: gl.constexpr = 0,
++    RAG: gl.constexpr = 0,
+ ):
+     # A8 (BM 16, M <= 8): A is copied as an 8-row tile into rows 0-7 of each A slot; rows 8-15 hold stale LDS and
+     # feed only output rows >= 8, which are never stored.
+@@ -867,8 +868,17 @@ def _gemm_afp8wfp8_ring_kernel(
+     # copies (copies retire in order with them, so their first use also waits for those groups).
+     # SPLITS > 1: each workgroup walks K // SPLITS of K; all splits of a tile run on one XCD and the tile's
+     # last workgroup to arrive sums the fp32 partials in split order (deterministic, no arrival-order sum).
+-    gl.static_assert(K % (BK * SPLITS) == 0)
+-    STEPS: gl.constexpr = K // BK // SPLITS
++    # RAG > 0: K // BK does not divide by SPLITS. Each split walks STEPS = ceil(K // BK / SPLITS) steps; the last
++    # split's window is shifted back to end at K (every address in bounds) and its first RAG steps, which the
++    # previous split also covers, are dropped from its accumulator by a select.
++    if RAG > 0:
++        STEPS: gl.constexpr = (K // BK + SPLITS - 1) // SPLITS
++        gl.static_assert(SPLITS * STEPS - K // BK == RAG)
++        gl.static_assert(RAG < STEPS)
++        gl.static_assert((not AS_PAIR) or ((STEPS % 2 == 0) and ((K // BK - STEPS) % 2 == 0)))
++    else:
++        gl.static_assert(K % (BK * SPLITS) == 0)
++        STEPS: gl.constexpr = K // BK // SPLITS
+     KG: gl.constexpr = K // 32
+     SG: gl.constexpr = BK // 32
+     NW: gl.constexpr = WARPS_M * WARPS_N
+@@ -919,8 +929,13 @@ def _gemm_afp8wfp8_ring_kernel(
+     if SPLITS > 1:
+         if row0 >= M:
+             return
+-    KOFF = split * (STEPS * BK)
+-    SOFF = split * (STEPS * SG)
++    if RAG > 0:
++        kstart = gl.minimum(split * STEPS, K // BK - STEPS)
++        KOFF = kstart * BK
++        SOFF = kstart * SG
++    else:
++        KOFF = split * (STEPS * BK)
++        SOFF = split * (STEPS * SG)
+ 
+     # Scales of every K step (registers): ahead of every tile copy, or (SC_ORDER) after the first copy groups.
+     if SC_ORDER == 0:
+@@ -996,6 +1011,10 @@ def _gemm_afp8wfp8_ring_kernel(
+                 cache_modifier=CM)
+             gl.amd.cdna4.async_copy.commit_group()
+         acc = gl.amd.cdna4.mfma_scaled(a, sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
++        if RAG > 0:
++            if s == RAG - 1:
++                # The last split's first RAG steps belong to the previous split: drop them (select, not multiply).
++                acc = gl.where(split == SPLITS - 1, gl.zeros_like(acc), acc)
+ 
+     om = row0 + gl.arange(0, BM, gl.SliceLayout(1, mma))
+     on = pid_n * BN + gl.arange(0, BN, gl.SliceLayout(0, mma))
+@@ -1023,8 +1042,13 @@ def _gemm_afp8wfp8_ring_kernel(
+         if gl.atomic_add(cnt, 1, sem="acq_rel", scope="cta") == SPLITS - 1:
+             total = gl.zeros([BM, BN], gl.float32, mma)
+             for s in gl.static_range(SPLITS):
+-                # .cv skips this CU's L1, which never saw the other splits.
+-                total += gl.load(slot + s * (BM * BN) + local, mask=live, other=0.0, cache_modifier=".cv")
++                # .cv skips this CU's L1, which never saw the other splits. The folding split's own partial comes
++                # from its registers (same fp32 bits as its stored slot, same add order). A buffer load masks by
++                # offset, so the loads of every partial issue back to back (a masked global load branched and
++                # waited on each 16-byte load).
++                v = gl.amd.cdna4.buffer_load(slot, s * (BM * BN) + local, mask=live & (split != s), other=0.0,
++                                             cache=".cv")
++                total += gl.where(split == s, acc, v)
+             gl.store(c_ptr + om[:, None] * N + on[None, :], total.to(c_ptr.dtype.element_ty), mask=live)
+             gl.store(cnt, 0)
+ 
+diff --git a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+index 4b29c56..f860f38 100644
+--- a/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
++++ b/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+@@ -645,7 +645,8 @@ def gemm_afp8wfp8_ring(
+     (BM, BN, BK, NBUF, WARPS_M, WARPS_N, INSTR, SWZ, waves_per_eu[, B_CG[, BS_UNIFORM[, AS_PAIR[, SPLITS[,
+     SC_ORDER[, A8]]]]]]); A8=1 copies A as 8-row tiles, one per 8-row M-block (BM 16); SC_ORDER=s > 0 issues the scale loads after the s-th prologue copy group (0: before them);
+     A8 also makes the M-blocks 8 rows (8 < M: more workgroups per panel on the 16-row MFMA tile);
+-    SPLITS > 1 splits K evenly and folds the fp32 partials in split order on the tile's XCD;
++    SPLITS > 1 splits K into ceil(K steps / SPLITS)-step windows (the last shifted back to end at K, its
++    overlap dropped) and folds the fp32 partials in split order on the tile's XCD;
+     B_CG=1 puts the .cg cache hint on the B tile copies; BS_UNIFORM=1 reads the weight scales
+     as wave-uniform dwords (BK 128) instead of one byte load per lane and row.
+     Requires contiguous operands, row-major scales and N % BN == K % BK == 0.
+@@ -665,8 +666,15 @@ def gemm_afp8wfp8_ring(
+     assert w_scales.is_contiguous() and tuple(w_scales.shape) == (N // 32, K // 32)
+     assert N % BN == 0 and K % BK == 0 and N % 32 == 0
+     SPLITS = int(config[12]) if len(config) > 12 else 1
++    KS = K // BK
++    # K // BK not divisible by SPLITS: ceil(KS / SPLITS) steps per split, the last split's window shifted back.
++    RAG = (-KS) % SPLITS if SPLITS > 1 else 0
++    STEPS = -(-KS // SPLITS)
++    assert RAG < STEPS
++    if RAG and ASP and (STEPS % 2 or (KS - STEPS) % 2):
++        ASP = 0
+     SCO = int(config[13]) if len(config) > 13 else 0
+-    SCO = SCO if SCO < min(NBUF, K // BK // SPLITS + 1) else 0
++    SCO = SCO if SCO < min(NBUF, STEPS + 1) else 0
+     # A8: an 8-row A copy when every live row of the 16-row block fits in 8 rows.
+     A8 = int(config[14]) if len(config) > 14 and BM == 16 and BK == 128 and WM * WN in (1, 2, 4) else 0
+     y = torch.empty((M, N), dtype=dtype, device=x.device)
+@@ -678,13 +686,13 @@ def gemm_afp8wfp8_ring(
+         assert tiles <= _SPLIT_COUNTERS // _CNT_STRIDE
+         cnt = _split_counters(y.device)
+         if cnt is None:
+-            SPLITS, cnt = 1, y
++            SPLITS, cnt, RAG = 1, y, 0
+         else:
+             ws = torch.empty(tiles * SPLITS * BM * BN, dtype=torch.float32, device=y.device)
+     grid = (tiles,) if SPLITS == 1 else (-(-tiles // 8) * 8 * SPLITS,)
+     _gemm_afp8wfp8_ring_kernel[grid](
+         x, w, y, x_scales.view(torch.uint8), w_scales.view(torch.uint8), M, ws, cnt,
+-        N, K, BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, CG, BSU, ASP, SPLITS, _CNT_STRIDE, SCO, A8,
++        N, K, BM, BN, BK, NBUF, WM, WN, INSTR, SWZ, CG, BSU, ASP, SPLITS, _CNT_STRIDE, SCO, A8, RAG,
+         num_warps=WM * WN, waves_per_eu=WPE,
+     )
+     return y
+diff --git a/gemm_decode.py b/gemm_decode.py
+index a13c53c..a4c224e 100644
+--- a/gemm_decode.py
++++ b/gemm_decode.py
+@@ -74,7 +74,6 @@ def _rows(ms, cfg):
+ # Per-(N, K) and per-M dispatch rows; any (N, K, M) not listed takes aiter's tuned JSON row.
+ _ROWS = {
+     (5120, 8192): {  # wo_b
+-        **_rows((18, 24, 30), _plain(32, 32, 256, 3, 4, 3, b_cache=".cg")),
+         **_rows((72, 108, 120), _plain(128, 64, 256, 3, 4, 3, b_cache=".cs")),
+         **_rows((84, 96), _plain(64, 128, 256, 3, 4, 3, b_cache=".cs")),
+         **_rows((132, 144, 156), _plain(64, 128, 256, 2, 4, 3)),
+@@ -100,7 +99,8 @@ def _cfg(M, N, K):
+ # (BM, BN, BK, NBUF, WARPS_M, WARPS_N, MFMA nonK, XOR-swizzled LDS, waves_per_eu[, B_CG[, BS_UNIFORM, AS_PAIR[,
+ # SPLITS[, SC_ORDER[, A8]]]]]). A8 makes the M-blocks 8 rows (an 8-row A copy into a 16-row block). SC_ORDER s > 0 issues the scale loads after the first s tile-copy groups. B_CG streams the weight tile copies past L2 (.cg). BS_UNIFORM reads the weight scales of the panel as
+ # wave-uniform dwords; AS_PAIR loads two K steps of activation scales per 8-byte load: both cut the per-lane byte
+-# loads queued ahead of the first tile copy. SPLITS > 1 splits K evenly; all splits of a tile run on one XCD and the
++# loads queued ahead of the first tile copy. SPLITS > 1 splits K into ceil(K steps / SPLITS)-step windows (the last
++# shifted back to end at K, its overlap dropped); all splits of a tile run on one XCD and the
+ # last to arrive sums the fp32 partials in split order (deterministic).
+ _RING = (64, 32, 128, 5, 4, 1, 16, True, 0)
+ _RING_ROWS = {
+@@ -159,6 +159,12 @@ _RING_ROWS = {
+         # M <= 12: one 16-row block of 32-wide panels, K split 4 ways (640 workgroups), folded in split order.
+         6: (16, 32, 128, 4, 1, 2, 16, True, 0, 1, 1, 1, 4, 0, 1),
+         12: (16, 32, 128, 4, 1, 2, 16, True, 0, 1, 1, 1, 4),
++        # M 18-60: one 32- or 64-row block of 64-wide panels, K split 3 ways over the 64 K steps (240 workgroups):
++        # 22 steps per split, the last split's window shifted back by 2 steps (dropped), weight copies streamed (.cg).
++        **_rows((18, 24, 30), (32, 64, 128, 8, 2, 1, 16, True, 0, 1, 1, 1, 3)),
++        **_rows((36, 48), (64, 64, 128, 8, 4, 1, 16, True, 0, 1, 1, 1, 3)),
++        42: (64, 64, 128, 7, 4, 1, 16, True, 0, 1, 1, 1, 3),
++        60: (64, 64, 128, 6, 4, 1, 16, True, 0, 1, 1, 1, 3),
+         **_rows((132, 144, 156, 168), (64, 64, 128, 6, 4, 1, 16, True, 0, 0, 1, 1)),
+     },
+ }
+-- 
+2.43.0
+

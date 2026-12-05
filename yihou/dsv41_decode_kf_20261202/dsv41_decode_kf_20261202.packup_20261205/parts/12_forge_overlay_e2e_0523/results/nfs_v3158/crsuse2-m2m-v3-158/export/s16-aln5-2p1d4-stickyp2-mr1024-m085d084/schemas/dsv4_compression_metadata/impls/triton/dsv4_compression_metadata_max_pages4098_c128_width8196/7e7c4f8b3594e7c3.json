@@ -1,0 +1,184 @@
+{
+  "schema_version": 5,
+  "name": "dsv4_compression_metadata_max_pages4098_c128_width8196",
+  "contract_id": "dsv4_compression_metadata@1.0",
+  "description": "sglang's DeepSeek-V4 compressed-cache metadata on HIP. Per row b and ratio r in (4, 128): out_loc_r = raw_out_loc // r when seq_lens % r == 0, else 0 (rows below n_write only); positions_r = positions with its low log2(r) bits cleared; seq_lens_raw_r = seq_lens // r; seq_lens_clamp1_r = max(seq_lens_raw_r, 1). c128_page_indices[b, j] = page_table[b, j // c128_page_size] * c128_page_size + j % c128_page_size for j < seq_lens_raw_128, else -1. Integer division truncates toward zero.",
+  "op_type": "dsv4_compression_metadata",
+  "axes": {
+    "n_rows": {
+      "type": "var",
+      "description": "Metadata rows, one per query token of the step."
+    },
+    "n_write": {
+      "type": "var",
+      "description": "Rows that write a cache slot: the first n_write rows."
+    },
+    "max_pages": {
+      "type": "const",
+      "value": 4098,
+      "description": "Page table columns."
+    },
+    "c128_width": {
+      "type": "const",
+      "value": 8196,
+      "description": "Ratio-128 page index columns: c128_page_size * max_pages."
+    },
+    "c128_page_size": {
+      "type": "const",
+      "value": 2,
+      "description": "Ratio-128 slots per KV page: page_size // 128."
+    }
+  },
+  "attrs": {},
+  "inputs": {
+    "seq_lens": {
+      "shape": [
+        "n_rows"
+      ],
+      "dtype": "int32",
+      "distribution": {
+        "kind": "int_range",
+        "lo": 1,
+        "hi": 1049088,
+        "distinct": false
+      },
+      "description": "Each row's sequence length."
+    },
+    "positions": {
+      "shape": [
+        "n_rows"
+      ],
+      "dtype": "int32",
+      "distribution": {
+        "kind": "int_range",
+        "lo": 0,
+        "hi": 1073741824,
+        "distinct": false
+      },
+      "description": "Each row's position."
+    },
+    "raw_out_loc": {
+      "shape": [
+        "n_write"
+      ],
+      "dtype": "int32",
+      "distribution": {
+        "kind": "int_range",
+        "lo": 0,
+        "hi": 1073741824,
+        "distinct": false
+      },
+      "description": "The KV slot each writing row stores into."
+    },
+    "page_table": {
+      "shape": [
+        "n_rows",
+        "max_pages"
+      ],
+      "dtype": "int32",
+      "distribution": {
+        "kind": "int_range",
+        "lo": 0,
+        "hi": 16777216,
+        "distinct": false
+      },
+      "description": "Each row's KV pages."
+    }
+  },
+  "outputs": {
+    "c4_out_loc": {
+      "shape": [
+        "n_write"
+      ],
+      "dtype": "int64",
+      "description": "Ratio-4 slot of each writing row."
+    },
+    "c4_positions": {
+      "shape": [
+        "n_rows"
+      ],
+      "dtype": "int32",
+      "description": "Ratio-4 positions."
+    },
+    "c4_seq_lens_raw": {
+      "shape": [
+        "n_rows"
+      ],
+      "dtype": "int32",
+      "description": "Ratio-4 lengths."
+    },
+    "c4_seq_lens_clamp1": {
+      "shape": [
+        "n_rows"
+      ],
+      "dtype": "int32",
+      "description": "Ratio-4 lengths, at least 1."
+    },
+    "c128_out_loc": {
+      "shape": [
+        "n_write"
+      ],
+      "dtype": "int64",
+      "description": "Ratio-128 slot of each writing row."
+    },
+    "c128_positions": {
+      "shape": [
+        "n_rows"
+      ],
+      "dtype": "int32",
+      "description": "Ratio-128 positions."
+    },
+    "c128_seq_lens_raw": {
+      "shape": [
+        "n_rows"
+      ],
+      "dtype": "int32",
+      "description": "Ratio-128 lengths."
+    },
+    "c128_seq_lens_clamp1": {
+      "shape": [
+        "n_rows"
+      ],
+      "dtype": "int32",
+      "description": "Ratio-128 lengths, at least 1."
+    },
+    "c128_page_indices": {
+      "shape": [
+        "n_rows",
+        "c128_width"
+      ],
+      "dtype": "int32",
+      "description": "Ratio-128 slot of each compressed position, -1 past the row's length."
+    }
+  },
+  "workloads": [
+    {
+      "axes": {
+        "n_rows": 1536,
+        "n_write": 1536
+      }
+    }
+  ],
+  "layout_variants": {
+    "by_name": {
+      "row_major": {
+        "layouts": {},
+        "detect_facts": []
+      }
+    }
+  },
+  "compare": {
+    "determinism": "bitwise"
+  },
+  "kernel": {
+    "language": "triton",
+    "targets": [
+      {
+        "arch": "gfx950",
+        "hardware": "MI355X"
+      }
+    ],
+    "entry_point": "kernel.py::run",
+    "sources": []
+  }
+}

@@ -1,0 +1,748 @@
+{
+ "mode": "correctness",
+ "impl": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/remeasure_final/dsv41_mxfp8_gemm_decode/02f7f9d0ce04d89f13fe4bbe9ff88ebf1476294e/src/gemm_decode.py",
+ "gate_db": 45.0,
+ "passed": true,
+ "operators": [
+  {
+   "operator_id": "dsv41_mxfp8_gemm_decode",
+   "shapes": [
+    {
+     "case_id": "wqkv_a_M6",
+     "bin": "S",
+     "snr_db": 55.649,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M12",
+     "bin": "S",
+     "snr_db": 55.472,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M18",
+     "bin": "S",
+     "snr_db": 55.603,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M24",
+     "bin": "S",
+     "snr_db": 55.544,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M30",
+     "bin": "S",
+     "snr_db": 55.638,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M36",
+     "bin": "S",
+     "snr_db": 55.603,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M42",
+     "bin": "S",
+     "snr_db": 55.594,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M48",
+     "bin": "S",
+     "snr_db": 55.597,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M60",
+     "bin": "S",
+     "snr_db": 55.612,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M72",
+     "bin": "S",
+     "snr_db": 55.6,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M84",
+     "bin": "S",
+     "snr_db": 55.602,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M96",
+     "bin": "S",
+     "snr_db": 55.555,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M108",
+     "bin": "S",
+     "snr_db": 55.624,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M120",
+     "bin": "S",
+     "snr_db": 55.6,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M132",
+     "bin": "M",
+     "snr_db": 55.583,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M144",
+     "bin": "M",
+     "snr_db": 55.615,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M156",
+     "bin": "M",
+     "snr_db": 55.631,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M168",
+     "bin": "M",
+     "snr_db": 55.599,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M180",
+     "bin": "M",
+     "snr_db": 55.618,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M192",
+     "bin": "M",
+     "snr_db": 55.589,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wqkv_a_M240",
+     "bin": "M",
+     "snr_db": 55.604,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M6",
+     "bin": "S",
+     "snr_db": 55.572,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M12",
+     "bin": "S",
+     "snr_db": 55.601,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M18",
+     "bin": "S",
+     "snr_db": 55.593,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M24",
+     "bin": "S",
+     "snr_db": 55.596,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M30",
+     "bin": "S",
+     "snr_db": 55.598,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M36",
+     "bin": "S",
+     "snr_db": 55.591,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M42",
+     "bin": "S",
+     "snr_db": 55.61,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M48",
+     "bin": "S",
+     "snr_db": 55.604,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M60",
+     "bin": "S",
+     "snr_db": 55.609,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M72",
+     "bin": "S",
+     "snr_db": 55.609,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M84",
+     "bin": "S",
+     "snr_db": 55.597,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M96",
+     "bin": "S",
+     "snr_db": 55.61,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M108",
+     "bin": "S",
+     "snr_db": 55.606,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M120",
+     "bin": "S",
+     "snr_db": 55.607,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M132",
+     "bin": "M",
+     "snr_db": 55.606,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M144",
+     "bin": "M",
+     "snr_db": 55.6,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M156",
+     "bin": "M",
+     "snr_db": 55.602,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M168",
+     "bin": "M",
+     "snr_db": 55.599,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M180",
+     "bin": "M",
+     "snr_db": 55.608,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M192",
+     "bin": "M",
+     "snr_db": 55.603,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wq_b_M240",
+     "bin": "M",
+     "snr_db": 55.604,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M6",
+     "bin": "S",
+     "snr_db": 55.606,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M12",
+     "bin": "S",
+     "snr_db": 55.562,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M18",
+     "bin": "S",
+     "snr_db": 55.592,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M24",
+     "bin": "S",
+     "snr_db": 55.608,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M30",
+     "bin": "S",
+     "snr_db": 55.592,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M36",
+     "bin": "S",
+     "snr_db": 55.584,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M42",
+     "bin": "S",
+     "snr_db": 55.607,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M48",
+     "bin": "S",
+     "snr_db": 55.588,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M60",
+     "bin": "S",
+     "snr_db": 55.588,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M72",
+     "bin": "S",
+     "snr_db": 55.586,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M84",
+     "bin": "S",
+     "snr_db": 55.606,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M96",
+     "bin": "S",
+     "snr_db": 55.603,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M108",
+     "bin": "S",
+     "snr_db": 55.596,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M120",
+     "bin": "S",
+     "snr_db": 55.606,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M132",
+     "bin": "M",
+     "snr_db": 55.578,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M144",
+     "bin": "M",
+     "snr_db": 55.615,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M156",
+     "bin": "M",
+     "snr_db": 55.605,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M168",
+     "bin": "M",
+     "snr_db": 55.612,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M180",
+     "bin": "M",
+     "snr_db": 55.588,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M192",
+     "bin": "M",
+     "snr_db": 55.602,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "wo_b_M240",
+     "bin": "M",
+     "snr_db": 55.6,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M6",
+     "bin": "S",
+     "snr_db": 55.55,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M12",
+     "bin": "S",
+     "snr_db": 55.612,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M18",
+     "bin": "S",
+     "snr_db": 55.609,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M24",
+     "bin": "S",
+     "snr_db": 55.591,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M30",
+     "bin": "S",
+     "snr_db": 55.609,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M36",
+     "bin": "S",
+     "snr_db": 55.61,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M42",
+     "bin": "S",
+     "snr_db": 55.611,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M48",
+     "bin": "S",
+     "snr_db": 55.612,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M60",
+     "bin": "S",
+     "snr_db": 55.61,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M72",
+     "bin": "S",
+     "snr_db": 55.584,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M84",
+     "bin": "S",
+     "snr_db": 55.596,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M96",
+     "bin": "S",
+     "snr_db": 55.593,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M108",
+     "bin": "S",
+     "snr_db": 55.596,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M120",
+     "bin": "S",
+     "snr_db": 55.603,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M132",
+     "bin": "M",
+     "snr_db": 55.599,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M144",
+     "bin": "M",
+     "snr_db": 55.611,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M156",
+     "bin": "M",
+     "snr_db": 55.616,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M168",
+     "bin": "M",
+     "snr_db": 55.606,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M180",
+     "bin": "M",
+     "snr_db": 55.595,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M192",
+     "bin": "M",
+     "snr_db": 55.59,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "gate_up_M240",
+     "bin": "M",
+     "snr_db": 55.602,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M6",
+     "bin": "S",
+     "snr_db": 55.584,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M12",
+     "bin": "S",
+     "snr_db": 55.602,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M18",
+     "bin": "S",
+     "snr_db": 55.606,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M24",
+     "bin": "S",
+     "snr_db": 55.603,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M30",
+     "bin": "S",
+     "snr_db": 55.561,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M36",
+     "bin": "S",
+     "snr_db": 55.631,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M42",
+     "bin": "S",
+     "snr_db": 55.579,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M48",
+     "bin": "S",
+     "snr_db": 55.616,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M60",
+     "bin": "S",
+     "snr_db": 55.65,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M72",
+     "bin": "S",
+     "snr_db": 55.578,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M84",
+     "bin": "S",
+     "snr_db": 55.623,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M96",
+     "bin": "S",
+     "snr_db": 55.6,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M108",
+     "bin": "S",
+     "snr_db": 55.622,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M120",
+     "bin": "S",
+     "snr_db": 55.626,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M132",
+     "bin": "M",
+     "snr_db": 55.603,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M144",
+     "bin": "M",
+     "snr_db": 55.602,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M156",
+     "bin": "M",
+     "snr_db": 55.609,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M168",
+     "bin": "M",
+     "snr_db": 55.6,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M180",
+     "bin": "M",
+     "snr_db": 55.615,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M192",
+     "bin": "M",
+     "snr_db": 55.611,
+     "allclose": true,
+     "outputs": {}
+    },
+    {
+     "case_id": "down_M240",
+     "bin": "M",
+     "snr_db": 55.613,
+     "allclose": true,
+     "outputs": {}
+    }
+   ]
+  }
+ ]
+}

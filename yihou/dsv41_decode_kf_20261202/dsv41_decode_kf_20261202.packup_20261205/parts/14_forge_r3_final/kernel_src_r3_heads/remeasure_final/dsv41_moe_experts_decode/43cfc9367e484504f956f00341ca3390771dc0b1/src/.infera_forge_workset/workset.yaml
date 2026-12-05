@@ -1,0 +1,41 @@
+schema_version: 1
+workset_id: dsv41_moe_experts_decode.gfx950
+image: lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 (sglang 5d521f0d2a, aiter 581579ab)
+produced_by: yihou/dsv41_decode_kf_20261202/forge/kit/build/make_ws.py
+timing: one CUDA graph of N calls on N rotated copies of every cold tensor; N = clamp(2 x 288 MiB / cold bytes, 4, 512); 5
+  groups x >= 10 replays; ms per call = median group
+gate:
+  ceiling_db: 30.0
+  rule: min(ceiling, incumbent worst SNR - 3 dB)
+  sealed: 30.0
+cases_full: 21
+cases_forge: 0
+bins:
+  S: B 1-20 (graph buckets 1-8, 10..20)
+  M: B 21-40 (22..32, 40)
+weights: calls per decode step per case; per-bin speedup = sum w t_base / sum w t_cand, equal weight per graph bucket (no
+  occupancy weighting yet)
+kb: kernel-optimization-book
+data: data/routing.pt (kit/capture/route_convert.py output; `make_ws.py refresh` after staging it)
+operators:
+- operator_id: dsv41_moe_experts_decode
+  entry: moe_decode.py
+  editable:
+  - moe_decode.py
+  - aiter/fused_moe.py
+  - aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py
+  - aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py
+  - aiter/ops/flydsl/kernels/mxfp4_gemm2.py
+  protected_files:
+    operators/dsv41_moe_experts_decode/data/routing.pt: 1c6a1330c91cb3df63eda99698416af7abad11490769604c5518e25ca1c4d47d
+    operators/dsv41_moe_experts_decode/forge_program.md: a1a8911166173283140bfead163e9d15616bcc163110f11842816de55a419676
+    operators/dsv41_moe_experts_decode/invocation_spec.json: 7c8df961ac3e9b298e8d6331b3690d448aefa7ec9bb6beb11c7c15d0782e445a
+    operators/dsv41_moe_experts_decode/run_forge.sh: df944941b1af209fbaeede05bae3dbb1b4a2b00ec6bada35ff110d2511834b8d
+    operators/dsv41_moe_experts_decode/scripts/baseline_entry.py: 7fb53a787dcce10c55d7b33ab29d52b7b71e18cb9fa6d9e006636e1752844753
+    operators/dsv41_moe_experts_decode/scripts/forge_driver.py: a62a79bfb007a0e0d7b0d1df72911a0d00feafccf3891d3620c8b0733729c945
+    operators/dsv41_moe_experts_decode/scripts/gate.json: cfea7c95ef09ef60a38745c4c0e93e78127b8c6788be2b19f1047281af019180
+    operators/dsv41_moe_experts_decode/scripts/op_moe.py: d69fd87a1fa71392c0b47f0ad047d2203020b0ef990861d10a7635c93e186fe0
+    operators/dsv41_moe_experts_decode/scripts/wsk.py: 818a35c9b7c35c473493c17d809f63f4bae3606ccb7e8803eff5eaeb55442995
+    operators/dsv41_moe_experts_decode/tests/cases.json: 5b33e1607329cee87b06376554855557f60cff477c693a0cedfa263c11486bef
+    run_correctness.sh: 8fd8720130a838dc897ee1a421ea0933968955abe1357c811430d03755f74f11
+    run_performance.sh: eff26ce1782eb117c88655933e0ce4fb034982c0008ab12b334cbc43714fb998

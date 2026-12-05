@@ -1,0 +1,6 @@
+538599273f2560d2f461b4bdcfc1881936f666e2 iter-15: [gate edits=0 pass=True end=candidate_submitted turns=79 mean_case_speed
+
+ .../_gluon_kernels/gfx950/attention/sparse_mla.py  | 249 +++++++++++++++++----
+ aiter/ops/triton/attention/pa_decode_sparse.py     |   8 +-
+ sparse_mla_decode.py                               |  10 +
+ 3 files changed, 226 insertions(+), 41 deletions(-)

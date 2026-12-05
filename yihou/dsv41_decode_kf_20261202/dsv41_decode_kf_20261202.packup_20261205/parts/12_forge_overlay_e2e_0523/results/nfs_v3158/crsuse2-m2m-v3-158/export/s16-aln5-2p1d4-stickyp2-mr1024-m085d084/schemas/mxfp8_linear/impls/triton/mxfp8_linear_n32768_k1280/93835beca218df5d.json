@@ -1,0 +1,493 @@
+{
+  "schema_version": 5,
+  "name": "mxfp8_linear_n32768_k1280",
+  "contract_id": "mxfp8_linear@1.0",
+  "description": "out[m, n] = sum_k x[m, k] * x_scale[m, k // 32] * w[n, k] * w_scale[n // 32, k // 32], in bf16: x and w fp8 e4m3, their scales ue8m0 (2**(byte - 127)), one per 1 x 32 of x and per 32 x 32 block of w.",
+  "op_type": "mxfp8_linear",
+  "axes": {
+    "m": {
+      "type": "var",
+      "description": "Rows in this call."
+    },
+    "n": {
+      "type": "const",
+      "value": 32768,
+      "description": "Output columns: the weight's rows."
+    },
+    "k": {
+      "type": "const",
+      "value": 1280,
+      "description": "The reduction."
+    },
+    "n_blocks": {
+      "type": "const",
+      "value": 1024,
+      "description": "Rows of the weight's scales: one per 32 weight rows."
+    },
+    "k_blocks": {
+      "type": "const",
+      "value": 40,
+      "description": "Scales per row: one per 32 columns of the reduction."
+    }
+  },
+  "attrs": {},
+  "inputs": {
+    "x": {
+      "shape": [
+        "m",
+        "k"
+      ],
+      "dtype": "float8_e4m3fn",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The activation, fp8 e4m3."
+    },
+    "x_scale": {
+      "shape": [
+        "m",
+        "k_blocks"
+      ],
+      "dtype": "float8_e8m0",
+      "distribution": {
+        "kind": "log_uniform",
+        "log2_lo": -8,
+        "log2_hi": 8
+      },
+      "description": "The activation's scale per 1 x 32."
+    },
+    "w": {
+      "shape": [
+        "n",
+        "k"
+      ],
+      "dtype": "float8_e4m3fn",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The weight, [n, k] row-major (not preshuffled)."
+    },
+    "w_scale": {
+      "shape": [
+        "n_blocks",
+        "k_blocks"
+      ],
+      "dtype": "float8_e8m0",
+      "distribution": {
+        "kind": "log_uniform",
+        "log2_lo": -8,
+        "log2_hi": 8
+      },
+      "description": "The weight's scale per 32 x 32 block, compact: one row per 32 weight rows."
+    }
+  },
+  "outputs": {
+    "out": {
+      "shape": [
+        "m",
+        "n"
+      ],
+      "dtype": "bfloat16",
+      "description": "x @ w.T, dequantized, bf16."
+    }
+  },
+  "workloads": [
+    {
+      "axes": {
+        "m": 5
+      }
+    },
+    {
+      "axes": {
+        "m": 10
+      }
+    },
+    {
+      "axes": {
+        "m": 15
+      }
+    },
+    {
+      "axes": {
+        "m": 20
+      }
+    },
+    {
+      "axes": {
+        "m": 25
+      }
+    },
+    {
+      "axes": {
+        "m": 35
+      }
+    },
+    {
+      "axes": {
+        "m": 36
+      }
+    },
+    {
+      "axes": {
+        "m": 40
+      }
+    },
+    {
+      "axes": {
+        "m": 42
+      }
+    },
+    {
+      "axes": {
+        "m": 50
+      }
+    },
+    {
+      "axes": {
+        "m": 60
+      }
+    },
+    {
+      "axes": {
+        "m": 70
+      }
+    },
+    {
+      "axes": {
+        "m": 80
+      }
+    },
+    {
+      "axes": {
+        "m": 90
+      }
+    },
+    {
+      "axes": {
+        "m": 100
+      }
+    },
+    {
+      "axes": {
+        "m": 110
+      }
+    },
+    {
+      "axes": {
+        "m": 130
+      }
+    },
+    {
+      "axes": {
+        "m": 140
+      }
+    },
+    {
+      "axes": {
+        "m": 150
+      }
+    },
+    {
+      "axes": {
+        "m": 160
+      }
+    },
+    {
+      "axes": {
+        "m": 200
+      }
+    },
+    {
+      "axes": {
+        "m": 220
+      }
+    },
+    {
+      "axes": {
+        "m": 260
+      }
+    },
+    {
+      "axes": {
+        "m": 264
+      }
+    },
+    {
+      "axes": {
+        "m": 280
+      }
+    },
+    {
+      "axes": {
+        "m": 288
+      }
+    },
+    {
+      "axes": {
+        "m": 300
+      }
+    },
+    {
+      "axes": {
+        "m": 312
+      }
+    },
+    {
+      "axes": {
+        "m": 320
+      }
+    },
+    {
+      "axes": {
+        "m": 336
+      }
+    },
+    {
+      "axes": {
+        "m": 360
+      }
+    },
+    {
+      "axes": {
+        "m": 384
+      }
+    },
+    {
+      "axes": {
+        "m": 400
+      }
+    },
+    {
+      "axes": {
+        "m": 432
+      }
+    },
+    {
+      "axes": {
+        "m": 440
+      }
+    },
+    {
+      "axes": {
+        "m": 480
+      }
+    },
+    {
+      "axes": {
+        "m": 520
+      }
+    },
+    {
+      "axes": {
+        "m": 528
+      }
+    },
+    {
+      "axes": {
+        "m": 560
+      }
+    },
+    {
+      "axes": {
+        "m": 576
+      }
+    },
+    {
+      "axes": {
+        "m": 600
+      }
+    },
+    {
+      "axes": {
+        "m": 624
+      }
+    },
+    {
+      "axes": {
+        "m": 640
+      }
+    },
+    {
+      "axes": {
+        "m": 672
+      }
+    },
+    {
+      "axes": {
+        "m": 680
+      }
+    },
+    {
+      "axes": {
+        "m": 720
+      }
+    },
+    {
+      "axes": {
+        "m": 760
+      }
+    },
+    {
+      "axes": {
+        "m": 768
+      }
+    },
+    {
+      "axes": {
+        "m": 800
+      }
+    },
+    {
+      "axes": {
+        "m": 816
+      }
+    },
+    {
+      "axes": {
+        "m": 840
+      }
+    },
+    {
+      "axes": {
+        "m": 864
+      }
+    },
+    {
+      "axes": {
+        "m": 880
+      }
+    },
+    {
+      "axes": {
+        "m": 912
+      }
+    },
+    {
+      "axes": {
+        "m": 920
+      }
+    },
+    {
+      "axes": {
+        "m": 960
+      }
+    },
+    {
+      "axes": {
+        "m": 1000
+      }
+    },
+    {
+      "axes": {
+        "m": 1008
+      }
+    },
+    {
+      "axes": {
+        "m": 1040
+      }
+    },
+    {
+      "axes": {
+        "m": 1056
+      }
+    },
+    {
+      "axes": {
+        "m": 1080
+      }
+    },
+    {
+      "axes": {
+        "m": 1104
+      }
+    },
+    {
+      "axes": {
+        "m": 1120
+      }
+    },
+    {
+      "axes": {
+        "m": 1152
+      }
+    },
+    {
+      "axes": {
+        "m": 1160
+      }
+    },
+    {
+      "axes": {
+        "m": 1200
+      }
+    },
+    {
+      "axes": {
+        "m": 1240
+      }
+    },
+    {
+      "axes": {
+        "m": 1248
+      }
+    },
+    {
+      "axes": {
+        "m": 1280
+      }
+    },
+    {
+      "axes": {
+        "m": 1296
+      }
+    },
+    {
+      "axes": {
+        "m": 1344
+      }
+    },
+    {
+      "axes": {
+        "m": 1392
+      }
+    },
+    {
+      "axes": {
+        "m": 1440
+      }
+    },
+    {
+      "axes": {
+        "m": 1488
+      }
+    },
+    {
+      "axes": {
+        "m": 1536
+      }
+    }
+  ],
+  "layout_variants": {
+    "by_name": {
+      "row_major": {
+        "layouts": {},
+        "detect_facts": []
+      }
+    }
+  },
+  "compare": {
+    "determinism": "bitwise"
+  },
+  "kernel": {
+    "language": "triton",
+    "targets": [
+      {
+        "arch": "gfx950",
+        "hardware": "MI355X"
+      }
+    ],
+    "entry_point": "kernel.py::run",
+    "sources": []
+  }
+}

@@ -1,0 +1,2863 @@
+{
+  "head_sha": "bdd6566976ea48441848cc0d142a3e39554f1c46",
+  "base_sha": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+  "platform": {
+    "arch": "gfx950",
+    "hardware": "MI355X",
+    "n_visible_devices": 2,
+    "rocm_version": "7.15.26333",
+    "torch_version": "2.11.0+rocm10.0.0",
+    "triton_version": "3.8.0",
+    "flydsl_version": "0.5.0"
+  },
+  "schema_paths": [
+    "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+    "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+    "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+    "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+    "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k8192/9ee0facd190c0b12.json"
+  ],
+  "bench_paths": [
+    "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+    "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+    "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+    "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+    "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k8192/9ee0facd190c0b12.json"
+  ],
+  "validators": [
+    {
+      "name": "audit",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 0.38362706801854074
+    },
+    {
+      "name": "bench",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 81.0116708399728,
+      "records": [
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 6
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.00517805,
+              0.005244,
+              0.0052680999999999995
+            ],
+            "opponent_ms": [
+              0.005724,
+              0.0057002,
+              0.0057161
+            ],
+            "ratio": 1.0924515904611967,
+            "speedup": 1.092
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 12
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0057541499999999995,
+              0.00576025,
+              0.005708049999999999
+            ],
+            "opponent_ms": [
+              0.006568,
+              0.0065880999999999995,
+              0.006558100000000001
+            ],
+            "ratio": 1.1446877285489656,
+            "speedup": 1.145
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 18
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.00598815,
+              0.0057361,
+              0.0058319999999999995
+            ],
+            "opponent_ms": [
+              0.0067481,
+              0.006724099999999999,
+              0.0067881
+            ],
+            "ratio": 1.154194503184493,
+            "speedup": 1.154
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 24
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.00590405,
+              0.005784,
+              0.005816099999999999
+            ],
+            "opponent_ms": [
+              0.006828099999999999,
+              0.006823999999999999,
+              0.0068541
+            ],
+            "ratio": 1.1715470023335686,
+            "speedup": 1.172
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 30
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.005888249999999999,
+              0.0058882,
+              0.0059441
+            ],
+            "opponent_ms": [
+              0.0069821,
+              0.006908200000000001,
+              0.0068761000000000004
+            ],
+            "ratio": 1.1718699469586,
+            "speedup": 1.172
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 36
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0071319999999999995,
+              0.00714415,
+              0.0071161
+            ],
+            "opponent_ms": [
+              0.007480199999999999,
+              0.0073279999999999994,
+              0.007532
+            ],
+            "ratio": 1.0442432583574814,
+            "speedup": 1.044
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 42
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.00616015,
+              0.0062640000000000005,
+              0.0061719999999999995
+            ],
+            "opponent_ms": [
+              0.0074161,
+              0.00742805,
+              0.007556200000000001
+            ],
+            "ratio": 1.2045596062776365,
+            "speedup": 1.205
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 48
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0062561000000000005,
+              0.0062441,
+              0.00632805
+            ],
+            "opponent_ms": [
+              0.00749015,
+              0.007476099999999999,
+              0.00752805
+            ],
+            "ratio": 1.194725755136543,
+            "speedup": 1.195
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 60
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.007204199999999999,
+              0.007195999999999999,
+              0.0072201
+            ],
+            "opponent_ms": [
+              0.0077521000000000005,
+              0.0076042,
+              0.00767015
+            ],
+            "ratio": 1.065006378109464,
+            "speedup": 1.065
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 72
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0078401,
+              0.0079602,
+              0.007844
+            ],
+            "opponent_ms": [
+              0.0081283,
+              0.0082162,
+              0.00818425
+            ],
+            "ratio": 1.037422068699903,
+            "speedup": 1.037
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 108
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0079921,
+              0.0080642,
+              0.00804805
+            ],
+            "opponent_ms": [
+              0.010496,
+              0.0105243,
+              0.0104602
+            ],
+            "ratio": 1.306014668701746,
+            "speedup": 1.306
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 120
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.009720099999999999,
+              0.0098041,
+              0.0097641
+            ],
+            "opponent_ms": [
+              0.00996615,
+              0.010036100000000001,
+              0.0100041
+            ],
+            "ratio": 1.0245187554131998,
+            "speedup": 1.025
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 132
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0095561,
+              0.009492,
+              0.0096001
+            ],
+            "opponent_ms": [
+              0.0116742,
+              0.0116243,
+              0.01168415
+            ],
+            "ratio": 1.221121740891392,
+            "speedup": 1.221
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 144
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.00951015,
+              0.00963215,
+              0.0094521
+            ],
+            "opponent_ms": [
+              0.0116302,
+              0.0118381,
+              0.0117282
+            ],
+            "ratio": 1.2308936928094296,
+            "speedup": 1.231
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 156
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0110181,
+              0.0111562,
+              0.0108921
+            ],
+            "opponent_ms": [
+              0.011876000000000001,
+              0.011628,
+              0.0118442
+            ],
+            "ratio": 1.0690108367537123,
+            "speedup": 1.069
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 168
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.01136,
+              0.0111803,
+              0.0111642
+            ],
+            "opponent_ms": [
+              0.0118321,
+              0.011868,
+              0.0119601
+            ],
+            "ratio": 1.0580469213338128,
+            "speedup": 1.058
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 180
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.011660199999999999,
+              0.0115722,
+              0.0116563
+            ],
+            "opponent_ms": [
+              0.01199205,
+              0.0120961,
+              0.012100050000000001
+            ],
+            "ratio": 1.0372444165311305,
+            "speedup": 1.037
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 192
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.01181815,
+              0.01179215,
+              0.0118362
+            ],
+            "opponent_ms": [
+              0.012172,
+              0.012188000000000001,
+              0.012212200000000001
+            ],
+            "ratio": 1.031757979957698,
+            "speedup": 1.032
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 240
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.012262100000000001,
+              0.0122522,
+              0.0123441
+            ],
+            "opponent_ms": [
+              0.012252299999999999,
+              0.0123301,
+              0.0124122
+            ],
+            "ratio": 1.0036867890122336,
+            "speedup": 1.004
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 6
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0083281,
+              0.0083162,
+              0.008346099999999999
+            ],
+            "opponent_ms": [
+              0.009592100000000001,
+              0.00955615,
+              0.00962415
+            ],
+            "ratio": 1.1513345376997628,
+            "speedup": 1.151
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 12
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.00895605,
+              0.0084922,
+              0.00900005
+            ],
+            "opponent_ms": [
+              0.0090762,
+              0.0090163,
+              0.009084
+            ],
+            "ratio": 1.0278805076792081,
+            "speedup": 1.028
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 18
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0092643,
+              0.008852200000000001,
+              0.00931605
+            ],
+            "opponent_ms": [
+              0.00915205,
+              0.009228150000000001,
+              0.009226100000000001
+            ],
+            "ratio": 1.0065882337043923,
+            "speedup": 1.007
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 24
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.009176,
+              0.0086602,
+              0.0092082
+            ],
+            "opponent_ms": [
+              0.00958,
+              0.0094641,
+              0.0095521
+            ],
+            "ratio": 1.0577812712412782,
+            "speedup": 1.058
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 30
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0093441,
+              0.00889615,
+              0.009284299999999999
+            ],
+            "opponent_ms": [
+              0.0097922,
+              0.0099481,
+              0.009944350000000001
+            ],
+            "ratio": 1.0787050028593892,
+            "speedup": 1.079
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 48
+            }
+          },
+          "verdict": "not_faster",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0101761,
+              0.0098201,
+              0.0101521
+            ],
+            "opponent_ms": [
+              0.010392,
+              0.010300150000000001,
+              0.01030405
+            ],
+            "ratio": 1.0282510471728525,
+            "speedup": 1.028
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 72
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0111003,
+              0.01095605,
+              0.01101215
+            ],
+            "opponent_ms": [
+              0.013708199999999999,
+              0.013584099999999998,
+              0.0136843
+            ],
+            "ratio": 1.2391513360128565,
+            "speedup": 1.239
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 84
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0111881,
+              0.01121015,
+              0.0112163
+            ],
+            "opponent_ms": [
+              0.01399225,
+              0.014002149999999998,
+              0.014016200000000001
+            ],
+            "ratio": 1.2497747015262295,
+            "speedup": 1.25
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 96
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0114101,
+              0.0115581,
+              0.011396199999999999
+            ],
+            "opponent_ms": [
+              0.0143843,
+              0.0143101,
+              0.014418199999999999
+            ],
+            "ratio": 1.2545909830660014,
+            "speedup": 1.255
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 108
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0119201,
+              0.0118841,
+              0.0116841
+            ],
+            "opponent_ms": [
+              0.014850150000000001,
+              0.014722200000000001,
+              0.0148322
+            ],
+            "ratio": 1.2512839913795117,
+            "speedup": 1.251
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 120
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0120421,
+              0.01203025,
+              0.012212
+            ],
+            "opponent_ms": [
+              0.0139362,
+              0.013880300000000002,
+              0.01379025
+            ],
+            "ratio": 1.1467019781508052,
+            "speedup": 1.147
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 132
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0134042,
+              0.013376299999999999,
+              0.0134961
+            ],
+            "opponent_ms": [
+              0.017732400000000002,
+              0.0177101,
+              0.0177203
+            ],
+            "ratio": 1.3199520005953715,
+            "speedup": 1.32
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 144
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.01381615,
+              0.013780200000000001,
+              0.0137961
+            ],
+            "opponent_ms": [
+              0.01817405,
+              0.0181524,
+              0.018324200000000002
+            ],
+            "ratio": 1.3202939510032676,
+            "speedup": 1.32
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 156
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0142041,
+              0.014168,
+              0.014224
+            ],
+            "opponent_ms": [
+              0.017700100000000003,
+              0.01756625,
+              0.01752835
+            ],
+            "ratio": 1.2394164831558443,
+            "speedup": 1.239
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 168
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.014792099999999999,
+              0.014752499999999998,
+              0.01480045
+            ],
+            "opponent_ms": [
+              0.0192962,
+              0.0192564,
+              0.0193261
+            ],
+            "ratio": 1.3051895214345928,
+            "speedup": 1.305
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 180
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.015024199999999998,
+              0.0150642,
+              0.0151123
+            ],
+            "opponent_ms": [
+              0.0198122,
+              0.0196562,
+              0.01953025
+            ],
+            "ratio": 1.3052409508657403,
+            "speedup": 1.305
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 192
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.015504200000000001,
+              0.0154164,
+              0.0154326
+            ],
+            "opponent_ms": [
+              0.0202121,
+              0.019840299999999998,
+              0.020182349999999998
+            ],
+            "ratio": 1.299431303558372,
+            "speedup": 1.299
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 240
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0177284,
+              0.0181962,
+              0.01778235
+            ],
+            "opponent_ms": [
+              0.01956815,
+              0.0193281,
+              0.01954835
+            ],
+            "ratio": 1.0882697238836165,
+            "speedup": 1.088
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 6
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0074002,
+              0.0071321,
+              0.007370099999999999
+            ],
+            "opponent_ms": [
+              0.00811415,
+              0.0080721,
+              0.00815805
+            ],
+            "ratio": 1.1116307595506094,
+            "speedup": 1.112
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 12
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.007752,
+              0.0076821,
+              0.007496050000000001
+            ],
+            "opponent_ms": [
+              0.00860615,
+              0.008628199999999999,
+              0.008436
+            ],
+            "ratio": 1.1195577404492136,
+            "speedup": 1.12
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 24
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0084721,
+              0.0086883,
+              0.00851605
+            ],
+            "opponent_ms": [
+              0.00940625,
+              0.009404,
+              0.00938815
+            ],
+            "ratio": 1.0982849298827062,
+            "speedup": 1.098
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 30
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0083681,
+              0.00816,
+              0.0081121
+            ],
+            "opponent_ms": [
+              0.0097422,
+              0.0098801,
+              0.0098161
+            ],
+            "ratio": 1.1948196227710948,
+            "speedup": 1.195
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 36
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.009992,
+              0.0096522,
+              0.0098561
+            ],
+            "opponent_ms": [
+              0.0121282,
+              0.012120200000000001,
+              0.0119621
+            ],
+            "ratio": 1.2275614517058475,
+            "speedup": 1.228
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 42
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.009776,
+              0.009504,
+              0.0098843
+            ],
+            "opponent_ms": [
+              0.012199999999999999,
+              0.01227605,
+              0.012216049999999999
+            ],
+            "ratio": 1.2582837289147772,
+            "speedup": 1.258
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 48
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.010092,
+              0.00987215,
+              0.0099523
+            ],
+            "opponent_ms": [
+              0.0123042,
+              0.012244149999999999,
+              0.01221805
+            ],
+            "ratio": 1.2290149290206065,
+            "speedup": 1.229
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 132
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0146842,
+              0.01468015,
+              0.014664299999999998
+            ],
+            "opponent_ms": [
+              0.0159681,
+              0.016064250000000002,
+              0.0159682
+            ],
+            "ratio": 1.0902075370469053,
+            "speedup": 1.09
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 144
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.01445625,
+              0.0144521,
+              0.0144623
+            ],
+            "opponent_ms": [
+              0.01641215,
+              0.016464200000000002,
+              0.0163963
+            ],
+            "ratio": 1.1360810892019662,
+            "speedup": 1.136
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 156
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0146482,
+              0.0147043,
+              0.01471415
+            ],
+            "opponent_ms": [
+              0.016640099999999998,
+              0.016720199999999998,
+              0.0166243
+            ],
+            "ratio": 1.1342940593363156,
+            "speedup": 1.134
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 168
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.015368000000000001,
+              0.015396199999999999,
+              0.0153702
+            ],
+            "opponent_ms": [
+              0.017136099999999998,
+              0.01720845,
+              0.0171322
+            ],
+            "ratio": 1.1157977665598093,
+            "speedup": 1.116
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json",
+          "workload": {
+            "axes": {
+              "m": 240
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0196505,
+              0.01979215,
+              0.01980415
+            ],
+            "opponent_ms": [
+              0.0222043,
+              0.0220623,
+              0.0220761
+            ],
+            "ratio": 1.1197708204318157,
+            "speedup": 1.12
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 6
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.004144,
+              0.004256050000000001,
+              0.0040961
+            ],
+            "opponent_ms": [
+              0.005426,
+              0.005372,
+              0.00538
+            ],
+            "ratio": 1.2947930216130912,
+            "speedup": 1.295
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 12
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.004564,
+              0.0046682,
+              0.00457005
+            ],
+            "opponent_ms": [
+              0.0055241,
+              0.00557215,
+              0.0055201
+            ],
+            "ratio": 1.2039406496055318,
+            "speedup": 1.204
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 18
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0046681,
+              0.00474405,
+              0.0046041
+            ],
+            "opponent_ms": [
+              0.0067362,
+              0.0066981,
+              0.006719999999999999
+            ],
+            "ratio": 1.438027657635382,
+            "speedup": 1.438
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 24
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.004824,
+              0.00494405,
+              0.004836
+            ],
+            "opponent_ms": [
+              0.0067861,
+              0.00678605,
+              0.006768000000000001
+            ],
+            "ratio": 1.392858733413209,
+            "speedup": 1.393
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 30
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.004944,
+              0.005052,
+              0.00494
+            ],
+            "opponent_ms": [
+              0.0068162,
+              0.0068203,
+              0.00679005
+            ],
+            "ratio": 1.367676361666827,
+            "speedup": 1.368
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 36
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0057721000000000005,
+              0.0057801,
+              0.0057799999999999995
+            ],
+            "opponent_ms": [
+              0.0081881,
+              0.0081363,
+              0.0081801
+            ],
+            "ratio": 1.4138083938124015,
+            "speedup": 1.414
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 42
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0058321,
+              0.0058242,
+              0.00572
+            ],
+            "opponent_ms": [
+              0.0082122,
+              0.0082221,
+              0.008184199999999999
+            ],
+            "ratio": 1.4168387030101068,
+            "speedup": 1.417
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 48
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.005864049999999999,
+              0.0058401,
+              0.00585215
+            ],
+            "opponent_ms": [
+              0.00833215,
+              0.0082521,
+              0.008276200000000001
+            ],
+            "ratio": 1.4160319327382496,
+            "speedup": 1.416
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 60
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0061100500000000006,
+              0.006198,
+              0.0059881
+            ],
+            "opponent_ms": [
+              0.008476000000000001,
+              0.0084321,
+              0.008512
+            ],
+            "ratio": 1.3894970966006035,
+            "speedup": 1.389
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 72
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.006592100000000001,
+              0.0065761,
+              0.006548
+            ],
+            "opponent_ms": [
+              0.0096761,
+              0.0096441,
+              0.00975815
+            ],
+            "ratio": 1.474833154731889,
+            "speedup": 1.475
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 84
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.006836200000000001,
+              0.0065901,
+              0.0066701
+            ],
+            "opponent_ms": [
+              0.0117723,
+              0.011694050000000001,
+              0.0118061
+            ],
+            "ratio": 1.7553532931056415,
+            "speedup": 1.755
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 96
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.006816249999999999,
+              0.006808,
+              0.006852
+            ],
+            "opponent_ms": [
+              0.011798099999999999,
+              0.011816,
+              0.0118722
+            ],
+            "ratio": 1.7330474318422495,
+            "speedup": 1.733
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 108
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.00737815,
+              0.00759605,
+              0.0075041
+            ],
+            "opponent_ms": [
+              0.00953,
+              0.00951815,
+              0.0095443
+            ],
+            "ratio": 1.2720920536888893,
+            "speedup": 1.272
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 120
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0077004000000000005,
+              0.0077241,
+              0.00766
+            ],
+            "opponent_ms": [
+              0.0098082,
+              0.0098201,
+              0.0097921
+            ],
+            "ratio": 1.2744722201511443,
+            "speedup": 1.274
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 132
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.00767015,
+              0.007684100000000001,
+              0.007684000000000001
+            ],
+            "opponent_ms": [
+              0.009492200000000001,
+              0.009484300000000001,
+              0.0094842
+            ],
+            "ratio": 1.2353676231668629,
+            "speedup": 1.235
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 144
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.007762150000000001,
+              0.007696,
+              0.007708
+            ],
+            "opponent_ms": [
+              0.00948415,
+              0.009472,
+              0.0095002
+            ],
+            "ratio": 1.2283666547165537,
+            "speedup": 1.228
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 156
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0077882,
+              0.00776,
+              0.007782000000000001
+            ],
+            "opponent_ms": [
+              0.0095801,
+              0.009564,
+              0.0095741
+            ],
+            "ratio": 1.2309464927647042,
+            "speedup": 1.231
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 168
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0077641,
+              0.00786,
+              0.0077801
+            ],
+            "opponent_ms": [
+              0.009660199999999999,
+              0.00966005,
+              0.009664099999999998
+            ],
+            "ratio": 1.2384429939478423,
+            "speedup": 1.238
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 180
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0080441,
+              0.008064100000000001,
+              0.0080601
+            ],
+            "opponent_ms": [
+              0.0098641,
+              0.009856199999999999,
+              0.009844
+            ],
+            "ratio": 1.22326794217213,
+            "speedup": 1.223
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 192
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.008188,
+              0.008224100000000002,
+              0.00820015
+            ],
+            "opponent_ms": [
+              0.0100003,
+              0.0099722,
+              0.009936
+            ],
+            "ratio": 1.2151853527550773,
+            "speedup": 1.215
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json",
+          "workload": {
+            "axes": {
+              "m": 240
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.010382100000000002,
+              0.01039215,
+              0.0103721
+            ],
+            "opponent_ms": [
+              0.01172415,
+              0.011727999999999999,
+              0.011748
+            ],
+            "ratio": 1.1301531952598478,
+            "speedup": 1.13
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k8192/9ee0facd190c0b12.json",
+          "workload": {
+            "axes": {
+              "m": 132
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0201882,
+              0.0203844,
+              0.020214299999999998
+            ],
+            "opponent_ms": [
+              0.023656299999999998,
+              0.02337005,
+              0.0236843
+            ],
+            "ratio": 1.1632442791308457,
+            "speedup": 1.163
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k8192/9ee0facd190c0b12.json",
+          "workload": {
+            "axes": {
+              "m": 144
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.02015835,
+              0.0206461,
+              0.020064199999999997
+            ],
+            "opponent_ms": [
+              0.02445415,
+              0.0240884,
+              0.0244723
+            ],
+            "ratio": 1.199610207755505,
+            "speedup": 1.2
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k8192/9ee0facd190c0b12.json",
+          "workload": {
+            "axes": {
+              "m": 156
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline",
+          "threshold": "hard_entry",
+          "comparison": {
+            "candidate_ms": [
+              0.0202042,
+              0.02087415,
+              0.0201603
+            ],
+            "opponent_ms": [
+              0.024744099999999998,
+              0.024424549999999996,
+              0.02475025
+            ],
+            "ratio": 1.207193230183856,
+            "speedup": 1.207
+          },
+          "kernel_hash": "d9046734c029e70d8c0f3f75d3403ef6ead98d6a9740c39d9fd241c59780e92c",
+          "trace_trials": []
+        }
+      ],
+      "demotions": [
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 36
+            }
+          },
+          "detail": "ratio 1.044 over the baseline aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 72
+            }
+          },
+          "detail": "ratio 1.037 over the baseline aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 120
+            }
+          },
+          "detail": "ratio 1.025 over the baseline aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 180
+            }
+          },
+          "detail": "ratio 1.037 over the baseline aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 192
+            }
+          },
+          "detail": "ratio 1.032 over the baseline aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json",
+          "workload": {
+            "axes": {
+              "m": 240
+            }
+          },
+          "detail": "ratio 1.004 over the baseline aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 12
+            }
+          },
+          "detail": "ratio 1.028 over the baseline aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 18
+            }
+          },
+          "detail": "ratio 1.007 over the baseline aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline does not clear hard_entry"
+        },
+        {
+          "code": "not_faster",
+          "schema_path": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json",
+          "workload": {
+            "axes": {
+              "m": 48
+            }
+          },
+          "detail": "ratio 1.028 over the baseline aklr.plugins.sglang.layers.mxfp8_linear.baseline.Mxfp8LinearBaseline does not clear hard_entry"
+        }
+      ],
+      "profile": {
+        "num_trials": 3,
+        "graph_budget_ms": 20.0,
+        "max_log_ratio": 0.6931471805599453
+      },
+      "protocol": "79641a0229d579ec",
+      "bars": {
+        "hard_entry": 1.05,
+        "soft_entry": 1.03,
+        "retain": 0.99
+      },
+      "evaluations": {
+        "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/c1f07369122819e4.json": {
+          "m=6": {
+            "axes": {
+              "m": 6
+            },
+            "accuracy": "passed",
+            "speedup": 1.092,
+            "microseconds": 5.24
+          },
+          "m=12": {
+            "axes": {
+              "m": 12
+            },
+            "accuracy": "passed",
+            "speedup": 1.145,
+            "microseconds": 5.75
+          },
+          "m=18": {
+            "axes": {
+              "m": 18
+            },
+            "accuracy": "passed",
+            "speedup": 1.154,
+            "microseconds": 5.83
+          },
+          "m=24": {
+            "axes": {
+              "m": 24
+            },
+            "accuracy": "passed",
+            "speedup": 1.172,
+            "microseconds": 5.82
+          },
+          "m=30": {
+            "axes": {
+              "m": 30
+            },
+            "accuracy": "passed",
+            "speedup": 1.172,
+            "microseconds": 5.89
+          },
+          "m=36": {
+            "axes": {
+              "m": 36
+            },
+            "accuracy": "passed",
+            "speedup": 1.044,
+            "microseconds": 7.13
+          },
+          "m=42": {
+            "axes": {
+              "m": 42
+            },
+            "accuracy": "passed",
+            "speedup": 1.205,
+            "microseconds": 6.17
+          },
+          "m=48": {
+            "axes": {
+              "m": 48
+            },
+            "accuracy": "passed",
+            "speedup": 1.195,
+            "microseconds": 6.26
+          },
+          "m=60": {
+            "axes": {
+              "m": 60
+            },
+            "accuracy": "passed",
+            "speedup": 1.065,
+            "microseconds": 7.2
+          },
+          "m=72": {
+            "axes": {
+              "m": 72
+            },
+            "accuracy": "passed",
+            "speedup": 1.037,
+            "microseconds": 7.84
+          },
+          "m=108": {
+            "axes": {
+              "m": 108
+            },
+            "accuracy": "passed",
+            "speedup": 1.306,
+            "microseconds": 8.05
+          },
+          "m=120": {
+            "axes": {
+              "m": 120
+            },
+            "accuracy": "passed",
+            "speedup": 1.025,
+            "microseconds": 9.76
+          },
+          "m=132": {
+            "axes": {
+              "m": 132
+            },
+            "accuracy": "passed",
+            "speedup": 1.221,
+            "microseconds": 9.56
+          },
+          "m=144": {
+            "axes": {
+              "m": 144
+            },
+            "accuracy": "passed",
+            "speedup": 1.231,
+            "microseconds": 9.51
+          },
+          "m=156": {
+            "axes": {
+              "m": 156
+            },
+            "accuracy": "passed",
+            "speedup": 1.069,
+            "microseconds": 11.0
+          },
+          "m=168": {
+            "axes": {
+              "m": 168
+            },
+            "accuracy": "passed",
+            "speedup": 1.058,
+            "microseconds": 11.2
+          },
+          "m=180": {
+            "axes": {
+              "m": 180
+            },
+            "accuracy": "passed",
+            "speedup": 1.037,
+            "microseconds": 11.7
+          },
+          "m=192": {
+            "axes": {
+              "m": 192
+            },
+            "accuracy": "passed",
+            "speedup": 1.032,
+            "microseconds": 11.8
+          },
+          "m=240": {
+            "axes": {
+              "m": 240
+            },
+            "accuracy": "passed",
+            "speedup": 1.004,
+            "microseconds": 12.3
+          }
+        },
+        "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/e747c5afdf3e485e.json": {
+          "m=6": {
+            "axes": {
+              "m": 6
+            },
+            "accuracy": "passed",
+            "speedup": 1.151,
+            "microseconds": 8.33
+          },
+          "m=12": {
+            "axes": {
+              "m": 12
+            },
+            "accuracy": "passed",
+            "speedup": 1.028,
+            "microseconds": 8.96
+          },
+          "m=18": {
+            "axes": {
+              "m": 18
+            },
+            "accuracy": "passed",
+            "speedup": 1.007,
+            "microseconds": 9.26
+          },
+          "m=24": {
+            "axes": {
+              "m": 24
+            },
+            "accuracy": "passed",
+            "speedup": 1.058,
+            "microseconds": 9.18
+          },
+          "m=30": {
+            "axes": {
+              "m": 30
+            },
+            "accuracy": "passed",
+            "speedup": 1.079,
+            "microseconds": 9.28
+          },
+          "m=48": {
+            "axes": {
+              "m": 48
+            },
+            "accuracy": "passed",
+            "speedup": 1.028,
+            "microseconds": 10.2
+          },
+          "m=72": {
+            "axes": {
+              "m": 72
+            },
+            "accuracy": "passed",
+            "speedup": 1.239,
+            "microseconds": 11.0
+          },
+          "m=84": {
+            "axes": {
+              "m": 84
+            },
+            "accuracy": "passed",
+            "speedup": 1.25,
+            "microseconds": 11.2
+          },
+          "m=96": {
+            "axes": {
+              "m": 96
+            },
+            "accuracy": "passed",
+            "speedup": 1.255,
+            "microseconds": 11.4
+          },
+          "m=108": {
+            "axes": {
+              "m": 108
+            },
+            "accuracy": "passed",
+            "speedup": 1.251,
+            "microseconds": 11.9
+          },
+          "m=120": {
+            "axes": {
+              "m": 120
+            },
+            "accuracy": "passed",
+            "speedup": 1.147,
+            "microseconds": 12.0
+          },
+          "m=132": {
+            "axes": {
+              "m": 132
+            },
+            "accuracy": "passed",
+            "speedup": 1.32,
+            "microseconds": 13.4
+          },
+          "m=144": {
+            "axes": {
+              "m": 144
+            },
+            "accuracy": "passed",
+            "speedup": 1.32,
+            "microseconds": 13.8
+          },
+          "m=156": {
+            "axes": {
+              "m": 156
+            },
+            "accuracy": "passed",
+            "speedup": 1.239,
+            "microseconds": 14.2
+          },
+          "m=168": {
+            "axes": {
+              "m": 168
+            },
+            "accuracy": "passed",
+            "speedup": 1.305,
+            "microseconds": 14.8
+          },
+          "m=180": {
+            "axes": {
+              "m": 180
+            },
+            "accuracy": "passed",
+            "speedup": 1.305,
+            "microseconds": 15.1
+          },
+          "m=192": {
+            "axes": {
+              "m": 192
+            },
+            "accuracy": "passed",
+            "speedup": 1.299,
+            "microseconds": 15.4
+          },
+          "m=240": {
+            "axes": {
+              "m": 240
+            },
+            "accuracy": "passed",
+            "speedup": 1.088,
+            "microseconds": 17.8
+          }
+        },
+        "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/0362e48e279a280e.json": {
+          "m=6": {
+            "axes": {
+              "m": 6
+            },
+            "accuracy": "passed",
+            "speedup": 1.112,
+            "microseconds": 7.37
+          },
+          "m=12": {
+            "axes": {
+              "m": 12
+            },
+            "accuracy": "passed",
+            "speedup": 1.12,
+            "microseconds": 7.68
+          },
+          "m=24": {
+            "axes": {
+              "m": 24
+            },
+            "accuracy": "passed",
+            "speedup": 1.098,
+            "microseconds": 8.52
+          },
+          "m=30": {
+            "axes": {
+              "m": 30
+            },
+            "accuracy": "passed",
+            "speedup": 1.195,
+            "microseconds": 8.16
+          },
+          "m=36": {
+            "axes": {
+              "m": 36
+            },
+            "accuracy": "passed",
+            "speedup": 1.228,
+            "microseconds": 9.86
+          },
+          "m=42": {
+            "axes": {
+              "m": 42
+            },
+            "accuracy": "passed",
+            "speedup": 1.258,
+            "microseconds": 9.78
+          },
+          "m=48": {
+            "axes": {
+              "m": 48
+            },
+            "accuracy": "passed",
+            "speedup": 1.229,
+            "microseconds": 9.95
+          },
+          "m=132": {
+            "axes": {
+              "m": 132
+            },
+            "accuracy": "passed",
+            "speedup": 1.09,
+            "microseconds": 14.7
+          },
+          "m=144": {
+            "axes": {
+              "m": 144
+            },
+            "accuracy": "passed",
+            "speedup": 1.136,
+            "microseconds": 14.5
+          },
+          "m=156": {
+            "axes": {
+              "m": 156
+            },
+            "accuracy": "passed",
+            "speedup": 1.134,
+            "microseconds": 14.7
+          },
+          "m=168": {
+            "axes": {
+              "m": 168
+            },
+            "accuracy": "passed",
+            "speedup": 1.116,
+            "microseconds": 15.4
+          },
+          "m=240": {
+            "axes": {
+              "m": 240
+            },
+            "accuracy": "passed",
+            "speedup": 1.12,
+            "microseconds": 19.8
+          }
+        },
+        "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/8ef3ccc0736f6c5a.json": {
+          "m=6": {
+            "axes": {
+              "m": 6
+            },
+            "accuracy": "passed",
+            "speedup": 1.295,
+            "microseconds": 4.14
+          },
+          "m=12": {
+            "axes": {
+              "m": 12
+            },
+            "accuracy": "passed",
+            "speedup": 1.204,
+            "microseconds": 4.57
+          },
+          "m=18": {
+            "axes": {
+              "m": 18
+            },
+            "accuracy": "passed",
+            "speedup": 1.438,
+            "microseconds": 4.67
+          },
+          "m=24": {
+            "axes": {
+              "m": 24
+            },
+            "accuracy": "passed",
+            "speedup": 1.393,
+            "microseconds": 4.84
+          },
+          "m=30": {
+            "axes": {
+              "m": 30
+            },
+            "accuracy": "passed",
+            "speedup": 1.368,
+            "microseconds": 4.94
+          },
+          "m=36": {
+            "axes": {
+              "m": 36
+            },
+            "accuracy": "passed",
+            "speedup": 1.414,
+            "microseconds": 5.78
+          },
+          "m=42": {
+            "axes": {
+              "m": 42
+            },
+            "accuracy": "passed",
+            "speedup": 1.417,
+            "microseconds": 5.82
+          },
+          "m=48": {
+            "axes": {
+              "m": 48
+            },
+            "accuracy": "passed",
+            "speedup": 1.416,
+            "microseconds": 5.85
+          },
+          "m=60": {
+            "axes": {
+              "m": 60
+            },
+            "accuracy": "passed",
+            "speedup": 1.389,
+            "microseconds": 6.11
+          },
+          "m=72": {
+            "axes": {
+              "m": 72
+            },
+            "accuracy": "passed",
+            "speedup": 1.475,
+            "microseconds": 6.58
+          },
+          "m=84": {
+            "axes": {
+              "m": 84
+            },
+            "accuracy": "passed",
+            "speedup": 1.755,
+            "microseconds": 6.67
+          },
+          "m=96": {
+            "axes": {
+              "m": 96
+            },
+            "accuracy": "passed",
+            "speedup": 1.733,
+            "microseconds": 6.82
+          },
+          "m=108": {
+            "axes": {
+              "m": 108
+            },
+            "accuracy": "passed",
+            "speedup": 1.272,
+            "microseconds": 7.5
+          },
+          "m=120": {
+            "axes": {
+              "m": 120
+            },
+            "accuracy": "passed",
+            "speedup": 1.274,
+            "microseconds": 7.7
+          },
+          "m=132": {
+            "axes": {
+              "m": 132
+            },
+            "accuracy": "passed",
+            "speedup": 1.235,
+            "microseconds": 7.68
+          },
+          "m=144": {
+            "axes": {
+              "m": 144
+            },
+            "accuracy": "passed",
+            "speedup": 1.228,
+            "microseconds": 7.71
+          },
+          "m=156": {
+            "axes": {
+              "m": 156
+            },
+            "accuracy": "passed",
+            "speedup": 1.231,
+            "microseconds": 7.78
+          },
+          "m=168": {
+            "axes": {
+              "m": 168
+            },
+            "accuracy": "passed",
+            "speedup": 1.238,
+            "microseconds": 7.78
+          },
+          "m=180": {
+            "axes": {
+              "m": 180
+            },
+            "accuracy": "passed",
+            "speedup": 1.223,
+            "microseconds": 8.06
+          },
+          "m=192": {
+            "axes": {
+              "m": 192
+            },
+            "accuracy": "passed",
+            "speedup": 1.215,
+            "microseconds": 8.2
+          },
+          "m=240": {
+            "axes": {
+              "m": 240
+            },
+            "accuracy": "passed",
+            "speedup": 1.13,
+            "microseconds": 10.4
+          }
+        },
+        "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k8192/9ee0facd190c0b12.json": {
+          "m=132": {
+            "axes": {
+              "m": 132
+            },
+            "accuracy": "passed",
+            "speedup": 1.163,
+            "microseconds": 20.2
+          },
+          "m=144": {
+            "axes": {
+              "m": 144
+            },
+            "accuracy": "passed",
+            "speedup": 1.2,
+            "microseconds": 20.2
+          },
+          "m=156": {
+            "axes": {
+              "m": 156
+            },
+            "accuracy": "passed",
+            "speedup": 1.207,
+            "microseconds": 20.2
+          }
+        }
+      },
+      "skipped_schemas": {},
+      "soft_admissions": []
+    }
+  ]
+}

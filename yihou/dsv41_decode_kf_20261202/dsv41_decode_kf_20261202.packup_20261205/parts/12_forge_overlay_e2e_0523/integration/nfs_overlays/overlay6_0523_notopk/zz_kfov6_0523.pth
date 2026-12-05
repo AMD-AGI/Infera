@@ -1,0 +1,1 @@
+import os, sys; os.environ.setdefault("KFOV_OPS", "smla,mhc,gemm"); os.environ.setdefault("KFOV_COMPAT", "0523"); os.environ.setdefault("KFOV_REPORT", "/yihou/run/kfov"); os.environ.setdefault("KFOV_DUMP_S", "60"); sys.path.insert(0, "/kfov6")

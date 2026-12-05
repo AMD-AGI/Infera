@@ -1,0 +1,5 @@
+arm=overlay (no AKLR) img=lmsysorg/sglang:v0.5.23-rocm10-mi35x@sha256:cff45eca86da10fbe140f85df196ef241e932bbae8036afa45942e633c3ed6c5 overlay=/shared_nfs/yihou/aklr_node_20261204/overlay6_0523_idxoff
+overlay_topk_build=ok build_topk_main.log module_moe_topk_kfmain.so smoke_topk_main.json 
+overlay_dir=/shared_nfs/yihou/aklr_node_20261204/overlay6_0523_idxoff (copied to /mnt/m2m_nobackup/yihou/aklr_node/overlay/s16-alk7-2p1d4-stickyp2-mr1024-m085d084)
+overlay_mounts= /mnt/m2m_nobackup/yihou/aklr_node/overlay/s16-alk7-2p1d4-stickyp2-mr1024-m085d084/ab_overlay6:/kfov6 /mnt/m2m_nobackup/yihou/aklr_node/overlay/s16-alk7-2p1d4-stickyp2-mr1024-m085d084/flydsl042:/kfov6_flydsl /mnt/m2m_nobackup/yihou/aklr_node/overlay/s16-alk7-2p1d4-stickyp2-mr1024-m085d084/topk:/kfov5_topk /mnt/m2m_nobackup/yihou/aklr_node/overlay/s16-alk7-2p1d4-stickyp2-mr1024-m085d084/zz_kfov6_0523.pth:/opt/venv/lib/python3.12/site-packages/zz_kfov6_0523.pth
+overlay_env=KFOV_OPS=smla,mhc,gemm,topk KFOV_COMPAT=0523 KFOV_FLYDSL_EXPECT=0.4.2 KFOV_REPORT=/yihou/run/kfov KFOV_TOPK_SO=/kfov5_topk/module_moe_topk_kfmain.so KFOV_DUMP_S=60 

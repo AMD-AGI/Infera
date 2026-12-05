@@ -1,0 +1,328 @@
+{
+ "mode": "correctness",
+ "impl": "/mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/remeasure_final/dsv41_mhc_boundary_decode/3391e7dbca2c36dd2edb048ed5946fd353802e17/src/mhc_decode.py",
+ "gate_db": 28.402,
+ "passed": true,
+ "operators": [
+  {
+   "operator_id": "dsv41_mhc_boundary_decode",
+   "shapes": [
+    {
+     "case_id": "mhc_M6",
+     "bin": "S",
+     "snr_db": 31.526,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.627,
+      "y": 55.677,
+      "pre": 102.953,
+      "post": 109.997,
+      "comb": 102.751,
+      "norm": 55.576,
+      "x_fp8_dequant": 31.526
+     }
+    },
+    {
+     "case_id": "mhc_M12",
+     "bin": "S",
+     "snr_db": 31.496,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.601,
+      "y": 55.664,
+      "pre": 105.605,
+      "post": 104.614,
+      "comb": 105.682,
+      "norm": 55.592,
+      "x_fp8_dequant": 31.496
+     }
+    },
+    {
+     "case_id": "mhc_M18",
+     "bin": "S",
+     "snr_db": 31.402,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.592,
+      "y": 55.567,
+      "pre": 108.757,
+      "post": 112.879,
+      "comb": 101.744,
+      "norm": 55.595,
+      "x_fp8_dequant": 31.402
+     }
+    },
+    {
+     "case_id": "mhc_M24",
+     "bin": "S",
+     "snr_db": 31.485,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.606,
+      "y": 55.605,
+      "pre": 111.939,
+      "post": 110.802,
+      "comb": 106.474,
+      "norm": 55.544,
+      "x_fp8_dequant": 31.485
+     }
+    },
+    {
+     "case_id": "mhc_M30",
+     "bin": "S",
+     "snr_db": 31.449,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.615,
+      "y": 55.618,
+      "pre": 106.681,
+      "post": 109.226,
+      "comb": 102.829,
+      "norm": 55.576,
+      "x_fp8_dequant": 31.449
+     }
+    },
+    {
+     "case_id": "mhc_M36",
+     "bin": "S",
+     "snr_db": 31.489,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.609,
+      "y": 55.626,
+      "pre": 105.072,
+      "post": 101.826,
+      "comb": 94.967,
+      "norm": 55.6,
+      "x_fp8_dequant": 31.489
+     }
+    },
+    {
+     "case_id": "mhc_M42",
+     "bin": "S",
+     "snr_db": 31.491,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.617,
+      "y": 55.564,
+      "pre": 100.538,
+      "post": 101.527,
+      "comb": 99.196,
+      "norm": 55.597,
+      "x_fp8_dequant": 31.491
+     }
+    },
+    {
+     "case_id": "mhc_M48",
+     "bin": "S",
+     "snr_db": 31.45,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.603,
+      "y": 55.622,
+      "pre": 108.955,
+      "post": 99.495,
+      "comb": 99.601,
+      "norm": 55.558,
+      "x_fp8_dequant": 31.45
+     }
+    },
+    {
+     "case_id": "mhc_M60",
+     "bin": "S",
+     "snr_db": 31.487,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.611,
+      "y": 55.625,
+      "pre": 111.855,
+      "post": 102.168,
+      "comb": 99.851,
+      "norm": 55.573,
+      "x_fp8_dequant": 31.487
+     }
+    },
+    {
+     "case_id": "mhc_M72",
+     "bin": "S",
+     "snr_db": 31.485,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.609,
+      "y": 55.589,
+      "pre": 105.861,
+      "post": 107.182,
+      "comb": 100.732,
+      "norm": 55.609,
+      "x_fp8_dequant": 31.485
+     }
+    },
+    {
+     "case_id": "mhc_M84",
+     "bin": "S",
+     "snr_db": 31.465,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.616,
+      "y": 55.604,
+      "pre": 104.92,
+      "post": 102.471,
+      "comb": 100.821,
+      "norm": 55.591,
+      "x_fp8_dequant": 31.465
+     }
+    },
+    {
+     "case_id": "mhc_M96",
+     "bin": "S",
+     "snr_db": 31.493,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.606,
+      "y": 55.611,
+      "pre": 106.622,
+      "post": 106.042,
+      "comb": 99.166,
+      "norm": 55.613,
+      "x_fp8_dequant": 31.493
+     }
+    },
+    {
+     "case_id": "mhc_M108",
+     "bin": "S",
+     "snr_db": 31.483,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.596,
+      "y": 55.594,
+      "pre": 104.078,
+      "post": 102.42,
+      "comb": 104.352,
+      "norm": 55.584,
+      "x_fp8_dequant": 31.483
+     }
+    },
+    {
+     "case_id": "mhc_M120",
+     "bin": "S",
+     "snr_db": 31.48,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.605,
+      "y": 55.586,
+      "pre": 98.839,
+      "post": 97.083,
+      "comb": 96.732,
+      "norm": 55.615,
+      "x_fp8_dequant": 31.48
+     }
+    },
+    {
+     "case_id": "mhc_M132",
+     "bin": "M",
+     "snr_db": 31.468,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.608,
+      "y": 55.596,
+      "pre": 101.656,
+      "post": 102.43,
+      "comb": 102.247,
+      "norm": 55.61,
+      "x_fp8_dequant": 31.468
+     }
+    },
+    {
+     "case_id": "mhc_M144",
+     "bin": "M",
+     "snr_db": 31.477,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.6,
+      "y": 55.617,
+      "pre": 100.796,
+      "post": 99.244,
+      "comb": 99.951,
+      "norm": 55.59,
+      "x_fp8_dequant": 31.477
+     }
+    },
+    {
+     "case_id": "mhc_M156",
+     "bin": "M",
+     "snr_db": 31.496,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.606,
+      "y": 55.611,
+      "pre": 106.317,
+      "post": 105.061,
+      "comb": 99.421,
+      "norm": 55.615,
+      "x_fp8_dequant": 31.496
+     }
+    },
+    {
+     "case_id": "mhc_M168",
+     "bin": "M",
+     "snr_db": 31.476,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.61,
+      "y": 55.607,
+      "pre": 102.234,
+      "post": 100.503,
+      "comb": 104.309,
+      "norm": 55.593,
+      "x_fp8_dequant": 31.476
+     }
+    },
+    {
+     "case_id": "mhc_M180",
+     "bin": "M",
+     "snr_db": 31.459,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.605,
+      "y": 55.623,
+      "pre": 101.806,
+      "post": 106.995,
+      "comb": 101.803,
+      "norm": 55.595,
+      "x_fp8_dequant": 31.459
+     }
+    },
+    {
+     "case_id": "mhc_M192",
+     "bin": "M",
+     "snr_db": 31.464,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.606,
+      "y": 55.618,
+      "pre": 105.78,
+      "post": 102.623,
+      "comb": 99.49,
+      "norm": 55.602,
+      "x_fp8_dequant": 31.464
+     }
+    },
+    {
+     "case_id": "mhc_M240",
+     "bin": "M",
+     "snr_db": 31.47,
+     "allclose": true,
+     "outputs": {
+      "residual_out": 55.605,
+      "y": 55.602,
+      "pre": 102.976,
+      "post": 102.205,
+      "comb": 103.351,
+      "norm": 55.592,
+      "x_fp8_dequant": 31.47
+     }
+    }
+   ]
+  }
+ ]
+}

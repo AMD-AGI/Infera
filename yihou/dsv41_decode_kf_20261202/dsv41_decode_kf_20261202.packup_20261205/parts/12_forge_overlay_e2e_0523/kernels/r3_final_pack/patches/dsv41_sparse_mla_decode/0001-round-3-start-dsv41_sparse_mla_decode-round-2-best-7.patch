@@ -1,0 +1,2049 @@
+From c6cbc1be389bd5ac59d8068b5433bcad64e75782 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 09:37:05 +0000
+Subject: [PATCH 1/8] round-3 start: dsv41_sparse_mla_decode round-2 best (7
+ patches from
+ /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/final_r2_20261203)
+
+---
+ .../gfx950/attention/sparse_mla.py            | 1440 ++++++++++++-----
+ .../ops/triton/attention/pa_decode_sparse.py  |  230 ++-
+ sparse_mla_decode.py                          |   64 +-
+ 3 files changed, 1363 insertions(+), 371 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index 0372c17..1c41b9f 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -339,6 +339,7 @@ class Cfg:
+     ROPE_VEC: gl.constexpr  # bytes per lane in the rope buffer's copy
+     SLOT_U32: gl.constexpr  # pitches < 16 MB; -1 sentinels are clamped before the split
+     UNPEEL: gl.constexpr  # the last tile runs in the loop body, not a peeled copy
++    SPLIT_K: gl.constexpr  # the program writes split partials (m, l, acc), not the output
+     # operator layouts
+     qk_layout: gl.constexpr
+     pv_layout: gl.constexpr
+@@ -387,6 +388,7 @@ class Cfg:
+         SCL_DWORD=False,
+         STAGED_K32=False,
+         BF16_GATHER=False,
++        SPLIT_K=False,
+     ):
+         self.BLOCK_M = gl.constexpr(BLOCK_M)
+         self.BLOCK_K = gl.constexpr(BLOCK_K)
+@@ -416,6 +418,7 @@ class Cfg:
+         self.RELAXED_LOAD = gl.constexpr(RELAXED_LOAD)
+         self.SLOT_U32 = gl.constexpr(SLOT_U32)
+         self.UNPEEL = gl.constexpr(UNPEEL)
++        self.SPLIT_K = gl.constexpr(SPLIT_K)
+         ROPE_VEC = 16
+         self.ROPE_VEC = gl.constexpr(ROPE_VEC)
+         # bf16 dots on 16x16x32 (gfx950's full rate) on the dsv4 and STAGED_K32 walks.
+@@ -424,6 +427,10 @@ class Cfg:
+ 
+         # Warps tile N; past 16 heads they also tile M, 16 heads per warp.
+         M_WARPS = max(1, min(BLOCK_M // 16, NUM_WARPS))
++        if DSV4_WALK and BLOCK_M >= 64 and not FP8_MFMA and NUM_WARPS == 8:
++            # 64-head dsv4 programs: 2 x 4 warps (32 heads x 16 keys per warp) halve
++            # each wave's K and V LDS reads (Q, read from LDS, doubles).
++            M_WARPS = 2
+         self.N_WARPS = gl.constexpr(NUM_WARPS // M_WARPS)
+         self.qk_layout = gl.constexpr(
+             gl.amd.AMDMFMALayout(
+@@ -484,7 +491,19 @@ class Cfg:
+                 order=[1, 0],
+             )
+         )
+-        if DSV4_WALK:
++        if DSV4_WALK and not FP8_MFMA and (
++            (BLOCK_M >= 64 and NUM_WARPS == 8) or BLOCK_M < 64
++        ):
++            # 2 x 4-warp 64-head programs (and the 16-head ones): the pad below plus 16 B more every 8 rows.
++            # The 68-chunk pitch (4 mod 16) alone puts rows r, r+4, r+8, r+12 on one
++            # 4-chunk bank block for the K b128 and V tr_b16 reads; the extra chunk
++            # shifts rows 8-15 off rows 0-7. Element-wise layout and slices unchanged.
++            self.kv_shared = gl.constexpr(
++                gl.PaddedSharedLayout.with_identity_for(
++                    [[128, 8], [4096, 8]], [BLOCK_K, KV_DIM], [1, 0]
++                )
++            )
++        elif DSV4_WALK:
+             # Pad 8 (16 B, keeps 128-bit accesses aligned) every 128 elements: spreads
+             # the 64 B-per-lane row stores and the 16x16x32 K / V reads over the banks.
+             self.kv_shared = gl.constexpr(
+@@ -513,11 +532,17 @@ class Cfg:
+         # separate rope part stays in registers.
+         Q_LDS = BLOCK_M >= 64 and not FP8_MFMA
+         self.Q_LDS = gl.constexpr(Q_LDS)
+-        self.q_shared = gl.constexpr(
+-            gl.PaddedSharedLayout.with_identity_for(
+-                [[128, 8]], [BLOCK_M, KV_DIM], [1, 0]
++        if DSV4_WALK and BLOCK_M >= 64:
++            # 16-B chunks XORed with (row & 15): with k_width 16 one b128 phase reads
++            # rows {0-3,12-15} at chunk c and {4-11} at c+2; the 1088-B padded pitch
++            # puts each pair of those rows on one bank group (2-way), the XOR does not.
++            self.q_shared = gl.constexpr(gl.SwizzledSharedLayout(8, 1, 16, [1, 0]))
++        else:
++            self.q_shared = gl.constexpr(
++                gl.PaddedSharedLayout.with_identity_for(
++                    [[128, 8]], [BLOCK_M, KV_DIM], [1, 0]
++                )
+             )
+-        )
+         # The rope buffer (K-only) exists when ROPE_SEPARATE, dead otherwise.
+         # compiler removes the dead code, so no side effect beyond eliminating errors
+         ROPE_L = ROPE_DIM if ROPE_DIM > 0 else 64
+@@ -1274,9 +1299,13 @@ def _qkpv_lds(
+     k_start=0,
+     seg_hi=0,
+     red_smem=None,
++    l_acc=None,
++    DEFER_L: gl.constexpr = False,
+ ):
+     """QK -> softmax -> PV over a tile already resident in LDS. red_smem, if
+-    given, holds the row max / sum exchanges; otherwise gl.reduce is used."""
++    given, holds the row max / sum exchanges; otherwise gl.reduce is used.
++    DEFER_L: l_i only takes the alpha rescale; the tile's p is added per column
++    into l_acc (qk_layout), whose cross-warp row sum the caller does once."""
+     neg_inf = float("-inf")
+     S = _qk_scores(cfg, q_dot, q_rope_dot, kv_smem, rope_smem)
+     # UNI_TILE folds the tile's range test into the score mask, which is what
+@@ -1324,7 +1353,10 @@ def _qkpv_lds(
+     m_new = gl.where(m_new > neg_inf, m_new, 0.0)
+     p = gl.exp2(S * qk_scale - m_new[:, None])
+     alpha = gl.exp2(m_i - m_new)
+-    if red_smem is not None:
++    if DEFER_L:
++        l_new = l_i * alpha
++        l_acc = l_acc * alpha[:, None] + p
++    elif red_smem is not None:
+         l_new = l_i * alpha + _row_reduce_lds(
+             cfg, p, red_smem.slice(cfg.BLOCK_M, cfg.BLOCK_M), False
+         )
+@@ -1347,7 +1379,10 @@ def _qkpv_lds(
+     alpha_pv = gl.convert_layout(alpha, gl.SliceLayout(1, cfg.pv_layout))
+     acc = acc * alpha_pv[:, None]
+     acc = gl.amd.cdna4.mfma(p_dot, v, acc)
+-    return m_new, l_new, acc
++    if DEFER_L:
++        return m_new, l_new, acc, l_acc
++    else:
++        return m_new, l_new, acc
+ 
+ 
+ # ---------------------------------------------------------------------------
+@@ -1851,10 +1886,15 @@ def _dsv4_segment(
+     rope_smem,
+     red_smem=None,
+     PREFETCH: gl.constexpr = False,
++    ids_pre=None,
++    PRE: gl.constexpr = 0,
++    pre_here=None,
+ ):
+     """The fp8_dsv4_mla walk (UNI_TILE). A tile's slot ids are read a tile ahead
+     of its gathers; PREFETCH also issues the gathers a tile ahead, after staging
+-    the current tile, so the in-flight tile needs no back-edge copy."""
++    the current tile, so the in-flight tile needs no back-edge copy.
++    PRE = 1: ids_pre holds this segment's first-tile slot ids, issued by the caller
++    (ahead of Q); PRE = 2: they are this segment's only where pre_here holds."""
+     BK: gl.constexpr = cfg.BLOCK_K
+     offs_full = gl.arange(0, cfg.KV_DIM, layout=gl.SliceLayout(0, cfg.gather_l))
+     offs_rope = gl.arange(0, cfg.ROPE_L, layout=gl.SliceLayout(0, cfg.gather_rope_l))
+@@ -1862,9 +1902,27 @@ def _dsv4_segment(
+     k_rng_rope = gl.arange(0, BK, layout=gl.SliceLayout(1, cfg.gather_rope_l))
+     k_rng_col = gl.arange(0, BK, layout=gl.SliceLayout(0, cfg.qk_layout))
+     n = (hi - lo + BK - 1) // BK
++    # Per-column partial row sums (qk_layout); one cross-warp sum per segment.
++    # 16-head split programs sum each tile's row instead (DEFER_L off).
++    DEFER: gl.constexpr = not (cfg.BLOCK_M == 16 and cfg.SPLIT_K)
++    if DEFER:
++        l_acc = gl.zeros([cfg.BLOCK_M, BK], gl.float32, layout=cfg.qk_layout)
+     if n > 0:
+         base = seg.indices_ptr + seg.seg_start
+-        ids = _dsv4_slot_ids(cfg, base, lo, hi, k_rng_slot, k_rng_rope, k_rng_col)
++        if PRE == 1:
++            ids = ids_pre
++        elif PRE == 2:
++            if pre_here:
++                s_g = ids_pre[0]
++                s_r = ids_pre[1]
++                s_c = ids_pre[2]
++            else:
++                s_g, s_r, s_c = _dsv4_slot_ids(
++                    cfg, base, lo, hi, k_rng_slot, k_rng_rope, k_rng_col
++                )
++            ids = (s_g, s_r, s_c)
++        else:
++            ids = _dsv4_slot_ids(cfg, base, lo, hi, k_rng_slot, k_rng_rope, k_rng_col)
+         if PREFETCH:
+             ids1 = _dsv4_slot_ids(
+                 cfg, base, lo + BK, hi, k_rng_slot, k_rng_rope, k_rng_col
+@@ -1937,24 +1995,49 @@ def _dsv4_segment(
+                     ids = _dsv4_slot_ids(
+                         cfg, base, k_t + BK, hi, k_rng_slot, k_rng_rope, k_rng_col
+                     )
+-                m_i, l_i, acc = _qkpv_lds(
+-                    cfg,
+-                    seg,
+-                    valid,
+-                    q_dot,
+-                    q_rope_dot,
+-                    m_i,
+-                    l_i,
+-                    acc,
+-                    head_mask,
+-                    qk_scale,
+-                    v_scale,
+-                    kv_smem,
+-                    rope_smem,
+-                    k_t,
+-                    hi,
+-                    red_smem,
+-                )
++                if DEFER:
++                    m_i, l_i, acc, l_acc = _qkpv_lds(
++                        cfg,
++                        seg,
++                        valid,
++                        q_dot,
++                        q_rope_dot,
++                        m_i,
++                        l_i,
++                        acc,
++                        head_mask,
++                        qk_scale,
++                        v_scale,
++                        kv_smem,
++                        rope_smem,
++                        k_t,
++                        hi,
++                        red_smem,
++                        l_acc,
++                        True,
++                    )
++                else:
++                    m_i, l_i, acc = _qkpv_lds(
++                        cfg,
++                        seg,
++                        valid,
++                        q_dot,
++                        q_rope_dot,
++                        m_i,
++                        l_i,
++                        acc,
++                        head_mask,
++                        qk_scale,
++                        v_scale,
++                        kv_smem,
++                        rope_smem,
++                        k_t,
++                        hi,
++                        red_smem,
++                    )
++    if DEFER:
++        # Unconditional (n is uniform per program): an empty segment adds zeros.
++        l_i = l_i + _row_reduce_lds(cfg, l_acc, red_smem.slice(cfg.BLOCK_M, cfg.BLOCK_M), False)
+     return m_i, l_i, acc
+ 
+ 
+@@ -1976,6 +2059,9 @@ def _segment(
+     rope_smem,
+     red_smem,
+     DSV4_PREFETCH: gl.constexpr,
++    ids_pre=None,
++    PRE: gl.constexpr = 0,
++    pre_here=None,
+ ):
+     """Walk keys [lo, hi) of one segment with its format's walk."""
+     if seg.fmt.KIND == "fp8_dsv4_mla":
+@@ -1996,6 +2082,9 @@ def _segment(
+             rope_smem,
+             red_smem,
+             DSV4_PREFETCH,
++            ids_pre,
++            PRE,
++            pre_here,
+         )
+     elif cfg.ASYNC_LDS:
+         m_i, l_i, acc = _async_segment(
+@@ -2148,6 +2237,337 @@ def _xcd_work(GRID_ORDER: gl.constexpr, NUM_XCDS: gl.constexpr, SPLIT_K: gl.cons
+     return q, s, h
+ 
+ 
++@gluon.jit
++def _fold_merge_share(
++    j,
++    pm_row,
++    pl_row,
++    pa_row,
++    attn_sink_ptr,
++    o_row,
++    h_off,
++    out_stride1: gl.constexpr,
++    pm_stride_s: gl.constexpr,
++    pa_stride_s: gl.constexpr,
++    pa_stride_h: gl.constexpr,
++    num_heads: gl.constexpr,
++    HAS_SINK: gl.constexpr,
++    HEAD_SIZE: gl.constexpr,
++    BLOCK_M: gl.constexpr,
++    FOLD_SPLITS: gl.constexpr,
++    FOLD_NU: gl.constexpr,
++):
++    """Merge share j of a (row, head block): the 16-byte output units
++    [j*U/S, (j+1)*U/S) of U = BLOCK_M * HEAD_SIZE / 8, unit u = head h_off + u // (HEAD_SIZE/8),
++    columns 8 * (u % (HEAD_SIZE/8)) onwards. Every load is issued before the math."""
++    NUM_WARPS: gl.constexpr = gl.num_warps()
++    RCP_LN2: gl.constexpr = 1.4426950408889634
++    CPU: gl.constexpr = HEAD_SIZE // 8
++    U: gl.constexpr = BLOCK_M * CPU
++    MERGE_L: gl.constexpr = gl.BlockedLayout([1, 8], [64, 1], [NUM_WARPS, 1], [1, 0])
++    row_l: gl.constexpr = gl.SliceLayout(1, MERGE_L)
++    lo = (j * U) // FOLD_SPLITS
++    hi = ((j + 1) * U) // FOLD_SPLITS
++    u = lo + gl.arange(0, FOLD_NU, layout=row_l)
++    h = h_off + u // CPU
++    hmask = (u < hi) & (h < num_heads)
++    col = (u % CPU) * 8
++    offs8 = gl.arange(0, 8, layout=gl.SliceLayout(0, MERGE_L))
++    a_base = h[:, None] * pa_stride_h + col[:, None] + offs8[None, :]
++    m_fin = gl.full([FOLD_NU], float("-inf"), gl.float32, layout=row_l)
++    for s in gl.static_range(FOLD_SPLITS):
++        m_s = gl.amd.cdna4.buffer_load(
++            ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++            other=float("-inf"), cache=".cv",
++        )
++        m_fin = gl.maximum(m_fin, m_s)
++    if HAS_SINK:
++        sink = (
++            gl.amd.cdna4.buffer_load(
++                ptr=attn_sink_ptr, offsets=h, mask=hmask, other=float("-inf")
++            ).to(gl.float32)
++            * RCP_LN2
++        )
++        m_fin = gl.maximum(m_fin, sink)
++    l_fin = gl.zeros([FOLD_NU], gl.float32, layout=row_l)
++    acc = gl.zeros([FOLD_NU, 8], gl.float32, layout=MERGE_L)
++    for s in gl.static_range(FOLD_SPLITS):
++        m_s = gl.amd.cdna4.buffer_load(
++            ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++            other=float("-inf"), cache=".cv",
++        )
++        l_s = gl.amd.cdna4.buffer_load(
++            ptr=pl_row, offsets=h + s * pm_stride_s, mask=hmask,
++            other=0.0, cache=".cv",
++        )
++        tile = gl.amd.cdna4.buffer_load(
++            ptr=pa_row, offsets=(s * pa_stride_s + a_base).to(gl.int32),
++            mask=hmask[:, None], other=0.0, cache=".cv",
++        )
++        # An unused split keeps m = -inf and a zero part_acc (written on its
++        # early return): its weight is 0 and its tile adds 0.
++        used = m_s > float("-inf")
++        w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
++        l_fin = l_fin + w * l_s
++        acc = acc + w[:, None] * tile.to(gl.float32)
++    if HAS_SINK:
++        l_fin = l_fin + gl.exp2(sink - m_fin)
++    o = acc * gl.where(l_fin > 0.0, 1.0 / l_fin, 0.0)[:, None]
++    o_off = (h[:, None] * out_stride1 + col[:, None] + offs8[None, :]).to(gl.int32)
++    gl.amd.cdna4.buffer_store(
++        o.to(o_row.dtype.element_ty), ptr=o_row, offsets=o_off, mask=hmask[:, None],
++    )
++
++
++@gluon.jit
++def _fold_merge(
++    cnt_ptr,
++    slot,
++    part_m_ptr,
++    part_l_ptr,
++    part_acc_ptr,
++    attn_sink_ptr,
++    out_ptr,
++    query_idx,
++    h_off,
++    out_stride0: gl.constexpr,
++    out_stride1: gl.constexpr,
++    pm_stride0,
++    pm_stride_s: gl.constexpr,
++    pa_stride0,
++    pa_stride_s: gl.constexpr,
++    pa_stride_h: gl.constexpr,
++    num_heads: gl.constexpr,
++    HAS_SINK: gl.constexpr,
++    HEAD_SIZE: gl.constexpr,
++    BLOCK_M: gl.constexpr,
++    FOLD_SPLITS: gl.constexpr,
++    FOLD_HC: gl.constexpr,
++    split_id,
++    FOLD_NU: gl.constexpr,
++    FOLD_POLL: gl.constexpr,
++):
++    """Split-KV combine folded into the attention launch: every split program of a
++    (row, head block) counts in on its own counter line once its write-through
++    partials have landed; the last to arrive merges all FOLD_SPLITS partials in
++    split order (so the result does not depend on who merged) and resets the line.
++    FOLD_NU > 0 distributes the merge instead (bounded wait, see below)."""
++    NUM_WARPS: gl.constexpr = gl.num_warps()
++    RCP_LN2: gl.constexpr = 1.4426950408889634
++    # Every wave's partial stores complete (s_waitcnt covers only its own wave),
++    # then the workgroup barrier, then one ticket per workgroup.
++    VEC_L: gl.constexpr = gl.BlockedLayout([1], [64], [NUM_WARPS], [0])
++    z = gl.zeros([64 * NUM_WARPS], gl.int32, layout=VEC_L)
++    z = gl.inline_asm_elementwise(
++        "s_waitcnt vmcnt(0)\n v_mov_b32 $0, $1", "=v,v", [z], dtype=gl.int32,
++        is_pure=False, pack=1,
++    )
++    gl.barrier()
++    ticket = gl.atomic_add(cnt_ptr + slot, 1, sem="relaxed", scope="gpu")
++    if FOLD_NU > 0:
++        # Arrival word: bits 0-7 count the splits that published, bit 8 + s marks
++        # split s's share abandoned. The split that completes the count resets the
++        # word and merges its own share plus every abandoned one; the others wait,
++        # bounded, for the count (or the reset: their own +1 keeps the word nonzero
++        # until then) and merge their own share, or on timeout hand it over with a
++        # compare-swap. Each share is merged once by the same code in split order,
++        # so the output does not depend on who merged it.
++        own = 1 << split_id
++        if (ticket & 255) == FOLD_SPLITS - 1:
++            gl.atomic_xchg(cnt_ptr + slot, 0, sem="relaxed", scope="gpu")
++            todo = own | ((ticket >> 8) & ((1 << FOLD_SPLITS) - 1))
++        else:
++            todo = own
++            state = 0
++            it = 0
++            while state == 0:
++                w = gl.atomic_add(cnt_ptr + slot, 0, sem="relaxed", scope="gpu")
++                if ((w & 255) == FOLD_SPLITS) | (w == 0):
++                    state = 1
++                else:
++                    it += 1
++                    if it >= FOLD_POLL:
++                        prev = gl.atomic_cas(
++                            cnt_ptr + slot, w, w | (own << 8), sem="relaxed", scope="gpu"
++                        )
++                        if prev == w:
++                            state = 2
++            if state == 2:
++                todo = 0
++        q64 = query_idx.to(gl.int64)
++        for j in range(FOLD_SPLITS):
++            if ((todo >> j) & 1) != 0:
++                _fold_merge_share(
++                    j, part_m_ptr + q64 * pm_stride0, part_l_ptr + q64 * pm_stride0,
++                    part_acc_ptr + q64 * pa_stride0, attn_sink_ptr,
++                    out_ptr + q64 * out_stride0, h_off, out_stride1, pm_stride_s,
++                    pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE, BLOCK_M,
++                    FOLD_SPLITS, FOLD_NU,
++                )
++    elif ticket == FOLD_SPLITS - 1:
++        gl.atomic_xchg(cnt_ptr + slot, 0, sem="relaxed", scope="gpu")
++        MERGE_L: gl.constexpr = gl.BlockedLayout([1, 8], [1, 64], [NUM_WARPS, 1], [1, 0])
++        row_l: gl.constexpr = gl.SliceLayout(1, MERGE_L)
++        offs_d = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, MERGE_L))
++        q64 = query_idx.to(gl.int64)
++        pm_row = part_m_ptr + q64 * pm_stride0
++        pl_row = part_l_ptr + q64 * pm_stride0
++        pa_row = part_acc_ptr + q64 * pa_stride0
++        o_row = out_ptr + q64 * out_stride0
++        for hc in gl.static_range(BLOCK_M // FOLD_HC):
++            h = h_off + hc * FOLD_HC + gl.arange(0, FOLD_HC, layout=row_l)
++            hmask = h < num_heads
++            m_fin = gl.full([FOLD_HC], float("-inf"), gl.float32, layout=row_l)
++            for s in gl.static_range(FOLD_SPLITS):
++                m_s = gl.amd.cdna4.buffer_load(
++                    ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++                    other=float("-inf"), cache=".cv",
++                )
++                m_fin = gl.maximum(m_fin, m_s)
++            if HAS_SINK:
++                sink = (
++                    gl.amd.cdna4.buffer_load(
++                        ptr=attn_sink_ptr, offsets=h, mask=hmask, other=float("-inf")
++                    ).to(gl.float32)
++                    * RCP_LN2
++                )
++                m_fin = gl.maximum(m_fin, sink)
++            l_fin = gl.zeros([FOLD_HC], gl.float32, layout=row_l)
++            acc = gl.zeros([FOLD_HC, HEAD_SIZE], gl.float32, layout=MERGE_L)
++            for s in gl.static_range(FOLD_SPLITS):
++                m_s = gl.amd.cdna4.buffer_load(
++                    ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask,
++                    other=float("-inf"), cache=".cv",
++                )
++                l_s = gl.amd.cdna4.buffer_load(
++                    ptr=pl_row, offsets=h + s * pm_stride_s, mask=hmask,
++                    other=0.0, cache=".cv",
++                )
++                a_off = (s * pa_stride_s + h[:, None] * pa_stride_h + offs_d[None, :]).to(
++                    gl.int32
++                )
++                tile = gl.amd.cdna4.buffer_load(
++                    ptr=pa_row, offsets=a_off, mask=hmask[:, None], other=0.0,
++                    cache=".cv",
++                )
++                # An unused split keeps m = -inf and a zero part_acc (written on
++                # its early return): its weight is 0 and its tile adds 0.
++                used = m_s > float("-inf")
++                w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
++                l_fin = l_fin + w * l_s
++                acc = acc + w[:, None] * tile.to(gl.float32)
++            if HAS_SINK:
++                l_fin = l_fin + gl.exp2(sink - m_fin)
++            o = acc * gl.where(l_fin > 0.0, 1.0 / l_fin, 0.0)[:, None]
++            o_off = (h[:, None] * out_stride1 + offs_d[None, :]).to(gl.int32)
++            gl.amd.cdna4.buffer_store(
++                o.to(out_ptr.dtype.element_ty), ptr=o_row, offsets=o_off,
++                mask=hmask[:, None],
++            )
++
++
++@gluon.jit
++def _rc_merge(
++    cnt_ptr,
++    slot,
++    n_pieces,
++    part_m_ptr,
++    part_l_ptr,
++    part_acc_ptr,
++    attn_sink_ptr,
++    out_ptr,
++    query_idx,
++    out_stride0: gl.constexpr,
++    out_stride1: gl.constexpr,
++    pm_stride0,
++    pm_stride_s: gl.constexpr,
++    pa_stride0,
++    pa_stride_s: gl.constexpr,
++    pa_stride_h: gl.constexpr,
++    num_heads: gl.constexpr,
++    HAS_SINK: gl.constexpr,
++    HEAD_SIZE: gl.constexpr,
++    BLOCK_M: gl.constexpr,
++    MAXP: gl.constexpr,
++    FOLD_HC: gl.constexpr,
++):
++    """ROW_CROSS's combine: a row cut into n_pieces (<= MAXP, a runtime count) pieces
++    by program boundaries; each piece counts in once its write-through partials have
++    landed and the last to arrive merges pieces 0..n_pieces-1 in piece order (so the
++    result does not depend on who merged) and resets the counter line."""
++    NUM_WARPS: gl.constexpr = gl.num_warps()
++    RCP_LN2: gl.constexpr = 1.4426950408889634
++    VEC_L: gl.constexpr = gl.BlockedLayout([1], [64], [NUM_WARPS], [0])
++    z = gl.zeros([64 * NUM_WARPS], gl.int32, layout=VEC_L)
++    z = gl.inline_asm_elementwise(
++        "s_waitcnt vmcnt(0)\n v_mov_b32 $0, $1", "=v,v", [z], dtype=gl.int32,
++        is_pure=False, pack=1,
++    )
++    gl.barrier()
++    ticket = gl.atomic_add(cnt_ptr + slot, 1, sem="relaxed", scope="gpu")
++    if ticket == n_pieces - 1:
++        gl.atomic_xchg(cnt_ptr + slot, 0, sem="relaxed", scope="gpu")
++        MERGE_L: gl.constexpr = gl.BlockedLayout([1, 8], [1, 64], [NUM_WARPS, 1], [1, 0])
++        row_l: gl.constexpr = gl.SliceLayout(1, MERGE_L)
++        offs_d = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, MERGE_L))
++        q64 = query_idx.to(gl.int64)
++        pm_row = part_m_ptr + q64 * pm_stride0
++        pl_row = part_l_ptr + q64 * pm_stride0
++        pa_row = part_acc_ptr + q64 * pa_stride0
++        o_row = out_ptr + q64 * out_stride0
++        for hc in gl.static_range(BLOCK_M // FOLD_HC):
++            h = hc * FOLD_HC + gl.arange(0, FOLD_HC, layout=row_l)
++            hmask = h < num_heads
++            m_fin = gl.full([FOLD_HC], float("-inf"), gl.float32, layout=row_l)
++            for s in gl.static_range(MAXP):
++                m_s = gl.amd.cdna4.buffer_load(
++                    ptr=pm_row, offsets=h + s * pm_stride_s, mask=hmask & (s < n_pieces),
++                    other=float("-inf"), cache=".cv",
++                )
++                m_fin = gl.maximum(m_fin, m_s)
++            if HAS_SINK:
++                sink = (
++                    gl.amd.cdna4.buffer_load(
++                        ptr=attn_sink_ptr, offsets=h, mask=hmask, other=float("-inf")
++                    ).to(gl.float32)
++                    * RCP_LN2
++                )
++                m_fin = gl.maximum(m_fin, sink)
++            l_fin = gl.zeros([FOLD_HC], gl.float32, layout=row_l)
++            acc = gl.zeros([FOLD_HC, HEAD_SIZE], gl.float32, layout=MERGE_L)
++            for s in gl.static_range(MAXP):
++                pmask = hmask & (s < n_pieces)
++                m_s = gl.amd.cdna4.buffer_load(
++                    ptr=pm_row, offsets=h + s * pm_stride_s, mask=pmask,
++                    other=float("-inf"), cache=".cv",
++                )
++                l_s = gl.amd.cdna4.buffer_load(
++                    ptr=pl_row, offsets=h + s * pm_stride_s, mask=pmask,
++                    other=0.0, cache=".cv",
++                )
++                a_off = (s * pa_stride_s + h[:, None] * pa_stride_h + offs_d[None, :]).to(
++                    gl.int32
++                )
++                tile = gl.amd.cdna4.buffer_load(
++                    ptr=pa_row, offsets=a_off, mask=pmask[:, None], other=0.0,
++                    cache=".cv",
++                )
++                # A piece past n_pieces (or one with every key masked) has m = -inf:
++                # weight 0, and its tile reads (or holds) 0.
++                used = m_s > float("-inf")
++                w = gl.where(used, gl.exp2(m_s - m_fin), 0.0)
++                l_fin = l_fin + w * l_s
++                acc = acc + w[:, None] * tile.to(gl.float32)
++            if HAS_SINK:
++                l_fin = l_fin + gl.exp2(sink - m_fin)
++            o = acc * gl.where(l_fin > 0.0, 1.0 / l_fin, 0.0)[:, None]
++            o_off = (h[:, None] * out_stride1 + offs_d[None, :]).to(gl.int32)
++            gl.amd.cdna4.buffer_store(
++                o.to(out_ptr.dtype.element_ty), ptr=o_row, offsets=o_off,
++                mask=hmask[:, None],
++            )
++
++
+ _sparse_mla_repr = make_kernel_repr(
+     "_sparse_mla",
+     ["BLOCK_M", "BLOCK_K", "HEAD_SIZE", "SPLIT_K", "MAIN_FMT", "ROPE_SEPARATE"],
+@@ -2273,6 +2693,29 @@ def _sparse_mla(
+     os_stride0: gl.constexpr = 0,
+     INV_ROPE: gl.constexpr = False,
+     OUT_MXFP8: gl.constexpr = False,
++    # FOLD: the split programs merge their own partials (see _fold_merge) on
++    # cnt_ptr's per-(row, head block) counters, which are zero at launch.
++    cnt_ptr=None,
++    FOLD: gl.constexpr = False,
++    FOLD_SPLITS: gl.constexpr = 1,
++    FOLD_HC: gl.constexpr = 16,
++    # FOLD_NU > 0: every split merges its own 1/FOLD_SPLITS of the head block's
++    # 16-byte output units (FOLD_NU = that count padded to a power of two) after a
++    # bounded wait on an arrival word (see _fold_merge_dist); 0 keeps the last to
++    # arrive merging everything.
++    FOLD_NU: gl.constexpr = 0,
++    FOLD_POLL: gl.constexpr = 4096,
++    # ROW_CROSS: stream-K tile runs that cross row boundaries (see the branch below);
++    # RC_MT / RC_ET = SWA / top-k tiles per row (uniform rows), RC_MAXP = pieces per row.
++    ROW_CROSS: gl.constexpr = False,
++    RC_MT: gl.constexpr = 0,
++    RC_ET: gl.constexpr = 0,
++    RC_MAXP: gl.constexpr = 3,
++    RC_MAXSUB: gl.constexpr = 2,
++    # UNI_*_W > 0: every row's segment is [t * W, t * W + W) (uniform indptr, vouched
++    # by the caller), so the starts and lengths are row-id arithmetic, not loads.
++    UNI_MAIN_W: gl.constexpr = 0,
++    UNI_EXTRA_W: gl.constexpr = 0,
+ ):
+     """One program = (query, split, head-block). Two-loop: main (SWA) then
+     extra (top-k). Without SPLIT_K it writes the output directly; otherwise it
+@@ -2402,6 +2845,7 @@ def _sparse_mla(
+         CS0_ALIGN >= 4,
+         STAGED_K32,
+         BF16_GATHER,
++        SPLIT_K=SPLIT_K,
+     )
+     main_fmt = Fmt(
+         cfg,
+@@ -2424,363 +2868,637 @@ def _sparse_mla(
+         CHUNK_AXIS,
+     )
+ 
+-    h_off = pid_h * BLOCK_M
+-
+-    # Segment lengths issue first: they gate the three-deep memory chain
+-    # (indptr -> indices -> cache), and Q is independent of all of it.
+-    main_start = gl.load(main_indptr_ptr + query_idx)
+-    main_end = gl.load(main_indptr_ptr + query_idx + 1)
+-    if HAS_EXTRA:
+-        extra_start = gl.load(extra_indptr_ptr + query_idx)
+-        extra_end = gl.load(extra_indptr_ptr + query_idx + 1)
+-        extra_len = extra_end - extra_start
++    if ROW_CROSS:
++        # Stream-K over the row-major list of all rows' key tiles (RC_MT SWA + RC_ET
++        # top-k tiles per row, uniform rows): program p walks tiles [g(p), g(p+1)),
++        # g(p) = p * N // P, so a run may end one row and start the next. A row cut
++        # by program boundaries stores one partial per piece and its last piece to
++        # arrive merges them in piece order (_rc_merge). num_splits carries the row
++        # count. Programs are placed so that neighbouring p share an XCD (its L2).
++        gl.static_assert(
++            SPLIT_K and FOLD and HAS_EXTRA and DSV4_WALK and XCD_REMAP > 0
++            and not ROPE_SEPARATE and not FP8_MFMA and not Q_FP8 and not HAS_LSE
++            and not INV_ROPE and not OUT_MXFP8 and BLOCK_M == num_heads,
++            "ROW_CROSS: folded two-segment fp8_dsv4_mla decode, one head block",
++        )
++        TPR: gl.constexpr = RC_MT + RC_ET
++        n_t = num_splits * TPR
++        n_p = gl.num_programs(0)
++        w_id = gl.program_id(0)
++        x_id = w_id % XCD_REMAP
++        pid = (
++            x_id * (n_p // XCD_REMAP)
++            + gl.minimum(x_id, n_p % XCD_REMAP)
++            + w_id // XCD_REMAP
++        )
++        g_lo = (pid * n_t) // n_p
++        g_hi = ((pid + 1) * n_t) // n_p
++        r_first = g_lo // TPR
++        n_sub = (g_hi - 1) // TPR - r_first + 1
++        RCP_LN2_RC: gl.constexpr = 1.4426950408889634
++        qk_scale_rc = scale * RCP_LN2_RC
++        offs_m_pv = gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, cfg.pv_layout))
++        head_mask_pv = offs_m_pv < num_heads
++        offs_m_q = gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, cfg.blocked_q))
++        offs_d_q = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, cfg.blocked_q))
++        h_mask_q = offs_m_q < num_heads
++        k_rng_slot0 = gl.arange(0, BLOCK_K, layout=cfg.slot_l)
++        k_rng_rope0 = gl.arange(0, BLOCK_K, layout=gl.SliceLayout(1, cfg.gather_rope_l))
++        k_rng_col0 = gl.arange(0, BLOCK_K, layout=gl.SliceLayout(0, cfg.qk_layout))
++        for sub in gl.static_range(RC_MAXSUB):
++            if sub < n_sub:
++                row = r_first + sub
++                t0 = row * TPR
++                a_t = gl.maximum(g_lo, t0) - t0
++                b_t = gl.minimum(g_hi, t0 + TPR) - t0
++                p_first = ((t0 + 1) * n_p + n_t - 1) // n_t - 1
++                p_last = ((t0 + TPR) * n_p + n_t - 1) // n_t - 1
++                n_pieces = p_last - p_first + 1
++                piece = pid - p_first
++                if UNI_MAIN_W > 0:
++                    rc_main_start = row * UNI_MAIN_W
++                    rc_main_len: gl.constexpr = UNI_MAIN_W
++                else:
++                    rc_main_start = gl.load(main_indptr_ptr + row)
++                    rc_main_len = gl.load(main_indptr_ptr + row + 1) - rc_main_start
++                if UNI_EXTRA_W > 0:
++                    rc_extra_start = row * UNI_EXTRA_W
++                    rc_extra_len: gl.constexpr = UNI_EXTRA_W
++                else:
++                    rc_extra_start = gl.load(extra_indptr_ptr + row)
++                    rc_extra_len = gl.load(extra_indptr_ptr + row + 1) - rc_extra_start
++                rc_main_lo = gl.minimum(gl.minimum(a_t, RC_MT) * BLOCK_K, rc_main_len)
++                rc_main_hi = gl.minimum(gl.minimum(b_t, RC_MT) * BLOCK_K, rc_main_len)
++                rc_extra_lo = gl.minimum(gl.maximum(a_t - RC_MT, 0) * BLOCK_K, rc_extra_len)
++                rc_extra_hi = gl.minimum(gl.maximum(b_t - RC_MT, 0) * BLOCK_K, rc_extra_len)
++                # First non-empty segment's first-tile slot ids ahead of Q (as PRE_IDS).
++                if rc_main_lo < rc_main_hi:
++                    p_g, p_r, p_c = _dsv4_slot_ids(
++                        cfg, main_indices_ptr + rc_main_start, rc_main_lo, rc_main_hi,
++                        k_rng_slot0, k_rng_rope0, k_rng_col0,
++                    )
++                else:
++                    p_g, p_r, p_c = _dsv4_slot_ids(
++                        cfg, extra_indices_ptr + rc_extra_start, rc_extra_lo, rc_extra_hi,
++                        k_rng_slot0, k_rng_rope0, k_rng_col0,
++                    )
++                rc_ids_pre = (p_g, p_r, p_c)
++                rc_extra_pre_here = rc_main_lo >= rc_main_hi
++                # The previous row's reads of Q, the KV tile and the exchange are done.
++                gl.barrier()
++                q_off = (
++                    row * q_stride0 + offs_m_q[:, None] * q_stride1 + offs_d_q[None, :]
++                ).to(gl.int32)
++                q = gl.amd.cdna4.buffer_load(
++                    ptr=q_ptr, offsets=q_off, mask=h_mask_q[:, None], other=0.0, cache=Q_CACHE
++                )
++                # Allocated per row so that their LDS is dead by the partial store's
++                # layout conversion, which then reuses it (as without ROW_CROSS).
++                kv_smem = gl.allocate_shared_memory(gl.bfloat16, [BLOCK_K, HEAD_SIZE], cfg.kv_shared)
++                red_smem = gl.allocate_shared_memory(
++                    gl.float32,
++                    [2 * BLOCK_M, cfg.N_WARPS],
++                    gl.SwizzledSharedLayout(vec=1, per_phase=1, max_phase=1, order=[1, 0]),
++                )
++                if cfg.Q_LDS:
++                    q_dot = gl.allocate_shared_memory(gl.bfloat16, [BLOCK_M, HEAD_SIZE], cfg.q_shared)
++                    q_dot.store(q.to(gl.bfloat16))
++                else:
++                    q_dot = gl.convert_layout(q, cfg.q_layout)
++                m_i = gl.full(
++                    [BLOCK_M], float("-inf"), gl.float32, layout=gl.SliceLayout(1, cfg.qk_layout)
++                )
++                l_i = gl.zeros([BLOCK_M], gl.float32, layout=gl.SliceLayout(1, cfg.qk_layout))
++                acc = gl.zeros([BLOCK_M, HEAD_SIZE], gl.float32, layout=cfg.pv_layout)
++                rc_main_seg = Seg(
++                    main_fmt, main_cache_ptr, main_cache_bf16_ptr, main_cache_ptr,
++                    main_indices_ptr, rc_main_start, main_cs0, main_num_rows, rc_main_start,
++                )
++                rc_extra_seg = Seg(
++                    extra_fmt, extra_cache_ptr, extra_cache_bf16_ptr, extra_cache_ptr,
++                    extra_indices_ptr, rc_extra_start, extra_cs0, extra_num_rows, rc_extra_start,
++                )
++                m_i, l_i, acc = _segment(
++                    cfg, rc_main_seg, q_dot, q_dot, rc_main_lo, rc_main_hi, m_i, l_i, acc,
++                    head_mask_pv, qk_scale_rc, 1.0, kv_smem, kv_smem, red_smem,
++                    DSV4_PREFETCH, rc_ids_pre, 1,
++                )
++                m_i, l_i, acc = _segment(
++                    cfg, rc_extra_seg, q_dot, q_dot, rc_extra_lo, rc_extra_hi, m_i, l_i, acc,
++                    head_mask_pv, qk_scale_rc, 1.0, kv_smem, kv_smem, red_smem,
++                    DSV4_PREFETCH, rc_ids_pre, 2, rc_extra_pre_here,
++                )
++                m_pv = gl.convert_layout(m_i, gl.SliceLayout(1, cfg.pv_layout))
++                l_pv = gl.convert_layout(l_i, gl.SliceLayout(1, cfg.pv_layout))
++                if n_pieces == 1:
++                    # The whole row in this program: write the output directly.
++                    if HAS_SINK:
++                        sink = (
++                            gl.amd.cdna4.buffer_load(
++                                ptr=attn_sink_ptr, offsets=offs_m_pv, mask=head_mask_pv,
++                                other=float("-inf"),
++                            ).to(gl.float32)
++                            * RCP_LN2_RC
++                        )
++                        m_final = _max2(m_pv, sink)
++                        alpha = gl.exp2(m_pv - m_final)
++                        l_final = l_pv * alpha + gl.exp2(sink - m_final)
++                        acc = acc * alpha[:, None]
++                    else:
++                        l_final = l_pv
++                    out = acc * (1.0 / l_final)[:, None]
++                    offs_d_o = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, cfg.pv_layout))
++                    gl.amd.cdna4.buffer_store(
++                        out.to(out_ptr.dtype.element_ty),
++                        ptr=out_ptr + row.to(gl.int64) * out_stride0,
++                        offsets=(offs_m_pv[:, None] * out_stride1 + offs_d_o[None, :]).to(gl.int32),
++                        mask=head_mask_pv[:, None],
++                    )
++                else:
++                    pm_base = row * pm_stride0 + piece * pm_stride_s
++                    gl.amd.cdna4.buffer_store(
++                        m_pv, ptr=part_m_ptr + pm_base, offsets=offs_m_pv.to(gl.int32),
++                        mask=head_mask_pv, cache=PART_STORE_CACHE,
++                    )
++                    gl.amd.cdna4.buffer_store(
++                        l_pv, ptr=part_l_ptr + pm_base, offsets=offs_m_pv.to(gl.int32),
++                        mask=head_mask_pv, cache=PART_STORE_CACHE,
++                    )
++                    ST_L: gl.constexpr = gl.BlockedLayout([1, 8], [1, 64], [NUM_WARPS, 1], [1, 0])
++                    acc_st = gl.convert_layout(acc.to(part_acc_ptr.dtype.element_ty), ST_L)
++                    h_st = gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, ST_L))
++                    offs_d_st = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, ST_L))
++                    gl.amd.cdna4.buffer_store(
++                        acc_st,
++                        ptr=part_acc_ptr + row.to(gl.int64) * pa_stride0,
++                        offsets=(
++                            piece * pa_stride_s + h_st[:, None] * pa_stride_h + offs_d_st[None, :]
++                        ).to(gl.int32),
++                        mask=(h_st < num_heads)[:, None],
++                        cache=PART_STORE_CACHE,
++                    )
++                    _rc_merge(
++                        cnt_ptr, row * 32, n_pieces, part_m_ptr, part_l_ptr, part_acc_ptr,
++                        attn_sink_ptr, out_ptr, row, out_stride0, out_stride1, pm_stride0,
++                        pm_stride_s, pa_stride0, pa_stride_s, pa_stride_h, num_heads, HAS_SINK,
++                        HEAD_SIZE, BLOCK_M, RC_MAXP, FOLD_HC,
++                    )
+     else:
+-        extra_start = 0
+-        extra_len = 0
+-    main_len = main_end - main_start
++        h_off = pid_h * BLOCK_M
++
++        # Segment lengths issue first: they gate the three-deep memory chain
++        # (indptr -> indices -> cache), and Q is independent of all of it.
++        if UNI_MAIN_W > 0 and (UNI_EXTRA_W > 0 or not HAS_EXTRA):
++            main_start = query_idx * UNI_MAIN_W
++            main_len = main_start * 0 + UNI_MAIN_W
++            if HAS_EXTRA:
++                extra_start = query_idx * UNI_EXTRA_W
++                extra_len = extra_start * 0 + UNI_EXTRA_W
++            else:
++                extra_start = 0
++                extra_len = 0
++        else:
++            main_start = gl.load(main_indptr_ptr + query_idx)
++            main_end = gl.load(main_indptr_ptr + query_idx + 1)
++            if HAS_EXTRA:
++                extra_start = gl.load(extra_indptr_ptr + query_idx)
++                extra_end = gl.load(extra_indptr_ptr + query_idx + 1)
++                extra_len = extra_end - extra_start
++            else:
++                extra_start = 0
++                extra_len = 0
++            main_len = main_end - main_start
++
++        # exp2 softmax
++        RCP_LN2: gl.constexpr = 1.4426950408889634
++        LN2: gl.constexpr = 0.6931471805599453
++        qk_scale = scale * RCP_LN2
++        main_qk_scale = qk_scale
++        main_v_scale = 1.0
++        if MAIN_FMT == "fp8_scalar":
++            main_k_scale = gl.load(main_scl_ptr)
++            main_qk_scale = qk_scale * main_k_scale
++            main_v_scale = main_k_scale
++        extra_qk_scale = qk_scale
++        extra_v_scale = 1.0
++        if HAS_EXTRA and EXTRA_FMT == "fp8_scalar":
++            extra_k_scale = gl.load(extra_scl_ptr)
++            extra_qk_scale = qk_scale * extra_k_scale
++            extra_v_scale = extra_k_scale
++
++        # head mask in pv-slice layout (for output / partial masking)
++        offs_m_pv = gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, cfg.pv_layout))
++        h_pv = h_off + offs_m_pv
++        head_mask_pv = h_pv < num_heads
++
++        # ADAPTIVE_SPLITS: the host split count is sized for batch averages; in a
++        # ragged batch the surplus programs would each gather a mostly-masked tile
++        # and write a full partial. Recompute from this query's own lengths and let
++        # those programs write a neutral partial (m = -inf) and leave. The reduce
++        # skips them, so their part_acc never has to be written. Programs past
++        # num_splits, which pad the launch, leave the same way.
++        if ADAPTIVE_SPLITS:
++            # Even tile split: the row's main + extra tiles, counted as one list,
++            # are dealt in contiguous runs of floor/ceil(N / W) tiles per split, so
++            # the longest split is ceil(N / W) tiles at every split count.
++            m_tiles = (main_len + BLOCK_K - 1) // BLOCK_K
++            if HAS_EXTRA:
++                e_tiles = (extra_len + BLOCK_K - 1) // BLOCK_K
++            else:
++                e_tiles = 0
++            n_tiles = m_tiles + e_tiles
++            work_splits = gl.minimum(gl.maximum(n_tiles, 1), num_splits)
++            main_splits = work_splits
++            if ADAPTIVE_SPLITS == 2:
++                # Ceil-sized runs at the highest split ids: the split holding the
++                # SWA tiles (two segments, two pipeline fills) gets the short run.
++                g0 = (split_id * n_tiles) // work_splits
++                g1 = ((split_id + 1) * n_tiles) // work_splits
++            else:
++                # Ceil-sized runs at the lowest split ids (dispatched first).
++                q_t = n_tiles // work_splits
++                r_t = n_tiles - q_t * work_splits
++                g0 = split_id * q_t + gl.minimum(split_id, r_t)
++                g1 = g0 + q_t + (split_id < r_t).to(gl.int32)
++            if split_id >= work_splits:
++                pm_base = query_idx * pm_stride0 + split_id * pm_stride_s
++                gl.amd.cdna4.buffer_store(
++                    gl.full(
++                        [BLOCK_M],
++                        float("-inf"),
++                        gl.float32,
++                        layout=gl.SliceLayout(1, cfg.pv_layout),
++                    ),
++                    ptr=part_m_ptr + pm_base,
++                    offsets=h_pv.to(gl.int32),
++                    mask=head_mask_pv,
++                    cache=PART_STORE_CACHE,
++                )
++                gl.amd.cdna4.buffer_store(
++                    gl.zeros(
++                        [BLOCK_M], gl.float32, layout=gl.SliceLayout(1, cfg.pv_layout)
++                    ),
++                    ptr=part_l_ptr + pm_base,
++                    offsets=h_pv.to(gl.int32),
++                    mask=head_mask_pv,
++                    cache=PART_STORE_CACHE,
++                )
++                if FOLD:
++                    # The fold merges weight this split's tile by 0 with no select:
++                    # give it a zero tile (ordered by _fold_merge's vmcnt(0) + barrier).
++                    ZST_L: gl.constexpr = gl.BlockedLayout([1, 8], [1, 64], [NUM_WARPS, 1], [1, 0])
++                    h_z = h_off + gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, ZST_L))
++                    offs_d_z = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, ZST_L))
++                    gl.amd.cdna4.buffer_store(
++                        gl.zeros([BLOCK_M, HEAD_SIZE], part_acc_ptr.dtype.element_ty, layout=ZST_L),
++                        ptr=part_acc_ptr + query_idx.to(gl.int64) * pa_stride0,
++                        offsets=(
++                            split_id * pa_stride_s + h_z[:, None] * pa_stride_h + offs_d_z[None, :]
++                        ).to(gl.int32),
++                        mask=(h_z < num_heads)[:, None],
++                        cache=PART_STORE_CACHE,
++                    )
++                    _fold_merge(
++                        cnt_ptr,
++                        (query_idx * ((num_heads + BLOCK_M - 1) // BLOCK_M) + pid_h) * 32,
++                        part_m_ptr, part_l_ptr, part_acc_ptr, attn_sink_ptr, out_ptr,
++                        query_idx, h_off, out_stride0, out_stride1, pm_stride0, pm_stride_s,
++                        pa_stride0, pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE,
++                        BLOCK_M, FOLD_SPLITS, FOLD_HC, split_id, FOLD_NU, FOLD_POLL,
++                    )
++                return
++        elif SPLIT_K:
++            work_splits = num_splits
++            main_splits = main_num_splits
++        else:
++            work_splits = 1
++            main_splits = 1
+ 
+-    # exp2 softmax
+-    RCP_LN2: gl.constexpr = 1.4426950408889634
+-    LN2: gl.constexpr = 0.6931471805599453
+-    qk_scale = scale * RCP_LN2
+-    main_qk_scale = qk_scale
+-    main_v_scale = 1.0
+-    if MAIN_FMT == "fp8_scalar":
+-        main_k_scale = gl.load(main_scl_ptr)
+-        main_qk_scale = qk_scale * main_k_scale
+-        main_v_scale = main_k_scale
+-    extra_qk_scale = qk_scale
+-    extra_v_scale = 1.0
+-    if HAS_EXTRA and EXTRA_FMT == "fp8_scalar":
+-        extra_k_scale = gl.load(extra_scl_ptr)
+-        extra_qk_scale = qk_scale * extra_k_scale
+-        extra_v_scale = extra_k_scale
+-
+-    # Load Q. ROPE_SEPARATE loads the two pieces separately (the combined
+-    # width is not a pow-2 arange), each converted to its dot layout.
+-    offs_m_q = gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, cfg.blocked_q))
+-    offs_d_q = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, cfg.blocked_q))
+-    h_q = h_off + offs_m_q
+-    h_mask_q = h_q < num_heads
+-    q_off = (query_idx * q_stride0 + h_q[:, None] * q_stride1 + offs_d_q[None, :]).to(
+-        gl.int32
+-    )
+-    q = gl.amd.cdna4.buffer_load(
+-        ptr=q_ptr, offsets=q_off, mask=h_mask_q[:, None], other=0.0, cache=Q_CACHE
+-    )
+-    if FP8_MFMA and not Q_FP8:
+-        # bf16 q: quantize here, one e4m3 scale for this program's whole Q tile
+-        # (nope and rope), so the fold below is one extra factor on qk_scale.
+-        E4M3_MAX: gl.constexpr = 448.0
+-        q_amax = gl.max(gl.max(gl.abs(q).to(gl.float32), axis=1), axis=0)
+-    if cfg.Q_LDS:
+-        q_dot = gl.allocate_shared_memory(
+-            gl.bfloat16, [BLOCK_M, HEAD_SIZE], cfg.q_shared
++        if ADAPTIVE_SPLITS:
++            main_lo = gl.minimum(gl.minimum(g0, m_tiles) * BLOCK_K, main_len)
++            main_hi = gl.minimum(gl.minimum(g1, m_tiles) * BLOCK_K, main_len)
++        else:
++            main_chunk = (main_len + main_splits - 1) // main_splits
++            main_lo = gl.minimum(split_id * main_chunk, main_len)
++            main_hi = gl.minimum(main_lo + main_chunk, main_len)
++        if HAS_EXTRA:
++            if ADAPTIVE_SPLITS:
++                extra_lo = gl.minimum(gl.maximum(g0 - m_tiles, 0) * BLOCK_K, extra_len)
++                extra_hi = gl.minimum(gl.maximum(g1 - m_tiles, 0) * BLOCK_K, extra_len)
++            else:
++                extra_chunk = (extra_len + work_splits - 1) // work_splits
++                extra_lo = split_id * extra_chunk
++                extra_hi = gl.minimum(extra_lo + extra_chunk, extra_len)
++
++        # The first non-empty segment's first-tile slot ids issue ahead of Q: the
++        # walk's first gather waits on them, and Q (warm, independent) then overlaps
++        # that round trip instead of preceding it. Buffer loads only: an empty range
++        # reads offset -1, which a buffer load drops (returns 0, unused).
++        PRE_IDS: gl.constexpr = (
++            SPLIT_K
++            and DSV4_WALK
++            and cfg.IDX_BUFFER_LOAD
++            and HAS_EXTRA
++            and MAIN_FMT == "fp8_dsv4_mla"
++            and EXTRA_FMT == "fp8_dsv4_mla"
+         )
+-        q_dot.store(q.to(gl.bfloat16))
+-    else:
+-        q_dot = gl.convert_layout(q, cfg.q_layout)
+-    if ROPE_SEPARATE:
+-        offs_d_qr = gl.arange(0, ROPE_DIM, layout=gl.SliceLayout(0, cfg.blocked_q))
+-        qr_off = (
+-            query_idx * q_stride0
+-            + h_q[:, None] * q_stride1
+-            + HEAD_SIZE
+-            + offs_d_qr[None, :]
+-        ).to(gl.int32)
+-        q_rope = gl.amd.cdna4.buffer_load(
+-            ptr=q_ptr, offsets=qr_off, mask=h_mask_q[:, None], other=0.0, cache=Q_CACHE
++        if PRE_IDS:
++            k_rng_slot0 = gl.arange(0, BLOCK_K, layout=cfg.slot_l)
++            k_rng_rope0 = gl.arange(0, BLOCK_K, layout=gl.SliceLayout(1, cfg.gather_rope_l))
++            k_rng_col0 = gl.arange(0, BLOCK_K, layout=gl.SliceLayout(0, cfg.qk_layout))
++            main_first = main_lo < main_hi
++            if main_first:
++                p_g, p_r, p_c = _dsv4_slot_ids(
++                    cfg, main_indices_ptr + main_start, main_lo, main_hi,
++                    k_rng_slot0, k_rng_rope0, k_rng_col0,
++                )
++            else:
++                p_g, p_r, p_c = _dsv4_slot_ids(
++                    cfg, extra_indices_ptr + extra_start, extra_lo, extra_hi,
++                    k_rng_slot0, k_rng_rope0, k_rng_col0,
++                )
++            ids_pre = (p_g, p_r, p_c)
++            extra_pre_here = main_lo >= main_hi
++        else:
++            ids_pre = None
++            extra_pre_here = None
++
++        # Load Q. ROPE_SEPARATE loads the two pieces separately (the combined
++        # width is not a pow-2 arange), each converted to its dot layout.
++        offs_m_q = gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, cfg.blocked_q))
++        offs_d_q = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, cfg.blocked_q))
++        h_q = h_off + offs_m_q
++        h_mask_q = h_q < num_heads
++        q_off = (query_idx * q_stride0 + h_q[:, None] * q_stride1 + offs_d_q[None, :]).to(
++            gl.int32
+         )
+-        q_rope_dot = gl.convert_layout(q_rope, cfg.q_layout)
+-    else:
+-        q_rope_dot = q_dot  # unused (single-buffer QK) -> DCE'd
+-
+-    if Q_FP8:
+-        # Nothing to quantize
+-        q_scale = gl.load(q_scl_ptr)
+-        if not FP8_MFMA:
+-            # fp8 -> bf16 is exact; Q_LDS stored it as bf16 already.
+-            if not cfg.Q_LDS:
+-                q_dot = gl.convert_layout(q.to(gl.bfloat16), cfg.q_layout)
++        q = gl.amd.cdna4.buffer_load(
++            ptr=q_ptr, offsets=q_off, mask=h_mask_q[:, None], other=0.0, cache=Q_CACHE
++        )
++        if FP8_MFMA and not Q_FP8:
++            # bf16 q: quantize here, one e4m3 scale for this program's whole Q tile
++            # (nope and rope), so the fold below is one extra factor on qk_scale.
++            E4M3_MAX: gl.constexpr = 448.0
++            q_amax = gl.max(gl.max(gl.abs(q).to(gl.float32), axis=1), axis=0)
++        if cfg.Q_LDS:
++            q_dot = gl.allocate_shared_memory(
++                gl.bfloat16, [BLOCK_M, HEAD_SIZE], cfg.q_shared
++            )
++            q_dot.store(q.to(gl.bfloat16))
++        else:
++            q_dot = gl.convert_layout(q, cfg.q_layout)
++        if ROPE_SEPARATE:
++            offs_d_qr = gl.arange(0, ROPE_DIM, layout=gl.SliceLayout(0, cfg.blocked_q))
++            qr_off = (
++                query_idx * q_stride0
++                + h_q[:, None] * q_stride1
++                + HEAD_SIZE
++                + offs_d_qr[None, :]
++            ).to(gl.int32)
++            q_rope = gl.amd.cdna4.buffer_load(
++                ptr=q_ptr, offsets=qr_off, mask=h_mask_q[:, None], other=0.0, cache=Q_CACHE
++            )
++            q_rope_dot = gl.convert_layout(q_rope, cfg.q_layout)
++        else:
++            q_rope_dot = q_dot  # unused (single-buffer QK) -> DCE'd
++
++        if Q_FP8:
++            # Nothing to quantize
++            q_scale = gl.load(q_scl_ptr)
++            if not FP8_MFMA:
++                # fp8 -> bf16 is exact; Q_LDS stored it as bf16 already.
++                if not cfg.Q_LDS:
++                    q_dot = gl.convert_layout(q.to(gl.bfloat16), cfg.q_layout)
++                if ROPE_SEPARATE:
++                    q_rope_dot = gl.convert_layout(q_rope.to(gl.bfloat16), cfg.q_layout)
++                else:
++                    q_rope_dot = q_dot
++            main_qk_scale = main_qk_scale * q_scale
++            extra_qk_scale = extra_qk_scale * q_scale
++        elif FP8_MFMA:
++            if ROPE_SEPARATE:
++                q_amax = gl.maximum(
++                    q_amax, gl.max(gl.max(gl.abs(q_rope).to(gl.float32), axis=1), axis=0)
++                )
++            q_amax = gl.maximum(q_amax, 1e-30)
++            q_rcp = E4M3_MAX / q_amax
++            q_dot = gl.convert_layout(
++                (q.to(gl.float32) * q_rcp).to(gl.float8e4nv), cfg.q_layout
++            )
+             if ROPE_SEPARATE:
+-                q_rope_dot = gl.convert_layout(q_rope.to(gl.bfloat16), cfg.q_layout)
++                q_rope_dot = gl.convert_layout(
++                    (q_rope.to(gl.float32) * q_rcp).to(gl.float8e4nv), cfg.q_layout
++                )
+             else:
+                 q_rope_dot = q_dot
+-        main_qk_scale = main_qk_scale * q_scale
+-        extra_qk_scale = extra_qk_scale * q_scale
+-    elif FP8_MFMA:
+-        if ROPE_SEPARATE:
+-            q_amax = gl.maximum(
+-                q_amax, gl.max(gl.max(gl.abs(q_rope).to(gl.float32), axis=1), axis=0)
+-            )
+-        q_amax = gl.maximum(q_amax, 1e-30)
+-        q_rcp = E4M3_MAX / q_amax
+-        q_dot = gl.convert_layout(
+-            (q.to(gl.float32) * q_rcp).to(gl.float8e4nv), cfg.q_layout
++            q_scale = q_amax / E4M3_MAX
++            main_qk_scale = main_qk_scale * q_scale
++            extra_qk_scale = extra_qk_scale * q_scale
++
++        # online-softmax state
++        m_i = gl.full(
++            [BLOCK_M], float("-inf"), gl.float32, layout=gl.SliceLayout(1, cfg.qk_layout)
+         )
++        l_i = gl.zeros([BLOCK_M], gl.float32, layout=gl.SliceLayout(1, cfg.qk_layout))
++        acc = gl.zeros([BLOCK_M, HEAD_SIZE], gl.float32, layout=cfg.pv_layout)
++
++        # An fp8 buffer is half the bytes of the bf16 staging it replaces.
++        SMEM_DT: gl.constexpr = gl.float8e4nv if FP8_MFMA else gl.bfloat16
++        # The LDS-DMA converts nothing, so an async buffer's element type has to be the
++        # cache's own u8; the dot operands bitcast on read (free, layout-preserving).
++        BUF_DT: gl.constexpr = gl.uint8 if ASYNC_LDS else SMEM_DT
++        kv_smem = gl.allocate_shared_memory(BUF_DT, [BLOCK_K, HEAD_SIZE], cfg.kv_shared)
+         if ROPE_SEPARATE:
+-            q_rope_dot = gl.convert_layout(
+-                (q_rope.to(gl.float32) * q_rcp).to(gl.float8e4nv), cfg.q_layout
++            rope_smem = gl.allocate_shared_memory(
++                BUF_DT, [BLOCK_K, ROPE_DIM], cfg.rope_shared
+             )
+         else:
+-            q_rope_dot = q_dot
+-        q_scale = q_amax / E4M3_MAX
+-        main_qk_scale = main_qk_scale * q_scale
+-        extra_qk_scale = extra_qk_scale * q_scale
+-
+-    # head mask in pv-slice layout (for output / partial masking)
+-    offs_m_pv = gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, cfg.pv_layout))
+-    h_pv = h_off + offs_m_pv
+-    head_mask_pv = h_pv < num_heads
+-
+-    # online-softmax state
+-    m_i = gl.full(
+-        [BLOCK_M], float("-inf"), gl.float32, layout=gl.SliceLayout(1, cfg.qk_layout)
+-    )
+-    l_i = gl.zeros([BLOCK_M], gl.float32, layout=gl.SliceLayout(1, cfg.qk_layout))
+-    acc = gl.zeros([BLOCK_M, HEAD_SIZE], gl.float32, layout=cfg.pv_layout)
+-
+-    # An fp8 buffer is half the bytes of the bf16 staging it replaces.
+-    SMEM_DT: gl.constexpr = gl.float8e4nv if FP8_MFMA else gl.bfloat16
+-    # The LDS-DMA converts nothing, so an async buffer's element type has to be the
+-    # cache's own u8; the dot operands bitcast on read (free, layout-preserving).
+-    BUF_DT: gl.constexpr = gl.uint8 if ASYNC_LDS else SMEM_DT
+-    kv_smem = gl.allocate_shared_memory(BUF_DT, [BLOCK_K, HEAD_SIZE], cfg.kv_shared)
+-    if ROPE_SEPARATE:
+-        rope_smem = gl.allocate_shared_memory(
+-            BUF_DT, [BLOCK_K, ROPE_DIM], cfg.rope_shared
+-        )
+-    else:
+-        rope_smem = kv_smem  # never read as the rope buffer in this geometry
+-    # _dsv4_segment's row max / sum exchange.
+-    if DSV4_WALK:
+-        red_smem = gl.allocate_shared_memory(
+-            gl.float32,
+-            [2 * BLOCK_M, cfg.N_WARPS],
+-            gl.SwizzledSharedLayout(vec=1, per_phase=1, max_phase=1, order=[1, 0]),
+-        )
+-    else:
+-        red_smem = None
+-
+-    # ADAPTIVE_SPLITS: the host split count is sized for batch averages; in a
+-    # ragged batch the surplus programs would each gather a mostly-masked tile
+-    # and write a full partial. Recompute from this query's own lengths and let
+-    # those programs write a neutral partial (m = -inf) and leave. The reduce
+-    # skips them, so their part_acc never has to be written. Programs past
+-    # num_splits, which pad the launch, leave the same way.
+-    if ADAPTIVE_SPLITS:
+-        m_tiles = (main_len + BLOCK_K - 1) // BLOCK_K
+-        e_tiles = (extra_len + BLOCK_K - 1) // BLOCK_K
+-        work_splits = gl.minimum(
+-            gl.maximum(gl.maximum(m_tiles, e_tiles), 1), num_splits
+-        )
+-        main_splits = gl.minimum(gl.maximum(m_tiles, 1), work_splits)
+-        if split_id >= work_splits:
+-            pm_base = query_idx * pm_stride0 + split_id * pm_stride_s
+-            gl.amd.cdna4.buffer_store(
+-                gl.full(
+-                    [BLOCK_M],
+-                    float("-inf"),
+-                    gl.float32,
+-                    layout=gl.SliceLayout(1, cfg.pv_layout),
+-                ),
+-                ptr=part_m_ptr + pm_base,
+-                offsets=h_pv.to(gl.int32),
+-                mask=head_mask_pv,
+-            )
+-            gl.amd.cdna4.buffer_store(
+-                gl.zeros(
+-                    [BLOCK_M], gl.float32, layout=gl.SliceLayout(1, cfg.pv_layout)
+-                ),
+-                ptr=part_l_ptr + pm_base,
+-                offsets=h_pv.to(gl.int32),
+-                mask=head_mask_pv,
++            rope_smem = kv_smem  # never read as the rope buffer in this geometry
++        # _dsv4_segment's row max / sum exchange.
++        if DSV4_WALK:
++            red_smem = gl.allocate_shared_memory(
++                gl.float32,
++                [2 * BLOCK_M, cfg.N_WARPS],
++                gl.SwizzledSharedLayout(vec=1, per_phase=1, max_phase=1, order=[1, 0]),
+             )
+-            return
+-    elif SPLIT_K:
+-        work_splits = num_splits
+-        main_splits = main_num_splits
+-    else:
+-        work_splits = 1
+-        main_splits = 1
+-
+-    # main (SWA) segment
+-    main_seg = Seg(
+-        main_fmt,
+-        main_cache_ptr,
+-        main_cache_bf16_ptr,
+-        main_scl_ptr if (MAIN_FMT == "fp8_dsv32_mla") else main_cache_ptr,
+-        main_indices_ptr,
+-        main_start,
+-        main_cs0,
+-        main_num_rows,
+-        main_start,
+-    )
+-    main_chunk = (main_len + main_splits - 1) // main_splits
+-    main_lo = gl.minimum(split_id * main_chunk, main_len)
+-    main_hi = gl.minimum(main_lo + main_chunk, main_len)
+-    m_i, l_i, acc = _segment(
+-        cfg,
+-        main_seg,
+-        q_dot,
+-        q_rope_dot,
+-        main_lo,
+-        main_hi,
+-        m_i,
+-        l_i,
+-        acc,
+-        head_mask_pv,
+-        main_qk_scale,
+-        main_v_scale,
+-        kv_smem,
+-        rope_smem,
+-        red_smem,
+-        DSV4_PREFETCH,
+-    )
+-
+-    if HAS_EXTRA:
+-        if FP8_MFMA:
+-            # fp8 PV accumulates raw code points and the epilogue applies the extra
+-            # segment's V scale: rebase the main segment's sum onto it (exact).
+-            acc = acc * (main_v_scale / extra_v_scale)
+-        extra_seg = Seg(
+-            extra_fmt,
+-            extra_cache_ptr,
+-            extra_cache_bf16_ptr,
+-            extra_scl_ptr if (EXTRA_FMT == "fp8_dsv32_mla") else extra_cache_ptr,
+-            extra_indices_ptr,
+-            extra_start,
+-            extra_cs0,
+-            extra_num_rows,
+-            extra_start,
++        else:
++            red_smem = None
++
++        # main (SWA) segment
++        main_seg = Seg(
++            main_fmt,
++            main_cache_ptr,
++            main_cache_bf16_ptr,
++            main_scl_ptr if (MAIN_FMT == "fp8_dsv32_mla") else main_cache_ptr,
++            main_indices_ptr,
++            main_start,
++            main_cs0,
++            main_num_rows,
++            main_start,
+         )
+-        extra_chunk = (extra_len + work_splits - 1) // work_splits
+-        extra_lo = split_id * extra_chunk
+-        extra_hi = gl.minimum(extra_lo + extra_chunk, extra_len)
++        if HAS_EXTRA:
++            extra_seg = Seg(
++                extra_fmt,
++                extra_cache_ptr,
++                extra_cache_bf16_ptr,
++                extra_scl_ptr if (EXTRA_FMT == "fp8_dsv32_mla") else extra_cache_ptr,
++                extra_indices_ptr,
++                extra_start,
++                extra_cs0,
++                extra_num_rows,
++                extra_start,
++            )
+         m_i, l_i, acc = _segment(
+-            cfg,
+-            extra_seg,
+-            q_dot,
+-            q_rope_dot,
+-            extra_lo,
+-            extra_hi,
+-            m_i,
+-            l_i,
+-            acc,
+-            head_mask_pv,
+-            extra_qk_scale,
+-            extra_v_scale,
+-            kv_smem,
+-            rope_smem,
+-            red_smem,
+-            DSV4_PREFETCH,
++            cfg, main_seg, q_dot, q_rope_dot, main_lo, main_hi, m_i, l_i, acc,
++            head_mask_pv, main_qk_scale, main_v_scale, kv_smem, rope_smem,
++            red_smem, DSV4_PREFETCH, ids_pre, 1 if PRE_IDS else 0,
+         )
++        if HAS_EXTRA:
++            if FP8_MFMA:
++                # fp8 PV accumulates raw code points and the epilogue applies the
++                # extra segment's V scale: rebase the main segment's sum onto it
++                # (exact).
++                acc = acc * (main_v_scale / extra_v_scale)
++            m_i, l_i, acc = _segment(
++                cfg, extra_seg, q_dot, q_rope_dot, extra_lo, extra_hi, m_i, l_i,
++                acc, head_mask_pv, extra_qk_scale, extra_v_scale, kv_smem,
++                rope_smem, red_smem, DSV4_PREFETCH, ids_pre, 2 if PRE_IDS else 0,
++                extra_pre_here,
++            )
+ 
+-    if FP8_MFMA:
+-        # The fp8 PV dot ran on raw code points, so the V-side scale comes off
+-        # here, once per program instead of once per tile. l is untouched, so
+-        # out = acc*s/l is what the bf16 path computes.
+-        acc = acc * (extra_v_scale if HAS_EXTRA else main_v_scale)
+-
+-    # Move the row reductions into pv-slice space for output/partials.
+-    m_pv = gl.convert_layout(m_i, gl.SliceLayout(1, cfg.pv_layout))
+-    l_pv = gl.convert_layout(l_i, gl.SliceLayout(1, cfg.pv_layout))
+-
+-    if not SPLIT_K:
+-        if HAS_SINK:
+-            # m_pv is in the base-2 exponent domain; lift the sink into it.
+-            sink = (
+-                gl.amd.cdna4.buffer_load(
+-                    ptr=attn_sink_ptr,
+-                    offsets=h_pv,
++        if FP8_MFMA:
++            # The fp8 PV dot ran on raw code points, so the V-side scale comes off
++            # here, once per program instead of once per tile. l is untouched, so
++            # out = acc*s/l is what the bf16 path computes.
++            acc = acc * (extra_v_scale if HAS_EXTRA else main_v_scale)
++
++        # Move the row reductions into pv-slice space for output/partials.
++        m_pv = gl.convert_layout(m_i, gl.SliceLayout(1, cfg.pv_layout))
++        l_pv = gl.convert_layout(l_i, gl.SliceLayout(1, cfg.pv_layout))
++
++        if not SPLIT_K:
++            if HAS_SINK:
++                # m_pv is in the base-2 exponent domain; lift the sink into it.
++                sink = (
++                    gl.amd.cdna4.buffer_load(
++                        ptr=attn_sink_ptr,
++                        offsets=h_pv,
++                        mask=head_mask_pv,
++                        other=float("-inf"),
++                    ).to(gl.float32)
++                    * RCP_LN2
++                )
++                m_final = _max2(m_pv, sink)
++                alpha = gl.exp2(m_pv - m_final)
++                l_final = l_pv * alpha + gl.exp2(sink - m_final)
++                acc = acc * alpha[:, None]
++            else:
++                m_final = m_pv
++                l_final = l_pv
++            one_over_l = 1.0 / l_final
++            out = acc * one_over_l[:, None]
++            if INV_ROPE or OUT_MXFP8:
++                # The epilogue works on 32 consecutive lanes per thread, so lane pairs
++                # and scale groups stay in registers.
++                EPI_L: gl.constexpr = gl.BlockedLayout(
++                    [1, 32], [16, 4], [NUM_WARPS // cfg.N_WARPS, cfg.N_WARPS], [1, 0]
++                )
++                _epilogue_store(
++                    out,
++                    out_ptr,
++                    out_stride0,
++                    out_stride1,
++                    query_idx,
++                    h_off,
++                    num_heads,
++                    EPI_L,
++                    pos_ptr,
++                    cos_sin_ptr,
++                    cs_stride,
++                    out_scale_ptr,
++                    os_stride0,
++                    ROPE_DIM,
++                    INV_ROPE,
++                    OUT_MXFP8,
++                )
++            else:
++                offs_d_o = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, cfg.pv_layout))
++                o_row_ptr = out_ptr + query_idx.to(gl.int64) * out_stride0  # else overflows
++                o_off = (h_pv[:, None] * out_stride1 + offs_d_o[None, :]).to(gl.int32)
++                gl.amd.cdna4.buffer_store(
++                    out.to(out_ptr.dtype.element_ty),
++                    ptr=o_row_ptr,
++                    offsets=o_off,
++                    mask=head_mask_pv[:, None],
++                )
++            if HAS_LSE:
++                # m is base-2, so sum_j exp(s_j) = 2^m * l and ln of it is
++                # (m + log2 l) * ln2. A fully masked row keeps -inf, not NaN.
++                gl.amd.cdna4.buffer_store(
++                    (m_final + gl.log2(l_final)) * LN2,
++                    ptr=lse_ptr + query_idx * num_heads,
++                    offsets=h_pv.to(gl.int32),
+                     mask=head_mask_pv,
+-                    other=float("-inf"),
+-                ).to(gl.float32)
+-                * RCP_LN2
+-            )
+-            m_final = _max2(m_pv, sink)
+-            alpha = gl.exp2(m_pv - m_final)
+-            l_final = l_pv * alpha + gl.exp2(sink - m_final)
+-            acc = acc * alpha[:, None]
+-        else:
+-            m_final = m_pv
+-            l_final = l_pv
+-        one_over_l = 1.0 / l_final
+-        out = acc * one_over_l[:, None]
+-        if INV_ROPE or OUT_MXFP8:
+-            # The epilogue works on 32 consecutive lanes per thread, so lane pairs
+-            # and scale groups stay in registers.
+-            EPI_L: gl.constexpr = gl.BlockedLayout(
+-                [1, 32], [16, 4], [NUM_WARPS // cfg.N_WARPS, cfg.N_WARPS], [1, 0]
+-            )
+-            _epilogue_store(
+-                out,
+-                out_ptr,
+-                out_stride0,
+-                out_stride1,
+-                query_idx,
+-                h_off,
+-                num_heads,
+-                EPI_L,
+-                pos_ptr,
+-                cos_sin_ptr,
+-                cs_stride,
+-                out_scale_ptr,
+-                os_stride0,
+-                ROPE_DIM,
+-                INV_ROPE,
+-                OUT_MXFP8,
+-            )
++                )
+         else:
+-            offs_d_o = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, cfg.pv_layout))
+-            o_row_ptr = out_ptr + query_idx.to(gl.int64) * out_stride0  # else overflows
+-            o_off = (h_pv[:, None] * out_stride1 + offs_d_o[None, :]).to(gl.int32)
++            # Un-normalized partials for the reduce kernel; m stays in the base-2
++            # exponent domain (the triton reduce's convention too).
++            pm_base = query_idx * pm_stride0 + split_id * pm_stride_s
+             gl.amd.cdna4.buffer_store(
+-                out.to(out_ptr.dtype.element_ty),
+-                ptr=o_row_ptr,
+-                offsets=o_off,
+-                mask=head_mask_pv[:, None],
++                m_pv,
++                ptr=part_m_ptr + pm_base,
++                offsets=h_pv.to(gl.int32),
++                mask=head_mask_pv,
++                cache=PART_STORE_CACHE,
+             )
+-        if HAS_LSE:
+-            # m is base-2, so sum_j exp(s_j) = 2^m * l and ln of it is
+-            # (m + log2 l) * ln2. A fully masked row keeps -inf, not NaN.
+             gl.amd.cdna4.buffer_store(
+-                (m_final + gl.log2(l_final)) * LN2,
+-                ptr=lse_ptr + query_idx * num_heads,
++                l_pv,
++                ptr=part_l_ptr + pm_base,
+                 offsets=h_pv.to(gl.int32),
+                 mask=head_mask_pv,
++                cache=PART_STORE_CACHE,
+             )
+-    else:
+-        # Un-normalized partials for the reduce kernel; m stays in the base-2
+-        # exponent domain (the triton reduce's convention too).
+-        pm_base = query_idx * pm_stride0 + split_id * pm_stride_s
+-        gl.amd.cdna4.buffer_store(
+-            m_pv,
+-            ptr=part_m_ptr + pm_base,
+-            offsets=h_pv.to(gl.int32),
+-            mask=head_mask_pv,
+-            cache=PART_STORE_CACHE,
+-        )
+-        gl.amd.cdna4.buffer_store(
+-            l_pv,
+-            ptr=part_l_ptr + pm_base,
+-            offsets=h_pv.to(gl.int32),
+-            mask=head_mask_pv,
+-            cache=PART_STORE_CACHE,
+-        )
+-        offs_d_a = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, cfg.pv_layout))
+-        a_row_ptr = part_acc_ptr + query_idx.to(gl.int64) * pa_stride0  # else overflows
+-        a_off = (
+-            split_id * pa_stride_s + h_pv[:, None] * pa_stride_h + offs_d_a[None, :]
+-        ).to(gl.int32)
+-        # Follow part_acc's own dtype: bf16 halves the partial HBM traffic.
+-        gl.amd.cdna4.buffer_store(
+-            acc.to(part_acc_ptr.dtype.element_ty),
+-            ptr=a_row_ptr,
+-            offsets=a_off,
+-            mask=head_mask_pv[:, None],
+-            cache=PART_STORE_CACHE,
+-        )
++            offs_d_a = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, cfg.pv_layout))
++            a_row_ptr = part_acc_ptr + query_idx.to(gl.int64) * pa_stride0  # else overflows
++            a_off = (
++                split_id * pa_stride_s + h_pv[:, None] * pa_stride_h + offs_d_a[None, :]
++            ).to(gl.int32)
++            # Follow part_acc's own dtype: bf16 halves the partial HBM traffic.
++            if part_acc_ptr.dtype.element_ty == gl.bfloat16:
++                # The MFMA C layout holds 4 columns per lane (8 B into head rows 1 KB
++                # apart); restage to 8 contiguous bf16 per lane, a wave per head row,
++                # so every partial store is 16 B wide and contiguous across lanes.
++                ST_L: gl.constexpr = gl.BlockedLayout([1, 8], [1, 64], [NUM_WARPS, 1], [1, 0])
++                acc_st = gl.convert_layout(acc.to(gl.bfloat16), ST_L)
++                h_st = h_off + gl.arange(0, BLOCK_M, layout=gl.SliceLayout(1, ST_L))
++                offs_d_st = gl.arange(0, HEAD_SIZE, layout=gl.SliceLayout(0, ST_L))
++                a_off_st = (
++                    split_id * pa_stride_s + h_st[:, None] * pa_stride_h + offs_d_st[None, :]
++                ).to(gl.int32)
++                gl.amd.cdna4.buffer_store(
++                    acc_st,
++                    ptr=a_row_ptr,
++                    offsets=a_off_st,
++                    mask=(h_st < num_heads)[:, None],
++                    cache=PART_STORE_CACHE,
++                )
++            else:
++                gl.amd.cdna4.buffer_store(
++                    acc.to(part_acc_ptr.dtype.element_ty),
++                    ptr=a_row_ptr,
++                    offsets=a_off,
++                    mask=head_mask_pv[:, None],
++                    cache=PART_STORE_CACHE,
++                )
++            if FOLD:
++                _fold_merge(
++                    cnt_ptr,
++                    (query_idx * ((num_heads + BLOCK_M - 1) // BLOCK_M) + pid_h) * 32,
++                    part_m_ptr, part_l_ptr, part_acc_ptr, attn_sink_ptr, out_ptr,
++                    query_idx, h_off, out_stride0, out_stride1, pm_stride0, pm_stride_s,
++                    pa_stride0, pa_stride_s, pa_stride_h, num_heads, HAS_SINK, HEAD_SIZE,
++                    BLOCK_M, FOLD_SPLITS, FOLD_HC, split_id, FOLD_NU, FOLD_POLL,
++                )
+ 
+ 
+ @gluon.constexpr_function
+diff --git a/aiter/ops/triton/attention/pa_decode_sparse.py b/aiter/ops/triton/attention/pa_decode_sparse.py
+index 1208c79..89bed66 100644
+--- a/aiter/ops/triton/attention/pa_decode_sparse.py
++++ b/aiter/ops/triton/attention/pa_decode_sparse.py
+@@ -113,6 +113,12 @@ def pa_decode_sparse(
+     inv_rope_positions: torch.Tensor | None = None,
+     inv_rope_cos_sin_cache: torch.Tensor | None = None,
+     out_mxfp8: tuple[torch.Tensor, torch.Tensor] | None = None,
++    gfx950_block_m: int | None = None,
++    gfx950_split_long_last: bool = False,
++    gfx950_fold: str | None = None,
++    gfx950_xcd_remap: bool = False,
++    gfx950_row_cross: int | None = None,
++    gfx950_uniform_rows: bool = False,
+ ) -> torch.Tensor:
+     """Sparse paged-decode attention with split-K + widened BLOCK_H.
+ 
+@@ -383,6 +389,12 @@ def pa_decode_sparse(
+                 inv_rope_positions=inv_rope_positions,
+                 inv_rope_cos_sin_cache=inv_rope_cos_sin_cache,
+                 out_mxfp8=out_mxfp8,
++                block_m=gfx950_block_m,
++                split_long_last=gfx950_split_long_last,
++                fold=gfx950_fold,
++                xcd_remap=gfx950_xcd_remap,
++                row_cross=gfx950_row_cross,
++                uniform_rows=gfx950_uniform_rows,
+             )
+ 
+     assert extra_cache is None and extra_indices is None and extra_indptr is None, (
+@@ -669,6 +681,15 @@ def _dsv4_block_m(num_heads, num_queries, num_splits, row_tiles, has_extra):
+     )
+     if num_heads == 64 and has_extra and num_splits == 1 and rows_fill:
+         return 64
++    # One row per CU, more than half the CUs: 64-head programs (one per row)
++    # read each key tile once for all heads, where 16/32 re-gather it per block.
++    if (
++        num_heads == 64
++        and has_extra
++        and num_splits == 1
++        and num_sms // 2 < num_queries <= num_sms
++    ):
++        return 64
+     tiles = row_tiles / num_splits
+     if tiles > 1 and _rounds_suit_32(num_heads, num_queries, num_splits, tiles):
+         return 32
+@@ -688,6 +709,52 @@ def _staged_block_m(num_heads, num_queries, num_splits, row_tiles):
+     return 16
+ 
+ 
++# Heads per merge chunk in the folded combine (8 and 16 timed level at 6 rows).
++_FOLD_HC = 16
++_FOLD_CNT = {}
++# Grids up to this many programs merge distributed (every split waits, bounded,
++# for its partners and merges its own share): only while the whole grid is
++# resident at once does a wait end before its bound.
++_FOLD_DIST_MAX_PROGRAMS = 256
++# Compiled LDS (metadata.shared) of the folded fp8_dsv4_mla kernel per BLOCK_M, and
++# the LDS per CU: with them the distributed merge opens wherever the whole grid is
++# resident at once (LDS and wave slots), not only at one program per CU. BLOCK_M
++# values not listed keep the 256-program cap.
++_FOLD_LDS_BYTES = {16: 72192, 32: 74752, 64: 145408}
++_LDS_PER_CU = 163840
++# ROW_CROSS: partial slots per row (a row cut by at most two program boundaries).
++_RC_MAXP = 3
++
++
++def _fold_dist_fits(programs, block_m, num_warps, waves_per_eu):
++    """True when a grid of `programs` folded programs is resident all at once."""
++    if programs <= _FOLD_DIST_MAX_PROGRAMS:
++        return True
++    lds = _FOLD_LDS_BYTES.get(block_m)
++    if lds is None:
++        return False
++    lds_fit = _LDS_PER_CU // lds
++    # waves_per_eu bounds the waves a SIMD (4 per CU) holds; at least one
++    # program per CU always fits.
++    wave_fit = max(1, (4 * waves_per_eu) // num_warps)
++    return programs <= get_num_sms() * min(lds_fit, wave_fit)
++
++
++def _fold_counters(form, size, device):
++    """The fold's arrival counters, zero at launch. "zeros": a fresh zeroed buffer
++    per call. "selfreset": one buffer per (device, size), zeroed when allocated;
++    every launch leaves it zero again (the merging program resets its line)."""
++    if form == "zeros":
++        return torch.zeros(size, dtype=torch.int32, device=device)
++    key = (str(device), size)
++    t = _FOLD_CNT.get(key)
++    if t is None:
++        t = torch.zeros(size, dtype=torch.int32, device=device)
++        if not torch.cuda.is_current_stream_capturing():
++            _FOLD_CNT[key] = t
++    return t
++
++
+ def _launch_splits(num_splits):
+     """Split programs to launch: past 2, rounded up to a multiple of 4, so the
+     reduce (unrolled over the launched count) compiles for few counts. The extra
+@@ -746,6 +813,12 @@ def _pa_decode_sparse_gfx950_gluon(
+     inv_rope_positions=None,
+     inv_rope_cos_sin_cache=None,
+     out_mxfp8=None,
++    block_m=None,
++    split_long_last=False,
++    fold=None,
++    xcd_remap=False,
++    row_cross=None,
++    uniform_rows=False,
+ ):
+     """Merged gfx950 gluon DSv4 sparse-MLA decode driver. Format from cache.ndim:
+     3D [nb, block, 584] -> packed fp8_dsv4_mla (uint8: 448 NoPE fp8 e4m3 OCP +
+@@ -894,6 +967,10 @@ def _pa_decode_sparse_gfx950_gluon(
+             )
+         elif staged_bf16:
+             BLOCK_M = _staged_block_m(num_heads, num_queries, num_splits, row_tiles)
++    if block_m is not None:
++        # The caller's per-shape choice (16, 32 or 64 heads per program).
++        assert num_heads % block_m == 0 and block_m in (16, 32, 64)
++        BLOCK_M = block_m
+     if BLOCK_M > 16:
+         num_warps = 8
+     HEAD_ALIGNED = num_heads % BLOCK_M == 0
+@@ -921,7 +998,9 @@ def _pa_decode_sparse_gfx950_gluon(
+     # Q is read once per query without split-K, and re-read by every split
+     q_cache = ".cg" if num_splits == 1 else ""
+     # skip_reduce hands the partials to the caller, so only our own reduce pads.
+-    grid_splits = num_splits if skip_reduce else _launch_splits(num_splits)
++    # Our reduce pads its split tile to a power of two and masks the extra
++    # slots, so the grid launches exactly num_splits (keeps xcd_remap on).
++    grid_splits = num_splits
+ 
+     if num_splits > 1:
+         part_m = torch.empty(
+@@ -984,6 +1063,9 @@ def _pa_decode_sparse_gfx950_gluon(
+     # Per-query split count decided in-kernel; only meaningful when there is more
+     # than one split to give back.
+     adaptive_splits = num_splits > 1
++    # Attention kernel: 1 = ceil-sized tile runs at the lowest split ids,
++    # 2 = at the highest (the SWA-holding split gets the short run).
++    adaptive_mode = (2 if split_long_last else 1) if adaptive_splits else 0
+ 
+     # dsv4 dequant: the scaled upcast if this Triton has it, else inline asm.
+     deq = "upcast" if _HAS_SCALED_UPCAST else "asm"
+@@ -998,7 +1080,14 @@ def _pa_decode_sparse_gfx950_gluon(
+     # One XCD (and L2) for programs that read the same KV rows: a row's head blocks,
+     # or neighbouring rows of bf16's 32/64-head programs without split-K. Not for
+     # SWA-only prefill or launches padded past the split count.
+-    rows_share = heads_blocks > 1 or (staged_bf16 and BLOCK_M > 16 and num_splits == 1)
++    # fp8_dsv4_mla 64-head programs: neighbouring rows (one request's verify tokens)
++    # share most of their keys, so keep them on one XCD's L2.
++    rows_share = (
++        heads_blocks > 1
++        or (staged_bf16 and BLOCK_M > 16 and num_splits == 1)
++        or (packed_fp8 and BLOCK_M == 64 and num_splits == 1)
++        or (packed_fp8 and BLOCK_M == 64 and xcd_remap)
++    )
+     xcd_remap = (
+         get_num_xcds()
+         if rows_share and grid_splits == num_splits and (has_extra or not prefill)
+@@ -1007,6 +1096,131 @@ def _pa_decode_sparse_gfx950_gluon(
+ 
+     # Grid dim 0 varies fastest and XCD assignment is round-robin over the linear
+     # workgroup id, so the axis order decides what shares an XCD's L2.
++    # Fold the combine into the attention launch (last split to arrive merges) only
++    # where the reduce would apply the plain bf16 store.
++    fold = (
++        fold
++        if fold and num_splits > 1 and not skip_reduce and not inv_rope
++        and out_scale is None and part_acc.dtype == torch.bfloat16
++        else None
++    )
++    fold_kw = {}
++    if fold:
++        fold_kw = dict(
++            cnt_ptr=_fold_counters(fold, num_queries * heads_blocks * 32, q.device),
++            FOLD=True,
++            FOLD_SPLITS=num_splits,
++            FOLD_HC=min(BLOCK_M, _FOLD_HC),
++            PART_STORE_CACHE=".wt",
++        )
++        if _fold_dist_fits(
++            num_queries * grid_splits * heads_blocks, BLOCK_M, num_warps, waves_per_eu
++        ):
++            units = -(-(BLOCK_M * head_dim // 8) // num_splits)
++            fold_kw["FOLD_NU"] = 1 << (units - 1).bit_length()
++    # row_cross = L: the caller vouches every row holds the same SWA and top-k widths
++    # (uniform indptr); programs walk ~L-tile runs of the row-major tile list across
++    # row boundaries (ROW_CROSS in the kernel), at most _RC_MAXP pieces per row.
++    # uniform_rows: the caller vouches indptr[t] = t * width for both segments
++    # (it built them that way); the kernel then derives each row's start and
++    # length from the row id instead of loading them.
++    uni_kw = {}
++    if (
++        uniform_rows
++        and has_extra
++        and avg_main == int(avg_main)
++        and avg_extra == int(avg_extra)
++        and avg_main > 0
++        and avg_extra > 0
++    ):
++        uni_kw = dict(UNI_MAIN_W=int(avg_main), UNI_EXTRA_W=int(avg_extra))
++    rc_mt = math.ceil(avg_main / BLOCK_K) if has_extra else 0
++    rc_et = math.ceil(avg_extra / BLOCK_K) if has_extra else 0
++    rc_tiles = num_queries * (rc_mt + rc_et)
++    rc_programs = -(-rc_tiles // row_cross) if row_cross else 0
++    if (
++        row_cross
++        and packed_fp8
++        and has_extra
++        and num_heads == 64
++        and BLOCK_M == 64
++        and not skip_reduce
++        and not inv_rope
++        and out_scale is None
++        and use_buffer_load
++        and idx_use_buffer_load
++        and not prefill
++        and avg_main == int(avg_main)
++        and avg_extra == int(avg_extra)
++        and 0 < rc_programs <= get_num_sms()
++        and row_cross <= rc_mt + rc_et  # a program's run spans at most _RC_MAXSUB = 2 rows
++        and rc_tiles // rc_programs >= -(-(rc_mt + rc_et) // (_RC_MAXP - 1))
++    ):
++        rc_m = torch.empty(
++            (num_queries, _RC_MAXP, num_heads), dtype=torch.float32, device=q.device
++        )
++        rc_l = torch.empty_like(rc_m)
++        rc_acc = torch.empty(
++            (num_queries, _RC_MAXP, num_heads, head_dim),
++            dtype=torch.bfloat16,
++            device=q.device,
++        )
++        _sparse_mla_gfx950[(rc_programs, 1, 1)](
++            q, cache, main_bf16, indices, indptr, extra_cache, extra_bf16,
++            extra_indices, extra_indptr, attn_sink, out, rc_m, rc_l, rc_acc,
++            None, None, scale, q.stride(0), q.stride(1), out.stride(0), out.stride(1),
++            cache.stride(0), extra_cache.stride(0), main_num_rows, extra_num_rows,
++            rc_m.stride(0), rc_m.stride(1), rc_acc.stride(0), rc_acc.stride(1),
++            rc_acc.stride(2), num_heads,
++            HAS_EXTRA=True,
++            HAS_SINK=has_sink,
++            MAIN_FMT=main_fmt,
++            EXTRA_FMT=extra_fmt,
++            MAIN_BLOCK_SIZE=main_block,
++            EXTRA_BLOCK_SIZE=extra_block,
++            CS0_ALIGN=cs0_align,
++            NOPE_DIM=nope_dim,
++            ROPE_DIM=ROPE_DIM,
++            HEAD_SIZE=head_dim,
++            ROPE_SEPARATE=False,
++            BLOCK_M=BLOCK_M,
++            BLOCK_K=BLOCK_K,
++            num_splits=num_queries,  # ROW_CROSS reads the row count here
++            SPLIT_K=True,
++            HEAD_ALIGNED=True,
++            NOPE_CHUNK=nope_chunk,
++            CHUNK_AXIS=chunk_axis,
++            Q_CACHE="",  # a row's Q is read by every piece of it
++            GRID_ORDER="qsh",
++            UNI_TILE=True,
++            main_num_splits=1,
++            ADAPTIVE_SPLITS=0,
++            DEQ=deq,
++            MAIN_USE_BUFFER_LOAD=main_use_buffer_load,
++            EXTRA_USE_BUFFER_LOAD=extra_use_buffer_load,
++            IDX_BUFFER_LOAD=idx_use_buffer_load,
++            HAS_INVALID=has_invalid,
++            UNPEEL=unpeel,
++            XCD_REMAP=get_num_xcds(),
++            DSV4_PREFETCH=True,
++            num_warps=num_warps,
++            waves_per_eu=1,  # at most one program per CU
++            **prefill_kw,
++            cnt_ptr=_fold_counters("selfreset", num_queries * 32, q.device),
++            FOLD=True,
++            FOLD_SPLITS=_RC_MAXP,
++            FOLD_HC=min(BLOCK_M, _FOLD_HC),
++            PART_STORE_CACHE=".wt",
++            ROW_CROSS=True,
++            RC_MT=rc_mt,
++            RC_ET=rc_et,
++            RC_MAXP=_RC_MAXP,
++            RC_MAXSUB=2,
++            **uni_kw,
++            enable_fp_fusion=True,
++        )
++        return out
++
+     grid = (num_queries, grid_splits, heads_blocks)
+     _sparse_mla_gfx950[grid](
+         q,
+@@ -1060,7 +1274,6 @@ def _pa_decode_sparse_gfx950_gluon(
+         HEAD_ALIGNED=HEAD_ALIGNED,
+         NOPE_CHUNK=nope_chunk,
+         CHUNK_AXIS=chunk_axis,
+-        PART_STORE_CACHE="",
+         Q_CACHE=q_cache,
+         GRID_ORDER="qsh",
+         # The partial last tile rides the full-tile body. Gluon inlines, so a peeled
+@@ -1068,7 +1281,7 @@ def _pa_decode_sparse_gfx950_gluon(
+         # demand spills the tile loop.
+         UNI_TILE=True,
+         main_num_splits=main_splits,
+-        ADAPTIVE_SPLITS=adaptive_splits,
++        ADAPTIVE_SPLITS=adaptive_mode,
+         DEQ=deq,
+         MAIN_USE_BUFFER_LOAD=main_use_buffer_load,
+         EXTRA_USE_BUFFER_LOAD=extra_use_buffer_load,
+@@ -1078,16 +1291,18 @@ def _pa_decode_sparse_gfx950_gluon(
+         XCD_REMAP=xcd_remap,
+         # Gather a tile ahead only for fp8_dsv4_mla's 32-head programs below prefill
+         # size.
+-        DSV4_PREFETCH=packed_fp8 and BLOCK_M == 32 and not prefill,
++        DSV4_PREFETCH=packed_fp8 and not prefill and BLOCK_M in (32, 64),
+         num_warps=num_warps,
+         waves_per_eu=waves_per_eu,
+         **prefill_kw,
++        **(fold_kw or {"PART_STORE_CACHE": ""}),
+         # The epilogue runs where the output is written.
+         **(epilogue if num_splits == 1 else {}),
++        **uni_kw,
+         enable_fp_fusion=True,
+     )
+ 
+-    if num_splits == 1:
++    if num_splits == 1 or fold:
+         return out
+     if skip_reduce:
+         return part_acc, part_m, part_l
+@@ -1117,7 +1332,8 @@ def _pa_decode_sparse_gfx950_gluon(
+         ROPE_DIM=ROPE_DIM,
+         **epilogue,
+         # A 2-split tile spans two warps; more warps would hold duplicate lanes.
+-        num_warps=min(4, grid_splits),
++        # (a power of two: the Gluon layout's warps must multiply to it).
++        num_warps=1 << (min(4, grid_splits).bit_length() - 1),
+         enable_fp_fusion=True,
+     )
+     return out
+diff --git a/sparse_mla_decode.py b/sparse_mla_decode.py
+index 29de234..fadf820 100644
+--- a/sparse_mla_decode.py
++++ b/sparse_mla_decode.py
+@@ -4,10 +4,12 @@ attention sink, bf16 out [T, 1, 64, 512].
+ 
+ entry(q, k_cache, indices, attn_sink, softmax_scale, extra_k_cache, extra_indices_in_kvcache, topk_length,
+ extra_topk_length) mirrors SGLang hip_flash_mla.aiter_sparse_decode_fwd (inv_rope None, non-deterministic mode):
+-aiter pa_decode_sparse(skip_reduce=True) -> split-KV partials combined by _gfx_sparse_decode_reduce_kernel.
++aiter pa_decode_sparse: split-KV count, combine and heads per program chosen per row count from _SPLIT_PLAN
++(aiter's own bf16-partial reduce where listed; else skip_reduce=True -> _gfx_sparse_decode_reduce_kernel).
+ Kernels in this checkout (editable): aiter/ops/triton/attention/pa_decode_sparse.py (host dispatch: splits, BLOCK_M),
+ aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py (gluon kernel + reduce),
+-sglang/kernels/ops/attention/sparse_decode_reduce_hip.py (split combine). T = 6..240 decode verify rows.
++sglang/kernels/ops/attention/sparse_decode_reduce_hip.py (split combine). T = 6..240 decode verify rows; at the
++rows in _ROW_CROSS the programs walk equal tile runs that may cross rows (ROW_CROSS).
+ """
+ import importlib
+ import importlib.abc
+@@ -49,6 +51,45 @@ from sglang.kernels.ops.attention.sparse_decode_reduce_hip import gfx_sparse_spl
+ 
+ _INDPTR = {}
+ 
++# Query rows -> (KV splits, combine, heads per program, long-last, fold, xcd): "aiter" merges bf16 partials in aiter's own
++# reduce launch, "sglang" hands fp32 partials to gfx_sparse_split_reduce; heads per program None keeps
++# aiter's heuristic; long-last puts a row's ceil-sized tile runs on its highest split ids (the split holding
++# the SWA tiles gets the short run) instead of its lowest. Raced per row count on the driver (not a formula: the grid's last-round fill and
++# the tiles per split are discontinuous in T); rows not listed keep aiter's heuristic + sglang combine.
++# fold: the aiter combine runs inside the attention launch (the last split program of a row and head block to
++# arrive merges, in split order) instead of a second launch; grids resident all at once (LDS and wave slots,
++# pa_decode_sparse._fold_dist_fits) merge distributed (every split merges its own share after a bounded wait).
++# xcd: 64-head split programs are remapped so a block of neighbouring rows (one request's verify tokens, which share
++# most keys) runs all its splits on one XCD's L2 (raced per T: a gain at T42-T120, none at T24/T36).
++_SPLIT_PLAN = {
++    6: (10, "aiter", None, False, True, False),
++    12: (5, "aiter", None, False, True, False),
++    18: (6, "aiter", 16, False, True, False),
++    24: (10, "aiter", 64, False, True, False),
++    30: (4, "aiter", 16, False, True, False),
++    36: (5, "aiter", 64, False, True, False),
++    42: (5, "aiter", 64, False, True, True),
++    48: (5, "aiter", 64, False, True, True),
++    60: (4, "aiter", 64, True, True, True),
++    72: (3, "aiter", 64, True, True, True),
++    84: (3, "aiter", 64, True, True, True),
++    96: (2, "aiter", 64, False, True, True),
++    108: (2, "aiter", 64, False, True, True),
++    120: (2, "aiter", 64, False, True, True),
++}
++
++
++# Query rows -> tiles per program for the row-crossing split (ROW_CROSS): every row's 2 SWA + 8 top-k
++# tiles in one row-major list, cut into ceil(10 T / L) runs of ~L tiles that may span two rows (a row cut by
++# program boundaries merges its pieces in the launch). Raced per T: 7-tile runs ~1% faster at T156/T168,
++# 8-tile runs at T192 slower than one 64-head program per row.
++_ROW_CROSS = {132: 6, 144: 6, 156: 7, 168: 7}
++
++# Rows whose launch takes the uniform-row widths as constants (no indptr loads). Raced per T:
++# faster at the 16-head rows and T24-T36 and on ROW_CROSS; slower at T42-T120 and T156-T240,
++# where the constant widths change the walk's code (also as runtime widths).
++_UNIFORM_ROWS = frozenset((6, 12, 18, 24, 30, 36, 132, 144, 156, 168))
++
+ 
+ def _uniform_indptr(n, width, device):
+     key = (n, width, device)
+@@ -75,7 +116,24 @@ def entry(q, k_cache, indices, attn_sink, softmax_scale, extra_k_cache, extra_in
+     )
+     if n >= 1024:
+         extra["kv_splits"] = 1
+-    out = pa_decode_sparse(q3, cache, idx, indptr, attn_sink, softmax_scale, skip_reduce=True, **extra)
++    plan = _SPLIT_PLAN.get(n) if h == 64 else None
++    skip_reduce = True
++    if plan is not None:
++        (extra["kv_splits"], combine, extra["gfx950_block_m"], extra["gfx950_split_long_last"], fold,
++         extra["gfx950_xcd_remap"]) = plan
++        skip_reduce = combine != "aiter"
++        if fold:
++            extra["gfx950_fold"] = "selfreset"
++    if h == 64 and n in _ROW_CROSS:
++        # The indptrs above are uniform, which is what the row-crossing split needs.
++        extra["gfx950_row_cross"] = _ROW_CROSS[n]
++        extra["gfx950_block_m"] = 64
++        skip_reduce = False  # its pieces merge inside the launch
++    # The indptrs above are uniform by construction (arange * width): say so, and the
++    # kernel takes each row's segment starts and lengths as row-id arithmetic.
++    extra["gfx950_uniform_rows"] = n in _UNIFORM_ROWS and idx.numel() == n * indices.shape[-1] and (
++        extra["extra_indices"].numel() == n * extra_indices_in_kvcache.shape[-1])
++    out = pa_decode_sparse(q3, cache, idx, indptr, attn_sink, softmax_scale, skip_reduce=skip_reduce, **extra)
+     if isinstance(out, tuple):
+         part_acc, part_m, part_l = out
+         out = gfx_sparse_split_reduce(part_acc, part_m, part_l, attn_sink, q.dtype, inv_rope=None)
+-- 
+2.43.0
+

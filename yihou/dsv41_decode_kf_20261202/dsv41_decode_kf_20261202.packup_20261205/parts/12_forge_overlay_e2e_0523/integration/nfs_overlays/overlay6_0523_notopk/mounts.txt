@@ -1,0 +1,3 @@
+# overlay arm on D only (forge2 12-05): Forge round-3 HEADs (mhc 3391e7d, smla 5385992, gemm 02f7f9d) + aiter-main topk
+ab_overlay6:/kfov6
+zz_kfov6_0523.pth:/opt/venv/lib/python3.12/site-packages/zz_kfov6_0523.pth

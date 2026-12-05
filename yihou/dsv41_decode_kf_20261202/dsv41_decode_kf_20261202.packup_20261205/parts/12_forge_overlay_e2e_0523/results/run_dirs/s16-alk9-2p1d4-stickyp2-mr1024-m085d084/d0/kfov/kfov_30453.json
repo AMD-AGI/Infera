@@ -1,0 +1,202 @@
+{
+"pid": 30453,
+"ops": [
+"smla",
+"mhc",
+"gemm",
+"topk"
+],
+"hits": {
+"smla_orig_is_commit": 1,
+"smla_orig_swa_only_n1536": 12,
+"topk": 11760,
+"smla_orig_big": 2508,
+"smla_orig_swa_only_n1488": 12,
+"smla_orig_swa_only_n1440": 12,
+"smla_orig_swa_only_n1392": 12,
+"smla_orig_swa_only_n1344": 12,
+"smla_orig_swa_only_n1296": 12,
+"smla_orig_swa_only_n1248": 12,
+"smla_orig_swa_only_n1200": 12,
+"smla_orig_swa_only_n1152": 12,
+"smla_orig_swa_only_n1104": 12,
+"smla_orig_swa_only_n1056": 12,
+"smla_orig_swa_only_n1008": 12,
+"smla_orig_untuned_n1008": 228,
+"smla_orig_swa_only_n960": 12,
+"smla_orig_untuned_n960": 228,
+"smla_orig_swa_only_n912": 12,
+"smla_orig_untuned_n912": 228,
+"smla_orig_swa_only_n864": 12,
+"smla_orig_untuned_n864": 228,
+"smla_orig_swa_only_n816": 12,
+"smla_orig_untuned_n816": 228,
+"smla_orig_swa_only_n768": 12,
+"smla_orig_untuned_n768": 228,
+"smla_orig_swa_only_n720": 12,
+"smla_orig_untuned_n720": 228,
+"smla_orig_swa_only_n672": 12,
+"smla_orig_untuned_n672": 228,
+"smla_orig_swa_only_n624": 12,
+"smla_orig_untuned_n624": 228,
+"smla_orig_swa_only_n576": 12,
+"smla_orig_untuned_n576": 228,
+"smla_orig_swa_only_n528": 12,
+"smla_orig_untuned_n528": 228,
+"smla_orig_swa_only_n480": 12,
+"smla_orig_untuned_n480": 228,
+"smla_orig_swa_only_n432": 12,
+"smla_orig_untuned_n432": 228,
+"smla_orig_swa_only_n384": 12,
+"smla_orig_untuned_n384": 228,
+"smla_orig_swa_only_n360": 12,
+"smla_orig_untuned_n360": 228,
+"smla_orig_swa_only_n336": 12,
+"smla_orig_untuned_n336": 228,
+"smla_orig_swa_only_n312": 12,
+"smla_orig_untuned_n312": 228,
+"smla_orig_swa_only_n288": 12,
+"smla_orig_untuned_n288": 228,
+"smla_orig_swa_only_n264": 12,
+"smla_orig_untuned_n264": 228,
+"gemm": 26460,
+"smla_orig_swa_only_n240": 12,
+"mhc_boundary": 9324,
+"mhc_norm": 9324,
+"mhc_norm_rowxcd": 3108,
+"smla_gen_n240": 228,
+"smla_orig_swa_only_n192": 12,
+"smla_gen_n192": 228,
+"smla_orig_swa_only_n180": 12,
+"smla_gen_n180": 228,
+"smla_orig_swa_only_n168": 12,
+"smla_n168": 228,
+"smla_orig_swa_only_n156": 12,
+"smla_n156": 228,
+"smla_orig_swa_only_n144": 12,
+"smla_n144": 228,
+"smla_orig_swa_only_n132": 12,
+"smla_n132": 228,
+"smla_orig_swa_only_n120": 12,
+"smla_n120": 228,
+"smla_orig_swa_only_n108": 12,
+"smla_n108": 228,
+"smla_orig_swa_only_n96": 12,
+"smla_n96": 228,
+"smla_orig_swa_only_n84": 12,
+"smla_n84": 228,
+"smla_orig_swa_only_n72": 12,
+"smla_n72": 228,
+"smla_orig_swa_only_n60": 12,
+"smla_n60": 228,
+"smla_orig_swa_only_n48": 12,
+"smla_n48": 228,
+"smla_orig_swa_only_n42": 12,
+"smla_n42": 228,
+"smla_orig_swa_only_n36": 12,
+"smla_n36": 228,
+"smla_orig_swa_only_n30": 12,
+"smla_n30": 228,
+"smla_orig_swa_only_n24": 12,
+"smla_n24": 228,
+"smla_orig_swa_only_n18": 12,
+"smla_n18": 228,
+"smla_orig_swa_only_n12": 12,
+"smla_n12": 228,
+"smla_orig_swa_only_n6": 12,
+"smla_n6": 228,
+"smla_orig_swa_only_n1280": 1,
+"topk_orig_e128": 1
+},
+"root": "/kfov6/root",
+"order": [
+"mhc",
+"smla",
+"gemm",
+"topk"
+],
+"entries": {
+"mhc": {
+"file": "/kfov6/root/src/dsv41_mhc_boundary_decode/mhc_decode.py",
+"commit": "3391e7d dsv41_mhc_boundary_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_mhc_boundary_decod"
+},
+"smla": {
+"file": "/kfov6/root/src/dsv41_sparse_mla_decode/sparse_mla_decode.py",
+"commit": "5385992 dsv41_sparse_mla_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_sparse_mla_decode + "
+},
+"gemm": {
+"file": "/kfov6/root/src/dsv41_mxfp8_gemm_decode/gemm_decode.py",
+"commit": "02f7f9d dsv41_mxfp8_gemm_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_mxfp8_gemm_decode + "
+},
+"topk": {
+"file": "/kfov5_topk/module_moe_topk_kfmain.so",
+"commit": "aiter main 826369e9ab3fd2a52a88239122901512c6e6262d"
+}
+},
+"isolation": {
+"ok": true,
+"finders_probed": 45,
+"problems": []
+},
+"trigger": "sglang.srt.arg_groups",
+"expect_from": "/kfov6/root/rebuild_report.json",
+"expect": {
+"mhc": "3391e7d",
+"indexer": "7a52496",
+"smla": "5385992",
+"gemm": "02f7f9d",
+"moe": "43cfc93"
+},
+"editable_from": {
+"mhc": "/kfov6/root/src/dsv41_mhc_boundary_decode/EDITABLE_SOURCES.json",
+"indexer": "/kfov6/root/src/dsv41_indexer_decode/EDITABLE_SOURCES.json",
+"smla": "/kfov6/root/src/dsv41_sparse_mla_decode/EDITABLE_SOURCES.json",
+"gemm": "/kfov6/root/src/dsv41_mxfp8_gemm_decode/EDITABLE_SOURCES.json",
+"moe": "/kfov6/root/src/dsv41_moe_experts_decode/EDITABLE_SOURCES.json"
+},
+"editable": {
+"mhc": [
+"sglang.kernels.ops.layernorm.mhc_boundary_hip",
+"sglang.kernels.ops.layernorm.rmsnorm_fake_quant_amd_gfx95"
+],
+"indexer": [
+"aiter.ops.flydsl.kernels.mqa_logits.pa_mqa_logits_fp4",
+"aiter.ops.flydsl.kernels.mqa_logits.pa_mqa_logits_fp4_rowgroup",
+"sglang.kernels.ops.attention.dsv4.fp4_indexer_hip",
+"sglang.kernels.ops.attention.dsv4.candidate_blocks_hip"
+],
+"smla": [
+"aiter.ops.triton.attention.pa_decode_sparse",
+"aiter.ops.triton._gluon_kernels.gfx950.attention.sparse_mla",
+"sglang.kernels.ops.attention.sparse_decode_reduce_hip"
+],
+"gemm": [
+"aiter.ops.triton.gemm.basic.gemm_afp8wfp8",
+"aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8"
+],
+"moe": [
+"aiter.fused_moe",
+"aiter.ops.flydsl.kernels.mixed_moe_gemm_2stage_common",
+"aiter.ops.flydsl.kernels.mixed_moe_gemm_2stage",
+"aiter.ops.flydsl.kernels.mxfp4_gemm2"
+]
+},
+"compat": [
+"sglang.srt.utils.device (alias of sglang.srt.utils.common)",
+"aiter.ops.triton.utils.gemm_config_utils.clamp_num_buffers",
+"aiter.utility.graph_alloc.capture_scoped_cache",
+"aiter.ops.triton._gluon_kernels.gfx1250.attention.pa_decode_sparse._pa_decode_sparse_fp8 (placeholder)"
+],
+"topk_info": {
+"so": "/kfov5_topk/module_moe_topk_kfmain.so",
+"abi_key": "__pybind11_internals_v11_system_libstdcpp_gxx_abi_1xxx_use_cxx11_abi_1__",
+"core_abi_key": "__pybind11_internals_v11_system_libstdcpp_gxx_abi_1xxx_use_cxx11_abi_1__",
+"offload_archs": [
+"gfx950"
+],
+"check_n": 0,
+"check_ids_exact_fail": 0,
+"check_ids_set_fail": 0,
+"check_max_abs_w": 0.0
+}
+}

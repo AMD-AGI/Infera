@@ -1,0 +1,4 @@
+7a52496dc6dd0016c6d422674e8f6da157bb82aa iter-8: lane 2 of a fan-out round
+
+ .../ops/attention/dsv4/candidate_blocks_hip.py     | 129 ++++++++++++++++++++-
+ 1 file changed, 127 insertions(+), 2 deletions(-)

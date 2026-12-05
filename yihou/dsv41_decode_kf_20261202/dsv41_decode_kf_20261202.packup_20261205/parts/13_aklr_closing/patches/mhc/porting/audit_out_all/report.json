@@ -1,0 +1,28 @@
+{
+  "head_sha": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+  "base_sha": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
+  "platform": {
+    "arch": "unknown",
+    "hardware": "unknown",
+    "n_visible_devices": 0,
+    "rocm_version": "unknown",
+    "torch_version": "2.15.0+cpu",
+    "triton_version": "unknown",
+    "flydsl_version": "unknown"
+  },
+  "schema_paths": [
+    "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json"
+  ],
+  "bench_paths": [
+    "aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/302dc22940e43d78.json"
+  ],
+  "validators": [
+    {
+      "name": "audit",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 0.4954182952642441
+    }
+  ]
+}

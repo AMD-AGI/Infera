@@ -1,0 +1,8 @@
+5385992 2026-12-04 19:30:19 +0000 iter-15: [gate edits=0 pass=True end=candidate_submitted turns=79 mean_case_speed
+5929d14 2026-12-04 18:39:00 +0000 iter-14: lane 2 of a fan-out round
+05cd51a 2026-12-04 16:33:46 +0000 iter-11: lane 2 of a fan-out round
+0333453 2026-12-04 16:02:31 +0000 iter-9: lane 2 of a fan-out round
+442c518 2026-12-04 14:44:42 +0000 iter-7: lane 1 of a fan-out round
+6bdd3d4 2026-12-04 14:09:15 +0000 iter-6: [gate edits=0 pass=True end=candidate_submitted turns=46 mean_case_speed
+404441a 2026-12-04 10:35:17 +0000 iter-1: lane 2 of a fan-out round
+c6cbc1b 2026-12-04 09:37:05 +0000 round-3 start: dsv41_sparse_mla_decode round-2 best (7 patches from /shared_nfs/yihou/dsv41_decode_kf/forge_status_consolidated/final_r2_20261203)

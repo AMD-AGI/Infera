@@ -1,0 +1,38 @@
+schema_version: 1
+workset_id: dsv41_mxfp8_gemm_decode.gfx950
+image: lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 (sglang 5d521f0d2a, aiter 581579ab)
+produced_by: yihou/dsv41_decode_kf_20261202/forge/kit/build/make_ws.py
+timing: one CUDA graph of N calls on N rotated copies of every cold tensor; N = clamp(2 x 288 MiB / cold bytes, 4, 512); 5
+  groups x >= 10 replays; ms per call = median group
+gate:
+  ceiling_db: 45.0
+  rule: min(ceiling, incumbent worst SNR - 3 dB)
+  sealed: 45.0
+cases_full: 105
+cases_forge: 105
+bins:
+  S: B 1-20 (graph buckets 1-8, 10..20)
+  M: B 21-40 (22..32, 40)
+weights: calls per decode step per case; per-bin speedup = sum w t_base / sum w t_cand, equal weight per graph bucket (no
+  occupancy weighting yet)
+kb: kernel-optimization-book
+data: null
+operators:
+- operator_id: dsv41_mxfp8_gemm_decode
+  entry: gemm_decode.py
+  editable:
+  - gemm_decode.py
+  - aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py
+  - aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py
+  protected_files:
+    operators/dsv41_mxfp8_gemm_decode/forge_program.md: d4e2230646f31f2a54bdb2f1179b7d3587a04e1e69f356651f3d7c5ac30ecb79
+    operators/dsv41_mxfp8_gemm_decode/invocation_spec.json: 7fbd28d56f407c5d0856de1b5c375eb2bca498b3c30f6e4e0ec33d448a5d7823
+    operators/dsv41_mxfp8_gemm_decode/run_forge.sh: a82ec6bf05d9ff7582809cda2b5ae9ee4aec16b3884292530b2fb987fa2fb74b
+    operators/dsv41_mxfp8_gemm_decode/scripts/baseline_entry.py: 14c0559c7bb3bdd0caf3cbfa69766c76b7a49ef4ff35f8de8565979aadb284fb
+    operators/dsv41_mxfp8_gemm_decode/scripts/forge_driver.py: 6874f5a2f4299c0a62f49961450a440170e264576fe3a1c8be89ccfdefe28647
+    operators/dsv41_mxfp8_gemm_decode/scripts/gate.json: 748fa58495296ebf183cdd35b313c25783b53fb6e440401d653983f60902bdc3
+    operators/dsv41_mxfp8_gemm_decode/scripts/op_gemm.py: 3fe760ffd812a733faf46453679df72f2cd332eada3890482ee56a9e7c24c44a
+    operators/dsv41_mxfp8_gemm_decode/scripts/wsk.py: bddc00022bc4809687cd29ef882482b7ccd96ba6abe4591217737a3350e375f8
+    operators/dsv41_mxfp8_gemm_decode/tests/cases.json: 392e2151899545d8c240d88f4bb1eb3050505ac42a120f098df7cc99cbc26197
+    run_correctness.sh: 037e4ae94741f7c564b69aeebf0caa9fe9a5d09a19917b89808f0173034f21fe
+    run_performance.sh: 1ac2104700b15c1a5da4b05033fcfebda008ef7d60db18c55e19b493205a9789

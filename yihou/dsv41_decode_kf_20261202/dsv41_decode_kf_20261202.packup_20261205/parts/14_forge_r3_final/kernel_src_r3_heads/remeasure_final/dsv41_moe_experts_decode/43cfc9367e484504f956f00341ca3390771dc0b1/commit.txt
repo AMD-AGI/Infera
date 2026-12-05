@@ -1,0 +1,4 @@
+43cfc9367e484504f956f00341ca3390771dc0b1 iter-1: lane 2 of a fan-out round
+
+ aiter/fused_moe.py | 8 ++++++++
+ 1 file changed, 8 insertions(+)

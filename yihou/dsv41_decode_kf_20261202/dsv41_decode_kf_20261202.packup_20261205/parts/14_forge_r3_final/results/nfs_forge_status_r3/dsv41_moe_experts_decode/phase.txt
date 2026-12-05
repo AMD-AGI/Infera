@@ -1,0 +1,1 @@
+2026-12-04T16:06:36Z FORGE fresh (gate 30.0 dB, 10h, model Claude-Opus-5.5[1m], KB /mnt/m2m_nobackup/yihou/dsv41_decode_kf/forge/src/aklr/harness/skills/kernel-optimization-book)

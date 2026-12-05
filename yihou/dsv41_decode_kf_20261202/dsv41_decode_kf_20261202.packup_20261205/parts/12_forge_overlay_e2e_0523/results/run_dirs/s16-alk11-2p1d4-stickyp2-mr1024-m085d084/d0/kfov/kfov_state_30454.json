@@ -1,0 +1,56 @@
+{
+"pid": 30454,
+"ppid": 30027,
+"time": 1796463384.579607,
+"argv": [
+"/sgl-workspace/sglang/python/sglang/launch_server.py",
+"--model-path",
+"/models/DeepSeek-V4.1-Flash",
+"--served-model-name",
+"deepseek-ai/DeepSeek-V4.1-Flash",
+"--host"
+],
+"flags": {
+"isolated": 0,
+"no_site": 0,
+"ignore_environment": 0,
+"no_user_site": 1,
+"safe_path": false
+},
+"sitecustomize": "/kfov6/sitecustomize.py",
+"ops": [
+"smla",
+"mhc",
+"gemm"
+],
+"done": [
+1
+],
+"ready": [
+1
+],
+"patched": [
+"sglang.srt.layers.attention.hip_flash_mla"
+],
+"entries": [
+"gemm",
+"mhc",
+"smla"
+],
+"hits": {
+"smla_orig_is_commit": 1
+},
+"site_modules_imported": [
+"aiter",
+"aiter.fused_moe",
+"sglang.srt.layers.attention.hip_flash_mla"
+],
+"sglang_imported": true,
+"env": {
+"KFOV_DUMP_S": "60",
+"KFOV_OPS": "smla,mhc,gemm",
+"KFOV_COMPAT": "0523",
+"KFOV_REPORT": "/yihou/run/kfov",
+"FLYDSL_RUNTIME_CACHE_DIR": "/cache/flydsl_kfov5"
+}
+}

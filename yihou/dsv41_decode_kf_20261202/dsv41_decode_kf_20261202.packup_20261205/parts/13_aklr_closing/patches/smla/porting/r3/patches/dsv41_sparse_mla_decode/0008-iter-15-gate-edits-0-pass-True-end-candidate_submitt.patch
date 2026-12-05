@@ -1,0 +1,455 @@
+From 538599273f2560d2f461b4bdcfc1881936f666e2 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 19:30:19 +0000
+Subject: [PATCH 8/8] iter-15: [gate edits=0 pass=True end=candidate_submitted
+ turns=79 mean_case_speed
+
+---
+ .../gfx950/attention/sparse_mla.py            | 249 +++++++++++++++---
+ .../ops/triton/attention/pa_decode_sparse.py  |   8 +-
+ sparse_mla_decode.py                          |  10 +
+ 3 files changed, 226 insertions(+), 41 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index fdb77b0..39fab09 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -361,6 +361,22 @@ class Cfg:
+     Q_LDS: gl.constexpr
+     q_shared: gl.constexpr
+     rope_shared: gl.constexpr
++    # MX_QK (64-head dsv4 programs): Q.K over the fp8 NoPE dims 0..MX_DIM-1 on
++    # mfma_scaled e4m3 x e4m3 [16,16,128] (raw cache K bytes + their ue8m0 scales,
++    # Q quantized once per program with a per-head power-of-two scale); the rest
++    # of the contraction stays on the bf16 dot over kv_smem.
++    MX_QK: gl.constexpr
++    MX_DIM: gl.constexpr
++    qk8_layout: gl.constexpr
++    q8_layout: gl.constexpr
++    k8_layout: gl.constexpr
++    qs_layout: gl.constexpr
++    ks_layout: gl.constexpr
++    q8a_shared: gl.constexpr
++    q8b_shared: gl.constexpr
++    k8a_shared: gl.constexpr
++    k8b_shared: gl.constexpr
++    sc8_shared: gl.constexpr
+ 
+     @gluon.constexpr_function
+     def __init__(
+@@ -389,6 +405,7 @@ class Cfg:
+         STAGED_K32=False,
+         BF16_GATHER=False,
+         SPLIT_K=False,
++        MX_QK=False,
+     ):
+         self.BLOCK_M = gl.constexpr(BLOCK_M)
+         self.BLOCK_K = gl.constexpr(BLOCK_K)
+@@ -451,6 +468,46 @@ class Cfg:
+         KW = MFMA_K // 2
+         self.q_layout = gl.constexpr(gl.DotOperandLayout(0, self.qk_layout, KW))
+         self.k_layout = gl.constexpr(gl.DotOperandLayout(1, self.qk_layout, KW))
++        MX_QK = (
++            MX_QK
++            and DSV4_WALK
++            and BLOCK_M >= 64
++            and BLOCK_K == 64
++            and NUM_WARPS == 8
++            and not FP8_MFMA
++            and not ASYNC_LDS
++            and not ROPE_SEPARATE
++            and KV_DIM == 512
++        )
++        self.MX_QK = gl.constexpr(MX_QK)
++        self.MX_DIM = gl.constexpr(384)
++        self.qk8_layout = gl.constexpr(
++            gl.amd.AMDMFMALayout(
++                version=4,
++                instr_shape=[16, 16, 128],
++                transposed=True,
++                warps_per_cta=[M_WARPS, NUM_WARPS // M_WARPS],
++            )
++        )
++        self.q8_layout = gl.constexpr(gl.DotOperandLayout(0, self.qk8_layout.value, 16))
++        self.k8_layout = gl.constexpr(gl.DotOperandLayout(1, self.qk8_layout.value, 16))
++        self.qs_layout = gl.constexpr(
++            gl.amd.cdna4.get_mfma_scale_layout(self.q8_layout.value, [BLOCK_M, 4])
++        )
++        self.ks_layout = gl.constexpr(
++            gl.amd.cdna4.get_mfma_scale_layout(self.k8_layout.value, [BLOCK_K, 4])
++        )
++        # Bank-conflict-free padded layouts for the k_width-16 b128 operand reads
++        # (rows permuted, 32 B pad per KB); the B buffers are [N, K] with K contiguous,
++        # read through .permute, so they take the A-side [rows, K] layout.
++        EPS = gl.amd.cdna4.compute_efficient_padded_shared_layout
++        self.q8a_shared = gl.constexpr(EPS(self.q8_layout.value, [BLOCK_M, 256], gl.uint8, True))
++        self.q8b_shared = gl.constexpr(EPS(self.q8_layout.value, [BLOCK_M, 128], gl.uint8, True))
++        self.k8a_shared = gl.constexpr(EPS(self.q8_layout.value, [BLOCK_K, 256], gl.uint8, True))
++        self.k8b_shared = gl.constexpr(EPS(self.q8_layout.value, [BLOCK_K, 128], gl.uint8, True))
++        self.sc8_shared = gl.constexpr(
++            gl.SwizzledSharedLayout(vec=1, per_phase=1, max_phase=1, order=[1, 0])
++        )
+         self.p_layout = gl.constexpr(gl.DotOperandLayout(0, self.pv_layout, KW))
+         self.v_layout = gl.constexpr(gl.DotOperandLayout(1, self.pv_layout, KW))
+ 
+@@ -616,6 +673,7 @@ class Fmt:
+     x0_l: gl.constexpr
+     x1_l: gl.constexpr
+     x2_l: gl.constexpr
++    ks_l: gl.constexpr  # cfg.MX_QK: [BLOCK_K, 16] ue8m0 per 32 NoPE dims, same rows
+     # packed-row addressing constants (element units named in the suffix)
+     TOK_U8: gl.constexpr  # bytes per token row inside a block (576 / 656)
+     TOK_U16: gl.constexpr  # the same row in bf16-view units
+@@ -688,6 +746,7 @@ class Fmt:
+         self.x0_l = gl.constexpr(gl.BlockedLayout([1, 32], [8, 8], [NW, 1], [1, 0]))
+         self.x1_l = gl.constexpr(gl.BlockedLayout([1, 16], [8, 8], [NW, 1], [1, 0]))
+         self.x2_l = gl.constexpr(gl.BlockedLayout([1, 8], [8, 8], [NW, 1], [1, 0]))
++        self.ks_l = gl.constexpr(gl.BlockedLayout([1, 2], [8, 8], [NW, 1], [1, 0]))
+ 
+         # dsv4 row: [NOPE_DIM fp8 | ROPE_DIM bf16] + 8 B UE8M0 per token after
+         # the block; dsmla row: [KV_DIM fp8 | NG f32 | ROPE_DIM bf16] inline.
+@@ -953,41 +1012,118 @@ def _with_target(seg, target):
+     )
+ 
+ 
++@gluon.jit
++def _mx_q(cfg, q_ptr, q_base, q_stride1, n_heads, Q_CACHE: gl.constexpr):
++    """cfg.MX_QK: Q for _qk_scores as (fp8 dims 0-255, fp8 dims 256-383 in LDS,
++    bf16 dims 384-511 in LDS, [BLOCK_M, 4] ue8m0 in cfg.qs_layout). One
++    power-of-two scale per head over dims 0-383, chosen so |q| / scale <= 256
++    (e4m3 holds 448; the margin absorbs log2 rounding): no overflow."""
++    BM: gl.constexpr = cfg.BLOCK_M
++    LQ: gl.constexpr = gl.BlockedLayout([1, 8], [4, 16], [cfg.NUM_WARPS, 1], [1, 0])
++    rows = gl.arange(0, BM, layout=gl.SliceLayout(1, LQ))
++    rmask = (rows < n_heads)[:, None]
++    roff = q_base + rows * q_stride1
++    ca = gl.arange(0, 256, layout=gl.SliceLayout(0, LQ))
++    cb = gl.arange(0, 128, layout=gl.SliceLayout(0, LQ))
++    qa = gl.amd.cdna4.buffer_load(
++        ptr=q_ptr, offsets=(roff[:, None] + ca[None, :]).to(gl.int32), mask=rmask,
++        other=0.0, cache=Q_CACHE,
++    ).to(gl.float32)
++    qb = gl.amd.cdna4.buffer_load(
++        ptr=q_ptr, offsets=(roff[:, None] + (cb + 256)[None, :]).to(gl.int32), mask=rmask,
++        other=0.0, cache=Q_CACHE,
++    ).to(gl.float32)
++    qt = gl.amd.cdna4.buffer_load(
++        ptr=q_ptr, offsets=(roff[:, None] + (cb + 384)[None, :]).to(gl.int32), mask=rmask,
++        other=0.0, cache=Q_CACHE,
++    )
++    amax = gl.maximum(gl.max(gl.abs(qa), axis=1), gl.max(gl.abs(qb), axis=1))
++    e = gl.ceil(gl.log2(gl.maximum(amax, 1e-30) * (1.0 / 256.0)))
++    e = gl.minimum(gl.maximum(e, -120.0), 120.0)
++    inv = gl.exp2(-e)
++    q8a = gl.allocate_shared_memory(gl.uint8, [BM, 256], cfg.q8a_shared)
++    q8a.store((qa * inv[:, None]).to(gl.float8e4nv).to(gl.uint8, bitcast=True))
++    q8b = gl.allocate_shared_memory(gl.uint8, [BM, 128], cfg.q8b_shared)
++    q8b.store((qb * inv[:, None]).to(gl.float8e4nv).to(gl.uint8, bitcast=True))
++    q_tail = gl.allocate_shared_memory(gl.bfloat16, [BM, 128], cfg.q_shared)
++    q_tail.store(qt.to(gl.bfloat16))
++    LS: gl.constexpr = gl.BlockedLayout([1, 4], [16, 4], [cfg.NUM_WARPS, 1], [1, 0])
++    byte = gl.convert_layout((e + 127.0).to(gl.int32), gl.SliceLayout(1, LS))
++    qs = (byte[:, None] + gl.zeros([BM, 4], gl.int32, LS)).to(gl.uint8)
++    qs = gl.convert_layout(qs, cfg.qs_layout)
++    return (q8a, q8b, q_tail, qs)
++
++
++@gluon.jit
++def _mx_k_alloc(cfg):
++    """cfg.MX_QK: _stage's raw K and per-32 ue8m0 buffers (rope_smem's slot)."""
++    k8a = gl.allocate_shared_memory(gl.uint8, [cfg.BLOCK_K, 256], cfg.k8a_shared)
++    k8b = gl.allocate_shared_memory(gl.uint8, [cfg.BLOCK_K, 128], cfg.k8b_shared)
++    ksc = gl.allocate_shared_memory(gl.uint8, [cfg.BLOCK_K, 16], cfg.sc8_shared)
++    return (k8a, k8b, ksc)
++
++
+ @gluon.jit
+ def _qk_scores(cfg, q_dot, q_rope_dot, kv_smem, rope_smem):
+     """QK scores for one tile; ROPE_SEPARATE chains a second MFMA over the rope
+     buffer (MFMA accumulates natively, so KV_DIM + ROPE_DIM is two dots)."""
+-    S = gl.zeros([cfg.BLOCK_M, cfg.BLOCK_K], gl.float32, layout=cfg.qk_layout)
+-    if cfg.Q_LDS:
+-        # 128-dim chunks of Q and the matching K slice (one chunk below 128).
+-        QC: gl.constexpr = min(128, cfg.KV_DIM)
+-        gl.static_assert(cfg.KV_DIM % QC == 0, "Q_LDS chunks must tile KV_DIM")
+-        for c in gl.static_range(cfg.KV_DIM // QC):
+-            q_c = q_dot.slice(c * QC, QC, dim=1).load(cfg.q_layout)
+-            k_c = kv_smem.slice(c * QC, QC, dim=1).permute([1, 0]).load(cfg.k_layout)
+-            S = gl.amd.cdna4.mfma(q_c, k_c, S)
++    if cfg.MX_QK:
++        # q_dot = (fp8 Q dims 0-255, fp8 Q dims 256-383, bf16 Q dims 384-511, Q scales);
++        # rope_smem = (raw K dims 0-255, raw K dims 256-383, K ue8m0 per 32 dims).
++        q8a, q8b, q_tail, qs = q_dot
++        k8a, k8b, ksc = rope_smem
++        S8 = gl.zeros([cfg.BLOCK_M, cfg.BLOCK_K], gl.float32, layout=cfg.qk8_layout)
++        for c in gl.static_range(2):
++            a8 = q8a.slice(c * 128, 128, dim=1).load(cfg.q8_layout)
++            b8 = k8a.slice(c * 128, 128, dim=1).permute([1, 0]).load(cfg.k8_layout)
++            bs = ksc.slice(c * 4, 4, dim=1).load(cfg.ks_layout)
++            S8 = gl.amd.cdna4.mfma_scaled(
++                a8.to(gl.float8e4nv, bitcast=True), qs, "e4m3",
++                b8.to(gl.float8e4nv, bitcast=True), bs, "e4m3", S8,
++            )
++        a8 = q8b.load(cfg.q8_layout)
++        b8 = k8b.permute([1, 0]).load(cfg.k8_layout)
++        bs = ksc.slice(8, 4, dim=1).load(cfg.ks_layout)
++        S8 = gl.amd.cdna4.mfma_scaled(
++            a8.to(gl.float8e4nv, bitcast=True), qs, "e4m3",
++            b8.to(gl.float8e4nv, bitcast=True), bs, "e4m3", S8,
++        )
++        S = gl.convert_layout(S8, cfg.qk_layout, assert_trivial=True)
++        q_c = q_tail.load(cfg.q_layout)
++        k_c = kv_smem.slice(cfg.MX_DIM, 128, dim=1).permute([1, 0]).load(cfg.k_layout)
++        S = gl.amd.cdna4.mfma(q_c, k_c, S)
+     else:
+-        if cfg.ASYNC_LDS and cfg.RELAXED_LOAD:
+-            # the async_wait already ordered the copy; stops the backend re-inserting
+-            # a conservative vmcnt(0) before every LDS read
+-            k = gl.amd.cdna4.async_copy.load_shared_relaxed(
+-                kv_smem.permute([1, 0]), cfg.k_layout
+-            )
+-        else:
+-            k = kv_smem.permute([1, 0]).load(cfg.k_layout)  # [KV_DIM, BLOCK_K]
+-        if cfg.ASYNC_LDS:
+-            k = k.to(gl.float8e4nv, bitcast=True)  # raw cache bytes; layout-preserving
+-        S = gl.amd.cdna4.mfma(q_dot, k, S)
+-    if cfg.ROPE_SEPARATE:
+-        if cfg.ASYNC_LDS and cfg.RELAXED_LOAD:
+-            k_rope = gl.amd.cdna4.async_copy.load_shared_relaxed(
+-                rope_smem.permute([1, 0]), cfg.k_layout
+-            )
++        S = gl.zeros([cfg.BLOCK_M, cfg.BLOCK_K], gl.float32, layout=cfg.qk_layout)
++        if cfg.Q_LDS:
++            # 128-dim chunks of Q and the matching K slice (one chunk below 128).
++            QC: gl.constexpr = min(128, cfg.KV_DIM)
++            gl.static_assert(cfg.KV_DIM % QC == 0, "Q_LDS chunks must tile KV_DIM")
++            for c in gl.static_range(cfg.KV_DIM // QC):
++                q_c = q_dot.slice(c * QC, QC, dim=1).load(cfg.q_layout)
++                k_c = kv_smem.slice(c * QC, QC, dim=1).permute([1, 0]).load(cfg.k_layout)
++                S = gl.amd.cdna4.mfma(q_c, k_c, S)
+         else:
+-            k_rope = rope_smem.permute([1, 0]).load(cfg.k_layout)
+-        if cfg.ASYNC_LDS:
+-            k_rope = k_rope.to(gl.float8e4nv, bitcast=True)
+-        S = gl.amd.cdna4.mfma(q_rope_dot, k_rope, S)
++            if cfg.ASYNC_LDS and cfg.RELAXED_LOAD:
++                # the async_wait already ordered the copy; stops the backend re-inserting
++                # a conservative vmcnt(0) before every LDS read
++                k = gl.amd.cdna4.async_copy.load_shared_relaxed(
++                    kv_smem.permute([1, 0]), cfg.k_layout
++                )
++            else:
++                k = kv_smem.permute([1, 0]).load(cfg.k_layout)  # [KV_DIM, BLOCK_K]
++            if cfg.ASYNC_LDS:
++                k = k.to(gl.float8e4nv, bitcast=True)  # raw cache bytes; layout-preserving
++            S = gl.amd.cdna4.mfma(q_dot, k, S)
++        if cfg.ROPE_SEPARATE:
++            if cfg.ASYNC_LDS and cfg.RELAXED_LOAD:
++                k_rope = gl.amd.cdna4.async_copy.load_shared_relaxed(
++                    rope_smem.permute([1, 0]), cfg.k_layout
++                )
++            else:
++                k_rope = rope_smem.permute([1, 0]).load(cfg.k_layout)
++            if cfg.ASYNC_LDS:
++                k_rope = k_rope.to(gl.float8e4nv, bitcast=True)
++            S = gl.amd.cdna4.mfma(q_rope_dot, k_rope, S)
+     return S
+ 
+ 
+@@ -1262,8 +1398,17 @@ def _stage(cfg, seg, x_u8, sc, k_rope, kv_smem, rope_smem):
+             rope_smem.store(k_rope.to(gl.float8e4nv, bitcast=True))
+     elif fmt.EXACT:
+         # _dsv4_gather's three NoPE pieces: each piece's converts die at its stores.
+-        _deq_piece(x_u8[0], sc[0], kv_smem, 0)
+-        _deq_piece(x_u8[1], sc[1], kv_smem, 256)
++        if cfg.MX_QK:
++            # raw K bytes and ue8m0 scales for the scaled Q.K (V still reads the
++            # bf16 dequant of every piece below).
++            rope_smem[0].store(x_u8[0])
++            rope_smem[1].store(x_u8[1])
++            rope_smem[2].store(sc[3])
++            _deq_piece(x_u8[0], sc[0], kv_smem, 0)
++            _deq_piece(x_u8[1], sc[1], kv_smem, 256)
++        else:
++            _deq_piece(x_u8[0], sc[0], kv_smem, 0)
++            _deq_piece(x_u8[1], sc[1], kv_smem, 256)
+         _deq_piece(x_u8[2], sc[2], kv_smem, 384)
+         kv_smem.slice(fmt.NOPE_DIM, cfg.ROPE_DIM, dim=1).store(k_rope)
+     else:
+@@ -1842,11 +1987,22 @@ def _dsv4_gather(
+         c2 = gl.arange(0, 64, layout=gl.SliceLayout(0, fmt.x2_l)) + 384
+         UBL: gl.constexpr = fmt.USE_BUFFER_LOAD
+         GC: gl.constexpr = cfg.GATHER_CACHE
+-        sc = (
+-            _cache_load(cache_ptr, q0, c0 // 64, UBL, CACHE=GC),
+-            _cache_load(cache_ptr, q1, c1 // 64, UBL, CACHE=GC),
+-            _cache_load(cache_ptr, q2, c2 // 64, UBL, CACHE=GC),
+-        )
++        if cfg.MX_QK:
++            # column j: the ue8m0 of NoPE dims 32j..32j+31 (byte j // 2); 12-15 unread
++            qk = gl.convert_layout(scl_r, gl.SliceLayout(1, fmt.ks_l), assert_trivial=True)
++            ck = gl.arange(0, 16, layout=gl.SliceLayout(0, fmt.ks_l)) // 2
++            sc = (
++                _cache_load(cache_ptr, q0, c0 // 64, UBL, CACHE=GC),
++                _cache_load(cache_ptr, q1, c1 // 64, UBL, CACHE=GC),
++                _cache_load(cache_ptr, q2, c2 // 64, UBL, CACHE=GC),
++                _cache_load(cache_ptr, qk, ck, UBL, CACHE=GC),
++            )
++        else:
++            sc = (
++                _cache_load(cache_ptr, q0, c0 // 64, UBL, CACHE=GC),
++                _cache_load(cache_ptr, q1, c1 // 64, UBL, CACHE=GC),
++                _cache_load(cache_ptr, q2, c2 // 64, UBL, CACHE=GC),
++            )
+         x_u8 = (
+             _cache_load(cache_ptr, r0, c0, UBL, CACHE=GC),
+             _cache_load(cache_ptr, r1, c1, UBL, CACHE=GC),
+@@ -2938,6 +3094,8 @@ def _sparse_mla(
+     # by the caller), so the starts and lengths are row-id arithmetic, not loads.
+     UNI_MAIN_W: gl.constexpr = 0,
+     UNI_EXTRA_W: gl.constexpr = 0,
++    # Q.K over the fp8 NoPE dims on scaled fp8 MFMAs (Cfg.MX_QK; 64-head dsv4 builds).
++    MX_QK: gl.constexpr = False,
+ ):
+     """One program = (query, split, head-block). Two-loop: main (SWA) then
+     extra (top-k). Without SPLIT_K it writes the output directly; otherwise it
+@@ -3068,6 +3226,7 @@ def _sparse_mla(
+         STAGED_K32,
+         BF16_GATHER,
+         SPLIT_K=SPLIT_K,
++        MX_QK=MX_QK,
+     )
+     main_fmt = Fmt(
+         cfg,
+@@ -3182,11 +3341,16 @@ def _sparse_mla(
+                     [2 * BLOCK_M, cfg.N_WARPS],
+                     gl.SwizzledSharedLayout(vec=1, per_phase=1, max_phase=1, order=[1, 0]),
+                 )
+-                if cfg.Q_LDS:
++                if cfg.MX_QK:
++                    q_dot = _mx_q(cfg, q_ptr, row * q_stride0, q_stride1, num_heads, Q_CACHE)
++                    rc_k8 = _mx_k_alloc(cfg)
++                elif cfg.Q_LDS:
+                     q_dot = gl.allocate_shared_memory(gl.bfloat16, [BLOCK_M, HEAD_SIZE], cfg.q_shared)
+                     q_dot.store(q.to(gl.bfloat16))
++                    rc_k8 = kv_smem
+                 else:
+                     q_dot = gl.convert_layout(q, cfg.q_layout)
++                    rc_k8 = kv_smem
+                 m_i = gl.full(
+                     [BLOCK_M], float("-inf"), gl.float32, layout=gl.SliceLayout(1, cfg.qk_layout)
+                 )
+@@ -3202,12 +3366,12 @@ def _sparse_mla(
+                 )
+                 m_i, l_i, acc = _segment(
+                     cfg, rc_main_seg, q_dot, q_dot, rc_main_lo, rc_main_hi, m_i, l_i, acc,
+-                    head_mask_pv, qk_scale_rc, 1.0, kv_smem, kv_smem, red_smem,
++                    head_mask_pv, qk_scale_rc, 1.0, kv_smem, rc_k8, red_smem,
+                     DSV4_PREFETCH, rc_ids_pre, 1,
+                 )
+                 m_i, l_i, acc = _segment(
+                     cfg, rc_extra_seg, q_dot, q_dot, rc_extra_lo, rc_extra_hi, m_i, l_i, acc,
+-                    head_mask_pv, qk_scale_rc, 1.0, kv_smem, kv_smem, red_smem,
++                    head_mask_pv, qk_scale_rc, 1.0, kv_smem, rc_k8, red_smem,
+                     DSV4_PREFETCH, rc_ids_pre, 2, rc_extra_pre_here,
+                 )
+                 m_pv = gl.convert_layout(m_i, gl.SliceLayout(1, cfg.pv_layout))
+@@ -3463,7 +3627,10 @@ def _sparse_mla(
+             # (nope and rope), so the fold below is one extra factor on qk_scale.
+             E4M3_MAX: gl.constexpr = 448.0
+             q_amax = gl.max(gl.max(gl.abs(q).to(gl.float32), axis=1), axis=0)
+-        if cfg.Q_LDS:
++        if cfg.MX_QK:
++            q_dot = _mx_q(cfg, q_ptr, query_idx * q_stride0 + h_off * q_stride1, q_stride1,
++                          num_heads - h_off, Q_CACHE)
++        elif cfg.Q_LDS:
+             q_dot = gl.allocate_shared_memory(
+                 gl.bfloat16, [BLOCK_M, HEAD_SIZE], cfg.q_shared
+             )
+@@ -3535,6 +3702,8 @@ def _sparse_mla(
+             rope_smem = gl.allocate_shared_memory(
+                 BUF_DT, [BLOCK_K, ROPE_DIM], cfg.rope_shared
+             )
++        elif cfg.MX_QK:
++            rope_smem = _mx_k_alloc(cfg)  # raw K + scales for the scaled Q.K
+         else:
+             rope_smem = kv_smem  # never read as the rope buffer in this geometry
+         # _dsv4_segment's row max / sum exchange.
+diff --git a/aiter/ops/triton/attention/pa_decode_sparse.py b/aiter/ops/triton/attention/pa_decode_sparse.py
+index 0c0da16..f8cdd29 100644
+--- a/aiter/ops/triton/attention/pa_decode_sparse.py
++++ b/aiter/ops/triton/attention/pa_decode_sparse.py
+@@ -119,6 +119,7 @@ def pa_decode_sparse(
+     gfx950_xcd_remap: bool = False,
+     gfx950_row_cross: int | None = None,
+     gfx950_uniform_rows: bool = False,
++    gfx950_mx_qk: bool = False,
+ ) -> torch.Tensor:
+     """Sparse paged-decode attention with split-K + widened BLOCK_H.
+ 
+@@ -395,6 +396,7 @@ def pa_decode_sparse(
+                 xcd_remap=gfx950_xcd_remap,
+                 row_cross=gfx950_row_cross,
+                 uniform_rows=gfx950_uniform_rows,
++                mx_qk=gfx950_mx_qk,
+             )
+ 
+     assert extra_cache is None and extra_indices is None and extra_indptr is None, (
+@@ -819,6 +821,7 @@ def _pa_decode_sparse_gfx950_gluon(
+     xcd_remap=False,
+     row_cross=None,
+     uniform_rows=False,
++    mx_qk=False,
+ ):
+     """Merged gfx950 gluon DSv4 sparse-MLA decode driver. Format from cache.ndim:
+     3D [nb, block, 584] -> packed fp8_dsv4_mla (uint8: 448 NoPE fp8 e4m3 OCP +
+@@ -1271,6 +1274,7 @@ def _pa_decode_sparse_gfx950_gluon(
+         BLOCK_K=BLOCK_K,
+         num_splits=num_splits,
+         SPLIT_K=num_splits > 1,
++        MX_QK=bool(mx_qk),
+         HEAD_ALIGNED=HEAD_ALIGNED,
+         NOPE_CHUNK=nope_chunk,
+         CHUNK_AXIS=chunk_axis,
+@@ -1292,7 +1296,9 @@ def _pa_decode_sparse_gfx950_gluon(
+         # fp8_dsv4_mla's 32/64-head programs below prefill size gather a tile ahead;
+         # the 64-head ones issue it before staging the current tile (3), so the
+         # stage also covers the cold gather's latency. Two tiles ahead (2) spills.
+-        DSV4_PREFETCH=(3 if BLOCK_M == 64 else 1) if packed_fp8 and not prefill and BLOCK_M in (32, 64) else 0,
++        # mx_qk: the scaled Q.K frees enough of each tile that the next tile's gather,
++        # issued after the stage (1), hides under the dots; issued before it (3), it waits.
++        DSV4_PREFETCH=((1 if mx_qk else 3) if BLOCK_M == 64 else 1) if packed_fp8 and not prefill and BLOCK_M in (32, 64) else 0,
+         num_warps=num_warps,
+         waves_per_eu=waves_per_eu,
+         **prefill_kw,
+diff --git a/sparse_mla_decode.py b/sparse_mla_decode.py
+index 341de7f..9f772fd 100644
+--- a/sparse_mla_decode.py
++++ b/sparse_mla_decode.py
+@@ -91,6 +91,14 @@ _ROW_CROSS = {132: 6, 144: 6, 156: 7, 168: 7}
+ _UNIFORM_ROWS = frozenset((6, 12, 18, 24, 30, 36, 132, 144, 156, 168))
+ 
+ 
++# Rows whose 64-head programs (one per row, no split) contract Q.K over the fp8 NoPE dims on scaled
++# e4m3 MFMAs (raw cache K bytes + their ue8m0 scales; Q quantized per head once per program). Raced
++# per T (with the look-ahead-1 gather those builds take): ~2-3% faster at T180-T240 (10 tiles per program);
++# level at T72-T120, slower at T48 and on ROW_CROSS, where the per-program Q quantization and raw-K
++# staging outweigh fewer tiles' savings.
++_MX_QK_ROWS = frozenset((180, 192, 240))
++
++
+ def _uniform_indptr(n, width, device):
+     key = (n, width, device)
+     t = _INDPTR.get(key)
+@@ -124,6 +132,8 @@ def entry(q, k_cache, indices, attn_sink, softmax_scale, extra_k_cache, extra_in
+         skip_reduce = combine != "aiter"
+         if fold:
+             extra["gfx950_fold"] = "selfreset"
++    if h == 64 and n in _MX_QK_ROWS:
++        extra["gfx950_mx_qk"] = True
+     if h == 64 and n in _ROW_CROSS:
+         # The indptrs above are uniform, which is what the row-crossing split needs.
+         extra["gfx950_row_cross"] = _ROW_CROSS[n]
+-- 
+2.43.0
+

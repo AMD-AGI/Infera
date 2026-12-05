@@ -1,0 +1,43 @@
+From 0333453d43ed75f93f6efaf54fe02275f9933d73 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 16:02:31 +0000
+Subject: [PATCH 5/8] iter-9: lane 2 of a fan-out round
+
+---
+ .../triton/_gluon_kernels/gfx950/attention/sparse_mla.py    | 6 ++++--
+ sparse_mla_decode.py                                        | 2 +-
+ 2 files changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+index f59f106..8fbbdeb 100644
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+@@ -2307,8 +2307,10 @@ def _fold_merge_share(
+     a_base = h[:, None] * pa_stride_h + col[:, None] + offs8[None, :]
+     # From 4 splits on, every load (m, l and tile of each split, and the sink) issues
+     # in one batch before any math, m once (one memory round trip instead of m, then
+-    # l and tile); raced per split count: faster at 5 splits, slower at 2 and 3.
+-    if FOLD_SPLITS >= 4:
++    # l and tile); raced per split count: faster at 5 splits, slower at 2 and 3. 16-head
++    # programs at 4 or 6 splits (two resident per CU) keep the two-pass share: the batch's
++    # loads in flight then compete with the CU's other program (raced: slower there).
++    if FOLD_SPLITS >= 4 and (BLOCK_M == 64 or FOLD_SPLITS == 5 or FOLD_SPLITS == 10):
+         ms = ()
+         ls = ()
+         tiles = ()
+diff --git a/sparse_mla_decode.py b/sparse_mla_decode.py
+index fadf820..341de7f 100644
+--- a/sparse_mla_decode.py
++++ b/sparse_mla_decode.py
+@@ -65,7 +65,7 @@ _SPLIT_PLAN = {
+     6: (10, "aiter", None, False, True, False),
+     12: (5, "aiter", None, False, True, False),
+     18: (6, "aiter", 16, False, True, False),
+-    24: (10, "aiter", 64, False, True, False),
++    24: (5, "aiter", 16, False, True, False),
+     30: (4, "aiter", 16, False, True, False),
+     36: (5, "aiter", 64, False, True, False),
+     42: (5, "aiter", 64, False, True, True),
+-- 
+2.43.0
+

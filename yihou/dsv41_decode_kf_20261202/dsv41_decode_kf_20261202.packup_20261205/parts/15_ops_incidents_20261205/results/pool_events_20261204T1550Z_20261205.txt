@@ -1,0 +1,10 @@
+2026-12-04T18:19:46Z r-1204231049-2b9d crusoe released request released; jobs cancelled: 383883
+2026-12-04T20:03:51Z r-1204165418-94dd crusoe released request released; jobs cancelled: 383145
+2026-12-05T03:46:21Z r-1205114453-2d0e crusoe submitted job 385614 -> amd-spur-v2 (agentx, 8.0h)
+2026-12-05T03:46:23Z r-1205114453-5ed9 openai submitted job 37626 -> Compute-DCPT (batch, 10.0h)
+2026-12-05T03:47:56Z r-1205114453-2d0e crusoe granted job 385614 RUNNING on crsuse2-m2m-v3-158 (amd-spur-v2), verified: spur exec rc=0 gpus=8 docker=active max_vram_used=0% docker_free=23529G foreign_gpu_containers=0  | crusoe policy: no idle or surplus nodes, target GPU util >= 50%;
+2026-12-05T03:48:08Z r-1205114453-2d0e crusoe fulfilled 1/1 nodes verified: crsuse2-m2m-v3-158
+2026-12-05T06:52:59Z r-1205114453-5ed9 openai bad-node job 37626 on smci355-ccs-aus-n02-29 failed verification 3x (ssh rc=0 gpus=8 docker=active max_vram_used=0% docker_free=69G foreign_gpu_containers=0 ); cancelling, node excluded 24h
+2026-12-05T06:53:01Z r-1205114453-5ed9 openai submitted job 37659 -> Compute-DCPT (batch, 6.9h)
+2026-12-05T10:36:19Z r-1205114453-2d0e crusoe idle-warning job 385614 on crsuse2-m2m-v3-158 idle 16 min (max GPU use 0%); released at 30 min unless used | crusoe policy: no idle or surplus nodes, target GPU util >= 50%; request only for real work, spare jobs only queue (a spare that lands
+2026-12-05T10:39:26Z r-1205114453-2d0e crusoe released request released; jobs cancelled: 385614

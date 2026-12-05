@@ -1,0 +1,533 @@
+From 061ebd0e34326124045fe79969960276990fc445 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Sat, 5 Dec 2026 04:22:29 +0000
+Subject: [PATCH 6/6] fix(sglang): dsv4_sparse_decode@1.0 schemas at the decode
+ engine's compressed page size 128
+
+A GPU probe of sglang 0.5.23's decode engine (TP4, DP attention 4) shows the compressed pool
+aiter_sparse_decode_fwd receives as (349693, 128, 1, 584), page-padded (stride 74880), and the SWA
+pool as (1165, 256, 1, 584) (stride 149760). Both schemas assumed extra_page_size 64, so no call
+matched them. Regenerate them with extra_page_size 128 and the probe's pool sizes as bench sizes;
+kernel sources, row counts and the contract are unchanged.
+
+Signed-off-by: yihou <yihou@amd.com>
+---
+ .../9312457ff07117de.json}                    | 88 +++++++++----------
+ .../7052455b48525830.json}                    | 88 +++++++++----------
+ 2 files changed, 88 insertions(+), 88 deletions(-)
+ rename aklr/plugins/sglang/layers/sparse_mla/impls/triton/{dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/11913c73ec449bba.json => dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json} (99%)
+ rename aklr/plugins/sglang/layers/sparse_mla/impls/triton/{dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/c948cc26eca226c4.json => dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/7052455b48525830.json} (99%)
+
+diff --git a/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/11913c73ec449bba.json b/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json
+similarity index 99%
+rename from aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/11913c73ec449bba.json
+rename to aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json
+index 94d20221e..b8a33aad3 100644
+--- a/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/11913c73ec449bba.json
++++ b/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json
+@@ -1,6 +1,6 @@
+ {
+   "schema_version": 5,
+-  "name": "dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512",
++  "name": "dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512",
+   "contract_id": "dsv4_sparse_decode@1.0",
+   "description": "DeepSeek-V4's sparse decode attention as sglang's aiter_sparse_decode_fwd runs it on gfx950 for the decode, target_verify and draft steps on the V4 KV pool: each head of each token attends the slots its sliding-window list names in the SWA pool and the slots its compressed list names in the compressed pool (-1: none), keys and values the slots' 512 decoded values (448 fp8 codes times their ue8m0 scale, then 64 bf16 RoPE values), scores q . key * sm_scale, the head's sink in the softmax's denominator only; with freqs the last 64 values of each head are then rotated back by the token's position (the inverse RoPE sglang folds into the call).",
+   "op_type": "sparse_mla",
+@@ -34,7 +34,7 @@
+     },
+     "extra_page_size": {
+       "type": "const",
+-      "value": 64,
++      "value": 128,
+       "description": "Slots per page of the compressed pool."
+     },
+     "n_extra_indices": {
+@@ -173,8 +173,8 @@
+     {
+       "axes": {
+         "n_tokens": 6,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -184,8 +184,8 @@
+     {
+       "axes": {
+         "n_tokens": 12,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -195,8 +195,8 @@
+     {
+       "axes": {
+         "n_tokens": 18,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -206,8 +206,8 @@
+     {
+       "axes": {
+         "n_tokens": 24,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -217,8 +217,8 @@
+     {
+       "axes": {
+         "n_tokens": 30,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -228,8 +228,8 @@
+     {
+       "axes": {
+         "n_tokens": 36,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -239,8 +239,8 @@
+     {
+       "axes": {
+         "n_tokens": 42,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -250,8 +250,8 @@
+     {
+       "axes": {
+         "n_tokens": 48,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -261,8 +261,8 @@
+     {
+       "axes": {
+         "n_tokens": 60,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -272,8 +272,8 @@
+     {
+       "axes": {
+         "n_tokens": 72,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -283,8 +283,8 @@
+     {
+       "axes": {
+         "n_tokens": 84,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -294,8 +294,8 @@
+     {
+       "axes": {
+         "n_tokens": 96,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -305,8 +305,8 @@
+     {
+       "axes": {
+         "n_tokens": 108,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -316,8 +316,8 @@
+     {
+       "axes": {
+         "n_tokens": 120,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -327,8 +327,8 @@
+     {
+       "axes": {
+         "n_tokens": 132,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -338,8 +338,8 @@
+     {
+       "axes": {
+         "n_tokens": 144,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -349,8 +349,8 @@
+     {
+       "axes": {
+         "n_tokens": 156,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -360,8 +360,8 @@
+     {
+       "axes": {
+         "n_tokens": 168,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -371,8 +371,8 @@
+     {
+       "axes": {
+         "n_tokens": 180,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -382,8 +382,8 @@
+     {
+       "axes": {
+         "n_tokens": 192,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+@@ -393,8 +393,8 @@
+     {
+       "axes": {
+         "n_tokens": 240,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428,
++        "n_pages": 1165,
++        "n_extra_pages": 349693,
+         "n_positions": 65536
+       },
+       "scalars": {
+diff --git a/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/c948cc26eca226c4.json b/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/7052455b48525830.json
+similarity index 99%
+rename from aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/c948cc26eca226c4.json
+rename to aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/7052455b48525830.json
+index a51c4c3f8..e9b80eade 100644
+--- a/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512/c948cc26eca226c4.json
++++ b/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/7052455b48525830.json
+@@ -1,6 +1,6 @@
+ {
+   "schema_version": 5,
+-  "name": "dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size64_n_extra_indices512",
++  "name": "dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512",
+   "contract_id": "dsv4_sparse_decode@1.0",
+   "description": "DeepSeek-V4's sparse decode attention as sglang's aiter_sparse_decode_fwd runs it on gfx950 for the decode, target_verify and draft steps on the V4 KV pool: each head of each token attends the slots its sliding-window list names in the SWA pool and the slots its compressed list names in the compressed pool (-1: none), keys and values the slots' 512 decoded values (448 fp8 codes times their ue8m0 scale, then 64 bf16 RoPE values), scores q . key * sm_scale, the head's sink in the softmax's denominator only; with freqs the last 64 values of each head are then rotated back by the token's position (the inverse RoPE sglang folds into the call).",
+   "op_type": "sparse_mla",
+@@ -34,7 +34,7 @@
+     },
+     "extra_page_size": {
+       "type": "const",
+-      "value": 64,
++      "value": 128,
+       "description": "Slots per page of the compressed pool."
+     },
+     "n_extra_indices": {
+@@ -145,8 +145,8 @@
+     {
+       "axes": {
+         "n_tokens": 6,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -155,8 +155,8 @@
+     {
+       "axes": {
+         "n_tokens": 12,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -165,8 +165,8 @@
+     {
+       "axes": {
+         "n_tokens": 18,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -175,8 +175,8 @@
+     {
+       "axes": {
+         "n_tokens": 24,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -185,8 +185,8 @@
+     {
+       "axes": {
+         "n_tokens": 30,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -195,8 +195,8 @@
+     {
+       "axes": {
+         "n_tokens": 36,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -205,8 +205,8 @@
+     {
+       "axes": {
+         "n_tokens": 42,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -215,8 +215,8 @@
+     {
+       "axes": {
+         "n_tokens": 48,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -225,8 +225,8 @@
+     {
+       "axes": {
+         "n_tokens": 60,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -235,8 +235,8 @@
+     {
+       "axes": {
+         "n_tokens": 72,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -245,8 +245,8 @@
+     {
+       "axes": {
+         "n_tokens": 84,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -255,8 +255,8 @@
+     {
+       "axes": {
+         "n_tokens": 96,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -265,8 +265,8 @@
+     {
+       "axes": {
+         "n_tokens": 108,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -275,8 +275,8 @@
+     {
+       "axes": {
+         "n_tokens": 120,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -285,8 +285,8 @@
+     {
+       "axes": {
+         "n_tokens": 132,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -295,8 +295,8 @@
+     {
+       "axes": {
+         "n_tokens": 144,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -305,8 +305,8 @@
+     {
+       "axes": {
+         "n_tokens": 156,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -315,8 +315,8 @@
+     {
+       "axes": {
+         "n_tokens": 168,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -325,8 +325,8 @@
+     {
+       "axes": {
+         "n_tokens": 180,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -335,8 +335,8 @@
+     {
+       "axes": {
+         "n_tokens": 192,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+@@ -345,8 +345,8 @@
+     {
+       "axes": {
+         "n_tokens": 240,
+-        "n_pages": 10543,
+-        "n_extra_pages": 105428
++        "n_pages": 1165,
++        "n_extra_pages": 349693
+       },
+       "scalars": {
+         "sm_scale": 0.04419417306780815
+-- 
+2.34.1
+

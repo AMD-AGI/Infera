@@ -1,0 +1,2 @@
+600448ee5dc79c5fb99b5b1c206a2d9787ee1651 2026-12-05T03:54:22+00:00 feat(sglang): mxfp8_linear schemas on the round-3 kernels, with DSpark draft rows
+bdd6566976ea48441848cc0d142a3e39554f1c46 2026-12-04T10:10:04+00:00 feat(sglang): DeepSeek-V4.1-Flash's MXFP8 linears at decode rows on gfx950's aiter route

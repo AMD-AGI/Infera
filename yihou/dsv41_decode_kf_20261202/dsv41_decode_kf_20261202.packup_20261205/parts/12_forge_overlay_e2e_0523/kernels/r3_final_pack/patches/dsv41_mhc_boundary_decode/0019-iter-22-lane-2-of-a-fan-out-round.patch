@@ -1,0 +1,127 @@
+From 9961502ae37c71b34d4316bb0d77d6d814bff9e7 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 17:12:34 +0000
+Subject: [PATCH 19/22] iter-22: lane 2 of a fan-out round
+
+---
+ mhc_decode.py                                 | 65 +++++++++++++++++--
+ .../kernels/ops/layernorm/mhc_boundary_hip.py |  8 ++-
+ 2 files changed, 67 insertions(+), 6 deletions(-)
+
+diff --git a/mhc_decode.py b/mhc_decode.py
+index da52894..2e9355d 100644
+--- a/mhc_decode.py
++++ b/mhc_decode.py
+@@ -185,6 +185,15 @@ _YSQ_TILED_VECTOR = ()
+ # bytes stay unhinted (sub-line byte stores rely on L2 merging)
+ _K2_OUT_CACHE = ((240, ".wt"),)
+ 
++# M kept on _k2_kernel's window (part_sq / grid_m / YSQ_M1 preloaded, scale / base s_loaded behind an lgkmcnt(0)); every
++# other M runs _k2_kernel_kw (scale / base in the preloaded window, the rows role issues them right after the partials
++# with no kernarg wait). kw vs canonical, 7 interleaved full-suite runs per arm (driver, graph replay, MI355X): M 6
++# -0.11 us / 12 -0.16 / 96 -0.05 / 72 -0.04 (6-7 of 7 runs), 18 / 30 / 42 / 60 / 84 / 132 / 156 -0.01..-0.03, +-0.01
++# elsewhere, lost +0.06 / +0.08 at M 144 / 192 (7 of 7). Load hints on K2's inputs (".cg", sc0 nt; same load and
++# waitcnt counts in the ISA): on the partials +0.05..+1.57 us, on y + the ysq strip +0.01..+0.91 us, both +0.03..+1.57,
++# at every M (3 interleaved runs, every run): nt on lines launch 1 just wrote loses, do not retry
++_K2_KW_SKIP = (144, 192)
++
+ 
+ def _k2_out_cache(M):
+     for hi, c in _K2_OUT_CACHE:
+@@ -537,6 +546,43 @@ def _k2_kernel(
+                           YSQ_SCALAR, OUT_CACHE, YSQ_TILED, XCD_AFFINE, XCD_OFF, NORM_RSQ, STRIP_IL)
+ 
+ 
++@triton.jit
++def _k2_kernel_kw(
++    part_mix_ptr, y_ptr, ysq_ptr, w_ptr, scale_ptr, base_ptr, M, H,
++    pre_ptr, post_ptr, comb_ptr, out_fq_ptr, out_norm_ptr, out_scale_ptr,
++    inv_h: tl.constexpr, eps: tl.constexpr, inv_k: tl.constexpr, rms_eps: tl.constexpr,
++    MIX: tl.constexpr, HC: tl.constexpr, NUM_SLICES: tl.constexpr, SLICES_PAD: tl.constexpr,
++    SLICES_A: tl.constexpr, SLICES_B: tl.constexpr, ITERS: tl.constexpr, EPS: tl.constexpr, REP: tl.constexpr,
++    BM: tl.constexpr, BH: tl.constexpr, XCD_REMAP: tl.constexpr, NORM_FIRST: tl.constexpr,
++    YSQ_SCALAR: tl.constexpr, OUT_CACHE: tl.constexpr = "", PM_LINE: tl.constexpr = 0,
++    YSQ_TILED: tl.constexpr = 0, XCD_AFFINE: tl.constexpr = 0, XCD_OFF: tl.constexpr = 0, ROW_XCD: tl.constexpr = 0,
++    NH: tl.constexpr = 0, NORM_RSQ: tl.constexpr = 0, SEG: tl.constexpr = 0, SEG_OFF: tl.constexpr = 0,
++    STRIP_IL: tl.constexpr = 0,
++):
++    """_k2_kernel with scale_ptr / base_ptr in the preloaded kernarg window (part_mix, y, ysq, w, scale, base, M, H:
++    14 SGPRs) instead of part_sq_ptr / grid_m / YSQ_M1, which are derived on the SALU: grid_m = cdiv(M, BM), YSQ_M1
++    from a runtime zero (no alignment proof, as the host's M + 1 / BM + 1), part_sq_ptr aliased to part_mix_ptr on
++    the line partials (PM_LINE != 0, never read) or the [slices, M] sums placed right after the [slices, M, MIX]
++    partials in one allocation (PM_LINE 0, checked on the host). Same instructions per role otherwise, bitwise."""
++    z = (M < 0).to(tl.int32)
++    grid_m = (M + (BM - 1)) // BM
++    if YSQ_TILED:
++        ysq_m1 = BM + 1 + z
++    else:
++        ysq_m1 = M + 1 + z
++    if PM_LINE:
++        part_sq_ptr = part_mix_ptr
++    else:
++        part_sq_ptr = part_mix_ptr + NUM_SLICES * MIX * M
++    _k2_kernel(
++        part_mix_ptr, y_ptr, ysq_ptr, w_ptr, part_sq_ptr, M, H, grid_m, ysq_m1,
++        scale_ptr, base_ptr, pre_ptr, post_ptr, comb_ptr, out_fq_ptr, out_norm_ptr, out_scale_ptr,
++        inv_h, eps, inv_k, rms_eps, MIX, HC, NUM_SLICES, SLICES_PAD, SLICES_A, SLICES_B, ITERS, EPS, REP,
++        BM, BH, XCD_REMAP, NORM_FIRST, YSQ_SCALAR, OUT_CACHE, PM_LINE, YSQ_TILED, XCD_AFFINE, XCD_OFF, ROW_XCD,
++        NH, NORM_RSQ, SEG, SEG_OFF, STRIP_IL,
++    )
++
++
+ def _k2_flags(M, ysq_layout=0):
+     """Strip-load layout of the norm tiles. With no alignment proof on M the [slices, BM] ysq strip compiles to
+     scalar loads with the lanes along the slices; at M % 16 == 0 the launch marks M divisible by 16 and the strip
+@@ -593,15 +639,26 @@ def entry(x, residual, post, comb, pre_prev, hc_fn, hc_scale, hc_base, norm_weig
+     if seg:
+         xa, nf, rx = 0, False, 0
+         grid = 8 * max(triton.cdiv(M, seg), triton.cdiv(nt, 8 - seg))
+-    _k2_kernel[(grid,)](
+-        part_mix_ptr=part_mix, y_ptr=y, ysq_ptr=ysq, w_ptr=norm_weight, part_sq_ptr=part_sq, M=M, H=H,
+-        grid_m=grid_m, out_fq_ptr=xq, out_norm_ptr=norm, out_scale_ptr=xs, scale_ptr=hc_scale.float(),
++    # the PM_LINE 0 sums must sit right after the partials (one allocation in launch 1): checked from metadata only
++    psq_ok = (part_mix.dim() == 3 and tuple(part_mix.shape) == (_NUM_SLICES, M, mix) and part_mix.is_contiguous()
++              and tuple(part_sq.shape) == (_NUM_SLICES, M) and part_sq.is_contiguous()
++              and part_sq.data_ptr() == part_mix.data_ptr() + part_mix.numel() * part_mix.element_size())
++    kw = M not in _K2_KW_SKIP and (pm_line or psq_ok)
++    flags = _k2_flags(M, ysq_layout)
++    if kw:
++        flags.pop("YSQ_M1")
++        kern, args = _k2_kernel_kw, dict(part_mix_ptr=part_mix, y_ptr=y, ysq_ptr=ysq, w_ptr=norm_weight, M=M, H=H)
++    else:
++        kern, args = _k2_kernel, dict(part_mix_ptr=part_mix, y_ptr=y, ysq_ptr=ysq, w_ptr=norm_weight,
++                                      part_sq_ptr=part_sq, M=M, H=H, grid_m=grid_m)
++    kern[(grid,)](
++        **args, out_fq_ptr=xq, out_norm_ptr=norm, out_scale_ptr=xs, scale_ptr=hc_scale.float(),
+         base_ptr=hc_base.float(), pre_ptr=pre_o, post_ptr=post_o, comb_ptr=comb_o,
+         inv_h=1.0 / H, eps=1e-20, inv_k=1.0 / (HC * H), rms_eps=1e-20,
+         MIX=mix, HC=HC, NUM_SLICES=_NUM_SLICES, SLICES_PAD=triton.next_power_of_2(_NUM_SLICES),
+         SLICES_A=sa, SLICES_B=sb, ITERS=20, EPS=1e-6, REP=_hb._hc_sinkhorn_rep(_K2_WARPS),
+         BM=bm, BH=bh, XCD_REMAP=nt % 8 == 0 and not xa and not seg, NORM_FIRST=nf,
+-        **_k2_flags(M, ysq_layout), OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa, XCD_OFF=_K2_XCD_OFF if xa else 0,
++        **flags, OUT_CACHE=_k2_out_cache(M), PM_LINE=pm_line, XCD_AFFINE=xa, XCD_OFF=_K2_XCD_OFF if xa else 0,
+         NORM_RSQ=M in _K2_NORM_RSQ, ROW_XCD=rx, NH=H // bh if M not in _K2_NH_SKIP else 0,
+         SEG=seg, STRIP_IL=_k2_strip_il(M), num_warps=_K2_WARPS, **_k2_launch_opts(M),
+     )
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 1b6ffd7..46bb721 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -3206,8 +3206,12 @@ def _hc_boundary_partials(
+                                dtype=torch.float32, device=dev)
+         part_sq = torch.empty((0,) * line, dtype=torch.float32, device=dev)
+     else:
+-        part_mix = torch.empty((num_slices, m, mix), dtype=torch.float32, device=dev)
+-        part_sq = torch.empty((num_slices, m), dtype=torch.float32, device=dev)
++        # one allocation, the [slices, M] sums right after the [slices, M, MIX] partials (the K2 kernarg window
++        # derives part_sq_ptr from part_mix_ptr; mhc_decode checks the adjacency on the host)
++        n_mix = num_slices * m * mix
++        buf = torch.empty((n_mix + num_slices * m,), dtype=torch.float32, device=dev)
++        part_mix = buf[:n_mix].view(num_slices, m, mix)
++        part_sq = buf[n_mix:].view(num_slices, m)
+     if m == 0:
+         return _ret(0)
+     if prefill is None:
+-- 
+2.43.0
+

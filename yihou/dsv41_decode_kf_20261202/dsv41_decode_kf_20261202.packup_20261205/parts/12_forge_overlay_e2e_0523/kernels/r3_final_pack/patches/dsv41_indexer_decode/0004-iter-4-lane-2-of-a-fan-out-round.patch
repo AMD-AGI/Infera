@@ -1,0 +1,414 @@
+From 3eb77614c0778f8bc6221733355d8d8acaa4f336 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 18:22:50 +0000
+Subject: [PATCH 4/8] iter-4: lane 2 of a fan-out round
+
+---
+ .../attention/dsv4/candidate_blocks_hip.py    | 383 +++++++++++++++++-
+ 1 file changed, 382 insertions(+), 1 deletion(-)
+
+diff --git a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+index 77a74c1..7cd1c22 100644
+--- a/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
++++ b/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+@@ -25,8 +25,11 @@ def topk_transform_paged_hip(
+     page_size: int,
+     raw_indices: Optional[torch.Tensor],
+ ) -> None:
+-    """topk_transform_paged (rows unordered) on the top-k v2 kernel."""
++    """topk_transform_paged (rows unordered) on the top-k v2 kernel; rows wider than 16384 at
++    k = 512 take the sampled-threshold long-row select (_topk_long_hip)."""
+     assert scores.stride(0) % 4 == 0, "top-k v2 needs 16-byte aligned score rows"
++    if _topk_long_ok(scores, seq_lens, page_table, page_indices, page_size, raw_indices):
++        return _topk_long_hip(scores, seq_lens, page_table, page_indices, page_size, raw_indices)
+     topk_transform_paged_v2(
+         scores,
+         seq_lens,
+@@ -392,6 +395,384 @@ def _topk_two_table_hip(
+     )
+ 
+ 
++# Long-row paged top-k (rows wider than Register4's 16384): every row gets a threshold t0 from a
++# fixed strided sample (the coarse bin holding the sample's ~kLongOver*k*n_s/seq_len-th largest),
++# collect scans the row once over rows x split workgroups and compacts the scores >= t0 into one
++# segment per wave (ballot order, no atomics), select prefix-sums the per-wave counts in wave order,
++# densifies them and runs the exact register select on at most 16384 candidates. A row whose
++# candidate count leaves [k, 16384] runs the exact streaming select on the whole row.
++_TOPK_LONG_HOST = r"""
++namespace sglang {
++inline namespace SGL_TOPK_MODE_NAMESPACE {
++
++struct LongParams {
++  float* __restrict__ seg_val;     // [rows][waves * cap]
++  int32_t* __restrict__ seg_idx;   // [rows][waves * cap]
++  uint32_t* __restrict__ counts;   // [rows][waves]
++  float* __restrict__ dense_val;   // [rows][kReg4MaxSeqLen]
++  int32_t* __restrict__ dense_idx; // [rows][kReg4MaxSeqLen]
++  uint32_t split;
++  uint32_t cap;                    // per wave
++};
++
++inline constexpr uint32_t kLongWaves = kBlockSize / kWavefrontSize;
++inline constexpr uint32_t kLongSampleVecs = 512;  // 2048 sampled scores
++inline constexpr uint32_t kLongOver = 4;          // aim at ~4k candidates
++inline constexpr uint32_t kLongTileVecs = kWavefrontSize;  // 256 scores per wave tile
++inline constexpr uint32_t kLongUnroll = 4;
++
++struct TopKLong : impl::TopKRadixBase<12> {
++  using Base = impl::TopKRadixBase<12>;
++  struct Smem : Base::Smem {
++    float t0;
++  };
++
++  SGL_DEVICE static float sample_threshold(const score_t* in, uint32_t seq_len, uint32_t topk, Smem* smem) {
++    const auto tx = threadIdx.x;
++    init_histogram(smem->histogram, tx);
++    if (tx == 0) smem->t0 = -impl::infinity_value();
++    __syncthreads();
++    const uint32_t nvec = seq_len / kVecSize;
++    if (tx < kLongSampleVecs) {
++      const uint32_t vj = static_cast<uint32_t>((static_cast<uint64_t>(tx) * nvec) / kLongSampleVecs);
++      vec_t v;
++      load_scores(v, in, vj);
++#pragma unroll
++      for (uint32_t j = 0; j < kVecSize; ++j) atomicAdd(&smem->histogram[impl::extract_coarse_bin<kHistBits>(v[j])], 1u);
++    }
++    __syncthreads();
++    constexpr uint32_t kNs = kLongSampleVecs * kVecSize;
++    uint32_t r = static_cast<uint32_t>((static_cast<uint64_t>(kLongOver) * topk * kNs + seq_len - 1) / seq_len);
++    r = r < 1u ? 1u : (r > kNs ? kNs : r);
++    find_threshold(r, kNs, smem, [&](uint32_t bin) { smem->t0 = impl::coarse_bin_bounds<kHistBits>(bin).x; });
++    return smem->t0;
++  }
++};
++
++TOPK_KERNEL void topk_long_collect(const __grid_constant__ TopKPagedParams params, const __grid_constant__ LongParams lp) {
++  const auto row = blockIdx.x;
++  const auto rank = blockIdx.y;
++  const uint32_t seq_len = static_cast<uint32_t>(params.seq_lens[row]);
++  if (seq_len <= kReg4MaxSeqLen) return;  // select takes it whole, counts unread
++  __shared__ TopKLong::Smem smem;
++  const score_t* in = params.scores + row * params.score_stride;
++  const uint32_t lane = threadIdx.x % kWavefrontSize;
++  const uint32_t wave = threadIdx.x / kWavefrontSize;
++  const uint32_t W = lp.split * kLongWaves;
++  const uint32_t gw = rank * kLongWaves + wave;
++  const size_t seg = (static_cast<size_t>(row) * W + gw) * lp.cap;
++  float* const sv = lp.seg_val + seg;
++  int32_t* const si = lp.seg_idx + seg;
++  const uint32_t nvec = (seq_len + 3) / 4;
++  const uint32_t ntiles = (nvec + kLongTileVecs - 1) / kLongTileVecs;
++  const uint64_t lt = (uint64_t{1} << lane) - 1u;
++  uint32_t cnt = 0;
++  const auto gin = reinterpret_cast<const float4*>(in);
++  float4 v[kLongUnroll];
++  const auto load_batch = [&](uint32_t t) {
++#pragma unroll
++    for (uint32_t u = 0; u < kLongUnroll; ++u) {
++      const uint32_t vi = (t + u * W) * kLongTileVecs + lane;
++      if (vi < nvec) v[u] = gin[vi];
++      else v[u] = make_float4(-impl::infinity_value(), -impl::infinity_value(), -impl::infinity_value(), -impl::infinity_value());
++    }
++  };
++  uint32_t t = gw;
++  load_batch(t);  // in flight while the sample threshold is found
++  const float t0 = TopKLong::sample_threshold(in, seq_len, params.topk, &smem);
++#pragma unroll 1
++  while (t < ntiles) {
++#pragma unroll
++    for (uint32_t u = 0; u < kLongUnroll; ++u) {
++      const uint32_t base = ((t + u * W) * kLongTileVecs + lane) * 4;
++      const float e[4] = {v[u].x, v[u].y, v[u].z, v[u].w};
++#pragma unroll
++      for (uint32_t j = 0; j < 4; ++j) {
++        const bool p = (base + j < seq_len) && (e[j] >= t0);
++        const uint64_t b = __ballot(p);
++        if (p) {
++          const uint32_t pos = cnt + __popcll(b & lt);
++          sv[pos] = e[j];
++          si[pos] = static_cast<int32_t>(base + j);
++        }
++        cnt += __popcll(b);
++      }
++    }
++    t += kLongUnroll * W;
++    if (t < ntiles) load_batch(t);
++  }
++  if (lane == 0) lp.counts[static_cast<size_t>(row) * W + gw] = cnt;
++}
++
++template <TopKMode kMode>
++TOPK_KERNEL void topk_long_select(const __grid_constant__ TopKPagedParams params, const __grid_constant__ LongParams lp) {
++  device::enable_smem_spilling();
++  __shared__ impl::MaxSmem<Register2::Smem, Register4::Smem, Streaming::Smem> smem;
++  __shared__ int32_t s_topk_indices[kMaxTopK];
++  __shared__ uint32_t s_scan[2][kBlockSize];
++  const auto row = blockIdx.x;
++  const auto tx = threadIdx.x;
++  auto problem = params.problem(row);
++  if (problem.seq_len <= problem.topk) {
++    return trivial_transform<false, kMode>(problem, params.get_transform<kMode>(row));
++  }
++  int32_t* const out = params.get_output_ptr(row);
++  problem.out = s_topk_indices;
++  if (problem.seq_len <= kReg2MaxSeqLen) {
++    Register2::forward<false>(problem, &smem);
++  } else if (problem.seq_len <= kReg4MaxSeqLen) {
++    Register4::forward<false>(problem, &smem);
++  } else {
++    const uint32_t W = lp.split * kLongWaves;  // <= kBlockSize
++    const uint32_t c = tx < W ? lp.counts[static_cast<size_t>(row) * W + tx] : 0u;
++    s_scan[0][tx] = c;
++    __syncthreads();
++    uint32_t src = 0;
++#pragma unroll 1
++    for (uint32_t off = 1; off < W; off <<= 1) {
++      const uint32_t x = s_scan[src][tx] + (tx >= off ? s_scan[src][tx - off] : 0u);
++      s_scan[src ^ 1][tx] = x;
++      src ^= 1;
++      __syncthreads();
++    }
++    const uint32_t total = s_scan[src][W - 1];
++    if (total < problem.topk || total > kReg4MaxSeqLen) [[unlikely]] {
++      __syncthreads();
++      Streaming::forward<false>(problem, &smem);
++    } else {
++      float* const dv = lp.dense_val + static_cast<size_t>(row) * kReg4MaxSeqLen;
++      int32_t* const di = lp.dense_idx + static_cast<size_t>(row) * kReg4MaxSeqLen;
++      // dense position p lives in the wave segment w with incl[w-1] <= p < incl[w]
++      const uint32_t* const incl = s_scan[src];
++      constexpr uint32_t kDenseItems = kReg4MaxSeqLen / kBlockSize;
++      constexpr uint32_t kDenseBatch = 4;
++#pragma unroll 1
++      for (uint32_t i0 = 0; i0 * kBlockSize < total; i0 += kDenseBatch) {
++        float val[kDenseBatch];
++        int32_t idx[kDenseBatch];
++#pragma unroll
++        for (uint32_t b = 0; b < kDenseBatch; ++b) {
++          const uint32_t p = (i0 + b) * kBlockSize + tx;
++          if (i0 + b < kDenseItems && p < total) {
++            uint32_t lo = 0, hi = W - 1;  // first w with incl[w] > p
++            while (lo < hi) {
++              const uint32_t mid = (lo + hi) / 2;
++              if (incl[mid] > p) hi = mid; else lo = mid + 1;
++            }
++            const uint32_t o = lo > 0 ? incl[lo - 1] : 0u;
++            const size_t src_off = (static_cast<size_t>(row) * W + lo) * lp.cap + (p - o);
++            val[b] = lp.seg_val[src_off];
++            idx[b] = lp.seg_idx[src_off];
++          }
++        }
++#pragma unroll
++        for (uint32_t b = 0; b < kDenseBatch; ++b) {
++          const uint32_t p = (i0 + b) * kBlockSize + tx;
++          if (i0 + b < kDenseItems && p < total) {
++            dv[p] = val[b];
++            di[p] = idx[b];
++          }
++        }
++      }
++      // read back by this workgroup only, from lines it has not read before
++      __threadfence_block();
++      __syncthreads();
++      TopKProblem sub = problem;
++      sub.in = dv;
++      sub.seq_len = total;
++      if (total <= kReg2MaxSeqLen) {
++        Register2::forward<false>(sub, &smem);
++      } else {
++        Register4::forward<false>(sub, &smem);
++      }
++      __syncthreads();
++      for_each_item(problem.topk, [&](uint32_t t, uint32_t) {
++        const int32_t i = s_topk_indices[t];
++        s_topk_indices[t] = i >= 0 ? di[i] : -1;
++      });
++    }
++  }
++  __syncthreads();
++  paged_transform<kMode>(problem, out, params.get_transform<kMode>(row));
++}
++
++template <bool kUsePDL>
++struct TopKLongPaged {
++  static void transform(
++      const tvm::ffi::TensorView scores,
++      const tvm::ffi::TensorView seq_lens,
++      const tvm::ffi::TensorView page_table,
++      const tvm::ffi::TensorView page_indices,
++      const uint32_t page_size,
++      const tvm::ffi::Optional<tvm::ffi::TensorView> raw_indices,
++      const tvm::ffi::TensorView seg_val,
++      const tvm::ffi::TensorView seg_idx,
++      const tvm::ffi::TensorView counts,
++      const tvm::ffi::TensorView dense_val,
++      const tvm::ffi::TensorView dense_idx,
++      const uint32_t split,
++      const uint32_t cap) {
++    using namespace host;
++    auto B = SymbolicSize{"batch_size"};
++    auto L = SymbolicSize{"max_seq_len"};
++    auto S = SymbolicSize{"score_stride"};
++    auto K = SymbolicSize{"topk"};
++    auto device_ = SymbolicDevice{};
++    device_.set_options<kDLGPU>();
++    TensorMatcher({B, L}).with_strides({S, 1}).with_dtype<score_t>().with_device(device_).verify(scores);
++    TensorMatcher({B}).with_dtype<int32_t>().with_device(device_).verify(seq_lens);
++    TensorMatcher({B, -1}).with_strides({-1, 1}).with_dtype<int32_t>().with_device(device_).verify(page_table);
++    TensorMatcher({B, K}).with_strides({K, 1}).with_dtype<int32_t>().with_device(device_).verify(page_indices);
++    TensorMatcher({B, -1}).with_dtype<float>().with_device(device_).verify(seg_val);
++    TensorMatcher({B, -1}).with_dtype<int32_t>().with_device(device_).verify(seg_idx);
++    TensorMatcher({B, -1}).with_dtype<int32_t>().with_device(device_).verify(counts);
++    TensorMatcher({B, -1}).with_dtype<float>().with_device(device_).verify(dense_val);
++    TensorMatcher({B, -1}).with_dtype<int32_t>().with_device(device_).verify(dense_idx);
++    int32_t* raw_ptr = nullptr;
++    if (raw_indices.has_value()) {
++      TensorMatcher({B, K}).with_strides({K, 1}).with_dtype<int32_t>().with_device(device_).verify(raw_indices.value());
++      raw_ptr = static_cast<int32_t*>(raw_indices.value().data_ptr());
++    }
++    RuntimeCheck(std::has_single_bit(page_size), "page_size must be power of 2");
++    RuntimeCheck(S.unwrap() % 4 == 0, "score_stride must be a multiple of 4 (16-byte vectorized load)");
++    const auto topk = static_cast<uint32_t>(K.unwrap());
++    RuntimeCheck(topk > 0 && topk <= kMaxTopK, "topk must be in (0, 2048]");
++    RuntimeCheck(split >= 1 && split * kLongWaves <= kBlockSize, "split out of range");
++    const auto max_seq_len = static_cast<uint32_t>(L.unwrap());
++    const uint32_t W = split * kLongWaves;
++    const uint32_t ntiles = (((max_seq_len + 3) / 4) + kLongTileVecs - 1) / kLongTileVecs;
++    RuntimeCheck(static_cast<uint64_t>((ntiles + W - 1) / W) * kLongTileVecs * 4 <= cap, "segment cap too small");
++    RuntimeCheck(seg_val.size(1) >= static_cast<int64_t>(W) * cap && seg_idx.size(1) >= static_cast<int64_t>(W) * cap, "segments");
++    RuntimeCheck(counts.size(1) >= static_cast<int64_t>(W), "counts");
++    RuntimeCheck(dense_val.size(1) >= kReg4MaxSeqLen && dense_idx.size(1) >= kReg4MaxSeqLen, "dense");
++    const auto batch_size = static_cast<uint32_t>(B.unwrap());
++    const auto params = TopKPagedParams{
++        .scores = static_cast<const score_t*>(scores.data_ptr()),
++        .seq_lens = static_cast<const int32_t*>(seq_lens.data_ptr()),
++        .page_table = static_cast<const int32_t*>(page_table.data_ptr()),
++        .page_indices = static_cast<int32_t*>(page_indices.data_ptr()),
++        .raw_indices = raw_ptr,
++        .metadata = nullptr,
++        .score_stride = S.unwrap(),
++        .page_table_stride = page_table.stride(0),
++        .topk = topk,
++        .page_bits = static_cast<uint32_t>(std::countr_zero(page_size)),
++        .static_cluster_floor = UINT32_MAX,
++        .batch_size = batch_size,
++        .out_stride = static_cast<int64_t>(topk),
++        .token_seq_lens = nullptr,
++        .out_offsets = nullptr,
++        .pool_bits = 0,
++        .out_cols = topk,
++    };
++    const auto lp = LongParams{
++        .seg_val = static_cast<float*>(seg_val.data_ptr()),
++        .seg_idx = static_cast<int32_t*>(seg_idx.data_ptr()),
++        .counts = static_cast<uint32_t*>(counts.data_ptr()),
++        .dense_val = static_cast<float*>(dense_val.data_ptr()),
++        .dense_idx = static_cast<int32_t*>(dense_idx.data_ptr()),
++        .split = split,
++        .cap = cap,
++    };
++    const auto device = device_.unwrap();
++    LaunchKernel(dim3{batch_size, split}, kBlockSize, device).config({.use_pdl = false}).launch(topk_long_collect, params, lp);
++    if (raw_ptr != nullptr) {
++      LaunchKernel(batch_size, kBlockSize, device).config({.use_pdl = false})
++          .launch(topk_long_select<TopKMode::DUAL_OUTPUT>, params, lp);
++    } else {
++      LaunchKernel(batch_size, kBlockSize, device).config({.use_pdl = false})
++          .launch(topk_long_select<TopKMode::PAGE_TABLE>, params, lp);
++    }
++  }
++};
++}  // namespace SGL_TOPK_MODE_NAMESPACE
++}  // namespace sglang
++"""
++
++
++@functools.cache
++def _topk_long_module():
++    """The image's top-k v2 (unpatched) plus the long-row collect/select kernels, built once."""
++    import hashlib
++    import pathlib
++    import tempfile
++
++    from sglang.kernels.arch import current_arch
++    from sglang.kernels.jit.utils import load_jit, make_cpp_args
++    from sglang.kernels.ops.attention.dsv4 import topk as _topk_mod
++    from sglang.kernels.ops.attention.dsv4.utils import make_name
++
++    src_path = pathlib.Path(_topk_mod.__file__).resolve().parents[3] / "jit" / "csrc" / "deepseek_v4" / "topk_v2.cuh"
++    text = src_path.read_text() + _TOPK_LONG_HOST
++    digest = hashlib.sha1(text.encode()).hexdigest()[:16]
++    out_dir = pathlib.Path(tempfile.gettempdir()) / "sglang_topklong"
++    out_dir.mkdir(parents=True, exist_ok=True)
++    out = out_dir / f"topklong_{digest}.cuh"
++    if not out.exists():
++        tmp = out.with_suffix(f".{digest}.tmp")
++        tmp.write_text(text)
++        tmp.replace(out)
++    arch = current_arch()
++    args = make_cpp_args(arch.cuda is not None and arch.supports_pdl)
++    return load_jit(
++        make_name("topklong"),
++        *args,
++        f"mode{_TOPK_V2_MODE}_{digest}",
++        extra_cuda_cflags=[f"-DSGL_TOPK_MODE={_TOPK_V2_MODE}"],
++        cuda_files=[str(out)],
++        cuda_wrappers=[("topk_long_paged", f"TopKLongPaged<{args}>::transform")],
++    )
++
++
++_LONG_TILE = 256  # scores per wave tile
++_LONG_WAVES = 16  # waves per 1024-thread workgroup
++
++
++# Measured (warm, real planes): the select's fixed chain (counts -> densify -> register select ->
++# remap -> page transform) costs ~15 us a row, so the long path pays only where the image streams
++# whole rows one block each (48..128 rows of ~65K: 0.89-0.94x at 2 workgroups a row); 6-24 rows
++# keep the image's split path (1.06-1.3x slower here) and 144 rows lose ~2% cold.
++_LONG_MIN_ROWS = 48
++_LONG_MAX_ROWS = 128
++_LONG_SPLIT = 2
++
++
++def _topk_long_ok(scores, seq_lens, page_table, page_indices, page_size, raw_indices) -> bool:
++    return (
++        page_table is not None
++        and scores.dim() == 2
++        and scores.dtype == torch.float32
++        and scores.stride(1) == 1
++        and scores.shape[1] > 16384
++        and _LONG_MIN_ROWS <= scores.shape[0] <= _LONG_MAX_ROWS
++        and page_indices.dim() == 2
++        and page_indices.shape[1] == 512
++        and page_indices.dtype == torch.int32
++        and page_indices.is_contiguous()
++        and (raw_indices is None or (raw_indices.dtype == torch.int32 and raw_indices.is_contiguous()))
++        and page_size > 0
++        and (page_size & (page_size - 1)) == 0
++    )
++
++
++def _topk_long_hip(scores, seq_lens, page_table, page_indices, page_size, raw_indices) -> None:
++    rows, width = scores.shape
++    split = _LONG_SPLIT
++    waves = split * _LONG_WAVES
++    ntiles = -(-(-(-width // 4)) // (_LONG_TILE // 4))
++    cap = -(-ntiles // waves) * _LONG_TILE
++    dev = scores.device
++    seg_val = torch.empty((rows, waves * cap), dtype=torch.float32, device=dev)
++    seg_idx = torch.empty((rows, waves * cap), dtype=torch.int32, device=dev)
++    counts = torch.empty((rows, waves), dtype=torch.int32, device=dev)
++    dense_val = torch.empty((rows, 16384), dtype=torch.float32, device=dev)
++    dense_idx = torch.empty((rows, 16384), dtype=torch.int32, device=dev)
++    _topk_long_module().topk_long_paged(
++        scores, seq_lens, page_table, page_indices, page_size, raw_indices,
++        seg_val, seg_idx, counts, dense_val, dense_idx, split, cap,
++    )
++
++
+ def topk_transform_paged_sorted(
+     scores: torch.Tensor,
+     seq_lens: torch.Tensor,
+-- 
+2.43.0
+

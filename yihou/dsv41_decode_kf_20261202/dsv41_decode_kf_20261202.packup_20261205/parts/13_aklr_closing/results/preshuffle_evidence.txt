@@ -1,0 +1,13 @@
+run mxscale_bpreshuffle_lines mxfp8_linear_lines
+s16-alf3-2p1d4-stickyp2-mr1024-m085d084 0 8
+s16-alf6-2p1d4-stickyp2-mr1024-m085d084 204 4
+s16-alk11-2p1d4-stickyp2-mr1024-m085d084 0 0
+s16-alk12-2p1d4-stickyp2-mr1024-m085d084 0 0
+s16-alk7-2p1d4-stickyp2-mr1024-m085d084 0 0
+s16-alk9-2p1d4-stickyp2-mr1024-m085d084 0 0
+s16-alm3-2p1d4-stickyp2-mr1024-m085d084 0 0
+s16-alm6-2p1d4-stickyp2-mr1024-m085d084 204 0
+s16-aln3-2p1d4-stickyp2-mr1024-m085d084 0 2906
+s16-aln5-2p1d4-stickyp2-mr1024-m085d084 0 2914
+s16-aln6-2p1d4-stickyp2-mr1024-m085d084 204 4
+s16-nax10-2p1d4-stickyp2-mr1024-m085d084 0 0

@@ -1,0 +1,164 @@
+From d16c2b72d743ffb0068e5deab7e907e1cc9250a1 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 17:11:17 +0000
+Subject: [PATCH 18/22] iter-21: lane 1 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 87 +++++++++++++++----
+ 1 file changed, 71 insertions(+), 16 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index 95414aa..1b6ffd7 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1455,6 +1455,7 @@ def _hc_boundary_partial_kernel_gl_persist(
+     PM_FULL: gl.constexpr = 0,
+     PM_CACHE: gl.constexpr = "",
+     TWO_PHASE: gl.constexpr = 0,
++    KFENCE: gl.constexpr = 0,
+ ):
+     """The rows kernel (_hc_boundary_partial_kernel_gl_rows, same arithmetic and folds, bitwise the same outputs)
+     with one load phase per CTA: the CTA's four fp32 hc_fn tiles go straight to LDS by DMA ([HC * MIX_PAD, BLOCK_K],
+@@ -1494,35 +1495,45 @@ def _hc_boundary_partial_kernel_gl_persist(
+     row0 = pid_m * RB
+     r0_64 = row0.to(gl.int64)
+     col0 = pid_t * BLOCK_K
++    # KFENCE (ORDER 1, one phase): the output / hc_fn bases and the DMA offsets are applied below the DMA fence
++    # (_gl_sched_fence_z), as in the K-split kernel: their kernargs (w_ptr from 0x38 on) are past the 14 preloaded
++    # SGPRs, so computing them here put an s_waitcnt lgkmcnt(0) ahead of the first activation buffer_load
++    DEFER: gl.constexpr = KFENCE != 0 and ORDER == 1 and TWO_PHASE == 0
+     x_ptr += r0_64 * x_stride_m + col0
+     res_ptr += r0_64 * res_stride_m + col0
+-    res_out_ptr += r0_64 * (HC * H) + col0
+-    y_ptr += r0_64 * H + col0
++    ro_b = r0_64 * (HC * H) + col0
++    y_b = r0_64 * H + col0
+     post_in_ptr += r0_64 * HC
+     comb_in_ptr += r0_64 * (HC * HC)
+     pre_prev_ptr += r0_64 * HC
+-    w_ptr += col0
+     sl = pid_t * M + row0
+     if PM_LINE == 1:
+         # row-major [M, slices, MIX_PAD] lines: part_mix in columns 0..MIX-1, part_sq in column MIX of the same line
+-        part_mix_ptr += (r0_64 * (H // BLOCK_K) + pid_t) * MIX_PAD
+-        part_sq_ptr = part_mix_ptr + MIX
++        pm_b = (r0_64 * (H // BLOCK_K) + pid_t) * MIX_PAD
+         lstride = (H // BLOCK_K) * MIX_PAD
+     elif PM_LINE == 2:
+         # slice-major [slices, M, MIX_PAD] lines
+-        part_mix_ptr += sl.to(gl.int64) * MIX_PAD
+-        part_sq_ptr = part_mix_ptr + MIX
++        pm_b = sl.to(gl.int64) * MIX_PAD
+         lstride = MIX_PAD
+     else:
+-        part_mix_ptr += sl.to(gl.int64) * MIX
+-        part_sq_ptr += sl
++        pm_b = sl.to(gl.int64) * MIX
+     # ysq row-block tiled [cdiv(M, 16), slices, 16]: row g at (g // 16) * slices * 16 + g % 16 (with RB % 16 == 0
+     # the base folds row0 and the CTA indexes by local row)
+     if RB % 16 == 0:
+-        ysq_ptr += row0 * (H // BLOCK_K) + pid_t * 16
++        ysq_b = row0 * (H // BLOCK_K) + pid_t * 16
+     else:
+-        ysq_ptr += pid_t * 16
++        ysq_b = pid_t * 16
+     ysq_s16 = (H // BLOCK_K) * 16
++    if not DEFER:
++        res_out_ptr += ro_b
++        y_ptr += y_b
++        w_ptr += col0
++        part_mix_ptr += pm_b
++        if PM_LINE != 0:
++            part_sq_ptr = part_mix_ptr + MIX
++        else:
++            part_sq_ptr += sl
++        ysq_ptr += ysq_b
+     # hc_fn: LDS row r = k * MIX_PAD + n, 16-byte chunk c holds global chunk c ^ (r % 16)
+     w_s = gl.allocate_shared_memory(gl.float32, [HC * MIX_PAD, BLOCK_K], sw_l)
+     cr = gl.arange(0, HC * MIX_PAD, gl.SliceLayout(1, cp_l))
+@@ -1530,11 +1541,12 @@ def _hc_boundary_partial_kernel_gl_persist(
+     cn = cr % MIX_PAD
+     ck = cr // MIX_PAD
+     gcol = ((cc[None, :] // 4) ^ (cr[:, None] % 16)) * 4 + (cc[None, :] % 4)
+-    w_off = (cn * w_stride_n + ck * H)[:, None] + gcol
+-    w_off = gl.max_contiguous(gl.multiple_of(w_off, [1, 4]), [1, 4])
+     wmask = (cn < MIX)[:, None] & (cc >= 0)[None, :]
+-    if DMA_TRIM:
+-        w16, w8 = _gl_persist_trim_offs(w_stride_n, H, HC, MIX, MIX_PAD, BLOCK_K, NWT)
++    if not DEFER:
++        w_off = (cn * w_stride_n + ck * H)[:, None] + gcol
++        w_off = gl.max_contiguous(gl.multiple_of(w_off, [1, 4]), [1, 4])
++        if DMA_TRIM:
++            w16, w8 = _gl_persist_trim_offs(w_stride_n, H, HC, MIX, MIX_PAD, BLOCK_K, NWT)
+     if ORDER == 0:
+         if DMA_TRIM:
+             _gl_persist_trim_copy(w_s, w_ptr, w16, w8, HC, MIX_PAD, BLOCK_K, NWT)
+@@ -1694,7 +1706,25 @@ def _hc_boundary_partial_kernel_gl_persist(
+     if ORDER == 1 and not TWO_PHASE:
+         # hc_fn DMA after the register loads: they retire first (in-order vmcnt), so the hc_post / y / sq VALU of
+         # all four copies runs while the DMA is still in flight; the pins keep LLVM from sinking the DMA below it
+-        _gl_sched_fence()
++        if DEFER:
++            # (x 16: a zero the axis analysis sees as 16-element aligned, so the DMA and the 16-byte stores keep
++            # their vectors)
++            zf = _gl_sched_fence_z() * 16
++            res_out_ptr += ro_b + zf
++            y_ptr += y_b + zf
++            part_mix_ptr += pm_b + zf
++            if PM_LINE != 0:
++                part_sq_ptr = part_mix_ptr + MIX
++            else:
++                part_sq_ptr += sl + zf
++            ysq_ptr += ysq_b + zf
++            w_ptr += col0 + zf
++            w_off = (cn * (w_stride_n + zf) + ck * H)[:, None] + gcol
++            w_off = gl.max_contiguous(gl.multiple_of(w_off, [1, 4]), [1, 4])
++            if DMA_TRIM:
++                w16, w8 = _gl_persist_trim_offs(w_stride_n + zf, H, HC, MIX, MIX_PAD, BLOCK_K, NWT)
++        else:
++            _gl_sched_fence()
+         if DMA_TRIM:
+             _gl_persist_trim_copy(w_s, w_ptr, w16, w8, HC, MIX_PAD, BLOCK_K, NWT)
+         else:
+@@ -2788,6 +2818,30 @@ def _gl_persist_cstage(m: int) -> int:
+         if m <= max_m:
+             return on
+     return 0
++
++
++# persist KFENCE (ORDER 1, one phase): the output bases, w_ptr and the hc_fn DMA offsets (w_off / the trim offsets)
++# are applied below the DMA fence (_gl_sched_fence_z, the K-split pattern), not at the top. Their kernargs (w_ptr at
++# 0x38 .. ysq at 0x68) lie past the 14 preloaded SGPRs; computed at the top they put an s_waitcnt lgkmcnt(0) ahead of
++# the first activation buffer_load (M192 ISA: wait at instruction 54, first buffer_load at 110). With KFENCE all 13
++# (LDL 222) / 16 (LDL 0) register loads issue first and the only kernarg wait sits just before the DMA; the 0x38+
++# s_loads stay issued at wave start (not sunk below the fence), so moving w_ptr into the preload window (a kernarg
++# reorder) was not built: the DMA issues ~13 loads after them. 140 -> 143-145 VGPRs at LDL 222, 258 at LDL 0, 0 spills,
++# same buffer_load / lds / s_barrier / ds_* counts; all 8 outputs bitwise (M97-192, two input sets, NaN-filled free
++# memory). MI355X, whole call, driver graph replay, 4 interleaved runs per arm (us, off -> on, every run): M108
++# 9.22-9.26 -> 8.74-8.80, M120 9.46-9.47 -> 9.02-9.04, M132 9.62 -> 9.35-9.37, M144 9.64-9.67 -> 9.38-9.43, M156
++# 9.71-9.79 -> 9.46-9.49, M168 9.94-9.97 -> 9.71-9.73, M180 9.93-9.96 -> 9.71-9.73, M192 10.11-10.16 -> 9.82; M6-96 and
++# M240 flat; 21-case mean 8.290 -> 8.175. Then, over KFENCE, a .cs hint on persist's part_mix / part_sq stores (non
++# PM_FULL; K2 re-reads them) lost at every persist M in every run: M108 +0.27, M132 +0.32, M156 +0.38, M180 +0.49,
++# M192 +0.27 us (mean 8.181 -> 8.309); not kept, and residual_out .cs at M156-192 was not raced after it.
++_HC_BOUNDARY_GL_PERSIST_KFENCE = ((120, 1), (192, 1))
++
++
++def _gl_persist_kfence(m: int) -> int:
++    for max_m, on in _HC_BOUNDARY_GL_PERSIST_KFENCE:
++        if m <= max_m:
++            return on
++    return 0
+ # the same digits for persist2's 64-row blocks (ORDER 0, M193-240). M240, same runs: 0 13.40 / 13.40, 222 12.78 /
+ # 12.78, 022 13.70 / 13.69, 002 13.23 / 13.21 us (222: 188 VGPRs, 0 spills, no LDS growth)
+ _HC_BOUNDARY_GL_PERSIST2_LDL = 222
+@@ -3211,6 +3265,7 @@ def _hc_boundary_partials(
+             APATH=_HC_BOUNDARY_GL_PERSIST_APATH | (8 * _gl_persist_cstage(m)), DMA_TRIM=_gl_dma_trim(m) if (nw, wn) == (4, 1) else 0,
+             PM_FULL=_gl_pm_full(m), PM_CACHE=_gl_pm_cache(m),
+             TWO_PHASE=_gl_persist_2ph(m, _gl_persist_ldl(m)) if (nw, wn) == (4, 1) else 0,
++            KFENCE=_gl_persist_kfence(m),
+             enable_fp_fusion=(nw, wn, shared) in _HC_BOUNDARY_GL_PERSIST_FMA, llvm_fn_attrs=_GL_NO_IMPLICIT_ATTRS,
+         )
+         return _ret(1)
+-- 
+2.43.0
+

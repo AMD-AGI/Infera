@@ -1,0 +1,234 @@
+From 37021f66f80c9c2969df1f7dc6ec9d649fba4a03 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Fri, 4 Dec 2026 16:06:55 +0000
+Subject: [PATCH 17/22] iter-20: lane 3 of a fan-out round
+
+---
+ .../kernels/ops/layernorm/mhc_boundary_hip.py | 148 +++++++++++++++++-
+ 1 file changed, 145 insertions(+), 3 deletions(-)
+
+diff --git a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+index eec6adb..95414aa 100644
+--- a/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
++++ b/sglang/kernels/ops/layernorm/mhc_boundary_hip.py
+@@ -1178,6 +1178,93 @@ def _gl_persist_coefs_cvt(pk, q0, q1, q2, q3, pp, ld_l: gl.constexpr):
+             gl.convert_layout(q2, sl), gl.convert_layout(q3, sl), gl.convert_layout(pp, sl))
+ 
+ 
++@gluon.jit
++def _gl_cstage_issue(row0, M, RB: gl.constexpr, ROWS: gl.constexpr, post_in_ptr, comb_in_ptr, pre_prev_ptr,
++                     HC: gl.constexpr, BLOCK_M: gl.constexpr, MODE: gl.constexpr):
++    """Cooperative coefficient loads (APATH bit 3): each wave loads its own 16 rows once, comb [16, 16] as one dwordx4
++    per lane, post / pre_prev [16, 4] as one dword per lane (rows clamped as the per-copy loads clamp them)."""
++    gl.static_assert(HC == 4 and BLOCK_M == 64)
++    c16_l: gl.constexpr = gl.BlockedLayout([1, 4], [16, 4], [4, 1], [1, 0])
++    if MODE == 2:
++        # post / pre_prev straight in the per-row layout (one dwordx4 per row register), comb cooperative only
++        c4_l: gl.constexpr = gl.DistributedLinearLayout(
++            reg_bases=[[0, 1], [0, 2], [8, 0]], lane_bases=[[0, 0], [0, 0], [0, 0], [1, 0], [2, 0], [4, 0]],
++            warp_bases=[[16, 0], [32, 0]], block_bases=[], shape=[BLOCK_M, 4])
++    else:
++        c4_l: gl.constexpr = gl.BlockedLayout([1, 1], [16, 4], [4, 1], [1, 0])
++    r16 = gl.arange(0, BLOCK_M, gl.SliceLayout(1, c16_l))
++    k16 = gl.arange(0, HC * HC, gl.SliceLayout(0, c16_l))
++    r4 = gl.arange(0, BLOCK_M, gl.SliceLayout(1, c4_l))
++    k4 = gl.arange(0, HC, gl.SliceLayout(0, c4_l))
++    if ROWS:
++        r16 = gl.minimum(r16, gl.minimum(RB - 1, M - 1 - row0))
++        r4 = gl.minimum(r4, gl.minimum(RB - 1, M - 1 - row0))
++    else:
++        r16 = gl.minimum(r16, M - 1 - row0)
++        r4 = gl.minimum(r4, M - 1 - row0)
++    c_off = gl.max_contiguous(gl.multiple_of(r16[:, None] * (HC * HC) + k16[None, :], [1, 4]), [1, 4])
++    comb = gl.amd.cdna4.buffer_load(comb_in_ptr, c_off)
++    post = gl.amd.cdna4.buffer_load(post_in_ptr, r4[:, None] * HC + k4[None, :])
++    pp = gl.amd.cdna4.buffer_load(pre_prev_ptr, r4[:, None] * HC + k4[None, :]).to(gl.float32)
++    return post, comb, pp
++
++
++@gluon.jit
++def _gl_split4(t, sl: gl.constexpr):
++    """[BM, 4] (the 4 columns in registers) -> its 4 columns as [BM] tensors in sl (asserted register renaming)."""
++    BM: gl.constexpr = t.shape[0]
++    e0, e1 = gl.split(gl.reshape(t, [BM, 2, 2]))  # column bit 0
++    c0, c2 = gl.split(e0)
++    c1, c3 = gl.split(e1)
++    return (gl.convert_layout(c0, sl, assert_trivial=True), gl.convert_layout(c1, sl, assert_trivial=True),
++            gl.convert_layout(c2, sl, assert_trivial=True), gl.convert_layout(c3, sl, assert_trivial=True))
++
++
++@gluon.jit
++def _gl_cstage_split(post, comb, pp, cm_l: gl.constexpr, MODE: gl.constexpr):
++    """The cooperative loads -> per-row registers in SliceLayout(1, cm_l): one wave-local convert per array (lanes
++    0-7 of a row read the same values), then register splits. Same values as _gl_persist_coefs_raw."""
++    BM: gl.constexpr = comb.shape[0]
++    sl: gl.constexpr = gl.SliceLayout(1, cm_l)
++    t16: gl.constexpr = gl.DistributedLinearLayout(
++        reg_bases=[[0, 1], [0, 2], [0, 4], [0, 8], [8, 0]],
++        lane_bases=[[0, 0], [0, 0], [0, 0], [1, 0], [2, 0], [4, 0]],
++        warp_bases=[[16, 0], [32, 0]], block_bases=[], shape=[BM, 16])
++    t4: gl.constexpr = gl.DistributedLinearLayout(
++        reg_bases=[[0, 1], [0, 2], [8, 0]],
++        lane_bases=[[0, 0], [0, 0], [0, 0], [1, 0], [2, 0], [4, 0]],
++        warp_bases=[[16, 0], [32, 0]], block_bases=[], shape=[BM, 4])
++    c = gl.convert_layout(comb, t16)
++    if MODE == 2:
++        p = gl.convert_layout(post, t4, assert_trivial=True)
++        q = gl.convert_layout(pp, t4, assert_trivial=True)
++    elif MODE == 3:
++        p = gl.convert_layout(post, t4)
++        q = gl.convert_layout(pp, t4)
++    else:
++        # one convert for both (a second scratch reuse costs an s_barrier)
++        t42: gl.constexpr = gl.DistributedLinearLayout(
++            reg_bases=[[0, 0, 1], [0, 1, 0], [0, 2, 0], [8, 0, 0]],
++            lane_bases=[[0, 0, 0], [0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 0, 0], [4, 0, 0]],
++            warp_bases=[[16, 0, 0], [32, 0, 0]], block_bases=[], shape=[BM, 4, 2])
++        pq = gl.convert_layout(gl.join(post, pp), t42)
++        p, q = gl.split(pq)
++        p = gl.convert_layout(p, t4, assert_trivial=True)
++        q = gl.convert_layout(q, t4, assert_trivial=True)
++    p0, p1, p2, p3 = _gl_split4(p, sl)
++    pp0, pp1, pp2, pp3 = _gl_split4(q, sl)
++    # comb[row, 4 * j + k]: (j, k1, k0) -> split k0, then k1, leaves [BM, 4] over j for each copy k
++    f0, f1 = gl.split(gl.reshape(c, [BM, 4, 2, 2]))
++    g0, g2 = gl.split(f0)
++    g1, g3 = gl.split(f1)
++    q00, q01, q02, q03 = _gl_split4(g0, sl)
++    q10, q11, q12, q13 = _gl_split4(g1, sl)
++    q20, q21, q22, q23 = _gl_split4(g2, sl)
++    q30, q31, q32, q33 = _gl_split4(g3, sl)
++    return (p0, q00, q01, q02, q03, pp0, p1, q10, q11, q12, q13, pp1,
++            p2, q20, q21, q22, q23, pp2, p3, q30, q31, q32, q33, pp3)
++
++
+ @gluon.jit
+ def _gl_persist_coefs_pin(pk, q0, q1, q2, q3, pp):
+     """Pin each raw coefficient, then the same + 0.0 as _gl_persist_coefs (same values)."""
+@@ -1467,6 +1554,9 @@ def _hc_boundary_partial_kernel_gl_persist(
+         rla = gl.minimum(la, M - 1 - row0)
+     # APATH bit 1 (CML only): the coefficients load straight in SliceLayout(1, cm_l) (no coefficient converts)
+     CDIR: gl.constexpr = CML and (APATH // 2) % 2 == 1
++    # APATH bit 3 (CDIR, ORDER 1, one phase): cooperative coefficient loads + wave-local LDS broadcast
++    CSTAGE: gl.constexpr = CDIR and ORDER == 1 and TWO_PHASE == 0 and (APATH // 8) % 4 != 0
++    CSMODE: gl.constexpr = (APATH // 8) % 4
+     if CDIR:
+         lcm = gl.arange(0, BLOCK_M, gl.SliceLayout(1, cm_l))
+         if ROWS:
+@@ -1578,6 +1668,12 @@ def _hc_boundary_partial_kernel_gl_persist(
+         x3 = vb3.to(gl.float32)
+         s3 = gl.sum(x3 * x3, axis=1)
+     else:
++        if CSTAGE:
++            # cooperative coefficient loads first: they retire first (in-order vmcnt), so their LDS broadcast below
++            # waits only for them while the activation loads and the DMA are still in flight
++            cpost, ccomb, cpp = _gl_cstage_issue(row0, M, RB, ROWS, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC,
++                                                 BLOCK_M, CSMODE)
++            _gl_sched_fence()
+         xa = gl.amd.cdna4.buffer_load(x_ptr, x_off)
+         r0 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 0 * H)
+         r1 = gl.amd.cdna4.buffer_load(res_ptr, r_off + 1 * H)
+@@ -1588,6 +1684,8 @@ def _hc_boundary_partial_kernel_gl_persist(
+             p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs(1, rla, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+             p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs(2, rla, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+             p3, q30, q31, q32, q33, pp3 = _gl_persist_coefs(3, rla, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
++        elif CSTAGE:
++            pass
+         else:
+             p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs_raw(0, rla, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+             p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs_raw(1, rla, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+@@ -1603,6 +1701,10 @@ def _hc_boundary_partial_kernel_gl_persist(
+             gl.amd.cdna4.async_copy.buffer_load_to_shared(
+                 w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l), w_ptr, w_off, mask=wmask)
+         gl.amd.cdna4.async_copy.commit_group()
++        if CSTAGE:
++            _gl_sched_fence()
++            (p0, q00, q01, q02, q03, pp0, p1, q10, q11, q12, q13, pp1,
++             p2, q20, q21, q22, q23, pp2, p3, q30, q31, q32, q33, pp3) = _gl_cstage_split(cpost, ccomb, cpp, cm_l, CSMODE)
+         xa = _gl_pin_bf16(xa)
+         r0 = _gl_pin_bf16(r0)
+         r1 = _gl_pin_bf16(r1)
+@@ -2089,6 +2191,14 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+             gl.amd.cdna4.async_copy.buffer_load_to_shared(
+                 w_s._reinterpret(gl.float32, [HC * MIX_PAD, BLOCK_K], lin_l), w_ptr, w_off, mask=wmask)
+         gl.amd.cdna4.async_copy.commit_group()
++    # APATH bits 3-4 (CDIR, ORDER 0): cooperative coefficient loads (_gl_cstage_issue, modes as in persist), issued
++    # after the DMA and ahead of x / residual, broadcast through LDS after the activation issue
++    CSTAGE: gl.constexpr = CMY != 0 and ORDER == 0 and (APATH // 2) % 2 == 1 and (APATH // 8) % 4 != 0
++    CSMODE: gl.constexpr = (APATH // 8) % 4
++    if CSTAGE:
++        cpost, ccomb, cpp = _gl_cstage_issue(row0, M, BLOCK_M, 0, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC,
++                                             BLOCK_M, CSMODE)
++        _gl_sched_fence()
+     lr = gl.arange(0, BLOCK_M, gl.SliceLayout(1, a_l))
+     rl = gl.minimum(lr, M - 1 - row0)
+     lq = gl.arange(0, BLOCK_M, gl.SliceLayout(1, ld_l))
+@@ -2115,7 +2225,15 @@ def _gl_persist_block(pid_t, row0, x_ptr, res_ptr, post_in_ptr, comb_in_ptr, pre
+     rlk = rl
+     if CDIR:
+         rlk = gl.minimum(gl.arange(0, BLOCK_M, gl.SliceLayout(1, cm_l)), M - 1 - row0)
+-    if ORDER == 0:
++    if CSTAGE:
++        _gl_sched_fence()
++        (p0, q00, q01, q02, q03, pp0, p1, q10, q11, q12, q13, pp1,
++         p2, q20, q21, q22, q23, pp2, p3, q30, q31, q32, q33, pp3) = _gl_cstage_split(cpost, ccomb, cpp, cm_l, CSMODE)
++        p0, q00, q01, q02, q03, pp0 = p0 + 0.0, q00 + 0.0, q01 + 0.0, q02 + 0.0, q03 + 0.0, pp0 + 0.0
++        p1, q10, q11, q12, q13, pp1 = p1 + 0.0, q10 + 0.0, q11 + 0.0, q12 + 0.0, q13 + 0.0, pp1 + 0.0
++        p2, q20, q21, q22, q23, pp2 = p2 + 0.0, q20 + 0.0, q21 + 0.0, q22 + 0.0, q23 + 0.0, pp2 + 0.0
++        p3, q30, q31, q32, q33, pp3 = p3 + 0.0, q30 + 0.0, q31 + 0.0, q32 + 0.0, q33 + 0.0, pp3 + 0.0
++    elif ORDER == 0:
+         p0, q00, q01, q02, q03, pp0 = _gl_persist_coefs(0, rlk, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+         p1, q10, q11, q12, q13, pp1 = _gl_persist_coefs(1, rlk, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+         p2, q20, q21, q22, q23, pp2 = _gl_persist_coefs(2, rlk, post_in_ptr, comb_in_ptr, pre_prev_ptr, HC)
+@@ -2646,6 +2764,30 @@ _HC_BOUNDARY_GL_PERSIST_LDL = ((120, 0), (192, 222))
+ # -> 12.56 us), 4 (persist) stores ysq / part_sq from SliceLayout(1, cm_l) (ds_bpermute 36 -> 32).
+ _HC_BOUNDARY_GL_PERSIST_APATH = 2
+ _HC_BOUNDARY_GL_PERSIST2_APATH = 2
++# Cooperative coefficient loads (APATH bits 3-4 = CSTAGE mode, CDIR builds: persist ORDER 1 at LDL 222, persist2's
++# 64-row blocks; _gl_cstage_issue / _gl_cstage_split). Before it, each lane loaded its 2 rows' 24 coefficients
++# itself (LLVM merges them to dwordx4: persist 12 of 28 VMEM per wave, 8 lanes per row loading the same bytes). Now
++# each wave loads its 16 rows once (comb one dwordx4, post / pre_prev one dword per lane), issued ahead of x /
++# residual, and broadcasts them through a wave-local LDS convert after the DMA issue (first wait vmcnt(18) = comb
++# only, the activations and DMA still in flight). Modes: 1 post + pre_prev joined into one convert, 2 comb only
++# (post / pre_prev loaded straight in the per-row layout), 3 three converts. ISA persist M192 (canonical 28 VMEM, 3
++# s_barrier, 136 VGPRs, 32 KB): mode 1 19 VMEM / 4 / 140, mode 2 21 / 3 / 138, mode 3 19 / 5 / 140, all 36 KB, 0
++# spills; persist2 M240 (52 VMEM, 8 s_barrier, 206 VGPRs): mode 1 43 / 9 / 202, mode 2 45 / 8 / 206. All 8 outputs
++# bitwise canonical (persist M97-192, persist2 M193-240, two input sets). MI355X, whole call, driver graph replay, 4
++# interleaved runs per arm (us, off / mode 1 / 2 / 3): M132 9.74-9.75 / 9.47-9.49 / 9.78-9.81 / 9.62-9.64, M144
++# 9.96-10.00 / 9.69-9.71 / 10.06-10.10 / 9.86-9.88, M156 10.06-10.09 / 9.76-9.85 / 10.06-10.14 / 9.89-9.98, M168
++# 10.16-10.24 / 9.93-9.98 / 10.18-10.23 / 10.08-10.16, M180 10.23-10.28 / 9.96-10.01 / 10.20-10.24 / 10.13-10.20,
++# M192 10.37-10.43 / 10.18-10.22 / 10.37-10.40 / 10.35-10.38; persist2 M240 11.22-11.23 / 10.97 / 11.07-11.08
++# (mode 1 every run). Not at M108 / M120 (LOAD_LAYOUT 0, no CDIR).
++_HC_BOUNDARY_GL_PERSIST_CSTAGE = ((120, 0), (192, 1))
++_HC_BOUNDARY_GL_PERSIST2_CSTAGE = 1
++
++
++def _gl_persist_cstage(m: int) -> int:
++    for max_m, on in _HC_BOUNDARY_GL_PERSIST_CSTAGE:
++        if m <= max_m:
++            return on
++    return 0
+ # the same digits for persist2's 64-row blocks (ORDER 0, M193-240). M240, same runs: 0 13.40 / 13.40, 222 12.78 /
+ # 12.78, 022 13.70 / 13.69, 002 13.23 / 13.21 us (222: 188 VGPRs, 0 spills, no LDS growth)
+ _HC_BOUNDARY_GL_PERSIST2_LDL = 222
+@@ -3066,7 +3208,7 @@ def _hc_boundary_partials(
+             HC=hc_mult, MIX=mix, MIX_PAD=mix_pad, BLOCK_K=_HC_BOUNDARY_BLOCK_K, NW=nw, WN=wn,
+             SHARED_SPLIT=shared, ORDER=_HC_BOUNDARY_GL_PERSIST_ORDER, RO_CACHE=_hc_ro_cache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), PM_LINE=line, ROWS=rows, **_gl_wpe(_HC_BOUNDARY_GL_PERSIST_WPE, m), num_warps=nw * wn,
+             LOAD_LAYOUT=_gl_persist_ldl(m) if (nw, wn) == (4, 1) and _HC_BOUNDARY_GL_PERSIST_ORDER == 1 else 0,
+-            APATH=_HC_BOUNDARY_GL_PERSIST_APATH, DMA_TRIM=_gl_dma_trim(m) if (nw, wn) == (4, 1) else 0,
++            APATH=_HC_BOUNDARY_GL_PERSIST_APATH | (8 * _gl_persist_cstage(m)), DMA_TRIM=_gl_dma_trim(m) if (nw, wn) == (4, 1) else 0,
+             PM_FULL=_gl_pm_full(m), PM_CACHE=_gl_pm_cache(m),
+             TWO_PHASE=_gl_persist_2ph(m, _gl_persist_ldl(m)) if (nw, wn) == (4, 1) else 0,
+             enable_fp_fusion=(nw, wn, shared) in _HC_BOUNDARY_GL_PERSIST_FMA, llvm_fn_attrs=_GL_NO_IMPLICIT_ATTRS,
+@@ -3083,7 +3225,7 @@ def _hc_boundary_partials(
+             W_LATE=_HC_BOUNDARY_GL_PERSIST2_W_LATE, RO_CACHE=_hc_ro_cache(m), RO_PCACHE=_hc_ro_pcache(m), Y_CACHE=_hc_y_cache(m), YSQ_CACHE=_hc_ysq_cache(m), Y_PCACHE=_hc_y_pcache(m),
+             BUF=_HC_BOUNDARY_GL_PERSIST2_BUF and _gl_buf_ok(m, x, residual, hc_fn, post_in, comb_in, pre_prev),
+             PM_LINE=line, num_warps=4, LOAD_LAYOUT=_HC_BOUNDARY_GL_PERSIST2_LDL if _HC_BOUNDARY_GL_PERSIST2_ORDER == 0 else 0,
+-            APATH=_HC_BOUNDARY_GL_PERSIST2_APATH, PM_FULL=_gl_pm_full(m), PM_CACHE=_gl_pm_cache(m), TSW=_HC_BOUNDARY_GL_PERSIST2_TSW, ASW=_HC_BOUNDARY_GL_PERSIST2_ASW,
++            APATH=_HC_BOUNDARY_GL_PERSIST2_APATH | (8 * _HC_BOUNDARY_GL_PERSIST2_CSTAGE), PM_FULL=_gl_pm_full(m), PM_CACHE=_gl_pm_cache(m), TSW=_HC_BOUNDARY_GL_PERSIST2_TSW, ASW=_HC_BOUNDARY_GL_PERSIST2_ASW,
+             DMA_TRIM=_gl_dma_trim(m),
+             enable_fp_fusion=_HC_BOUNDARY_GL_PERSIST2_FMA,
+             # TAIL_FIRST reads gl.num_programs(1) (the dispatch packet)
+-- 
+2.43.0
+

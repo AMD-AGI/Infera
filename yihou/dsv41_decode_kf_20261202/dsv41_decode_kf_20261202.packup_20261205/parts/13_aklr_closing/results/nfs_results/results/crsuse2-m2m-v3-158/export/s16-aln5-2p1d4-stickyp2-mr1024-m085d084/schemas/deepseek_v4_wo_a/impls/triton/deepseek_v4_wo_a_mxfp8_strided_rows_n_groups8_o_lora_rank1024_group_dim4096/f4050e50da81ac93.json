@@ -1,0 +1,372 @@
+{
+  "schema_version": 5,
+  "name": "deepseek_v4_wo_a_mxfp8_strided_rows_n_groups8_o_lora_rank1024_group_dim4096",
+  "contract_id": "deepseek_v4_wo_a_mxfp8@1.0",
+  "description": "y[t, g * o_lora_rank + r] = sum_d o[t, g, d] * wo_a[g, r, d], rounded to bf16, then each 32 consecutive columns of a row quantized to fp8 e4m3 by the smallest power of two >= their amax / 448 (amax floored at 1e-10, exponent clamped to [1, 254]): quantized holds y / scale, clamped to +-448, and scales the scale's ue8m0 exponent byte.",
+  "op_type": "deepseek_v4_wo_a",
+  "axes": {
+    "n_tokens": {
+      "type": "var",
+      "description": "Tokens in this call."
+    },
+    "n_groups": {
+      "type": "const",
+      "value": 8,
+      "description": "Output groups on this rank."
+    },
+    "o_lora_rank": {
+      "type": "const",
+      "value": 1024,
+      "description": "Columns of a group's projection."
+    },
+    "group_dim": {
+      "type": "const",
+      "value": 4096,
+      "description": "The reduction: a group's slice of the attention output."
+    },
+    "out_dim": {
+      "type": "const",
+      "value": 8192,
+      "description": "Columns of the output: every group's."
+    },
+    "out_blocks": {
+      "type": "const",
+      "value": 256,
+      "description": "Scales per output row: one per 32 columns."
+    }
+  },
+  "attrs": {},
+  "inputs": {
+    "o": {
+      "shape": [
+        "n_tokens",
+        "n_groups",
+        "group_dim"
+      ],
+      "dtype": "bfloat16",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "The attention output per token, as n_groups slices of group_dim."
+    },
+    "wo_a": {
+      "shape": [
+        "n_groups",
+        "o_lora_rank",
+        "group_dim"
+      ],
+      "dtype": "bfloat16",
+      "distribution": {
+        "kind": "finite"
+      },
+      "description": "wo_a's weight, one [o_lora_rank, group_dim] block per group."
+    }
+  },
+  "outputs": {
+    "quantized": {
+      "shape": [
+        "n_tokens",
+        "out_dim"
+      ],
+      "dtype": "float8_e4m3fn",
+      "description": "Each output element over its group's scale, fp8 e4m3."
+    },
+    "scales": {
+      "shape": [
+        "n_tokens",
+        "out_blocks"
+      ],
+      "dtype": "uint8",
+      "description": "The ue8m0 exponent byte of each 32 columns' scale: scale = 2**(byte - 127)."
+    }
+  },
+  "workloads": [
+    {
+      "axes": {
+        "n_tokens": 6
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 12
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 18
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 24
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 30
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 36
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 42
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 48
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 60
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 72
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 84
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 96
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 108
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 120
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 132
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 144
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 156
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 168
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 180
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 192
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 240
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 264
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 288
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 312
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 336
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 360
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 384
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 432
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 480
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 528
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 576
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 624
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 672
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 720
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 768
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 816
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 864
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 912
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 960
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1008
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1056
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1104
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1152
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1200
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1248
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1296
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1344
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1392
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1440
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1488
+      }
+    },
+    {
+      "axes": {
+        "n_tokens": 1536
+      }
+    }
+  ],
+  "layout_variants": {
+    "by_name": {
+      "strided_rows": {
+        "layouts": {
+          "o": {
+            "kind": "strided_rows"
+          }
+        },
+        "detect_facts": [
+          {
+            "location": "arg",
+            "name": "storage",
+            "expected_value": "strided_rows"
+          }
+        ]
+      }
+    }
+  },
+  "compare": {
+    "determinism": "bitwise"
+  },
+  "kernel": {
+    "language": "triton",
+    "targets": [
+      {
+        "arch": "gfx950",
+        "hardware": "MI355X"
+      }
+    ],
+    "entry_point": "kernel.py::run",
+    "sources": []
+  }
+}

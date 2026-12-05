@@ -1,0 +1,6 @@
+061ebd0e34326124045fe79969960276990fc445 2026-12-05T04:22:29+00:00 fix(sglang): dsv4_sparse_decode@1.0 schemas at the decode engine's compressed page size 128
+59449fc40b40c844353b3f9d57b758482dbc625c 2026-12-05T04:03:15+00:00 fix(sglang): dsv4_decode_route offers sglang's fp8-viewed V4 pools to dsv4_sparse_decode@1.0
+f0b8c61362b500efadec8f7b757a8effd5bc7085 2026-12-05T04:03:15+00:00 perf(sglang): dsv4_sparse_decode@1.0: KernelForge round-3 kernel (scaled-MFMA Q.K at 180-240 rows)
+185aab284b0d9945b67702b4bd2f2df720c1903e 2026-12-04T15:08:19+00:00 fix(sglang): dsv4_sparse_decode@1.0: the Baseline takes kv_cache_layout
+703629d65317ff32c11bca255367f1f243c87514 2026-12-04T11:10:09+00:00 perf(sglang): dsv4_sparse_decode@1.0: allocate the fold counters and row pointers per call (ops tutorial rules 4, 7)
+f068c49bd1e19e9c8a0bb473b359d1f6e3e7286b 2026-12-04T10:06:44+00:00 perf(sglang): dsv4_sparse_decode@1.0, DeepSeek-V4.1's sparse decode at DP-attention decode rows
