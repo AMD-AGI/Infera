@@ -308,3 +308,6 @@
   - 合规：Gluon 后端对 NextN 的支持条件是"BF16 NextN 专家"（`glm_nextn_bf16`，权重 dtype 为 bfloat16），也就是草稿层按发布的 BF16 精度运行，**没有降低草稿层精度**，Check 13 没有问题。
   - 接受长度下降的原因还不明（候选：草稿层的 BF16 Gluon kernel 和 aiter 的数值差异、按 M 分段的 kernel 选型）。排了 A/B 门禁 `B0gluonmoe-tgt`：目标层 Gluon、草稿层用 `--speculative-moe-runner-backend aiter`（burst 092）。接受长度恢复就说明问题在草稿层；不恢复说明在目标层。
   - 计分项 `B0bestgluonmoe`（holder 096a，`.hold`）暂不启用，要等这个 A/B 结果。
+- 07:06 **B0gather 门禁冒烟失败**（`SGLANG_HIP_DP_FUSED_PAD_GATHER=1` + `SGLANG_HIP_DP_MASK_PAD_TOPK=1`，decode；burst 385689，v3-168）：`long_prefix_cold` 输出 "CEDCED to7 next orarth susp bil..." 乱码，`long_prefix_repeat` 正确。
+  - **和 B0ix 上午那次失败症状相同**（"CEDCEDCED4729"）：都是 "CED" 开头后乱码、都只在第一次长前缀（冷）请求上、都在 decode 一侧改了东西之后。B0ix 是 3 次冒烟 1 次出错，这两个开关是 1 次就出错。**可能是同一个潜在问题（冷长前缀请求刚进入 decode 时，MAX_LEN gather 的 padding 行处理），这两个开关放大了它；B0 本身也可能有很低概率的同类问题。**
+  - 这条线的风险：如果 B0 在生产负载下也有低概率输出乱码，所有计分里的数字都要小心。GSM8K 一直正常（0.97），AgentX 的 eval 在 InferenceX 里会跑，所以要在 B0 本身上也做长前缀冷请求的重复测试（至少 10 次，不同长度）。
