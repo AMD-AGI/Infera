@@ -565,3 +565,5 @@
 2026-12-05T09:10:13Z [B0-hc200-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
 2026-12-05T09:10:13Z [B0-hc200-cold] end (310 s since up)
 2026-12-05T09:12:54Z [B0-hc225-cold] start cold variant=B0 OVR='HICACHE_SIZE_GB=225' conc=104 K=3 sim=real node=crsuse2-m2m-v3-168 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T09:16:55Z [B0best-c104-head2] score rc=0: | C104 | 46,337 | 384.5 | 3.094 | 11,224 / 5 | 50.3 / 46.8 | 19.9 / 21.4 | 4.28 / 13.75 / 6.62 | 51.7 | 95.95% (96.50%) |
+2026-12-05T09:16:55Z [B0best-c104-head2] end (5289 s since up)

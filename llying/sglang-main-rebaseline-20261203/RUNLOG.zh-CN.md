@@ -377,3 +377,6 @@
   - 待做：(a) 把 B0best 队首基线之后的计分改用 200 GB 池，量化代价；(b) 225 GB 精确边界；(c) 机制不明，之后有时间再用官方镜像带 `--memory` 复现。
 - 09:15 排队：holder 096b（B0best，HiCache 池 200 GB，C104，量化小池对分数的代价，排在 B0best 队首基线之后）；burst 106（225 GB 冷前缀边界）、107（200 GB 第二次独立起栈复核）。
 - 09:15 burst 385689（v3-168，跑了 2 小时 40 分）又被 `amd-collectives-qos` 抢占（`PreemptedBy=385950`，`PreemptMode=Cancel`）。上次加的 SIGTERM 清理生效（runner 日志 "taking the containers down"）；已完成的结果都已记录，只有 225 GB 冷前缀（跑到一半）和 200 GB 复核没完成，重新提交 burst 补上。
+- 09:17 **v3-193 上 B0best 队首基线（预热之后）C104：46,337**（v3-213 上 46,542，差 0.4%，两台节点一致）。
+  `| C104 | 46,337 | 384.5 | 3.094 | 11,224 / 5 | 50.3 / 46.8 | 19.9 / 21.4 | 4.28 / 13.75 / 6.62 | 51.7 | 95.95% (96.50%) |`
+  接下来在这台节点上：B0best + HiCache 池 200 GB（096b）→ B0best + Gluon MoE（096a）→ B0bestix 重复 → B0bestix + chunk 4096 → 队尾基线。
