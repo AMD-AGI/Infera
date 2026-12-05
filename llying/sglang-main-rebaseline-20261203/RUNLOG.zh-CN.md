@@ -346,3 +346,7 @@
 - 08:33 HiCache 内存布局改 `layer_first`（100）：冷前缀 38/48（逐个 18/24、并发 20/24），和基线（38/48）一样。**内存布局不是原因**。HiCache 的写策略、IO 后端、内存布局三个维度都排除了，剩主机池大小（101）；这说明问题不在 HiCache 的"怎么拷"，而在 **HiCache 开启时 KV events 的处理逻辑**（树节点的事件记录 / hash 计算与 HiCache 的备份、淘汰交互）。下一步读 SGLang 1.0 里这部分代码。
 - 08:40 读 Python TreeCore（`unified_tree_core.py`）：节点的 `hash_value` 只在 `enable_storage or enable_external_cache_linker` 时计算（HiCache 存储需要），KV events 用的是另一个字段 `event_hash_value`；所以之前"KV events 触发 hash 计算、打开备份路径"的推测（来自读 Rust 代码）在 Python TreeCore 上不成立。读代码容易靠猜，改回实验。
 - 08:40 **官方镜像复现冷前缀错误**（`scripts/repro_cold_pd.sh`，只用官方镜像，无 Infera / #5584 / #50938；prefill TP1 PP4 + HiCache write_back + KV events、两边 MTP K3、decode attn-DP4，Python TreeCore，Mooncake TCP；3 个长度 × 16 次，每次新 needle）。burst 102（带 KV events）和 103（不带，对照）。官方镜像复现出来，就是可以直接贴给上游的最小复现；复现不出来，说明和我们的 Mooncake RDMA / GEM / Infera 路径有关。
+- 08:41 **B0 HiCache 主机池 40 GB（原来 250 GB）：冷前缀 48/48 全对**（逐个 24/24、并发 24/24）。HiCache 的写策略、IO 后端、内存布局都没有影响，**主机池大小有影响**。
+  - 汇总（B0，prefill 一侧）：HiCache 关 48/48；KV events 关 48/48；主机池 40 GB 48/48；基线（250 GB，开 events）38/48；写策略 write_through 40/48；IO direct 33/48；布局 layer_first 38/48。
+  - 候选机制：(a) B0 给每个角色设了 docker 内存上限 1,539,698 MiB（InferenceX 口径），4 个 PP rank × 250 GB 的固定内存池 + 4 × 约 14–20 GB 的 DSA indexer 主机池 ≈ 1.1 TB，加上进程和页缓存，离上限不远，R 没有设上限；(b) 池大小本身。**用两项分开**：102 B0 不设内存上限（250 GB），103 主机池 100 GB（有上限）。
+  - 如果 102 干净：问题是内存上限（和 InferenceX 口径冲突，要找出实际的内存占用并留够余量）；如果 103 干净而 102 不干净：池大小才是原因。官方镜像复现（104 / 105）排在后面。
