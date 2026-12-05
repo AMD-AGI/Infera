@@ -928,3 +928,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
   4. **稠密 MXFP8 GEMM tile 调优**（只跑到峰值的 40–57%）：P −8…−15 ms、D −0.5…−1 ms，+1.0–1.3%。→ 已派 agent 做微基准。
   5. P：在 32k 下重测 k26 的共享专家窗口（env）：+0.3–0.7%，搭车。
   6. P PP2：D KV 封顶前 ≈0，暂缓。
+
+## 12-05 06:30 候选 #4（稠密 MXFP8 GEMM 调优）前提不成立 → 降为搭车项；#1（D combine / GEMM2 重叠）单测提交
+- 所有稠密 MXFP8 GEMM（P、D）已走 aiter gfx950 / 256 CU 的逐形状调优行（dsv41_a8w8_blockscale_mxscale_bpreshuffle_tuned_gemm.csv、dsv4 batched bmm 表），trace 耗时与调优表 us 相差 ±3%，2.0–2.7 PF 也是调优器测到的最好值；"w_scale 1x32 untuned" 日志来自另一个 kernel 类的 can_implement 探测，与实际路径无关。换现成配置估计仅 P 0…−2 ms、D 0…−0.2 ms（≤0.3%）→ 不单独占轮。微基准脚本（dense_gemm_bench）与 env 覆盖路线（AITER_CONFIG_GEMM_A8W8_BLOCKSCALE_MXSCALE_BPRESHUFFLE 等）已备好，留作搭车。
+- 真正的空间在 kernel 融合：wq_b 输出（2 GiB bf16 / 层）与 q RMSNorm + fp8 输出融合（P 约 −8…−12 ms）、wo_a 直接输出 MXFP8 给 wo_b —— 需要写 kernel，排在 mHC 之后评估。
+- #1 = **k43（instr/d_moe_overlap：w2 原地按列重排为 2 份，GEMM2 前半完成即在高优先级 comm 流发 FP8 combine）**，2 卡单测 burst 385732（版式逐字节、eager / 图内数值、M 1024 / 2048 / 2560 每层计时，目标 ≥40 µs / 层）。
