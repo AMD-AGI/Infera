@@ -473,3 +473,10 @@
 2026-12-05T07:28:03Z [B0gluonmoe-tgt-gate] gsm8k rc=0 2026-12-05:07:23:35 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
 2026-12-05T07:28:03Z [B0gluonmoe-tgt-gate] real accept mean 3.66 over 688 decode log lines
 2026-12-05T07:28:03Z [B0gluonmoe-tgt-gate] end (543 s since up)
+2026-12-05T07:30:22Z [B0-cold] start cold variant=B0 OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-168 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T07:35:41Z [B0-cold] up in 298 s
+2026-12-05T07:35:41Z [B0-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T07:35:41Z [B0-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T07:37:41Z [B0-cold] cold sequential rc=1 cold-prefix: 19/24 correct (1500 lines: 7/8, 6000 lines: 6/8, 12000 lines: 6/8)
+2026-12-05T07:37:53Z [B0-cold] cold 4-parallel rc=1 cold-prefix: 19/24 correct (1500 lines: 7/8, 6000 lines: 6/8, 12000 lines: 6/8)
+2026-12-05T07:37:53Z [B0-cold] end (430 s since up)

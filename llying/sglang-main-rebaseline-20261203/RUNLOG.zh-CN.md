@@ -315,3 +315,8 @@
   - 新增冷前缀重复测试（`kit/engine/cold_prefix.py`、`cold.sh`，`item_v2.sh` 的 `cold` 类型）：3 种长度（约 16k / 66k / 130k token）× 8 次，每次新 needle + 不同填充（保证冷），先逐个发，再 4 个并发。burst 队列 093 B0、094 B0ix、095 B0gather。**关键是 B0 本身是不是干净的。**
 - 07:28 **Gluon MoE 草稿层 A/B**（目标层 `--moe-runner-backend gluon`，草稿层 `--speculative-moe-runner-backend aiter`；burst 385689）：冒烟 6/6，**GSM8K strict 0.9735 / flexible 0.9735（B0 0.9719 / 0.9735，一致），真实接受长度 3.66（恢复，全开 Gluon 时 2.58）**。**问题在草稿层**：Gluon 的 NextN BF16 kernel 和 aiter 的 BF16 路径数值有差异，拉低了接受率；目标层用 Gluon 没问题。decode KV 恢复为 3,129,856（和 B0 相同），所以全开时多出来的 +2.1% KV 来自草稿层走 Gluon 的那部分。
   - 配置 `B0bestgluonmoe` 改为目标层 Gluon + 草稿层 aiter，计分项（holder 096a）已启用；草稿层完全是原来的 aiter 路径，Check 13 无变化。
+- 07:38 **重大发现：B0 在冷长前缀请求上随机输出错误，约 20%（5/24，逐个发和 4 并发都是 19/24）**（burst 385689，v3-168；`results/B0-cold/`）。
+  - 三种长度都有：16k 7/8、66k 6/8、130k 6/8。症状：前几个 token 对，然后乱码（"MAPbaugh凭igne..."、"ASP\ville secret_pf hitch..."）；较轻的是缺字符或多一个标点（"BIR-6215"、"MAPLE-3695."）。
+  - **随机，不是内容决定的**：同一个请求逐个发错、并发时对，或者反过来（`12000 i=3` 逐个错、并发对；`1500 i=2` 逐个对、并发错）。16k 也出错，所以不是长度的函数。
+  - GSM8K 一直正常（0.97）是因为那些请求的 prefill 很短（< 1k token）；AgentX 的请求全是长前缀，会大量踩到这条路径。**这可能是 B0 比 R 慢的一部分原因**（错误输出会拉低草稿接受率、影响后续轮次），不只是 kernel 的 9 ms。
+  - 对照：R 的冷前缀测试（burst 092a）、B0ix / B0gather（094 / 095）。**如果 R 是干净的，B0 的所有结果都要重新审视。**
