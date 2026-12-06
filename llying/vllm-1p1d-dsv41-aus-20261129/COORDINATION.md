@@ -45,7 +45,7 @@
 | a02 | k39 + decode 图捕获上限 2304 → 1536（k=2 时纯解码步 ≤ 512 × 3 = 1536 token，上限以上的图从不回放；vLLM 把图池内存从 KV 预算里扣）→ D KV ↑（c1152 下 D KV 是瓶颈） | AUS | 放弃（f06，AUS n04-33） | 817,913（−0.36% vs f05，噪声内）：图共享内存池，池仍 4.48 GiB、D KV 不变 |
 | a03 | k39 + decode cushion 6 → 4 GiB + decode GMU 0.945 → 0.952（k=2 验证步 ≤ 1,536 行，瞬时 ~4 GiB；还给 KV 2 GiB → D KV +1.9%） | AUS | 完成（f07，AUS n04-33） | 820,269（与 k39 持平）；D KV +1.9%，无 OOM；c1152 受 P 限制，留作高并发余量 |
 | a04 专项 | 主机层（UMBP）写入 / 读取策略专项：为更高并发（c1216+）保住命中——write-back（逐出前保证写出）、写前去重、异步 / 批量 store 与 load、预取；以及 store / load 不干扰 P forward 与调度。分析 analysis/umbp-write-policy.zh-CN.md，AUS 节点自主 A/B | AUS | 阶段完成（f08–f12，AUS n04-33） | c1216：u01 805,621 / u02 去重 812,131 / u05 806,811；c1280：u01 807,180 / u05 800,574。命中 c1152–c1280 均 0.98；load 客户端排队 p50 ~200 → 3 ms，但 P 饱和下无吞吐收益，且 u05 引发 MORI 超时拒绝 → u05 不进默认，u02 可选 |
-| a05 | 消除 SWA bounded replay 的窗口重算：把每个请求末尾窗口（128 token）的 SWA KV 存进 UMBP 主机层，命中时加载、不再重算（每请求 ~120–160 token = P 计划 token 的 2.4–3.1%）；先可行性 + 单测 | AUS | 进行中（AUS：可行性分析，12-06 04:35 UTC） | |
+| a05 | 消除 SWA bounded replay 的窗口重算：把每个请求末尾窗口（128 token）的 SWA KV 存进 UMBP 主机层，命中时加载、不再重算（每请求 ~120–160 token = P 计划 token 的 2.4–3.1%）；先可行性 + 单测 | AUS | 进行中（可行性完成：flag 不可行、主机层方案 B 待测；AUS n10-29（37673）g01 计数 @ c1152，12-06 09:15 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定·延后（12-03 用户决定：B300 对标 recipe 均为 fp8 KV，改用 FP4 KV 有不对等嫌疑；先做其他项，最后再议） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；如重启需 InferenceX 书面确认 |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
 | k27 | k23 + prefill max-num-batched-tokens 32768 + prefill GMU 0.93（k14 的 32k 步 P 每 token −13%，但起栈后空闲仅 0.6 GiB → OOM；降 GMU 留 ~6.4 GiB） | crusoe | 筛选完成（E/130，v3-030） | P 每 token −15%、整轮无 OOM、命中不变；c960 端到端持平（D 受限）→ k29 = k24 + k27 @ c1024 正式（A/240） |
