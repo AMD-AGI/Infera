@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CPU tests of the DRAFT instr/umbp_swa_window.py (option B, analysis/swa-replay-host-tier.zh-CN.md §3, §5.2).
+"""CPU tests of instr/umbp_swa_window.py (option B, analysis/swa-replay-host-tier.zh-CN.md §3, §5.2).
 No vLLM, no GPU: stand-in UMBP scheduler / connector classes with the attributes the module touches.
 
   python3 -I w/scripts/umbp_swa_window_test.py
@@ -7,15 +7,16 @@ No vLLM, no GPU: stand-in UMBP scheduler / connector classes with the attributes
 T1 boundaries and keys; T2 lookup decision (eligible, found, missing, short request, lookup error); T3 core decision
 with a stand-in of Scheduler._load_restores_replay_window / _mark_prefix_replay (replay 0 when restored, 128 when not,
 fallback after an unmark); T4 load-plan block mapping (null head, null in window -> unmark); T5 store planning (final
-chunk only, both boundaries, null window skipped, skip_keys, no KV-event hashes). T3-real (the image's Scheduler) and
-T6 (GPU numerics: restored window byte-identical to a no-cache run, logits KL <= replay's) are listed as skipped:
-NOT YET RUN.
+chunk only, both boundaries, null window skipped, skip_keys, no KV-event hashes); window lookup prefetched by p_spf's
+lookahead peek, and a late lookup (beyond VPD_UMBP_SWA_WINDOW_WAIT_MS) means replay. T3-real runs in the image
+(scripts/umbp_swa_window_real_test.py); T6 (numerics with the model) is scripts/umbp_swa_window_t6.py.
 """
 
 import os
 import sys
 import types
 import unittest
+from concurrent.futures import Future
 from dataclasses import dataclass
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -88,6 +89,21 @@ class Runtime:
         return [k in self.pool for k in keys]
 
 
+class SyncExecutor:
+    """Runs submitted calls at once; `hold=True` returns futures that never complete (a busy lookup thread)."""
+
+    def __init__(self, hold=False):
+        self.hold = hold
+        self.submitted = 0
+
+    def submit(self, fn, *a, **k):
+        self.submitted += 1
+        f = Future()
+        if not self.hold:
+            f.set_result(fn(*a, **k))
+        return f
+
+
 class Blocks:
     def __init__(self, tables):
         self.tables = tables
@@ -143,6 +159,7 @@ def fake_sched_module():
             self._requests = {}
             self.ext_hits = ext_hits or {}
             self.meta_store = {}
+            self._lookup_executor = SyncExecutor()
 
         def get_num_new_matched_tokens(self, request, num_computed_tokens):
             n = self.ext_hits.get(request.request_id, 0)
@@ -369,27 +386,57 @@ class T2T3T4Load(Base):
         self.assertNotIn("t2", self.s._vpd_swa_reqs)
 
 
-class NotYetRun(unittest.TestCase):
-    @unittest.skip("T3-real: needs the image's vLLM Scheduler + UMBPStoreConnector (Slurm job) -- NOT YET RUN")
-    def test_t3_real_scheduler(self):
-        pass
+class Prefetch(unittest.TestCase):
+    def setUp(self):
+        sw._ST = sw._Stats()
+        self.sm, self.cm = fake_sched_module(), fake_conn_module()
+        cls = self.sm.UMBPStoreConnectorScheduler
+        cls._vpd_spf_orig_match = cls.get_num_new_matched_tokens   # as p_spf installs it before this module
+        sw._patch_sched(self.sm)
+        sw._patch_conn(self.cm)
+        self.s = cls()
+        self.conn = self.cm.UMBPStoreConnector(self.s)
+        r = Req("t1", 1000)
+        self.s._requests["t1"] = r
+        meta = self.s.build_connector_meta(SchedOut([NewReq("t1", all_tables(1000))]))
+        self.s.runtime.pool.update(meta["t1"].keys)
 
-    @unittest.skip("T6: GPU numerics (P1 16k, P2 = P1 + 1k; no-cache / replay / restore) -- NOT YET RUN")
-    def test_t6_numerics(self):
-        pass
+    def test_peek_prefetches(self):
+        r2 = Req("t2", 3000)
+        self.s.ext_hits["t2"] = 896
+        type(self.s)._vpd_spf_orig_match(self.s, r2, 0)          # lookahead peek
+        self.assertIn("t2", self.s._vpd_swa_prefetch)
+        calls = self.s.runtime.calls
+        n, _ = self.s.get_num_new_matched_tokens(r2, 0)          # admission
+        self.assertEqual(n, 896)
+        self.assertEqual(self.s.runtime.calls, calls)            # no second window lookup
+        self.assertEqual(self.s._vpd_swa_reqs, {"t2": 896})
+        self.assertEqual(sw._ST.c.get("prefetched"), 1)
+
+    def test_late_lookup_means_replay(self):
+        self.s._lookup_executor = SyncExecutor(hold=True)
+        saved, sw._WAIT_S = sw._WAIT_S, 0.001
+        self.addCleanup(setattr, sw, "_WAIT_S", saved)
+        r2 = Req("t2", 3000)
+        self.s.ext_hits["t2"] = 896
+        n, _ = self.s.get_num_new_matched_tokens(r2, 0)
+        self.assertEqual(n, 896)
+        self.assertNotIn("t2", self.s._vpd_swa_reqs)
+        self.assertEqual(sw._ST.c.get("late"), 1)
+        self.assertEqual(core_mark(r2, n, core_restores(self.s, self.conn, r2, n)), WIN)
 
 
-class Guard(unittest.TestCase):
-    def test_draft_guard(self):
+class Install(unittest.TestCase):
+    def test_env_installs_hooks(self):
         import subprocess
         env = dict(os.environ, VPD_UMBP_SWA_WINDOW="1")
-        env.pop("VPD_UMBP_SWA_WINDOW_DRAFT_OK", None)
         r = subprocess.run([sys.executable, "-I", "-c",
                             f"import sys; sys.path.insert(0, {os.path.join(HERE, '..', 'instr')!r}); "
-                            "import umbp_swa_window, sys; print(len(sys.meta_path))"],
+                            "n = len(sys.meta_path); import umbp_swa_window; print(len(sys.meta_path) - n)"],
                            env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("DRAFT module: not installed", r.stderr)
+        self.assertEqual(r.stdout.strip(), "2")                  # scheduler + connector hooks
+        self.assertNotIn("DRAFT", r.stderr)
 
 
 if __name__ == "__main__":

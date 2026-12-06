@@ -171,3 +171,5 @@
 - 每 rank 每分钟：命中请求 504–660，其中"含 UMBP 主机层 token"的 491–647（**~97%**），纯本地 GPU 命中仅 12–13；dropped_le128 = 0；新 token > 128 的命中 492–642。
 - replay 占调度 token **2.1–2.8%**，其中可由方案 B 覆盖（外部命中且新 token > 128）的 2.0–2.6%。→ 远超 0.3 的立项门槛；几乎所有命中都带主机层部分（关会话亲和 + GPU 前缀缓存 ~53 s 一轮换，命中大多要从主机层补）。
 - 下一步：umbp_swa_window 从草稿推进到可跑：在本节点空闲 GPU（2 / 3）上跑真机镜像检查（T3-real，可行则 T6 数值），然后出 arm a06（GATE=1），同节点 A/B（g01 为 A）。
+- 12-06 11:10：方案 B（instr/umbp_swa_window）可跑：真机镜像 T3-real（真 Scheduler / KV 管理器 / UMBPStoreConnector，仅 MORI 替身，n10-29 GPU 2）PASS 20/0；A 存 16 个窗口对象、B 只调度 3008 token（= 8000 − 4992，replay_start 0）并加载正是 A 存的窗口；窗口缺失 / 新 token ≤128 / 加载失败均回退为 replay 128。CPU 单测 18 + 7 通过。窗口 lookup 改为随 p_spf 前瞻预取，准入最多等 5 ms，迟到即正常 replay。T6（整模型数值）写好未跑（需 300 GB 主机内存，排在无活跃轮次时）。arm a06（GATE=1）。
+- 队列（chain_g）：g01 后 g02 = a06 @ c1152 → g03 = a05 基线重跑 @ c1152（夹心）→ T6 三臂（nocache / replay / restore）。

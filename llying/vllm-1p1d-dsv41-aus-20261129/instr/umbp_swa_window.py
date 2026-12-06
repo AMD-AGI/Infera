@@ -1,12 +1,27 @@
-"""DRAFT -- NOT YET RUN on GPU / in a deployment. Option B of analysis/swa-replay-host-tier.zh-CN.md §3:
-UMBP stores each prefill's DeepSeek-V4.1 sliding-window (SWA) KV at the 128-aligned boundaries a later request's
-prefix hit can end at, and restores it with an external hit, so the core scheduler skips SWA bounded replay
-(128 recomputed tokens per hit) for those requests.
+"""Option B of analysis/swa-replay-host-tier.zh-CN.md §3: UMBP stores each prefill's DeepSeek-V4.1 sliding-window
+(SWA) KV at the 128-aligned boundaries a later request's prefix hit can end at, and restores it with an external hit,
+so the core scheduler skips SWA bounded replay (128 recomputed tokens per hit) for those requests.
 
-Status (12-06): design + skeleton. The pure helpers and the patch wiring are covered by CPU tests with stand-in classes
-(w/scripts/umbp_swa_window_test.py, T1-T5). T3-real (core Scheduler in the image) and T6 (numerics on a GPU) have NOT
-been run. The patches refuse to install unless BOTH VPD_UMBP_SWA_WINDOW=1 and VPD_UMBP_SWA_WINDOW_DRAFT_OK=1 are set;
-there is deliberately no arm yet.
+Status (12-06): T3-real PASSED in the engine image (w/scripts/umbp_swa_window_real_test.py via swa_window_test.sh,
+logs/swa-window/t3real-*.log: real Scheduler + KV cache manager + UMBPStoreConnector(+Scheduler/Worker), MORI faked;
+also composed with p_replay_count + p_spf lookahead). CPU tests: w/scripts/umbp_swa_window_test.py. T6 (end-to-end
+numerics with the model) NOT run yet: it needs one free GPU *and* ~200 GB host RAM for the Engram tables, so it is
+designed (w/scripts/umbp_swa_window_t6.py) for a slot without a live round. Enable with VPD_UMBP_SWA_WINDOW=1 (P leg).
+
+Real-image checks (12-06):
+1. block_hash None in BlockStoreBatch: the worker's store path uses only keys / group ids / block ids
+   (worker.py:254-286, runtime/embedded.py:580-680); block_hash feeds only failed-object bookkeeping and KV events,
+   which skip None (worker.py:207-213, scheduler.py:1808-1813). T3-real: real worker stores all 55 objects, the store
+   event completes and the scheduler releases the SWA pins (ref_cnt 2 -> 1).
+2. Eviction events: take_evicted_keys() returns () in embedded and standalone runtimes (embedded.py:749), and the
+   scheduler's event reconcile only tracks objects with a block hash: window objects never produce KV events.
+3. Chunked prefill: the scheduler hands every scheduled request's current block table to the connector each step
+   (KVConnectorBlockState, scheduler.py:1729-1742); T3-real: a 40k prompt chunked at 32k stores its window once, from
+   the final chunk.
+4. Lookup cost: the deployment runs sync lookups (no lookup_async) and the standalone handle serializes every server
+   call on one thread (runtime/standalone.py:210-250; a05/g01: lookup p50 4-5 ms, p90 28 ms). So the window lookup is
+   prefetched when p_spf's lookahead peek computes the hit (UMBPStoreConnectorScheduler._vpd_spf_orig_match wrapped)
+   and admission waits at most VPD_UMBP_SWA_WINDOW_WAIT_MS (5) for it; a late answer means replay, never a wrong load.
 
 Mechanism (vllm-src-9c1d45c2; core already supports "a load that carries the window replays nothing"):
 - core asks the connector which KV groups a load restores: `Scheduler._load_restores_replay_window`
@@ -35,8 +50,10 @@ num_prompt_tokens; EAGLE-style drop shifts both one block down.
 
 Patched (vllm/distributed/kv_transfer/kv_connector/v1/umbp/):
 - scheduler.py UMBPStoreConnectorScheduler.__init__ (:220): window groups / sizes.
-- scheduler.py get_num_new_matched_tokens (:476): after a positive external hit ending at H that is eligible, one extra
-  runtime.lookup of the window keys (sync, scheduler thread); all present -> request marked.
+- scheduler.py get_num_new_matched_tokens (:476): after a positive external hit ending at H that is eligible, uses the
+  window lookup prefetched for (request, H) or submits one to the UMBP lookup executor, and waits at most
+  VPD_UMBP_SWA_WINDOW_WAIT_MS; all window keys present -> request marked.
+- p_spf's UMBPStoreConnectorScheduler._vpd_spf_orig_match (lookahead peek), when present: prefetches the window lookup.
 - scheduler.py update_state_after_alloc (:705): adds the window blocks (SWA block table indices H/32-4 .. H/32-1) to
   the request's BlockLoadBatch; a null destination unmarks the request (-> core replays; safe because UMBP loads are
   async for multi-group models, so core re-asks at load completion).
@@ -58,7 +75,10 @@ import threading
 import time
 
 _ON = os.environ.get("VPD_UMBP_SWA_WINDOW") == "1"
-_DRAFT_OK = os.environ.get("VPD_UMBP_SWA_WINDOW_DRAFT_OK") == "1"
+try:
+    _WAIT_S = float(os.environ.get("VPD_UMBP_SWA_WINDOW_WAIT_MS", "5") or 5) / 1e3
+except ValueError:
+    _WAIT_S = 0.005
 _TAG = "[umbp_swa_window]"
 try:
     _INTERVAL = float(os.environ.get("VPD_UMBP_SWA_WINDOW_S", "60") or 60)
@@ -186,6 +206,7 @@ def _patch_sched(m):
         self._vpd_swa_groups, self._vpd_swa_window = {}, 0
         self._vpd_swa_reqs = {}      # request_id -> hit end H whose window is in the pool
         self._vpd_swa_tables = {}    # request_id -> full block tables of this step (all groups)
+        self._vpd_swa_prefetch = {}  # request_id -> (hit end, Future of the window lookup)
         try:
             self._vpd_swa_groups, self._vpd_swa_window = _window_groups(self.kv_cache_config)
             sys.stderr.write(f"{_TAG} window groups {sorted(self._vpd_swa_groups)} window {self._vpd_swa_window} "
@@ -197,32 +218,72 @@ def _patch_sched(m):
     def _swa_block(self):
         return next(iter(self._vpd_swa_groups.values()))
 
+    def _window_keys(self, request, hit_end):
+        bh = boundary_hash(request.block_hashes, hit_end, self.hash_block_size)
+        if bh is None:
+            return None
+        keys = []
+        nblocks = len(window_block_indices(hit_end, self._vpd_swa_window, _swa_block(self)))
+        for group_id in self._vpd_swa_groups:
+            for j in range(nblocks):
+                keys.extend(rank_keys(self.codec, self.topology, window_object_hash(bh, j), group_id))
+        return keys
+
+    def _submit_window_lookup(self, request, hit_end):
+        """Future of the window lookup for (request, hit_end) on UMBP's lookup executor, or None."""
+        keys = _window_keys(self, request, hit_end)
+        if not keys:
+            return None
+        prefetch = self._vpd_swa_prefetch
+        if len(prefetch) > 4096:
+            prefetch.clear()
+        future = self._lookup_executor.submit(self.runtime.lookup, keys)
+        prefetch[request.request_id] = (hit_end, len(keys), future)
+        return future
+
+    def _window_eligible(self, request, num_computed_tokens, n):
+        if not self._vpd_swa_groups or not n or n <= 0 or self.codec is None or self.runtime is None:
+            return None
+        hit_end = num_computed_tokens + n
+        if not eligible(request.num_tokens, hit_end, self._vpd_swa_window):
+            return None
+        return hit_end
+
     def get_num_new_matched_tokens(self, request, num_computed_tokens):
         result = orig_gnmt(self, request, num_computed_tokens)
+        rid = getattr(request, "request_id", None)
         try:
-            rid = request.request_id
             self._vpd_swa_reqs.pop(rid, None)
             n = result[0] if isinstance(result, tuple) else None
-            if not self._vpd_swa_groups or not n or n <= 0 or self.codec is None:
+            if n is None:
+                return result   # lookup still pending: core asks again
+            hit_end = _window_eligible(self, request, num_computed_tokens, n)
+            entry = self._vpd_swa_prefetch.pop(rid, None)
+            if hit_end is None:
+                if n and n > 0:
+                    _ST.add(ineligible=1)
                 return result
-            hit_end = num_computed_tokens + n
-            if not eligible(request.num_tokens, hit_end, self._vpd_swa_window):
-                _ST.add(ineligible=1)
+            if entry is not None and entry[0] == hit_end:
+                _, nkeys, future = entry
+                _ST.add(prefetched=1)
+            else:
+                future = _submit_window_lookup(self, request, hit_end)
+                self._vpd_swa_prefetch.pop(rid, None)
+                if future is None:
+                    return result
+                nkeys = None
+            try:
+                hits = future.result(timeout=_WAIT_S)
+            except Exception:  # noqa: BLE001 - late or failed: replay
+                future.cancel()
+                _ST.add(lookups=1, late=1)
                 return result
-            bh = boundary_hash(request.block_hashes, hit_end, self.hash_block_size)
-            if bh is None:
-                return result
-            keys = []
-            for group_id in self._vpd_swa_groups:
-                for j in range(len(window_block_indices(hit_end, self._vpd_swa_window, _swa_block(self)))):
-                    keys.extend(rank_keys(self.codec, self.topology, window_object_hash(bh, j), group_id))
-            hits = self.runtime.lookup(keys)  # TODO(B): fold into the main lookup when lookup_async is on
-            found = len(hits) == len(keys) and all(bool(h) for h in hits)
+            found = bool(hits) and (nkeys is None or len(hits) == nkeys) and all(bool(h) for h in hits)
             _ST.add(lookups=1, found=int(found))
             if found:
                 self._vpd_swa_reqs[rid] = hit_end
         except Exception as e:  # noqa: BLE001 - a miss only means replay
-            self._vpd_swa_reqs.pop(getattr(request, "request_id", None), None)
+            self._vpd_swa_reqs.pop(rid, None)
             _ST.add(lookup_err=1)
             if not getattr(self, "_vpd_swa_err", False):
                 self._vpd_swa_err = True
@@ -266,6 +327,9 @@ def _patch_sched(m):
         try:
             for rid in getattr(scheduler_output, "finished_req_ids", ()) or ():
                 self._vpd_swa_reqs.pop(rid, None)
+                entry = self._vpd_swa_prefetch.pop(rid, None)
+                if entry is not None:
+                    entry[2].cancel()
             if self._vpd_swa_groups and self.store_enabled and not self.lazy_offload:
                 state = getattr(scheduler_output, "kv_connector_block_state", None)
                 for req in scheduler_output.scheduled_new_reqs:
@@ -331,13 +395,31 @@ def _patch_sched(m):
                 sys.stderr.write(f"{_TAG} window store planning failed (prefix stores unchanged): {e!r}\n")
             return batch
 
+    orig_peek = getattr(cls, "_vpd_spf_orig_match", None)
+    if orig_peek is not None:
+        def _vpd_spf_orig_match(self, request, num_computed_tokens):
+            result = orig_peek(self, request, num_computed_tokens)
+            try:
+                n = result[0] if isinstance(result, tuple) else None
+                hit_end = _window_eligible(self, request, num_computed_tokens, n)
+                if hit_end is not None:
+                    entry = self._vpd_swa_prefetch.get(request.request_id)
+                    if entry is None or entry[0] != hit_end:
+                        _submit_window_lookup(self, request, hit_end)
+                        _ST.add(prefetch_submit=1)
+            except Exception:  # noqa: BLE001
+                pass
+            return result
+
+        cls._vpd_spf_orig_match = _vpd_spf_orig_match
     cls.__init__ = __init__
     cls.get_num_new_matched_tokens = get_num_new_matched_tokens
     cls.update_state_after_alloc = update_state_after_alloc
     cls.build_connector_meta = build_connector_meta
     cls._store_plans = _store_plans
     cls._vpd_swa_window_patched = True
-    sys.stderr.write(f"{_TAG} patched {_SCHED}.UMBPStoreConnectorScheduler (DRAFT) in pid {os.getpid()}\n")
+    sys.stderr.write(f"{_TAG} patched {_SCHED}.UMBPStoreConnectorScheduler in pid {os.getpid()} (wait "
+                     f"{_WAIT_S * 1e3:g} ms, p_spf peek prefetch {orig_peek is not None})\n")
 
 
 def _patch_conn(m):
@@ -358,7 +440,7 @@ def _patch_conn(m):
 
     cls.get_loaded_kv_cache_group_ids = get_loaded_kv_cache_group_ids
     cls._vpd_swa_window_patched = True
-    sys.stderr.write(f"{_TAG} patched {_CONN}.UMBPStoreConnector.get_loaded_kv_cache_group_ids (DRAFT) "
+    sys.stderr.write(f"{_TAG} patched {_CONN}.UMBPStoreConnector.get_loaded_kv_cache_group_ids "
                      f"in pid {os.getpid()}\n")
 
 
@@ -410,8 +492,6 @@ def _hook(target, patch):
     sys.meta_path.insert(0, _Finder())
 
 
-if _ON and not _DRAFT_OK:
-    sys.stderr.write(f"{_TAG} DRAFT module: not installed (set VPD_UMBP_SWA_WINDOW_DRAFT_OK=1 to run it)\n")
-elif _ON:
+if _ON:
     _hook(_SCHED, _patch_sched)
     _hook(_CONN, _patch_conn)
