@@ -65,7 +65,7 @@
 | 4 | **提前加载**（`VPD_UMBP_EARLY=1` + `--max-num-inflight-kv-loads N`），放在 #1–#3 之后、c1216+ 上测 | 已有 arm 机制（c29） | 把每请求约 1 个步长的加载等待与前一步重叠 | c832 时 −3.8%（c29）；c1216+ 未知 | 提前占 GPU 块，挤掉本地命中 |
 | 5 | 加大池（UMBP_GB） | 配置 | 主机驻留时间 ∝ 容量 | ≈0（现在未受限），P 提速后才有用 | 主机内存上限（TTM 约 1.5 TB，Engram 2 × 189 GiB） |
 | ✗ | UMBP `lazy_offload`、SimpleCPUOffload lazy、HiCache 式 write-back、write_through_selective | — | — | c31 −70%；GLM −16–20% | 丢命中，且 write-back 会把写入放到分配 / 驱逐的关键路径上 |
-| ↗ | 范围外但量级更大：让 UMBP 加载带上 SWA 窗口状态（`get_loaded_kv_cache_group_ids`），外部命中免掉 bounded replay | 连接器 + 核心，需要设计 | P 调度 token −1.5…−2.5%（只对边界落在外部命中段的请求有效） | 中 | 正确性 |
+| ↗ | 范围外但量级更大：让 UMBP 加载带上 SWA 窗口状态（`get_loaded_kv_cache_group_ids`），外部命中免掉 bounded replay | 连接器为主（核心已有"加载带窗口就不 replay"的通路），需要设计，见 `swa-replay-host-tier.zh-CN.md` 方案 B | 单独做（只覆盖命中终点在外部段、且新 token > 128 的请求）：P 产能 +0.8…+1.5%（外部命中请求占比 0.35–0.5）。"−1.5…−2.5%"是方案 B 加方案 C（GPU 侧保留窗口、覆盖本地命中）合计的量级，合计上限约 2.2–2.9%（12-06 更正） | 中 | 正确性 |
 
 ---
 
@@ -280,7 +280,7 @@
 | └ 理论值偏乐观（会话从轨迹中途开始回放，之前的块算作已见） | 余下的大部分 | GLM 同类分析：vLLM 0.37、SGLang 0.57 个百分点（`glm52-mining.zh-CN.md` §4.1） |
 | SWA bounded replay（不在 `local_compute` 里） | 约 120–160 token/请求，约 1.6–2.1k tok/s/rank，约占 P 调度 token 的 2.4–3.1% | steplog 调度 token 65.9k / 65.8k 对 `local_compute` 63.8k / 64.2k；`scheduler.py:3611-3629`、`single_type_kv_cache_manager.py:1128-1131`；`sliding_window=128` |
 
-- replay 的计算量：若 replay 行只经过一部分层（用户提到第 0–19 层），实际计算份额约减半，约 1.2–1.6%。
+- replay 的计算量（12-06 更正，见 `swa-replay-host-tier.zh-CN.md` §1.3）：replay 行只经过第 0–19 层（加第 20 层写 KV），但**普通 prefill 行也一样**：第 21–39 层只跑每个请求最后 128 行（decoder replay layers）。所以一个 replay token 的成本约等于一个普通 token，份额**不减半**，约为 P GPU 时间的 **2.2–2.9%**。原先"约减半为 1.2–1.6%"的说法不对。
 - **结论**：在 c1152，任何写策略能回收的 P 计算都不超过约 1–2%。比写策略更大的一项是 replay（2.4–3.1% 的 P token），它需要让 UMBP 加载带上 SWA 窗口状态（`_load_restores_replay_window`，`scheduler.py:3602-3609`；UMBP 用的是基类的 `get_loaded_kv_cache_group_ids`），这是另一项设计。
 
 ### 4.4 主机池：周期性批量驱逐和卡顿
