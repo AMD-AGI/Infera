@@ -1,0 +1,98 @@
+{
+"pid": 1534,
+"ops": [
+"moe",
+"indexer",
+"smla",
+"mhc",
+"gemm"
+],
+"hits": {
+"smla_orig_is_commit": 1
+},
+"root": "/kit/ab_overlay6_r3o/root",
+"order": [
+"mhc",
+"indexer",
+"smla",
+"gemm",
+"moe"
+],
+"entries": {
+"mhc": {
+"file": "/kit/ab_overlay6_r3o/root/src/dsv41_mhc_boundary_decode/mhc_decode.py",
+"commit": "3391e7d dsv41_mhc_boundary_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_mhc_boundary_decod"
+},
+"indexer": {
+"file": "/kit/ab_overlay6_r3o/root/src/dsv41_indexer_decode/indexer_decode.py",
+"commit": "7a52496 dsv41_indexer_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_indexer_decode + 8 patc"
+},
+"smla": {
+"file": "/kit/ab_overlay6_r3o/root/src/dsv41_sparse_mla_decode/sparse_mla_decode.py",
+"commit": "5385992 dsv41_sparse_mla_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_sparse_mla_decode + "
+},
+"gemm": {
+"file": "/kit/ab_overlay6_r3o/root/src/dsv41_mxfp8_gemm_decode/gemm_decode.py",
+"commit": "02f7f9d dsv41_mxfp8_gemm_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_mxfp8_gemm_decode + "
+},
+"moe": {
+"file": "/kit/ab_overlay6_r3o/root/src/dsv41_moe_experts_decode/moe_decode.py",
+"commit": "43cfc93 dsv41_moe_experts_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_moe_experts_decode "
+}
+},
+"isolation": {
+"ok": true,
+"finders_probed": 60,
+"problems": []
+},
+"trigger": "sglang",
+"expect_from": "/kit/ab_overlay6_r3o/root/rebuild_report.json",
+"expect": {
+"mhc": "3391e7d",
+"indexer": "7a52496",
+"smla": "5385992",
+"gemm": "02f7f9d",
+"moe": "43cfc93"
+},
+"editable_from": {
+"mhc": "/kit/ab_overlay6_r3o/root/src/dsv41_mhc_boundary_decode/EDITABLE_SOURCES.json",
+"indexer": "/kit/ab_overlay6_r3o/root/src/dsv41_indexer_decode/EDITABLE_SOURCES.json",
+"smla": "/kit/ab_overlay6_r3o/root/src/dsv41_sparse_mla_decode/EDITABLE_SOURCES.json",
+"gemm": "/kit/ab_overlay6_r3o/root/src/dsv41_mxfp8_gemm_decode/EDITABLE_SOURCES.json",
+"moe": "/kit/ab_overlay6_r3o/root/src/dsv41_moe_experts_decode/EDITABLE_SOURCES.json"
+},
+"editable": {
+"mhc": [
+"sglang.kernels.ops.layernorm.mhc_boundary_hip",
+"sglang.kernels.ops.layernorm.rmsnorm_fake_quant_amd_gfx95"
+],
+"indexer": [
+"aiter.ops.flydsl.kernels.mqa_logits.pa_mqa_logits_fp4",
+"aiter.ops.flydsl.kernels.mqa_logits.pa_mqa_logits_fp4_rowgroup",
+"sglang.kernels.ops.attention.dsv4.fp4_indexer_hip",
+"sglang.kernels.ops.attention.dsv4.candidate_blocks_hip"
+],
+"smla": [
+"aiter.ops.triton.attention.pa_decode_sparse",
+"aiter.ops.triton._gluon_kernels.gfx950.attention.sparse_mla",
+"sglang.kernels.ops.attention.sparse_decode_reduce_hip"
+],
+"gemm": [
+"aiter.ops.triton.gemm.basic.gemm_afp8wfp8",
+"aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8"
+],
+"moe": [
+"aiter.fused_moe",
+"aiter.ops.flydsl.kernels.mixed_moe_gemm_2stage_common",
+"aiter.ops.flydsl.kernels.mixed_moe_gemm_2stage",
+"aiter.ops.flydsl.kernels.mxfp4_gemm2"
+]
+},
+"moe_info": {
+"mode": "dual",
+"new_shared_modules": [],
+"check_min_snr_db": null,
+"check_n": 0,
+"op_registered_before_image": false
+}
+}

@@ -1,0 +1,14 @@
+{
+  "python": "3.12.3",
+  "hostname": "smci355-ccs-aus-n04-29.prov.aus.ccs.cpe.ice.amd.com",
+  "torch": "2.11.0+rocm10.0.0",
+  "hip": "7.15.26333",
+  "device_count": 4,
+  "device_name": "AMD Instinct MI355X",
+  "sglang": [
+    "Version: 1.0.0.dev20261201+g5d521f0d2a"
+  ],
+  "sglang_git": "5d521f0d2a2be2b89e813776b07d1a826e1f5014",
+  "aiter_file": "/sgl-workspace/aiter/aiter/__init__.py",
+  "rocm_version_file": "10.0.0"
+}

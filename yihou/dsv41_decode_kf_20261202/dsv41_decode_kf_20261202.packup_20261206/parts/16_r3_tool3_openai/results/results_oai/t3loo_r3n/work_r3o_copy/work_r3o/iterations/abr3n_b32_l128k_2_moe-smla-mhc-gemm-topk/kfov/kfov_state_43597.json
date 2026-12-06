@@ -1,0 +1,66 @@
+{
+"pid": 43597,
+"ppid": 43339,
+"time": 1796490744.5581808,
+"argv": [
+"/kit/sglang_inproc/tool3_spec_step/bench/profile_decode.py",
+"--model-path",
+"/models/DeepSeek-V4.1-Flash",
+"--result-dir",
+"/out/iterations/abr3n_b32_l128k_2_moe-smla-mhc-gemm-topk",
+"--trust-remote-code"
+],
+"flags": {
+"isolated": 0,
+"no_site": 0,
+"ignore_environment": 0,
+"no_user_site": 1,
+"safe_path": false
+},
+"sitecustomize": "/kit/ab_overlay6_r3o/sitecustomize.py",
+"ops": [
+"moe",
+"smla",
+"mhc",
+"gemm",
+"topk"
+],
+"done": [
+1
+],
+"ready": [
+1
+],
+"patched": [
+"aiter",
+"aiter.fused_moe",
+"sglang.kernels.ops.gemm.mxfp8_aiter_gfx95",
+"sglang.srt.layers.attention.hip_flash_mla",
+"sglang.srt.models.deepseek_common.amd.deepseek_v4_fused_mhc",
+"sglang.srt.models.deepseek_common.amd.deepseek_v4_gfx95_dense"
+],
+"entries": [
+"gemm",
+"mhc",
+"moe",
+"smla",
+"topk"
+],
+"hits": {
+"smla_orig_is_commit": 1
+},
+"site_modules_imported": [
+"aiter",
+"aiter.fused_moe",
+"sglang.kernels.ops.gemm.mxfp8_aiter_gfx95",
+"sglang.srt.layers.attention.hip_flash_mla",
+"sglang.srt.models.deepseek_common.amd.deepseek_v4_fused_mhc",
+"sglang.srt.models.deepseek_common.amd.deepseek_v4_gfx95_dense"
+],
+"sglang_imported": true,
+"env": {
+"KFOV_OPS": "moe,smla,mhc,gemm,topk",
+"KFOV_REPORT": "/out/iterations/abr3n_b32_l128k_2_moe-smla-mhc-gemm-topk/kfov",
+"FLYDSL_RUNTIME_CACHE_DIR": "/cache/flydsl_kfov5"
+}
+}

@@ -1,0 +1,82 @@
+{
+ "files": 35,
+ "fail": [
+  "kfov_state_12216.json: isolation {}",
+  "kfov_state_12379.json: isolation {}",
+  "kfov_state_12383.json: isolation {}",
+  "kfov_state_12388.json: isolation {}",
+  "kfov_state_12462.json: isolation {}",
+  "kfov_state_12471.json: isolation {}",
+  "kfov_state_12472.json: isolation {}",
+  "kfov_state_12473.json: isolation {}",
+  "kfov_state_12474.json: isolation {}",
+  "kfov_state_12475.json: isolation {}",
+  "kfov_state_13125.json: isolation {}",
+  "kfov_state_13129.json: isolation {}",
+  "kfov_state_13130.json: isolation {}",
+  "kfov_state_13135.json: isolation {}",
+  "kfov_state_13136.json: isolation {}",
+  "kfov_state_13141.json: isolation {}",
+  "kfov_state_13142.json: isolation {}",
+  "kfov_state_13150.json: isolation {}",
+  "kfov_state_13151.json: isolation {}",
+  "kfov_state_13157.json: isolation {}",
+  "kfov_state_13162.json: isolation {}",
+  "kfov_state_13171.json: isolation {}",
+  "kfov_state_13866.json: isolation {}",
+  "kfov_state_13870.json: isolation {}",
+  "kfov_state_13871.json: isolation {}",
+  "kfov_state_13872.json: isolation {}",
+  "kfov_state_13889.json: isolation {}",
+  "kfov_state_13890.json: isolation {}",
+  "kfov_state_13891.json: isolation {}",
+  "kfov_state_13892.json: isolation {}"
+ ],
+ "warn": [],
+ "hits": {
+  "gemm": 5404,
+  "idx_extend": 256,
+  "idx_page8": 48,
+  "idx_plain": 132,
+  "idx_source": 12,
+  "mhc_boundary": 1788,
+  "mhc_norm": 1788,
+  "mhc_norm_rowxcd": 1788,
+  "moe_R768": 968,
+  "moe_orig_rows": 1316,
+  "smla_gen_n192": 912,
+  "smla_orig_big_nb1024": 640,
+  "smla_orig_is_commit": 10,
+  "smla_orig_swa_only_n160": 36,
+  "smla_orig_swa_only_n192": 56,
+  "topk": 2248,
+  "topk_orig_e128": 36
+ },
+ "entries": {
+  "mhc": {
+   "file": "/kit/ab_overlay6_r3o/root/src/dsv41_mhc_boundary_decode/mhc_decode.py",
+   "commit": "3391e7d dsv41_mhc_boundary_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_mhc_boundary_decod"
+  },
+  "indexer": {
+   "file": "/kit/ab_overlay6_r3o/root/src/dsv41_indexer_decode/indexer_decode.py",
+   "commit": "7a52496 dsv41_indexer_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_indexer_decode + 8 patc"
+  },
+  "smla": {
+   "file": "/kit/ab_overlay6_r3o/root/src/dsv41_sparse_mla_decode/sparse_mla_decode.py",
+   "commit": "5385992 dsv41_sparse_mla_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_sparse_mla_decode + "
+  },
+  "gemm": {
+   "file": "/kit/ab_overlay6_r3o/root/src/dsv41_mxfp8_gemm_decode/gemm_decode.py",
+   "commit": "02f7f9d dsv41_mxfp8_gemm_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_mxfp8_gemm_decode + "
+  },
+  "moe": {
+   "file": "/kit/ab_overlay6_r3o/root/src/dsv41_moe_experts_decode/moe_decode.py",
+   "commit": "43cfc93 dsv41_moe_experts_decode round-3 final_r3_20261204 HEAD, rebuilt by ab_overlay6/tools/rebuild_src.py from /perf_apps/yihou/dsv41_decode_kf/round3_oai/kit_stage/engine_dsv41_moe_experts_decode "
+  },
+  "topk": {
+   "file": "/cache/aiter_topk_main/jit/module_moe_topk_kfmain.so",
+   "commit": "aiter main 826369e9ab3fd2a52a88239122901512c6e6262d"
+  }
+ },
+ "ok": false
+}

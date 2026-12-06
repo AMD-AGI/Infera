@@ -1,0 +1,14 @@
+12-05 11:46 CST  r-1205114453-5ed9: auto-excluding nodes pinned by pending preemptors: smci355-ccs-aus-n01-29,smci355-ccs-aus-n02-25,smci355-ccs-aus-n03-33
+12-05 11:46 CST  r-1205114453-5ed9 submitted: job 37626 -> Compute-DCPT (batch, 10.0h)
+12-05 14:52 CST  r-1205114453-5ed9 bad-node: job 37626 on smci355-ccs-aus-n02-29 failed verification 3x (ssh rc=0 gpus=8 docker=active max_vram_used=0% docker_free=69G foreign_gpu_containers=0 ); cancelling, node excluded 24h
+12-05 14:52 CST  r-1205114453-5ed9 cancelling 37626 (desired=1)
+12-05 14:53 CST  r-1205114453-5ed9: auto-excluding nodes pinned by pending preemptors: smci355-ccs-aus-n01-29,smci355-ccs-aus-n02-25,smci355-ccs-aus-n03-33
+12-05 14:53 CST  r-1205114453-5ed9 submitted: job 37659 -> Compute-DCPT (batch, 6.9h)
+12-05 19:57 CST  r-1205114453-5ed9 cleared-foreign: job 37659 on smci355-ccs-aus-n04-29 had foreign GPU containers (ssh rc=0 gpus=8 docker=active max_vram_used=87% docker_free=32604G foreign_gpu_containers=1 ); docker stop: stopped /glm53_yixingx image=lmsysorg/sglang-rocm:v0.5.19-rocm720-mi35x-20260906 started=2026-12-04T12:00:07.228907706Z
+12-05 19:58 CST  r-1205114453-5ed9 granted: job 37659 RUNNING on smci355-ccs-aus-n04-29 (Compute-DCPT), verified: ssh rc=0 gpus=8 docker=active max_vram_used=0% docker_free=32604G foreign_gpu_containers=0 
+12-05 19:58 CST  r-1205114453-5ed9 fulfilled: 1/1 nodes verified: smci355-ccs-aus-n04-29
+12-06 02:42 CST  r-1205114453-5ed9 cancelling 37659 (desired=0)
+12-06 02:42 CST  r-1205114453-5ed9 released: request released; jobs cancelled: 37659
+12-06 18:22 CST  t-1022132125-b0bf cleared-foreign: job 37178 on smci355-ccs-aus-n04-29 had foreign GPU containers (ssh rc=0 gpus=8 docker=active max_vram_used=82% docker_free=32083G foreign_gpu_containers=1 ); docker stop: stopped /glm53-sglang-n04-29 image=lmsysorg/sglang-rocm:v0.5.19-rocm720-mi35x-20260906 started=2026-12-05T21:04:47.082112197Z
+12-06 18:24 CST  t-1022132125-b0bf granted: job 37178 RUNNING on smci355-ccs-aus-n04-29 (Compute-DCPT), verified: ssh rc=0 gpus=8 docker=active max_vram_used=0% docker_free=32083G foreign_gpu_containers=0 
+12-06 18:24 CST  t-1022132125-b0bf fulfilled: 1/1 nodes verified: smci355-ccs-aus-n04-29

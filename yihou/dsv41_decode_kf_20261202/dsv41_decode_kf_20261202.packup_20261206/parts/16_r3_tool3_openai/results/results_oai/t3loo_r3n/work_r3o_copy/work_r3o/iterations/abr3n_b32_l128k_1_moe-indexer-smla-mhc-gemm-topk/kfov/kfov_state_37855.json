@@ -1,0 +1,38 @@
+{
+"pid": 37855,
+"ppid": 37853,
+"time": 1796490076.5158064,
+"argv": [
+"/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/bin/rocm_agent_enumerator",
+"-t",
+"GPU"
+],
+"flags": {
+"isolated": 0,
+"no_site": 0,
+"ignore_environment": 0,
+"no_user_site": 1,
+"safe_path": false
+},
+"sitecustomize": "/kit/ab_overlay6_r3o/sitecustomize.py",
+"ops": [
+"moe",
+"indexer",
+"smla",
+"mhc",
+"gemm",
+"topk"
+],
+"done": [],
+"ready": [],
+"patched": [],
+"entries": [],
+"hits": {},
+"site_modules_imported": [],
+"sglang_imported": false,
+"env": {
+"KFOV_OPS": "moe,indexer,smla,mhc,gemm,topk",
+"KFOV_REPORT": "/out/iterations/abr3n_b32_l128k_1_moe-indexer-smla-mhc-gemm-topk/kfov",
+"FLYDSL_RUNTIME_CACHE_DIR": "/cache/flydsl_kfov5"
+}
+}

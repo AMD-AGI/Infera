@@ -1,0 +1,339 @@
+[
+  {
+    "Id": "6b03f876502abad404489b32179dffa06e0bf35cfda5c4eb423408d60d50ee5f",
+    "Created": "2026-12-05T12:06:24.065793792Z",
+    "Path": "sleep",
+    "Args": [
+      "infinity"
+    ],
+    "State": {
+      "Status": "running",
+      "Running": true,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 1550356,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "2026-12-05T12:06:24.079781144Z",
+      "FinishedAt": "0001-01-01T00:00:00Z"
+    },
+    "Image": "sha256:10e5a766c7030cd810a00ebf32e4b57b45e71097f3a021d47f4021160a66c790",
+    "ResolvConfPath": "/data/docker-data/containers/6b03f876502abad404489b32179dffa06e0bf35cfda5c4eb423408d60d50ee5f/resolv.conf",
+    "HostnamePath": "/data/docker-data/containers/6b03f876502abad404489b32179dffa06e0bf35cfda5c4eb423408d60d50ee5f/hostname",
+    "HostsPath": "/data/docker-data/containers/6b03f876502abad404489b32179dffa06e0bf35cfda5c4eb423408d60d50ee5f/hosts",
+    "LogPath": "/data/docker-data/containers/6b03f876502abad404489b32179dffa06e0bf35cfda5c4eb423408d60d50ee5f/6b03f876502abad404489b32179dffa06e0bf35cfda5c4eb423408d60d50ee5f-json.log",
+    "Name": "/yihou-dsv41-t3r3o",
+    "RestartCount": 0,
+    "Driver": "overlay2",
+    "Platform": "linux",
+    "MountLabel": "",
+    "ProcessLabel": "",
+    "AppArmorProfile": "docker-default",
+    "ExecIDs": [
+      "e8d1e4ad922e822b1aa8f2c099f7b87de44e4079987a568743afb76fa91d4143"
+    ],
+    "HostConfig": {
+      "Binds": [
+        "/data/yihou/dsv41_sgl/models/DeepSeek-V4.1-Flash:/models/DeepSeek-V4.1-Flash:ro",
+        "/data/yihou/dsv41_decode_kf_t3/kit_t3:/kit:ro",
+        "/data/yihou/dsv41_decode_kf_t3/work_r3o:/out",
+        "/data/yihou/dsv41_decode_kf_t3/cache:/cache"
+      ],
+      "ContainerIDFile": "",
+      "LogConfig": {
+        "Type": "json-file",
+        "Config": {
+          "max-file": "5",
+          "max-size": "100m"
+        }
+      },
+      "NetworkMode": "host",
+      "PortBindings": {},
+      "RestartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "AutoRemove": false,
+      "VolumeDriver": "",
+      "VolumesFrom": null,
+      "ConsoleSize": [
+        0,
+        0
+      ],
+      "CapAdd": [
+        "CAP_SYS_PTRACE"
+      ],
+      "CapDrop": null,
+      "CgroupnsMode": "private",
+      "Dns": null,
+      "DnsOptions": [],
+      "DnsSearch": [],
+      "ExtraHosts": null,
+      "GroupAdd": [
+        "video"
+      ],
+      "IpcMode": "host",
+      "Cgroup": "",
+      "Links": null,
+      "OomScoreAdj": 0,
+      "PidMode": "",
+      "Privileged": false,
+      "PublishAllPorts": false,
+      "ReadonlyRootfs": false,
+      "SecurityOpt": [
+        "seccomp=unconfined",
+        "label=disable"
+      ],
+      "UTSMode": "",
+      "UsernsMode": "",
+      "ShmSize": 68719476736,
+      "Runtime": "runc",
+      "Isolation": "",
+      "CpuShares": 0,
+      "Memory": 0,
+      "NanoCpus": 0,
+      "CgroupParent": "",
+      "BlkioWeight": 0,
+      "BlkioWeightDevice": [],
+      "BlkioDeviceReadBps": [],
+      "BlkioDeviceWriteBps": [],
+      "BlkioDeviceReadIOps": [],
+      "BlkioDeviceWriteIOps": [],
+      "CpuPeriod": 0,
+      "CpuQuota": 0,
+      "CpuRealtimePeriod": 0,
+      "CpuRealtimeRuntime": 0,
+      "CpusetCpus": "",
+      "CpusetMems": "",
+      "Devices": [
+        {
+          "PathOnHost": "/dev/kfd",
+          "PathInContainer": "/dev/kfd",
+          "CgroupPermissions": "rwm"
+        },
+        {
+          "PathOnHost": "/dev/dri",
+          "PathInContainer": "/dev/dri",
+          "CgroupPermissions": "rwm"
+        }
+      ],
+      "DeviceCgroupRules": null,
+      "DeviceRequests": null,
+      "MemoryReservation": 0,
+      "MemorySwap": 0,
+      "MemorySwappiness": null,
+      "OomKillDisable": null,
+      "PidsLimit": null,
+      "Ulimits": [
+        {
+          "Name": "memlock",
+          "Hard": -1,
+          "Soft": -1
+        },
+        {
+          "Name": "nofile",
+          "Hard": 1048576,
+          "Soft": 1048576
+        }
+      ],
+      "CpuCount": 0,
+      "CpuPercent": 0,
+      "IOMaximumIOps": 0,
+      "IOMaximumBandwidth": 0,
+      "MaskedPaths": [
+        "/proc/acpi",
+        "/proc/asound",
+        "/proc/interrupts",
+        "/proc/kcore",
+        "/proc/keys",
+        "/proc/latency_stats",
+        "/proc/sched_debug",
+        "/proc/scsi",
+        "/proc/timer_list",
+        "/proc/timer_stats",
+        "/sys/devices/virtual/powercap",
+        "/sys/firmware"
+      ],
+      "ReadonlyPaths": [
+        "/proc/bus",
+        "/proc/fs",
+        "/proc/irq",
+        "/proc/sys",
+        "/proc/sysrq-trigger"
+      ]
+    },
+    "GraphDriver": {
+      "Data": {
+        "ID": "6b03f876502abad404489b32179dffa06e0bf35cfda5c4eb423408d60d50ee5f",
+        "LowerDir": "/data/docker-data/overlay2/3435a55fa76140bd8befc1e015ff0969073664f48a76efaa89dbbce70637c3b6-init/diff:/data/docker-data/overlay2/2ef362e933507900fe6caf0143625f64f1b21eedac47fb20f50eea0ec91d0666/diff:/data/docker-data/overlay2/45f264f471f84fa85b53be1b9bd1ebe2c17fdb8229a87a0b56357de1cce4523f/diff:/data/docker-data/overlay2/8d47cfc2a6cb089f13cf093b2374563bbc66358d7b4c44928cbf304a6755ebd8/diff:/data/docker-data/overlay2/e25b6e3685155898e861c617486dca763a2ed337147182458175910fd22f9908/diff:/data/docker-data/overlay2/c219403f6615a8814508ac6c85a01fdb3302f0e8dde0d9a7ed4d8224f240a5b3/diff:/data/docker-data/overlay2/3af6ae9dadf42facaa2a7f7a296364f01c5866c2bd3d76ac2c5842ea02abbbe2/diff:/data/docker-data/overlay2/dddbc4e14305a3102e8817620e4a5d520158d0f5d8fecf7d08071687ae8ad4e8/diff:/data/docker-data/overlay2/950b699c43cf7b7decc9d9ebdd41b8f2defdee5a84a6d198834d12ac83e1a63b/diff:/data/docker-data/overlay2/a33ab7527630c517e0fac0af5e1566973ff96373aeccf124cffbf2fcb1ac736e/diff:/data/docker-data/overlay2/460be33f7ef8c064df7aa18ea3ae0658995281a9e757e6723fca5e4c9176da30/diff:/data/docker-data/overlay2/3f41d72ac2bc7230c950f9da8be57eceacab99820942c71a3531ed9b70120b7c/diff:/data/docker-data/overlay2/2ec2721a3c872bffcbe0d73966729c43bafa4b8caed5d9f32a65a0262581d517/diff:/data/docker-data/overlay2/b539b1da76b14673b9eb79778220a2b650d17bf568b2dd5c657ed61094ceb827/diff:/data/docker-data/overlay2/595ce826d7f1273b64dae97cd46bc27a9d5e11cd99925fbc8866bd1aec6a2424/diff:/data/docker-data/overlay2/a62908ca0ec296e1ce024a3c9d91b55ed3424ac165e569281e9074565c2154a0/diff:/data/docker-data/overlay2/5ec42c0fa1d94fd7012e801378f62850ebfc274ee2e8d8b3d4f71192474c9d39/diff:/data/docker-data/overlay2/de84967996b0fe4898e4cabaa30adae35026cc59b44d4ab1422197c94fc6568b/diff:/data/docker-data/overlay2/99f37b1168f85b6342d5564926d898b341735616108a8a4221bcb2b746e5c30c/diff:/data/docker-data/overlay2/6e6325d53191a61c2a9abf2013e20be3a442ae348784b0f410b0d1da79d46a48/diff:/data/docker-data/overlay2/b9b151f6d2103fcc70f6ee1aa4977321f0238fed56723d88053eb86e2cdbdb4a/diff:/data/docker-data/overlay2/79c08c57fd8b7ff39e4f9c750be4c3d3b3c995c53a5200ad7b5a85a0f6468ae0/diff:/data/docker-data/overlay2/93231faa04119d2a909998814e9925a58e29ee3de6070bc46d23ca0f76c97b9b/diff:/data/docker-data/overlay2/71101ecb3ab8377f6da0c01b83cced49ab2efdfb2a83781ba8b68bf57dc0562f/diff:/data/docker-data/overlay2/76f7ef16c478a77839432d0e6d09a5d216ecd2f815dada396e3e2feb160420f6/diff:/data/docker-data/overlay2/4ad6dbe6afa73071219156681c454c7ff86bcdf11d81947b7d10dd3a2e901d1d/diff:/data/docker-data/overlay2/831d72c5df346d975412ffe393b88e6ae56230b2f9b1c5c07993d49c83111859/diff:/data/docker-data/overlay2/a8baceed29e8d6acd5b92432aed02c2fc76beea10bfd3bbbcb00019f5aaf4832/diff:/data/docker-data/overlay2/9b0573d4ff2d28baa81165c9a2f246761ab84b0fd0568cc1c754242882efc6ba/diff:/data/docker-data/overlay2/fde03540e36e905d95bc257691c6501ac6f3dbb8531e2efc0ae8f0d386698d0b/diff:/data/docker-data/overlay2/e16b63b53988cb96a9b90f1c02b1273c05ab083d92387648e8489adf5d95a821/diff:/data/docker-data/overlay2/51fa9050b66ec668707ba80f4c026ea4637c4d4982fefc3e646da9909ad398a6/diff:/data/docker-data/overlay2/80178568350f449e14798e086b21140b9f031bb104a790e96385ae0667b4e035/diff:/data/docker-data/overlay2/d35b09bbd6f4716c783415dfa773284962c70663aa0c3ea1b1113b846b6b117a/diff:/data/docker-data/overlay2/66b03c1470ba7de431dfd2ef7873aa85708b1625647410fea97d2e31eb55fb99/diff:/data/docker-data/overlay2/e019c6c06c5c461703c16b512af425ef060a7f17be8cfea8665048d4fdf36841/diff:/data/docker-data/overlay2/dbbdce3ee4c6d13214bf9c182523d5d54159aa2076910f442c99faafe569275e/diff:/data/docker-data/overlay2/75ea222dcb8d51cf74ae76e6562b8131d7cb06e722e697db56665d198ed78f21/diff:/data/docker-data/overlay2/c02fc6fda2aee0a76148e184f0600861cafda3077a1ab31ae5e40a8b7269490f/diff:/data/docker-data/overlay2/67eb0f2635e9cc4502ba68c5c88219b71920e71e030f2fa5f082856e147e4cbd/diff:/data/docker-data/overlay2/c42872c93081863f96fe677b9fe24c0ab7c7494ec082a5ca0bad2ecbca36a97e/diff:/data/docker-data/overlay2/ad748483fd49b28a9312fadb90d1a758be73724d41b0bd212397c66fbd5ec938/diff:/data/docker-data/overlay2/28f2a8fa4e425321fb1eecdeaf8544983e9b0aa01e992803676f2bfe63475eb1/diff:/data/docker-data/overlay2/af6954a05ba56c22249552a8a98bb83ddfe1301ad4fddaa83f284f968e8ee0ab/diff:/data/docker-data/overlay2/f4c17d757832a18d1bb879f3c321b8e9eedd562e66d1aae1186e6abc802378bd/diff:/data/docker-data/overlay2/9c9e025c9ca0e2216b2f8995a20ca73060eeeb7906dc3552ca54f0fc62964cff/diff:/data/docker-data/overlay2/bc02c199ed384a98d071303cb982a5e585805e423ed730c502d9273f9bf8fb9d/diff:/data/docker-data/overlay2/b3fef8704dc9fd7af57c8dea2e3178d531bb85c654a38c02c4ae986c870ce03e/diff:/data/docker-data/overlay2/fe67601861965fd1376ffe476fcd16d4995a4eaff589e46343848a5e84917a90/diff:/data/docker-data/overlay2/27a022b13be94f28c9895f7337797a9ef6a46bacf8662f6d5a4b0e209b29a461/diff:/data/docker-data/overlay2/11f44c3eb63542fcdcaea6d7fa9468df3591cd125a7ca53acb55bbb5e9786c12/diff:/data/docker-data/overlay2/f2e7ec373e542201307ee236ee49936a3605ede02e8624d5df12ee4e64735d36/diff:/data/docker-data/overlay2/03c1baf93ad53bfb3c7351d5e4c0680543d147be0f1758870960f16b20dd36fc/diff:/data/docker-data/overlay2/5d6362dd76d0b53ff17662df681b1fe90f50077489607dc1f1c2d7f18f9b7133/diff",
+        "MergedDir": "/data/docker-data/overlay2/3435a55fa76140bd8befc1e015ff0969073664f48a76efaa89dbbce70637c3b6/merged",
+        "UpperDir": "/data/docker-data/overlay2/3435a55fa76140bd8befc1e015ff0969073664f48a76efaa89dbbce70637c3b6/diff",
+        "WorkDir": "/data/docker-data/overlay2/3435a55fa76140bd8befc1e015ff0969073664f48a76efaa89dbbce70637c3b6/work"
+      },
+      "Name": "overlay2"
+    },
+    "Mounts": [
+      {
+        "Type": "bind",
+        "Source": "/data/yihou/dsv41_sgl/models/DeepSeek-V4.1-Flash",
+        "Destination": "/models/DeepSeek-V4.1-Flash",
+        "Mode": "ro",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/data/yihou/dsv41_decode_kf_t3/kit_t3",
+        "Destination": "/kit",
+        "Mode": "ro",
+        "RW": false,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/data/yihou/dsv41_decode_kf_t3/work_r3o",
+        "Destination": "/out",
+        "Mode": "",
+        "RW": true,
+        "Propagation": "rprivate"
+      },
+      {
+        "Type": "bind",
+        "Source": "/data/yihou/dsv41_decode_kf_t3/cache",
+        "Destination": "/cache",
+        "Mode": "",
+        "RW": true,
+        "Propagation": "rprivate"
+      }
+    ],
+    "Config": {
+      "Hostname": "smci355-ccs-aus-n04-29.prov.aus.ccs.cpe.ice.amd.com",
+      "Domainname": "",
+      "User": "root",
+      "AttachStdin": false,
+      "AttachStdout": false,
+      "AttachStderr": false,
+      "Tty": false,
+      "OpenStdin": false,
+      "StdinOnce": false,
+      "Env": [
+        "HSA_ENABLE_QUEUE_FAULT_MESSAGE=1",
+        "SGLANG_ENGRAM_HOST_GTT=1",
+        "SGLANG_DSV41_REASONING_EFFORT=high",
+        "SGLANG_USE_AITER=1",
+        "SGLANG_SHARED_EXPERT_TP1=1",
+        "SGLANG_AITER_CAPTURE_COPY_IN=1",
+        "SGLANG_TRITON_LOAD_WARNING_THRESHOLD_GB=1000",
+        "TMPDIR=/cache/tmp",
+        "ROCM_QUICK_REDUCE_QUANTIZATION=INT8",
+        "SGLANG_DP_USE_REDUCE_SCATTER=1",
+        "HSA_USERPTR_FOR_PAGED_MEM=0",
+        "VLLM_CACHE_ROOT=/cache/vllm",
+        "SGLANG_DP_USE_GATHERV=1",
+        "HOME=/cache/home",
+        "SGLANG_DEFAULT_THINKING=1",
+        "SGLANG_HIP_DSV41_INDEX_K_PAGE8=1",
+        "SGLANG_CUDA_COREDUMP_BEFORE_CRASH=0",
+        "HF_HOME=/cache/hf",
+        "SGLANG_USE_ROCM700A=0",
+        "SGLANG_OPT_HIP_OPUS_SPARSE_PREFILL=true",
+        "SGLANG_OPT_HIP_FLYDSL_MXFP8=1",
+        "SGLANG_DP_SHARED_EXPERT_LOCAL=1",
+        "SGLANG_PYSPY_DUMP_BEFORE_CRASH=0",
+        "XDG_CACHE_HOME=/cache/xdg",
+        "TRITON_CACHE_DIR=/cache/triton",
+        "TORCHINDUCTOR_CACHE_DIR=/cache/inductor",
+        "PYTHONUNBUFFERED=1",
+        "PYTHONNOUSERSITE=1",
+        "ROCR_VISIBLE_DEVICES=0,1,2,3",
+        "TRITON_HIP_USE_ASYNC_COPY=0",
+        "SGLANG_HIP_FP4_INDEXER_ROWGROUP=1",
+        "TORCH_BLAS_PREFER_HIPBLASLT=1",
+        "GPU_MAX_HW_QUEUES=5",
+        "HSA_NO_SCRATCH_RECLAIM=1",
+        "PATH=/root/.cargo/bin:/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/go/bin",
+        "VIRTUAL_ENV=/opt/venv",
+        "ROCM_HOME=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel",
+        "ROCM_PATH=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel",
+        "CPATH=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/include",
+        "LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/lib",
+        "LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/lib",
+        "BUILD_VLLM=0",
+        "BUILD_TRITON=0",
+        "TRITON_REPO_DEFAULT=https://github.com/ROCm/triton.git",
+        "TRITON_COMMIT_DEFAULT=669b31acc1dd1b3fd93286afd5db67f65d9f7557",
+        "TRITON_WHEEL_VERSION_SUFFIX=.rocm10.0.0",
+        "BUILD_LLVM=0",
+        "BUILD_AITER_ALL=1",
+        "BUILD_MOONCAKE=1",
+        "AITER_COMMIT_DEFAULT=581579ab51ca26ddd4a08a6aa6aa983a78aaf276",
+        "PIP_CONSTRAINT=/etc/sglang/constraints/torch-rocm.txt",
+        "GPU_ARCH=gfx950-rocm1000",
+        "GPU_ARCH_LIST=gfx950",
+        "PYTORCH_ROCM_ARCH=gfx942;gfx950;gfx1250",
+        "TRITON_REPO=https://github.com/ROCm/triton.git",
+        "TRITON_COMMIT=669b31acc1dd1b3fd93286afd5db67f65d9f7557",
+        "TRITON_REVERT_COMMITS=",
+        "BUILD_UTLX=0",
+        "AITER_COMMIT=581579ab51ca26ddd4a08a6aa6aa983a78aaf276",
+        "RCCL_COMMIT=",
+        "SETUPTOOLS_SCM_PRETEND_VERSION=",
+        "AITER_USE_SYSTEM_TRITON=1",
+        "CARGO_BUILD_JOBS=4",
+        "DEBIAN_FRONTEND=noninteractive",
+        "LIBGL_ALWAYS_INDIRECT=1",
+        "SGLANG_DISABLE_CUDNN_CHECK=1",
+        "HIP_FORCE_DEV_KERNARG=1",
+        "SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN=1",
+        "SGLANG_INT4_WEIGHT=0",
+        "SGLANG_MOE_PADDING=1",
+        "SGLANG_ROCM_DISABLE_LINEARQUANT=0",
+        "SGLANG_ROCM_FUSED_DECODE_MLA=1",
+        "SGLANG_SET_CPU_AFFINITY=1",
+        "NCCL_MIN_NCHANNELS=112",
+        "TORCHINDUCTOR_MAX_AUTOTUNE=1",
+        "TORCHINDUCTOR_MAX_AUTOTUNE_POINTWISE=1"
+      ],
+      "Cmd": [
+        "infinity"
+      ],
+      "Image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201",
+      "Volumes": null,
+      "WorkingDir": "/sgl-workspace",
+      "Entrypoint": [
+        "sleep"
+      ],
+      "Labels": {
+        "kit": "inproc_bench",
+        "org.opencontainers.image.version": "24.04",
+        "owner": "yihou"
+      }
+    },
+    "NetworkSettings": {
+      "SandboxID": "f917640820b109d19a56f707450690aa786b6cedabb90c349d44490c6653c2ef",
+      "SandboxKey": "/var/run/docker/netns/default",
+      "Ports": {},
+      "Networks": {
+        "host": {
+          "IPAMConfig": null,
+          "Links": null,
+          "Aliases": null,
+          "DriverOpts": null,
+          "GwPriority": 0,
+          "NetworkID": "4285c07ade023a42217364cfa151a02f006c102a523bda9988cc5b5d2830a1b5",
+          "EndpointID": "10fc5a272de2a471d767089c88cc2713ff48b87eb3801ef8c54a29544718b281",
+          "Gateway": "",
+          "IPAddress": "",
+          "MacAddress": "",
+          "IPPrefixLen": 0,
+          "IPv6Gateway": "",
+          "GlobalIPv6Address": "",
+          "GlobalIPv6PrefixLen": 0,
+          "DNSNames": null
+        }
+      }
+    }
+  }
+]

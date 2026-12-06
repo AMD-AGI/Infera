@@ -1,0 +1,85 @@
+{
+"pid": 6543,
+"ppid": 6287,
+"time": 1796472921.9512095,
+"argv": [
+"/kit/sglang_inproc/tool3_spec_step/bench/profile_decode.py",
+"--model-path",
+"/models/DeepSeek-V4.1-Flash",
+"--result-dir",
+"/out/iterations/absmr3o_b8_1_moe-indexer-smla-mhc-gemm-topk",
+"--trust-remote-code"
+],
+"flags": {
+"isolated": 0,
+"no_site": 0,
+"ignore_environment": 0,
+"no_user_site": 1,
+"safe_path": false
+},
+"sitecustomize": "/kit/ab_overlay6_r3o/sitecustomize.py",
+"ops": [
+"moe",
+"indexer",
+"smla",
+"mhc",
+"gemm",
+"topk"
+],
+"done": [
+1
+],
+"ready": [
+1
+],
+"patched": [
+"aiter",
+"aiter.fused_moe",
+"sglang.kernels.ops.gemm.mxfp8_aiter_gfx95",
+"sglang.srt.layers.attention.deepseek_v4_backend_hip_radix",
+"sglang.srt.layers.attention.dsv4.low_ratio_backend_hip",
+"sglang.srt.layers.attention.hip_flash_mla",
+"sglang.srt.models.deepseek_common.amd.deepseek_v4_fused_mhc",
+"sglang.srt.models.deepseek_common.amd.deepseek_v4_gfx95_dense"
+],
+"entries": [
+"gemm",
+"indexer",
+"mhc",
+"moe",
+"smla",
+"topk"
+],
+"hits": {
+"smla_orig_is_commit": 1,
+"gemm": 1314,
+"smla_orig_swa_only_n48": 12,
+"mhc_boundary": 444,
+"mhc_norm": 444,
+"topk": 240,
+"moe_R192": 240,
+"idx_plain": 33,
+"smla_n48": 228,
+"idx_source": 3,
+"idx_page8": 12,
+"smla_orig_swa_only_n40": 9,
+"topk_orig_e128": 9,
+"moe_orig_rows": 9
+},
+"site_modules_imported": [
+"aiter",
+"aiter.fused_moe",
+"sglang.kernels.ops.gemm.mxfp8_aiter_gfx95",
+"sglang.srt.layers.attention.deepseek_v4_backend_hip_radix",
+"sglang.srt.layers.attention.dsv4.low_ratio_backend_hip",
+"sglang.srt.layers.attention.hip_flash_mla",
+"sglang.srt.models.deepseek_common.amd.deepseek_v4_fused_mhc",
+"sglang.srt.models.deepseek_common.amd.deepseek_v4_gfx95_dense"
+],
+"sglang_imported": true,
+"env": {
+"KFOV_OPS": "moe,indexer,smla,mhc,gemm,topk",
+"KFOV_REPORT": "/out/iterations/absmr3o_b8_1_moe-indexer-smla-mhc-gemm-topk/kfov",
+"FLYDSL_RUNTIME_CACHE_DIR": "/cache/flydsl_kfov5"
+}
+}

@@ -1,0 +1,165 @@
+{
+  "complete": true,
+  "batch_size": 8,
+  "input_len": 131072,
+  "input_lens": [
+    131072,
+    131072,
+    131072,
+    131072,
+    131072,
+    131072,
+    131072,
+    131072
+  ],
+  "input_len_uniform": true,
+  "output_len": 32,
+  "emitted_per_request": [
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32
+  ],
+  "final_seq_lens": [
+    131104,
+    131104,
+    131104,
+    131104,
+    131104,
+    131104,
+    131104,
+    131104
+  ],
+  "verify_iterations": 9,
+  "useful_output_tokens": 256,
+  "raw_accept_tokens": 264,
+  "num_correct_drafts": 192,
+  "terminal_extra_tokens": 8,
+  "realized_accept_length": 3.6666666666666665,
+  "accept_histogram": {
+    "3": 24,
+    "4": 48
+  },
+  "elapsed_seconds": 0.17572515085339546,
+  "output_tokens_per_second": 1456.820487885519,
+  "effective_token_latency_ms_per_user": 5.491410964168608,
+  "tp_size": 4,
+  "ep_size": 4,
+  "dp_size": 4,
+  "enable_dp_attention": true,
+  "global_batch_size": 32,
+  "local_batch_size": 8,
+  "expected_accept_length": 3.51,
+  "accept_method": "match-expected",
+  "accept_token_mode": "real-draft-token",
+  "accept_greedy": false,
+  "output_tokens_per_second_per_gpu": 364.20512197137975,
+  "target_graph_iterations": 9,
+  "warmup_steps_excluded": 3,
+  "graph_execution_counts": {
+    "target": 9,
+    "draft": 9,
+    "draft_extend": 0
+  },
+  "bootstrap_tokens_excluded": 8,
+  "rank": 2,
+  "parallel_state": {
+    "tp_rank": 2,
+    "tp_size": 4,
+    "pp_rank": 0,
+    "pp_size": 1,
+    "dp_rank": 2,
+    "dp_size": 4,
+    "attn_tp_rank": 0,
+    "attn_tp_size": 1,
+    "attn_cp_rank": 0,
+    "attn_cp_size": 1,
+    "attn_dcp_rank": 0,
+    "attn_dcp_size": 1,
+    "attn_dp_rank": 2,
+    "attn_dp_size": 4,
+    "moe_ep_rank": 2,
+    "moe_ep_size": 4,
+    "moe_dp_rank": 0,
+    "moe_dp_size": 1,
+    "gpu_id": 2
+  },
+  "report_scope": "local_attention_dp_shard",
+  "graph_execution_counts_scope": "local_rank",
+  "phase_seconds": {
+    "load_pool_capture": 302.5768164694309,
+    "physical_initialization": 0.00020184693858027458,
+    "bootstrap": 41.40437108790502,
+    "warmup_and_reset": 2.0893774279393256,
+    "decode": 0.17572515085339546,
+    "rank_total_to_result": 346.2588120237924
+  },
+  "moe_a2a_backend": "none",
+  "moe_runner_backend": "auto",
+  "cross_rank_progress_check": "every warmup and measured iteration; included in timing",
+  "dp_metadata": "gather",
+  "synthetic_prefix": true,
+  "prefix_kv_source": "random-byte prefix (engine prefix-hit path) + real prefill of the last 2048 tokens",
+  "synthetic_prefix_tail": 2048,
+  "synthetic_kv_bytes": 154398595328,
+  "simulated_acceptance": true,
+  "real_model_weights": true,
+  "real_moe_routing": true,
+  "scheduler_used": false,
+  "pinned_sglang": "5d521f0d2a",
+  "speculative_algorithm": "DSPARK",
+  "dspark_gamma": 5,
+  "verify_num_draft_tokens": 6,
+  "dspark_verify_mode": "static",
+  "module_source_paths": {
+    "sglang.srt.server_args": "/sgl-workspace/sglang/python/sglang/srt/server_args.py",
+    "sglang.srt.speculative.dspark_components.dspark_worker_v2": "/sgl-workspace/sglang/python/sglang/srt/speculative/dspark_components/dspark_worker_v2.py",
+    "sglang.srt.managers.tp_worker": "/sgl-workspace/sglang/python/sglang/srt/managers/tp_worker.py"
+  },
+  "timing_boundary": "complete internal speculative loop (prepare_for_decode + DP sync + draft/verify/accept/commit) + synchronization + bookkeeping; excludes bootstrap/warmup/load/capture",
+  "terminal_policy": "count only remaining useful tokens; pay full terminal computation; no subsequent forward",
+  "memory": {
+    "page_size": 256,
+    "speculative_reserve": 12,
+    "max_input_len": 131072,
+    "min_input_len": 131072,
+    "reserved_tokens": 1050624,
+    "available_tokens_before_prefill": 89128448,
+    "available_swa_tokens_before_prefill": 379904,
+    "max_total_num_tokens": 89128448,
+    "req_to_token_row": 1048843,
+    "tree_cache": "server",
+    "kv_pools": {
+      "target": {
+        "class": "DeepSeekV4TokenToKVPool",
+        "num_buffers": 12,
+        "bytes": 145502851328
+      },
+      "draft": {
+        "class": "DeepSeekV4TokenToKVPool",
+        "num_buffers": 0,
+        "bytes": 0
+      }
+    },
+    "prefill_groups": 1
+  },
+  "max_memory_allocated_bytes": 265893451776,
+  "model_path": "/models/DeepSeek-V4.1-Flash",
+  "target_backend": "DeepseekV4HipRadixBackend",
+  "draft_backend": "DeepseekV4HipRadixBackend",
+  "captured_decode_bs": {
+    "target": [
+      8
+    ],
+    "draft": [
+      8
+    ]
+  },
+  "draft_graph_available": true,
+  "draft_extend_graph_available": null,
+  "draft_extend_note": "DSPARK has no draft-extend forward (draft KV is injected from target hidden states in commit_hidden)"
+}

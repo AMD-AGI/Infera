@@ -1,0 +1,134 @@
+{
+ "dsv41_mhc_boundary_decode": {
+  "head": "3391e7d",
+  "patches": 22,
+  "files": {
+   "mhc_decode.py": {
+    "blob": "351465f0f58b",
+    "expect": "351465f",
+    "ok": true,
+    "patches": 11
+   },
+   "sglang/kernels/ops/layernorm/mhc_boundary_hip.py": {
+    "blob": "d0a7a2e998f2",
+    "expect": "d0a7a2e",
+    "ok": true,
+    "patches": 15
+   }
+  }
+ },
+ "dsv41_sparse_mla_decode": {
+  "head": "5385992",
+  "patches": 8,
+  "files": {
+   "aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py": {
+    "blob": "39fab09be4c4",
+    "expect": "39fab09",
+    "ok": true,
+    "patches": 7
+   },
+   "aiter/ops/triton/attention/pa_decode_sparse.py": {
+    "blob": "f8cdd294998c",
+    "expect": "f8cdd29",
+    "ok": true,
+    "patches": 4
+   },
+   "sparse_mla_decode.py": {
+    "blob": "9f772fdf949b",
+    "expect": "9f772fd",
+    "ok": true,
+    "patches": 3
+   }
+  }
+ },
+ "dsv41_mxfp8_gemm_decode": {
+  "head": "02f7f9d",
+  "patches": 7,
+  "files": {
+   "aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py": {
+    "blob": "717322cdb410",
+    "expect": "717322c",
+    "ok": true,
+    "patches": 5
+   },
+   "aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py": {
+    "blob": "d05b51bf9db1",
+    "expect": "d05b51b",
+    "ok": true,
+    "patches": 5
+   },
+   "gemm_decode.py": {
+    "blob": "3862d8f36ada",
+    "expect": "3862d8f",
+    "ok": true,
+    "patches": 7
+   }
+  }
+ },
+ "dsv41_moe_experts_decode": {
+  "head": "43cfc93",
+  "patches": 2,
+  "files": {
+   "aiter/fused_moe.py": {
+    "blob": "6b693c50387c",
+    "expect": "6b693c5",
+    "ok": true,
+    "patches": 2
+   },
+   "aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py": {
+    "blob": "51a239ae3bfb",
+    "expect": "51a239a",
+    "ok": true,
+    "patches": 1
+   },
+   "aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py": {
+    "blob": "9e96e57bfb27",
+    "expect": "9e96e57",
+    "ok": true,
+    "patches": 1
+   },
+   "aiter/ops/flydsl/kernels/mxfp4_gemm2.py": {
+    "blob": "88746cb5b98b",
+    "expect": "88746cb",
+    "ok": true,
+    "patches": 1
+   },
+   "moe_decode.py": {
+    "blob": "a515048d57ad",
+    "expect": "a515048",
+    "ok": true,
+    "patches": 1
+   }
+  }
+ },
+ "dsv41_indexer_decode": {
+  "head": "7a52496",
+  "patches": 8,
+  "files": {
+   "aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py": {
+    "blob": "9b7411bac9f9",
+    "expect": "9b7411b",
+    "ok": true,
+    "patches": 1
+   },
+   "indexer_decode.py": {
+    "blob": "cb7f0bbb8fda",
+    "expect": "cb7f0bb",
+    "ok": true,
+    "patches": 3
+   },
+   "sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py": {
+    "blob": "92f4291ee180",
+    "expect": "92f4291",
+    "ok": true,
+    "patches": 6
+   },
+   "sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py": {
+    "blob": "e06dbc113ceb",
+    "expect": "e06dbc1",
+    "ok": true,
+    "patches": 1
+   }
+  }
+ }
+}
