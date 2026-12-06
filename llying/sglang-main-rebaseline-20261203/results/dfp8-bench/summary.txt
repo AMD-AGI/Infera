@@ -1,0 +1,4 @@
+2026-12-05T17:27:27Z [dfp8-bench] start on crsuse2-m2m-v3-073, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T17:27:48Z [dfp8-bench] device AMD Instinct MI355X, torch 2.11.0+rocm10.0.0
+2026-12-05T17:27:48Z [dfp8-bench] shape                       N      K     M   bf16 us    fp8 us  ratio  rel err
+2026-12-05T17:27:48Z [dfp8-bench] failed rc=1:   File "/opt/venv/lib/python3.12/site-packages/triton/backends/amd/driver.py", line 369, in __call__     self.launch(self.launch_cooperative_grid, gridX, gridY, gridZ, stream, function, global_scratch, ValueError: Pointer argument (at 1202823024) cannot be accessed from Triton (cpu tensor?) 

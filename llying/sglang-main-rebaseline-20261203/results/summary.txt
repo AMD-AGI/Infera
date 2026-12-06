@@ -635,3 +635,82 @@
 2026-12-05T16:50:04Z [B0bestix-dstack] up in 360 s
 2026-12-05T16:50:04Z [B0bestix-dstack] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
 2026-12-05T16:50:04Z [B0bestix-dstack] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T17:05:04Z [B0bestix-dstack] start_profile rc=0 Start profiling.
+2026-12-05T17:27:27Z [dfp8-bench] start on crsuse2-m2m-v3-073, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T17:27:48Z [dfp8-bench] device AMD Instinct MI355X, torch 2.11.0+rocm10.0.0
+2026-12-05T17:27:48Z [dfp8-bench] shape                       N      K     M   bf16 us    fp8 us  ratio  rel err
+2026-12-05T17:27:48Z [dfp8-bench] failed rc=1:   File "/opt/venv/lib/python3.12/site-packages/triton/backends/amd/driver.py", line 369, in __call__     self.launch(self.launch_cooperative_grid, gridX, gridY, gridZ, stream, function, global_scratch, ValueError: Pointer argument (at 1202823024) cannot be accessed from Triton (cpu tensor?) 
+2026-12-05T17:27:48Z [B0bestixpdf-gate] start gate variant=B0bestixpdf OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-073 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T17:31:28Z [B0bestixpdf-gate] up in 219 s
+2026-12-05T17:31:28Z [B0bestixpdf-gate] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-05T17:31:28Z [B0bestixpdf-gate] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-05T17:32:00Z [B0bestixpdf-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 26.937, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 2.572, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-05T17:37:16Z [B0bestixpdf-gate] gsm8k rc=0 2026-12-05:17:32:36 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-05T17:37:16Z [B0bestixpdf-gate] real accept mean 3.63 over 720 decode log lines
+2026-12-05T17:37:16Z [B0bestixpdf-gate] end (567 s since up)
+2026-12-05T17:39:34Z [dfp8-bench-r2] start on crsuse2-m2m-v3-073, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T17:40:09Z [dfp8-bench-r2] device AMD Instinct MI355X, torch 2.11.0+rocm10.0.0
+2026-12-05T17:40:09Z [dfp8-bench-r2] shape                       N      K     M   bf16 us    fp8 us  ratio  rel err
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144    16       7.6      12.8   1.69   0.0377
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144    56       8.3      13.0   1.57   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144    68      13.8      14.7   1.06   0.0377
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144   128      14.0      16.0   1.14   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144  8192     194.5     138.8   0.71   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048    16      14.5      10.4   0.72   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048    56      19.3      11.5   0.60   0.0374
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048    68      14.3      12.6   0.88   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048   128      15.2      14.0   0.92   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048  8192     518.7     251.8   0.49   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384    16      40.3      28.0   0.69   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384    56      51.7      30.8   0.60   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384    68      41.2      33.9   0.82   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384   128      57.6      39.6   0.69   0.0377
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384  8192    1051.9     665.3   0.63   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144    16      13.7      13.3   0.97   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144    56      15.2      15.9   1.04   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144    68      16.4      19.3   1.18   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144   128      20.5      17.6   0.86   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144  8192     401.0     256.5   0.64   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072    16       7.8       9.9   1.26   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072    56      12.1      10.8   0.89   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072    68      17.0      12.4   0.73   0.0374
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072   128      15.4      11.5   0.75   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072  8192     352.3     137.9   0.39   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=16): bf16 4.93 ms  fp8 4.06 ms  delta -0.87 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=56): bf16 6.27 ms  fp8 4.40 ms  delta -1.87 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=68): bf16 5.50 ms  fp8 4.87 ms  delta -0.64 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=128): bf16 6.88 ms  fp8 5.52 ms  delta -1.36 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=8192): bf16 139.94 ms  fp8 83.54 ms  delta -56.40 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] end
+2026-12-05T17:40:09Z [B0bestix-dstack] start profile variant=B0bestix-dstack OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-073 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T17:43:21Z [B0bestix-dstack] up in 191 s
+2026-12-05T17:43:21Z [B0bestix-dstack] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T17:43:21Z [B0bestix-dstack] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T18:01:37Z [B0bestixp-c104] score rc=0: | C104 | 49,980 | 412.5 | 3.345 | 12,134 / 3 | 57.3 / 53.9 | 17.4 / 18.6 | 3.75 / 9.33 / 5.27 | 45.4 | 95.95% (96.51%) |
+2026-12-05T18:01:37Z [B0bestixp-c104] end (5525 s since up)
+2026-12-05T18:03:56Z [B0bestixpg-gate] start gate variant=B0bestixpg OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-236 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T18:07:36Z [B0bestixpg-gate] up in 199 s
+2026-12-05T18:07:36Z [B0bestixpg-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T18:07:36Z [B0bestixpg-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T18:07:58Z [B0bestixpg-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 17.081, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.825, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-05T18:13:10Z [B0bestixpg-gate] gsm8k rc=0 2026-12-05:18:08:33 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-05T18:13:10Z [B0bestixpg-gate] real accept mean 3.67 over 754 decode log lines
+2026-12-05T18:13:10Z [B0bestixpg-gate] end (533 s since up)
+2026-12-05T18:15:23Z [B0bestixpg-c104] start score variant=B0bestixpg OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-236 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T18:19:02Z [B0bestixpg-c104] up in 199 s
+2026-12-05T18:19:03Z [B0bestixpg-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T18:19:03Z [B0bestixpg-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T19:20:36Z [B0bestixpg-c104] score rc=1: | C104 | 47,648 | 431.2 | 3.574 | 8,492 / 950 | 61.9 / 58.6 | 16.2 / 17.1 | 3.75 / 8.66 / 5.19 | 39.6 | 95.49% (96.02%) |
+2026-12-05T19:20:36Z [B0bestixpg-c104] end (3893 s since up)
+2026-12-05T19:21:58Z [B0bestixpgg-c104] start score variant=B0bestixpgg OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-236 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T19:25:37Z [B0bestixpgg-c104] up in 198 s
+2026-12-05T19:25:38Z [B0bestixpgg-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T19:25:38Z [B0bestixpgg-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T20:48:32Z [B0bestixpgg-c104] score rc=0: | C104 | 51,951 | 427.7 | 3.435 | 12,454 / 3 | 62.6 / 59.2 | 16.0 / 16.9 | 3.78 / 9.10 / 5.47 | 43.6 | 96.05% (96.59%) |
+2026-12-05T20:48:32Z [B0bestixpgg-c104] end (5173 s since up)
+2026-12-05T20:51:06Z [B0bestix-c104-ref236] start score variant=B0bestix OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-236 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T20:54:45Z [B0bestix-c104-ref236] up in 199 s
+2026-12-05T20:54:45Z [B0bestix-c104-ref236] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T20:54:45Z [B0bestix-c104-ref236] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T22:08:49Z [B0bestix-c104-ref236] score rc=1: | C104 | 47,451 | 430.2 | 3.762 | 6,690 / 756 | 56.7 / 53.8 | 17.6 / 18.6 | 3.96 / 9.29 / 5.77 | 42.5 | 95.28% (95.86%) |
+2026-12-05T22:08:49Z [B0bestix-c104-ref236] end (4643 s since up)

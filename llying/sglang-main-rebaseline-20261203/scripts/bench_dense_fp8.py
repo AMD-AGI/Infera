@@ -33,7 +33,8 @@ class Layer(torch.nn.Module):
 
 def make(method, n, k, w):
     layer = Layer()
-    method.create_weights(layer, k, [n], k, n, torch.bfloat16)
+    with torch.device("cuda"):  # the model loader builds layers under the GPU default device
+        method.create_weights(layer, k, [n], k, n, torch.bfloat16)
     layer.weight.data.copy_(w)
     layer.bias = None
     method.process_weights_after_loading(layer)

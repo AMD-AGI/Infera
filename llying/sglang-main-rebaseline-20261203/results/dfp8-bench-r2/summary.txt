@@ -1,0 +1,34 @@
+2026-12-05T17:39:34Z [dfp8-bench-r2] start on crsuse2-m2m-v3-073, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T17:40:09Z [dfp8-bench-r2] device AMD Instinct MI355X, torch 2.11.0+rocm10.0.0
+2026-12-05T17:40:09Z [dfp8-bench-r2] shape                       N      K     M   bf16 us    fp8 us  ratio  rel err
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144    16       7.6      12.8   1.69   0.0377
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144    56       8.3      13.0   1.57   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144    68      13.8      14.7   1.06   0.0377
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144   128      14.0      16.0   1.14   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144  8192     194.5     138.8   0.71   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048    16      14.5      10.4   0.72   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048    56      19.3      11.5   0.60   0.0374
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048    68      14.3      12.6   0.88   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048   128      15.2      14.0   0.92   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048  8192     518.7     251.8   0.49   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384    16      40.3      28.0   0.69   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384    56      51.7      30.8   0.60   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384    68      41.2      33.9   0.82   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384   128      57.6      39.6   0.69   0.0377
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384  8192    1051.9     665.3   0.63   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144    16      13.7      13.3   0.97   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144    56      15.2      15.9   1.04   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144    68      16.4      19.3   1.18   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144   128      20.5      17.6   0.86   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144  8192     401.0     256.5   0.64   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072    16       7.8       9.9   1.26   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072    56      12.1      10.8   0.89   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072    68      17.0      12.4   0.73   0.0374
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072   128      15.4      11.5   0.75   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072  8192     352.3     137.9   0.39   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=16): bf16 4.93 ms  fp8 4.06 ms  delta -0.87 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=56): bf16 6.27 ms  fp8 4.40 ms  delta -1.87 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=68): bf16 5.50 ms  fp8 4.87 ms  delta -0.64 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=128): bf16 6.88 ms  fp8 5.52 ms  delta -1.36 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=8192): bf16 139.94 ms  fp8 83.54 ms  delta -56.40 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] end
