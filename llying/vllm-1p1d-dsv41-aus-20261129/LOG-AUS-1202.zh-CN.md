@@ -124,3 +124,17 @@
   → 去重几乎没改变排队：store 作业的时间主要不是 put，而是池线程在 `_store_sync` 里 `event.synchronize()` 等本步 GPU forward 结束（embedded.py:605-610 记录事件、:628-629 阻塞，最长 ~一个 450 ms 的 P 步），4 个池线程大多停在 GPU 事件上，load 排在它们后面。中途几个窗口 load 排队降到 5–8 ms 是瞬时现象。
 - 修法（instr/umbp_load_pool，均未在真机跑过）：load 独立线程池（VPD_UMBP_LOAD_POOL）+ store 等 GPU 事件改由单个调度线程按序等待、就绪后才占池线程（VPD_UMBP_STORE_DEFER）+ flush 计时。arms u04（去重 + load 独立池）、u05（u04 + defer）。
 - 队列（chain_u2）：f10 u05 @ c1216 → f11 u01 @ c1280 → f12 u05 @ c1280。
+
+## 12-06 00:20 f10 u05（k39 + 计时 + 去重 + load 独立池 + store 延迟占池）@ c1216：806,811（f08 805,621 / f09 812,131，持平）
+- 三个开关在真机上全部生效（5 个 P 进程 `[umbp_load_pool] patched … load_pool=True store_defer=True flush_timing=True`）。
+- **稳态窗口中位数（每 rank，取 load 作业 > 20 的窗口）**：
+  | | store 排队 p50/p90 | store 服务 p50/p90 | load 排队 p50/p90 | load 服务 p50/p90 | 每步在途 load p50/p90 |
+  |---|---|---|---|---|---|
+  | f08 u01 | 495 / 739 | 52 / 521 | 196 / 588 | 58 / 256 | 3 / 12 |
+  | f09 u02 去重 | 448 / 700 | 52 / 565 | 180 / 587 | 55 / 273 | 3 / 11 |
+  | **f10 u05** | **17 / 326** | **15 / 44** | **3 / 153** | 86 / 324 | 2 / 9 |
+  - store 的 GPU 事件等待移到调度线程（p90 ~443 ms），池线程只做 put + flush（put 2–7 / 15 ms，flush 1–3 / 8–10 ms）。
+  - load 排队 p50 196 → 3 ms（−98%）、p90 588 → 153 ms；但 load 服务时间上升（58 → 86 / 256 → 324 ms）—— 排队消失后，load 与 store 同时打到 UMBP 服务端，争用从客户端线程池转移到服务端 / MORI。load 端到端（排队 + 服务）p50 ~254 → ~89 ms、p90 ~844 → ~477 ms。
+- **吞吐 / TTFT 不变**（TTFT 7.70/16.01 s vs f08 7.37/15.97、f09 7.35/17.06）：c1216 下 P 计算饱和（节奏 461 ms、32k 满步），load 延迟不是瓶颈；与"主机层是为更高并发打基础"的定位一致。
+- **新副作用**：本轮出现 10 次 `UMBP standalone transfers are refused while N timed-out transfer(s) are still blocked in MORI`（23:08–23:09 集中，f08 / f09 为 0）→ 并发打到 MORI 的请求变多后有传输超时，期间新传输被拒（按未命中处理）。需要看是 load 独立池（并发 +4）还是 defer 后 store 突发引起；可试 load 池 2 线程或给 store 限流。
+- 下一步（chain_u2）：f11 u01 @ c1280（高并发基线）→ f12 u05 @ c1280。

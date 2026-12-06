@@ -1,0 +1,3 @@
+UMBP server pid 2357795: 3 evictions, 2 s in total, longest 1 s; 0 of at least 3 s
+unavailable in the scored window (23:16:49 + 3600 s): 0 s (0.0%)
+prefill UMBP warnings: 12 unresponsive, 10 refused transfers
