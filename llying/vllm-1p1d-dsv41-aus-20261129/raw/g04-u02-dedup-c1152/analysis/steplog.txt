@@ -1,0 +1,22 @@
+prefill: window 3600 s, files 2
+  rank 0: steps 8290 (real 8175, dummy 115), 2.30 steps/s
+    cadence ms: mean 438.4 p50 437.1 p90 612.4
+    tokens/step: mean 28865 p50 32768 p90 32768  -> 65548 tok/s; reqs/step mean 6.5
+    graph mode: {'NONE': 8062, '-': 113}
+  rank 1: steps 8270 (real 8177, dummy 93), 2.30 steps/s
+    cadence ms: mean 438.9 p50 434.8 p90 622.0
+    tokens/step: mean 28985 p50 32768 p90 32768  -> 65836 tok/s; reqs/step mean 6.7
+    graph mode: {'NONE': 8084, '-': 93}
+decode: window 3600 s, files 4
+  rank 0: steps 50466 (real 50331, dummy 135), 14.02 steps/s
+    cadence ms: mean 71.5 p50 76.8 p90 83.8
+    tokens/step: mean 1130 p50 1248 p90 1356  -> 15792 tok/s; reqs/step mean 367.7
+    graph mode: {'FULL': 49723, 'NONE': 473, '-': 135}
+    decode-only steps 40898: dt = 22.5 ms + 0.132 ms x reqs (mean reqs 362, mean dt 70.2 ms)
+    steps without a FULL graph descriptor: 608 of 50331 (1%)
+  rank 1: steps 50445 (real 50187, dummy 258), 14.01 steps/s
+    cadence ms: mean 71.7 p50 76.8 p90 83.9
+    tokens/step: mean 1109 p50 1248 p90 1347  -> 15457 tok/s; reqs/step mean 369.2
+    graph mode: {'FULL': 49600, 'NONE': 473, '-': 114}
+    decode-only steps 40492: dt = 22.1 ms + 0.133 ms x reqs (mean reqs 363, mean dt 70.3 ms)
+    steps without a FULL graph descriptor: 587 of 50187 (1%)
