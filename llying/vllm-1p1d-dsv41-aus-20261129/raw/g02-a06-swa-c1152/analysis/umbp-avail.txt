@@ -1,0 +1,3 @@
+UMBP server pid 400701: 2 evictions, 1 s in total, longest 0 s; 0 of at least 3 s
+unavailable in the scored window (12:20:41 + 3600 s): 0 s (0.0%)
+prefill UMBP warnings: 13 unresponsive, 0 refused transfers
