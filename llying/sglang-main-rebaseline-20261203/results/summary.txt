@@ -721,3 +721,12 @@
 2026-12-06T04:48:53Z [B0bestixpggdf-c104] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
 2026-12-06T06:13:53Z [B0bestixpggdf-c104] score rc=0: | C104 | 54,008 | 441.1 | 3.535 | 12,823 / 7 | 64.3 / 61.0 | 15.6 / 16.4 | 3.35 / 5.95 / 4.16 | 39.1 | 96.12% (96.66%) |
 2026-12-06T06:13:53Z [B0bestixpggdf-c104] end (5365 s since up)
+2026-12-06T06:16:21Z [B0bestixpgg-dstack] start profile variant=B0bestixpgg-dstack OVR='' conc=104 K=3 sim=2.99 node=crsuse2-m2m-v3-156 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-06T06:19:50Z [B0bestixpgg-dstack] up in 188 s
+2026-12-06T06:19:50Z [B0bestixpgg-dstack] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-06T06:19:50Z [B0bestixpgg-dstack] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-06T06:34:50Z [B0bestixpgg-dstack] start_profile rc=0 Start profiling.
+2026-12-06T07:19:58Z [B0bestixpgg-dstack] profile export settled after 2708 s (stops=4, bytes=)
+2026-12-06T07:19:58Z [B0bestixpgg-dstack] decode traces: 0 files, 0
+2026-12-06T07:19:58Z [B0bestixpgg-dstack] end (3796 s since up)
+2026-12-06T07:21:56Z [B0bestixpggdf-c120] start score variant=B0bestixpggdf OVR='' conc=120 K=3 sim=2.99 node=crsuse2-m2m-v3-156 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
