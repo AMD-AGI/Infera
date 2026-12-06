@@ -45,6 +45,7 @@
 | a02 | k39 + decode 图捕获上限 2304 → 1536（k=2 时纯解码步 ≤ 512 × 3 = 1536 token，上限以上的图从不回放；vLLM 把图池内存从 KV 预算里扣）→ D KV ↑（c1152 下 D KV 是瓶颈） | AUS | 放弃（f06，AUS n04-33） | 817,913（−0.36% vs f05，噪声内）：图共享内存池，池仍 4.48 GiB、D KV 不变 |
 | a03 | k39 + decode cushion 6 → 4 GiB + decode GMU 0.945 → 0.952（k=2 验证步 ≤ 1,536 行，瞬时 ~4 GiB；还给 KV 2 GiB → D KV +1.9%） | AUS | 完成（f07，AUS n04-33） | 820,269（与 k39 持平）；D KV +1.9%，无 OOM；c1152 受 P 限制，留作高并发余量 |
 | a04 专项 | 主机层（UMBP）写入 / 读取策略专项：为更高并发（c1216+）保住命中——write-back（逐出前保证写出）、写前去重、异步 / 批量 store 与 load、预取；以及 store / load 不干扰 P forward 与调度。分析 analysis/umbp-write-policy.zh-CN.md，AUS 节点自主 A/B | AUS | 进行中（AUS n04-33：f08 u01 计时 @ c1216 完成 805,621 → f09 u02 去重 @ c1216 → f10 u05（去重 + load 独立池 + store 等 GPU 事件不占池线程）@ c1216 → f11 u01 @ c1280 → f12 u05 @ c1280，12-05 22:00 UTC） | |
+| a05 | 消除 SWA bounded replay 的窗口重算：把每个请求末尾窗口（128 token）的 SWA KV 存进 UMBP 主机层，命中时加载、不再重算（每请求 ~120–160 token = P 计划 token 的 2.4–3.1%）；先可行性 + 单测 | AUS | 进行中（AUS：可行性分析，12-06 04:35 UTC） | |
 | NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定·延后（12-03 用户决定：B300 对标 recipe 均为 fp8 KV，改用 FP4 KV 有不对等嫌疑；先做其他项，最后再议） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；如重启需 InferenceX 书面确认 |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
 | k27 | k23 + prefill max-num-batched-tokens 32768 + prefill GMU 0.93（k14 的 32k 步 P 每 token −13%，但起栈后空闲仅 0.6 GiB → OOM；降 GMU 留 ~6.4 GiB） | crusoe | 筛选完成（E/130，v3-030） | P 每 token −15%、整轮无 OOM、命中不变；c960 端到端持平（D 受限）→ k29 = k24 + k27 @ c1024 正式（A/240） |
@@ -57,3 +58,6 @@
 | k32 | k24 + decode 共享专家放主流（VLLM_DISABLE_SHARED_EXPERTS_STREAM=1） | crusoe | 放弃（E/170，v3-030） | 同请求数下 decode 步长 +0.2…+1.6 ms |
 | k47 (a01 重认领) | P wq_b GEMM 尾段直接写 fp8 q（含 RoPE），注意力回到原生 fp8-q kernel（analysis/p-wqb-fusion） | crusoe | 放弃（单测 wqb2） | 数值 PASS；RoPE 尾段使 GEMM +270–300 µs，抵消注意力收益，净 −27…+144 µs / 层 |
 | k45 | k43 + P 共享专家窗口（p_moe_chunk3 SHEXP_WINDOW=1，32k） | crusoe | 完成（H/055 正式 c1152） | **841,193**（crusoe 最好，+1.5% vs k43）；k43 = k39 + D combine / GEMM2 重叠（828,836，交互 +4–11%） |
+
+## 给 crusoe 的请求（AUS，12-06 04:35 UTC）
+- crusoe 目录下的 `w/arms` / `w/instr` 最后一次推送是 12-04 10:00：k40 之后的 arm（k43 / k45 / k48 …）和 k43 的 D combine / GEMM2 重叠 instr 都不在仓库里，AUS 无法复现当前最好 k45（841,193）。请把 arms、instr、tune（含 dmoe 表）同步推送一次。
