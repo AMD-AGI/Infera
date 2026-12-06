@@ -111,6 +111,13 @@ def test_the_estimate_is_the_body_and_the_launch_and_the_body_keeps_the_launch()
     every = sm.ceiling_us(ROWS, ("kernel",), scope=sm.Scope(target="estimate"))
     assert every == pytest.approx(28.0 + 0.8 + 14.0 + 6.0 + 8.0)
     assert sm.ceiling_us(ROWS, ("kernel",)) < every < TODAY
+    # A kernel with no launch of its own measured still pays the cheapest one the
+    # profile saw on the stack: its body at the estimate, and no call under a launch.
+    rows = [({**r, "launch_us": 16.0}, t, n) for r, t, n in ROWS]
+    assert sm.ceiling_us(rows, ("kernel",), scope=gemm) == pytest.approx(TODAY - 8.0)
+    assert sm.ceiling_us(rows, ("kernel",), scope=sm.Scope(target="estimate")) == every
+    rows = [({**r, "launch_us": 25.0}, t, n) for r, t, n in ROWS]
+    assert sm.ceiling_us(rows, ("kernel",), scope=gemm) == TODAY  # already at a launch
 
 
 def test_the_request_says_which_levers_are_scoped():
@@ -155,14 +162,28 @@ def test_a_scoped_lever_on_a_calibrated_step_keeps_the_rest_of_today():
         assert sm.cost_step_ms(cal, p, "engine", 1, c) == pytest.approx(today[c])
 
     # The top-k the profile found 1000x over its roofline gives that back at its
-    # floor. The estimate leaves it: the roofline is all the simulators have of it,
-    # and that is not what an implementation of it takes.
+    # floor. No kernel model prices it, and it is not left out for that: its estimate
+    # is the roofline at the bandwidth and peak a kernel reaches, no lower than the floor.
     req.ceiling_kernel_ops = ("moe_topk",)
     floor = {c: sm.cost_step_ms(cal, p, "engine", 1, c) for c in (decode, mixed)}
     req.ceiling_kernel_target = "estimate"
     for c in (decode, mixed):
-        assert floor[c] < today[c]
-        assert sm.cost_step_ms(cal, p, "engine", 1, c) == pytest.approx(today[c])
+        assert floor[c] <= sm.cost_step_ms(cal, p, "engine", 1, c) < today[c]
+    # Its body alone pays a launch per call: the cheapest the profile measured on the
+    # stack, here far above the top-k's roofline and under what it runs at.
+    paid = kc.Calibration.parse(
+        {**CAL, "factors": [*CAL["factors"], {"op": "rmsnorm", "factor": 1.0, "min_us": 0.05}]}
+    )
+    assert cal.launch_us() == 0.0 and paid.launch_us() == 0.05
+    req.ceiling_kernel_target = "body"
+    for c in (decode, mixed):
+        req.ceiling_kernel_ops = ("no_such_kernel",)
+        as_is = sm.cost_step_ms(paid, p, "engine", 1, c)
+        req.ceiling_kernel_ops = ("moe_topk",)
+        free = today[c] - sm.cost_step_ms(cal, p, "engine", 1, c)
+        kept = as_is - sm.cost_step_ms(paid, p, "engine", 1, c)
+        assert 0.0 < kept < free
+    req.ceiling_kernel_target = "estimate"
     # A GEMM, which a kernel model prices and this stack runs 2x over: its estimate
     # is under today. So is its roofline floor, and the two are different models of
     # the kernel: neither is held under the other.
@@ -273,26 +294,31 @@ def test_a_step_is_read_by_area():
     assert exp["floor_ms"] == pytest.approx(0.32) and exp["over_estimate"] == pytest.approx(1.2)
     assert exp["ops"] == ("engine:moe_gate_up",) and exp["fusable_ops"] == ()
     assert exp["modelled_ms"] == exp["today_ms"] and D.priced_by(exp) == "Origami"
-    # Only a kernel a model prices has an estimate to run at: the indexer's GEMM does,
-    # its top-k is on the roofline and stays as it runs.
+    # Every kernel has an estimate to run at: a kernel model's for the indexer's GEMM,
+    # the roofline's for its top-k, which no model prices. The area says which is which.
     idx = areas["indexer"]
     assert idx["ops"] == ("engine:idx_q", "engine:indexer_topk")
-    assert idx["modelled_ops"] == ("engine:idx_q",) and idx["tune_ms"] == pytest.approx(0.01)
-    assert idx["model_ms"] == pytest.approx(0.04) and idx["over_estimate"] == pytest.approx(2.0)
+    assert idx["modelled_ops"] == ("engine:idx_q",) and idx["tune_ms"] == pytest.approx(0.034)
+    assert idx["tune_roofline_ms"] == pytest.approx(0.024) and idx["lean_ms"] == idx["tune_ms"]
+    assert idx["model_ms"] == pytest.approx(0.016) and idx["over_estimate"] == pytest.approx(2.0)
+    assert idx["roofline_ms"] == pytest.approx(0.03) and idx["over_roofline"] == pytest.approx(5.0)
     assert D.priced_by(idx) == "roofline only 60%, Origami 40%"
     assert "no model of the rest of these kernels" in idx["reading"]
-    assert idx["bare_ms"] == pytest.approx(0.03)  # its top-k: no model, and nothing to fold it into
+    assert "which they run 5.0x over" in idx["reading"]
+    # A norm at launch cost: its roofline is a hundredth of a launch, which is no target
+    # for its body. Folding it away is the lever; its launch gone is what ``lean`` prices.
     norms = areas["norms"]
     assert norms["launch_ms"] == pytest.approx(norms["today_ms"]) and norms["tune_ms"] == 0.0
-    assert norms["lean_ms"] == 0.0 and norms["modelled_ops"] == () and norms["bare_ms"] == 0.0
+    assert norms["lean_ms"] == pytest.approx(0.0952) == norms["lean_roofline_ms"]
+    assert norms["modelled_ops"] == () and norms["roofline_ms"] == norms["today_ms"]
     assert norms["fusable_ops"] == ("engine:rmsnorm",) and D.priced_by(norms) == "roofline only"
     assert "lighter launches" in norms["reading"] and "floor" not in norms["reading"]
     assert "over Origami's estimate" in areas["dense_gemm"]["reading"]
     assert "implementation is the limit" in areas["dense_gemm"]["reading"]
     assert "1.25x over the collectives model's estimate" in areas["collectives"]["reading"]
-    assert not any("roofline floor" in a["reading"] for a in areas.values())
-    # The roofline's floors are said only when they are asked for.
-    bounds = D.summarise(REPORT, roofline=True)["areas"]
+    assert not any("datasheet peak" in a["reading"] for a in areas.values())
+    # Datasheet peak is spoken of only when it is asked for.
+    bounds = D.summarise(REPORT, peak=True)["areas"]
     assert "over the link" in bounds["collectives"]["reading"]
     assert idx["floor_bound"] == "bytes" and bounds["indexer"]["floor_ms"] == idx["floor_ms"]
     assert areas["engine"]["floor_ms"] == areas["engine"]["today_ms"]  # nothing known to remove
@@ -303,25 +329,34 @@ def test_the_grid_is_a_lever_per_area_and_leaves_out_what_cannot_move_the_step()
     s = D.summarise(REPORT)
     grid, skipped = D.kernel_variants(s, calibrated=True)
     by = {v.id: v for v in grid}
-    # The ceiling's levers: a fold, an overlap, a kernel model's estimate. None of them
-    # is the flop/byte roofline.
-    assert {v.lever for v in grid} == {"tune", "fuse", "overlap", "remove", "launch"}
-    assert "moe_experts.tune" in by
+    # The ceiling's levers: a fold, an overlap, each kernel at its estimate.
+    assert {v.lever for v in grid} == {"tune", "lean", "fuse", "overlap", "remove", "launch"}
+    assert by["moe_experts.tune"].basis == "estimate" and by["moe_experts.tune"].roofline_pct == 0.0
     assert (
         "moe_experts.fuse" not in by and "moe_experts.lean" not in by
     )  # nothing to fold or lighten
-    # A norm is on the roofline: it folds into a neighbour, it has no estimate to run at.
-    assert [v.lever for v in grid if v.family == "norms"] == ["fuse"]
+    # A norm no model prices, at launch cost: it folds into a neighbour, its body has
+    # nothing to tune, and its launches gone is a bound.
+    assert sorted(v.lever for v in grid if v.family == "norms") == ["fuse", "lean"]
+    assert by["norms.lean"].basis == "bound" and by["norms.lean"].roofline_pct == 100.0
+    assert "no launch paid" in by["norms.lean"].what
+    # The same for a top-k nothing can absorb: priced, as a bound, and not left out.
+    assert [(v.lever, v.basis) for v in grid if v.family == "moe_small"] == [("lean", "bound")]
+    # The indexer's kernels are tuned together, and most of that room is its top-k's
+    # roofline: the lever says so, and is not called a kernel model's estimate.
+    assert by["indexer.tune"].basis == "roofline"
+    assert by["indexer.tune"].roofline_pct == pytest.approx(70.6, abs=0.1)
+    assert "29% of the room a kernel model's, 71% the roofline's" in by["indexer.tune"].what
     assert by["norms.fuse"].extra == (
         "--bound", "ceiling", "--ceiling-levers", "fusion", "--ceiling-fused-ops", "engine:rmsnorm",
     )  # fmt: skip
     assert by["indexer.tune"].extra[-4:] == (
-        "--ceiling-kernel-ops", "engine:idx_q", "--ceiling-kernel-target", "body",
+        "--ceiling-kernel-ops", "engine:idx_q,engine:indexer_topk", "--ceiling-kernel-target", "body",
     )  # fmt: skip
     assert by["engine.remove"].basis == "bound" and by["collectives.overlap"].basis == "restructure"
     assert by["step_gap.launch"].tier == "framework"
     assert not any(v.family == "elementwise" for v in grid)
-    assert {x["lever"] for x in skipped if x["area"] == "elementwise"} == {"fuse"}
+    assert {x["lever"] for x in skipped if x["area"] == "elementwise"} == {"fuse", "tune"}
     # Without a calibration the step is the estimate: there is nothing to tune towards.
     plain, _ = D.kernel_variants(s, calibrated=False)
     assert not any(v.lever in ("tune", "lean") for v in plain)
@@ -330,18 +365,19 @@ def test_the_grid_is_a_lever_per_area_and_leaves_out_what_cannot_move_the_step()
     refs = D.reference_variants(True, summary=s)
     assert [v.id for v in refs] == ["ceiling.overlap_fusion", "ceiling.model"]
     assert refs[0].extra == ("--bound", "ceiling", "--ceiling-levers", "overlap,fusion")
+    # Every plannable lever at once: the folds, the overlap, each body at its estimate
+    # with a launch still paid. It says how much of that estimate is the roofline's.
     assert refs[1].basis == "estimate" and refs[1].extra == (
         "--bound", "ceiling", "--ceiling-levers", "overlap,fusion,kernel",
-        "--ceiling-kernel-target", "estimate", "--ceiling-fused-ops", "engine:rmsnorm,engine:rope",
+        "--ceiling-kernel-target", "body", "--ceiling-fused-ops", "engine:rmsnorm,engine:rope",
     )  # fmt: skip
+    assert refs[1].roofline_pct == pytest.approx(100.0 * 0.024 / 0.207, abs=0.1)
     plain = D.reference_variants(False, summary=s)[1]
     assert plain.basis == "restructure" and "kernel" not in plain.extra[3]
 
-    # The roofline, when asked for: each area at a fraction of its peak and at its
-    # floor, beside the levers above.
-    grid, skipped = D.kernel_variants(
-        D.summarise(REPORT, roofline=True), calibrated=True, roofline=True
-    )
+    # Datasheet peak, when asked for: each area at a fraction of it and at it, beside
+    # the levers above.
+    grid, skipped = D.kernel_variants(D.summarise(REPORT, peak=True), calibrated=True, peak=True)
     by = {v.id: v for v in grid}
     assert {
         "moe_experts.tune",
@@ -354,11 +390,15 @@ def test_the_grid_is_a_lever_per_area_and_leaves_out_what_cannot_move_the_step()
         "--ceiling-kernel-ops", "engine:idx_q,engine:indexer_topk", "--ceiling-kernel-efficiency", "0.85",
     )  # fmt: skip
     assert by["moe_experts.reach"].basis == "reachable" and by["moe_experts.floor"].basis == "bound"
-    assert {x["lever"] for x in skipped if x["area"] == "elementwise"} == {"fuse", "reach", "floor"}
-    assert [v.id for v in D.reference_variants(True, summary=s, roofline=True)][-2:] == [
-        "ceiling.reach",
-        "ceiling.all",
-    ]
+    assert {x["lever"] for x in skipped if x["area"] == "elementwise"} == {
+        "fuse",
+        "tune",
+        "reach",
+        "floor",
+    }
+    bounds = D.reference_variants(True, summary=s, peak=True)[2:]
+    assert [v.id for v in bounds] == ["ceiling.lean", "ceiling.reach", "ceiling.all"]
+    assert bounds[0].basis == "bound" and bounds[0].extra[5] == "estimate"  # no launch paid
 
 
 def _base(**kw):
@@ -458,8 +498,10 @@ def test_the_replay_s_scatter_is_read_off_levers_that_came_out_of_order():
     ) == pytest.approx(2.5)
     assert D.scatter_pct([cells(fuse=9.5, floor=1.0)], 9.0, "m") == pytest.approx(0.5)
     assert D.scatter_pct([cells(fuse=None, floor=1.0)], None, "m") == 0.0
-    # a fold, an overlap or an estimate over all of them at once; a bound is not held to that
-    assert D.scatter_pct([cells(tune=2.0, lean=3.0)], None, "m", 2.5) == pytest.approx(0.5)
+    # a fold, an overlap or a tuned body over all of them at once; launches gone and a
+    # bound are not held to that
+    assert D.scatter_pct([cells(tune=3.0, lean=3.5)], None, "m", 2.5) == pytest.approx(0.5)
+    assert D.scatter_pct([cells(tune=2.0, lean=3.0)], None, "m", 2.5) == 0.0
     assert D.scatter_pct([cells(fuse=4.0), cells(overlap=1.0, launch=60.0)], None, "m", 5.0) == 0.0
 
     # The same check failing by another amount is the same reason; another check is not.
@@ -485,6 +527,12 @@ def test_the_replay_s_scatter_is_read_off_levers_that_came_out_of_order():
         D.Variant("a.floor", "kernel", "a", "floor", "bound", "a at its floor"),
         D.Variant("b.reach", "kernel", "b", "reach", "reachable", "b at reach"),
         D.Variant("b.floor", "kernel", "b", "floor", "bound", "b at its floor"),
+        D.Variant("c.fuse", "kernel", "c", "fuse", "restructure", "c folded"),
+        D.Variant("c.tune", "kernel", "c", "tune", "roofline", "c tuned", roofline_pct=80.0),
+        D.Variant("d.tune", "kernel", "d", "tune", "roofline", "d tuned", roofline_pct=100.0),
+        D.Variant("d.lean", "kernel", "d", "lean", "bound", "d lean", roofline_pct=100.0),
+        D.Variant("e.fuse", "kernel", "e", "fuse", "restructure", "e folded"),
+        D.Variant("e.tune", "kernel", "e", "tune", "roofline", "e tuned", roofline_pct=90.0),
         D.Variant("cap.2", "config", "cap", "2", "setting", "cap 2", tier="config"),
     ]
     ms = {
@@ -493,6 +541,12 @@ def test_the_replay_s_scatter_is_read_off_levers_that_came_out_of_order():
         "a.floor": 90.0,
         "b.reach": 98.5,
         "b.floor": 98.2,
+        "c.fuse": 95.0,
+        "c.tune": 80.0,
+        "d.tune": 85.0,
+        "d.lean": 50.0,
+        "e.fuse": 90.0,
+        "e.tune": 89.0,
         "cap.2": 97.5,
     }
     got = D.assemble(
@@ -504,11 +558,26 @@ def test_the_replay_s_scatter_is_read_off_levers_that_came_out_of_order():
         unprojected={},
     )
     assert got["scatter_pct"] == pytest.approx(2.91, abs=0.01)  # a.reach, a lever, came out slower
+    # A roofline estimate ranks its area before a bound does, and before the area's fold
+    # where it is well ahead of it (c: other kernels carry it); where the two are close
+    # the fold is the one to plan on (e). Each keeps the other in its levers.
     assert [(e["id"], e["lever"], e.get("within_scatter", False)) for e in got["directions"]] == [
+        ("kernel-c", "tune", False),
+        ("kernel-d", "tune", False),
         ("kernel-a", "floor", False),
+        ("kernel-e", "fuse", False),
         ("config-cap", "2", True),
         ("kernel-b", "floor", True),
     ]
+    c, d, _, e = got["directions"][:4]
+    assert d["basis"] == "roofline" and d["roofline_pct"] == 100.0 and d["bound_pct"] == 100.0
+    assert (
+        c["basis"] == "roofline"
+        and c["roofline_pct"] == 80.0
+        and set(c["levers"]) == {"fuse", "tune"}
+    )
+    assert e["basis"] == "restructure" and "roofline_pct" not in e
+    assert e["levers"]["tune"]["roofline_pct"] == 90.0 and e["bound_pct"] == pytest.approx(12.36)
 
 
 def _fake_run(e2e, reason=""):
@@ -591,10 +660,12 @@ def test_the_tool_ranks_what_it_projected(tmp_path, monkeypatch):
     gains = [e["gain_pct"]["e2e_per_token_p90_band_ms"] for e in doc["directions"]]
     assert gains == sorted(gains, reverse=True)
 
-    # The kernel levers are the ceiling's: a fold, an overlap, a kernel model's
-    # estimate. Nothing is priced on the flop/byte roofline unless it is asked for.
+    # The kernel levers are the ceiling's: a fold, an overlap, each kernel at its
+    # estimate. Nothing is priced at datasheet peak unless it is asked for.
     assert (
-        doc["kernel_levers"] == "ceiling" and doc["roofline"] is False and doc["scatter_pct"] == 0.0
+        doc["kernel_levers"] == "ceiling"
+        and doc["peak_bounds"] is False
+        and doc["scatter_pct"] == 0.0
     )
     exp = ranked["kernel-moe_experts"]
     assert exp["lever"] == "tune" and exp["basis"] == "estimate" and set(exp["levers"]) == {"tune"}
@@ -615,16 +686,21 @@ def test_the_tool_ranks_what_it_projected(tmp_path, monkeypatch):
     )
     indexer = [x for x in doc["step"]["areas"] if x["name"] == "indexer"][0]
     assert indexer["priced_by"] == {"roofline": 0.03, "origami": 0.02}
-    bare = [n for n in doc["notes"] if n.startswith("Kernels no lever is priced on")]
+    # No kernel is left unpriced for want of a model: the roofline prices it, the note
+    # says which, and the area carries the lever with the share that rests on it.
+    bare = [n for n in doc["notes"] if n.startswith("Kernels the simulators have no model of")]
     assert (
         len(bare) == 1
         and "sparse-attention indexer (0.030 ms a step, 3.1% of its kernel time)" in bare[0]
     )
-    assert (
-        "MoE small ops" in bare[0]
-        and "norms" not in bare[0]
-        and "--roofline prices them" in bare[0]
-    )
+    assert "MoE small ops" in bare[0] and "norms" in bare[0] and "a bound" in bare[0]
+    norms = ranked["kernel-norms"]
+    assert norms["levers"]["lean"]["basis"] == "bound"
+    assert norms["levers"]["lean"]["roofline_pct"] == 100.0
+    assert norms["bound_pct"] == pytest.approx(9.89, abs=0.01)
+    idle = {e["id"]: e for e in doc["no_gain"]}
+    assert idle["kernel-indexer"]["levers"]["tune"]["basis"] == "roofline"
+    assert set(idle["kernel-moe_small"]["levers"]) == {"lean"}
 
     cap = ranked["config-running_cap"]
     assert (
@@ -645,11 +721,14 @@ def test_the_tool_ranks_what_it_projected(tmp_path, monkeypatch):
     page = (out / "directions.md").read_text()
     assert "not a measurement" in page and "| 1 | framework |" in page
     assert "## Kernel levers by area" in page and "## Settings tried" in page
-    assert "| area | fuse | overlap | tune | remove | launch |" in page
+    assert "| area | fuse | overlap | tune | lean | remove | launch |" in page
     assert (
         "| priced by |" in page
         and "roofline only 60%, Origami 40%" in page
-        and "roofline floor, ms" not in page
+        and "2.00x, 5.0x its roofline" in page
+        and "over 100x its roofline" in page
+        and "+9.9% (r)" in page
+        and "at datasheet peak, ms" not in page
     )
     assert "running-request cap 8 -> 32" in page and "weights need 300 GB/GPU" in page
     points = json.loads((out / "points.json").read_text())
@@ -663,15 +742,14 @@ def test_the_tool_ranks_what_it_projected(tmp_path, monkeypatch):
     assert D.main([*argv[: argv.index("--")], "--resume", *argv[argv.index("--") :]]) == 0
     assert calls == []
 
-    # Asked for, the roofline is priced beside the ceiling's levers: an area is still
-    # ranked by a fold or an estimate first, then by the fraction of the roofline's
-    # peak, then by a bound.
+    # Asked for, datasheet peak is priced beside the ceiling's levers: an area is still
+    # ranked by a fold or an estimate first, then by the fraction of peak, then by a bound.
     monkeypatch.setattr(P, "run", _fake_run(E2E))
-    wide = tmp_path / "roofline"
+    wide = tmp_path / "peak"
     head = [x if x != str(out) else str(wide) for x in argv[: argv.index("--")]]
-    assert D.main([*head, "--roofline", *argv[argv.index("--") :]]) == 0
+    assert D.main([*head, "--peak-bounds", *argv[argv.index("--") :]]) == 0
     doc = json.loads((wide / "directions.json").read_text())
-    assert doc["kernel_levers"] == "ceiling+roofline" and doc["reach_efficiency"] == 0.85
+    assert doc["kernel_levers"] == "ceiling+peak" and doc["reach_efficiency"] == 0.85
     ranked = {e["id"]: e for e in doc["directions"]}
     exp = ranked["kernel-moe_experts"]
     assert exp["lever"] == "tune" and exp["bound_pct"] == pytest.approx(17.65, abs=0.01)
@@ -687,7 +765,7 @@ def test_the_tool_ranks_what_it_projected(tmp_path, monkeypatch):
         and ranked["kernel-indexer"]["basis"] == "reachable"
     )
     assert [r["id"] for r in doc["references"]][-1] == "ceiling.all"
-    assert "roofline floor, ms" in (wide / "directions.md").read_text()
+    assert "at datasheet peak, ms" in (wide / "directions.md").read_text()
 
 
 def test_a_point_the_memory_model_rejects_but_that_replays_is_read_as_served(tmp_path, monkeypatch):

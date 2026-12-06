@@ -1642,8 +1642,8 @@ def _add_inference_args(parser):
         help="What the ceiling's kernel lever prices a kernel at. floor (default): its "
         "physical floor. estimate: the simulator's estimate of the kernel as written, "
         "efficiently implemented, which a --kernel-calibration runs above. body: that "
-        "estimate, a call still costing what launching it costs today. Both act on the "
-        "kernels a kernel model prices (Origami, SDPA, collectives), not on roofline ones.",
+        "estimate, a call still costing what launching it costs today. The estimate is "
+        "a kernel model's (Origami, SDPA, collectives), the roofline's where there is none.",
     )
     kern.add_argument(
         "--headroom",

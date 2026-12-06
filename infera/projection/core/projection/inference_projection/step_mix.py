@@ -562,8 +562,10 @@ def _timed(trace, pool, cfg, stages, draft, step) -> list:
                 )
     cal = getattr(trace, "calibration", None)
     if cal is not None:
+        launch = cal.launch_us()
         for row, _, _ in timed:
             row["min_us"] = cal.min_us(row)
+            row["launch_us"] = launch
         kernels_us = sum((us or 0.0) * n for _, us, n in timed)
         for e in cal.extras_for(pool):
             timed.append(({"pool": pool, "kind": "engine", "op": e.op}, e.share * kernels_us, 1))
@@ -712,9 +714,11 @@ def ceiling_us(
     ``scope`` holds the kernel and fusion levers to part of the step: the kernels it
     names, the rest as they run today. With its target the "estimate", a named kernel
     takes the simulators' estimate of it (``model_us``) where today is above that;
-    with "body", no less than one call is measured to cost (``min_us``) either. Either
-    is a kernel model's estimate (``modelled``): a kernel the simulators only have the
-    roofline for keeps today's time."""
+    with "body", no less than one call is measured to cost either: the kernel's own
+    launch (``min_us``) or, without one, the cheapest launch the profile saw on the
+    stack (``launch_us``). The estimate is a kernel model's where there is one
+    (``modelled``) and the roofline's where there is none; a roofline is bytes and
+    FLOPs, and for a small kernel it is far under what launching one costs."""
     compute = comm = 0.0
     eff = efficiency if 0.0 < efficiency < 1.0 else 1.0
     for row, t, n in timed:
@@ -725,9 +729,11 @@ def ceiling_us(
         us = t
         if "kernel" in levers and scope is not None and scope.target != "floor":
             model = row.get("model_us")
-            if scope.kernel(row) and modelled(row) and model is not None and t is not None:
+            if scope.kernel(row) and model is not None and t is not None:
                 # "body": the call still costs what launching it costs today.
-                least = (row.get("min_us") or 0.0) if scope.target == "body" else 0.0
+                least = 0.0
+                if scope.target == "body":
+                    least = max(row.get("min_us") or 0.0, row.get("launch_us") or 0.0)
                 us = min(t, max(model, least))
         elif "kernel" in levers and (scope is None or scope.kernel(row)):
             us = row.get("floor_us")

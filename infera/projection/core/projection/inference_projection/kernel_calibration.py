@@ -170,6 +170,12 @@ class Calibration:
         i = self._match(row)
         return self.mins[i] if i is not None and i < len(self.mins) else 0.0
 
+    def launch_us(self) -> float:
+        """The cheapest launch the profile measured on this stack: the smallest ``min_us``
+        of any factor (0 without one). No call of a kernel of its own is cheaper."""
+        seen = [m for m in self.mins if m > 0.0]
+        return min(seen) if seen else 0.0
+
     def extras_for(self, pool: str) -> list[Extra]:
         base = pool.split("/", 1)[0]
         return [e for e in self.extras if e.pool in (None, pool, base) and e.share > 0]

@@ -67,10 +67,11 @@ priced rather than a bound on all of them (:mod:`directions`):
     implemented and as light to launch as the simulators assume. A
     calibration says how far above that the stack runs it today. ``body`` is
     the same estimate with a call still costing what launching it costs today
-    (a calibration's ``min_us``): a faster kernel body does not remove its
-    launch, fewer or lighter launches do. Both are a kernel model's estimate
-    (Origami, the SDPA simulator, the collectives model): a kernel the
-    simulators only have the flop/byte roofline for is left as it runs.
+    (a calibration's ``min_us``, or the cheapest launch it measured on the
+    stack where the kernel has none): a faster kernel body does not remove
+    its launch, fewer or lighter launches do. The estimate is a kernel model's
+    (Origami, the SDPA simulator, the collectives model) and, for a kernel
+    the simulators have no model of, the flop/byte roofline's.
 
 Such a lever is priced by the replay from the step's kernels
 (``step_mix.cost_step_ms`` under a calibration, ``step_mix.scoped_step_ms``

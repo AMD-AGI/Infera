@@ -879,6 +879,7 @@ _META = {
     "floor_bound",
     "model_us",
     "min_us",
+    "launch_us",
 }
 
 

@@ -24,19 +24,28 @@ fused and its collectives hidden, every kernel priced by the model of it
 
   * ``fuse``  -- the area's small passes folded into their neighbours.
   * ``overlap`` -- its collectives hidden behind the step's compute.
-  * ``tune``  -- its kernel bodies at their model's estimate, where a
-    ``--kernel-calibration`` says the stack runs them above it; a call still
-    costs what launching it costs today.
+  * ``tune``  -- its kernel bodies at their estimate, where a
+    ``--kernel-calibration`` says the stack runs them above it. A call still
+    costs what launching one costs: its own measured launch, or the cheapest
+    launch the profile saw on the stack.
   * ``lean``  -- its kernels at that estimate outright: the bodies, and calls
     as light to launch as the simulators assume.
   * ``launch`` -- the gap between a step's kernels; ``remove`` -- the kernels
     the engine adds.
 
-A kernel the simulators have no model of is priced by a flop/byte roofline.
-That is not an estimate of an implementation, so ``tune`` and ``lean`` leave
-such a kernel as it runs and its lever is ``fuse``. ``--roofline`` adds the
-roofline's own levers beside these, as bounds and never as a plan: ``reach``
-(the area's kernels at ``--reach-efficiency`` of peak) and ``floor`` (at peak).
+The estimate of a kernel is its model's. A kernel the simulators have no model
+of is not left out: its estimate is the roofline (bytes over the HBM bandwidth
+and FLOPs over the peak a kernel reaches in practice). Each lever says how much
+of its room is that roofline's, and one that rests mostly on it is labelled so.
+A roofline says what the hardware allows, a model what an implementation takes:
+such a lever ranks its area only where it is ahead of the area's fold and of a
+kernel model's estimate by a gain worth ranking. For a kernel at launch
+cost the roofline is no target at all (its bytes take a hundredth of a launch),
+which is why ``tune`` never prices a call under a launch; ``lean`` does, and
+on such kernels it is a bound.
+
+``--peak-bounds`` adds each area at datasheet peak beside these, as bounds:
+``reach`` (``--reach-efficiency`` of peak, plus a launch) and ``floor`` (peak).
 
 Beside the gains, each area carries what the kernel report says of it: its
 share of the step, which model prices it and how far over that estimate it
@@ -76,7 +85,7 @@ SCHEMA = "inferasim.directions"
 VERSION = 1
 
 DEFAULT_METRICS = ("e2e_per_token_p90_band_ms", "total_tput_per_gpu")
-#: The fraction of peak the ``reach`` lever prices a kernel at (``--roofline``).
+#: The fraction of peak the ``reach`` lever prices a kernel at (``--peak-bounds``).
 REACH_EFFICIENCY = 0.85
 #: The kernel models an estimate comes from (a kernel report's ``est_source``).
 MODELS = {
@@ -140,7 +149,8 @@ BASIS = {
     "setting": "simulated setting",
     "restructure": "restructuring at its best",
     "estimate": "kernels at their model's estimate",
-    "reachable": "kernels at a fraction of the flop/byte roofline",
+    "roofline": "kernels at their roofline estimate (no kernel model)",
+    "reachable": "kernels at a fraction of datasheet peak",
     "sensitivity": "sensitivity",
     "bound": "upper bound",
 }
@@ -158,11 +168,11 @@ _LEVER_ORDER = ("fuse", "overlap", "tune", "lean", "reach", "floor", "remove", "
 _LEVER_HELP = {
     "fuse": "the area's small passes folded into their neighbours",
     "overlap": "collectives hidden behind compute",
-    "tune": "its kernel bodies at their model's estimate (Origami, SDPA, the collectives "
-    "model), a call still paying today's launch",
+    "tune": "its kernel bodies at their estimate (a kernel model's: Origami, SDPA, the "
+    "collectives model; the roofline where there is no model), a call still paying a launch",
     "lean": "its kernels at that estimate outright, launches as light as the simulators assume",
-    "reach": "its kernels at a fraction of the flop/byte roofline's peak",
-    "floor": "its kernels at the flop/byte roofline's peak",
+    "reach": "its kernels at a fraction of datasheet peak, plus a launch",
+    "floor": "its kernels at datasheet peak",
     "remove": "the engine's extra kernels gone",
     "launch": "nothing between a step's kernels",
 }
@@ -185,6 +195,7 @@ class Variant:
     spec: Any = None
     concurrency: int | None = None
     caveat: str = ""
+    roofline_pct: float | None = None  # the share of the lever's room no kernel model prices
 
 
 @dataclass
@@ -252,17 +263,20 @@ def _names(rows: Sequence[dict]) -> tuple[str, ...]:
     return tuple(sorted({f"{r['pool']}:{r['op']}" for r in rows}))
 
 
-def summarise(report: dict, rules: Sequence[dict] = AREAS, roofline: bool = False) -> dict:
+def summarise(report: dict, rules: Sequence[dict] = AREAS, peak: bool = False) -> dict:
     """The kernel report by area, per step of the replay (ms unless said).
 
-    ``today_ms`` is the area as the point runs it and ``modelled_ms`` the part of
-    it a kernel model prices (``priced_by``: today's time by model). ``model_ms``
-    is the area with those kernels at their model's estimate, the roofline-only
-    ones as they run. ``launch_ms`` is the part of today's that is calls costing
-    what a launch costs (a calibration's ``min_us``); ``fusable_ms`` the part a
-    neighbour can absorb; ``tune_ms`` what the estimate would take off with
-    launches kept, and ``lean_ms`` without them. ``floor_ms`` is the area on the
-    flop/byte roofline at peak, which ``roofline`` has the reading speak of.
+    ``today_ms`` is the area as the point runs it and ``model_ms`` as the simulators
+    estimate the same kernels. ``modelled_ms`` is the part of today a kernel model
+    prices (``priced_by``: today's time by model) and ``roofline_ms`` the part none
+    does, whose estimate is the roofline; ``over_estimate`` and ``over_roofline``
+    say how far over each the stack runs. ``launch_ms`` is the part of today's
+    that is calls costing what a launch costs (a calibration's ``min_us``);
+    ``fusable_ms`` the part a neighbour can absorb. ``tune_ms`` is what the
+    estimate would take off with a launch still paid per call, ``lean_ms`` without
+    one, and ``tune_roofline_ms`` / ``lean_roofline_ms`` the part of each that
+    rests on the roofline. ``floor_ms`` is the area at datasheet peak, which
+    ``peak`` has the reading speak of.
     """
     steps = max(1, int(report.get("steps") or 1))
     titles = {r["name"]: r.get("title") or r["name"] for r in rules}
@@ -283,12 +297,15 @@ def summarise(report: dict, rules: Sequence[dict] = AREAS, roofline: bool = Fals
                 "model_ms": 0.0,
                 "modelled_ms": 0.0,
                 "estimate_ms": 0.0,
-                "bare_ms": 0.0,
+                "roofline_ms": 0.0,
+                "roofline_at_ms": 0.0,
                 "floor_ms": 0.0,
                 "launch_ms": 0.0,
                 "fusable_ms": 0.0,
                 "tune_ms": 0.0,
                 "lean_ms": 0.0,
+                "tune_roofline_ms": 0.0,
+                "lean_roofline_ms": 0.0,
                 "calls": 0.0,
                 "floor_by": {},
                 "priced_by": {},
@@ -297,13 +314,14 @@ def summarise(report: dict, rules: Sequence[dict] = AREAS, roofline: bool = Fals
         )
         total = us * n / 1000.0
         source = str(row.get("est_source") or "").split("+", 1)[0]
-        # The estimate of a kernel no model prices is the roofline: not what an
-        # implementation of it takes, so it is left as it runs.
+        # The estimate of a kernel is its model's; the roofline's where no model prices it.
         engine = name == "engine" or row.get("kind") == "engine"
         modelled = not engine and step_mix.modelled(row)
         model = row.get("model_us")
-        model = us if model is None or not modelled else float(model)
-        least = float(row.get("min_us") or 0.0)
+        model = us if model is None else float(model)
+        own = float(row.get("min_us") or 0.0)
+        # A body costs no less than a launch: the kernel's own, or the cheapest the profile saw.
+        least = max(own, float(row.get("launch_us") or 0.0))
         floor = row.get("floor_us")
         a["rows"].append(row)
         a["today_ms"] += total
@@ -314,8 +332,9 @@ def summarise(report: dict, rules: Sequence[dict] = AREAS, roofline: bool = Fals
         if not engine:
             by = source or "model"
             a["priced_by"][by] = a["priced_by"].get(by, 0.0) + total
-            if not modelled and not step_mix.fusable(row):
-                a["bare_ms"] += total  # no model to run at, no neighbour to fold into
+            if not modelled:
+                a["roofline_ms"] += total
+                a["roofline_at_ms"] += min(us, model) * n / 1000.0
         a["calls"] += n
         if floor is not None:
             fl = min(us, float(floor)) * n / 1000.0
@@ -324,12 +343,17 @@ def summarise(report: dict, rules: Sequence[dict] = AREAS, roofline: bool = Fals
             a["floor_by"][bound] = a["floor_by"].get(bound, 0.0) + fl
         else:
             a["floor_ms"] += total  # no floor known: a lever leaves it as it is
-        if least > 0.0 and us <= least * (1.0 + 1e-6):
+        if own > 0.0 and us <= own * (1.0 + 1e-6):
             a["launch_ms"] += total
         if name == "engine" or step_mix.fusable(row):
             a["fusable_ms"] += total
-        a["tune_ms"] += max(0.0, us - max(model, least)) * n / 1000.0
-        a["lean_ms"] += max(0.0, us - model) * n / 1000.0
+        tune = max(0.0, us - max(model, least)) * n / 1000.0
+        lean = max(0.0, us - model) * n / 1000.0
+        a["tune_ms"] += tune
+        a["lean_ms"] += lean
+        if not modelled and not engine:
+            a["tune_roofline_ms"] += tune
+            a["lean_roofline_ms"] += lean
         key = f"{row['pool']}:{row['op']}"
         op = a["by_op"].setdefault(key, [0.0, 0.0])
         op[0] += total
@@ -348,12 +372,15 @@ def summarise(report: dict, rules: Sequence[dict] = AREAS, roofline: bool = Fals
             "model_ms",
             "modelled_ms",
             "estimate_ms",
-            "bare_ms",
+            "roofline_ms",
+            "roofline_at_ms",
             "floor_ms",
             "launch_ms",
             "fusable_ms",
             "tune_ms",
             "lean_ms",
+            "tune_roofline_ms",
+            "lean_roofline_ms",
         ):
             a[key] = a[key] / steps
         a["calls"] = a["calls"] / steps
@@ -361,6 +388,10 @@ def summarise(report: dict, rules: Sequence[dict] = AREAS, roofline: bool = Fals
         a["share_pct"] = 100.0 * a["today_ms"] / kernels_ms if kernels_ms else 0.0
         # Over the estimate of the kernels a model prices; 1 where none does.
         a["over_estimate"] = a["modelled_ms"] / a["estimate_ms"] if a["estimate_ms"] > 0 else 1.0
+        # The same for the kernels no model prices, over their roofline.
+        a["over_roofline"] = (
+            a["roofline_ms"] / a["roofline_at_ms"] if a["roofline_at_ms"] > 0 else 1.0
+        )
         known = sum(floor_by.values())
         a["floor_bound"] = max(floor_by, key=floor_by.get) if known else None
         a["floor_bound_share"] = max(floor_by.values()) / known if known else 0.0
@@ -371,7 +402,7 @@ def summarise(report: dict, rules: Sequence[dict] = AREAS, roofline: bool = Fals
             {"op": k, "ms": v[0] / steps, "calls": v[1] / steps}
             for k, v in sorted(by_op.items(), key=lambda kv: -kv[1][0])[:5]
         ]
-        a["reading"] = reading(a, roofline)
+        a["reading"] = reading(a, peak)
         out[name] = a
     return {"steps": steps, "kernels_ms": kernels_ms, "areas": out}
 
@@ -389,9 +420,9 @@ def priced_by(a: dict) -> str:
     return ", ".join(f"{n} {s:.0%}" for n, s in names if s >= 0.05)
 
 
-def reading(a: dict, roofline: bool = False) -> str:
-    """What the kernel report says of an area, in a sentence or two. ``roofline``
-    adds where the flop/byte roofline puts the area's floor."""
+def reading(a: dict, peak: bool = False) -> str:
+    """What the kernel report says of an area, in a sentence or two. ``peak`` adds
+    where datasheet peak puts the area's floor."""
     today = a["today_ms"]
     if today <= 0.0:
         return ""
@@ -426,14 +457,16 @@ def reading(a: dict, roofline: bool = False) -> str:
             parts.append(f"{some}runs at {whose}")
     if modelled < 0.95:
         rest = "" if modelled < 0.05 else "the rest of "
-        fold = (
-            "folding them into the kernels beside them is the lever priced here"
-            if a.get("fusable_ms", 0.0) > 0.0
-            else "no kernel lever is priced for them"
-        )
+        over = a.get("over_roofline", 1.0)
         parts.append(
-            f"the simulators have no model of {rest}these kernels, only a flop/byte "
-            f"roofline, which is not an estimate of an implementation: {fold}"
+            f"the simulators have no model of {rest}these kernels and price them by the "
+            "flop/byte roofline, "
+            + (
+                f"which they run {over:.1f}x over: what that leaves to gain is what the "
+                "hardware allows, not an estimate of an implementation"
+                if over >= 1.05
+                else "which they run at"
+            )
         )
     left = a["floor_ms"] / today
     bound = {
@@ -441,10 +474,10 @@ def reading(a: dict, roofline: bool = False) -> str:
         "flops": "compute at peak, so only doing less arithmetic lowers it",
         "link": "bytes over the link, so only fewer or smaller messages lower it",
     }.get(a["floor_bound"] or "")
-    if roofline and bound and left < 0.98:
-        parts.append(f"its roofline floor is {left:.0%} of today's time, set by {bound}")
-    elif roofline and bound:
-        parts.append(f"it is at its roofline floor, set by {bound}")
+    if peak and bound and left < 0.98:
+        parts.append(f"at datasheet peak it is {left:.0%} of today's time, set by {bound}")
+    elif peak and bound:
+        parts.append(f"it is at datasheet peak, set by {bound}")
     return ". ".join(p[0].upper() + p[1:] for p in parts) + "."
 
 
@@ -455,16 +488,32 @@ def _ceiling(levers: str, *flags: str) -> tuple:
     return ("--bound", "ceiling", "--ceiling-levers", levers, *flags)
 
 
+def _share(part: float, whole: float) -> float:
+    return 100.0 * part / whole if whole > 0.0 else 0.0
+
+
+def _whose(roofline_pct: float) -> str:
+    """Whose estimate a lever takes its kernels to, by the share of its room that is the roofline's."""
+    if roofline_pct < 5.0:
+        return "its model's estimate"
+    if roofline_pct >= 95.0:
+        return "its roofline estimate (no kernel model of it)"
+    return (
+        f"its estimate ({100.0 - roofline_pct:.0f}% of the room a kernel model's, "
+        f"{roofline_pct:.0f}% the roofline's where there is no model)"
+    )
+
+
 def kernel_variants(
     summary: dict,
     *,
     calibrated: bool,
-    roofline: bool = False,
+    peak: bool = False,
     reach_efficiency: float = REACH_EFFICIENCY,
     min_room_pct: float = MIN_ROOM_PCT,
 ) -> tuple[list[Variant], list[dict]]:
     """The lever-by-area grid, and the cells left out (too small to move the step).
-    ``roofline`` adds each area against the flop/byte roofline (``reach``, ``floor``)."""
+    ``peak`` adds each area at datasheet peak (``reach``, ``floor``)."""
     out: list[Variant] = []
     skipped: list[dict] = []
     total = summary["kernels_ms"] or 1.0
@@ -491,33 +540,44 @@ def kernel_variants(
                         f"{title}: its small passes folded into the kernels beside them",
                     )
                 )
-            if calibrated and a["modelled_ops"]:
-                # The kernels a model prices; a roofline-only one has no estimate to run at.
-                scoped = (
-                    "--ceiling-kernel-ops",
-                    ",".join(a["modelled_ops"]),
-                    "--ceiling-kernel-target",
-                )
+            if calibrated:
+                scoped = ("--ceiling-kernel-ops", ops, "--ceiling-kernel-target")
+                # How much of the lever's room is the roofline's (kernels no model prices).
+                pct = _share(a["tune_roofline_ms"], a["tune_ms"])
                 cells.append(
                     (
                         "tune",
                         a["tune_ms"],
                         _ceiling("kernel", *scoped, "body"),
-                        f"{title}: each kernel body at its model's estimate",
+                        f"{title}: each kernel body at {_whose(pct)}"
+                        + (", a call still paying a launch" if pct >= 5.0 else ""),
+                        "roofline" if pct >= 50.0 else "estimate",
+                        pct,
                     )
                 )
-                # Only where it differs from the body alone: the area's launches.
-                if a["lean_ms"] - a["tune_ms"] > 1e-9:
+                # Only where it says more than the body alone: the area's launches, when
+                # they hold enough of the step to move it. On kernels at launch cost
+                # with no model, that is the launches gone: a bound.
+                tuned = 100.0 * a["tune_ms"] / total >= min_room_pct
+                launches = 100.0 * (a["lean_ms"] - a["tune_ms"]) / total
+                if launches >= min_room_pct or (not tuned and launches > 1e-9):
+                    pct = _share(a["lean_roofline_ms"], a["lean_ms"])
                     cells.append(
                         (
                             "lean",
                             a["lean_ms"],
                             _ceiling("kernel", *scoped, "estimate"),
-                            f"{title}: each call at its model's estimate, its launch as "
-                            "light as the body",
+                            f"{title}: each call at {_whose(pct)}, "
+                            + (
+                                "no launch paid"
+                                if pct >= 50.0
+                                else "its launch as light as the body"
+                            ),
+                            "bound" if pct >= 50.0 else "estimate",
+                            pct,
                         )
                     )
-            if roofline:
+            if peak:
                 room = a["today_ms"] - a["floor_ms"]
                 cells.append(
                     (
@@ -530,7 +590,7 @@ def kernel_variants(
                             "--ceiling-kernel-efficiency",
                             f"{reach_efficiency:g}",
                         ),
-                        f"{title}: each kernel at {reach_efficiency:.0%} of its roofline peak",
+                        f"{title}: each kernel at {reach_efficiency:.0%} of datasheet peak",
                     )
                 )
                 cells.append(
@@ -538,17 +598,25 @@ def kernel_variants(
                         "floor",
                         room,
                         _ceiling("kernel", "--ceiling-kernel-ops", ops),
-                        f"{title}: each kernel at its roofline floor",
+                        f"{title}: each kernel at datasheet peak",
                     )
                 )
-        for lever, room_ms, flags, what in cells:
+        for lever, room_ms, flags, what, *rests in cells:
             room_pct = 100.0 * room_ms / total
             if room_pct < min_room_pct:
                 skipped.append({"area": name, "lever": lever, "room_pct": round(room_pct, 3)})
                 continue
+            basis, roofline = rests or (_LEVER_BASIS[lever], None)
             out.append(
                 Variant(
-                    f"{name}.{lever}", "kernel", name, lever, _LEVER_BASIS[lever], what, extra=flags
+                    f"{name}.{lever}",
+                    "kernel",
+                    name,
+                    lever,
+                    basis,
+                    what,
+                    extra=flags,
+                    roofline_pct=roofline,
                 )
             )
     if "collectives" in summary["areas"]:
@@ -583,15 +651,17 @@ def reference_variants(
     reach_efficiency: float = REACH_EFFICIENCY,
     *,
     summary: dict | None = None,
-    roofline: bool = False,
+    peak: bool = False,
 ) -> list[Variant]:
     """The whole-step lines the single changes are read against.
 
     ``ceiling.overlap_fusion`` is the ceiling: the step as it is simulated with its
     element-wise passes fused and its collectives hidden. ``ceiling.model`` is every
-    kernel lever of the grid at once -- each pass an area can fold (``summary``),
-    every collective hidden and, under a calibration, each kernel at its model's
-    estimate -- so no single lever beats it. ``roofline`` adds the flop/byte bounds."""
+    lever of the grid that can be planned on at once -- each pass an area can fold
+    (``summary``), every collective hidden and, under a calibration, each kernel body
+    at its estimate with a launch still paid -- so no fold, overlap or tune of one
+    area beats it. ``peak`` adds the bounds: every launch gone too
+    (``ceiling.lean``), and the kernels at datasheet peak."""
     fold = sorted(
         {
             op
@@ -601,6 +671,9 @@ def reference_variants(
         }
     )
     folded = ("--ceiling-fused-ops", ",".join(fold)) if fold else ()
+    areas = [a for n, a in ((summary or {}).get("areas") or {}).items() if n != "engine"]
+    # Of what the kernels' estimates take off the step, the part that is the roofline's.
+    rests = _share(sum(a["tune_roofline_ms"] for a in areas), sum(a["tune_ms"] for a in areas))
     out = [
         Variant(
             "ceiling.overlap_fusion",
@@ -619,19 +692,35 @@ def reference_variants(
             "model",
             "estimate" if calibrated else "restructure",
             (
-                "the ceiling with each kernel at its model's estimate too (Origami, SDPA, "
-                "the collectives model; a roofline-only kernel as it runs)"
+                "the ceiling with each kernel body at its estimate too (Origami, SDPA, the "
+                "collectives model; the roofline where there is no model), a launch still "
+                "paid per call"
                 if calibrated
                 else "every pass an area can fold fused and every collective hidden"
             ),
             extra=(
-                _ceiling("overlap,fusion,kernel", "--ceiling-kernel-target", "estimate", *folded)
+                _ceiling("overlap,fusion,kernel", "--ceiling-kernel-target", "body", *folded)
                 if calibrated
                 else _ceiling("overlap,fusion", *folded)
             ),
+            roofline_pct=rests if calibrated and summary else None,
         ),
     ]
-    if roofline:
+    if peak and calibrated:
+        out.append(
+            Variant(
+                "ceiling.lean",
+                "reference",
+                "ceiling",
+                "lean",
+                "bound",
+                "the ceiling with each kernel at its estimate outright, no launch paid",
+                extra=_ceiling(
+                    "overlap,fusion,kernel", "--ceiling-kernel-target", "estimate", *folded
+                ),
+            )
+        )
+    if peak:
         out += [
             Variant(
                 "ceiling.reach",
@@ -639,7 +728,7 @@ def reference_variants(
                 "ceiling",
                 "reach",
                 "reachable",
-                f"every kernel at {reach_efficiency:.0%} of its roofline peak",
+                f"every kernel at {reach_efficiency:.0%} of datasheet peak",
                 extra=_ceiling("kernel", "--ceiling-kernel-efficiency", f"{reach_efficiency:g}"),
             ),
             Variant(
@@ -648,7 +737,7 @@ def reference_variants(
                 "ceiling",
                 "all",
                 "bound",
-                "every lever at its physical best, the kernels on the flop/byte roofline",
+                "every lever at its physical best, the kernels at datasheet peak",
                 extra=("--bound", "ceiling"),
             ),
         ]
@@ -1012,13 +1101,13 @@ def _round(v: float | None, nd: int = 2) -> float | None:
 
 
 #: Levers of one area where the second prices its kernels no slower than the first.
-#: A kernel model's estimate and the roofline's floor are two models of a kernel, and
-#: neither is held under the other.
+#: A kernel's estimate and datasheet peak are two models of it, and neither is held
+#: under the other.
 _CONTAINS = (("tune", "lean"), ("reach", "floor"))
 
 
 #: The levers ``ceiling.model`` holds all of, on every area at once.
-_IN_MODEL = ("fuse", "overlap", "tune", "lean")
+_IN_MODEL = ("fuse", "overlap", "tune")
 
 
 def scatter_pct(
@@ -1030,7 +1119,7 @@ def scatter_pct(
     """How far the replay's own scatter moves ``metric``, read off the kernel levers.
 
     A kernel lever only makes steps shorter, a lever that contains another makes them
-    no longer than it does, no fold, overlap or estimate of one area beats them all
+    no longer than it does, no fold, overlap or tuned body of one area beats them all
     on every area (``model``, ``ceiling.model``), and no lever beats every lever at
     its physical best (``whole``, ``ceiling.all``). A replay is a queue, though:
     shorter steps reorder what waits behind what, and a tail metric can come out
@@ -1086,6 +1175,8 @@ def assemble(
             cell["spec"] = v.spec.label
         if v.caveat:
             cell["caveat"] = v.caveat
+        if v.roofline_pct is not None:
+            cell["roofline_pct"] = round(v.roofline_pct, 1)
         if p is None:
             cell["not_projected"] = unprojected.get(v.id, "not projected")
         elif not usable(p, tolerated):
@@ -1130,15 +1221,30 @@ def assemble(
             entry["levers"] = {
                 c["lever"]: {k: c[k] for k in c if k not in ("lever", "tier")} for c in cs
             }
-            # Ranked by what can be planned on: a restructuring or a kernel model's
-            # estimate first, then (``--roofline``) the fraction of the roofline's
-            # peak, then a bound -- the first of them whose gain clears the floor
-            # and the replay's scatter.
+            # Ranked by what can be planned on: a restructuring or an estimate first,
+            # then (``--peak-bounds``) the fraction of datasheet peak, then a bound --
+            # the first of them whose gain clears the floor and the replay's scatter.
+            # Among estimates a kernel model's is preferred to the roofline's, which
+            # says what the hardware allows and not what an implementation takes: a
+            # lever that rests on the roofline ranks the area only where it is ahead
+            # of the others by a gain worth ranking (other kernels carry it, and
+            # leaving it out would miss them).
             pick = None
-            for group_of in (("restructure", "estimate"), ("reachable",), ("bound",)):
-                best = max((c for c in cs if c["basis"] in group_of), key=g, default=None)
-                if best is not None and g(best) >= min_gain_pct and g(best) > scatter:
-                    pick = best
+            for group_of in (("restructure", "estimate", "roofline"), ("reachable",), ("bound",)):
+                ok = [
+                    c
+                    for c in cs
+                    if c["basis"] in group_of and g(c) >= min_gain_pct and g(c) > scatter
+                ]
+                if ok:
+                    pick = max((c for c in ok if c["basis"] != "roofline"), key=g, default=None)
+                    by_roofline = max(
+                        (c for c in ok if c["basis"] == "roofline"), key=g, default=None
+                    )
+                    if by_roofline is not None and (
+                        pick is None or g(by_roofline) - g(pick) > max(min_gain_pct, scatter)
+                    ):
+                        pick = by_roofline
                     break
             pick = pick or max(cs, key=g)
             known = [g(c) for c in cs if c["gain_pct"].get(rank) is not None]
@@ -1154,7 +1260,7 @@ def assemble(
         entry["what"] = pick["what"]
         entry["gain_pct"] = pick["gain_pct"]
         entry["flags"] = pick["flags"]
-        for key in ("parallelism", "concurrency", "spec", "caveat", "moved"):
+        for key in ("parallelism", "concurrency", "spec", "caveat", "moved", "roofline_pct"):
             if key in pick:
                 entry[key] = pick[key]
         if g(pick) >= min_gain_pct and g(pick) <= scatter:
@@ -1183,6 +1289,29 @@ def _label(metric: str) -> str:
     return P.METRICS[metric][0]
 
 
+def _roofline_share(cell: dict) -> str:
+    """Beside a basis: the part of a kernel lever's room that is the roofline's, where
+    the basis does not already say all of it is."""
+    pct = cell.get("roofline_pct")
+    if pct is None or pct < 5.0 or cell.get("basis") == "bound":
+        return ""
+    if cell.get("basis") == "roofline":
+        return "" if pct >= 95.0 else f": {pct:.0f}% of its room, the rest a kernel model's"
+    return f"; {pct:.0f}% of its room on the roofline, no kernel model"
+
+
+def _over(a: dict) -> str:
+    """How far over its estimate an area runs: over the kernel models', and over the roofline of the rest."""
+    today = a.get("today_ms") or 0.0
+    parts = []
+    if a.get("modelled_ms", today) > 0.0:
+        parts.append(f"{a['over_estimate']:.2f}x")
+    if today > 0.0 and a.get("roofline_ms", 0.0) >= 0.05 * today:
+        x = a.get("over_roofline", 1.0)
+        parts.append((f"{x:.1f}x" if x < 100.0 else "over 100x") + " its roofline")
+    return ", ".join(parts)
+
+
 def render_md(doc: dict) -> str:
     """The directions as a page: the ranking, where the step goes, the grid, what was tried."""
     metrics = doc["metrics"]
@@ -1209,6 +1338,7 @@ def render_md(doc: dict) -> str:
             f"| {e['rank']} | {e['tier']} | {e['what']} | "
             + " | ".join(_pct(e["gain_pct"].get(m)) for m in metrics)
             + f" | {BASIS[e['basis']]}"
+            + _roofline_share(e)
             + ("; inside the replay's scatter" if e.get("within_scatter") else "")
             + " |"
         )
@@ -1228,12 +1358,17 @@ def render_md(doc: dict) -> str:
         "changed. *Restructuring at its best* is a fusion or an overlap that removes the "
         "whole cost it targets. *Kernels at their model's estimate* prices the area as an "
         "efficient implementation of the same kernels would run: Origami for a GEMM, the "
-        "SDPA simulator for attention, the collectives model. An *upper bound* is what "
+        "SDPA simulator for attention, the collectives model. *Kernels at their roofline "
+        "estimate* is the same lever on kernels the simulators have no model of: their "
+        "bytes at the HBM bandwidth and FLOPs at the peak a kernel reaches, a launch still "
+        "paid per call. It says what the hardware allows; how close an implementation gets "
+        "is not modelled, so it ranks an area only where it is clearly ahead of the two "
+        "above. An *upper bound* is what "
         "removing a cost outright would give, not what to plan on."
         + (
-            " *A fraction of the flop/byte roofline* is what the datasheet allows a kernel, "
+            " *A fraction of datasheet peak* is what the datasheet allows a kernel, "
             "whatever it takes to write: a bound as well."
-            if doc.get("roofline")
+            if doc.get("peak_bounds")
             else ""
         ),
         "",
@@ -1250,25 +1385,26 @@ def render_md(doc: dict) -> str:
         + ".",
         "",
         "| area | ms a step | share | calls a step | priced by | over that estimate | at launch cost |"
-        + (" roofline floor, ms |" if doc.get("roofline") else ""),
-        "|---|---|---|---|---|---|---|" + ("---|" if doc.get("roofline") else ""),
+        + (" at datasheet peak, ms |" if doc.get("peak_bounds") else ""),
+        "|---|---|---|---|---|---|---|" + ("---|" if doc.get("peak_bounds") else ""),
     ]
     for a in doc["step"]["areas"]:
-        over = f"{a['over_estimate']:.2f}x" if a.get("modelled_ms", a["today_ms"]) > 0.0 else ""
+        over = _over(a)
         out.append(
             f"| {a['title']} | {a['today_ms']:.3f} | {a['share_pct']:.1f}% | {a['calls']:.0f} | "
             f"{priced_by(a)} | {over} | "
             f"{100.0 * a['launch_ms'] / a['today_ms'] if a['today_ms'] else 0:.0f}% |"
-            + (f" {a['floor_ms']:.3f} |" if doc.get("roofline") else "")
+            + (f" {a['floor_ms']:.3f} |" if doc.get("peak_bounds") else "")
         )
     out += [
         "",
         "\"Priced by\" is the model behind the simulator's estimate of the area's kernels, by "
-        'today\'s time, and "over that estimate" how far above it the kernels a model prices '
-        "run. *Roofline only* means no model: the estimate is bytes over HBM bandwidth or "
-        "FLOPs over peak, which says what the hardware allows and not what an implementation "
-        "takes, so no kernel-speed lever is priced on it"
-        + (" (the reach and floor columns are that roofline)." if doc.get("roofline") else "."),
+        'today\'s time, and "over that estimate" how far above it they run. *Roofline only* '
+        "means no kernel model: the estimate is bytes over HBM bandwidth or FLOPs over the "
+        "peak a kernel reaches, which says what the hardware allows and not what an "
+        "implementation takes. Such kernels are priced all the same, and every lever says how "
+        "much of its room is theirs. A kernel at launch cost runs hundreds of times over its "
+        "roofline: that is the launch, which only folding the kernel into another removes.",
         "",
     ]
     for a in doc["step"]["areas"]:
@@ -1287,14 +1423,26 @@ def render_md(doc: dict) -> str:
         out.append(
             f"| {e['title']} | "
             + " | ".join(
-                _pct(e["levers"][lv]["gain_pct"].get(rank)) if lv in e["levers"] else ""
+                _pct(e["levers"][lv]["gain_pct"].get(rank))
+                + (" (r)" if (e["levers"][lv].get("roofline_pct") or 0.0) >= 50.0 else "")
+                if lv in e["levers"]
+                else ""
                 for lv in levers
             )
             + " |"
         )
+    marked = any(
+        (c.get("roofline_pct") or 0.0) >= 50.0 for e in doc["_kernel"] for c in e["levers"].values()
+    )
     out += [
         "",
-        " ".join(
+        (
+            "(r): most of the lever's room is on kernels priced by the roofline, with no "
+            "kernel model behind it; under lean that is their launches gone, a bound. "
+            if marked
+            else ""
+        )
+        + " ".join(
             f"{lv}: {_LEVER_HELP[lv]}"
             + (f" ({doc['reach_efficiency']:.0%})" if lv == "reach" else "")
             + "."
@@ -1321,7 +1469,7 @@ def render_md(doc: dict) -> str:
         out.append(
             f"- {c['what'][0].upper() + c['what'][1:]}: "
             + ", ".join(f"{_pct(c['gain_pct'].get(m))} {m}" for m in metrics)
-            + f" ({BASIS[c['basis']]})."
+            + f" ({BASIS[c['basis']]}{_roofline_share(c)})."
         )
     if doc.get("notes"):
         out += ["", "## Notes", ""] + [f"- {n}" for n in doc["notes"]]
@@ -1361,14 +1509,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--reach-efficiency",
         type=float,
         default=REACH_EFFICIENCY,
-        help="Fraction of peak the 'reach' lever prices a kernel at (with --roofline).",
+        help="Fraction of peak the 'reach' lever prices a kernel at (with --peak-bounds).",
     )
     grp.add_argument(
-        "--roofline",
+        "--peak-bounds",
         action="store_true",
-        help="Also price each area against the flop/byte roofline: the 'reach' and 'floor' "
-        "levers and the whole-step bounds. They are bounds, never ranked before a lever "
-        "that rests on a kernel model. Off by default.",
+        help="Also price each area at datasheet peak: the 'reach' and 'floor' levers and the "
+        "whole-step bounds. They are bounds, never ranked before a lever that rests on a "
+        "kernel's estimate. Off by default.",
     )
     grp.add_argument(
         "--min-gain-pct",
@@ -1470,7 +1618,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     try:
         with open(report_path) as fh:
-            summary = summarise(json.load(fh), rules, roofline=a.roofline)
+            summary = summarise(json.load(fh), rules, peak=a.peak_bounds)
     except (OSError, ValueError) as exc:
         raise SystemExit(
             f"[inferasim:directions] no kernel report at {report_path}: {exc}"
@@ -1482,12 +1630,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         grid, skipped = kernel_variants(
             summary,
             calibrated=calibrated,
-            roofline=a.roofline,
+            peak=a.peak_bounds,
             reach_efficiency=a.reach_efficiency,
             min_room_pct=a.min_room_pct,
         )
         variants += grid + reference_variants(
-            calibrated, a.reach_efficiency, summary=summary, roofline=a.roofline
+            calibrated, a.reach_efficiency, summary=summary, peak=a.peak_bounds
         )
         if not cal_path:
             notes.append(
@@ -1531,30 +1679,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     areas = list(summary["areas"].values())
     priced = {v.family for v in variants if v.group == "kernel"}
     unpriced = {name: x for name, x in summary["areas"].items() if name not in priced}
-    # Kernels of some size that no model prices and no neighbour can absorb: no lever
-    # of the ceiling's acts on them, whether or not the rest of their area has one.
+    # Kernels of some size that no model prices: priced by the roofline, and said so.
     step_ms = summary["kernels_ms"] or 1.0
-    bare = [
-        f"{x['title']} ({x['bare_ms']:.3f} ms a step, {100.0 * x['bare_ms'] / step_ms:.1f}% of "
-        "its kernel time)"
+    by_roofline = [
+        f"{x['title']} ({x['roofline_ms']:.3f} ms a step, "
+        f"{100.0 * x['roofline_ms'] / step_ms:.1f}% of its kernel time)"
         for x in summary["areas"].values()
-        if 100.0 * x["bare_ms"] / step_ms >= a.min_room_pct
+        if x["name"] != "engine" and 100.0 * x["roofline_ms"] / step_ms >= a.min_room_pct
     ]
-    if "kernel" in a.only and bare:
+    if "kernel" in a.only and by_roofline:
         notes.append(
-            "Kernels no lever is priced on: the simulators have no model of them, only the "
-            "flop/byte roofline, and they do not fold into a neighbour: "
-            + "; ".join(bare)
-            + (
-                ". The reach and floor levers are that roofline, a bound."
-                if a.roofline
-                else ". A kernel model of them comes first; --roofline prices them against "
-                "the roofline meanwhile, as a bound."
-            )
+            "Kernels the simulators have no model of are priced by the flop/byte roofline: "
+            + "; ".join(by_roofline)
+            + ". Their 'tune' is the body at that roofline with a launch still paid per call "
+            "(the kernel's own, or the cheapest the profile measured), so one already at "
+            "launch cost has nothing to tune: 'fuse' prices folding it into a neighbour, and "
+            "'lean' its launch gone, a bound. A kernel model of them would turn these from "
+            "what the hardware allows into an estimate."
         )
-    small = [
-        x["title"] for x in unpriced.values() if 100.0 * x["bare_ms"] / step_ms < a.min_room_pct
-    ]
+    small = [x["title"] for x in unpriced.values()]
     if small and "kernel" in a.only:
         notes.append(
             f"Areas with no lever simulated, each lever's kernels under {a.min_room_pct:g}% "
@@ -1562,10 +1705,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     notes.append(
         "The kernel levers are the ceiling's: the simulated step with passes fused, "
-        "collectives hidden and kernels at their model's estimate (Origami for a GEMM, the "
-        "SDPA simulator for attention, the collectives model). A lever on one area leaves "
-        "the rest of the step as it runs today. The levers of one area contain each other "
-        "(lean >= tune" + (", floor >= reach" if a.roofline else "") + "), so they do not "
+        "collectives hidden and kernels at their estimate (Origami for a GEMM, the SDPA "
+        "simulator for attention, the collectives model; the roofline where there is no "
+        "model). A lever on one area leaves the rest of the step as it runs today. The "
+        "levers of one area contain each other "
+        "(lean >= tune" + (", floor >= reach" if a.peak_bounds else "") + "), so they do not "
         "add; changes to different areas or settings roughly compound, and a combination to "
         "plan on needs its own run."
     )
@@ -1589,9 +1733,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         },
         "metrics": list(a.metric),
         "rank_metric": a.metric[0],
-        "kernel_levers": "ceiling" + ("+roofline" if a.roofline else ""),
-        "roofline": bool(a.roofline),
-        "reach_efficiency": a.reach_efficiency if a.roofline else None,
+        "kernel_levers": "ceiling" + ("+peak" if a.peak_bounds else ""),
+        "peak_bounds": bool(a.peak_bounds),
+        "reach_efficiency": a.reach_efficiency if a.peak_bounds else None,
         "min_gain_pct": a.min_gain_pct,
         "min_room_pct": a.min_room_pct,
         "baseline": {

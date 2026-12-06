@@ -1352,6 +1352,7 @@ class KernelTrace(gemm_shapes.GemmTrace):
                 model = self.estimate(pool, k)[0]
                 row["model_us"] = None if model is None else round(model, 3)
                 row["min_us"] = round(self.calibration.min_us(row), 3)
+                row["launch_us"] = round(self.calibration.launch_us(), 3)
             busy[pool] += (us or 0.0) * n
             out.append(row)
         out += self._extra_rows(busy)
