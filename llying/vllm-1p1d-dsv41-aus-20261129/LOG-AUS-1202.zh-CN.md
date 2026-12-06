@@ -207,3 +207,9 @@
 - 池按预期变大（1,049,041 MiB VMM，起服务正常），池逐出样本 99k vs 基线 142–145k（−31%），命中 0.981。
 - 但 **P 满步变慢 27%**：32k 满步 p50 447 → 567 ms、p90 596 → 732 ms；完成请求 95,293 → 82,380；TTFT 16.44/29.27 s。主机内存压力症状：compact_stall 15,516（基线 207–1,185）、KFD 驱逐 84.7 s、pgmigrate 9.9 M。
 - 解释：UMBP 1.05 TB + Engram 2×189 GiB + 其他 ≈ 1.4 TB 驱动管理内存，接近 GTT 1,511 GiB，系统可用内存与大页大幅减少 → 内核频繁内存整理 / 页迁移，Engram 主机表查表（P 每步都要）变慢 —— 与"新节点页缓存大导致首轮 P 慢"同一机制。→ 这台节点上主机池 800 GB 已接近可用上限；想要更大的池需先把 Engram 表移走 / 压缩，或换主机内存更大的节点。
+
+## 12-06 20:10 a08 可行性：P / D 共享一份 Engram 主机表（analysis/engram-cross-leg-share.zh-CN.md）
+- 两腿表逐字节相同（同模型、同配置、共享模式下整表，384,006,168 / 384,016,682 行），运行时只读（只有加载时 rank 0 写）。现在的共享范围是本引擎的 DP group（rank 0 hipMemCreate(HOST_NUMA) + unix socket SCM_RIGHTS 传 FD），P、D 各一份；两腿同容器 `--ipc=host`，跨腿传 FD 的前提都在。
+- **GTT 记账规则**（由 telemetry 反推、与 g03 / g05 吻合）：每个 VMM 分配在创建时把 GTT 记到 ROCr 枚举的第一张卡 card1（P 的卡），连 D 的表也是；映射它的每张卡再各记一次。g03 card1 = 745 UMBP + 2×188.8 Engram + 12 UvaBuffer = 1,134 GiB；g05 = 1,414 GiB（上限 1,511）。→ 共享可省 188.8 GiB（物理内存 202.8 GB），保持 g03 压力时 UMBP 可到 ~1,000 GB。其他大块分配几乎没有可削的（Mooncake 注册的是 VRAM；UvaBuffer 12 GiB）。
+- 风险：表只能放一个 NUMA 节点（P 在 socket 0、D 在 socket 1）→ 跨 socket 读，D 的 ITL 须实测；启动顺序（attach 方等创建方加载，启动慢 ~1 min）；驱动 VMM 泄漏（ROCm#13573）须单测验证全退出后 GTT 回基线。
+- 已认领 a08；实现 `engram_xleg` instr + GPU 单测（本节点空闲时用 GPU 2 / 3），通过后 A/B：k39 基线 vs 共享 + UMBP 1,000 GB @ c1152（可选：共享 + UMBP 800，单量跨 socket 代价）。
