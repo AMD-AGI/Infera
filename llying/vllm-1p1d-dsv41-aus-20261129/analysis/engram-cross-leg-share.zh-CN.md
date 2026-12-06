@@ -340,3 +340,88 @@ GEM allocator、Mooncake NIC 绑定是否正常（看 smoke 和 `ionic-*.txt`）
   `host-telemetry.txt:16`（card 映射）、`:21-35`、`:68-76`、`:243`、`:258-267`；
   `w/logs/g05-a07-umbp1100-c1152/host-telemetry.txt`（稳态 `gtt=1414,0,0,190,190,0,0,1217`）、
   `analysis/kfd-evictions.txt`（84.7 s、compact_stall 15516，对比 g03 的 27.9 s、286）
+
+---
+
+## 7. 实现与 GPU 单测结果（2026-12-06 晚，AUS 节点空闲时，GPU 2 / 6）
+
+实现：`w/instr/engram_xleg.py` + `.pth`（`VPD_ENGRAM_XLEG=auto` 才生效）；单测 `w/scripts/engram_xleg_test.{sh,py}`；
+A/B 臂 `w/arms/a08-k39-engramxleg.sh`（UMBP 1,000 GB）和 `a08b-k39-engramxleg-umbp800.sh`（UMBP 800 GB）。
+
+### 7.1 功能（`w/logs/xleg-test-full1`：真实尺寸，2 张表共 188.83 GiB，**20/20 PASS**）
+
+模拟方式：C 是「P 腿」，1 个 rank，跑在 GPU 2（socket 0）；D 是「D 腿」，DP2，两个 rank 都跑在 GPU 6（socket 1）。
+两者各自有独立的 gloo world，用的是真实的 vLLM `DPSharedEngramStorage`。
+
+* **创建与 attach：** C 创建并加载两张表（分配 11.7 s，加载合计 16.5 s），加载完成后才对外提供 FD。
+  D 的两个 rank 都 attach 成功，抽样比对与 checkpoint 一致，attach 耗时 0.8 s。
+* **读回一致：** C 写入 pattern（每表约 65.5K 行），D-r0、D-r1、C 三个进程通过 CPU 视图和 GPU 视图读回，全部一致。
+* **kill 创建方：** D 仍然能正确读；D 接管了 rendezvous。
+* **重启创建方：** 重启后的 C 挂到 D 手里那份表上（attached）。各卡 GTT 只在 C 自己的卡上增加 188.84（映射），
+  card1 上没有新的创建记账；C 读回 pattern 正确。
+* **checkpoint 不一致：** 一个用不同 checkpoint 的 attacher 在 load_weight 里报错：
+  `RuntimeError("[engram_xleg] the shared Engram table differs ... rows [0..7]")`。
+* **退出与回退：**
+  * 全部进程退出后各卡 GTT 回到基线（每卡 0.02 GiB），这条 amdgpu 6.16.13 上没有看到 #13573 的泄漏。
+  * 没有 P 腿提供表时，D 腿等满 5 s 后打 `FALLBACK to a per-leg table` 并自建表，正常完成。
+
+GTT 记账（GiB）：
+
+| 步骤 | card1 (GPU0) | card17 (GPU2, C) | card49 (GPU6, D) |
+|---|---|---|---|
+| C 创建并加载 | +188.84 | +188.84 | 0 |
+| D 的 DP2 attach | **0** | 0 | +377.67（同卡两个进程，各记一次） |
+| kill C | 0（表仍由 D 持有） | −188.84 | 0 |
+| 重启 C（attach） | **0** | +188.84 | 0 |
+| 全部退出 | 回到基线 | 回到基线 | 回到基线 |
+
+由此确认 §3.2 的记账规则：
+
+* 创建记到 card1。
+* 每个做了映射的**进程**在自己的卡上各记一次；同一张卡上两个进程会记两次。生产中 D 的两个 rank 在不同卡上，各记 188.8，与 telemetry 的 190/190 一致。
+* attach 不在 card1 上产生新的记账。
+
+### 7.2 重要修正：HOST_NUMA 位置不生效，所有表都在 NUMA node 0 上
+
+`w/logs/xleg-test-numa2`：每张 94.42 GiB 的表按三种方式创建（指定 node 0、指定 node 1、交错），分别在 GPU 2 和 GPU 6 上做；
+`xleg-test-numa3-rocr` 又加了 `ROCR_VISIBLE_DEVICES=<gpu>` 重做一遍。**所有 12 次创建，node 0 的 MemFree 都下降
+94.4–95.0 GiB，node 1 不变；GTT 的创建记账也始终在 card1。** 也就是说，在这个驱动上，`hipMemCreate` 的 HOST_NUMA 节点参数和调用方 GPU 都不起作用。
+
+对前文的修正：
+
+* **§4.1 的跨 socket 读风险其实早已存在，共享不会让它变坏。** 现在 D 的表本来就在 node 0 上，D 一直在跨 socket 读。
+  实测真实 lookup kernel（24 列，BF16 输出，p50）：
+
+  | 场景 | GPU 2（本地） | GPU 6（跨 socket） |
+  |---|---|---|
+  | D 规模（1,536 token） | 0.455 ms | 0.453 ms |
+  | P 规模（32,768 token） | 6.28–6.31 ms | 6.26–6.28 ms |
+
+  node 0、node 1、交错三种放法之间的差别都在 1% 以内。`VPD_ENGRAM_XLEG_NUMA` 在这个驱动上只决定哪条腿有资格创建；默认 `p`，即只有 P 创建。
+* **§5.1 的 ROCR 诊断臂无效，已作废。** 加了 `ROCR_VISIBLE_DEVICES` 以后，创建记账仍在 card1，内存仍在 node 0。
+* **新的、更可能的瓶颈解释（推断，待在生产中验证）：** UMBP 池用的是同一个 API（`umbp_vmm_pool.c`），
+  它的「交错到 2 个 NUMA 节点」很可能同样没生效，也全部落在 node 0。node 0 一共 1,547,771 MB = 1,511 GiB，
+  恰好与每卡的 `gtt_total` 相同。按这个推断：
+  * g05 时 node 0 上承载了 UMBP 1,024 + Engram 377.7 + UvaBuffer 12 = 1,414 GiB 的不可移动 TTM 页，只剩约 97 GiB 给内核、page cache 和进程本身；
+  * 这能解释 g05 的 compact_stall ×13–75 和 84.7 s 的 KFD eviction（compaction 发生在 node 0）。
+  * 空闲时 node 1 的 MemFree 只有 1,034 GB，而 node 0 有 1,483 GB；node 1 上很可能是权重的 page cache。
+  * 共享以后 node 0 和 card1 各少 188.8 GiB，正好落在这个稀缺资源上。
+  * 下一轮应在 host_telemetry 里记录每个节点的 MemFree / numastat 来验证。
+
+### 7.3 A/B 臂
+
+| 臂 | 组成 | 说明 |
+|---|---|---|
+| a08 | a05 + engram_xleg（两腿都开，P 用 `LEG=p`，D 用 `LEG=d`，NUMA=p，DIR=`/dev/shm/vpd_engram_xleg/<run>`，KEY=$MODEL，WAIT=1800 s） | `export UMBP_GB=${A08_UMBP_GB:-1000}`，**会覆盖启动命令里给的 UMBP_GB** |
+| a08b | `A08_UMBP_GB=800` 后 source a08 | 单独度量共享本身的代价 |
+
+Dry-run（`env -i` 下 source）：EXTRA_INSTR 末尾带 `engram_xleg`，UMBP_GB 分别为 1000 和 800，两腿的 env 正确，其余继承自 a05/k39 不变。
+pipeline_aus.sh 先 source 臂文件（`:58`），再挂载 EXTRA_INSTR（`:87`），UMBP_GB 通过 `cluster.aus.sh:27` 传给 up.sh。
+
+预期与检查：
+
+* prefill.log：`table 0/1: created 94.42 GiB` 和 `ready to serve`。
+* decode.log：`attached 94.42 GiB` 和 `attached copy matches`，且没有 `FALLBACK`。
+* decode 启动会晚到 P 的 Engram 加载完成之后（约 +1–2 min）。
+* card1 GTT：a08 约 1,132 GiB，a08b 约 945 GiB；D 两卡仍各 190。
+* decode 的 golden 重启只会让新 D 重新 attach，不会新增 188 GiB。
