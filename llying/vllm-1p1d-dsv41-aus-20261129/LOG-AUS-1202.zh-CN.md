@@ -159,3 +159,9 @@
   4. 写前去重（u02）安全、略正（+0.8% @ c1216，近噪声），可选。
 - 后续 a05：SWA bounded replay 窗口重算（每请求 ~120–160 token，P 计划 token 的 2.4–3.1%）—— P 侧真正能减少计算量的主机层用法；可行性分析进行中。
 - 37103 在 05:28 到期；下一节点 37673 排队中（Slurm 估计 12-07 09:10）。
+
+## 12-06 05:00 a05 可行性（analysis/swa-replay-host-tier.zh-CN.md）
+- replay 精确量：命中 > 128 token 的请求恰好重算 [H−128, H) 128 token（H 128 对齐，4 个 32-token SWA 块），过第 0–19 层全量 + 第 20 层写 KV；重算 token 成本与普通 token 相同（~12.9 µs）→ **占 P GPU 时间 ~2.2–2.9%**（更正 umbp-write-policy 里"减半到 1.2–1.6%"）。
+- `--swa-bounded-replay false` **不可行**：同一开关也关掉第 21–39 层的"只算末尾窗口"，32k 步 +~400 ms（P 能力 −45%）；且 Mooncake 两腿须一致。
+- 主机层方案 B 可行：核心调度器已有"KV load 含窗口则跳过 replay"（scheduler.py:3602-3609），UMBP worker 已覆盖 SWA 组，只差 UMBP 把 SWA 组报告为已加载 + 在请求 replay 边界存 5 个 SWA 块 + lookup 查窗口；约 300–450 行 + 测试，env 门控 instr。约束：新 token > 128 时才能用窗口（上一轮第 21–39 层只算了末尾 128 行）。仅覆盖"含主机层命中"的请求 → P 能力 +0.8…+1.5%（外部命中占比 0.35–0.5 时）；方案 C（GPU 上保留末尾窗口，覆盖本地命中）再 +1.2…+2.0%，改核心 KV 管理器，风险更高。
+- 下一步：先写 `p_replay_count` 计数 instr + `a05-k39-replaycount` arm（下个节点先跑一轮量出外部命中占比，≥0.3 才实现 B），同时起草 B 的骨架与单测 T1–T6。
