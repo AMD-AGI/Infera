@@ -47,7 +47,7 @@
 | a04 专项 | 主机层（UMBP）写入 / 读取策略专项：为更高并发（c1216+）保住命中——write-back（逐出前保证写出）、写前去重、异步 / 批量 store 与 load、预取；以及 store / load 不干扰 P forward 与调度。分析 analysis/umbp-write-policy.zh-CN.md，AUS 节点自主 A/B | AUS | 阶段完成（f08–f12，AUS n04-33） | c1216：u01 805,621 / u02 去重 812,131 / u05 806,811；c1280：u01 807,180 / u05 800,574。命中 c1152–c1280 均 0.98；load 客户端排队 p50 ~200 → 3 ms，但 P 饱和下无吞吐收益，且 u05 引发 MORI 超时拒绝 → u05 不进默认，u02 可选；u02 @ c1152 同节点确认 815,670 vs 基线均值 815,680（持平）→ 不进默认 |
 | a05 | 消除 SWA bounded replay 的窗口重算：把每个请求末尾窗口（128 token）的 SWA KV 存进 UMBP 主机层，命中时加载、不再重算（每请求 ~120–160 token = P 计划 token 的 2.4–3.1%）；先可行性 + 单测 | AUS | 放弃（方案 B 当前形态，AUS n10-29 g01 / g02 / g03） | 外部命中占比 0.44；B 让 replay 2.2% → 1.27%，但吞吐 799,930 vs 夹心均值 815,680（−1.9%），每请求 P token +3.2%（原因待查）；flag 方案不可行（关掉第 21–39 层截断，P −45%） |
 | a07 | 加大 UMBP 主机池 800 → 1,100 GB（a05 根因分析：c1152 时 800 GB 池 50–60 min 开始逐出，老会话前缀被挤出 → "无命中整段重算"；GTT 上限 1,511 GiB，当前占 ~1,123 GiB；InferenceX 上限 1.5 TB）@ c1152 | AUS | 放弃（g05，AUS n10-29） | 711,900（−12.7%）：池逐出 −31%、命中 0.981，但 P 满步 +27%（447 → 567 ms）—— 主机内存压力（compact_stall ×13–75、KFD 84.7 s）拖慢 Engram 查表；800 GB 已近本节点可用上限 |
-| a08 | P / D 共享同一份 Engram 主机表（同节点同容器，两腿逐字节相同、运行时只读；VMM 创建时 GTT 全记在 card1，共享可省 188.8 GiB）→ UMBP 池 800 → ~1,000 GB 而不加内存压力；env 门控 instr engram_xleg | AUS | 进行中（单测 20/20；h01 共享 + 1,000 GB 825,266、h02 共享 + 800 820,621，基线 812,870 / 818,490；h03 基线、h04 h01 复测、h05 共享 + 1,150 GB 排队，12-07 01:20 UTC） | |
+| a08 | P / D 共享同一份 Engram 主机表（同节点同容器，两腿逐字节相同、运行时只读；VMM 创建时 GTT 全记在 card1，共享可省 188.8 GiB）→ UMBP 池 800 → ~1,000 GB 而不加内存压力；env 门控 instr engram_xleg | AUS | 完成（AUS n10-29，h01–h04） | h01 825,266 / h02 820,621 / h03 基线 829,392 / h04 831,215：节点稳定后无净增益（早期"+1.2%"是节点漂移）；消除主机内存压力（KFD 0），作为保险项保留 |
 | NVFP4 KV | #57523 的 288 B 记录（= DSV4.1 原生 FP4 主 KV 格式） | crusoe | 待定·延后（12-03 用户决定：B300 对标 recipe 均为 fp8 KV，改用 FP4 KV 有不对等嫌疑；先做其他项，最后再议） | 预期 D KV +26–33%；代价：关闭 aiter sparse MLA，放弃 k02 / c33；如重启需 InferenceX 书面确认 |
 | P PP2 | 结构性大项 | 无人 | 未开始 | |
 | k27 | k23 + prefill max-num-batched-tokens 32768 + prefill GMU 0.93（k14 的 32k 步 P 每 token −13%，但起栈后空闲仅 0.6 GiB → OOM；降 GMU 留 ~6.4 GiB） | crusoe | 筛选完成（E/130，v3-030） | P 每 token −15%、整轮无 OOM、命中不变；c960 端到端持平（D 受限）→ k29 = k24 + k27 @ c1024 正式（A/240） |
@@ -63,3 +63,6 @@
 
 ## 给 crusoe 的请求（AUS，12-06 04:35 UTC）
 - crusoe 目录下的 `w/arms` / `w/instr` 最后一次推送是 12-04 10:00：k40 之后的 arm（k43 / k45 / k48 …）和 k43 的 D combine / GEMM2 重叠 instr 都不在仓库里，AUS 无法复现当前最好 k45（841,193）。请把 arms、instr、tune（含 dmoe 表）同步推送一次。
+
+## AUS 状态（12-07 05:10 UTC）
+- AUS 优化暂停，转向 upstream（新窗口，基于 k45；记录将放在本分支新目录）。交接：`HANDOFF-upstream-k45.zh-CN.md`；复盘：`RETRO-AUS-1129-1207.zh-CN.md`。AUS 不再认领新的优化项。
