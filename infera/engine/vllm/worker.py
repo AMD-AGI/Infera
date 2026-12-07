@@ -25,6 +25,19 @@ from infera.engine.base import BaseEngine, EngineConfig
 logger = logging.getLogger(__name__)
 
 
+def _disable_thp() -> None:
+    """``INFERA_VLLM_THP_DISABLE=1``: prctl(PR_SET_THP_DISABLE) in the vLLM child before exec.
+
+    The flag is inherited across exec and fork, so the engine and its workers get no
+    transparent huge pages. On hosts where other jobs fill memory, faulting THPs drives
+    direct compaction, which migrates the engine's pinned host pages; every migration of
+    KFD userptr memory evicts all of the process's GPU queues (multi-second stalls).
+    """
+    import ctypes
+
+    ctypes.CDLL(None, use_errno=True).prctl(41, 1, 0, 0, 0)  # PR_SET_THP_DISABLE
+
+
 def _ready_timeout() -> float:
     """Seconds to wait for the engine's /health, from INFERA_ENGINE_READY_TIMEOUT."""
     try:
@@ -82,6 +95,7 @@ class VllmEngine(BaseEngine):
             cmd,
             env=os.environ.copy(),
             start_new_session=True,
+            preexec_fn=_disable_thp if os.environ.get("INFERA_VLLM_THP_DISABLE") == "1" else None,
             stdout=None,
             stderr=None,
         )
