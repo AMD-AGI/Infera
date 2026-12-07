@@ -454,22 +454,22 @@ and the build opt-out.
 
 Base `vllm/vllm-openai-rocm:nightly-rocm100-de7cf7f8cb5dc47d2e65207e0fabbe2c8f0d73b3` (vLLM main `de7cf7f8`,
 2026-11-27). Applied in `series.txt` order with `git apply --include='vllm/*'`; every file is the PR's `gh pr diff`
-at the head below, unchanged (heads and diffs re-checked 2026-11-30). Fork PRs (llying-001/vllm) are drafts whose base
-is de7cf7f8 or the patch they stack on; they still need to be opened against vllm-project/vllm.
+at the head listed under "image built from" (re-checked 2026-11-30). The image is kept at these heads until the
+patches land upstream; the "upstream status" column tracks where each one stands (2026-12-07).
 
-| patch | PR (head) | what | why this image needs it |
-|---|---|---|---|
-| `61985-mxfp4-indexer-kcache-glm5.diff` | vllm-project/vllm#61985 (`a7ec12ed`), open | MXFP4 DSA indexer K cache on ROCm (`--attention-config '{"indexer_kv_dtype":"mxfp4"}'`) | indexer K cache at 68 B per token instead of 132 B |
-| `61985-followup-mtp-draft-fp8-indexer-cache.diff` | llying-001/vllm#12 (`d0c0e5ea`), stacked on #61985 | MTP draft layers keep the FP8 indexer cache | #61985 also quantizes the draft; InferenceX requires the draft at shipped precision |
-| `58710-rebased-seq-lens-sync-skip.diff` | llying-001/vllm#11 (`a3afc223`) = vllm-project/vllm#58710 (`6331e45c`) rebased | skip the `seq_lens` D2H sync in the AITER sparse-MLA metadata builder | the sync is still on main; #58710 no longer applies (test conflict only) |
-| `69540-cpu-lru-no-heap-compaction.diff` | vllm-project/vllm#69540 (`f4966668`), open; head has since moved to `fc0d568a` | O(1) CPU KV-offload LRU eviction, no heap compaction stalls | 1.9 TB CPU tier on the prefill |
-| `68845-coalesce-adjacent-hit-ranges.diff` | vllm-project/vllm#68845 (`665b9aae`), draft | coalesce adjacent CPU-tier hit ranges into one transfer | fewer, larger CPU → GPU loads |
-| `69616-rocm-fused-shared-experts-once-per-token-dp.diff` | vllm-project/vllm#69616 (`d9dd5161`), open | fused shared experts computed once per token under DP with AG/RS dispatch | correctness of the DP4 decode's MoE dispatch path |
-| `aiter-agrs-full-graph.diff` | llying-001/vllm#13 (`741a4cab`) | let the AITER custom AG/RS run in FULL CUDA graphs (drop the never-set `batch_descriptor.uniform` check) | the decode's MoE all-gather / reduce-scatter |
-| `60909-exact-size-pinned-host-buffers.diff` | llying-001/vllm#14 (`1a173830`) = vllm-project/vllm#60909 at `15b5108c4` | pinned host buffers at their exact size, including the CPU KV tier | the caching host allocator rounds the 1.9 TB tier up to a power of two; #60909's head (`eafac2f2`) dropped that half |
-| `moe-mxfp4-dispatch.diff` | llying-001/vllm#15 (`ab887aef`) | quantize to MXFP4 before the naive DP all-gather (`VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH`, off by default) | decode MoE dispatch bytes / 3.8 |
-| `moe-mxfp4-dispatch-pack.diff` | llying-001/vllm#16 (`70d99ac2`), stacked on #15 | one packed all-gather per MoE layer (`VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK`, off by default) | four latency-bound gathers become one |
-| `dsa-triton-decode-topk.diff` | llying-001/vllm#17 (`14798047`) | exact Triton top-k for the DSA indexer decode (`VLLM_ROCM_USE_TRITON_INDEXER_DECODE_TOPK`, off by default) | AITER's one-workgroup-per-row top-k dominates the indexer on long contexts |
+| patch | image built from | upstream status (2026-12-07) | what | why this image needs it |
+|---|---|---|---|---|
+| `61985-mxfp4-indexer-kcache-glm5.diff` | vllm-project/vllm#61985 (`a7ec12ed`) | vllm-project/vllm#61985 open, awaiting ROCm review (head `02d029f4`, main merged and conflicts resolved 2026-12-04) | MXFP4 DSA indexer K cache on ROCm (`--attention-config '{"indexer_kv_dtype":"mxfp4"}'`) | indexer K cache at 68 B per token instead of 132 B |
+| `61985-followup-mtp-draft-fp8-indexer-cache.diff` | llying-001/vllm#12 (`d0c0e5ea`), stacked on vllm-project/vllm#61985 | not yet upstream; vllm-project/vllm#61985's author asked for it as a separate follow-up PR (vllm-project/vllm#61985 keeps the draft following the target) | MTP draft layers keep the FP8 indexer cache | vllm-project/vllm#61985 also quantizes the draft; InferenceX requires the draft at shipped precision |
+| `58710-rebased-seq-lens-sync-skip.diff` | llying-001/vllm#11 (`a3afc223`) = vllm-project/vllm#58710 (`6331e45c`) rebased | vllm-project/vllm#58710 open with merge conflicts (`needs-rebase`), no update since 2026-10-25 | skip the `seq_lens` D2H sync in the AITER sparse-MLA metadata builder | the sync is still on main |
+| `69540-cpu-lru-no-heap-compaction.diff` | vllm-project/vllm#69540 (`f4966668`) | **merged** 2026-11-30 (`b3655725`); drop at the next rebase | O(1) CPU KV-offload LRU eviction, no heap compaction stalls | 1.9 TB CPU tier on the prefill |
+| `68845-coalesce-adjacent-hit-ranges.diff` | vllm-project/vllm#68845 (`665b9aae`) | **merged** 2026-12-03 (`b3a1796a`); drop at the next rebase | coalesce adjacent CPU-tier hit ranges into one transfer | fewer, larger CPU → GPU loads |
+| `69616-rocm-fused-shared-experts-once-per-token-dp.diff` | vllm-project/vllm#69616 (`d9dd5161`) | vllm-project/vllm#69616 open, `ready`, awaiting review (rebased 2026-12-02, same change) | fused shared experts computed once per token under DP + EP with AG/RS dispatch | correctness when the decode runs with `--enable-expert-parallel`; a no-op without EP |
+| `aiter-agrs-full-graph.diff` | llying-001/vllm#13 (`741a4cab`) | superseded upstream by vllm-project/vllm#71125 (open, `ready`): same goal, keeps the uniform-batch condition of vllm-project/vllm#48247 by marking FULL captures of uniform batches | let the AITER custom AG/RS run in FULL CUDA graphs | the decode's MoE all-gather / reduce-scatter |
+| `60909-exact-size-pinned-host-buffers.diff` | llying-001/vllm#14 (`1a173830`) = vllm-project/vllm#60909 at `15b5108c4` | vllm-project/vllm#60909 open (head `554da3f0`, rebased 2026-12-07) without the CPU KV-tier half, which its author moved to vllm-project/vllm#69254 (open) | pinned host buffers at their exact size, including the CPU KV tier | the caching host allocator rounds the 1.9 TB tier up to a power of two |
+| `moe-mxfp4-dispatch.diff` | llying-001/vllm#15 (`ab887aef`) | vllm-project/vllm#71277 (open, `ready`); upstream version also restricts the MXFP4 dispatch to AITER's fused MoE | quantize to MXFP4 before the naive DP all-gather (`VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH`, off by default) | decode MoE dispatch bytes / 3.8 |
+| `moe-mxfp4-dispatch-pack.diff` | llying-001/vllm#16 (`70d99ac2`), stacked on llying-001/vllm#15 | vllm-project/vllm#71278 (open, `ready`), stacked on vllm-project/vllm#71277; the gain needs the AITER custom AG path (vllm-project/vllm#71125) | one packed all-gather per MoE layer (`VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK`, off by default) | four AITER custom all-gathers per layer become one |
+| `dsa-triton-decode-topk.diff` | llying-001/vllm#17 (`14798047`) | not proposed upstream: faster on AgentX-like long, uneven contexts, slower on short or uniform ones | exact Triton top-k for the DSA indexer decode (`VLLM_ROCM_USE_TRITON_INDEXER_DECODE_TOPK`, off by default) | AITER's one-workgroup-per-row top-k dominates the indexer on long contexts |
 
 Mooncake for this image: `patches/mooncake_v0314/` on v0.3.14 (`scripts/build_mooncake_vllm.sh`): kvcache-ai/Mooncake#4540
 (`MC_RDMA_WRITE_PREFER_DEST_NIC`, merged after 0.3.14), #4541 (`MC_IB_TIMEOUT`), and the include #4540 needs on v0.3.14.
