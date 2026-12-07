@@ -40,3 +40,12 @@
 - 主机 KV 层：4/8 GPU → 上限 1.5 TB，800 GB 合规（`docs/MODELS.md` KV offloading policy）。
 - 精度：DSV4.1 没有专门的精度表；唯一的先例是 Kimi K3.1 week-1 表（`docs/MODELS.md`）：MoE A4W4 允许、dispatch MX 量化允许、**MoE combine 与 AG/RS 必须 BF16**（理由写的是 "AMD 没有 W4A8 MoE kernel"，DSV4.1 官方 recipe 用 CK a8w4）。
 - 草稿精度（`CONTRIBUTING.md:38,112`）：草稿权重 / 激活 / 计算不得量化到出厂精度以下。我们的 a4w4（`VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4`，d_a4w4_dispatch 头注释写明也作用于 DSpark 草稿 MoE E128 top3）会把草稿 MoE 激活量化到 FP4 → 高风险。
+
+### 3.1 FP8 MoE combine（第 3 + 4 项）合规结论（12-07 逐条核对 origin/main 8a4bef40 原文）
+结论：**按现行条文，DSV4.1 使用 FP8 MoE combine 不被禁止；条件是 Check 2 精度评测通过（gsm8k ≥ 0.90 且不比同 cohort 显著差），且功能在官方镜像中、写进已合入的 vLLM recipe。** 依据：
+1. 唯一写明 "MoE combine: Must match native (BF16)" / "AllReduce / AG / RS: Must match native (BF16)" 的表，标题是 `### Kimi K3.1 Pro week-1 precision policy`（`inferencex-e2e/docs/MODELS.md:135-147`），首句 "Agreed by the vLLM and SGLang communities for week-1 official AgentX results"；DSV4.1 的模型行（MODELS.md:167）没有引用任何精度政策（Kimi 行引用了该表）。
+2. 通用的通信精度条文只有 "## all-reduce policy"（MODELS.md:35-41）："New models must not use integer-quantized all-reduce, including INT4, INT6, and INT8."——只禁整数量化；FP8（e4m3 浮点）不在其列（verifier Check 8(c) 同义）。
+3. `.github/codeowner-signoff-verify-prompt.md` Check 8（:424-430）："making the SAME computation run faster is fair game. Target/verifier FLOPs at lower precision are fine when evals pass under Check 2's cohort comparison"。
+4. Check 2(b)（:186-196）：与最近 cohort 比，`reference_em_strict - candidate_em_strict > 2 * sqrt(se_candidate^2 + se_reference^2)` 即 FAIL；`infx/evals/thresholds.yaml` 无 DSV4.1 覆盖 → gsm8k 默认 0.90。
+5. 另：Check 10（镜像原样运行，不得打补丁）与 Check 3（参数写进已合入的上游 recipe）同样适用于本项。
+此前"按 Kimi 表很可能不合规"的说法不准确（把 Kimi 专属表套到了 DSV4.1），以本节为准。

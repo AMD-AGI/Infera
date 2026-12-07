@@ -22,3 +22,10 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 - Infera 侧已提交（工作分支）：router `--listen-backlog`（默认 4096，替代 listen shim）、`INFERA_VLLM_THP_DISABLE`、decode DP 选 rank 改为 router `--decode-input-demand on --decode-request-weight`（#213，替代已关闭的 #250）、两腿 `ROCPROFILER_REGISTER_ENABLED=0`。
 - vLLM PR 分支（llying-001/vllm，待开 draft）：`llying/aux-stream-priority-main`、`llying/rocm-uva-hip-vmm-main`、`llying/dsv41-mxfp4-dispatch-main`（#71277 + DSV4.1 窗口 + 草稿 MoE 不走 a4w4）、`llying/moe-split-ag-rs-main`（#70331 + 任意 DP size + 可配分块数；阈值与共享专家窗口补做中）；FP8 combine、SPF 编写中；#69230 直接 cherry-pick。
 - 节点：37734（9.5 h，预计 11:20 起）、37733（1 天，预计 15:56 起）；09:10–11:20 无节点。
+
+## 12-07 上午：PR 全部开成 draft，v1 / v2 镜像
+- vllm-project/vllm draft PR（各自过了 vLLM `/pr-checklist`，GPU 单测在 n10-29 的 GPU 2,3,6,7 上通过）：#72381 aux 流高优先级；#72384 UvaBuffer HIP VMM；#72385 FP8 MoE combine（AG/RS 后端，可进图，任意 rank 数）；#72388 DSV4.1 a4w4 的 MXFP4 naive DP 直通（叠在 #71277 上，窗口 (512, 131071] 且只在 aiter 已调优形状上）；#72389 a4w4 只作用于目标模型（DSpark 草稿 MoE 保持出厂精度）；#72394 #70331 + 任意 DP size / 分块数 / token 阈值 + 共享专家进 AG/RS 窗口；#72396 shortest-prefill-first（基于 #66705）；#72397 UMBP 前瞻（叠在 #72396 上）。第三方直接 cherry-pick：#63998、#72215、#71195、#69230（用其 merge commit `-m 2`）、#70331。
+- FP8 combine 合规性：逐条核对 InferenceX 原文后结论为 DSV4.1 不受禁止（见 STATUS.zh-CN.md 3.1），条件为 Check 2 精度评测通过。
+- v1 镜像（当时的 PR 集合）+ `u10-full`：冒烟 rc=0（起栈 752 s，D KV 68.0M token/rank），门禁 gsm8k 0.970 / needle 32/32 ×3 → PASS；AgentX c1152 预热跑了 55 min 直到 job 37673 时限，P / D 无 OOM、无报错（去掉 cushion 后靠 #69230，预热第 45–47 min 未复现 OOM）。
+- v2 镜像 `infera-vllm-dsv41:e2863375631b-nc0e35334-m89994346-p97866157`（最终 PR 集合，Rust 前端从 main 编译），VERIFY OK。
+- 自动链 `w/scripts/chain_up1.sh`（等 37734 / 37733）：① v2 + `u12-full` FP8 combine c1152 GATE=1 PROFILE_AT=3000；② v0 无 patch baseline；③ v2 bf16 combine 对照。
