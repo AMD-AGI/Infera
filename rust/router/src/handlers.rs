@@ -47,6 +47,8 @@ pub struct AppState {
     /// Wall-clock cap on a detached PD prefill POST. 0 means no cap.
     pub pd_prefill_drain_timeout: Duration,
     pub pd_prefill_guard_release: crate::config::PrefillGuardRelease,
+    /// `--vllm-mooncake-serial`: vLLM Mooncake legs one after the other.
+    pub vllm_mooncake_serial: bool,
     /// Windows after which a silent stream is reported. Observability only:
     /// the stream keeps waiting, because ending it is the caller's decision.
     pub stream_stall_warn: crate::proxy::StallWarn,
