@@ -12,7 +12,7 @@
 # Decode: profile the verify-step logits (spec decode), the warm-up/runtime memory the kit's allocator cushion covered:
 69230 2425179f8fe1f7abd5230ff1bf3628c16f62d073@m2   # its commit conflicts with main; its merge of main resolves it
 # Shared-expert aux stream at high priority (VLLM_AUX_STREAM_HIGH_PRIORITY):
-llying-001:llying/aux-stream-priority-main dbdff295990bd3318061cf819d505237167e1e64
+72381 dce94d16af37134b81a5b1b14376e18cdfe34179
 # UVA buffers in HIP VMM host memory (VLLM_ROCM_UVA_HIP_VMM): KFD userptr pages make compaction evict the GPU queues:
 llying-001:llying/rocm-uva-hip-vmm-main 1361e33a2b862d1c907992806e6d4ed788b24947 195a86a31cbc8d7b14e00d29d41e4b5585ccad79
 # MoE dispatch as an MXFP4 all-gather (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH): #71277 (commits rebased) + the DSV4.1 a4w4
