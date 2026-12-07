@@ -54,3 +54,5 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 - 定位步骤：① n01-29 的 v0 baseline（新 main、无 PR）；② n04-25 上 v2 镜像全部开关关闭（`u00` arm）——同节点对比 v2 开 / 关，区分"新栈本身慢"与"某个 PR 拖慢 P"。
 - 待重点 review 11：**停掉了 n04-25 上的 bf16 combine 对照轮**，改跑 v2 开关全关的定位轮（P 回退未解决前 bf16 对照没有意义）。
 - 嫌疑（待验证）：#70331 的 CU-mask 通信流在 K=3 + 32k 步时挤占 GEMM 的 CU；SPF + 前瞻改变 P 批构成；amd_kernels 路由默认开启（官方 recipe 只在 DEP8 点开）；新 nightly / aiter 0.1.30 的 P kernel 回退。
+- **v0 baseline（新 main，无任何 PR；n01-29 重跑）：588,658 tok/s/GPU**，TTFT p50/p90 36.32/49.99 s，交互 39.2/33.8，P 排队均值 32.7 s，P 每请求 prefill 1.447 s，D KV p90 0.68；门禁 gsm8k 0.960 PASS。→ 新基础栈本身 P 每请求就比 k39-AUS（0.984 s）慢约 47%；v2 在 n04-25 为 1.465 s（≈ v0），n05-29 为 1.227 s。初步判断：主要回退在新基础栈 / 或 PR 在引擎里未起作用，需要同节点证据。
+- 待重点 review 12：在 n01-29（baseline 跑完后空闲）上做 **P kernel 诊断**：v2 PR 全开 vs 全关，各一次 smoke + prefill torch profile（P 腿临时打开 rocprofiler 注册以得到 GPU kernel；不计分）。
