@@ -876,3 +876,4 @@
 2026-12-07T08:59:46Z [B0bestixpggdf-fp4idx-ptilelang-gate] gsm8k rc=0 2026-12-07:08:55:33 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
 2026-12-07T08:59:46Z [B0bestixpggdf-fp4idx-ptilelang-gate] real accept mean 3.66 over 702 decode log lines
 2026-12-07T08:59:46Z [B0bestixpggdf-fp4idx-ptilelang-gate] end (587 s since up)
+2026-12-07T09:08:16Z [B0bestixpggdf-fp4idx-pprof] start profile variant=B0bestixpggdf-fp4idx-pprof OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-178 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
