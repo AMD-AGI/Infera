@@ -51,13 +51,14 @@ RUN set -eux; test -n "${VLLM_COMMIT}"; test -n "${AMD_KERNELS_TAG}"; test -n "$
 COPY examples/vllm_1p1d_dsv41_flash/vllm-prs.txt /opt/vllm/VLLM_PRS
 RUN set -eu; cd /opt/vllm; \
     sed 's/#.*//' VLLM_PRS | grep -v '^\s*$' | while read -r pr commits; do \
+        ref="refs/pr/$(echo "$pr" | tr ':/' '--')"; \
         case "$pr" in \
-            *:*) git fetch -q --filter=blob:none "https://github.com/${pr%%:*}/vllm.git" "${pr#*:}:refs/pr/${pr}" ;; \
-            *) git fetch -q --filter=blob:none origin "refs/pull/${pr}/head:refs/pr/${pr}" ;; \
+            *:*) git fetch -q --filter=blob:none "https://github.com/${pr%%:*}/vllm.git" "${pr#*:}:$ref" ;; \
+            *) git fetch -q --filter=blob:none origin "refs/pull/${pr}/head:$ref" ;; \
         esac; \
         for c in $commits; do \
             m=""; case "$c" in *@m2) c="${c%@m2}"; m="-m 2";; esac; \
-            git merge-base --is-ancestor "$c" "refs/pr/${pr}" || { echo "commit $c is not on PR #$pr" >&2; exit 1; }; \
+            git merge-base --is-ancestor "$c" "$ref" || { echo "commit $c is not on PR #$pr" >&2; exit 1; }; \
             git cherry-pick -x $m "$c" > /dev/null || { echo "PR #$pr commit $c does not apply" >&2; exit 1; }; \
             echo "applied PR #$pr $c: $(git log -1 --format=%s HEAD)"; \
         done; \
