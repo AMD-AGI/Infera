@@ -47,8 +47,11 @@ RUN APT_MIRROR="${APT_MIRROR}" APT_SECURITY_MIRROR="${APT_SECURITY_MIRROR}" \
     && rm -f /tmp/apt_mirror.sh
 
 # ---- 1) vLLM patches (strict) ---------------------------------------------
-COPY deploy/docker/patches/vllm-nightly/ /tmp/vllm-patches/
-RUN set -e; for f in /tmp/vllm-patches/*.py; do echo "[vllm-patch] $f"; python3 "$f"; done; \
+# On a plain nightly (VLLM_PATCH_SET=vllm-nightly) the kit's anchor patches; on the vLLM-main base
+# (Dockerfile.vllm-main.dsv41, VLLM_PATCH_SET=none) the same fixes arrive as upstream PR commits.
+ARG VLLM_PATCH_SET=vllm-nightly
+COPY deploy/docker/patches/${VLLM_PATCH_SET}/ /tmp/vllm-patches/
+RUN set -e; for f in /tmp/vllm-patches/*.py; do [ -e "$f" ] || continue; echo "[vllm-patch] $f"; python3 "$f"; done; \
     rm -rf /tmp/vllm-patches
 
 # ---- 2) GEM KV allocator ----------------------------------------------------

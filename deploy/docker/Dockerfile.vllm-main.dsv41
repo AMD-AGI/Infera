@@ -1,0 +1,62 @@
+# vLLM base for the DeepSeek-V4.1 kit: a vLLM ROCm nightly with its vLLM replaced by a vllm-project/vllm
+# commit plus the upstream PR commits listed in examples/vllm_1p1d_dsv41_flash/vllm-prs.txt.
+#
+# Dockerfile.vllm.dsv41 then builds on this image (VLLM_BASE_IMAGE) as it does on a plain nightly.
+#   - The nightly keeps everything except vLLM: ROCm, torch, triton, aiter, MORI (UMBP), Mooncake, FlyDSL.
+#   - vLLM is a git checkout at /opt/vllm installed in editable mode, so `git -C /opt/vllm log` shows exactly
+#     the base commit and every cherry-picked PR commit the image runs (also in /opt/vllm/VLLM_PRS).
+#   - The HIP/C++ extensions are built for gfx950 only, once per VLLM_COMMIT. The PR layer only cherry-picks; it
+#     rebuilds the extensions only when a PR touches csrc/, cmake/ or CMakeLists.txt.
+#   - The Rust frontend (vllm-rs, _rust_*.so) is the nightly's; it only serves with VLLM_USE_RUST_FRONTEND=1, which the
+#     kit does not set (build_image.sh lists what changed under rust/ since the nightly).
+#   - amd-kernels is pinned to the tag docker/Dockerfile.rocm pins at VLLM_COMMIT.
+# build_image.sh (VLLM_SOURCE=main) passes all ARGs; see examples/vllm_1p1d_dsv41_flash/README.md.
+ARG NIGHTLY_IMAGE=vllm/vllm-openai-rocm:nightly-c0e35334b8c4c904f45bd41eea3035a6634377d4@sha256:46ec9cdee83e7dc01e7557d38f3e1923e149c93bd968446f8d3abf0c1de002c1
+
+FROM ${NIGHTLY_IMAGE} AS vllm-main
+ARG VLLM_REPO=https://github.com/vllm-project/vllm.git
+ARG VLLM_COMMIT
+ARG AMD_KERNELS_TAG
+ARG VLLM_ROCM_ARCH=gfx950
+# The checkout has no tags; build_image.sh passes the version setuptools-scm would derive (e.g. 0.35.0rc1.dev376+g8999434).
+ARG VLLM_VERSION
+ENV PIP_BREAK_SYSTEM_PACKAGES=1
+# 1) vLLM at VLLM_COMMIT, extensions for gfx950. The nightly's Rust frontend is copied in first so setup.py does not
+#    try to build it; the nightly's vLLM is removed before the editable install.
+RUN set -eux; test -n "${VLLM_COMMIT}"; test -n "${AMD_KERNELS_TAG}"; test -n "${VLLM_VERSION}"; \
+    sp="$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"; \
+    git init -q /opt/vllm && cd /opt/vllm && git remote add origin "${VLLM_REPO}"; \
+    git fetch -q --filter=blob:none origin "${VLLM_COMMIT}" && git checkout -q FETCH_HEAD; \
+    for f in "$sp/vllm/vllm-rs" "$sp"/vllm/_rust_*.so; do [ -e "$f" ] && cp -a "$f" vllm/ || true; done; \
+    pip uninstall -y vllm; \
+    PYTORCH_ROCM_ARCH="${VLLM_ROCM_ARCH}" MAX_JOBS="$(nproc)" PYTHONDONTWRITEBYTECODE=1 \
+        SETUPTOOLS_SCM_PRETEND_VERSION="${VLLM_VERSION}" pip install --no-deps --no-build-isolation -e . ; \
+    rm -rf build; \
+    pip install --no-cache-dir --no-deps "amd-kernels @ git+https://github.com/Inferact/amd-kernels.git@${AMD_KERNELS_TAG}"; \
+    git config --global user.name "vllm-prs" && git config --global user.email "vllm-prs@localhost"; \
+    git -C /opt/vllm tag infera-vllm-base; \
+    ls -la vllm/*.so; \
+    python3 -c 'import vllm, vllm._C, vllm._rocm_C, vllm._C_stable_libtorch, vllm._moe_C_stable_libtorch; print("vllm", vllm.__version__, vllm.__file__, vllm._C.__file__)'
+
+# 2) The upstream PR commits, in manifest order. Lines: "<pr> <commit> [<commit> ...]" (cherry-picked as listed);
+#    '#' starts a comment (also after the commits). Every commit must be on the PR's head (refs/pull/<pr>/head) and must apply cleanly.
+COPY examples/vllm_1p1d_dsv41_flash/vllm-prs.txt /opt/vllm/VLLM_PRS
+RUN set -eu; cd /opt/vllm; \
+    sed 's/#.*//' VLLM_PRS | grep -v '^\s*$' | while read -r pr commits; do \
+        git fetch -q --filter=blob:none origin "refs/pull/${pr}/head:refs/pr/${pr}"; \
+        for c in $commits; do \
+            git merge-base --is-ancestor "$c" "refs/pr/${pr}" || { echo "commit $c is not on PR #$pr" >&2; exit 1; }; \
+            git cherry-pick -x "$c" > /dev/null || { echo "PR #$pr commit $c does not apply" >&2; exit 1; }; \
+            echo "applied PR #$pr $c: $(git log -1 --format=%s HEAD)"; \
+        done; \
+    done; \
+    if git diff --name-only infera-vllm-base HEAD | grep -qE '^(csrc/|cmake/|CMakeLists.txt)'; then \
+        echo "a PR changes native code: rebuilding the extensions"; \
+        PYTORCH_ROCM_ARCH="${VLLM_ROCM_ARCH}" MAX_JOBS="$(nproc)" SETUPTOOLS_SCM_PRETEND_VERSION="${VLLM_VERSION}" pip install --no-deps --no-build-isolation -e . ; \
+        rm -rf build; \
+    fi; \
+    git log --format='%h %s' infera-vllm-base..HEAD > /opt/vllm/VLLM_PRS_APPLIED; \
+    { echo "vllm $(git rev-parse infera-vllm-base) + $(wc -l < VLLM_PRS_APPLIED) PR commits"; cat VLLM_PRS_APPLIED; } \
+        > /opt/vllm/VLLM_BUILD_INFO; cat /opt/vllm/VLLM_BUILD_INFO
+ENTRYPOINT []
+CMD ["/bin/bash"]

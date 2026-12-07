@@ -14,10 +14,13 @@ has() { local n; n=$("${@:2}" 2>/dev/null | grep -c -- "$1" || true); [ "${n:-0}
 
 site="$(python3 -c 'import vllm, os; print(os.path.dirname(vllm.__file__))')"
 mc="$site/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py"
-grep -q "RequestStatus.FINISHED_STOPPED," "$mc" || fail "mooncake STOPPED patch missing in $mc"
-grep -q "VLLM_MOONCAKE_ZMQ_MAX_SOCKETS" "$mc" || fail "mooncake zmq MAX_SOCKETS patch missing in $mc"
-grep -q "storage.nbytes() - tensor_blocks \* block_stride < block_stride" "$mc" || fail "mooncake packed ROCm-tail patch missing in $mc"
-echo "vllm $(python3 -c 'import vllm; print(vllm.__version__)'): all three Mooncake connector patches present"
+# Each fix is either the kit's anchor patch (plain nightly) or its upstream PR (vLLM-main base: #63998, #72215, #71195).
+grep -q "RequestStatus.FINISHED_STOPPED," "$mc" || fail "mooncake STOPPED fix missing in $mc"
+grep -qE "VLLM_MOONCAKE_ZMQ_MAX_SOCKETS|_make_async_zmq_ctx\(\)" "$mc" || fail "mooncake zmq MAX_SOCKETS fix missing in $mc"
+grep -qE "storage.nbytes\(\) - tensor_blocks \* block_stride < block_stride|0 <= tail < block_stride" "$mc" \
+    || fail "mooncake packed ROCm-tail fix missing in $mc"
+echo "vllm $(python3 -c 'import vllm; print(vllm.__version__)'): all three Mooncake connector fixes present"
+[ -r /opt/vllm/VLLM_BUILD_INFO ] && sed 's/^/  /' /opt/vllm/VLLM_BUILD_INFO
 
 so=/usr/local/lib/libhip_gem_alloc.so
 for sym in hip_gem_alloc hip_gem_free hsa_amd_portable_export_dmabuf ibv_reg_mr \
