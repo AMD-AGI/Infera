@@ -1,0 +1,1 @@
+2026-12-07T06:18:50Z [fp4idx-bench] start on crsuse2-m2m-v3-092, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
