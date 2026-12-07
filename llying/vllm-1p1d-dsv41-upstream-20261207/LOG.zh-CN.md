@@ -29,3 +29,15 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 - v1 镜像（当时的 PR 集合）+ `u10-full`：冒烟 rc=0（起栈 752 s，D KV 68.0M token/rank），门禁 gsm8k 0.970 / needle 32/32 ×3 → PASS；AgentX c1152 预热跑了 55 min 直到 job 37673 时限，P / D 无 OOM、无报错（去掉 cushion 后靠 #69230，预热第 45–47 min 未复现 OOM）。
 - v2 镜像 `infera-vllm-dsv41:e2863375631b-nc0e35334-m89994346-p97866157`（最终 PR 集合，Rust 前端从 main 编译），VERIFY OK。
 - 自动链 `w/scripts/chain_up1.sh`（等 37734 / 37733）：① v2 + `u12-full` FP8 combine c1152 GATE=1 PROFILE_AT=3000；② v0 无 patch baseline；③ v2 bf16 combine 对照。
+
+## 待重点 review（自主决策记录，12-07 起；用户 12-07 授权：先按推荐方案执行，记录在此）
+1. **FP8 MoE combine 作为 recipe 主线**（`u12-full` 默认 `FP8_COMBINE=1`），bf16 combine 作对照臂。依据：InferenceX 原文核对（STATUS 3.1），DSV4.1 不受 Kimi BF16 表约束，按 Check 2 评测通过即可。
+2. **DSpark 草稿 MoE 不走 a4w4**（#72389 默认行为）：为满足 CONTRIBUTING.md:112 草稿精度规则，与 k45（草稿 a4w4）数值不同，可能影响对齐。
+3. **decode 选 rank 用 router #213**（`--decode-request-weight 125000`，沿用 GLM P4D4 饱和时的值），替代已关闭的 Infera#250；DSV4.1 上未单独 A/B。
+4. **UMBP 前瞻 `lookup_prefetch_limit=8`**（子任务按 k45 每步约 8 次 lookup 推算），未实测调优。
+5. **#72397 同步 lookup 模式**下准入等待已提交的预取（不跳过请求），等待不超过现有同步 lookup。
+6. **#69230 替代 D cushion**（不再预留 6 GiB）；v1 在 c1152 预热 55 min 未 OOM。
+7. **v0 baseline 的基础设施对齐**：v0 镜像的 Infera 较旧，baseline 用 router listen shim + thp_off（非 vLLM 补丁）。
+8. **#69230 以其 merge commit `-m 2` cherry-pick**（PR 自身 commit 与 main 冲突）。
+9. **37766 的 pipeline 在 12:12:50 被 SIGTERM**（原因不明，非 Slurm 时限）；AgentX 容器继续运行，结果改为手动跑分析脚本。
+10. **我们在 vLLM 有 13 个 open PR（8 draft）**，超过文档写的 6 个上限；转 ready 前需合并 / 关闭一部分或申请豁免。
