@@ -877,3 +877,14 @@
 2026-12-07T08:59:46Z [B0bestixpggdf-fp4idx-ptilelang-gate] real accept mean 3.66 over 702 decode log lines
 2026-12-07T08:59:46Z [B0bestixpggdf-fp4idx-ptilelang-gate] end (587 s since up)
 2026-12-07T09:08:16Z [B0bestixpggdf-fp4idx-pprof] start profile variant=B0bestixpggdf-fp4idx-pprof OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-178 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T09:12:05Z [B0bestixpggdf-fp4idx-pprof] up in 209 s
+2026-12-07T09:12:05Z [B0bestixpggdf-fp4idx-pprof] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T09:12:05Z [B0bestixpggdf-fp4idx-pprof] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T09:27:05Z [B0bestixpggdf-fp4idx-pprof] start_profile rc=0 Start profiling.
+2026-12-07T09:29:36Z [B0bestixpggdf-fp4idx-pprof] profile export settled after 151 s (stops=4, bytes=8862866)
+2026-12-07T09:29:36Z [B0bestixpggdf-fp4idx-pprof] prefill traces: 4 files, 8.5M
+2026-12-07T10:06:17Z [B0bestixpggdf-fp4idx-pprof] end (3461 s since up)
+2026-12-07T10:08:38Z [B0bestixpggdf-fp4idx-w125k-c136] start score variant=B0bestixpggdf-fp4idx OVR='DECODE_REQUEST_WEIGHT=125000' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-178 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T10:12:37Z [B0bestixpggdf-fp4idx-w125k-c136] up in 219 s
+2026-12-07T10:12:37Z [B0bestixpggdf-fp4idx-w125k-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T10:12:37Z [B0bestixpggdf-fp4idx-w125k-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
