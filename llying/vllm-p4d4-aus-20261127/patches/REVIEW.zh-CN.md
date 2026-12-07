@@ -290,3 +290,32 @@ v0.34 上用影子比较对 716 万行生产 decode 数据逐行核对，没有�
 - 过程中发现续跑逻辑的 bug：作业被抢占时 bench 客户端仍写出 104 个请求全部失败的 bench.json，被当成已完成跳过；已改为只接受 completed > 0 且 failed = 0，
   该轮重跑（作业 37434），无效结果改名保留（`s2-decode-preempted-allfailed`）。核对过以前所有"沿用上次结果"的轮次，只有 #17 第 2 轮一次，当时已确认 104 / 0 有效。
 
+### 11.7 状态更新（12-07）
+
+**依赖的他人 PR**
+
+| PR | 作者 | 内容 | 状态（12-07） | 对我们的影响 / 待办 |
+|---|---|---|---|---|
+| [#69540](https://github.com/vllm-project/vllm/pull/69540) | dorado269 | CPU LRU 去掉 O(n) 堆重建 | **已合入（11-30）** | 下次重建镜像时去掉这个补丁 |
+| [#68845](https://github.com/vllm-project/vllm/pull/68845) | Alex-ai-future | CPU 层命中区间合并 | **已合入（12-03）** | 同上 |
+| [#61985](https://github.com/vllm-project/vllm/pull/61985) | whx-sjtu | MXFP4 indexer K cache | open，无冲突（12-04 作者合入 main 解决冲突，head `02d029f41`），等 ROCm reviewer（作者已 @AndreasKaratzas @tjtanaa 请求 review 和授权 MI355 CI）；目前仍标为 draft（12-04 14:21 转 draft）。作者说明合并后的提交没有重跑 GPU 验证，"Fresh GPU validation is still needed" | **作者 12-04 回复了我们 12-01 的留言**：本 PR 保持草稿层跟随目标精度，请我们把"草稿层保持 FP8"的补丁（fork#12）分享出来作为单独的 follow-up。**待办（需提交人决定）**：回复作者并给出 fork#12 的链接 / 另开上游 PR；也可以帮他在新 head 上补一轮 GPU 验证 |
+| [#58710](https://github.com/vllm-project/vllm/pull/58710) | NickLucche | 去掉 `seq_lens` 的 D2H 同步 | open，**有冲突**（`needs-rebase`），最后一次提交 10-25；12-01 留言请作者 rebase，未回复 | 没有进展。作者长期不动的话，可考虑征得同意后由我们另开 PR（fork#11 就是 rebase 后的版本，单测 83/83） |
+| [#60909](https://github.com/vllm-project/vllm/pull/60909) | lobo235 | 锁页主机缓冲按精确大小分配 | open，无冲突（12-07 作者 rebase，head `554da3f0e`），等 review。**仍不含 CPU KV 层那一半**（11-25 已拆出，改由 #69254 处理） | 我们镜像用的是含 KV 层的第一个提交（fork#14）。这个 PR 合入后只覆盖模型加载 / offloader，CPU KV 层的精确分配还要看 #69254 |
+| [#69254](https://github.com/vllm-project/vllm/pull/69254) | yuzhouo7 | ROCm CPU offload 区域（共享注册内存）相关修复 | open（12-04 更新） | #60909 把 KV 层交给它；它走的是注册内存路线，我们在 MI355X 上见过注册内存被 KFD 迁移时撤销，所以配方仍用精确锁页分配 |
+
+**相关但不重复的 PR**
+
+| PR | 状态（12-07） |
+|---|---|
+| [#66771](https://github.com/vllm-project/vllm/pull/66771)（DP dispatch 前量化成 MXFP8，A8） | open draft，`needs-rebase`，11-15 后无更新 |
+| [#68648](https://github.com/vllm-project/vllm/pull/68648)（TP-SP 路径前量化成 MXFP4） | open draft，`needs-rebase`，12-04 有更新 |
+
+**我们自己的 PR**（都带 `ready` + `verified`，pre-commit / pre-run-check 已由 maintainer 批准并通过；都还没有人工 review，落后 main 约 160 个提交但无冲突）
+
+| PR | Buildkite CI | 剩余失败 | 处理 |
+|---|---|---|---|
+| #71125 | 271 过 / 3 挂（build #107677） | (B200) FusedMoE Layer Kernels（当时 main 同样失败）、连带的 Check every test ran | `/ci retry`（B200 这项在 #71277 / #71278 的新 build 里已通过） |
+| #71277 | 307 过 / 4 挂（build #108034） | (H100) V1 Attention（CI 的 HF 缓存代理返回无效响应 / 超时，下载 all-MiniLM-L6-v2 失败）、(H100) Fusion E2E TP2 Quick（加载 Llama-4-Scout tokenizer 失败，同一时段，原因未完全确认）、Check every test ran（第一次运行 Quantization 拉镜像失败留下的记录缺口） | `/ci retry`；main 最近 6 个提交的 (H100) V1 Attention 都通过 |
+| #71278 | **319 过 / 0 挂**（build #108031） | 无 | — |
+| #69616 | 110 过 / 3 挂（build #107670） | 同 #71125 | `/ci retry`；12-04 已在 PR 下留言说明 |
+
