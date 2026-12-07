@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-07T15:12:00.948741+00:00",
+  "checked_at_utc": "2026-12-07T18:12:38.222673+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -23,8 +23,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-indexer",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -64,8 +64,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-moe",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -79,9 +79,8 @@
       "reviewRequests": [],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "IN_PROGRESS": 2,
-        "SKIPPED": 21,
-        "SUCCESS": 4
+        "SKIPPED": 23,
+        "SUCCESS": 7
       },
       "checks_url": "https://github.com/AMD-AGI/AKLR/pull/513/checks"
     },
@@ -106,8 +105,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-smla",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -147,8 +146,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-gemm",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -162,9 +161,8 @@
       "reviewRequests": [],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "IN_PROGRESS": 2,
-        "SKIPPED": 21,
-        "SUCCESS": 4
+        "SKIPPED": 23,
+        "SUCCESS": 7
       },
       "checks_url": "https://github.com/AMD-AGI/AKLR/pull/511/checks"
     },
@@ -189,8 +187,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-mhc",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -204,9 +202,8 @@
       "reviewRequests": [],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "IN_PROGRESS": 1,
-        "SKIPPED": 21,
-        "SUCCESS": 5
+        "SKIPPED": 23,
+        "SUCCESS": 7
       },
       "checks_url": "https://github.com/AMD-AGI/AKLR/pull/510/checks"
     },
@@ -290,8 +287,8 @@
       "baseRefOid": "8f78c2b88e044fb16b52116aeb833295b76a0841",
       "headRefName": "yihou/mi355x-dsv41flash-sglang-release-pd-c768",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
       "labels": [
         {
@@ -354,8 +351,8 @@
       "baseRefOid": "d144ac1f4830410ab879566bbd13e402364fcb80",
       "headRefName": "dev/yihou/agent_sys/experiment_packup_skill",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -401,8 +398,8 @@
       "baseRefOid": "129ca31a89430fc3c23199699b737a7b3df957d0",
       "headRefName": "yihou/mi355x-dsv41flash-sglang-2p1d",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
       "labels": [],
       "assignees": [],
@@ -1304,8 +1301,8 @@
       "baseRefOid": "e1cd0c55e553b3f9440f23835e9ac2777f2bfe92",
       "headRefName": "yihou/kf-triton-topk-gfx950",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1394,15 +1391,15 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-07T12:11:30Z",
+      "updatedAt": "2026-12-07T15:12:20Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "534e4078307c7b29bdfdb52cdd7814bad1cad863",
+      "headRefOid": "416dd043a3e9da0de0c12e2f31a9383c8bc1e5fe",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -4464,7 +4461,7 @@
         "login": "YAMY1234",
         "name": "YAMY"
       },
-      "updatedAt": "2026-12-07T14:39:07Z",
+      "updatedAt": "2026-12-07T17:53:00Z",
       "mergedAt": null,
       "closedAt": null,
       "headRefOid": "0a845993928219b79d1977f78c89fc038f37fe0f",
@@ -4569,11 +4566,11 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 10,
-        "IN_PROGRESS": 7,
-        "QUEUED": 10,
-        "SKIPPED": 82,
-        "SUCCESS": 63
+        "FAILURE": 1,
+        "IN_PROGRESS": 5,
+        "QUEUED": 12,
+        "SKIPPED": 80,
+        "SUCCESS": 76
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/42163/checks"
     },
@@ -6399,7 +6396,7 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "CANCELLED": 7,
-        "SUCCESS": 9
+        "SUCCESS": 8
       },
       "checks_url": "https://github.com/AMD-AGI/Infera/pull/210/checks"
     },
