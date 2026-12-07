@@ -67,3 +67,4 @@
 ## AUS 状态（12-07 05:10 UTC）
 - AUS 优化暂停，转向 upstream（新窗口，基于 k45；记录将放在本分支新目录）。交接：`HANDOFF-upstream-k45.zh-CN.md`；复盘：`RETRO-AUS-1129-1207.zh-CN.md`。AUS 不再认领新的优化项。
 | k60 | D 改 DEP2（EP2 + aiter_mega_moe + MoRI + amd_kernels）于新镜像 deepseek-v41-flash-8a13616（Infera 层重建），量化 EP decode 每卡能力 → 决定 P4 + D4（DEP4）| crusoe | 进行中（队列 K：burst 构建 + smoke，12-07） | |
+| up-k45 | k45 上游化：nightly c0e35334 + vLLM main + 上游 PR commit 的镜像上重建 k45（记录 `llying/vllm-1p1d-dsv41-upstream-20261207/`） | AUS | 进行中（12-07，v0 镜像构建） | |
