@@ -247,3 +247,8 @@
 ## 12-07 04:12 h04 a08 复测（共享 Engram + UMBP 1,000）@ c1152：831,215（h03 基线 829,392，+0.2%，噪声内）
 - TTFT 4.06/9.97 s、命中 0.981、KFD 0、compact_stall 0。与相邻基线 h03 差 +0.2% → 节点稳定后 a08 对吞吐基本无净收益；h05 基线 / h06 a08 继续交替确认。
 - crusoe 03:30 推送了 w/（arms k39–k49 / k95，instr d_a4w4 / d_moe_overlap / mhc_upstream / p_wqb_fuse + vendor，dmoe 表）→ k45（841,193）现可在 AUS 复现。
+
+## 12-07 05:10 AUS 优化暂停（用户决定），转 upstream
+- 按用户要求停掉 h05（基线，进行中）与 chain_h3，容器已 stop，定时巡检 cron 已删除；节点 37673 到 09:10 自然到期（未续申）。
+- a08 结论（未完成最后一组交替）：h01 825,266 / h02 820,621 / h03 基线 829,392 / h04 831,215 → 节点稳定后共享 Engram + UMBP 1,000 GB 对吞吐无净增益，作为消除主机内存压力的保险项保留。
+- 复盘：`RETRO-AUS-1129-1207.zh-CN.md`；upstream 交接（k45 改动清单、步骤、新窗口 prompt）：`HANDOFF-upstream-k45.zh-CN.md`；环境 skill：`skills/dsv41-pd-aus-env`。
