@@ -1035,3 +1035,13 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - mhcup1（burst 387456）：构建 / 路由通过；隐患段 stock 与 upstream 在并发 MFMA / GEMM 下均 0 / 40 差异（隐患未复现）；P 32k 每步 −2.22 ms（~0.47%），D ≈0。唯一 FAIL 来自"R′ 距 fp64 ≤1.01 ulp"的绝对判据 —— stock 同样不满足（如 32k 时都是 1788 ulp，upstream 与 stock 完全相同），判据改为"不劣于 stock"后 mhcup2（burst 387492）PASS，prebuilt/PASS.json 已写。
 - 预期端到端 +0.2–0.4%（低于单独占轮门槛），主要价值是 gfx950 隐患修复。提交含 k49 的正式队列 J 时被 Claude Code 自动模式权限拦截（"Code from External"：从 GitHub 拉取并在集群编译运行的上游内核），已请用户决定是否放行；未绕过。
 - 当前无运行作业；crusoe 最好 841,193（k45 @ c1152）。
+
+## 12-07 InferenceX MI355X vLLM 427k → 515.6k 原因（analysis/inferencex-mi355x-diff.zh-CN.md，agent）
+- 两点拓扑不同：427,794 = DP2 + UMBP @ c384（2 卡，与我们同镜像 9c1d45c2）；515,633 = **DEP8 @ c1024（8 卡，TP1×DP8 + EP8）**，新镜像 deepseek-v41-flash-8a13616（比 9c1d45c2 新 236 个提交），aiter_mega_moe + MoRI，21 条 amd_kernels 路由（含 fused_ep8 单 launch），静态专家放置 S49（每 rank 负载 max/mean 1.64 → 1.02），跨 DP prefill 延迟器，mnbt 32k，long-prefill-token-threshold 8192，Engram 表放 HBM，无主机 KV 层。
+- 同轮里旧 DP2 配方换新镜像 = 421,803（−1.4%）→ 新镜像本身不带来收益；作者同参数对比 amd_kernels 路由 + S49 = +12%。后续 #5323（prefill hold，+4.1%）、#5383（AMD 自己的 PD 分离配方，12–16 卡）在审。
+- **FP4 KV：AMD 所有 DSV4.1 InferenceX 提交都用 per-tensor fp8_e4m3**（与我们相同），只有 TileRT GB300 用 nvfp4_ds_mla → 我们延后 FP4 KV 与 AMD 自己的做法一致。
+- 可借鉴（我们 4 卡 P DP2 + D DP2，EP8 / S49 / fused_ep8 不适用；EP2 MegaMoE 我们测过 P −35%）：
+  1. D 上的 amd_kernels 逐 rank 路由（路由 / wo_a / wo_b / kv_score / compressor / wq_b / mhc_tail…），但路由上限 1024 行 / rank（部分 768），我们 c1152 下 ~1,100 行 → 不少步回退；预期端到端 +0.3…+1%，需新镜像或回移植 + 逐条启用 + 门禁 → 先做单卡微基准。
+  2. 升级镜像：单独 ≈0，只作为 1 的载体。
+  3. **P `--long-prefill-token-threshold 8192`**（只改配置）：0…+1%（降平均 TTFT）→ **k50，队列 J（J/030）正式**。
+  4. prefill hold / 延迟器 ≤+0.5%，搭车。
