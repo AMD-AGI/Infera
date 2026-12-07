@@ -1,5 +1,6 @@
 # Upstream vllm-project/vllm PR commits the engine image cherry-picks onto VLLM_COMMIT (deploy/docker/Dockerfile.vllm-main.dsv41).
-# Format: <pr> <commit> [<commit> ...]   (the PR's own commits, merge commits left out; applied in this order)
+# Format: <pr> <commit> [<commit> ...]   (the PR's own commits, merge commits left out; applied in this order).
+# <pr> is the vllm-project/vllm PR number, or <owner>:<branch> of the fork branch until the PR is opened.
 # Every vLLM change the kit runs is on this list; nothing is patched at run time. Drop a line when its PR merges
 # and VLLM_COMMIT moves past it.
 
@@ -7,3 +8,8 @@
 63998 22c472095f57647ae1a82eeedba20898d1300a63   # send the KV of a prefill that finishes STOPPED (stop token at the first step)
 72215 f71f6333d9781abb603e00a10e928c9cc05febe6   # raise libzmq MAX_SOCKETS for many concurrent KV pulls on D
 71195 9fec2767ac846cbe655f27c6c99d04cdb94752e5   # accept ROCm's padded KV backing as block-major
+
+# Decode: profile the verify-step logits (spec decode), the warm-up/runtime memory the kit's allocator cushion covered:
+69230 e804bee3a3be2741d96e1b7264a4ae81dff69ea5
+# Shared-expert aux stream at high priority (VLLM_AUX_STREAM_HIGH_PRIORITY):
+llying-001:llying/aux-stream-priority-main dbdff295990bd3318061cf819d505237167e1e64

@@ -44,12 +44,16 @@ RUN set -eux; test -n "${VLLM_COMMIT}"; test -n "${AMD_KERNELS_TAG}"; test -n "$
     ls -la vllm/*.so; \
     python3 -c 'import vllm, vllm._C, vllm._rocm_C, vllm._C_stable_libtorch, vllm._moe_C_stable_libtorch; print("vllm", vllm.__version__, vllm.__file__, vllm._C.__file__)'
 
-# 2) The upstream PR commits, in manifest order. Lines: "<pr> <commit> [<commit> ...]" (cherry-picked as listed);
+# 2) The upstream PR commits, in manifest order. Lines: "<pr> <commit> [<commit> ...]" (cherry-picked as listed), where
+#    <pr> is a vllm-project/vllm PR number or, before the PR is opened, "<github owner>:<branch>" of its fork branch;
 #    '#' starts a comment (also after the commits). Every commit must be on the PR's head (refs/pull/<pr>/head) and must apply cleanly.
 COPY examples/vllm_1p1d_dsv41_flash/vllm-prs.txt /opt/vllm/VLLM_PRS
 RUN set -eu; cd /opt/vllm; \
     sed 's/#.*//' VLLM_PRS | grep -v '^\s*$' | while read -r pr commits; do \
-        git fetch -q --filter=blob:none origin "refs/pull/${pr}/head:refs/pr/${pr}"; \
+        case "$pr" in \
+            *:*) git fetch -q --filter=blob:none "https://github.com/${pr%%:*}/vllm.git" "${pr#*:}:refs/pr/${pr}" ;; \
+            *) git fetch -q --filter=blob:none origin "refs/pull/${pr}/head:refs/pr/${pr}" ;; \
+        esac; \
         for c in $commits; do \
             git merge-base --is-ancestor "$c" "refs/pr/${pr}" || { echo "commit $c is not on PR #$pr" >&2; exit 1; }; \
             git cherry-pick -x "$c" > /dev/null || { echo "PR #$pr commit $c does not apply" >&2; exit 1; }; \
