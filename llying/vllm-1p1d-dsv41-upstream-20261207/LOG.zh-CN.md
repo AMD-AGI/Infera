@@ -39,5 +39,5 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 6. **#69230 替代 D cushion**（不再预留 6 GiB）；v1 在 c1152 预热 55 min 未 OOM。
 7. **v0 baseline 的基础设施对齐**：v0 镜像的 Infera 较旧，baseline 用 router listen shim + thp_off（非 vLLM 补丁）。
 8. **#69230 以其 merge commit `-m 2` cherry-pick**（PR 自身 commit 与 main 冲突）。
-9. **37766 的 pipeline 在 12:12:50 被 SIGTERM**（原因不明，非 Slurm 时限）；AgentX 容器继续运行，结果改为手动跑分析脚本。
+9. **37766 在 12:12:50 被抢占**（sacct: PREEMPTED，n02-29 被 yixingx 的 gc-reserve-dccs 拿走；hold 作业的 EXIT trap 清了容器），v0 baseline 第一次作废；作业自动 requeue 到 n01-29（12:20 起），12:38 在 n01-29 重跑 baseline。
 10. **我们在 vLLM 有 13 个 open PR（8 draft）**，超过文档写的 6 个上限；转 ready 前需合并 / 关闭一部分或申请豁免。
