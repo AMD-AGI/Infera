@@ -836,3 +836,22 @@
 2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL prefill prefix=16384: FP4 recall 0.9271
 2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL prefill prefix=65536: FP4 recall 0.8928
 2026-12-07T07:08:01Z [fp4idx-bench-r2] end rc=1
+2026-12-07T07:28:43Z [B0bestixpggdf-fp4idx-cold] start cold variant=B0bestixpggdf-fp4idx OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-118 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T07:31:30Z [B0bestixpggdf-fp4idx-cold] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 166 s
+2026-12-07T07:36:31Z [B0bestixpggdf-fp4idx-cold] up failed after 259 s: glm52_agentx-router stopped while waiting for http://10.245.146.184:28300/health; see: docker logs glm52_agentx-router 
+2026-12-07T07:37:39Z [B0bestixpggdf-cold] start cold variant=B0bestixpggdf OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-118 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T07:41:19Z [B0bestixpggdf-cold] up in 200 s
+2026-12-07T07:41:19Z [B0bestixpggdf-cold] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-07T07:41:19Z [B0bestixpggdf-cold] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-07T07:44:02Z [B0bestixpggdf-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T07:44:15Z [B0bestixpggdf-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T07:44:15Z [B0bestixpggdf-cold] end (376 s since up)
+2026-12-07T07:46:34Z [B0bestixpggdf-fp4idx-cold-r2] start cold variant=B0bestixpggdf-fp4idx OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-118 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T07:50:13Z [B0bestixpggdf-fp4idx-cold-r2] up in 199 s
+2026-12-07T07:50:14Z [B0bestixpggdf-fp4idx-cold-r2] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T07:50:14Z [B0bestixpggdf-fp4idx-cold-r2] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T07:52:13Z [B0bestixpggdf-fp4idx-cold-r2] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T07:52:21Z [B0bestixpggdf-fp4idx-cold-r2] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T07:52:21Z [B0bestixpggdf-fp4idx-cold-r2] end (327 s since up)
+2026-12-07T08:23:12Z [B0bestixpggdf-fp4idx-c136] score rc=0: | C136 | 57,107 | 497.8 | 3.963 | 14,380 / 12 | 74.5 / 68.4 | 13.4 / 14.6 | 4.14 / 7.04 / 7.84 | 38.0 | 95.46% (96.47%) |
+2026-12-07T08:23:12Z [B0bestixpggdf-fp4idx-c136] end (5659 s since up)
