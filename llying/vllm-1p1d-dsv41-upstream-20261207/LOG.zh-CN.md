@@ -41,3 +41,16 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 8. **#69230 以其 merge commit `-m 2` cherry-pick**（PR 自身 commit 与 main 冲突）。
 9. **37766 在 12:12:50 被抢占**（sacct: PREEMPTED，n02-29 被 yixingx 的 gc-reserve-dccs 拿走；hold 作业的 EXIT trap 清了容器），v0 baseline 第一次作废；作业自动 requeue 到 n01-29（12:20 起），12:38 在 n01-29 重跑 baseline。
 10. **我们在 vLLM 有 13 个 open PR（8 draft）**，超过文档写的 6 个上限；转 ready 前需合并 / 关闭一部分或申请豁免。
+
+## 12-07 下午：v2 对齐轮结果——未对齐，P 成为瓶颈
+| 轮 | 节点 | tok/s/GPU | TTFT p50/p90 | 交互 p50/p90 | P 排队均值 | P 每请求 prefill 均值 | D KV p90 |
+|---|---|---|---|---|---|---|---|
+| v2 u12 FP8（对齐轮） | n04-25（6.19, GEM） | 572,687 | 42.76 / 64.80 s | 51.0 / 44.8 | 41.1 s | 1.465 s | 0.52 |
+| v2 u12 FP8（复测） | n05-29（6.16, peermem） | 698,430 | 21.53 / 38.56 s | 41.6 / 37.0 | 21.8 s | 1.227 s | 0.74 |
+| 参考：k39-AUS f05（旧镜像 + instr） | n04-33 | 820,846 | — | 32.0 / 30.3 | 4.6 s | 0.984 s | 0.97 |
+| 参考：k45 crusoe | — | 841,193 | 4.70 / 11.26 s | 33.3 | — | — | — |
+- 门禁全过（gsm8k 0.985 / 0.970）。P 每请求计算慢 25–49%，P 排队暴涨 → TTFT 与吞吐崩；D 欠载。两节点之间差 18%（node_bench 正常：RCCL AG/RS 56/54 GB/s、bf16 GEMM ~1,460 TFLOP/s）。
+- 所有 PR 开关已确认进入 P 命令行；`ROCPROFILER_REGISTER_ENABLED=0` 下 torch trace 无 GPU kernel，无法直接定位。
+- 定位步骤：① n01-29 的 v0 baseline（新 main、无 PR）；② n04-25 上 v2 镜像全部开关关闭（`u00` arm）——同节点对比 v2 开 / 关，区分"新栈本身慢"与"某个 PR 拖慢 P"。
+- 待重点 review 11：**停掉了 n04-25 上的 bf16 combine 对照轮**，改跑 v2 开关全关的定位轮（P 回退未解决前 bf16 对照没有意义）。
+- 嫌疑（待验证）：#70331 的 CU-mask 通信流在 K=3 + 32k 步时挤占 GEMM 的 CU；SPF + 前瞻改变 P 批构成；amd_kernels 路由默认开启（官方 recipe 只在 DEP8 点开）；新 nightly / aiter 0.1.30 的 P kernel 回退。
