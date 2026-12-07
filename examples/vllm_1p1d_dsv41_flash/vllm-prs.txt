@@ -10,7 +10,7 @@
 71195 9fec2767ac846cbe655f27c6c99d04cdb94752e5   # accept ROCm's padded KV backing as block-major
 
 # Decode: profile the verify-step logits (spec decode), the warm-up/runtime memory the kit's allocator cushion covered:
-69230 e804bee3a3be2741d96e1b7264a4ae81dff69ea5
+69230 2425179f8fe1f7abd5230ff1bf3628c16f62d073@m2   # its commit conflicts with main; its merge of main resolves it
 # Shared-expert aux stream at high priority (VLLM_AUX_STREAM_HIGH_PRIORITY):
 llying-001:llying/aux-stream-priority-main dbdff295990bd3318061cf819d505237167e1e64
 # UVA buffers in HIP VMM host memory (VLLM_ROCM_UVA_HIP_VMM): KFD userptr pages make compaction evict the GPU queues:

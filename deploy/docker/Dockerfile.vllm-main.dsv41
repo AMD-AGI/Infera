@@ -46,7 +46,8 @@ RUN set -eux; test -n "${VLLM_COMMIT}"; test -n "${AMD_KERNELS_TAG}"; test -n "$
 
 # 2) The upstream PR commits, in manifest order. Lines: "<pr> <commit> [<commit> ...]" (cherry-picked as listed), where
 #    <pr> is a vllm-project/vllm PR number or, before the PR is opened, "<github owner>:<branch>" of its fork branch;
-#    '#' starts a comment (also after the commits). Every commit must be on the PR's head (refs/pull/<pr>/head) and must apply cleanly.
+#    '#' starts a comment (also after the commits). "<merge commit>@m2" applies a PR merge commit as its net change against
+#    the main it merged (cherry-pick -m 2), for a PR whose own commits no longer apply but whose merge resolved that. Every commit must be on the PR's head (refs/pull/<pr>/head) and must apply cleanly.
 COPY examples/vllm_1p1d_dsv41_flash/vllm-prs.txt /opt/vllm/VLLM_PRS
 RUN set -eu; cd /opt/vllm; \
     sed 's/#.*//' VLLM_PRS | grep -v '^\s*$' | while read -r pr commits; do \
@@ -55,8 +56,9 @@ RUN set -eu; cd /opt/vllm; \
             *) git fetch -q --filter=blob:none origin "refs/pull/${pr}/head:refs/pr/${pr}" ;; \
         esac; \
         for c in $commits; do \
+            m=""; case "$c" in *@m2) c="${c%@m2}"; m="-m 2";; esac; \
             git merge-base --is-ancestor "$c" "refs/pr/${pr}" || { echo "commit $c is not on PR #$pr" >&2; exit 1; }; \
-            git cherry-pick -x "$c" > /dev/null || { echo "PR #$pr commit $c does not apply" >&2; exit 1; }; \
+            git cherry-pick -x $m "$c" > /dev/null || { echo "PR #$pr commit $c does not apply" >&2; exit 1; }; \
             echo "applied PR #$pr $c: $(git log -1 --format=%s HEAD)"; \
         done; \
     done; \
