@@ -31,10 +31,6 @@ if [ "$VLLM_SOURCE" = main ]; then
   # vLLM's own version string for VLLM_COMMIT: the nightly's base version + the commits since it.
   cmp="$(gh_api "compare/$nightly_sha...$VLLM_COMMIT")"
   ahead="$(python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["status"] in ("ahead","identical"), d["status"]; print(d["ahead_by"])' <<<"$cmp")"
-  # The nightly's Rust frontend (vllm-rs) is reused: it only serves with VLLM_USE_RUST_FRONTEND=1, which the kit does not
-  # set. Report what moved under rust/ since the nightly so a stale frontend is visible.
-  drift="$(python3 -c 'import json,sys; print(" ".join(f["filename"] for f in json.load(sys.stdin)["files"] if f["filename"].startswith("rust/")))' <<<"$cmp")"
-  [ -z "$drift" ] || echo "[build] note: rust/ changed since the nightly (reused vllm-rs is older): $drift"
   nightly_ver="$(docker run --rm --entrypoint python3 "$NIGHTLY_IMAGE" -c 'import vllm; print(vllm.__version__)')"
   vllm_version="$(python3 - "$nightly_ver" "$ahead" "${VLLM_COMMIT:0:9}" <<'PY'
 import re, sys
