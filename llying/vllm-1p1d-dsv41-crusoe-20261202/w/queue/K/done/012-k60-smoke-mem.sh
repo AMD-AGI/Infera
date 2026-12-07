@@ -11,3 +11,4 @@ entry_main() {
     fi
     return 0
 }
+# rc=0 node=crsuse2-m2m-v3-244 job=391340 run=cr-K-012-k60-smoke-mem-1207T1141 start=2026-12-07T11:41:03Z min=15

@@ -66,5 +66,7 @@
 
 ## AUS 状态（12-07 05:10 UTC）
 - AUS 优化暂停，转向 upstream（新窗口，基于 k45；记录将放在本分支新目录）。交接：`HANDOFF-upstream-k45.zh-CN.md`；复盘：`RETRO-AUS-1129-1207.zh-CN.md`。AUS 不再认领新的优化项。
+| k49 | k45 + mHC 上游 kernel 回移植（vendor/mega-mhc-upstream 预编译，P / D 两侧） | crusoe | 完成（J/035 正式 c1152） | 830,888（+0.65% vs 同节点 k45 825,526，稳态持平）→ 搭车，待 J/040 尾基线 + J/050 叠加 |
+| k50 | k45 + P --long-prefill-token-threshold 8192（AMD 配方） | crusoe | 完成（J/030 正式 c1152） | 837,729（+1.5%，TTFT p90 13.0→8.8 s，稳态持平），待 J/040 尾基线 / J/060 重复 |
 | k60 | D 改 DEP2（EP2 + aiter_mega_moe + MoRI + amd_kernels）于新镜像 deepseek-v41-flash-8a13616（Infera 层重建），量化 EP decode 每卡能力 → 决定 P4 + D4（DEP4）| crusoe | 进行中（队列 K：burst 构建 + smoke，12-07） | |
 | up-k45 | k45 上游化：nightly c0e35334 + vLLM main + 上游 PR commit 的镜像上重建 k45（记录 `llying/vllm-1p1d-dsv41-upstream-20261207/`） | AUS | 进行中（12-07，v0 镜像构建） | |
