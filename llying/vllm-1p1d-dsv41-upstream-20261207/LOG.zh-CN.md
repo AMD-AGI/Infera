@@ -11,3 +11,14 @@
 
 ## 12-07 nightly 探测（n10-29，amdgpu 6.16.13）
 torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、aiter v0.1.30.post2、mori 1.2.4、amd_kernels 20261201、flydsl 0.5.3、mooncake.engine 可 import。启动时出现 `[queue-intercept] ... priority and CU-mask ... are not preserved` → `ROCPROFILER_REGISTER_ENABLED=0` 仍需要。日志：`dsv41-upstream-20261207/logs/probe-nightly-c0e3-n10-29.log`。
+
+## 12-07 v0 镜像与冒烟 / 门禁（n10-29，job 37673）
+- 镜像 `infera-vllm-dsv41:9ce3c7f1602e-nc0e35334-m89994346-pf913e0e9`（Infera 工作分支 `llying/dsv41-upstream-wip` @ 9ce3c7f16）：nightly c0e35334 + vLLM main 89994346（editable /opt/vllm，gfx950 扩展编译约 1 min）+ #63998 / #72215 / #71195；amd-kernels v20261203.00+f439e0c；自检 VERIFY OK。tar：`/perf_apps/liyingli/images/infera-vllm-dsv41_9ce3c7f1602e-nc0e35334-m89994346-pf913e0e9.tar`。
+- 用户 12-07 决定：各优化项不再逐项叠加 A/B（调优期间都测过）；所有 PR 写完后一次性打进镜像，跑 k45 等价配置；各 PR 的性能数据提上去后按 vLLM 要求另行设计测试。
+- arm `u00-v0-main`（k45 的启动形状，无任何 instr / VPD_*；保留 vLLM 自带开关、ROCPROFILER_REGISTER_ENABLED=0、D a4w4 调优表）：
+  - 冒烟 rc=0（起栈 732 s；P KV 31,818,097 / D KV 68,054,705 token/rank；router backlog 4096 仍由 LD_PRELOAD shim 提供）。
+  - 门禁：gsm8k 0.985（197/200，1 个 runaway 16,383）、needle 16k / 64k / 128k 全 32/32 → ACCURACY PASS。
+  - 发现：kit 用 `VLLM_USE_RUST_FRONTEND=1`，v0 镜像沿用 nightly 的 vllm-rs（日志 stale 警告）→ 下一版镜像从 VLLM_COMMIT 编译 Rust 前端。
+- Infera 侧已提交（工作分支）：router `--listen-backlog`（默认 4096，替代 listen shim）、`INFERA_VLLM_THP_DISABLE`、decode DP 选 rank 改为 router `--decode-input-demand on --decode-request-weight`（#213，替代已关闭的 #250）、两腿 `ROCPROFILER_REGISTER_ENABLED=0`。
+- vLLM PR 分支（llying-001/vllm，待开 draft）：`llying/aux-stream-priority-main`、`llying/rocm-uva-hip-vmm-main`、`llying/dsv41-mxfp4-dispatch-main`（#71277 + DSV4.1 窗口 + 草稿 MoE 不走 a4w4）、`llying/moe-split-ag-rs-main`（#70331 + 任意 DP size + 可配分块数；阈值与共享专家窗口补做中）；FP8 combine、SPF 编写中；#69230 直接 cherry-pick。
+- 节点：37734（9.5 h，预计 11:20 起）、37733（1 天，预计 15:56 起）；09:10–11:20 无节点。
