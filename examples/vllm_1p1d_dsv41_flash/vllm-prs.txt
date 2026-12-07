@@ -15,3 +15,6 @@
 llying-001:llying/aux-stream-priority-main dbdff295990bd3318061cf819d505237167e1e64
 # UVA buffers in HIP VMM host memory (VLLM_ROCM_UVA_HIP_VMM): KFD userptr pages make compaction evict the GPU queues:
 llying-001:llying/rocm-uva-hip-vmm-main 1361e33a2b862d1c907992806e6d4ed788b24947 195a86a31cbc8d7b14e00d29d41e4b5585ccad79
+# MoE dispatch as an MXFP4 all-gather (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH): #71277 (commits rebased) + the DSV4.1 a4w4
+# window and target-only a4w4 (the DSpark draft MoE keeps its shipped activation precision):
+llying-001:llying/dsv41-mxfp4-dispatch-main 25ef563922c411a59e83223c0434c373d7c702a7 d041090116d34e5e07165ca064f67134df6a344d e6c27567c4b507dbf6c821c666b2117f43e1fdec ba19cb30c6042ab1d0b8c3d99a43cb2281d77d7e
