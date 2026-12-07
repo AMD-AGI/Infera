@@ -61,3 +61,4 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 - **同节点 n04-25：v2 全关 551,106 vs v2 全开 572,687（+3.9%）**；P 每请求 prefill 1.541 → 1.465 s（−5%），TTFT p50 42.5 / 42.8 s。→ PR 在 AgentX 端到端只带来 ~4%（微基准里 MoE 路径 −37%），P 的大头不在这些 PR 覆盖的路径。
 - AgentX 诊断轮（n01-29，预热阶段 steplog）：P 32k 满步 dt p50 528–532 ms（ctx_sum p50 79k），k39-AUS 节奏 442 ms（+20%，本轮开了 P rocprofiler，有额外开销）。待计分窗口 1200 s 的 GPU kernel profile 做逐项分解。
 - 待重点 review 14：n04-25 空出后跑 **对照轮：旧镜像 k39（f05 原配置：054985cc1e03-nightly-9c1d45c2 + instr，旧 pipeline）**，同节点区分"新栈变慢"与"节点 / 集群当天变慢"（今天三台节点、两种镜像都在 550–700k，远低于 12-05 的 f05 820,846）。
+- **16:30:33 登录节点上的两个 srun 客户端同时被 SIGTERM**（37734 的对照轮、37766 的 AgentX 诊断轮；作业本身未受影响，非抢占）。原因未明（登录节点负载 ~50）。处理：对照轮重新启动；诊断轮的容器仍在跑，`scripts/manual_profile.sh` 手动在计分阶段 +1200 s 抓 profile；之后的 hold 作业改用 `scripts/hold_queue.sbatch`（队列 runner 在 batch step 内执行 `w/queue/run/*.sh`，不依赖登录节点进程），已用它替换 37733 → 37789。
