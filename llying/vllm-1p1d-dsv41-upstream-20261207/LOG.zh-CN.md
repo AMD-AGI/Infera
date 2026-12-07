@@ -58,3 +58,5 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 - 待重点 review 12：在 n01-29（baseline 跑完后空闲）上做 **P kernel 诊断**：v2 PR 全开 vs 全关，各一次 smoke + prefill torch profile（P 腿临时打开 rocprofiler 注册以得到 GPU kernel；不计分）。
 - **P kernel 诊断（n01-29，v2 镜像，smoke 上 8 个 ~27.8k token 的新请求，P 腿开 rocprofiler）**：PR 全开时 P 每个 ~27.8k token 步约 141–166 ms，全关约 224 ms（−37%）。FP8 combine（`_dequant_sum_kernel` / `_quant_kernel`）、MXFP4 dispatch quant（`dynamic_per_group_scaled_quant`）的 kernel 都在跑；fused_moe 调用数 1094 vs moe_forward 854（全关 685 / 685），说明 split 在生效。→ **PR 在 P 上有效**；AgentX 下 P 每请求慢的原因不在这些 PR 覆盖的路径，而在长上下文（前缀命中后的注意力 / indexer / Engram / UMBP 加载）或调度。
 - 待重点 review 13：在 n01-29 跑 **AgentX 诊断轮**（v2 全开 + P rocprofiler + STEPLOG=1 instr 观测 + PROFILE_AT=1200），拿真实 AgentX 负载下的 P 步分解，与 k39-step-breakdown 对比。该轮因开了 rocprofiler / steplog 不计分。
+- **同节点 n04-25：v2 全关 551,106 vs v2 全开 572,687（+3.9%）**；P 每请求 prefill 1.541 → 1.465 s（−5%），TTFT p50 42.5 / 42.8 s。→ PR 在 AgentX 端到端只带来 ~4%（微基准里 MoE 路径 −37%），P 的大头不在这些 PR 覆盖的路径。
+- AgentX 诊断轮（n01-29，预热阶段 steplog）：P 32k 满步 dt p50 528–532 ms（ctx_sum p50 79k），k39-AUS 节奏 442 ms（+20%，本轮开了 P rocprofiler，有额外开销）。待计分窗口 1200 s 的 GPU kernel profile 做逐项分解。
