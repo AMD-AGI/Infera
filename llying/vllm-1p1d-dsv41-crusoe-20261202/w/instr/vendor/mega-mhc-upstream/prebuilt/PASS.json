@@ -1,0 +1,23 @@
+{
+ "stamp": {
+  "md_name": "module_vpd_mega_mhc_up_h5120",
+  "upstream": "ROCm/aiter ca48ac131a (#7818 #8402 #8694 #8663 #8840)",
+  "src": "1c0bf913cef4c3296ad0ec84ab8bfd2493fa73a1719f46e35be9ba5089d798b3",
+  "flags": "-DMHC_HIDDEN=5120 -DOPUS_FP32_to_BF16_DEFAULT=5 -gline-tables-only -DAITER_MHC_GFX1250=0",
+  "headers": "778c90cf746133363cdab70607419f9f2643192f16e8cc594f7426cab5ed93a9",
+  "aiter": "0.1.29",
+  "torch": "2.13.0+rocm10.0.0",
+  "hip": "7.15.26333-0000000",
+  "arch": "gfx950",
+  "build_extra": "",
+  "built_at": "2026-12-06T05:38:53Z"
+ },
+ "host": "crsuse2-m2m-v3-085",
+ "gpu": "0",
+ "date": "2026-12-06T05:39:13Z",
+ "sections": "RC",
+ "h_from": "mhcup1",
+ "results": [
+  "build jit cache in 35s, extra flags ''"
+ ]
+}

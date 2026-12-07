@@ -1,0 +1,2 @@
+made by scripts/make_dmoe_csv.py --map '4096=2048,8192=2048' --row '' from /tmp/aiter_configs/tuned_fmoe.csv (aiter /usr/local/lib/python3.12/dist-packages/aiter)
+decode leg: AITER_CONFIG_FMOE=/shared_nfs/liyingli/vllm-pd-dpsk/w/tune/dmoe/map4096_8192to2048/tuned_fmoe.csv

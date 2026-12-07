@@ -1,0 +1,36 @@
+Upstream ROCm/aiter HIP Mega-MHC for instr/mhc_upstream.py (module_vpd_mega_mhc_up_h5120), fetched 2026-12-06 with
+  gh api repos/ROCm/aiter/contents/<path>?ref=ca48ac131a -H "Accept: application/vnd.github.raw"
+ca48ac131a = merge commit of aiter#8840 on main (2026-12-01), the last commit that changes Mega-MHC semantics; the next one,
+878c64b602 (#8871, 12-02), only moves the MXFP8 group-32 store into a shared header (mxfp8_group32_store.h, not in the image).
+
+Image base: the engine image's aiter 0.1.29 csrc/kernels/mega_mhc.cu == main 43840aee7c (#7573, 11-13) + the
+"#if AITER_MHC_GFX1250" host-dispatch guard (src/aiter-src-9c1d45c2). mega_mhc.cu commits on main after it:
+  d83d01101a #7818  [HIP] Mega-MHC: faster large-M prefill (split tail for any T, ping-pong post tiles)          11-19
+  427ae50408 #8402  [HIP] [Bugfix] Pass vectors of the builtins' element types                                     11-23
+  930e954bc1 #8694  [HIP] [gfx950] Mega-MHC: post192/mid768, faster split-K finish, fix lanes 48..63 hazard       11-26
+  ed2e3632a5 #8663  [HIP] Mega-MHC: mid256 finisher publishes from wave 4 while waves 4-7 normalize                11-26
+  ca48ac131a #8840  [HIP] [FlyDSL] DSV4.1 decode: ... Mega-MHC small-M launch, bit-exact                          12-01
+(aiter/ops/mega_mhc.py also got #8202 gfx1250 asm kernels, not used: gfx950 only here.)
+
+files (sha256)
+  upstream-ca48ac13/csrc/kernels/mega_mhc.cu   c2266fbaf3aa7f312dfe0290f90d000494bab15b859c1a00c7845b248eace087  pristine
+  upstream-ca48ac13/aiter/ops/mega_mhc.py      ac0d68a1f26e4af61312956a27f62f3e8517dab52541dd03855ed280678ca299  reference only
+  upstream-ca48ac13/op_tests/test_mega_mhc.py  578445e26f3fa888124aad297cdc67d1c973f7029ccade2cce2f9b4aa2ea60e6  reference only
+  csrc/kernels/mega_mhc.cu                     76effe73e8857fc54790949074e90c0912d551fab68c9c5135fb3d23c287fbeb  built (= pristine + vpd-local.patch)
+  csrc/pybind/mega_mhc_pybind.cu               c903dd3d37b4e5634139afa95ec3a5a409cd7a6b403d533673ea7192c8678bc2  built (identical to the image's and upstream's)
+csrc/include/mega_mhc.h is identical in the image and upstream (md5 800c68c9...) and is taken from the image's
+aiter_meta/csrc/include, like every other header (aiter_opus_plus.h, aiter_hip_common.h, opus/opus.hpp, rocm_ops.hpp).
+A token diff of the upstream .cu vs the image's finds no new opus::/aiter::/__builtin identifiers; the only new language-level
+dependency is #8402's __bf16 vector cast.
+
+vpd-local.patch (two edits, no kernel change):
+  1. #8402: the bit_cast operand of __builtin_amdgcn_cvt_scalef32_pk_fp8_bf16 is `unsigned short x2` (the image's form, which
+     its clang compiled) unless -DVPD_MHC_PK_BF16X2=1 (upstream's __bf16 x2). Same bits. mhc_upstream.build() retries with
+     the flag if the default build fails.
+  2. the gfx1250 host dispatch (mega_mhc_gfx1250) is compiled only with AITER_MHC_GFX1250=1, exactly like the image's build;
+     we pass 0 and do not build mega_mhc_gfx1250.cu.
+Variant IDs (aiter/ops/mega_mhc.py _STREAM_VARIANTS at ca48ac13): 0..13 as in the image; 24 mid768, 25 post192, 26 small_m.
+
+prebuilt/ is written by scripts/mhc_upstream_test.sh after RESULT PASS: the .so, its .vpd.json stamp (sources, flags, image
+headers, aiter / torch / HIP versions, arch) and PASS.json. arms/k49-k45-mhcup.sh requires PASS.json and mounts this
+directory read-only at /opt/vpd/mega-mhc-upstream.

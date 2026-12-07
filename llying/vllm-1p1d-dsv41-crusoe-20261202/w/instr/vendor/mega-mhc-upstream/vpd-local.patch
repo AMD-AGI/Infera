@@ -1,0 +1,34 @@
+--- upstream-ca48ac13/csrc/kernels/mega_mhc.cu	2026-12-06 04:24:53.506389494 +0000
++++ csrc/kernels/mega_mhc.cu	2026-12-06 04:25:04.356029590 +0000
+@@ -173,7 +173,13 @@
+             const unsigned bits = __float_as_uint(amax * (1.0f / 448.0f));
+             const int exponent  = min(max(static_cast<int>((bits + 0x7fffff) >> 23), 1), 254);
+             const float scale   = __uint_as_float(exponent << 23);
++            // [vpd] aiter#8402 passes __bf16 vectors (newer HIP clang); the engine image's clang built
++            // aiter 0.1.29 with unsigned short vectors. Same bits either way; VPD_MHC_PK_BF16X2 selects.
++#if defined(VPD_MHC_PK_BF16X2) && VPD_MHC_PK_BF16X2
+             using bf16x2        = __bf16 __attribute__((ext_vector_type(2)));
++#else
++            using bf16x2        = unsigned short __attribute__((ext_vector_type(2)));
++#endif
+             using i16x2         = short __attribute__((ext_vector_type(2)));
+             opus::vector_t<unsigned, 2> packed;
+ #pragma unroll
+@@ -3650,6 +3656,9 @@
+                    bool res_preshuffle,
+                    bool scale_row_major)
+ {
++    // [vpd] as in the aiter 0.1.29 image: the gfx1250 sources are not part of this gfx950 build
++    // (build_module only defines AITER_MHC_GFX1250 for module_mega_mhc_stream_*; mhc_upstream.py passes 0).
++#if defined(AITER_MHC_GFX1250) && AITER_MHC_GFX1250
+     {
+         const HipDeviceGuard guard(residual.device_id);
+         if(get_gpu_arch() == "gfx1250")
+@@ -3688,6 +3697,7 @@
+             return;
+         }
+     }
++#endif
+     AITER_CHECK(!res_preshuffle, "Mega-MHC res_preshuffle requires gfx1250");
+     auto launch = [&]<int H, int VARIANT, bool MXFP8, bool SMALL_M = false>() {
+         launch_mega_mhc<H, VARIANT, MXFP8>(residual_out,

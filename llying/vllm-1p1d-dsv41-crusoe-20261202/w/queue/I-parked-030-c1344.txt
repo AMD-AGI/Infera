@@ -1,0 +1,4 @@
+# Screen k39 @ c1344 vs I/010: scout the peak (P waiting grows 43 -> 71 from c1024 to c1152).
+source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_screen.inc
+DMOE_A4_TAG=a4map4096to2048s; export DMOE_A4_TAG
+ARM=arms/k39-k38-k27p.sh CONC=1344 GATE=1 EST_MIN=115 AX_RETRY_S=99999; export ARM CONC GATE AX_RETRY_S
