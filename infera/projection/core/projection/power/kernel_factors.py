@@ -17,8 +17,9 @@ the one it replaces, both at the same cap, using the profile's clock exponent an
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Mapping
+from typing import Any
 
 from infera.projection.core.projection.power.model import Phase
 
@@ -32,7 +33,7 @@ class KernelFactor:
     name: str = ""
 
     @classmethod
-    def from_dict(cls, d: Mapping[str, Any]) -> "KernelFactor":
+    def from_dict(cls, d: Mapping[str, Any]) -> KernelFactor:
         return cls(
             phase=str(d["phase"]),
             share=float(d["share"]),
@@ -42,9 +43,9 @@ class KernelFactor:
         )
 
 
-def apply_kernel_factors(phases: List[Phase], factors: Iterable[KernelFactor]) -> List[Phase]:
+def apply_kernel_factors(phases: list[Phase], factors: Iterable[KernelFactor]) -> list[Phase]:
     """Phases with each factor's share retimed and the phase's power factor time-weighted over old and new work."""
-    by_phase: Dict[str, List[KernelFactor]] = {}
+    by_phase: dict[str, list[KernelFactor]] = {}
     for f in factors:
         by_phase.setdefault(f.phase, []).append(f)
     out = []
@@ -55,7 +56,9 @@ def apply_kernel_factors(phases: List[Phase], factors: Iterable[KernelFactor]) -
             continue
         rest = max(0.0, 1.0 - sum(min(max(f.share, 0.0), 1.0) for f in fs))
         time_units = rest + sum(f.share * f.time_ratio for f in fs)
-        power_units = rest * ph.power_factor + sum(f.share * f.time_ratio * f.power_ratio * ph.power_factor for f in fs)
+        power_units = rest * ph.power_factor + sum(
+            f.share * f.time_ratio * f.power_ratio * ph.power_factor for f in fs
+        )
         out.append(
             Phase(
                 name=ph.name,
@@ -78,7 +81,7 @@ def factor_from_capped_runs(
     idle_w: float,
     alpha: float,
     clock_sensitivity: float = 1.0,
-) -> Dict[str, float]:
+) -> dict[str, float]:
     """Time and power ratios at a common clock from two sustained runs at the same cap.
 
     ``new`` and ``old`` hold ``time_ms``, ``power_w`` and ``clock_mhz`` measured once the run settled. Times are

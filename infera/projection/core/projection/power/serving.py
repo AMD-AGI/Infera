@@ -249,7 +249,9 @@ def _clamp01(x: float) -> float:
     return 0.0 if x < 0.0 else 1.0 if x > 1.0 else x
 
 
-def collective_wait_share(share: float, collectives: float, latency_us: float, step_ms: float) -> float:
+def collective_wait_share(
+    share: float, collectives: float, latency_us: float, step_ms: float
+) -> float:
     """Decode communication share, raised to the time *collectives* spend at a per-collective latency floor.
 
     Priced by bytes, the small all-reduces of a tensor-parallel decode step look free; each one still costs at least
@@ -260,7 +262,9 @@ def collective_wait_share(share: float, collectives: float, latency_us: float, s
     return max(share, min(MAX_COMM_SHARE, collectives * latency_us / 1000.0 / step_ms))
 
 
-def serving_loads(perf: Any, inference_config: Any, collective_latency_us: float = 0.0) -> list[PoolLoad]:
+def serving_loads(
+    perf: Any, inference_config: Any, collective_latency_us: float = 0.0
+) -> list[PoolLoad]:
     """Per-pool GPU time split for the projected steady state."""
     req = inference_config.request_config
     extras = getattr(perf, "extras", None) or {}
@@ -272,7 +276,10 @@ def serving_loads(perf: Any, inference_config: Any, collective_latency_us: float
     # generation rate; billed tokens, as the prefill throughput is.
     prompt_tps = decode_tps * input_len / output_len if output_len > 0 else prefill_tps
     decode_comm = collective_wait_share(
-        _share(float(extras.get("comm_decode_total_ms", 0.0) or 0.0), float(perf.decode_step_latency_ms)),
+        _share(
+            float(extras.get("comm_decode_total_ms", 0.0) or 0.0),
+            float(perf.decode_step_latency_ms),
+        ),
         float(extras.get("comm_decode_collectives", 0) or 0),
         collective_latency_us,
         float(perf.decode_step_latency_ms),
@@ -446,7 +453,9 @@ def pool_units(fleet: FleetConfig, load: PoolLoad, profile: GPUPowerProfile) -> 
     if fleet.units or fleet.unit_clocks_mhz:
         return fleet.group_units(load.group_gpus, profile.alpha, profile.tbp_w - profile.idle_w)
     n = load.group_gpus if load.group_gpus > 1 else min(max(load.gpus, 1), _MAX_REPLICA_UNITS)
-    return rebase_units(units_from_spread(fleet.clocked_power_spread, n, fleet.thermal), fleet.reference)
+    return rebase_units(
+        units_from_spread(fleet.clocked_power_spread, n, fleet.thermal), fleet.reference
+    )
 
 
 def _solve_pool_fleet(
@@ -497,14 +506,18 @@ def _solve_pool_fleet(
         wait_j = m.phase_power_w(wait, s, s) * wait_ms / 1000.0
         window_ms = max(load.window_ms, own_busy_ms + wait_ms)
         idle_j = m.profile.idle_w * max(0.0, window_ms - own_busy_ms - wait_ms) / 1000.0
-        powers.append((busy_j + wait_j + idle_j) * 1000.0 / window_ms if window_ms > 0 else m.profile.idle_w)
+        powers.append(
+            (busy_j + wait_j + idle_j) * 1000.0 / window_ms if window_ms > 0 else m.profile.idle_w
+        )
     avg = sum(powers) / len(powers)
     limited = sum(1 for s in sols if s.average_limited)
     if limited:
         rep = replace(
             rep,
             warnings=list(rep.warnings)
-            + [f"{load.name}: {limited} of {len(units)} GPUs are limited by temperature, not by the cap"],
+            + [
+                f"{load.name}: {limited} of {len(units)} GPUs are limited by temperature, not by the cap"
+            ],
         )
     return PoolPower(load, rep, avg, base_busy_ms, capped_busy_ms, stretch)
 
@@ -865,7 +878,9 @@ def project_serving_power(
     if fleet.use_calibration(hardware_calibration):
         fleet.reference = reference
     if fleet.configured and (config.model or "parametric").lower() != "parametric":
-        print("[inferasim:Power] WARNING: power.fleet needs the parametric power model; ignoring it.")
+        print(
+            "[inferasim:Power] WARNING: power.fleet needs the parametric power model; ignoring it."
+        )
         fleet = FleetConfig()
 
     def solve(c: float) -> list[PoolPower]:

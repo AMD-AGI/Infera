@@ -34,7 +34,9 @@ def _target(m_values, n=5120, k=2880):
 
 def _chars(m_values, cap_w=None):
     profile = resolve_power_profile("mi355x")
-    return kb.characterize(ab.kernel_cases(_target(m_values)), profile, lambda dtype: 2500.0, 8000.0, cap_w)
+    return kb.characterize(
+        ab.kernel_cases(_target(m_values)), profile, lambda dtype: 2500.0, 8000.0, cap_w
+    )
 
 
 def test_a_decode_gemm_is_memory_bound_under_the_cap():
@@ -98,11 +100,15 @@ def test_the_campaign_passes_the_model_guidance_instead_of_the_analyst(tmp_path)
 
 
 def test_write_guidance_writes_what_kernelforge_reads(tmp_path):
-    docs = ab.guidance(_target([64, 16384]), {"gpu_arch": "mi355x", "peak_hbm_gbps": 8000}, gpu="mi355x")
+    docs = ab.guidance(
+        _target([64, 16384]), {"gpu_arch": "mi355x", "peak_hbm_gbps": 8000}, gpu="mi355x"
+    )
     run_dir = tmp_path / "run"
     paths = ab.write_guidance(str(run_dir), docs, power=True)
     ceiling = json.loads(open(paths["ceiling_report"]).read())
     brief = json.loads(open(paths["power_brief"]).read())
     assert ceiling["objective"] == brief["objective"] == docs["objective"]
-    assert os.path.isfile(os.path.join(ab.guidance_dir(str(run_dir)), "performance_ceiling_analysis.md"))
+    assert os.path.isfile(
+        os.path.join(ab.guidance_dir(str(run_dir)), "performance_ceiling_analysis.md")
+    )
     assert not run_dir.exists()

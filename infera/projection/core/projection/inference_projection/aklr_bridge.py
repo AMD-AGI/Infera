@@ -482,7 +482,9 @@ def guidance(
         "objective": chosen,
         "ceiling": kb.ceiling_document(chars, chosen, _MODEL_SOURCE),
         "derivation": kb.ceiling_derivation(chars, chosen, profile, cap, fixed_us),
-        "power_brief": kb.power_brief_document(chars, chosen, cap_w=cap, gpu=arch, source=_MODEL_SOURCE),
+        "power_brief": kb.power_brief_document(
+            chars, chosen, cap_w=cap, gpu=arch, source=_MODEL_SOURCE
+        ),
     }
 
 
@@ -983,8 +985,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="hand KernelForge a power brief: score on the objective the power model picks per target "
         "(sustained time where the cap binds, EDP where it does not) and show each case's power regime",
     )
-    c.add_argument("--objective", choices=("auto", "burst", "sustained", "energy", "edp"), default="auto")
-    c.add_argument("--cap-w", type=float, default=None, help="board power limit (default: the profile's TBP)")
+    c.add_argument(
+        "--objective", choices=("auto", "burst", "sustained", "energy", "edp"), default="auto"
+    )
+    c.add_argument(
+        "--cap-w", type=float, default=None, help="board power limit (default: the profile's TBP)"
+    )
     c.add_argument(
         "--fixed-us",
         type=float,

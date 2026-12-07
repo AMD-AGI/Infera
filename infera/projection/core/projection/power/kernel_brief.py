@@ -40,7 +40,9 @@ class KernelCase:
     bytes: float
     dtype: str = "bf16"
     matrix: bool = True  # whether the FLOPs run on the matrix cores
-    weight: float = 1.0  # the case's share of deployed time, for choosing one objective per campaign
+    weight: float = (
+        1.0  # the case's share of deployed time, for choosing one objective per campaign
+    )
 
 
 @dataclass(frozen=True)
@@ -79,12 +81,16 @@ def characterize(
     fixed_ms = max(float(fixed_us), 0.0) / 1000.0
     out = []
     for case in cases:
-        t_compute = case.flops / (peak_tflops(case.dtype) * 1e9) if case.matrix and case.flops > 0 else 0.0
+        t_compute = (
+            case.flops / (peak_tflops(case.dtype) * 1e9) if case.matrix and case.flops > 0 else 0.0
+        )
         t_memory = case.bytes / (hbm_gbps * 1e6) if case.bytes > 0 else 0.0
         core = max(t_compute, t_memory, 1e-6)
         t = core + fixed_ms
         bound = "compute" if t_compute >= t_memory else "memory"
-        core_sensitivity = 1.0 if bound == "compute" else (t_compute / t_memory if t_memory > 0 else 1.0)
+        core_sensitivity = (
+            1.0 if bound == "compute" else (t_compute / t_memory if t_memory > 0 else 1.0)
+        )
         phase = Phase(
             name=case.case_id,
             time_ms=t,
@@ -139,7 +145,13 @@ def ceiling_document(chars: Iterable[CaseCharacteristics], objective: str, sourc
 
 
 def power_brief_document(
-    chars: Iterable[CaseCharacteristics], objective: str, *, cap_w: float, gpu: str, source: str, notes: Iterable[str] = ()
+    chars: Iterable[CaseCharacteristics],
+    objective: str,
+    *,
+    cap_w: float,
+    gpu: str,
+    source: str,
+    notes: Iterable[str] = (),
 ) -> dict:
     """KernelForge's ``power_brief.json``."""
     return {

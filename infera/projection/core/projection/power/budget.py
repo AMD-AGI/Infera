@@ -60,7 +60,9 @@ class Deployment:
     prefill_replicas: int
     decode_replicas: int
     goodput_tps: float = 0.0  # output tokens/s within the objectives
-    throughput_tps: float = 0.0  # output tokens/s the pools sustain, whether or not the objectives hold
+    throughput_tps: float = (
+        0.0  # output tokens/s the pools sustain, whether or not the objectives hold
+    )
     tokens_per_usd: float = 0.0
     prefill_utilization: float = 0.0
     ttft_ms: float = math.inf
@@ -82,8 +84,12 @@ class Deployment:
 
     def as_dict(self) -> dict[str, Any]:
         d = {k: v for k, v in asdict(self).items() if k not in ("prefill", "decode")}
-        d.update(prefill=self.prefill.as_dict(), decode=self.decode.as_dict(), gpus=self.gpus,
-                 tokens_per_joule=self.tokens_per_joule)
+        d.update(
+            prefill=self.prefill.as_dict(),
+            decode=self.decode.as_dict(),
+            gpus=self.gpus,
+            tokens_per_joule=self.tokens_per_joule,
+        )
         return d
 
 
@@ -135,7 +141,11 @@ def evaluate(
     decode_cap = decode_replicas * decode.rate_tps
     prefill_cap = prefill_replicas * prefill.rate_tps * u_lim * osl / isl
     dep.goodput_tps = min(decode_cap, prefill_cap)
-    u = dep.goodput_tps * isl / osl / (prefill_replicas * prefill.rate_tps) if prefill.rate_tps > 0 else 1.0
+    u = (
+        dep.goodput_tps * isl / osl / (prefill_replicas * prefill.rate_tps)
+        if prefill.rate_tps > 0
+        else 1.0
+    )
     dep.prefill_utilization = u
     dep.ttft_ms = ttft_at(prefill.latency_ms, u)
     np_g, nd_g = prefill_replicas * prefill.gpus, decode_replicas * decode.gpus
@@ -190,10 +200,19 @@ def plan(
     best: Deployment | None = None
 
     def score(a: Deployment) -> tuple[float, float, float]:
-        provisioned = (a.prefill_replicas * a.prefill.gpus * a.prefill.cap_w
-                       + a.decode_replicas * a.decode.gpus * a.decode.cap_w)
-        return ({"goodput": a.goodput_tps, "tokens_per_joule": a.tokens_per_joule,
-                 "tokens_per_usd": a.tokens_per_usd}[objective], a.goodput_tps, provisioned)
+        provisioned = (
+            a.prefill_replicas * a.prefill.gpus * a.prefill.cap_w
+            + a.decode_replicas * a.decode.gpus * a.decode.cap_w
+        )
+        return (
+            {
+                "goodput": a.goodput_tps,
+                "tokens_per_joule": a.tokens_per_joule,
+                "tokens_per_usd": a.tokens_per_usd,
+            }[objective],
+            a.goodput_tps,
+            provisioned,
+        )
 
     def better(a: Deployment, b: Deployment | None) -> bool:
         return b is None or score(a) > score(b)
@@ -203,7 +222,10 @@ def plan(
     for p in prefill_points:
         u_lim = ttft_utilization_limit(p.latency_ms, ttft_slo_ms, max_prefill_utilization)
         if u_lim > 0 and p.rate_tps > 0:
-            prefills.append((p, p.rate_tps * u_lim * osl / isl))  # output tokens/s one replica can feed
+            prefills.append(
+                (p, p.rate_tps * u_lim * osl / isl)
+            )  # output tokens/s one replica can feed
+
     def largest(ok) -> int:
         """Largest n >= 1 with ok(n), for ok monotone decreasing; 0 if ok(1) fails."""
         if not ok(1):
@@ -218,19 +240,26 @@ def plan(
 
     for d in decodes:
         for p, feed in prefills:
-
-            def fits(npr: int, nd: int) -> bool:
-                if max_gpus is not None and npr * p.gpus + nd * d.gpus > max_gpus:
+            # The closures below are used only inside this iteration; the defaults bind its pair of points.
+            def fits(npr: int, n_dec: int, p: PoolPoint = p, d: PoolPoint = d) -> bool:
+                if max_gpus is not None and npr * p.gpus + n_dec * d.gpus > max_gpus:
                     return False
-                return it_power_w([(npr * p.gpus, p.cap_w), (nd * d.gpus, d.cap_w)], infra) <= budget_w
+                return (
+                    it_power_w([(npr * p.gpus, p.cap_w), (n_dec * d.gpus, d.cap_w)], infra)
+                    <= budget_w
+                )
 
-            def nd_max(npr: int) -> int:
-                return largest(lambda nd: fits(npr, nd))
+            def nd_max(npr: int, fits=fits) -> int:
+                return largest(lambda n_dec: fits(npr, n_dec))
 
             # Goodput is min(nd * decode rate, npr * feed) with nd the largest decode pool that fits beside npr
             # prefill replicas: the first term falls with npr and the second rises, so the best npr is at the
             # crossing.
-            np_star = largest(lambda npr: nd_max(npr) > 0 and npr * feed <= nd_max(npr) * d.rate_tps)
+            np_star = largest(
+                lambda npr, nd_max=nd_max, feed=feed, d=d: (
+                    nd_max(npr) > 0 and npr * feed <= nd_max(npr) * d.rate_tps
+                )
+            )
             pairs = {(n, nd_max(n)) for n in (np_star, np_star + 1, max(np_star, 1)) if n >= 1}
             pairs = {(n, m) for n, m in pairs if m >= 1}
             if not pairs:
@@ -241,9 +270,20 @@ def plan(
                     nd = max(1, m0 * k // 8)
                     pairs.add((math.ceil(nd * d.rate_tps / feed - 1e-9), nd))
             for npr, nd in pairs:
-                dep = evaluate(p, d, npr, nd, isl=isl, osl=osl, ttft_slo_ms=ttft_slo_ms, tpot_slo_ms=tpot_slo_ms,
-                               infra=infra, budget_w=budget_w, max_prefill_utilization=max_prefill_utilization,
-                               cost=cost)
+                dep = evaluate(
+                    p,
+                    d,
+                    npr,
+                    nd,
+                    isl=isl,
+                    osl=osl,
+                    ttft_slo_ms=ttft_slo_ms,
+                    tpot_slo_ms=tpot_slo_ms,
+                    infra=infra,
+                    budget_w=budget_w,
+                    max_prefill_utilization=max_prefill_utilization,
+                    cost=cost,
+                )
                 if dep.feasible and better(dep, best):
                     best = dep
     return best
