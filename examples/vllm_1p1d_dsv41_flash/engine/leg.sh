@@ -138,13 +138,13 @@ if [ "$ROLE" = "prefill" ]; then
   fi
   ARGS+=(--kv-transfer-config "$KVT")
 else
-  # No prefix cache on decode (every turn's KV arrives from prefill), so no KV events, and vLLM's
-  # own DP balancer picks the rank by live load (INFERA_VLLM_DP_ENGINE_LB=1). The prefill cadence of
-  # the c384 point is kept: on decode it times the admission of requests whose KV has landed.
+  # No prefix cache on decode (every turn's KV arrives from prefill), so no KV events. The router
+  # picks the decode DP rank (one target per rank) by in-flight input tokens plus DECODE_REQUEST_WEIGHT
+  # per held request (start_router). The prefill cadence of the c384 point is kept: on decode it
+  # times the admission of requests whose KV has landed.
   ARGS+=(--kv-transfer-config "$MOONCAKE" --no-enable-prefix-caching
          --prefill-schedule-interval "${D_PSI:-11}")
   INFERA_ARGS+=(--no-enable-kv-events --kv-events off)
-  ROLE_ENV+=(INFERA_VLLM_DP_ENGINE_LB=1)
 fi
 # EXTRA_ENGINE_ARGS: the wrapper's escape hatch for vLLM flags this script does not model.
 # Unquoted on purpose so several flags in one string word-split.
@@ -166,7 +166,14 @@ ENGINE_ENV=(HIP_VISIBLE_DEVICES="$GPUS" CUDA_VISIBLE_DEVICES="$GPUS"
             VLLM_ENGINE_READY_TIMEOUT_S="${READY_TIMEOUT:-3600}" INFERA_ENGINE_READY_TIMEOUT="${READY_TIMEOUT:-3600}"
             PYTHONHASHSEED=0
             VLLM_HTTP_TIMEOUT_KEEP_ALIVE=120 VLLM_CHAT_TEMPLATE_RENDER_TIMEOUT=600 PYTHONFAULTHANDLER=1
-            VLLM_SERVER_DEV_MODE=1)
+            VLLM_SERVER_DEV_MODE=1
+            # rocprofiler-sdk's queue interception (ROCPROFILER_QUEUE_INTERPOSITION=0 in the vLLM ROCm image) reuses
+            # signals under the segmented HIP-graph executor (decode DP2 deadlocks) and drops stream priorities and
+            # CU masks; nothing here profiles through it. Cost: torch profiler traces lose their GPU kernels.
+            ROCPROFILER_REGISTER_ENABLED=0
+            # No transparent huge pages for the engine processes: THP faults drive direct compaction, which
+            # migrates pinned host pages and makes KFD evict the GPU queues (multi-second stalls on shared hosts).
+            INFERA_VLLM_THP_DISABLE="${THP_DISABLE:-1}")
 
 { echo "# $(date -u +%FT%TZ) $ROLE leg: GPUs $GPUS (DP$DP) port $PORT spec=$SPEC_MODE umbp=${UMBP:-1} mr=$MR_MODE"
   printf '%q ' env "${ENGINE_ENV[@]}" "${MC_ENV[@]}" "${ROLE_ENV[@]}" python3 -m infera.engine.vllm \

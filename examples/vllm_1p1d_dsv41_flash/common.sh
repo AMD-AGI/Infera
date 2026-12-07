@@ -134,9 +134,11 @@ start_router(){
   # warmup burst at c768: ~800 cold 128k-token prompts on one DP2 prefill) fills decode with idle
   # reservations and times requests out before their prefill even starts.
   # ROUTER_RUST_LOG: e.g. info,infera_router::render_probe=debug to see the render-parity verdict.
-  # ROUTER_PRELOAD: a library (path inside the container) preloaded into the router, e.g. a listen() shim that raises
-  #   its backlog of 128: ~1,000 connections arriving at once (AgentX's warmup phase switch) overflow it, and the
-  #   kernel resets those whose SYN cookies then fail.
+  # DECODE_INPUT_DEMAND / DECODE_REQUEST_WEIGHT: the router chooses the decode DP rank by in-flight input tokens plus
+  #   this many tokens per request the rank already holds (a DP decode step waits for its busiest rank).
+  # ROUTER_PRELOAD: a library (path inside the container) preloaded into the router (debugging shims). The router
+  #   listens with a backlog of 4096 itself (--listen-backlog / INFERA_ROUTER_LISTEN_BACKLOG): ~1,000 connections
+  #   arrive at once at AgentX's warmup phase switch.
   docker exec -d -e INFERA_VLLM_MOONCAKE_SERIAL="${MOONCAKE_SERIAL:-1}" ${ROUTER_RUST_LOG:+-e RUST_LOG=$ROUTER_RUST_LOG} \
     ${ROUTER_PRELOAD:+-e LD_PRELOAD=$ROUTER_PRELOAD} \
     "$CTR" bash -c "exec python3 -m infera.server \
@@ -146,6 +148,7 @@ start_router(){
     --router-policy kv-aware --router-tokenizer-path $TOKENIZER \
     --kv-prefill-overlap-weight ${KV_PREFILL_W:-20} --kv-decode-overlap-weight ${KV_DECODE_W:-2} \
     --session-affinity ${SESSION_AFFINITY:-prefill} --pd-prefill-guard-release completion \
+    --decode-input-demand ${DECODE_INPUT_DEMAND:-on} --decode-request-weight ${DECODE_REQUEST_WEIGHT:-125000} \
     --timeout-keep-alive 600 ${ROUTER_EXTRA_ARGS:-} > $LOG_DIR/router.log 2>&1"
   wait_health "http://$ip:$ROUTER_PORT/health" 24 5 || { tail -30 "$LOG_DIR/router.log"; die "router did not come up"; }
   log "router up on :$ROUTER_PORT (rust, kv-aware, session affinity ${SESSION_AFFINITY:-prefill})"
