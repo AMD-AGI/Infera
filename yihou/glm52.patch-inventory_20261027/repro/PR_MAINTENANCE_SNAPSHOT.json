@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-07T09:13:58.703281+00:00",
+  "checked_at_utc": "2026-12-07T12:11:11.235376+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -23,8 +23,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-indexer",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -65,8 +65,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-moe",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -107,8 +107,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-smla",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -148,8 +148,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-gemm",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -191,8 +191,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-mhc",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1397,10 +1397,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-07T06:14:30Z",
+      "updatedAt": "2026-12-07T09:14:17Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "bfb24e2a29e46c280f22e6753f3aebf8f55a6efc",
+      "headRefOid": "10136d07d50e933b7f80310d061cecd44faa83a7",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -5825,8 +5825,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
