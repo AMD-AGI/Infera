@@ -14,12 +14,12 @@
 # Shared-expert aux stream at high priority (VLLM_AUX_STREAM_HIGH_PRIORITY):
 72381 dce94d16af37134b81a5b1b14376e18cdfe34179
 # UVA buffers in HIP VMM host memory (VLLM_ROCM_UVA_HIP_VMM): KFD userptr pages make compaction evict the GPU queues:
-llying-001:llying/rocm-uva-hip-vmm-main 1361e33a2b862d1c907992806e6d4ed788b24947 195a86a31cbc8d7b14e00d29d41e4b5585ccad79
+72384 65fa9e30484cd5e5266d04b18a9a2477c62d6d0b c508ebb6093d2d319358481cbff93ec384750366
 # MoE dispatch as an MXFP4 all-gather (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH): #71277 (commits rebased) + the DSV4.1 a4w4
 # window and target-only a4w4 (the DSpark draft MoE keeps its shipped activation precision):
 llying-001:llying/dsv41-mxfp4-dispatch-main 25ef563922c411a59e83223c0434c373d7c702a7 d041090116d34e5e07165ca064f67134df6a344d e6c27567c4b507dbf6c821c666b2117f43e1fdec ba19cb30c6042ab1d0b8c3d99a43cb2281d77d7e
 # MoE combine as an FP8 exchange for the AG/RS backend (VLLM_MOE_AG_RS_FP8_COMBINE; lossy, opt-in arm):
-llying-001:llying/moe-fp8-combine-main 2e01f12f05b7f3fd167888e943204ea830fef652
+72385 a2e9f8a155612386b3b82727a3eda91e9c19b5a3
 # Prefill MoE: #70331 (split AG -> experts -> RS overlap) + any DP size, slice count, token gate, shared experts in the windows:
 llying-001:llying/moe-split-ag-rs-main 5d2c9c86e2b36b908d7cac9699051664f37f0cec 7e7beb1b0158473d221e44f8f741c4c20d5ed4c2 1cc81df7403982ec383aabfb73dd8376fc7044da 5646c89dc0572fb2a1e1b10976b6a5dbd7ad248f 6346df503961357e8ae505580b1860ffce3ac6a3 99b9179b73cc2b5de10d41a890261af37703011e
 # Prefill scheduling: shortest-prefill-first (--scheduling-policy shortest_prefill_first), based on #66705:
