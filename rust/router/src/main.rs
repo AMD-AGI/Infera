@@ -208,13 +208,37 @@ async fn main() -> anyhow::Result<()> {
     }
 
     let addr = format!("{}:{}", cfg.host, cfg.port);
-    let listener = tokio::net::TcpListener::bind(&addr).await?;
+    let listener = bind_listener(&addr, cfg.listen_backlog).await?;
     tracing::info!("infera-router listening on http://{}", addr);
 
     axum::serve(listener, app(state))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
+}
+
+/// Binds the HTTP listener with an explicit accept backlog. `TcpListener::bind`
+/// listens with a backlog of 128 (mio's default), so a burst of new client
+/// connections (an agentic benchmark opening hundreds at once) overflows the
+/// SYN/accept queue and clients see connect timeouts or resets; the kernel
+/// still caps the value at net.core.somaxconn.
+async fn bind_listener(addr: &str, backlog: u32) -> std::io::Result<tokio::net::TcpListener> {
+    let mut last_err = None;
+    for sock_addr in tokio::net::lookup_host(addr).await? {
+        let socket = if sock_addr.is_ipv4() {
+            tokio::net::TcpSocket::new_v4()?
+        } else {
+            tokio::net::TcpSocket::new_v6()?
+        };
+        socket.set_reuseaddr(true)?;
+        match socket.bind(sock_addr) {
+            Ok(()) => return socket.listen(backlog),
+            Err(e) => last_err = Some(e),
+        }
+    }
+    Err(last_err.unwrap_or_else(|| {
+        std::io::Error::new(std::io::ErrorKind::AddrNotAvailable, format!("no address for {addr}"))
+    }))
 }
 
 async fn shutdown_signal() {
