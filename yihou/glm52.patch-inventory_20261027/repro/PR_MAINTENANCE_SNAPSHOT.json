@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-07T12:11:11.235376+00:00",
+  "checked_at_utc": "2026-12-07T15:12:00.948741+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -38,9 +38,8 @@
       "reviewRequests": [],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "IN_PROGRESS": 3,
-        "SKIPPED": 21,
-        "SUCCESS": 3
+        "SKIPPED": 23,
+        "SUCCESS": 7
       },
       "checks_url": "https://github.com/AMD-AGI/AKLR/pull/514/checks"
     },
@@ -80,7 +79,7 @@
       "reviewRequests": [],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "QUEUED": 2,
+        "IN_PROGRESS": 2,
         "SKIPPED": 21,
         "SUCCESS": 4
       },
@@ -163,8 +162,7 @@
       "reviewRequests": [],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "IN_PROGRESS": 1,
-        "QUEUED": 1,
+        "IN_PROGRESS": 2,
         "SKIPPED": 21,
         "SUCCESS": 4
       },
@@ -207,9 +205,8 @@
       "unresolved_review_threads": 0,
       "latest_check_counts": {
         "IN_PROGRESS": 1,
-        "QUEUED": 1,
         "SKIPPED": 21,
-        "SUCCESS": 4
+        "SUCCESS": 5
       },
       "checks_url": "https://github.com/AMD-AGI/AKLR/pull/510/checks"
     },
@@ -357,8 +354,8 @@
       "baseRefOid": "d144ac1f4830410ab879566bbd13e402364fcb80",
       "headRefName": "dev/yihou/agent_sys/experiment_packup_skill",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -1307,8 +1304,8 @@
       "baseRefOid": "e1cd0c55e553b3f9440f23835e9ac2777f2bfe92",
       "headRefName": "yihou/kf-triton-topk-gfx950",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -1397,15 +1394,15 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-07T09:14:17Z",
+      "updatedAt": "2026-12-07T12:11:30Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "10136d07d50e933b7f80310d061cecd44faa83a7",
+      "headRefOid": "534e4078307c7b29bdfdb52cdd7814bad1cad863",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [],
       "assignees": [],
@@ -4467,11 +4464,11 @@
         "login": "YAMY1234",
         "name": "YAMY"
       },
-      "updatedAt": "2026-12-05T11:12:45Z",
+      "updatedAt": "2026-12-07T14:39:07Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "80026dbd722b7c5b3547d19583c58fd4569e711c",
-      "baseRefOid": "0179a48e23e934b0d3f9cee39162f39e7a252dba",
+      "headRefOid": "0a845993928219b79d1977f78c89fc038f37fe0f",
+      "baseRefOid": "b5df806cddeadbecdb2634775742efcc6445e485",
       "headRefName": "pp-fix/mooncake-transfer-room-parallel",
       "baseRefName": "main",
       "mergeable": "MERGEABLE",
@@ -4572,9 +4569,11 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 2,
-        "SKIPPED": 78,
-        "SUCCESS": 98
+        "FAILURE": 10,
+        "IN_PROGRESS": 7,
+        "QUEUED": 10,
+        "SKIPPED": 82,
+        "SUCCESS": 63
       },
       "checks_url": "https://github.com/sgl-project/sglang/pull/42163/checks"
     },
