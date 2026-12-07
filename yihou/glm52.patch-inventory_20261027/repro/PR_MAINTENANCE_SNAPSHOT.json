@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-07T06:14:10.844144+00:00",
+  "checked_at_utc": "2026-12-07T09:13:58.703281+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -38,8 +38,7 @@
       "reviewRequests": [],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "IN_PROGRESS": 2,
-        "QUEUED": 1,
+        "IN_PROGRESS": 3,
         "SKIPPED": 21,
         "SUCCESS": 3
       },
@@ -81,9 +80,9 @@
       "reviewRequests": [],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "QUEUED": 3,
+        "QUEUED": 2,
         "SKIPPED": 21,
-        "SUCCESS": 3
+        "SUCCESS": 4
       },
       "checks_url": "https://github.com/AMD-AGI/AKLR/pull/513/checks"
     },
@@ -164,9 +163,10 @@
       "reviewRequests": [],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "QUEUED": 3,
+        "IN_PROGRESS": 1,
+        "QUEUED": 1,
         "SKIPPED": 21,
-        "SUCCESS": 3
+        "SUCCESS": 4
       },
       "checks_url": "https://github.com/AMD-AGI/AKLR/pull/511/checks"
     },
@@ -206,9 +206,10 @@
       "reviewRequests": [],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "QUEUED": 3,
+        "IN_PROGRESS": 1,
+        "QUEUED": 1,
         "SKIPPED": 21,
-        "SUCCESS": 3
+        "SUCCESS": 4
       },
       "checks_url": "https://github.com/AMD-AGI/AKLR/pull/510/checks"
     },
@@ -1396,10 +1397,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-07T03:14:49Z",
+      "updatedAt": "2026-12-07T06:14:30Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "c3aa5c34927474ed3428df2672257493a121b009",
+      "headRefOid": "bfb24e2a29e46c280f22e6753f3aebf8f55a6efc",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -5824,8 +5825,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
