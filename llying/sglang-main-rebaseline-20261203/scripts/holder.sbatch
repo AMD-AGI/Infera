@@ -9,6 +9,7 @@
 #SBATCH --gres=gpu:8
 #SBATCH --exclusive
 #SBATCH -t 12:00:00
+#SBATCH --exclude=crsuse2-m2m-v3-196
 #SBATCH -D /tmp
 #SBATCH -o /home/liyingli/bench_agentx/sglang-main-20261203/logs/holder-%j.out
 W=/home/liyingli/bench_agentx/sglang-main-20261203
