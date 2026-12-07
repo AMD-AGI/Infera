@@ -1,1 +1,21 @@
 2026-12-07T06:18:50Z [fp4idx-bench] start on crsuse2-m2m-v3-092, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T06:23:20Z [fp4idx-bench] [aiter] import [module_aiter_core] under /sgl-workspace/aiter/aiter/jit/module_aiter_core.so
+2026-12-07T06:23:20Z [fp4idx-bench] device AMD Instinct MI355X  aiter FP4 logits: True
+2026-12-07T06:23:20Z [fp4idx-bench] Traceback (most recent call last):
+2026-12-07T06:23:20Z [fp4idx-bench] File "/bench_fp4idx.py", line 415, in <module>
+2026-12-07T06:23:20Z [fp4idx-bench] sys.exit(main())
+2026-12-07T06:23:20Z [fp4idx-bench] ^^^^^^
+2026-12-07T06:23:20Z [fp4idx-bench] File "/bench_fp4idx.py", line 395, in main
+2026-12-07T06:23:20Z [fp4idx-bench] r = bench_decode(args, ctx, next_n, gen)
+2026-12-07T06:23:20Z [fp4idx-bench] ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-07T06:23:20Z [fp4idx-bench] File "/bench_fp4idx.py", line 188, in bench_decode
+2026-12-07T06:23:20Z [fp4idx-bench] q = make_queries(
+2026-12-07T06:23:20Z [fp4idx-bench] ^^^^^^^^^^^^^
+2026-12-07T06:23:20Z [fp4idx-bench] File "/bench_fp4idx.py", line 77, in make_queries
+2026-12-07T06:23:20Z [fp4idx-bench] keys = keys_per_row(r)
+2026-12-07T06:23:20Z [fp4idx-bench] ^^^^^^^^^^^^^^^
+2026-12-07T06:23:20Z [fp4idx-bench] File "/bench_fp4idx.py", line 190, in <lambda>
+2026-12-07T06:23:20Z [fp4idx-bench] lambda r: keys[r // next_n, : int(lens[r])],
+2026-12-07T06:23:20Z [fp4idx-bench] ~~~~^^^
+2026-12-07T06:23:20Z [fp4idx-bench] IndexError: index 1 is out of bounds for dimension 0 with size 1
+2026-12-07T06:23:20Z [fp4idx-bench] end rc=1

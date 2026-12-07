@@ -1,0 +1,20 @@
+2026-12-07T07:07:31Z [fp4idx-bench-r2] start on crsuse2-m2m-v3-160, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T07:08:00Z [fp4idx-bench-r2] [aiter] import [module_aiter_core] under /sgl-workspace/aiter/aiter/jit/module_aiter_core.so
+2026-12-07T07:08:00Z [fp4idx-bench-r2] device AMD Instinct MI355X  aiter FP4 logits: True
+2026-12-07T07:08:00Z [fp4idx-bench-r2] [aiter] import [module_cache] under /sgl-workspace/aiter/aiter/jit/module_cache.so
+2026-12-07T07:08:00Z [fp4idx-bench-r2] decode ctx=4096 next_n=1 rows=32 fp4_vs_ref_recall=0.9683 fp4_corr=0.9983 fp4_wide_table_equal=True fp4_ms=0.0222 fp8_vs_ref_recall=0.9931 fp4_vs_fp8_recall=0.9666 fp8_corr=0.9999 fp8_ms=0.0351
+2026-12-07T07:08:00Z [fp4idx-bench-r2] decode ctx=32768 next_n=1 rows=32 fp4_vs_ref_recall=0.9200 fp4_corr=0.9985 fp4_wide_table_equal=True fp4_ms=0.0272 fp8_vs_ref_recall=0.9819 fp4_vs_fp8_recall=0.9161 fp8_corr=0.9999 fp8_ms=0.0343
+2026-12-07T07:08:00Z [fp4idx-bench-r2] decode ctx=131072 next_n=1 rows=32 fp4_vs_ref_recall=0.8852 fp4_corr=0.9987 fp4_wide_table_equal=True fp4_ms=0.0569 fp8_vs_ref_recall=0.9712 fp4_vs_fp8_recall=0.8788 fp8_corr=0.9999 fp8_ms=0.1108
+2026-12-07T07:08:00Z [fp4idx-bench-r2] verify ctx=4096 next_n=4 rows=128 fp4_vs_ref_recall=0.9728 fp4_corr=0.9983 fp4_wide_table_equal=True fp4_ms=0.0258 fp8_vs_ref_recall=0.9934 fp4_vs_fp8_recall=0.9708 fp8_corr=0.9999 fp8_ms=0.0372
+2026-12-07T07:08:00Z [fp4idx-bench-r2] verify ctx=32768 next_n=4 rows=128 fp4_vs_ref_recall=0.9105 fp4_corr=0.9982 fp4_wide_table_equal=True fp4_ms=0.0288 fp8_vs_ref_recall=0.9794 fp4_vs_fp8_recall=0.9055 fp8_corr=0.9999 fp8_ms=0.0432
+2026-12-07T07:08:00Z [fp4idx-bench-r2] verify ctx=131072 next_n=4 rows=128 fp4_vs_ref_recall=0.8887 fp4_corr=0.9982 fp4_wide_table_equal=True fp4_ms=0.0915 fp8_vs_ref_recall=0.9738 fp4_vs_fp8_recall=0.8817 fp8_corr=0.9999 fp8_ms=0.1924
+2026-12-07T07:08:01Z [fp4idx-bench-r2] prefill prefix=16384 rows=8192 fp4_vs_ref_recall=0.9271 fp4_corr=0.9981 fp4_ms=0.8159 fp4_gather_ms=0.0545 fp8_kernel=aiter.ops.flydsl.fp8_mqa_logits_kernels.flydsl_fp8_mqa_logits fp8_vs_ref_recall=0.9832 fp4_vs_fp8_recall=0.9227 fp8_corr=0.9999 fp8_ms=1.0439
+2026-12-07T07:08:01Z [fp4idx-bench-r2] prefill prefix=65536 rows=8192 fp4_vs_ref_recall=0.8928 fp4_corr=0.9983 fp4_ms=2.3597 fp4_gather_ms=0.0560 fp8_kernel=aiter.ops.flydsl.fp8_mqa_logits_kernels.flydsl_fp8_mqa_logits fp8_vs_ref_recall=0.9756 fp4_vs_fp8_recall=0.8868 fp8_corr=0.9999 fp8_ms=3.6770
+2026-12-07T07:08:01Z [fp4idx-bench-r2] done in 25s
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL decode ctx=32768 next_n=1: FP4 recall 0.9200
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL decode ctx=131072 next_n=1: FP4 recall 0.8852
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL decode ctx=32768 next_n=4: FP4 recall 0.9105
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL decode ctx=131072 next_n=4: FP4 recall 0.8887
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL prefill prefix=16384: FP4 recall 0.9271
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL prefill prefix=65536: FP4 recall 0.8928
+2026-12-07T07:08:01Z [fp4idx-bench-r2] end rc=1

@@ -1,0 +1,8 @@
+2026-12-07T06:23:20Z [B0bestixpggdf-fp4idx-gate] start gate variant=B0bestixpggdf-fp4idx OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-092 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T06:32:19Z [B0bestixpggdf-fp4idx-gate] up in 500 s
+2026-12-07T06:32:19Z [B0bestixpggdf-fp4idx-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T06:32:19Z [B0bestixpggdf-fp4idx-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T06:34:34Z [B0bestixpggdf-fp4idx-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 87.872, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 2.61, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-07T06:40:03Z [B0bestixpggdf-fp4idx-gate] gsm8k rc=0 2026-12-07:06:35:16 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-07T06:40:03Z [B0bestixpggdf-fp4idx-gate] real accept mean 3.64 over 777 decode log lines
+2026-12-07T06:40:04Z [B0bestixpggdf-fp4idx-gate] end (965 s since up)

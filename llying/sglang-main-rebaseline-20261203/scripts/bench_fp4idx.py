@@ -183,8 +183,8 @@ def bench_decode(args, ctx: int, next_n: int, gen) -> dict:
     ).view(B, -1)[:, :ctx]
     # row j of request b sees ctx - next_n + 1 + j keys (verify); decode: ctx
     lens = (
-        torch.arange(next_n, device="cuda")[None, :] + ctx - next_n + 1
-    ).view(-1).to(torch.int32)
+        torch.arange(next_n, device="cuda")[None, :].expand(B, next_n) + ctx - next_n + 1
+    ).reshape(-1).to(torch.int32)
     q = make_queries(
         rows,
         lambda r: keys[r // next_n, : int(lens[r])],
