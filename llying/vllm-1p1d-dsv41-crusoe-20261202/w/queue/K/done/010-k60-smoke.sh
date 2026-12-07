@@ -11,3 +11,4 @@ entry_main() {
     if grep -q "$RUN: smoke rc=0" "$W/logs/summary.log"; then touch "$W/queue/K/.k60-smoke-ok"; else rc=1; fi
     return $rc
 }
+# rc=0 node=crsuse2-m2m-v3-039 job=390261 run=cr-K-010-k60-smoke-1207T0741 start=2026-12-07T07:41:25Z min=23

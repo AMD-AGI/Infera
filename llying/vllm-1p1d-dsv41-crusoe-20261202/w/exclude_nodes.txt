@@ -30,3 +30,5 @@ crsuse2-m2m-v3-220
 crsuse2-m2m-v3-226
 crsuse2-m2m-v3-218
 crsuse2-m2m-v3-002
+crsuse2-m2m-v3-021
+crsuse2-m2m-v3-196

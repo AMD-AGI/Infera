@@ -11,3 +11,4 @@ entry_main() {
     echo "$(date -u +%FT%TZ) $RUN: $last" | tee -a /shared_nfs/liyingli/vllm-pd-dpsk/w/logs/summary.log
     [[ $last == "build ok "* ]]
 }
+# rc=0 node=crsuse2-m2m-v3-214 job=389673 run=cr-K-005-build-image-8a13616-1207T0632 start=2026-12-07T06:32:36Z min=4

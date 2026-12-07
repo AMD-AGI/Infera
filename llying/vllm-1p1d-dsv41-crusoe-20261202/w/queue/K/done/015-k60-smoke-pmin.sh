@@ -16,3 +16,4 @@ entry_main() {
     fi
     return $rc
 }
+# rc=0 node=crsuse2-m2m-v3-039 job=390261 run=cr-K-015-k60-smoke-pmin-1207T0804 start=2026-12-07T08:04:47Z min=0

@@ -52,7 +52,7 @@ D_ARGS_X=(--max-cudagraph-capture-size 2304 --compilation-config '{"cudagraph_mo
           --kernel-config "{\"amd_kernels\":{\"enabled\":true,\"disabled_routes\":[\"fused_ep8\"],\"serving_transient_gib\":${K60_TRANSIENT_GIB:-4}}}")
 D_ENV_X=(VLLM_ROCM_ENGRAM_HIP_VMM=1 ROCPROFILER_REGISTER_ENABLED=0
          MORI_SHMEM_HEAP_SIZE=${K60_MORI_HEAP:-16G} VLLM_RPC_TIMEOUT=600000)
-export DECODE_GMU=${K60_D_GMU:-0.93}   # AMD: 0.88 (#5383 decode) / 0.9 (agg); k45: 0.945 + d_alloc_cushion (dropped)
+export DECODE_GMU=${K60_D_GMU:-0.92}   # 12-07 K/010: 0.93 failed (MoRI heap leaves 267.8 GiB free < 0.93x288). AMD: 0.88 (#5383 decode) / 0.9 (agg); k45: 0.945 + d_alloc_cushion (dropped)
 # decode DP2 deadlock workaround + crash backtraces, as in every k-arm (GEM allocator stays first in LD_PRELOAD)
 source /shared_nfs/liyingli/vllm-pd-dpsk/w/arms/_d_classic_abrt.inc
 # k38/k43 forced GATE=1 (numerics change); DEP2 MegaMoE (a8w4) is one too.
