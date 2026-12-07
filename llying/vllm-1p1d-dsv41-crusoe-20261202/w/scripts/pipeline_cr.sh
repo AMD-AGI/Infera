@@ -56,6 +56,15 @@ mkdir -p "$LOG_DIR"/{steplog-p,steplog-d,trace-p,trace-d,analysis} && chmod -R 7
 say() { echo "$(ts) $RUN: $*" | tee -a "$W/logs/summary.log"; }
 # shellcheck disable=SC1090
 source "$ARM"
+# IMAGE override (12-07, k60): an arm may set IMAGE to another engine image than env.sh's (and SP, the image's
+# site-packages for the instr mounts). node_prep only fetches env.sh's IMAGE, so load the other one from its saved tar
+# (IMAGE_TAR_X, default /shared_nfs/liyingli/images/<tag>.tar, written by build_image_8a13616.sh) when the node lacks it.
+if ! docker image inspect "$IMAGE" > /dev/null 2>&1; then
+    _itar=${IMAGE_TAR_X:-/shared_nfs/liyingli/images/${IMAGE//[:\/]/_}.tar}
+    [[ -s $_itar ]] && timeout 1800 docker load -i "$_itar" > /dev/null 2>&1
+    docker image inspect "$IMAGE" > /dev/null 2>&1 || { say "NOT STARTED: image $IMAGE is not on the node and $_itar did not load"; exit 1; }
+    say "loaded $IMAGE from $_itar"
+fi
 # The legs source one file: the arm, then the diagnostics this pipeline adds.
 {
     echo "# arm $ARM"
@@ -78,7 +87,7 @@ source "$ARM"
     fi
 } > "$LOG_DIR/arm.sh"
 export ARM_FILE=$LOG_DIR/arm.sh
-SP=/usr/local/lib/python3.12/dist-packages
+SP=${SP:-/usr/local/lib/python3.12/dist-packages}   # an arm on another image sets SP (k60: python3.14)
 # STEPLOG=0: no per-step recorder in the containers (neither the env var nor the .pth mount).
 mounts=""
 ((${STEPLOG:-1})) && mounts+=" $W/instr/vpd_steplog.py:$SP/vpd_steplog.py:ro $W/instr/vpd_steplog.pth:$SP/vpd_steplog.pth:ro"

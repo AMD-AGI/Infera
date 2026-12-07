@@ -1045,3 +1045,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
   2. 升级镜像：单独 ≈0，只作为 1 的载体。
   3. **P `--long-prefill-token-threshold 8192`**（只改配置）：0…+1%（降平均 TTFT）→ **k50，队列 J（J/030）正式**。
   4. prefill hold / 延迟器 ≤+0.5%，搭车。
+
+## 12-07 k60：新镜像 8a13616 上的 EP decode 起栈（用户批准；analysis/dep-decode-bringup.zh-CN.md）
+- **注意**：EP2 时每张 decode 卡仍持有 192 个完整专家（~155 GB、每层 3.61 GB），读权重时间与 KV 空间与现在的 TP2-MoE 相同 → DEP2 只能测出 kernel / 通信 / 路由差异（预计 x≈0.95–1.15）；DEP4 需按 DEP2 实测 + MoE 占比外推。fused_ep8、S49 只适用于 EP8。
+- 构建：在 vllm/vllm-openai-rocm:deepseek-v41-flash-8a13616 上叠 Infera（kit 054985cc1e03），Python 3.14、Mooncake pip 版 0.3.14；kit 的 3 个 Mooncake 补丁可用，canonical_kv 三个 PR 不需要。pipeline_cr.sh 增加 IMAGE / SP 覆盖（对现有 arm 无影响）。
+- 队列 K：005 构建 → 010 smoke → 020 k60 @ c1152 正式 → 030 k45 @ c1152 同节点对照 → 040 / 050 两者 @ c768（路由行数上限内）+ profile。判定：x<0.9 或 gsm8k 不过 → 诊断；DEP4 外推 x≥1.4 → 申请 8 卡 P4 + D4；1.2–1.4 → 先做 4 卡 DEP4 decode-only 微基准。
