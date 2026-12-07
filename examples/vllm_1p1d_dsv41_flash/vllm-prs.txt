@@ -15,9 +15,10 @@
 72381 dce94d16af37134b81a5b1b14376e18cdfe34179
 # UVA buffers in HIP VMM host memory (VLLM_ROCM_UVA_HIP_VMM): KFD userptr pages make compaction evict the GPU queues:
 72384 65fa9e30484cd5e5266d04b18a9a2477c62d6d0b c508ebb6093d2d319358481cbff93ec384750366
-# MoE dispatch as an MXFP4 all-gather (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH): #71277 (commits rebased) + the DSV4.1 a4w4
-# window and target-only a4w4 (the DSpark draft MoE keeps its shipped activation precision):
-llying-001:llying/dsv41-mxfp4-dispatch-main 25ef563922c411a59e83223c0434c373d7c702a7 d041090116d34e5e07165ca064f67134df6a344d e6c27567c4b507dbf6c821c666b2117f43e1fdec ba19cb30c6042ab1d0b8c3d99a43cb2281d77d7e
+# MoE dispatch as an MXFP4 all-gather (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH): #71277's two commits + the DSV4.1 a4w4 window (#72388):
+72388 25ef563922c411a59e83223c0434c373d7c702a7 d041090116d34e5e07165ca064f67134df6a344d 2da8be31bd6e3bc1c4aad913578b5e7d489e945f
+# a4w4 for the target model only; the DSpark draft MoE keeps its shipped activation precision (#72389):
+72389 ad7078ca929679e3bf0167df5737422fcb420a39
 # MoE combine as an FP8 exchange for the AG/RS backend (VLLM_MOE_AG_RS_FP8_COMBINE; lossy, opt-in arm):
 72385 a2e9f8a155612386b3b82727a3eda91e9c19b5a3
 # Prefill MoE: #70331 (split AG -> experts -> RS overlap) + any DP size, slice count, token gate, shared experts in the windows:
