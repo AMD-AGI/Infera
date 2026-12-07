@@ -1,15 +1,15 @@
 # Complete public authored PR history
 
-Checked: **2026-12-07T03:14:32.164608+00:00**. **83 PRs: 20 open (9 ready / 11 draft), 40 merged, 23 closed unmerged**. [Active handoff](README.md).
+Checked: **2026-12-07T06:14:10.844144+00:00**. **83 PRs: 20 open (9 ready / 11 draft), 40 merged, 23 closed unmerged**. [Active handoff](README.md).
 
 
 | PR | Purpose / title | State | Last GitHub update | Next action |
 |---|---|---|---|---|
-| [AMD-AGI/AKLR #510](https://github.com/AMD-AGI/AKLR/pull/510) | perf(sglang): DeepSeek-V4.1's mHC boundary and the norm after it as one op at decode rows | DRAFT | 2026-12-05T03:55:26Z | See active handoff above |
-| [AMD-AGI/AKLR #511](https://github.com/AMD-AGI/AKLR/pull/511) | feat(sglang): DeepSeek-V4.1-Flash's MXFP8 linears at decode rows on gfx950's aiter route | DRAFT | 2026-12-05T03:58:06Z | See active handoff above |
-| [AMD-AGI/AKLR #512](https://github.com/AMD-AGI/AKLR/pull/512) | perf(sglang): dsv4_sparse_decode@1.0, DeepSeek-V4.1-Flash's sparse decode attention at the DP-attention decode rows | DRAFT | 2026-12-05T04:22:49Z | See active handoff above |
-| [AMD-AGI/AKLR #513](https://github.com/AMD-AGI/AKLR/pull/513) | feat(sglang): DeepSeek-V4.1-Flash's MoE experts at EP4 through fused_moe@1.0 on SGLang 0.5.23 | DRAFT | 2026-12-05T03:51:42Z | See active handoff above |
-| [AMD-AGI/AKLR #514](https://github.com/AMD-AGI/AKLR/pull/514) | feat(plugins/sglang): DeepSeek-V4.1's low-ratio indexer on all three branches at DSpark verify rows (SGLang 0.5.23) | DRAFT | 2026-12-05T03:55:07Z | See active handoff above |
+| [AMD-AGI/AKLR #510](https://github.com/AMD-AGI/AKLR/pull/510) | perf(sglang): DeepSeek-V4.1's mHC boundary and the norm after it as one op at decode rows | DRAFT | 2026-12-07T03:43:42Z | See active handoff above |
+| [AMD-AGI/AKLR #511](https://github.com/AMD-AGI/AKLR/pull/511) | feat(sglang): DeepSeek-V4.1-Flash's MXFP8 linears at decode rows on gfx950's aiter route | DRAFT | 2026-12-07T03:43:31Z | See active handoff above |
+| [AMD-AGI/AKLR #512](https://github.com/AMD-AGI/AKLR/pull/512) | perf(sglang): dsv4_sparse_decode@1.0, DeepSeek-V4.1-Flash's sparse decode attention at the DP-attention decode rows | DRAFT | 2026-12-07T03:42:53Z | See active handoff above |
+| [AMD-AGI/AKLR #513](https://github.com/AMD-AGI/AKLR/pull/513) | feat(sglang): DeepSeek-V4.1-Flash's MoE experts at EP4 through fused_moe@1.0 on SGLang 0.5.23 | DRAFT | 2026-12-07T03:43:13Z | See active handoff above |
+| [AMD-AGI/AKLR #514](https://github.com/AMD-AGI/AKLR/pull/514) | feat(plugins/sglang): DeepSeek-V4.1's low-ratio indexer on all three branches at DSpark verify rows (SGLang 0.5.23) | DRAFT | 2026-12-07T03:43:24Z | See active handoff above |
 | [AMD-AGI/Infera #4](https://github.com/AMD-AGI/Infera/pull/4) |  feat(image): support DeepSeek V4 on MI325X (gfx942) for atom + sglang | MERGED | 2026-07-22T10:18:58Z | Merged: retain provenance; no active merge work |
 | [AMD-AGI/Infera #7](https://github.com/AMD-AGI/Infera/pull/7) | Upgrade vLLM base image to stable v0.25.1 (digest-pinned) | MERGED | 2026-07-21T11:52:51Z | Merged: retain provenance; no active merge work |
 | [AMD-AGI/Infera #15](https://github.com/AMD-AGI/Infera/pull/15) | Upgrade SGLang base image to v0.5.15.post1 (official release repo) | MERGED | 2026-07-22T09:53:34Z | Merged: retain provenance; no active merge work |
@@ -46,7 +46,7 @@ Checked: **2026-12-07T03:14:32.164608+00:00**. **83 PRs: 20 open (9 ready / 11 d
 | [AMD-AGI/Infera #220](https://github.com/AMD-AGI/Infera/pull/220) | agent_sys: add simple kernel artifact catalogs and skill | MERGED | 2026-10-29T02:18:53Z | Merged: retain provenance; no active merge work |
 | [AMD-AGI/Infera #221](https://github.com/AMD-AGI/Infera/pull/221) | Publish six KernelForge families and their historical evidence. | DRAFT | 2026-10-28T10:55:40Z | See active handoff above |
 | [AMD-AGI/Infera #223](https://github.com/AMD-AGI/Infera/pull/223) | ci(release): build the Rust router once and bundle it in a Linux x86_64 wheel | MERGED | 2026-10-29T07:41:06Z | Merged: retain provenance; no active merge work |
-| [AMD-AGI/Infera #228](https://github.com/AMD-AGI/Infera/pull/228) | Permanent Draft tracker for 48k deployment priorities, implementation PRs and experiment references. | DRAFT | 2026-12-07T00:09:09Z | See active handoff above |
+| [AMD-AGI/Infera #228](https://github.com/AMD-AGI/Infera/pull/228) | Permanent Draft tracker for 48k deployment priorities, implementation PRs and experiment references. | DRAFT | 2026-12-07T03:14:49Z | See active handoff above |
 | [AMD-AGI/Infera #237](https://github.com/AMD-AGI/Infera/pull/237) | Migrate agent_sys Forge workflows to Hyperloom and public AKLR knowledge | MERGED | 2026-11-12T06:28:11Z | Merged: retain provenance; no active merge work |
 | [AMD-AGI/Infera #238](https://github.com/AMD-AGI/Infera/pull/238) | feat(agent-sys): offer claude-dashboard and link kernel_registry skills in the skill installer | MERGED | 2026-11-26T04:35:32Z | Merged: retain provenance; no active merge work |
 | [AMD-AGI/Infera #252](https://github.com/AMD-AGI/Infera/pull/252) | feat(agent_sys/o11y): observability and nudging for agent_sys Claude Code fleets | MERGED | 2026-12-02T08:56:51Z | Merged: retain provenance; no active merge work |
