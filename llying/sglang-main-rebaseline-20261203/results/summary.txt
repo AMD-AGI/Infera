@@ -1043,3 +1043,23 @@
 2026-12-08T05:57:57Z [B0bestixpggdf-fp4idx-tk-c136-v174b] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
 2026-12-08T07:26:20Z [B0bestixpggdf-fp4idx-tk-c136-v174b] score rc=0: | C136 | 57,953 | 494.9 | 3.934 | 14,275 / 8 | 73.1 / 67.3 | 13.7 / 14.9 | 4.20 / 8.57 / 8.19 | 39.3 | 95.60% (96.57%) |
 2026-12-08T07:26:20Z [B0bestixpggdf-fp4idx-tk-c136-v174b] end (5556 s since up)
+2026-12-08T07:28:50Z [B0bestixpggdf-fp4idx-tk-smla-gate] start gate variant=B0bestixpggdf-fp4idx-tk-smla OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-174 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T07:32:29Z [B0bestixpggdf-fp4idx-tk-smla-gate] up in 199 s
+2026-12-08T07:32:29Z [B0bestixpggdf-fp4idx-tk-smla-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T07:32:29Z [B0bestixpggdf-fp4idx-tk-smla-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T07:32:47Z [B0bestixpggdf-fp4idx-tk-smla-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 14.915, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.528, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-08T07:37:36Z [B0bestixpggdf-fp4idx-tk-smla-gate] gsm8k rc=0 2026-12-08:07:33:22 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-08T07:37:36Z [B0bestixpggdf-fp4idx-tk-smla-gate] real accept mean 3.66 over 723 decode log lines
+2026-12-08T07:37:37Z [B0bestixpggdf-fp4idx-tk-smla-gate] end (507 s since up)
+2026-12-08T07:39:59Z [B0bestixpggdf-fp4idx-tk-smla-cold] start cold variant=B0bestixpggdf-fp4idx-tk-smla OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-174 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T07:43:48Z [B0bestixpggdf-fp4idx-tk-smla-cold] up in 208 s
+2026-12-08T07:43:48Z [B0bestixpggdf-fp4idx-tk-smla-cold] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T07:43:48Z [B0bestixpggdf-fp4idx-tk-smla-cold] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T07:45:31Z [B0bestixpggdf-fp4idx-tk-smla-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-08T07:45:43Z [B0bestixpggdf-fp4idx-tk-smla-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-08T07:45:43Z [B0bestixpggdf-fp4idx-tk-smla-cold] end (323 s since up)
+2026-12-08T07:47:54Z [guard] B0bestixpggdf-fp4idx-tk-smla-gate passed, 1829-*.sh proceeds
+2026-12-08T07:47:54Z [B0bestixpggdf-fp4idx-tk-smla-c136] start score variant=B0bestixpggdf-fp4idx-tk-smla OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-174 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T07:51:43Z [B0bestixpggdf-fp4idx-tk-smla-c136] up in 208 s
+2026-12-08T07:51:43Z [B0bestixpggdf-fp4idx-tk-smla-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T07:51:43Z [B0bestixpggdf-fp4idx-tk-smla-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;

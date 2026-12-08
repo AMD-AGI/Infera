@@ -1,0 +1,7 @@
+2026-12-08T07:39:59Z [B0bestixpggdf-fp4idx-tk-smla-cold] start cold variant=B0bestixpggdf-fp4idx-tk-smla OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-174 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T07:43:48Z [B0bestixpggdf-fp4idx-tk-smla-cold] up in 208 s
+2026-12-08T07:43:48Z [B0bestixpggdf-fp4idx-tk-smla-cold] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T07:43:48Z [B0bestixpggdf-fp4idx-tk-smla-cold] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T07:45:31Z [B0bestixpggdf-fp4idx-tk-smla-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-08T07:45:43Z [B0bestixpggdf-fp4idx-tk-smla-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-08T07:45:43Z [B0bestixpggdf-fp4idx-tk-smla-cold] end (323 s since up)
