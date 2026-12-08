@@ -67,3 +67,8 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 - 节点：抢占后 37734 / 37766 / 37789 预计 12-08 01:10 起（jabowden 1 h × 8 节点链 + krhoward 21:00 / 22:25 / 23:55 的 8 节点作业）。队列顺序改为：q05 旧镜像 vs v2 的 P smoke GPU-kernel profile（同节点）→ q10 旧镜像 k39 对照（STEPLOG=1）→ q20 v2 全开（STEPLOG=1、无 rocprofiler，可与 q10 逐步对比）。
 - **q05（n04-33，同节点）旧 k39 镜像 P smoke profile**：8 个 ~27.8k token 新请求，每步 ~150–180 ms（execute_context），kernel 合计与 v2 smoke（n01-29）同量级：GEMM2 243 vs 256 ms、GEMM1 203 vs 214 ms、sparse MLA 155 vs 140 ms。→ **新请求的 prefill 计算新旧镜像相当**；AgentX 下 P 满步 +24% 的来源在 smoke 测不到的部分（前缀命中的 UMBP 加载 / 保存、KV connector、多请求批、调度），待 q10 / q20 的同节点 steplog 对比。
 - q05 同节点（n04-33）v2 smoke：GEMM2 264 ms（旧 243，+8%；split K=3 后调用 480 vs 300，小块效率略降）、GEMM1 231（旧 203，+14%）、sparse MLA 142（旧 155，−8%）、mHC 相同；NCCL kernel 合计 2.81 s vs 1.23 s（含等待；新增 FP8 a2a + 分块 AG/RS）。8 个请求端到端时延新旧相当。
+
+## 12-08 03:20 对照轮结论：回退在新栈，不在节点
+- **q10 旧镜像 k39（f05 原配置）@ n01-29：807,957 tok/s/GPU**（f05 820,846 的 −1.6%），TTFT p50/p90 4.76/10.55 s，交互 30.9/29.1，P 每请求 prefill 0.986 s，P 排队 4.2 s，P 节奏 442 ms、65.1k tok/s/rank、每步 6.7 个请求，D KV p90 0.99；门禁 gsm8k 0.980。
+- 同一节点 n01-29 上 v0（新 main，无 PR）为 588,658、P 每请求 1.447 s。→ **节点正常；新栈（nightly c0e35334 + vLLM main）在 AgentX 下 P 每请求多花 ~47%**，PR 只补回 ~4%。
+- 线索：新栈诊断轮的 P 满步 p50 是 1 个请求 / 步（旧 2 个，均值 6.7），推测每请求 P 现算的 token 变多（SWA 有界重放 / UMBP 命中未加载而重算 / 分块方式变化）。待 q20（v2 + steplog @ n04-33）算出每请求 P token 数与 q10 对比。
