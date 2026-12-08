@@ -119,3 +119,21 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 - **10:00 37813 被抢占**（q30 新栈轮过 gate 后中断）；37813 自动重排（预计 13:30）。q30 归档为 `preempted-after-old`；**q31（同节点 新→旧）直接放入队列**，37813 / 37789 谁先跑谁取（待重点 review 19）。
 - UMBP 微实验后续（n04-33）：新版重复跑与首跑**逐轮逐位相同**（确定性）；新版关 `supports_transfer_polling`：t2 51.6/15.1、t3 0/75、总 4.6/77.2——变了但不趋向旧版 → polling 不是（唯一）原因；新版挂旧 `umbp/worker.py`：与新版完全相同 → worker 排除；旧 umbp 整包 / 旧 `umbp/scheduler.py` 挂入新版均因 API 删改无法启动（`is_mamba_align_group`、`is_eagle_group`、`get_kv_cache_coordinator` 新签名）。
 - 下一步：子代理把旧版 UMBP scheduler（及必要的核心路径）的行为差异逐项移植回新版文件（`w/tmp/umbp-bisect/`，每个候选只改一处），下一台节点上逐个跑确定性微实验（每个 ~7 min），先于 q31 的 AgentX 轮执行（不与生产轮并跑，避免 card1 GTT 叠加）。
+
+### 12-08 13:30–15:30 UMBP 微实验二分：差别来自传输完成时机（时序），不是缓存 / 调度逻辑
+同序列（DP2、KV 1.1e9 B、UMBP embedded 60 GB、48 会话 × 10 轮），t2 / t3 本地 / 外部 %，挂载候选文件到新镜像（`tmp/umbp-bisect/`，README 有逐项说明）：
+| 配置 | t2 | t3 | 总 |
+|---|---|---|---|
+| 旧镜像 | 62.7 / 4.0 | 31.1 / 43.9 | 7.5 / 74.3 |
+| 新镜像（重复两次逐位相同） | 47.6 / 19.1 | 15.2 / 59.8 | 5.9 / 75.9 |
+| 新 + store/load 当步同步完成（p01） | 46.6 / 20.1 | 6.4 / 68.6 | 4.8 / 77.0 |
+| **旧 + 同上（p01）** | **46.6 / 20.1** | 12.1 / 62.9 | 5.2 / 76.6 |
+| 新 + 旧 UMBP scheduler 全部行为（c01–c06） | = 新 | = 新 | 5.9 / 75.9 |
+| 新 + 关 polling | 51.6 / 15.1 | 0 / 75 | 4.6 / 77.2 |
+| 新 + 关 polling + 旧 scheduler | = 关 polling | | 4.6 / 77.2 |
+| 新 + 不合并加载拷贝（embedded c01） | 47.6 / 19.1 | 17.3 / 57.7 | 6.2 / 75.6 |
+| 新 + 关 polling + embedded c01 | 57.1 / 9.5 | 15.8 / 59.2 | 6.1 / 75.7 |
+| **新 + 关 polling + embedded c01+c02（MORI 默认水位 0.9/0.7）** | **62.7 / 4.0** | 33.7 / 41.3 | 7.7 / 74.1 |
+- 结论（微实验）：两版在 store/load **同步完成**时完全一致；差别由新栈 3 处改变传输完成时机的改动叠加造成——vLLM main 的 KV transfer polling（`supports_transfer_polling`，更早报告完成）、UMBP embedded 合并相邻加载拷贝（加载更快）、embedded DRAM 水位默认 0.99/0.97（旧 MORI 0.9/0.7）。三者全回退 = 旧版。机制（推断）：完成时机决定被 store 钉住的块何时、以何顺序回到空闲队列；本负载为"工作集超容量的循环复用"，严格 LRU 最差，旧时序恰好偏离严格 LRU、保住更多前缀。**新栈代码没有"坏"的地方，是时序把 P 推向更接近严格 LRU 的逐出顺序。**
+- 生产映射：生产 UMBP 为 standalone（不走 embedded.py），故只有 polling 一项直接对应（MultiConnector 在任一子 connector 不支持时整体关 polling）。
+- 待重点 review 20：37789（n02-25，14:59 起空转 27 min 才发现，已用上）同节点 A/B：q32 u12 + 关 polling → q33 u12 原样 → q34 u12 + 关 polling 复测（各 ~2.3 h）。37825 到期前被抢先取走 q32，已 scancel 37825 并把 q32 交回 37789；q33/q34 加了"剩余 < 3 h 放回"保护。
