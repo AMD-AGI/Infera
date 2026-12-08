@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-07T21:12:59.913787+00:00",
+  "checked_at_utc": "2026-12-08T00:12:14.046001+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -287,8 +287,8 @@
       "baseRefOid": "8f78c2b88e044fb16b52116aeb833295b76a0841",
       "headRefName": "yihou/mi355x-dsv41flash-sglang-release-pd-c768",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
       "labels": [
         {
@@ -398,8 +398,8 @@
       "baseRefOid": "129ca31a89430fc3c23199699b737a7b3df957d0",
       "headRefName": "yihou/mi355x-dsv41flash-sglang-2p1d",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
       "labels": [],
       "assignees": [],
@@ -1391,10 +1391,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-07T18:12:55Z",
+      "updatedAt": "2026-12-07T21:13:17Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "2aabbad695379bbf31e8556f2a58dac781afee2b",
+      "headRefOid": "920c9889f5d210ee92304ab6d8a9295155af75e7",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -4566,8 +4566,8 @@
       ],
       "unresolved_review_threads": 0,
       "latest_check_counts": {
-        "FAILURE": 1,
-        "QUEUED": 2,
+        "FAILURE": 2,
+        "QUEUED": 1,
         "SKIPPED": 80,
         "SUCCESS": 97
       },
