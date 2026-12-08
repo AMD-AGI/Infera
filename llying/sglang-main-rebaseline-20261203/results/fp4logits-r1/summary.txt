@@ -1,1 +1,42 @@
 2026-12-08T02:13:43Z [fp4logits-r1] start on crsuse2-m2m-v3-174, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=0) logits == old on valid windows: True (1571475456 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=8192) logits == old on valid windows: True (1571475456 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=16384) logits == old on valid windows: True (1571475456 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=32768) logits == old on valid windows: True (1571475456 values)
+2026-12-08T02:18:47Z [fp4logits-r1] old: layer0 gpu    8.977 host   0.451 wall    8.994 ms | layers1+ gpu    9.036 host   0.097 wall    9.048 ms | vs old  1.000x
+2026-12-08T02:18:47Z [fp4logits-r1] new0: layer0 gpu    8.899 host   0.344 wall    8.915 ms | layers1+ gpu    9.023 host   0.081 wall    9.036 ms | vs old  0.999x
+2026-12-08T02:18:47Z [fp4logits-r1] new8192: layer0 gpu    7.366 host   0.338 wall    7.385 ms | layers1+ gpu    7.114 host   0.083 wall    7.128 ms | vs old  0.788x
+2026-12-08T02:18:47Z [fp4logits-r1] new16384: layer0 gpu    6.937 host   0.351 wall    6.955 ms | layers1+ gpu    6.879 host   0.082 wall    6.891 ms | vs old  0.762x
+2026-12-08T02:18:47Z [fp4logits-r1] new32768: layer0 gpu    7.043 host   0.354 wall    7.060 ms | layers1+ gpu    6.928 host   0.083 wall    6.940 ms | vs old  0.767x
+2026-12-08T02:18:47Z [fp4logits-r1] case requests=4 rows=8192 keys=260733 prefixes[min/med/max]=21992/65646/99257 chunks=4 (rows/chunk 2059) launches/layer old=7 new=4
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=0) logits == old on valid windows: True (661927460 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=8192) logits == old on valid windows: True (661927460 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=16384) logits == old on valid windows: True (661927460 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=32768) logits == old on valid windows: True (661927460 values)
+2026-12-08T02:18:47Z [fp4logits-r1] old: layer0 gpu    3.675 host   0.876 wall    3.692 ms | layers1+ gpu    3.376 host   0.177 wall    3.391 ms | vs old  1.000x
+2026-12-08T02:18:47Z [fp4logits-r1] new0: layer0 gpu    3.558 host   0.444 wall    3.575 ms | layers1+ gpu    3.376 host   0.104 wall    3.389 ms | vs old  0.999x
+2026-12-08T02:18:47Z [fp4logits-r1] new8192: layer0 gpu    3.036 host   0.446 wall    3.053 ms | layers1+ gpu    2.869 host   0.104 wall    2.882 ms | vs old  0.850x
+2026-12-08T02:18:47Z [fp4logits-r1] new16384: layer0 gpu    2.854 host   0.440 wall    2.871 ms | layers1+ gpu    2.759 host   0.104 wall    2.773 ms | vs old  0.818x
+2026-12-08T02:18:47Z [fp4logits-r1] new32768: layer0 gpu    2.947 host   0.438 wall    2.964 ms | layers1+ gpu    2.798 host   0.103 wall    2.812 ms | vs old  0.829x
+2026-12-08T02:18:47Z [fp4logits-r1] case requests=16 rows=8192 keys=1919028 prefixes[min/med/max]=16697/57377/383533 chunks=30 (rows/chunk 279) launches/layer old=45 new=30
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=0) logits == old on valid windows: True (964794280 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=8192) logits == old on valid windows: True (964794280 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=16384) logits == old on valid windows: True (964794280 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=32768) logits == old on valid windows: True (964794280 values)
+2026-12-08T02:18:47Z [fp4logits-r1] old: layer0 gpu    6.728 host   5.269 wall    6.761 ms | layers1+ gpu    5.127 host   1.132 wall    5.145 ms | vs old  1.000x
+2026-12-08T02:18:47Z [fp4logits-r1] new0: layer0 gpu    5.953 host   3.113 wall    5.971 ms | layers1+ gpu    5.089 host   0.733 wall    5.107 ms | vs old  0.993x
+2026-12-08T02:18:47Z [fp4logits-r1] new8192: layer0 gpu    7.843 host   3.099 wall    7.860 ms | layers1+ gpu    6.958 host   0.730 wall    6.975 ms | vs old  1.356x
+2026-12-08T02:18:47Z [fp4logits-r1] new16384: layer0 gpu    7.084 host   3.116 wall    7.101 ms | layers1+ gpu    6.246 host   0.732 wall    6.264 ms | vs old  1.218x
+2026-12-08T02:18:47Z [fp4logits-r1] new32768: layer0 gpu    8.045 host   3.093 wall    8.062 ms | layers1+ gpu    7.201 host   0.732 wall    7.218 ms | vs old  1.403x
+2026-12-08T02:18:47Z [fp4logits-r1] case requests=64 rows=8192 keys=8232354 prefixes[min/med/max]=16388/75386/405762 chunks=127 (rows/chunk 65) launches/layer old=189 new=127
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=0) logits == old on valid windows: True (1070914581 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=8192) logits == old on valid windows: True (1070914581 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=16384) logits == old on valid windows: True (1070914581 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=32768) logits == old on valid windows: True (1070914581 values)
+2026-12-08T02:18:47Z [fp4logits-r1] old: layer0 gpu   22.434 host  22.468 wall   22.488 ms | layers1+ gpu    9.264 host   4.782 wall    9.282 ms | vs old  1.000x
+2026-12-08T02:18:47Z [fp4logits-r1] new0: layer0 gpu   13.919 host  12.983 wall   13.937 ms | layers1+ gpu    8.993 host   3.041 wall    9.010 ms | vs old  0.971x
+2026-12-08T02:18:47Z [fp4logits-r1] new8192: layer0 gpu   13.921 host  12.959 wall   13.940 ms | layers1+ gpu    9.478 host   3.044 wall    9.495 ms | vs old  1.023x
+2026-12-08T02:18:47Z [fp4logits-r1] new16384: layer0 gpu   14.180 host  12.958 wall   14.198 ms | layers1+ gpu   10.022 host   3.046 wall   10.039 ms | vs old  1.082x
+2026-12-08T02:18:47Z [fp4logits-r1] new32768: layer0 gpu   14.231 host  12.993 wall   14.249 ms | layers1+ gpu   10.486 host   3.043 wall   10.503 ms | vs old  1.132x
+2026-12-08T02:18:47Z [fp4logits-r1] done in 41s
+2026-12-08T02:18:47Z [fp4logits-r1] end rc=0
