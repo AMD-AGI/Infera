@@ -1,0 +1,8 @@
+b_off (B_SHUF) = (nrow[:, None] // 16) * (16 * K) + (b_col // 32) * 512 + ((b_col % 32) // 16) * 256 + (nrow[:, None] % 16) * 16 + (b_col % 16) | KB = 16 * BK
+(1792,5120): configs [(16, 128, True), (32, 128, False), (32, 128, True)] ok so far
+(4608,5120): configs [(32, 128, False), (32, 128, True), (64, 128, True)] ok so far
+(5120,2304): configs [(32, 128, True), (64, 128, True)] ok so far
+(5120,8192): configs [(64, 128, True)] ok so far
+(32768,1280): configs [(64, 128, True), (128, 128, True)] ok so far
+checked 247726080 byte reads against 3 encodings; failures: 0
+RC=0

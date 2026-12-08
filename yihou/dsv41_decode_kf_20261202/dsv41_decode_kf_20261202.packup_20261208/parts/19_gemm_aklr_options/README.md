@@ -58,3 +58,10 @@ is NOT measured. Next measurement: GPU counter profiling (rocprofv3, e.g. TCC hi
 Large file by reference: the Triton cache used for the ISA dump, `/var/tmp/yihou/aklr_pr/gemm/work_bshuf/isa/cache/`
 (4 kernel dirs incl. `.hsaco`/`.llir`/`.source`, 3,794,788 bytes; isa/ total > 4 MB), per-file sha256 in
 `isa/cache_files.sha256`. Its 4 `.amdgcn` files equal the 4 copied top-level `.amdgcn` files (sha256, checked at pack time).
+
+## Addendum (2026-12-08 13:15Z): forge2's own packup
+`forge2_packup/` is a verbatim copy of forge2's packup (built with experiment-result-packup; SHA256SUMS inside). It adds what
+this part lacked: the direct-to-LDS B loads (buffer_load_dwordx4 ... lds, 120 at M6 / 320 at M156, equal for B_SHUF 0/1;
+VGPR 106/148, occupancy 4/3, scratch 0 equal), the per-load footprint analysis (notes.md), full kernel_orig.py /
+kernel_bshuf.py, REPRODUCE.md and environment.md. NOTE: tests/test_bshuf_addressing.py (v1) here hangs (re.S catastrophic
+backtracking); run test_bshuf_addressing_v2.py.

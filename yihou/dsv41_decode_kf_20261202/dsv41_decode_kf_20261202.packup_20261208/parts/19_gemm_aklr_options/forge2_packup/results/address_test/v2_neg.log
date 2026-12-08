@@ -1,0 +1,30 @@
+b_off (B_SHUF) = (nrow[:, None] // 16) * (16 * K) + (b_col // 32) * 512 + ((b_col % 32) // 16) * 128 + (nrow[:, None] % 16) * 16 + (b_col % 16) | KB = 16 * BK
+FAIL (1792,5120) BN 16 BK 128 SWZ True: 4569481 bytes vs git:/home/yihou/dev/git.16-19/aiter:285579b6:aiter/ops/shuffle.py
+FAIL (1792,5120) BN 16 BK 128 SWZ True: 4569481 bytes vs aklr Preshuffle(16,16)
+FAIL (1792,5120) BN 32 BK 128 SWZ False: 4569481 bytes vs git:/home/yihou/dev/git.16-19/aiter:285579b6:aiter/ops/shuffle.py
+FAIL (1792,5120) BN 32 BK 128 SWZ False: 4569481 bytes vs aklr Preshuffle(16,16)
+FAIL (1792,5120) BN 32 BK 128 SWZ True: 4569481 bytes vs git:/home/yihou/dev/git.16-19/aiter:285579b6:aiter/ops/shuffle.py
+FAIL (1792,5120) BN 32 BK 128 SWZ True: 4569481 bytes vs aklr Preshuffle(16,16)
+(1792,5120): fails 6
+FAIL (4608,5120) BN 32 BK 128 SWZ False: 11750680 bytes vs git:/home/yihou/dev/git.16-19/aiter:285579b6:aiter/ops/shuffle.py
+FAIL (4608,5120) BN 32 BK 128 SWZ False: 11750680 bytes vs aklr Preshuffle(16,16)
+FAIL (4608,5120) BN 32 BK 128 SWZ True: 11750680 bytes vs git:/home/yihou/dev/git.16-19/aiter:285579b6:aiter/ops/shuffle.py
+FAIL (4608,5120) BN 32 BK 128 SWZ True: 11750680 bytes vs aklr Preshuffle(16,16)
+FAIL (4608,5120) BN 64 BK 128 SWZ True: 11750680 bytes vs git:/home/yihou/dev/git.16-19/aiter:285579b6:aiter/ops/shuffle.py
+FAIL (4608,5120) BN 64 BK 128 SWZ True: 11750680 bytes vs aklr Preshuffle(16,16)
+(4608,5120): fails 12
+FAIL (5120,2304) BN 32 BK 128 SWZ True: 5875118 bytes vs git:/home/yihou/dev/git.16-19/aiter:285579b6:aiter/ops/shuffle.py
+FAIL (5120,2304) BN 32 BK 128 SWZ True: 5875118 bytes vs aklr Preshuffle(16,16)
+FAIL (5120,2304) BN 64 BK 128 SWZ True: 5875118 bytes vs git:/home/yihou/dev/git.16-19/aiter:285579b6:aiter/ops/shuffle.py
+FAIL (5120,2304) BN 64 BK 128 SWZ True: 5875118 bytes vs aklr Preshuffle(16,16)
+(5120,2304): fails 16
+FAIL (5120,8192) BN 64 BK 128 SWZ True: 20889605 bytes vs git:/home/yihou/dev/git.16-19/aiter:285579b6:aiter/ops/shuffle.py
+FAIL (5120,8192) BN 64 BK 128 SWZ True: 20889605 bytes vs aklr Preshuffle(16,16)
+(5120,8192): fails 18
+FAIL (32768,1280) BN 64 BK 128 SWZ True: 20889473 bytes vs git:/home/yihou/dev/git.16-19/aiter:285579b6:aiter/ops/shuffle.py
+FAIL (32768,1280) BN 64 BK 128 SWZ True: 20889473 bytes vs aklr Preshuffle(16,16)
+FAIL (32768,1280) BN 128 BK 128 SWZ True: 20889473 bytes vs git:/home/yihou/dev/git.16-19/aiter:285579b6:aiter/ops/shuffle.py
+FAIL (32768,1280) BN 128 BK 128 SWZ True: 20889473 bytes vs aklr Preshuffle(16,16)
+(32768,1280): fails 22
+checked 247726080 byte reads against 2 encodings; failures: 22
+RC=1

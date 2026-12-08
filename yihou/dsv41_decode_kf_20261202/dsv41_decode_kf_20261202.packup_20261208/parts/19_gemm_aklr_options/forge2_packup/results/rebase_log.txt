@@ -1,0 +1,5 @@
+ad13f2983 feat(sglang): mxfp8_linear schemas on the round-3 kernels, with DSpark draft rows
+92825d4e7 feat(sglang): DeepSeek-V4.1-Flash's MXFP8 linears at decode rows on gfx950's aiter route
+fce3cd8ad feat(e2e_perf): the index shows AKLR off and on tok/s/GPU and P90 tok/s/user geomeans (#559)
+fce3cd8ad9a7c995966b36c636978991bc186c98
+50

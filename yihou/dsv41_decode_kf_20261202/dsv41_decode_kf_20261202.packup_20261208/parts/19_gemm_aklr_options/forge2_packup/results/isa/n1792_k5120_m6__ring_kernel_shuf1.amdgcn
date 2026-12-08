@@ -1,0 +1,2093 @@
+	.amdgcn_target "amdgcn-amd-amdhsa--gfx950"
+	.amdhsa_code_object_version 5
+	.text
+	.globl	_ring_kernel                    ; -- Begin function _ring_kernel
+	.p2align	8
+	.type	_ring_kernel,@function
+_ring_kernel:                           ; @_ring_kernel
+.Lfunc_begin0:
+	.cfi_sections .debug_frame
+	.cfi_startproc
+; %bb.3:
+	.file	1 "/var/tmp/yihou/aklr_pr/gemm/work_bshuf" "kernel_bshuf.py"
+	.loc	1 109 0 prologue_end            ; kernel_bshuf.py:109:0
+	s_load_dwordx8 s[8:15], s[4:5], 0x0
+	s_waitcnt lgkmcnt(0)
+	s_branch .LBB0_0
+	.loc	1 0 0 is_stmt 0                 ; :0:0
+.Ltmp0:
+	.p2align	8
+; %bb.4:
+.LBB0_0:
+	.cfi_escape 0x0f, 0x04, 0x30, 0x36, 0xe9, 0x02 ; CFA is 0 in private_wave aspace
+	.cfi_undefined 16
+	s_load_dwordx2 s[0:1], s[4:5], 0x20
+	s_load_dword s33, s[4:5], 0x28
+.Ltmp1:
+	.loc	1 171 13 is_stmt 1              ; kernel_bshuf.py:171:13
+	s_mul_hi_i32 s2, s16, 0x92492493
+	s_add_i32 s2, s2, s16
+	s_lshr_b32 s3, s2, 31
+	s_ashr_i32 s2, s2, 6
+	s_add_i32 s2, s2, s3
+	s_mov_b64 s[52:53], s[10:11]
+	.loc	1 178 12                        ; kernel_bshuf.py:178:12
+	s_lshl_b32 s10, s2, 3
+.Ltmp2:
+	.loc	1 85 28                         ; kernel_bshuf.py:85:28 @[ kernel_bshuf.py:182:22 ]
+	v_and_b32_e32 v84, 15, v0
+	.loc	1 85 21 is_stmt 0               ; kernel_bshuf.py:85:21 @[ kernel_bshuf.py:182:22 ]
+	v_add_u32_e32 v83, s10, v84
+	.loc	1 85 71                         ; kernel_bshuf.py:85:71 @[ kernel_bshuf.py:182:22 ]
+	s_waitcnt lgkmcnt(0)
+	s_add_i32 s11, s33, -1
+.Ltmp3:
+	.loc	1 172 13 is_stmt 1              ; kernel_bshuf.py:172:13
+	s_mul_i32 s3, s2, 0x70
+.Ltmp4:
+	.loc	1 85 10                         ; kernel_bshuf.py:85:10 @[ kernel_bshuf.py:182:22 ]
+	v_min_i32_e32 v2, s11, v83
+	s_movk_i32 s2, 0xa0
+	.loc	1 89 14                         ; kernel_bshuf.py:89:14 @[ kernel_bshuf.py:182:22 ]
+	v_mul_lo_u32 v10, v2, s2
+.Ltmp5:
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v2, 3, v10
+	.loc	1 44 21 is_stmt 0               ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v3, 31, v2
+	v_lshl_add_u64 v[6:7], v[2:3], 3, s[14:15]
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx4 v[2:5], v[6:7], off offset:16
+	s_nop 0
+	global_load_dwordx4 v[6:9], v[6:7], off
+.Ltmp6:
+	.loc	1 86 10 is_stmt 1               ; kernel_bshuf.py:86:10 @[ kernel_bshuf.py:182:22 ]
+	v_and_b32_e32 v82, 48, v0
+	v_lshrrev_b32_e32 v1, 1, v82
+.Ltmp7:
+	.loc	1 172 13                        ; kernel_bshuf.py:172:13
+	s_sub_i32 s35, s16, s3
+.Ltmp8:
+	.loc	1 63 65                         ; kernel_bshuf.py:63:65 @[ kernel_bshuf.py:96:16 @[ kernel_bshuf.py:182:22 ] ]
+	s_bfe_u32 s2, s35, 0x10007
+	s_add_i32 s2, s35, s2
+	s_bfe_i32 s2, s2, 0x80000
+	s_sext_i32_i16 s2, s2
+	.loc	1 63 10 is_stmt 0               ; kernel_bshuf.py:63:10 @[ kernel_bshuf.py:96:16 @[ kernel_bshuf.py:182:22 ] ]
+	s_ashr_i32 s2, s2, 1
+	.loc	1 63 66                         ; kernel_bshuf.py:63:66 @[ kernel_bshuf.py:96:16 @[ kernel_bshuf.py:182:22 ] ]
+	s_lshl_b32 s34, s35, 4
+	.loc	1 63 10                         ; kernel_bshuf.py:63:10 @[ kernel_bshuf.py:96:16 @[ kernel_bshuf.py:182:22 ] ]
+	s_mul_hi_i32 s3, s2, 0xa0
+	s_mulk_i32 s2, 0xa0
+	s_add_u32 s56, s0, s2
+	s_addc_u32 s57, s1, s3
+	s_movk_i32 s54, 0x70
+.Ltmp9:
+	.loc	1 233 13 is_stmt 1              ; kernel_bshuf.py:233:13
+	s_and_b32 s9, s9, 0xffff
+	s_mov_b32 m0, 0
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_and_b32 s53, s53, 0xffff
+.Ltmp10:
+	.loc	1 69 23                         ; kernel_bshuf.py:69:23 @[ kernel_bshuf.py:96:16 @[ kernel_bshuf.py:182:22 ] ]
+	s_load_dwordx16 s[36:51], s[56:57], 0x0
+	s_load_dwordx16 s[16:31], s[56:57], 0x40
+	s_load_dwordx8 s[0:7], s[56:57], 0x80
+.Ltmp11:
+	.loc	1 264 20                        ; kernel_bshuf.py:264:20
+	v_cmp_gt_i32_e32 vcc, s33, v83
+.Ltmp12:
+	.loc	1 45 19                         ; kernel_bshuf.py:45:19 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	s_waitcnt vmcnt(1)
+	v_lshrrev_b64 v[76:77], v1, v[2:3]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 32, v10
+	.loc	1 44 26 is_stmt 0               ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 40, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[70:71], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 48, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[66:67], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 56, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[62:63], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 64, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[58:59], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 0x48, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[54:55], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 0x50, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[50:51], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 0x58, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[46:47], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 0x60, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[36:37], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 0x68, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[38:39], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 0x70, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[34:35], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 0x78, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[30:31], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 0x80, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[26:27], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 0x88, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[22:23], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 0x90, v10
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[18:19], v[12:13], off
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v12, 3, v2
+	.loc	1 44 27                         ; kernel_bshuf.py:44:27 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_add_u32_e32 v2, 0x98, v10
+	.loc	1 44 26                         ; kernel_bshuf.py:44:26 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v10, 3, v2
+	.loc	1 44 21                         ; kernel_bshuf.py:44:21 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_ashrrev_i32_e32 v13, 31, v12
+	v_ashrrev_i32_e32 v11, 31, v10
+	v_lshl_add_u64 v[12:13], v[12:13], 3, s[14:15]
+	v_lshl_add_u64 v[10:11], v[10:11], 3, s[14:15]
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[14:15], v[12:13], off
+.Ltmp13:
+	.loc	1 186 12 is_stmt 1              ; kernel_bshuf.py:186:12
+	v_bfe_u32 v2, v0, 3, 7
+.Ltmp14:
+	.loc	1 44 13                         ; kernel_bshuf.py:44:13 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	global_load_dwordx2 v[10:11], v[10:11], off
+.Ltmp15:
+	.loc	1 200 19                        ; kernel_bshuf.py:200:19
+	s_bfe_i32 s14, s35, 0x1001b
+.Ltmp16:
+	.loc	1 45 19                         ; kernel_bshuf.py:45:19 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_lshrrev_b64 v[74:75], v1, v[4:5]
+.Ltmp17:
+	.loc	1 195 12                        ; kernel_bshuf.py:195:12
+	v_or_b32_e32 v4, s34, v2
+	.loc	1 201 21                        ; kernel_bshuf.py:201:21
+	s_lshr_b32 s14, s14, 28
+.Ltmp18:
+	.loc	1 45 19                         ; kernel_bshuf.py:45:19 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	s_waitcnt vmcnt(16)
+	v_lshrrev_b64 v[80:81], v1, v[6:7]
+.Ltmp19:
+	.loc	1 195 12                        ; kernel_bshuf.py:195:12
+	v_or_b32_e32 v6, 8, v4
+.Ltmp20:
+	.loc	1 45 19                         ; kernel_bshuf.py:45:19 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	v_lshrrev_b64 v[78:79], v1, v[8:9]
+.Ltmp21:
+	.loc	1 187 12                        ; kernel_bshuf.py:187:12
+	v_lshlrev_b32_e32 v0, 4, v0
+	.loc	1 190 34                        ; kernel_bshuf.py:190:34
+	v_lshlrev_b32_e32 v8, 4, v2
+	.loc	1 200 18                        ; kernel_bshuf.py:200:18
+	s_mov_b32 s15, 0x14000
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v7, v7, v1, 8
+	v_bfe_u32 v3, v3, v1, 8
+.Ltmp22:
+	.loc	1 45 19                         ; kernel_bshuf.py:45:19 @[ kernel_bshuf.py:99:16 @[ kernel_bshuf.py:182:22 ] ]
+	s_waitcnt vmcnt(15)
+	v_lshrrev_b64 v[72:73], v1, v[70:71]
+	s_waitcnt vmcnt(14)
+	v_lshrrev_b64 v[68:69], v1, v[66:67]
+	s_waitcnt vmcnt(13)
+	v_lshrrev_b64 v[64:65], v1, v[62:63]
+	s_waitcnt vmcnt(12)
+	v_lshrrev_b64 v[60:61], v1, v[58:59]
+	s_waitcnt vmcnt(11)
+	v_lshrrev_b64 v[56:57], v1, v[54:55]
+	s_waitcnt vmcnt(10)
+	v_lshrrev_b64 v[52:53], v1, v[50:51]
+	s_waitcnt vmcnt(9)
+	v_lshrrev_b64 v[48:49], v1, v[46:47]
+	s_waitcnt vmcnt(8)
+	v_lshrrev_b64 v[42:43], v1, v[36:37]
+	s_waitcnt vmcnt(7)
+	v_lshrrev_b64 v[44:45], v1, v[38:39]
+	s_waitcnt vmcnt(6)
+	v_lshrrev_b64 v[40:41], v1, v[34:35]
+	s_waitcnt vmcnt(5)
+	v_lshrrev_b64 v[32:33], v1, v[30:31]
+	s_waitcnt vmcnt(4)
+	v_lshrrev_b64 v[28:29], v1, v[26:27]
+	s_waitcnt vmcnt(3)
+	v_lshrrev_b64 v[24:25], v1, v[22:23]
+	s_waitcnt vmcnt(2)
+	v_lshrrev_b64 v[20:21], v1, v[18:19]
+	s_waitcnt vmcnt(1)
+	v_lshrrev_b64 v[16:17], v1, v[14:15]
+	s_waitcnt vmcnt(0)
+	v_lshrrev_b64 v[12:13], v1, v[10:11]
+.Ltmp23:
+	.loc	1 200 19                        ; kernel_bshuf.py:200:19
+	v_add_u32_e32 v13, s14, v4
+	v_lshrrev_b32_e32 v14, 4, v13
+	.loc	1 201 21                        ; kernel_bshuf.py:201:21
+	v_and_b32_e32 v13, 0xffffff0, v13
+	v_sub_u32_e32 v4, v4, v13
+	v_add_u32_e32 v13, s14, v6
+	.loc	1 187 12                        ; kernel_bshuf.py:187:12
+	v_and_b32_e32 v10, 0x70, v0
+	.loc	1 190 17                        ; kernel_bshuf.py:190:17
+	v_bitop3_b32 v0, v8, v0, s54 bitop3:0x78
+	.loc	1 200 18                        ; kernel_bshuf.py:200:18
+	v_mul_lo_u32 v14, v14, s15
+	.loc	1 201 21                        ; kernel_bshuf.py:201:21
+	v_and_b32_e32 v13, 0xffffff0, v13
+	.loc	1 200 18                        ; kernel_bshuf.py:200:18
+	v_lshl_or_b32 v0, v0, 4, v14
+	.loc	1 201 21                        ; kernel_bshuf.py:201:21
+	v_sub_u32_e32 v6, v6, v13
+	.loc	1 200 18                        ; kernel_bshuf.py:200:18
+	v_lshl_add_u32 v4, v4, 4, v0
+	v_lshl_add_u32 v6, v6, 4, v0
+	.loc	1 217 28                        ; kernel_bshuf.py:217:28
+	v_or_b32_e32 v0, s10, v2
+	.loc	1 217 17 is_stmt 0              ; kernel_bshuf.py:217:17
+	v_min_i32_e32 v0, s11, v0
+	s_movk_i32 s10, 0x1400
+	v_mul_lo_u32 v0, v0, s10
+	v_bitop3_b32 v8, v0, v8, v10 bitop3:0xf6
+	.loc	1 233 13 is_stmt 1              ; kernel_bshuf.py:233:13
+	s_mov_b32 s11, 0x27000
+	s_mov_b32 s10, 0x7ffffffe
+	buffer_load_dwordx4 v8, s[8:11], 0 offen lds
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_mov_b32 s54, s10
+	s_mov_b32 s55, s11
+	s_movk_i32 m0, 0x800
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_or_b32_e32 v0, 0x80, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v4, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0xc00
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x800, v6
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v6, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_movk_i32 m0, 0x1000
+	; asyncmark
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v13, 0x7800, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x800, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_movk_i32 m0, 0x1800
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	s_movk_i32 s14, 0x700
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x1c00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_or_b32_e32 v0, 0x100, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_movk_i32 m0, 0x2000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x1000, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x1000, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_movk_i32 m0, 0x2800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x2c00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_or_b32_e32 v0, 0x180, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_movk_i32 m0, 0x3000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x1800, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x1800, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_movk_i32 m0, 0x3800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x3c00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_or_b32_e32 v0, 0x200, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_movk_i32 m0, 0x4000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x2000, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x2000, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_movk_i32 m0, 0x4800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x4c00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_or_b32_e32 v0, 0x280, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_movk_i32 m0, 0x5000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x2800, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x2800, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_movk_i32 m0, 0x5800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x5c00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_or_b32_e32 v0, 0x300, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_movk_i32 m0, 0x6000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x3000, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x3000, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_movk_i32 m0, 0x6800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x6c00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_or_b32_e32 v0, 0x380, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_movk_i32 m0, 0x7000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x3800, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x3800, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_movk_i32 m0, 0x7800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x7c00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_add_u32_e32 v0, 0x400, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_mov_b32 m0, 0x8000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x4000, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x4000, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_mov_b32 m0, 0x8800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0x8c00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_add_u32_e32 v0, 0x480, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_mov_b32 m0, 0x9000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x4800, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x4800, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_mov_b32 m0, 0x9800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0x9c00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_add_u32_e32 v0, 0x500, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_mov_b32 m0, 0xa000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x5000, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x5000, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_mov_b32 m0, 0xa800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0xac00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_add_u32_e32 v0, 0x580, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_mov_b32 m0, 0xb000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x5800, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x5800, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_mov_b32 m0, 0xb800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0xbc00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_add_u32_e32 v0, 0x600, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_mov_b32 m0, 0xc000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x6000, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x6000, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_mov_b32 m0, 0xc800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0xcc00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_add_u32_e32 v0, 0x680, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_mov_b32 m0, 0xd000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x6800, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x6800, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_mov_b32 m0, 0xd800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0xdc00
+	.loc	1 234 98                        ; kernel_bshuf.py:234:98
+	v_add_u32_e32 v0, 0x700, v8
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	s_mov_b32 m0, 0xe000
+	; asyncmark
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v2, 0x7000, v6
+	.loc	1 233 13                        ; kernel_bshuf.py:233:13
+	buffer_load_dwordx4 v0, s[8:11], 0 offen lds
+	.loc	1 236 78                        ; kernel_bshuf.py:236:78
+	v_add_u32_e32 v0, 0x7000, v4
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_mov_b32 m0, 0xe800
+	s_nop 0
+	buffer_load_dwordx4 v0, s[52:55], 0 offen sc0 nt lds
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	v_lshlrev_b32_e32 v0, 7, v84
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	s_mov_b32 m0, 0xec00
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	v_bitop3_b32 v0, v10, v0, v82 bitop3:0xde
+	.loc	1 235 13                        ; kernel_bshuf.py:235:13
+	buffer_load_dwordx4 v2, s[52:55], 0 offen sc0 nt lds
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	v_add_u32_e32 v2, 0, v0
+	v_xad_u32 v0, v0, 64, 0
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42)
+	ds_read_b128 v[86:89], v2
+	ds_read_b128 v[90:93], v0
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[94:97], v2 offset:2048
+	ds_read_b128 v[98:101], v0 offset:2048
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v10, 0x780, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_mov_b32 m0, 0xf000
+	s_nop 0
+	buffer_load_dwordx4 v10, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v10, 0x7800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_mov_b32 m0, 0xf800
+	s_nop 0
+	buffer_load_dwordx4 v10, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0xfc00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v10, 0xff, v80
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v13, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	s_waitcnt lgkmcnt(0)
+	v_bfe_u32 v13, s36, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[86:89], v[94:101], v[86:93], 0, v13, v10 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[90:93], v2 offset:4096
+	ds_read_b128 v[94:97], v0 offset:4096
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[98:101], v2 offset:6144
+	ds_read_b128 v[102:105], v0 offset:6144
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v10, 0x800, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_mov_b32 m0, 0
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v13, 0x8000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v10, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v10, 0x8000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x800
+	s_nop 0
+	buffer_load_dwordx4 v10, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v10, s37, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0xc00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	s_waitcnt lgkmcnt(0)
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[86:89], v[98:105], v[90:97], v[86:89], v10, v7 op_sel_hi:[0,0,0]
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v13, s[52:55], 0 offen sc0 nt lds
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_waitcnt vmcnt(42)
+	ds_read_b128 v[90:93], v2 offset:8192
+	ds_read_b128 v[94:97], v0 offset:8192
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[98:101], v2 offset:10240
+	ds_read_b128 v[102:105], v0 offset:10240
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v7, 0x880, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x1000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v10, 0x8800, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v7, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v7, 0x8800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x1800
+	s_nop 0
+	buffer_load_dwordx4 v7, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x1c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v7, 0xff, v78
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v10, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v10, s38, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[78:81], v[98:105], v[90:97], v[86:89], v10, v7 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[86:89], v2 offset:12288
+	ds_read_b128 v[90:93], v0 offset:12288
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[94:97], v2 offset:14336
+	ds_read_b128 v[98:101], v0 offset:14336
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v7, 0x900, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x2000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v10, 0x9000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v7, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v7, 0x9000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x2800
+	s_nop 0
+	buffer_load_dwordx4 v7, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v7, v9, v1, 8
+	v_bfe_u32 v9, s39, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x2c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	s_waitcnt lgkmcnt(0)
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[78:81], v[94:101], v[86:93], v[78:81], v9, v7 op_sel_hi:[0,0,0]
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v10, s[52:55], 0 offen sc0 nt lds
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_waitcnt vmcnt(42)
+	ds_read_b128 v[86:89], v2 offset:16384
+	ds_read_b128 v[90:93], v0 offset:16384
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[94:97], v2 offset:18432
+	ds_read_b128 v[98:101], v0 offset:18432
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v7, 0x980, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x3000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v9, 0x9800, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v7, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v7, 0x9800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x3800
+	s_nop 0
+	buffer_load_dwordx4 v7, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x3c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v7, 0xff, v76
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v9, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v9, s40, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[76:79], v[94:101], v[86:93], v[78:81], v9, v7 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[86:89], v2 offset:20480
+	ds_read_b128 v[90:93], v0 offset:20480
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[94:97], v2 offset:22528
+	ds_read_b128 v[98:101], v0 offset:22528
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v7, 0xa00, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x4000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v9, 0xa000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v7, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v7, 0xa000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x4800
+	s_nop 0
+	buffer_load_dwordx4 v7, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v7, s41, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x4c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	s_waitcnt lgkmcnt(0)
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[76:79], v[94:101], v[86:93], v[76:79], v7, v3 op_sel_hi:[0,0,0]
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v9, s[52:55], 0 offen sc0 nt lds
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_waitcnt vmcnt(42)
+	ds_read_b128 v[86:89], v2 offset:24576
+	ds_read_b128 v[90:93], v0 offset:24576
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[94:97], v2 offset:26624
+	ds_read_b128 v[98:101], v0 offset:26624
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0xa80, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x5000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v7, 0xa800, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0xa800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x5800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x5c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v74
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v7, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v7, s42, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[74:77], v[94:101], v[86:93], v[76:79], v7, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[86:89], v2 offset:28672
+	ds_read_b128 v[90:93], v0 offset:28672
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[94:97], v2 offset:30720
+	ds_read_b128 v[98:101], v0 offset:30720
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0xb00, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x6000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v7, 0xb000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0xb000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x6800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v5, v1, 8
+	v_bfe_u32 v5, s43, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x6c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	s_waitcnt lgkmcnt(0)
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[74:77], v[94:101], v[86:93], v[74:77], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v7, s[52:55], 0 offen sc0 nt lds
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_waitcnt vmcnt(42)
+	ds_read_b128 v[86:89], v2 offset:32768
+	ds_read_b128 v[90:93], v0 offset:32768
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[94:97], v2 offset:34816
+	ds_read_b128 v[98:101], v0 offset:34816
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0xb80, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x7000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0xb800, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0xb800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x7800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x7c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v72
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s44, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[72:75], v[94:101], v[86:93], v[74:77], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[86:89], v2 offset:36864
+	ds_read_b128 v[90:93], v0 offset:36864
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[94:97], v2 offset:38912
+	ds_read_b128 v[98:101], v0 offset:38912
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0xc00, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_mov_b32 m0, 0x8000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0xc000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0xc000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_mov_b32 m0, 0x8800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0x8c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v71, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s45, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[70:73], v[94:101], v[86:93], v[72:75], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[74:77], v2 offset:40960
+	ds_read_b128 v[78:81], v0 offset:40960
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[86:89], v2 offset:43008
+	ds_read_b128 v[90:93], v0 offset:43008
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0xc80, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_mov_b32 m0, 0x9000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0xc800, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0xc800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_mov_b32 m0, 0x9800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0x9c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v68
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s46, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[68:71], v[86:93], v[74:81], v[70:73], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[72:75], v2 offset:45056
+	ds_read_b128 v[76:79], v0 offset:45056
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[86:89], v2 offset:47104
+	ds_read_b128 v[90:93], v0 offset:47104
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0xd00, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_mov_b32 m0, 0xa000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0xd000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0xd000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_mov_b32 m0, 0xa800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0xac00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v67, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s47, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[66:69], v[86:93], v[72:79], v[68:71], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[70:73], v2 offset:49152
+	ds_read_b128 v[74:77], v0 offset:49152
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[86:89], v2 offset:51200
+	ds_read_b128 v[90:93], v0 offset:51200
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0xd80, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_mov_b32 m0, 0xb000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0xd800, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0xd800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_mov_b32 m0, 0xb800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0xbc00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v64
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s48, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[64:67], v[86:93], v[70:77], v[66:69], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[68:71], v2 offset:53248
+	ds_read_b128 v[72:75], v0 offset:53248
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[86:89], v2 offset:55296
+	ds_read_b128 v[90:93], v0 offset:55296
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0xe00, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_mov_b32 m0, 0xc000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0xe000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0xe000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_mov_b32 m0, 0xc800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0xcc00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v63, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s49, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[62:65], v[86:93], v[68:75], v[64:67], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[66:69], v2 offset:57344
+	ds_read_b128 v[70:73], v0 offset:57344
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[74:77], v2 offset:59392
+	ds_read_b128 v[78:81], v0 offset:59392
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0xe80, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_mov_b32 m0, 0xd000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0xe800, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0xe800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_mov_b32 m0, 0xd800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0xdc00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v60
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s50, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[60:63], v[74:81], v[66:73], v[62:65], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[64:67], v2 offset:61440
+	ds_read_b128 v[68:71], v0 offset:61440
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[72:75], v2 offset:63488
+	ds_read_b128 v[76:79], v0 offset:63488
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0xf00, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_mov_b32 m0, 0xe000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0xf000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0xf000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_mov_b32 m0, 0xe800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0xec00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v59, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s51, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[58:61], v[72:79], v[64:71], v[60:63], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[62:65], v2
+	ds_read_b128 v[66:69], v0
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[70:73], v2 offset:2048
+	ds_read_b128 v[74:77], v0 offset:2048
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0xf80, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_mov_b32 m0, 0xf000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0xf800, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0xf800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_mov_b32 m0, 0xf800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_mov_b32 m0, 0xfc00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v56
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s16, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[56:59], v[70:77], v[62:69], v[58:61], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[60:63], v2 offset:4096
+	ds_read_b128 v[64:67], v0 offset:4096
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[68:71], v2 offset:6144
+	ds_read_b128 v[72:75], v0 offset:6144
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0x1000, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_mov_b32 m0, 0
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0x10000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0x10000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0xc00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v55, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s17, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[54:57], v[68:75], v[60:67], v[56:59], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[58:61], v2 offset:8192
+	ds_read_b128 v[62:65], v0 offset:8192
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[66:69], v2 offset:10240
+	ds_read_b128 v[70:73], v0 offset:10240
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0x1080, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x1000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0x10800, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0x10800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x1800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x1c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v52
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s18, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[52:55], v[66:73], v[58:65], v[54:57], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[56:59], v2 offset:12288
+	ds_read_b128 v[60:63], v0 offset:12288
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[64:67], v2 offset:14336
+	ds_read_b128 v[68:71], v0 offset:14336
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0x1100, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x2000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0x11000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0x11000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x2800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x2c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v51, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s19, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[50:53], v[64:71], v[56:63], v[52:55], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[54:57], v2 offset:16384
+	ds_read_b128 v[58:61], v0 offset:16384
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[62:65], v2 offset:18432
+	ds_read_b128 v[66:69], v0 offset:18432
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0x1180, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x3000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0x11800, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0x11800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x3800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x3c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v48
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s20, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[48:51], v[62:69], v[54:61], v[50:53], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[52:55], v2 offset:20480
+	ds_read_b128 v[56:59], v0 offset:20480
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[60:63], v2 offset:22528
+	ds_read_b128 v[64:67], v0 offset:22528
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0x1200, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x4000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0x12000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0x12000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x4800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x4c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v47, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s21, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[46:49], v[60:67], v[52:59], v[48:51], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	s_nop 6
+	ds_read_b128 v[50:53], v2 offset:24576
+	ds_read_b128 v[54:57], v0 offset:24576
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[58:61], v2 offset:26624
+	ds_read_b128 v[62:65], v0 offset:26624
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0x1280, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x5000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0x12800, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0x12800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x5800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x5c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v42
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s22, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[46:49], v[58:65], v[50:57], v[46:49], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[50:53], v2 offset:28672
+	ds_read_b128 v[54:57], v0 offset:28672
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[58:61], v2 offset:30720
+	ds_read_b128 v[62:65], v0 offset:30720
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0x1300, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x6000
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v5, 0x13000, v6
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0x13000, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x6800
+	s_nop 0
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x6c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v37, v1, 8
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v5, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v5, s23, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[46:49], v[58:65], v[50:57], v[46:49], v5, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[50:53], v2 offset:32768
+	ds_read_b128 v[54:57], v0 offset:32768
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[58:61], v2 offset:34816
+	ds_read_b128 v[62:65], v0 offset:34816
+	.loc	1 254 17                        ; kernel_bshuf.py:254:17
+	v_add_u32_e32 v3, 0x1380, v8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	s_movk_i32 m0, 0x7000
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v8, s25, v1, 8
+	.loc	1 252 13                        ; kernel_bshuf.py:252:13
+	buffer_load_dwordx4 v3, s[8:11], 0 offen lds
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v3, 0x13800, v4
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	s_movk_i32 m0, 0x7800
+	.loc	1 257 17                        ; kernel_bshuf.py:257:17
+	v_add_u32_e32 v4, 0x13800, v6
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v3, s[52:55], 0 offen sc0 nt lds
+	s_movk_i32 m0, 0x7c00
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v44
+	.loc	1 255 13                        ; kernel_bshuf.py:255:13
+	buffer_load_dwordx4 v4, s[52:55], 0 offen sc0 nt lds
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v4, s24, v1, 8
+	; asyncmark
+	; wait_asyncmark(14)
+	; wave barrier
+	s_waitcnt vmcnt(42) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[58:65], v[50:57], v[46:49], v4, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[42:45], v2 offset:36864
+	s_nop 5
+	ds_read_b128 v[46:49], v0 offset:36864
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[50:53], v2 offset:38912
+	ds_read_b128 v[54:57], v0 offset:38912
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v39, v1, 8
+	; wait_asyncmark(13)
+	; wave barrier
+	s_waitcnt vmcnt(39) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[50:57], v[42:49], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[42:45], v2 offset:40960
+	ds_read_b128 v[46:49], v0 offset:40960
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[50:53], v2 offset:43008
+	ds_read_b128 v[54:57], v0 offset:43008
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v40
+	v_bfe_u32 v8, s26, v1, 8
+	; wait_asyncmark(12)
+	; wave barrier
+	s_waitcnt vmcnt(36) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[50:57], v[42:49], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[36:39], v2 offset:45056
+	ds_read_b128 v[40:43], v0 offset:45056
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[44:47], v2 offset:47104
+	ds_read_b128 v[48:51], v0 offset:47104
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v35, v1, 8
+	v_bfe_u32 v8, s27, v1, 8
+	; wait_asyncmark(11)
+	; wave barrier
+	s_waitcnt vmcnt(33) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[44:51], v[36:43], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[34:37], v2 offset:49152
+	ds_read_b128 v[38:41], v0 offset:49152
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[42:45], v2 offset:51200
+	ds_read_b128 v[46:49], v0 offset:51200
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v32
+	v_bfe_u32 v8, s28, v1, 8
+	; wait_asyncmark(10)
+	; wave barrier
+	s_waitcnt vmcnt(30) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[42:49], v[34:41], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[32:35], v2 offset:53248
+	ds_read_b128 v[36:39], v0 offset:53248
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[40:43], v2 offset:55296
+	ds_read_b128 v[44:47], v0 offset:55296
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v31, v1, 8
+	v_bfe_u32 v8, s29, v1, 8
+	; wait_asyncmark(9)
+	; wave barrier
+	s_waitcnt vmcnt(27) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[40:47], v[32:39], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[30:33], v2 offset:57344
+	ds_read_b128 v[34:37], v0 offset:57344
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[38:41], v2 offset:59392
+	ds_read_b128 v[42:45], v0 offset:59392
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v28
+	v_bfe_u32 v8, s30, v1, 8
+	; wait_asyncmark(8)
+	; wave barrier
+	s_waitcnt vmcnt(24) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[38:45], v[30:37], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[28:31], v2 offset:61440
+	ds_read_b128 v[32:35], v0 offset:61440
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[36:39], v2 offset:63488
+	ds_read_b128 v[40:43], v0 offset:63488
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v27, v1, 8
+	v_bfe_u32 v8, s31, v1, 8
+	; wait_asyncmark(7)
+	; wave barrier
+	s_waitcnt vmcnt(21) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[36:43], v[28:35], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[26:29], v2
+	ds_read_b128 v[30:33], v0
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[34:37], v2 offset:2048
+	ds_read_b128 v[38:41], v0 offset:2048
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v24
+	v_bfe_u32 v8, s0, v1, 8
+	; wait_asyncmark(6)
+	; wave barrier
+	s_waitcnt vmcnt(18) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[34:41], v[26:33], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[24:27], v2 offset:4096
+	ds_read_b128 v[28:31], v0 offset:4096
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[32:35], v2 offset:6144
+	ds_read_b128 v[36:39], v0 offset:6144
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v23, v1, 8
+	v_bfe_u32 v8, s1, v1, 8
+	; wait_asyncmark(5)
+	; wave barrier
+	.loc	1 264 31                        ; kernel_bshuf.py:264:31
+	s_waitcnt vmcnt(15)
+	v_cmp_gt_u32_e64 s[0:1], 8, v84
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	s_waitcnt lgkmcnt(0)
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[32:39], v[24:31], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[22:25], v2 offset:8192
+	ds_read_b128 v[26:29], v0 offset:8192
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[30:33], v2 offset:10240
+	ds_read_b128 v[34:37], v0 offset:10240
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v20
+	v_bfe_u32 v8, s2, v1, 8
+	; wait_asyncmark(4)
+	; wave barrier
+	.loc	1 264 19                        ; kernel_bshuf.py:264:19
+	s_waitcnt vmcnt(12)
+	s_and_b64 s[0:1], s[0:1], vcc
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	s_waitcnt lgkmcnt(0)
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[30:37], v[22:29], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[20:23], v2 offset:12288
+	ds_read_b128 v[24:27], v0 offset:12288
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[28:31], v2 offset:14336
+	ds_read_b128 v[32:35], v0 offset:14336
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v19, v1, 8
+	v_bfe_u32 v8, s3, v1, 8
+	; wait_asyncmark(3)
+	; wave barrier
+	s_waitcnt vmcnt(9) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[28:35], v[20:27], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[18:21], v2 offset:16384
+	ds_read_b128 v[22:25], v0 offset:16384
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[26:29], v2 offset:18432
+	ds_read_b128 v[30:33], v0 offset:18432
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v16
+	v_bfe_u32 v8, s4, v1, 8
+	; wait_asyncmark(2)
+	; wave barrier
+	s_waitcnt vmcnt(6) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[26:33], v[18:25], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[16:19], v2 offset:20480
+	ds_read_b128 v[20:23], v0 offset:20480
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[24:27], v2 offset:22528
+	ds_read_b128 v[28:31], v0 offset:22528
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v3, v15, v1, 8
+	v_bfe_u32 v8, s5, v1, 8
+	; wait_asyncmark(1)
+	; wave barrier
+	s_waitcnt vmcnt(3) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[24:31], v[16:23], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[14:17], v2 offset:24576
+	ds_read_b128 v[18:21], v0 offset:24576
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[22:25], v2 offset:26624
+	ds_read_b128 v[26:29], v0 offset:26624
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_and_b32_e32 v3, 0xff, v12
+	v_bfe_u32 v8, s6, v1, 8
+	; wait_asyncmark(0)
+	; wave barrier
+	s_waitcnt vmcnt(0) lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[4:7], v[22:29], v[14:21], v[4:7], v8, v3 op_sel_hi:[0,0,0]
+	.loc	1 249 13                        ; kernel_bshuf.py:249:13
+	ds_read_b128 v[12:15], v2 offset:28672
+	ds_read_b128 v[16:19], v0 offset:28672
+	.loc	1 250 13                        ; kernel_bshuf.py:250:13
+	ds_read_b128 v[20:23], v2 offset:30720
+	ds_read_b128 v[24:27], v0 offset:30720
+	.loc	1 259 15                        ; kernel_bshuf.py:259:15
+	v_bfe_u32 v0, v11, v1, 8
+	v_bfe_u32 v1, s7, v1, 8
+	s_waitcnt lgkmcnt(0)
+	s_nop 0
+	v_mfma_scale_f32_16x16x128_f8f6f4 v[0:3], v[20:27], v[12:19], v[4:7], v1, v0 op_sel_hi:[0,0,0]
+	.loc	1 267 5                         ; kernel_bshuf.py:267:5
+	s_and_saveexec_b64 s[2:3], s[0:1]
+	s_cbranch_execz .LBB0_2
+; %bb.1:
+	.loc	1 269 9                         ; kernel_bshuf.py:269:9
+	s_nop 9
+	v_cvt_pk_bf16_f32 v3, v2, v3
+	v_cvt_pk_bf16_f32 v2, v0, v1
+	.loc	1 268 17                        ; kernel_bshuf.py:268:17
+	v_mul_lo_u32 v0, v83, s14
+	.loc	1 262 23                        ; kernel_bshuf.py:262:23
+	v_lshrrev_b32_e32 v4, 2, v82
+	.loc	1 268 9                         ; kernel_bshuf.py:268:9
+	v_ashrrev_i32_e32 v1, 31, v0
+	.loc	1 262 10                        ; kernel_bshuf.py:262:10
+	v_or_b32_e32 v4, s34, v4
+	.loc	1 268 9                         ; kernel_bshuf.py:268:9
+	v_lshl_add_u64 v[0:1], v[0:1], 1, s[12:13]
+	v_ashrrev_i32_e32 v5, 31, v4
+	v_lshl_add_u64 v[0:1], v[4:5], 1, v[0:1]
+	.loc	1 267 5                         ; kernel_bshuf.py:267:5
+	global_store_dwordx2 v[0:1], v[2:3], off
+.LBB0_2:
+	.loc	1 109 1                         ; kernel_bshuf.py:109:1
+	s_endpgm
+.Ltmp24:
+.Lfunc_end0:
+	.size	_ring_kernel, .Lfunc_end0-_ring_kernel
+	.cfi_endproc
+	.section	.rodata,"a",@progbits
+	.p2align	6, 0x0
+	.amdhsa_kernel _ring_kernel
+		.amdhsa_group_segment_fixed_size 0
+		.amdhsa_private_segment_fixed_size 0
+		.amdhsa_kernarg_size 320
+		.amdhsa_user_sgpr_count 16
+		.amdhsa_user_sgpr_dispatch_ptr 1
+		.amdhsa_user_sgpr_queue_ptr 1
+		.amdhsa_user_sgpr_kernarg_segment_ptr 1
+		.amdhsa_user_sgpr_dispatch_id 1
+		.amdhsa_user_sgpr_kernarg_preload_length 8
+		.amdhsa_user_sgpr_kernarg_preload_offset 0
+		.amdhsa_user_sgpr_private_segment_size 0
+		.amdhsa_uses_dynamic_stack 0
+		.amdhsa_enable_private_segment 0
+		.amdhsa_system_sgpr_workgroup_id_x 1
+		.amdhsa_system_sgpr_workgroup_id_y 1
+		.amdhsa_system_sgpr_workgroup_id_z 1
+		.amdhsa_system_sgpr_workgroup_info 0
+		.amdhsa_system_vgpr_workitem_id 2
+		.amdhsa_next_free_vgpr 106
+		.amdhsa_next_free_sgpr 58
+		.amdhsa_accum_offset 108
+		.amdhsa_reserve_vcc 1
+		.amdhsa_reserve_xnack_mask 1
+		.amdhsa_float_round_mode_32 0
+		.amdhsa_float_round_mode_16_64 0
+		.amdhsa_float_denorm_mode_32 3
+		.amdhsa_float_denorm_mode_16_64 3
+		.amdhsa_dx10_clamp 1
+		.amdhsa_ieee_mode 1
+		.amdhsa_fp16_overflow 0
+		.amdhsa_tg_split 0
+		.amdhsa_exception_fp_ieee_invalid_op 0
+		.amdhsa_exception_fp_denorm_src 0
+		.amdhsa_exception_fp_ieee_div_zero 0
+		.amdhsa_exception_fp_ieee_overflow 0
+		.amdhsa_exception_fp_ieee_underflow 0
+		.amdhsa_exception_fp_ieee_inexact 0
+		.amdhsa_exception_int_div_zero 0
+	.end_amdhsa_kernel
+	.text
+                                        ; -- End function
+	.set .L_ring_kernel.num_vgpr, 106
+	.set .L_ring_kernel.num_agpr, 0
+	.set .L_ring_kernel.numbered_sgpr, 58
+	.set .L_ring_kernel.num_named_barrier, 0
+	.set .L_ring_kernel.private_seg_size, 0
+	.set .L_ring_kernel.uses_vcc, 1
+	.set .L_ring_kernel.uses_flat_scratch, 0
+	.set .L_ring_kernel.has_dyn_sized_stack, 0
+	.set .L_ring_kernel.has_recursion, 0
+	.set .L_ring_kernel.has_indirect_call, 0
+	.section	.AMDGPU.csdata,"",@progbits
+; Kernel info:
+; codeLenInByte = 7184
+; TotalNumSgprs: 64
+; NumVgprs: 106
+; NumAgprs: 0
+; TotalNumVgprs: 106
+; ScratchSize: 0
+; MemoryBound: 0
+; FloatMode: 240
+; IeeeMode: 1
+; LDSByteSize: 0 bytes/workgroup (compile time only)
+; SGPRBlocks: 7
+; VGPRBlocks: 13
+; NumSGPRsForWavesPerEU: 64
+; NumVGPRsForWavesPerEU: 106
+; AccumOffset: 108
+; Occupancy: 4
+; WaveLimiterHint : 0
+; COMPUTE_PGM_RSRC2:SCRATCH_EN: 0
+; COMPUTE_PGM_RSRC2:USER_SGPR: 16
+; COMPUTE_PGM_RSRC2:TRAP_HANDLER: 0
+; COMPUTE_PGM_RSRC2:TGID_X_EN: 1
+; COMPUTE_PGM_RSRC2:TGID_Y_EN: 1
+; COMPUTE_PGM_RSRC2:TGID_Z_EN: 1
+; COMPUTE_PGM_RSRC2:TIDIG_COMP_CNT: 2
+; COMPUTE_PGM_RSRC3_GFX90A:ACCUM_OFFSET: 26
+; COMPUTE_PGM_RSRC3_GFX90A:TG_SPLIT: 0
+	.text
+	.p2alignl 6, 3212836864
+	.fill 256, 4, 3212836864
+	.section	.AMDGPU.gpr_maximums,"",@progbits
+	.set amdgpu.max_num_vgpr, 0
+	.set amdgpu.max_num_agpr, 0
+	.set amdgpu.max_num_sgpr, 0
+	.set amdgpu.max_num_named_barrier, 0
+	.text
+	.section	.debug_abbrev,"",@progbits
+	.byte	1                               ; Abbreviation Code
+	.byte	17                              ; DW_TAG_compile_unit
+	.byte	1                               ; DW_CHILDREN_yes
+	.byte	37                              ; DW_AT_producer
+	.byte	14                              ; DW_FORM_strp
+	.byte	19                              ; DW_AT_language
+	.byte	5                               ; DW_FORM_data2
+	.byte	3                               ; DW_AT_name
+	.byte	14                              ; DW_FORM_strp
+	.byte	16                              ; DW_AT_stmt_list
+	.byte	23                              ; DW_FORM_sec_offset
+	.byte	27                              ; DW_AT_comp_dir
+	.byte	14                              ; DW_FORM_strp
+	.byte	17                              ; DW_AT_low_pc
+	.byte	1                               ; DW_FORM_addr
+	.byte	18                              ; DW_AT_high_pc
+	.byte	6                               ; DW_FORM_data4
+	.byte	0                               ; EOM(1)
+	.byte	0                               ; EOM(2)
+	.byte	2                               ; Abbreviation Code
+	.byte	46                              ; DW_TAG_subprogram
+	.byte	0                               ; DW_CHILDREN_no
+	.byte	3                               ; DW_AT_name
+	.byte	14                              ; DW_FORM_strp
+	.byte	32                              ; DW_AT_inline
+	.byte	11                              ; DW_FORM_data1
+	.byte	0                               ; EOM(1)
+	.byte	0                               ; EOM(2)
+	.byte	3                               ; Abbreviation Code
+	.byte	46                              ; DW_TAG_subprogram
+	.byte	1                               ; DW_CHILDREN_yes
+	.byte	17                              ; DW_AT_low_pc
+	.byte	1                               ; DW_FORM_addr
+	.byte	18                              ; DW_AT_high_pc
+	.byte	6                               ; DW_FORM_data4
+	.byte	49                              ; DW_AT_abstract_origin
+	.byte	19                              ; DW_FORM_ref4
+	.byte	0                               ; EOM(1)
+	.byte	0                               ; EOM(2)
+	.byte	4                               ; Abbreviation Code
+	.byte	29                              ; DW_TAG_inlined_subroutine
+	.byte	1                               ; DW_CHILDREN_yes
+	.byte	49                              ; DW_AT_abstract_origin
+	.byte	19                              ; DW_FORM_ref4
+	.byte	85                              ; DW_AT_ranges
+	.byte	23                              ; DW_FORM_sec_offset
+	.byte	88                              ; DW_AT_call_file
+	.byte	11                              ; DW_FORM_data1
+	.byte	89                              ; DW_AT_call_line
+	.byte	11                              ; DW_FORM_data1
+	.byte	87                              ; DW_AT_call_column
+	.byte	11                              ; DW_FORM_data1
+	.byte	0                               ; EOM(1)
+	.byte	0                               ; EOM(2)
+	.byte	5                               ; Abbreviation Code
+	.byte	29                              ; DW_TAG_inlined_subroutine
+	.byte	0                               ; DW_CHILDREN_no
+	.byte	49                              ; DW_AT_abstract_origin
+	.byte	19                              ; DW_FORM_ref4
+	.byte	85                              ; DW_AT_ranges
+	.byte	23                              ; DW_FORM_sec_offset
+	.byte	88                              ; DW_AT_call_file
+	.byte	11                              ; DW_FORM_data1
+	.byte	89                              ; DW_AT_call_line
+	.byte	11                              ; DW_FORM_data1
+	.byte	87                              ; DW_AT_call_column
+	.byte	11                              ; DW_FORM_data1
+	.byte	0                               ; EOM(1)
+	.byte	0                               ; EOM(2)
+	.byte	0                               ; EOM(3)
+	.section	.debug_info,"",@progbits
+.Lcu_begin0:
+	.long	.Ldebug_info_end0-.Ldebug_info_start0 ; Length of Unit
+.Ldebug_info_start0:
+	.short	4                               ; DWARF version number
+	.long	.debug_abbrev                   ; Offset Into Abbrev. Section
+	.byte	8                               ; Address Size (in bytes)
+	.byte	1                               ; Abbrev [1] 0xb:0x5d DW_TAG_compile_unit
+	.long	.Linfo_string0                  ; DW_AT_producer
+	.short	2                               ; DW_AT_language
+	.long	.Linfo_string1                  ; DW_AT_name
+	.long	.Lline_table_start0             ; DW_AT_stmt_list
+	.long	.Linfo_string2                  ; DW_AT_comp_dir
+	.quad	.Lfunc_begin0                   ; DW_AT_low_pc
+	.long	.Lfunc_end0-.Lfunc_begin0       ; DW_AT_high_pc
+	.byte	2                               ; Abbrev [2] 0x2a:0x6 DW_TAG_subprogram
+	.long	.Linfo_string3                  ; DW_AT_name
+	.byte	1                               ; DW_AT_inline
+	.byte	3                               ; Abbrev [3] 0x30:0x37 DW_TAG_subprogram
+	.quad	.Lfunc_begin0                   ; DW_AT_low_pc
+	.long	.Lfunc_end0-.Lfunc_begin0       ; DW_AT_high_pc
+	.long	42                              ; DW_AT_abstract_origin
+	.byte	4                               ; Abbrev [4] 0x41:0x25 DW_TAG_inlined_subroutine
+	.long	42                              ; DW_AT_abstract_origin
+	.long	.Ldebug_ranges0                 ; DW_AT_ranges
+	.byte	1                               ; DW_AT_call_file
+	.byte	182                             ; DW_AT_call_line
+	.byte	22                              ; DW_AT_call_column
+	.byte	5                               ; Abbrev [5] 0x4d:0xc DW_TAG_inlined_subroutine
+	.long	42                              ; DW_AT_abstract_origin
+	.long	.Ldebug_ranges1                 ; DW_AT_ranges
+	.byte	1                               ; DW_AT_call_file
+	.byte	99                              ; DW_AT_call_line
+	.byte	16                              ; DW_AT_call_column
+	.byte	5                               ; Abbrev [5] 0x59:0xc DW_TAG_inlined_subroutine
+	.long	42                              ; DW_AT_abstract_origin
+	.long	.Ldebug_ranges2                 ; DW_AT_ranges
+	.byte	1                               ; DW_AT_call_file
+	.byte	96                              ; DW_AT_call_line
+	.byte	16                              ; DW_AT_call_column
+	.byte	0                               ; End Of Children Mark
+	.byte	0                               ; End Of Children Mark
+	.byte	0                               ; End Of Children Mark
+.Ldebug_info_end0:
+	.section	.debug_ranges,"",@progbits
+.Ldebug_ranges0:
+	.quad	.Ltmp2-.Lfunc_begin0
+	.quad	.Ltmp3-.Lfunc_begin0
+	.quad	.Ltmp4-.Lfunc_begin0
+	.quad	.Ltmp7-.Lfunc_begin0
+	.quad	.Ltmp8-.Lfunc_begin0
+	.quad	.Ltmp9-.Lfunc_begin0
+	.quad	.Ltmp10-.Lfunc_begin0
+	.quad	.Ltmp11-.Lfunc_begin0
+	.quad	.Ltmp12-.Lfunc_begin0
+	.quad	.Ltmp13-.Lfunc_begin0
+	.quad	.Ltmp14-.Lfunc_begin0
+	.quad	.Ltmp15-.Lfunc_begin0
+	.quad	.Ltmp16-.Lfunc_begin0
+	.quad	.Ltmp17-.Lfunc_begin0
+	.quad	.Ltmp18-.Lfunc_begin0
+	.quad	.Ltmp19-.Lfunc_begin0
+	.quad	.Ltmp20-.Lfunc_begin0
+	.quad	.Ltmp21-.Lfunc_begin0
+	.quad	.Ltmp22-.Lfunc_begin0
+	.quad	.Ltmp23-.Lfunc_begin0
+	.quad	0
+	.quad	0
+.Ldebug_ranges1:
+	.quad	.Ltmp5-.Lfunc_begin0
+	.quad	.Ltmp6-.Lfunc_begin0
+	.quad	.Ltmp12-.Lfunc_begin0
+	.quad	.Ltmp13-.Lfunc_begin0
+	.quad	.Ltmp14-.Lfunc_begin0
+	.quad	.Ltmp15-.Lfunc_begin0
+	.quad	.Ltmp16-.Lfunc_begin0
+	.quad	.Ltmp17-.Lfunc_begin0
+	.quad	.Ltmp18-.Lfunc_begin0
+	.quad	.Ltmp19-.Lfunc_begin0
+	.quad	.Ltmp20-.Lfunc_begin0
+	.quad	.Ltmp21-.Lfunc_begin0
+	.quad	.Ltmp22-.Lfunc_begin0
+	.quad	.Ltmp23-.Lfunc_begin0
+	.quad	0
+	.quad	0
+.Ldebug_ranges2:
+	.quad	.Ltmp8-.Lfunc_begin0
+	.quad	.Ltmp9-.Lfunc_begin0
+	.quad	.Ltmp10-.Lfunc_begin0
+	.quad	.Ltmp11-.Lfunc_begin0
+	.quad	0
+	.quad	0
+	.section	.debug_str,"MS",@progbits,1
+.Linfo_string0:
+	.asciz	"triton"                        ; string offset=0 ; triton
+.Linfo_string1:
+	.asciz	"kernel_bshuf.py"               ; string offset=7 ; kernel_bshuf.py
+.Linfo_string2:
+	.asciz	"/var/tmp/yihou/aklr_pr/gemm/work_bshuf" ; string offset=23 ; /var/tmp/yihou/aklr_pr/gemm/work_bshuf
+.Linfo_string3:
+	.asciz	"_ring_kernel"                  ; string offset=62 ; _ring_kernel
+	.section	".note.GNU-stack","",@progbits
+	.amdgpu_metadata
+---
+amdhsa.kernels:
+  - .agpr_count:     0
+    .args:
+      - .address_space:  global
+        .offset:         0
+        .size:           8
+        .value_kind:     global_buffer
+      - .address_space:  global
+        .offset:         8
+        .size:           8
+        .value_kind:     global_buffer
+      - .address_space:  global
+        .offset:         16
+        .size:           8
+        .value_kind:     global_buffer
+      - .address_space:  global
+        .offset:         24
+        .size:           8
+        .value_kind:     global_buffer
+      - .address_space:  global
+        .offset:         32
+        .size:           8
+        .value_kind:     global_buffer
+      - .offset:         40
+        .size:           4
+        .value_kind:     by_value
+      - .address_space:  global
+        .offset:         48
+        .size:           8
+        .value_kind:     global_buffer
+      - .address_space:  global
+        .offset:         56
+        .size:           8
+        .value_kind:     global_buffer
+      - .offset:         64
+        .size:           4
+        .value_kind:     hidden_block_count_x
+      - .offset:         68
+        .size:           4
+        .value_kind:     hidden_block_count_y
+      - .offset:         72
+        .size:           4
+        .value_kind:     hidden_block_count_z
+      - .offset:         76
+        .size:           2
+        .value_kind:     hidden_group_size_x
+      - .offset:         78
+        .size:           2
+        .value_kind:     hidden_group_size_y
+      - .offset:         80
+        .size:           2
+        .value_kind:     hidden_group_size_z
+      - .offset:         82
+        .size:           2
+        .value_kind:     hidden_remainder_x
+      - .offset:         84
+        .size:           2
+        .value_kind:     hidden_remainder_y
+      - .offset:         86
+        .size:           2
+        .value_kind:     hidden_remainder_z
+      - .offset:         104
+        .size:           8
+        .value_kind:     hidden_global_offset_x
+      - .offset:         112
+        .size:           8
+        .value_kind:     hidden_global_offset_y
+      - .offset:         120
+        .size:           8
+        .value_kind:     hidden_global_offset_z
+      - .offset:         128
+        .size:           2
+        .value_kind:     hidden_grid_dims
+      - .offset:         144
+        .size:           8
+        .value_kind:     hidden_hostcall_buffer
+      - .offset:         152
+        .size:           8
+        .value_kind:     hidden_multigrid_sync_arg
+      - .offset:         160
+        .size:           8
+        .value_kind:     hidden_heap_v1
+      - .offset:         168
+        .size:           8
+        .value_kind:     hidden_default_queue
+      - .offset:         176
+        .size:           8
+        .value_kind:     hidden_completion_action
+      - .offset:         184
+        .size:           4
+        .value_kind:     hidden_dynamic_lds_size
+      - .offset:         264
+        .size:           8
+        .value_kind:     hidden_queue_ptr
+    .group_segment_fixed_size: 0
+    .kernarg_segment_align: 8
+    .kernarg_segment_size: 320
+    .max_flat_workgroup_size: 64
+    .name:           _ring_kernel
+    .private_segment_fixed_size: 0
+    .sgpr_count:     64
+    .sgpr_spill_count: 0
+    .symbol:         _ring_kernel.kd
+    .uniform_work_group_size: 1
+    .uses_dynamic_stack: false
+    .vgpr_count:     106
+    .vgpr_spill_count: 0
+    .wavefront_size: 64
+amdhsa.target:   amdgcn-amd-amdhsa--gfx950
+amdhsa.version:
+  - 1
+  - 2
+...
+
+	.end_amdgpu_metadata
+	.section	.debug_line,"",@progbits
+.Lline_table_start0:
