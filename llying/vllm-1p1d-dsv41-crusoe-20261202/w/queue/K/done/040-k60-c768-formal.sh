@@ -7,3 +7,4 @@ ARM=arms/k60-dep2-8a13616.sh CONC=768 GATE=1 PROFILE_AT=3000 EST_MIN=240; export
 # 12-07: smoke passed only on the retry with D GMU 0.89 (0.92 -> "too many resources requested for launch" at bring-up).
 K60_D_GMU=0.89; export K60_D_GMU
 [[ -s /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/K/k60_mem.env ]] && { set -a; source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/K/k60_mem.env; set +a; }
+# rc=0 node=crsuse2-m2m-v3-244 job=391340 run=cr-K-040-k60-c768-formal-1207T1652 start=2026-12-07T16:52:53Z min=114
