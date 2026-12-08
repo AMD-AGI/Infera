@@ -115,3 +115,7 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 - **接 UMBP（embedded，60 GB）后新旧出现差别**（同序列、同 1.1e9 KV、同卡串行；`logs/cacheeq-{new,old}-1g1-umbp.txt`），本地 / 外部：
   旧 t2 62.7/4.0、t3 31.1/43.9、t4 0/80.0、t5+ 0/理想，总 7.5/74.3；新 t2 47.6/19.1、t3 15.2/59.8、t4 4.2/75.8、t5+ 0/理想，总 5.9/75.9。本地+外部均 = 理想；耗时相当（62 s / 59 s）。
   → 差别**只在 vLLM ↔ UMBP connector 交互**（无 connector 时逐轮相同），且只在工作集刚越过本地容量的几轮出现——AgentX 的 P 恰长期处于此状态，推断经正反馈放大为 62% vs 23–48% 的平台差（待回退实验证实）。已派子代理比对 umbp/ 与 scheduler 的 connector 路径（加载后缓存、store 后释放时机 / LRU 位置、计数归属）。
+- **q30 旧栈轮（n01-29）：801,788 tok/s/GPU**（复现 807,957），本地 61.6% / 外部 34.4%，router 预测 63.3%；驱逐（5% 抽样）n=4.68M、lifetime 39.8 s、逐出前空闲 24.7 s、复用间隔 9.1 s（复用 1.58M 次）——与新栈 x3b（n=4.61M、39.8 s、26.1 s、11.0 s、1.36M）几乎相同：**两栈驱逐量 / 寿命一样，新栈只是本地复用更少**。P 节奏 443 vs 566 ms。
+- **10:00 37813 被抢占**（q30 新栈轮过 gate 后中断）；37813 自动重排（预计 13:30）。q30 归档为 `preempted-after-old`；**q31（同节点 新→旧）直接放入队列**，37813 / 37789 谁先跑谁取（待重点 review 19）。
+- UMBP 微实验后续（n04-33）：新版重复跑与首跑**逐轮逐位相同**（确定性）；新版关 `supports_transfer_polling`：t2 51.6/15.1、t3 0/75、总 4.6/77.2——变了但不趋向旧版 → polling 不是（唯一）原因；新版挂旧 `umbp/worker.py`：与新版完全相同 → worker 排除；旧 umbp 整包 / 旧 `umbp/scheduler.py` 挂入新版均因 API 删改无法启动（`is_mamba_align_group`、`is_eagle_group`、`get_kv_cache_coordinator` 新签名）。
+- 下一步：子代理把旧版 UMBP scheduler（及必要的核心路径）的行为差异逐项移植回新版文件（`w/tmp/umbp-bisect/`，每个候选只改一处），下一台节点上逐个跑确定性微实验（每个 ~7 min），先于 q31 的 AgentX 轮执行（不与生产轮并跑，避免 card1 GTT 叠加）。
