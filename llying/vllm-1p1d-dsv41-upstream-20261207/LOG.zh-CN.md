@@ -97,3 +97,11 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 - **05:46 X2 / X3 同时以 pipeline rc=1 结束：/perf_apps 写满（79T 已用，剩 4.6 GB）**，输出文件末尾出现 NUL 字节。我今天新增约 93 GB 镜像 tar + ~10 GB 日志；已删除被 v2 取代的 v1 tar（31.8 GB，`infera-vllm-dsv41_1d3e10b43284-…tar`），现剩 ~35 GB。待重点 review 17：/perf_apps/liyingli/images 下 11 月的两个 sglang tar（各 65 GB）是否可删，由用户决定；v0 / v2 / 旧镜像 tar 仍在用。
 - X2 部分数据（计分阶段前 ~20 min，10 min 采样）：P 本地命中 50–51%、外部 45–46%（q20 全窗口 47%）→ P KV 补回 33.4M 只小幅改善，不是回到 62% 的主杠杆。
 - 37766（n01-29，剩 1.6 h，不够一轮）已提前释放；n04-33 重跑 X3（`x3b`：两腿关 amd_kernels + P kv-cache-metrics）。
+
+### 12-08 07:00–07:40 定位：本地前缀命中是"平衡点"问题，不是 vLLM 前缀缓存代码改动
+- tar：已删 v1 及两个 sglang tar（/perf_apps 现余 ~150 GB），磁盘告警阈值 40 GB。
+- 代码比对（9c1d45c2 vs main 899943466f，子代理逐文件）：本地查找 / 哈希 / BlockPool 驱逐顺序 / KV 事件 / 加载后缓存 / UMBP 事件在 DSV4.1 配置下功能一致；main 的变化（EAGLE drop → lookahead hash、Mooncake backoff、defer_block_free、新驱逐钩子）每请求至多差 1 块或在本配置下不生效。**排除"代码改动直接降低本地命中"**。
+- 也排除：router / DP rank（两栈 P 均按 ranks=2 注册、发 rank 头；旧栈 P 同为 Rust 前端；Rust 前端按头选引擎）；router KV 事件丢失（告警计数相同）；SPF（旧 k39 也开 `p_spf`，v0 无 SPF 仍 34%）；节点（旧 k39 与 v0 同在 n01-29：62% vs 34%）；P 占用块（kv_cache_usage 均 7–8%）。
+- 计分窗口逐 10 min 本地 / 外部命中（`logs/hit-series-1208.txt`，aiperf 每秒切片）：旧 k39 57–64% 平稳；v0 27–45%（均 34%）；v2 n04-25 12–40%（23%）；n05-29 / n04-33 40–52%（46%）。**每轮在开跑时落在一个平台并保持整窗口**。x3b（amd_kernels 关，P KV 32.49M）计分段 43–49%，与 v2 相当。
+- x3b 驻留指标（P 5% 抽样）：被逐出前平均空闲 40 s，复用间隔均值 31 s；工作集 ~71M token/rank（576 会话 × ~124k）≫ 本地 31–33M。推断：本地 LRU 处在悬崖边（未命中率 ≲45% 时一轮周转能装下），未命中 → 整段前缀重新分配 → 更多驱逐 → 正反馈；P 排队旧 58 / 新 240 每 rank（排队 4.2 s → 21 s）。容量补齐（X2 51%、x3b ~46%）不能回到 62% → 触发点更可能是 P 在 AgentX 下每步更慢（+28%，与 KFD eviction ×7、pgmigrate ×3 一致），**尚未证实**。
+- 待重点 review 18：37813（n01-29，6 h）排 **q30 同节点对照**：旧 k39 → 新 v2 u12，均加 P `--kv-cache-metrics`（arms `k39-kvm.sh` / `u12-kvm.sh`）；37789 开跑后自动放 **q31 反序**（新 → 旧），同时回答"首轮偏慢是否与镜像无关"。两轮约 5.2 h，37813 到期 13:00，第二轮偏紧（接受风险，失败则在 37789 补）。
