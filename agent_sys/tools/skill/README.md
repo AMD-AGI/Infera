@@ -10,6 +10,7 @@ starting the agent_sys runtime, and share them through a team knowledge repo.
 | `agent-sys-prior-work` | find tasks and handoffs in the shared knowledge repo relevant to a request; read, judge, report | the repo URL, once |
 | `agent-sys-kernel-forge` | prepare, supervise, resume and review a Hyperloom Forge campaign from an Infera workset or native AKLR schema; reference the external AKLR KB | missing model/budget/resources before a costly campaign |
 | `agent-sys-task-from-history` | work done interactively should become a re-runnable task — preferably ONE large decoupled task | the scope; where to store it (3 suggestions); back it up? |
+| `experiment-result-packup` | an experiment, bench or debug effort reached a milestone: pack it into a self-contained reproduction kit beside the work (`<name>.packup_<date>/`); the base of `agent-sys-handoff-packup` | big files and logs |
 | `agent-sys-handoff-packup` | a result should become a handoff agent_sys accepts; calls skill 1 if no task exists | where to store it (3 suggestions); big files and logs; back it up? |
 | `agent-sys-task-runner` | try, debug or learn a task/package in Claude Code; recommends ultracode and runs the graph as a Workflow | the run dir and `--var`s; back up the handoffs? |
 | `agent-sys-o11y-writer` | record a fleet's goals, runs, results, plans, machines, campaigns and incidents through the o11y door; register child sessions | — |
@@ -23,16 +24,35 @@ kernel knowledge references. It retains workset and AKLR measurement contracts.
 
 ## Install
 
+These skills ship as Claude Code plugins of the marketplace `agent-sys` (`agent_sys/.claude-plugin/marketplace.json`);
+the installer is [`agent_sys/install.sh`](../../install.sh) (this directory's `install.sh` forwards to it):
+
 ```bash
-sh agent_sys/tools/skill/install.sh                    # link all skills into ~/.claude/skills/
-sh agent_sys/tools/skill/install.sh --hook             # + keyword hint hook (UserPromptSubmit)
-sh agent_sys/tools/skill/install.sh --mode explicit    # entry skill only when agent_sys is named
-sh agent_sys/tools/skill/install.sh --remote git@github.com:<org>/<repo>.git   # configure the knowledge repo
-sh agent_sys/tools/skill/install.sh --check            # report, change nothing
-sh agent_sys/tools/skill/install.sh --dashboard yes    # also install claude-dashboard without asking
+sh agent_sys/install.sh                       # the plugins (skills, entry skills, kernel registry, o11y) + post-install steps
+sh agent_sys/install.sh --hook                # + keyword hint hook (UserPromptSubmit), --no-hook turns it off
+sh agent_sys/install.sh --mode explicit       # entry skills only when agent_sys is named
+sh agent_sys/install.sh --remote git@github.com:<org>/<repo>.git   # configure the knowledge repo
+sh agent_sys/install.sh --check               # report, change nothing
+sh agent_sys/install.sh --dashboard yes       # also install claude-dashboard without asking
+sh agent_sys/install.sh --migrate             # from an older install (o11y's agent-sys-local plugins)
+sh agent_sys/install.sh --uninstall           # uninstall the plugins (their data is kept)
 ```
 
-On a terminal the installer also offers [claude-dashboard](https://github.com/uppinote20/claude-dashboard),
+| plugin | skills |
+|---|---|
+| `agent-sys-skills` | every skill in this directory but the two entry skills; also the hint hook (off unless `--hook`) |
+| `agent-sys-entry` / `agent-sys-entry-explicit` | `infera-agent-sys`, `agent-sys-prior-work`; one of the two is enabled, per trigger mode |
+| `agent-sys-kernel-registry` | `kernel-artifacts`, from [`kernel_registry/skills/`](../../kernel_registry/skills/kernel-artifacts/SKILL.md) |
+
+A directory marketplace runs its plugins in place: the skills track this checkout, and running the
+installer from another checkout re-points the marketplace there. Skill names carry the plugin's prefix
+(`/agent-sys-entry:infera-agent-sys`); the bare name works when nothing else owns it. The trigger mode
+(`astk mode auto|explicit`) decides which entry plugin is enabled: `agent-sys-entry-explicit` loads the
+copies in `modes/explicit/`, whose description says "only when agent_sys is named"; `astk render`
+regenerates them after an entry skill is edited (a test checks they are current). The hint hook follows
+the same switch.
+
+On a terminal the installer then offers [claude-dashboard](https://github.com/uppinote20/claude-dashboard),
 a **third-party** status line plugin (context, rate limits, cost), installed from upstream. It asks
 first (default yes), with a disclaimer: the plugin is not written, reviewed or supported here and
 runs with your user's permissions. It never installs without a yes (`--dashboard yes` or an
@@ -44,18 +64,33 @@ recommended when your gateway bills at its own rates. That command comes from
 the installed version lacks it, the installer adds the PR's two runtime files from the PR's
 reviewed commit and never overwrites a file. It installs, and adds files, only when the
 `claude-dashboard` marketplace is upstream's, and only counts a user-scope install. A plugin update replaces the install directory;
-`--check` then reports the command missing and `sh install.sh` adds it again.
+`--check` then reports the command missing and the installer adds it again. These post-install steps
+(with the o11y permission rule and shortcuts) are `agent_sys/tools/install/post_install.py`, which also
+runs on its own.
 
-Links, not copies: the skills track the checkout. Besides `tools/skill/*/`, the
-installer links skills kept beside their code in `kernel_registry/skills/*/`. The two entry skills
-(`infera-agent-sys`, `agent-sys-prior-work`) link to per-checkout copies in
-`~/.config/infera-agent-sys/rendered/<checkout hash>/` whose description follows
-`astk mode` (explicit: "only when agent_sys is named"); the hint hook follows the
-same switch. `--repo` installs into `<repo>/.claude/`. The installer never deletes
-or overwrites: `settings.json` is backed up first, `--hook` from another checkout
-re-points the existing hint hook, and a `settings.json` it cannot parse is left alone.
-Requirements: `python3` that can import `pyyaml`, `ruamel.yaml`, `jsonschema`,
-`markdown-it-py` (agent_sys's own dependencies) and `git`.
+The installer never deletes a file. An older install (skills linked into `~/.claude/skills/`, a
+`settings.json` hint hook, o11y's own marketplace) is reported with the command that removes it;
+`--hook` moves the older hint hook into the plugin once the plugin's option is set, `--migrate`
+installs the o11y plugins from `agent-sys` and only then uninstalls the older ones (their data kept;
+if the new ones fail, the older ones stay). `--repo` installs for the git repository that holds this checkout instead of for
+your user (Claude Code's local scope; in a git worktree Claude Code keeps it in the main checkout's
+`.claude/settings.local.json`, shared by every worktree); it has nothing to do with the knowledge repo,
+which is `--remote`. Two things stay per user even with `--repo`: the trigger mode (the entry plugin is
+switched in every scope that has one, other repositories' local installs included; never another
+repository's tracked `.claude/settings.json`) and the `--hook` option, which Claude Code keeps per user.
+Claude Code also keeps one `agent-sys` marketplace registration per user, whatever the scope: every
+install loads from the checkout it points at. So `--repo` refuses to re-point it while other installs
+use it; run `--repo` from the checkout it points at, or the installer without `--repo` to move
+everything to this checkout.
+Requirements: Claude Code's `claude` CLI, `git` and `python3`. When `python3` lacks agent_sys's own
+dependencies (every requirement of `agent_sys/pyproject.toml` and its commands; a stock system python
+without pip, say), the installer looks for a conda python (`~/miniconda3`, `~/anaconda3`, `~/miniforge3`,
+`~/mambaforge`) and offers to use it if it has them, or to add them with its pip; failing that it builds
+agent_sys's venv, `$AGENT_SYS_HOME/share/agent_sys/venv`, with an editable install of this checkout. The
+python chosen is recorded in `$AGENT_SYS_HOME/share/agent_sys/python`; `astk` re-runs itself with it, and
+the installer offers links for `kernel-registry`, `agent-sys` and `env-mgr` in `~/.local/bin`. Both venvs are built with `uv`; without
+it the installer offers astral's installer (`curl -LsSf https://astral.sh/uv/install.sh | sh`, shell
+profiles left alone). Each of these is asked first, or `--yes`.
 
 ## Layout
 
@@ -68,11 +103,12 @@ lib/astk.py               the toolkit's CLI: python3 lib/astk.py <command> -h
 lib/skillkit/             history, pkg, scaffold, hstore, validate, runner, wf, audit, secretscan,
                           remote (knowledge repo), search, settings (trigger mode)
 lib/skillkit/templates/handoff_check.py   generic validator copied into generated packages
-hooks/prompt_hint.py      optional UserPromptSubmit hook: domain keywords -> hint to use the entry skill
+hooks/prompt_hint.py      the hint hook (plugin option hint_hook): domain keywords -> hint to use the entry skill
+modes/explicit/           generated explicit-mode copies of the two entry skills (astk render)
 ```
 
-`astk` resolves its own path before importing, so a symlinked skill always
-runs this checkout's agent_sys code. Every check goes through agent_sys's own
+`astk` resolves its own path before importing, so a skill always runs its
+checkout's agent_sys code. Every check goes through agent_sys's own
 functions (`spec_loader.YamlPackage`, `handoff.readme.check`,
 `handoff.content.check_items`, `handoff.digest.tree_digest`) and `agent-sys
 show`; a rule agent_sys does not enforce is not invented, except the two the
@@ -88,7 +124,8 @@ skills add on purpose and say so: the 4 MB / logs question, and the secret scan.
 | `template`, `check`, `seal`, `audit`, `digest` | build and prove a handoff; publish it into an agent_sys-shaped store |
 | `run-init`, `seed`, `prepare`, `run-program`, `finish`, `status`, `closure`, `workflow`, `export` | execute a package leaf by leaf; the generated Workflow drives the same commands |
 | `remote init / status / sync / list / search / backup / promote / release-pr / install-skill` | the shared knowledge repo; `install-skill` links a skill shipped in it (e.g. `pd-agentx-tuning`) |
-| `mode [auto\|explicit] [--ask-remote yes\|no] [--prompt ...] [--prior-work]` | when the entry skill engages (standard library only) |
+| `mode [auto\|explicit] [--ask-remote yes\|no] [--prompt ...] [--prior-work]` | when the entry skill engages; switching enables the mode's entry plugin (standard library only) |
+| `render` | regenerate `modes/explicit/` after editing an entry skill |
 
 Exit codes are listed by `astk -h`; 4 always means astk itself failed, never a verdict.
 
