@@ -52,6 +52,7 @@ def _args(**overrides) -> argparse.Namespace:
         kv_decode_overlap_weight=None,
         kv_default_chat_template_kwargs=None,
         kv_per_worker_template_kwargs=True,
+        kv_token_cache=True,
         session_affinity="off",
         session_affinity_ttl_seconds=3600,
         decode_input_demand=None,
@@ -232,6 +233,7 @@ def test_a_default_kv_aware_run_passes_no_template_kwargs_flags(monkeypatch):
     argv = _argv(monkeypatch, router_policy="kv-aware")
     assert "--kv-per-worker-template-kwargs" not in argv
     assert "--kv-default-chat-template-kwargs" not in argv
+    assert "--kv-token-cache" not in argv
     assert _value_of(argv, "--kv-overlap-weight") == "1.0"
 
 
@@ -241,6 +243,20 @@ def test_turning_per_worker_template_kwargs_off_is_forwarded(monkeypatch):
     request -- there, failing to start is the honest outcome."""
     argv = _argv(monkeypatch, router_policy="kv-aware", kv_per_worker_template_kwargs=False)
     assert _value_of(argv, "--kv-per-worker-template-kwargs") == "false"
+
+
+def test_turning_the_token_cache_off_is_forwarded(monkeypatch):
+    """On is the default on both sides and is not named; off must reach the
+    binary, and only on the kv-aware path that has a tokenizer to cache for."""
+    argv = _argv(monkeypatch, router_policy="kv-aware", kv_token_cache=False)
+    assert _value_of(argv, "--kv-token-cache") == "false"
+    assert "--kv-token-cache" not in _argv(monkeypatch, kv_token_cache=False)
+
+
+def test_the_token_cache_flag_defaults_to_on():
+    base = ["--router-backend", "rust", "--router-tokenizer-path", "/models/x"]
+    assert parse_server_args(base).kv_token_cache is True
+    assert parse_server_args([*base, "--no-kv-token-cache"]).kv_token_cache is False
 
 
 def test_fleet_template_kwargs_are_forwarded_verbatim(monkeypatch):

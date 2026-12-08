@@ -207,7 +207,12 @@ work was already done for the previous request.
 The Rust router keeps the token ids of recent prompts and encodes only the text
 after the longest cached prefix. It is on by default with `--router-policy
 kv-aware` and a Hugging Face `tokenizer.json`; the DeepSeek-V4 and tiktoken
-encoders do not use it.
+encoders do not use it. Turn it off with `--no-kv-token-cache`:
+
+```bash
+python -m infera.server --router-backend rust --router-policy kv-aware \
+  --router-tokenizer-path /path/to/model --no-kv-token-cache
+```
 
 - **Where it cuts.** Only right before a special token that the chat template
   emits (a role marker such as `<|user|>`). The tokenizer always splits there,
@@ -228,12 +233,14 @@ is forwarded as before and the workers tokenize it themselves.
 
 | Env (router process) | Default | Meaning |
 |---|---|---|
-| `INFERA_KV_TOKEN_CACHE_MB` | `2048` | memory budget in MiB; `0` turns the cache off |
+| `INFERA_KV_TOKEN_CACHE` | `true` | `false` turns the cache off, like `--no-kv-token-cache` |
+| `INFERA_KV_TOKEN_CACHE_MB` | `2048` | memory budget in MiB; `0` also turns the cache off |
 | `INFERA_KV_TOKEN_CACHE_VERIFY_EVERY` | `64` | check every N-th hit against a full encode; `0` checks only the first 8 |
 
 Set them in the environment of `python -m infera.server --router-backend rust`;
 the router binary inherits them. Run directly, the binary also takes
-`--kv-token-cache-mb` and `--kv-token-cache-verify-every`.
+`--kv-token-cache true|false`, `--kv-token-cache-mb` and
+`--kv-token-cache-verify-every`.
 
 `/metrics` exposes `infera_router_token_cache_requests_total{result}` (`hit`,
 `miss`, `bypass`), `infera_router_token_cache_tokens_total{source}` (`cached`,

@@ -264,6 +264,15 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
         "worker's /get_server_info at registration and prefers that.",
     )
     parser.add_argument(
+        "--kv-token-cache",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Rust backend, kv-aware only: keep the token ids of recent prompts "
+        "and tokenize only the new text of a follow-up turn (default: on). "
+        "--no-kv-token-cache makes the router tokenize every prompt in full. "
+        "Size it with INFERA_KV_TOKEN_CACHE_MB (default 2048).",
+    )
+    parser.add_argument(
         "--kv-per-worker-template-kwargs",
         action=argparse.BooleanOptionalAction,
         default=True,
