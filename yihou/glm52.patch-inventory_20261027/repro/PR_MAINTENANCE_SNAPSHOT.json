@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-08T00:12:14.046001+00:00",
+  "checked_at_utc": "2026-12-08T03:10:15.792011+00:00",
   "author": "dorado269",
   "prs": [
     {
@@ -23,8 +23,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-indexer",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -64,8 +64,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-moe",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -105,8 +105,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-smla",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -146,8 +146,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-gemm",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -187,8 +187,8 @@
       "baseRefOid": "61fb0fce43f81f892e4e28ade66fdd7e826a76a9",
       "headRefName": "dsv41-decode-mhc",
       "baseRefName": "main",
-      "mergeable": "MERGEABLE",
-      "mergeStateStatus": "BLOCKED",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -287,8 +287,8 @@
       "baseRefOid": "8f78c2b88e044fb16b52116aeb833295b76a0841",
       "headRefName": "yihou/mi355x-dsv41flash-sglang-release-pd-c768",
       "baseRefName": "main",
-      "mergeable": "UNKNOWN",
-      "mergeStateStatus": "UNKNOWN",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
       "reviewDecision": "",
       "labels": [
         {
@@ -1391,10 +1391,10 @@
         "login": "dorado269",
         "name": ""
       },
-      "updatedAt": "2026-12-07T21:13:17Z",
+      "updatedAt": "2026-12-08T00:12:29Z",
       "mergedAt": null,
       "closedAt": null,
-      "headRefOid": "920c9889f5d210ee92304ab6d8a9295155af75e7",
+      "headRefOid": "02daea26d4d37e6eee03a4065da1fd6c7a668d0a",
       "baseRefOid": "8847491c2856d5bc43e230f413c62afe68147e46",
       "headRefName": "dev/yihou/glm52-pr-tracking",
       "baseRefName": "main",
@@ -5820,8 +5820,8 @@
       "baseRefOid": "d0d67f7f0edcd50c4d2158e4b8e4f3e3d367993b",
       "headRefName": "fix/hip-ipc-suballocation-offset",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "REVIEW_REQUIRED",
       "labels": [
         {
@@ -7060,8 +7060,8 @@
       "baseRefOid": "20a5b37510d25bec8df1d088659c0f085e687a0b",
       "headRefName": "glm52-mxfp4-moe-sort-fold",
       "baseRefName": "main",
-      "mergeable": "CONFLICTING",
-      "mergeStateStatus": "DIRTY",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "UNKNOWN",
       "reviewDecision": "",
       "labels": [
         {
