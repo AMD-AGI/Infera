@@ -1,0 +1,5 @@
+whole run (11:30:07-13:00:01, 5394 s): 8 evictions >= 500 ms, 95.8 s in all; compact_stall 25, thp_fault_alloc 977, pgmigrate_success 9661
+  pid 109328: 2 evictions, 25.7 s (0.48% of the window), longest 16.1 s, first 12:51:09
+  pid 111021: 2 evictions, 25.1 s (0.47% of the window), longest 15.6 s, first 12:51:09
+  pid 109728: 2 evictions, 23.4 s (0.43% of the window), longest 13.6 s, first 12:51:04
+  pid 111660: 2 evictions, 21.6 s (0.40% of the window), longest 12.9 s, first 12:51:04
