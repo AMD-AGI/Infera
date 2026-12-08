@@ -1,0 +1,2 @@
+2026-12-08T09:32:08Z [B0bestixpggdf-fp4idx-tk-gg-c136] start score variant=B0bestixpggdf-fp4idx-tk-gg OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-174 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T09:35:36Z [B0bestixpggdf-fp4idx-tk-gg-c136] up failed after 187 s: glm52_agentx-decode stopped while waiting for http://10.245.156.214:27301/health; see: ssh local docker logs glm52_agentx-decode 

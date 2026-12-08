@@ -1065,3 +1065,55 @@
 2026-12-08T07:51:43Z [B0bestixpggdf-fp4idx-tk-smla-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
 2026-12-08T09:18:30Z [B0bestixpggdf-fp4idx-tk-smla-c136] score rc=0: | C136 | 59,633 | 505.2 | 4.026 | 14,608 / 12 | 72.7 / 66.2 | 13.8 / 15.1 | 3.96 / 8.15 / 7.86 | 39.6 | 95.37% (96.58%) |
 2026-12-08T09:18:30Z [B0bestixpggdf-fp4idx-tk-smla-c136] end (5415 s since up)
+2026-12-08T09:20:50Z [fp4d-bench] start on crsuse2-m2m-v3-174, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T09:21:06Z [fp4d-bench] [rank0]:[W1208 09:20:59.264135388 ProcessGroupNCCL.cpp:5198] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+2026-12-08T09:21:06Z [fp4d-bench] 16   64  bf16   258.4   258.0    0.4    0.03ms |   13.9   12.8    48.1    44.5   8.3    8.6    185.3   185.6 | 5 3.84 4.14
+2026-12-08T09:21:06Z [fp4d-bench] new forced-bf16: 257.7 us, max|diff| 3.31; NaN in real rows: False
+2026-12-08T09:21:06Z [fp4d-bench] FAIL at T=16: diff 3.84 vs noise 4.14, id mismatches 5
+2026-12-08T09:21:06Z [fp4d-bench] 56  224   fp4   324.7   307.4   17.3    1.30ms |   23.0   15.7    53.3    48.5   8.9    8.4    224.7   217.5 | 28 4.47 4.15
+2026-12-08T09:21:06Z [fp4d-bench] new forced-bf16: 319.0 us, max|diff| 4.1; NaN in real rows: False
+2026-12-08T09:21:06Z [fp4d-bench] FAIL at T=56: diff 4.47 vs noise 4.15, id mismatches 28
+2026-12-08T09:21:06Z [fp4d-bench] 64  256   fp4   326.1   312.5   13.6    1.02ms |   24.5   15.9    53.3    41.3   9.0    9.2    221.9   218.3 | 21 4.48 4.03
+2026-12-08T09:21:06Z [fp4d-bench] new forced-bf16: 318.5 us, max|diff| 4.56; NaN in real rows: False
+2026-12-08T09:21:06Z [fp4d-bench] FAIL at T=64: diff 4.48 vs noise 4.03, id mismatches 21
+2026-12-08T09:21:06Z [fp4d-bench] RCCL version : 2.30.4-HEAD:6b0e43f
+2026-12-08T09:21:06Z [fp4d-bench] HIP version  : 7.15.26333-0000000
+2026-12-08T09:21:06Z [fp4d-bench] ROCm version : 10.0.0.0-9999-6b0e43f3
+2026-12-08T09:21:06Z [fp4d-bench] Hostname     : crsuse2-m2m-v3-174
+2026-12-08T09:21:06Z [fp4d-bench] Librccl path : /opt/venv/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librccl.so.1
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:171:171 [0] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:50 NCCL WARN dlvsym loaded successfully for ionic_dv_qp_set_gda - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:171:171 [0] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:51 NCCL WARN dlvsym loaded successfully for ionic_dv_pd_set_udma_mask - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:171:171 [0] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/graph/connect.cc:1272 NCCL WARN NCCL_MIN_NCHANNELS set by environment is ignored due to less than 8 GPUs.
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:174:174 [3] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:50 NCCL WARN dlvsym loaded successfully for ionic_dv_qp_set_gda - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:174:174 [3] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:51 NCCL WARN dlvsym loaded successfully for ionic_dv_pd_set_udma_mask - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:174:174 [3] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/graph/connect.cc:1272 NCCL WARN NCCL_MIN_NCHANNELS set by environment is ignored due to less than 8 GPUs.
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:172:172 [1] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:50 NCCL WARN dlvsym loaded successfully for ionic_dv_qp_set_gda - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:172:172 [1] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:51 NCCL WARN dlvsym loaded successfully for ionic_dv_pd_set_udma_mask - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:172:172 [1] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/graph/connect.cc:1272 NCCL WARN NCCL_MIN_NCHANNELS set by environment is ignored due to less than 8 GPUs.
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:173:173 [2] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:50 NCCL WARN dlvsym loaded successfully for ionic_dv_qp_set_gda - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:173:173 [2] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:51 NCCL WARN dlvsym loaded successfully for ionic_dv_pd_set_udma_mask - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] crsuse2-m2m-v3-174:173:173 [2] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/graph/connect.cc:1272 NCCL WARN NCCL_MIN_NCHANNELS set by environment is ignored due to less than 8 GPUs.
+2026-12-08T09:21:06Z [fp4d-bench] RESULT FAIL (3)
+2026-12-08T09:21:06Z [fp4d-bench] end rc=1
+2026-12-08T09:21:06Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] start gate variant=B0bestixpggdf-fp4idx-tk-fp4d OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-174 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T09:24:25Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] up in 199 s
+2026-12-08T09:24:25Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T09:24:25Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T09:24:50Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 22.899, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 0.899, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-08T09:29:52Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] gsm8k rc=0 2026-12-08:09:25:25 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-08T09:29:52Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] real accept mean 3.63 over 775 decode log lines
+2026-12-08T09:29:52Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] end (526 s since up)
+2026-12-08T09:32:08Z [B0bestixpggdf-fp4idx-tk-gg-c136] start score variant=B0bestixpggdf-fp4idx-tk-gg OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-174 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T09:35:36Z [B0bestixpggdf-fp4idx-tk-gg-c136] up failed after 187 s: glm52_agentx-decode stopped while waiting for http://10.245.156.214:27301/health; see: ssh local docker logs glm52_agentx-decode 
