@@ -1098,3 +1098,9 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 重估 DEP4：mega_moe 原样 ≈ 1.15–1.3×；若 EP 用我们的 a4w4 专家 GEMM（GEMM ~12 + 通信 ~5 + 其他 ~27 ≈ 44 ms vs 58.7）→ 单步 ~1.33×，加 KV +70% → D 每卡 ~1.5×（过 1.4 门槛）。
 - P（k50，eager，5.25 s 窗口，GPU 忙 126%）：RCCL 通信 29%、专家 GEMM 25%、其他（mHC / Engram / 逐元素）20%、稠密 GEMM 10%、sparse MLA 6% → 通信已是 P 第一大项。
 - 下一步 k61 = k60 但 `--moe-backend` 改回 aiter 普通 a4w4 fused_moe（+ 我们的调优表），保留 EP2 + MoRI dispatch；先从 8a13616 镜像取 vllm / aiter 源码（burst 394558）确认该组合是否受支持。
+
+## 12-08 首轮偏慢定位（analysis/first-run-slowness.zh-CN.md）与 InferenceX 规则核查
+- 首轮慢整小时持续、多在 P（32k 满步 +60–113 ms，与上下文长度无关，CPU 不变），H/010 慢在 D；计分窗口内 KFD 撤队列≈0 → 撤队列不是主因。慢的首轮均为 node_prime keep=300（有同机作业）；唯一不慢的首轮 J/010 独占、keep=50。假设（中等置信）：冷启动时 Engram 主机表（189 GiB 锁页）落在碎片化物理内存上，GPU 随机 gather 的地址翻译变差且持续整个进程。
+- InferenceX：每个并发点必须重起服务、禁止复用 live server / 刷缓存（docs/agentx-standalone.md:57-60）→ "先跑一轮预热"不可用于提交；主机准备走 runners/srt-slurm/hooks/mi355x-amds/setup.sh（已有 sudo drop_caches 先例）→ compact_memory 类对策可提 PR。AMD MI355X vLLM 单节点配方高并发点同样用 Engram cpu_offload + UMBP，问题很可能在 InferenceX 上也存在。
+- 另：InferenceX 要求镜像 run as shipped（PR_REVIEW_CHECKLIST、Check 10）；我们的运行时 instr 补丁需上游化（或 waiver）才能计入提交。
+- 已改 run_queue.sbatch：有同机作业时 node_prime 也最多保留 100 GB page cache；prime 后记录 /proc/buddyinfo 与各 NUMA 节点 MemFree / FilePages。compact_memory（需 root）待用户确认。

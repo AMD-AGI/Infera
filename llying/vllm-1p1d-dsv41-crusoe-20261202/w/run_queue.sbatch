@@ -53,10 +53,14 @@ if (( cache > ${PRIME_ABOVE_GB:-500} )); then
     # jobs hold <= 2 GPUs in total, keep only 100 GB free (their own RSS is not touched; only cached pages are evicted).
     ogpu=$(squeue -w "$(hostname -s)" -h -o '%i %b' 2>/dev/null | awk -v j="$JOB" '$1!=j {n=split($2,a,":"); s+=a[n]+0} END {print s+0}')
     (( others > 0 && ogpu <= 2 )) && keep=100
+    # 12-08 (analysis/first-run-slowness): L/010 (co-tenant 4 GPUs, keep 300) was 9% slow for the whole hour, J/010 (alone,
+    # keep 50) was not. Keep at most 100 GB with any co-tenant (only cached pages are evicted, never their RSS).
+    (( keep > 100 )) && keep=100
     echo "-- $(ts) page cache ${cache} GB -> node_prime (keep ${keep} GB free, other jobs ${others})"
     # In a container, not bounded by the job cgroup: the in-job toucher is capped at 1000 GB and left 729 GB of page cache
     # on v3-231; the first rounds on crusoe nodes then ran with P 25-29% slower (A / B baselines, 12-02).
     bash scripts/node_prime_ctr.sh "$keep" > "logs/job-$JOB-prime.log" 2>&1
+    { echo "== buddyinfo after prime"; cat /proc/buddyinfo; grep -h -E " (MemFree|FilePages):" /sys/devices/system/node/node*/meminfo; } >> "logs/job-$JOB-prime.log" 2>&1
     tail -3 "logs/job-$JOB-prime.log"
 fi
 ((${NODE_BENCH:-1})) && { PAIRS="$PREFILL_GPUS $DECODE_GPUS" GEMM_GPUS="$PREFILL_GPUS,$DECODE_GPUS" bash scripts/node_bench.sh "logs/job-$JOB-bench.txt"; grep -E "GB/s|TFLOP" "logs/job-$JOB-bench.txt" | head -12; }
