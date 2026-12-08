@@ -111,3 +111,7 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 - router 预测 vs P 实际（aiperf 导出，计分窗口）：router 预测命中块占比各轮 60.3–63.3%（旧 k39 63.3%、v0 60.9%、v2 60.3–62.0%、x3b 61.8%），旧栈 P 本地 61.8% ≈ 预测，新栈 23–48%，缺口全部变成 UMBP 外部命中。KV cache 组布局新旧相同（`(32, 32, 32, 32, 128, 8)`）。
 - **P-only 前缀缓存微实验（n04-33，`scripts/cache_eq_test.sh` + `cache_eq_client.py`）**：单引擎 DP2（GPU 2,3，同卡串行）、无 KV connector、无 spec、`--kv-cache-memory-bytes 1.1e9`（两版均报 150,474 token/rank）、48 会话 × 10 轮 × 每轮 +6,144 token、会话按 `X-data-parallel-rank` 固定。**新旧逐轮完全相同**：第 1 轮 50.0%、第 2 轮 35.4%（理想 66.7%）、第 3–9 轮 0%（LRU 抖动），总 3.8%（`logs/cacheeq-{new,old}-1g1-nospec.txt`）。4.37e9 时新版 10 轮全理想（81.8%）。→ **vLLM 前缀缓存本身（查找 / 驱逐 / 容量）新旧无差别**；回退在 P 与 connector（UMBP / Mooncake）的交互或真实负载时序。注：单卡 DP1 放不下（模型加载 281 GiB），两个镜像的 GPU 编号映射不同，须同卡串行。
 - 接着：新版开 dspark spec（lookahead 哈希）同序列，对比无 spec。
+- 新版开 dspark spec（lookahead 哈希）同序列：t2 34.9%（无 spec 35.4%），总 3.7%（3.8%）→ **lookahead 哈希排除**。
+- **接 UMBP（embedded，60 GB）后新旧出现差别**（同序列、同 1.1e9 KV、同卡串行；`logs/cacheeq-{new,old}-1g1-umbp.txt`），本地 / 外部：
+  旧 t2 62.7/4.0、t3 31.1/43.9、t4 0/80.0、t5+ 0/理想，总 7.5/74.3；新 t2 47.6/19.1、t3 15.2/59.8、t4 4.2/75.8、t5+ 0/理想，总 5.9/75.9。本地+外部均 = 理想；耗时相当（62 s / 59 s）。
+  → 差别**只在 vLLM ↔ UMBP connector 交互**（无 connector 时逐轮相同），且只在工作集刚越过本地容量的几轮出现——AgentX 的 P 恰长期处于此状态，推断经正反馈放大为 62% vs 23–48% 的平台差（待回退实验证实）。已派子代理比对 umbp/ 与 scheduler 的 connector 路径（加载后缓存、store 后释放时机 / LRU 位置、计数归属）。
