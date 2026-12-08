@@ -1,0 +1,6 @@
+2026-12-08T09:55:06Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] start score variant=B0bestixpggdf-fp4idx-tk-fp4d OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-174 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T09:58:55Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] up in 208 s
+2026-12-08T09:58:55Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T09:58:55Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T11:27:34Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] score rc=0: | C136 | 59,113 | 503.5 | 4.006 | 14,533 / 11 | 74.1 / 68.3 | 13.5 / 14.7 | 4.13 / 8.24 / 7.73 | 38.4 | 95.54% (96.58%) |
+2026-12-08T11:27:34Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] end (5527 s since up)
