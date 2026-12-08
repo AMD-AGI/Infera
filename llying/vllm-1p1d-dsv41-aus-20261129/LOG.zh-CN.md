@@ -1104,3 +1104,14 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - InferenceX：每个并发点必须重起服务、禁止复用 live server / 刷缓存（docs/agentx-standalone.md:57-60）→ "先跑一轮预热"不可用于提交；主机准备走 runners/srt-slurm/hooks/mi355x-amds/setup.sh（已有 sudo drop_caches 先例）→ compact_memory 类对策可提 PR。AMD MI355X vLLM 单节点配方高并发点同样用 Engram cpu_offload + UMBP，问题很可能在 InferenceX 上也存在。
 - 另：InferenceX 要求镜像 run as shipped（PR_REVIEW_CHECKLIST、Check 10）；我们的运行时 instr 补丁需上游化（或 waiver）才能计入提交。
 - 已改 run_queue.sbatch：有同机作业时 node_prime 也最多保留 100 GB page cache；prime 后记录 /proc/buddyinfo 与各 NUMA 节点 MemFree / FilePages。compact_memory（需 root）待用户确认。
+
+## 12-08 L 队列（v3-119）k50 c1280 vs c1152，BAAB：c1280 −0.9%，峰值仍 c1152
+- B L/020 c1280 842,796（窗口 887,717，TTFT p90 20.7 s）；A L/030 c1152 844,613（878,570，9.5 s）；A L/040 850,351（886,526，8.8 s）；B L/050 c1280 836,478（875,207，20.4 s）。A 均 847.5K vs B 均 839.6K；窗口持平，TTFT p90 翻倍 → P 饱和，c1152 保持。
+
+## 12-08 N 队列（v3-162）k61（DEP2 + MoRI EPv1 + aiter a4w4 fused_moe，VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1）@ c768
+- k61 601,058（首轮）/ 606,305（重复，N/040）；k50 689,800（N/020）→ −12%；交互 34 vs 42.6；gsm8k 0.970 / 0.975。首轮 vs 重复 D 步长差 1.8%。
+- d_step_bins（250–299 reqs/rank）：k61 ~70–71.3 ms vs k50 57.5 ms → x 1.22（k60 1.28）。
+- k98 profile（k61 + D profile，66.3 ms/步 @ c768）：专家 GEMM 25.1 ms（moe1 afp4wfp4 356 µs/层 ≈ 6.7 TB/s，moe2 227 µs ≈ 5.3 TB/s，与 k97 a4w4 同级）；**MoRI 通信 14.9 ms**（EpDispatchIntraNodeKernel_bf16 6.8 + EpCombineIntraNodeKernel_bf16_nop2p 8.1），mega_moe 4.4、TP2 AG/RS 10.5。
+- 原因：A4W4_DSV4 只在专家内部把激活量化为 FP4（dispatch 之后）；MoRI 的 FP4 dispatch 只在 quant_config.use_mxfp4_w4a4（a1 dtype = mxfp4）时开启 → dispatch 走 BF16（4× 字节）；combine 走 nop2p 变体。
+- 外推：通信降到 mega 水平 → k61 ~56 ms ≈ k50；DEP4 权重减半再 −12 ms + KV +70% → D 每卡 ~1.4–1.5×。下一步 k62 = k61 + FP4 dispatch + p2p combine（先查不改引擎的途径），以及 4 卡 DEP4 decode-only 微基准。
+- 12-08 07:10–17:25 会话中断；L / N 于 12:30 / 14:08 跑完释放节点。17:40 提交 O 队列（新节点首轮 vs 第二轮 k50 c1152，验证 node_prime keep≤100）。
