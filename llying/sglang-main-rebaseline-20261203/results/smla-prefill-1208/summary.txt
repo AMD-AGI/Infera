@@ -1,1 +1,11 @@
 2026-12-08T04:12:27Z [smla-prefill-1208] start on crsuse2-m2m-v3-174, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f, args: --ctx 500000 --ctx 131072,131072,131072,131072
+2026-12-08T04:18:13Z [smla-prefill-1208] device AMD Instinct MI355X (gfx950:sramecc+:xnack-), 256 CUs; torch 2.11.0+rocm10.0.0; triton 3.8.0; SGLANG_SMLA_* env: []
+2026-12-08T04:18:13Z [smla-prefill-1208] KV pool 10740000 rows x 576 B = 6.19 GB (> 2 GB: True), filled in 0.2 s
+2026-12-08T04:18:13Z [smla-prefill-1208] === ctx [500000] (extend [8192]), seq 8192, H 64, topk 2048, overlap 0.7, q bf16; gathered KV per call 9.66 GB, 2.34 TFLOP; compact KV 0.288 GB (fits i32: True); flush True
+2026-12-08T04:18:13Z [smla-prefill-1208] prod                              5.847 ms    1.65 TB/s     400 TFLOPS   autotune pick: BLOCK_N: 32, num_warps: 2, num_ctas: 1, num_stages: 1, maxnreg: None
+2026-12-08T04:18:13Z [smla-prefill-1208] transform/paged                   0.082 ms  117.14 TB/s   28322 TFLOPS
+2026-12-08T04:18:13Z [smla-prefill-1208] transform/ragged                  0.084 ms  114.65 TB/s   27720 TFLOPS
+2026-12-08T04:18:13Z [smla-prefill-1208] gather/torch                      0.166 ms   58.36 TB/s   14110 TFLOPS   3.48 TB/s copy
+2026-12-08T04:18:13Z [smla-prefill-1208] gather/triton                     0.147 ms   65.59 TB/s   15859 TFLOPS   3.91 TB/s copy; equals torch: True
+2026-12-08T04:18:13Z [smla-prefill-1208] ragged/default (gather+kern)      4.530 ms    2.13 TB/s     516 TFLOPS  max|diff| vs prod 0.001953 cfg (64, 4, 2, None)
+2026-12-08T04:18:13Z [smla-prefill-1208] end rc=139
