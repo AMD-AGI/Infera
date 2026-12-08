@@ -2,3 +2,5 @@
 2026-12-07T11:49:27Z [B0bestixpggdf-fp4idx-c136-rep] up in 205 s
 2026-12-07T11:49:27Z [B0bestixpggdf-fp4idx-c136-rep] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
 2026-12-07T11:49:28Z [B0bestixpggdf-fp4idx-c136-rep] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T13:20:09Z [B0bestixpggdf-fp4idx-c136-rep] score rc=0: | C136 | 57,657 | 498.4 | 3.974 | 14,419 / 12 | 73.4 / 67.6 | 13.6 / 14.8 | 4.15 / 7.48 / 7.93 | 39.0 | 95.46% (96.51%) |
+2026-12-07T13:20:09Z [B0bestixpggdf-fp4idx-c136-rep] end (5647 s since up)

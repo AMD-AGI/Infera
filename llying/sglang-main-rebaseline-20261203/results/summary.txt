@@ -895,3 +895,72 @@
 2026-12-07T11:49:27Z [B0bestixpggdf-fp4idx-c136-rep] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
 2026-12-07T11:49:28Z [B0bestixpggdf-fp4idx-c136-rep] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
 2026-12-07T12:32:56Z [B0bestixpggdf-fp4idx-tk-cold] start cold variant=B0bestixpggdf-fp4idx-tk OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-074 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:20:09Z [B0bestixpggdf-fp4idx-c136-rep] score rc=0: | C136 | 57,657 | 498.4 | 3.974 | 14,419 / 12 | 73.4 / 67.6 | 13.6 / 14.8 | 4.15 / 7.48 / 7.93 | 39.0 | 95.46% (96.51%) |
+2026-12-07T13:20:09Z [B0bestixpggdf-fp4idx-c136-rep] end (5647 s since up)
+2026-12-07T13:22:36Z [fp4topk-bench] start on crsuse2-m2m-v3-178, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:23:15Z [fp4topk-bench] [aiter] import [module_aiter_core] under /sgl-workspace/aiter/aiter/jit/module_aiter_core.so
+2026-12-07T13:23:15Z [fp4topk-bench] device AMD Instinct MI355X  aiter FP4 logits: True  SGLANG_USE_GLUON_DSA_PREFILL_LOGITS=1
+2026-12-07T13:23:15Z [fp4topk-bench] prefill prefix=16385 keys=24577 rows=8192 chunks=1 fp4_keys_ms=0.0883 old_stride=24577 fix_stride=24832 old_topk=legacy_coop fix_logits_equal=True fp4_old_ms=1.4295 fp4_old_logits_ms=0.7765 fp4_old_topk_ms=0.6530 fp4_old_recall=0.9275 fp4_fix_ms=1.2238 fp4_fix_logits_ms=0.7681 fp4_fix_topk_ms=0.4557 fp4_fix_recall=0.9275 fix_vs_old_same_rows=0.9998 fp8_kernel=aiter.ops.triton.attention.fp8_mqa_logits.fp8_mqa_logits fp8_ms=1.3493 fp8_logits_ms=0.9257 fp8_topk_ms=0.4236 fp8_recall=0.9825 fp4_fix_vs_fp8_same_rows=0.0000 fp8_lite=unsupported (CUDA SM100 only; FP8 layers on this GPU never take it)
+2026-12-07T13:23:15Z [fp4topk-bench] per layer: fp4_old 1.43 ms (topk 0.65) -> fp4_fix 1.22 ms (topk 0.46); fp8 1.35 ms (topk 0.42); + fp4 key gather 0.09 ms
+2026-12-07T13:23:15Z [fp4topk-bench] prefill prefix=65537 keys=73729 rows=8192 chunks=2 fp4_keys_ms=0.0794 old_stride=73729 fix_stride=73984 old_topk=legacy_coop fix_logits_equal=True fp4_old_ms=5.6796 fp4_old_logits_ms=2.4073 fp4_old_topk_ms=3.2724 fp4_old_recall=0.8960 fp4_fix_ms=3.4097 fp4_fix_logits_ms=2.3148 fp4_fix_topk_ms=1.0949 fp4_fix_recall=0.8960 fix_vs_old_same_rows=0.9999 fp8_kernel=aiter.ops.triton.attention.fp8_mqa_logits.fp8_mqa_logits fp8_ms=4.1643 fp8_logits_ms=2.9871 fp8_topk_ms=1.1773 fp8_recall=0.9750 fp4_fix_vs_fp8_same_rows=0.0000 fp8_lite=unsupported (CUDA SM100 only; FP8 layers on this GPU never take it)
+2026-12-07T13:23:15Z [fp4topk-bench] per layer: fp4_old 5.68 ms (topk 3.27) -> fp4_fix 3.41 ms (topk 1.09); fp8 4.16 ms (topk 1.18); + fp4 key gather 0.08 ms
+2026-12-07T13:23:15Z [fp4topk-bench] prefill prefix=262145 keys=270337 rows=8192 chunks=5 fp4_keys_ms=0.0698 old_stride=270337 fix_stride=270592 old_topk=legacy_coop fix_logits_equal=True fp4_old_ms=20.4537 fp4_old_logits_ms=9.4744 fp4_old_topk_ms=10.9793 fp4_old_recall=0.8674 fp4_fix_ms=12.4771 fp4_fix_logits_ms=9.0267 fp4_fix_topk_ms=3.4505 fp4_fix_recall=0.8674 fix_vs_old_same_rows=0.9999 fp8_kernel=aiter.ops.triton.attention.fp8_mqa_logits.fp8_mqa_logits fp8_ms=14.8201 fp8_logits_ms=11.4212 fp8_topk_ms=3.3988 fp8_recall=0.9689 fp4_fix_vs_fp8_same_rows=0.0000 fp8_lite=unsupported (CUDA SM100 only; FP8 layers on this GPU never take it)
+2026-12-07T13:23:15Z [fp4topk-bench] per layer: fp4_old 20.45 ms (topk 10.98) -> fp4_fix 12.48 ms (topk 3.45); fp8 14.82 ms (topk 3.40); + fp4 key gather 0.07 ms
+2026-12-07T13:23:15Z [fp4topk-bench] prefill prefix=655361 keys=663553 rows=8192 chunks=11 fp4_keys_ms=0.0581 old_stride=663553 fix_stride=663808 old_topk=legacy_coop fix_logits_equal=True fp4_old_ms=62.2220 fp4_old_logits_ms=34.2892 fp4_old_topk_ms=27.9328 fp4_old_recall=0.8376 fp4_fix_ms=40.8864 fp4_fix_logits_ms=32.1329 fp4_fix_topk_ms=8.7535 fp4_fix_recall=0.8376 fix_vs_old_same_rows=0.9998 fp8_kernel=aiter.ops.triton.attention.fp8_mqa_logits.fp8_mqa_logits fp8_ms=38.0952 fp8_logits_ms=28.5898 fp8_topk_ms=9.5055 fp8_recall=0.9615 fp4_fix_vs_fp8_same_rows=0.0000 fp8_lite=unsupported (CUDA SM100 only; FP8 layers on this GPU never take it)
+2026-12-07T13:23:15Z [fp4topk-bench] per layer: fp4_old 62.22 ms (topk 27.93) -> fp4_fix 40.89 ms (topk 8.75); fp8 38.10 ms (topk 9.51); + fp4 key gather 0.06 ms
+2026-12-07T13:23:15Z [fp4topk-bench] done in 34s
+2026-12-07T13:23:15Z [fp4topk-bench] end rc=0
+2026-12-07T13:23:15Z [B0bestixpggdf-fp4idx-tk-gate] start gate variant=B0bestixpggdf-fp4idx-tk OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-178 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:26:44Z [B0bestixpggdf-fp4idx-tk-gate] up in 209 s
+2026-12-07T13:26:44Z [B0bestixpggdf-fp4idx-tk-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T13:26:44Z [B0bestixpggdf-fp4idx-tk-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T13:27:07Z [B0bestixpggdf-fp4idx-tk-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 20.487, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.165, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-07T13:32:01Z [B0bestixpggdf-fp4idx-tk-gate] gsm8k rc=0 2026-12-07:13:27:42 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-07T13:32:01Z [B0bestixpggdf-fp4idx-tk-gate] real accept mean 3.62 over 702 decode log lines
+2026-12-07T13:32:01Z [B0bestixpggdf-fp4idx-tk-gate] end (526 s since up)
+2026-12-07T13:34:23Z [B0bestixpggdf-fp4idx-tk-cold] start cold variant=B0bestixpggdf-fp4idx-tk OVR='' conc=104 K=3 sim=real node=crsuse2-m2m-v3-178 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:38:18Z [B0bestixpggdf-fp4idx-tk-cold] up in 214 s
+2026-12-07T13:38:18Z [B0bestixpggdf-fp4idx-tk-cold] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T13:38:18Z [B0bestixpggdf-fp4idx-tk-cold] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T13:40:12Z [B0bestixpggdf-fp4idx-tk-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T13:40:20Z [B0bestixpggdf-fp4idx-tk-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T13:40:21Z [B0bestixpggdf-fp4idx-tk-cold] end (337 s since up)
+2026-12-07T13:42:45Z [fp4logits-units] start on crsuse2-m2m-v3-178, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:42:58Z [fp4logits-units] [aiter] import [module_aiter_core] under /sgl-workspace/aiter/aiter/jit/module_aiter_core.so
+2026-12-07T13:42:58Z [fp4logits-units] device AMD Instinct MI355X  aiter FP4 logits: True  new module /sgl-workspace/sglang/python/sglang/kernels/ops/attention/dsa/fp4_index_hip.py  SGLANG_FP4_PREFILL_PARALLEL_UNITS=
+2026-12-07T13:42:58Z [fp4logits-units] case requests=prod rows=8192 keys=445192 prefixes[min/med/max]=437000/437000/437000 chunks=7 (rows/chunk 1205) launches/layer old=7 new=7
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=0) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=4096) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=8192) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=16384) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=32768) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=65536) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] old: layer0 gpu   16.769 host   0.957 wall   16.787 ms | layers1+ gpu   16.473 host   0.204 wall   16.489 ms | vs old  1.000x
+2026-12-07T13:42:58Z [fp4logits-units] new0: layer0 gpu   16.793 host   0.767 wall   16.810 ms | layers1+ gpu   16.410 host   0.173 wall   16.428 ms | vs old  0.996x
+2026-12-07T13:42:58Z [fp4logits-units] new4096: layer0 gpu   16.831 host   0.756 wall   16.849 ms | layers1+ gpu   16.447 host   0.173 wall   16.462 ms | vs old  0.998x
+2026-12-07T13:42:58Z [fp4logits-units] new8192: layer0 gpu   16.433 host   0.749 wall   16.450 ms | layers1+ gpu   16.119 host   0.173 wall   16.133 ms | vs old  0.978x
+2026-12-07T13:42:58Z [fp4logits-units] new16384: layer0 gpu   30.194 host   0.773 wall   30.212 ms | layers1+ gpu   29.980 host   0.176 wall   29.994 ms | vs old  1.819x
+2026-12-07T13:42:58Z [fp4logits-units] new32768: layer0 gpu   32.157 host   0.768 wall   32.176 ms | layers1+ gpu   31.937 host   0.175 wall   31.952 ms | vs old  1.938x
+2026-12-07T13:42:58Z [fp4logits-units] new65536: layer0 gpu   29.382 host   0.763 wall   29.400 ms | layers1+ gpu   29.017 host   0.178 wall   29.033 ms | vs old  1.761x
+2026-12-07T13:42:58Z [fp4logits-units] done in 9s
+2026-12-07T13:42:58Z [fp4logits-units] end rc=0
+2026-12-07T13:42:58Z [guard-tk] burst checks passed, tk scoring proceeds
+2026-12-07T13:42:58Z [B0bestixpggdf-fp4idx-tk-c136] start score variant=B0bestixpggdf-fp4idx-tk OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-178 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:46:27Z [B0bestixpggdf-fp4idx-tk-c136] up in 209 s
+2026-12-07T13:46:27Z [B0bestixpggdf-fp4idx-tk-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T13:46:27Z [B0bestixpggdf-fp4idx-tk-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T15:14:38Z [B0bestixpggdf-fp4idx-tk-c136] score rc=0: | C136 | 59,336 | 510.8 | 4.045 | 14,663 / 14 | 72.8 / 66.4 | 13.7 / 15.1 | 3.99 / 7.79 / 7.21 | 39.0 | 95.37% (96.54%) |
+2026-12-07T15:14:38Z [B0bestixpggdf-fp4idx-tk-c136] end (5500 s since up)
+2026-12-07T15:16:58Z [B0bestixpggdf-fp4idx-tk-c136-rep] start score variant=B0bestixpggdf-fp4idx-tk OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-178 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T15:20:47Z [B0bestixpggdf-fp4idx-tk-c136-rep] up in 208 s
+2026-12-07T15:20:47Z [B0bestixpggdf-fp4idx-tk-c136-rep] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T15:20:47Z [B0bestixpggdf-fp4idx-tk-c136-rep] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T16:48:35Z [B0bestixpggdf-fp4idx-tk-c136-rep] score rc=0: | C136 | 59,166 | 508.8 | 4.016 | 14,571 / 8 | 71.9 / 65.8 | 13.9 / 15.2 | 4.08 / 8.26 / 7.44 | 39.6 | 95.38% (96.55%) |
+2026-12-07T16:48:35Z [B0bestixpggdf-fp4idx-tk-c136-rep] end (5476 s since up)
+2026-12-07T16:51:03Z [B0bestixpggdf-fp4idx-tk-c152] start score variant=B0bestixpggdf-fp4idx-tk OVR='' conc=152 K=3 sim=2.99 node=crsuse2-m2m-v3-178 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T16:54:52Z [B0bestixpggdf-fp4idx-tk-c152] up in 209 s
+2026-12-07T16:54:52Z [B0bestixpggdf-fp4idx-tk-c152] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T16:54:52Z [B0bestixpggdf-fp4idx-tk-c152] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T18:09:24Z [B0bestixpggdf-fp4idx-tk-c152] score rc=1: | C152 | 57,440 | 518.3 | 4.298 | 10,983 / 1227 | 72.7 / 67.9 | 13.8 / 14.7 | 3.63 / 6.03 / 7.35 | 36.4 | 94.91% (96.25%) |
+2026-12-07T18:09:24Z [B0bestixpggdf-fp4idx-tk-c152] end (4681 s since up)
+2026-12-08T02:13:43Z [fp4logits-r1] start on crsuse2-m2m-v3-174, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f

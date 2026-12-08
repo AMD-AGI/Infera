@@ -1,0 +1,19 @@
+2026-12-07T13:42:45Z [fp4logits-units] start on crsuse2-m2m-v3-178, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:42:58Z [fp4logits-units] [aiter] import [module_aiter_core] under /sgl-workspace/aiter/aiter/jit/module_aiter_core.so
+2026-12-07T13:42:58Z [fp4logits-units] device AMD Instinct MI355X  aiter FP4 logits: True  new module /sgl-workspace/sglang/python/sglang/kernels/ops/attention/dsa/fp4_index_hip.py  SGLANG_FP4_PREFILL_PARALLEL_UNITS=
+2026-12-07T13:42:58Z [fp4logits-units] case requests=prod rows=8192 keys=445192 prefixes[min/med/max]=437000/437000/437000 chunks=7 (rows/chunk 1205) launches/layer old=7 new=7
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=0) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=4096) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=8192) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=16384) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=32768) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=65536) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] old: layer0 gpu   16.769 host   0.957 wall   16.787 ms | layers1+ gpu   16.473 host   0.204 wall   16.489 ms | vs old  1.000x
+2026-12-07T13:42:58Z [fp4logits-units] new0: layer0 gpu   16.793 host   0.767 wall   16.810 ms | layers1+ gpu   16.410 host   0.173 wall   16.428 ms | vs old  0.996x
+2026-12-07T13:42:58Z [fp4logits-units] new4096: layer0 gpu   16.831 host   0.756 wall   16.849 ms | layers1+ gpu   16.447 host   0.173 wall   16.462 ms | vs old  0.998x
+2026-12-07T13:42:58Z [fp4logits-units] new8192: layer0 gpu   16.433 host   0.749 wall   16.450 ms | layers1+ gpu   16.119 host   0.173 wall   16.133 ms | vs old  0.978x
+2026-12-07T13:42:58Z [fp4logits-units] new16384: layer0 gpu   30.194 host   0.773 wall   30.212 ms | layers1+ gpu   29.980 host   0.176 wall   29.994 ms | vs old  1.819x
+2026-12-07T13:42:58Z [fp4logits-units] new32768: layer0 gpu   32.157 host   0.768 wall   32.176 ms | layers1+ gpu   31.937 host   0.175 wall   31.952 ms | vs old  1.938x
+2026-12-07T13:42:58Z [fp4logits-units] new65536: layer0 gpu   29.382 host   0.763 wall   29.400 ms | layers1+ gpu   29.017 host   0.178 wall   29.033 ms | vs old  1.761x
+2026-12-07T13:42:58Z [fp4logits-units] done in 9s
+2026-12-07T13:42:58Z [fp4logits-units] end rc=0
