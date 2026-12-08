@@ -1,0 +1,415 @@
+[
+ {
+  "file": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/8356fa1a82d26774.json",
+  "contract_id": "mxfp8_linear@1.0",
+  "axes": {
+   "m": 168
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 0.99
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/8356fa1a82d26774.json",
+  "contract_id": "mxfp8_linear@1.0",
+  "axes": {
+   "m": 180
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 0.946
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/8356fa1a82d26774.json",
+  "contract_id": "mxfp8_linear@1.0",
+  "axes": {
+   "m": 192
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 0.908
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/8356fa1a82d26774.json",
+  "contract_id": "mxfp8_linear@1.0",
+  "axes": {
+   "m": 240
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 0.905
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/b0b94d7eec571672.json",
+  "contract_id": "mxfp8_linear@1.0",
+  "axes": {
+   "m": 40
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 1.028
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/5913ea7a3f13edcf.json",
+  "contract_id": "mxfp8_linear@1.0",
+  "axes": {
+   "m": 15
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 1.008
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 6,
+   "n_pages": 1165,
+   "n_extra_pages": 349693,
+   "n_positions": 65536
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 0.863
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 12,
+   "n_pages": 1165,
+   "n_extra_pages": 349693,
+   "n_positions": 65536
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 0.929
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 18,
+   "n_pages": 1165,
+   "n_extra_pages": 349693,
+   "n_positions": 65536
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 0.994
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 24,
+   "n_pages": 1165,
+   "n_extra_pages": 349693,
+   "n_positions": 65536
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 0.972
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 30,
+   "n_pages": 1165,
+   "n_extra_pages": 349693,
+   "n_positions": 65536
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 0.93
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 36,
+   "n_pages": 1165,
+   "n_extra_pages": 349693,
+   "n_positions": 65536
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 1.018
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 42,
+   "n_pages": 1165,
+   "n_extra_pages": 349693,
+   "n_positions": 65536
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 1.027
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 60,
+   "n_pages": 1165,
+   "n_extra_pages": 349693,
+   "n_positions": 65536
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 1.019
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 180,
+   "n_pages": 1165,
+   "n_extra_pages": 349693,
+   "n_positions": 65536
+  },
+  "kind": "inaccurate",
+  "old": {
+   "accuracy": "failed",
+   "speedup": null
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 192,
+   "n_pages": 1165,
+   "n_extra_pages": 349693,
+   "n_positions": 65536
+  },
+  "kind": "inaccurate",
+  "old": {
+   "accuracy": "failed",
+   "speedup": null
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/9312457ff07117de.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 240,
+   "n_pages": 1165,
+   "n_extra_pages": 349693,
+   "n_positions": 65536
+  },
+  "kind": "inaccurate",
+  "old": {
+   "accuracy": "failed",
+   "speedup": null
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/7052455b48525830.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 6,
+   "n_pages": 1165,
+   "n_extra_pages": 349693
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 1.006
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/7052455b48525830.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 12,
+   "n_pages": 1165,
+   "n_extra_pages": 349693
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 1.049
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/7052455b48525830.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 30,
+   "n_pages": 1165,
+   "n_extra_pages": 349693
+  },
+  "kind": "not_qualified",
+  "old": {
+   "accuracy": "passed",
+   "speedup": 1.049
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/7052455b48525830.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 180,
+   "n_pages": 1165,
+   "n_extra_pages": 349693
+  },
+  "kind": "inaccurate",
+  "old": {
+   "accuracy": "failed",
+   "speedup": null
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/7052455b48525830.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 192,
+   "n_pages": 1165,
+   "n_extra_pages": 349693
+  },
+  "kind": "inaccurate",
+  "old": {
+   "accuracy": "failed",
+   "speedup": null
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ },
+ {
+  "file": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/7052455b48525830.json",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+   "n_tokens": 240,
+   "n_pages": 1165,
+   "n_extra_pages": 349693
+  },
+  "kind": "inaccurate",
+  "old": {
+   "accuracy": "failed",
+   "speedup": null
+  },
+  "new": {
+   "accuracy": "passed",
+   "speedup": 1.05
+  }
+ }
+]

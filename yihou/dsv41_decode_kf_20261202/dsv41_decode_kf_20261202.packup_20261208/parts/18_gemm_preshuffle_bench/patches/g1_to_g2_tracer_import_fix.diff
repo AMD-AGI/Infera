@@ -1,0 +1,13 @@
+--- gemmps_kit_20261208-053131/kit/bench_gemmps.py	2026-12-08 05:29:46.000000000 +0000
++++ gemmps_kit_20261208-053447/kit/bench_gemmps.py	2026-12-08 05:34:36.000000000 +0000
+@@ -432,6 +432,10 @@
+     if None in (args.n, args.k, args.out):
+         ap.error("--n --k --out are required unless --dry-run")
+     check_sources(kit)
++    # g1 (2026-12-08): every timed arm failed with "cannot attribute the replays of a graph with queues rocprofiler-sdk
++    # does not intercept (import aklr.core.utils.testing before the process's first kernel)". Import it before torch
++    # creates any queue, as AKLR's own validators do.
++    import aklr.core.utils.testing  # noqa: F401
+     run_lane(args, kit)
+ 
+ 

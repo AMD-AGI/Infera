@@ -1,0 +1,81 @@
+== A. chain_env.sh on / forces / force (D docker run)
+  ok   on: D mounts measured_rid6 at /aklr_measured
+  ok   forces: D mounts measured_merged at /aklr_measured
+  ok   force: D mounts measured_merged at /aklr_measured
+  ok   on: AKLR_DISABLE=0
+  ok   on: AKLR_TRACE=all
+  ok   on: AKLR_MEASURED_DIR
+  ok   forces: AKLR_DISABLE=0
+  ok   forces: AKLR_TRACE=all
+  ok   forces: AKLR_MEASURED_DIR
+  ok   force: AKLR_DISABLE=0
+  ok   force: AKLR_TRACE=all
+  ok   force: AKLR_MEASURED_DIR
+  ok   D docker run on vs forces: only the measured mount differs (/var/tmp/yihou/aklr_force_20261208/dry_out/v2_20261208-094808/A.on-forces.diff)
+  ok   D docker run on vs force: only the checkout copy + measured mount differ
+  ok   p0 identical on/forces
+  ok   p0 identical on/force
+  ok   p1 identical on/forces
+  ok   p1 identical on/force
+  ok   rt identical on/forces
+  ok   rt identical on/force
+== B. real go_cru_aklr.sh, arms on / forces / force (setsid; its metrics poller is killed by PGID after)
+  ok   go_cru_aklr on rc=0
+  ok   on: same 7 contract ids as aln6, AKLR_DISABLE=0
+  ok   on: checkout head
+  ok   on: measured_dir recorded
+  ok   go_cru_aklr forces rc=0
+  ok   forces: same 7 contract ids as aln6, AKLR_DISABLE=0
+  ok   forces: checkout head
+  ok   forces: measured_dir recorded
+  ok   go_cru_aklr force rc=0
+  ok   force: same 7 contract ids as aln6, AKLR_DISABLE=0
+  ok   force: checkout head
+  ok   force: measured_dir recorded
+  ok   new_schemas identical on/forces (12, as aln6)
+  ok   new_schemas identical on/force (12, as aln6)
+== C. force_pass.sh end to end (go_cru_aklr stubbed)
+  ok   force_pass rc=0
+  ok   DONE marker
+  ok   on clone verified
+  ok   force clone verified
+  ok   measured dirs sha256 verified
+  ok   overlay gate
+  ok   arm order + tags on/aln77, forces/afs77, force/afo77, overlay/alk77
+  ok   on: on checkout + measured_rid6, no overlay
+  ok   forces: on checkout (648f7597) + measured_merged
+  ok   force: force checkout + measured_merged
+  ok   overlay: OVL_DIR only
+  ok   4-way compare, order on/forces/force/overlay
+  ok   4-way decode steps
+  ok   pass criteria on the 3 AKLR arms (not overlay)
+  ok   4way summary written
+  ok   nothing written into the source force dir
+  ok   sync_results -> $FNFS/results/<host> ($FNFS = force_20261208b)
+  ok   reused rid refused (rc=1)
+  ok   used forces tag afs75 refused
+  ok   arm forces fails -> STOP, FAIL marker, 4way table of arm on still written
+  ok   no arm after the failed one
+== D. wait_force.sh
+  ok   rid 77 log has FAIL (2nd run) -> exit 1
+  ok   DONE -> exit 0
+  ok   dead pid, no marker -> exit 2
+  ok   running -> keeps polling -> DONE exit 0
+  ok   no log growth for STALL_S -> exit 4 (STALL)
+  ok   D server.log growth keeps the waiter alive (exit 4 after 12s >= 8 s growth + 4 s)
+== E. launch.sh (spur_remote stub only prints)
+  ok   launch copies $FNFS/kit_force_v2 from force_20261208b (not KIT_LATEST)
+  ok   launch passes args
+== F. pass_criteria.py + decode_steps_b20.py on synthetic D logs
+  ok   pass_criteria: expected arms -> 7 PASS, 0 FAIL
+  ok   pass_criteria: bpreshuffle per (N,K) + our-5 subset + trace counts
+  ok   pass_criteria: unforced logs -> FAIL lines
+  ok   decode_steps: bin 1-20
+  ok   decode_steps: bin 21-40
+  ok   decode_steps: bin 41-64
+  ok   accept within 0.02 -> ok
+  ok   accept off by 0.09 -> ACCEPT_DIFFERS
+  ok   pass_criteria on the real aln6 D log: 204 bpreshuffle (none on our 5), GEMM 0, smla 40/32/12
+
+sandbox /var/tmp/yihou/aklr_force_20261208/dry_out/v2_20261208-094808
+ALL OK

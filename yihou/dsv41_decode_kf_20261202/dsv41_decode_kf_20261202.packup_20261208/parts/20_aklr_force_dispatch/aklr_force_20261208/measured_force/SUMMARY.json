@@ -1,0 +1,18 @@
+{
+ "mxfp8_linear@1.0": {
+  "files": 5,
+  "workloads": 118,
+  "already_qualifying": 112,
+  "edited_not_qualified": 6,
+  "edited_inaccurate": 0,
+  "edited_not_measured": 0
+ },
+ "dsv4_sparse_decode@1.0": {
+  "files": 2,
+  "workloads": 42,
+  "already_qualifying": 25,
+  "edited_not_qualified": 11,
+  "edited_inaccurate": 6,
+  "edited_not_measured": 0
+ }
+}

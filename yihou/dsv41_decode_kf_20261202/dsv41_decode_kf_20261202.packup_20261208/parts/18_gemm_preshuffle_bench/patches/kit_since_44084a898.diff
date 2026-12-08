@@ -1,0 +1,133 @@
+diff --git a/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/README.md b/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/README.md
+index 5097567cd..94c09e269 100644
+--- a/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/README.md
++++ b/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/README.md
+@@ -12,6 +12,7 @@ Forge GEMM on the plain weight faster than aiter's preshuffled MXFP8 GEMM (the p
+ | `aiter_ps` | `aiter.gemm_a8w8_blockscale(x, shuffle_weight(w, (16, 16)), xs, ws, dtype=bf16, isBpreshuffled=True)`; image aiter, its mxscale bpreshuffle tuned csv | (16,16)-shuffled, shuffled once per trial outside the timing (load-time in SGLang) |
+ | `aiter_plain` | same with `isBpreshuffled=False` (= AKLR `Mxfp8LinearBaseline`, PR #511) | plain |
+ | `aklr_port` (opt-in) | AKLR PR #511 schema `kernel.py::run` (split-1 port of 02f7f9d); rows without a config record an error | plain |
++| `forge_ps` (opt-in) | option a (12-08): the b_shuffled variant of the `aklr_port` kernel, `forge_src/aklr_bshuf/kernel.py` (`_B_SHUF = True`, only the weight addressing differs); same configs as `aklr_port` | `shuffle_weight(w, (16, 16))` |
+ 
+ Scales are passed as uint8 views of the ue8m0 bytes, as AKLR's baseline does.
+ 
+@@ -34,7 +35,8 @@ M 5..1536. `BENCH_ARGS="--max-m 256"` keeps 181 rows (decode rows; the overlay r
+   CUDA graph, L2 + MALL flushed before every call, flush kernels taken out via AKLR's rocprofiler-sdk kernel tracer,
+   median over calls), one retry on a non-finite reading.
+ - Ratio per pair = AKLR `Comparison.speedup` = exp(mean over trials of log(opponent_ms / candidate_ms)); > 1 means the
+-  candidate (left) is faster. Pairs: forge/aiter_ps, forge/aiter_plain, aiter_plain/aiter_ps (+ aklr_port/aiter_ps).
++  candidate (left) is faster. Pairs: forge/aiter_ps, forge/aiter_plain, aiter_plain/aiter_ps (+ aklr_port/aiter_ps,
++  forge_ps/aiter_ps, forge_ps/aklr_port).
+ - Import isolation: aiter's plain group32 path calls `aiter.ops.triton.gemm.basic.gemm_afp8wfp8`, the module the Forge
+   entry replaces with its checkout copy. The runner imports the image modules first (aiter_plain binds them), removes the
+   two names from `sys.modules`, applies `_compat_0523.apply({"gemm"})` (adds the two aiter names the checkout needs on
+@@ -134,3 +136,6 @@ GPU): aiter / Forge / FlyDSL imports and compiles, the import-isolation asserts,
+   ratios may differ from E6 for that reason alone.
+ - "Ours" = Forge 02f7f9d (with split-K rows); the AKLR-served kernel is the split-1 port. Add `--arms
+   forge,aiter_ps,aiter_plain,aklr_port` if the port's own margin is needed.
++- Option a (b_shuffled kernel on the preshuffled weight, AKLR worktree /var/tmp/yihou/aklr_pr/gemm/AKLR_bshuf):
++  `BENCH_ARGS="--arms aiter_ps,aklr_port,forge_ps"` gives forge_ps/aiter_ps (does it beat what SGLang runs with #515's
++  preshuffle on) and forge_ps/aklr_port (cost of reading the shuffled layout; ~1.0 expected only if the addressing is free).
+diff --git a/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/bench_gemmps.py b/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/bench_gemmps.py
+index ac7912785..db1f8a1f5 100644
+--- a/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/bench_gemmps.py
++++ b/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/bench_gemmps.py
+@@ -7,6 +7,9 @@ and every M in inputs/rows.json (the 118 schema rows + every M the D engine trac
+   aiter_plain  aiter gemm_a8w8_blockscale(x, w, xs, ws, isBpreshuffled=False) (= AKLR Mxfp8LinearBaseline)
+   aklr_port    (opt-in, --arms) the AKLR PR #511 schema kernel.py::run (split-1 port of 02f7f9d); rows without a
+                config there record an error
++  forge_ps     (opt-in, --arms) option a: the b_shuffled variant of the aklr_port kernel (forge_src/aklr_bshuf/kernel.py,
++               _B_SHUF = True; only the weight addressing differs) on shuffle_weight(w, (16, 16)), the weight aiter_ps
++               reads; same configs as aklr_port, so rows without a config there record an error
+ 
+ with AKLR's bench protocol (aklr/core/validation/validators/bench, AKLR head 600448ee5):
+   * inputs: ContractWorkload.draw(f"trial {t}", device) of the schema (same seeds as `aklr validate bench` for schema
+@@ -16,7 +19,8 @@ with AKLR's bench protocol (aklr/core/validation/validators/bench, AKLR head 600
+     order with aiter-free AKLR clock `bench_cudagraph(fn, rep=20)` (CUDA graph, L2+MALL flushed before every call, the
+     flush kernels taken out, median over calls) = OpBaseline.profile;
+   * ratio per pair = exp(mean over trials of log(opponent_ms / candidate_ms)) (AKLR Comparison.speedup); > 1 means the
+-    candidate is faster. Pairs: forge/aiter_ps, forge/aiter_plain, aiter_plain/aiter_ps (+ aklr_port/aiter_ps).
++    candidate is faster. Pairs: forge/aiter_ps, forge/aiter_plain, aiter_plain/aiter_ps (+ aklr_port/aiter_ps,
++    forge_ps/aiter_ps, forge_ps/aklr_port = the cost of reading the shuffled layout).
+ 
+ Import isolation: aiter's plain group32 path calls aiter.ops.triton.gemm.basic.gemm_afp8wfp8, the very module the Forge
+ entry replaces with its checkout copy. The image modules are imported first (aiter_plain binds them), then removed from
+@@ -42,7 +46,8 @@ import time
+ import traceback
+ 
+ ARMS_DEFAULT = ("forge", "aiter_ps", "aiter_plain")
+-PAIRS = (("forge", "aiter_ps"), ("forge", "aiter_plain"), ("aiter_plain", "aiter_ps"), ("aklr_port", "aiter_ps"))
++PAIRS = (("forge", "aiter_ps"), ("forge", "aiter_plain"), ("aiter_plain", "aiter_ps"), ("aklr_port", "aiter_ps"),
++         ("forge_ps", "aiter_ps"), ("forge_ps", "aklr_port"))
+ FORGE_NAMES = ("aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8", "aiter.ops.triton.gemm.basic.gemm_afp8wfp8")
+ 
+ 
+@@ -187,6 +192,12 @@ class Arms:
+             p = pathlib.Path(os.environ.get("TMPDIR", "/tmp")) / f"gemmps_aklr_port_{os.getpid()}.py"
+             p.write_text(src)
+             self.port = load_module("_gemmps_aklr_port", p)
++        # 4. option a: the b_shuffled kernel (opt-in)
++        self.ps = None
++        if "forge_ps" in arms:
++            self.ps = load_module("_gemmps_forge_ps", kit / "forge_src" / "aklr_bshuf" / "kernel.py")
++            if self.ps._B_SHUF is not True:
++                raise RuntimeError("forge_src/aklr_bshuf/kernel.py is not the b_shuffled source")
+         # aiter log capture (untuned / config lines)
+         self.log_lines = []
+         h = logging.Handler()
+@@ -237,6 +248,13 @@ class Arms:
+                 self.port.run(x=x, x_scale=xs, w=w, w_scale=ws, out=out)
+                 return out
+             return f
++        if arm == "forge_ps":
++            out = torch.empty((x.shape[0], w.shape[0]), dtype=torch.bfloat16, device=x.device)
++
++            def g():
++                self.ps.run(x=x, x_scale=xs, w=w_shuf, w_scale=ws, out=out)
++                return out
++            return g
+         raise ValueError(arm)
+ 
+ 
+@@ -300,7 +318,7 @@ def run_lane(args, kit):
+         for t in range(args.trials):
+             inp = cw.draw(f"trial {t}", device)
+             ref = contract.reference.reference(**cw.reference_call(inp, device))
+-            w_shuf = A.shuffle_weight(inp["w"], (16, 16)) if "aiter_ps" in arms else None
++            w_shuf = A.shuffle_weight(inp["w"], (16, 16)) if {"aiter_ps", "forge_ps"} & set(arms) else None
+             if t == 0:
+                 n_log0 = len(A.log_lines)  # aiter_rows' own lookup may emit the one "untuned" warning per shape
+                 rec.update(A.aiter_rows(m, args.n, args.k, inp["w_scale"].shape))
+@@ -414,6 +432,10 @@ def main():
+     if None in (args.n, args.k, args.out):
+         ap.error("--n --k --out are required unless --dry-run")
+     check_sources(kit)
++    # g1 (2026-12-08): every timed arm failed with "cannot attribute the replays of a graph with queues rocprofiler-sdk
++    # does not intercept (import aklr.core.utils.testing before the process's first kernel)". Import it before torch
++    # creates any queue, as AKLR's own validators do.
++    import aklr.core.utils.testing  # noqa: F401
+     run_lane(args, kit)
+ 
+ 
+diff --git a/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/inputs/SOURCES.sha256 b/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/inputs/SOURCES.sha256
+index ecb22ab4b..e6faa9dd6 100644
+--- a/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/inputs/SOURCES.sha256
++++ b/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/inputs/SOURCES.sha256
+@@ -11,3 +11,4 @@ afd799f5314edcd610c6a76ddb361e3ab4d680fedaca08348deacfdf70541f5d  inputs/schemas
+ d602e0e91776399e43d4a8a5a1fb83f7e938e1b79a67830e61f8a11d11778c97  inputs/schemas/b0b94d7eec571672.json
+ 664e0b71df4346146c06366c606926d0b146755d6bfd3144713967d1ec828b0a  inputs/schemas/e61be5db35c23b64.json
+ 70b5740ba62f40172f14b35874be5dfe16e20eaa7fdbd71a1b5309b5d702f539  inputs/trace_points.txt
++1b32d2b5d2a248a6328cf33d900b49e08419489ae031b42f3d42b5365e888825  forge_src/aklr_bshuf/kernel.py
+diff --git a/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/summarize.py b/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/summarize.py
+index 58c04e945..44f9c240d 100644
+--- a/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/summarize.py
++++ b/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/summarize.py
+@@ -8,7 +8,8 @@ import pathlib
+ import statistics
+ import sys
+ 
+-PAIRS = ("forge/aiter_ps", "forge/aiter_plain", "aiter_plain/aiter_ps", "aklr_port/aiter_ps")
++PAIRS = ("forge/aiter_ps", "forge/aiter_plain", "aiter_plain/aiter_ps", "aklr_port/aiter_ps", "forge_ps/aiter_ps",
++         "forge_ps/aklr_port")
+ SETS = (("schema rows", lambda r: r["in_schema"]), ("traced served", lambda r: "served" in r["trace"]),
+         ("all rows M<=256", lambda r: r["m"] <= 256), ("all rows", lambda r: True))
+ 

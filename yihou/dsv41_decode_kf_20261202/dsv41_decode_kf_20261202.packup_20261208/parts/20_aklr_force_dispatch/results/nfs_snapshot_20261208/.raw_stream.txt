@@ -1,0 +1,1 @@
+Transport file of the 2026-12-08T10:26:00Z read-only snapshot (sha256 list + base64 tar via spur_remote.sh). Content was extracted to crsuse2-m2m-v3-027/ and verified against snapshot_remote.sha256.txt (11/11 OK); the base64 payload was dropped from this file afterwards.

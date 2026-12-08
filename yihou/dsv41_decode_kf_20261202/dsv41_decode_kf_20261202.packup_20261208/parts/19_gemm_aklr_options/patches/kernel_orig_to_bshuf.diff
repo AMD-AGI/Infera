@@ -1,0 +1,162 @@
+--- kernel_orig.py	2026-12-08 05:07:25.137897814 +0000
++++ kernel_bshuf.py	2026-12-08 05:10:53.761864558 +0000
+@@ -1,5 +1,7 @@
+ """MXFP8 linear on gfx950 at decode row counts: out = (x * x_scale) @ (w * w_scale).T in bf16, x fp8 e4m3 [M, K] with
+-a ue8m0 scale per 1 x 32, w fp8 e4m3 [N, K] row-major with a ue8m0 scale per 32 x 32 block ([N / 32, K / 32]).
++a ue8m0 scale per 1 x 32, w fp8 e4m3 [N, K] with a ue8m0 scale per 32 x 32 block ([N / 32, K / 32]); this source
++reads w in aiter shuffle_weight(w, (16, 16))'s layout (_B_SHUF = True, the b_shuffled layout variant): per 16 rows x
++32 K, a 512-byte block [k-half][row][16 bytes]. Only the weight addressing differs from the row-major source.
+ 
+ Two Gluon kernels, one workgroup per output tile, no K split: every output element is one chain of scaled MFMAs over
+ K in K order (one 128-K instruction per K step), stored once.
+@@ -126,6 +128,7 @@
+     AS_PAIR: gl.constexpr,
+     SC_ORDER: gl.constexpr,
+     A8: gl.constexpr,
++    B_SHUF: gl.constexpr,
+ ):
+     # A8 (BM 16): A is copied as an 8-row tile into rows 0-7 of each A slot; rows 8-15 hold stale LDS and feed only
+     # output rows >= 8 of the block, which are never stored.
+@@ -191,7 +194,15 @@
+     rows = gl.minimum(row0 + lr_a, M - 1)
+     nrow = pid_n * BN + lr_b
+     a_off = rows[:, None] * K + a_col
+-    b_off = nrow[:, None] * K + b_col
++    if B_SHUF:
++        # aiter shuffle_weight (16, 16): granule (row n, K bytes c..c+15 of this step) at
++        # (n // 16) * 16K + (c // 32) * 512 + ((c % 32) // 16) * 256 + (n % 16) * 16; c's low 4 bits stay contiguous
++        b_off = ((nrow[:, None] // 16) * (16 * K) + (b_col // 32) * 512 + ((b_col % 32) // 16) * 256
++                 + (nrow[:, None] % 16) * 16 + (b_col % 16))
++        KB: gl.constexpr = 16 * BK  # bytes per K step: BK // 32 blocks of 512
++    else:
++        b_off = nrow[:, None] * K + b_col
++        KB: gl.constexpr = BK
+     if A8:
+         gl.static_assert((BM == 16) & (BK == 128) & ((NW == 1) | (NW == 2) | (NW == 4)))
+         # One wave: a 16-byte copy per lane; more waves: 4-byte copies (an LDS DMA moves 4, 12 or 16 bytes a lane).
+@@ -222,7 +233,7 @@
+             gl.amd.cdna4.async_copy.buffer_load_to_shared(
+                 a_bufs[s]._reinterpret(gl.float8e4nv, [BM, BK], lin).slice(0, AR, dim=0), a_ptr, a_off + s * BK)
+             gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK, cache_modifier=CM)
++                b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * KB, cache_modifier=CM)
+             gl.amd.cdna4.async_copy.commit_group()
+             if SC_ORDER > 0:
+                 if s == SC_ORDER - 1:
+@@ -243,7 +254,7 @@
+                 a_off + (s + NBUF - 1) * BK)
+             gl.amd.cdna4.async_copy.buffer_load_to_shared(
+                 b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr,
+-                b_off + (s + NBUF - 1) * BK, cache_modifier=CM)
++                b_off + (s + NBUF - 1) * KB, cache_modifier=CM)
+             gl.amd.cdna4.async_copy.commit_group()
+         acc = gl.amd.cdna4.mfma_scaled(a, sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
+ 
+@@ -284,6 +295,7 @@
+     AS_PAIR: gl.constexpr,
+     PF: gl.constexpr,
+     A_REG: gl.constexpr,
++    B_SHUF: gl.constexpr,
+ ):
+     STEPS: gl.constexpr = K // BK
+     KG: gl.constexpr = K // 32
+@@ -359,7 +371,15 @@
+     nrow = pid_n * BN + lr_b
+     a_off = rows[:, None] * K + a_col
+     t_off = rows_t[:, None] * K + t_col
+-    b_off = nrow[:, None] * K + b_col
++    if B_SHUF:
++        # aiter shuffle_weight (16, 16): granule (row n, K bytes c..c+15 of this step) at
++        # (n // 16) * 16K + (c // 32) * 512 + ((c % 32) // 16) * 256 + (n % 16) * 16; c's low 4 bits stay contiguous
++        b_off = ((nrow[:, None] // 16) * (16 * K) + (b_col // 32) * 512 + ((b_col % 32) // 16) * 256
++                 + (nrow[:, None] % 16) * 16 + (b_col % 16))
++        KB: gl.constexpr = 16 * BK  # bytes per K step: BK // 32 blocks of 512
++    else:
++        b_off = nrow[:, None] * K + b_col
++        KB: gl.constexpr = BK
+     a_off = gl.max_contiguous(gl.multiple_of(a_off, [1, 16]), [1, 16])
+     t_off = gl.max_contiguous(gl.multiple_of(t_off, [1, T_VEC]), [1, T_VEC])
+     b_off = gl.max_contiguous(gl.multiple_of(b_off, [1, 16]), [1, 16])
+@@ -389,7 +409,7 @@
+                 a_t += (gl.amd.cdna4.buffer_load(a_ptr, a_roff + s * BK),)
+                 at_t += (gl.amd.cdna4.buffer_load(a_ptr, t_roff + s * BK),)
+                 gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                    b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK, cache_modifier=CM)
++                    b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * KB, cache_modifier=CM)
+                 gl.amd.cdna4.async_copy.commit_group()
+         acc = gl.zeros([BM, BN], gl.float32, mma)
+         acc_t = gl.zeros([BM_T, BN], gl.float32, mma)
+@@ -404,7 +424,7 @@
+                 at_t += (gl.amd.cdna4.buffer_load(a_ptr, t_roff + (s + NBUF - 1) * BK),)
+                 gl.amd.cdna4.async_copy.buffer_load_to_shared(
+                     b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr,
+-                    b_off + (s + NBUF - 1) * BK, cache_modifier=CM)
++                    b_off + (s + NBUF - 1) * KB, cache_modifier=CM)
+                 gl.amd.cdna4.async_copy.commit_group()
+             acc = gl.amd.cdna4.mfma_scaled(a_t[s], sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
+             acc_t = gl.amd.cdna4.mfma_scaled(at_t[s], st_t[s], "e4m3", b, sb_t[s], "e4m3", acc_t)
+@@ -418,7 +438,7 @@
+                 gl.amd.cdna4.async_copy.buffer_load_to_shared(
+                     t_bufs[s]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + s * BK)
+                 gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                    b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK, cache_modifier=CM)
++                    b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * KB, cache_modifier=CM)
+                 gl.amd.cdna4.async_copy.commit_group()
+         if NBUF < STEPS:
+             gl.amd.cdna4.async_copy.wait_group(NBUF - 1)
+@@ -441,7 +461,7 @@
+                     gl.amd.cdna4.async_copy.buffer_load_to_shared(
+                         t_bufs[s % NBUF]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + (s + NBUF) * BK)
+                     gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                        b_bufs[s % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF) * BK,
++                        b_bufs[s % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF) * KB,
+                         cache_modifier=CM)
+                     gl.amd.cdna4.async_copy.commit_group()
+                 bn = b_bufs[(s + 1) % NBUF].permute((1, 0)).load(b_dot)
+@@ -461,7 +481,7 @@
+                 gl.amd.cdna4.async_copy.buffer_load_to_shared(
+                     t_bufs[s]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + s * BK)
+                 gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                    b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * BK, cache_modifier=CM)
++                    b_bufs[s]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + s * KB, cache_modifier=CM)
+                 gl.amd.cdna4.async_copy.commit_group()
+ 
+         acc = gl.zeros([BM, BN], gl.float32, mma)
+@@ -480,7 +500,7 @@
+                 gl.amd.cdna4.async_copy.buffer_load_to_shared(
+                     t_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BM_T, BK], lin), a_ptr, t_off + (s + NBUF - 1) * BK)
+                 gl.amd.cdna4.async_copy.buffer_load_to_shared(
+-                    b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF - 1) * BK,
++                    b_bufs[(s + NBUF - 1) % NBUF]._reinterpret(gl.float8e4nv, [BN, BK], lin), b_ptr, b_off + (s + NBUF - 1) * KB,
+                     cache_modifier=CM)
+                 gl.amd.cdna4.async_copy.commit_group()
+             acc = gl.amd.cdna4.mfma_scaled(a, sa_t[s], "e4m3", b, sb_t[s], "e4m3", acc)
+@@ -508,6 +528,10 @@
+                  mask=(omt[:, None] < M) & (on[None, :] < N))
+ 
+ 
++# the weight's layout this source reads: aiter shuffle_weight(w, (16, 16)) (the b_shuffled variant)
++_B_SHUF = True
++
++
+ def _rows(ms, cfg):
+     return {m: cfg for m in ms}
+ 
+@@ -625,7 +649,7 @@
+         bm, bm_t, bn, bk, nbuf, wm, wn, cg, t_vec, wpe, epi, bsu, asp, pf, a_reg = ragged
+         meta = {"N": n, "K": k, "BM": bm, "BM_T": bm_t, "BN": bn, "BK": bk, "NBUF": nbuf, "WARPS_M": wm,
+                 "WARPS_N": wn, "B_CG": cg, "T_VEC": t_vec, "EPI": epi, "BS_UNIFORM": bsu, "AS_PAIR": asp,
+-                "PF": pf, "A_REG": a_reg, "num_warps": wm * wn, "waves_per_eu": wpe}
++                "PF": pf, "A_REG": a_reg, "B_SHUF": _B_SHUF, "num_warps": wm * wn, "waves_per_eu": wpe}
+         return _ragged_ring_kernel, ((m + bm + bm_t - 1) // (bm + bm_t) * (n // bn),), meta
+     bm, bn, bk, nbuf, wm, wn, instr, swz, wpe, cg, bsu, asp, sc_order, a8 = _RING[(n, k)][cm]
+     # a scale-load position past the prologue's copy groups is the default one
+@@ -635,7 +659,7 @@
+     rb = 8 if a8 else bm
+     meta = {"N": n, "K": k, "BM": bm, "BN": bn, "BK": bk, "NBUF": nbuf, "WARPS_M": wm, "WARPS_N": wn,
+             "INSTR": instr, "SWZ": swz, "B_CG": cg, "BS_UNIFORM": bsu, "AS_PAIR": asp, "SC_ORDER": sc_order,
+-            "A8": a8, "num_warps": wm * wn, "waves_per_eu": wpe}
++            "A8": a8, "B_SHUF": _B_SHUF, "num_warps": wm * wn, "waves_per_eu": wpe}
+     return _ring_kernel, ((m + rb - 1) // rb * (n // bn),), meta
+ 
+ 

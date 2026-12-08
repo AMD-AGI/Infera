@@ -1,0 +1,53 @@
+1208a1209,1210
+>             # AMD_GEM moves KV over RDMA like the default pool: keep the batched path.
+>             and self.custom_mem_pool_type != "AMD_GEM"
+1624c1626
+<         if self.enable_custom_mem_pool:
+---
+>         if self.enable_custom_mem_pool and self.custom_mem_pool_type != "AMD_GEM":
+27c27,60
+< SUPPORTED_MOONCAKE_CUSTOM_MEM_POOL_TYPES = ["NVLINK", "BAREX", "INTRA_NODE_NVLINK"]
+---
+> SUPPORTED_MOONCAKE_CUSTOM_MEM_POOL_TYPES = [
+>     "NVLINK",
+>     "BAREX",
+>     "INTRA_NODE_NVLINK",
+>     "AMD_GEM",
+> ]
+> 
+> # AMD_GEM: KV pools in amdgpu GEM buffer objects through Infera's libhip_gem_alloc.so
+> # (a CUDAPluggableAllocator backend that must also be in LD_PRELOAD). amdgpu-dkms
+> # 6.16 .. 7.1 charges a KFD BO pinned by an RDMA NIC through dma-buf twice in the KFD
+> # limit; a GEM BO imported into the process is charged once. Mirrors
+> # infera.engine.vllm.gem_mooncake (vLLM). Never falls back to the default pool.
+> AMD_GEM_ALLOCATOR_ENV = "INFERA_AMD_GEM_ALLOCATOR"
+> _amd_gem_allocator = None
+> 
+> 
+> def _get_amd_gem_allocator():
+>     global _amd_gem_allocator
+>     if _amd_gem_allocator is None:
+>         so = os.environ.get(AMD_GEM_ALLOCATOR_ENV)
+>         if not so:
+>             raise RuntimeError(
+>                 "SGLANG_MOONCAKE_CUSTOM_MEM_POOL=AMD_GEM needs "
+>                 f"{AMD_GEM_ALLOCATOR_ENV}=<path to libhip_gem_alloc.so>"
+>             )
+>         if so not in os.environ.get("LD_PRELOAD", ""):
+>             raise RuntimeError(
+>                 f"{AMD_GEM_ALLOCATOR_ENV}={so} must also be in LD_PRELOAD"
+>             )
+>         _amd_gem_allocator = torch.cuda.memory.CUDAPluggableAllocator(
+>             so, "hip_gem_alloc", "hip_gem_free"
+>         )
+>         logger.info("AMD_GEM: KV cache allocated from amdgpu GEM BOs (%s)", so)
+>     return _amd_gem_allocator
+95a129,130
+>             elif custom_mem_pool_type == "AMD_GEM":
+>                 allocator = _get_amd_gem_allocator()
+110a146,147
+>             if custom_mem_pool_type == "AMD_GEM":
+>                 raise
+118a156,157
+>             if custom_mem_pool_type == "AMD_GEM":
+>                 raise

@@ -1,0 +1,49 @@
+== A. chain_env.sh on vs force (D docker run)
+  ok   force: D mounts measured_merged at /aklr_measured
+  ok   on: D mounts measured_rid6 at /aklr_measured
+  ok   on: AKLR_DISABLE=0
+  ok   on: AKLR_TRACE=all
+  ok   on: AKLR_MEASURED_DIR
+  ok   force: AKLR_DISABLE=0
+  ok   force: AKLR_TRACE=all
+  ok   force: AKLR_MEASURED_DIR
+  ok   D docker run on == force after normalising checkout/measured paths
+  ok   p0 identical
+  ok   p1 identical
+  ok   rt identical
+== B. real go_cru_aklr.sh, arms on / force (setsid; its metrics poller is killed by PGID after)
+  ok   go_cru_aklr on rc=0
+  ok   on: same 7 contract ids as aln6, AKLR_DISABLE=0
+  ok   on: checkout head
+  ok   on: measured_dir recorded
+  ok   go_cru_aklr force rc=0
+  ok   force: same 7 contract ids as aln6, AKLR_DISABLE=0
+  ok   force: checkout head
+  ok   force: measured_dir recorded
+  ok   new_schemas identical on/force (12, as aln6)
+== C. force_pass.sh end to end (go_cru_aklr stubbed)
+  ok   force_pass rc=0
+  ok   DONE marker
+  ok   on clone verified
+  ok   force clone verified
+  ok   measured dirs sha256 verified
+  ok   overlay gate
+  ok   arm order + tags on/aln77, force/afo77, overlay/alk77
+  ok   on: checkout + measured_rid6, no overlay
+  ok   force: checkout + measured_merged
+  ok   overlay: OVL_DIR only
+  ok   3-way compare arms
+  ok   nothing written into the source force dir
+  ok   sync_results -> $FNFS/results/<host>
+  ok   reused rid refused (rc=1)
+== D. wait_force.sh
+  ok   rid 77 log has FAIL (2nd run) -> exit 1
+  ok   DONE -> exit 0
+  ok   dead pid, no marker -> exit 2
+  ok   running -> keeps polling -> DONE exit 0
+== E. launch.sh (spur_remote stub only prints)
+  ok   launch copies $FNFS/kit_force (not KIT_LATEST)
+  ok   launch passes args
+
+sandbox /var/tmp/yihou/aklr_force_20261208/dry_out/pass_20261208-090316
+ALL OK

@@ -1,0 +1,18 @@
+bash -n run_in_ctr.sh OK
+bash -n launch_oai.sh OK
+bash -n stage_perf_apps.sh OK
+bash -n dryrun.sh OK
+shellcheck: not installed
+parse bench_gemmps.py OK
+parse summarize.py OK
+parse tools/make_rows.py OK
+SOURCES.sha256 OK
+sources: OK (inputs/SOURCES.sha256)
+N1792 K5120: rows selected 51 of 51 (schema 16); draw m=6 {'x': ((6, 5120), 'torch.float8_e4m3fn'), 'x_scale': ((6, 160), 'torch.float8_e8m0fnu'), 'w': ((1792, 5120), 'torch.float8_e4m3fn'), 'w_scale': ((56, 160), 'torch.float8_e8m0fnu')}; ref (6, 1792) torch.bfloat16; check(ref,ref) passes=True; check(perturbed) fails=True; shuffle roundtrip=True; E4 offsets=True; metrics(ref,ref)={'finite': True, 'snr_db': 'inf', 'max_abs_err': 0.0}
+N4608 K5120: rows selected 93 of 93 (schema 26); draw m=5 {'x': ((5, 5120), 'torch.float8_e4m3fn'), 'x_scale': ((5, 160), 'torch.float8_e8m0fnu'), 'w': ((4608, 5120), 'torch.float8_e4m3fn'), 'w_scale': ((144, 160), 'torch.float8_e8m0fnu')}; ref (5, 4608) torch.bfloat16; check(ref,ref) passes=True; check(perturbed) fails=True; shuffle roundtrip=True; E4 offsets=True; metrics(ref,ref)={'finite': True, 'snr_db': 'inf', 'max_abs_err': 0.0}
+N5120 K2304: rows selected 93 of 93 (schema 38); draw m=5 {'x': ((5, 2304), 'torch.float8_e4m3fn'), 'x_scale': ((5, 72), 'torch.float8_e8m0fnu'), 'w': ((5120, 2304), 'torch.float8_e4m3fn'), 'w_scale': ((160, 72), 'torch.float8_e8m0fnu')}; ref (5, 5120) torch.bfloat16; check(ref,ref) passes=True; check(perturbed) fails=True; shuffle roundtrip=True; E4 offsets=True; metrics(ref,ref)={'finite': True, 'snr_db': 'inf', 'max_abs_err': 0.0}
+N5120 K8192: rows selected 93 of 93 (schema 6); draw m=5 {'x': ((5, 8192), 'torch.float8_e4m3fn'), 'x_scale': ((5, 256), 'torch.float8_e8m0fnu'), 'w': ((5120, 8192), 'torch.float8_e4m3fn'), 'w_scale': ((160, 256), 'torch.float8_e8m0fnu')}; ref (5, 5120) torch.bfloat16; check(ref,ref) passes=True; check(perturbed) fails=True; shuffle roundtrip=True; E4 offsets=True; metrics(ref,ref)={'finite': True, 'snr_db': 'inf', 'max_abs_err': 0.0}
+N32768 K1280: rows selected 93 of 93 (schema 32); draw m=5 {'x': ((5, 1280), 'torch.float8_e4m3fn'), 'x_scale': ((5, 40), 'torch.float8_e8m0fnu'), 'w': ((32768, 1280), 'torch.float8_e4m3fn'), 'w_scale': ((1024, 40), 'torch.float8_e8m0fnu')}; ref (5, 32768) torch.bfloat16; check(ref,ref) passes=True; check(perturbed) fails=True; shuffle roundtrip=True; E4 offsets=True; metrics(ref,ref)={'finite': True, 'snr_db': 'inf', 'max_abs_err': 0.0}
+dry run OK: 423 rows over 5 shapes, arms forge,aiter_ps,aiter_plain, trials 3
+summarize.py on synthetic lanes OK (/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/forge/gemm_preshuffle_bench/dryrun/fake_SUMMARY.md)
+DRYRUN rc=0

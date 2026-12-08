@@ -1,0 +1,20 @@
+--- kernel_bshuf.py	2026-12-08 05:10:53.761864558 +0000
++++ kernel_bshuf_negctl.py	2026-12-08 05:30:36.630888738 +0000
+@@ -197,7 +197,7 @@
+     if B_SHUF:
+         # aiter shuffle_weight (16, 16): granule (row n, K bytes c..c+15 of this step) at
+         # (n // 16) * 16K + (c // 32) * 512 + ((c % 32) // 16) * 256 + (n % 16) * 16; c's low 4 bits stay contiguous
+-        b_off = ((nrow[:, None] // 16) * (16 * K) + (b_col // 32) * 512 + ((b_col % 32) // 16) * 256
++        b_off = ((nrow[:, None] // 16) * (16 * K) + (b_col // 32) * 512 + ((b_col % 32) // 16) * 128
+                  + (nrow[:, None] % 16) * 16 + (b_col % 16))
+         KB: gl.constexpr = 16 * BK  # bytes per K step: BK // 32 blocks of 512
+     else:
+@@ -374,7 +374,7 @@
+     if B_SHUF:
+         # aiter shuffle_weight (16, 16): granule (row n, K bytes c..c+15 of this step) at
+         # (n // 16) * 16K + (c // 32) * 512 + ((c % 32) // 16) * 256 + (n % 16) * 16; c's low 4 bits stay contiguous
+-        b_off = ((nrow[:, None] // 16) * (16 * K) + (b_col // 32) * 512 + ((b_col % 32) // 16) * 256
++        b_off = ((nrow[:, None] // 16) * (16 * K) + (b_col // 32) * 512 + ((b_col % 32) // 16) * 128
+                  + (nrow[:, None] % 16) * 16 + (b_col % 16))
+         KB: gl.constexpr = 16 * BK  # bytes per K step: BK // 32 blocks of 512
+     else:

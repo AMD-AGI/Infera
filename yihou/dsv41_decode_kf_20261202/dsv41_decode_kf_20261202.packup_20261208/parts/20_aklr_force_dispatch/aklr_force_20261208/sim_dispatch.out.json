@@ -1,0 +1,43 @@
+{
+ "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/aklr_force_20261208/measured_rid6": {
+  "mxfp8_linear@1.0": {
+   "schema_files": 5,
+   "files_read_from_measured_dir": 5,
+   "target": "gfx950/MI355X",
+   "workloads": 118,
+   "keys_served": 112,
+   "keys_unserved_by_reason": {
+    "not_qualified": 6
+   }
+  },
+  "dsv4_sparse_decode@1.0": {
+   "schema_files": 2,
+   "files_read_from_measured_dir": 2,
+   "target": "gfx950/MI355X",
+   "workloads": 42,
+   "keys_served": 25,
+   "keys_unserved_by_reason": {
+    "not_qualified": 11,
+    "inaccurate": 6
+   }
+  }
+ },
+ "/home/yihou/dev/git.16-19/infera.dsv41/yihou/dsv41_decode_kf_20261202/aklr_force_20261208/measured_merged": {
+  "mxfp8_linear@1.0": {
+   "schema_files": 5,
+   "files_read_from_measured_dir": 5,
+   "target": "gfx950/MI355X",
+   "workloads": 118,
+   "keys_served": 118,
+   "keys_unserved_by_reason": {}
+  },
+  "dsv4_sparse_decode@1.0": {
+   "schema_files": 2,
+   "files_read_from_measured_dir": 2,
+   "target": "gfx950/MI355X",
+   "workloads": 42,
+   "keys_served": 42,
+   "keys_unserved_by_reason": {}
+  }
+ }
+}
