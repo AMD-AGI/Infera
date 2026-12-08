@@ -199,7 +199,8 @@ def sim_command(entry: dict, record: dict, out_tmpl: str, extra: str = "{extra}"
     cap = running_cap(flags)
     if cap:
         tail += ["--max-num-seqs", str(cap)]
-    return (f"cd {shlex.quote(INFERASIM)} && {env} PYTHONPATH={shlex.quote(INFERASIM)} nice -n 19 {PYTHON} -m "
+    pythonpath = os.pathsep.join(p for p in (INFERASIM, os.environ.get("PYTHONPATH")) if p)
+    return (f"cd {shlex.quote(INFERASIM)} && {env} PYTHONPATH={shlex.quote(pythonpath)} nice -n 19 {PYTHON} -m "
             f"infera.projection.core.projection.inference_projection.pareto {' '.join(map(shlex.quote, args))} "
             f"--out-dir {out_tmpl} -- {' '.join(map(shlex.quote, tail))} --kernel-calibration {cal} {extra} "
             f"> {out_tmpl}/run.log 2>&1")
@@ -506,7 +507,9 @@ def main(argv=None) -> int:
     ap.add_argument("--record", required=True)
     ap.add_argument("--trace", required=True)
     ap.add_argument("--server-log", required=True)
-    ap.add_argument("--model", required=True, help="registry.yaml key")
+    ap.add_argument("--model", help="registry.yaml key; a model it does not name needs --preset and --engine")
+    ap.add_argument("--preset", help="InferaSim model preset, for a model registry.yaml does not name")
+    ap.add_argument("--engine", help="serving engine (sglang, vllm), for a model registry.yaml does not name")
     ap.add_argument("--bench", help="the baseline's bench_output.json, for the measured prefix hit rate")
     ap.add_argument("--requests", help="the bench's per-request export (profile_export.jsonl), for the admission "
                                        f"bound; default: {EXPORT} beside --bench")
@@ -519,8 +522,12 @@ def main(argv=None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     record = json.loads(Path(a.record).read_text())
     import entry as registry_entry   # fills what the registry leaves out (spec, KV dtype) from the record
-    entry = registry_entry.entry_for(a.model, record, yaml.safe_load((HERE / "registry.yaml").read_text()))
-    if entry.get("status") != "verified":
+    entry = registry_entry.entry_for(a.model, record, yaml.safe_load((HERE / "registry.yaml").read_text()),
+                                     a.preset, a.engine)
+    a.model = a.model or a.preset
+    if entry.get("status") == "generated":
+        print(f"[preflight] {a.model} is not in registry.yaml: generated its entry from the preset and the launch")
+    elif entry.get("status") != "verified":
         print(f"[preflight] {a.model} is {entry.get('status')} in registry.yaml: the results are a first read")
     measured = float(record["metrics"]["tput_per_gpu"])
     path, key, unit, measured_primary = primary(record)
@@ -888,7 +895,10 @@ def page(r: dict, room_md: str) -> str:
              "Simulated throughputs and gains below are InferaSim's (calibrated to the baseline's profile), a "
              "ranking and a size, not measurements. Keep a change only on a measured gain against a control in the "
              "same job window.", ""]
-    if r["registry_status"] != "verified":
+    if r["registry_status"] == "generated":
+        lines += ["This model is not in the pre-flight registry: its entry was generated from its InferaSim preset "
+                  "and the launch, a first read.", ""]
+    elif r["registry_status"] != "verified":
         lines += [f"This model's projection is `{r['registry_status']}` in the pre-flight registry: a first read.", ""]
     lines += ["## Can the numbers be trusted", ""]
     for c in r["checks"]:

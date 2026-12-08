@@ -160,15 +160,3 @@ kimik31pro_sglang_c32:
     moe_experts: "gemm1_a4w4|gemm2_a4w4|k3_a8w4::(gateup|down)|fused_moe|moe_gemm|ck_moe"
     moe_other: "moe_sorting|route_radix|moe_align|topk_softmax|grouped_topk|moe_sum"
     allreduce: "cross_device_reduce|lamport|allgather_vec|all_reduce|allreduce|all_gather|nccl|rccl|_a2a_|AllToAll"
-qwen3_8b:
-  status: unverified
-  preset: qwen3_8B
-  engine: sglang
-  patterns: sglang-rocm
-  # SGLang's fused activation (act_and_mul) and sampling kernels are elementwise; the default pattern names neither.
-  pattern_overrides:
-    elementwise: "rotary|rope|elementwise|copy|fill|cat|softmax|sampl|argmax|embedding|kv_cache|store|act_and_mul|silu"
-  step: DECODE
-  q_per_seq: 1
-  # SGLang without --enable-mixed-chunk runs a prefill batch alone while the resident decodes wait.
-  extra_sim_args: [--des-exclusive-prefill]
