@@ -76,7 +76,10 @@ async fn main() -> anyhow::Result<()> {
             .as_deref()
             .map(|raw| serde_json::from_str(raw).expect("validated as JSON at startup"));
         let hasher = match &cfg.kv_tokenizer_path {
-            Some(p) => BlockHasher::load(p),
+            Some(p) => BlockHasher::load(p).with_token_cache(
+                cfg.kv_token_cache_mb.saturating_mul(1 << 20),
+                cfg.kv_token_cache_verify_every,
+            ),
             None => BlockHasher::disabled(),
         };
         Arc::new(

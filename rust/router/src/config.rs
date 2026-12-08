@@ -204,6 +204,30 @@ pub struct Config {
     #[arg(long)]
     pub kv_tokenizer_path: Option<String>,
 
+    /// kv-aware: memory budget in MiB for the token prefix cache. 0 turns it off.
+    ///
+    /// A multi-turn request repeats the conversation so far, and the router
+    /// tokenizes the whole prompt to hash it: about 1.5 µs per token on one
+    /// core, 0.7 s for a 500k-token prompt, before a worker is picked. The
+    /// router keeps the token ids of recent prompts and encodes only the text
+    /// after the longest cached prefix, cut at a special token of the chat
+    /// template. About one entry (4 bytes per token) is kept per live
+    /// conversation, and the budget is only used as prompts arrive; size the
+    /// router's memory limit for it. Needs
+    /// `--kv-tokenizer-path`; the DeepSeek-V4 and tiktoken encoders do not use
+    /// it.
+    #[arg(long, default_value_t = 2048, env = "INFERA_KV_TOKEN_CACHE_MB")]
+    pub kv_token_cache_mb: usize,
+
+    /// kv-aware: check every N-th token prefix cache hit against a full encode,
+    /// after the first 8 checks. Checks run on a background thread, one at a
+    /// time, so a request never waits for one. One mismatch turns the cache
+    /// off for the process and is counted in
+    /// `infera_router_token_cache_verifications_total{result="mismatch"}`.
+    /// 0 stops checking after the first 8.
+    #[arg(long, default_value_t = 64, env = "INFERA_KV_TOKEN_CACHE_VERIFY_EVERY")]
+    pub kv_token_cache_verify_every: u64,
+
     /// kv-aware: the engine's `--default-chat-template-kwargs`, as JSON.
     ///
     /// The one input to the engine's render the router is never told about: the

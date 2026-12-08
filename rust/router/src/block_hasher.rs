@@ -144,6 +144,10 @@ pub struct BlockHasher {
     /// This model speaks Kimi-K3's native XTML chat encoding instead of a Jinja
     /// `chat_template` (see `crate::encoding_k3`).
     kimi_k3: bool,
+    /// Token ids of recent prompts, so a follow-up turn encodes only its new
+    /// text (see `crate::token_cache`). Off unless `with_token_cache` is given
+    /// a budget.
+    token_cache: Option<crate::token_cache::TokenPrefixCache>,
     /// The engine's `reasoning_config.effort_kwarg`, if this template has one.
     ///
     /// serving_chat.py:1283-1293 remaps `reasoning_effort` onto a boolean
@@ -447,7 +451,24 @@ impl BlockHasher {
             eos_token,
             dsv4: detect_dsv4(&cfg_dir),
             kimi_k3: detect_kimi_k3(&cfg_dir),
+            token_cache: None,
         }
+    }
+
+    /// Keep up to `max_bytes` of token ids from recent prompts and encode only
+    /// the text after the longest cached prefix. A no-op for a zero budget, a
+    /// tiktoken model, or a template with no special token to cut at.
+    pub fn with_token_cache(mut self, max_bytes: usize, verify_every: u64) -> Self {
+        self.token_cache = match (&self.tokenizer, &self.tiktoken) {
+            (Some(tok), None) => crate::token_cache::TokenPrefixCache::new(
+                tok,
+                self.chat_template.as_deref(),
+                max_bytes,
+                verify_every,
+            ),
+            _ => None,
+        };
+        self
     }
 
     /// A no-op hasher (no tokenizer) — used when `--kv-tokenizer-path` is unset.
@@ -460,6 +481,7 @@ impl BlockHasher {
             eos_token: None,
             dsv4: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
         }
     }
@@ -585,8 +607,16 @@ impl BlockHasher {
             return Some(tk.encode(&text));
         }
         let tok = self.tokenizer.as_ref().expect("checked above");
-        match tok.encode(text, add_special_tokens) {
-            Ok(enc) => Some(enc.get_ids().to_vec()),
+        // The cache splices ids at special-token boundaries, which is only the
+        // same as a full encode when no post-processor adds tokens around it.
+        let encoded = match &self.token_cache {
+            Some(cache) if !add_special_tokens => cache.encode(tok, &text),
+            _ => tok
+                .encode(text, add_special_tokens)
+                .map(|enc| enc.get_ids().to_vec()),
+        };
+        match encoded {
+            Ok(ids) => Some(ids),
             Err(e) => {
                 tracing::warn!(err = %e, "kv-aware: tokenisation failed");
                 None
@@ -1446,6 +1476,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{%- for m in messages -%}\
@@ -1469,6 +1500,50 @@ mod tests {
         );
     }
 
+    /// The token prefix cache changes how the ids are computed, never the ids:
+    /// a growing chat hashes the same with and without it.
+    #[test]
+    fn token_cache_does_not_change_token_ids() {
+        let make = || BlockHasher {
+            tokenizer: Some(crate::token_cache::tests::tokenizer()),
+            tiktoken: None,
+            dsv4: false,
+            kimi_k3: false,
+            token_cache: None,
+            effort_kwarg: None,
+            chat_template: Some(
+                "{%- for m in messages -%}\
+                 {%- if m['role'] == 'user' -%}<|user|>{%- else -%}<|assistant|>{%- endif -%}\
+                 {{ m['content'] }}{%- endfor -%}\
+                 {%- if add_generation_prompt -%}<|assistant|>{%- endif -%}"
+                    .to_string(),
+            ),
+            bos_token: None,
+            eos_token: None,
+        };
+        let plain = make();
+        let cached = make().with_token_cache(1 << 20, 1);
+        let cache = cached
+            .token_cache
+            .as_ref()
+            .expect("the template has markers");
+        // No budget, no cache.
+        assert!(make().with_token_cache(0, 1).token_cache.is_none());
+
+        let mut messages = Vec::new();
+        for i in 0..12 {
+            messages.push(json!({"role": "user", "content": format!("hello world {i}")}));
+            let body = json!({"messages": messages});
+            let want = plain.token_ids_for(&body).expect("renders and encodes");
+            assert!(!want.is_empty());
+            assert_eq!(cached.token_ids_for(&body), Some(want), "turn {i}");
+            assert_eq!(cached.hash_for(&body, 4), plain.hash_for(&body, 4));
+            messages.push(json!({"role": "assistant", "content": format!("hello hello {i}")}));
+        }
+        assert!(cache.hit_count() >= 11);
+        assert!(cache.settled_and_enabled());
+    }
+
     /// Qwen3's template guards its multi-step-tool branch with both methods at
     /// once:
     ///
@@ -1488,6 +1563,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{%- for m in messages -%}\
@@ -1521,6 +1597,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{{ s.startswith('ab') }}|{{ s.endswith('yz') }}|\
@@ -1557,6 +1634,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(QWEN3_TEMPLATE.to_string()),
             bos_token: None,
@@ -1591,6 +1669,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{%- set s = messages[0]['content'] -%}\
@@ -1623,6 +1702,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{{ messages[0] | tojson }}|{{ messages[0] | tojson(ensure_ascii=True) }}"
@@ -1651,6 +1731,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{%- set d = messages[0] -%}\
@@ -1706,6 +1787,7 @@ mod tests {
             tiktoken: None,
             dsv4: true,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: None,
             bos_token: None,
@@ -1737,6 +1819,7 @@ mod tests {
             tiktoken: None,
             dsv4: true,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(QWEN3_TEMPLATE.to_string()),
             bos_token: None,
@@ -1777,6 +1860,7 @@ mod tests {
             tiktoken: Some(tk),
             dsv4: true,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: None,
             bos_token: None,
@@ -1801,6 +1885,7 @@ mod tests {
             tiktoken: None,
             dsv4: true,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: None,
             bos_token: None,
