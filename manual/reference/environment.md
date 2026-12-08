@@ -80,7 +80,7 @@ Read by the Rust router with `--router-policy kv-aware`; `python -m infera.serve
 
 | Env | Default | What it does |
 |---|---|---|
-| `INFERA_KV_TOKEN_CACHE` | `true` | `false` turns the cache off. |
+| `INFERA_KV_TOKEN_CACHE` | `true` | `false` (or `0`, `no`, `off`) turns the cache off. `--kv-token-cache` / `--no-kv-token-cache` win over it. |
 | `INFERA_KV_TOKEN_CACHE_MB` | `2048` (MiB) | Memory budget for cached prompt token ids. `0` turns the cache off. |
 | `INFERA_KV_TOKEN_CACHE_VERIFY_EVERY` | `64` | After the first 8 checks, compare every N-th hit with a full encode in the background; one mismatch turns the cache off. `0` stops after the first 8. |
 

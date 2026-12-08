@@ -25,7 +25,7 @@ the **same** on the server and every worker. See
 | `--pd-prefill-guard-release` | (unset: `$INFERA_PD_PREFILL_GUARD_RELEASE`, else `decode`) | `decode` \| `completion`: release PD Prefill load when Decode ends or when Prefill completes (Rust backend) |
 | `--vllm-mooncake-serial` | off | vLLM Mooncake PD: post the Decode leg only after the Prefill leg has answered (Rust backend, `--request-transport http`) |
 | `--kv-overlap-weight` | `1.0` | KV-aware: cache locality vs load balance |
-| `--kv-token-cache` / `--no-kv-token-cache` | on | Rust backend, KV-aware: reuse the token ids of recent prompts and tokenize only a follow-up turn's new text ([token prefix cache](../features/kv_aware_routing.md#token-prefix-cache-rust)) |
+| `--kv-token-cache` / `--no-kv-token-cache` | (unset: `$INFERA_KV_TOKEN_CACHE`, else on) | Rust backend, KV-aware: reuse the token ids of recent prompts and tokenize only a follow-up turn's new text ([token prefix cache](../features/kv_aware_routing.md#token-prefix-cache-rust)) |
 | `--kv-prefill-overlap-weight` | (unset) | KV-aware PD: prefill-side weight (typical `20.0`); overrides the global |
 | `--kv-decode-overlap-weight` | (unset) | KV-aware PD: decode-side weight (typical `2.0`); overrides the global |
 | `--request-max-retries` | `1` | retry on an alternate worker on pre-response failure (never mid-stream); `0` disables |

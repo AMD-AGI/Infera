@@ -220,11 +220,14 @@ python -m infera.server --router-backend rust --router-policy kv-aware \
   no such token is encoded in full.
 - **Checked, not trusted.** The first 8 checks and then every 64th hit are
   compared with a full encode on a background thread, one at a time, so no
-  request waits for a check. One mismatch turns the cache off for the process,
+  request waits for a check. A hit that comes up while a check is running is
+  not checked, so under load the rate is lower than one in 64. One mismatch turns the cache off for the process,
   and the router goes back to encoding every prompt in full. Tokenizers that
   truncate, pad or use BPE dropout never get a cache.
-- **Memory.** About one entry per live conversation, 4 bytes per token, evicted
-  least recently used. The budget is a ceiling: memory is used as prompts
+- **Memory.** Usually one entry per live conversation, 4 bytes per token,
+  evicted least recently used. A conversation whose earlier turns render
+  differently on a later request (a context reset, a template that rewrites
+  history) leaves its old entry behind until it is evicted. The budget is a ceiling: memory is used as prompts
   arrive. Leave room for it in the router's memory limit, plus one extra copy
   of the tokenizer for the background checks.
 
@@ -233,7 +236,7 @@ is forwarded as before and the workers tokenize it themselves.
 
 | Env (router process) | Default | Meaning |
 |---|---|---|
-| `INFERA_KV_TOKEN_CACHE` | `true` | `false` turns the cache off, like `--no-kv-token-cache` |
+| `INFERA_KV_TOKEN_CACHE` | `true` | `false` (or `0`, `no`, `off`) turns the cache off; `--kv-token-cache` / `--no-kv-token-cache` win over it |
 | `INFERA_KV_TOKEN_CACHE_MB` | `2048` | memory budget in MiB; `0` also turns the cache off |
 | `INFERA_KV_TOKEN_CACHE_VERIFY_EVERY` | `64` | check every N-th hit against a full encode; `0` checks only the first 8 |
 

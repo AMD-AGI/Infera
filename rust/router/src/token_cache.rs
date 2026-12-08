@@ -169,6 +169,10 @@ impl TokenPrefixCache {
             );
             return None;
         }
+        if tokenizer.get_added_vocabulary().get_encode_special_tokens() {
+            // Special tokens are then encoded as plain text: nothing to cut at.
+            return None;
+        }
         if let tokenizers::ModelWrapper::BPE(bpe) = tokenizer.get_model() {
             if bpe.dropout.is_some_and(|p| p > 0.0) {
                 tracing::warn!("kv-aware: token prefix cache disabled, the tokenizer uses dropout");
@@ -400,11 +404,17 @@ impl TokenPrefixCache {
             while j < tail_offsets.len() && tail_offsets[j].0 < rel {
                 j += 1;
             }
-            if j < tail_offsets.len()
-                && tail_offsets[j].0 == rel
-                && ids.get(head_tokens + j) == Some(&self.markers[b.marker].id)
-            {
-                fresh.push((i, head_tokens + j));
+            // A post-processor that trims offsets (ByteLevel) moves a space
+            // token before the marker to an empty span at `rel`; step over
+            // those to the token that covers the marker's own bytes.
+            let marker = &self.markers[b.marker];
+            let at = (j..tail_offsets.len())
+                .take_while(|k| tail_offsets[*k].0 == rel)
+                .find(|k| tail_offsets[*k].1 == rel + marker.text.len());
+            if let Some(k) = at {
+                if ids.get(head_tokens + k) == Some(&marker.id) {
+                    fresh.push((i, head_tokens + k));
+                }
             }
         }
 
@@ -911,6 +921,25 @@ pub(crate) mod tests {
         text.push_str("<|assistant|>hello<|user|>");
         assert_eq!(c.encode(&tok, &text).unwrap(), full(&tok, &text).unwrap());
         assert_eq!(c.hit_count(), 1);
+        assert!(c.settled_and_enabled());
+        c.assert_consistent();
+    }
+
+    /// A ByteLevel post-processor with `trim_offsets` reports a space token
+    /// that precedes a marker as an empty span at the marker's own offset.
+    /// The marker must still be found there, or such a tokenizer never hits.
+    #[test]
+    fn markers_after_trimmed_spaces_are_still_cut_points() {
+        let mut tok = tokenizer();
+        tok.with_post_processor(Some(ByteLevel::new(false, true, true)));
+        let c = cache(&tok, 16);
+        let mut text = String::new();
+        for i in 0..20 {
+            text.push_str(&format!("<|user|>hello {i} <|assistant|> world {i}  "));
+            assert_eq!(c.encode(&tok, &text).unwrap(), full(&tok, &text).unwrap());
+        }
+        assert_eq!(c.hit_count(), 19);
+        assert_eq!(c.stats().0, 1);
         assert!(c.settled_and_enabled());
         c.assert_consistent();
     }

@@ -52,7 +52,7 @@ def _args(**overrides) -> argparse.Namespace:
         kv_decode_overlap_weight=None,
         kv_default_chat_template_kwargs=None,
         kv_per_worker_template_kwargs=True,
-        kv_token_cache=True,
+        kv_token_cache=None,
         session_affinity="off",
         session_affinity_ttl_seconds=3600,
         decode_input_demand=None,
@@ -245,17 +245,22 @@ def test_turning_per_worker_template_kwargs_off_is_forwarded(monkeypatch):
     assert _value_of(argv, "--kv-per-worker-template-kwargs") == "false"
 
 
-def test_turning_the_token_cache_off_is_forwarded(monkeypatch):
-    """On is the default on both sides and is not named; off must reach the
-    binary, and only on the kv-aware path that has a tokenizer to cache for."""
+def test_an_explicit_token_cache_choice_is_forwarded(monkeypatch):
+    """Unset is not named, so the binary's default (on) or its environment
+    variable decides and an older binary still starts. A flag the user did
+    pass, on or off, must reach the binary to win over that variable -- and
+    only on the kv-aware path, which is the one with a tokenizer to cache for."""
     argv = _argv(monkeypatch, router_policy="kv-aware", kv_token_cache=False)
     assert _value_of(argv, "--kv-token-cache") == "false"
+    argv = _argv(monkeypatch, router_policy="kv-aware", kv_token_cache=True)
+    assert _value_of(argv, "--kv-token-cache") == "true"
     assert "--kv-token-cache" not in _argv(monkeypatch, kv_token_cache=False)
 
 
-def test_the_token_cache_flag_defaults_to_on():
+def test_the_token_cache_flag_is_unset_unless_given():
     base = ["--router-backend", "rust", "--router-tokenizer-path", "/models/x"]
-    assert parse_server_args(base).kv_token_cache is True
+    assert parse_server_args(base).kv_token_cache is None
+    assert parse_server_args([*base, "--kv-token-cache"]).kv_token_cache is True
     assert parse_server_args([*base, "--no-kv-token-cache"]).kv_token_cache is False
 
 
