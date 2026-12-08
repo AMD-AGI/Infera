@@ -7,6 +7,9 @@ and every M in inputs/rows.json (the 118 schema rows + every M the D engine trac
   aiter_plain  aiter gemm_a8w8_blockscale(x, w, xs, ws, isBpreshuffled=False) (= AKLR Mxfp8LinearBaseline)
   aklr_port    (opt-in, --arms) the AKLR PR #511 schema kernel.py::run (split-1 port of 02f7f9d); rows without a
                config there record an error
+  forge_ps     (opt-in, --arms) option a: the b_shuffled variant of the aklr_port kernel (forge_src/aklr_bshuf/kernel.py,
+               _B_SHUF = True; only the weight addressing differs) on shuffle_weight(w, (16, 16)), the weight aiter_ps
+               reads; same configs as aklr_port, so rows without a config there record an error
 
 with AKLR's bench protocol (aklr/core/validation/validators/bench, AKLR head 600448ee5):
   * inputs: ContractWorkload.draw(f"trial {t}", device) of the schema (same seeds as `aklr validate bench` for schema
@@ -16,7 +19,8 @@ with AKLR's bench protocol (aklr/core/validation/validators/bench, AKLR head 600
     order with aiter-free AKLR clock `bench_cudagraph(fn, rep=20)` (CUDA graph, L2+MALL flushed before every call, the
     flush kernels taken out, median over calls) = OpBaseline.profile;
   * ratio per pair = exp(mean over trials of log(opponent_ms / candidate_ms)) (AKLR Comparison.speedup); > 1 means the
-    candidate is faster. Pairs: forge/aiter_ps, forge/aiter_plain, aiter_plain/aiter_ps (+ aklr_port/aiter_ps).
+    candidate is faster. Pairs: forge/aiter_ps, forge/aiter_plain, aiter_plain/aiter_ps (+ aklr_port/aiter_ps,
+    forge_ps/aiter_ps, forge_ps/aklr_port = the cost of reading the shuffled layout).
 
 Import isolation: aiter's plain group32 path calls aiter.ops.triton.gemm.basic.gemm_afp8wfp8, the very module the Forge
 entry replaces with its checkout copy. The image modules are imported first (aiter_plain binds them), then removed from
@@ -42,7 +46,8 @@ import time
 import traceback
 
 ARMS_DEFAULT = ("forge", "aiter_ps", "aiter_plain")
-PAIRS = (("forge", "aiter_ps"), ("forge", "aiter_plain"), ("aiter_plain", "aiter_ps"), ("aklr_port", "aiter_ps"))
+PAIRS = (("forge", "aiter_ps"), ("forge", "aiter_plain"), ("aiter_plain", "aiter_ps"), ("aklr_port", "aiter_ps"),
+         ("forge_ps", "aiter_ps"), ("forge_ps", "aklr_port"))
 FORGE_NAMES = ("aiter.ops.triton._triton_kernels.gemm.basic.gemm_afp8wfp8", "aiter.ops.triton.gemm.basic.gemm_afp8wfp8")
 
 
@@ -187,6 +192,12 @@ class Arms:
             p = pathlib.Path(os.environ.get("TMPDIR", "/tmp")) / f"gemmps_aklr_port_{os.getpid()}.py"
             p.write_text(src)
             self.port = load_module("_gemmps_aklr_port", p)
+        # 4. option a: the b_shuffled kernel (opt-in)
+        self.ps = None
+        if "forge_ps" in arms:
+            self.ps = load_module("_gemmps_forge_ps", kit / "forge_src" / "aklr_bshuf" / "kernel.py")
+            if self.ps._B_SHUF is not True:
+                raise RuntimeError("forge_src/aklr_bshuf/kernel.py is not the b_shuffled source")
         # aiter log capture (untuned / config lines)
         self.log_lines = []
         h = logging.Handler()
@@ -237,6 +248,13 @@ class Arms:
                 self.port.run(x=x, x_scale=xs, w=w, w_scale=ws, out=out)
                 return out
             return f
+        if arm == "forge_ps":
+            out = torch.empty((x.shape[0], w.shape[0]), dtype=torch.bfloat16, device=x.device)
+
+            def g():
+                self.ps.run(x=x, x_scale=xs, w=w_shuf, w_scale=ws, out=out)
+                return out
+            return g
         raise ValueError(arm)
 
 
@@ -300,7 +318,7 @@ def run_lane(args, kit):
         for t in range(args.trials):
             inp = cw.draw(f"trial {t}", device)
             ref = contract.reference.reference(**cw.reference_call(inp, device))
-            w_shuf = A.shuffle_weight(inp["w"], (16, 16)) if "aiter_ps" in arms else None
+            w_shuf = A.shuffle_weight(inp["w"], (16, 16)) if {"aiter_ps", "forge_ps"} & set(arms) else None
             if t == 0:
                 n_log0 = len(A.log_lines)  # aiter_rows' own lookup may emit the one "untuned" warning per shape
                 rec.update(A.aiter_rows(m, args.n, args.k, inp["w_scale"].shape))
@@ -414,6 +432,10 @@ def main():
     if None in (args.n, args.k, args.out):
         ap.error("--n --k --out are required unless --dry-run")
     check_sources(kit)
+    # g1 (2026-12-08): every timed arm failed with "cannot attribute the replays of a graph with queues rocprofiler-sdk
+    # does not intercept (import aklr.core.utils.testing before the process's first kernel)". Import it before torch
+    # creates any queue, as AKLR's own validators do.
+    import aklr.core.utils.testing  # noqa: F401
     run_lane(args, kit)
 
 

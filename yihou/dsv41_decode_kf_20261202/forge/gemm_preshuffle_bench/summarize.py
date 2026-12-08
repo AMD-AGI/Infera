@@ -8,7 +8,8 @@ import pathlib
 import statistics
 import sys
 
-PAIRS = ("forge/aiter_ps", "forge/aiter_plain", "aiter_plain/aiter_ps", "aklr_port/aiter_ps")
+PAIRS = ("forge/aiter_ps", "forge/aiter_plain", "aiter_plain/aiter_ps", "aklr_port/aiter_ps", "forge_ps/aiter_ps",
+         "forge_ps/aklr_port")
 SETS = (("schema rows", lambda r: r["in_schema"]), ("traced served", lambda r: "served" in r["trace"]),
         ("all rows M<=256", lambda r: r["m"] <= 256), ("all rows", lambda r: True))
 

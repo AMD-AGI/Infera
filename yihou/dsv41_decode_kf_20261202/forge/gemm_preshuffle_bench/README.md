@@ -12,6 +12,7 @@ Forge GEMM on the plain weight faster than aiter's preshuffled MXFP8 GEMM (the p
 | `aiter_ps` | `aiter.gemm_a8w8_blockscale(x, shuffle_weight(w, (16, 16)), xs, ws, dtype=bf16, isBpreshuffled=True)`; image aiter, its mxscale bpreshuffle tuned csv | (16,16)-shuffled, shuffled once per trial outside the timing (load-time in SGLang) |
 | `aiter_plain` | same with `isBpreshuffled=False` (= AKLR `Mxfp8LinearBaseline`, PR #511) | plain |
 | `aklr_port` (opt-in) | AKLR PR #511 schema `kernel.py::run` (split-1 port of 02f7f9d); rows without a config record an error | plain |
+| `forge_ps` (opt-in) | option a (12-08): the b_shuffled variant of the `aklr_port` kernel, `forge_src/aklr_bshuf/kernel.py` (`_B_SHUF = True`, only the weight addressing differs); same configs as `aklr_port` | `shuffle_weight(w, (16, 16))` |
 
 Scales are passed as uint8 views of the ue8m0 bytes, as AKLR's baseline does.
 
@@ -34,7 +35,8 @@ M 5..1536. `BENCH_ARGS="--max-m 256"` keeps 181 rows (decode rows; the overlay r
   CUDA graph, L2 + MALL flushed before every call, flush kernels taken out via AKLR's rocprofiler-sdk kernel tracer,
   median over calls), one retry on a non-finite reading.
 - Ratio per pair = AKLR `Comparison.speedup` = exp(mean over trials of log(opponent_ms / candidate_ms)); > 1 means the
-  candidate (left) is faster. Pairs: forge/aiter_ps, forge/aiter_plain, aiter_plain/aiter_ps (+ aklr_port/aiter_ps).
+  candidate (left) is faster. Pairs: forge/aiter_ps, forge/aiter_plain, aiter_plain/aiter_ps (+ aklr_port/aiter_ps,
+  forge_ps/aiter_ps, forge_ps/aklr_port).
 - Import isolation: aiter's plain group32 path calls `aiter.ops.triton.gemm.basic.gemm_afp8wfp8`, the module the Forge
   entry replaces with its checkout copy. The runner imports the image modules first (aiter_plain binds them), removes the
   two names from `sys.modules`, applies `_compat_0523.apply({"gemm"})` (adds the two aiter names the checkout needs on
@@ -134,3 +136,6 @@ GPU): aiter / Forge / FlyDSL imports and compiles, the import-isolation asserts,
   ratios may differ from E6 for that reason alone.
 - "Ours" = Forge 02f7f9d (with split-K rows); the AKLR-served kernel is the split-1 port. Add `--arms
   forge,aiter_ps,aiter_plain,aklr_port` if the port's own margin is needed.
+- Option a (b_shuffled kernel on the preshuffled weight, AKLR worktree /var/tmp/yihou/aklr_pr/gemm/AKLR_bshuf):
+  `BENCH_ARGS="--arms aiter_ps,aklr_port,forge_ps"` gives forge_ps/aiter_ps (does it beat what SGLang runs with #515's
+  preshuffle on) and forge_ps/aklr_port (cost of reading the shuffled layout; ~1.0 expected only if the addressing is free).
