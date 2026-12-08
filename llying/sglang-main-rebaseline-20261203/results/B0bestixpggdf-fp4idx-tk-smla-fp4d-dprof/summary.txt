@@ -5,3 +5,4 @@
 2026-12-08T15:25:48Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] start_profile rc=0 Start profiling.
 2026-12-08T15:28:19Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] profile export settled after 151 s (stops=4, bytes=5864888)
 2026-12-08T15:28:19Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] decode traces: 4 files, 5.6M
+2026-12-08T15:46:16Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] end (3296 s since up)

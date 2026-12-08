@@ -1,0 +1,6 @@
+2026-12-08T16:01:46Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] start score variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-066 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T16:06:35Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] up in 268 s
+2026-12-08T16:06:35Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T16:06:35Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T17:33:21Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] score rc=0: | C136 | 56,853 | 492.4 | 3.927 | 14,246 / 7 | 64.0 / 58.6 | 15.6 / 17.1 | 4.02 / 9.70 / 7.45 | 44.5 | 95.14% (96.43%) |
+2026-12-08T17:33:21Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] end (5474 s since up)
