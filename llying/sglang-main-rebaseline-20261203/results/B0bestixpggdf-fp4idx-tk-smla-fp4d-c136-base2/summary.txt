@@ -1,0 +1,2 @@
+2026-12-08T13:05:39Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136-base2] start score variant=B0bestixpggdf-fp4idx-tk-smla-fp4d OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-066 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T13:09:28Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136-base2] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 228 s
