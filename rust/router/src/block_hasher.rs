@@ -1544,6 +1544,70 @@ mod tests {
         assert!(cache.settled_and_enabled());
     }
 
+    /// A `/v1/completions` prompt is tokenized as it is sent, so it goes
+    /// through the cache too: a client that renders the chat itself and sends
+    /// the growing text gets the same ids, and reuses the prefix.
+    #[test]
+    fn token_cache_covers_completion_prompts() {
+        let make = || BlockHasher {
+            tokenizer: Some(crate::token_cache::tests::tokenizer()),
+            tiktoken: None,
+            dsv4: false,
+            kimi_k3: false,
+            token_cache: None,
+            effort_kwarg: None,
+            chat_template: Some("<|user|>{{ messages }}<|assistant|>".to_string()),
+            bos_token: None,
+            eos_token: None,
+        };
+        let plain = make();
+        let cached = make().with_token_cache(1 << 20, 1);
+        let cache = cached
+            .token_cache
+            .as_ref()
+            .expect("the template has markers");
+        let mut prompt = String::new();
+        for i in 0..6 {
+            prompt.push_str(&format!("<|user|>hello {i}<|assistant|>world {i}"));
+            let body = json!({"prompt": prompt});
+            let want = plain.token_ids_for(&body).expect("encodes");
+            assert_eq!(cached.token_ids_for(&body), Some(want), "turn {i}");
+        }
+        assert_eq!(cache.hit_count(), 5);
+        // A prompt that already carries token ids is never tokenized.
+        let ids = json!({"prompt": [1, 2, 3]});
+        assert_eq!(cached.token_ids_for(&ids), plain.token_ids_for(&ids));
+        assert_eq!(cache.hit_count(), 5);
+        assert!(cache.settled_and_enabled());
+    }
+
+    /// A model without a chat template has nothing to say which special
+    /// tokens are safe to cut at, so it gets no cache and encodes in full.
+    #[test]
+    fn token_cache_needs_a_chat_template() {
+        let h = BlockHasher {
+            tokenizer: Some(crate::token_cache::tests::tokenizer()),
+            tiktoken: None,
+            dsv4: false,
+            kimi_k3: false,
+            token_cache: None,
+            effort_kwarg: None,
+            chat_template: None,
+            bos_token: None,
+            eos_token: None,
+        }
+        .with_token_cache(1 << 20, 1);
+        assert!(h.token_cache.is_none());
+        assert!(h
+            .token_ids_for(&json!({"prompt": "<|user|>hello"}))
+            .is_some_and(|ids| !ids.is_empty()));
+        // No tokenizer at all: still no cache, and no panic.
+        assert!(BlockHasher::disabled()
+            .with_token_cache(1 << 20, 1)
+            .token_cache
+            .is_none());
+    }
+
     /// Qwen3's template guards its multi-step-tool branch with both methods at
     /// once:
     ///

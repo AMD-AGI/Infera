@@ -915,6 +915,169 @@ pub(crate) mod tests {
         c.assert_consistent();
     }
 
+    #[test]
+    fn verify_every_zero_stops_after_the_first_checks() {
+        let tok = tokenizer();
+        let c = TokenPrefixCache::new(&tok, Some(TEMPLATE), 16 << 20, 0).unwrap();
+        let mut text = String::new();
+        for i in 0..40 {
+            text.push_str(&turn(i));
+            assert_eq!(c.encode(&tok, &text).unwrap(), full(&tok, &text).unwrap());
+            // One check at a time: let each finish so none is skipped.
+            assert!(c.settled_and_enabled());
+        }
+        assert_eq!(c.hit_count(), 39);
+        assert_eq!(c.shared.verified.load(Ordering::Relaxed), VERIFY_FIRST);
+    }
+
+    #[test]
+    fn sampled_checks_follow_verify_every() {
+        let tok = tokenizer();
+        let c = TokenPrefixCache::new(&tok, Some(TEMPLATE), 16 << 20, 10).unwrap();
+        let mut text = String::new();
+        for i in 0..61 {
+            text.push_str(&turn(i));
+            c.encode(&tok, &text).unwrap();
+            assert!(c.settled_and_enabled());
+        }
+        // 60 hits: the first 8, then hits 10, 20, 30, 40 and 50.
+        assert_eq!(c.hit_count(), 60);
+        assert_eq!(c.shared.verified.load(Ordering::Relaxed), VERIFY_FIRST + 5);
+    }
+
+    #[test]
+    fn a_branch_gets_its_own_entry_and_both_keep_growing() {
+        let tok = tokenizer();
+        let c = cache(&tok, 16);
+        let base: String = (0..6).map(turn).collect();
+        assert_eq!(c.encode(&tok, &base).unwrap(), full(&tok, &base).unwrap());
+        let (mut a, mut b) = (base.clone(), base.clone());
+        for i in 0..8 {
+            a.push_str(&turn(100 + i));
+            b.push_str(&turn(200 + i));
+            assert_eq!(c.encode(&tok, &a).unwrap(), full(&tok, &a).unwrap());
+            assert_eq!(c.encode(&tok, &b).unwrap(), full(&tok, &b).unwrap());
+            // The first follow-up grows the base entry, the second branches
+            // off it; after that each branch grows its own entry.
+            assert_eq!(c.stats().0, 2, "round {i}");
+            c.assert_consistent();
+        }
+        // Every request after the first reused a prefix.
+        assert_eq!(c.hit_count(), 16);
+        // Each prefix is registered once. Shared: the 11 markers inside the
+        // base after byte 0, and the one right after it that opens both
+        // branches' first new turn. Then 15 more per branch.
+        assert_eq!(c.stats().1, 12 + 15 + 15);
+        assert!(c.settled_and_enabled());
+    }
+
+    #[test]
+    fn a_prompt_over_the_budget_is_served_but_not_cached() {
+        let tok = tokenizer();
+        let c = TokenPrefixCache::new(&tok, Some(TEMPLATE), 64, 1).unwrap();
+        let mut text = String::new();
+        for i in 0..5 {
+            text.push_str(&turn(i));
+            assert_eq!(c.encode(&tok, &text).unwrap(), full(&tok, &text).unwrap());
+        }
+        assert_eq!(c.stats(), (0, 0, 0));
+        assert_eq!(c.hit_count(), 0);
+    }
+
+    #[test]
+    fn each_cache_hashes_with_its_own_seed() {
+        let tok = tokenizer();
+        let (a, b) = (cache(&tok, 1), cache(&tok, 1));
+        let text = turn(0);
+        let keys = |c: &TokenPrefixCache| -> Vec<u128> {
+            c.boundaries(&text).iter().map(|b| b.key).collect()
+        };
+        assert_eq!(keys(&a), keys(&a));
+        assert_ne!(keys(&a), keys(&b));
+        // The same text before a different marker is a different prefix.
+        let user = a.boundaries("hello<|user|>")[0].key;
+        let assistant = a.boundaries("hello<|assistant|>")[0].key;
+        assert_ne!(user, assistant);
+    }
+
+    /// Random prompts built from markers, other added tokens, fragments of
+    /// both and plain text, extended or cut from earlier prompts, against a
+    /// cache small enough to evict: every answer is a full encode.
+    #[test]
+    fn random_prompts_match_full_encode() {
+        let mut neighbours = tokenizer();
+        // Added tokens that eat whitespace next to a marker.
+        neighbours.add_tokens(&[
+            AddedToken::from("<sep>", false).lstrip(true).rstrip(true),
+            AddedToken::from("word", false).single_word(true),
+        ]);
+        let pieces = [
+            "<|user|>",
+            "<|assistant|>",
+            "<think>",
+            "<sep>",
+            "word",
+            "<|us",
+            "er|>",
+            "<|",
+            "|>",
+            " ",
+            "  ",
+            "\n",
+            "hello",
+            " world",
+            "hell",
+            "é",
+            "日本",
+            "🙂",
+            "<",
+            ">",
+            "|",
+        ];
+        for (name, tok) in [("plain", tokenizer()), ("neighbours", neighbours)] {
+            let c = TokenPrefixCache::new(&tok, Some(TEMPLATE), 6 << 10, 3).unwrap();
+            let mut state = 0x9E37_79B9_7F4A_7C15u64;
+            let mut below = move |n: usize| {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                (state % n as u64) as usize
+            };
+            let mut pool: Vec<String> = vec![String::new()];
+            for it in 0..3000 {
+                let base = &pool[below(pool.len())];
+                let mut keep = if below(3) == 0 {
+                    below(base.len() + 1)
+                } else {
+                    base.len()
+                };
+                while !base.is_char_boundary(keep) {
+                    keep -= 1;
+                }
+                let mut text = base[..keep].to_string();
+                for _ in 0..1 + below(10) {
+                    text.push_str(pieces[below(pieces.len())]);
+                }
+                let want = full(&tok, &text).unwrap();
+                assert_eq!(
+                    c.encode(&tok, &text).unwrap(),
+                    want,
+                    "{name} {it}: {text:?}"
+                );
+                if pool.len() < 200 {
+                    pool.push(text);
+                } else {
+                    let k = below(pool.len());
+                    pool[k] = text;
+                }
+            }
+            assert!(c.hit_count() > 1000, "{name}: {} hits", c.hit_count());
+            assert!(c.settled_and_enabled(), "{name}");
+            assert!(c.stats().2 <= 6 << 10);
+            c.assert_consistent();
+        }
+    }
+
     /// Conversations that share prefixes, grow on many threads at once and do
     /// not fit the budget together: every result is still a full encode.
     #[test]
