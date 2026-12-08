@@ -642,6 +642,7 @@ def main(argv=None) -> int:
         (d / "calibration.json").write_text(json.dumps(cal, indent=1))
         run(sim_command(entry, record, str(d), extra=f"--bound expected {pool}", cal=str(d / "calibration.json")))
         sims = {**sims, "today": point(d)}
+    (out / "calibration.json").write_text(json.dumps(cal, indent=1))
     today_tput = (sims.get("today") or {}).get("tput_per_gpu")
     today = (sims.get("today") or {}).get(key)
 
