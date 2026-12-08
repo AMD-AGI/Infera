@@ -19,7 +19,7 @@
 #
 # Both strings run with the prefix as their working directory, so they use prefix-relative paths and need
 # no `$AGENT_SYS_HOME` in the environment. Registering the plugins with Claude Code is not here: it changes
-# the user's Claude configuration, and `agent_sys/o11y/README.md` lists it as the user's step.
+# the user's Claude configuration, so `agent_sys/install.sh` does it (and runs this recipe).
 version: 1
 
 target:

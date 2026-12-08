@@ -1,7 +1,7 @@
 """Spec §12 criteria 20, 23 and 32, live (they call the model; skipped without O11Y_LIVE=1 and credentials).
 
 Every run uses its own config dirs under the test's tmp dir: A = no plugins, B = the same base plus
-`claude plugin install` of the three plugins from the agent_sys/o11y directory marketplace (what a user does).
+`claude plugin install` of the three plugins from the agent_sys directory marketplace (what the installer does).
 Criterion 32 is a latency bound on the reference host: it also needs O11Y_REFERENCE_HOST=1 and takes ~15 min (N=20 by default, O11Y_C32_N).
 """
 
@@ -54,8 +54,8 @@ class Setup:
             (self.cfg(c) / ".claude.json").write_text(json.dumps(seed))
         env = self.env("B")
         for argv in (
-            ["marketplace", "add", str(O11Y)],
-            *(["install", f"{p}@agent-sys-local"] for p in PLUGINS),
+            ["marketplace", "add", str(O11Y.parent)],
+            *(["install", f"{p}@agent-sys"] for p in PLUGINS),
         ):
             subprocess.run(
                 [CLAUDE, "plugin", *argv], env=env, check=True, capture_output=True, timeout=120

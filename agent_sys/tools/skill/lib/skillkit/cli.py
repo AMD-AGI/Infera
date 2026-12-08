@@ -524,10 +524,17 @@ def cmd_mode(a: argparse.Namespace) -> int:
         changes["ask_remote"] = a.ask_remote == "yes"
     path = settings_mod.path()
     existed = path.is_file()
+    rc = 0
+    if "trigger" in changes:  # the entry skills come from the mode's plugin: switch it first
+        trigger = settings_mod.ALIASES.get(changes["trigger"], changes["trigger"])
+        lines, ok = settings_mod.switch_entry(trigger)
+        for line in lines:
+            print(line)
+        if not ok:  # the old mode's plugin is still enabled: keep the old mode
+            print("mode not changed: the new mode's entry plugin could not be put in place")
+            del changes["trigger"]
+            rc = 1
     data = settings_mod.save(**changes) if changes else settings_mod.load()
-    if "trigger" in changes:
-        for p in settings_mod.rerender_all(data["trigger"]):
-            print(f"re-rendered {p}")
     where = path if existed or changes else f"defaults; {path} not written"
     ask = "yes" if data["ask_remote"] else "no"
     print(f"trigger: {data['trigger']}  ask_remote: {ask}  ({where})")
@@ -536,10 +543,10 @@ def cmd_mode(a: argparse.Namespace) -> int:
     else:
         prompt = Path(a.prompt_file).read_text() if a.prompt_file else a.prompt
     if prompt is None:
-        return 0
+        return rc
     if settings_mod.engaged(prompt, data, prior_work=a.prior_work):
         print(f"engage: yes ({', '.join(settings_mod.matches(prompt)[:6]) or 'agent_sys named'})")
-        return 0
+        return rc
     explicit = data["trigger"] == "explicit"
     why = "agent_sys is not named (explicit mode)" if explicit else "not in the domain"
     print(f"engage: no — {why}")
@@ -547,7 +554,7 @@ def cmd_mode(a: argparse.Namespace) -> int:
 
 
 def cmd_render(a: argparse.Namespace) -> int:
-    for p in settings_mod.render_gated(SKILL_ROOT):
+    for p in settings_mod.render_explicit(SKILL_ROOT):
         print(p)
     return 0
 
@@ -709,7 +716,7 @@ def parser() -> argparse.ArgumentParser:
                            " too, in auto mode"),
          ("--ask-remote", {"choices": ["yes", "no"],
                            "help": "offer to configure the knowledge repo when missing"}))
-    _cmd(sub, "render", cmd_render, "(installer) write the gated entry skills for the current mode")
+    _cmd(sub, "render", cmd_render, "(after editing an entry skill) write its explicit-mode copy")
     # fmt: on
     return top
 
