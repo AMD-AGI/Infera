@@ -1086,3 +1086,15 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 ## 12-08 02:15 新队列
 - L（v3-119，正式）：k50 @ c1152 头 → k50 @ c1280（k50 降低了 P 排队，峰值可能后移）→ k50 @ c1152 尾 → k50 @ c1280 重复。
 - M（v3-130）：k96（k60 + decode kernel profiling）@ c768 → k97（k50 + 同样 profiling）@ c768 → k50 @ c1152（跨节点重复）。
+
+## 12-08 M/010 k96（k60 + D profile）/ M/020 k97（k50 + P、D profile）@ c768（v3-130）：DEP2 慢在 mega_moe 专家 GEMM，不在 EP
+| D 每步（ms） | k97（k50，TP2-MoE，~246 reqs/rank，58.7 ms/步） | k96（k60，DEP2 mega_moe，~284 reqs/rank，73.8 ms/步） |
+|---|---|---|
+| 专家 GEMM | 23.6（a4w4 GEMM1 354 µs/层 ≈ 6.8 TB/s；GEMM2 K=2 ≈ 5.4 TB/s） | 40.4（stage1 565 µs/层 ≈ 4.3 TB/s；stage2 416 µs ≈ 2.9 TB/s） |
+| MoE 通信 | 10.5（RCCL AG/RS，部分被重叠） | 4.4（MoRI ep_combine） |
+| MoE 其他 | 2.5 | ~1.2（另有 prepare 3.5 计入 GEMM） |
+| 非 MoE | ~27 | ~26 |
+- 结论：EP 的通信反而比 TP2 AG/RS 便宜 ~6 ms；差距全在 mega_moe（为 EP8 形状调优）在 EP2 下读权重效率低（+17 ms）。两侧权重显存相同（~150 GiB，FP4）。
+- 重估 DEP4：mega_moe 原样 ≈ 1.15–1.3×；若 EP 用我们的 a4w4 专家 GEMM（GEMM ~12 + 通信 ~5 + 其他 ~27 ≈ 44 ms vs 58.7）→ 单步 ~1.33×，加 KV +70% → D 每卡 ~1.5×（过 1.4 门槛）。
+- P（k50，eager，5.25 s 窗口，GPU 忙 126%）：RCCL 通信 29%、专家 GEMM 25%、其他（mHC / Engram / 逐元素）20%、稠密 GEMM 10%、sparse MLA 6% → 通信已是 P 第一大项。
+- 下一步 k61 = k60 但 `--moe-backend` 改回 aiter 普通 a4w4 fused_moe（+ 我们的调优表），保留 EP2 + MoRI dispatch；先从 8a13616 镜像取 vllm / aiter 源码（burst 394558）确认该组合是否受支持。
