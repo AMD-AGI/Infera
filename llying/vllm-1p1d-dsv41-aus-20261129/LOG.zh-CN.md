@@ -1138,3 +1138,13 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - O/010（v3-075）prime 后 node1 order-10 空闲块 18,590（≈73 GB / 1.2 TB 空闲）→ 首轮 692,890（−19%）；Q 节点 v3-186 prime 后 order-10 块 node0 189,570 / node1 175,433（≈740 / 685 GB）→ 碎片轻得多，Q/010 预计不慢 → 可作为碎片假设的对照。
 - 选项：① 请集群管理员开 vm.compaction_proactiveness（如 20）或在 Slurm prolog 做一次 compact_memory；② 非 root 的实验侧缓解：按 prime 后 buddyinfo 的 order-10 空闲量筛节点（不足则重提交）；③ InferenceX 侧：在 mi355x-amds/setup.sh（已有 sudo）提 PR 加 compact_memory。
 - k62c @ c768（O/020，v3-075）：631,126，D 步长 65.1 ms @ 250–299 reqs/rank（k61 N 节点 70.0，−7%；k50 N 节点 57.5，×1.13）；同节点 k61 对照 O/030 进行中。
+
+## 12-09 17:06 首轮偏慢 = 主机内存碎片：证据成立
+| 轮 | 节点 | prime 后最小 NUMA 4 MiB 块空闲 | k50 c1152 tok/s/GPU |
+|---|---|---|---|
+| O/010 首轮 | v3-075 | ~73 GB | 692,890 |
+| O/050 后续轮 | v3-075 | — | 842,445（窗口 884,186） |
+| Q/010 首轮 | v3-186 | ~685 GB | 848,053 |
+- 同节点首轮 −17.7%；碎片轻的节点首轮正常 → 首轮偏慢由节点历史留下的主机内存碎片决定（Engram 主机表落在碎片内存上），与"首轮"本身无关。
+- 已改 run_queue.sbatch：prime 后读 /proc/buddyinfo，最小 NUMA 的 order-10 空闲 < MIN_O10_GB（默认 300）则拒节点并重提（不写入 exclude 列表）。compact_memory 在 crusoe 被 docker-authz 拒，需集群管理员（compaction_proactiveness 或 prolog）；InferenceX 侧可在 mi355x-amds/setup.sh（有 sudo）提 PR。
+- k62c vs k61 同节点（v3-075，c768）：631,126 vs 601,024（+5.0%），D 步长 65.1 vs 71.4 ms（×0.915）。

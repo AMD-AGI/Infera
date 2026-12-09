@@ -71,6 +71,17 @@ if (( cache > ${PRIME_ABOVE_GB:-500} )); then
     fi
     tail -3 "logs/job-$JOB-prime.log"
 fi
+# 12-09: first-run slowness follows host memory fragmentation (analysis/first-run-slowness): O/010 on v3-075 (NUMA 1 had only
+# ~73 GB free in 4 MiB blocks after prime) ran 17.7% below its own later run O/050; Q/010 on v3-186 (~685-740 GB per NUMA
+# node in 4 MiB blocks) was normal (848,053). Without root we cannot compact (docker-authz refuses --privileged), so refuse
+# nodes whose smallest per-NUMA order-10 free memory is below MIN_O10_GB (not added to exclude_nodes.txt: it is transient).
+o10=$(awk '$4=="Normal" {gb=$NF*4/1024; if (min=="" || gb<min) min=gb} END {printf "%d", min+0}' /proc/buddyinfo)
+echo "-- $(ts) smallest per-NUMA free memory in 4 MiB blocks: ${o10} GB (need >= ${MIN_O10_GB:-300})"
+if (( o10 < ${MIN_O10_GB:-300} )); then
+    NODE_BUSY_OURS=1 resubmit "$W/run_queue.sbatch"
+    echo "== host memory too fragmented for a fast first run; ending the job"; exit 0
+fi
+
 ((${NODE_BENCH:-1})) && { PAIRS="$PREFILL_GPUS $DECODE_GPUS" GEMM_GPUS="$PREFILL_GPUS,$DECODE_GPUS" bash scripts/node_bench.sh "logs/job-$JOB-bench.txt"; grep -E "GB/s|TFLOP" "logs/job-$JOB-bench.txt" | head -12; }
 
 cp scripts/queue_loop.sh "/tmp/queue_loop-$JOB.sh"
