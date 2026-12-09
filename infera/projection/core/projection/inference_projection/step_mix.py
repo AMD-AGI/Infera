@@ -30,6 +30,7 @@ how much the step time moved.
 
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import json
 import os
@@ -506,6 +507,15 @@ def reprice(mix: Mix, trace: ks.KernelTrace, projectors: dict, speedups=None) ->
 def _step_factor(trace, pool, cfg, stages, draft, step, speedups) -> float:
     memo = trace.__dict__.setdefault("_factors", {})
     key = (pool, step)
+    if key not in memo:
+        memo[key] = speedups.step_factor(_timed(trace, pool, cfg, stages, draft, step))
+    return memo[key]
+
+
+def _timed(trace, pool, cfg, stages, draft, step) -> list:
+    """One step's ``(row, us, calls)`` kernels, calibrated, the calibration's engine kernels included."""
+    memo = trace.__dict__.setdefault("_timed_steps", {})
+    key = (pool, step)
     if key in memo:
         return memo[key]
     timed = []
@@ -521,6 +531,9 @@ def _step_factor(trace, pool, cfg, stages, draft, step, speedups) -> float:
                         "op": k.op,
                         "dtype": k.dtype,
                         **dict(k.dims),
+                        "floor_us": trace.floor(pool, k),
+                        "model_us": trace.estimate(pool, k)[0],
+                        "model_source": trace.estimate(pool, k)[1],
                     },
                     us,
                     m,
@@ -539,6 +552,9 @@ def _step_factor(trace, pool, cfg, stages, draft, step, speedups) -> float:
                             "op": k.op,
                             "dtype": k.dtype,
                             **dict(k.dims),
+                            "floor_us": trace.floor(dpool, k),
+                            "model_us": trace.estimate(dpool, k)[0],
+                            "model_source": trace.estimate(dpool, k)[1],
                         },
                         us,
                         m * c,
@@ -546,11 +562,15 @@ def _step_factor(trace, pool, cfg, stages, draft, step, speedups) -> float:
                 )
     cal = getattr(trace, "calibration", None)
     if cal is not None:
+        launch = cal.launch_us()
+        for row, _, _ in timed:
+            row["min_us"] = cal.min_us(row)
+            row["launch_us"] = launch
         kernels_us = sum((us or 0.0) * n for _, us, n in timed)
         for e in cal.extras_for(pool):
             timed.append(({"pool": pool, "kind": "engine", "op": e.op}, e.share * kernels_us, 1))
-    memo[key] = speedups.step_factor(timed)
-    return memo[key]
+    memo[key] = timed
+    return timed
 
 
 def step_of_cost(cfg, cost, q_len: int = 1) -> ks.Step:
@@ -573,25 +593,312 @@ def step_of_cost(cfg, cost, q_len: int = 1) -> ks.Step:
     return _rewindow(ks.Step(nd * q_len + tok, nd * q_len + reqs, dec, pre, None), cfg)
 
 
+def _cost_trace(owner, projector, pool: str, q_len: int, calibration) -> ks.KernelTrace:
+    traces = owner.__dict__.setdefault("_traces", {})
+    key = (id(projector), pool, q_len)
+    if key not in traces:
+        t = ks.KernelTrace()
+        t.bind(pool, projector, q_len)
+        t.calibration = calibration
+        traces[key] = t
+    return traces[key]
+
+
 def cost_step_factor(speedups, projector, pool: str, q_len: int, cost) -> float:
     """How much a DES step priced as ``cost`` speeds up under ``speedups``."""
     memo = speedups.__dict__.setdefault("_cost_factors", {})
-    key = (id(projector), pool, tuple(cost))
+    key = (id(projector), pool, q_len, tuple(cost))
     if key in memo:
         return memo[key]
-    traces = speedups.__dict__.setdefault("_traces", {})
-    tkey = (id(projector), pool)
-    if tkey not in traces:
-        t = ks.KernelTrace()
-        t.bind(pool, projector, q_len)
-        t.calibration = getattr(speedups, "calibration", None)
-        traces[tkey] = t
-    trace = traces[tkey]
+    trace = _cost_trace(speedups, projector, pool, q_len, getattr(speedups, "calibration", None))
     cfg = projector.cfg
     step = step_of_cost(cfg, cost, q_len)
     memo[key] = _step_factor(
         trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step, speedups
     )
+    return memo[key]
+
+
+#: The kernel-report ops that ``fusion.PATTERNS`` fold into a neighbour at the fusion
+#: ceiling: the norms (add_rmsnorm), RoPE (rope_kvstore), the expert permute
+#: (moe_routing) and the activations (moe_expert, act_quant).
+FUSED_AT_CEILING = frozenset(
+    {"rmsnorm", "moe_latent_rmsnorm", "rope", "moe_align", "moe_silu_and_mul", "silu_and_mul"}
+)
+
+
+#: Kernel kinds a neighbour can absorb whatever the op is called: a norm and an
+#: activation cast are one pass over the rows the GEMM beside them reads or writes.
+FUSABLE_KINDS = frozenset({"norm", "quant"})
+
+
+def fusable(row: dict) -> bool:
+    """Whether a kernel-report row is a pass a neighbouring kernel can absorb
+    (``fusion.PATTERNS``): what a fusion of part of the step may name."""
+    op = str(row.get("op") or "")
+    return op in FUSED_AT_CEILING or row.get("kind") in FUSABLE_KINDS or op.endswith("silu_and_mul")
+
+
+def modelled(row: dict) -> bool:
+    """Whether a model of the kernel stands behind the row's estimate (Origami for a
+    GEMM, the SDPA simulator for attention, the collectives model), not the flop/byte
+    roofline the simulators fall back on for a kernel they have no model of."""
+    if row.get("kind") == "engine":
+        return False  # a kernel the engine adds: a share of the step, nothing models it
+    src = str(row.get("model_source") or row.get("est_source") or "")
+    return src.split("+", 1)[0] != "roofline"
+
+
+@dataclass(frozen=True)
+class Scope:
+    """The part of a step the kernel and fusion levers act on (``RequestConfig.ceiling_*``)."""
+
+    kernel_ops: tuple = ()  # op patterns the kernel lever is held to; empty: every kernel
+    fused_ops: tuple = ()  # op patterns the fusion lever folds; empty: FUSED_AT_CEILING
+    target: str = "floor"  # what the kernel lever prices a kernel at (ceiling.KERNEL_TARGETS)
+
+    def kernel(self, row: dict) -> bool:
+        return not self.kernel_ops or _named(row, self.kernel_ops)
+
+    def fused(self, row: dict) -> bool:
+        if self.fused_ops:
+            return _named(row, self.fused_ops)
+        return row.get("op") in FUSED_AT_CEILING
+
+
+def _named(row: dict, patterns: tuple) -> bool:
+    """Whether one of ``patterns`` names the row: ``OP``, or ``POOL:OP`` to hold it
+    to one pool's kernels (``engine/draft:*`` is the drafter's), each an ``fnmatch``
+    pattern."""
+    op, pool = str(row.get("op") or ""), str(row.get("pool") or "")
+    for p in patterns:
+        where, sep, what = p.rpartition(":")
+        if fnmatch.fnmatchcase(op, what) and (not sep or fnmatch.fnmatchcase(pool, where)):
+            return True
+    return False
+
+
+def scope_of(cfg) -> Scope | None:
+    """The scope ``cfg``'s request holds its levers to; None when they act on the whole step."""
+    req = getattr(cfg, "request_config", None)
+    ops = tuple(getattr(req, "ceiling_kernel_ops", ()) or ())
+    fused = tuple(getattr(req, "ceiling_fused_ops", ()) or ())
+    target = str(getattr(req, "ceiling_kernel_target", "floor") or "floor")
+    return Scope(ops, fused, target) if ops or fused or target != "floor" else None
+
+
+def _levers(projector) -> tuple:
+    from .ceiling import LEVERS
+
+    at = getattr(projector, "_at_ceiling", None)
+    on = {lv for lv in LEVERS if at(lv)} if callable(at) else set()
+    # A lever held to part of the step is not the projector's (``_at_ceiling``): it is priced here.
+    req = getattr(getattr(projector, "cfg", None), "request_config", None)
+    if req is not None and hasattr(req, "ceiling_scoped"):
+        on |= {lv for lv in LEVERS if req.at_ceiling(lv) and req.ceiling_scoped(lv)}
+    return tuple(lv for lv in LEVERS if lv in on)
+
+
+def ceiling_us(
+    timed, levers, efficiency: float = 1.0, occupancy_us: float = 0.0, scope: Scope | None = None
+) -> float:
+    """A step's kernel time with ``levers`` at their best: fused kernels cost nothing,
+    every kernel runs at its physical floor (``Timer.floor_us``; the engine's kernels
+    and any whose traffic isn't known cost nothing), and collectives hide behind the
+    step's compute up to that compute.
+
+    ``efficiency`` is the fraction of peak the kernel lever reaches and
+    ``occupancy_us`` what issuing a kernel costs on top: a kernel then takes its floor
+    over ``efficiency`` plus ``occupancy_us``, and no longer than it does today.
+
+    ``scope`` holds the kernel and fusion levers to part of the step: the kernels it
+    names, the rest as they run today. With its target the "estimate", a named kernel
+    takes the simulators' estimate of it (``model_us``) where today is above that;
+    with "body", no less than one call is measured to cost either: the kernel's own
+    launch (``min_us``) or, without one, the cheapest launch the profile saw on the
+    stack (``launch_us``). The estimate is a kernel model's where there is one
+    (``modelled``) and the roofline's where there is none; a roofline is bytes and
+    FLOPs, and for a small kernel it is far under what launching one costs."""
+    compute = comm = 0.0
+    eff = efficiency if 0.0 < efficiency < 1.0 else 1.0
+    for row, t, n in timed:
+        if "fusion" in levers and (
+            scope.fused(row) if scope else row.get("op") in FUSED_AT_CEILING
+        ):
+            continue
+        us = t
+        if "kernel" in levers and scope is not None and scope.target != "floor":
+            model = row.get("model_us")
+            if scope.kernel(row) and model is not None and t is not None:
+                # "body": the call still costs what launching it costs today.
+                least = 0.0
+                if scope.target == "body":
+                    least = max(row.get("min_us") or 0.0, row.get("launch_us") or 0.0)
+                us = min(t, max(model, least))
+        elif "kernel" in levers and (scope is None or scope.kernel(row)):
+            us = row.get("floor_us")
+            if us is not None and (eff < 1.0 or occupancy_us > 0.0):
+                reach = us / eff + occupancy_us
+                us = max(us, min(t, reach)) if t is not None else reach
+            if scope is not None and scope.kernel_ops and t is not None:
+                # One change, not a bound on the step: a named kernel without a
+                # floor keeps today's time, and none is priced above it.
+                us = t if us is None else min(t, us)
+        us = (us or 0.0) * n
+        if row.get("kind") == "collective":
+            comm += us
+        else:
+            compute += us
+    if "overlap" in levers:
+        comm = max(0.0, comm - compute)
+    return compute + comm
+
+
+def reach_us(timed, efficiency: float, occupancy_us: float) -> tuple[float, float]:
+    """``(today, reachable)`` kernel time of a step, in us.
+
+    A kernel reaches its floor over ``efficiency`` plus ``occupancy_us``, and is left
+    alone where it already beats that. One without a floor (the engine's own) and a
+    collective keep today's time: a collective at decode message sizes is bound by
+    its latency, not by the link bandwidth its floor is."""
+    eff = efficiency if 0.0 < efficiency < 1.0 else 1.0
+    today = reach = 0.0
+    for row, t, n in timed:
+        if not t:
+            continue
+        floor = row.get("floor_us")
+        today += t * n
+        if floor is None or row.get("kind") == "collective":
+            reach += t * n
+        else:
+            reach += max(floor, min(t, floor / eff + occupancy_us)) * n
+    return today, reach
+
+
+def kernel_reach_factor(calibration, projector, pool: str, q_len: int, cost) -> float:
+    """What a reachable kernel ceiling leaves of a step's kernel time (``reach_us``):
+    the step's kernels at what they can reach, over the same kernels as the trace
+    prices them today. The projector scales its own step by it, so what that step
+    pays beyond its kernels' trace stays."""
+    req = projector.cfg.request_config
+    eff = req.resolved_ceiling_efficiency()
+    occ = max(0.0, float(req.ceiling_kernel_occupancy_us or 0.0))
+    memo = calibration.__dict__.setdefault("_reach_factors", {})
+    key = (id(projector), pool, q_len, tuple(cost), eff, occ)
+    if key not in memo:
+        trace = _cost_trace(calibration, projector, pool, q_len, calibration)
+        cfg = projector.cfg
+        step = step_of_cost(cfg, cost, q_len)
+        today, reach = reach_us(
+            _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step), eff, occ
+        )
+        memo[key] = min(1.0, reach / today) if today > 0.0 else 1.0
+    return memo[key]
+
+
+def scoped_levers(projector) -> tuple:
+    """The levers this projection holds to part of the step (``RequestConfig.ceiling_scoped``)."""
+    req = getattr(getattr(projector, "cfg", None), "request_config", None)
+    if req is None or not hasattr(req, "ceiling_scoped"):
+        return ()
+    return tuple(lv for lv in ("fusion", "kernel") if req.at_ceiling(lv) and req.ceiling_scoped(lv))
+
+
+def scoped_left(projector, pool: str, q_len: int, cost) -> float:
+    """What the levers held to part of a step leave of its kernel time, without a
+    profile: the step's kernels with those levers on, over the same kernels as the
+    simulators estimate them. The replay scales the projector's own step by it, as a
+    reachable kernel ceiling does (``kernel_reach_factor``)."""
+    levers = scoped_levers(projector)
+    if not levers:
+        return 1.0
+    from . import kernel_calibration
+
+    cfg = projector.cfg
+    scope = scope_of(cfg)
+    req = cfg.request_config
+    eff = req.resolved_ceiling_efficiency() if "kernel" in levers else 1.0
+    occ = req.today_occupancy_us() if eff < 1.0 else 0.0
+    owner = projector.__dict__.setdefault(
+        "_scope_pricing", kernel_calibration.Calibration([], [], steps={})
+    )
+    memo = owner.__dict__.setdefault("_scoped_left", {})
+    key = (pool, q_len, tuple(cost), levers, eff, occ, scope)
+    if key not in memo:
+        trace = _cost_trace(owner, projector, pool, q_len, None)
+        step = step_of_cost(cfg, cost, q_len)
+        timed = _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step)
+        today = sum((t or 0.0) * n for _, t, n in timed)
+        left = ceiling_us(timed, levers, eff, occ, scope)
+        memo[key] = min(1.0, left / today) if today > 0.0 else 1.0
+    return memo[key]
+
+
+def _reach(cfg, levers, floors: bool) -> tuple[float, float]:
+    """``(efficiency, occupancy_us)`` of the kernel lever on this deployment (``ceiling_us``).
+
+    A profiled kernel's time holds its own occupancy, so its ceiling keeps what the
+    launch lever leaves of it, or today's without that lever. A step priced from
+    floors alone (``floors``) pays occupancy beside its kernels instead
+    (``beside_kernels_ms``)."""
+    req = getattr(cfg, "request_config", None)
+    if "kernel" not in levers or not hasattr(req, "resolved_ceiling_efficiency"):
+        return 1.0, 0.0
+    eff = req.resolved_ceiling_efficiency()
+    if floors:
+        return eff, 0.0
+    if eff >= 1.0 and req.resolved_ceiling_occupancy_us() <= 0.0:
+        return 1.0, 0.0  # the physical floor: nothing of today's is kept
+    return eff, (
+        req.resolved_ceiling_occupancy_us() if "launch" in levers else req.today_occupancy_us()
+    )
+
+
+def cost_step_ms(calibration, projector, pool: str, q_len: int, cost) -> float:
+    """A DES step priced as ``cost`` on the calibrated stack: its kernels' calibrated
+    time, the engine's kernels, and the stack's measured gap between them. Under the
+    ceiling bound its levers act on those terms (``ceiling_us``; launch drops the gap).
+    An empty calibration prices the ceiling's kernel floors without a profile, and the
+    projector adds what such a step pays beside its kernels."""
+    memo = calibration.__dict__.setdefault("_cost_ms", {})
+    levers = _levers(projector)
+    cfg = projector.cfg
+    floors = calibration is projector.__dict__.get("_floor_pricing")
+    eff, occ = _reach(cfg, levers, floors)
+    scope = scope_of(cfg)
+    key = (id(projector), pool, q_len, tuple(cost), levers, eff, occ, scope)
+    if key in memo:
+        return memo[key]
+    trace = _cost_trace(calibration, projector, pool, q_len, calibration)
+    step = step_of_cost(cfg, cost, q_len)
+    timed = _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step)
+    us = ceiling_us(timed, levers, eff, occ, scope)
+    # The measured prefill scale is today's stack's. Kernels at their floors over
+    # the whole step replace it; a kernel lever on part of the step, or to the
+    # kernels' estimates, changes those kernels and keeps the rest of today.
+    whole = "kernel" in levers and (scope is None or not (scope.kernel_ops or scope.target != "floor"))
+    scale = calibration.prefill_scale(pool) if cost[0] != "decode" and not whole else 1.0
+    if scale != 1.0:
+        # What the prefill adds to the step: its kernels less those of its
+        # decode rows alone, which a decode step already prices as measured.
+        nd = int(cost[1])
+        rows = 0.0
+        if nd:
+            alone = step_of_cost(cfg, ("decode", nd, int(cost[3])), q_len)
+            rows = ceiling_us(
+                _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), alone),
+                levers,
+                eff,
+                occ,
+                scope,
+            )
+        us = min(us, rows) + scale * max(0.0, us - rows)
+    gap = 0.0 if "launch" in levers else calibration.step_gap_us(pool, cost[0])
+    ms = (us + gap) / 1000.0
+    beside = getattr(projector, "beside_kernels_ms", None)
+    if floors and callable(beside):
+        ms = beside(ms, cost[0], int(cost[1]), q_len)
+    memo[key] = ms
     return memo[key]
 
 

@@ -586,6 +586,13 @@ class InferenceRequestConfig:
     # point is that no engine has been started yet.
     kv_pool_tokens: int | None = None
 
+    # SGLang's ``--swa-full-tokens-ratio`` on a hybrid sliding-window model. The
+    # engine splits its KV memory into a full-attention pool and a windowed-layer
+    # pool this many times its size, so the ratio sets how many tokens of
+    # context -- live or cached -- the full pool holds. ``None`` is SGLang's
+    # default, 0.8.
+    swa_full_tokens_ratio: float | None = None
+
     # ---- Precision ----
     weight_dtype: str = "bf16"  # weights kept resident (bf16 | fp8 | ...)
     kv_cache_dtype: str = "bf16"  # KV cache precision (bf16 | fp8 | int8 | ...)
@@ -629,9 +636,13 @@ class InferenceRequestConfig:
     # -- ``speculative_acceptance_length`` (tokens per step) or
     # ``speculative_acceptance_rate`` (a flat per-draft rate in [0, 1]), at
     # ``speculative_num_tokens`` -- rescales the curve through that point.
+    # ``speculative_acceptance_depth`` is the depth that length was measured
+    # at, when another depth is projected: the curve, through that point, then
+    # gives the acceptance at the projected one.
     speculative_acceptance_curve: str | None = None
     speculative_thinking: str = "on"
     speculative_acceptance_length: float = 0.0
+    speculative_acceptance_depth: int = 0
     speculative_acceptance_rate: float = 0.0
     # Moves acceptance from coding, where the curves were measured, to another
     # SPEED-Bench entropy class (low / mixed / high, or a number on -1..1).
@@ -832,6 +843,14 @@ class InferenceRequestConfig:
     # server queue, so it bounds the decode batch and adds queue time to TTFT.
     # ``0`` = no cap beyond the client concurrency.
     max_num_seqs: int = 0
+    # SGLang prefill spacing: while requests decode, at most one prefill step
+    # every N decode steps, so each decoding request stalls for prefill less
+    # often while new requests wait longer. ``0`` = prefill whenever it fits.
+    prefill_decode_interval: int = 0
+    # SGLang grouped admission: wait until K running slots are free (or the
+    # queue is shorter than K) and prefill the newcomers in one pause. ``0`` =
+    # admit each request as soon as a slot frees.
+    min_free_slots_delay: int = 0
     # MoE expert routing imbalance.  On an EP-sharded model the MoE step time is
     # set by the BUSIEST rank, not the average: ``ep_load_balance`` is the ratio
     # of the hottest rank's token load to the average (1.0 = perfectly
@@ -973,13 +992,62 @@ class InferenceRequestConfig:
     # "expected" prices the stack as it runs today, and is what calibration
     # fits. "ceiling" prices the same deployment with each lever in
     # ``ceiling_levers`` at its physical best, so a measurement above it is a
-    # modelling error rather than a better kernel. Kernels stay Origami's.
+    # modelling error rather than a better kernel.
     projection_bound: str = "expected"
-    ceiling_levers: tuple = ("overlap", "fusion", "launch", "kernel")
+    ceiling_levers: tuple = ("overlap", "fusion", "launch", "kernel", "cache")
+    # What the ceiling can reach, where the physical best is not reachable. The
+    # kernel lever prices a kernel at this fraction of the datasheet peak (its
+    # FLOPs, its HBM bytes, a collective's link bytes): 1.0 is the physical
+    # floor, which no kernel runs at. The launch lever leaves this much device
+    # occupancy on every kernel fusion did not remove: 0 is one persistent
+    # kernel per step.
+    ceiling_kernel_efficiency: float = 1.0
+    ceiling_kernel_occupancy_us: float = 0.0
+    # A lever on part of the step's kernels, which is how one change is priced
+    # (``inference_projection.directions``). ``ceiling_kernel_ops``: the kernel
+    # lever prices only the kernels whose op matches one of these names
+    # (``fnmatch`` patterns) and leaves the rest as they run today.
+    # ``ceiling_fused_ops``: the fusion lever folds exactly these ops instead of
+    # its own list. ``ceiling_kernel_target``: what the kernel lever prices a
+    # kernel at. "floor" is its physical floor (over the efficiency above);
+    # "estimate" is the simulator's own estimate of the kernel as it is written,
+    # efficiently implemented, which a calibrated stack runs above; "body" is
+    # that estimate with a call still costing what launching it costs today.
+    ceiling_kernel_ops: tuple = ()
+    ceiling_fused_ops: tuple = ()
+    ceiling_kernel_target: str = "floor"
 
     def at_ceiling(self, lever: str) -> bool:
         """Whether ``lever`` is priced at its physical best in this projection."""
         return self.projection_bound == "ceiling" and lever in self.ceiling_levers
+
+    def ceiling_scoped(self, lever: str) -> bool:
+        """Whether ``lever`` acts on named kernels or to a named target. Such a
+        lever is priced from the step's kernels, by the replay."""
+        if lever == "kernel":
+            return bool(self.ceiling_kernel_ops) or self.ceiling_kernel_target != "floor"
+        return lever == "fusion" and bool(self.ceiling_fused_ops)
+
+    def resolved_ceiling_efficiency(self) -> float:
+        """The fraction of peak the ceiling's kernels run at, in ``(0, 1]``."""
+        eff = float(self.ceiling_kernel_efficiency or 1.0)
+        return min(1.0, eff) if eff > 0.0 else 1.0
+
+    def today_occupancy_us(self) -> float:
+        """Per-kernel occupancy as the stack runs today (``resolved_decode_occupancy_ms``)."""
+        occ = self.decode_kernel_occupancy_us
+        return max(0.0, float(DEFAULT_DECODE_OCCUPANCY_US if occ is None else occ))
+
+    def resolved_ceiling_occupancy_us(self) -> float:
+        """Per-kernel occupancy the launch ceiling leaves: never above today's."""
+        return max(0.0, min(self.today_occupancy_us(), float(self.ceiling_kernel_occupancy_us or 0.0)))
+
+    def reachable_ceiling(self) -> bool:
+        """Whether the ceiling is a reachable one rather than the physical floor."""
+        return (
+            self.resolved_ceiling_efficiency() < 1.0
+            or float(self.ceiling_kernel_occupancy_us or 0.0) > 0.0
+        )
 
     def resolved_max_context_len(self) -> int:
         if self.max_context_len is not None:
@@ -2042,6 +2110,16 @@ def convert_config_to_inference_config(
         for f in fields(request):
             if f.name in source and source[f.name] is not None:
                 setattr(request, f.name, source[f.name])
+    # A model with a lightning indexer attends to the window it selects, and its
+    # preset names that window (top-level ``sparse_attention_topk``). Left to
+    # the flag alone the model was priced with its indexer and dense attention
+    # over the whole context as well: MiniMax-M3 at 150k tokens of context read
+    # sixty times its attention, and its ceiling fell below the served curve.
+    # ``--sparse-attention-topk 0`` still prices it dense.
+    if all(source.get("sparse_attention_topk") is None for source in (yaml_inf, overrides)):
+        topk = int(getattr(args, "sparse_attention_topk", 0) or 0)
+        if topk > 0 and int(getattr(training_config.model_config, "sparse_index_n_heads", 0) or 0):
+            request.sparse_attention_topk = topk
 
     # ---- Collective (feature B) + disaggregation (feature A) configs ----
     collective = InferenceCollectiveConfig()

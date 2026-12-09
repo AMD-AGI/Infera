@@ -95,6 +95,20 @@ def test_routed_experts_are_one_grouped_gemm_over_the_local_experts():
     assert ops["shared_gate_up"][0].dtype == "bf16"  # the linears keep their own precision
 
 
+def test_a_small_batch_reads_only_the_experts_it_routes_to():
+    """4 tokens x top-4 of 128 experts touch ~2 of a rank's 16; a big batch touches all of them."""
+    cfg = _cfg(_moe(), tp=8, ep=8)
+    small = _by_op(cfg, tokens=4)["moe_gate_up"][0]
+    assert (small.groups, small.active) == (16, 2)
+    assert _by_op(cfg, tokens=4096)["moe_down"][0].active == 16
+    from infera.projection.core.projection.inference_projection import kernel_shapes as ks
+
+    k = ks._k("gemm", "moe_gate_up", "bf16", m=4, n=5760, k=4096, groups=16, topk=4, rows_per_expert=1)
+    _, full = ks._traffic(k, dict(k.dims))
+    _, routed = ks._traffic(k, dict(k.dims, active=2))
+    assert routed < full / 7
+
+
 def test_experts_tensor_shard_when_ep_is_narrower_than_tp():
     gate_up = _by_op(_cfg(_moe(), tp=8, ep=2), tokens=64)["moe_gate_up"][0]
     assert (gate_up.n, gate_up.groups) == (2 * 2880 // 4, 64)

@@ -65,6 +65,8 @@ class GemmShape:
     groups: int = 1
     topk: int = 0
     rows_per_expert: int = 0
+    # Local experts at least one token routes to: the weights a grouped GEMM reads.
+    active: int = 0
 
 
 def _weight_dtype(cfg, field: str) -> str:
@@ -101,6 +103,18 @@ def moe_pad(cfg) -> int:
 
 def _pad(x: int, multiple: int) -> int:
     return -(-x // multiple) * multiple if multiple > 1 else x
+
+
+def moe_intermediate(mc) -> int:
+    """A routed expert's real intermediate width, before any sharding.
+
+    A latent MoE writes ``moe_ffn_hidden_size`` in residual-width equivalents
+    (same FLOPs and weight bytes at ``hidden_size``); its experts run at
+    ``moe_latent_hidden_size``, so their intermediate is wider by hidden / latent.
+    """
+    ffn = int(mc.moe_ffn_hidden_size or mc.ffn_hidden_size)
+    latent = int(getattr(mc, "moe_latent_hidden_size", 0) or 0)
+    return ffn * int(mc.hidden_size) // latent if latent else ffn
 
 
 def attention_ranks(mp, tokens: int) -> tuple[int, int]:
@@ -260,21 +274,25 @@ def _moe(
     hidden = int(mc.hidden_size)
     experts = int(mc.num_experts)
     topk = int(mc.moe_router_topk or 1)
-    ffn = _pad(max(1, int(mc.moe_ffn_hidden_size or mc.ffn_hidden_size) // max(1, tp // ep)), pad)
-    local = max(1, experts // ep)
-    rows = max(1, math.ceil(tokens * topk / experts))
-    gate_up = 2 * ffn if mc.swiglu else ffn
-    # Latent MoE (Kimi-K3): the experts run on a narrower projection of the residual.
+    # Latent MoE (Kimi-K3): the experts run on a narrower projection of the residual,
+    # and ``moe_ffn_hidden_size`` is in residual-width equivalents: the real
+    # intermediate is wider by hidden / latent.
     latent = int(getattr(mc, "moe_latent_hidden_size", 0) or 0)
     width = _pad(latent or hidden, pad)
+    ffn = moe_intermediate(mc)
+    ffn = _pad(max(1, ffn // max(1, tp // ep)), pad)
+    local = max(1, experts // ep)
+    rows = max(1, math.ceil(tokens * topk / experts))
+    active = max(1, min(local, math.ceil(local * (1.0 - (1.0 - min(1.0, topk / experts)) ** tokens))))
+    gate_up = 2 * ffn if mc.swiglu else ffn
     out = [GemmShape("moe_router", tokens, experts, hidden, router_dt)]
     if latent:
         out.append(GemmShape("moe_latent_down", tokens, latent, hidden, linear_dt))
     out += [
         GemmShape(
-            "moe_gate_up" if mc.swiglu else "moe_up", tokens, gate_up, width, dt, local, topk, rows
+            "moe_gate_up" if mc.swiglu else "moe_up", tokens, gate_up, width, dt, local, topk, rows, active
         ),
-        GemmShape("moe_down", tokens, width, ffn, dt, local, topk, rows),
+        GemmShape("moe_down", tokens, width, ffn, dt, local, topk, rows, active),
     ]
     if latent:
         out.append(GemmShape("moe_latent_up", tokens, hidden, latent, linear_dt))
@@ -506,7 +524,7 @@ def _estimate_us(backend, g: GemmShape) -> float | None:
     m = g.rows_per_expert if g.groups > 1 else g.m
     try:
         return 1000.0 * float(
-            backend.simulate_gemm(m, g.n, g.k, g.dtype, batch=g.groups).forward_time_ms
+            backend.simulate_gemm(m, g.n, g.k, g.dtype, batch=g.active or g.groups).forward_time_ms
         )
     except Exception:
         return None
