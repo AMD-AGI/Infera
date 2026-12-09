@@ -1,0 +1,107 @@
+# InferaSim pre-flight: how each arbor-ci model is projected. `status: verified` once a pre-flight on its baseline
+# passed the trust checks (preflight.py); `unverified` entries name the preset only, and the pre-flight says so.
+# Fields: preset (InferaSim PRESET@CHECKPOINT), precision, engine (InferaSim --engine), patterns (cell_config.py
+# PATTERNS key) and pattern_overrides (per area), step (the profiler's step annotation of the served decode step),
+# q_per_seq (query tokens per sequence in that step), corpus (the AgentX lanes, {c} = concurrency), sim_args (after
+# the pareto's `--`).
+muse_spark:
+  status: verified
+  preset: muse_spark@Muse-Spark-1.2-816B-A42B-Quark-MXFP4
+  precision: mxfp4moe
+  engine: sglang
+  patterns: sglang-rocm
+  pattern_overrides:
+    moe_experts: "muse_moe_(gate_up|down)"
+    moe_other: "muse_moe_finalize|routing_kernel|moe_align|topk"
+    attn_swa: "unified_attention_2d|_swa_verify"
+  step: VERIFY
+  q_per_seq: 8
+  spec: "dflash:7-7"
+  corpus: /home/araina/skill_sweeps/lanes/agentx_256k_c{c}.jsonl
+  sim_args:
+    - --speculative-acceptance-curve
+    - /home/araina/skill_sweeps/golden/conv/muse-spark-open-816b-a42b-nvfp4__dflash__muse-spark-open-dflash2__default-default.yaml
+    - --kv-cache-dtype
+    - fp8
+    - --speculative-acceptance-length
+    - "3.55"
+    - --max-num-seqs
+    - "128"
+  env:
+    INFERASIM_GOLDEN_AL_DIR: /home/araina/skill_sweeps/golden
+    INFERASIM_GOLDEN_AL_FETCH: "0"
+dsv41flash:
+  status: unverified
+  preset: deepseek_v4_flash
+  engine: vllm
+glm52:
+  status: unverified
+  preset: glm5@GLM-5.2-MXFP4
+  engine: sglang
+  patterns: sglang-rocm
+  step: TARGET_VERIFY
+  q_per_seq: 4
+  # served at its 1M context with no --context-length flag: the uncapped lanes
+  corpus: /home/araina/skill_sweeps/lanes/agentx_full_c{c}.jsonl
+  # DSA keeps 2048 tokens per query; InferaSim takes it from the request, not the model file
+  extra_sim_args: [--sparse-attention-topk, "2048"]
+  pattern_overrides:
+    attn_full: "main_kernel|mla_|decode_attention"
+    indexer: "paged_mqa_logits|topk_transform|indexer_k_quant|fast_hadamard|act_quant_kernel"
+    moe_experts: "mfma_moe[12]_|kernel_moe_gemm"
+    moe_other: "moe_sorting|grouped_topk|fused_mx_quant_moe_sort|_fused_append_shared_experts|moe_sum"
+kimik3:
+  status: unverified
+  preset: kimi_k3
+  engine: vllm
+  patterns: vllm-rocm
+  step: DECODE
+  q_per_seq: 8
+  # k3_mono_k2 runs a layer's MoE and its GEMMs, k3_mono_kda_pre and fused_recurrent_kda its linear attention:
+  # 61% of the graph step, with no kernel boundary to calibrate each op by
+  fused:
+    pattern: "k3_mono_|fused_recurrent_kda|_attn_res_kernel"
+    areas: [attn_full, attn_swa, moe_experts, moe_other, dense_gemm, norm]
+    label: "k3_mono layer kernels (MoE, GEMMs, KDA linear attention) and full attention"
+kimik31pro:
+  status: unverified
+  # Kimi K3's layers with sparse attention (a lightning indexer, top 2048) on its 24 full-attention layers
+  preset: kimi_k31_pro
+  engine: vllm
+  patterns: vllm-rocm
+  step: DECODE
+  q_per_seq: 8
+  # DSA keeps 2048 tokens per query; InferaSim takes it from the request, not the model file. The launch rejects
+  # by block (no synthetic acceptance length), so acceptance is the model's own measured curve.
+  extra_sim_args:
+    - --sparse-attention-topk
+    - "2048"
+    - --speculative-acceptance-curve
+    - /home/araina/skill_sweeps/golden/conv/kimi-k3.1-pro__dspark__kimi-k3.1-pro-dspark__probabilistic-block.yaml
+  env:
+    INFERASIM_GOLDEN_AL_DIR: /home/araina/skill_sweeps/golden
+    INFERASIM_GOLDEN_AL_FETCH: "0"
+  # this image's kernel names (capture of 2026-12-01): sparse attention is _sparse_mla_* and sparse_mla_fp8ds, the
+  # indexer is pa_mqa_logits_fp4 and the two top-2048 selects (topk_per_row_decode, radix_topk_one_block_decode)
+  pattern_overrides:
+    attn_full: "sparse_mla|mla_a8w8|kn_mla_reduce|mla_metadata|unified_attention|paged_attention|pa_decode|pa_fwd"
+    indexer: "mqa_logits|topk_per_row|radix_topk|pa_sparse_block|idxr|indexer|topk_transform"
+  # the k3_mono layer kernels as on Kimi K3; the indexer's kernels stay outside them
+  fused:
+    pattern: "k3_mono_|fused_recurrent_kda|_attn_res_kernel"
+    areas: [attn_full, attn_swa, moe_experts, moe_other, dense_gemm, norm]
+    label: "k3_mono layer kernels (MoE, GEMMs, KDA linear attention) and sparse attention"
+minimax_m31_flash:
+  status: unverified
+  preset: minimax_m3
+  # its c1 cell serves on vLLM (the record's framework)
+  engine: vllm
+  patterns: vllm-rocm
+  step: DECODE
+  q_per_seq: 8
+  # one minimax_m3_mono_layer kernel a layer (attention and its indexer, MoE, GEMMs, norms, its allreduce): 92% of
+  # the graph step; the indexer kernels left outside it measure under the indexer's own floor
+  fused:
+    pattern: "minimax_m3_mono_layer"
+    areas: [attn_full, attn_swa, indexer, moe_experts, moe_other, dense_gemm, norm, allreduce]
+    label: "minimax_m3_mono_layer (the whole layer)"
