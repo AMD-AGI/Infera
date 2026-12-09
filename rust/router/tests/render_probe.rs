@@ -30,6 +30,8 @@ enum Engine {
     Refuse(u16),
     /// 404 on `/v1/tokenize`, agree on `/tokenize`.
     OnlyAlias,
+    /// Agree, but dump tools the way sglang 0.5.23 does (client key order).
+    ClientOrderTools,
 }
 
 #[derive(Clone)]
@@ -49,7 +51,13 @@ async fn tokenize(prefixed: bool, f: Fake, body: Value) -> axum::response::Respo
         }
         .to_string(),
     );
-    let ids = f.hasher.token_ids_for(&body).unwrap_or_default();
+    let ids = match f.engine {
+        Engine::ClientOrderTools => f
+            .hasher
+            .token_ids_with(&body, infera_router::block_hasher::ToolDump::ClientOrder),
+        _ => f.hasher.token_ids_for(&body),
+    }
+    .unwrap_or_default();
     match f.engine {
         Engine::Refuse(code) => axum::http::StatusCode::from_u16(code)
             .unwrap()
@@ -346,4 +354,129 @@ fn the_gauge_encoding_keeps_diverged_distinct_from_unchecked() {
     }
     let v: Vec<i8> = reg.snapshot().into_iter().map(|(_, _, g)| g).collect();
     assert_eq!(v, vec![1, 0, -1]);
+}
+
+/// A worker on sglang 0.5.23 dumps tools in the client's key order. The first
+/// probe (the router's default 0.5.22 shape) diverges on the tool bodies only;
+/// the probe then retries with the other shape, confirms, and records it on
+/// the worker's variant -- which is what hashing and forwarding read.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_worker_with_the_other_tool_dump_shape_is_adopted() {
+    use infera_router::block_hasher::ToolDump;
+    use infera_router::render_variant::VariantRegistry;
+    let _serial = SPAWNED_PROBES.lock().await;
+    let h = match model_hasher() {
+        Some(h) => h,
+        None if std::path::Path::new("/data/models/Qwen3-0.6B/tokenizer.json").exists() => {
+            Arc::new(BlockHasher::load("/data/models/Qwen3-0.6B"))
+        }
+        None => return,
+    };
+    let (w, _) = fake_worker(Engine::ClientOrderTools, Arc::clone(&h)).await;
+    let (first, detail) =
+        probe_worker(&h, &reqwest::Client::new(), &w, &RenderVariant::default()).await;
+    assert_eq!(first, Parity::Diverged, "{detail}");
+    assert!(detail.contains("tools"), "{detail}");
+
+    let registry = Arc::new(ParityRegistry::default());
+    let variants = Arc::new(VariantRegistry::default());
+    infera_router::render_probe::spawn_probes(
+        Arc::clone(&h),
+        Arc::clone(&registry),
+        Arc::clone(&variants),
+        &[Arc::clone(&w)],
+    );
+    tokio::time::timeout(std::time::Duration::from_secs(20), async {
+        while registry.verdict(&w.worker_id).is_none() {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(registry.verdict(&w.worker_id), Some(Parity::Confirmed));
+    let v = variants.for_worker(&w.worker_id);
+    assert_eq!(v.tool_dump(), ToolDump::ClientOrder);
+    assert_ne!(v.id(), 0);
+    assert_eq!(v.label(), "tool_dump=client_order");
+}
+
+/// Serialises the tests that run `spawn_probes`: one registering the probe's
+/// log callsites without a subscriber while the other captures them can leave
+/// them disabled for the capturing test (seen as 3 failures in 20 runs).
+static SPAWNED_PROBES: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+#[derive(Clone, Default)]
+struct Captured(Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for Captured {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
+    type Writer = Self;
+    fn make_writer(&'a self) -> Self::Writer {
+        self.clone()
+    }
+}
+
+/// Adopting the other tool dump shape is an INFO naming that shape, not the
+/// launch-config WARN about server-side template defaults; and the verdict line
+/// reports the variant actually adopted. Current-thread runtime, so the probe
+/// task spawned by `spawn_probes` logs into this test's subscriber.
+#[tokio::test]
+async fn adopting_a_tool_dump_shape_logs_what_was_adopted() {
+    use infera_router::render_variant::VariantRegistry;
+    let _serial = SPAWNED_PROBES.lock().await;
+    let h = match model_hasher() {
+        Some(h) => h,
+        None if std::path::Path::new("/data/models/Qwen3-0.6B/tokenizer.json").exists() => {
+            Arc::new(BlockHasher::load("/data/models/Qwen3-0.6B"))
+        }
+        None => return,
+    };
+    let logs = Captured::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(logs.clone())
+        .with_ansi(false)
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+    // The other `spawn_probes` test, running with no subscriber, may have
+    // cached the probe's callsites as disabled; re-evaluate with this one set.
+    tracing::callsite::rebuild_interest_cache();
+
+    let (w, _) = fake_worker(Engine::ClientOrderTools, Arc::clone(&h)).await;
+    let registry = Arc::new(ParityRegistry::default());
+    infera_router::render_probe::spawn_probes(
+        Arc::clone(&h),
+        Arc::clone(&registry),
+        Arc::new(VariantRegistry::default()),
+        &[Arc::clone(&w)],
+    );
+    tokio::time::timeout(std::time::Duration::from_secs(20), async {
+        while registry.verdict(&w.worker_id).is_none() {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let text = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
+    assert!(
+        text.contains("INFO") && text.contains("dumps tools in the client_order shape"),
+        "{text}"
+    );
+    assert!(!text.contains("server-side template defaults"), "{text}");
+    let verified = text
+        .lines()
+        .find(|l| l.contains("render verified"))
+        .unwrap_or_else(|| panic!("{text}"));
+    assert!(
+        verified.contains("variant=tool_dump=client_order"),
+        "{verified}"
+    );
 }

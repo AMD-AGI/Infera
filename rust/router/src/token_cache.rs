@@ -230,6 +230,18 @@ impl TokenPrefixCache {
         })
     }
 
+    /// Whether a background check found a wrong hit and turned the cache off.
+    /// Hits returned before the check ran may already have been wrong.
+    pub fn tripped(&self) -> bool {
+        self.shared.disabled.load(Ordering::Acquire)
+    }
+
+    /// Turn the cache off as a failed check does, for tests of what follows.
+    #[cfg(test)]
+    pub(crate) fn trip(&self) {
+        self.shared.disabled.store(true, Ordering::Release);
+    }
+
     /// Token ids of `text`, encoded without special-token post-processing.
     /// Equal to `tokenizer.encode(text, false)`.
     pub fn encode(&self, tokenizer: &Tokenizer, text: &str) -> tokenizers::Result<Vec<u32>> {

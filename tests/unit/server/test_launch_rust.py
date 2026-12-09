@@ -15,6 +15,7 @@ letting the binary fail somewhere less legible.
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 import pytest
@@ -59,6 +60,9 @@ def _args(**overrides) -> argparse.Namespace:
         decode_request_weight=None,
         pd_prefill_guard_release=None,
         vllm_mooncake_serial=None,
+        router_tokenize=None,
+        tokenizer_threads=None,
+        tokenizer_inline_max_bytes=None,
     )
     base.update(overrides)
     return argparse.Namespace(**base)
@@ -286,6 +290,83 @@ def test_the_new_kv_flags_stay_inside_the_kv_aware_gate(monkeypatch):
     surfaces independent."""
     argv = _argv(monkeypatch, kv_per_worker_template_kwargs=False)
     assert "--kv-per-worker-template-kwargs" not in argv
+
+
+def test_router_tokenize_is_forwarded_only_when_given(monkeypatch):
+    monkeypatch.delenv("INFERA_ROUTER_TOKENIZE", raising=False)
+    argv = _argv(monkeypatch)
+    assert "--router-tokenize" not in argv
+    assert "--tokenizer-threads" not in argv
+    # An explicit off is the binary's default; passing it would only make an
+    # older binary refuse to start.
+    argv = _argv(monkeypatch, router_tokenize="off")
+    assert "--router-tokenize" not in argv
+    assert "--kv-tokenizer-path" not in argv
+
+
+@pytest.mark.parametrize("policy", ["kv-aware", "round-robin"])
+def test_an_explicit_off_beats_the_environment(monkeypatch, tmp_path, policy):
+    """The binary reads $INFERA_ROUTER_TOKENIZE itself. With `--router-tokenize
+    off` on the command line the variable must not reach it, or the feature
+    comes back on (kv-aware) or the binary refuses to start without a tokenizer
+    path (round-robin)."""
+    monkeypatch.setenv("INFERA_ROUTER_TOKENIZE", "on")
+    seen_env = {}
+
+    def fake_exec(binary, argv):
+        seen_env.update(os.environ)
+        raise SystemExit(0)
+
+    monkeypatch.setattr("infera.server.launch_rust.os.execvp", fake_exec)
+    monkeypatch.setattr("infera.server.launch_rust._find_binary", lambda: "/fake/infera-router")
+    with pytest.raises(SystemExit):
+        exec_rust(
+            _args(router_tokenize="off", router_policy=policy, router_tokenizer_path=str(tmp_path))
+        )
+    assert "INFERA_ROUTER_TOKENIZE" not in seen_env
+
+
+def test_router_tokenize_brings_the_tokenizer_under_round_robin(monkeypatch, tmp_path):
+    """Router-side tokenization renders like kv-aware, so a round-robin router
+    with it on still needs the tokenizer and the template-kwargs flags -- but
+    not kv-aware's overlap weights."""
+    monkeypatch.delenv("INFERA_ROUTER_TOKENIZE", raising=False)
+    argv = _argv(
+        monkeypatch,
+        router_tokenize="on",
+        router_tokenizer_path=str(tmp_path),
+        kv_token_cache=False,
+        tokenizer_threads=8,
+        kv_per_worker_template_kwargs=False,
+        kv_default_chat_template_kwargs='{"reasoning_effort": "high"}',
+    )
+    assert _value_of(argv, "--router-tokenize") == "on"
+    assert _value_of(argv, "--kv-tokenizer-path") == str(tmp_path)
+    assert _value_of(argv, "--kv-token-cache") == "false"
+    assert _value_of(argv, "--tokenizer-threads") == "8"
+    assert _value_of(argv, "--kv-per-worker-template-kwargs") == "false"
+    assert _value_of(argv, "--kv-default-chat-template-kwargs") == '{"reasoning_effort": "high"}'
+    assert "--kv-overlap-weight" not in argv
+
+
+def test_router_tokenize_from_the_environment_still_gets_the_tokenizer(monkeypatch, tmp_path):
+    monkeypatch.setenv("INFERA_ROUTER_TOKENIZE", "on")
+    argv = _argv(monkeypatch, router_tokenizer_path=str(tmp_path))
+    assert "--router-tokenize" not in argv
+    assert _value_of(argv, "--kv-tokenizer-path") == str(tmp_path)
+
+
+def test_router_tokenize_needs_the_rust_backend_unless_off(capsys):
+    argv = ["--router-tokenizer-path", "tokenizer"]
+    with pytest.raises(SystemExit):
+        parse_server_args(["--router-backend", "python", *argv, "--router-tokenize", "on"])
+    assert "requires --router-backend rust" in capsys.readouterr().err
+    off = parse_server_args(["--router-backend", "python", *argv, "--router-tokenize", "off"])
+    assert off.router_tokenize == "off"
+    on = parse_server_args(["--router-backend", "rust", *argv, "--router-tokenize", "on"])
+    assert on.router_tokenize == "on"
+    with pytest.raises(SystemExit):
+        parse_server_args(["--router-backend", "rust", *argv, "--router-tokenize", "force"])
 
 
 def _router_at(path: Path, mode: int = 0o755) -> Path:

@@ -1,0 +1,1271 @@
+{
+ "703e763d": {
+  "arguments": {
+   "\"x\"": "rejected",
+   "1": "rejected",
+   "[]": "rejected",
+   "not json": "rejected",
+   "null": "rejected",
+   "{\"city\": \"Paris\"}": "ok",
+   "{}": "ok"
+  },
+  "normalization": {
+   "assistant_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "Hello there.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "assistant_tail_continue": {
+    "assistant_prefix": "Hello there.",
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "assistant_tail_continue_str": {
+    "assistant_prefix": "Hello there.",
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "assistant_tail_no_continue": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "Hello there.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "continue_user_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "effort_low": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": true,
+     "reasoning_effort": "low",
+     "thinking": true
+    }
+   },
+   "effort_none": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": false,
+     "reasoning_effort": "none",
+     "thinking": false
+    }
+   },
+   "kwargs_effort": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "reasoning_effort": "low"
+    }
+   },
+   "kwargs_null_effort": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "kwargs_thinking": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": false
+    }
+   },
+   "no_continue_user_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "null_field": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "x",
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "plain": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "prefix_field": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "x",
+      "prefix": false,
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "reasoning_history": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "Hi.",
+      "reasoning_content": "greet",
+      "role": "assistant"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "reasoning_object": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": true,
+     "reasoning_effort": "high",
+     "thinking": true
+    }
+   },
+   "system_name": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "be brief",
+      "name": "ops",
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "thinking_object": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": false,
+     "thinking": false
+    }
+   },
+   "tool_call_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "tool_history": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "",
+      "role": "assistant",
+      "tool_calls": [
+       {
+        "function": {
+         "arguments": "{}",
+         "name": "f"
+        },
+        "id": "c1",
+        "index": null,
+        "type": "function"
+       }
+      ]
+     },
+     {
+      "content": "ok",
+      "role": "tool",
+      "tool_call_id": "c1"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "unknown_field": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "x",
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "user_name": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "hi",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   }
+  },
+  "roles": {
+   "Assistant": "assistant",
+   "Root": "root",
+   "SYSTEM": "system",
+   "System": "system",
+   "User": null,
+   "assistant": "assistant",
+   "bogus": null,
+   "developer": "developer",
+   "function": "function",
+   "latest_reminder": "latest_reminder",
+   "root": "root",
+   "system": "system",
+   "tool": "tool",
+   "user": "user"
+  }
+ },
+ "shapes": {
+  "assistant_tail": {
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    },
+    {
+     "content": "Hello there.",
+     "role": "assistant"
+    }
+   ]
+  },
+  "assistant_tail_continue": {
+   "continue_final_message": true,
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    },
+    {
+     "content": "Hello there.",
+     "role": "assistant"
+    }
+   ]
+  },
+  "assistant_tail_continue_str": {
+   "continue_final_message": "true",
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    },
+    {
+     "content": "Hello there.",
+     "role": "assistant"
+    }
+   ]
+  },
+  "assistant_tail_no_continue": {
+   "continue_final_message": false,
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    },
+    {
+     "content": "Hello there.",
+     "role": "assistant"
+    }
+   ]
+  },
+  "continue_user_tail": {
+   "continue_final_message": true,
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "effort_low": {
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ],
+   "reasoning_effort": "low"
+  },
+  "effort_none": {
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ],
+   "reasoning_effort": "none"
+  },
+  "kwargs_effort": {
+   "chat_template_kwargs": {
+    "reasoning_effort": "low"
+   },
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "kwargs_null_effort": {
+   "chat_template_kwargs": {
+    "reasoning_effort": null
+   },
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "kwargs_thinking": {
+   "chat_template_kwargs": {
+    "enable_thinking": false
+   },
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "no_continue_user_tail": {
+   "continue_final_message": false,
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "null_field": {
+   "messages": [
+    {
+     "content": "x",
+     "name": null,
+     "role": "system"
+    },
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "plain": {
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "prefix_field": {
+   "messages": [
+    {
+     "content": "x",
+     "prefix": false,
+     "role": "system"
+    },
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "reasoning_history": {
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    },
+    {
+     "content": "Hi.",
+     "reasoning_content": "greet",
+     "role": "assistant"
+    },
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "reasoning_object": {
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ],
+   "reasoning": {
+    "effort": "high"
+   }
+  },
+  "system_name": {
+   "messages": [
+    {
+     "content": "be brief",
+     "name": "ops",
+     "role": "system"
+    },
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "thinking_object": {
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ],
+   "thinking": {
+    "type": "disabled"
+   }
+  },
+  "tool_call_tail": {
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    },
+    {
+     "content": null,
+     "role": "assistant",
+     "tool_calls": [
+      {
+       "function": {
+        "arguments": "{}",
+        "name": "f"
+       },
+       "id": "c1",
+       "type": "function"
+      }
+     ]
+    }
+   ]
+  },
+  "tool_history": {
+   "messages": [
+    {
+     "content": "Say hello.",
+     "role": "user"
+    },
+    {
+     "content": null,
+     "role": "assistant",
+     "tool_calls": [
+      {
+       "function": {
+        "arguments": "{}",
+        "name": "f"
+       },
+       "id": "c1",
+       "type": "function"
+      }
+     ]
+    },
+    {
+     "content": "ok",
+     "role": "tool",
+     "tool_call_id": "c1"
+    },
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "unknown_field": {
+   "messages": [
+    {
+     "content": "x",
+     "foo": 1,
+     "role": "system"
+    },
+    {
+     "content": "Say hello.",
+     "role": "user"
+    }
+   ]
+  },
+  "user_name": {
+   "messages": [
+    {
+     "content": "hi",
+     "name": "alice",
+     "role": "user"
+    }
+   ]
+  }
+ },
+ "v0.5.22": {
+  "arguments": {
+   "\"x\"": "rejected",
+   "1": "rejected",
+   "[]": "rejected",
+   "not json": "rejected",
+   "null": "rejected",
+   "{\"city\": \"Paris\"}": "ok",
+   "{}": "ok"
+  },
+  "normalization": {
+   "assistant_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "Hello there.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "assistant_tail_continue": {
+    "assistant_prefix": "Hello there.",
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "assistant_tail_continue_str": {
+    "assistant_prefix": "Hello there.",
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "assistant_tail_no_continue": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "Hello there.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "continue_user_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "effort_low": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": true,
+     "reasoning_effort": "low",
+     "thinking": true
+    }
+   },
+   "effort_none": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": false,
+     "reasoning_effort": "none",
+     "thinking": false
+    }
+   },
+   "kwargs_effort": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "reasoning_effort": "low"
+    }
+   },
+   "kwargs_null_effort": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "kwargs_thinking": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": false
+    }
+   },
+   "no_continue_user_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "null_field": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "x",
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "plain": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "prefix_field": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "x",
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "reasoning_history": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "Hi.",
+      "reasoning_content": "greet",
+      "role": "assistant"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "reasoning_object": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": true,
+     "reasoning_effort": "high",
+     "thinking": true
+    }
+   },
+   "system_name": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "be brief",
+      "name": "ops",
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "thinking_object": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "tool_call_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "tool_history": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "",
+      "role": "assistant",
+      "tool_calls": [
+       {
+        "function": {
+         "arguments": "{}",
+         "name": "f"
+        },
+        "id": "c1",
+        "index": null,
+        "type": "function"
+       }
+      ]
+     },
+     {
+      "content": "ok",
+      "role": "tool",
+      "tool_call_id": "c1"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "unknown_field": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "x",
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "user_name": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "hi",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   }
+  },
+  "roles": {
+   "Assistant": "assistant",
+   "Root": null,
+   "SYSTEM": "system",
+   "System": "system",
+   "User": null,
+   "assistant": "assistant",
+   "bogus": null,
+   "developer": "developer",
+   "function": "function",
+   "latest_reminder": "latest_reminder",
+   "root": null,
+   "system": "system",
+   "tool": "tool",
+   "user": "user"
+  }
+ },
+ "v0.5.23": {
+  "arguments": {
+   "\"x\"": "rejected",
+   "1": "rejected",
+   "[]": "rejected",
+   "not json": "rejected",
+   "null": "rejected",
+   "{\"city\": \"Paris\"}": "ok",
+   "{}": "ok"
+  },
+  "normalization": {
+   "assistant_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "Hello there.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "assistant_tail_continue": {
+    "assistant_prefix": "Hello there.",
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "assistant_tail_continue_str": {
+    "assistant_prefix": "Hello there.",
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "assistant_tail_no_continue": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "Hello there.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "continue_user_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "effort_low": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": true,
+     "reasoning_effort": "low",
+     "thinking": true
+    }
+   },
+   "effort_none": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": false,
+     "reasoning_effort": "none",
+     "thinking": false
+    }
+   },
+   "kwargs_effort": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "reasoning_effort": "low"
+    }
+   },
+   "kwargs_null_effort": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "kwargs_thinking": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": false
+    }
+   },
+   "no_continue_user_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "null_field": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "x",
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "plain": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "prefix_field": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "x",
+      "prefix": false,
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "reasoning_history": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "Hi.",
+      "reasoning_content": "greet",
+      "role": "assistant"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "reasoning_object": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {
+     "enable_thinking": true,
+     "reasoning_effort": "high",
+     "thinking": true
+    }
+   },
+   "system_name": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "be brief",
+      "name": "ops",
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "thinking_object": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "tool_call_tail": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "tool_history": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "Say hello.",
+      "role": "user"
+     },
+     {
+      "content": "",
+      "role": "assistant",
+      "tool_calls": [
+       {
+        "function": {
+         "arguments": "{}",
+         "name": "f"
+        },
+        "id": "c1",
+        "index": null,
+        "type": "function"
+       }
+      ]
+     },
+     {
+      "content": "ok",
+      "role": "tool",
+      "tool_call_id": "c1"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "unknown_field": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "x",
+      "role": "system"
+     },
+     {
+      "content": "Say hello.",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   },
+   "user_name": {
+    "assistant_prefix": null,
+    "messages": [
+     {
+      "content": "hi",
+      "role": "user"
+     }
+    ],
+    "template_kwargs": {}
+   }
+  },
+  "roles": {
+   "Assistant": "assistant",
+   "Root": "root",
+   "SYSTEM": "system",
+   "System": "system",
+   "User": null,
+   "assistant": "assistant",
+   "bogus": null,
+   "developer": "developer",
+   "function": "function",
+   "latest_reminder": "latest_reminder",
+   "root": "root",
+   "system": "system",
+   "tool": "tool",
+   "user": "user"
+  }
+ }
+}

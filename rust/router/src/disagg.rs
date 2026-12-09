@@ -80,6 +80,19 @@ pub async fn dispatch(
             w.worker_id.as_str()
         });
     let tokens = RequestTokens::default();
+    // Router-side tokenization: tokenize once, off the runtime, before either
+    // pick, so kv-aware hashing reads these ids instead of tokenizing inline
+    // and the forwarded ids are the ones it hashed.
+    if let Some(svc) = &state.tokens {
+        svc.pretokenize(
+            path,
+            request,
+            raw.len(),
+            p_avail.iter().chain(d_avail.iter()),
+            &tokens,
+        )
+        .await;
+    }
     let (p_pick, p_session) = state.sessions.pick(
         state.policy.as_ref(),
         &p_avail,
@@ -130,7 +143,7 @@ pub async fn dispatch(
             }
         };
 
-        let base: Map<String, Value> = match serde_json::from_slice::<Value>(&raw) {
+        let mut base: Map<String, Value> = match serde_json::from_slice::<Value>(&raw) {
             Ok(Value::Object(m)) => m,
             Ok(_) => {
                 guard.invalidate_sessions();
@@ -141,6 +154,30 @@ pub async fn dispatch(
                 return json_error(StatusCode::BAD_REQUEST, &format!("bad json: {e}"));
             }
         };
+
+        // Both legs get the prefill worker's ids: the decode builds its KV
+        // layout from them, so they must be the very ids the prefill ran.
+        if let Some(svc) = &state.tokens {
+            let mut decision = svc.forward_ids(path, request, &p.worker, Some(&d.worker), &tokens);
+            // Both legs share one body size, so one check decides both before
+            // either is sent: over NATS a body the broker would refuse keeps
+            // its original form on both legs.
+            if let Ok(ids) = &decision {
+                let over_nats = state.nats.as_ref().filter(|_| {
+                    p.worker.request_transport == "nats" && d.worker.request_transport == "nats"
+                });
+                let grown = raw.len() + crate::token_service::forward::ids_json_len(ids);
+                if over_nats
+                    .is_some_and(|n| !crate::nats_request::body_fits(n.max_payload(), grown))
+                {
+                    decision = Err("transport_payload_limit");
+                }
+            }
+            if let Ok(ids) = &decision {
+                crate::token_service::forward::apply_to_map(&mut base, ids);
+            }
+            crate::metrics::record_tokenize_forward(decision.map(|_| ()));
+        }
 
         // ATOM: the decode body is built from the prefill's response, so the
         // legs run one after the other, over HTTP as on the Python backend.
@@ -1713,6 +1750,7 @@ mod tests {
                 before_first_byte: Duration::from_secs(10),
                 mid_stream: Duration::from_secs(10),
             },
+            tokens: None,
         };
         (state, policy)
     }
