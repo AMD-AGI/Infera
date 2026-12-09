@@ -72,7 +72,9 @@ def step_classes(trace: str, step: str, classes: list[dict]) -> dict:
     kern = sorted((e["ts"], e["dur"], e["name"]) for e in ev if e.get("cat") == "kernel")
     del ev
     if not steps:
-        raise SystemExit(f"no step[{step} ...] annotations in {trace}; was it profiled with step markers?")
+        raise SystemExit(
+            f"no step[{step} ...] annotations in {trace}; was it profiled with step markers?"
+        )
     pats = [(c["name"], re.compile(c["pattern"])) for c in classes]
     starts = [k[0] for k in kern]
     per = {c["name"]: [] for c in classes} | {"other": [], "total": []}
@@ -110,7 +112,11 @@ def _matches(entry: dict, template: dict) -> bool:
 def calibration(base: dict, classes: list[dict], factors: dict, other_share: float) -> dict:
     """``base`` with each class's factor entries replaced by its measured factor."""
     cal = copy.deepcopy(base)
-    kept = [f for f in cal.get("factors", []) if not any(_matches(f, t) for c in classes for t in c["factors"])]
+    kept = [
+        f
+        for f in cal.get("factors", [])
+        if not any(_matches(f, t) for c in classes for t in c["factors"])
+    ]
     fresh = [
         {**t, "factor": round(factors[c["name"]], 3)}
         for c in classes
@@ -184,7 +190,9 @@ def render(cfg: dict, room: dict) -> str:
         "Floor: the area's FLOPs at the datasheet peak or its bytes at peak HBM bandwidth "
         "(collectives at raw link bandwidth). No kernel beats it; the ceiling bound prices it.",
     ]
-    under = [r["label"] for r in room["areas"] if r.get("floor_ms") and r["measured_ms"] < r["floor_ms"]]
+    under = [
+        r["label"] for r in room["areas"] if r.get("floor_ms") and r["measured_ms"] < r["floor_ms"]
+    ]
     if under:
         lines += ["", f"Measured below the floor, a modelling error to report: {', '.join(under)}."]
     beaten = [r["label"] for r in room["areas"] if r["factor"] and r["factor"] < BEATEN]
@@ -208,13 +216,18 @@ def render(cfg: dict, room: dict) -> str:
             if "error" in s:
                 lines.append(f"| {name} | {s['error']} | | | |")
                 continue
-            gain = f"{100 * (s['tput_per_gpu'] / base - 1):+.1f}%" if base and name != "today" else ""
+            gain = (
+                f"{100 * (s['tput_per_gpu'] / base - 1):+.1f}%" if base and name != "today" else ""
+            )
             lines.append(
                 f"| {name} | {s['tput_per_gpu']:,.0f} | {gain} | {s['p90_interactivity']:.1f} | "
                 f"{s['prefix_hit_rate']:.3f} |"
             )
         if room.get("pool_args"):
-            lines += ["", f"Prefix cache sized from the server log: `{' '.join(room['pool_args'])}`."]
+            lines += [
+                "",
+                f"Prefix cache sized from the server log: `{' '.join(room['pool_args'])}`.",
+            ]
     return "\n".join(lines) + "\n"
 
 
@@ -229,7 +242,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--trace", required=True, help="one rank's torch-profiler trace (.json.gz)")
     ap.add_argument("--server-log", help="the server's log, for the KV pool it allocated")
     ap.add_argument("--out", required=True, help="output directory")
-    ap.add_argument("--simulate", action="store_true", help="also run InferaSim per area (minutes of CPU)")
+    ap.add_argument(
+        "--simulate", action="store_true", help="also run InferaSim per area (minutes of CPU)"
+    )
     a = ap.parse_args(argv)
 
     cfg_path = Path(a.config)
@@ -239,7 +254,9 @@ def main(argv: list[str] | None = None) -> int:
     classes = cfg["classes"]
     m = step_classes(a.trace, cfg["step"], classes)
     modelled = sum(m[c["name"]] for c in classes)
-    factors = {c["name"]: (m[c["name"]] / c["estimate_ms"] if m[c["name"]] > 0 else None) for c in classes}
+    factors = {
+        c["name"]: (m[c["name"]] / c["estimate_ms"] if m[c["name"]] > 0 else None) for c in classes
+    }
     areas = [
         {
             "name": c["name"],
@@ -269,7 +286,9 @@ def main(argv: list[str] | None = None) -> int:
         for x in cfg.get("carried_areas", []):
             cals[x["label"]] = at_estimate(cal, x["factors"])
         cals["every area at its estimate"] = at_estimate(
-            cal, [t for c in classes for t in c["factors"]] + [t for x in cfg.get("carried_areas", []) for t in x["factors"]]
+            cal,
+            [t for c in classes for t in c["factors"]]
+            + [t for x in cfg.get("carried_areas", []) for t in x["factors"]],
         )
         room["pool_args"] = extra
         room["simulated"] = simulate(cfg, out, cals, extra)

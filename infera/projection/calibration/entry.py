@@ -3,6 +3,7 @@
 A model the registry does not name gets a generated entry from its InferaSim preset and engine, so a new model
 calibrates without one being written first; the pre-flight reports it as ``generated``.
 """
+
 from __future__ import annotations
 
 import json
@@ -24,8 +25,11 @@ def spec_of(flags: str) -> tuple[str | None, list[str]]:
         cfg = json.loads(m.group(1))
         method = str(cfg.get("method", "mtp")).lower()
         k = int(cfg.get("num_speculative_tokens") or 3)
-        extra = (["--speculative-acceptance-length", str(cfg["synthetic_acceptance_length"])]
-                 if cfg.get("synthetic_acceptance_length") else [])
+        extra = (
+            ["--speculative-acceptance-length", str(cfg["synthetic_acceptance_length"])]
+            if cfg.get("synthetic_acceptance_length")
+            else []
+        )
         return f"{method}:{k}", extra
     algo = preflight.flag(flags, "--speculative-algorithm")
     if not algo:
@@ -41,11 +45,19 @@ def spec_of(flags: str) -> tuple[str | None, list[str]]:
 def generated(preset: str, engine: str, flags: str) -> dict:
     """An entry for a model the registry does not name: its InferaSim preset, its engine and the launch's flags."""
     if engine not in ENGINE_PATTERNS:
-        raise SystemExit(f"no generated entry for engine {engine!r}: one of {', '.join(ENGINE_PATTERNS)}")
+        raise SystemExit(
+            f"no generated entry for engine {engine!r}: one of {', '.join(ENGINE_PATTERNS)}"
+        )
     spec, _ = spec_of(flags)
     draft = re.search(r":(\d+)", spec or "")
-    entry = {"status": "generated", "preset": preset, "engine": engine, "patterns": ENGINE_PATTERNS[engine],
-             "step": "VERIFY" if spec else "DECODE", "q_per_seq": 1 + int(draft.group(1)) if draft else 1}
+    entry = {
+        "status": "generated",
+        "preset": preset,
+        "engine": engine,
+        "patterns": ENGINE_PATTERNS[engine],
+        "step": "VERIFY" if spec else "DECODE",
+        "q_per_seq": 1 + int(draft.group(1)) if draft else 1,
+    }
     if engine == "sglang":
         entry["pattern_overrides"] = {"elementwise": SGLANG_ELEMENTWISE}
         if "--enable-mixed-chunk" not in flags:
@@ -54,8 +66,13 @@ def generated(preset: str, engine: str, flags: str) -> dict:
     return entry
 
 
-def entry_for(model: str | None, record: dict, registry: dict, preset: str | None = None,
-              engine: str | None = None) -> dict:
+def entry_for(
+    model: str | None,
+    record: dict,
+    registry: dict,
+    preset: str | None = None,
+    engine: str | None = None,
+) -> dict:
     """The registry's entry for ``model`` over what the launch says; the registry wins where it sets a field.
 
     A ``model`` the registry does not name takes the entry :func:`generated` makes from ``preset`` and ``engine``.
@@ -65,11 +82,16 @@ def entry_for(model: str | None, record: dict, registry: dict, preset: str | Non
     reg = dict(registry.get(model) or {}) if model else {}
     if not reg:
         if not preset or not engine:
-            raise SystemExit(f"{model!r} is not in registry.yaml: give its InferaSim --preset and --engine")
+            raise SystemExit(
+                f"{model!r} is not in registry.yaml: give its InferaSim --preset and --engine"
+            )
         reg = generated(preset, engine, flags)
     spec, extra = spec_of(flags)
     kv = preflight.flag(flags, "--kv-cache-dtype")
-    derived = {"spec": spec, "sim_args": extra + (["--kv-cache-dtype", "fp8"] if kv and kv.startswith("fp8") else [])}
+    derived = {
+        "spec": spec,
+        "sim_args": extra + (["--kv-cache-dtype", "fp8"] if kv and kv.startswith("fp8") else []),
+    }
     path = str(host.get("model_path") or launch.get("model_id") or "")
     if "mxfp4" in path.lower() and not reg.get("precision"):
         derived["precision"] = "mxfp4moe"
