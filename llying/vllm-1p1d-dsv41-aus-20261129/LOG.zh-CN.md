@@ -1132,3 +1132,9 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 | 1024 | 410 / 1302 | 281 / 1166 | 411 / 1243 | 283 / 1106 |
 - FP4 dispatch 通信 −31%；p2p 本身通信不变，整层省 ~60 µs 来自只拷贝已收到的行（原来全量 8192 行）。fp4+p2p @ 1024：整层 −196 µs，×43 层 ≈ −8.4 ms / 步 → k61 预计 ~71 → ~63 ms（k50 57.5）。
 - 队列 P（398448）：k62c → k61 → k62b → k62c（c768）；O（398134，v3-232）O/010 新节点首轮 k50 c1152 进行中。
+
+## 12-09 内存规整尝试：crusoe 的 docker 有 docker-authz 授权插件，--privileged 被拒（rc=125），compact_memory 无法执行
+- 用户在 run_queue.sbatch 加入 privileged 容器 compact_memory；Q 作业（399865，v3-186）执行 rc=125、0 s；诊断作业 399884：`docker info` 显示 `Authorization: docker-authz`，`docker run --privileged ... true` → 125。该段代码失败无害（0 s），保留待集群放开。
+- O/010（v3-075）prime 后 node1 order-10 空闲块 18,590（≈73 GB / 1.2 TB 空闲）→ 首轮 692,890（−19%）；Q 节点 v3-186 prime 后 order-10 块 node0 189,570 / node1 175,433（≈740 / 685 GB）→ 碎片轻得多，Q/010 预计不慢 → 可作为碎片假设的对照。
+- 选项：① 请集群管理员开 vm.compaction_proactiveness（如 20）或在 Slurm prolog 做一次 compact_memory；② 非 root 的实验侧缓解：按 prime 后 buddyinfo 的 order-10 空闲量筛节点（不足则重提交）；③ InferenceX 侧：在 mi355x-amds/setup.sh（已有 sudo）提 PR 加 compact_memory。
+- k62c @ c768（O/020，v3-075）：631,126，D 步长 65.1 ms @ 250–299 reqs/rank（k61 N 节点 70.0，−7%；k50 N 节点 57.5，×1.13）；同节点 k61 对照 O/030 进行中。

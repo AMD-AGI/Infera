@@ -61,6 +61,14 @@ if (( cache > ${PRIME_ABOVE_GB:-500} )); then
     # on v3-231; the first rounds on crusoe nodes then ran with P 25-29% slower (A / B baselines, 12-02).
     bash scripts/node_prime_ctr.sh "$keep" > "logs/job-$JOB-prime.log" 2>&1
     { echo "== buddyinfo after prime"; cat /proc/buddyinfo; grep -h -E " (MemFree|FilePages):" /sys/devices/system/node/node*/meminfo; } >> "logs/job-$JOB-prime.log" 2>&1
+    # 12-09 (user): compact host memory once before launch (compaction_proactiveness=0 on these nodes; O/010 first run
+    # 19% slow with node 1 at 1.2 TB free but ~73 GB in 4 MiB blocks). Privileged container = no host root needed.
+    if [[ ${NODE_COMPACT:-1} == 1 ]]; then
+        t0c=$SECONDS
+        timeout 900 docker run --rm --privileged --network none --entrypoint sh "$IMAGE" -c 'sync; echo 1 > /proc/sys/vm/compact_memory' > /dev/null 2>&1
+        { echo "== compact_memory rc=$? in $((SECONDS - t0c)) s; buddyinfo after compaction"; cat /proc/buddyinfo; } >> "logs/job-$JOB-prime.log" 2>&1
+        echo "-- $(date -u +%FT%TZ) compact_memory in $((SECONDS - t0c)) s"
+    fi
     tail -3 "logs/job-$JOB-prime.log"
 fi
 ((${NODE_BENCH:-1})) && { PAIRS="$PREFILL_GPUS $DECODE_GPUS" GEMM_GPUS="$PREFILL_GPUS,$DECODE_GPUS" bash scripts/node_bench.sh "logs/job-$JOB-bench.txt"; grep -E "GB/s|TFLOP" "logs/job-$JOB-bench.txt" | head -12; }
