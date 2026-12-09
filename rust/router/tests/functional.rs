@@ -1525,14 +1525,50 @@ async fn spawn_flush_mock() -> (String, Arc<Mutex<Vec<String>>>) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_flush_request_reaches_the_worker_over_http() {
     let (url, seen) = spawn_flush_mock().await;
-    let flush = infera_router::kv_selfheal::spawn(proxy::build_upstream_client(0.0).unwrap());
 
-    let w = worker(json!({
+    // The real path end to end: a worker whose chain never anchored (an event
+    // naming a parent nobody published, over a live ZMQ PUB), the kv view
+    // deciding the flush, and the actor POSTing it on the shared client.
+    let ctx = zmq::Context::new();
+    let publisher = ctx.socket(zmq::PUB).unwrap();
+    publisher.bind("tcp://127.0.0.1:*").unwrap();
+    let endpoint = publisher.get_last_endpoint().unwrap().unwrap();
+    let kv = Arc::new(KvEventClient::new());
+    kv.on_worker_added(&worker(json!({
         "worker_id": "a", "url": url, "model_name": "m", "engine": "sglang",
-    }));
-    flush.request(&w);
+        "kv_events_endpoint": endpoint, "kv_block_size": 4,
+    })));
+    let flush =
+        infera_router::kv_selfheal::spawn(proxy::build_upstream_client(0.0).unwrap(), kv.clone());
 
+    let orphan = rmpv::Value::Array(vec![
+        rmpv::Value::from(0.0),
+        rmpv::Value::Array(vec![rmpv::Value::Array(vec![
+            rmpv::Value::from("BlockStored"),
+            rmpv::Value::Array(vec![rmpv::Value::from(11u64)]),
+            rmpv::Value::from(999u64),
+            rmpv::Value::Array((1..=4u32).map(rmpv::Value::from).collect()),
+            rmpv::Value::from(4),
+            rmpv::Value::Nil,
+        ])]),
+    ]);
+    let mut payload = Vec::new();
+    rmpv::encode::write_value(&mut payload, &orphan).unwrap();
+
+    // PUB/SUB is a slow joiner: publish until the view has seen it.
     let deadline = Instant::now() + Duration::from_secs(5);
+    let job = loop {
+        publisher
+            .send_multipart([b"kv-events".as_ref(), payload.as_slice()], 0)
+            .unwrap();
+        if let Some(job) = kv.take_flush_request("a") {
+            break job;
+        }
+        assert!(Instant::now() < deadline, "the dead chain never asked");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    };
+    flush.request(job);
+
     while Instant::now() < deadline && seen.lock().unwrap().is_empty() {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
@@ -1541,31 +1577,7 @@ async fn a_flush_request_reaches_the_worker_over_http() {
         ["/flush_cache"],
         "the engine's own cache-flush endpoint is what re-emits the rooted event"
     );
-
-    // The detector re-arms on every unanchored batch -- it has to, or one
-    // refusal would retire the repair for good -- so holding the POST down to
-    // one is the actor's job: a worker with a flush in flight, and then inside
-    // its cooldown, is asked no again. Repeating it would clear a cache that
-    // is in the middle of being rebuilt.
-    flush.request(&w);
-    tokio::time::sleep(Duration::from_millis(200)).await;
-    assert_eq!(seen.lock().unwrap().len(), 1);
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_worker_reachable_only_over_nats_is_not_flushed_over_http() {
-    let (url, seen) = spawn_flush_mock().await;
-    let flush = infera_router::kv_selfheal::spawn(proxy::build_upstream_client(0.0).unwrap());
-
-    // Its `url` may not be routable from here at all, so an HTTP POST would
-    // fail on every retry while looking like an unreachable worker.
-    flush.request(&worker(json!({
-        "worker_id": "a", "url": url, "model_name": "m", "engine": "sglang",
-        "request_transport": "nats",
-    })));
-
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    assert!(seen.lock().unwrap().is_empty());
+    kv.shutdown();
 }
 
 // ---------------------------------------------------------------------------

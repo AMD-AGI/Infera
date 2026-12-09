@@ -80,6 +80,8 @@ async fn main() -> anyhow::Result<()> {
                 .with_token_cache(cfg.kv_token_cache_bytes(), cfg.kv_token_cache_verify_every),
             None => BlockHasher::disabled(),
         };
+        // The flush actor reports each answer back to the view it repairs.
+        let kv_heal = kv.clone();
         Arc::new(
             KvEventAwarePolicy::new(
                 kv,
@@ -98,7 +100,7 @@ async fn main() -> anyhow::Result<()> {
             // its one rooted event to nobody, and no later event can rebuild
             // the chain. Asking it to flush is the only repair, so the router
             // does it itself rather than waiting for someone to read a warning.
-            .with_self_heal(kv_selfheal::spawn(upstream.clone())),
+            .with_self_heal(kv_selfheal::spawn(upstream.clone(), kv_heal)),
         )
     } else {
         Arc::new(RoundRobin::new())
