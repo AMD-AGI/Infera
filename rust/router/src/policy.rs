@@ -389,11 +389,67 @@ const ZERO_HIT_ALARM: u64 = 64;
 /// saying so without one line per request.
 const ZERO_HIT_ALARM_REPEAT: u64 = 1024;
 
+/// The block chains in flight on one route key, and how many distinct blocks
+/// they hold between them.
+///
+/// A request's blocks are chained hashes (`hasher::hash_request`): block `i`
+/// hashes block `i - 1`, so two requests hold the same block only inside their
+/// common prefix. The distinct count is therefore the size of the prefix tree
+/// of the chains, and a chain's own share of it is whatever lies past its
+/// longest common prefix with any other chain. Starting or finishing a request
+/// costs one prefix compare per chain in flight on that route key, instead of
+/// one hash-map operation per block under the policy-wide lock.
+#[derive(Default)]
+struct ActiveChains {
+    chains: Vec<Box<[u64]>>,
+    distinct: usize,
+}
+
+impl ActiveChains {
+    /// Blocks of `chain` that no chain in `others` holds.
+    fn unshared<'a>(chain: &[u64], others: impl Iterator<Item = &'a Box<[u64]>>) -> usize {
+        let shared = others
+            .map(|other| common_prefix_len(chain, other))
+            .max()
+            .unwrap_or(0);
+        chain.len() - shared
+    }
+
+    fn start(&mut self, chain: Box<[u64]>) {
+        self.distinct += Self::unshared(&chain, self.chains.iter());
+        self.chains.push(chain);
+    }
+
+    fn finish(&mut self, chain: &[u64]) {
+        let Some(at) = self.chains.iter().position(|held| **held == *chain) else {
+            return;
+        };
+        let held = self.chains.swap_remove(at);
+        self.distinct -= Self::unshared(&held, self.chains.iter());
+    }
+}
+
+/// Length of the common prefix of two block chains.
+fn common_prefix_len(a: &[u64], b: &[u64]) -> usize {
+    // Whole chunks compare as memory; only the first differing chunk is walked.
+    const CHUNK: usize = 128;
+    let n = a.len().min(b.len());
+    let mut at = 0;
+    while at + CHUNK <= n && a[at..at + CHUNK] == b[at..at + CHUNK] {
+        at += CHUNK;
+    }
+    at + a[at..n]
+        .iter()
+        .zip(&b[at..n])
+        .take_while(|(x, y)| x == y)
+        .count()
+}
+
 /// Pick the worker minimising
 ///   `cost(w) = -w_overlap * hits(w) + load(w)`
 ///   `load(w) = active_blocks(w) + recent_blocks(w)`
 /// where `hits(w)` is the longest cached prefix on that worker's DP rank,
-/// `active_blocks(w)` is the refcounted set of distinct in-flight block hashes,
+/// `active_blocks(w)` is the number of distinct in-flight block hashes,
 /// and `recent_blocks(w)` is a decayed sum of the blocks recently dispatched to
 /// it. Both halves of the load term are needed -- see [`RECENT_DECAY`].
 pub struct KvEventAwarePolicy {
@@ -416,10 +472,10 @@ pub struct KvEventAwarePolicy {
     w: f64,
     w_prefill: f64,
     w_decode: f64,
-    // route_key -> {block_hash -> refcount}; len() is the in-flight load.
+    // route_key -> in-flight block chains; `distinct` is the in-flight load.
     // Poison is recovered: ActiveGuard::drop releases through it, and a
     // poisoned lock would otherwise fail every later request.
-    active: Mutex<HashMap<String, HashMap<u64, i64>>>,
+    active: Mutex<HashMap<String, ActiveChains>>,
     // route_key -> decayed sum of recently dispatched block counts. Carries the
     // load signal across requests that never overlap in time.
     recent: Mutex<HashMap<String, f64>>,
@@ -632,7 +688,7 @@ impl KvEventAwarePolicy {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .get(route_key)
-            .map(|m| m.len())
+            .map(|chains| chains.distinct)
             .unwrap_or(0)
     }
 
@@ -803,11 +859,18 @@ impl Policy for KvEventAwarePolicy {
                 .and_then(|k| hashes_for.get(k))
                 .unwrap_or(&empty)
         };
-        let hits_at = |i: usize| -> usize {
-            let t = &targets[i];
-            self.kv
-                .prefix_hits(&t.worker.worker_id, t.dp_rank, blocks_at(i))
-        };
+        // Read once per target: each lookup walks the request's blocks under
+        // the KV view lock, and the comparison below asks for a target's cost
+        // more than once.
+        let cached_hits: Vec<usize> = targets
+            .iter()
+            .enumerate()
+            .map(|(i, t)| {
+                self.kv
+                    .prefix_hits(&t.worker.worker_id, t.dp_rank, blocks_at(i))
+            })
+            .collect();
+        let hits_at = |i: usize| -> usize { cached_hits[i] };
         let cost_at = |i: usize| -> f64 {
             let t = &targets[i];
             let hits = hits_at(i);
@@ -963,10 +1026,16 @@ impl Policy for KvEventAwarePolicy {
         if blocks.is_empty() {
             return;
         }
+        // Copied before the lock: the critical section is the prefix compare.
+        let chain: Box<[u64]> = blocks.into();
         let mut active = self.active.lock().unwrap_or_else(PoisonError::into_inner);
-        let refs = active.entry(route_key.to_string()).or_default();
-        for &h in blocks {
-            *refs.entry(h).or_insert(0) += 1;
+        match active.get_mut(route_key) {
+            Some(chains) => chains.start(chain),
+            None => {
+                let mut chains = ActiveChains::default();
+                chains.start(chain);
+                active.insert(route_key.to_string(), chains);
+            }
         }
     }
 
@@ -975,16 +1044,9 @@ impl Policy for KvEventAwarePolicy {
             return;
         }
         let mut active = self.active.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(refs) = active.get_mut(route_key) {
-            for &h in blocks {
-                let rc = refs.get(&h).copied().unwrap_or(0) - 1;
-                if rc <= 0 {
-                    refs.remove(&h);
-                } else {
-                    refs.insert(h, rc);
-                }
-            }
-            if refs.is_empty() {
+        if let Some(chains) = active.get_mut(route_key) {
+            chains.finish(blocks);
+            if chains.chains.is_empty() {
                 active.remove(route_key);
             }
         }
@@ -1102,7 +1164,7 @@ mod tests {
         assert_eq!(second.target.route_key(), key);
         let second_guard = ActiveGuard::start(
             policy.clone(),
-            vec![(second.target.route_key(), vec![2, 3])],
+            vec![(second.target.route_key(), vec![1, 3])],
         )
         .with_sessions(lease, None);
         assert_eq!(policy.active_len(&key), 3);
@@ -1407,6 +1469,72 @@ mod tests {
         pol.sync_workers(&[worker("stay", 16, None)]);
         assert_eq!(pol.load_of("gone#dp0"), 0.0);
         assert!(pol.load_of("stay") > 0.0);
+    }
+
+    /// The chain bookkeeping must count exactly what a per-block refcount
+    /// would, for requests that fork from each other at arbitrary depths.
+    #[test]
+    fn chain_load_matches_a_per_block_refcount() {
+        let kv = Arc::new(KvEventClient::new());
+        let pol = KvEventAwarePolicy::new(kv, BlockHasher::disabled(), 1.0, None, None);
+        // Deterministic forks: each chain extends a prefix of an earlier one,
+        // the way hash_request chains do; some are exact duplicates.
+        let mut seed = 0x9e3779b97f4a7c15u64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let mut chains: Vec<Vec<u64>> = vec![(0..300).map(|_| next()).collect()];
+        for _ in 0..40 {
+            let parent = chains[(next() % chains.len() as u64) as usize].clone();
+            let keep = (next() % (parent.len() as u64 + 1)) as usize;
+            let mut chain = parent[..keep].to_vec();
+            chain.extend((0..next() % 200).map(|_| next()));
+            chains.push(chain);
+        }
+        let mut refs: HashMap<u64, usize> = HashMap::new();
+        let mut live: Vec<usize> = Vec::new();
+        for step in 0..400 {
+            if live.is_empty() || (next() % 3 != 0 && step < 250) {
+                let i = (next() % chains.len() as u64) as usize;
+                pol.on_request_started("w", &chains[i]);
+                for h in &chains[i] {
+                    *refs.entry(*h).or_default() += 1;
+                }
+                live.push(i);
+            } else {
+                let i = live.swap_remove((next() % live.len() as u64) as usize);
+                pol.on_request_finished("w", &chains[i]);
+                for h in &chains[i] {
+                    let rc = refs.get_mut(h).unwrap();
+                    *rc -= 1;
+                    if *rc == 0 {
+                        refs.remove(h);
+                    }
+                }
+            }
+            assert_eq!(pol.active_len("w"), refs.len(), "step {step}");
+        }
+        for i in live {
+            pol.on_request_finished("w", &chains[i]);
+        }
+        assert_eq!(pol.active_len("w"), 0);
+        assert!(pol.active.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn common_prefix_len_crosses_chunk_boundaries() {
+        let a: Vec<u64> = (0..1000).collect();
+        for cut in [0, 1, 127, 128, 129, 500, 999, 1000] {
+            let mut b = a.clone();
+            if cut < b.len() {
+                b[cut] = u64::MAX;
+            }
+            assert_eq!(common_prefix_len(&a, &b), cut);
+            assert_eq!(common_prefix_len(&a, &a[..cut]), cut);
+        }
     }
 
     #[test]
