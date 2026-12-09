@@ -82,6 +82,15 @@ while :; do
     ) > "$W/logs/queue-$QUEUE-${base%.sh}.out" 2>&1
     rc=$?
     run=$(cat "$Q/running/$base.run" 2>/dev/null); rm -f "$Q/running/$base.run"
+    # 12-09: O/010..040 were all burned in 4 min on v3-224 because the GPUs still held 85% VRAM from the previous job
+    # ("NOT STARTED: a GPU has only 40 GiB free"). Such an entry never ran: put it back, wait 10 min, retry (max 3).
+    if (( rc != 0 )) && [[ -n "$run" ]] && grep -q "$run: NOT STARTED" "$W/logs/summary.log" 2>/dev/null; then
+        mv "$Q/running/$base" "$Q/$base"
+        ns_n=$(( ${ns_n:-0} + 1 ))
+        qsay "NOT STARTED $base (run $run): returned to the queue (attempt $ns_n of 3)"
+        (( ns_n >= 3 )) && { qsay "node not usable after 3 attempts: ending the job"; break; }
+        sleep 600; continue
+    fi
     { cat "$Q/running/$base"; echo "# rc=$rc node=$H job=$JOB run=$run start=$(date -u -d "-$((SECONDS - t0)) sec" +%FT%TZ) min=$(( (SECONDS - t0) / 60 ))"; } > "$Q/done/$base"
     rm -f "$Q/running/$base"
     qsay "END $base rc=$rc run=$run in $(( (SECONDS - t0) / 60 )) min"

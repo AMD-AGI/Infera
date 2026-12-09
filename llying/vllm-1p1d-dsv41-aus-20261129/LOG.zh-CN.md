@@ -1115,3 +1115,9 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 原因：A4W4_DSV4 只在专家内部把激活量化为 FP4（dispatch 之后）；MoRI 的 FP4 dispatch 只在 quant_config.use_mxfp4_w4a4（a1 dtype = mxfp4）时开启 → dispatch 走 BF16（4× 字节）；combine 走 nop2p 变体。
 - 外推：通信降到 mega 水平 → k61 ~56 ms ≈ k50；DEP4 权重减半再 −12 ms + KV +70% → D 每卡 ~1.4–1.5×。下一步 k62 = k61 + FP4 dispatch + p2p combine（先查不改引擎的途径），以及 4 卡 DEP4 decode-only 微基准。
 - 12-08 07:10–17:25 会话中断；L / N 于 12:30 / 14:08 跑完释放节点。17:40 提交 O 队列（新节点首轮 vs 第二轮 k50 c1152，验证 node_prime keep≤100）。
+
+## 12-08 18:00 – 12-09 04:30：k62a / k62b 准备，O 队列与单测失败、修复
+- k62a = k61 + MORI_EP_LAUNCH_CONFIG_MODE=AUTO（mori 自带 gfx950_mi355x_IntraNode_ep2 调优表；仅 env）。k62b = instr/d_mori_fp4（VPD_D_MORI_FP4_DISPATCH=1：dispatch 前按 aiter per_1x32 量化为 MXFP4，字节 10240→2720 / token；VPD_D_MORI_P2P=1：专家输出直接写 MoRI 注册的 combine 缓冲 + use_external_inp_buf=0 的 _p2p combine；设计见 analysis/d-mori-fp4.zh-CN.md）及 2 卡单测 scripts/d_mori_fp4_test.py。
+- 集群满载（150 节点仅 1 idle），O 队列被 3 个节点拒绝（v3-162 他人作业 + 13 容器 load 190；v3-096 load 37；v3-069 docker 坏）后于 19:07 落到 v3-224：上一个作业的显存未释放（GPU 85% 占用，仅 40 GiB 空闲）→ O/010–040 4 分钟内全部 "NOT STARTED" 被消耗；单测 396676 同节点在 mori JIT 编译时收到 SIGTERM（原因未明），且缺 VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1 → 无效。
+- 修复：scripts/queue_loop.sh 遇 "NOT STARTED" 把条目放回队列、等 10 分钟重试（最多 3 次）而不消耗条目；O 条目已恢复；exclude 去掉临时性拒绝的 v3-162 / v3-096；run_gpu_script.sbatch 支持 IMAGE_OVERRIDE / DOCKER_TIMEOUT。12-09 04:30 重新提交 O（398130）与单测（398131）。
+- 12-08 19:20 – 12-09 04:20 会话中断，期间无人跟进失败。
