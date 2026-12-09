@@ -359,10 +359,42 @@ less evenly; see `examples/sglang_2p1d_glm5.2/README.md`.
 `/metrics` adds `infera_router_decode_demand_requests{target}`, the held
 requests per Decode route key.
 
-### Future: one tokenization end to end
+## Router-side tokenization (Rust)
 
-The router and each engine still tokenize the same prompt separately. Sending the
-router's token ids to the engines would remove that work and match block hashes to
-the engine's KV exactly, but the router's render would become the model's input:
-measure the gain first (engine tokenization's share of TTFT, render-parity
-coverage of real traffic) and limit it to workers with confirmed render parity.
+`--router-tokenize on` (Rust backend, any `--router-policy`; needs
+`--router-tokenizer-path`) makes the router tokenize each request once and send
+the ids to SGLang, so the engine skips its own chat-template render and
+tokenization:
+
+- `/v1/chat/completions` gains `input_ids` next to `messages` (SGLang ≥ 0.5.13
+  still reads `messages`, `tools` and `chat_template_kwargs` for stop handling,
+  tool-call constraints and output parsing). In PD both legs receive the
+  prefill worker's ids. `/v1/completions` string prompts become token ids in
+  `force` only: a worker started with a completion template (FIM) formats the
+  prompt text before tokenizing it, which a token prompt would bypass.
+- Tokenization runs before the picks, inline for small bodies and on a bounded
+  blocking pool for large ones, and kv-aware hashes the same ids.
+- Encoding goes through the kv-aware token prefix cache (`--kv-token-cache`,
+  shared with kv-aware hashing): a multi-turn conversation only encodes what
+  follows the deepest cached special token. If its background check ever
+  catches a wrong hit, the cache turns itself off and forwarding stops
+  (`reason="token_cache_mismatch"`); routing continues.
+- `on` forwards only to SGLang workers the render probe CONFIRMED
+  (`infera_router_render_parity == 1`) and whose reported version (≥ 0.5.13)
+  consumes chat `input_ids` — in PD both legs — for text-only chat with string
+  content, canonical lower-case roles, assistant tool-call arguments that are
+  JSON objects, and no forced `tool_choice`. Everything else — unverified or
+  diverged workers, a decode of unknown version, multimodal,
+  `continue_final_message`, client-supplied ids, a body carrying the other
+  endpoint's prompt field, `/v1/responses`, the DeepSeek-V4 / Kimi-K3 native
+  encoders — goes out unchanged. `force` also forwards to workers the probe
+  could not judge (never to diverged ones or to a version known too old).
+- Over NATS, a body the ids would grow past the broker's `max_payload` keeps
+  its original form (`reason="transport_payload_limit"`; in PD for both legs).
+- An explicit `--router-tokenize off` on the Python launcher also clears
+  `$INFERA_ROUTER_TOKENIZE` for the router process.
+
+`/metrics`: `infera_router_tokenize_seconds{exec}`,
+`infera_router_tokenize_forward_total{decision,reason}` (the `reason` label
+names why a body was left unchanged). The TTFT effect depends on how much of it
+is engine-side tokenization for the workload; measure it per deployment.

@@ -240,6 +240,7 @@ fn make_state(workers: Vec<Arc<Worker>>, retries: usize) -> AppState {
             before_first_byte: Duration::from_secs(240),
             mid_stream: Duration::from_secs(60),
         },
+        tokens: None,
     }
 }
 
@@ -402,6 +403,7 @@ fn make_kv_state(workers: Vec<Arc<Worker>>, retries: usize) -> AppState {
             before_first_byte: Duration::from_secs(240),
             mid_stream: Duration::from_secs(60),
         },
+        tokens: None,
     }
 }
 
@@ -2034,4 +2036,306 @@ async fn session_nats_pd_failure_only_reselects_failed_role() {
             }
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Router-side tokenization (--router-tokenize)
+// ---------------------------------------------------------------------------
+
+/// The committed synthetic ChatML tokenizer (KB-sized): these tests run with no
+/// model files on the runner.
+fn fixture_tokenizer() -> String {
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/chatml_tiny").to_string()
+}
+
+/// A mock SGLang worker that also answers the render probe: `/v1/tokenize`
+/// returns the router's own ids when given a `hasher`, so the probe confirms
+/// it (without one the route is absent and the probe can only say `Unknown`),
+/// and `/server_info` reports `version` when given one.
+async fn spawn_tokenizing_mock(
+    hasher: Option<Arc<BlockHasher>>,
+    version: Option<&'static str>,
+) -> (String, Arc<MockState>) {
+    let state = Arc::new(MockState {
+        status: 200,
+        sse: false,
+        reply: json!({"ok": true}),
+        hits: Mutex::new(Vec::new()),
+        abort_rids: Mutex::new(Vec::new()),
+        hang: false,
+        hang_stream: false,
+        truncated_sse: false,
+        delay: Duration::ZERO,
+    });
+    let mut router = Router::new()
+        .route("/v1/chat/completions", post(mock_handle))
+        .route("/v1/completions", post(mock_handle))
+        .route("/abort_request", post(mock_handle))
+        .layer(DefaultBodyLimit::disable())
+        .with_state(state.clone());
+    if let Some(h) = hasher {
+        router = router.route(
+            "/v1/tokenize",
+            post(move |Json(b): Json<Value>| {
+                let h = Arc::clone(&h);
+                async move {
+                    let ids = h.token_ids_for(&b).unwrap_or_default();
+                    Json(json!({"tokens": ids, "count": ids.len()}))
+                }
+            }),
+        );
+    }
+    if let Some(v) = version {
+        router = router.route(
+            "/server_info",
+            axum::routing::get(move || async move { Json(json!({"version": v})) }),
+        );
+    }
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        axum::serve(listener, router).await.unwrap();
+    });
+    (format!("http://127.0.0.1:{port}"), state)
+}
+
+/// The service as main.rs builds it: the hasher carries the kv-aware token
+/// prefix cache, so a repeated or growing prompt is served from it.
+fn tokenize_service(
+    dir: &str,
+    mode: infera_router::token_service::Mode,
+) -> Arc<infera_router::token_service::TokenService> {
+    use infera_router::token_service::{ServiceConfig, TokenService};
+    TokenService::new(
+        BlockHasher::load(dir).with_token_cache(1 << 20, 1),
+        Default::default(),
+        ServiceConfig {
+            mode,
+            threads: 2,
+            inline_max_bytes: 64,
+            routing_uses_tokens: false,
+        },
+    )
+}
+
+/// State for `workers` with tokenization on, after the render probe has
+/// settled on every worker.
+async fn tokenizing_state(
+    workers: Vec<Arc<Worker>>,
+    svc: Arc<infera_router::token_service::TokenService>,
+) -> AppState {
+    use infera_router::policy::Policy;
+    let policy = RoundRobin::new().with_token_service(Arc::clone(&svc));
+    policy.sync_workers(&workers);
+    let parity = svc.parity();
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while workers
+            .iter()
+            .any(|w| parity.verdict(&w.worker_id).is_none())
+        {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("render probe settles");
+    let mut state = make_state(workers, 0);
+    state.policy = Arc::new(policy);
+    state.tokens = Some(svc);
+    state
+}
+
+fn sglang_pd_worker(id: &str, url: &str, role: &str) -> Arc<Worker> {
+    worker(json!({
+        "worker_id": id, "url": url, "model_name": "m", "disagg_mode": role, "engine": "sglang",
+        "disagg_meta": {"protocol": "sglang-bootstrap", "params": {"bootstrap_addr": "10.0.0.1:9000"}}
+    }))
+}
+
+fn multi_turn_chat() -> Value {
+    json!({"model": "m", "stream": false, "messages": [
+        {"role": "system", "content": "You are terse."},
+        {"role": "user", "content": "What is 2+2?"},
+        {"role": "assistant", "content": "4"},
+        {"role": "user", "content": "And 3+3? été 東京"}]})
+}
+
+/// The same conversation one turn later, so its prefix is in the cache.
+fn next_turn(body: &Value) -> Value {
+    let mut next = body.clone();
+    let msgs = next["messages"].as_array_mut().unwrap();
+    msgs.push(json!({"role": "assistant", "content": "6"}));
+    msgs.push(json!({"role": "user", "content": "What is the capital of France?"}));
+    next
+}
+
+/// PD with the render probe confirmed on both legs (render and engine
+/// version): both legs receive the SAME `input_ids` and keep `messages`. Two
+/// turns of one conversation: the first encoded cold, the second from the
+/// prefix cache; each equal to an uncached encode.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pd_router_tokenize_sends_identical_input_ids_to_both_legs() {
+    use infera_router::render_probe::Parity;
+    let dir = fixture_tokenizer();
+    let uncached = Arc::new(BlockHasher::load(&dir));
+    let (p_url, p) = spawn_tokenizing_mock(Some(Arc::clone(&uncached)), Some("0.5.22")).await;
+    let (d_url, d) = spawn_tokenizing_mock(Some(Arc::clone(&uncached)), Some("0.5.23")).await;
+    let svc = tokenize_service(&dir, infera_router::token_service::Mode::On);
+    let workers = vec![
+        sglang_pd_worker("p", &p_url, "prefill"),
+        sglang_pd_worker("d", &d_url, "decode"),
+    ];
+    let state = tokenizing_state(workers, Arc::clone(&svc)).await;
+    assert_eq!(svc.parity().verdict("p"), Some(Parity::Confirmed));
+    assert_eq!(svc.parity().accepts_input_ids("d"), Some(true));
+    let router = spawn_router(state).await;
+
+    let cold = multi_turn_chat();
+    let warm = next_turn(&cold);
+    for body in [&cold, &warm] {
+        let resp = client()
+            .post(format!("{router}/v1/chat/completions"))
+            .json(body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), 200);
+    }
+    for leg in [&p, &d] {
+        let hits = leg.hits.lock().unwrap();
+        assert_eq!(hits.len(), 2);
+        for (hit, body) in hits.iter().zip([&cold, &warm]) {
+            let want = uncached.token_ids_for(body).unwrap();
+            assert_eq!(hit.body["input_ids"], json!(want));
+            assert_eq!(hit.body["messages"], body["messages"]);
+        }
+    }
+    assert_eq!(
+        p.hits.lock().unwrap()[0].body["bootstrap_room"],
+        d.hits.lock().unwrap()[0].body["bootstrap_room"]
+    );
+}
+
+/// A decode whose engine version is unknown (or older than 0.5.13) might not
+/// consume chat `input_ids` and would build its KV from its own render: `on`
+/// then sends neither leg ids, even with a confirmed prefill.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pd_router_tokenize_needs_a_decode_that_takes_ids() {
+    let dir = fixture_tokenizer();
+    let uncached = Arc::new(BlockHasher::load(&dir));
+    for decode_version in [None, Some("0.5.12")] {
+        let (p_url, p) = spawn_tokenizing_mock(Some(Arc::clone(&uncached)), Some("0.5.22")).await;
+        let (d_url, d) = spawn_tokenizing_mock(Some(Arc::clone(&uncached)), decode_version).await;
+        let svc = tokenize_service(&dir, infera_router::token_service::Mode::On);
+        let workers = vec![
+            sglang_pd_worker("p", &p_url, "prefill"),
+            sglang_pd_worker("d", &d_url, "decode"),
+        ];
+        let router = spawn_router(tokenizing_state(workers, svc).await).await;
+        let body = multi_turn_chat();
+        let resp = client()
+            .post(format!("{router}/v1/chat/completions"))
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), 200);
+        for leg in [&p, &d] {
+            let hit = &leg.hits.lock().unwrap()[0].body;
+            assert!(hit.get("input_ids").is_none(), "{decode_version:?}: {hit}");
+            assert_eq!(hit["messages"], body["messages"]);
+        }
+    }
+}
+
+/// Mixed dispatch, `/v1/completions`: `on` leaves the prompt alone (a worker's
+/// completion template could reformat it); `force` sends its ids.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn mixed_router_tokenize_turns_a_completion_prompt_into_ids_only_in_force() {
+    use infera_router::token_service::Mode;
+    let dir = fixture_tokenizer();
+    let uncached = Arc::new(BlockHasher::load(&dir));
+    let body = json!({"model": "m", "prompt": "The capital of France is", "max_tokens": 4});
+    let want = uncached.token_ids_for(&body).unwrap();
+    for (mode, forwarded) in [(Mode::On, false), (Mode::Force, true)] {
+        let (url, mock) = spawn_tokenizing_mock(Some(Arc::clone(&uncached)), Some("0.5.22")).await;
+        let w = worker(json!({"worker_id": "w1", "url": url, "model_name": "m",
+                              "disagg_mode": "mixed", "engine": "sglang"}));
+        let router =
+            spawn_router(tokenizing_state(vec![w], tokenize_service(&dir, mode)).await).await;
+        let resp = client()
+            .post(format!("{router}/v1/completions"))
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), 200);
+        let hit = &mock.hits.lock().unwrap()[0].body;
+        if forwarded {
+            assert_eq!(hit["prompt"], json!(want));
+        } else {
+            assert_eq!(hit["prompt"], body["prompt"]);
+        }
+        assert_eq!(hit["max_tokens"], 4);
+    }
+}
+
+/// Whatever is not known safe goes out exactly as without the feature: a
+/// worker the probe could not confirm, and a multimodal request to one it did.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn router_tokenize_leaves_unverified_and_multimodal_bodies_unchanged() {
+    let dir = fixture_tokenizer();
+    let hasher = Arc::new(BlockHasher::load(&dir));
+    let mode = infera_router::token_service::Mode::On;
+
+    // Unverified: no /v1/tokenize, so the probe settles on Unknown.
+    let (url, mock) = spawn_tokenizing_mock(None, Some("0.5.22")).await;
+    let w = worker(json!({"worker_id": "w1", "url": url, "model_name": "m",
+                          "disagg_mode": "mixed", "engine": "sglang"}));
+    let router = spawn_router(tokenizing_state(vec![w], tokenize_service(&dir, mode)).await).await;
+    let body = multi_turn_chat();
+    let resp = client()
+        .post(format!("{router}/v1/chat/completions"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    assert_eq!(mock.hits.lock().unwrap()[0].body, body);
+
+    // Confirmed worker, multimodal body.
+    let (url, mock) = spawn_tokenizing_mock(Some(hasher), Some("0.5.22")).await;
+    let w = worker(json!({"worker_id": "w2", "url": url, "model_name": "m",
+                          "disagg_mode": "mixed", "engine": "sglang"}));
+    let router = spawn_router(tokenizing_state(vec![w], tokenize_service(&dir, mode)).await).await;
+    let image = json!({"model": "m", "stream": false, "messages": [{"role": "user", "content": [
+        {"type": "text", "text": "what is this"},
+        {"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}}]}]});
+    let resp = client()
+        .post(format!("{router}/v1/chat/completions"))
+        .json(&image)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    assert_eq!(mock.hits.lock().unwrap()[0].body, image);
+}
+
+/// Off (the default) is today's router: the worker sees the client's body.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn router_tokenize_off_forwards_the_body_unchanged() {
+    let (url, mock) = spawn_tokenizing_mock(None, None).await;
+    let w = worker(json!({"worker_id": "w1", "url": url, "model_name": "m",
+                          "disagg_mode": "mixed", "engine": "sglang"}));
+    let state = make_state(vec![w], 0);
+    assert!(state.tokens.is_none());
+    let router = spawn_router(state).await;
+    let body = multi_turn_chat();
+    let resp = client()
+        .post(format!("{router}/v1/chat/completions"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    assert_eq!(mock.hits.lock().unwrap()[0].body, body);
 }

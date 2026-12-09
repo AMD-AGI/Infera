@@ -933,6 +933,10 @@ async fn mixed_dispatch(
     let mut tried: HashSet<String> = HashSet::new();
     let mut last_err: Option<Response> = None;
     let tokens = RequestTokens::default();
+    if let Some(svc) = &state.tokens {
+        svc.pretokenize(path, request, raw.len(), candidates.iter(), &tokens)
+            .await;
+    }
     for _ in 0..(1 + state.retries) {
         let avail: Vec<_> = candidates
             .iter()
@@ -968,10 +972,39 @@ async fn mixed_dispatch(
         if let Some(t) = tracker.as_mut() {
             t.set_workers(&wid, &wid);
         }
+        // Per attempt: a failover target may render differently, or not be
+        // confirmed, so the ids are decided for the worker actually dialled.
+        let body = match &state.tokens {
+            Some(svc) => {
+                let decision = svc.forward_ids(path, request, &pick.target.worker, None, &tokens);
+                let rewritten = decision
+                    .as_ref()
+                    .ok()
+                    .and_then(|ids| crate::token_service::forward::apply_to_bytes(path, &raw, ids));
+                // A NATS broker refuses a publish over its `max_payload`, and
+                // the ids grow the body: the original still goes out if they
+                // would not fit (another worker has the same broker).
+                let too_big = rewritten.as_ref().is_some_and(|b| {
+                    pick.target.worker.request_transport == "nats"
+                        && state.nats.as_ref().is_some_and(|n| {
+                            !crate::nats_request::body_fits(n.max_payload(), b.len())
+                        })
+                });
+                let rewritten = rewritten.filter(|_| !too_big);
+                crate::metrics::record_tokenize_forward(match (&decision, &rewritten) {
+                    (Ok(_), Some(_)) => Ok(()),
+                    (Ok(_), None) if too_big => Err("transport_payload_limit"),
+                    (Ok(_), None) => Err("body_shape"),
+                    (Err(reason), _) => Err(*reason),
+                });
+                rewritten.unwrap_or_else(|| raw.clone())
+            }
+            None => raw.clone(),
+        };
         match attempt(
             state,
             &pick.target,
-            &raw,
+            &body,
             stream,
             path,
             guard,

@@ -1,0 +1,56 @@
+{
+ "v0.5.22": {
+  "arguments": {
+   "\"x\"": "rejected",
+   "1": "rejected",
+   "[]": "rejected",
+   "not json": "rejected",
+   "null": "rejected",
+   "{\"city\": \"Paris\"}": "ok",
+   "{}": "ok"
+  },
+  "roles": {
+   "Assistant": "assistant",
+   "Root": null,
+   "SYSTEM": "system",
+   "System": "system",
+   "User": null,
+   "assistant": "assistant",
+   "bogus": null,
+   "developer": "developer",
+   "function": "function",
+   "latest_reminder": "latest_reminder",
+   "root": null,
+   "system": "system",
+   "tool": "tool",
+   "user": "user"
+  }
+ },
+ "v0.5.23": {
+  "arguments": {
+   "\"x\"": "rejected",
+   "1": "rejected",
+   "[]": "rejected",
+   "not json": "rejected",
+   "null": "rejected",
+   "{\"city\": \"Paris\"}": "ok",
+   "{}": "ok"
+  },
+  "roles": {
+   "Assistant": "assistant",
+   "Root": "root",
+   "SYSTEM": "system",
+   "System": "system",
+   "User": null,
+   "assistant": "assistant",
+   "bogus": null,
+   "developer": "developer",
+   "function": "function",
+   "latest_reminder": "latest_reminder",
+   "root": "root",
+   "system": "system",
+   "tool": "tool",
+   "user": "user"
+  }
+ }
+}

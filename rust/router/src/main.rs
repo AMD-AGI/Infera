@@ -22,7 +22,7 @@ use infera_router::pool::Snapshot;
 use infera_router::render_variant::{RenderVariant, VariantRegistry};
 use infera_router::session_affinity;
 use infera_router::{
-    discovery, discovery_k8s, k8s, kv_event_nats, kv_selfheal, nats_request, proxy,
+    discovery, discovery_k8s, k8s, kv_event_nats, kv_selfheal, nats_request, proxy, token_service,
 };
 
 #[tokio::main]
@@ -41,6 +41,47 @@ async fn main() -> anyhow::Result<()> {
     // the only client configured for talking to workers, and a second one would
     // mean a second connection pool.
     let upstream = proxy::build_upstream_client(cfg.http_req_idle_timeout_s)?;
+
+    // Validated at startup (config::validate), so a parse failure here is
+    // impossible rather than tolerated.
+    let parsed_default_ctk: Option<serde_json::Value> = cfg
+        .kv_default_chat_template_kwargs
+        .as_deref()
+        .map(|raw| serde_json::from_str(raw).expect("validated as JSON at startup"));
+    let variant_registry = || {
+        VariantRegistry::new(
+            RenderVariant::from_default_chat_template_kwargs(parsed_default_ctk.as_ref()),
+            cfg.kv_per_worker_template_kwargs,
+        )
+    };
+    // Router-side tokenization owns the tokenizer, the render-probe verdicts
+    // and the variants when it is on; the policy then shares them, so the ids
+    // it hashes are the ids that get forwarded. Off builds nothing.
+    let token_service = (cfg.router_tokenize != token_service::Mode::Off).then(|| {
+        let path = cfg
+            .kv_tokenizer_path
+            .as_deref()
+            .expect("validated: --router-tokenize requires --kv-tokenizer-path");
+        // The one token prefix cache: the kv-aware policy adopts this hasher.
+        let svc = token_service::TokenService::new(
+            BlockHasher::load(path)
+                .with_token_cache(cfg.kv_token_cache_bytes(), cfg.kv_token_cache_verify_every),
+            variant_registry(),
+            token_service::ServiceConfig {
+                mode: cfg.router_tokenize,
+                threads: cfg.tokenizer_threads,
+                inline_max_bytes: cfg.tokenizer_inline_max_bytes,
+                routing_uses_tokens: cfg.router_policy == "kv-aware",
+            },
+        );
+        if !svc.is_enabled() {
+            tracing::error!(
+                "--router-tokenize: no tokenizer could be loaded from --kv-tokenizer-path; \
+                 every request is forwarded unchanged"
+            );
+        }
+        svc
+    });
 
     // Build the routing policy from config. kv-aware owns a kv-event subscriber
     // + tokenizer; round-robin is stateless.
@@ -69,39 +110,37 @@ async fn main() -> anyhow::Result<()> {
                 );
             });
         }
-        // Validated at startup (config::validate), so a parse failure here is
-        // impossible rather than tolerated.
-        let parsed_default_ctk: Option<serde_json::Value> = cfg
-            .kv_default_chat_template_kwargs
-            .as_deref()
-            .map(|raw| serde_json::from_str(raw).expect("validated as JSON at startup"));
-        let hasher = match &cfg.kv_tokenizer_path {
-            Some(p) => BlockHasher::load(p)
+        // With router-side tokenization on, the service already loaded the
+        // tokenizer; the policy adopts it below instead of loading another.
+        let hasher = match (&token_service, &cfg.kv_tokenizer_path) {
+            (Some(_), _) | (None, None) => BlockHasher::disabled(),
+            (None, Some(p)) => BlockHasher::load(p)
                 .with_token_cache(cfg.kv_token_cache_bytes(), cfg.kv_token_cache_verify_every),
-            None => BlockHasher::disabled(),
         };
-        Arc::new(
-            KvEventAwarePolicy::new(
-                kv,
-                hasher,
-                cfg.kv_overlap_weight,
-                cfg.kv_prefill_overlap_weight,
-                cfg.kv_decode_overlap_weight,
-            )
-            .with_variants(VariantRegistry::new(
-                RenderVariant::from_default_chat_template_kwargs(parsed_default_ctk.as_ref()),
-                cfg.kv_per_worker_template_kwargs,
-            ))
-            .with_decode_input_demand(cfg.decode_input_demand)
-            .with_decode_request_weight(cfg.decode_request_weight)
-            // A worker that served traffic before the router subscribed emits
-            // its one rooted event to nobody, and no later event can rebuild
-            // the chain. Asking it to flush is the only repair, so the router
-            // does it itself rather than waiting for someone to read a warning.
-            .with_self_heal(kv_selfheal::spawn(upstream.clone())),
+        let kv_policy = KvEventAwarePolicy::new(
+            kv,
+            hasher,
+            cfg.kv_overlap_weight,
+            cfg.kv_prefill_overlap_weight,
+            cfg.kv_decode_overlap_weight,
         )
+        .with_variants(variant_registry())
+        .with_decode_input_demand(cfg.decode_input_demand)
+        .with_decode_request_weight(cfg.decode_request_weight)
+        // A worker that served traffic before the router subscribed emits
+        // its one rooted event to nobody, and no later event can rebuild
+        // the chain. Asking it to flush is the only repair, so the router
+        // does it itself rather than waiting for someone to read a warning.
+        .with_self_heal(kv_selfheal::spawn(upstream.clone()));
+        Arc::new(match &token_service {
+            Some(svc) => kv_policy.with_token_service(Arc::clone(svc)),
+            None => kv_policy,
+        })
     } else {
-        Arc::new(RoundRobin::new())
+        Arc::new(match &token_service {
+            Some(svc) => RoundRobin::new().with_token_service(Arc::clone(svc)),
+            None => RoundRobin::new(),
+        })
     };
 
     // Lock-free pool: discovery swaps an immutable Snapshot; handlers load it
@@ -174,6 +213,7 @@ async fn main() -> anyhow::Result<()> {
             before_first_byte: Duration::from_secs_f64(cfg.stream_admission_warn_s.max(0.0)),
             mid_stream: Duration::from_secs_f64(cfg.stream_stall_warn_s.max(0.0)),
         },
+        tokens: token_service,
     };
 
     // A worker that reached the broker registers itself as `nats`, and one that

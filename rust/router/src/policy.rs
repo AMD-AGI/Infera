@@ -61,13 +61,36 @@ impl RequestTokens {
     fn get_or_tokenize(
         &self,
         variant: u64,
-        tokenize: impl FnOnce() -> Option<Vec<u32>>,
+        tokenize: impl FnOnce() -> Option<Arc<[u32]>>,
     ) -> Option<Arc<[u32]>> {
         let mut cached = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        cached
-            .entry(variant)
-            .or_insert_with(|| tokenize().map(Arc::from))
-            .clone()
+        cached.entry(variant).or_insert_with(tokenize).clone()
+    }
+
+    /// Record a variant's ids computed ahead of the picks (see
+    /// `crate::token_service::TokenService::pretokenize`); `None` records that
+    /// the prompt could not be reproduced, so no pick retries it.
+    pub fn insert(&self, variant: u64, ids: Option<Arc<[u32]>>) {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(variant, ids);
+    }
+
+    /// `None`: never tokenized for this variant; `Some(None)`: tried, failed.
+    pub fn get(&self, variant: u64) -> Option<Option<Arc<[u32]>>> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&variant)
+            .cloned()
+    }
+
+    pub fn contains(&self, variant: u64) -> bool {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains_key(&variant)
     }
 }
 
@@ -227,13 +250,22 @@ impl Drop for ActiveGuard {
 /// so the prefill and decode pools of one PD request rotate independently.
 pub struct RoundRobin {
     counters: Mutex<HashMap<Vec<String>, usize>>,
+    /// Router-side tokenization: runs the render probe its forwarding is
+    /// gated on, which kv-aware would otherwise run.
+    tokens: Option<Arc<crate::token_service::TokenService>>,
 }
 
 impl RoundRobin {
     pub fn new() -> Self {
         RoundRobin {
             counters: Mutex::new(HashMap::new()),
+            tokens: None,
         }
+    }
+
+    pub fn with_token_service(mut self, svc: Arc<crate::token_service::TokenService>) -> Self {
+        self.tokens = Some(svc);
+        self
     }
 }
 
@@ -258,6 +290,37 @@ impl Policy for RoundRobin {
             blocks: Vec::new(),
             decode_demand: None,
         }
+    }
+
+    fn sync_workers(&self, active: &[Arc<Worker>]) {
+        if let Some(svc) = &self.tokens {
+            svc.sync_workers(active);
+        }
+    }
+
+    fn render_parity(&self) -> Vec<(String, String, i8)> {
+        self.tokens
+            .as_ref()
+            .map(|s| s.parity().snapshot())
+            .unwrap_or_default()
+    }
+
+    fn render_variants(&self) -> Vec<(String, String)> {
+        self.tokens
+            .as_ref()
+            .map(|s| s.variants().snapshot())
+            .unwrap_or_default()
+    }
+
+    fn render_parity_diverged(&self) -> Vec<(String, u64)> {
+        self.tokens
+            .as_ref()
+            .map(|s| s.parity().diverged_totals())
+            .unwrap_or_default()
+    }
+
+    fn count_input_tokens(&self, request: &Value) -> Option<usize> {
+        self.tokens.as_ref()?.count_input_tokens(request)
     }
 }
 
@@ -372,6 +435,9 @@ pub struct KvEventAwarePolicy {
     /// Where to send "this worker's chain needs a cache flush" requests. `None`
     /// leaves the router purely observational, which is what the tests want.
     flush_tx: Option<crate::kv_selfheal::FlushRequests>,
+    /// Router-side tokenization, when on: the policy tokenizes through its
+    /// cache and shares its hasher, parity and variant registries.
+    token_service: Option<Arc<crate::token_service::TokenService>>,
 }
 
 impl KvEventAwarePolicy {
@@ -398,6 +464,25 @@ impl KvEventAwarePolicy {
             mm_affinity: Mutex::new(HashMap::new()),
             zero_hit_streak: AtomicU64::new(0),
             flush_tx: None,
+            token_service: None,
+        }
+    }
+
+    /// Share `svc`'s tokenizer, cache and registries. Replaces whatever
+    /// `new`/`with_variants` set up, so call it last: the forwarding decision
+    /// reads the same parity verdicts and variants this policy hashes with.
+    pub fn with_token_service(mut self, svc: Arc<crate::token_service::TokenService>) -> Self {
+        self.hasher = svc.hasher();
+        self.parity = svc.parity();
+        self.variants = svc.variants();
+        self.token_service = Some(svc);
+        self
+    }
+
+    fn tokenize(&self, body: &Value, tools: crate::block_hasher::ToolDump) -> Option<Arc<[u32]>> {
+        match &self.token_service {
+            Some(svc) => svc.token_ids(body, tools),
+            None => self.hasher.token_ids_with(body, tools).map(Arc::from),
         }
     }
 
@@ -664,7 +749,7 @@ impl Policy for KvEventAwarePolicy {
             .collect();
         let ids_for = |variant: &crate::render_variant::RenderVariant| {
             tokens.get_or_tokenize(variant.id(), || {
-                self.hasher.token_ids_for(&variant.apply(&base))
+                self.tokenize(&variant.apply(&base), variant.tool_dump())
             })
         };
         let mut hashes_for: HashMap<(i64, u64), Vec<u64>> = HashMap::new();
@@ -914,7 +999,10 @@ impl Policy for KvEventAwarePolicy {
     }
 
     fn count_input_tokens(&self, request: &Value) -> Option<usize> {
-        self.hasher.token_ids_for(request).map(|ids| ids.len())
+        match &self.token_service {
+            Some(svc) => svc.count_input_tokens(request),
+            None => self.hasher.token_ids_for(request).map(|ids| ids.len()),
+        }
     }
 
     fn sync_workers(&self, active_workers: &[Arc<Worker>]) {

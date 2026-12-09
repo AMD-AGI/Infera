@@ -24,6 +24,8 @@ the **same** on the server and every worker. See
 | `--decode-request-weight` | (unset: `$INFERA_DECODE_REQUEST_WEIGHT`, else `0`) | with `--decode-input-demand`: input tokens charged per request a Decode target already holds, so ranks balance by request count as well as tokens |
 | `--pd-prefill-guard-release` | (unset: `$INFERA_PD_PREFILL_GUARD_RELEASE`, else `decode`) | `decode` \| `completion`: release PD Prefill load when Decode ends or when Prefill completes (Rust backend) |
 | `--vllm-mooncake-serial` | off | vLLM Mooncake PD: post the Decode leg only after the Prefill leg has answered (Rust backend, `--request-transport http`) |
+| `--router-tokenize` | (unset: `$INFERA_ROUTER_TOKENIZE`, else `off`) | `off` \| `on` \| `force`: tokenize in the router (through the `--kv-token-cache` prefix cache) and send the ids to SGLang workers; `on` only to workers whose render probe confirmed (Rust backend, any policy) — see [KV-aware routing](../features/kv_aware_routing.md#router-side-tokenization-rust) |
+| `--tokenizer-threads` / `--tokenizer-inline-max-bytes` | `0` (= CPUs) / `16384` | with `--router-tokenize`: blocking-pool width; bodies up to this size are tokenized inline |
 | `--kv-overlap-weight` | `1.0` | KV-aware: cache locality vs load balance |
 | `--kv-token-cache` / `--no-kv-token-cache` | (unset: `$INFERA_KV_TOKEN_CACHE`, else on) | Rust backend, KV-aware: reuse the token ids of recent prompts and tokenize only a follow-up turn's new text ([token prefix cache](../features/kv_aware_routing.md#token-prefix-cache-rust)) |
 | `--kv-prefill-overlap-weight` | (unset) | KV-aware PD: prefill-side weight (typical `20.0`); overrides the global |

@@ -128,6 +128,10 @@ impl Parity {
 #[derive(Default)]
 pub struct ParityRegistry {
     state: Mutex<HashMap<String, (String, Parity)>>,
+    /// worker_id -> whether its SGLang consumes chat `input_ids` (>= 0.5.13),
+    /// from the `version` its server-info endpoint reports. Absent until the
+    /// probe has asked, or when the version could not be read.
+    input_ids: Mutex<HashMap<String, bool>>,
     /// Workers with a probe already running. A verdict is only recorded once
     /// all four bodies have round-tripped, which takes longer than the gap
     /// between discovery snapshots, so `state` alone does not answer "have we
@@ -302,6 +306,10 @@ impl ParityRegistry {
             .lock()
             .expect("parity registry mutex poisoned")
             .retain(|id, _| alive(id));
+        self.input_ids
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|id, _| alive(id));
         self.pending
             .lock()
             .expect("parity pending mutex poisoned")
@@ -312,6 +320,27 @@ impl ParityRegistry {
             .retain(|id, _| alive(id));
     }
 
+    /// Record whether this worker consumes chat `input_ids`; `None` forgets it.
+    pub fn record_input_ids(&self, worker_id: &str, accepts: Option<bool>) {
+        let mut map = self
+            .input_ids
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        match accepts {
+            Some(a) => map.insert(worker_id.to_string(), a),
+            None => map.remove(worker_id),
+        };
+    }
+
+    /// Whether this worker consumes chat `input_ids`; `None` = not known.
+    pub fn accepts_input_ids(&self, worker_id: &str) -> Option<bool> {
+        self.input_ids
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(worker_id)
+            .copied()
+    }
+
     /// Whether this worker's render was probed and found to differ from ours.
     /// Called on demand-routed Decode picks, so a poisoned lock is recovered.
     pub fn diverged(&self, worker_id: &str) -> bool {
@@ -320,6 +349,16 @@ impl ParityRegistry {
             .unwrap_or_else(PoisonError::into_inner)
             .get(worker_id)
             .is_some_and(|(_, verdict)| matches!(verdict, Parity::Diverged))
+    }
+
+    /// This worker's verdict, if one has been recorded. `None` until its probe
+    /// has finished -- which router-side tokenization treats like `Unknown`.
+    pub fn verdict(&self, worker_id: &str) -> Option<Parity> {
+        self.state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(worker_id)
+            .map(|(_, verdict)| *verdict)
     }
 
     /// `(worker_id, model, gauge value)` for the metrics exposition.
@@ -393,6 +432,38 @@ pub async fn engine_render_variant(
     None
 }
 
+/// The SGLang version a worker reports (`version` in `/server_info`, 0.5.23;
+/// its deprecated `/get_server_info` alias and older engines, 0.5.22). `None`
+/// when no endpoint answers with one.
+pub async fn engine_version(client: &reqwest::Client, base_url: &str) -> Option<String> {
+    for path in ["/server_info", "/get_server_info", "/v1/server_info"] {
+        let Ok(resp) = client.get(format!("{base_url}{path}")).send().await else {
+            return None;
+        };
+        if !resp.status().is_success() {
+            continue;
+        }
+        let parsed: Value = resp.json().await.ok()?;
+        if let Some(v) = parsed.get("version").and_then(Value::as_str) {
+            return Some(v.to_string());
+        }
+    }
+    None
+}
+
+/// Whether an SGLang version string is one whose chat endpoint consumes
+/// `input_ids` (added in 0.5.13). Reads the leading `major.minor.patch`
+/// (`0.5.23`, `0.5.23.dev12+g703e763d`, `0.5.23rc1`); `None` when there is no
+/// such prefix.
+pub fn accepts_chat_input_ids(version: &str) -> Option<bool> {
+    let mut nums = version.trim_start_matches('v').split('.').map(|part| {
+        let digits: String = part.chars().take_while(char::is_ascii_digit).collect();
+        digits.parse::<u64>().ok()
+    });
+    let (major, minor, patch) = (nums.next()??, nums.next()??, nums.next()??);
+    Some((major, minor, patch) >= (0, 5, 13))
+}
+
 /// Compare our render against the worker's for every probe body.
 ///
 /// `variant` is the server-side template default this worker was found to
@@ -420,7 +491,8 @@ pub async fn probe_worker(
         // Responses probe body silently loses the variant and the probe reports
         // a parity the live path does not have.
         let normalised = crate::responses_input::normalised(&body);
-        let Some(ours) = hasher.token_ids_for(&variant.apply(&normalised)) else {
+        let Some(ours) = hasher.token_ids_with(&variant.apply(&normalised), variant.tool_dump())
+        else {
             // NOT folded in with "engine did not answer". The two look alike --
             // neither produced a comparison -- and mean opposite things. An
             // engine that cannot be asked is a limit on the probe. A body the
@@ -594,7 +666,18 @@ pub fn spawn_probes(
         for (w, epoch) in todo {
             // Ask what it renders with BEFORE checking whether we agree, so the
             // parity verdict is about the render we will actually route on.
-            let variant = if variants.per_worker_enabled() {
+            // Whether this worker can take router ids at all, independent of
+            // whether its render matches ours.
+            let version = engine_version(&client, &w.url).await;
+            let accepts = version.as_deref().and_then(accepts_chat_input_ids);
+            registry.record_input_ids(&w.worker_id, accepts);
+            tracing::info!(
+                worker = %w.worker_id,
+                version = version.as_deref().unwrap_or("unknown"),
+                accepts_chat_input_ids = ?accepts,
+                "render probe: engine version"
+            );
+            let mut variant = if variants.per_worker_enabled() {
                 match engine_render_variant(&client, &w.url).await {
                     Some(v) => {
                         variants.record(&w.worker_id, v.clone());
@@ -605,7 +688,36 @@ pub fn spawn_probes(
             } else {
                 variants.for_worker(&w.worker_id)
             };
-            let (verdict, detail) = probe_worker(&hasher, &client, &w, &variant).await;
+            let (mut verdict, mut detail) = probe_worker(&hasher, &client, &w, &variant).await;
+            // sglang 0.5.23 changed how `Tool.model_dump()` orders and omits
+            // fields, which only the tool-carrying probes see. Before calling
+            // the worker diverged, try the other shape; if every probe then
+            // matches, that is the engine's, and the worker is recorded with it
+            // so hashing and forwarding render tools its way.
+            if verdict == Parity::Diverged {
+                let alt = Arc::new(
+                    (*variant)
+                        .clone()
+                        .with_tool_dump(variant.tool_dump().other()),
+                );
+                let (alt_verdict, alt_detail) = probe_worker(&hasher, &client, &w, &alt).await;
+                if alt_verdict == Parity::Confirmed {
+                    tracing::info!(
+                        worker = %w.worker_id,
+                        tool_dump = alt.tool_dump().as_str(),
+                        variant = %alt.label(),
+                        first_attempt = %detail,
+                        "kv-aware: this worker's engine dumps tools in the {} shape; adopting it \
+                         for hashing and forwarding",
+                        alt.tool_dump().as_str()
+                    );
+                    variants.record(&w.worker_id, (*alt).clone());
+                    verdict = alt_verdict;
+                    detail = alt_detail;
+                    // Every line below reports the render actually adopted.
+                    variant = alt;
+                }
+            }
             match verdict {
                 Parity::Diverged => tracing::error!(
                     worker = %w.worker_id, model = %w.model_name,
@@ -631,4 +743,27 @@ pub fn spawn_probes(
             registry.record(&w.worker_id, epoch, &w.model_name, verdict);
         }
     });
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::accepts_chat_input_ids;
+
+    #[test]
+    fn chat_input_ids_start_at_0_5_13() {
+        for (v, want) in [
+            ("0.5.22", Some(true)),
+            ("0.5.23.dev12+g703e763d", Some(true)),
+            ("0.5.13", Some(true)),
+            ("0.5.13rc1", Some(true)),
+            ("v0.6.0", Some(true)),
+            ("0.5.12", Some(false)),
+            ("0.4.99", Some(false)),
+            ("0.5", None),
+            ("unknown", None),
+            ("", None),
+        ] {
+            assert_eq!(accepts_chat_input_ids(v), want, "{v}");
+        }
+    }
 }

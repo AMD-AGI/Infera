@@ -147,6 +147,17 @@ pub const HDR_INBOX: &str = "rs-inbox";
 /// burst of requests does not issue a `consumer_info` round-trip each.
 const PENDING_CACHE_TTL: Duration = Duration::from_millis(200);
 
+/// Room a request body must leave under the broker's `max_payload` for the
+/// envelope around it (`path`, `stream`, `headers`, PD bootstrap fields) and,
+/// on JetStream, the message headers (53 bytes measured on nats-server 2.11).
+pub const PAYLOAD_SLACK: usize = 4096;
+
+/// Whether a request body of `body_len` bytes still publishes under
+/// `max_payload` once wrapped.
+pub fn body_fits(max_payload: usize, body_len: usize) -> bool {
+    body_len.saturating_add(PAYLOAD_SLACK) <= max_payload
+}
+
 pub struct NatsRequestClient {
     nc: async_nats::Client,
     /// Present only when throttling is on, which also switches publishes to
@@ -214,6 +225,12 @@ impl NatsRequestClient {
             idle_timeout: Duration::from_secs_f64(idle_timeout_s.max(0.0)),
             max_duration: Duration::from_secs_f64(max_duration_s.max(0.0)),
         })
+    }
+
+    /// The connected server's `max_payload` (its default before the first
+    /// `INFO`), which a publish larger than is refused outright.
+    pub fn max_payload(&self) -> usize {
+        self.nc.max_payload()
     }
 
     /// Whether this worker may be dispatched to.
@@ -567,6 +584,14 @@ mod tests {
         ] {
             assert_eq!(token(id), want, "{id}");
         }
+    }
+
+    #[test]
+    fn a_body_fits_only_with_room_for_the_envelope() {
+        let max = 1 << 20;
+        assert!(body_fits(max, max - PAYLOAD_SLACK));
+        assert!(!body_fits(max, max - PAYLOAD_SLACK + 1));
+        assert!(!body_fits(max, usize::MAX));
     }
 
     #[test]

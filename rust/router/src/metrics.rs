@@ -50,6 +50,8 @@ struct Metrics {
     token_cache_bytes: IntGauge,
     uptime_seconds: IntGauge,
     started: Instant,
+    tokenize_seconds: HistogramVec,
+    tokenize_forward: CounterVec,
 }
 
 static METRICS: OnceLock<Metrics> = OnceLock::new();
@@ -228,6 +230,19 @@ fn m() -> &'static Metrics {
         )
         .expect("register uptime"),
         started: Instant::now(),
+        tokenize_seconds: register_histogram_vec!(
+            "infera_router_tokenize_seconds",
+            "Router-side tokenization of one request (one render variant), by where it ran: inline on the runtime or on the blocking pool (including the wait for a pool slot)",
+            &["exec"],
+            vec![0.0001, 0.00025, 0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0]
+        )
+        .expect("register tokenize_seconds"),
+        tokenize_forward: register_counter_vec!(
+            "infera_router_tokenize_forward_total",
+            "Dispatches by whether router token ids were forwarded to the engine, and why not",
+            &["decision", "reason"]
+        )
+        .expect("register tokenize_forward"),
     })
 }
 
@@ -356,6 +371,23 @@ pub fn record_token_cache_verify(matched: bool) {
 
 pub fn set_token_cache_bytes(bytes: usize) {
     m().token_cache_bytes.set(bytes as i64);
+}
+
+pub fn record_tokenize_seconds(exec: &str, seconds: f64) {
+    m().tokenize_seconds
+        .with_label_values(&[exec])
+        .observe(seconds);
+}
+
+/// `Ok` forwarded the ids; `Err(reason)` sent the body unchanged.
+pub fn record_tokenize_forward(outcome: Result<(), &str>) {
+    let (decision, reason) = match outcome {
+        Ok(()) => ("forwarded", ""),
+        Err(reason) => ("fallback", reason),
+    };
+    m().tokenize_forward
+        .with_label_values(&[decision, reason])
+        .inc();
 }
 
 static SCRAPE_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();

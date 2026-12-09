@@ -149,19 +149,42 @@ def exec_rust(args: argparse.Namespace) -> None:
             argv += [flag, str(value)]
     if args.vllm_mooncake_serial:
         argv.append("--vllm-mooncake-serial")
+    # Router-side tokenization: forwarded only when given, like the flags
+    # above, so a default launch still starts a binary that predates it.
+    router_tokenize = getattr(args, "router_tokenize", None)
+    if router_tokenize == "off":
+        # An explicit `off` must win over $INFERA_ROUTER_TOKENIZE, which the
+        # binary reads too. The flag itself is not passed (older binaries do
+        # not know it), so drop the variable from the environment exec hands on.
+        os.environ.pop("INFERA_ROUTER_TOKENIZE", None)
+    for flag, value in (
+        # `off` is the binary's default: passing it only breaks older binaries.
+        ("--router-tokenize", None if router_tokenize == "off" else router_tokenize),
+        ("--tokenizer-threads", getattr(args, "tokenizer_threads", None)),
+        ("--tokenizer-inline-max-bytes", getattr(args, "tokenizer_inline_max_bytes", None)),
+    ):
+        if value is not None:
+            argv += [flag, str(value)]
+    # The binary also reads $INFERA_ROUTER_TOKENIZE; either way it needs the tokenizer.
+    effective = router_tokenize or os.environ.get("INFERA_ROUTER_TOKENIZE") or "off"
+    tokenizing = effective != "off"
     # kv-aware needs the tokenizer + overlap weights, or it degrades to
     # load-only routing (no cache locality). Resolve HF ids to a local path
     # (same as the Python router) since the Rust binary loads from disk.
-    if args.router_policy == "kv-aware":
+    # Router-side tokenization renders prompts the same way kv-aware does, so
+    # it needs the same tokenizer and template-kwargs flags under any policy.
+    if args.router_policy == "kv-aware" or tokenizing:
         if args.router_tokenizer_path:
             from infera.common.tokenizer import resolve_tokenizer_path
 
             argv += ["--kv-tokenizer-path", resolve_tokenizer_path(args.router_tokenizer_path)]
+    if args.router_policy == "kv-aware":
         argv += ["--kv-overlap-weight", str(args.kv_overlap_weight)]
         if args.kv_prefill_overlap_weight is not None:
             argv += ["--kv-prefill-overlap-weight", str(args.kv_prefill_overlap_weight)]
         if args.kv_decode_overlap_weight is not None:
             argv += ["--kv-decode-overlap-weight", str(args.kv_decode_overlap_weight)]
+    if args.router_policy == "kv-aware" or tokenizing:
         if args.kv_default_chat_template_kwargs:
             argv += [
                 "--kv-default-chat-template-kwargs",
