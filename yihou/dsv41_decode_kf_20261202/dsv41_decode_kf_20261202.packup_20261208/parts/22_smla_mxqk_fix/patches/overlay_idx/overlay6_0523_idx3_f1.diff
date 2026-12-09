@@ -1,0 +1,13 @@
+--- overlay6_0523_idx2/ab_overlay6/root/src/dsv41_sparse_mla_decode/sparse_mla_decode.py	2026-12-05 03:46:29.000000000 +0000
++++ overlay6_0523_idx3/ab_overlay6/root/src/dsv41_sparse_mla_decode/sparse_mla_decode.py	2026-12-09 09:15:22.000000000 +0000
+@@ -96,7 +96,9 @@
+ # per T (with the look-ahead-1 gather those builds take): ~2-3% faster at T180-T240 (10 tiles per program);
+ # level at T72-T120, slower at T48 and on ROW_CROSS, where the per-program Q quantization and raw-K
+ # staging outweigh fewer tiles' savings.
+-_MX_QK_ROWS = frozenset((180, 192, 240))
++# idx3 (forge2 12-09, F1): none until the scaled Q.K is fixed; at 180/192/240 it missed dsv4_sparse_decode@1.0's
++# error bound in AKLR validate (output SQNR ~5 dB of 25). Those rows take the occupancy rule.
++_MX_QK_ROWS = frozenset()
+ 
+ 
+ def _uniform_indptr(n, width, device):

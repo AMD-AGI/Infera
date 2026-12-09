@@ -1,0 +1,115 @@
+diff --color -ru overlay6_0523_idx/ab_overlay6/_kfov_kf10.py overlay6_0523_idx2/ab_overlay6/_kfov_kf10.py
+--- overlay6_0523_idx/ab_overlay6/_kfov_kf10.py	2026-12-05 05:10:29.533160933 +0000
++++ overlay6_0523_idx2/ab_overlay6/_kfov_kf10.py	2026-12-08 13:17:56.070803255 +0000
+@@ -25,16 +25,41 @@
+     return text.replace("<sgl_kernel/", "<sgl_kernel_kf10/")
+ 
+ 
++def write_once(out, text):
++    """Publish a generated source at its digest-named path `out` when several processes (the D engine's DP ranks) share
++    the directory (alk13 12-08: a shared fixed temp name let one rank's rename take another rank's temp ->
++    FileNotFoundError). An existing target holding exactly these bytes is success; otherwise write a private temp
++    (pid + random, same dir) and os.replace it over the target. Same-digest writers carry the same bytes, so the last
++    replace wins with identical content and a reader never sees a partial file. Returns `out`."""
++    out = pathlib.Path(out)
++    data = text.encode()
++    try:
++        if out.read_bytes() == data:
++            return out
++    except FileNotFoundError:
++        pass
++    fd, tmp = tempfile.mkstemp(prefix=f".{out.name}.{os.getpid()}.", suffix=".tmp", dir=out.parent)
++    try:
++        with os.fdopen(fd, "wb") as f:
++            f.write(data)
++        os.chmod(tmp, 0o644)
++        os.replace(tmp, out)
++    except BaseException:
++        try:
++            os.unlink(tmp)   # this process's own mkstemp file only
++        except FileNotFoundError:
++            pass
++        raise
++    return out
++
++
+ def write_source(text, stem):
+     """Write a generated (already renamed) source under a digest name; returns its absolute path."""
+     digest = hashlib.sha1(text.encode()).hexdigest()[:16]
+     out_dir = pathlib.Path(tempfile.gettempdir()) / "kfov_kf10_jit"
+     out_dir.mkdir(parents=True, exist_ok=True)
+     out = out_dir / f"{stem}_{digest}.cuh"
+-    if not out.exists():
+-        tmp = out.with_suffix(f".{digest}.tmp")
+-        tmp.write_text(text)
+-        tmp.replace(out)
++    write_once(out, text)   # race-safe when the DP ranks share /tmp (alk13)
+     return str(out), digest
+ 
+ 
+diff --color -ru overlay6_0523_idx/ab_overlay6/root/src/dsv41_indexer_decode/indexer_decode.py overlay6_0523_idx2/ab_overlay6/root/src/dsv41_indexer_decode/indexer_decode.py
+--- overlay6_0523_idx/ab_overlay6/root/src/dsv41_indexer_decode/indexer_decode.py	2026-12-05 05:11:39.000000000 +0000
++++ overlay6_0523_idx2/ab_overlay6/root/src/dsv41_indexer_decode/indexer_decode.py	2026-12-08 13:17:56.070803255 +0000
+@@ -274,10 +274,7 @@
+     out_dir = pathlib.Path(tempfile.gettempdir()) / "sglang_topk_short"
+     out_dir.mkdir(parents=True, exist_ok=True)
+     out = out_dir / f"topk_short_{digest}.cuh"
+-    if not out.exists():
+-        tmp = out.with_suffix(f".{digest}.tmp")
+-        tmp.write_text(text)
+-        tmp.replace(out)
++    _kfov_kf10.write_once(out, text)   # race-safe when the DP ranks share /tmp (alk13)
+     arch = current_arch()
+     args = make_cpp_args(arch.cuda is not None and arch.supports_pdl)
+     return load_jit(
+@@ -402,10 +399,7 @@
+     out_dir = pathlib.Path(tempfile.gettempdir()) / "sglang_topk_short2tab"
+     out_dir.mkdir(parents=True, exist_ok=True)
+     out = out_dir / f"topk_short2tab_{digest}.cuh"
+-    if not out.exists():
+-        tmp = out.with_suffix(f".{digest}.tmp")
+-        tmp.write_text(text)
+-        tmp.replace(out)
++    _kfov_kf10.write_once(out, text)   # race-safe when the DP ranks share /tmp (alk13)
+     arch = current_arch()
+     args = make_cpp_args(arch.cuda is not None and arch.supports_pdl)
+     return load_jit(
+diff --color -ru overlay6_0523_idx/ab_overlay6/root/src/dsv41_indexer_decode/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py overlay6_0523_idx2/ab_overlay6/root/src/dsv41_indexer_decode/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py
+--- overlay6_0523_idx/ab_overlay6/root/src/dsv41_indexer_decode/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py	2026-12-05 05:11:39.000000000 +0000
++++ overlay6_0523_idx2/ab_overlay6/root/src/dsv41_indexer_decode/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py	2026-12-08 13:17:56.070803255 +0000
+@@ -361,10 +361,7 @@
+     out_dir = pathlib.Path(tempfile.gettempdir()) / "sglang_topk2tab"
+     out_dir.mkdir(parents=True, exist_ok=True)
+     out = out_dir / f"topk2tab_{digest}.cuh"
+-    if not out.exists():
+-        tmp = out.with_suffix(f".{digest}.tmp")
+-        tmp.write_text(text)
+-        tmp.replace(out)
++    _kfov_kf10.write_once(out, text)   # race-safe when the DP ranks share /tmp (alk13)
+     arch = current_arch()
+     args = make_cpp_args(arch.cuda is not None and arch.supports_pdl)
+     return load_jit(
+@@ -603,10 +600,7 @@
+     out_dir = pathlib.Path(tempfile.gettempdir()) / "sglang_topk_wide"
+     out_dir.mkdir(parents=True, exist_ok=True)
+     out = out_dir / f"topk_wide_{digest}.cuh"
+-    if not out.exists():
+-        tmp = out.with_suffix(f".{digest}.tmp")
+-        tmp.write_text(text)
+-        tmp.replace(out)
++    _kfov_kf10.write_once(out, text)   # race-safe when the DP ranks share /tmp (alk13)
+     arch = current_arch()
+     args = make_cpp_args(arch.cuda is not None and arch.supports_pdl)
+     return load_jit(
+@@ -1078,10 +1072,7 @@
+     out_dir = pathlib.Path(tempfile.gettempdir()) / "sglang_topklong"
+     out_dir.mkdir(parents=True, exist_ok=True)
+     out = out_dir / f"topklong_{digest}.cuh"
+-    if not out.exists():
+-        tmp = out.with_suffix(f".{digest}.tmp")
+-        tmp.write_text(text)
+-        tmp.replace(out)
++    _kfov_kf10.write_once(out, text)   # race-safe when the DP ranks share /tmp (alk13)
+     arch = current_arch()
+     args = make_cpp_args(arch.cuda is not None and arch.supports_pdl)
+     return load_jit(

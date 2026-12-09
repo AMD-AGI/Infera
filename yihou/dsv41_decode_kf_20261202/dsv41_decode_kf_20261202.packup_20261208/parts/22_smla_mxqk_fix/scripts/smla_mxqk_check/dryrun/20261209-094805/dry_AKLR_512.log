@@ -1,0 +1,7 @@
+inv_rope n_tokens 180: draw (180, 64, 512) pools (4, 256, 1, 584) (40, 128, 1, 584); ref-vs-case SNR {'base': 'inf', 'q_no384': 5.91, 'q_c0': 7.56, 'q_c1': 7.51, 'q_c2': 7.51, 'kexp127': -1.93}; MX_QK on/off {'mx_on': True, 'mx_off': False}; run() args OK
+inv_rope n_tokens 192: draw (192, 64, 512) pools (4, 256, 1, 584) (40, 128, 1, 584); ref-vs-case SNR {'base': 'inf', 'q_no384': 5.84, 'q_c0': 7.48, 'q_c1': 7.47, 'q_c2': 7.43, 'kexp127': -1.94}; MX_QK on/off {'mx_on': True, 'mx_off': False}; run() args OK
+inv_rope n_tokens 240: draw (240, 64, 512) pools (4, 256, 1, 584) (40, 128, 1, 584); ref-vs-case SNR {'base': 'inf', 'q_no384': 5.84, 'q_c0': 7.44, 'q_c1': 7.51, 'q_c2': 7.43, 'kexp127': -1.87}; MX_QK on/off {'mx_on': True, 'mx_off': False}; run() args OK
+plain n_tokens 180: draw (180, 64, 512) pools (4, 256, 1, 584) (40, 128, 1, 584); ref-vs-case SNR {'base': 'inf', 'q_no384': 5.2, 'q_c0': 6.81, 'q_c1': 6.84, 'q_c2': 6.81, 'kexp127': -2.98}; MX_QK on/off {'mx_on': True, 'mx_off': False}; run() args OK
+plain n_tokens 192: draw (192, 64, 512) pools (4, 256, 1, 584) (40, 128, 1, 584); ref-vs-case SNR {'base': 'inf', 'q_no384': 5.24, 'q_c0': 6.81, 'q_c1': 6.84, 'q_c2': 6.93, 'kexp127': -2.99}; MX_QK on/off {'mx_on': True, 'mx_off': False}; run() args OK
+plain n_tokens 240: draw (240, 64, 512) pools (4, 256, 1, 584) (40, 128, 1, 584); ref-vs-case SNR {'base': 'inf', 'q_no384': 5.26, 'q_c0': 6.89, 'q_c1': 6.89, 'q_c2': 6.85, 'kexp127': -3.01}; MX_QK on/off {'mx_on': True, 'mx_off': False}; run() args OK
+dry run OK

@@ -1,0 +1,42 @@
+{
+  "head_sha": "061ebd0e34326124045fe79969960276990fc445",
+  "base_sha": null,
+  "platform": {
+    "arch": "unknown",
+    "hardware": "unknown",
+    "n_visible_devices": 0,
+    "rocm_version": "unknown",
+    "torch_version": "2.12.1+cpu",
+    "triton_version": "unknown",
+    "flydsl_version": "0.5.5"
+  },
+  "schema_paths": [
+    "aklr/plugins/sglang/layers/sparse_mla/impls/flydsl/sparse_mla_verify_n_heads8_kv_dim576_topk2048/a756fb2771ea3b57.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/flydsl/sparse_mla_verify_triton_n_heads16_kv_dim576_topk2048/3011c94c2580ea38.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/flydsl/sparse_mla_verify_triton_n_heads8_kv_dim576_topk2048/c0dd3e056368b60e.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/sparse_mla_verify_n_heads8_kv_dim576_topk2048/6e745aa2ce4b7a78.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/sparse_mla_verify_triton_n_heads16_kv_dim576_topk2048/e81afadcaeeba88e.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/sparse_mla_verify_triton_n_heads8_kv_dim576_topk2048/447ca223d0d2c9b3.json"
+  ],
+  "bench_paths": [
+    "aklr/plugins/sglang/layers/sparse_mla/impls/flydsl/sparse_mla_verify_n_heads8_kv_dim576_topk2048/a756fb2771ea3b57.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/flydsl/sparse_mla_verify_triton_n_heads16_kv_dim576_topk2048/3011c94c2580ea38.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/flydsl/sparse_mla_verify_triton_n_heads8_kv_dim576_topk2048/c0dd3e056368b60e.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/sparse_mla_verify_n_heads8_kv_dim576_topk2048/6e745aa2ce4b7a78.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/sparse_mla_verify_triton_n_heads16_kv_dim576_topk2048/e81afadcaeeba88e.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/sparse_mla_verify_triton_n_heads8_kv_dim576_topk2048/447ca223d0d2c9b3.json"
+  ],
+  "validators": [
+    {
+      "name": "audit",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 0.8324088035151362
+    }
+  ]
+}

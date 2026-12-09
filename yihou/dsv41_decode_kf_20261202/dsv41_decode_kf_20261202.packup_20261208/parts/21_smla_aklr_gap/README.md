@@ -39,3 +39,9 @@ workset), M7 (call counts per page size). None run yet; awaiting the user's go.
 `python3 scripts/mx_qk_emulate.py` and `python3 scripts/mx_qk_faults.py` (stdlib/numpy-style CPU emulation; see each script header
 for inputs). Validate evidence: packup_20261205 parts/13_aklr_closing validate/all.pr.20261205-045223 (rid 6).
 Ledger: finding `smla-r3-mxqk-accuracy-20261208` (status open, first_hand).
+
+## Addendum 2026-12-09: root cause found (see part 22)
+The MX_QK fault is localized and fixed per-op on GPU: MX_QK writes its raw K bytes and per-32 scales to LDS only under
+`fmt.EXACT`, which required `USE_BUFFER_LOAD`; KV pools > 2 GiB take the 64-bit gather, so MX_QK read unwritten LDS (round 3
+used small pools). Fix c02_exact64 (2 lines in sparse_mla.py): 5 dB -> 36 dB on full pools, MX on stays faster than F1 by 4-5%.
+AKLR's formal validate of PR / F1 / fix has not run yet. Details: `../22_smla_mxqk_fix/README.md`.

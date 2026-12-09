@@ -1,0 +1,36 @@
+[mxqk plain eps128 n180 t0] base on None dB off None dB ms {} errors ['base', 'q_no384', 'q_c0', 'q_c1', 'q_c2', 'kexp127'] 2.6s
+[mxqk plain eps128 n180 t1] base on None dB off None dB ms {} errors ['base', 'q_no384', 'q_c0', 'q_c1', 'q_c2', 'kexp127'] 0.2s
+[mxqk plain eps128 n180 t2] base on None dB off None dB ms {} errors ['base', 'q_no384', 'q_c0', 'q_c1', 'q_c2', 'kexp127'] 0.2s
+[mxqk plain eps128 n192 t0] base on None dB off None dB ms {} errors ['base', 'q_no384', 'q_c0', 'q_c1', 'q_c2', 'kexp127'] 0.2s
+[mxqk plain eps128 n192 t1] base on None dB off None dB ms {} errors ['base', 'q_no384', 'q_c0', 'q_c1', 'q_c2', 'kexp127'] 0.3s
+[mxqk plain eps128 n192 t2] base on None dB off None dB ms {} errors ['base', 'q_no384', 'q_c0', 'q_c1', 'q_c2', 'kexp127'] 1.0s
+[mxqk plain eps128 n240 t0] base on None dB off None dB ms {} errors ['base', 'q_no384', 'q_c0', 'q_c1', 'q_c2', 'kexp127'] 1.0s
+[mxqk plain eps128 n240 t1] base on None dB off None dB ms {} errors ['base', 'q_no384', 'q_c0', 'q_c1', 'q_c2', 'kexp127'] 1.0s
+[mxqk plain eps128 n240 t2] base on None dB off None dB ms {} errors ['base', 'q_no384', 'q_c0', 'q_c1', 'q_c2', 'kexp127'] 1.0s
+[mxqk plain eps256 n180 t0] base on None dB off None dB ms {} errors ['base'] 0.8s
+[mxqk plain eps256 n180 t1] base on None dB off None dB ms {} errors ['base'] 0.8s
+[mxqk plain eps256 n180 t2] base on None dB off None dB ms {} errors ['base'] 0.8s
+[mxqk plain eps256 n192 t0] base on None dB off None dB ms {} errors ['base'] 0.8s
+[mxqk plain eps256 n192 t1] base on None dB off None dB ms {} errors ['base'] 0.9s
+[mxqk plain eps256 n192 t2] base on None dB off None dB ms {} errors ['base'] 0.9s
+[mxqk plain eps256 n240 t0] base on None dB off None dB ms {} errors ['base'] 0.9s
+[mxqk plain eps256 n240 t1] base on None dB off None dB ms {} errors ['base'] 0.9s
+[mxqk plain eps256 n240 t2] base on None dB off None dB ms {} errors ['base'] 0.9s
+[mxqk plain eps64 n180 t0] base on None dB off None dB ms {} errors ['base'] 0.9s
+[mxqk plain eps64 n180 t1] base on None dB off None dB ms {} errors ['base'] 0.9s
+[mxqk plain eps64 n180 t2] base on None dB off None dB ms {} errors ['base'] 0.8s
+[mxqk plain eps64 n192 t0] base on None dB off None dB ms {} errors ['base'] 0.8s
+[mxqk plain eps64 n192 t1] base on None dB off None dB ms {} errors ['base'] 0.8s
+[mxqk plain eps64 n192 t2] base on None dB off None dB ms {} errors ['base'] 0.8s
+[mxqk plain eps64 n240 t0] base on None dB off None dB ms {} errors ['base'] 0.8s
+[mxqk plain eps64 n240 t1] base on None dB off None dB ms {} errors ['base'] 0.9s
+[mxqk plain eps64 n240 t2] base on None dB off None dB ms {} errors ['base'] 0.9s
+[mxqk plain eps128 small n180 t0] base on None dB off None dB ms {} errors ['base'] 0.0s
+[mxqk plain eps128 small n180 t1] base on None dB off None dB ms {} errors ['base'] 0.0s
+[mxqk plain eps128 small n180 t2] base on None dB off None dB ms {} errors ['base'] 0.0s
+[mxqk plain eps128 small n192 t0] base on None dB off None dB ms {} errors ['base'] 0.0s
+[mxqk plain eps128 small n192 t1] base on None dB off None dB ms {} errors ['base'] 0.0s
+[mxqk plain eps128 small n192 t2] base on None dB off None dB ms {} errors ['base'] 0.0s
+[mxqk plain eps128 small n240 t0] base on None dB off None dB ms {} errors ['base'] 0.0s
+[mxqk plain eps128 small n240 t1] base on None dB off None dB ms {} errors ['base'] 0.0s
+[mxqk plain eps128 small n240 t2] base on None dB off None dB ms {} errors ['base'] 0.0s

@@ -1,0 +1,9 @@
+[12:01:19] validate: collecting schemas and platform
+usage: python -m aklr validate [-h] [--base BASE] [--validators VALIDATORS]
+                               [--devices DEVICES] [--under DIR]
+                               [--exclude DIR] [--no-timing] [--out OUT]
+                               [--num-trials NUM_TRIALS] [--isolate OP_TYPE]
+                               [--allow-measured-edits]
+                               [PATH ...]
+python -m aklr validate: error: git rev-parse --show-toplevel in /w/f1 failed: fatal: not a git repository (or any parent up to mount point /w)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).

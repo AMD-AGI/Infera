@@ -1,0 +1,25 @@
+/w/pr/aklr/core/utils/testing.py:48: FutureWarning: aklr kernel tracer: torch 2.11.0+rocm10.0.0 and rocprofiler-sdk 1.3.5 support is deprecated; it will require torch >= 2.12 with rocprofiler-sdk >= 1.4.2
+  warnings.warn(
+W1209 12:08:31.311596     193 queue_controller.cpp:170] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 159642352 (priority and CU-mask from the descriptor are not preserved)
+W1209 12:08:35.239885     193 queue_controller.cpp:170] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 159642352 (priority and CU-mask from the descriptor are not preserved)
+W1209 12:08:35.315611     193 queue_controller.cpp:170] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 159642352 (priority and CU-mask from the descriptor are not preserved)
+W1209 12:08:35.447908     193 queue_controller.cpp:170] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 159642352 (priority and CU-mask from the descriptor are not preserved)
+[mxqk inv_rope eps128 n180 t0] base on 5.09 dB off 51.38 dB ms {'mx_off': 0.0558968, 'mx_on': 0.0545601} errors [] 4.5s
+[mxqk inv_rope eps128 n180 t1] base on 5.11 dB off 51.36 dB ms {'mx_on': 0.05466409999999999, 'mx_off': 0.0550481} errors [] 0.6s
+[mxqk inv_rope eps128 n180 t2] base on 5.1 dB off 51.39 dB ms {'mx_off': 0.055400099999999994, 'mx_on': 0.0545408} errors [] 0.6s
+[mxqk inv_rope eps128 n192 t0] base on 5.07 dB off 51.4 dB ms {'mx_on': 0.05495220000000001, 'mx_off': 0.05619215} errors [] 0.6s
+[mxqk inv_rope eps128 n192 t1] base on 5.08 dB off 51.38 dB ms {'mx_on': 0.054908200000000004, 'mx_off': 0.0555683} errors [] 0.6s
+[mxqk inv_rope eps128 n192 t2] base on 5.11 dB off 51.39 dB ms {'mx_on': 0.05544415, 'mx_off': 0.0560882} errors [] 1.7s
+[mxqk inv_rope eps128 n240 t0] base on 5.12 dB off 51.38 dB ms {'mx_on': 0.05933605, 'mx_off': 0.059856299999999994} errors [] 1.6s
+[mxqk inv_rope eps128 n240 t1] base on 5.09 dB off 51.38 dB ms {'mx_off': 0.060048199999999996, 'mx_on': 0.059488200000000005} errors [] 1.6s
+[mxqk inv_rope eps128 n240 t2] base on 5.09 dB off 51.4 dB ms {'mx_on': 0.059336299999999995, 'mx_off': 0.06032} errors [] 1.6s
+[mxqk plain eps128 n180 t0] base on 4.61 dB off 53.07 dB ms {'mx_off': 0.050486699999999995, 'mx_on': 0.0496195} errors [] 2.1s
+[mxqk plain eps128 n180 t1] base on 4.6 dB off 53.05 dB ms {'mx_on': 0.0495831, 'mx_off': 0.05052105} errors [] 1.1s
+[mxqk plain eps128 n180 t2] base on 4.6 dB off 53.07 dB ms {'mx_off': 0.05047275, 'mx_on': 0.049742999999999996} errors [] 1.6s
+[mxqk plain eps128 n192 t0] base on 4.62 dB off 53.06 dB ms {'mx_off': 0.0512903, 'mx_on': 0.0499328} errors [] 1.7s
+[mxqk plain eps128 n192 t1] base on 4.6 dB off 53.07 dB ms {'mx_off': 0.0510748, 'mx_on': 0.0502576} errors [] 1.7s
+[mxqk plain eps128 n192 t2] base on 4.62 dB off 53.07 dB ms {'mx_on': 0.0503602, 'mx_off': 0.050824999999999995} errors [] 1.6s
+[mxqk plain eps128 n240 t0] base on 4.6 dB off 53.07 dB ms {'mx_on': 0.053616, 'mx_off': 0.0543387} errors [] 1.6s
+[mxqk plain eps128 n240 t1] base on 4.61 dB off 53.08 dB ms {'mx_on': 0.0536822, 'mx_off': 0.05385555} errors [] 1.6s
+[mxqk plain eps128 n240 t2] base on 4.6 dB off 53.05 dB ms {'mx_off': 0.054150199999999996, 'mx_on': 0.053463250000000004} errors [] 1.6s
+TRY_DONE c00_orig rc=0

@@ -1,0 +1,11 @@
+diff --color -r '--exclude=__pycache__' overlay6_0523_idx2/ab_overlay6/root/src/dsv41_sparse_mla_decode/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py overlay6_0523_idx4/ab_overlay6/root/src/dsv41_sparse_mla_decode/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py
+739c739,741
+<             and USE_BUFFER_LOAD
+---
+>             # MX_QK stages its raw K bytes and scales only on this path, so its programs take it on > 2 GB caches too
+>             # (the gather promotes cs0 to int64 without buffer loads); others keep buffer-load-only
+>             and (USE_BUFFER_LOAD or cfg.MX_QK.value)
+2091c2093
+<     if fmt.NARROW_SCALE and not fmt.USE_BUFFER_LOAD:
+---
+>     if fmt.NARROW_SCALE and not fmt.USE_BUFFER_LOAD and not fmt.EXACT:  # EXACT gathers per-piece scales already

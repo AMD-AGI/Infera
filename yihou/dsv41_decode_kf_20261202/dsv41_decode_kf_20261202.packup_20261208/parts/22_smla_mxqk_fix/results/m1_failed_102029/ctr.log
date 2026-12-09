@@ -1,0 +1,11 @@
+2026-12-09T12:00:23Z [mxqk ctr] start LANE_GPUS=0,1,2,3 TRIALS=3 DEADLINE_MIN=60
+2026-12-09T12:01:19Z [mxqk ctr] in-container dry run OK
+2026-12-09T12:01:19Z [mxqk ctr] lane mxqk_plain gpu 3 start
+2026-12-09T12:01:19Z [mxqk ctr] lane mxqk_inv_rope gpu 2 start
+2026-12-09T12:01:19Z [mxqk ctr] lane validate_mx_on gpu 0 start
+2026-12-09T12:01:19Z [mxqk ctr] lane validate_mx_off gpu 1 start
+2026-12-09T12:01:19Z [mxqk ctr] lane validate_mx_on gpu 0 rc=2
+2026-12-09T12:01:19Z [mxqk ctr] lane validate_mx_off gpu 1 rc=2
+2026-12-09T12:01:58Z [mxqk ctr] lane mxqk_plain gpu 3 rc=0
+2026-12-09T12:01:59Z [mxqk ctr] lane mxqk_inv_rope gpu 2 rc=0
+2026-12-09T12:01:59Z [mxqk ctr] done; /out/SUMMARY.md

@@ -1,0 +1,10 @@
+[mxqk inv_rope eps128 n180 t0] base on 36.65 dB off 51.38 dB ms {} errors [] 6.6s
+[mxqk inv_rope eps128 n192 t0] base on 36.65 dB off 51.4 dB ms {} errors [] 9.1s
+[mxqk inv_rope eps128 n240 t0] base on 36.72 dB off 51.38 dB ms {} errors [] 9.1s
+[mxqk inv_rope eps256 n180 t0] base on 36.67 dB off 51.37 dB ms {} errors [] 1.5s
+[mxqk inv_rope eps256 n192 t0] base on 36.67 dB off 51.37 dB ms {} errors [] 1.5s
+[mxqk inv_rope eps256 n240 t0] base on 36.65 dB off 51.39 dB ms {} errors [] 1.4s
+[mxqk inv_rope eps128 small n180 t0] base on 36.72 dB off 51.39 dB ms {} errors [] 1.4s
+[mxqk inv_rope eps128 small n192 t0] base on 36.69 dB off 51.38 dB ms {} errors [] 0.0s
+[mxqk inv_rope eps128 small n240 t0] base on 36.69 dB off 51.39 dB ms {} errors [] 0.0s
+TRY_DONE c02_exact64 rc=0
