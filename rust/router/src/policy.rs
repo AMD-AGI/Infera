@@ -468,8 +468,8 @@ impl KvEventAwarePolicy {
         // The lock is not new cost on the pick path: `pick` already takes this
         // mutex once per candidate to score it, and twice more for the winner.
         if let Some(tx) = &self.flush_tx {
-            if self.kv.take_flush_request(&picked.worker.worker_id) {
-                tx.request(&picked.worker);
+            if let Some(job) = self.kv.take_flush_request(&picked.worker.worker_id) {
+                tx.request(job);
             }
         }
 

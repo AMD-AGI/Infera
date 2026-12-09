@@ -16,12 +16,13 @@
 //! event is a tagged array `[ClassName, ...fields]`).
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use crate::hasher::{hash_chunk, ROUTER_SEED};
+use crate::kv_selfheal::{self, FlushJob, FlushOutcome, FlushPacing, Unflushable};
 use crate::pool::{DisaggMode, Worker};
 
 const TOPIC: &[u8] = b"kv-events";
@@ -69,20 +70,59 @@ struct ChainHealth {
     /// Next `orphaned` value worth a log line. Geometric, so a broken chain
     /// reports itself on the first event and then stops flooding.
     next_warn: u64,
-    /// Set when this rank's chain is provably unanchored and clearing the
-    /// engine's cache is the only repair. Raised here and consumed elsewhere on
-    /// purpose: the events are applied under the global view mutex, on a plain
-    /// subscriber thread with no runtime, so this side of the handoff can do no
-    /// I/O at all. See `take_flush_request`.
-    needs_flush: bool,
     /// When the KV bucket last replaced this rank's view (`seed_rank_view`).
     ///
     /// A rank the bucket is actively mirroring has a working index without a
     /// chain, so it must not be flushed: see `SEED_COVERAGE_WINDOW`.
     seeded_at: Option<Instant>,
-    /// When `needs_flush` was raised, for ranks that have a bucket behind them.
-    /// See `FLUSH_ARM_HOLDOFF`; `None` whenever `needs_flush` is false.
-    armed_at: Option<Instant>,
+    /// Where this rank stands in repairing a dead chain with a cache flush.
+    repair: Repair,
+    /// Flushes sent for this rank's current repair that were answered 2xx
+    /// without its `AllBlocksCleared` being seen. Bounded by
+    /// `kv_selfheal::MAX_UNCONFIRMED_FLUSHES` (then `Repair::Exhausted`); reset
+    /// only with the rest of the struct, by a clear.
+    unconfirmed: u8,
+    /// Flushes of this repair that were refused; doubles the backoff
+    /// (`refused_backoff`). Not part of the unconfirmed budget: nothing was
+    /// cleared. Reset by a clear (with the struct) and on `Exhausted`.
+    refused: u32,
+}
+
+/// One rank's repair, from the evidence that asks for a flush to the clear
+/// that proves it happened.
+///
+/// Per rank because the proof is: a flush is one POST per process, but each
+/// DP rank clears (or refuses to) on its own, and the HTTP answer does not say
+/// which did -- SGLang replies with whichever rank answered first, vLLM 0.25.1
+/// with an empty 200 whatever happened. Only a rank's own `AllBlocksCleared`
+/// closes its repair (`ChainHealth::new` resets this to `Idle`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Repair {
+    /// Nothing asked for. An orphan with `applied == 0` opens a repair.
+    #[default]
+    Idle,
+    /// The chain reads as never anchored and no flush has been sent for it.
+    /// Withdrawn by any evidence to the contrary (an applied event, bucket
+    /// cover), exactly as an unsent ask always was: nothing has been done to
+    /// the worker yet, so nothing is owed. `armed_at` drives
+    /// `FLUSH_ARM_HOLDOFF`.
+    Pending { armed_at: Instant },
+    /// Covered by the flush `WorkerViews::in_flight` names. `orphaned`: the
+    /// old chain orphaned again while it was out.
+    Sent { orphaned: bool },
+    /// A flush was sent and this rank's clear has not been seen. Unlike
+    /// `Pending`, an applied event does not withdraw it -- a refused flush
+    /// followed by one rooted event leaves `applied > 0` over a chain whose
+    /// old half still orphans. `orphaned` is the evidence for asking again:
+    /// an orphan seen since the last answer. Handed over once the worker's
+    /// `not_before` has passed.
+    Owed { orphaned: bool },
+    /// `MAX_UNCONFIRMED_FLUSHES` went unconfirmed. Nothing on the event
+    /// stream short of a clear opens another repair -- the same dead chain's
+    /// next orphan would otherwise start a fresh budget, and the cap would
+    /// bound nothing. Left by a clear (`ChainHealth::new`) or a new worker
+    /// instance (new `WorkerViews`).
+    Exhausted,
 }
 
 /// How long a KV-bucket seed counts as covering a rank whose chain is dead.
@@ -116,6 +156,16 @@ const SEED_COVERAGE_WINDOW: Duration = Duration::from_secs(60);
 /// the holdoff elapses and the repair goes through on schedule.
 const FLUSH_ARM_HOLDOFF: Duration = Duration::from_secs(5);
 
+/// Backoff after the `n`-th consecutive refusal of a repair: the base backoff,
+/// doubled per further refusal, capped at the cooldown (30 s, 60 s, 120 s,
+/// 240 s, 300 s, ...).
+fn refused_backoff(pacing: &FlushPacing, n: u32) -> Duration {
+    let doubled = pacing
+        .backoff
+        .saturating_mul(1u32 << n.saturating_sub(1).min(16));
+    doubled.min(pacing.cooldown.max(pacing.backoff))
+}
+
 impl ChainHealth {
     fn new() -> Self {
         ChainHealth {
@@ -123,23 +173,56 @@ impl ChainHealth {
             ..Default::default()
         }
     }
+
+    /// Whether this rank asks for a flush to be sent now.
+    fn flush_due(&self) -> bool {
+        match self.repair {
+            // Held back only while a bucket write could still disprove it. No
+            // stamp means no bucket, so nothing is coming and the ask goes now.
+            Repair::Pending { armed_at } => {
+                self.seeded_at.is_none() || armed_at.elapsed() >= FLUSH_ARM_HOLDOFF
+            }
+            Repair::Owed { orphaned } => orphaned,
+            Repair::Idle | Repair::Sent { .. } | Repair::Exhausted => false,
+        }
+    }
 }
 
 /// One worker's per-rank cache mirror.
+///
+/// Also the identity of one worker *instance*: a re-registration with new
+/// inputs (a restarted container republishing the same `worker_id` with a new
+/// endpoint) drops this and builds a fresh one, so the flush bookkeeping below
+/// is neither inherited by the replacement nor touched by an answer meant for
+/// the old process -- `in_flight` is an attempt number this instance issued.
 struct WorkerViews {
     block_size: usize,
     views: RankViews,
     maps: RankMaps,
     health: HashMap<i64, ChainHealth>,
+    /// The registered base URL and flush path, or why this worker cannot be
+    /// flushed. Part of `DecisionKey`, so it cannot go stale under this views.
+    url: String,
+    flush: Result<&'static str, Unflushable>,
+    /// The attempt of the flush that is out for this instance. One at a time:
+    /// a single POST covers every rank, and its answer decides the spacing.
+    in_flight: Option<u64>,
+    /// No flush is handed over before this: the cooldown after a flush that
+    /// was accepted, the backoff after one that was refused.
+    not_before: Option<Instant>,
 }
 
 impl WorkerViews {
-    fn new(block_size: usize) -> Self {
+    fn new(w: &Worker, block_size: usize) -> Self {
         WorkerViews {
             block_size: block_size.max(1),
             views: HashMap::new(),
             maps: HashMap::new(),
             health: HashMap::new(),
+            url: w.url.clone(),
+            flush: kv_selfheal::flush_target(w),
+            in_flight: None,
+            not_before: None,
         }
     }
 }
@@ -198,17 +281,32 @@ pub struct KvEventClient {
     /// that such an update reaches `on_worker_added` as an update rather than
     /// as a departure.
     decided: Mutex<HashMap<String, DecisionKey>>,
+    /// Spacing of flushes; see `kv_selfheal::FlushPacing`.
+    flush_pacing: FlushPacing,
+    /// When the last flush, of any worker, was handed over: `FLUSH_STAGGER`.
+    last_flush: Mutex<Option<Instant>>,
+    /// Source of flush attempt numbers, unique for the life of the router so
+    /// an answer can never be mistaken for one sent to another instance.
+    next_attempt: AtomicU64,
 }
 
 /// The `Worker` fields `on_worker_added` branches on. Everything it reads to
 /// reach a decision belongs here; anything else would re-subscribe the fleet on
 /// an unrelated discovery change.
+///
+/// That includes the flush target (`url`, `engine`, `request_transport`): it
+/// is recorded in the worker's `WorkerViews` at registration, so a change to
+/// any of them has to rebuild the views, or a worker moved to NATS-only would
+/// still be POSTed to over HTTP, at an address it may no longer own.
 #[derive(Clone, PartialEq, Eq, Debug)]
 struct DecisionKey {
     endpoint: Option<String>,
     block_size: Option<i64>,
     dp_size: Option<i64>,
     dp_rank: Option<i64>,
+    url: String,
+    engine: String,
+    request_transport: String,
 }
 
 impl DecisionKey {
@@ -218,6 +316,9 @@ impl DecisionKey {
             block_size: w.kv_block_size,
             dp_size: w.dp_size,
             dp_rank: w.dp_rank,
+            url: w.url.clone(),
+            engine: w.engine.clone(),
+            request_transport: w.request_transport.clone(),
         }
     }
 }
@@ -279,7 +380,17 @@ impl KvEventClient {
             threads: Mutex::new(HashMap::new()),
             nats_fed: false,
             decided: Mutex::new(HashMap::new()),
+            flush_pacing: FlushPacing::default(),
+            last_flush: Mutex::new(None),
+            next_attempt: AtomicU64::new(1),
         }
+    }
+
+    /// The same client with the flush spacings replaced, for tests.
+    #[cfg(test)]
+    pub(crate) fn with_flush_pacing(mut self, pacing: FlushPacing) -> Self {
+        self.flush_pacing = pacing;
+        self
     }
 
     /// A client fed by `kv_event_nats`, which writes into the same views.
@@ -348,9 +459,11 @@ impl KvEventClient {
         // lapse that armed the flush -- an idle spell longer than the window,
         // then one orphaned batch a second ahead of the relay's next write --
         // would stay armed through the refresh that disproves it, and fire
-        // whenever the next zero-hit pick happened to come along.
-        health.needs_flush = false;
-        health.armed_at = None;
+        // whenever the next zero-hit pick happened to come along. An owed
+        // repair goes too: a rank the bucket mirrors routes without a chain.
+        if matches!(health.repair, Repair::Pending { .. } | Repair::Owed { .. }) {
+            health.repair = Repair::Idle;
+        }
     }
 
     pub(crate) fn drop_rank_view(&self, worker_id: &str, rank: i64) {
@@ -387,45 +500,178 @@ impl KvEventClient {
         n
     }
 
-    /// Take the pending "this worker's chain needs a cache flush" request, if any.
+    /// Hand over this worker's flush, if one is due and may be sent now.
     ///
-    /// Check-and-clear, so a request is delivered to exactly one caller and two
-    /// callers cannot both act on the same ask.
+    /// Consumed only by a flush that is actually sent. Every reason to wait --
+    /// a flush of this instance already out, the cooldown or backoff after the
+    /// last answer, another worker flushed inside `FLUSH_STAGGER`, a bucket
+    /// write that could still disprove the ask (`FLUSH_ARM_HOLDOFF`) -- leaves
+    /// the ask where it is, for a later pick. Those gates used to sit in the
+    /// actor, after this had already consumed the ask, so an ask that had to
+    /// wait was lost, and one that was never sent still counted as a refusal.
     ///
-    /// It is *not* one-shot per episode. `apply_events` re-raises the flag on
-    /// every batch that still reads as unanchored, which is deliberate: a flush
-    /// can be refused (SGLang answers 400 while its scheduler is busy) or never
-    /// arrive, and a one-shot ask would then retire the repair permanently for
-    /// a worker that is still broken. What keeps that from flushing a worker
-    /// repeatedly is the consumer, not this flag — `kv_selfheal` holds one
-    /// in-flight POST plus a cooldown per worker. An `AllBlocksCleared` does
-    /// stop the asks at the source, by resetting the counters they derive from.
+    /// Due is decided per rank against what the rank shows now: `Pending` past
+    /// its holdoff, or `Owed` with an orphan since the last answer and no
+    /// bucket cover. Any rank being due is enough, and the one POST covers
+    /// every due rank: the engine has one flush endpoint for the whole process.
     ///
-    /// Any rank asking is enough, and every asking rank is cleared: the engine
-    /// exposes one cache-flush endpoint for the whole process, so a single POST
-    /// re-anchors all of them and leaving the others armed would only spend the
-    /// cooldown flushing a cache that was already cleared.
-    pub fn take_flush_request(&self, worker_id: &str) -> bool {
+    /// A worker that cannot be flushed (transport, engine) is reported once a
+    /// cooldown and keeps what it has armed -- it never enters a retry, since
+    /// neither condition changes while a worker lives.
+    pub fn take_flush_request(&self, worker_id: &str) -> Option<FlushJob> {
+        let pacing = self.flush_pacing;
+        let mut state = self.state.lock().expect("kv view mutex poisoned");
+        let wv = state.get_mut(worker_id)?;
+        let now = Instant::now();
+        if wv.in_flight.is_some() || wv.not_before.is_some_and(|t| now < t) {
+            return None;
+        }
+        for h in wv.health.values_mut() {
+            // Re-checked at hand-over, not trusted from when it was armed: the
+            // bucket may have taken this rank over since.
+            let covered = h
+                .seeded_at
+                .is_some_and(|t| t.elapsed() < SEED_COVERAGE_WINDOW);
+            if covered && matches!(h.repair, Repair::Owed { .. }) {
+                h.repair = Repair::Idle;
+            }
+        }
+        if !wv.health.values().any(ChainHealth::flush_due) {
+            return None;
+        }
+        let path = match wv.flush {
+            Ok(path) => path,
+            Err(why) => {
+                kv_selfheal::report_unflushable(worker_id, why);
+                wv.not_before = Some(now + pacing.cooldown);
+                return None;
+            }
+        };
+        {
+            let mut last = self.last_flush.lock().expect("kv flush mutex poisoned");
+            if last.is_some_and(|t| now.duration_since(t) < pacing.stagger) {
+                return None;
+            }
+            *last = Some(now);
+        }
+        let attempt = self.next_attempt.fetch_add(1, Ordering::Relaxed);
+        for h in wv.health.values_mut() {
+            if h.flush_due() {
+                h.repair = Repair::Sent { orphaned: false };
+            }
+        }
+        wv.in_flight = Some(attempt);
+        Some(FlushJob {
+            worker_id: worker_id.to_string(),
+            attempt,
+            url: wv.url.clone(),
+            path,
+        })
+    }
+
+    /// Whether `job` is still the flush its worker instance has out. False once
+    /// the worker re-registered (new views, nothing in flight) or left.
+    pub(crate) fn flush_job_current(&self, job: &FlushJob) -> bool {
+        let state = self.state.lock().expect("kv view mutex poisoned");
+        state
+            .get(&job.worker_id)
+            .is_some_and(|wv| wv.in_flight == Some(job.attempt))
+    }
+
+    /// Record what the flush sent as `attempt` came back with.
+    ///
+    /// Ignored unless `attempt` is the flush this worker instance has out: a
+    /// late answer from a replaced instance, or for an older attempt, must not
+    /// move the replacement's repair or its spacing.
+    ///
+    /// Neither answer closes a rank's repair -- only the rank's clear event
+    /// does, and a rank whose clear has already arrived is `Idle`, not `Sent`.
+    /// Refused: nothing was cleared, so the rank stays owed and an orphan seen
+    /// while the flush was out already asks again, after the backoff.
+    /// Accepted or Unknown: the flush may have landed with its clear lost in
+    /// transit, so orphans seen while it was out are not evidence -- they may
+    /// predate it. Only a fresh orphan asks again, after the full cooldown, and
+    /// at most `MAX_UNCONFIRMED_FLUSHES` times before the rank is `Exhausted`.
+    pub(crate) fn note_flush_outcome(&self, worker_id: &str, attempt: u64, outcome: FlushOutcome) {
+        let pacing = self.flush_pacing;
         let mut state = self.state.lock().expect("kv view mutex poisoned");
         let Some(wv) = state.get_mut(worker_id) else {
-            return false;
+            return;
         };
-        let mut asked = false;
-        for h in wv.health.values_mut() {
-            if !h.needs_flush {
-                continue;
-            }
-            // Held back only while a bucket write could still disprove it. No
-            // stamp means no bucket, so nothing is coming and the ask goes now.
-            if h.seeded_at.is_some() && h.armed_at.is_some_and(|t| t.elapsed() < FLUSH_ARM_HOLDOFF)
-            {
-                continue;
-            }
-            h.needs_flush = false;
-            h.armed_at = None;
-            asked = true;
+        if wv.in_flight != Some(attempt) {
+            tracing::debug!(
+                worker = %worker_id, attempt,
+                "kv events: answer to a flush this worker instance does not have out; ignored"
+            );
+            return;
         }
-        asked
+        wv.in_flight = None;
+        // Consecutive refusals of the same repair, across its ranks: an
+        // always-busy engine (SGLang flushes only with an idle scheduler) is
+        // asked less and less often instead of once every backoff forever.
+        let mut refusals = 0u32;
+        for (rank, h) in wv.health.iter_mut() {
+            let Repair::Sent { orphaned } = h.repair else {
+                continue;
+            };
+            h.repair = match outcome {
+                FlushOutcome::Refused => {
+                    h.refused = h.refused.saturating_add(1);
+                    refusals = refusals.max(h.refused);
+                    Repair::Owed { orphaned }
+                }
+                FlushOutcome::Accepted | FlushOutcome::Unknown => {
+                    h.unconfirmed = h.unconfirmed.saturating_add(1);
+                    if h.unconfirmed < kv_selfheal::MAX_UNCONFIRMED_FLUSHES {
+                        Repair::Owed { orphaned: false }
+                    } else {
+                        tracing::warn!(
+                            worker = %worker_id, rank, flushes = h.unconfirmed,
+                            "kv events: flushes of this worker went unconfirmed -- this rank's \
+                             clear event never arrived. No further flush is asked for this \
+                             rank until it reports a clear or the worker re-registers; until \
+                             then kv-aware may route it on load alone"
+                        );
+                        h.refused = 0;
+                        Repair::Exhausted
+                    }
+                }
+            };
+        }
+        let wait = match outcome {
+            FlushOutcome::Refused => refused_backoff(&pacing, refusals),
+            FlushOutcome::Accepted | FlushOutcome::Unknown => pacing.cooldown,
+        };
+        wv.not_before = Some(Instant::now() + wait);
+    }
+
+    /// Workers with a flush due on some rank and none out: what the actor's
+    /// tick hands to `take_flush_request`, which re-checks every gate. Lets a
+    /// repair be retried with no traffic at all -- a worker refused while busy
+    /// and then left idle used to wait for a pick that never came.
+    pub(crate) fn flush_candidates(&self) -> Vec<String> {
+        let state = self.state.lock().expect("kv view mutex poisoned");
+        state
+            .iter()
+            .filter(|(_, wv)| {
+                wv.in_flight.is_none() && wv.health.values().any(ChainHealth::flush_due)
+            })
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
+    /// The flush tick, for the actor.
+    pub(crate) fn flush_tick(&self) -> Duration {
+        self.flush_pacing.tick
+    }
+
+    /// Whether a flush of this worker instance is out (tests).
+    #[cfg(test)]
+    pub(crate) fn flush_in_flight(&self, worker_id: &str) -> bool {
+        let state = self.state.lock().expect("kv view mutex poisoned");
+        state
+            .get(worker_id)
+            .is_some_and(|wv| wv.in_flight.is_some())
     }
 
     /// Total cached blocks across all ranks of a worker (telemetry/tests).
@@ -470,7 +716,7 @@ impl KvEventClient {
             let mut state = self.state.lock().expect("kv view mutex poisoned");
             state
                 .entry(w.worker_id.clone())
-                .or_insert_with(|| WorkerViews::new(block_size));
+                .or_insert_with(|| WorkerViews::new(w, block_size));
             tracing::info!(worker = %w.worker_id, block_size, "kv events (nats): tracking");
             return;
         }
@@ -489,7 +735,7 @@ impl KvEventClient {
             self.state
                 .lock()
                 .expect("kv view mutex poisoned")
-                .insert(w.worker_id.clone(), WorkerViews::new(block_size));
+                .insert(w.worker_id.clone(), WorkerViews::new(w, block_size));
 
             let multiplexed = w.dp_size.unwrap_or(1) > 1 && w.dp_rank.is_none();
             let n_ranks = if multiplexed {
@@ -916,6 +1162,12 @@ fn apply_events(
     let indexed = wv.views.get(&rank).map_or(0, |v| v.len());
     let health = wv.health.entry(rank).or_insert_with(ChainHealth::new);
     if cleared {
+        if health.repair != Repair::Idle {
+            tracing::info!(
+                worker = %worker_id, rank,
+                "kv events: rank {rank} cleared; repair closed"
+            );
+        }
         // This rank's chain just re-anchored on the root; whatever was dropped
         // before that describes a state this one no longer shares. Only this
         // rank's: the other ranks' chains are untouched by it, and zeroing
@@ -956,18 +1208,29 @@ fn apply_events(
     // which, on an idle rank, is minutes or hours later against a worker whose
     // cache is fine. A quiet batch is left alone: only evidence to the contrary
     // withdraws the ask, not the mere absence of new evidence for it.
-    if orphaned > 0 && health.applied == 0 && !bucket_covered {
-        if !health.needs_flush {
-            health.needs_flush = true;
-            // Stamped on the transition only: a chain that keeps orphaning
-            // would otherwise push its own deadline back on every batch and
-            // never come due. See `FLUSH_ARM_HOLDOFF`.
-            health.armed_at = Some(Instant::now());
-        }
-    } else if bucket_covered || health.applied > 0 {
-        health.needs_flush = false;
-        health.armed_at = None;
-    }
+    //
+    // That rule governs only a rank nothing has been sent for. Once a flush
+    // has gone out, the repair is open until the rank's clear is seen, and the
+    // old chain orphaning again is the evidence for asking again even next to
+    // an applied event: a refused flush followed by one rooted event otherwise
+    // left `applied > 0` and retired the repair for good. See `Repair`.
+    let armed = orphaned > 0 && health.applied == 0 && !bucket_covered;
+    health.repair = match health.repair {
+        // Stamped on the transition only: a chain that keeps orphaning would
+        // otherwise push its own deadline back on every batch and never come
+        // due. See `FLUSH_ARM_HOLDOFF`.
+        Repair::Idle if armed => Repair::Pending {
+            armed_at: Instant::now(),
+        },
+        Repair::Pending { .. } if bucket_covered || health.applied > 0 => Repair::Idle,
+        Repair::Sent { orphaned: o } => Repair::Sent {
+            orphaned: o || orphaned > 0,
+        },
+        Repair::Owed { orphaned: o } => Repair::Owed {
+            orphaned: o || orphaned > 0,
+        },
+        r => r,
+    };
     if orphaned > 0 && health.orphaned >= health.next_warn {
         tracing::warn!(
             worker = %worker_id,
@@ -1619,10 +1882,10 @@ mod tests {
     /// chain that is merely lossy must not trip it.
     #[test]
     fn a_chain_that_never_anchored_asks_for_a_flush() {
-        let c = KvEventClient::new();
+        let c = KvEventClient::new().with_flush_pacing(NO_SPACING);
         c.on_worker_added(&worker("w", Some("tcp://127.0.0.1:5570"), 4, None));
         assert!(
-            !c.take_flush_request("w"),
+            c.take_flush_request("w").is_none(),
             "a worker that has seen no events has nothing to repair"
         );
 
@@ -1638,15 +1901,16 @@ mod tests {
                 spec_kind: None,
             }],
         );
-        assert!(c.take_flush_request("w"), "an unanchored chain must ask");
+        let job = c
+            .take_flush_request("w")
+            .expect("an unanchored chain must ask");
         assert!(
-            !c.take_flush_request("w"),
+            c.take_flush_request("w").is_none(),
             "and the request is consumed, so two readers cannot both flush"
         );
 
-        // Consumed is not the same as answered. A flush can be refused or never
-        // arrive, so a chain that still reads as dead asks again on the next
-        // batch; `kv_selfheal` is what spaces the POSTs out.
+        // Consumed is not the same as answered. A flush can be refused, so a
+        // chain that still reads as dead asks again once the answer is in.
         apply_events(
             &c.state,
             "w",
@@ -1659,7 +1923,12 @@ mod tests {
             }],
         );
         assert!(
-            c.take_flush_request("w"),
+            c.take_flush_request("w").is_none(),
+            "not while the first flush is still out"
+        );
+        c.note_flush_outcome("w", job.attempt, FlushOutcome::Refused);
+        assert!(
+            c.take_flush_request("w").is_some(),
             "a still-dead chain must re-ask, or one refused flush retires the repair"
         );
     }
@@ -1867,7 +2136,7 @@ mod tests {
             }],
         );
         assert!(
-            !c.take_flush_request("w"),
+            c.take_flush_request("w").is_none(),
             "a bucket-backed rank routes fine; the flush would be pure loss"
         );
         assert_eq!(c.total_blocks("w"), 3, "and the seeded view is still there");
@@ -1886,7 +2155,7 @@ mod tests {
             }],
         );
         assert!(
-            c.take_flush_request("w"),
+            c.take_flush_request("w").is_some(),
             "coverage is per rank: an unmirrored rank is still a dead chain"
         );
     }
@@ -1920,7 +2189,7 @@ mod tests {
         // The relay's next bucket write lands.
         c.seed_rank_view("w", 0, vec![7, 8, 9]);
         assert!(
-            !c.take_flush_request("w"),
+            c.take_flush_request("w").is_none(),
             "the seed is the evidence the rank is covered; the ask predates it"
         );
     }
@@ -1932,7 +2201,7 @@ mod tests {
     /// armed indefinitely, and coverage returning could never settle it.
     #[test]
     fn a_batch_that_orphaned_nothing_does_not_re_arm_the_request() {
-        let c = KvEventClient::nats_fed();
+        let c = KvEventClient::nats_fed().with_flush_pacing(NO_SPACING);
         c.on_worker_added(&worker("w", None, 4, None));
         apply_events(
             &c.state,
@@ -1945,9 +2214,10 @@ mod tests {
                 spec_kind: None,
             }],
         );
-        assert!(c.take_flush_request("w"), "the orphaned batch asks");
+        let job = c.take_flush_request("w").expect("the orphaned batch asks");
+        c.note_flush_outcome("w", job.attempt, FlushOutcome::Refused);
 
-        // Consumed. A batch carrying nothing that orphans -- here an eviction
+        // Refused. A batch carrying nothing that orphans -- here an eviction
         // for a block the router never indexed -- is not fresh evidence, so it
         // must not raise the ask again behind the consumer's back.
         apply_events(
@@ -1958,7 +2228,7 @@ mod tests {
                 block_hashes: vec![777],
             }],
         );
-        assert!(!c.take_flush_request("w"));
+        assert!(c.take_flush_request("w").is_none());
 
         // A chain that is still dead does re-ask on its next orphan, though --
         // the flush it asked for may have been refused.
@@ -1973,7 +2243,7 @@ mod tests {
                 spec_kind: None,
             }],
         );
-        assert!(c.take_flush_request("w"));
+        assert!(c.take_flush_request("w").is_some());
     }
 
     /// A bucket key that goes away takes its cover with it.
@@ -1996,7 +2266,7 @@ mod tests {
             }],
         );
         assert!(
-            c.take_flush_request("w"),
+            c.take_flush_request("w").is_some(),
             "the relay stopped publishing this rank, so nothing is keeping it current"
         );
     }
@@ -2074,7 +2344,7 @@ mod tests {
             }],
         );
         assert!(
-            c.take_flush_request("w"),
+            c.take_flush_request("w").is_some(),
             "the chain never anchored, so it must still ask"
         );
 
@@ -2096,13 +2366,13 @@ mod tests {
             .health
             .get_mut(&rank)
             .expect("rank health");
-        for (slot, by) in [(&mut h.seeded_at, seed_by), (&mut h.armed_at, arm_by)] {
-            if let Some(t) = *slot {
-                *slot = Some(
-                    t.checked_sub(by)
-                        .expect("monotonic clock too young to age in a test"),
-                );
-            }
+        let age = |t: Instant, by: Duration| {
+            t.checked_sub(by)
+                .expect("monotonic clock too young to age in a test")
+        };
+        h.seeded_at = h.seeded_at.map(|t| age(t, seed_by));
+        if let Repair::Pending { armed_at } = &mut h.repair {
+            *armed_at = age(*armed_at, arm_by);
         }
     }
 
@@ -2132,13 +2402,16 @@ mod tests {
 
         apply_events(&c.state, "w", 0, &orphan_batch());
         assert!(
-            !c.take_flush_request("w"),
+            c.take_flush_request("w").is_none(),
             "the relay's next write is still in flight; this pick must not spend the cache"
         );
 
         // It lands, and settles the question the lapse only raised.
         c.seed_rank_view("w", 0, vec![7, 8, 9]);
-        assert!(!c.take_flush_request("w"), "and the ask is gone for good");
+        assert!(
+            c.take_flush_request("w").is_none(),
+            "and the ask is gone for good"
+        );
     }
 
     /// A relay that really has stopped writing still gets its repair.
@@ -2150,11 +2423,11 @@ mod tests {
         age_health(&c, "w", 0, SEED_COVERAGE_WINDOW * 2, Duration::ZERO);
 
         apply_events(&c.state, "w", 0, &orphan_batch());
-        assert!(!c.take_flush_request("w"));
+        assert!(c.take_flush_request("w").is_none());
 
         age_health(&c, "w", 0, Duration::ZERO, FLUSH_ARM_HOLDOFF * 2);
         assert!(
-            c.take_flush_request("w"),
+            c.take_flush_request("w").is_some(),
             "nothing came to disprove it; the chain is dead after all"
         );
     }
@@ -2169,7 +2442,7 @@ mod tests {
         let c = KvEventClient::new();
         c.on_worker_added(&worker("w", Some("tcp://127.0.0.1:5574"), 4, None));
         apply_events(&c.state, "w", 0, &orphan_batch());
-        assert!(c.take_flush_request("w"), "nothing to wait for");
+        assert!(c.take_flush_request("w").is_some(), "nothing to wait for");
         c.shutdown();
     }
 
@@ -2208,7 +2481,7 @@ mod tests {
             }],
         );
         assert!(
-            !c.take_flush_request("w"),
+            c.take_flush_request("w").is_none(),
             "a mirrored rank is covered whether or not it currently holds blocks"
         );
     }
@@ -2272,9 +2545,223 @@ mod tests {
             }],
         );
         assert!(
-            !c.take_flush_request("w"),
+            c.take_flush_request("w").is_none(),
             "orphans alongside a live anchor are benign; only applied == 0 is the fault"
         );
+    }
+
+    /// No spacing at all, so a state test can follow the repair's transitions
+    /// without the wall clock.
+    const NO_SPACING: FlushPacing = FlushPacing {
+        cooldown: Duration::ZERO,
+        backoff: Duration::ZERO,
+        stagger: Duration::ZERO,
+        tick: Duration::ZERO,
+    };
+
+    fn orphan_of(hash: u64) -> Event {
+        Event::Stored {
+            block_hashes: vec![hash],
+            parent_block_hash: Some(999),
+            token_ids: vec![1, 2, 3, 4],
+            spec_kind: None,
+        }
+    }
+
+    fn root_of(hash: u64, token: u32) -> Event {
+        Event::Stored {
+            block_hashes: vec![hash],
+            parent_block_hash: None,
+            token_ids: vec![token; 4],
+            spec_kind: None,
+        }
+    }
+
+    /// The live failure (local Qwen3 PD, 2026-12-08): the router subscribed
+    /// mid-stream, asked for a flush, SGLang refused it (400, scheduler busy),
+    /// and one rooted event then landed. `applied` left 0, the `applied == 0`
+    /// gate never armed again, and every later orphan of the old chain was
+    /// ignored -- 0 of 2,057 prefill picks hit cache for the rest of the run.
+    /// A flush that was sent and not answered by a clear stays owed.
+    #[test]
+    fn a_refused_flush_is_asked_again_after_one_rooted_event() {
+        let c = KvEventClient::new().with_flush_pacing(NO_SPACING);
+        c.on_worker_added(&worker("w", Some("tcp://127.0.0.1:5573"), 4, None));
+        apply_events(&c.state, "w", 0, &[orphan_of(10)]);
+        let job = c.take_flush_request("w").expect("a dead chain asks");
+        // Refused: no AllBlocksCleared. One new request roots a fresh chain.
+        c.note_flush_outcome("w", job.attempt, FlushOutcome::Refused);
+        apply_events(&c.state, "w", 0, &[root_of(20, 5)]);
+        // Nothing new to go on yet...
+        assert!(c.take_flush_request("w").is_none());
+        // ...but the old chain keeps orphaning, and the repair is still owed.
+        apply_events(&c.state, "w", 0, &[orphan_of(11)]);
+        let job = c
+            .take_flush_request("w")
+            .expect("a refused flush must be retried while the old chain keeps orphaning");
+        c.note_flush_outcome("w", job.attempt, FlushOutcome::Accepted);
+        // This one lands: the engine clears. Orphans next to the new anchor are
+        // then the benign eviction race again, and ask nothing.
+        apply_events(&c.state, "w", 0, &[Event::Cleared, root_of(30, 9)]);
+        apply_events(&c.state, "w", 0, &[orphan_of(12)]);
+        assert!(
+            c.take_flush_request("w").is_none(),
+            "a clear closes the repair"
+        );
+    }
+
+    /// A 2xx is not a clear, but the orphans that arrived while the flush was
+    /// out are not evidence against it either: they may predate it. Only an
+    /// orphan after the answer asks again -- otherwise a flush that landed with
+    /// its clear lost re-flushed the healthy worker one cooldown later.
+    #[test]
+    fn an_accepted_flush_re_asks_only_on_an_orphan_after_its_answer() {
+        let c = KvEventClient::nats_fed().with_flush_pacing(NO_SPACING);
+        c.on_worker_added(&worker("w", None, 4, None));
+        apply_events(&c.state, "w", 0, &[orphan_of(10)]);
+        let job = c.take_flush_request("w").expect("a dead chain asks");
+        // While it is out: a rooted store and an orphan from before the flush.
+        apply_events(&c.state, "w", 0, &[root_of(20, 5), orphan_of(11)]);
+        c.note_flush_outcome("w", job.attempt, FlushOutcome::Accepted);
+        assert!(
+            c.take_flush_request("w").is_none(),
+            "evidence from before the answer must not flush the worker again"
+        );
+        // An orphan after the answer: the rank's clear never came, so the
+        // flush may not have happened on it (a DP rank that refused, or vLLM's
+        // empty 200). Asked again -- up to the bound.
+        for n in 1..kv_selfheal::MAX_UNCONFIRMED_FLUSHES {
+            apply_events(&c.state, "w", 0, &[orphan_of(11)]);
+            let job = c
+                .take_flush_request("w")
+                .unwrap_or_else(|| panic!("unconfirmed flush {n} must be retried"));
+            c.note_flush_outcome("w", job.attempt, FlushOutcome::Accepted);
+        }
+        apply_events(&c.state, "w", 0, &[orphan_of(11)]);
+        assert!(
+            c.take_flush_request("w").is_none(),
+            "a clear that never arrives must not mean a flush every cooldown forever"
+        );
+    }
+
+    /// The cap is per fault. Once `MAX_UNCONFIRMED_FLUSHES` went unconfirmed
+    /// the rank is `Exhausted`: the same dead chain's next orphans (`applied`
+    /// still 0) open nothing -- giving up to `Idle` let the very next one start
+    /// a fresh budget. A clear, or a new worker instance, does start over.
+    #[test]
+    fn an_exhausted_repair_restarts_only_on_a_clear_or_a_new_instance() {
+        let c = KvEventClient::nats_fed().with_flush_pacing(NO_SPACING);
+        c.on_worker_added(&worker("w", None, 4, None));
+        let exhaust = |c: &KvEventClient| {
+            for n in 0..kv_selfheal::MAX_UNCONFIRMED_FLUSHES {
+                apply_events(&c.state, "w", 0, &[orphan_of(10 + u64::from(n))]);
+                let job = c
+                    .take_flush_request("w")
+                    .unwrap_or_else(|| panic!("flush {n} must be sent"));
+                c.note_flush_outcome("w", job.attempt, FlushOutcome::Unknown);
+            }
+            for _ in 0..3 {
+                apply_events(&c.state, "w", 0, &[orphan_of(20)]);
+                assert!(c.take_flush_request("w").is_none(), "exhausted");
+            }
+        };
+        exhaust(&c);
+        apply_events(&c.state, "w", 0, &[Event::Cleared]);
+        exhaust(&c); // a full budget again, after the clear
+        c.on_worker_added(&worker("w", Some("tcp://10.0.0.2:5557"), 4, None));
+        exhaust(&c); // and for a new instance
+    }
+
+    /// Refusals of one repair back off 1x, 2x, 4x ... the base, capped at the
+    /// cooldown, so an always-busy engine is not asked every 30 s forever. A
+    /// clear closes the repair, and the next one starts from the base again.
+    #[test]
+    fn refusals_double_the_backoff_up_to_the_cooldown_per_repair() {
+        let s = Duration::from_secs;
+        let c = KvEventClient::nats_fed().with_flush_pacing(FlushPacing {
+            backoff: s(30),
+            cooldown: s(300),
+            ..NO_SPACING
+        });
+        c.on_worker_added(&worker("w", None, 4, None));
+        let refuse = |c: &KvEventClient| -> Duration {
+            apply_events(&c.state, "w", 0, &[orphan_of(10)]);
+            let job = c.take_flush_request("w").expect("due");
+            c.note_flush_outcome("w", job.attempt, FlushOutcome::Refused);
+            let mut st = c.state.lock().unwrap();
+            let wv = st.get_mut("w").unwrap();
+            let left = wv.not_before.take().unwrap() - Instant::now();
+            // Round up the few microseconds since it was stamped.
+            s((left.as_millis() as u64).div_ceil(1000))
+        };
+        for want in [30, 60, 120, 240, 300, 300] {
+            assert_eq!(refuse(&c), s(want));
+        }
+        apply_events(&c.state, "w", 0, &[Event::Cleared]);
+        assert_eq!(refuse(&c), s(30), "a new repair starts from the base");
+    }
+
+    /// An answer is bound to the instance and the attempt it was sent for.
+    #[test]
+    fn an_answer_for_a_replaced_instance_or_an_old_attempt_is_ignored() {
+        let c = KvEventClient::nats_fed().with_flush_pacing(NO_SPACING);
+        c.on_worker_added(&worker("w", None, 4, None));
+        apply_events(&c.state, "w", 0, &[orphan_of(10)]);
+        let old = c.take_flush_request("w").expect("asks");
+        // The container restarts in place: same id, new endpoint.
+        c.on_worker_added(&worker("w", Some("tcp://10.0.0.2:5557"), 4, None));
+        apply_events(&c.state, "w", 0, &[orphan_of(10)]);
+        let new = c
+            .take_flush_request("w")
+            .expect("the replacement is not held behind the old instance's flush");
+        assert_ne!(old.attempt, new.attempt);
+        c.note_flush_outcome("w", old.attempt, FlushOutcome::Accepted);
+        assert!(c.flush_in_flight("w"), "the old answer closed nothing here");
+        c.note_flush_outcome("w", new.attempt, FlushOutcome::Refused);
+        apply_events(&c.state, "w", 0, &[root_of(20, 5), orphan_of(11)]);
+        assert!(
+            c.take_flush_request("w").is_some(),
+            "the replacement's own refusal keeps its repair owed"
+        );
+    }
+
+    /// An ask that is not sent is not consumed, and does not become owed.
+    #[test]
+    fn an_ask_held_by_the_fleet_stagger_stays_pending_and_unowed() {
+        let c = KvEventClient::nats_fed().with_flush_pacing(FlushPacing {
+            stagger: Duration::from_secs(3600),
+            ..NO_SPACING
+        });
+        for id in ["a", "b"] {
+            c.on_worker_added(&worker(id, None, 4, None));
+            apply_events(&c.state, id, 0, &[orphan_of(10)]);
+        }
+        assert!(c.take_flush_request("a").is_some());
+        assert!(c.take_flush_request("b").is_none(), "b waits its turn");
+        // b was never flushed, so a rooted event withdraws its ask exactly as
+        // before, and a benign orphan next to that anchor asks nothing.
+        apply_events(&c.state, "b", 0, &[root_of(20, 5)]);
+        apply_events(&c.state, "b", 0, &[orphan_of(11)]);
+        *c.last_flush.lock().unwrap() = None;
+        assert!(c.take_flush_request("b").is_none());
+    }
+
+    /// A worker that cannot be flushed is never handed one and never enters a
+    /// retry: an engine with no endpoint (a POST would 404 and read as a
+    /// refusal forever), or a worker reachable only over NATS (its `url` may
+    /// not even route from here).
+    #[test]
+    fn an_unflushable_worker_is_never_handed_a_flush() {
+        for (engine, transport) in [("atom", "http"), ("sglang", "nats")] {
+            let c = KvEventClient::nats_fed().with_flush_pacing(NO_SPACING);
+            let mut w = worker("w", None, 4, None);
+            w.engine = engine.into();
+            w.request_transport = transport.into();
+            c.on_worker_added(&w);
+            apply_events(&c.state, "w", 0, &[orphan_of(10)]);
+            assert!(c.take_flush_request("w").is_none(), "{engine}/{transport}");
+            assert!(!c.flush_in_flight("w"));
+        }
     }
 
     #[test]
@@ -2296,7 +2783,7 @@ mod tests {
         // an operator). The repair already happened, so the ask is stale --
         // acting on it would clear a cache that has just been rebuilt.
         apply_events(&c.state, "w", 0, &[Event::Cleared]);
-        assert!(!c.take_flush_request("w"));
+        assert!(c.take_flush_request("w").is_none());
     }
 
     /// A dead rank still asks, even while a sibling is healthy.
@@ -2347,7 +2834,7 @@ mod tests {
 
         // And the counters went with them, so the empty view does not read as a
         // dead chain and arm a flush against an engine with nothing to flush.
-        assert!(!c.take_flush_request("w"));
+        assert!(c.take_flush_request("w").is_none());
 
         // The new process's first events are rooted, so the chain re-anchors.
         apply_events(
@@ -2362,7 +2849,7 @@ mod tests {
             }],
         );
         assert_eq!(c.total_blocks("w"), 1);
-        assert!(!c.take_flush_request("w"));
+        assert!(c.take_flush_request("w").is_none());
     }
 
     /// What `subscribe_once` does with a verdict, minus the socket.
@@ -2403,10 +2890,13 @@ mod tests {
             );
         }
         assert!(
-            c.take_flush_request("w"),
+            c.take_flush_request("w").is_some(),
             "a rank that never applied an event is a dead chain regardless of its siblings"
         );
-        assert!(!c.take_flush_request("w"), "and the ask is consumed");
+        assert!(
+            c.take_flush_request("w").is_none(),
+            "and the ask is consumed"
+        );
     }
 
     /// The other direction: one rank's clear must not license a flush that
@@ -2445,7 +2935,7 @@ mod tests {
             }],
         );
         assert!(
-            !c.take_flush_request("w"),
+            c.take_flush_request("w").is_none(),
             "rank 1 kept its anchor; a sibling's clear must not make its orphan look fatal"
         );
     }
@@ -2477,7 +2967,7 @@ mod tests {
             ],
         );
         assert!(
-            !c.take_flush_request("w"),
+            c.take_flush_request("w").is_none(),
             "the orphan describes the chain the clear just discarded"
         );
 
@@ -2494,7 +2984,7 @@ mod tests {
                 spec_kind: None,
             }],
         );
-        assert!(!c.take_flush_request("w"));
+        assert!(c.take_flush_request("w").is_none());
         assert_eq!(c.total_blocks("w"), 1);
     }
 
