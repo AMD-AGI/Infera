@@ -44,6 +44,10 @@ struct Metrics {
     active_workers: Gauge,
     /// Planner-facing gauge; matches Python ``infera_active_workers``.
     active_workers_by_mode: GaugeVec,
+    token_cache_requests: CounterVec,
+    token_cache_tokens: CounterVec,
+    token_cache_verifications: CounterVec,
+    token_cache_bytes: IntGauge,
     uptime_seconds: IntGauge,
     started: Instant,
 }
@@ -191,6 +195,33 @@ fn m() -> &'static Metrics {
             &["disagg_mode", "model"]
         )
         .expect("register active_workers_by_mode"),
+        token_cache_requests: register_counter_vec!(
+            "infera_router_token_cache_requests_total",
+            "Prompts that went through the kv-aware token prefix cache, by result (hit, \
+             miss, or bypass: no special token to cut at, or the cache turned itself \
+             off after a mismatch)",
+            &["result"]
+        )
+        .expect("register token_cache_requests"),
+        token_cache_tokens: register_counter_vec!(
+            "infera_router_token_cache_tokens_total",
+            "Prompt tokens the kv-aware hasher took from the token prefix cache (cached) \
+             or had to encode (encoded)",
+            &["source"]
+        )
+        .expect("register token_cache_tokens"),
+        token_cache_verifications: register_counter_vec!(
+            "infera_router_token_cache_verifications_total",
+            "Token prefix cache hits checked against a full encode, by result; one \
+             mismatch turns the cache off",
+            &["result"]
+        )
+        .expect("register token_cache_verifications"),
+        token_cache_bytes: register_int_gauge!(
+            "infera_router_token_cache_bytes",
+            "Bytes held by the kv-aware token prefix cache"
+        )
+        .expect("register token_cache_bytes"),
         uptime_seconds: register_int_gauge!(
             "infera_router_uptime_seconds",
             "Seconds since this router process started"
@@ -294,6 +325,37 @@ pub fn record_pick(role: &str, worker_id: &str, cache_hits: usize, request_block
             .with_label_values(&[role])
             .inc_by(request_blocks as f64);
     }
+}
+
+/// One prompt through the token prefix cache: `result` is hit, miss or bypass.
+pub fn record_token_cache(result: &str, cached_tokens: usize, encoded_tokens: usize) {
+    let metrics = m();
+    metrics
+        .token_cache_requests
+        .with_label_values(&[result])
+        .inc();
+    if cached_tokens > 0 {
+        metrics
+            .token_cache_tokens
+            .with_label_values(&["cached"])
+            .inc_by(cached_tokens as f64);
+    }
+    if encoded_tokens > 0 {
+        metrics
+            .token_cache_tokens
+            .with_label_values(&["encoded"])
+            .inc_by(encoded_tokens as f64);
+    }
+}
+
+pub fn record_token_cache_verify(matched: bool) {
+    m().token_cache_verifications
+        .with_label_values(&[if matched { "ok" } else { "mismatch" }])
+        .inc();
+}
+
+pub fn set_token_cache_bytes(bytes: usize) {
+    m().token_cache_bytes.set(bytes as i64);
 }
 
 static SCRAPE_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();

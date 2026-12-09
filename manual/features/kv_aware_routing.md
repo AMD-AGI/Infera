@@ -186,7 +186,8 @@ and `block_count` stay flat (it reused, didn't re-add).
 ## Environment variables
 
 KV-aware routing is configured by **flags** (`--router-policy`,
-`--kv-overlap-weight`, `--kv-event-transport`), not env vars. The one env var that
+`--kv-overlap-weight`, `--kv-event-transport`); the token prefix cache below has
+its own env vars. The one env var that
 affects whether the prefix cache it relies on persists:
 
 | Env | Value | Why it matters here |
@@ -194,6 +195,61 @@ affects whether the prefix cache it relies on persists:
 | `PYTHONHASHSEED` | `0` | On vLLM, required for stable block hashes — without it cross-restart prefix hits are zero, defeating the routing win. |
 
 Full list on the [environment variables](../reference/environment.md) page.
+
+## Token prefix cache (Rust)
+
+To hash a prompt the router renders the chat template and tokenizes the whole
+prompt, on the request path, before it picks a worker. That costs about 1.5 µs
+per token on one core: 15 ms at 10k tokens, 0.2 s at 130k, 0.7 s at 500k. A
+multi-turn or agentic request repeats the conversation so far, so most of that
+work was already done for the previous request.
+
+The Rust router keeps the token ids of recent prompts and encodes only the text
+after the longest cached prefix. It is on by default with `--router-policy
+kv-aware` and a Hugging Face `tokenizer.json`; the DeepSeek-V4 and tiktoken
+encoders do not use it. Turn it off with `--no-kv-token-cache`:
+
+```bash
+python -m infera.server --router-backend rust --router-policy kv-aware \
+  --router-tokenizer-path /path/to/model --no-kv-token-cache
+```
+
+- **Where it cuts.** Only right before a special token that the chat template
+  emits (a role marker such as `<|user|>`). The tokenizer always splits there,
+  so the ids before the cut do not depend on the text after it. A prompt with
+  no such token is encoded in full.
+- **Checked, not trusted.** The first 8 checks and then every 64th hit are
+  compared with a full encode on a background thread, one at a time, so no
+  request waits for a check. A hit that comes up while a check is running is
+  not checked, so under load the rate is lower than one in 64. One mismatch turns the cache off for the process,
+  and the router goes back to encoding every prompt in full. Tokenizers that
+  truncate, pad or use BPE dropout never get a cache.
+- **Memory.** Usually one entry per live conversation, 4 bytes per token,
+  evicted least recently used. A conversation whose earlier turns render
+  differently on a later request (a context reset, a template that rewrites
+  history) leaves its old entry behind until it is evicted. The budget is a ceiling: memory is used as prompts
+  arrive. Leave room for it in the router's memory limit, plus one extra copy
+  of the tokenizer for the background checks.
+
+The cache changes only how the router computes the ids it hashes. The request
+is forwarded as before and the workers tokenize it themselves.
+
+| Env (router process) | Default | Meaning |
+|---|---|---|
+| `INFERA_KV_TOKEN_CACHE` | `true` | `false` (or `0`, `no`, `off`) turns the cache off; `--kv-token-cache` / `--no-kv-token-cache` win over it |
+| `INFERA_KV_TOKEN_CACHE_MB` | `2048` | memory budget in MiB; `0` also turns the cache off |
+| `INFERA_KV_TOKEN_CACHE_VERIFY_EVERY` | `64` | check every N-th hit against a full encode; `0` checks only the first 8 |
+
+Set them in the environment of `python -m infera.server --router-backend rust`;
+the router binary inherits them. Run directly, the binary also takes
+`--kv-token-cache true|false`, `--kv-token-cache-mb` and
+`--kv-token-cache-verify-every`.
+
+`/metrics` exposes `infera_router_token_cache_requests_total{result}` (`hit`,
+`miss`, `bypass`), `infera_router_token_cache_tokens_total{source}` (`cached`,
+`encoded`: the hit rate is `cached / (cached + encoded)`),
+`infera_router_token_cache_verifications_total{result}` (`ok`, `mismatch`)
+and `infera_router_token_cache_bytes`.
 
 ## Related
 

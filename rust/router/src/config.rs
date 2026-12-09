@@ -204,6 +204,43 @@ pub struct Config {
     #[arg(long)]
     pub kv_tokenizer_path: Option<String>,
 
+    /// kv-aware: reuse the token ids of recent prompts, so a follow-up turn
+    /// encodes only its new text (see `--kv-token-cache-mb`). On by default;
+    /// `--kv-token-cache false` makes the router encode every prompt in full.
+    #[arg(
+        long,
+        default_value_t = true,
+        action = clap::ArgAction::Set,
+        value_parser = clap::builder::BoolishValueParser::new(),
+        env = "INFERA_KV_TOKEN_CACHE"
+    )]
+    pub kv_token_cache: bool,
+
+    /// kv-aware: memory budget in MiB for the token prefix cache. 0 turns it off.
+    ///
+    /// A multi-turn request repeats the conversation so far, and the router
+    /// tokenizes the whole prompt to hash it: about 1.5 µs per token on one
+    /// core, 0.7 s for a 500k-token prompt, before a worker is picked. The
+    /// router keeps the token ids of recent prompts and encodes only the text
+    /// after the longest cached prefix, cut at a special token of the chat
+    /// template. Usually one entry (4 bytes per token) is kept per live
+    /// conversation, and the budget is only used as prompts arrive; size the
+    /// router's memory limit for it. Needs
+    /// `--kv-tokenizer-path`; the DeepSeek-V4 and tiktoken encoders do not use
+    /// it.
+    #[arg(long, default_value_t = 2048, env = "INFERA_KV_TOKEN_CACHE_MB")]
+    pub kv_token_cache_mb: usize,
+
+    /// kv-aware: check every N-th token prefix cache hit against a full encode,
+    /// after the first 8 checks. Checks run on a background thread, one at a
+    /// time, so a request never waits for one; a hit that comes up while a
+    /// check is running is not checked. One mismatch turns the cache
+    /// off for the process and is counted in
+    /// `infera_router_token_cache_verifications_total{result="mismatch"}`.
+    /// 0 stops checking after the first 8.
+    #[arg(long, default_value_t = 64, env = "INFERA_KV_TOKEN_CACHE_VERIFY_EVERY")]
+    pub kv_token_cache_verify_every: u64,
+
     /// kv-aware: the engine's `--default-chat-template-kwargs`, as JSON.
     ///
     /// The one input to the engine's render the router is never told about: the
@@ -247,6 +284,15 @@ pub struct Config {
 }
 
 impl Config {
+    /// Bytes the token prefix cache may hold; 0 when it is switched off.
+    pub fn kv_token_cache_bytes(&self) -> usize {
+        if self.kv_token_cache {
+            self.kv_token_cache_mb.saturating_mul(1 << 20)
+        } else {
+            0
+        }
+    }
+
     pub fn parse_and_validate() -> anyhow::Result<Self> {
         let c = Config::parse();
         c.validate()?;
@@ -349,6 +395,34 @@ mod tests {
     ///
     /// Values are from infera/server/args.py; changing one side means changing
     /// both.
+    #[test]
+    fn token_cache_is_on_by_default_and_has_an_off_switch() {
+        let default = Config::try_parse_from(["infera-router"]).unwrap();
+        assert!(default.kv_token_cache);
+        assert_eq!(default.kv_token_cache_bytes(), 2048 << 20);
+        let off = Config::try_parse_from(["infera-router", "--kv-token-cache", "false"]).unwrap();
+        assert_eq!(off.kv_token_cache_bytes(), 0);
+        // The size is kept, so switching back on needs no second flag.
+        assert_eq!(off.kv_token_cache_mb, 2048);
+        let sized = Config::try_parse_from(["infera-router", "--kv-token-cache-mb", "64"]).unwrap();
+        assert_eq!(sized.kv_token_cache_bytes(), 64 << 20);
+        let zero = Config::try_parse_from(["infera-router", "--kv-token-cache-mb", "0"]).unwrap();
+        assert_eq!(zero.kv_token_cache_bytes(), 0);
+        // The spellings a deployment template is likely to use all parse; a
+        // value that is neither is refused rather than read as on.
+        for (value, on) in [
+            ("0", false),
+            ("off", false),
+            ("no", false),
+            ("1", true),
+            ("TRUE", true),
+        ] {
+            let c = Config::try_parse_from(["infera-router", "--kv-token-cache", value]).unwrap();
+            assert_eq!(c.kv_token_cache, on, "{value}");
+        }
+        assert!(Config::try_parse_from(["infera-router", "--kv-token-cache", "maybe"]).is_err());
+    }
+
     #[test]
     fn prefill_guard_release_is_explicit_and_validated() {
         let default = Config::try_parse_from(["infera-router"]).unwrap();

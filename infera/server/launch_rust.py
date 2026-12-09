@@ -176,6 +176,11 @@ def exec_rust(args: argparse.Namespace) -> None:
         # failing to start is the right answer.
         if not args.kv_per_worker_template_kwargs:
             argv += ["--kv-per-worker-template-kwargs", "false"]
+        # Only when given, so a default launch still starts an older binary
+        # and $INFERA_KV_TOKEN_CACHE decides; an explicit flag, on or off,
+        # must win over that variable.
+        if args.kv_token_cache is not None:
+            argv += ["--kv-token-cache", "true" if args.kv_token_cache else "false"]
     # Only when on, so the default argv still starts an older binary.
     if args.session_affinity != "off":
         argv += [

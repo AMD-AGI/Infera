@@ -72,6 +72,18 @@ checklist and the RDMA self-check.
 Each has a CLI flag (flag > env > default); see [Routing & transport](../features/routing_and_transport.md)
 and the [CLI reference](cli.md).
 
+## Token prefix cache (set on the Rust router process)
+
+Read by the Rust router with `--router-policy kv-aware`; `python -m infera.server
+--router-backend rust` passes its environment on. The server flag
+`--no-kv-token-cache` turns the cache off; the sizes have no server flag. See [token prefix cache](../features/kv_aware_routing.md#token-prefix-cache-rust).
+
+| Env | Default | What it does |
+|---|---|---|
+| `INFERA_KV_TOKEN_CACHE` | `true` | `false` (or `0`, `no`, `off`) turns the cache off. `--kv-token-cache` / `--no-kv-token-cache` win over it. |
+| `INFERA_KV_TOKEN_CACHE_MB` | `2048` (MiB) | Memory budget for cached prompt token ids. `0` turns the cache off. |
+| `INFERA_KV_TOKEN_CACHE_VERIFY_EVERY` | `64` | After the first 8 checks, compare every N-th hit with a full encode in the background; one mismatch turns the cache off. `0` stops after the first 8. |
+
 ## Engine startup (set on the engine process)
 
 | Env | Default | What it does |
