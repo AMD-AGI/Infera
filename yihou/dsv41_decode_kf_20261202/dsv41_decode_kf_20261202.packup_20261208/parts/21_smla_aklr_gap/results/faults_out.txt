@@ -1,0 +1,10 @@
+  36.2 dB  none (intended)
+   5.7 dB  K scale ignored (2^0)
+  18.2 dB  K scale applied twice
+ -19.7 dB  K scale inverted
+   8.1 dB  K per-32 scale from byte j (not j//2)
+ -25.5 dB  Q scale ignored (q8 not rescaled)
+  -0.8 dB  Q scale off by 2x
+   3.3 dB  K rows of another key (keys permuted)
+   5.2 dB  fp8 part dropped (only dims 384-511)
+   9.7 dB  K dims 256-383 dropped

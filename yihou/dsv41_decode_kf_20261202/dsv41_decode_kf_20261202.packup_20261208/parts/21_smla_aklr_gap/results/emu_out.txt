@@ -1,0 +1,12 @@
+T=16 H=64 keys/token=640  score std 0.645
+score SQNR mx vs ref: 33.7 dB
+output SQNR mx vs ref: 36.2 dB  (after bf16 out: 36.1 dB)  [contract min 25]
+control: K scale ignored -> output SQNR 5.7 dB
+control: K per-32 scales shifted one group -> output SQNR 11.4 dB
+control: scores zeroed (uniform attention) -> output SQNR 2.5 dB
+T=16 H=64 keys/token=640  score std 0.645
+score SQNR mx vs ref: 33.7 dB
+output SQNR mx vs ref: 36.3 dB  (after bf16 out: 36.3 dB)  [contract min 25]
+control: K scale ignored -> output SQNR 5.7 dB
+control: K per-32 scales shifted one group -> output SQNR 11.4 dB
+control: scores zeroed (uniform attention) -> output SQNR 2.5 dB
