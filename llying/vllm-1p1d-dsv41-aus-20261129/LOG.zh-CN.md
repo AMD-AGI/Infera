@@ -1148,3 +1148,6 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 同节点首轮 −17.7%；碎片轻的节点首轮正常 → 首轮偏慢由节点历史留下的主机内存碎片决定（Engram 主机表落在碎片内存上），与"首轮"本身无关。
 - 已改 run_queue.sbatch：prime 后读 /proc/buddyinfo，最小 NUMA 的 order-10 空闲 < MIN_O10_GB（默认 300）则拒节点并重提（不写入 exclude 列表）。compact_memory 在 crusoe 被 docker-authz 拒，需集群管理员（compaction_proactiveness 或 prolog）；InferenceX 侧可在 mi355x-amds/setup.sh（有 sudo）提 PR。
 - k62c vs k61 同节点（v3-075，c768）：631,126 vs 601,024（+5.0%），D 步长 65.1 vs 71.4 ms（×0.915）。
+
+## 12-09 19:04 Q/020 k50 c1152（v3-186 第二轮）：**863,378 tok/s/GPU（单轮新最好）**；Q/010 首轮 848,053（−1.8%，碎片轻的节点首轮基本正常）
+## 12-09 O/060 k62d（k62c + MORI_EP_LAUNCH_CONFIG_MODE=AUTO）@ c768：627,342，D 步长 66.2 vs k62c 65.1（+1.4%）→ 放弃（mori 表为 hidden 7168 调优）；k62c 为 DEP2 最好。
