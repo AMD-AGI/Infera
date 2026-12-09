@@ -12,7 +12,9 @@
 | `VPD_D_MORI_FP4_DISPATCH=1` | DSV4 a4w4 层的 MoRI handle 改为 FP4 dispatch（packed fp4x2 + e8m0，每 token 2560+160 B，原来是 bf16 10240 B）；量化挪到 dispatch 之前；experts 直接吃 fp4 输入 | **应当逐位相同**（同一个量化函数作用在同样的 bf16 行上，aiter 选到的 kernel 也相同，见 §2.3） | dispatch 搬运的字节减为约 1/3.8；`EpDispatchIntraNodeKernel_bf16` 6.8 ms/步 → `_fp4`，估计 2–3 ms（剩余部分是延迟和元数据，带宽之外的开销没测过） |
 | `VPD_D_MORI_P2P=1` | combine 从 PUSH（`_nop2p`）换成零拷贝 PULL（`_p2p`）：experts 直接写进 handle 的注册 combine 输入缓冲区，combine 按调用传入 `use_external_inp_buf=0` | 应当逐位相同（top-k 按同样的顺序累加；以测试结果为准） | gfx950 上没有实测数据。MoRI 作者在 gfx1250 上测得 PULL 比 PUSH 快 24%（dispatch_combine.py:747-760）。另外 p2p 层把 experts 结果的回写从"全部 8192 行"改成"只写收到的行"（§3.3） |
 
-两个开关互相独立，可以只开其中一个，也可以都开。都不设时模块不做任何事（不安装 import hook）。
+| `VPD_D_MORI_COMBINE_QUANT=fp8`（12-09 新增，见 §8） | MoRI handle 的 `quant_type` 设为 `fp8_blockwise`（也可选 `fp8_direct_cast`、`fp4`=`fp4_blockwise`），combine 在 MoRI kernel 内部量化后再发送 | **有损**：相对 bf16 combine 的 rel L2 约 2.7%（fp8，输出幅度在 e4m3 正规数范围内时）；输出很小时更差（rms 0.01 时约 5.6%）；fp4 约 11% | combine 每行 10240 B → 5280 B（fp8_blockwise，block 128）/ 5120 B（direct cast）/ 2720 B（fp4）。与 p2p 互斥：开了它，p2p 在这些层上被拒绝 |
+
+三个开关互相独立，可以任意组合（`COMBINE_QUANT` 与 `P2P` 同时设时，量化优先，p2p 被拒并打日志）。都不设时模块不做任何事（不安装 import hook）。
 
 ## 1. 为什么慢（来自 k61 profile 的分析）
 
@@ -204,3 +206,166 @@ sbatch -x "$(paste -sd, exclude_nodes.txt)" --export=ALL,SCRIPT=scripts/d_mori_f
 - Triton bounded copy kernel（动态行数循环）的编译，以及它在图捕获下的行为。
 - vLLM 的测试脚手架（`FusedMoEConfig(use_mxfp4_w4a4_dsv4=True)` 直接构造、`ParallelConfig(all2all_backend="mori")`
   加 external_launcher）是第一次这样组合使用。
+
+更新（12-08 之后）：2 卡测试已通过；k62c 生产实测 MoRI 通信仍约 12 ms/步，其中 combine 仍是 BF16
+（`EpCombineIntraNodeKernel_bf16_*`）。§8 针对的就是这一部分。
+
+## 8. 特性 3：`VPD_D_MORI_COMBINE_QUANT`（12-09，量化 combine）
+
+同样只写了代码，没有提交作业，也没有在 GPU 上跑过。
+
+### 8.1 MoRI 怎么做量化 combine（看源码得出）
+
+- **开关在 handle 配置上**：`EpDispatchCombineConfig.quant_type`（dispatch_combine.py:299，默认 `"none"`），取值见
+  `_QUANT_TYPE_MAP`（:148-155）：`none`、`fp8_direct_cast`、`fp8_blockwise`、`fp4_blockwise`。构造时传给 C++
+  （:453）。vLLM 的 `MoriAll2AllManager._make_all2all_kwargs`（all2all.py:1060-1076）不设这个字段，所以 vLLM 从来不量化 combine。
+  （aiter 自带的 `dist/device_communicators/all2all.py:80-131` 有 `quant_type` 参数，但 vLLM 走的是自己的 manager。）
+- **调用方式不变**：`combine(input_bf16, weights, indices)`，调用方**不传 scale**。量化完全在 combine kernel 内部：
+  发送方把自己收到的那些行（expert 输出，bf16）量化后写进对端的 staging 槽位（PUSH），scale 跟在同一个槽位里
+  （`destStagingPtr + hiddenBytes`，intranode.hpp:375-395）；接收方读 staging，按 fp32 反量化、累加，再转成 bf16
+  （intranode.hpp:580-620，`WarpAccumFp8DequantFull`）。scale 的块数由环境变量 `MORI_FP8_COMBINE_SCALE_DIM` 决定
+  （默认 56，dispatch_combine.cpp:46-49、127-130，**在 handle 构造时读一次**），块大小 = ceil(hidden/scale_dim)。
+- **三种编码的实际行为**：
+  - `fp8_direct_cast`：kernel `EpCombineIntraNodeKernel_bf16_nop2p_fp8cast`，每个元素直接 bf16→e4m3（gfx950 上是 OCP
+    e4m3fn，最大 448，按 HIP 默认饱和），没有 scale。
+  - `fp8_blockwise`：kernel `..._bf16_nop2p_fp8_blockwise`（top6/EP2 不满足 vec8 特化条件：要求 top8/9 且 EP>4，
+    dispatch_combine.py:1662-1666）。**只有块内 amax > 448 时才缩放**（scale = amax/448），否则 scale=1，等同于直接 cast
+    （device_primitives.hpp:1262-1268；fp4 注释里也写明 "FP8 only scales blocks whose max-abs exceeds the FP8 range"）。
+    用 `dstScales[0]` 取负作为"该 token 有缩放"的标记。所以它和 direct cast 精度相同，差别只在不会饱和，代价是每行多
+    scale_dim×4 B 和一次 amax 计算。
+  - `fp4_blockwise`：每块都缩放（scale = amax/6，fp32），E2M1 打包，每行 hidden/2 B + scale。只在 gfx950 上可用
+    （dispatch_combine.py:480-492 构造时检查架构），只支持 IntraNode。
+- **与 p2p（零拷贝 PULL）不兼容**：blockwise 在 `use_external_inp_buf=0` 时直接抛异常（dispatch_combine.py:1595-1599，
+  launch.cpp:560-564："P2P read path not yet implemented"）。direct cast 没有 `_p2p` 版本的 symbol（ep_intranode.hip:16-19
+  只有 `bf16_nop2p_fp8cast`），`combine()` 在 `use_external_inp_buf=0` 时会启动普通的 `bf16_p2p`，**静默地不量化**。
+  dispatch_combine.py:899-905 的注释说"量化的实例一律走 portable body"，这是针对 gfx125x 的 TDM body 而言；gfx950
+  本来就只有 portable body，所以对我们没有影响，但量化 combine 只能走 PUSH。
+- **与 FP4 dispatch 兼容**：dispatch 的 scale（e8m0，`scale_dim=hidden/32`）在 dispatch 缓冲区里，combine 的 scale 在
+  combine staging 槽位里，两者互不相干。combine 的 hidden 用运行时 `input.size(1)`=5120（bf16 expert 输出），与 fp4
+  dispatch 时运行时 hidden=2560 的覆盖互不影响（launch.cpp:530 每次调用都会重设）。handle 的 `quant_type` 对 dispatch 没有作用。
+
+### 8.2 改动（`instr/d_mori_fp4.py`）
+
+- `VPD_D_MORI_COMBINE_QUANT`：`fp8`（= `fp8_blockwise`）、`fp8_blockwise`、`fp8_direct_cast`（别名 `fp8_cast`）、
+  `fp4`（= `fp4_blockwise`）；不设、`none`、`0` 表示关闭；无法识别的值打日志并关闭。只设这个变量时也会安装 import hook；
+  不设时，前两个特性的行为与之前完全一样（`_make_fp4` 在 cq 为 None 时仍调用 `mgr.get_handle(args)`）。
+- 判定条件（`cq_reject`）：MoRI EPv1；manager 不是 internode（IntraNode kernel）；`in_dtype` 为 bf16；mori 的配置里有
+  `quant_type` 字段，且 `_QUANT_TYPE_MAP` 里有这个取值；fp4 还要求 gfx950（否则 MoRI 构造时会抛异常）。
+- 建 handle：`_get_handle` = manager 自己的 `_make_all2all_kwargs(**args)`，加上 `quant_type`，再走 manager 的
+  `handle_cache.get_or_create`。`quant_type` 是 cache key 的一部分，所以不会与 stock handle 混用。
+  - fp4 dispatch 层：`_make_fp4` 直接用它。
+  - bf16 dispatch 层：把一个代理 manager（`_MgrProxy`，只覆盖 `get_handle`）作为 `all2all_manager` 传给原版
+    `maybe_make_prepare_finalize`，这样 `MoriPrepareAndFinalize` 仍由 stock 代码构造，只是 handle 换了。
+  - 之后检查 `pf.mori_op.config.quant_type` 确实等于目标值，把对象换成本模块的子类（只为计数），并打日志
+    `combine quant fp8_blockwise on (...)`；否则打 `no combine quant (...)`。
+- blockwise 的块大小：如果用户没设 `MORI_FP8_COMBINE_SCALE_DIM`，构造这类 handle 前把它设为 hidden/128（hidden 5120 → 40，
+  块 128）。MoRI 默认 56 是为 hidden 7168 定的；5120/56 → 块 92，最后一块只有 60 个元素，fp8 和 fp4 的量化都会落到慢路径
+  （fp8 的 exact-fit 预取路径要求块 = 16×8=128，device_primitives.hpp:1236；fp4 的向量路径要求块 128 或 256，:2474-2490）。
+  这个变量是进程级的，但只有 blockwise handle 会读它。
+- p2p：量化层上 `_p2p_reject` 返回 "combine quant_type ... (MoRI's quantized combine is PUSH only; VPD_D_MORI_COMBINE_QUANT
+  wins over VPD_D_MORI_P2P)"，这些层继续走 PUSH，也就没有 §3.3 的 bounded copy（stock 的全量回写会回来，约 20 µs/层）。
+  选择"量化优先"的理由：量化把线上的字节数减半，而 p2p 只是省掉一次 staging 拷贝。两者哪个更好要靠 A/B 实测。
+- experts 侧不需要任何改动：aiter 仍然输出 bf16，combine 拿到的仍是 bf16。
+
+### 8.3 字节数
+
+每个"收到的 token 行"（一个 rank 上该 token 的所有本地专家的加权和）在 combine 里搬一次：
+
+| 编码 | 每行字节（hidden 5120） | 相对 bf16 |
+|---|---|---|
+| bf16（现在） | 10240 | — |
+| fp8_direct_cast | 5120 | −50% |
+| fp8_blockwise（scale_dim 40） | 5120 + 40×4 = 5280 | −48% |
+| fp8_blockwise（MoRI 默认 56） | 5344 | −48% |
+| fp4_blockwise（scale_dim 40） | 2560 + 160 = 2720 | −73% |
+
+EP2、top-6、384 个专家随机路由时，一个 token 的 6 个专家全在同一个 rank 上的概率约 3%，所以平均每个 token 约有 0.97 行
+要跨 XGMI。按 token 计，跨卡字节约从 9.9 KB 降到 5.1 KB（fp8）或 2.6 KB（fp4）；接收方从 staging 读取的字节也同比例减少。
+
+预期耗时：k61 的 combine（PUSH bf16）是 8.1 ms/步。如果 combine 受带宽限制，fp8 最多能省约一半，也就是 3–4 ms/步，但还要
+扣掉量化开销（amax + 转换，portable body）。MoRI 只有 gfx1250 的数据，且那里的 bf16 走 TDM body，fp8 走 portable body，
+所以不能拿来比较（"blockwise 367.6 µs，bf16 169.2 µs"，intranode_entry.hpp:72-76）；MoRI 自己在 EP4 hidden 7168 下测到
+量化 pass 本身就有几百 µs（device_primitives.hpp:1240-1250）。gfx950 上 fp8 combine 是否比 bf16 快，只能靠测试 §3 的 comm
+计时回答；建议 `CQ=fp8` 和 `CQ=fp8_direct_cast` 各跑一次（direct cast 没有 amax 计算）。
+
+### 8.4 数值
+
+combine 的输入是每个 rank 的部分和（aiter stage2 已经乘了 topk 权重，并在本 rank 内求和），EP2 下每个 token 最多 2 个部分和，
+接收方用 fp32 累加后转 bf16。量化误差来自每个部分和量化一次。用纯 Python 精确模拟 e4m3/E2M1 的 RNE 舍入
+（高斯数据，两个部分和，hidden 5120，相对 bf16 combine 的 rel L2）：
+
+| 数据 rms σ | direct cast | MoRI fp8_blockwise | MXFP8 1×32（MegaMoE 的 `fp8_blockwise_1x32`） | MoRI fp4_blockwise（块 128） |
+|---|---|---|---|---|
+| 1 | 2.7% | 2.7% | 2.7% | 10.8% |
+| 0.1 | 2.7% | 2.7% | 2.6% | 10.9% |
+| 0.03 | 2.9% | 2.9% | 2.7% | 10.9% |
+| 0.01 | 5.6% | 5.6% | 2.7% | 10.9% |
+| 0.003 | 18.8% | 18.8% | 2.7% | 10.9% |
+| 有 > 448 的离群通道 | 离群通道被饱和到 448（相对误差 44–94%） | 非离群通道 2.7%，离群通道正确 | 2.6% | 含离群值的块 ~33% |
+
+结论：
+
+- e4m3 只有 3 位尾数，正规数范围内的误差是 2.7%，与 bf16（8 位尾数，约 0.17%）相差约 16 倍。这在 fp8 量化里属于常规水平，
+  但它会作用在**每一层** MoE 输出上，然后加到残差里。
+- MoRI 的两种 fp8 都**不会往上放大**，所以 |x| < 2^-6 ≈ 0.0156 的值落在 e4m3 的次正规区，精度迅速下降。MoE 输出的实际幅度
+  决定了这一点：rms ≥ 0.03 基本没问题，rms 0.01 时误差翻倍。真实幅度需要在模型上测（测试 §2 会打印 stock 输出的 rms 和
+  |x|<2^-6 的比例，但那是随机权重，只能作参考）。
+- direct cast 会把 > 448 的值饱和。LLM 里"massive activation"恰恰出自少数层的 MLP/MoE 输出，所以 `fp8` 默认映射到
+  `fp8_blockwise`（多 160 B/行，换来不饱和）。
+- fp4 约 11%，有离群值的块会被整块压扁。它的误差量级和 dispatch 时 MXFP4 激活量化相当，但 dispatch 的量化本来就存在
+  （stock 也是在 aiter 里做的），combine 的 fp4 则是新增的误差。在没有精度评测（gsm8k 等）之前，fp4 只能算实验选项。
+- **AMD 自己的做法**：aiter MegaMoE 的 small-M（decode，MTPR ≤ 512）配置固定用 `p2p_quant="none"`，也就是 **bf16 combine**
+  （mega_moe_fused_gemm.py:212-220）；只有 large-M（MTPR 8192）配置用 `fp8_blockwise_1x32`（:209）。后者是真正的 MXFP8：
+  每 32 个元素一个 e8m0 scale = 2^ceil(log2(amax/448))（mega_moe_stage2.py:36-49），而且是从 GEMM2 的 fp32 CShuffle 结果
+  量化（不是从 bf16），所以没有次正规的问题。#5383 的 D 侧是 DEP8 MegaMoE，MNBT 1024，属于 small-M，即 **bf16 combine**。
+  aiter FlyDSL dispatch/combine 只支持 `none` 和 `fp8_direct_cast`（flydsl_dispatch_combine_intranode_op.py:39）。
+  所以：在 decode 上量化 combine，AMD 的配方里没有先例；我们做的是一个需要靠精度评测来证明的实验。
+
+### 8.5 测试（`scripts/d_mori_fp4_test.py` 扩展）
+
+- 新增环境变量 `CQ`（默认 `fp8`；`fp8_direct_cast`、`fp4`；`none` 表示不加新模式）。新增模式：`cq`（bf16 dispatch + 量化
+  combine）、`fp4+cq`、`fp4+p2p+cq`。§0 检查每个 kernel 的 handle `quant_type`、`_vpd_cq`，并检查 `fp4+p2p+cq` 的 p2p
+  **被拒绝**。
+- **§1b（新增，所有模式）只测 combine，并与精确模型比较**：每个收到的行填入一个由 (topk ids, weights, 接收 rank) 决定的合成
+  部分和（bf16，rms = SIGMA，取 1、0.1、0.01；另有一个 case 把 8 个通道加 1000，让块 amax 超过 448）。源 rank 上按
+  "该 token 的专家分布在哪些 rank"算出期望输出 = bf16(Σ Q(部分和))，其中 Q 是对 MoRI 量化器的精确模拟（direct cast：
+  clamp 448 + e4m3fn RNE；blockwise：按块，仅 amax>448 时缩放；fp4：x·6/amax 的 E2M1 RNE 再乘 amax/6）。
+  - 与模型比较（检查布局和 scale，不能放宽）：bf16/fp8 要求 rel ≤ 1e-3（只允许 fma/除法差 1 ulp 带来的差异），fp4 要求
+    ≤ `EMU_TOL_FP4`=2e-2（E2M1 ties）。stock/p2p/fp4 的 bf16 combine 应当逐位一致。
+  - **有损阈值**（与精确 bf16 combine 比较）：SIGMA ≥ 0.1 且无离群值时，fp8 要求 rel ≤ `CQ_BAR`=0.035（模型预测 0.027），
+    fp4 要求 ≤ 0.13（预测 0.109）。SIGMA 0.01（次正规区，fp8 预测约 0.056）和离群值 case（direct cast 会饱和）只打印，
+    不判失败；打印内容同时给出模型预测值，便于对照。
+- §2 整层：cq 模式与 stock 比较，要求 rel ≤ `CQ_LAYER_BAR`（fp8 0.05，fp4 0.15）且有限；路径计数器要求 cq combine 次数 = 2、
+  p2p 次数 = 0。同时打印 stock 输出的 rms 和 |x|<2^-6 的比例。随机权重下的幅度未必像真实模型，如果这里因为幅度太小而
+  失败，要结合 §1b 的 SIGMA 0.01 结果判断，而不是直接放宽阈值。
+- §3 计时包含全部 7 个模式（comm-only 中非 p2p 模式的 fused 缓冲区填 0.1×randn，不再是全 0，以免全 0 让量化走捷径）。
+
+```bash
+sbatch -x "$(paste -sd, exclude_nodes.txt)" --export=ALL,SCRIPT=scripts/d_mori_fp4_test.py,NPROC=2 \
+    /shared_nfs/liyingli/vllm-pd-dpsk/w/scripts/run_gpu_script.sbatch                      # CQ=fp8
+# 另两次：SCRIPT_ENV="CQ=fp8_direct_cast"、SCRIPT_ENV="CQ=fp4"；超时时加 "REF=0 UNEVEN=0 SIGMAS=0.1"
+```
+
+### 8.6 arm
+
+在 k62c 的基础上新建 arm（不要修改现有 arm）：`D_ENV_X+=(VPD_D_MORI_COMBINE_QUANT=fp8)`，`EXTRA_INSTR` 里要有 `d_mori_fp4`。
+如果 k62c 设了 `VPD_D_MORI_P2P=1`，这些层上的 p2p 会被拒绝。严格按"一次只改一个变量"的话，应该和"去掉 p2p 的 k62c"比较，
+或者明确接受"量化替代 p2p"作为这一个变量。decode.log 中应出现：
+`combine quant fp8_blockwise on (E 384 top6 H 5120 ...)`、`MORI_FP8_COMBINE_SCALE_DIM=40 (hidden 5120 / 128)`；开了 p2p 时还有
+`no p2p combine: combine quant_type fp8_blockwise (...)`。profile 中应看到 `EpCombineIntraNodeKernel_bf16_nop2p_fp8_blockwise`
+（direct cast 时是 `..._nop2p_fp8cast`）。**上线前必须跑精度评测**（至少 gsm8k，与 k62c 对比），不能只看吞吐。
+
+### 8.7 风险与需要 GPU 验证的内容
+
+1. 精度（§8.4）：真实 MoE 输出幅度未知；fp8 是否影响 DSV4.1 的任务精度，只能靠评测回答。
+2. 速度：gfx950 portable body 上 fp8 combine 是否更快没有数据（量化 pass 可能吃掉带宽收益）；而且会失去 p2p 和 bounded copy。
+3. `MORI_FP8_COMBINE_SCALE_DIM=40` 下 hidden 5120 是否真的走 exact-fit 路径，以及 scale_dim≠56 时整条路径的正确性
+   （MoRI 的测试主要覆盖 7168/56）；§1b 与模型的比较会暴露布局错误。
+4. direct cast 对 > 448 的值是饱和还是产生 NaN/Inf，取决于 HIP 的 `__default_saturation`；§1b 的离群值 case 会给出答案
+   （NaN 会导致"与模型比较"失败）。
+5. fp4 combine 的 kernel 是否编译进了镜像（`MORI_FP8_ANY` 包着，ep_intranode.hip:42-56），E2M1 硬件舍入是否为 RNE。
+6. `quant_type` 改变了 handle cache key，所以每种 (dispatch, combine) 组合各自分配一套对称内存；draft MoE 也一样
+   （它同样是 MoRI EPv1 层，会一起切换）。`MORI_SHMEM_HEAP_SIZE` 需要容纳这些 handle。
+7. 代理 manager（`_MgrProxy`）依赖 `maybe_make_prepare_finalize` 只通过 `rank`/`world_size`/`get_handle` 使用 manager；
+   如果镜像换了 vLLM 版本，需要重新确认（日志里 `quant_type` 与预期不符时模块会打 `no combine quant ... built ... with
+   quant_type ...`）。

@@ -44,6 +44,24 @@ Reuse safety: our rows are overwritten only by the next experts call on this han
 dispatch on the handle, whose kernel waits for every peer's dispatch signal (intranode.hpp:233-256), i.e. after every
 peer finished the combine that read them.
 
+VPD_D_MORI_COMBINE_QUANT=fp8|fp8_blockwise|fp8_direct_cast|fp4 (12-09; unset/none = off). Every MoRI EPv1 IntraNode layer
+(fp4 or bf16 dispatch, bf16 expert output) gets a handle whose EpDispatchCombineConfig.quant_type is set (mori
+dispatch_combine.py:148-155, 299; vLLM never sets it, all2all.py:1060-1076): fp8 = "fp8_blockwise" (same e4m3 as
+direct cast, plus a per-block fp32 scale used ONLY for blocks whose amax > 448, so it does not saturate),
+"fp8_direct_cast" (plain e4m3 cast, saturates at 448), fp4 = "fp4_blockwise" (E2M1 + fp32 scale amax/6 per block, gfx950
+only). The quantization is internal to MoRI's combine kernel (sender quantizes into the peer's staging slot, receiver
+dequantizes + sums in fp32, intranode.hpp:375-395, 580-620); the caller still passes the bf16 expert output and no
+scales. The handle is built through the manager's own _make_all2all_kwargs + handle_cache with quant_type added (a
+proxy manager for bf16-dispatch layers, so the stock builder still makes the MoriPrepareAndFinalize); quant_type is
+part of the cache key, so these handles never alias stock ones. Blockwise block = hidden/MORI_FP8_COMBINE_SCALE_DIM
+(MoRI default 56 -> 92 for hidden 5120, off every fast path): if the user did not set it, it is set to hidden/128 (40)
+before such a handle is built (read once in the handle constructor, dispatch_combine.cpp:127-130).
+MoRI's quantized combine is PUSH only: blockwise raises on use_external_inp_buf=0 (dispatch_combine.py:1595-1599,
+launch.cpp:560-564) and fp8_direct_cast has no _p2p symbol (ep_intranode.hip:16-19; combine() would launch the plain
+bf16 _p2p kernel, i.e. silently not quantize). So on these layers VPD_D_MORI_P2P is declined (quant wins; logged).
+Lossy: rel L2 vs the bf16 combine ~2.7% (fp8, |x| in the e4m3 normal range), more for small outputs (no scaling below
+448: 5.6% at rms 0.01), ~11% for fp4 (analysis/d-mori-fp4.zh-CN.md section 8).
+
 Capture-safe (static shapes, no host sync, cached buffer view). Counters are Python-side (graph replays do not run
 Python: with FULL graphs they count capture/eager calls only). Log: "[d_mori_fp4] pid N: patched ..." once, one line per
 switched/declined layer (first VPD_D_MORI_FP4_LOG_N), counters at 1/100/10^4/10^6 calls and at exit.
@@ -61,9 +79,15 @@ _P2P_ENV = os.environ.get("VPD_D_MORI_P2P") == "1"
 _LOG_N = int(os.environ.get("VPD_D_MORI_FP4_LOG_N", "4"))
 _COPY = os.environ.get("VPD_D_MORI_P2P_COPY", "bounded")  # how expert output lands in the registered buffer
 _TARGET = "vllm.model_executor.layers.fused_moe.all2all_utils"
+_CQ_ALIASES = {"fp8": "fp8_blockwise", "fp8_blockwise": "fp8_blockwise", "fp8_direct_cast": "fp8_direct_cast",
+               "fp8_cast": "fp8_direct_cast", "fp4": "fp4_blockwise", "fp4_blockwise": "fp4_blockwise"}
+_CQ_RAW = os.environ.get("VPD_D_MORI_COMBINE_QUANT", "").strip().lower()
+_CQ_ENV = _CQ_ALIASES.get(_CQ_RAW)  # MoRI quant_type string, None = off
+_CQ_SCALE_ENV = "MORI_FP8_COMBINE_SCALE_DIM"
+_CQ_SCALE_USER = os.environ.get(_CQ_SCALE_ENV)  # set by the user -> never overridden
 # Runtime switches read when a prepare/finalize is BUILT (the unit test flips them to build stock and patched kernels
 # in one process). Calls of an already built object never consult them.
-STATE = {"fp4": _FP4_ENV, "p2p": _P2P_ENV}
+STATE = {"fp4": _FP4_ENV, "p2p": _P2P_ENV, "cq": _CQ_ENV}
 C = collections.Counter()
 _logged = collections.Counter()
 _find_guard = threading.local()
@@ -86,7 +110,9 @@ def _log_n(key, msg):
 def _counters(where):
     _log(f"counters ({where}): fp4 prepare {C['fp4_prepare']} (empty {C['fp4_empty']}), bf16 prepare "
          f"{C['bf16_prepare']}, p2p combine {C['p2p']}, push combine on a p2p layer {C['p2p_fallback']}, bounded "
-         f"copies {C['bcopy']}; layers switched fp4 {C['layer_fp4']} p2p {C['layer_p2p']}, declined fp4 {C['layer_fp4_no']} p2p {C['layer_p2p_no']}")
+         f"copies {C['bcopy']}, quantized ({STATE['cq']}) combine {C['cq']}; layers switched fp4 {C['layer_fp4']} p2p "
+         f"{C['layer_p2p']} cq {C['layer_cq']}, declined fp4 {C['layer_fp4_no']} p2p {C['layer_p2p_no']} cq "
+         f"{C['layer_cq_no']}")
 
 
 def _count(key):
@@ -130,6 +156,67 @@ def fp4_reject(moe, quant_config, use_monolithic=False):
     return None
 
 
+def cq_reject(moe, mgr, cq):
+    """None if this layer's MoRI handle gets combine quant_type cq, else the reason (static: same on every rank)."""
+    import dataclasses
+
+    import torch
+
+    if not getattr(moe, "use_mori_epv1_kernels", False):
+        return "not MoRI EPv1"
+    if getattr(mgr, "internode", True):
+        return "internode MoRI (quantized combine is wired for the IntraNode kernel only here)"
+    if moe.in_dtype != torch.bfloat16:  # combine input = expert output dtype; MoRI quantizes bf16 only
+        return f"in_dtype {moe.in_dtype}"
+    try:
+        import mori
+        from mori.ops import dispatch_combine as dc
+
+        if "quant_type" not in {f.name for f in dataclasses.fields(mori.ops.EpDispatchCombineConfig)}:
+            return "EpDispatchCombineConfig has no quant_type"
+        if cq not in getattr(dc, "_QUANT_TYPE_MAP", {}):
+            return f"mori has no quant_type {cq!r}"
+        if cq == "fp4_blockwise":
+            from mori.jit.config import detect_gpu_arch
+
+            arch = str(detect_gpu_arch())
+            if "gfx950" not in arch:  # MoRI raises in the constructor otherwise (dispatch_combine.py:480-492)
+                return f"fp4_blockwise combine needs gfx950, arch {arch}"
+    except Exception as e:  # noqa: BLE001
+        return repr(e)
+    return None
+
+
+def _get_handle(mgr, args, cq):
+    """mgr.get_handle(args) with EpDispatchCombineConfig.quant_type = cq (cq None: exactly the stock call)."""
+    if cq is None:
+        return mgr.get_handle(args)
+    kw = mgr._make_all2all_kwargs(**args)
+    kw["quant_type"] = cq
+    hidden = int(kw.get("hidden_dim", 0))
+    if cq.endswith("_blockwise") and _CQ_SCALE_USER is None and hidden > 0 and hidden % 128 == 0:
+        # scale_dim blocks of hidden/scale_dim elements; 128 is the exact-fit fast path of both the fp8 and fp4
+        # quantizers (device_primitives.hpp:1236, 2474). Read by the handle constructor below.
+        want = str(hidden // 128)
+        if os.environ.get(_CQ_SCALE_ENV) != want:
+            os.environ[_CQ_SCALE_ENV] = want
+            _log_n("cqscale", f"{_CQ_SCALE_ENV}={want} (hidden {hidden} / 128) for the {cq} combine handle")
+    return mgr.handle_cache.get_or_create(kw, mgr._make_handle)
+
+
+class _MgrProxy:
+    """The all2all manager, except get_handle() adds the combine quant_type (stock builder, our handle)."""
+
+    def __init__(self, mgr, cq):
+        self._vpd_mgr, self._vpd_cq = mgr, cq
+
+    def __getattr__(self, k):
+        return getattr(self._vpd_mgr, k)
+
+    def get_handle(self, args):
+        return _get_handle(self._vpd_mgr, args, self._vpd_cq)
+
+
 # ---------------------------------------------------------------- prepare/finalize subclass
 
 
@@ -152,6 +239,7 @@ def _subclass():
         """MoriPrepareAndFinalize + empty-batch-safe FP4 prepare + optional zero-copy combine."""
 
         _vpd_p2p = False
+        _vpd_cq = None  # combine quant_type of this handle (informational; MoRI reads it from the handle config)
 
         def _vpd_combine_buf(self, dtype, hidden):
             cache = self.__dict__.setdefault("_vpd_bufs", {})
@@ -238,6 +326,8 @@ def _subclass():
                     C["p2p"] += 1
                     return
                 C["p2p_fallback"] += 1
+            if self._vpd_cq is not None:
+                C["cq"] += 1
             super().finalize(output, fused_expert_output, topk_weights, topk_ids, apply_router_weight_on_input,
                              weight_and_reduce_impl)
 
@@ -253,7 +343,8 @@ def _p2p_reject(pf):
         if kt.value != mori.ops.EpDispatchCombineKernelType.IntraNode.value:
             return f"kernel type {kt} (zero-copy combine implemented for IntraNode only)"
         if str(getattr(pf.mori_op.config, "quant_type", "none")).strip().lower() != "none":
-            return f"combine quant_type {pf.mori_op.config.quant_type}"
+            return (f"combine quant_type {pf.mori_op.config.quant_type} (MoRI's quantized combine is PUSH only; "
+                    f"VPD_D_MORI_COMBINE_QUANT wins over VPD_D_MORI_P2P)")
         if not hasattr(pf.mori_op, "get_registered_combine_input_buffer"):
             return "mori op has no get_registered_combine_input_buffer"
         if "use_external_inp_buf" not in inspect.signature(pf.mori_op.combine).parameters:
@@ -360,7 +451,7 @@ def _patch_p2p_experts():
 # ---------------------------------------------------------------- all2all_utils
 
 
-def _make_fp4(m, moe, all2all_manager):
+def _make_fp4(m, moe, all2all_manager, cq=None):
     import torch
 
     mgr = all2all_manager if all2all_manager is not None else m.get_ep_all2all_manager()
@@ -376,7 +467,7 @@ def _make_fp4(m, moe, all2all_manager):
         num_local_experts=moe.num_experts // mgr.world_size,
         num_experts_per_token=moe.experts_per_token,
     )
-    handle = mgr.get_handle(args)
+    handle = _get_handle(mgr, args, cq)
     pf = _subclass()(handle, max_tokens_per_rank=moe.max_num_tokens, num_dispatchers=mgr.world_size,
                      use_fp8_dispatch=False, use_fp4_dispatch=True)
     moe._vpd_mori_fp4 = True
@@ -398,18 +489,45 @@ def _patch(m):
             _log_n("bind", f"cannot bind maybe_make_prepare_finalize args ({e!r}); stock")
             return orig(*args, **kwargs)
         pf = None
-        if STATE["fp4"] and getattr(moe, "use_mori_epv1_kernels", False):
-            why = fp4_reject(moe, qc, mono)
-            tag = f"E {moe.num_experts} top{moe.experts_per_token} H {moe.hidden_dim} max_tokens {moe.max_num_tokens}"
+        cq = None
+        epv1 = getattr(moe, "use_mori_epv1_kernels", False)
+        tag = (f"E {getattr(moe, 'num_experts', '?')} top{getattr(moe, 'experts_per_token', '?')} H "
+               f"{getattr(moe, 'hidden_dim', '?')} max_tokens {getattr(moe, 'max_num_tokens', '?')}")
+        if STATE["cq"] and epv1:
+            mgr_r = mgr if mgr is not None else m.get_ep_all2all_manager()
+            why = cq_reject(moe, mgr_r, STATE["cq"])
             if why is None:
-                pf = _make_fp4(m, moe, mgr)
+                cq = STATE["cq"]
+            else:
+                C["layer_cq_no"] += 1
+                _log_n(("lcqno", why), f"no combine quant ({tag}): {why}")
+        if STATE["fp4"] and epv1:
+            why = fp4_reject(moe, qc, mono)
+            if why is None:
+                pf = _make_fp4(m, moe, mgr, cq)
                 C["layer_fp4"] += 1
                 _log_n("lfp4", f"fp4 dispatch on ({tag}): handle {pf.mori_op.config}")
             else:
                 C["layer_fp4_no"] += 1
                 _log_n(("lfp4no", why), f"no fp4 dispatch ({tag}): {why}")
-        if pf is None:
+        if pf is None and cq is not None:
+            ba.arguments["all2all_manager"] = _MgrProxy(mgr_r, cq)
+            pf = orig(*ba.args, **ba.kwargs)
+        elif pf is None:
             pf = orig(*args, **kwargs)
+        if cq is not None:
+            got = str(getattr(getattr(getattr(pf, "mori_op", None), "config", None), "quant_type", None))
+            if type(pf).__name__ in ("MoriPrepareAndFinalize", "MoriFp4P2PPrepareAndFinalize") and got == cq:
+                if type(pf).__name__ == "MoriPrepareAndFinalize":
+                    pf.__class__ = _subclass()  # same state, subclass adds methods only (counts the combines)
+                pf._vpd_cq = cq
+                C["layer_cq"] += 1
+                _log_n("lcq", f"combine quant {cq} on ({tag}, fp4 dispatch {pf.use_fp4_dispatch}): handle "
+                              f"{pf.mori_op.config}, {_CQ_SCALE_ENV}={os.environ.get(_CQ_SCALE_ENV)}")
+            else:
+                C["layer_cq_no"] += 1
+                _log_n(("lcqno", type(pf).__name__, got), f"no combine quant ({tag}): built {type(pf).__name__} "
+                                                          f"with quant_type {got}")
         if STATE["p2p"] and pf is not None and type(pf).__name__ in ("MoriPrepareAndFinalize",
                                                                      "MoriFp4P2PPrepareAndFinalize"):
             why = _p2p_reject(pf)
@@ -432,7 +550,8 @@ def _patch(m):
     import atexit
 
     atexit.register(_counters, "exit")
-    _log(f"patched {_TARGET}.maybe_make_prepare_finalize (fp4 dispatch {STATE['fp4']}, p2p combine {STATE['p2p']}; "
+    _log(f"patched {_TARGET}.maybe_make_prepare_finalize (fp4 dispatch {STATE['fp4']}, p2p combine {STATE['p2p']}, "
+         f"combine quant {STATE['cq']}; "
          f"VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4={os.environ.get('VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4')})")
 
 
@@ -440,7 +559,10 @@ if _FP4_ENV and os.environ.get("VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4") != "1":
     _log("VPD_D_MORI_FP4_DISPATCH=1 but VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4 is not 1 in this process: no layer will be "
          "eligible for fp4 dispatch (the module still loads)")
 
-if _FP4_ENV or _P2P_ENV:
+if _CQ_RAW not in ("", "0", "none", "off") and _CQ_ENV is None:
+    _log(f"VPD_D_MORI_COMBINE_QUANT={_CQ_RAW!r} not understood (want one of {sorted(_CQ_ALIASES)}): combine quant off")
+
+if _FP4_ENV or _P2P_ENV or _CQ_ENV:
     import importlib.abc
 
     class _Finder(importlib.abc.MetaPathFinder):

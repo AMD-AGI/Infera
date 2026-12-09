@@ -1,0 +1,296 @@
+# 流水线扩展到 P4D4（8 卡单节点）与 P8D8（两节点）：改动清单与风险（12-09，只读调研）
+
+背景：现在的流水线只支持单节点 4 卡 P2D2（P = DP2，D = DP2），一个 job 跑一个节点。决策依据见
+`analysis/p2d2-roofline-and-topology.zh-CN.md` §3–5 和 `analysis/dep-decode-bringup.zh-CN.md`
+（用户 12-07 的条件：x_DEP4 ≥ ~1.4 才申请 8 卡整节点）。本文只列改动点和风险，不提交作业、不改脚本。
+
+路径缩写：`W=/shared_nfs/liyingli/vllm-pd-dpsk/w`，`KIT=/shared_nfs/liyingli/vllm-pd-dpsk/kit/examples/vllm_1p1d_dsv41_flash`。
+行号对应 12-09 的文件内容。
+
+---
+
+## 0. 目标布局与命名
+
+| 布局名 (`LAYOUT`) | P | D | 镜像 | 说明 |
+|---|---|---|---|---|
+| `p2d2`（现状） | 1×DP2 | DP2 TP2-MoE | 主镜像 | 8 卡 job 里也要能跑，用来做同节点基线 |
+| `p2x2-d4tp` | 2×DP2（GPU 0,1 / 2,3） | DPA4 + TP4-MoE（GPU 4–7） | 主镜像（k50 系） | |
+| `p2x2-d4ep` | 2×DP2 | DEP4（EP4，MoRI，MegaMoE） | 8a13616（k62c 系） | 用户 12-07 设定的目标形态 |
+| `p4-d4*` | 1×DP4（GPU 0–3） | 同上两种 | 同上 | 备选：kit 改动最少 |
+| `p2x4-d8ep`（两节点） | 4×DP2（P 节点） | DEP8（D 节点） | 8a13616 | 跨节点 Mooncake RDMA |
+
+建议引入两个变量，其余全部由它们推出：
+- `PREFILL_GPU_GROUPS="0,1 2,3"`：每组是一个 P 实例（空格分隔组，组内逗号）。`PREFILL_GPUS` 保留为全部 P 卡的并集，供 AgentX 计 GPU 数和 UMBP/smoke 使用。
+- `DECODE_GPUS="4,5,6,7"`：D 只有一个实例（DP 大小 = 卡数，不变）。
+- 端口：P 实例 i 的服务端口 `PREFILL_PORT + 10*i`（31300、31310），内部端口用 kit 已有的 `PORT_SHIFT=1000*i`（见 §2.2）。
+
+### P 用 2×DP2 还是 1×DP4
+
+| | 2×DP2 | 1×DP4 |
+|---|---|---|
+| P 每卡配方 | 与 P2D2 完全一样，现有 P 补丁全部生效，和基线可比 | MoE 变成 TP4（AgRs 4 路）；`p_moe_chunk3`、`p_fp4_passthrough`、`p_fp8_combine` 在 `world_size != 2` 时静默退回原路径（§3.4），P 每卡会变慢 |
+| DP 同步 | 2 个 rank 一组 lockstep | 4 个 rank 一组 lockstep：每步等最慢的 rank，长短 prompt 混合时空转更多；DP 死锁面更大 |
+| kit 改动 | 要支持多 P 实例（up.sh / leg.sh / common.sh / smoke.sh / agentx.sh，约 1–1.5 天） | 几乎不用改：`PREFILL_GPUS=0,1,2,3` 即可 |
+| UMBP | 每实例一个 server，或改代码共享一个（§4.1） | 一个 server 天然可用（`UMBP_GPUS=0,1,2,3`） |
+| Engram host 表 | 2 份（2×188.8 GiB） | 1 份 |
+| 路由 | 2 个 worker × 2 rank = 4 个 target | 1 个 worker × 4 rank |
+| AMD 做法 | prefill 用 N×DEP2（#5195） | — |
+
+结论：**正式对比用 2×DP2**（P 每卡不变，变量只有 D）。**1×DP4 只用来做最快的 8 卡 bring-up**（M0，见 §6），验证 8 卡节点、内存、GTT、NIC、D4 本身，不进入正式对比。
+
+---
+
+## 1. 作业 / 节点层（run_queue.sbatch、node_check.sh、queue_loop.sh、node_*.sh）
+
+| 位置 | 现状（硬编码） | 改法 |
+|---|---|---|
+| `W/run_queue.sbatch:5` | `--gres gpu:4` | 8 卡另建 `run_queue8.sbatch`（或用命令行覆盖）：`--gres gpu:8 --exclusive`，`-c` 改为整节点核数（现在 118 是半节点），`--mem 0`（整节点；现在 1200G 只是一半的 2.88 TB）。注意 QOS 的 `QOSGrpNodeLimit` 按节点计，整节点 job 和半节点 job 都占 1 个节点名额；agentx QOS 每人 2 个 job 不变 |
+| `run_queue.sbatch:10-13` | 注释写死"4 GPUs = half a node""P = 低两张，D = 高两张" | 改注释 |
+| `run_queue.sbatch:29-31` | `(( ${#g[@]} == 4 ))`，`PREFILL_GPUS=g0,g1 DECODE_GPUS=g2,g3` | 改成 `NGPU=${#g[@]}`，按 `LAYOUT`（queue 条目或 `--export` 给）切分：`p2d2` 取后 4 张（4–7）或前 4 张；`p2x2-*` 时 `PREFILL_GPU_GROUPS="g0,g1 g2,g3" DECODE_GPUS="g4,g5,g6,g7"`。8 卡 job 里每个 queue 条目可以有自己的 `LAYOUT`，于是 **P2D2 基线和 P4D4 可以排在同一个节点的同一个队列里**（满足同节点对比规则）。所以切分最好挪到 `pipeline_cr.sh` 里按条目做，sbatch 只导出 `JOB_GPUS="g0,...,g7"` |
+| `run_queue.sbatch:37` | `rm -rf /dev/shm/lyl-dsv41-umbp` | 多实例时 UMBP 目录还是同一个（§4.1 方案 A 只换 socket 文件名），不用改；若按实例分目录，改成 `lyl-dsv41-umbp*` |
+| `run_queue.sbatch:46-58` | node_prime 的 keep（50/100/300 GB）依据"有没有共租户" | 整节点独占时 `others == 0`，keep=50，逻辑可用。但 P4D4 的 host 内存占用更大（§4.5），建议把 keep 和下面的 MIN_O10_GB 都改为按布局给 |
+| `run_queue.sbatch:78-83` | `MIN_O10_GB=300`，取 **所有 NUMA 节点的最小值** | P 的 2 个实例都在 NUMA0（GPU 0–3），两份 Engram 表（HIP VMM，`HOST_NUMA=本 GPU 的 NUMA`）≈ 2×203 GB 都落在 NUMA0，加 UMBP 交错的一半。建议按 NUMA 分开设：NUMA0 ≥ ~700 GB、NUMA1 ≥ ~450 GB（数值在 M0 里量出来再定） |
+| `run_queue.sbatch:85` | `PAIRS="$PREFILL_GPUS $DECODE_GPUS"`，`GEMM_GPUS=P,D` | `PAIRS` 改成每个 P 组 + D 的 4 卡（node_bench.sh 的 RCCL 测试要支持 4 卡组），`GEMM_GPUS=$JOB_GPUS` |
+| `W/scripts/node_bench.sh:9,15` | 默认 `0,1 4,5`、`0,1,4,5` | 默认值改成从 `JOB_GPUS` 推；RCCL AG/RS 加 4 卡（D4 的 TP4-MoE / EP4 all2all）测试 |
+| `W/scripts/node_check.sh:23` | `memavail >= 1100 && shmfree >= 450`（注释：UMBP 449 GB + 两份 Engram） | 按布局算：`need = Σ UMBP_GB + n_engine × 203 + 200`（`p2x2-d4*` 是 3 个引擎：449+609+200 ≈ 1260 GB 起，UMBP 加大时更多）；`shmfree` 门限是 Engram 回退时 /dev/shm 的容量检查，3 个引擎各自检查 ≥189 GiB，不叠加，保持 450 即可 |
+| `node_check.sh:19-21`（`ours` 检查） | 同节点有我们自己的其他 job 就拒绝 | 整节点不会出现；两节点时要对两个节点各跑一次 |
+| `W/scripts/node_prep.sh:26` | 镜像自检 `HIP_VISIBLE_DEVICES=${PREFILL_GPUS:-0}` | 改成第一张 P 卡（`${PREFILL_GPUS%%,*}`）；8a13616 镜像的 tar 也要在 node_prep 里预载（现在由 pipeline 在条目开始时 `docker load`，`pipeline_cr.sh:62-67`） |
+| `W/scripts/queue_loop.sh:69-70, 78-79` | 条目前后 `docker rm` 和 `rm -rf /dev/shm/lyl-dsv41-umbp` 只做本节点 | 单节点不用改；两节点要对 D 节点也做一次（`srun --overlap -w $DECODE_NODE`） |
+| `W/scripts/env.sh` | 没有 GPU / 布局相关的硬编码 | 不用改；可在这里放 `LAYOUT` 的默认值 |
+
+---
+
+## 2. 主流水线 `W/scripts/pipeline_cr.sh`
+
+| 行 | 现状 | 改法 |
+|---|---|---|
+| 55 | `mkdir steplog-p steplog-d trace-p trace-d` | 每个 P 实例一套：`steplog-p0 steplog-p1 trace-p0 trace-p1`（单实例时仍叫 `steplog-p`，兼容旧分析） |
+| 83 | `P_ENV_X+=(VPD_STEPLOG_DIR=$LOG_DIR/steplog-p)` 写进 arm.sh，所有 P 实例共用 | 两个实例的 rank 号都是 0/1，CSV 文件名 `steps-r<rank>-<pid>.csv` 只能靠 pid 区分，`steplog_summary.py` 按 rank 合并，会把两个实例混在一起。改成在 leg.sh 里按实例覆盖（`VPD_STEPLOG_DIR=$LOG_DIR/steplog-$INST`，放在 `P_ENV_X` 之后，后者生效） |
+| 85 | P 的 `--profiler-config` 目录 `trace-p` | 同上，按实例在 leg.sh 里改目录 |
+| 132 | 默认 `PREFILL_GPUS=0,1 DECODE_GPUS=4,5` | 按 `LAYOUT` + `JOB_GPUS` 推出 `PREFILL_GPU_GROUPS / PREFILL_GPUS / DECODE_GPUS` |
+| 133 | `PREFILL_PORT=31300 DECODE_PORT=31301` | 加 `PREFILL_PORTS`（`31300 31310`），`PREFILL_PORT` 保留为第 0 个实例 |
+| 137 | `say ... P GPUs $PREFILL_GPUS D GPUs $DECODE_GPUS` | 打印 `LAYOUT` 和每个 P 组 |
+| 141-146 | 读 `$PREFILL_GPUS,$DECODE_GPUS` 的空闲显存，`wc -w == 4` | 改成 `== NGPU_USED`（P 并集 + D） |
+| 148 | 端口忙检查写死 `29511 29513 29610 29612 28390 28391 40000 42000` | 由实例表生成：每个 P 实例 i 加 `29511/29610/28390/40000 + 1000*i`，D 不变；加上每个实例的 KV-events 端口（§4.3） |
+| 166 | `kv()` 只读 `prefill.log decode.log` | 改成遍历 `prefill*.log`（实例日志名见 §3.1） |
+| 171-172 | 失败时重命名 `prefill decode up` 日志 | 同上用 glob |
+| 182-186、191、196-201 | uva_vmm / dp_never_pause / HCA / Engram 回退 / **RDMA 检查** 只看 `prefill.log decode.log` | 遍历所有 P 实例日志；RDMA 检查（"每条腿都是 Mooncake RDMA"）对每个实例都要过 |
+| 184 | UMBP 池信息只读 `umbp.log` | 遍历 `umbp*.log` |
+| 204-207 | `hang_watch` 只看 `decode:$DECODE_PORT prefill:$PREFILL_PORT` | 每个 P 端口各起一个 `hang_watch2.sh`（输出目录加实例名，`hang_watch2.sh` 的 `OUT` 要带 LEG 后缀，否则两个 P 实例写同一个 `hang-dumps-prefill`） |
+| 208 | `died_legs` 只看两份日志 | 遍历全部 P 实例日志 |
+| 215、232、325 | profile 只对 `$PREFILL_PORT` | 对每个 P 端口（或只抓实例 0，写明） |
+| 247、354 | try1 / ax-try1 搬移的文件列表写死 `prefill.log steplog-p ...` | 改成 glob（`prefill*.log steplog-p* trace-p* umbp*.log hang-dumps*`） |
+| 265 | `kvaware_check.sh ... http://$IP:$PREFILL_PORT` | `/tokenize` 用实例 0 即可；但"8 个 two-turn 都要 cache_hits>0"在 4 个 P target 时依然成立（kv-aware 应能找到持有前缀的那个实例）。可额外统计 router.log 里 pick 落在哪个 worker，检查两个实例都被用到 |
+| 307 | 卡死监视只累加 `$PREFILL_PORT $DECODE_PORT` 的 running/waiting | 加上所有 P 端口 |
+| 391-392 | `steplog_summary.py steplog-p prefill`、`steplog-d decode` | 每个 P 实例一份 |
+| 397 | `compare_runs.py "this=$ART:$PREFILL_PORT,$DECODE_PORT"` | `compare_runs.py` 只认 2 个端口（见 §5），改成 `P=31300+31310,D=31301` 形式 |
+| 403-405 | 打包只拷 `steplog-p steplog-d` | 改 glob |
+| 407 | `umbp_avail.py`（一个 UMBP server） | 见 §5 |
+
+`W/scripts/cluster.cr.sh`（pipeline 的 wrap）：
+
+| 行 | 现状 | 改法 |
+|---|---|---|
+| 9-12 | 单节点：`DECODE_NODE=PREFILL_NODE`，`DECODE_IP=PREFILL_IP` | 单节点不用改；两节点由 sbatch 传入（§7） |
+| 14 | 默认 `0,1` / `4,5` | 去掉默认值或改为必须给出 |
+| 20-22 | `LOOP_NIC=ionic_<第一张 D 卡>`；`RDMA_GPU_NICS` = 8 个同一 NIC | P4D4 时 D 在 4–7，`LOOP_NIC=ionic_4`（NUMA1），P 的 4 张卡在 NUMA0，KV 的 PCIe P2P 要跨 socket 到 NIC（见 §4.4）。两节点时这一套不成立（§7） |
+| 25 | `UMBP_GB=449`（一个 server） | 多实例时变成"每实例"或"总量"，要说清楚；agentx.sh 的 `TOTAL_CPU_DRAM_GB` 也用它 |
+| 30-31 | AgentX 时起 kit 的 `hang_watch.sh`（只看 decode） | 不用改 |
+
+---
+
+## 3. Infera kit（`KIT`）
+
+### 3.1 `engine/leg.sh`（单条腿启动）
+
+| 行 | 现状 | 改法 |
+|---|---|---|
+| 46-48 | `PORT=${PORT:-$PREFILL_PORT}`，`LEG=0/1` | 已支持外部传 `PORT`，可用。新增 `INST`（如 `p0`、`p1`，默认等于 `ROLE`） |
+| 50 | `DP = GPUS 里的卡数` | 已通用，DP4 / DEP4 不用改 |
+| 51 | `LOG="$LOG_DIR/$ROLE.log"` | 改成 `$LOG_DIR/$INST.log`（`prefill-p0.log` 等；单实例保持 `prefill.log` 以兼容所有分析） |
+| 71 | `--data-parallel-rpc-port $((29610 + 2*LEG + PORT_SHIFT))` | 已有 `PORT_SHIFT`。P 实例 i 用 `PORT_SHIFT=1000*i`：29610→30610、DP master 29511→30511、`VLLM_PORT` 40000→41000、Mooncake bootstrap 28390→29390，与 D（29612/29513/42000/28391）和服务端口（31300 起）都不冲突。不要用小步长（如 +2）：vLLM 在 DP 下会从这些端口往上连续占用 |
+| 81 | `VLLM_MOONCAKE_BOOTSTRAP_PORT=$((28390 + LEG + PORT_SHIFT))` | 同上。**每个 P 实例的 bootstrap 必须不同**：路由器从 worker 注册信息取 `bootstrap_addr` 填进 decode 的 `remote_bootstrap_addr`（`rust/router/src/protocol.rs` `annotate_vllm_decode`），所以多 P worker 在协议上可行 |
+| 99-109 | Mooncake topo json 写到 `mc-topo-$ROLE.json`；`cpu:0 = nics[:half]`、`cpu:1 = nics[half:]` | 文件名改成 `$INST`，否则两个 P 实例互相覆盖（内容相同，不出错，但应分开）。`cuda:{i} -> nics[g]` 按物理卡号索引，8 卡没问题 |
+| 125-134 | UMBP standalone：连接 `$UMBP_SOCK`（common.sh 里写死一个） | 见 §4.1：每实例一个 socket（`UMBP_SOCK_NAME=standalone-$INST`） |
+| 144-147 | decode：`INFERA_VLLM_DP_ENGINE_LB=1`，vLLM 自己在 D 的 rank 之间均衡 | DP4 / DEP4 同样适用，不用改 |
+| 165 | `VLLM_PORT=$((40000 + 2000*LEG + PORT_SHIFT))` | 同 71 行 |
+| 171-175 | 命令写到 `$LOG_DIR/$ROLE.cmd` | 改成 `$INST.cmd` |
+| 新增 | — | 每实例覆盖 `VPD_STEPLOG_DIR`、`--profiler-config` 目录、`HOSTALLOC_LOG_DIR` 可共用；**显式传 `--kv-events-config '{"enable_kv_cache_events":true,"publisher":"zmq","endpoint":"tcp://*:<port>","topic":"kv-events"}'`**，每实例固定端口（§4.3） |
+
+### 3.2 `engine/up.sh`
+
+| 行 | 现状 | 改法 |
+|---|---|---|
+| 21-28 | `COMMON_ENV` 只传 `PREFILL_PORT DECODE_PORT` | 不需要传组信息（每个实例单独传 `GPUS/PORT/PORT_SHIFT/INST`） |
+| 40-47 | 启一个 UMBP server，`UMBP_GPUS=$PREFILL_GPUS` | 对每个 P 组循环：`UMBP_GPUS=<该组> UMBP_SOCK_NAME=standalone-p$i UMBP_LOG=umbp-p$i.log UMBP_GB=<每实例>`（方案 A） |
+| 56-58 | 起一个 P 腿 | 对每个组循环：`ROLE=prefill INST=prefill-p$i GPUS=<组> PORT=$((PREFILL_PORT+10*i)) PORT_SHIFT=$((1000*i))`；两个实例之间隔 ~10 s 启动（避开 KV-events 端口的竞争和同时读权重的峰值） |
+| 59-60 | D 腿 | 不变（`GPUS=4,5,6,7`） |
+| 77-80 | `wait_leg` 只等一个 P | 对每个 P 实例 `wait_leg`，任何一个失败就 die |
+| 85 | 路由器 | 不变：所有 worker 从 etcd 发现 |
+
+### 3.3 `common.sh`
+
+| 行 | 现状 | 改法 |
+|---|---|---|
+| 31 | `UMBP_SOCK=unix:///umbp-host/umbp/standalone.grpc.sock`（写死） | `.../${UMBP_SOCK_NAME:-standalone}.grpc.sock` |
+| 93 | `start_umbp` 开头 `pkill -f '[u]mbp_standalone_server'; rm -f /umbp-host/umbp/*` | **会把另一个实例的 server 一起杀掉、socket 一起删掉**。改成只删自己的 socket，只杀命令行含自己 socket 的进程（例如 `pkill -f "[u]mbp_standalone_server unix:///umbp-host/umbp/$NAME"`；用户规则：pkill/pgrep -f 不能匹配到自己的命令行，用 `[u]` 方括号写法） |
+| 103 | `HIP_VISIBLE_DEVICES=$UMBP_GPUS` | 方案 A 下每个 server 只看自己那组卡，正好满足"server 看到的卡序要和 P rank 的本地 HIP 序号一致" |
+| 106-108 | 日志固定 `umbp.log`，就绪判断 grep `umbp.log` | 改成 `${UMBP_LOG:-umbp.log}` |
+| 140-149 | 路由器参数：kv-aware、`--session-affinity prefill`、`--kv-prefill-overlap-weight 20` | 不用改；`ROUTER_CAP` 的负载上限（`router_bin/router_extra_args_*`）按 target 生效，4 个 P target 时也适用 |
+| 170-178 | `reap_leg PORT` 按端口匹配 | 各实例端口不同，可用 |
+
+### 3.4 `engine/smoke.sh`
+
+| 行 | 现状 | 改法 |
+|---|---|---|
+| 13 | `PLOG=prefill.log DLOG=decode.log` | 遍历所有 P 实例日志 |
+| 40-41 | `check "router sees $np prefill + $nd decode worker(s) (want 1 + 1)"`，条件只是 `np >= 1 && nd >= 1` | 改成 `np == N_PREFILL_INST && nd == 1`；另外检查每个 worker 的 `dp_size`（P 各 2，D 4）。现在的条件在两个 P 实例里少注册一个时也会通过 |
+| 62-67 | `nic_tx` 累加 P 节点所有 NIC 的发送字节 | 单节点可用；两节点时 P 节点 NIC 计数仍正确 |
+| 68-74 | HCA / TCP 回退计数只看两份日志 | 遍历 |
+| 77-84 | **`check "$leg runs DP2 with fp8_e4m3 KV"`，`dp = 2` 写死** | 改成每条腿期望的 DP（P 实例 2，D 4，P DP4 时 4）。现在 D4 一定 FAIL，而 `pipeline_cr.sh:274-276` 要求 `bad == 0`，GATE=0 的轮次会因此被判失败 |
+| 87-93 | `gem_procs` 用 `HIP_VISIBLE_DEVICES=$PREFILL_GPUS` 精确匹配进程环境 | 多实例时并集字符串匹配不到任何进程 → FAIL。改成对每个 P 组分别检查 |
+| 95-96 | UMBP：grep `prefill.log` 和 `umbp.log` | 遍历 |
+| 102-103 | DSpark 只看 decode | 不变 |
+
+`SMOKE_MIN_OK`（`pipeline_cr.sh:276`、`:368`，默认 8）是按"每条腿各一行"数出来的，多实例时 ok 行数会变多，阈值应按实例数算。
+
+### 3.5 `engine/agentx.sh`
+
+| 行 | 现状 | 改法 |
+|---|---|---|
+| 29 | `dram_gb=${UMBP_GB:-449}` → `TOTAL_CPU_DRAM_GB` | 多 server 时取总和 |
+| 54-60 | `PREFILL_NUM_WORKERS=1`、`PREFILL_TP=ngpu(PREFILL_GPUS)`、`DECODE_NUM_WORKERS=1`、`DECODE_EP=1` | InferenceX 按 `NUM_WORKERS × TP` 算 GPU 数（`infx/results/agentic/__init__.py:106-124`）。2×DP2 时 `PREFILL_NUM_WORKERS=2 PREFILL_TP=2`；DEP4 时 `DECODE_EP=4`（只影响元数据，tok/s/GPU 的分母要对：8） |
+| 70 | `AIPERF_SERVER_METRICS_URLS` 只有一个 P 端口 | 加上所有 P 端口（否则 server_metrics_export 里没有第二个实例，`compare_runs.py` 的 P 侧指标只剩一半） |
+
+### 3.6 `engine/golden.sh`、`down.sh`、`hang_watch.sh`
+
+- `golden.sh` 只重启 decode 再重启路由器，与 P 实例数无关；路由器重启后要重新从 etcd 发现所有 P worker（smoke 的 worker 数检查会兜住）。
+- `down.sh` 删容器即可，不用改；两节点已支持（`nodes` 数组）。
+- `hang_watch.sh` 只看 decode，不用改。
+
+### 3.7 arm 与 instr：哪些补丁在 DP4 / TP4 / EP4 下失效
+
+这些模块都在 `world_size != 2` 时**静默退回原路径**（不报错，但收益消失，日志里只有"fallback"计数）：
+
+| 模块:行 | 条件 | 影响的布局 |
+|---|---|---|
+| `W/instr/fp8_combine_g.py:77` | `group.world_size != 2` | D DPA4+TP4-MoE（k43 起的 D combine） |
+| `W/instr/d_moe_overlap.py:173, 274` | `world_size != 2`、`len(sizes) != 2` | 同上（k43 的 D MoE 重叠） |
+| `W/instr/d_a4w4_dispatch.py:164, 169` | 同上 | 同上（k38 的 D a4w4 dispatch） |
+| `W/instr/p_moe_chunk3.py:430, 436` | 同上 | 只影响 P DP4（2×DP2 不受影响） |
+| `W/instr/p_fp4_passthrough.py:154` | 同上 | 只影响 P DP4 |
+| `W/instr/p_fp8_combine.py:72` | 同上 | 只影响 P DP4 |
+| `W/arms/k38-k24-da4w4.sh`（`DMOE_A4_TAG=a4map4096to2048s` 调优表） | 表按 TP2-MoE 的 per-rank 形状调 | D TP4-MoE 形状不同，查不到表 → 用 AITER 默认启发式 |
+| `W/arms/k60-dep2-8a13616.sh` 的 D 参数 | `disabled_routes:["fused_ep8"]`，不设 `expert_perm`（S49 是 EP8 计划），`MORI_SHMEM_HEAP_SIZE=16G`，`DECODE_GMU=0.92` | DEP4：fused_ep8 仍不可用；MegaMoE 的 AITER profile 按每 rank 48 专家（EP8）调，EP4 是 96 个/rank，可能走启发式；MoRI heap 和 GMU 要在 M1 里重新试。DEP8（两节点）：可以打开 fused_ep8 和 S49 `expert_perm`，即 AMD 原配方 |
+| `W/instr/d_mori_fp4.py:128` | `num_experts % ep_size` | 384 专家，EP4/EP8 都能整除，可用 |
+| `W/instr/dp_never_pause.py`、`vpd_steplog.py`、`uva_vmm.py`、`thp_off.py` | 没有 rank 数假设 | 可用（steplog 只有目录问题，见 §2） |
+
+所以 **D 用主镜像 DPA4+TP4-MoE 时，k50 的 D 优化基本都失效**，想把它们用上，要把 AG/RS 的 2 rank 特化扩成 N rank（每个模块 0.5–2 天，而且未必有收益）。这也是正式对比优先选 DEP4（k62c 系，补丁本来就不按 world_size 2 写）的原因。
+
+---
+
+## 4. 风险
+
+### 4.1 UMBP 和多个 P 实例
+- **设备序号冲突**：standalone server 用 `HIP_VISIBLE_DEVICES=$UMBP_GPUS` 看卡，P rank 报的是**自己进程内**的 HIP 序号（`common.sh:96-97` 注释）。两个 DP2 实例都会报 0/1；如果共用一个 `UMBP_GPUS=0,1,2,3` 的 server，第二个实例（物理卡 2,3）会被映射到卡 0,1 → 读写错卡的 KV（不会报错，结果错）。
+- **方案 A（M1 用）**：每个实例一个 server（各自 `UMBP_GPUS`、socket、日志），不改 mori/connector。代价：两个池互不可见；一个 session 被路由到另一个实例时，host 层也命中不了（只能重算或从 D 拿不到）。池大小：整节点有 2.88 TB，可以各给 449 GB（总 898 GB），但要看 §4.5 的 GTT 限制。
+- **方案 B（之后）**：一个共享 server，P 实例把全局设备号报给 server（加一个 `UMBP_DEVICE_OFFSET` 之类的环境变量，改 UMBPStoreConnector 或 mori 客户端），好处是跨实例前缀可以复用。要改代码、要做正确性单测（写入后由另一个实例读回比对）。
+- `start_umbp` 的 `pkill` 和 `rm -f /umbp-host/umbp/*`（`common.sh:93`）会互相杀，必须先改。
+- `umbp_avail.py` 把"第一个新出现的 pid"当作 UMBP server，两个 server 时只统计一个（§5）。
+- UMBP VMM 池 `UMBP_VMM_NUMA=interleave`：P 全在 NUMA0 时，交错放会让一半 host KV 跨 socket；可在 M2 试 `UMBP_VMM_NUMA=0`（一个变量一轮）。
+
+### 4.2 路由：两个 P 实例之间的 kv-aware 和 session 粘性
+- 路由器的 target 是 `(worker, dp_rank)`（`rust/router/src/pool.rs:122-133`，key = `worker_id#dpN`），session 粘性的 lease 也按 target。2×DP2 就是 4 个 target，**粘性能力上没有问题**。
+- 风险 1：**负载不均**。`--session-affinity prefill` 会把会话钉在一个 target 上；AgentX 的会话长度差异很大，两个实例的排队可能长期不平衡。P2D2 里只有 2 个 target、两边在同一个 DP 组内互相等（lockstep），不均衡的代价被 DP 同步掩盖了；跨实例时一边空一边排队就直接损失吞吐。需要看 router_picks（`pack_raw.py` 已导出每次 pick）按实例统计，以及 `ROUTER_CAP` 负载上限（r110/r125/r150）是否要重调。
+- 风险 2：**跨实例前缀不可见**。kv-aware 只能看到每个实例自己的 GPU 前缀缓存（KV events），方案 A 下 UMBP 也是各自的。一旦粘性被负载上限打破、会话换到另一个实例，就是整段重算（AgentX 的前缀命中率现在 0.98，掉几个点 P 就会明显变慢）。M2 要比较 P 前缀命中率。
+- 风险 3：**KV-events 端口冲突**。没给 `--kv-events-config` 时，infera 在启动时用 `free_tcp_port_block(1)` 选端口（`infera/engine/vllm/__main__.py:60-70`），而 vLLM 在模型加载完才 bind，DP 下还会按 rank 往上偏移。两个实例同时启动时可能选到同一个或相邻的端口 → 一个实例的 KV events 丢失，kv-aware 对它退化成随机。解决：每实例显式 `--kv-events-config`，端口固定且间隔 ≥ 10。
+- 风险 4：`INFERA_VLLM_MOONCAKE_SERIAL=1`（先 P 后 D）和 `disagg_prefill_dp_rank` 只告诉 decode P 的 rank 号；P 是哪个实例靠 `remote_bootstrap_addr` 区分，所以 bootstrap 端口必须每实例不同（`PORT_SHIFT` 已覆盖）。
+- AMD 的经验（p2d2-roofline §4）：多 P 组 + DEP decode 用 ATOMesh `dp_sticky`，比 vllm-router +5.1%、P90 TTFT −46%。我们的路由器已有 session 粘性，能做到多少要测。
+
+### 4.3 端口总表（单节点 p2x2-d4*）
+
+| 用途 | P0 | P1 | D |
+|---|---|---|---|
+| 服务端口 | 31300 | 31310 | 31301 |
+| DP RPC | 29610 | 30610 | 29612 |
+| DP master | 29511 | 30511 | 29513 |
+| VLLM_PORT | 40000 | 41000 | 42000 |
+| Mooncake bootstrap | 28390 | 29390 | 28391 |
+| KV events（新增，显式） | 25557 | 25567 | —（decode 关了） |
+| etcd / router | 22379(+1) / 28700 | | |
+
+### 4.4 Mooncake 拓扑 json、NIC、NUMA（GPU 4–7）
+- 现在的做法是**所有 GPU 共用一张回环 NIC**：`LOOP_NIC=ionic_<第一张 D 卡>`（`cluster.cr.sh:20-22`），原因是每张 ionic 是独立的 rail，`ionic_i` 只能到 `ionic_i`，镜像里的 Mooncake 不能按目的端选 NIC。
+- 带宽：Q/020（k50 c1152，P2D2）在 AgentX 104 分钟里 `ionic_6` 发送 21,960 GB，平均约 3.5 GB/s（400G NIC 约 50 GB/s 的 7%）。P4D4 吞吐约翻倍 → 平均约 7 GB/s，峰值可能高几倍，一张 NIC 在平均值上够用，但要在 M1 看 ionic 的 `tx_rdma_retx_bytes`、`req_rx_rnr_retry_err`（Q/020 里已经很大）是否随负载恶化。
+- NUMA：按 first-run-slowness 的推断，ionic_0–3 在 NUMA0、4–7 在 NUMA1，GPU 同理。P4D4 时 P（0–3，NUMA0）的 KV 要经过 socket 间互联到 `ionic_4`（NUMA1）。今天的 P2D2 job 多数 P、D 在同一个 socket（如 P 4,5、D 6,7），所以这是新情况。可选 `LOOP_NIC=ionic_0`（让 D 的写入跨 socket）做一次 A/B；先在 M0 里用 `scripts/gpu_topo.py` 确认 GPU→NUMA。
+- 拓扑 json（`leg.sh:99-109`）：`cpu:0` / `cpu:1` 按 NIC 列表对半切，前提是列表有 8 项且顺序 = 物理卡号；8 卡单节点可用。
+
+### 4.5 主机内存、GTT、node_prime（8 卡）
+- MemTotal 2.88 TB。`p2x2-d4*` 的大头：3 份 Engram host 表 3×188.8 GiB ≈ 609 GB（P0、P1、D 各一份，`cpu_offload` → `dp_shared_memory`，每个引擎一份），加 UMBP（方案 A 2×449 GB = 898 GB），再加引擎 RSS 和 UVA 缓冲 → 约 1.7 TB。全节点内存够用。
+- **GTT 是更紧的限制**：engram-cross-leg-share 发现 D 的两张表在创建时都记到 **card1（P 的第一张卡）** 的 GTT 上，g05 里 card1 顶到 1,414 GiB（上限约 1,375–1,511 GiB/卡）。3 个引擎的表如果都记到同一张卡，加上 UMBP（VMM 池）很可能超限。缓解：(a) `instr/engram_xleg.py`（opt 里已有，跨引擎共享一份 Engram 表，可省 2×189 GiB）；(b) 减小 UMBP；(c) M0 先测清楚每张卡的 GTT 记账（host_telemetry 已有 `gtt=`）。
+- node_prime：整节点时 keep=50，触碰量约 2.8 TB，比现在的半节点多一倍，耗时也多（`node_prime_ctr.sh` 在容器里、不受 cgroup 限制）；`NODE_COMPACT` 一次 compact 的时间会更长（超时 900 s，要留意）。`MIN_O10_GB` 改成按 NUMA 分开（§1）。
+- 首轮变慢问题（first-run-slowness）在 P 的两份 Engram 表都压在 NUMA0 时可能更明显：这正是 M0 要测的。
+
+### 4.6 其他
+- **DP 死锁面**：DP4 / DEP4 的 lockstep 组更大，DECODE_HANG 类死锁概率可能上升；`_d_classic_abrt.inc`（经典 HIP graph 执行器）+ `DP_NEVER_PAUSE` 都与 DP 大小无关，继续用。
+- **8a13616 镜像的 P**：k60 的 P 去掉了 `p_spf`、`p_smla_rope`，P 每卡比主镜像的 k50 慢；`p2x2-d4ep` 对比 P2D2 基线时，变量里混了"P 换镜像"。同节点基线应选 k62c 的 P2D2（同镜像），而不是 k50。
+- 一个 job 一个节点、queue LOCK 的方法不变；8 卡 job 更难排到（整节点空闲才行），queue 里要保证 ≥3 个待跑条目。
+
+---
+
+## 5. 分析脚本
+
+| 文件:行 | 现状 | 改法 |
+|---|---|---|
+| `W/scripts/steplog_summary.py:28, 38` | 读一个目录的 `steps-r*-*.csv`，按 rank 号分组 | 每个 P 实例单独目录调用（§2），脚本本身不用改；输出标签加实例名 |
+| `W/scripts/d_step_bins.py:39` | 读 `steplog-d/steps-r*-*.csv`，按"每 rank 的 running 请求数"分箱 | 每 rank 口径，对 DP4 / DEP4 仍然成立（不同 D 栈按每 rank 请求数对比），不用改。但 `out tok/s per decode GPU` 那列 = 每 rank 吞吐，DEP4 下 rank = GPU，仍然正确 |
+| `d_step_bins.py:52` | `decode*.log` 里的 KV 大小 | 可用 |
+| `W/scripts/slow_steps.py:83` | glob `steplog-*/steps-*.csv` | 自动覆盖 `steplog-p0/p1`；输出的 leg 名取目录名，可用 |
+| `W/scripts/pfull_steps.py:40` | 按 rank 合并 | 和 steplog_summary 一样，按实例目录调用 |
+| `W/scripts/compare_runs.py:89-95` | `P_PORT,D_PORT` 恰好两个端口；gauge 按 `(role, engine)` 汇总 | 端口表改成 `P=a+b,D=c`；两个 P 实例的 engine 号都是 0/1，gauge key 要加端口，否则两个实例的 gauge 互相覆盖；直方图按角色合并没问题 |
+| `W/scripts/umbp_avail.py:40-56` | 把第一个新出现的 pid 当作 UMBP server；读 `prefill.log` | 改成从 `umbp-p*.log` 取 server pid（或 telemetry 里按命令名），逐个统计；遍历 `prefill*.log` |
+| `W/scripts/kfd_evict_summary.py` | 按进程统计 | 可用 |
+| `W/scripts/window_metrics.py`、`isl_time_bins.py` | 客户端口径 | 可用 |
+| `W/scripts/pack_raw.py` | 打包所有小文件 + router picks | 可用（文件名变多而已）；router_picks 里的 target 已含 worker id，可以直接按实例统计 |
+| `W/scripts/kvaware_check.sh:10, 21-22` | `/tokenize` 用一个 P URL；统计 `role=Prefill` 的 pick | 可用；建议加"两个实例都有命中"的打印 |
+| `W/scripts/host_telemetry.sh` | 遍历所有 card | 可用 |
+
+---
+
+## 6. 里程碑与工作量
+
+| 步骤 | 内容 | 工作量 |
+|---|---|---|
+| **M0：8 卡 bring-up（最小）** | `run_queue8.sbatch`（gpu:8、整节点、按 `LAYOUT` 切卡）；`pipeline_cr.sh` 的 132/141-148 行通用化；node_check 内存门限；smoke.sh 的 DP 期望值参数化。布局 **P = 1×DP4（GPU 0–3）+ D = DP4 主镜像（k50 的参数，TP4-MoE）**——kit 的多实例改动都不需要。`STOP_AFTER_SMOKE=1`、burst QOS。同时记录：GPU→NUMA（`gpu_topo.py`）、每卡 GTT、每 NUMA 的 o10、两个引擎的 KV 容量、RDMA 回环（ionic_4）是否通、smoke 的 16k 请求 KV 传输耗时 | 脚本 0.5–1 天，跑 1 个 burst job |
+| M1：2×DP2 P + D DEP4 smoke + gate | kit 多 P 实例（leg.sh INST/PORT_SHIFT/kv-events 端口、up.sh 循环、common.sh UMBP socket 与 pkill、smoke.sh、agentx.sh），UMBP 方案 A；arm `k63-p2x2-dep4`（k62c 的 D，去掉 EP2 特有设置，MoRI heap / GMU 重试）；`GATE=1 STOP_AFTER_GATE=1`（准确率 + kv-aware） | kit 1–1.5 天，pipeline 实例循环 0.5–1 天，arm 0.5 天，1–2 个 burst job |
+| M2：同节点正式对比 | 一个 8 卡 job 一个队列：k62c P2D2（GPU 4–7，同镜像基线）→ p2x2-dep4 @ 约 2 倍并发 → 并发扫点 → 尾部基线；分析脚本（§5）同步改好 | 分析脚本 0.5–1 天；队列 1–2 天机时 |
+| M2b（可选） | D DPA4 + TP4-MoE（主镜像）对比 DEP4；要用上 k50 的 D 补丁需要把 AG/RS 2-rank 特化扩成 N rank | 每个模块 0.5–2 天，收益不确定，建议放在 DEP4 结果之后再决定 |
+| M3：UMBP 方案 B（共享 server） | 设备号偏移 + 正确性单测 | 1–2 天 |
+| M4：两节点 P8D8 | 见 §7 | 3–5 天 + Mooncake 选 NIC 的补丁（未知） |
+
+**最小的第一个里程碑 = M0**：只验证"8 卡节点上 P4D4 能起来并通过 smoke（RDMA、KV、Engram 不回退、GTT 不爆）"。它不依赖 kit 多实例改动，失败时也能告诉我们是节点/内存问题还是 D4 本身的问题。M0 通过后马上做 M1（这才是要对比的形态）。M0 的 smoke 里"P runs DP2"的检查要先参数化，否则必然 FAIL。
+
+---
+
+## 7. 两节点 P8D8（P 节点 4×DP2，D 节点 DEP8）补充
+
+kit 原生支持 `PREFILL_NODE != DECODE_NODE`（`up.sh:31-33` 按节点起容器，etcd / 路由器 / UMBP 在 P 节点，`on` 函数远程执行），但我们的外层全是单节点假设：
+
+| 位置 | 问题 | 改法 |
+|---|---|---|
+| `run_queue.sbatch` | `-N 1` | `-N 2 --gres gpu:8 --exclusive`；node_ok / node_prep / node_prime / compact / node_bench 用 `srun --overlap -w <node>` 在两个节点各跑一次；resubmit 时两个节点都要排除 |
+| `KIT/common.sh:35-36` `on()` | 远程节点走 `ssh` | spur 计算节点之间可能不允许 ssh；给 `SSH_CMD` 一个 `srun --overlap --jobid=$SLURM_JOB_ID -N1 -n1 -w` 的包装脚本 |
+| `cluster.cr.sh:9-12` | `DECODE_NODE=PREFILL_NODE`、IP 从默认路由取 | 由 sbatch 传两个节点名和数据面 IP |
+| `pipeline_cr.sh:141-151` | 显存 / 端口检查只在本节点 | 两节点各查一次 |
+| `pipeline_cr.sh:128, 161` | `ionic_counters.sh`、`host_telemetry.sh` 只在本节点 | D 节点也跑一份（文件名带节点名） |
+| `pipeline_cr.sh:204-207`、`hang_watch2.sh` | `docker exec` 本地容器 | decode 的 hang watch 要在 D 节点起 |
+| `queue_loop.sh:69-79` | 只清本节点容器 | 两节点都清 |
+| **RDMA rail** | 单节点的"所有卡共用一张回环 NIC"在跨节点不成立；`ionic_i` 只到 `ionic_i`（至少回环如此），Mooncake 不按目的端选 NIC | 先用 `preflight_rdma.sh` 扩展出一个跨节点 8×8 连通矩阵（A 节点 ionic_i → B 节点 ionic_j）。如果是纯 rail（只有 i==j 通）：要么所有卡都用同一个 rail（单 NIC 约 50 GB/s，P8 平均约 14 GB/s，峰值有风险，另一 socket 的卡要跨 socket），要么给 Mooncake 打"按远端 NIC 序号选本地 NIC"的补丁，才能用上 8 个 rail |
+| `leg.sh:99-109` 拓扑 json | `RDMA_GPU_NICS` 现在是 8 个同一 NIC | 跨节点按 rail 方案重写：P 节点 `cuda:i -> ionic_<rail(i)>`，D 节点同理 |
+| UMBP | P 节点 4 个实例 | 方案 A 就是 4 个 server（每个池更小），方案 B 的价值更大 |
+| Engram / GTT | P 节点 4 份表 ≈ 812 GB，NUMA0/1 各两份 | 几乎必须用 `engram_xleg` 共享表，否则 card1 GTT 很可能超限 |
+| D 的 DEP8 | 可以打开 `fused_ep8`、S49 `expert_perm`（AMD 原配方） | 新 arm |
+| 路由器 | 8 个 P target；负载不均与跨实例重算的风险比 P4D4 更大（§4.2） | 粘性 + 负载上限要重调 |
+| AgentX 客户端 | 跑在 P 节点，metrics URL 用 `DECODE_IP` | 已支持；P 节点 4 个端口都要加进 metrics URL |
+
+两节点的前置条件：(1) QOS 允许 2 节点 job；(2) 跨节点 RDMA 连通矩阵；(3) P4D4 已证明 D 的 EP 有收益（x_DEP4）。在这之前不建议投入 M4。

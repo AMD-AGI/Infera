@@ -8,24 +8,38 @@ placement, expert_mask as FusedMoE builds it for aiter), top-6, intermediate 230
 max_num_tokens = MAXTOK (4096 = k61's max-num-batched-tokens) so MoRI's receive capacity, and with it aiter's M bucket and
 kernel choice, are the engine's.
 
-Four kernels built side by side (module switches flipped between builds; the module's own env vars are set here):
+Kernels built side by side (module switches flipped between builds; the module's own env vars are set here):
   stock    bf16 dispatch, PUSH combine (_nop2p)            = k61 today
   fp4      MXFP4 dispatch, PUSH combine                     (VPD_D_MORI_FP4_DISPATCH=1)
   p2p      bf16 dispatch, zero-copy PULL combine (_p2p)     (VPD_D_MORI_P2P=1)
   fp4+p2p  both
+  cq, fp4+cq, fp4+p2p+cq  + quantized combine               (VPD_D_MORI_COMBINE_QUANT=$CQ, default fp8 = fp8_blockwise;
+           MoRI's quantized combine is PUSH only, so in fp4+p2p+cq the module must DECLINE p2p: checked in 0.)
 Checks (eager):
   0. build: each kernel got the prepare/finalize it should (use_fp4_dispatch / _vpd_p2p), experts output width hidden.
   1. dispatch bytes: the fp4 rows+scales MoRI delivers == aiter per_1x32_mx_quant_hip of the rows the stock (bf16)
      handle delivers, compared as multisets (MoRI's receive order is atomics-dependent), per case.
+  1b. combine only, every mode, against an exact host-side model: each received row gets a synthetic partial
+     P(ids, weights, receiving rank) (bf16, rms SIGMA; one case with 8 channels at +1000 so blocks exceed 448), and
+     every source token's expected output = bf16(sum over the distinct ranks holding its experts of Q(P)), Q = identity
+     for bf16 combine, else an emulation of MoRI's quantizer (fp8_direct_cast: clamp 448 + e4m3fn RNE;
+     fp8_blockwise: per block of hidden/MORI_FP8_COMBINE_SCALE_DIM, scale amax/448 only if amax > 448; fp4_blockwise:
+     E2M1 RNE of x*6/amax, times amax/6). Bars: vs the model rel <= 1e-3 (bf16/fp8; fma/division ulps only) or
+     EMU_TOL_FP4 (2e-2, E2M1 ties) -- this checks layout/scales, it must not be loose; and, the LOSSY bar, vs the
+     exact bf16 combine rel <= CQ_BAR (fp8 0.035, fp4 0.13; host model of e4m3 on Gaussian data: 0.027, of fp4: 0.109)
+     at SIGMA >= 0.1 without outliers. SIGMA 0.01 (e4m3 subnormal range, expect ~0.056 for MoRI fp8 because it never
+     scales up) and the outlier case (fp8_direct_cast saturates) are reported, not barred.
   2. layer output vs stock: expected BITWISE (same quantizer on the same bf16 rows, same aiter kernels, combine sums
      the top-k in the same order). stock is first run twice: if stock itself is not bitwise reproducible (atomic GEMM2
      accumulation) the bar becomes rel <= max(TOL, 3 x stock noise). Also a dense single-GPU aiter run with all 384
-     experts as a sanity reference (info, FAIL only above SANE).
+     experts as a sanity reference (info, FAIL only above SANE). cq modes: lossy, rel <= CQ_LAYER_BAR (fp8 0.05, fp4
+     0.15) and finite; the stock output rms and the fraction of |x| < 2^-6 (e4m3 subnormal) are printed to judge it.
 Timing (per tokens-per-rank in NS, both ranks the same n, graphs unless GRAPH=0, INNER calls per graph, mean of both
 ranks): comm = prepare + finalize only (dispatch [+ quant] + combine, experts skipped) and layer = full kernel.apply.
 Prints "RESULT ..." lines, "RESULT PASS"/"RESULT FAIL" last (rank 0).
 Env: NS (256,512,1024), MAXTOK (4096), INTER (2304), ITERS (20), INNER (10), GRAPH (1), TOL (1e-3), SANE (0.05),
-REF (1), UNEVEN (1: also run (n, n/2) and (1, 7) token splits in the checks).
+REF (1), UNEVEN (1: also run (n, n/2) and (1, 7) token splits in the checks), CQ (fp8; fp8_direct_cast, fp4, none = no
+cq modes), SIGMAS (1,0.1,0.01), CQ_BAR, CQ_LAYER_BAR, EMU_TOL_FP4.
 """
 import os
 import sys
@@ -43,7 +57,8 @@ SANE = float(os.environ.get("SANE", "0.05"))
 REF = os.environ.get("REF", "1") == "1"
 UNEVEN = os.environ.get("UNEVEN", "1") == "1"
 LIMIT = 10.0
-MODES = ("stock", "fp4", "p2p", "fp4+p2p")
+CQ = os.environ.get("CQ", "fp8")
+SIGMAS = [float(s) for s in os.environ.get("SIGMAS", "1,0.1,0.01").split(",")]
 
 os.environ.setdefault("VLLM_ROCM_USE_AITER", "1")
 os.environ.setdefault("VLLM_ROCM_USE_AITER_MOE", "1")
@@ -55,8 +70,16 @@ os.environ.setdefault("MORI_SHMEM_HEAP_SIZE", "8G")
 os.environ.pop("VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4", None)
 os.environ["VPD_D_MORI_FP4_DISPATCH"] = "1"
 os.environ["VPD_D_MORI_P2P"] = "1"
+os.environ["VPD_D_MORI_COMBINE_QUANT"] = CQ
 sys.path.insert(0, "/shared_nfs/liyingli/vllm-pd-dpsk/w/instr")
 import d_mori_fp4 as DM  # noqa: E402  (before any vllm import: installs the all2all_utils hook)
+
+CQT = DM.STATE["cq"]  # MoRI quant_type string or None
+MODES = ("stock", "fp4", "p2p", "fp4+p2p") + (("cq", "fp4+cq", "fp4+p2p+cq") if CQT else ())
+_FP4C = CQT == "fp4_blockwise"
+CQ_BAR = float(os.environ.get("CQ_BAR", "0.13" if _FP4C else "0.035"))
+CQ_LAYER_BAR = float(os.environ.get("CQ_LAYER_BAR", "0.15" if _FP4C else "0.05"))
+EMU_TOL_FP4 = float(os.environ.get("EMU_TOL_FP4", "2e-2"))
 
 import torch  # noqa: E402
 import torch.distributed as dist  # noqa: E402
@@ -225,6 +248,7 @@ def main():
     for mode in MODES:
         DM.STATE["fp4"] = "fp4" in mode
         DM.STATE["p2p"] = "p2p" in mode
+        DM.STATE["cq"] = CQT if "cq" in mode else None
         moe = make_moe()
         assert moe.use_mori_epv1_kernels, "FusedMoEConfig does not select MoRI EPv1"
         pf = A2A.maybe_make_prepare_finalize(moe=moe, quant_config=qc, routing_tables=None, allow_new_interface=True,
@@ -232,11 +256,20 @@ def main():
         fe = ram.AiterMxfp4Experts(moe_config=moe, quant_config=qc)
         K[mode], PF[mode] = mk.FusedMoEKernel(pf, fe), pf
         got_fp4, got_p2p = bool(pf.use_fp4_dispatch), bool(getattr(pf, "_vpd_p2p", False))
+        got_cq = str(getattr(pf.mori_op.config, "quant_type", "none"))
         _, _, wo = fe.workspace_shapes(8, 2 * INTER, H // 2 if got_fp4 else H, TOPK, E, EL, None, MoEActivation.SILU)
-        ok = all_ok(got_fp4 == ("fp4" in mode) and got_p2p == ("p2p" in mode) and wo == (8, H))
-        print(f"RESULT build rank {rank} {mode}: {type(pf).__name__} fp4 dispatch {got_fp4} p2p {got_p2p}, experts "
-              f"output {wo}, handle {id(pf.mori_op):x} -> {check(f'build {mode}', ok)}", flush=True)
+        want_cq = CQT if "cq" in mode else "none"
+        want_p2p = "p2p" in mode and "cq" not in mode  # quantized combine is PUSH only: p2p must be declined
+        ok = all_ok(got_fp4 == ("fp4" in mode) and got_p2p == want_p2p and got_cq == want_cq
+                    and getattr(pf, "_vpd_cq", None) == ("cq" in mode and CQT or None) and wo == (8, H))
+        print(f"RESULT build rank {rank} {mode}: {type(pf).__name__} fp4 dispatch {got_fp4} p2p {got_p2p} combine "
+              f"quant_type {got_cq}, experts output {wo}, handle {id(pf.mori_op):x} -> {check(f'build {mode}', ok)}",
+              flush=True)
     DM.STATE["fp4"] = DM.STATE["p2p"] = True
+    DM.STATE["cq"] = CQT
+    cq_sd = int(os.environ.get("MORI_FP8_COMBINE_SCALE_DIM", "56"))  # what MoRI read when the cq handles were built
+    if CQT and rank == 0:
+        print(f"combine quant {CQT}: MORI_FP8_COMBINE_SCALE_DIM {cq_sd} -> block {-(-H // cq_sd)} elements", flush=True)
     cap = PF["stock"].mori_op.max_num_tokens_to_recv()
     noop = TopKWeightAndReduceNoOP()
 
@@ -250,7 +283,7 @@ def main():
     def fused_for(mode):  # what the modular kernel hands finalize(): registered buffer (p2p) or a workspace tensor
         if mode not in fused_bufs:
             b = PF[mode].allocate_fused_expert_output((cap, H), torch.bfloat16, dev, noop)
-            fused_bufs[mode] = b if b is not None else torch.zeros(cap, H, dtype=torch.bfloat16, device=dev)
+            fused_bufs[mode] = b if b is not None else (torch.randn(cap, H, device=dev) * 0.1).to(torch.bfloat16)
         return fused_bufs[mode]
 
     def comm(mode, x, tw, tid, out):
@@ -302,6 +335,109 @@ def main():
               f"bf16-dispatched rows {eq} -> {check(f'dispatch {sizes}', ok)}", flush=True)
     dist.barrier()
 
+    # ---------------- 1b. combine only vs an exact model of MoRI's combine (+ its quantizer) ----------------
+    RT = torch.randn(E, H, generator=torch.Generator(device=dev).manual_seed(77), device=dev)  # same on both ranks
+    HOT = torch.arange(8, device=dev) * (H // 8) + 3  # outlier channels (one per 640 columns)
+
+    def partial(ids, w, pe, sigma, outl):  # identical op sequence on the receiving rank and in the model
+        g = RT[ids[:, 0].long()] * w[:, 0:1] + RT[ids[:, 1].long()] * w[:, 1:2]
+        g = g * (sigma * (1.0 + 0.5 * pe))
+        if outl:
+            g[:, HOT] = g[:, HOT] + 1000.0
+        return g.to(torch.bfloat16)
+
+    def e4m3(x):
+        return x.clamp(-448.0, 448.0).to(torch.float8_e4m3fn).float()
+
+    def e2m1(x):  # OCP E2M1, round to nearest even (torch.round is half-to-even on the multiple of the step)
+        a = x.abs().clamp(max=6.0)
+        step = torch.where(a < 2.0, 0.5, torch.where(a < 4.0, 1.0, 2.0))
+        return torch.sign(x) * torch.round(a / step) * step
+
+    def blocks(p):  # (n, H) -> (n, S, B) zero padded, MoRI block = ceil(H / scale_dim)
+        b = -(-H // cq_sd)
+        pp = torch.zeros(p.shape[0], cq_sd * b, device=p.device)
+        pp[:, :H] = p
+        return pp.view(p.shape[0], cq_sd, b)
+
+    def model_q(p, qt):  # bf16 partial -> fp32 value MoRI's receiver dequantizes (intranode.hpp / device_primitives)
+        x = p.float()
+        if qt == "none":
+            return x
+        if qt == "fp8_direct_cast":
+            return e4m3(x)
+        bl = blocks(x)
+        amax = bl.abs().amax(-1, keepdim=True)
+        if qt == "fp8_blockwise":  # scaled only when the block overflows e4m3
+            sc = amax > 448.0
+            inv = torch.where(sc, 448.0 / amax.clamp_min(1e-30), torch.ones_like(amax))
+            s = torch.where(sc, amax * (1.0 / 448.0), torch.ones_like(amax))
+            q = e4m3(bl * inv) * s
+        elif qt == "fp4_blockwise":  # always scaled, amax -> 6
+            nz = amax > 0
+            inv = torch.where(nz, 6.0 / amax.clamp_min(1e-30), torch.zeros_like(amax))
+            s = torch.where(nz, amax / 6.0, torch.ones_like(amax))
+            q = e2m1(bl * inv) * s
+        else:
+            raise ValueError(qt)
+        return q.reshape(q.shape[0], -1)[:, :H]
+
+    def model_out(tw, tid, qt, sigma, outl):  # what the source rank's combine output must be
+        acc = torch.zeros(tid.shape[0], H, device=dev)
+        for pe in range(world):
+            has = ((tid // EL) == pe).any(1)
+            if has.any():
+                acc[has] += model_q(partial(tid[has], tw[has], pe, sigma, outl), qt)
+        return acc.to(torch.bfloat16)
+
+    def rel_rows(a, ref, cols=None):
+        if a.shape[0] == 0:
+            return 0.0
+        if cols is not None:
+            a, ref = a[:, cols], ref[:, cols]
+        return rel64(a, ref)
+
+    cold = torch.ones(H, dtype=torch.bool, device=dev)
+    cold[HOT] = False
+    cc_cases = [(c, sg, False) for c in cases for sg in SIGMAS] + [(cases[0], 0.1, True)]
+    for ci, (sizes, sigma, outl) in enumerate(cc_cases):
+        n = sizes[rank]
+        g = torch.Generator(device=dev).manual_seed(300 + 10 * ci + rank)
+        x = acts(n, g, dev)
+        tw, tid = routing(n, g, dev)
+        exact = model_out(tw, tid, "none", sigma, outl)
+        for mode in MODES:
+            pf = PF[mode]
+            qt = str(getattr(pf.mori_op.config, "quant_type", "none"))
+            out = torch.empty(n, H, dtype=torch.bfloat16, device=dev)
+            a1q, a1s, meta, ids, wts = pf.prepare(x, tw, tid, E, mask, False, qc, defer_input_quant=False)
+            r = int(meta.expert_num_tokens.item())
+            buf = fused_for(mode)
+            if r:
+                buf[:r] = partial(ids[:r], wts[:r].float(), rank, sigma, outl)
+            pf.finalize(out, buf, tw, tid, False, noop)
+            torch.cuda.synchronize()
+            want = exact if qt == "none" else model_out(tw, tid, qt, sigma, outl)
+            e_model = rel_rows(out, want)
+            e_exact = rel_rows(out, exact, cold if outl else None)
+            e_mexact = rel_rows(want, exact, cold if outl else None)  # what the model itself predicts
+            e_hot = rel_rows(out, exact, HOT) if outl else 0.0
+            fin = bool(torch.isfinite(out.float()).all())
+            tol_m = EMU_TOL_FP4 if qt == "fp4_blockwise" else 1e-3
+            bit = n == 0 or torch.equal(out, want)
+            ok = fin and (bit or e_model <= tol_m)
+            barred = qt != "none" and sigma >= 0.1 and not outl
+            if barred:
+                ok = ok and e_exact <= CQ_BAR
+            ok = all_ok(ok)
+            print(f"RESULT combine rank {rank} sizes {sizes} sigma {sigma:g}{' +outliers' if outl else ''} {mode} "
+                  f"[{qt}]: vs model {'bitwise' if bit else f'rel {e_model:.2e}'} (bar {tol_m:.0e}); vs exact bf16 "
+                  f"rel {e_exact:.2e}{' (non-outlier cols)' if outl else ''} (model predicts {e_mexact:.2e}"
+                  f"{f', bar {CQ_BAR}' if barred else ', not barred'})"
+                  f"{f'; outlier cols rel {e_hot:.2e}' if outl else ''} -> "
+                  f"{check(f'combine {mode} {sizes} {sigma} {outl}', ok)}", flush=True)
+    dist.barrier()
+
     # ---------------- 2. layer output vs stock ----------------
     for ci, sizes in enumerate(cases):
         n = sizes[rank]
@@ -315,10 +451,12 @@ def main():
             c0 = dict(DM.C)
             o[mode] = [layer(mode, x, tw, tid).clone() for _ in range(2)]
             kn[mode] = KN.get("last")
-            d = {k: DM.C[k] - c0.get(k, 0) for k in ("fp4_prepare", "p2p", "p2p_fallback", "bcopy")}
-            want_b = 2 if ("p2p" in mode and DM._COPY == "bounded") else 0
-            took[mode] = (d["fp4_prepare"] == (2 if "fp4" in mode else 0) and d["p2p"] == (2 if "p2p" in mode else 0)
-                          and d["p2p_fallback"] == 0 and d["bcopy"] == want_b, d)
+            d = {k: DM.C[k] - c0.get(k, 0) for k in ("fp4_prepare", "p2p", "p2p_fallback", "bcopy", "cq")}
+            p2p_on = "p2p" in mode and "cq" not in mode
+            want_b = 2 if (p2p_on and DM._COPY == "bounded") else 0
+            took[mode] = (d["fp4_prepare"] == (2 if "fp4" in mode else 0) and d["p2p"] == (2 if p2p_on else 0)
+                          and d["p2p_fallback"] == 0 and d["bcopy"] == want_b
+                          and d["cq"] == (2 if "cq" in mode else 0), d)
         torch.cuda.synchronize()
         bit0 = torch.equal(o["stock"][0], o["stock"][1])
         noise = rel64(o["stock"][1], o["stock"][0])
@@ -335,12 +473,19 @@ def main():
         print(f"RESULT layer rank {rank} sizes {sizes} stock: deterministic {bit0} (rel {noise:.1e}), finite {fin}{ref_s}"
               f"; aiter {kn['stock']} -> {check(f'stock {sizes}', ok0)}", flush=True)
         bar = max(TOL, 3 * rank_mean(noise))
+        so = o["stock"][0].float()
+        mag = (f"stock rms {so.pow(2).mean().sqrt().item():.3g}, |x|<2^-6 {(so.abs() < 2 ** -6).float().mean().item():.1%}"
+               if n else "empty")
         for mode in MODES[1:]:
             bits = torch.equal(o[mode][0], o["stock"][0])
             rel = rel64(o[mode][0], o["stock"][0])
             mx = (o[mode][0].float() - o["stock"][0].float()).abs().max().item() if n else 0.0
             det = torch.equal(o[mode][0], o[mode][1])
-            if all_ok(bits):
+            if "cq" in mode:  # lossy by design: bar vs stock, not bitwise
+                ok = all_ok(rel <= CQ_LAYER_BAR and bool(torch.isfinite(o[mode][0].float()).all()))
+                verdict = f"LOSSY ({CQT}) rel {rel:.2e} max abs {mx:.3g} (bar {CQ_LAYER_BAR}; {mag})"
+                bits = True  # no "not bitwise" warning below
+            elif all_ok(bits):
                 verdict, ok = "bitwise", True
             else:
                 ok = all_ok(rel <= bar and bool(torch.isfinite(o[mode][0].float()).all()))

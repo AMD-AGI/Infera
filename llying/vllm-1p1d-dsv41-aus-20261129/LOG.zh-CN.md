@@ -1151,3 +1151,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 
 ## 12-09 19:04 Q/020 k50 c1152（v3-186 第二轮）：**863,378 tok/s/GPU（单轮新最好）**；Q/010 首轮 848,053（−1.8%，碎片轻的节点首轮基本正常）
 ## 12-09 O/060 k62d（k62c + MORI_EP_LAUNCH_CONFIG_MODE=AUTO）@ c768：627,342，D 步长 66.2 vs k62c 65.1（+1.4%）→ 放弃（mori 表为 hidden 7168 调优）；k62c 为 DEP2 最好。
+
+## 12-09 19:38 MoRI FP8 combine（VPD_D_MORI_COMBINE_QUANT=fp8，fp8_blockwise，块 128）单测（job 400699）→ 放弃
+- 每层 MoE（graph，μs）@1024 tok/rank：fp4+p2p 283 / 1079；fp4+cq 286 / 1106；@512：fp4+p2p 164 / 935，fp4+cq 220 / 984 → 量化开销抵消字节节省，且失去 p2p，整层更慢。
+- 数值：层输出与 stock 相对误差 2.67%（有损，bf16 combine 为 3–4e-4）；§1b 组合模型检查在 (1,7) 小形状失败。AMD decode 配方也用 bf16 combine。
+- 结论：k62c（FP4 dispatch + p2p bf16 combine）仍是 DEP2 最好；不再追 combine 量化。
