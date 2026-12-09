@@ -46,9 +46,11 @@ fork14|vllm-fork14|de7cf7f8c|tests/utils_/test_pinned_memory.py tests/v1/kv_offl
 fork11-nopatch|vllm-fork11|de7cf7f8c|tests/kernels/attention/test_rocm_aiter_mla_sparse_metadata_sync.py
 fork11|vllm-fork11|de7cf7f8c|tests/kernels/attention/test_rocm_aiter_mla_sparse_metadata_sync.py
 # on main (run with UNIT_IMAGE=<nightly of a commit whose copies match> UNIT_DIFF_BASE=<branch base>)
-fork15-main|vllm-fork15-main|8aaf746bf|tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py tests/kernels/moe/test_naive_dp_ep_dbo.py
+fork15-main|vllm-fork15-main|e9316b5bd7|tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py tests/kernels/moe/test_naive_dp_ep_dbo.py
 fork16-main|vllm-fork16-main|8aaf746bf|tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch_pack.py tests/kernels/moe/test_naive_dp_ep_dbo.py
 fork16-main-nopatch|vllm-fork16-main|8aaf746bf|tests/kernels/moe/test_naive_dp_ep_dbo.py
+61985-fu|vllm-61985-fu|0c1634b03a|tests/v1/attention/test_rocm_draft_indexer_kv_dtype.py tests/v1/attention/test_rocm_paged_mxfp4_indexer_plan.py tests/model_executor/layers/test_mla_short_prefill_indexer.py
+61985-fu-nopatch|vllm-61985-fu|0c1634b03a|tests/v1/attention/test_rocm_paged_mxfp4_indexer_plan.py tests/model_executor/layers/test_mla_short_prefill_indexer.py
 LIST
 # fork #13 on the nightly of its upstream base (217c2e30): unpatched and with the PR's three files
 I2=vllm/vllm-openai-rocm:nightly-217c2e30eac02c272966b9606c5f3368fd4d08a2

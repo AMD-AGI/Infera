@@ -26,6 +26,9 @@ trap 'exit 143' TERM INT
 declare -A CFG=([off]="" [f15]="VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1"
     [f16]="VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1 VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK=1"
     [f17]="VLLM_ROCM_USE_TRITON_INDEXER_DECODE_TOPK=1")
+# Configs that differ in engine args instead of env: the MXFP4 indexer cache with the MTP draft following the
+# target (dauto) or kept at FP8 (dfp8).
+declare -A CFG_ARGS=([dauto]='{"indexer_kv_dtype":"mxfp4"}' [dfp8]='{"indexer_kv_dtype":"mxfp4","draft_indexer_kv_dtype":"fp8"}')
 log "rounds: $1; $(basename "$PR") $(git -C "$PR" rev-parse --short HEAD) (changes from $DIFF_BASE) on image $IMAGE"
 left=$(docker ps -q); if [[ -n "$left" ]]; then
     log "removing leftover containers: $(docker ps --format '{{.Names}} ({{.Image}}, {{.Status}})' | tr '\n' ';')"
@@ -49,8 +52,9 @@ gids=(); for g in video render; do gid=$(getent group "$g" | cut -d: -f3 || true
 
 up() {   # up NAME GPUS PORT RPC CFG MX
     local name=$1 env=() extra=()
-    for kv in ${CFG[$5]}; do env+=(-e "$kv"); done
+    for kv in ${CFG[$5]:-}; do env+=(-e "$kv"); done
     [[ $6 == 1 ]] && extra=(--attention-config '{"indexer_kv_dtype":"mxfp4"}')
+    [[ -n "${CFG_ARGS[$5]:-}" ]] && extra=(--attention-config "${CFG_ARGS[$5]}")
     docker rm -f "$name" > /dev/null 2>&1
     flock /tmp/feat-docker-run.lock docker run -d --name "$name" --network host --ipc host --shm-size 32g \
         --device /dev/kfd --device /dev/dri "${gids[@]}" --cap-add SYS_PTRACE --security-opt seccomp=unconfined \
@@ -72,7 +76,7 @@ wait_up() {
         (( $(date +%s) - t0 > 3600 )) && { log "$1 not ready"; return 1; }
         sleep 15
     done
-    log "$1 up after $(( $(date +%s) - t0 )) s"
+    log "$1 up after $(( $(date +%s) - t0 )) s; $(grep -a -o 'GPU KV cache size: [0-9,]* tokens' "$O/$R-$1.log" | sort | uniq -c | tr '\n' ' ')"
 }
 bench() {   # bench PORT OUTDIR N IN OUTLEN CONC
     mkdir -p "$2"; chmod 777 "$2"

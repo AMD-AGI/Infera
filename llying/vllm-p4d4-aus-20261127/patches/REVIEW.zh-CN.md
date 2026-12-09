@@ -319,3 +319,21 @@ v0.34 上用影子比较对 716 万行生产 decode 数据逐行核对，没有�
 | #71278 | **319 过 / 0 挂**（build #108031） | 无 | — |
 | #69616 | 110 过 / 3 挂（build #107670） | 同 #71125 | `/ci retry`；12-04 已在 PR 下留言说明 |
 
+### 11.8 fork#12 作为可选项提到上游（12-07）：[#72480](https://github.com/vllm-project/vllm/pull/72480)（draft）
+
+- 叠在 #61985 当前 head `02d029f4` 上：`AttentionConfig.draft_indexer_kv_dtype`（"auto" | "fp8"，默认 "auto" = 跟随 `indexer_kv_dtype`，即 #61985 现在的行为）；
+  "fp8" 时目标层用 MXFP4、MTP 草稿层保持 FP8。recipe 用 `--attention-config '{"indexer_kv_dtype":"mxfp4","draft_indexer_kv_dtype":"fp8"}'`。
+- 上游式验证（nightly f8d35134 + #61985 + 本提交，GLM-5.2 DP4 MTP3，只差这个选项）：KV cache 3,207,616 → 3,189,376 tokens（草稿层 FP8 indexer 更大，说明生效）；
+  GSM8K 0.9697 两侧相同；AL 2.931 / 2.939；decode step +0.9% / +1.7%（两轮交换）。单测 89 过 / 61 跳；对照组（不带补丁）#61985 自己的新用例 19 个失败，符合预期。
+- 提交前修的：新测试原放在 `tests/models/deepseek_v32/` 未挂 Buildkite job → 移到 `tests/v1/attention/`（V1 Attention job 整目录跑，非 ROCm 跳过）；
+  pre-commit 查出 `import re`（vLLM 要求 `import regex as re`）和 docstring 双反引号，已修；完整 pre-commit 18 项通过。
+- 待办：在 #61985 下回复作者并附 #72480（回复内容需提交人确认后发）。
+
+### 11.9 #71277 第一条人工 review（12-08，shen-shanshan："Overall LGTM. Left one minor suggestion."）
+
+- 意见：现有 GPU 测试只比较 `quantize_mxfp4_for_dispatch` 自己（拼接前 / 后），只证明逐行独立，没有验证 PR 的核心主张（预量化字节 = AITER 内部
+  `fused_dynamic_mxfp4_quant_moe_sort` 的结果）；而且 AMD CI 没有跑这个文件。要求加 gfx950 端到端测试（BF16 输入 vs 预量化 FP4 + scale 调
+  `rocm_aiter_fused_experts`，窗口内形状，断言输出相等），并把文件挂到 MI355 "FP4 and INT4 MoE Kernels" step。评估：两点都成立。
+- 处理（提交 4409008a，待 GPU 单测通过后推送）：新增 `test_fused_experts_same_output_for_pre_quantized_input`（M = 160 / 256 / 512，覆盖 AITER fused-quant
+  分界两侧；E = 257、topk 9、hidden 6144，严格相等）；`.buildkite/test_areas/kernels.yaml` 和 `test-amd.yaml` 的 MI355 FP4 and INT4 MoE Kernels step 加上该文件。
+
