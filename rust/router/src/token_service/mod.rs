@@ -28,14 +28,15 @@ use tokio::sync::Semaphore;
 
 use crate::block_hasher::{BlockHasher, ToolDump};
 use crate::policy::RequestTokens;
-use crate::pool::Worker;
+use crate::pool::{DisaggMode, Worker};
 use crate::render_probe::ParityRegistry;
 use crate::render_variant::{RenderVariant, VariantRegistry};
 
 /// `--router-tokenize`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
 pub enum Mode {
-    /// Bodies are forwarded unchanged; kv-aware tokenizes inline as before.
+    /// Bodies are forwarded unchanged; kv-aware still tokenizes once per
+    /// request, ahead of the pick and off the async runtime for a large body.
     Off,
     /// Tokenize once per request off the async runtime and forward the ids to
     /// SGLang workers whose render the probe confirmed.
@@ -53,6 +54,9 @@ pub struct ServiceConfig {
     /// The routing policy hashes the ids (kv-aware), so every request is
     /// tokenized; otherwise only requests that could be forwarded are.
     pub routing_uses_tokens: bool,
+    /// The policy also reads ids for decode workers it cannot hash for
+    /// (`--decode-input-demand`), so those are tokenized for too.
+    pub demand_uses_tokens: bool,
 }
 
 pub struct TokenService {
@@ -63,6 +67,7 @@ pub struct TokenService {
     permits: Arc<Semaphore>,
     inline_max_bytes: usize,
     routing_uses_tokens: bool,
+    demand_uses_tokens: bool,
 }
 
 impl TokenService {
@@ -79,11 +84,18 @@ impl TokenService {
             permits: Arc::new(Semaphore::new(threads)),
             inline_max_bytes: cfg.inline_max_bytes,
             routing_uses_tokens: cfg.routing_uses_tokens,
+            demand_uses_tokens: cfg.demand_uses_tokens,
         })
     }
 
     pub fn mode(&self) -> Mode {
         self.mode
+    }
+
+    /// Whether ids may be forwarded to engines (`--router-tokenize on`). Off,
+    /// the service only tokenizes ahead of the pick for the routing policy.
+    pub fn forwards(&self) -> bool {
+        self.mode != Mode::Off
     }
 
     pub fn is_enabled(&self) -> bool {
@@ -127,7 +139,17 @@ impl TokenService {
         if !self.is_enabled() {
             return;
         }
-        let workers: Vec<&Arc<Worker>> = workers.into_iter().collect();
+        let mut workers: Vec<&Arc<Worker>> = workers.into_iter().collect();
+        // With forwarding off only the policy reads the ids, and it asks for
+        // them per worker: one whose blocks it can hash, or a decode worker
+        // when the demand ledger counts tokens. Nothing else is tokenized for,
+        // as when the policy tokenized inside the pick.
+        if !self.forwards() {
+            workers.retain(|w| {
+                w.kv_block_size.is_some_and(|bs| bs > 0)
+                    || (self.demand_uses_tokens && w.disagg_mode == DisaggMode::Decode)
+            });
+        }
         if !self.routing_uses_tokens
             && (self.body_checks(path, request).is_err()
                 || !workers.iter().any(|w| forward::is_sglang(w)))

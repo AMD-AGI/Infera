@@ -12,7 +12,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio::sync::oneshot;
 
@@ -782,6 +782,7 @@ async fn dispatch_session(
     path: &'static str,
     session: Option<&str>,
 ) -> Response {
+    let received = Instant::now();
     let mut v: serde_json::Value = match serde_json::from_slice(&raw) {
         Ok(v) => v,
         Err(e) => return json_error(StatusCode::BAD_REQUEST, &format!("bad json: {e}")),
@@ -805,19 +806,22 @@ async fn dispatch_session(
         Ok(bytes) => Bytes::from(bytes),
         Err(e) => return json_error(StatusCode::BAD_REQUEST, &format!("bad json: {e}")),
     };
-    dispatch_routed_session(state, &routing, raw, path, session).await
+    dispatch_routed_session(state, &routing, raw, path, session, received).await
 }
 
 /// Dispatch an encoded worker body using a separate routing representation.
 ///
 /// Protocol adapters use this to attach router-only metadata without leaking
 /// private fields to OpenAI-compatible workers.
+/// `received`: when the handler had the whole request body; the time from
+/// there to the first upstream attempt is `infera_router_dispatch_wait_seconds`.
 pub(crate) async fn dispatch_routed_session(
     state: &AppState,
     routing_request: &Value,
     raw: Bytes,
     path: &'static str,
     session: Option<&str>,
+    received: Instant,
 ) -> Response {
     let model = routing_request
         .get("model")
@@ -853,6 +857,7 @@ pub(crate) async fn dispatch_routed_session(
             stream,
             path,
             session,
+            received,
         )
         .await;
     }
@@ -885,6 +890,7 @@ pub(crate) async fn dispatch_routed_session(
         stream,
         path,
         session,
+        received,
     )
     .await
 }
@@ -915,7 +921,9 @@ async fn mixed_dispatch(
     stream: bool,
     path: &str,
     session: Option<&str>,
+    received: Instant,
 ) -> Response {
+    let mut received = Some(received);
     let candidates = snap.list_active(model, DisaggMode::Mixed);
     if candidates.is_empty() {
         let mut t = crate::metrics::RequestTracker::start("mixed", model);
@@ -974,7 +982,7 @@ async fn mixed_dispatch(
         }
         // Per attempt: a failover target may render differently, or not be
         // confirmed, so the ids are decided for the worker actually dialled.
-        let body = match &state.tokens {
+        let body = match state.tokens.as_ref().filter(|svc| svc.forwards()) {
             Some(svc) => {
                 let decision = svc.forward_ids(path, request, &pick.target.worker, None, &tokens);
                 let rewritten = decision
@@ -1001,6 +1009,10 @@ async fn mixed_dispatch(
             }
             None => raw.clone(),
         };
+        // The first attempt only: a failover's wait is the failed attempt.
+        if let Some(received) = received.take() {
+            crate::metrics::record_dispatch_wait("mixed", received.elapsed().as_secs_f64());
+        }
         match attempt(
             state,
             &pick.target,

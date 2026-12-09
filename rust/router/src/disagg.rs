@@ -16,7 +16,7 @@
 //! response, so the prefill runs to completion first (see [`serial_pull`]).
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
@@ -63,6 +63,7 @@ pub async fn dispatch(
     stream: bool,
     path: &str,
     session: Option<&str>,
+    received: Instant,
 ) -> Response {
     // role_hint lets a cost-aware policy weight P (cache-heavy: a hit skips a
     // whole prefill pass) differently from D (route by load).
@@ -157,7 +158,7 @@ pub async fn dispatch(
 
         // Both legs get the prefill worker's ids: the decode builds its KV
         // layout from them, so they must be the very ids the prefill ran.
-        if let Some(svc) = &state.tokens {
+        if let Some(svc) = state.tokens.as_ref().filter(|svc| svc.forwards()) {
             let mut decision = svc.forward_ids(path, request, &p.worker, Some(&d.worker), &tokens);
             // Both legs share one body size, so one check decides both before
             // either is sent: over NATS a body the broker would refuse keeps
@@ -178,6 +179,10 @@ pub async fn dispatch(
             }
             crate::metrics::record_tokenize_forward(decision.map(|_| ()));
         }
+
+        // Both workers are picked and the shared body is final; what follows
+        // is the legs themselves.
+        crate::metrics::record_dispatch_wait("disagg", received.elapsed().as_secs_f64());
 
         // ATOM: the decode body is built from the prefill's response, so the
         // legs run one after the other, over HTTP as on the Python backend.
@@ -1774,6 +1779,7 @@ mod tests {
             stream,
             "/v1/completions",
             None,
+            Instant::now(),
         )
         .await
     }

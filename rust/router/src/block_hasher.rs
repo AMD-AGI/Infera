@@ -21,6 +21,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io;
 use std::path::Path;
+use std::sync::OnceLock;
 
 #[cfg(test)]
 use minijinja::context;
@@ -32,6 +33,66 @@ use tokenizers::Tokenizer;
 use crate::encoding_dsv4::{encode_messages, DSV4_THINKING_MODE};
 use crate::hasher::hash_request;
 use crate::tiktoken::KimiTokenizer;
+
+/// The environment `apply_chat_template` renders with: transformers' settings,
+/// its `tojson`, `raise_exception`, and the model's template under the name
+/// `chat`. `None` (logged) when the template does not parse.
+fn compile_chat_template(template: &str) -> Option<Environment<'static>> {
+    let mut env = Environment::new();
+    // transformers renders with both of these on. minijinja defaults them off,
+    // which leaves a newline after every `{% %}` that is alone on its line --
+    // invisible in the plain chat path, which trims explicitly with `{%- -%}`,
+    // and two stray newlines in GLM-5.2's tool-call branch, which does not.
+    env.set_trim_blocks(true);
+    env.set_lstrip_blocks(true);
+    env.set_unknown_method_callback(unknown_method);
+    // transformers does not use jinja2's tojson either -- it installs
+    // `json.dumps(x, ensure_ascii=False, sort_keys=False)`, explicitly to stop
+    // HTML characters being escaped. minijinja's builtin escapes `<`, `>` and
+    // `&` and packs the separators, so both of them would move the token
+    // stream away from the engine's.
+    env.add_filter(
+        "tojson",
+        |v: minijinja::Value, kwargs: minijinja::value::Kwargs| {
+            use minijinja::{Error, ErrorKind};
+            let ascii = kwargs.get::<Option<bool>>("ensure_ascii")?.unwrap_or(false);
+            // Ignoring an argument silently would only shift the divergence
+            // somewhere harder to see; failing outright would blind the
+            // router completely, which is worse.
+            if let Err(e) = kwargs.assert_all_used() {
+                tracing::warn!(err = %e, "kv-aware: tojson() argument ignored");
+            }
+            let mut buf = Vec::new();
+            v.serialize(&mut serde_json::Serializer::with_formatter(
+                &mut buf,
+                PyJsonFormatter,
+            ))
+            .map_err(|e| Error::new(ErrorKind::InvalidOperation, format!("tojson: {e}")))?;
+            let out = String::from_utf8(buf)
+                .map_err(|e| Error::new(ErrorKind::InvalidOperation, format!("tojson: {e}")))?;
+            Ok(minijinja::Value::from(if ascii {
+                escape_non_ascii(&out)
+            } else {
+                out
+            }))
+        },
+    );
+    // HF templates call raise_exception(msg) on malformed input.
+    env.add_function(
+        "raise_exception",
+        |msg: String| -> Result<String, minijinja::Error> {
+            Err(minijinja::Error::new(
+                minijinja::ErrorKind::InvalidOperation,
+                msg,
+            ))
+        },
+    );
+    if let Err(e) = env.add_template_owned("chat", template.to_owned()) {
+        tracing::warn!(err = %e, "kv-aware: chat_template parse failed");
+        return None;
+    }
+    Some(env)
+}
 
 /// `json.dumps` default separators: `", "` between items, `": "` after a key.
 /// serde_json packs both, and the engine's prompt has the spaces.
@@ -147,6 +208,9 @@ pub struct BlockHasher {
     /// over `tokenizer` for the text path when present.
     tiktoken: Option<KimiTokenizer>,
     chat_template: Option<String>,
+    /// `chat_template` compiled on first use and kept: parsing it is the same
+    /// work for every request. `None` inside: it did not parse.
+    template_env: OnceLock<Option<Environment<'static>>>,
     bos_token: Option<String>,
     eos_token: Option<String>,
     /// This model speaks DeepSeek-V4's native chat encoding instead of a Jinja
@@ -454,6 +518,7 @@ impl BlockHasher {
         });
 
         BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer,
             tiktoken,
             effort_kwarg: chat_template.as_deref().and_then(detect_effort_kwarg),
@@ -485,6 +550,7 @@ impl BlockHasher {
     /// A no-op hasher (no tokenizer) — used when `--kv-tokenizer-path` is unset.
     pub fn disabled() -> Self {
         BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: None,
             chat_template: None,
@@ -803,59 +869,10 @@ impl BlockHasher {
         tools: ToolDump,
     ) -> Option<String> {
         let template = self.chat_template.as_ref()?;
-        let mut env = Environment::new();
-        // transformers renders with both of these on. minijinja defaults them off,
-        // which leaves a newline after every `{% %}` that is alone on its line --
-        // invisible in the plain chat path, which trims explicitly with `{%- -%}`,
-        // and two stray newlines in GLM-5.2's tool-call branch, which does not.
-        env.set_trim_blocks(true);
-        env.set_lstrip_blocks(true);
-        env.set_unknown_method_callback(unknown_method);
-        // transformers does not use jinja2's tojson either -- it installs
-        // `json.dumps(x, ensure_ascii=False, sort_keys=False)`, explicitly to stop
-        // HTML characters being escaped. minijinja's builtin escapes `<`, `>` and
-        // `&` and packs the separators, so both of them would move the token
-        // stream away from the engine's.
-        env.add_filter(
-            "tojson",
-            |v: minijinja::Value, kwargs: minijinja::value::Kwargs| {
-                use minijinja::{Error, ErrorKind};
-                let ascii = kwargs.get::<Option<bool>>("ensure_ascii")?.unwrap_or(false);
-                // Ignoring an argument silently would only shift the divergence
-                // somewhere harder to see; failing outright would blind the
-                // router completely, which is worse.
-                if let Err(e) = kwargs.assert_all_used() {
-                    tracing::warn!(err = %e, "kv-aware: tojson() argument ignored");
-                }
-                let mut buf = Vec::new();
-                v.serialize(&mut serde_json::Serializer::with_formatter(
-                    &mut buf,
-                    PyJsonFormatter,
-                ))
-                .map_err(|e| Error::new(ErrorKind::InvalidOperation, format!("tojson: {e}")))?;
-                let out = String::from_utf8(buf)
-                    .map_err(|e| Error::new(ErrorKind::InvalidOperation, format!("tojson: {e}")))?;
-                Ok(minijinja::Value::from(if ascii {
-                    escape_non_ascii(&out)
-                } else {
-                    out
-                }))
-            },
-        );
-        // HF templates call raise_exception(msg) on malformed input.
-        env.add_function(
-            "raise_exception",
-            |msg: String| -> Result<String, minijinja::Error> {
-                Err(minijinja::Error::new(
-                    minijinja::ErrorKind::InvalidOperation,
-                    msg,
-                ))
-            },
-        );
-        if let Err(e) = env.add_template("chat", template) {
-            tracing::warn!(err = %e, "kv-aware: chat_template parse failed");
-            return None;
-        }
+        let env = self
+            .template_env
+            .get_or_init(|| compile_chat_template(template))
+            .as_ref()?;
         let tmpl = env.get_template("chat").ok()?;
         let base = self.template_context(body, tools);
         let render = |msgs: &Value,
@@ -1673,6 +1690,62 @@ mod tests {
         assert!(h.hash_for(&with_history, 16).is_empty());
     }
 
+    fn template_only(template: &str) -> BlockHasher {
+        BlockHasher {
+            template_env: OnceLock::new(),
+            tokenizer: None,
+            tiktoken: None,
+            dsv4: false,
+            kimi_k3: false,
+            token_cache: None,
+            effort_kwarg: None,
+            chat_template: Some(template.to_string()),
+            bos_token: None,
+            eos_token: None,
+        }
+    }
+
+    /// The template is parsed on the first render and that environment serves
+    /// every later one, with the output a fresh parse gives.
+    #[test]
+    fn chat_template_is_compiled_once() {
+        // `tojson` is one of the pieces the environment is set up with.
+        let h = template_only(
+            "{% for m in messages %}<|{{ m.role }}|>{{ m.content | tojson }}{% endfor %}",
+        );
+        assert!(h.template_env.get().is_none(), "nothing is parsed up front");
+        let render = |h: &BlockHasher, text: &str| {
+            let messages = json!([{"role": "user", "content": text}]);
+            h.apply_chat_template(&json!({}), &messages, ToolDump::Pydantic)
+        };
+        let first = render(&h, "<one>");
+        assert_eq!(first.as_deref(), Some("<|user|>\"<one>\""));
+        let env = h.template_env.get().unwrap().as_ref().unwrap() as *const Environment;
+        assert_eq!(render(&h, "<two>").as_deref(), Some("<|user|>\"<two>\""));
+        assert!(std::ptr::eq(
+            env,
+            h.template_env.get().unwrap().as_ref().unwrap()
+        ));
+        // Same bytes as an environment that has rendered nothing yet.
+        let fresh = template_only(h.chat_template.as_deref().unwrap());
+        assert_eq!(render(&fresh, "<one>"), first);
+    }
+
+    /// A template that does not parse is remembered as such: every render
+    /// returns None without parsing it again.
+    #[test]
+    fn unparsable_chat_template_is_not_retried() {
+        let h = template_only("{% for m in messages %}{{ m.content }}");
+        let messages = json!([{"role": "user", "content": "x"}]);
+        for _ in 0..2 {
+            assert_eq!(
+                h.apply_chat_template(&json!({}), &messages, ToolDump::Pydantic),
+                None
+            );
+            assert!(matches!(h.template_env.get(), Some(None)));
+        }
+    }
+
     /// GLM-5.2's template splits the thinking block out and strips the rest:
     ///
     ///   {%- set content = content.split('</think>')[-1] %}
@@ -1686,6 +1759,7 @@ mod tests {
     #[test]
     fn python_str_methods_render_glm_style_template() {
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: None,
             dsv4: false,
@@ -1720,6 +1794,7 @@ mod tests {
     #[test]
     fn token_cache_does_not_change_token_ids() {
         let make = || BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: Some(crate::token_cache::tests::tokenizer()),
             tiktoken: None,
             dsv4: false,
@@ -1765,6 +1840,7 @@ mod tests {
     #[test]
     fn token_cache_covers_completion_prompts() {
         let make = || BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: Some(crate::token_cache::tests::tokenizer()),
             tiktoken: None,
             dsv4: false,
@@ -1801,6 +1877,7 @@ mod tests {
     #[test]
     fn token_cache_needs_a_chat_template() {
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: Some(crate::token_cache::tests::tokenizer()),
             tiktoken: None,
             dsv4: false,
@@ -1838,6 +1915,7 @@ mod tests {
     #[test]
     fn python_str_methods_render_qwen3_style_template() {
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: None,
             dsv4: false,
@@ -1873,6 +1951,7 @@ mod tests {
     #[test]
     fn startswith_and_endswith_follow_python_semantics() {
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: None,
             dsv4: false,
@@ -1910,6 +1989,7 @@ mod tests {
     #[test]
     fn qwen3_render_matches_transformers() {
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: None,
             dsv4: false,
@@ -1946,6 +2026,7 @@ mod tests {
     #[test]
     fn str_methods_follow_python_semantics() {
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: None,
             dsv4: false,
@@ -1980,6 +2061,7 @@ mod tests {
     #[test]
     fn tojson_matches_transformers_json_dumps() {
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: None,
             dsv4: false,
@@ -2010,6 +2092,7 @@ mod tests {
     #[test]
     fn dict_views_follow_python_semantics() {
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: None,
             dsv4: false,
@@ -2067,6 +2150,7 @@ mod tests {
     #[test]
     fn dsv4_chat_body_renders_without_a_chat_template() {
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: None,
             dsv4: true,
@@ -2099,6 +2183,7 @@ mod tests {
     #[test]
     fn dsv4_output_is_tokenized_with_specials_and_templates_without() {
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: None,
             dsv4: true,
@@ -2152,6 +2237,7 @@ mod tests {
         let tk = crate::tiktoken::KimiTokenizer::load(std::path::Path::new(&dir))
             .expect("load tiktoken");
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: Some(tk),
             dsv4: true,
@@ -2181,6 +2267,7 @@ mod tests {
     #[test]
     fn dsv4_skips_tool_carrying_bodies_rather_than_guess() {
         let h = BlockHasher {
+            template_env: OnceLock::new(),
             tokenizer: None,
             tiktoken: None,
             dsv4: true,

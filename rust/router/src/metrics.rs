@@ -52,6 +52,7 @@ struct Metrics {
     started: Instant,
     tokenize_seconds: HistogramVec,
     tokenize_forward: CounterVec,
+    dispatch_wait: HistogramVec,
 }
 
 static METRICS: OnceLock<Metrics> = OnceLock::new();
@@ -243,6 +244,13 @@ fn m() -> &'static Metrics {
             &["decision", "reason"]
         )
         .expect("register tokenize_forward"),
+        dispatch_wait: register_histogram_vec!(
+            "infera_router_dispatch_wait_seconds",
+            "Time a request spends in the router before its first upstream attempt: from the handler holding the whole body to the request being handed to a worker (parse, tokenize, pick, body rewrite)",
+            &["router"],
+            vec![0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0]
+        )
+        .expect("register dispatch_wait"),
     })
 }
 
@@ -371,6 +379,13 @@ pub fn record_token_cache_verify(matched: bool) {
 
 pub fn set_token_cache_bytes(bytes: usize) {
     m().token_cache_bytes.set(bytes as i64);
+}
+
+/// `router`: `mixed` or `disagg`, as on the request histograms.
+pub fn record_dispatch_wait(router: &str, seconds: f64) {
+    m().dispatch_wait
+        .with_label_values(&[router])
+        .observe(seconds);
 }
 
 pub fn record_tokenize_seconds(exec: &str, seconds: f64) {
