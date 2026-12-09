@@ -281,6 +281,31 @@ pub struct Config {
     /// Defaults to `kv_overlap_weight`.
     #[arg(long)]
     pub kv_decode_overlap_weight: Option<f64>,
+
+    /// Router-side tokenization. `off` (default) forwards bodies unchanged.
+    /// `on` tokenizes each request once, off the async runtime and through the
+    /// token prefix cache, and forwards chat `input_ids` to SGLang (both PD
+    /// legs get the same ids) for workers whose render the startup probe
+    /// CONFIRMED; any other request goes out unchanged.
+    /// Needs --kv-tokenizer-path; works with any --router-policy, and also
+    /// honours --kv-default-chat-template-kwargs / --kv-per-worker-template-kwargs.
+    #[arg(
+        long,
+        value_enum,
+        default_value = "off",
+        env = "INFERA_ROUTER_TOKENIZE"
+    )]
+    pub router_tokenize: crate::token_service::Mode,
+
+    /// --router-tokenize: concurrent tokenizations on the blocking pool.
+    /// 0 = the number of available CPUs.
+    #[arg(long, default_value_t = 0)]
+    pub tokenizer_threads: usize,
+
+    /// --router-tokenize: request bodies up to this many bytes are tokenized
+    /// inline on the runtime thread; larger ones on the blocking pool.
+    #[arg(long, default_value_t = 16 * 1024)]
+    pub tokenizer_inline_max_bytes: usize,
 }
 
 impl Config {
@@ -330,6 +355,11 @@ impl Config {
             // The serial legs are posted over HTTP; NATS-registered workers would
             // be dialled directly and skip the NATS backlog limits.
             anyhow::bail!("--vllm-mooncake-serial requires --request-transport http");
+        }
+        if self.router_tokenize != crate::token_service::Mode::Off
+            && self.kv_tokenizer_path.is_none()
+        {
+            anyhow::bail!("--router-tokenize requires --kv-tokenizer-path");
         }
         if self.router_policy == "kv-aware" && self.kv_tokenizer_path.is_none() {
             tracing::warn!(
@@ -441,6 +471,33 @@ mod tests {
             Config::try_parse_from(["infera-router", "--pd-prefill-guard-release", "typo"])
                 .is_err()
         );
+    }
+
+    #[test]
+    fn router_tokenize_is_off_by_default_and_needs_a_tokenizer() {
+        use crate::token_service::Mode;
+        let default = Config::try_parse_from(["infera-router"]).unwrap();
+        assert_eq!(default.router_tokenize, Mode::Off);
+        assert!(default.validate().is_ok());
+        let on = Config::try_parse_from(["infera-router", "--router-tokenize", "on"]).unwrap();
+        assert!(on
+            .validate()
+            .unwrap_err()
+            .to_string()
+            .contains("--kv-tokenizer-path"));
+        let ok = Config::try_parse_from([
+            "infera-router",
+            "--router-tokenize",
+            "on",
+            "--kv-tokenizer-path",
+            "/x",
+        ])
+        .unwrap();
+        assert_eq!(ok.router_tokenize, Mode::On);
+        assert!(ok.validate().is_ok());
+        for bad in ["yes", "force"] {
+            assert!(Config::try_parse_from(["infera-router", "--router-tokenize", bad]).is_err());
+        }
     }
 
     #[test]

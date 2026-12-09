@@ -359,10 +359,49 @@ less evenly; see `examples/sglang_2p1d_glm5.2/README.md`.
 `/metrics` adds `infera_router_decode_demand_requests{target}`, the held
 requests per Decode route key.
 
-### Future: one tokenization end to end
+## Router-side tokenization (Rust)
 
-The router and each engine still tokenize the same prompt separately. Sending the
-router's token ids to the engines would remove that work and match block hashes to
-the engine's KV exactly, but the router's render would become the model's input:
-measure the gain first (engine tokenization's share of TTFT, render-parity
-coverage of real traffic) and limit it to workers with confirmed render parity.
+`--router-tokenize on` (Rust backend, any `--router-policy`; needs
+`--router-tokenizer-path`) makes the router tokenize each chat request once and
+send the ids to SGLang, so the engine skips its own chat-template render and
+tokenization:
+
+- `/v1/chat/completions` gains `input_ids` next to `messages` (SGLang ≥ 0.5.13
+  still reads `messages`, `tools` and `chat_template_kwargs` for stop handling,
+  tool-call constraints and output parsing). In PD both legs receive the
+  prefill worker's ids. `/v1/completions` is never rewritten: a worker
+  started with a completion template (FIM) formats the prompt text before
+  tokenizing it, which a token prompt would bypass.
+- Tokenization runs before the picks, inline for small bodies and on a bounded
+  blocking pool for large ones, and kv-aware hashes the same ids.
+- Encoding goes through the kv-aware token prefix cache (`--kv-token-cache`,
+  shared with kv-aware hashing): a multi-turn conversation only encodes what
+  follows the deepest cached special token. If its background check ever
+  catches a wrong hit, the cache turns itself off and forwarding stops
+  (`reason="token_cache_mismatch"`); routing continues.
+- Ids go only to SGLang workers the render probe CONFIRMED
+  (`infera_router_render_parity == 1`) and whose reported version (≥ 0.5.13)
+  consumes chat `input_ids` — in PD both legs — for text-only chat with string
+  content, canonical lower-case roles, assistant tool-call arguments that are
+  JSON objects, and no forced `tool_choice`, and only where SGLang hands its
+  chat template the body as sent. Everything SGLang rewrites first goes out
+  unchanged: `reasoning_effort` (top level or in `chat_template_kwargs`),
+  `reasoning` / `thinking` objects, a trailing assistant message (made a user
+  turn, or a continued prefix), any `continue_final_message` other than
+  `false`, message fields its message models drop or do not declare (a
+  `name` on a user message, explicit nulls, `prefix`), message-level `tools`,
+  tool results out of `tool_calls` order, and GLM-5.3 templates (rendered in
+  Python by SGLang ≥ 0.5.23). So do unverified or diverged workers, an
+  instance whose probe has not finished (a restart behind the same worker id
+  voids its predecessor's result), multimodal, client-supplied ids, a chat
+  body that also carries a `prompt`, `/v1/responses`, and the DeepSeek-V4 /
+  Kimi-K3 native encoders.
+- Over NATS, a body the ids would grow past the broker's `max_payload` keeps
+  its original form (`reason="transport_payload_limit"`; in PD for both legs).
+- An explicit `--router-tokenize off` on the Python launcher also clears
+  `$INFERA_ROUTER_TOKENIZE` for the router process.
+
+`/metrics`: `infera_router_tokenize_seconds{exec}`,
+`infera_router_tokenize_forward_total{decision,reason}` (the `reason` label
+names why a body was left unchanged). The TTFT effect depends on how much of it
+is engine-side tokenization for the workload; measure it per deployment.

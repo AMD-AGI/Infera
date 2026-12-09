@@ -81,6 +81,7 @@ fn state(mode: PrefillGuardRelease) -> AppState {
         vllm_mooncake_serial: false,
         sessions: Arc::new(crate::session_affinity::Sessions::default()),
         stream_stall_warn: Default::default(),
+        tokens: None,
     }
 }
 
