@@ -24,10 +24,11 @@ NPROC=${NPROC:-1}
 GPU=$(echo "${ROCR_VISIBLE_DEVICES:-${CUDA_VISIBLE_DEVICES:-0,1,2,3}}" | cut -d, -f1-"$NPROC")
 launch=(python3); ((NPROC > 1)) && launch=(python3 -m torch.distributed.run --nproc_per_node "$NPROC")
 echo "== $(ts) job $SLURM_JOB_ID on $(hostname -s): ${SCRIPT:?SCRIPT=scripts/<name>.py} on GPU $GPU"
-docker image inspect "$IMAGE" > /dev/null 2>&1 || timeout 1800 docker load -i "$IMAGE_TAR" > /dev/null 2>&1
+docker image inspect "$IMAGE" > /dev/null 2>&1 || { echo "== $(ts) loading $IMAGE_TAR"; timeout 1800 docker load -i "$IMAGE_TAR" 2>&1 | tail -2; }
+echo "== $(ts) docker run"
 gids=(); for g in video render; do gid=$(getent group "$g" | cut -d: -f3); [ -n "$gid" ] && gids+=(--group-add "$gid"); done
 timeout ${DOCKER_TIMEOUT:-900} docker run --rm --ipc=host --network=host --device=/dev/kfd --device=/dev/dri "${gids[@]}" -e HIP_VISIBLE_DEVICES="$GPU" \
-    -e VLLM_UVA_VMM=1 -e PYTHONPATH="$W/instr" $(for kv in ${SCRIPT_ENV:-}; do printf -- '-e %s ' "$kv"; done) -v "$W/instr:$W/instr:ro" -v "$W/scripts:$W/scripts:ro" \
+    -e VLLM_UVA_VMM=1 -e PYTHONUNBUFFERED=1 -e PYTHONPATH="$W/instr" $(for kv in ${SCRIPT_ENV:-}; do printf -- '-e %s ' "$kv"; done) -v "$W/instr:$W/instr:ro" -v "$W/scripts:$W/scripts:ro" \
     --entrypoint "${launch[0]}" "$IMAGE" "${launch[@]:1}" "$W/$SCRIPT" 2>&1 | sed 's/^/   /'
 rc=${PIPESTATUS[0]}
 echo "== $(ts) $SCRIPT rc=$rc"
