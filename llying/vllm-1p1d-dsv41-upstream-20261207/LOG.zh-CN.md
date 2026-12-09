@@ -170,3 +170,4 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
 - **#72388（FP4 dispatch 量化）**：原用 AITER HIP `per_1x32`（为与 AITER 内部量化逐字节一致），比 instr 用的 Triton 运行时 M 变体慢 ~4×。AITER main 的公开 `aiter.ops.triton.quant.dynamic_mxfp4_quant` 中 M 为运行时参数（只 `EVEN_M_N` 为 constexpr），无需改 AITER。修复（`upstream/vllm-up-a4w4`，未提交）：预分配行主序 uint8 输出调用它，再 view 成 HIP 版同 dtype（fp4x2 / e8m0）。q06 验证：镜像 aiter 是否有该接口、多种 M 下与 HIP 字节是否相同（不同则须改 docstring 并补精度）、耗时、PR 测试、ruff。
 - 待重点 review 23：该量化函数属 #71277，按用户 12-07 "不动 #71277/#71278"，修复作为 #72388 分支上的新提交；是否并回 #71277 由用户定。
 - 待做：第 8 项 smla rope（rebase aiter#7997 + vLLM PR）；MoE sorting 单次 2×、RCCL 单次 +23% 需节点微基准（两镜像同输入）。
+- 用户 12-09 决定（替代待重点 review 23）：**#71277 / #71278 不动**；MXFP4 dispatch 量化改 Triton 的修复等用户把 #71277 合入后，再在 #72388 上改（当前仅为 `upstream/vllm-up-a4w4` 未提交改动，不推送）。q06 照跑，只收集数据（Triton vs HIP 字节是否相同、耗时）。注意：#71277 有 `test_pre_quantized_values_match_aiter_quant`（预量化字节 == AITER 内部量化），若字节不同，届时 #72388 侧需要改说明并补精度。
