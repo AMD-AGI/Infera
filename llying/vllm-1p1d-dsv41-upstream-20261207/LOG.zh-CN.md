@@ -154,3 +154,4 @@ torch 2.14.0+rocm10.1.0、gfx950、bf16 GEMM 正常；vllm 0.35.0rc1.dev342、ai
   → 推断修正：每步变慢只出现在 AgentX 场景（同时有 UMBP 加载 DMA、Mooncake 发送、长上下文），与本地命中低 → 外部加载多（50% vs 34%）相互放大；不是新基础镜像的纯计算回退。待确认：按步统计外部加载量与步长的关系。
   注：steplog `dt_ms` 列在此负载下（异步调度）不是 GPU 步长（32k 步 100–190 ms 与吞吐不符），AgentX 分桶分析里同列数值需复核（相对比较仍成立，同口径）。
 - 抢占：37860 20:48（n06-25，旧-a 后）、37789 20:05（n02-25，q34 AgentX 82 min）与 01:53（n03-33，q34 gate 后）——12-08 起共 4 次。q34 已第 3 次放回队列；37860 于 01:20 到期（q22b 完成，q34 被保护放回）。
+- 待重点 review 22（12-09 04:20，用户指示短 hold 跑"能快速 root cause 并解决"的 debug 实验）：提交 5 h hold **37906**，04:27 在 n10-29 起跑。q10：同节点 新 u12 → 旧 k39，生产 arm + P 开 GPU kernel 记录（pdiag），GATE=0，计分窗口第 900 s 抓 P 5 s / D 3 s torch profile，每 5 min 采本地 / 外部命中，steplog；抓完即停（不跑满 3600 s，每轮 ~75–80 min）。目的：直接看 AgentX 中新栈 P 每步多出的 ~100 ms 落在 GPU kernel、kernel 间空隙、DMA 还是 CPU 侧（调度 / connector）。剩余 ~2 h 视 profile 结果当场排修复验证轮。q34（关 polling AgentX）移回 stage。
