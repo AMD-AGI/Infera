@@ -297,16 +297,16 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--tokenizer-threads",
         type=_non_negative_int,
         default=None,
-        help="Rust backend with --router-tokenize: concurrent tokenizations on "
-        "the blocking pool (default 0 = number of CPUs).",
+        help="Rust backend, kv-aware routing or --router-tokenize: concurrent "
+        "tokenizations on the blocking pool (default 0 = number of CPUs).",
     )
     parser.add_argument(
         "--tokenizer-inline-max-bytes",
         type=_non_negative_int,
         default=None,
-        help="Rust backend with --router-tokenize: request bodies up to this "
-        "size are tokenized inline on the event loop thread, larger ones on "
-        "the blocking pool (default 16384).",
+        help="Rust backend, kv-aware routing or --router-tokenize: request "
+        "bodies up to this size are tokenized inline on the event loop thread, "
+        "larger ones on the blocking pool (default 16384).",
     )
     # Issue #20 item 3 / PD §6.2 — speculative L3 prefetch endpoint.
     parser.add_argument(

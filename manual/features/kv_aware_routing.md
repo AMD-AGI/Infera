@@ -251,6 +251,14 @@ the router binary inherits them. Run directly, the binary also takes
 `infera_router_token_cache_verifications_total{result}` (`ok`, `mismatch`)
 and `infera_router_token_cache_bytes`.
 
+The Rust router tokenizes a request once, before it picks a worker. A body
+larger than `--tokenizer-inline-max-bytes` (16384) is tokenized off the async
+runtime, at most `--tokenizer-threads` at a time, so a long cold prompt does
+not hold up other requests. `infera_router_tokenize_seconds{exec}` (`inline`,
+`pool`) times it, and `infera_router_dispatch_wait_seconds{router}` (`mixed`,
+`disagg`) is the whole time a request spends in the router before its first
+upstream attempt: parse, tokenize, pick and body rewrite.
+
 ## Related
 
 - [Routing & transport](routing_and_transport.md) — all policies + the event

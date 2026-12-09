@@ -42,10 +42,15 @@ async fn main() -> anyhow::Result<()> {
     // mean a second connection pool.
     let upstream = proxy::build_upstream_client(cfg.http_req_idle_timeout_s)?;
 
-    // Router-side tokenization owns the tokenizer, the render-probe verdicts
-    // and the variants when it is on; the policy then shares them, so the ids
-    // it hashes are the ids that get forwarded. Off builds nothing.
-    let token_service = (cfg.router_tokenize != token_service::Mode::Off).then(|| {
+    // The token service owns the tokenizer, the render-probe verdicts and the
+    // variants; the policy shares them, so the ids it hashes are the ids that
+    // get forwarded. It exists whenever something reads token ids: kv-aware
+    // routing (it tokenizes every request, and the service does that before
+    // the pick and off the runtime for a large body), or `--router-tokenize`,
+    // which also forwards them. Otherwise nothing is built.
+    let forwards = cfg.router_tokenize != token_service::Mode::Off;
+    let hashes = cfg.router_policy == "kv-aware" && cfg.kv_tokenizer_path.is_some();
+    let token_service = (forwards || hashes).then(|| {
         let path = cfg
             .kv_tokenizer_path
             .as_deref()
@@ -68,9 +73,11 @@ async fn main() -> anyhow::Result<()> {
                 threads: cfg.tokenizer_threads,
                 inline_max_bytes: cfg.tokenizer_inline_max_bytes,
                 routing_uses_tokens: cfg.router_policy == "kv-aware",
+                demand_uses_tokens: cfg.decode_input_demand
+                    != infera_router::decode_demand::Mode::Off,
             },
         );
-        if !svc.is_enabled() {
+        if forwards && !svc.is_enabled() {
             tracing::error!(
                 "--router-tokenize: no tokenizer could be loaded from --kv-tokenizer-path; \
                  every request is forwarded unchanged"

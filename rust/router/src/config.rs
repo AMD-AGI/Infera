@@ -297,13 +297,14 @@ pub struct Config {
     )]
     pub router_tokenize: crate::token_service::Mode,
 
-    /// --router-tokenize: concurrent tokenizations on the blocking pool.
-    /// 0 = the number of available CPUs.
+    /// kv-aware routing and --router-tokenize: concurrent tokenizations on the
+    /// blocking pool. 0 = the number of available CPUs.
     #[arg(long, default_value_t = 0)]
     pub tokenizer_threads: usize,
 
-    /// --router-tokenize: request bodies up to this many bytes are tokenized
-    /// inline on the runtime thread; larger ones on the blocking pool.
+    /// kv-aware routing and --router-tokenize: request bodies up to this many
+    /// bytes are tokenized inline on the runtime thread; larger ones on the
+    /// blocking pool.
     #[arg(long, default_value_t = 16 * 1024)]
     pub tokenizer_inline_max_bytes: usize,
 }

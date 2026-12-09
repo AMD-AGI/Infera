@@ -31,6 +31,7 @@ fn service(dir: &str, mode: Mode, inline_max_bytes: usize) -> Arc<TokenService> 
             threads: 2,
             inline_max_bytes,
             routing_uses_tokens: false,
+            demand_uses_tokens: false,
         },
     )
 }
@@ -203,6 +204,7 @@ async fn only_forwardable_requests_are_tokenized_when_routing_does_not_hash() {
                 threads: 2,
                 inline_max_bytes: usize::MAX,
                 routing_uses_tokens: routing,
+                demand_uses_tokens: false,
             },
         )
     };
@@ -223,6 +225,70 @@ async fn only_forwardable_requests_are_tokenized_when_routing_does_not_hash() {
             filled,
             "{path} {} routing={routing}",
             w.engine
+        );
+    }
+}
+
+/// Forwarding off under a hashing policy (kv-aware's default): ids are made
+/// ahead of the pick, and only for the workers the policy reads them for -- one
+/// whose blocks it hashes, or a decode worker when the demand ledger counts
+/// tokens. Nothing is forwarded.
+#[tokio::test]
+async fn forwarding_off_tokenizes_ahead_of_the_pick_for_the_policy_only() {
+    let dir = fixture_dir();
+    let svc_with = |demand: bool| {
+        TokenService::new(
+            BlockHasher::load(&dir),
+            VariantRegistry::default(),
+            ServiceConfig {
+                mode: Mode::Off,
+                threads: 2,
+                inline_max_bytes: usize::MAX,
+                routing_uses_tokens: true,
+                demand_uses_tokens: demand,
+            },
+        )
+    };
+    let w = |mode: &str, block: Option<u64>| -> Arc<Worker> {
+        Arc::new(
+            serde_json::from_value(json!({"worker_id": "w", "url": "http://x",
+                "engine": "sglang", "disagg_mode": mode, "kv_block_size": block}))
+            .unwrap(),
+        )
+    };
+    for (worker, demand, filled) in [
+        (w("mixed", Some(16)), false, true),
+        (w("mixed", None), false, false),
+        (w("mixed", Some(0)), false, false),
+        (w("decode", None), false, false),
+        (w("decode", None), true, true),
+        (w("prefill", None), true, false),
+    ] {
+        let svc = svc_with(demand);
+        assert!(!svc.forwards());
+        let tokens = RequestTokens::default();
+        svc.pretokenize(forward::CHAT_PATH, &chat(), 10, [&worker], &tokens)
+            .await;
+        assert_eq!(
+            tokens.contains(0),
+            filled,
+            "{:?} block={:?} demand={demand}",
+            worker.disagg_mode,
+            worker.kv_block_size
+        );
+        if filled {
+            let h = BlockHasher::load(&dir);
+            assert_eq!(
+                &*tokens.get(0).unwrap().unwrap(),
+                h.token_ids_with(&chat(), ToolDump::Pydantic)
+                    .unwrap()
+                    .as_slice()
+            );
+        }
+        assert_eq!(
+            svc.forward_ids(forward::CHAT_PATH, &chat(), &worker, None, &tokens)
+                .err(),
+            Some("off")
         );
     }
 }
@@ -274,6 +340,7 @@ async fn a_tripped_token_cache_stops_forwarding() {
             threads: 1,
             inline_max_bytes: usize::MAX,
             routing_uses_tokens: true,
+            demand_uses_tokens: false,
         },
     );
     let p = worker("p", "sglang");

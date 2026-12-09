@@ -601,6 +601,71 @@ fn duration_sum(body: &str, outcome: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
+fn dispatch_wait_count(metrics: &str, router: &str) -> f64 {
+    metrics
+        .lines()
+        .find(|line| {
+            line.starts_with("infera_router_dispatch_wait_seconds_count")
+                && line.contains(&format!("router=\"{router}\""))
+        })
+        .and_then(|line| line.rsplit_once(' '))
+        .and_then(|(_, value)| value.parse().ok())
+        .unwrap_or(0.0)
+}
+
+/// One request handed to a worker is one sample of the router's own share of
+/// the latency, and a request that never reaches a worker is none.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dispatch_wait_is_recorded_once_per_dispatched_request() {
+    let state = Arc::new(MockState {
+        status: 200,
+        sse: false,
+        reply: json!({"choices": []}),
+        hits: Mutex::new(Vec::new()),
+        abort_rids: Mutex::new(Vec::new()),
+        hang: false,
+        hang_stream: false,
+        truncated_sse: false,
+        delay: Duration::ZERO,
+    });
+    let (url, _) = serve_mock(state).await;
+    let app_state = make_state(
+        vec![worker(
+            json!({"worker_id": "w-wait", "url": url, "model_name": "wait-m", "disagg_mode": "mixed"}),
+        )],
+        0,
+    );
+    let router = spawn_router(app_state).await;
+    let scrape = || async {
+        client()
+            .get(format!("{router}/metrics"))
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap()
+    };
+    let before = dispatch_wait_count(&scrape().await, "mixed");
+    let ok = client()
+        .post(format!("{router}/v1/chat/completions"))
+        .json(&json!({"model": "wait-m", "messages": [{"role": "user", "content": "hi"}]}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(ok.status(), 200);
+    let unrouted = client()
+        .post(format!("{router}/v1/chat/completions"))
+        .json(&json!({"model": "no-such-model"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(unrouted.status(), 503);
+    let after = dispatch_wait_count(&scrape().await, "mixed");
+    // Other tests in this binary share the registry, so they can only add.
+    assert!(after - before >= 1.0, "before={before} after={after}");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn mixed_client_error_records_attempt_duration() {
     let state = Arc::new(MockState {
@@ -2126,6 +2191,7 @@ fn tokenize_service(
             threads: 2,
             inline_max_bytes: 64,
             routing_uses_tokens: false,
+            demand_uses_tokens: false,
         },
     )
 }
