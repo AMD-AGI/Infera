@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=llying-precommit
+#SBATCH --partition=Compute-DCPT
+#SBATCH --account=emad
+#SBATCH --qos=batch
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=24G
+#SBATCH --gres=gpu:0
+#SBATCH --time=00:40:00
+#SBATCH --output=/perf_apps/liyingli/bench_agentx/vllm-p4d4-aus-20261127/logs/precommit-%j.out
+bash /perf_apps/liyingli/bench_agentx/vllm-p4d4-aus-20261127/run-snapshots/precommit16-12090442/run.sh
