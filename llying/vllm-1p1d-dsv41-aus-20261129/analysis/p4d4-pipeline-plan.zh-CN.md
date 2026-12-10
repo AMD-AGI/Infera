@@ -467,3 +467,193 @@ cd /shared_nfs/liyingli/vllm-pd-dpsk/w && sbatch -A amd-agentx -q amd-agentx-qos
 - **内存 / GTT**：A 上 4 份 Engram 表约 812 GB（NUMA0、NUMA1 各两份），几乎必须先用 `engram_xleg` 共享表，否则 card1 的 GTT 很可能超限（§4.5）；UMBP 方案 A 是 4 个较小的池，或做方案 B（共享池）。
 - **D8 参数要跟着放大**：M2 的并发大约是 M1 的 4 倍（约 c1536–2048），max-num-seqs 72 不够，需要按 c/8 × 余量重设（以及对应的 graph 列表上限和 MoRI 容量），并检查每步行数是否越过 amd_kernels 的 1024 行门限。
 - 路由器：4 个 P worker × 2 rank = 8 个 target；会话粘性 + 负载上限（ROUTER_CAP）要重新调；AgentX 的 metrics URL 要包含 4 个 P 端口。
+
+---
+
+## 10. 全规模阶段：节点 A 四个 prefill 实例 + 节点 B 一个 8 卡 decode（12-10，脚本已写，未提交作业）
+
+前提是 §8 的跨节点结论（ionic 是纯 rail 网络；Mooncake 必须两端按 GPU 写 rail 映射、device_name 列出 8 张 NIC、
+`MC_ENABLE_DEST_DEVICE_AFFINITY=1`；`MC_IB_TC=104`）和 §9 的两节点作业层（`run_queue_xn.sbatch`、`xn_on.sh`、`xn_node.sh`、
+`cluster_xn.sh`、Mooncake 预检、smoke 的跨节点 rail 检查）。本节把节点 A 从 1 个 prefill 扩成 4 个，decode 按满负载重新配置。
+作业层、`queue_loop.sh`、`pipeline_xn.sh` 都没改；kit 的改动全部由新环境变量打开，不设时行为不变（§10.7 有逐字节对比）。
+
+### 10.1 布局
+
+| | 节点 A（batch 节点） | 节点 B |
+|---|---|---|
+| 引擎 | 4 个独立 prefill 实例，各 DP2，用当前最佳 P2D2 配置（k50）的 prefill 配方 | 1 个 8 卡 decode 实例（三种 decode 之一，§10.5） |
+| GPU | 实例 p0…p3 = GPU (0,1) (2,3) (4,5) (6,7)（`PREFILL_GPU_GROUPS="0,1 2,3 4,5 6,7"`） | 0–7 |
+| 其他 | etcd、1 个路由器（kv-aware + prefill 侧会话粘性，`SESSION_AFFINITY=prefill`；4 实例 × 2 rank = 8 个 target）、每实例 1 个 UMBP server、AgentX 客户端 | — |
+| 网络 | 实例 i 的两张卡走 rail 2i、2i+1，8 条 rail 全部用上（拓扑 json 按物理卡号：`mc-topo-prefill-p<i>.json`） | 每卡自己的 rail |
+
+每个实例的端口（实例 i；内部端口用 kit 已有的 `PORT_SHIFT = 1000*i`，vLLM 会从这些端口往上连续占用，所以步长取 1000）：
+
+| 用途 | p0 | p1 | p2 | p3 | decode（节点 B） |
+|---|---|---|---|---|---|
+| 服务端口（`PREFILL_PORT + 10*i`） | 31300 | 31310 | 31320 | 31330 | 31301 |
+| DP RPC / DP master | 29610 / 29511 | 30610 / 30511 | 31610 / 31511 | 32610 / 32511 | 29612 / 29513 |
+| VLLM_PORT / Mooncake bootstrap | 40000 / 28390 | 41000 / 29390 | 42000 / 30390 | 43000 / 31390 | 42000 / 28391 |
+| KV events（显式 `--kv-events-config`，DP rank r 用 +r） | 25557 | 25567 | 25577 | 25587 | 关 |
+| 日志 / 命令 / 拓扑 | `prefill-p0.log` / `.cmd` / `mc-topo-prefill-p0.json` | … | … | … | `decode.log` … |
+| UMBP | socket `standalone-p0.grpc.sock`，`umbp-p0.log` | … | … | … | — |
+| steplog / trace / hang dump | `steplog-p0/`、`trace-p0/`、`hang-dumps-prefill-p0/` | … | … | … | `steplog-d/` … |
+
+p2 的 VLLM_PORT 42000 与 decode 相同，但两者不在同一节点，不冲突。
+
+### 10.2 kit 多实例改动（`KIT/engine/*.sh`、`common.sh`，开关 = `PREFILL_GPU_GROUPS`）
+
+| 文件 | 改动（不设新变量时与原来相同） |
+|---|---|
+| `common.sh` | `UMBP_SOCK` 的文件名取 `${UMBP_SOCK_NAME:-standalone}`；`start_umbp` 在设了 `UMBP_SOCK_NAME` 时只 `pkill -f '[u]mbp_standalone_server <自己的 socket>'`、只删自己的 socket（原来的 `pkill` 全部 server + `rm -f /umbp-host/umbp/*` 会把别的实例一起杀掉），日志用 `${UMBP_LOG:-umbp.log}`，存活检查也只看自己的 server |
+| `engine/leg.sh` | 新增 `INST`（默认 = `ROLE`）：腿日志 `$INST.log`、命令文件 `$INST.cmd`、拓扑 json `mc-topo-$INST.json` 按实例命名（原来 4 个实例会互相覆盖拓扑 json，而且内容不同）；新增 `KV_EVENTS_PORT`：prefill 显式传 `--kv-events-config {"endpoint":"tcp://*:<port>","topic":"kv-events",...}`（infera 的 `explicit_kv_events_port` 认这个参数并按它注册，不再在启动时自选端口，避免 4 个实例同时启动时选到同一个端口） |
+| `engine/up.sh` | 设了 `PREFILL_GPU_GROUPS` 时：4 个 UMBP server 并行启动（各自 `UMBP_GPUS=<组>`、socket、日志、`UMBP_GB_PER_INST`），全部 listening 后再起腿；prefill 实例逐个启动（间隔 `PREFILL_INST_STAGGER_S`=10 s），各自 `INST=prefill-p<i> GPUS=<组> PORT PORT_SHIFT UMBP_SOCK_NAME KV_EVENTS_PORT`；`wait_leg` 对每个实例各等一次，任何一个失败就报 `prefill instance prefill-p<i> never became ready`（decode 失败的报错文字不变，流水线据此区分 decode 侧失败） |
+| `engine/smoke.sh` | 多实例时：路由器必须恰好看到 N 个 prefill + 1 个 decode worker（原来是 ≥1 + ≥1）；每条腿按自己的 GPU 数检查 DP（实例 DP2、decode DP8；原来写死 DP2）；GEM 进程、UMBP 接线、HCA / TCP 回退按实例逐个检查 |
+| `engine/agentx.sh` | 多实例时：`PREFILL_NUM_WORKERS=4 PREFILL_TP=2`，4 个 P 端口都进 `AIPERF_SERVER_METRICS_URLS`，`TOTAL_CPU_DRAM_GB = UMBP_GB_PER_INST × 4`；`DECODE_EP=${AGENTX_DECODE_EP:-1}`（DEP8 的 arm 设 8；InferenceX 按 `NUM_WORKERS × TP` 算 GPU 数，EP 不参与，分母仍是 4×2+8=16） |
+| `golden.sh`、`down.sh`、`accuracy.sh` | 不用改（golden 只重启 decode 和路由器，路由器从 etcd 重新发现 4 个实例） |
+
+### 10.3 主机内存与 GTT（节点 A）
+
+- 每个引擎的 Engram host 表 = 2 张 × 94.42 GiB = **188.83 GiB（202.8 GB）**。§7.2 / engram-cross-leg-share §7.2 的实测：在 amdgpu 6.16.13 上，
+  `hipMemCreate` 不管指定哪个 NUMA、哪张卡，**内存都落在 NUMA 0，创建都记在 card1 的 GTT 上**；每个映射它的进程再在自己的卡上记一次。
+  UMBP 的 VMM 池用同一个 API，g05 的数字说明它也整池记在 card1 上。
+- 不共享：card1 ≈ UMBP 池 + 4 × 189（创建）+ GPU0 自己的映射 189 + UVA 缓冲 ≈ UMBP + 945 GiB。即使 UMBP 总量只给 800 GB（745 GiB），
+  card1 也要 ~1,690 GiB，**超过 crusoe 每卡 1,375 GiB 的 GTT**；NUMA 0（约 1,440 GB）要放 800 + 811 GB，也放不下。
+- 共享（`instr/engram_xleg.py`，由 AUS 的 a08 引入，GPU 单测 20/20）：第一个拿到锁的实例创建两张表并提供 FD，其他 3 个实例 attach 并抽样
+  64 行与自己的 checkpoint 比对。card1 ≈ 745（UMBP）+ 189（一次创建）+ 189（GPU0 的映射）+ ~25（UVA）≈ **1,150 GiB**，有 ~225 GiB 余量；
+  NUMA 0 ≈ 1,030 GB，余 ~400 GB。8a13616 和 9c1d45c2 两个镜像里 engram_xleg 改动的代码（`engram_host_table.py`、`DPSharedEngramStorage`）
+  逐字节相同（`src/img*` diff），所以两种镜像都能用。decode 在节点 B，本来就是一个 DP8 组共享一份表，不需要改。
+- **UMBP 每实例 200 GB，总量 800 GB**，与 P2D2 一个池的总量相同，但每个实例只能看到自己的 200 GB（今天 P2D2 的 P 有 800 GB）。
+  会话粘性让同一会话留在同一实例，命中主要靠自己的池；池小 4 倍会不会让前缀命中率下降，要看 bring-up 的命中率和 `umbp-avail.txt`。
+  共享一个 server（§4.1 方案 B，需要设备号偏移）是之后的改进项。
+- 流水线检查：`[engram_xleg]` 创建恰好 2 张（一个实例）、attach 2×3 张、没有 FALLBACK，否则 `XN INFRA FAIL`（`XNF_XLEG_REQUIRED=0` 可放行）；
+  up 之后在 summary.log 打印 card1 的 GTT，host monitor 每 5 分钟记录每个 NUMA 的 MemFree。
+
+### 10.4 流水线 `W/scripts/pipeline_xnf.sh`（新文件；`pipeline_xn.sh` 不动）
+
+queue 条目里写 `QL_PIPELINE=pipeline_xnf.sh`（`queue_loop.sh` 先 source 条目、再按 `QL_PIPELINE` 拍快照），所以 `run_queue_xn.sbatch`、
+`queue_loop.sh` 都不用改。与 `pipeline_xn.sh` 的差别：
+
+- 实例表：`PREFILL_GPU_GROUPS` → 实例名 `prefill-p<i>`、端口、内部端口、KV events 端口；`PREFILL_GPUS` = 并集。
+- arm.sh：steplog / profiler 目录按实例（`steplog-p<i>`、`trace-p<i>`，leg.sh 在 `set -u` 下 source arm.sh，所以通过 `_xinst=${INST:-prefill}` 取实例名）；
+  `XNF_ENGRAM_XLEG=1` 时给 prefill 加 engram_xleg 的环境变量并挂载 `instr/engram_xleg.py`（从 AUS 目录复制到 crusoe 的 `w/instr/`）。
+- 逐实例循环：空闲显存、端口（4 个实例的服务 / 内部 / KV events 端口）、RDMA-only、Engram 回退、KV 大小、传输与 graph、hang watch
+  （`hang-dumps-prefill-p<i>`）、`died_legs`、AgentX 的卡死监视（所有 P 端口 + decode）、profile（每个实例 5 s，再 decode 3 s）、try1 / ax-try1 的文件搬移。
+- smoke：kit 在多实例模式下自己检查 4+1 个 worker 和每条腿的 DP；流水线照旧替换 decode 的 DP 行、加跨节点 rail 检查；GATE=0 时的最少 ok 行数
+  `SMOKE_MIN_OK = 3N+6`（N=4 时 18）。
+- 负载均衡：从 router.log 的 `picked=<ip>:<port>#dp<r>` 统计每个 target 的 prefill pick（门禁时一次、AgentX 一次，`analysis/router-picks.txt`），
+  加上 compare 里每个实例的 running / waiting gauge。
+- 分析：`steplog_summary.py` 每个实例一份；`compare_runs.py` 支持 `P0+P1+P2+P3,D` 端口格式（gauge 按实例 P0…P3，直方图合并为 P；旧格式输出不变，
+  用 cr-Q-020 的真实 CSV 对比过）；`umbp_avail.py` 新增第 3 个参数 N（N 个 server 逐个统计；不给时输出与原来逐字节相同）。
+- 预检：仍是 A 的一张卡写 B 的 8 张卡（`XNF_PF_A_GPU`，默认第一张 P 卡）；4 个实例实际用到哪些 rail 由 smoke / AgentX 的 rail 检查打印。
+
+### 10.5 三种 decode
+
+| | AMD 原配方 decode | 我们的 decode | 放大基线 decode |
+|---|---|---|---|
+| arm | `arms/full-p2x4-d8-amd-recipe.sh` | `arms/full-p2x4-d8-our-a4w4-mori-fp4.sh` | `arms/full-p2x4-d8-scaled-baseline-tp8moe.sh` |
+| 镜像（两节点同一个） | 8a13616 | 8a13616 | 主镜像 9c1d45c2 |
+| prefill | 当前最佳配置的 prefill 在 8a13616 上能跑的版本（去掉 p_spf / p_smla_rope，§9.1） | 同左 | 当前最佳配置的完整 prefill |
+| decode 并行 | DP8 注意力 + EP8 | DP8 注意力 + EP8 | DP8 注意力 + MoE 在 8 个 rank 上张量并行（vLLM 不开 EP 时的默认：每层 all-gather 8 个 rank 的 token，各算 1/8 宽，再 reduce-scatter） |
+| MoE | MegaMoE + MoRI + fused_ep8 + S49 专家放置 | aiter a4w4 专家 + MoRI EPv1 + FP4 dispatch + p2p combine（`d_mori_fp4`），fused_ep8 关，默认放置 | aiter a4w4 专家（TP8） |
+| max-num-seqs / rank | 512（AMD 72） | 512 | 512（与今天相同） |
+| MNBT | 2048 | 2048 | 4096（与今天相同） |
+| CUDA graph | 3, 6, …, 96，之后每 24 行到 1,536（92 个尺寸，`arms/_full_d8_graphs.inc`），FULL_DECODE_ONLY | 同左 | 今天的设置：最大 2304，vLLM 默认尺寸 |
+| MoRI 每 rank token 容量 | = MNBT = 2048（MegaMoE 取 2 的幂） | = MNBT，接收容量 8×2048 = 16,384 行 | 不用 MoRI |
+| MoRI 堆 / GMU | 32G / 0.86 | 16G / 0.88 | — / 0.945 + 分配器垫片 |
+| amd_kernels | 全部路由 | 全部路由（fused_ep8 除外） | 主镜像没有 |
+
+负载与参数的推导：c4608–5120 / 8 个 decode rank = 每 rank 576–640 个会话，running 约 350–450（今天 P2D2 c1152 时 decode 每 rank running
+p50 408、KV 使用率 p50 0.89 / p90 0.97）。DSpark k=2 时每个请求每步 3 行，512 个请求 = 1,536 行，所以 MNBT 必须 ≥ 1,536（否则调度器会把一部分
+running 请求挤出这一步），取 2048；vLLM 用 MNBT 同时决定 MoRI 和 MegaMoE 的每 rank 容量。AMD 原配方的 MegaMoE 把 dispatch / combine 工作区
+放在 MoRI 对称堆上，容量翻倍（1024 → 2048），堆按比例从 16G 加到 32G；而 vLLM 启动时要求空闲显存 ≥ GMU × 288 GiB，16G 堆时实测空闲
+267.8 GiB（k60），32G 堆约 252 GiB，GMU 上限约 0.874，取 0.86。EP8 每卡只放 1/8 的专家（今天是 1/2），所以即使 GMU 更低，每 rank 的 KV 仍比今天大。
+"我们的 decode" 的 MoRI EPv1 缓冲在 16,384 行时只有几百 MB，16G 堆足够，GMU 保持 0.88。
+
+**amd_kernels 每 rank 行数门限与回退**（`vllm/models/deepseek_v41/amd/akr_config.py` 的 GATES，行数 = running 请求 × 3）：
+
+| 行数范围 | 路由 |
+|---|---|
+| ≤ 1,024 行（≤ 341 个请求） | rope_insert、norm_dual、compressor、kv_score、wo_a、router、mhc_tail、draft_router、**fused_ep8**；main_proj 640–1,024；wq_b、wo_b 769–1,024 |
+| ≤ 768 行（≤ 256 个请求） | dense_gemm、indexer、sparse_mla |
+| 更小 | shared_expert、mhc_ffn ≤ 192；markov ≤ 160；mhc_wo_b ≤ 64；mhc_seam 1–288 与 513–720；lm_head 113–128 与 496–512 |
+
+超过 1,024 行（每 rank 超过 341 个 running 请求，也就是全规模窗口的大部分时间）**所有路由都走原版 kernel**。fused_ep8 按 DP 组内的
+**最大**行数判断，只要有一个 rank 超过 1,024 行，8 个 rank 全部退回不融合的 MegaMoE。AMD 自己的配方（72 × 6 = 432 行）从不越过这些门限，
+所以全规模下 AMD 原配方的优势会比 c512 时小；`d-step-bins.txt`（按每 rank running 数分箱的 decode 步长）会直接显示 256 / 341 请求处的跳变。
+
+**放大基线 decode：今天 decode 补丁中在 8 个 rank 上不能生效的**（它们检查 MoE 组大小，不是 2 就悄悄退回原路径，所以 arm 里直接去掉）：
+
+| 补丁 | 原因 |
+|---|---|
+| fp8_combine_g（FP8 combine 代替 bf16 reduce-scatter） | 2 rank 的 PyNccl send/recv，`world_size != 2` 退回 |
+| d_moe_overlap（combine 与 GEMM2 分列重叠） | 建在 fp8_combine_g 的 2 rank 交换上，`world_size != 2`、`len(sizes) != 2` 退回 |
+| d_a4w4_dispatch（MXFP4 all-gather 直接交给 a4w4 专家） | 2 rank all-gather，`len(sizes) != 2` 退回 |
+| d_fp8_dispatch | 今天就不生效（环境变量早已去掉），顺手去掉挂载 |
+| a4w4 调优表（AITER_CONFIG_FMOE） | 按 TP2 形状（每 rank 中间维 1,152）调的；TP8 时每 rank 288，表里没有，而且这个文件会**替换** aiter 自带的表 → 不用 |
+
+仍然生效、保留的：a4w4 专家、mxfp4_quant_rt、d_topk_single、d_smla_flydsl、d_alloc_cushion、共享专家流门限和 aux 优先级、崩溃回溯 shim。
+风险：TP8 的专家切片只有 288 宽，a4w4 / MXFP4 kernel 按 64–256 列分块，可能补齐（浪费）或在加载时拒绝；拒绝就用 `XF_SB_A4W4=0` 再试。
+每层 MoE 要 all-gather 8 × ~1,200 行再 reduce-scatter（8 rank 时没有 FP8 combine），预计受通信限制——它是"不加新技术"的参照，预计最慢。
+
+### 10.6 队列 `W/queue/XF`（新目录，未提交）
+
+| 条目 | 内容 | 预计（min） |
+|---|---|---|
+| 010-amd-recipe-decode-bringup-c4608-short | AMD 原配方 decode：完整门禁（跨节点预检、smoke 4+1 worker + rail、Engram 共享检查、gsm8k + needle、kv-aware）→ golden → JIT 预热 → **短窗口** AgentX（DURATION 1200 s，每 lane 1 个 warmup）@ c4608 | 240 |
+| 020-our-decode-bringup-c4608-short | 我们的 decode，同上 | 240 |
+| 030-scaled-baseline-decode-bringup-c4608-short | 放大基线 decode，同上（主镜像；`XN_EXPERT_PERM=none`） | 240 |
+
+c4608 = 4 × 今天最佳 P2D2 点（c1152）：每个 prefill 实例的负载与今天的 P2D2 相同，每个 decode rank 576 个会话，与今天 P2D2 的 decode
+每 rank 负载也相同。三条都只是 bring-up，不是正式点；正式时长由用户之后决定。失败处理：`XN INFRA FAIL`（预检 / RDMA / 某个 prefill 实例 /
+Engram 共享 / UMBP，后面的条目也会同样失败）→ 写 `queue/XF/PAUSE`，作业在本条结束后释放两个节点；decode 侧失败 → 继续下一条（MoE 路径不同）；
+`NOT STARTED` → queue_loop 放回重试。注意 030 的 prefill 是主镜像的完整版，与 010/020 不同，端到端数字不是纯 decode 对比，但按每 rank
+running 数分箱的 decode 步长仍可直接比较。
+
+### 10.7 已验证（离线）/ 需要真机
+
+已验证（登录节点，不提交作业）：
+- 所有新 / 改脚本 `bash -n`；三个 arm 在 `_c30.inc` 之后 source，打印出的 P / D 参数与 §10.5 表一致（graph 列表 92 个、最后一个 1,536、都是 3 的倍数；
+  放大基线 decode 的 EXTRA_INSTR / D_ENV 里已没有 2-rank 补丁和调优表）；三个队列条目 source 后 ARM / CONC / QL_PIPELINE 正确。
+- kit 单实例回归：用打桩的 docker / curl 把**改前和改后**的 kit 各跑一遍 up + smoke + agentx（1P1D 参数）：生成的 `prefill.cmd`、`decode.cmd`、
+  两份拓扑 json、AgentX 的 `runtime.env` 逐字节相同，docker 调用序列只差两个并行 wait_leg 的先后。
+- kit 多实例（打桩）：4 个 UMBP server 各自的 pkill / rm 只针对自己的 socket；4 份 `.cmd` 的 GPU、服务端口、DP RPC / master、VLLM_PORT、bootstrap、
+  UMBP socket、KV events 端口、steplog 目录都按 §10.1；4 份拓扑 json 分别是 ionic_0/1 … ionic_6/7；smoke 输出 4+1 worker、每实例 DP2 / decode DP8、
+  每实例 GEM / UMBP；runtime.env 为 `PREFILL_NUM_WORKERS=4 PREFILL_TP=2 DECODE_EP=8 TOTAL_CPU_DRAM_GB=800`、6 个 metrics URL。
+- `pipeline_xnf.sh` 三个条目各自打桩跑通（假的节点 B = srun 打桩，`XN_PREFLIGHT=0`）：镜像检查 → 两节点显存 / 端口 → up → Engram 共享检查
+  （1 个实例创建、3 个 attach）→ RDMA → smoke 20 ok → 门禁 → `XN GATE PASSED` → golden → AgentX（打桩失败）→ 分析 / 打包 → 清理。
+  `compare_runs.py`、`umbp_avail.py` 用真实的 cr-Q-020 数据确认旧用法输出不变。
+- engram_xleg 依赖的 vLLM 代码在两个镜像里相同；vLLM 的 KV events 端口按 DP rank 偏移、infera 接受显式 `--kv-events-config`（读了源码）。
+
+需要真机：
+- 4 个 prefill 实例同时起来（权重读取、Engram 共享 attach 的等待、4 个 UMBP 池的预取）的时间和内存；card1 GTT 与 NUMA 0 的真实占用（§10.3 是估算）。
+- engram_xleg 第一次在 crusoe 和 8a13616 镜像上跑（AUS 只在主镜像上跑过两条腿）；4 个 attach 方同时连接。
+- 路由器在 8 个 prefill target 上的粘性与负载均衡、kv-aware 是否看到每个实例的 KV events。
+- AMD 原配方 decode 在 512 seqs / MNBT 2048 / 32G 堆 / GMU 0.86 下能否起来（MegaMoE 容量 2048 的工作区、graph 捕获时间）；我们的 decode 的
+  d_mori_fp4 第一次在 EP8 上跑（M1 的 X/020 会先跑一次 c512）；放大基线 decode 的 TP8 a4w4 形状。
+- AgentX 客户端在 c4608 下的连接数（单节点 P2D2 最高跑过 c1152）、冷启动第一波（每个实例约 1,152 个冷 prompt，与 P2D2 c1152 相同）。
+- 8 条 rail 同时承载 KV：每条 rail 的带宽、retx / RNR 计数。
+
+### 10.8 风险
+
+1. **UMBP 每实例只有 200 GB**：总量不变，但实例之间不共享；粘性被负载上限打破时还要整段重算。看前缀命中率（今天 0.98）和 P 的忙碌度；
+   需要时再做共享 server（§4.1 方案 B）或在 GTT 余量内加大到 ~250 GB / 实例。
+2. **满负载时 amd_kernels 路由大部分失效**（> 341 个请求 / rank），AMD 原配方与我们的 decode 的差别会向 MoE 路径本身集中；
+   若想保住路由，可以把 max-num-seqs 压到 ~340（`XF_D_MNS`），代价是每 rank 能并发的请求少——这是一个单独的变量，bring-up 后再定。
+3. **MoRI 堆 / GMU 耦合**：堆太小 MegaMoE 起不来，太大 GMU 检查失败；32G / 0.86 是按 k60 的实测线性外推的，起不来时先看启动日志里的空闲显存再调。
+4. **我们的 decode 的接收容量 16,384 行**：aiter 第一阶段按容量排序，低负载时每步成本可能随 MNBT 上升——与 M1 的 c512（MNBT 1024）对比 d-step-bins。
+5. **engram_xleg 失败**（模块没生效、attach 超时）会直接 `XN INFRA FAIL`，因为不共享时 GTT 必然超限；`XNF_XLEG_REQUIRED=0` 只用于诊断。
+6. **路由器负载**：8 个 target 的会话粘性可能让某个实例长期排队；`router-picks.txt` 和每实例的 waiting gauge 会显示，必要时试 `ROUTER_CAP`（crusoe 上还没用过那个路由器二进制）。
+7. 两节点作业、srun 远程控制、8 条 rail 的 MR 注册规模等 §9.7 的风险不变，全规模下 MR 注册量是 M1 的 4 倍（P 侧 8 张卡都注册 KV）。
+
+### 10.9 提交命令（未提交）
+
+需要 2 个整节点；三条 bring-up 约 12 h（另加两节点准备 ~1 h）：
+
+```bash
+cd /shared_nfs/liyingli/vllm-pd-dpsk/w && sbatch -A amd-agentx -q amd-agentx-qos -t 16:00:00 -J lyl-dsv41-xq-XF \
+    -x "$(paste -sd, exclude_nodes.txt)" --export=ALL,QUEUE=XF run_queue_xn.sbatch
+```
+
+（bring-up 按规则也可以先用 burst：`-A amd-hyperloom -q amd-burst-qos`，可被抢占。）提交前：在 COORDINATION.md 认领全规模阶段，并用
+`scripts/commit_push.sh` 提交（同步 arms / scripts / instr / queue）；kit 的改动在 kit 仓库单独提交。建议先让 M1 的 queue X 跑完（它会先在
+EP8 上验证我们的 decode 和两节点路径），再提交 XF；出现 `queue/XF/PAUSE` 时先看原因，删掉后再重提。

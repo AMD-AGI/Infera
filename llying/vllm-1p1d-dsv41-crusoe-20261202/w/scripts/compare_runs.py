@@ -6,7 +6,8 @@ p1, p5, p10, p25, p50, p75, p90, p95, p99, ..., bucket counts ("le=cum;...") las
 recomputed from the merged buckets of all ranks of a role (Prometheus-style linear interpolation), means as
 sum/count. Gauge rows follow the header: avg, min, max, std, p1, p5, p10, p25, p50, p75, p90, p95, p99.
 
-usage: compare_runs.py LABEL=ARTIFACT_DIR[:P_PORT,D_PORT] ...   (agg runs: LABEL=DIR:PORT)
+usage: compare_runs.py LABEL=ARTIFACT_DIR[:P_PORT,D_PORT] ...   (agg runs: LABEL=DIR:PORT; several prefill instances:
+       LABEL=DIR:P0_PORT+P1_PORT+...,D_PORT -> gauges per instance P0, P1, ..., histograms merged into P)
 """
 import csv
 import json
@@ -60,7 +61,9 @@ def load(path, ports):
             bfield = next((v for v in reversed(r) if re.match(r"^[0-9.e+-]+=\d", v)), None)
             if not bfield:
                 continue
-            h = hists.setdefault((role, metric), dict(count=0.0, sum=0.0, b={}))
+            # several prefill instances (P0, P1, ...): gauges stay per instance, histograms merge into one P role
+            hrole = "P" if re.fullmatch(r"P\d+", role) else role
+            h = hists.setdefault((hrole, metric), dict(count=0.0, sum=0.0, b={}))
             h["count"] += float(r[4] or 0)
             h["sum"] += float(r[6] or 0)
             for le, c in buckets(bfield):
@@ -89,6 +92,9 @@ def main():
         d, _, ports = rest.partition(":")
         p = ports.split(",")
         portmap = {p[0]: "P", p[1]: "D"} if len(p) == 2 else {p[0]: "A"}
+        if len(p) == 2 and "+" in p[0]:  # P8D8 full scale: "P0+P1+...,D" = one port per prefill instance
+            portmap = {q: f"P{i}" for i, q in enumerate(p[0].split("+"))}
+            portmap[p[1]] = "D"
         gauges, hists = load(f"{d}/server_metrics_export.csv", portmap)
         print(f"=== {label}")
         for (role, eng, m), v in sorted(gauges.items()):
