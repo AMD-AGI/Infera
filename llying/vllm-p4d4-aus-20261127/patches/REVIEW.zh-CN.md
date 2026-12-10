@@ -419,3 +419,17 @@ Mooncake 用 v0.3.14 加 3 个补丁。镜像按既定决定保持现状，等�
 3. #71278、#69616、#71125：找 reviewer，`/ci run` + workflow 审批。
 4. #61985 再次冲突、#58710 长期不动：跟进作者；#58710 可考虑征得同意后另开 PR。
 5. 镜像：#69540、#68845、Mooncake #4540 / #4541 已进上游，下次重建时去掉对应补丁。
+
+### 11.11 #71278 第二轮 review（12-10，shen-shanshan 两条行内意见）与在新 nightly 上的复测
+
+- 意见：① 只在 gather 真走 AITER custom AG 时才打包（RCCL 本来就把 4 个 gather 合成一次）；② 不要从 MoE 层直接取通信层的 all2all manager。两条都成立。
+- 本地改动（未 push，fork16 `c0936fe0`）：新增 `GroupCoordinator.dispatch_packed(pack, num_tokens)` → `DeviceCommunicatorBase` / `All2AllManagerBase`
+  （默认返回 None）→ `AgRsAll2AllManager` 用 `DeviceCommunicatorBase.all_gatherv_is_per_tensor(sizes)`（CUDA：与 `all_gatherv` 同一 AITER 判断）决定，
+  不打包时不调用 pack。单测 90 过（nightly a7969e71），pre-commit 19 项过。
+- GLM-5.2 复测（nightly a7969e71 = AITER v0.1.31.post1，+ #71125 + #71277 + 本改动；只差 PACK 开关；作业 38063 / 38077，第一次 R2 因
+  `hipIpcGetMemHandle failed` 在 NCCL 初始化阶段失败，与改动无关，日志在 `results/pack71278-glm52/R2-failed-hipipc/`）：
+  - 探针：打包组每个 DP rank 75 层在 FULL graph 捕获时打包（300/300），eager 步骤全部不打包（300/300）；对照组 0。行为符合预期。
+  - decode step p50：R1 打包 52.17 / 不打包 52.08 ms（+0.2%），R2 51.54 / 51.87 ms（−0.6%），平均 −0.2%，在噪声内。
+    旧 nightly 1b7ddf0e（AITER v0.1.29.post1）上是 −1.2% / −1.1%。vLLM 通信代码两版之间基本没变，推测是 AITER custom all-gather 的同步开销降低。
+- 结论与待决定：在当前 AITER 上 #71278 已无可测收益；建议不 push 这次新增通信层 API 的重构，回复 reviewer 附数据并建议关闭或转 draft（需提交人决定）。
+  recipe 镜像（de7cf7f8，旧 AITER）不受影响。
