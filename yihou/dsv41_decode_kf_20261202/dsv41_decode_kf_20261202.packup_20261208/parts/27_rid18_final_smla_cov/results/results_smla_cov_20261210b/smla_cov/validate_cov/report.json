@@ -1,0 +1,3309 @@
+{
+  "head_sha": "f0d2a92e1661f6e121bcb15777a705c6028777c0",
+  "base_sha": null,
+  "platform": {
+    "arch": "gfx950",
+    "hardware": "MI355X",
+    "n_visible_devices": 2,
+    "rocm_version": "7.15.26333",
+    "torch_version": "2.11.0+rocm10.0.0",
+    "triton_version": "3.8.0",
+    "flydsl_version": "0.4.0"
+  },
+  "schema_paths": [
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json"
+  ],
+  "bench_paths": [
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json"
+  ],
+  "validators": [
+    {
+      "name": "audit",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 0.778380346018821
+    },
+    {
+      "name": "bench",
+      "status": "aborted",
+      "detail": "",
+      "findings": [
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.75 GiB is free. Of the allocated memory 196.75 GiB is allocated by PyTorch, and 48.27 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: drawing the input sets: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 197.19 GiB is allocated by PyTorch, and 47.84 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.75 GiB is free. Of the allocated memory 196.76 GiB is allocated by PyTorch, and 48.26 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: drawing the input sets: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.75 GiB is free. Of the allocated memory 197.20 GiB is allocated by PyTorch, and 47.83 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.77 GiB is allocated by PyTorch, and 48.26 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: drawing the input sets: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 197.21 GiB is allocated by PyTorch, and 47.82 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.78 GiB is allocated by PyTorch, and 48.25 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.60 GiB is free. Of the allocated memory 196.78 GiB is allocated by PyTorch, and 48.40 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: drawing the input sets: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.72 GiB is free. Of the allocated memory 197.23 GiB is allocated by PyTorch, and 47.83 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.79 GiB is allocated by PyTorch, and 48.24 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: drawing the input sets: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 197.24 GiB is allocated by PyTorch, and 47.79 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.80 GiB is allocated by PyTorch, and 48.23 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: drawing the input sets: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 197.26 GiB is allocated by PyTorch, and 47.78 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.81 GiB is allocated by PyTorch, and 48.22 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.00 GiB is allocated by PyTorch, and 49.02 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.01 GiB is allocated by PyTorch, and 49.01 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "trial 0: drawing the input sets: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.45 GiB is allocated by PyTorch, and 48.58 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.01 GiB is allocated by PyTorch, and 49.01 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "trial 0: drawing the input sets: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.45 GiB is allocated by PyTorch, and 48.57 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.02 GiB is allocated by PyTorch, and 49.00 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.03 GiB is allocated by PyTorch, and 49.01 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.04 GiB is allocated by PyTorch, and 49.00 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.04 GiB is allocated by PyTorch, and 48.99 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.05 GiB is allocated by PyTorch, and 48.98 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.06 GiB is allocated by PyTorch, and 48.98 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "platform_fault",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "binding the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.88 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.75 GiB is free. Of the allocated memory 196.08 GiB is allocated by PyTorch, and 48.95 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        }
+      ],
+      "elapsed_secs": 129.39087970298715,
+      "records": [
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "regressed",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.018101850000000003,
+              0.0181001,
+              0.0180346
+            ],
+            "opponent_ms": [
+              0.015832099999999998,
+              0.0156761,
+              0.0157761
+            ],
+            "ratio": 0.8718101411527615,
+            "speedup": 0.872
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "regressed",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0201702,
+              0.020320150000000002,
+              0.02016
+            ],
+            "opponent_ms": [
+              0.019000200000000002,
+              0.0189841,
+              0.01889205
+            ],
+            "ratio": 0.9377776469794126,
+            "speedup": 0.938
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0233937,
+              0.023776949999999998,
+              0.0234801
+            ],
+            "opponent_ms": [
+              0.0236721,
+              0.0237084,
+              0.0236321
+            ],
+            "ratio": 1.0051451508310179,
+            "speedup": 1.005
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "regressed",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.02441865,
+              0.0243236,
+              0.0244708
+            ],
+            "opponent_ms": [
+              0.023960000000000002,
+              0.02384,
+              0.023936199999999998
+            ],
+            "ratio": 0.979828798403585,
+            "speedup": 0.98
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "regressed",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.02574505,
+              0.0258169,
+              0.02572005
+            ],
+            "opponent_ms": [
+              0.0242401,
+              0.0243441,
+              0.0242801
+            ],
+            "ratio": 0.942836355161728,
+            "speedup": 0.943
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.02632,
+              0.026183400000000003,
+              0.026350000000000002
+            ],
+            "opponent_ms": [
+              0.0268242,
+              0.026756099999999998,
+              0.0268403
+            ],
+            "ratio": 1.0198777955962335,
+            "speedup": 1.02
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.027479700000000003,
+              0.0275568,
+              0.0275133
+            ],
+            "opponent_ms": [
+              0.0282682,
+              0.0283122,
+              0.0282081
+            ],
+            "ratio": 1.0271188922372263,
+            "speedup": 1.027
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.028316799999999996,
+              0.028410449999999997,
+              0.0282233
+            ],
+            "opponent_ms": [
+              0.0299842,
+              0.0299842,
+              0.0298566
+            ],
+            "ratio": 1.0573815653539158,
+            "speedup": 1.057
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.031110099999999998,
+              0.031210100000000005,
+              0.031129950000000003
+            ],
+            "opponent_ms": [
+              0.031391999999999996,
+              0.031552000000000004,
+              0.0315601
+            ],
+            "ratio": 1.0112761223418854,
+            "speedup": 1.011
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0349606,
+              0.0350202,
+              0.0348637
+            ],
+            "opponent_ms": [
+              0.0432722,
+              0.0431761,
+              0.0432241
+            ],
+            "ratio": 1.2368084874206464,
+            "speedup": 1.237
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0387676,
+              0.0361685,
+              0.036387199999999995
+            ],
+            "opponent_ms": [
+              0.044128799999999996,
+              0.043904900000000004,
+              0.04417600000000001
+            ],
+            "ratio": 1.1882043809435043,
+            "speedup": 1.188
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0389174,
+              0.0389167,
+              0.0388301
+            ],
+            "opponent_ms": [
+              0.0448042,
+              0.0450561,
+              0.0447608
+            ],
+            "ratio": 1.1539153311568477,
+            "speedup": 1.154
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.039761649999999996,
+              0.0397617,
+              0.039444099999999996
+            ],
+            "opponent_ms": [
+              0.0456642,
+              0.0458722,
+              0.04564425
+            ],
+            "ratio": 1.1530992814246335,
+            "speedup": 1.153
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.040299600000000005,
+              0.04035695,
+              0.040227200000000005
+            ],
+            "opponent_ms": [
+              0.04645215,
+              0.04662055,
+              0.0463922
+            ],
+            "ratio": 1.1537094090484759,
+            "speedup": 1.154
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.05152055,
+              0.0512643,
+              0.0513522
+            ],
+            "opponent_ms": [
+              0.07452879999999999,
+              0.0748003,
+              0.0746405
+            ],
+            "ratio": 1.4530564190136517,
+            "speedup": 1.453
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.051960799999999994,
+              0.0518445,
+              0.05205675
+            ],
+            "opponent_ms": [
+              0.07798084999999999,
+              0.07776079999999999,
+              0.0779929
+            ],
+            "ratio": 1.4996251932580513,
+            "speedup": 1.5
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.052800849999999996,
+              0.05270495,
+              0.052376400000000004
+            ],
+            "opponent_ms": [
+              0.0786168,
+              0.0789688,
+              0.0782689
+            ],
+            "ratio": 1.4938628332834452,
+            "speedup": 1.494
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0530169,
+              0.05292090000000001,
+              0.05289245
+            ],
+            "opponent_ms": [
+              0.0790008,
+              0.079001,
+              0.07892495
+            ],
+            "ratio": 1.4916984983040504,
+            "speedup": 1.492
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0521523,
+              0.052088199999999994,
+              0.05212815
+            ],
+            "opponent_ms": [
+              0.07960895000000001,
+              0.0796328,
+              0.07948095
+            ],
+            "ratio": 1.52666565111416,
+            "speedup": 1.527
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0525923,
+              0.052592799999999995,
+              0.052744900000000004
+            ],
+            "opponent_ms": [
+              0.080345,
+              0.08031289999999999,
+              0.0805049
+            ],
+            "ratio": 1.5270239521424738,
+            "speedup": 1.527
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0561325,
+              0.05614415,
+              0.05614480000000001
+            ],
+            "opponent_ms": [
+              0.08647695,
+              0.0870409,
+              0.08657690000000001
+            ],
+            "ratio": 1.544302748026206,
+            "speedup": 1.544
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.015368000000000001,
+              0.01532,
+              0.015368200000000002
+            ],
+            "opponent_ms": [
+              0.015432000000000001,
+              0.01527605,
+              0.015360100000000002
+            ],
+            "ratio": 1.0002519407214108,
+            "speedup": 1.0
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.01755605,
+              0.017528,
+              0.017528049999999996
+            ],
+            "opponent_ms": [
+              0.0185841,
+              0.0186162,
+              0.0183921
+            ],
+            "ratio": 1.0566318661811298,
+            "speedup": 1.057
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0210321,
+              0.0207202,
+              0.0208961
+            ],
+            "opponent_ms": [
+              0.023472100000000003,
+              0.023584,
+              0.023444100000000002
+            ],
+            "ratio": 1.1253485430919108,
+            "speedup": 1.125
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0214641,
+              0.02153605,
+              0.0213922
+            ],
+            "opponent_ms": [
+              0.023424,
+              0.0234402,
+              0.02338415
+            ],
+            "ratio": 1.0909460113524976,
+            "speedup": 1.091
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0230242,
+              0.0229842,
+              0.023008800000000003
+            ],
+            "opponent_ms": [
+              0.024144199999999998,
+              0.024232200000000002,
+              0.0242003
+            ],
+            "ratio": 1.0515731808730526,
+            "speedup": 1.052
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.02325215,
+              0.0234521,
+              0.02337615
+            ],
+            "opponent_ms": [
+              0.0264401,
+              0.0262241,
+              0.0262721
+            ],
+            "ratio": 1.1263677617398546,
+            "speedup": 1.126
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.024776,
+              0.02466405,
+              0.024616199999999998
+            ],
+            "opponent_ms": [
+              0.027512199999999997,
+              0.02753225,
+              0.02740015
+            ],
+            "ratio": 1.1132715810749292,
+            "speedup": 1.113
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.02511205,
+              0.025464300000000002,
+              0.025200099999999996
+            ],
+            "opponent_ms": [
+              0.029416200000000003,
+              0.0293922,
+              0.029472199999999997
+            ],
+            "ratio": 1.1650333258795575,
+            "speedup": 1.165
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.02845615,
+              0.02817615,
+              0.0282244
+            ],
+            "opponent_ms": [
+              0.03095615,
+              0.0307922,
+              0.0310168
+            ],
+            "ratio": 1.093202744915717,
+            "speedup": 1.093
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.031512200000000004,
+              0.0313602,
+              0.0314081
+            ],
+            "opponent_ms": [
+              0.0392165,
+              0.0391764,
+              0.0390684
+            ],
+            "ratio": 1.2458715147014974,
+            "speedup": 1.246
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0328085,
+              0.032656199999999996,
+              0.03255225
+            ],
+            "opponent_ms": [
+              0.0396203,
+              0.0396445,
+              0.0395084
+            ],
+            "ratio": 1.211766766228011,
+            "speedup": 1.212
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.035368,
+              0.0354801,
+              0.0351921
+            ],
+            "opponent_ms": [
+              0.040100399999999994,
+              0.04016635,
+              0.0401486
+            ],
+            "ratio": 1.1355693261116222,
+            "speedup": 1.136
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0358242,
+              0.036184100000000004,
+              0.0361922
+            ],
+            "opponent_ms": [
+              0.040924300000000004,
+              0.0408967,
+              0.04085855
+            ],
+            "ratio": 1.1338294649496006,
+            "speedup": 1.134
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0367084,
+              0.03660015,
+              0.0365442
+            ],
+            "opponent_ms": [
+              0.0412362,
+              0.041464600000000004,
+              0.04117825
+            ],
+            "ratio": 1.1276796447301312,
+            "speedup": 1.128
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.046909099999999995,
+              0.0474385,
+              0.0472456
+            ],
+            "opponent_ms": [
+              0.06925055,
+              0.06922685,
+              0.0692966
+            ],
+            "ratio": 1.4674166266061601,
+            "speedup": 1.467
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.047825,
+              0.04770565,
+              0.04775185
+            ],
+            "opponent_ms": [
+              0.07207269999999999,
+              0.0721727,
+              0.07212865
+            ],
+            "ratio": 1.5101225178340434,
+            "speedup": 1.51
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0480388,
+              0.047853099999999996,
+              0.047916200000000006
+            ],
+            "opponent_ms": [
+              0.07278090000000001,
+              0.07279485,
+              0.0724948
+            ],
+            "ratio": 1.5163988470905563,
+            "speedup": 1.516
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.048938899999999994,
+              0.04866039999999999,
+              0.048602099999999995
+            ],
+            "opponent_ms": [
+              0.07297250000000001,
+              0.07278480000000001,
+              0.07283680000000001
+            ],
+            "ratio": 1.495163274259899,
+            "speedup": 1.495
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.047690250000000003,
+              0.0474421,
+              0.047434500000000004
+            ],
+            "opponent_ms": [
+              0.07350100000000001,
+              0.0734669,
+              0.07307670000000001
+            ],
+            "ratio": 1.5434480616603872,
+            "speedup": 1.543
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.048506350000000004,
+              0.048620300000000005,
+              0.047973749999999996
+            ],
+            "opponent_ms": [
+              0.0736569,
+              0.0735209,
+              0.0734408
+            ],
+            "ratio": 1.5204795528654182,
+            "speedup": 1.52
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.050533499999999995,
+              0.0510861,
+              0.050404899999999996
+            ],
+            "opponent_ms": [
+              0.07872470000000001,
+              0.07891885,
+              0.0785449
+            ],
+            "ratio": 1.5536443952175205,
+            "speedup": 1.554
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "candidate_raised",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "verdict": "platform_fault",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": null,
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        }
+      ],
+      "demotions": [
+        {
+          "code": "regressed",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "detail": "ratio 0.872 over the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline does not clear retain"
+        },
+        {
+          "code": "regressed",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "detail": "ratio 0.938 over the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline does not clear retain"
+        },
+        {
+          "code": "regressed",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "detail": "ratio 0.980 over the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline does not clear retain"
+        },
+        {
+          "code": "regressed",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "detail": "ratio 0.943 over the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline does not clear retain"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.83 GiB is allocated by PyTorch, and 48.19 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.75 GiB is free. Of the allocated memory 196.84 GiB is allocated by PyTorch, and 48.18 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.85 GiB is allocated by PyTorch, and 48.17 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.72 GiB is free. Of the allocated memory 196.87 GiB is allocated by PyTorch, and 48.19 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.88 GiB is allocated by PyTorch, and 48.16 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.89 GiB is allocated by PyTorch, and 48.14 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/cc55a156f3ef45e0.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 350475,
+              "n_positions": 1048576
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.91 GiB is allocated by PyTorch, and 48.12 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.08 GiB is allocated by PyTorch, and 48.94 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.09 GiB is allocated by PyTorch, and 48.93 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.10 GiB is allocated by PyTorch, and 48.93 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.11 GiB is allocated by PyTorch, and 48.92 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.12 GiB is allocated by PyTorch, and 48.92 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.12 GiB is allocated by PyTorch, and 48.91 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.13 GiB is allocated by PyTorch, and 48.90 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.14 GiB is allocated by PyTorch, and 48.89 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        },
+        {
+          "code": "candidate_raised",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/fd2ccb13919f172b.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 350475
+            }
+          },
+          "detail": "trial 0: OutOfMemoryError: CUDA out of memory. Tried to allocate 48.80 GiB. GPU 0 has a total capacity of 287.98 GiB of which 41.74 GiB is free. Of the allocated memory 196.15 GiB is allocated by PyTorch, and 48.89 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+        }
+      ],
+      "profile": {
+        "num_trials": 3,
+        "graph_budget_ms": 20.0,
+        "max_log_ratio": 0.6931471805599453
+      },
+      "protocol": "a14f9393976f757a",
+      "bars": {
+        "hard_entry": 1.05,
+        "soft_entry": 1.03,
+        "retain": 0.99
+      },
+      "evaluations": {
+        "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json": {
+          "n_tokens=6,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 0.872,
+            "microseconds": 18.1
+          },
+          "n_tokens=12,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 0.938,
+            "microseconds": 20.2
+          },
+          "n_tokens=18,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.005,
+            "microseconds": 23.5
+          },
+          "n_tokens=24,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 0.98,
+            "microseconds": 24.4
+          },
+          "n_tokens=30,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 0.943,
+            "microseconds": 25.7
+          },
+          "n_tokens=36,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.02,
+            "microseconds": 26.3
+          },
+          "n_tokens=42,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.027,
+            "microseconds": 27.5
+          },
+          "n_tokens=48,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.057,
+            "microseconds": 28.3
+          },
+          "n_tokens=60,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.011,
+            "microseconds": 31.1
+          },
+          "n_tokens=72,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.237,
+            "microseconds": 35.0
+          },
+          "n_tokens=84,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.188,
+            "microseconds": 36.4
+          },
+          "n_tokens=96,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.154,
+            "microseconds": 38.9
+          },
+          "n_tokens=108,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.153,
+            "microseconds": 39.8
+          },
+          "n_tokens=120,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.154,
+            "microseconds": 40.3
+          },
+          "n_tokens=132,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.453,
+            "microseconds": 51.4
+          },
+          "n_tokens=144,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.5,
+            "microseconds": 52.0
+          },
+          "n_tokens=156,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.494,
+            "microseconds": 52.7
+          },
+          "n_tokens=168,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.492,
+            "microseconds": 52.9
+          },
+          "n_tokens=180,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.527,
+            "microseconds": 52.1
+          },
+          "n_tokens=192,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.527,
+            "microseconds": 52.6
+          },
+          "n_tokens=240,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.544,
+            "microseconds": 56.1
+          }
+        },
+        "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json": {
+          "n_tokens=6,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.0,
+            "microseconds": 15.4
+          },
+          "n_tokens=12,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.057,
+            "microseconds": 17.5
+          },
+          "n_tokens=18,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.125,
+            "microseconds": 20.9
+          },
+          "n_tokens=24,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.091,
+            "microseconds": 21.5
+          },
+          "n_tokens=30,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.052,
+            "microseconds": 23.0
+          },
+          "n_tokens=36,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.126,
+            "microseconds": 23.4
+          },
+          "n_tokens=42,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.113,
+            "microseconds": 24.7
+          },
+          "n_tokens=48,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.165,
+            "microseconds": 25.2
+          },
+          "n_tokens=60,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.093,
+            "microseconds": 28.2
+          },
+          "n_tokens=72,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.246,
+            "microseconds": 31.4
+          },
+          "n_tokens=84,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.212,
+            "microseconds": 32.7
+          },
+          "n_tokens=96,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.136,
+            "microseconds": 35.4
+          },
+          "n_tokens=108,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.134,
+            "microseconds": 36.2
+          },
+          "n_tokens=120,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.128,
+            "microseconds": 36.6
+          },
+          "n_tokens=132,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.467,
+            "microseconds": 47.2
+          },
+          "n_tokens=144,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.51,
+            "microseconds": 47.8
+          },
+          "n_tokens=156,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.516,
+            "microseconds": 47.9
+          },
+          "n_tokens=168,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.495,
+            "microseconds": 48.7
+          },
+          "n_tokens=180,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.543,
+            "microseconds": 47.4
+          },
+          "n_tokens=192,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.52,
+            "microseconds": 48.5
+          },
+          "n_tokens=240,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.554,
+            "microseconds": 50.5
+          }
+        }
+      },
+      "skipped_schemas": {},
+      "soft_admissions": []
+    }
+  ]
+}
