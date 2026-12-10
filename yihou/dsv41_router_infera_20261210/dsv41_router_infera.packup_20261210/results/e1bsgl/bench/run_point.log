@@ -1,0 +1,21 @@
+2026-12-10T15:42:14Z point start tag=rt10-n0129-e1bsgl-c768 url=http://127.0.0.1:8000 conc=768 gpus(TP env)=8 mode=fast metrics=http://127.0.0.1:6100/metrics,http://127.0.0.1:6300/metrics,http://127.0.0.1:6200/metrics image=yihou-dsv41rt-sglang:v0523-1111-infera034-3442463d23f0
+2026-12-10T15:42:14Z WARN http://127.0.0.1:6100/metrics exposes no vllm:* metric (harness will fail its prefix check)
+2026-12-10T15:42:14Z WARN http://127.0.0.1:6300/metrics exposes no vllm:* metric (harness will fail its prefix check)
+2026-12-10T15:42:14Z WARN http://127.0.0.1:6200/metrics exposes no vllm:* metric (harness will fail its prefix check)
+2026-12-10T15:42:14Z client start (yihou-dsv41rt-rt10-n0129-e1bsgl-c768-client); log /perf_apps/yihou/dsv41_vllm_pd_20261119/runs/rt10-n0129-e1bsgl-c768/bench/client.log
+2026-12-10T16:33:14Z client exited rc=0
+16:29:14.861 ERROR    Timeout waiting 10.0s for cancelled credits to return. Some credits may be stuck. Forcing phase completion. (runner.py:1148)
+Saved aggregated agentic result to /perf_apps/yihou/dsv41_vllm_pd_20261119/runs/rt10-n0129-e1bsgl-c768/bench/inferencex_result.json
+  Requests: 26465 successful / 28048 total (1583 warmup, 5 error dropped)
+  QPS: mean=21.55 p75=26.00 p95=32.00
+Validated required AIPerf server metrics prefix 'sglang:'
+== rt10-n0129-e1bsgl-c768  mode=fast conc=768 gpus=8 dir=/perf_apps/yihou/dsv41_vllm_pd_20261119/runs/rt10-n0129-e1bsgl-c768
+score tok/s/GPU: harness=337706.9 raw=337706.9 (-0.000%) usage-based=337706.9 (-0.000%)
+qps=21.5472 (raw 21.5227)  ISL=124592.6 OSL=933.0186 (expected 1198.6)  dur=1229.6s  ok/total=26465/28048 err=5
+TTFT p50/p90=1.6090/2.4499 s (raw 1.6090/2.4499)  ITL p50/p90=18.150/19.730 ms  p90 intvty=50.67
+prefix hit: gpu(token)= (harness 0.8723, snapshot incl. warmup ) hits/queries= (snapshot ) ext= theo=0.9651 by_source={}
+AL= (snapshot ) per-pos={}
+KV usage avg/p90/max=// pool tokens=90318336 running avg= waiting avg= preemptions=
+contract_ok=True 
+appended to /perf_apps/yihou/dsv41_vllm_pd_20261119/results/ledger.csv
+2026-12-10T16:33:18Z point done rc=0 (server NOT stopped: stop.sh rt10-n0129-e1bsgl-c768; fresh server per point)

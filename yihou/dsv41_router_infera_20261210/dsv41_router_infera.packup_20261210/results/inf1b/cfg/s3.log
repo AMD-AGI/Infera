@@ -1,0 +1,21 @@
+2026-12-10T14:41:41Z init tag=rt10-n0129-inf1b img=yihou-dsv41rt-sglang:v0523-1111-infera034-3442463d23f0 xfer=mooncake ib=ionic_2 mc_disable_hip=1 host_ionic=1 replay=1 gem=1
+2026-12-10T14:41:41Z gem files: libhip_gem_alloc.so=6caaba890050 utils.py=e971c76ec5ed conn.py=3541002f7d16 
+f93655e249b2bd11609919c962c7e48171297cc279ad72b511e2823d04bea7bd
+2026-12-10T14:41:44Z etcd: {"etcdserver":"3.5.14","etcdcluster":"3.5.0"}
+2026-12-10T14:41:44Z 2P1D-D4: P0 0,1 / P1 2,3 / D0 4,5,6,7 (TP4 DPA4), denominator 8, ib=ionic_2
+2026-12-10T14:41:44Z start yihou-dsv41rt-rt10-n0129-inf1b-p0 role=prefill gpus=0,1 port=6100 boot=28998 args: --tensor-parallel-size 2 --data-parallel-size 2 --expert-parallel-size 2 --enable-dp-attention --enable-dp-lm-head --enable-dp-attention-local-control-broadcast --load-balance-method follow_bootstrap_room --mem-fraction-static 0.85 --chunked-prefill-size 65536 --swa-prefix-tails 12288 --schedule-policy shortest-prefill-first --max-running-requests 512 --cuda-graph-max-bs-decode 128 --mem-fraction-static 0.85 --swa-prefix-tails 2048 --chunked-prefill-size 32768 --enable-hierarchical-cache --hicache-ratio 1.5
+3aaa542ca9fedc6395526186178a871fa4e0672f47ab641f022b2826aa2f2039
+2026-12-10T14:41:44Z start yihou-dsv41rt-rt10-n0129-inf1b-p1 role=prefill gpus=2,3 port=6300 boot=28996 args: --tensor-parallel-size 2 --data-parallel-size 2 --expert-parallel-size 2 --enable-dp-attention --enable-dp-lm-head --enable-dp-attention-local-control-broadcast --load-balance-method follow_bootstrap_room --mem-fraction-static 0.85 --chunked-prefill-size 65536 --swa-prefix-tails 12288 --schedule-policy shortest-prefill-first --max-running-requests 512 --cuda-graph-max-bs-decode 128 --mem-fraction-static 0.85 --swa-prefix-tails 2048 --chunked-prefill-size 32768 --enable-hierarchical-cache --hicache-ratio 1.5
+867dac3dbc61f8e554ff7509d3a98c35918d88dcb169ca7abcf833085bfbf656
+2026-12-10T14:41:44Z start yihou-dsv41rt-rt10-n0129-inf1b-d0 role=decode gpus=4,5,6,7 port=6200 boot=28999 args: --tensor-parallel-size 4 --data-parallel-size 4 --expert-parallel-size 4 --enable-dp-attention --enable-dp-lm-head --enable-dp-attention-local-control-broadcast --load-balance-method follow_bootstrap_room --mem-fraction-static 0.85 --swa-prefix-tails 12288 --max-running-requests 1024 --cuda-graph-max-bs-decode 256 --mem-fraction-static 0.84 --swa-prefix-tails 0
+c81c5ace406c9995dc06be7a69fa729f8f847c04113e7088bea0090f070613fe
+2026-12-10T14:45:37Z engine http://127.0.0.1:6100 healthy
+2026-12-10T14:45:39Z engine http://127.0.0.1:6300 healthy
+2026-12-10T14:46:27Z engine http://127.0.0.1:6200 healthy
+2026-12-10T14:46:27Z router (infera): --host 0.0.0.0 --port 8000 --router-backend rust --discovery-backend etcd --etcd-endpoint 127.0.0.1:23790  --request-transport http --kv-event-transport zmq --router-tokenizer-path /models/DeepSeek-V4.1-Flash --router-policy kv-aware --kv-prefill-overlap-weight 20 --kv-decode-overlap-weight 2 --session-affinity prefill --pd-prefill-guard-release completion --decode-input-demand on --decode-request-weight 1000000 --router-tokenize on
+0e1abb250fa028b6bbbb0ddd0d64f1c0bdc91121f2fb90b58f9337095385cc2f
+2026-12-10T14:46:32Z router workers: [decode prefill prefill] (want [decode prefill prefill])
+2026-12-10T14:46:32Z smoke: {"id":"infera-8688730190126069186","object":"chat.completion","created":1796913992,"model":"deepseek-ai/DeepSeek-V4.1-Flash","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"We need answer user asks: \"Say hello in five words.\" Need comply. Need exactly five wor
+2026-12-10T15:35:37Z point rt10-n0129-inf1b-c768 rc=0; contract_ok=True  appended to /perf_apps/yihou/dsv41_vllm_pd_20261119/results/ledger.csv 2026-12-10T15:35:37Z point done rc=0 (server NOT stopped: stop.sh rt10-n0129-inf1b-c768; fresh server per point) 
+2026-12-10T15:36:47Z stopped: yihou-dsv41rt-rt10-n0129-inf1b-etcd yihou-dsv41rt-rt10-n0129-inf1b-p0 yihou-dsv41rt-rt10-n0129-inf1b-p1 yihou-dsv41rt-rt10-n0129-inf1b-d0 yihou-dsv41rt-rt10-n0129-inf1b-rt
+2026-12-10T15:36:47Z done

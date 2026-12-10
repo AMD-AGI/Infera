@@ -1,0 +1,26 @@
+#!/bin/bash
+# s3_pd_2p1d4_7rt (2026-12-10) = s3_pd_2p1d4_6.sh with lib7rt (PD_ROUTER=sgl|infera; etcd started before the engines in infera mode).
+# s3_pd_2p1d4_6 (2026-12-01 03:55Z, user main line "2P1D p2d4" on openai) = s3_pd_npnd6.sh 2755bf1c with ND fixed to one decode engine
+# on 4 GPUs: P0 TP2 DPA2 on 0,1 / P1 TP2 DPA2 on 2,3 / D0 TP4 DPA4 EP4 on 4,5,6,7 (D layout as s3_pd_c_2p2d4.sh). lib6 (PD_RT_ENV).
+# Score denominator PD_GPUS = 8. Usage (on the node): s3_pd_2p1d4_6.sh <tag> <conc-for-sizing>; PD_POINTS="a b c" for several points.
+source "$(dirname "$0")/s3_pd_lib7rt.sh"
+export PD_RT_PORT=8000 PD_RT_PROM=29000 PD_GPUS=8
+export PD_PORTS="6100 6300 6200 17500 17700 17600 28998 28996 28999 26789 26791 26790 23790 23800 25557 25558 25565 25566 28801 28802"
+pd_init "$1"; CONC=${2:?conc}
+PD_MR_P=${PD_MR_P:-256}; PD_MR_D=${PD_MR_D:-$CONC}; PD_GBS_D=${PD_GBS_D:-$(( (CONC + 3) / 4 ))}
+LB="--load-balance-method ${PD_LB:-follow_bootstrap_room}"
+DPAX="--enable-dp-attention --enable-dp-lm-head --enable-dp-attention-local-control-broadcast $LB --mem-fraction-static 0.85"
+pd_etcd
+say "2P1D-D4: P0 0,1 / P1 2,3 / D0 4,5,6,7 (TP4 DPA4), denominator $PD_GPUS, ib=$PD_IB"
+pd_start p0 prefill 0,1 6100 17500 28998 26789 --tensor-parallel-size 2 --data-parallel-size 2 --expert-parallel-size 2 $DPAX \
+  --chunked-prefill-size 65536 --swa-prefix-tails 12288 --schedule-policy shortest-prefill-first --max-running-requests $PD_MR_P \
+  --cuda-graph-max-bs-decode 128 ${PD_P_EXTRA---mem-fraction-static 0.55 --swa-prefix-tails 2048}
+pd_start p1 prefill 2,3 6300 17700 28996 26791 --tensor-parallel-size 2 --data-parallel-size 2 --expert-parallel-size 2 $DPAX \
+  --chunked-prefill-size 65536 --swa-prefix-tails 12288 --schedule-policy shortest-prefill-first --max-running-requests $PD_MR_P \
+  --cuda-graph-max-bs-decode 128 ${PD_P_EXTRA---mem-fraction-static 0.55 --swa-prefix-tails 2048}
+pd_start d0 decode 4,5,6,7 6200 17600 28999 26790 --tensor-parallel-size 4 --data-parallel-size 4 --expert-parallel-size 4 $DPAX \
+  --swa-prefix-tails 12288 --max-running-requests $PD_MR_D --cuda-graph-max-bs-decode $PD_GBS_D \
+  ${PD_D_EXTRA---mem-fraction-static 0.55 --swa-prefix-tails 0}
+pd_wait_all; pd_router; pd_smoke
+for c in ${PD_POINTS:-$CONC}; do PT_TAG=$TAG-c$c pd_point "$c" 2; done
+pd_stop; say "done"

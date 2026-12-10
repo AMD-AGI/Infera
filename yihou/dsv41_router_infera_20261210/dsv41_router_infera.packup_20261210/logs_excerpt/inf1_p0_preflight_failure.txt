@@ -1,0 +1,21 @@
+WARNING:sglang.srt.arg_groups.argparse_actions:[1;33m'--enable-dp-attention' is deprecated and will be removed in a future release. Use '--attn-dp-size <dp-size>' instead.[0m
+INFO:infera.engine.sglang.args:infera default: kv_cache_dtype=fp8_e4m3 (override with --kv-cache-dtype or INFERA_DEFAULT_KV_FP8=0)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/opt/venv/lib/python3.12/site-packages/infera/engine/sglang/__main__.py", line 901, in <module>
+    asyncio.run(main())
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.12/site-packages/infera/engine/sglang/__main__.py", line 554, in main
+    validate_advertise_host(args.advertise_host or args.server_args.host, is_disagg=is_disagg)
+  File "/opt/venv/lib/python3.12/site-packages/infera/common/disagg_preflight.py", line 61, in validate_advertise_host
+    raise DisaggPreflightError(
+infera.common.disagg_preflight.DisaggPreflightError: disaggregated worker must advertise a routable host for cross-node KV transfer, got '127.0.0.1'. Pass --advertise-host=<routable-ip> (the address peers and the router use to reach this worker).

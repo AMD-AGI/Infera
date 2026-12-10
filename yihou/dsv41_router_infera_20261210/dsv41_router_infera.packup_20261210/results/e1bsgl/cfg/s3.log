@@ -1,0 +1,19 @@
+2026-12-10T15:38:15Z init tag=rt10-n0129-e1bsgl img=yihou-dsv41rt-sglang:v0523-1111-infera034-3442463d23f0 xfer=mooncake ib=ionic_2 mc_disable_hip=1 host_ionic=1 replay=1 gem=1
+2026-12-10T15:38:15Z gem files: libhip_gem_alloc.so=6caaba890050 utils.py=e971c76ec5ed conn.py=3541002f7d16 
+2026-12-10T15:38:16Z 2P1D-D4: P0 0,1 / P1 2,3 / D0 4,5,6,7 (TP4 DPA4), denominator 8, ib=ionic_2
+2026-12-10T15:38:16Z start yihou-dsv41rt-rt10-n0129-e1bsgl-p0 role=prefill gpus=0,1 port=6100 boot=28998 args: --tensor-parallel-size 2 --data-parallel-size 2 --expert-parallel-size 2 --enable-dp-attention --enable-dp-lm-head --enable-dp-attention-local-control-broadcast --load-balance-method follow_bootstrap_room --mem-fraction-static 0.85 --chunked-prefill-size 65536 --swa-prefix-tails 12288 --schedule-policy shortest-prefill-first --max-running-requests 512 --cuda-graph-max-bs-decode 128 --mem-fraction-static 0.85 --swa-prefix-tails 2048 --chunked-prefill-size 32768 --enable-hierarchical-cache --hicache-ratio 1.5
+aaf49b31b3e2b04a59a8a06fcb449ab55245d4635ee289700ec26655fc50d532
+2026-12-10T15:38:16Z start yihou-dsv41rt-rt10-n0129-e1bsgl-p1 role=prefill gpus=2,3 port=6300 boot=28996 args: --tensor-parallel-size 2 --data-parallel-size 2 --expert-parallel-size 2 --enable-dp-attention --enable-dp-lm-head --enable-dp-attention-local-control-broadcast --load-balance-method follow_bootstrap_room --mem-fraction-static 0.85 --chunked-prefill-size 65536 --swa-prefix-tails 12288 --schedule-policy shortest-prefill-first --max-running-requests 512 --cuda-graph-max-bs-decode 128 --mem-fraction-static 0.85 --swa-prefix-tails 2048 --chunked-prefill-size 32768 --enable-hierarchical-cache --hicache-ratio 1.5
+5094d31a85057886489ca0d8f0cfa89413460d71f92517d626695f8235e7ba88
+2026-12-10T15:38:16Z start yihou-dsv41rt-rt10-n0129-e1bsgl-d0 role=decode gpus=4,5,6,7 port=6200 boot=28999 args: --tensor-parallel-size 4 --data-parallel-size 4 --expert-parallel-size 4 --enable-dp-attention --enable-dp-lm-head --enable-dp-attention-local-control-broadcast --load-balance-method follow_bootstrap_room --mem-fraction-static 0.85 --swa-prefix-tails 12288 --max-running-requests 1024 --cuda-graph-max-bs-decode 256 --mem-fraction-static 0.84 --swa-prefix-tails 0
+dbc942ad162ae9b2d1625fc23727b533da6f6cd8e65c732ed22d935c2c6430db
+2026-12-10T15:41:04Z engine http://127.0.0.1:6100 healthy
+2026-12-10T15:41:06Z engine http://127.0.0.1:6300 healthy
+2026-12-10T15:42:08Z engine http://127.0.0.1:6200 healthy
+2026-12-10T15:42:08Z router: --pd-disaggregation --prefill http://127.0.0.1:6100 28998 --prefill http://127.0.0.1:6300 28996 --decode http://127.0.0.1:6200 --host 0.0.0.0 --port 8000 --prometheus-port 29000 --prometheus-host 0.0.0.0  --prefill-policy cache_aware --decode-policy power_of_two --request-id-headers x-correlation-id --dp-aware  --connect-timeout-secs 900 --request-timeout-secs 14400 --disable-health-check --disable-retries --disable-circuit-breaker --max-tree-size 1073741824
+96e4e01e9501008a397ec654addc541be8d03fd2ea0701b4c7a797651d666b5d
+2026-12-10T15:42:13Z router up? {"object":"list","data":[{"id":"deepseek-ai/DeepSeek-V4.1-Flash","object":"model","owned_by":"local"}]}
+2026-12-10T15:42:14Z smoke: {"id":"e032bff0303047b8b84c3558d33981a0","object":"chat.completion","created":1796917334,"model":"deepseek-ai/DeepSeek-V4.1-Flash","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"We need answer. User asks \"Say hello in five words.\" Need comply. Need exactly fi
+2026-12-10T16:33:18Z point rt10-n0129-e1bsgl-c768 rc=0; contract_ok=True  appended to /perf_apps/yihou/dsv41_vllm_pd_20261119/results/ledger.csv 2026-12-10T16:33:18Z point done rc=0 (server NOT stopped: stop.sh rt10-n0129-e1bsgl-c768; fresh server per point) 
+2026-12-10T16:34:25Z stopped: yihou-dsv41rt-rt10-n0129-e1bsgl-p0 yihou-dsv41rt-rt10-n0129-e1bsgl-p1 yihou-dsv41rt-rt10-n0129-e1bsgl-d0 yihou-dsv41rt-rt10-n0129-e1bsgl-rt
+2026-12-10T16:34:25Z done

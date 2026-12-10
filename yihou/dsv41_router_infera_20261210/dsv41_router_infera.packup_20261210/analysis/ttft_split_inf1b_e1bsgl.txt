@@ -1,0 +1,4 @@
+rt10-n0129-inf1b-c768 new n=3176 p50 1.89 p90 20.55 p95 52.01 p99 439.57 mean 16.86 isl_mean 18684
+rt10-n0129-inf1b-c768 cont n=22015 p50 1.63 p90 2.53 p95 4.86 p99 19.62 mean 2.66 isl_mean 141751
+rt10-n0129-e1bsgl-c768 new n=3540 p50 1.85 p90 8.83 p95 21.93 p99 194.00 mean 8.92 isl_mean 19936
+rt10-n0129-e1bsgl-c768 cont n=22925 p50 1.58 p90 2.16 p95 3.67 p99 15.07 mean 2.30 isl_mean 140753

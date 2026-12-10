@@ -1,0 +1,14 @@
+2026-12-10T07:54:48Z go_rt: image yihou-dsv41rt-sglang:v0523-1111-infera034-3442463d23f0 (d31c0b974878)
+2026-12-10T07:54:48Z go_rt: staging model
+2026-12-10T07:55:22Z go_rt: rt10-n0129-inf1 router=infera conc 768
+2026-12-10T07:56:08Z go_rt: done rt10-n0129-inf1
+2026-12-10T14:41:40Z go_rt: image yihou-dsv41rt-sglang:v0523-1111-infera034-3442463d23f0 (d31c0b974878)
+2026-12-10T14:41:41Z go_rt: rt10-n0129-inf1b router=infera conc 768
+2026-12-10T15:36:47Z go_rt: done rt10-n0129-inf1b
+2026-12-10T15:38:15Z go_rt: image yihou-dsv41rt-sglang:v0523-1111-infera034-3442463d23f0 (d31c0b974878)
+2026-12-10T15:38:15Z go_rt: rt10-n0129-e1bsgl router=sgl conc 768
+2026-12-10T16:34:25Z go_rt: done rt10-n0129-e1bsgl
+2026-12-10T16:35:30Z go_rt: image yihou-dsv41rt-sglang:v0523-1111-infera034-3442463d23f0 (d31c0b974878)
+2026-12-10T16:35:31Z go_rt: rt10-n0129-inf1c router=infera conc 768
+2026-12-10T16:50:05Z go_rt: image yihou-dsv41rt-sglang:v0523-1111-infera034-3442463d23f0 (d31c0b974878)
+2026-12-10T16:50:06Z go_rt: rt10-n0129-inf1c2 router=infera conc 768
