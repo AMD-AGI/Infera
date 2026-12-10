@@ -5,3 +5,4 @@ source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_c30.inc
 ARM=arms/x02-p2-d8dep8k62c.sh CONC=512 GATE=1 DURATION=1200 WARMUP_PER_LANE=1 XN_WIN="300 1200" EST_MIN=200
 export ARM CONC GATE DURATION WARMUP_PER_LANE XN_WIN
 entry_main() { bash "$snap/pipeline_xn.sh"; }
+# rc=0 node=crsuse2-m2m-v3-033 job=403629 run=cr-X-020-x02-bringup-c512-short-1210T1528 start=2026-12-10T15:28:38Z min=62

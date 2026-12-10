@@ -25,3 +25,4 @@ entry_main() {
     fi
     return $rc
 }
+# rc=143 node=crsuse2-m2m-v3-033 job=403629 run=cr-X-030-full-amd-recipe-decode-bringup-c4608-short-1210T1631 start=2026-12-10T16:31:28Z min=50

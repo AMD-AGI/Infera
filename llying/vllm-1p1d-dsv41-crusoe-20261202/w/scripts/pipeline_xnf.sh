@@ -445,6 +445,10 @@ run_smoke() {
 SMOKE_MODE=""; ((GATE)) || SMOKE_MODE=skip-answers
 hang_watch up
 run_smoke $SMOKE_MODE
+# 12-10 (X/035): the very first request after bring-up came back empty within 1 s (router -> prefill stream dropped while
+# the prefill JIT-compiled _sparse_mla_fp8), so the answer checks and the RDMA rail check (0 MB) failed on a healthy
+# deployment. If engines are alive, wait and run the smoke once more before judging.
+if (( SMOKE_BAD > 0 )) && ! engine_died; then say "smoke had $SMOKE_BAD failures with all engines alive: retrying once in 60 s"; sleep 60; run_smoke $SMOKE_MODE; fi
 rc=$(( SMOKE_BAD > 0 ))
 if [[ $XN_RAIL == FAIL* ]] && ! engine_died; then say "XN INFRA FAIL: cross-node RDMA check: $XN_RAIL"; exit 1; fi
 if ((STOP_AFTER_SMOKE)); then
@@ -633,7 +637,7 @@ for f in $(find "$LOG_DIR"/trace-p* "$LOG_DIR"/trace-d -name "*.json*" -type f 2
 done
 [[ -n "$ART" ]] && python3 "$W/scripts/compare_runs.py" "this=$ART:$P_PORTS_PLUS,$DECODE_PORT" ${BASELINE:+"base=$BASELINE"} > "$A_DIR/compare.txt" 2>&1
 PX=$(find "$LOG_DIR/agentx-c$CONC" -name profile_export.jsonl | head -1)
-[[ -n "$PX" ]] && { python3 "$W/scripts/window_metrics.py" "$PX" "$XN_WIN_A" "$XN_WIN_B" > "$A_DIR/window-metrics.txt" 2>&1; say "steady ($XN_WIN_A-$XN_WIN_B s) $(cut -c1-300 "$A_DIR/window-metrics.txt")"; }
+[[ -n "$PX" ]] && { python3 "$W/scripts/window_metrics.py" "$PX" "$XN_WIN_A" "$XN_WIN_B" "$(echo ${PREFILL_GPU_GROUPS:-$PREFILL_GPUS},$DECODE_GPUS | tr ', ' '\n\n' | grep -c .)" > "$A_DIR/window-metrics.txt" 2>&1; say "steady ($XN_WIN_A-$XN_WIN_B s) $(cut -c1-300 "$A_DIR/window-metrics.txt")"; }
 # Decode step time by running requests per rank (the D-side capacity metric; per-rank, valid for DEP8 / DP8 too).
 python3 "$W/scripts/d_step_bins.py" --bin 8 --al "${GOLDEN_AL:-3.51}" --skip "$XN_WIN_A" --span $((XN_WIN_B - XN_WIN_A)) "this=$LOG_DIR" > "$A_DIR/d-step-bins.txt" 2>&1
 # Load balance across the prefill instances: router picks per target over the whole run, and each instance's gauges.

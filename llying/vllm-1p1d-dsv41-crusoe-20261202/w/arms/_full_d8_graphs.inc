@@ -7,6 +7,8 @@
 # Sourced at the end of a DEP8 arm: replaces the --compilation-config / --max-cudagraph-capture-size values in D_ARGS_X.
 _rows=$(( 1 + ${SPEC_K:-5} ))
 _gmax=$(( ${XF_D_MNS:-512} * _rows ))
+# 12-10: XF_GRAPH_MAX caps the largest captured size (rows; rounded down to a multiple of 1 + k). Larger steps run eager.
+[[ -n ${XF_GRAPH_MAX:-} ]] && (( XF_GRAPH_MAX < _gmax )) && _gmax=$(( XF_GRAPH_MAX / _rows * _rows ))
 _fine=${XF_GRAPH_FINE_MAX:-96}
 _step=${XF_GRAPH_STEP:-24}
 (( _step % _rows == 0 )) || { echo "_full_d8_graphs.inc: XF_GRAPH_STEP $_step is not a multiple of 1 + k = $_rows" >&2; exit 1; }
