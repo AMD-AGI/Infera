@@ -1167,3 +1167,9 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 用户要求：调试阶段不能因脚本错误丢节点 → run_queue_xn.sbatch 新增 xn_hold：拿到节点后的任何脚本 / 节点侧失败、以及本作业有条目失败时，保持节点最多 XN_HOLD_MIN（120）分钟，touch queue/<Q>/RESUME 用磁盘上的新脚本重跑、RELEASE 结束；summary.log 写 "HOLD FAILED"。
 - 用户要求：节点紧张，不再按内存碎片筛节点 → MIN_O10_GB 默认 0（run_queue.sbatch / run_queue_xn.sbatch）。首轮处理改为：无法做 compact_memory（无 root，docker-authz 禁 privileged），新节点首轮作废或缩短计分后作废。
 - 重新提交 X：agentx + burst 各一份（先拿到节点者运行，另一份因 LOCK 自动退出）。
+
+## 12-10 P8D8 完整规模起栈：UMBP 主机缓存受限于"首卡 GTT / 全局 GTT 上限"（analysis/umbp-gtt-card1.zh-CN.md）
+- X/036（UMBP 200 GB×4，c4608）：门禁全过，但预热中 UMBP 命中 0%、GPU 前缀命中 0–20%，返回速度 ~2 req/s（应 ~20）→ 每实例约 1,150 会话只有 200 GB，缓存被挤掉；已停。
+- X/037（480 GB×4）、X/038（360 GB×4）：3/4 prefill 起不来。原因：节点上所有 HIP VMM 主机内存（4 个 UMBP 池 + Engram 表 189 GiB + UvaBuffer）都记在首卡（card0 = GPU0）的 GTT，且物理页都落 NUMA 0；card0 ≈ 4×池 + 221 GiB，上限 ~1,376 GiB（≈ MemTotal/2，很可能是全局 TTM/KFD 上限）→ 每池最多 ~290 GB；超出后 Engram 建表因 node0 内存不足回退，xleg 的 attach 方等一张永远不会就绪的表（最长 1,800 s）。
+- 406564 在 20:33 被取消（非本会话脚本），节点释放。
+- 方案：A. UMBP_HUGEPAGES=1（hugetlb + userptr，不占 GTT；需宿主机预留大页 = root）；B. umbp_vmm_pool 的 UMBP_VMM_OWN_GPUS 补丁让每个池记到本实例的卡（若上限是全局的则不增总量，只改善 NUMA）；C. 诊断全局 vs 每卡上限；E. 修 xleg 回退时 attach 方空等的 bug。短期可用 280 GB×4（每会话 ~0.24 GB，P2D2 的 35%）或降低并发。

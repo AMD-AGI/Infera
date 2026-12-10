@@ -7,7 +7,7 @@
 source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_c30.inc
 QL_PIPELINE=pipeline_xnf.sh
 ARM=arms/full-p2x4-d8-our-a4w4-mori-fp4.sh CONC=4608 GATE=1 DURATION=1200 WARMUP_PER_LANE=1 XN_WIN="300 1200" EST_MIN=240
-PREFILL_GPU_GROUPS="0,1 2,3 4,5 6,7" UMBP_GB_PER_INST=480 SESSION_AFFINITY=prefill XNF_ENGRAM_XLEG=1
+PREFILL_GPU_GROUPS="0,1 2,3 4,5 6,7" UMBP_GB_PER_INST=280 SESSION_AFFINITY=prefill XNF_ENGRAM_XLEG=1
 export QL_PIPELINE ARM CONC GATE DURATION WARMUP_PER_LANE XN_WIN PREFILL_GPU_GROUPS UMBP_GB_PER_INST SESSION_AFFINITY XNF_ENGRAM_XLEG
 entry_main() {
     local W=/shared_nfs/liyingli/vllm-pd-dpsk/w Q=/shared_nfs/liyingli/vllm-pd-dpsk/w/queue/X rc
