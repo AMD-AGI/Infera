@@ -80,6 +80,7 @@ option a). Part 20 uses AKLR_MEASURED_DIR + b2 and leaves AKLR_MIN_SPEEDUP at 1.
 | [`parts/25_smla_audit_phase0_rid18/`](parts/25_smla_audit_phase0_rid18/README.md) | smla provenance/activation audit (all 0.5.23 overlay gains ran broken MX_QK; real AKLR-on vs fixed overlay gap 0.49 ms), phase 0 eager check v3-155 (fix lossless: 36 dB, 3-7% faster than MX off), rid 18 launch | done; rid 18 running |
 | [`parts/26_rid18_round1_moe_routing/`](parts/26_rid18_round1_moe_routing/README.md) | rid 18 round 1: broken MX_QK speed = MoE routing collapse (eff experts 53 vs 83; MoE 1.69 of 1.78 ms), fix lossless, AKLR-on vs fixed overlay 0.94 ms (smla coverage +1.07, indexer/gemm -0.41 each); AKLR PRs #510-#514 rebased | interim; round 2 running |
 | [`parts/27_rid18_final_smla_cov/`](parts/27_rid18_final_smla_cov/README.md) | rid 18 final (2 rounds replicate MoE routing collapse; AKLR-on vs fixed overlay kernel-sum -0.02 ms, smla +1.00 offset by gemm/indexer) + AKLR smla coverage (page-256 schemas; lean variant all rows >= 1.05) | done; rid 19/20 running |
+| [`parts/28_rid19_clean_onfix_inputs/`](parts/28_rid19_clean_onfix_inputs/README.md) | rid 19 clean (no recorder): fixed overlay TPOT 8.65 vs AKLR-on 8.87 (KPI 0.38 ms; AKLR kernel-sum 0.40 ms faster; smla -0.81 is the deficit); onfix (merged AKLR + lean smla) inputs for rid 20 | done; rid 20 pending node |
 
 Top level: `REPRODUCE.md`, `environment.md`, `notes.md`, `secrets.md`, `GIT_SLIM.md` + `GIT_SLIM_FILES.txt`, `scripts/`
 (`make_git_slim.py`, `secret_scan.sh`, `check_refs.py`).

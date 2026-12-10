@@ -837,6 +837,16 @@ parts/27_rid18_final_smla_cov/results/results_smla_cov_20261210c/smla_cov/valida
 parts/27_rid18_final_smla_cov/scripts/run_smla_cov.sh
 parts/27_rid18_final_smla_cov/scripts/smla_cov_tools/gen_lean.py
 parts/27_rid18_final_smla_cov/scripts/smla_cov_tools/gen_page256.py
+parts/28_rid19_clean_onfix_inputs/README.md
+parts/28_rid19_clean_onfix_inputs/REPRODUCE.md
+parts/28_rid19_clean_onfix_inputs/notes.md
+parts/28_rid19_clean_onfix_inputs/results/gap_20261210d/results/crsuse2-m2m-v3-155/pd/all.r19.gap.md
+parts/28_rid19_clean_onfix_inputs/results/gap_20261210d/results/crsuse2-m2m-v3-155/pd/all.r19.on.md
+parts/28_rid19_clean_onfix_inputs/results/gap_20261210d/results/crsuse2-m2m-v3-155/pd/all.r19.ovl4.md
+parts/28_rid19_clean_onfix_inputs/results/gap_20261210d/results/crsuse2-m2m-v3-155/pd/gap.r19.json
+parts/28_rid19_clean_onfix_inputs/results/gap_20261210d/results/crsuse2-m2m-v3-155/pd/gap.r19.md
+parts/28_rid19_clean_onfix_inputs/results/gap_20261210d/results/crsuse2-m2m-v3-155/pd/kfov.r19.md
+parts/28_rid19_clean_onfix_inputs/results/onfix_20261210/README.md
 scripts/check_refs.py
 scripts/make_git_slim.py
 scripts/secret_scan.sh
