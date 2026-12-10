@@ -145,3 +145,12 @@
 ### 12-04 06:40 UTC pre-commit
 - GitHub 的 pre-commit workflow 对首次贡献者的 fork PR 处于 action_required（需 maintainer 点 Approve and run workflows）；Buildkite 的 "GitHub pre-commit check" 只是等 60 分钟后超时放行，不代表通过。
 - 自己用 CPU 作业（8 核 / 24 GB / 0 GPU）跑完整 pre-commit：#71125、#69616 通过；#71277 mypy 1 处、#71278 mypy 2 处 + typos 1 处，已修（42715445、817d3a86，只是类型标注和测试代码），复跑全部通过并已推送。
+
+### 12-10 06:50 UTC 配方依赖 PR 全面调研，写进 REVIEW 11.10
+- 12-09：reviewer 两条私下意见的处理（DeepSeek-V3 交叉验证 #71125 / #69616；#71277 / #71278 改为模型 opt-in，修掉 #71278 提前 return，GLM-5.2 实测确认），
+  `ty` 修复和 `kernels.yaml` 冲突解决后 push（#71277 `88d55972`、#71278 `eb549d2f`），四个 PR 的描述和两条评论已更新（命令由提交人执行）。
+- 12-10 新情况：#71277 reviewer 又合入 main 并 `/ci run`（#109755）；#71125 出现测试文件冲突（待同意后解决）；#61985 再次冲突；#66771 被关闭；
+  #58710 有第三方贴 gfx942 数据推动。详见 `patches/REVIEW.zh-CN.md` 11.10。
+- 清掉 `results/` 下 20 个旧 eval 缓存（只删 `*/*/cache`），`/perf_apps` 可用空间 21 GB → 575 GB。
+- 待重点 review：#71125 冲突的处理方式（两边测试都保留）。
+

@@ -45,7 +45,10 @@ while read -r st f; do
         b=$(git -C "$PR" show "$BASE:$f" | md5sum | cut -d' ' -f1)
         [[ "$a" == "$b" ]] || { log "image $f differs from $BASE"; exit 1; }
     fi
-    OVERLAY+=(-v "$PR/$f:$SP/$f:ro")
+    src=$PR/$f
+    # PROBE_DIR: validation-only copies of some of the branch's files (e.g. with extra logging) mounted instead.
+    [[ -n "${PROBE_DIR:-}" && -f "$PROBE_DIR/$f" ]] && { src=$PROBE_DIR/$f; log "probe copy for $f"; }
+    OVERLAY+=(-v "$src:$SP/$f:ro")
 done < <(git -C "$PR" diff --name-status "$DIFF_BASE" HEAD -- vllm)
 log "overlay: $(( ${#OVERLAY[@]} / 2 )) files (image copies match $BASE)"
 gids=(); for g in video render; do gid=$(getent group "$g" | cut -d: -f3 || true); [[ -n "$gid" ]] && gids+=(--group-add "$gid"); done

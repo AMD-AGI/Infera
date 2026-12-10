@@ -337,3 +337,85 @@ v0.34 上用影子比较对 716 万行生产 decode 数据逐行核对，没有�
 - 处理（提交 4409008a，待 GPU 单测通过后推送）：新增 `test_fused_experts_same_output_for_pre_quantized_input`（M = 160 / 256 / 512，覆盖 AITER fused-quant
   分界两侧；E = 257、topk 9、hidden 6144，严格相等）；`.buildkite/test_areas/kernels.yaml` 和 `test-amd.yaml` 的 MI355 FP4 and INT4 MoE Kernels step 加上该文件。
 
+
+### 11.10 状态更新（12-10）：配方依赖的全部 PR，以及 12-09 的 review 处理
+
+配方镜像（Infera #256，已于 12-07 合入 main）按 `deploy/docker/patches/vllm_glm52/series.txt` 在 nightly de7cf7f8 上打 11 个补丁，
+Mooncake 用 v0.3.14 加 3 个补丁。镜像按既定决定保持现状，等补丁都进上游后统一更新并重测。
+
+**镜像里的 vLLM 补丁 → 上游状态（12-10 查询）**
+
+| 补丁 | 对应上游 PR | 作者 | 状态（12-10） | 变化 / 待办 |
+|---|---|---|---|---|
+| `61985-mxfp4-indexer-kcache-glm5` | [#61985](https://github.com/vllm-project/vllm/pull/61985) | whx-sjtu | open，**draft**，**又出现冲突**（12-09 `needs-rebase`）；head 仍是 `02d029f4`（12-04） | 12-04 作者请 ROCm reviewer（AndreasKaratzas、tjtanaa）review 并授权 MI355 CI，之后没有回应。12-09 我们在 PR 下回复了作者，附上 #72480 |
+| `61985-followup-mtp-draft-fp8-indexer-cache` | [#72480](https://github.com/vllm-project/vllm/pull/72480)（我们） | llying-001 | open，draft，叠在 #61985 `02d029f4` 上；5 项检查通过 | 等 #61985 合入后转 ready |
+| `58710-rebased-seq-lens-sync-skip` | [#58710](https://github.com/vllm-project/vllm/pull/58710) | NickLucche | open，`needs-rebase`，最后一次提交 10-25 | **12-10 有新进展**：yuzhouo7 在 PR 下贴了 gfx942（8×MI308X）数据（长上下文 decode 里 95% 的同步发生在可以跳过的步骤），帮助推动合入。作者仍未 rebase。我们 12-01 的留言未获回复；如果长期不动，可征得作者同意后用 fork#11（rebase 版，单测 83/83）另开 PR |
+| `69540-cpu-lru-no-heap-compaction` | [#69540](https://github.com/vllm-project/vllm/pull/69540) | dorado269 | **已合入**（11-30） | 下次重建镜像时去掉 |
+| `68845-coalesce-adjacent-hit-ranges` | [#68845](https://github.com/vllm-project/vllm/pull/68845) | Alex-ai-future | **已合入**（12-03） | 下次重建镜像时去掉 |
+| `69616-rocm-fused-shared-experts-once-per-token-dp` | [#69616](https://github.com/vllm-project/vllm/pull/69616)（我们） | llying-001 | open，`ready` + `verified`，等 review；CI 110 过 / 3 挂（与 PR 无关，见 11.7） | 12-10 描述补上 DeepSeek-V3 交叉验证（见下） |
+| `aiter-agrs-full-graph` | [#71125](https://github.com/vllm-project/vllm/pull/71125)（我们，取代 fork#13 旧设计） | llying-001 | open，`ready` + `verified`，没有人工 review；CI 271 过 / 3 挂；**12-10 出现冲突**（`needs-rebase`） | 冲突只在测试文件 `tests/v1/cudagraph/test_cudagraph_manager.py`：main 在同一位置新增了 3 个测试（`test_descs_to_warm_*`、`test_capture_prepare_order_*`），两边都保留即可。待提交人同意后合入 main、重跑单测和 pre-commit 再 push |
+| `60909-exact-size-pinned-host-buffers` | [#60909](https://github.com/vllm-project/vllm/pull/60909) | lobo235 | open，等 review（12-07 作者 rebase，head `554da3f0`）；仍不含 CPU KV 层那一半 | KV 层交给 [#69254](https://github.com/vllm-project/vllm/pull/69254)（yuzhouo7，open，12-09 有更新，orozery 12-08 请 Etelis 看）。它走注册内存路线，我们在 MI355X 上见过 KFD 迁移导致注册失效，所以配方仍用 fork#14 的精确锁页分配 |
+| `moe-mxfp4-dispatch` | [#71277](https://github.com/vllm-project/vllm/pull/71277)（我们） | llying-001 | open，`ready` + `verified`；shen-shanshan 12-09 已 approve；12-10 她又合入一次 main（head `b675fe89`）并触发 `/ci run`（Buildkite #109755，运行中） | 12-09 按 reviewer 意见改成按模型 opt-in（见下） |
+| `moe-mxfp4-dispatch-pack` | [#71278](https://github.com/vllm-project/vllm/pull/71278)（我们） | llying-001 | open，`ready` + `verified`，没有人工 review；新 head `eb549d2f` 还没跑 CI | 12-09 修掉提前 return（见下）；需要 `/ci run` 和 workflow 审批 |
+| `dsa-triton-decode-topk` | 不提上游（fork#17） | — | — | 只在 AgentX 这类长且长度差异大的上下文上有收益，配方打开、默认关 |
+
+**Mooncake（`patches/mooncake_v0314/`）**
+
+| 补丁 | 上游 | 状态 |
+|---|---|---|
+| `mooncake-pr4540-dest-nic` | [kvcache-ai/Mooncake#4540](https://github.com/kvcache-ai/Mooncake/pull/4540)（我们） | **已合入**（11-19），在 0.3.14 之后 |
+| `mooncake-pr4541-ib-timeout` | [kvcache-ai/Mooncake#4541](https://github.com/kvcache-ai/Mooncake/pull/4541)（我们） | **已合入**（11-26） |
+| `mooncake-zz-v0314-gpu-prefix-include` | — | 只是 #4540 在 v0.3.14 上编译需要的 include，换到含 #4540 的 Mooncake 版本后去掉 |
+
+**相关但不重复的 PR**
+
+| PR | 状态（12-10） |
+|---|---|
+| [#66771](https://github.com/vllm-project/vllm/pull/66771)（DP dispatch 前量化成 MXFP8，A8） | **12-09 被关闭**（未合入） |
+| [#68648](https://github.com/vllm-project/vllm/pull/68648)（TP-SP 路径前量化成 MXFP4） | open draft，`needs-rebase`，最后一次提交 11-21 |
+
+**12-09 收到的两条私下 review 意见（reviewer 发给提交人，PR 上没有记录）及处理**
+
+1. "四个 PR 只在 GLM-5.2 上测过，改的却是公共文件；要么放进模型目录，要么换别的模型交叉验证。"
+   - #71125、#69616 改的是公共机制（CUDA graph 捕获和通信层；AITER 融合共享专家的标记和 naive DP dispatch），模型代码走不到，放不进模型目录。
+     做法：在 DeepSeek-V3-0324 上交叉验证（选它是因为 vLLM 官方 recipe 有 MI355X 的 DPA+TP 和 DP+EP 部署，而且它走 `deepseek_v2.py`，
+     和 GLM-5.2 的 `deepseek_v32/amd` 是不同的模型代码）。DSV4.1 不合适：它的模型代码在 EP、DP≠1 或 TP≠8 时会关掉融合共享专家，
+     #69616 的路径根本走不到；它的部署也用不到 #71125 的路径。
+   - #71277、#71278 是可选优化，按提交人和 reviewer 同意的方案 2 改成：代码留在公共层，由模型声明启用；环境变量保留、默认关（方案 A）。
+2. "#71278 的打包路径直接 return，跳过了 #69616 的 localize；#69616 先合、之后开 pack，共享专家又会算错。" 评估成立，已修（见下）。
+
+**DeepSeek-V3-0324 交叉验证（12-09，nightly c0e35334；PR 的提交 cherry-pick 到 c0e35334 后挂载，镜像里对应文件经 md5 核对与 c0e35334 一致）**
+
+- #69616：DP8 + `--enable-expert-parallel` + `VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS=1`（参照 vLLM 的 DeepSeek-R1 MI355X recipe）。
+  main：smoke 0/5（乱码），GSM8K 0.0023 / 0.0000；PR：smoke 5/5，GSM8K 0.9386 / 0.9371（flexible / strict）。
+- #71125：DP8 × TP1（recipe 的 "8xMI355X (DPA+TP)"），两台节点各一对（main→PR，PR→main），1k/1k c128，1,280 请求，0 失败。
+  TPOT p50 30.96 / 31.31 ms → 28.13 / 27.51 ms（平均 −10.6%），吞吐 3,848 / 3,792 → 4,170 / 4,175 tok/s（+9.2%）。
+  同一组两次的差异 0.5–2.2%，远小于组间差距；TTFT 同组两次就差 14–31%，不作比较（PR 只影响 decode 的 FULL graph）。
+  GSM8K main 0.9439 / 0.9439，PR 0.9469 / 0.9462。PR 侧日志都有 `Using AITER custom AG/RS`，main 侧没有。
+
+**#71277 / #71278 的改动（12-09，push 后 head：#71277 `88d55972`，之后 reviewer 合入 main 为 `b675fe89`；#71278 `eb549d2f`）**
+
+- #71277：新增 `FusedMoEConfig.allow_mxfp4_dispatch`（默认 False）。modular kernel 和 `AiterExperts.workspace_shapes` 都要求模型声明了它；
+  `deepseek_v32/amd/model.py` 只在 target 的 `model_type == "glm_moe_dsa"` 时设置（DeepSeek-V3.2 共用这份代码但不会打开；
+  用 target 的 config，因为 MTP draft 的 config 会被改名为 `deepseek_mtp`）。环境变量保留、默认关。
+  先例：`VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS` 同样是"环境变量默认关 + 模型代码再限制"；MoRI 的 #59596 / #61962 不需要开关，
+  因为 `--all2all-backend mori` 本身就是开关，而 naive DP dispatch 是默认路径。
+- #71278：打包 gather 改为在原来 EP 组 dispatch 的位置执行，返回格式与 dispatch 相同，之后的步骤（包括 #69616 的 localize）两条路径共用，
+  与合入顺序无关。新测试 `test_packed_prepare_returns_through_the_common_tail`。
+- GLM-5.2 实测（nightly c0e35334 + 两个 PR，两个文件加了只用于本次检查的日志）：每个 DP rank 76 个 MoE kernel 都声明允许
+  （75 个 MXFP4 层 + 1 个 MTP 层，MTP 层 experts 是 BF16，自动走 BF16）；开关打开时 300/300 层走 MXFP4（R1 同时 300/300 走打包），关时 0；
+  decode step p50 −1.9%（两者都开）/ −3.0%（只开 #71277，两半交换）；GSM8K 0.9659（关）/ 0.9712（开）。
+  AL gate 没跑成：`/perf_apps` 满，下载 SPEED-Bench 需要 25 GiB；之后清掉了 20 个旧 eval 缓存（可用空间 21 GB → 575 GB）。
+- 单测：#71277 54 过，#71278 86 过（nightly 2ef14f90，基线 a1f96766）。pre-commit：main 新增了 `ty` 类型检查，
+  #71277 的 `hasattr` 写法和 #71278 测试 mock 各报 1 处，已修；之后又和 main 在 `kernels.yaml` 同一位置各加了一行测试而冲突，两行都保留。
+  最终两个 PR 19 项全过。#71125、#69616 用新规则预检也全部通过。
+- 12-10：四个 PR 的描述都已更新（#71277 / #71278 写明 opt-in 和提前 return 的修复；#71125 / #69616 加上 DeepSeek-V3 交叉验证和"为什么在公共代码里"），
+  #71277 / #71278 各发了一条评论说明改动。
+
+**待办**
+
+1. #71125 冲突：合入 main（只有测试文件，两边都保留），重跑单测和 pre-commit 后 push（需提交人同意）。
+2. #71277：等 Buildkite #109755 结果；确认 shen-shanshan 的 approve 在新 head 上是否仍有效。
+3. #71278、#69616、#71125：找 reviewer，`/ci run` + workflow 审批。
+4. #61985 再次冲突、#58710 长期不动：跟进作者；#58710 可考虑征得同意后另开 PR。
+5. 镜像：#69540、#68845、Mooncake #4540 / #4541 已进上游，下次重建时去掉对应补丁。
