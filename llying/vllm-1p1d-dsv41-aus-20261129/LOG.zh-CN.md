@@ -1156,3 +1156,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 每层 MoE（graph，μs）@1024 tok/rank：fp4+p2p 283 / 1079；fp4+cq 286 / 1106；@512：fp4+p2p 164 / 935，fp4+cq 220 / 984 → 量化开销抵消字节节省，且失去 p2p，整层更慢。
 - 数值：层输出与 stock 相对误差 2.67%（有损，bf16 combine 为 3–4e-4）；§1b 组合模型检查在 (1,7) 小形状失败。AMD decode 配方也用 bf16 combine。
 - 结论：k62c（FP4 dispatch + p2p bf16 combine）仍是 DEP2 最好；不再追 combine 量化。
+
+## 12-10 04:51 P8D8 M0 跨节点 RDMA / Mooncake（job 402294，v3-140 → v3-020）：可行，条件是按"同号网卡"走
+- ping 8×8 全通；ib_write_bw 只有同号网卡对（ionic_i→ionic_i）能通：8/64，RAIL_ONLY，均值 19.3 GB/s；加 --tclass=104 后 28.7–37.1 GB/s。
+- Mooncake GPU→GPU（A gpu0 → B gpu0–7，1 GiB）：rail（不设目的网卡亲和）只 1/8 成功；**rail + MC_ENABLE_DEST_DEVICE_AFFINITY=1：8/8，22.9–26.1 GB/s**；全走 ionic_0：8/8，41–45 GB/s。镜像 Mooncake 0.3.14 支持 DEST_DEVICE_AFFINITY / HCA_PEER_AFFINITY / IB_TC。
+- 结论：跨节点 PD 可行；P8D8 必须设 MC_ENABLE_DEST_DEVICE_AFFINITY=1（Infera rocm_rdma_env 已设），建议加 MC_IB_TC=104；带宽远高于 KV 传输需要（Q/020 平均 ~3.5 GB/s / P 实例）。下一步 M1：节点 A 1×P2 + 节点 B D8（DEP8 AMD 配方）跨节点起栈。
