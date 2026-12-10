@@ -37,7 +37,7 @@ qsay() { echo "$(ts) [queue $QUEUE job $JOB $H] $*" | tee -a "$QLOG" >> "$W/logs
 # single-node jobs: nothing below changes for them.
 rm_remote() {
     [[ -n "${XN_DECODE_NODE:-}" ]] || return 0
-    timeout -k 10 300 srun -N1 -n1 -w "$XN_DECODE_NODE" --overlap --quiet bash /shared_nfs/liyingli/vllm-pd-dpsk/w/scripts/xn_node.sh cleanup < /dev/null > /dev/null 2>&1
+    timeout -k 10 300 srun -N1 -n1 -w "$XN_DECODE_NODE" --overlap bash /shared_nfs/liyingli/vllm-pd-dpsk/w/scripts/xn_node.sh cleanup < /dev/null > /dev/null 2>&1
 }
 time_left_min() {
     # squeue %L: [days-]hours:minutes:seconds or minutes:seconds

@@ -76,8 +76,8 @@ fi
 # node in 4 MiB blocks) was normal (848,053). Without root we cannot compact (docker-authz refuses --privileged), so refuse
 # nodes whose smallest per-NUMA order-10 free memory is below MIN_O10_GB (not added to exclude_nodes.txt: it is transient).
 o10=$(awk '$4=="Normal" {gb=$NF*4/1024; if (min=="" || gb<min) min=gb} END {printf "%d", min+0}' /proc/buddyinfo)
-echo "-- $(ts) smallest per-NUMA free memory in 4 MiB blocks: ${o10} GB (need >= ${MIN_O10_GB:-300})"
-if (( o10 < ${MIN_O10_GB:-300} )); then
+echo "-- $(ts) smallest per-NUMA free memory in 4 MiB blocks: ${o10} GB (need >= ${MIN_O10_GB:-0})"
+if (( o10 < ${MIN_O10_GB:-0} )); then
     NODE_BUSY_OURS=1 resubmit "$W/run_queue.sbatch"
     echo "== host memory too fragmented for a fast first run; ending the job"; exit 0
 fi

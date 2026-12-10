@@ -11,4 +11,4 @@ if [[ "$n" == "$(hostname -s)" || "$n" == localhost ]]; then
     exec bash -c "$c" < /dev/null
 fi
 : "${SLURM_JOB_ID:?xn_on.sh runs inside the two-node job (srun --overlap needs the allocation)}"
-exec timeout -k 30 "${XN_ON_TIMEOUT:-5400}" srun -N1 -n1 -w "$n" --overlap --quiet bash -c "$c" < /dev/null
+exec timeout -k 30 "${XN_ON_TIMEOUT:-5400}" srun -N1 -n1 -w "$n" --overlap bash -c "$c" < /dev/null

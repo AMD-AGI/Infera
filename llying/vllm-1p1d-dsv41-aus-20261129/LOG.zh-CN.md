@@ -1161,3 +1161,9 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - ping 8×8 全通；ib_write_bw 只有同号网卡对（ionic_i→ionic_i）能通：8/64，RAIL_ONLY，均值 19.3 GB/s；加 --tclass=104 后 28.7–37.1 GB/s。
 - Mooncake GPU→GPU（A gpu0 → B gpu0–7，1 GiB）：rail（不设目的网卡亲和）只 1/8 成功；**rail + MC_ENABLE_DEST_DEVICE_AFFINITY=1：8/8，22.9–26.1 GB/s**；全走 ionic_0：8/8，41–45 GB/s。镜像 Mooncake 0.3.14 支持 DEST_DEVICE_AFFINITY / HCA_PEER_AFFINITY / IB_TC。
 - 结论：跨节点 PD 可行；P8D8 必须设 MC_ENABLE_DEST_DEVICE_AFFINITY=1（Infera rocm_rdma_env 已设），建议加 MC_IB_TC=104；带宽远高于 KV 传输需要（Q/020 平均 ~3.5 GB/s / P 实例）。下一步 M1：节点 A 1×P2 + 节点 B D8（DEP8 AMD 配方）跨节点起栈。
+
+## 12-10 两节点起栈：srun --quiet 不被支持导致 402499 拿到节点 4 s 即退；调试保护与节点筛选调整
+- 402499（v3-015 + v3-165）在 06:03 拿到节点后因 `srun --quiet`（spur 的 srun 不支持）立即退出、释放节点；已去掉 --quiet（xn_on.sh、queue_loop.sh）。
+- 用户要求：调试阶段不能因脚本错误丢节点 → run_queue_xn.sbatch 新增 xn_hold：拿到节点后的任何脚本 / 节点侧失败、以及本作业有条目失败时，保持节点最多 XN_HOLD_MIN（120）分钟，touch queue/<Q>/RESUME 用磁盘上的新脚本重跑、RELEASE 结束；summary.log 写 "HOLD FAILED"。
+- 用户要求：节点紧张，不再按内存碎片筛节点 → MIN_O10_GB 默认 0（run_queue.sbatch / run_queue_xn.sbatch）。首轮处理改为：无法做 compact_memory（无 root，docker-authz 禁 privileged），新节点首轮作废或缩短计分后作废。
+- 重新提交 X：agentx + burst 各一份（先拿到节点者运行，另一份因 LOCK 自动退出）。

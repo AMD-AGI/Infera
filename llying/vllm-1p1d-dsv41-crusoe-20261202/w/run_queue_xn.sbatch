@@ -17,12 +17,27 @@
 # around every entry) -> exit when the queue is empty. At exit our containers are removed on both nodes.
 #   cd /shared_nfs/liyingli/vllm-pd-dpsk/w && sbatch -A amd-agentx -q amd-agentx-qos -t 16:00:00 -J lyl-dsv41-xq-<queue> \
 #       -x "$(paste -sd, exclude_nodes.txt)" --export=ALL,QUEUE=<queue> run_queue_xn.sbatch
-# Knobs (--export): XN_P_GPUS (0,1), XN_D_GPUS (0,...,7), NODE_BENCH (0; 1 = node_bench.sh on A's P GPUs), MIN_O10_GB (300).
+# Knobs (--export): XN_P_GPUS (0,1), XN_D_GPUS (0,...,7), NODE_BENCH (0; 1 = node_bench.sh on A's P GPUs), MIN_O10_GB (0 = off; 12-10 user: nodes are scarce, do not screen).
 W=/shared_nfs/liyingli/vllm-pd-dpsk/w
 cd "$W" || { echo "node $(hostname -s) does not see $W"; exit 0; }
 source scripts/env.sh
 JOB=$SLURM_JOB_ID
 A=$(hostname -s)
+# 12-10 (user): while bringing up two-node runs, a script/node-side error must not give the hard-to-get nodes back.
+# xn_hold keeps the allocation up to XN_HOLD_MIN (120) min: touch queue/$QUEUE/RESUME to rerun this script (fresh copy
+# from disk, i.e. after a fix) or queue/$QUEUE/RELEASE to end. XN_HOLD_MIN=0 restores the old "end the job" behaviour.
+xn_hold() {
+    local why=$1 m=${XN_HOLD_MIN:-120} f=$W/queue/$QUEUE i
+    echo "$(ts) [queue $QUEUE job $JOB $A+${B:-?}] HOLD FAILED: $why; holding the nodes up to $m min (touch $f/RESUME to rerun, $f/RELEASE to end)" | tee -a "$W/logs/summary.log"
+    (( m > 0 )) || exit 0
+    rm -f "$f/RESUME" "$f/RELEASE"
+    for ((i = 0; i < m * 2; i++)); do
+        [[ -e $f/RELEASE ]] && { rm -f "$f/RELEASE"; echo "== $(ts) released by RELEASE"; exit 0; }
+        [[ -e $f/RESUME ]] && { rm -f "$f/RESUME"; echo "== $(ts) RESUME: rerunning run_queue_xn.sbatch"; exec bash "$W/run_queue_xn.sbatch"; }
+        sleep 30
+    done
+    echo "== $(ts) hold timed out; ending the job"; exit 0
+}
 mapfile -t NODES < <(scontrol show hostnames "${SLURM_JOB_NODELIST:-}" 2>/dev/null)
 ((${#NODES[@]} == 2)) || mapfile -t NODES < <(timeout 120 srun -N2 --ntasks-per-node=1 --overlap hostname -s 2>/dev/null | sort -u)
 B=""; for n in "${NODES[@]}"; do [[ "${n%%.*}" != "$A" ]] && B=${n%%.*}; done
@@ -35,15 +50,15 @@ fi
 [[ -n "$B" ]] || { echo "== could not name the second node (nodelist ${SLURM_JOB_NODELIST:-?}); ending the job"; exit 0; }
 # Frozen copies on the shared FS (node B runs them too), so editing scripts/ never changes this job's node steps.
 XB=$W/logs/job-$JOB-xnbin
-mkdir -p "$XB" && cp scripts/xn_on.sh scripts/xn_node.sh "$XB/" || { echo "== cannot copy the xn helpers to $XB; ending the job"; exit 0; }
+mkdir -p "$XB" && cp scripts/xn_on.sh scripts/xn_node.sh "$XB/" || xn_hold "cannot copy the xn helpers to $XB"
 XO=$XB/xn_on.sh XN=$XB/xn_node.sh
 onB() { XN_ON_TIMEOUT=${XN_T:-5400} bash "$XO" "$B" "$*"; }
 pb=$(XN_T=120 onB hostname -s 2>&1 | tail -1)
-[[ "$pb" == "$B"* ]] || { echo "== srun --overlap -w $B did not run there (got '$pb'); ending the job"; exit 0; }
+[[ "$pb" == "$B"* ]] || xn_hold "srun --overlap -w $B did not run there (got '$pb')"
 mgmtip='ip -o -4 route get 8.8.8.8 | awk "{for (i = 1; i < NF; i++) if (\$i == \"src\") print \$(i + 1)}"'
 IPA=$(bash -c "$mgmtip"); IPB=$(XN_T=120 onB "$mgmtip" 2>/dev/null | tail -1)
 echo "-- data-plane IPs: A $IPA, B $IPB"
-[[ -n "$IPA" && -n "$IPB" ]] || { echo "== no IP for A ('$IPA') or B ('$IPB'); ending the job"; exit 0; }
+[[ -n "$IPA" && -n "$IPB" ]] || xn_hold "no IP for A ('$IPA') or B ('$IPB')"
 export XN_NODE_A=$A XN_NODE_B=$B XN_IP_A=$IPA XN_IP_B=$IPB XN_DECODE_NODE=$B QL_PIPELINE=pipeline_xn.sh
 export PREFILL_GPUS=${XN_P_GPUS:-0,1} DECODE_GPUS=${XN_D_GPUS:-0,1,2,3,4,5,6,7}
 echo "-- prefill GPUs $PREFILL_GPUS on $A, decode GPUs $DECODE_GPUS on $B"
@@ -88,17 +103,17 @@ XN_T=7200 onB "bash $XN prep $JOB" > "logs/job-$JOB-prep-B.txt" 2>&1
 wait
 pa=$(tail -1 "logs/job-$JOB-prep-A.txt"); pbb=$(tail -1 "logs/job-$JOB-prep-B.txt")
 echo "-- prep: $pa | $pbb"
-[[ $pa == "prep ok"* && $pbb == "prep ok"* ]] || { echo "== node_prep failed; ending the job"; exit 0; }
+[[ $pa == "prep ok"* && $pbb == "prep ok"* ]] || xn_hold "node_prep failed: $pa | $pbb"
 
 # ---- host memory: prime + compaction + per-NUMA order-10 free memory, both nodes ----------------------------------
 bash "$XN" memprep "$JOB" > "logs/job-$JOB-mem-A.txt" 2>&1 &
 XN_T=3600 onB "bash $XN memprep $JOB" > "logs/job-$JOB-mem-B.txt" 2>&1
 wait
 o10a=$(grep -E '^XN_O10 ' "logs/job-$JOB-mem-A.txt" | tail -1 | cut -d' ' -f2); o10b=$(grep -E '^XN_O10 ' "logs/job-$JOB-mem-B.txt" | tail -1 | cut -d' ' -f2)
-echo "-- $(ts) smallest per-NUMA free memory in 4 MiB blocks: $A ${o10a:-?} GB, $B ${o10b:-?} GB (need >= ${MIN_O10_GB:-300})"
+echo "-- $(ts) smallest per-NUMA free memory in 4 MiB blocks: $A ${o10a:-?} GB, $B ${o10b:-?} GB (need >= ${MIN_O10_GB:-0})"
 bad=()
-(( ${o10a:-0} >= ${MIN_O10_GB:-300} )) || bad+=("$A:busy-ours")
-(( ${o10b:-0} >= ${MIN_O10_GB:-300} )) || bad+=("$B:busy-ours")
+(( ${o10a:-0} >= ${MIN_O10_GB:-0} )) || bad+=("$A:busy-ours")
+(( ${o10b:-0} >= ${MIN_O10_GB:-0} )) || bad+=("$B:busy-ours")
 if ((${#bad[@]})); then
     # transient (fragmentation), so not added to exclude_nodes.txt -- as run_queue.sbatch
     xn_resubmit "${bad[@]}"
@@ -109,4 +124,7 @@ fi
 cp scripts/queue_loop.sh "/tmp/queue_loop-$JOB.sh"
 bash "/tmp/queue_loop-$JOB.sh" "$QUEUE"
 echo "== $(ts) queue loop ended"
+if grep -qE "\[queue $QUEUE job $JOB [^]]*\] END .* rc=[1-9]" "$W/logs/summary.log"; then
+    xn_hold "an entry of queue $QUEUE failed in this job (add/fix entries, then RESUME)"
+fi
 exit 0
