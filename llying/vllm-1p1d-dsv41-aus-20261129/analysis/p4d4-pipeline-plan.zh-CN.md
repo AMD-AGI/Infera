@@ -294,3 +294,44 @@ kit 原生支持 `PREFILL_NODE != DECODE_NODE`（`up.sh:31-33` 按节点起容�
 | AgentX 客户端 | 跑在 P 节点，metrics URL 用 `DECODE_IP` | 已支持；P 节点 4 个端口都要加进 metrics URL |
 
 两节点的前置条件：(1) QOS 允许 2 节点 job；(2) 跨节点 RDMA 连通矩阵；(3) P4D4 已证明 D 的 EP 有收益（x_DEP4）。在这之前不建议投入 M4。
+
+---
+
+## 8. P8D8 M0：两节点 RDMA / Mooncake 连通性测试（12-10，脚本已写，未提交作业）
+
+> 本节的 M0–M3 是 P8D8 自己的里程碑，与 §6 的 P4D4 编号无关。
+
+**为什么先做这个**：单节点流水线从来只走一张回环 NIC（`LOOP_NIC=ionic_<第一张 D 卡>`），跨节点 RDMA 一次也没跑过。已知事实：crusoe 每节点 8 张 ionic（400G，ionic_0–3 在 NUMA0、4–7 在 NUMA1）+ 1 张 mlx5_0（GID[1] 只有 fe80 链路本地地址，不能用）；ionic 的 GID[1] 是全局 IPv6（`fc01:0x00:6x0d:...`，每张 NIC 前缀不同，即每张一个路由 rail），不是 IPv4-mapped；回环时 `ionic_i` 只能到 `ionic_i`。InferenceX 的 MI355X（AMD 集群）配置是 `rdma-gid-index: 1`、`rdma-tc: 104`，预检查 DSCP / PFC / DCQCN（`nicctl`，需要 sudo）。Infera 的 `rocm_rdma_env` 默认设置 `MC_ENABLE_DEST_DEVICE_AFFINITY=1`（选与本端同名的对端 HCA），但 kit 的 `cluster.crusoe.sh` 注释说镜像里的 PyPI Mooncake 不能按目的端选 NIC——两者哪个对，由这次测试回答。
+
+**脚本**：`W/scripts/xnode_rdma.sbatch`（+ `xnode_lib.sh`、`xnode_mc.py`，作业开始时复制到 `logs/xnode-<job>/bin/`）。2 节点、`--gres gpu:8 --exclusive`，全部用 `srun -N1 -w <node> --overlap`（不用 ssh）；每节点一个非特权容器 `lyl-dsv41-xnode-<job>`（`--device /dev/infiniband`、`--cap-add IPC_LOCK`、`--ulimit memlock=-1`，与 kit 的 `start_container` 相同，`--entrypoint ''` 不注入宿主 libionic），`--rm` + 有界的 `sleep`，退出时两节点按名字 `docker rm -f`。每条命令都有 `timeout`。
+
+```
+cd /shared_nfs/liyingli/vllm-pd-dpsk/w && sbatch -A amd-agentx -q amd-agentx-qos -t 01:00:00 \
+    -x "$(paste -sd, exclude_nodes.txt)" scripts/xnode_rdma.sbatch
+```
+
+| 步骤 | 内容 | 输出 |
+|---|---|---|
+| (a) 清单 | 每节点：RDMA 设备、状态、速率、GID[0–3] 及类型、netdev 的 IPv4/IPv6、路由与 policy rule、GPU/NIC 的 PCI 与 NUMA、`nicctl` QoS/DCQCN（无 sudo 则记录失败）、错误类计数器；容器内工具探测（`ib_write_bw` 是否有、`--tclass`、Mooncake 版本、二进制里是否有 `MC_ENABLE_DEST_DEVICE_AFFINITY` / `MC_IB_TC`、GEM 分配器、GPU 数） | `info-<node>.txt`、`nics-<node>.tsv`、`tools-<node>.txt` |
+| (b0) ping 矩阵 | A 的 `ionic_i` netdev → B 的 `ionic_j` GID[1] 地址，8×8 | `ping.tsv` |
+| (b) 带宽矩阵 | `ib_write_bw -x 1 -s 1M -D 3`（容器内优先，其次宿主；都没有则改用 Mooncake 主机内存矩阵，每端只放一张 NIC），第 r 轮 A `ionic_i` → B `ionic_(i+r)%8`，每轮 8 对并行（每张 NIC 每端只用一次）；之后对角线再跑一轮 `--tclass=104` | `ib/r*-i*-j*.cli`，summary 里 8×8 GB/s 表 |
+| (c) Mooncake GPU→GPU | A GPU0 写 B GPU0..7 各 1 GiB（32 MiB × 32，vLLM MooncakeConnector 的方向：P 写 D），kit 的 env（GEM 分配器、`MC_GID_INDEX=1`、`MC_IB_TIMEOUT=18` 等）+ kit `leg.sh` 的拓扑 json 逻辑；B 端逐块校验；两端记录哪个 ionic 的 tx/rx 字节在动。三种布局：`rail`（两端 per-GPU NIC：`RDMA_GPU_NICS=ionic_0..7`），`rail-destaff`（同上 + `MC_ENABLE_DEST_DEVICE_AFFINITY=1`），`nic0`（两端所有卡都用 ionic_0，即今天单节点做法的跨节点版） | `mc/res-<variant>-b<j>.json` |
+| (d) 汇总 | `logs/xnode-<job>/summary.txt`；`logs/summary.log` 一行 `XNODE ...`（ping / ib 矩阵分类 FULL_MESH / RAIL_ONLY / PARTIAL，三种布局各 x/8 与 GB/s） | |
+
+**怎么读结果 / 什么会挡住 P8D8**：
+
+- **全不通**（对角线也不通，或 Mooncake 三种布局都 0/8）：P8D8 直接阻塞，先查 GID / 路由 / PFC（`info-*.txt`），可能需要管理员。
+- **FULL_MESH**（64 对都通）且 `rail` 8/8：最简单，P、D 两端都用 per-GPU NIC（kit 拓扑 json 改成 `RDMA_GPU_NICS=ionic_0..7`）即可，不需要改 Mooncake。
+- **RAIL_ONLY**（只有同号 NIC 对通，和回环时一样）：P8D8 里任一 P rank 要写任一 D rank，`rail` 布局下 A GPU0（ionic_0）→ B GPU j（ionic_j，j≠0）必然失败（预计 1/8）。这时：
+  - `rail-destaff` 8/8 且 B 端 rx NIC = A 端 tx NIC：两端 per-GPU NIC 映射 + `MC_ENABLE_DEST_DEVICE_AFFINITY=1` 可用（B 端用同号 NIC 写入另一张卡的显存，要看 GB/s 是否掉、跨 socket 的那一半卡掉多少）。
+  - 只有 `nic0` 8/8：只能所有 KV 走一条 rail（约一张 NIC 的带宽，另一 socket 的卡要跨 socket），或者给 Mooncake 打"按远端 NIC 序号选本地 NIC"的补丁才能用上 8 条 rail。这是 P8D8 的硬阻塞项，要先决定方案再做 M1。
+- **对角线带宽**明显低于约 45 GB/s，或 `--tclass=104` 一轮结果不同：先解决 QoS 配置（与 AMD 集群的 tc 104 / DSCP / PFC 对齐），否则 P8D8 的 KV 传输会成为瓶颈。
+
+**后续里程碑（P8D8）**：
+
+| 里程碑 | 内容 |
+|---|---|
+| M0 | 本节测试：跨节点 NIC 连通矩阵 + Mooncake GPU→GPU，选定两节点的 NIC / 拓扑方案 |
+| M1 | 节点 A 上 1×P2，节点 B 上 D8（DEP8，AMD 配方：aiter_mega_moe + MoRI + fused_ep8 + S49 expert placement；从 `arms/k60-dep2-8a13616.sh` 改成 EP8），跨节点 KV；需要 §7 的两节点 sbatch / `SSH_CMD` 走 srun 包装 / D 节点监控，按 M0 结论写拓扑 json。目标：smoke + gate 通过，KV 全程 RDMA |
+| M2 | 节点 A 上 4×P2 + 路由器（本计划 §3 / §4 的 kit 多实例改动：INST / PORT_SHIFT / UMBP / 路由粘性），仍为一个 D8 |
+| M3 | 正式 P8D8 对 P2D2 的每 GPU 吞吐对比（同镜像基线）；D8 两个变体：mega_moe 对 k62c |

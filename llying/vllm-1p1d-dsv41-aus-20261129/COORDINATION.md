@@ -70,3 +70,4 @@
 | k50 | k45 + P --long-prefill-token-threshold 8192（AMD 配方） | crusoe | **采纳（新基线）**（J/030、J/060） | 漂移修正后 +1.2% / +1.7%；单轮最好 **853,677**；TTFT p90 −30% |
 | k60 | D 改 DEP2（EP2 + aiter_mega_moe + MoRI + amd_kernels）于新镜像 deepseek-v41-flash-8a13616（Infera 层重建），量化 EP decode 每卡能力 → 决定 P4 + D4（DEP4）| crusoe | 诊断中（K/040 vs K/050 @ c768：−14%，D 步长 ×1.28；c1152 decode OOM；队列 M k96 profile） | DEP4 外推 D 每卡 ~0.95–1.2 < 1.4，暂不申请 8 卡 |
 | up-k45 | k45 上游化：nightly c0e35334 + vLLM main + 上游 PR commit 的镜像上重建 k45（记录 `llying/vllm-1p1d-dsv41-upstream-20261207/`） | AUS | 进行中（12-07，v0 镜像构建） | |
+| p8d8 | P8D8 两节点：节点 A 4×P2（k50 P）+ 节点 B D8（DEP8：AMD mega_moe + fused_ep8 + S49，对照 k62c）；M0 跨节点 RDMA / Mooncake 测试（scripts/xnode_rdma.sbatch） | crusoe | 进行中（12-10，用户决定跳过 P4D4 直接做 P8D8） | |
