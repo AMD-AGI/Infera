@@ -33,7 +33,7 @@ xn_hold() {
     rm -f "$f/RESUME" "$f/RELEASE"
     for ((i = 0; i < m * 2; i++)); do
         [[ -e $f/RELEASE ]] && { rm -f "$f/RELEASE"; echo "== $(ts) released by RELEASE"; exit 0; }
-        [[ -e $f/RESUME ]] && { rm -f "$f/RESUME"; echo "== $(ts) RESUME: rerunning run_queue_xn.sbatch"; exec bash "$W/run_queue_xn.sbatch"; }
+        [[ -e $f/RESUME ]] && { rm -f "$f/RESUME"; echo "== $(ts) RESUME: rerunning run_queue_xn.sbatch"; XN_RESUMED=1 exec bash "$W/run_queue_xn.sbatch"; }
         sleep 30
     done
     echo "== $(ts) hold timed out; ending the job"; exit 0
@@ -97,6 +97,11 @@ rm_ours() {
 }
 trap rm_ours EXIT TERM INT
 
+# 12-10: a RESUME rerun skips node prep and host-memory prep (the nodes were prepared at job start). Job 403629's first
+# RESUME ran memprep again and the whole job ended during it (memprep on B "Terminated", job COMPLETING).
+if [[ ${XN_RESUMED:-0} == 1 ]]; then
+    echo "-- $(ts) resumed: skipping node prep and memprep"
+else
 # ---- node prep on both, in parallel --------------------------------------------------------------------------------
 bash "$XN" prep "$JOB" > "logs/job-$JOB-prep-A.txt" 2>&1 &
 XN_T=7200 onB "bash $XN prep $JOB" > "logs/job-$JOB-prep-B.txt" 2>&1
@@ -118,6 +123,7 @@ if ((${#bad[@]})); then
     # transient (fragmentation), so not added to exclude_nodes.txt -- as run_queue.sbatch
     xn_resubmit "${bad[@]}"
     echo "== host memory too fragmented for a fast first run on ${bad[*]}; ending the job"; exit 0
+fi
 fi
 ((${NODE_BENCH:-0})) && { PAIRS="$PREFILL_GPUS" GEMM_GPUS="$PREFILL_GPUS" bash scripts/node_bench.sh "logs/job-$JOB-bench.txt"; grep -E "GB/s|TFLOP" "logs/job-$JOB-bench.txt" | head -12; }
 
