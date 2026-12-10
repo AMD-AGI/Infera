@@ -15,7 +15,9 @@
 |---|---|---|---|---|---|
 | onfix: AKLR main a50c68485 + #510 #511 #513 #514 + #512 525a59b55 (page-256 + one-launch smla), measured dir below | gm20 | 16:37-17:25Z | **8.39** | **20.93** | **29.08** |
 | ovl4: Forge overlay idx4 (version-a kernels, MX_QK fixed) | k420 | ~17:30-18:00Z | 8.54 | 21.35 | 29.73 |
-| on (old AKLR 648f7597, reference) | gn20 | started 18:10Z | pending / may be lost to idle release | | |
+| on (old AKLR 648f7597, reference) | gn20 | ~18:30-19:05Z | 8.68 | 20.87 | 30.27 |
+
+KPI gaps bin 21-40 (gap.r20.md, window excluded): onfix-ovl4 -0.67 ms, onfix-on -1.20 ms, ovl4-on -0.53 ms. GAP_PASS_DONE; node released by the lead 19:10Z.
 
 AKLR onfix is 1.8% faster in TPOT than the accuracy-correct overlay. The old AKLR-on was 8.87 vs overlay 8.65 in rid 19, on v3-155.
 
