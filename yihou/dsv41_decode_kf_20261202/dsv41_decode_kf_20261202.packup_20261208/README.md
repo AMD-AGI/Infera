@@ -76,6 +76,7 @@ option a). Part 20 uses AKLR_MEASURED_DIR + b2 and leaves AKLR_MIN_SPEEDUP at 1.
 | [`parts/18_gemm_preshuffle_bench/`](parts/18_gemm_preshuffle_bench/README.md) | 5-arm GEMM bench kit + g1 (failed, tracer import order) / g2 results, the fix | done |
 | [`parts/19_gemm_aklr_options/`](parts/19_gemm_aklr_options/README.md) | option a (b_shuffled) + b2 opt-out diffs, addressing tests, ISA dump, audits, PR #511 rebase check (50 behind fce3cd8ad, no conflicts) | done (cause of option-a slowdown open) |
 | [`parts/20_aklr_force_dispatch/`](parts/20_aklr_force_dispatch/README.md) | forced-dispatch kit v1/v2, measured dirs, dispatch sim, reviewer HIGH finding, NFS snapshot, `STATUS.md` | **IN PROGRESS** |
+| [`parts/24_validate3_alk16_gap_launch/`](parts/24_validate3_alk16_gap_launch/README.md) | validate3 (mxfix 11/11+10/10), alk16 overlay idx4 e2e (TPOT 8.67, bin 21-40 30.14), gap pass rid 15 (KPI: forced smla closes 79% of 2.25 ms; single-window per-op attribution 40%, not resolved) | done; per-op attribution open |
 
 Top level: `REPRODUCE.md`, `environment.md`, `notes.md`, `secrets.md`, `GIT_SLIM.md` + `GIT_SLIM_FILES.txt`, `scripts/`
 (`make_git_slim.py`, `secret_scan.sh`, `check_refs.py`).

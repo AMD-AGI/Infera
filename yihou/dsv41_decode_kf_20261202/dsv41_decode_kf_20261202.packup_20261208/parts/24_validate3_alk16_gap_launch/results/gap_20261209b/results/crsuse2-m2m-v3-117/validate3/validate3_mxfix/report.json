@@ -1,0 +1,2002 @@
+{
+  "head_sha": "2e02512f992042511795017ca24dad5623169bc3",
+  "base_sha": null,
+  "platform": {
+    "arch": "gfx950",
+    "hardware": "MI355X",
+    "n_visible_devices": 1,
+    "rocm_version": "7.15.26333",
+    "torch_version": "2.11.0+rocm10.0.0",
+    "triton_version": "3.8.0",
+    "flydsl_version": "0.4.0"
+  },
+  "schema_paths": [
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json"
+  ],
+  "bench_paths": [
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+    "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json"
+  ],
+  "validators": [
+    {
+      "name": "audit",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 0.4941944309975952
+    },
+    {
+      "name": "bench",
+      "status": "passed",
+      "detail": "",
+      "findings": [],
+      "elapsed_secs": 106.01202094892506,
+      "records": [
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "regressed",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.018317,
+              0.018304050000000002,
+              0.01836235
+            ],
+            "opponent_ms": [
+              0.015804,
+              0.015752,
+              0.0157523
+            ],
+            "ratio": 0.8604103636229576,
+            "speedup": 0.86
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "regressed",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.020477000000000002,
+              0.0204168,
+              0.0204419
+            ],
+            "opponent_ms": [
+              0.0190404,
+              0.0189601,
+              0.0189362
+            ],
+            "ratio": 0.9282780608102749,
+            "speedup": 0.928
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.023366900000000003,
+              0.0238038,
+              0.023483200000000003
+            ],
+            "opponent_ms": [
+              0.0235843,
+              0.02375615,
+              0.02364815
+            ],
+            "ratio": 1.0047635008319407,
+            "speedup": 1.005
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "regressed",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.02447675,
+              0.0246233,
+              0.024586900000000002
+            ],
+            "opponent_ms": [
+              0.0237441,
+              0.02403615,
+              0.023752000000000002
+            ],
+            "ratio": 0.9707461418982296,
+            "speedup": 0.971
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "regressed",
+          "is_demoted": true,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0260168,
+              0.0261601,
+              0.02604185
+            ],
+            "opponent_ms": [
+              0.0244001,
+              0.024488,
+              0.0244401
+            ],
+            "ratio": 0.9374776658534858,
+            "speedup": 0.937
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0263077,
+              0.026258450000000003,
+              0.026303699999999996
+            ],
+            "opponent_ms": [
+              0.02700005,
+              0.0270041,
+              0.026960100000000004
+            ],
+            "ratio": 1.0265552337865413,
+            "speedup": 1.027
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.027476900000000002,
+              0.027527000000000003,
+              0.027460099999999998
+            ],
+            "opponent_ms": [
+              0.0282685,
+              0.0283722,
+              0.0282642
+            ],
+            "ratio": 1.029598531946748,
+            "speedup": 1.03
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0281807,
+              0.02833525,
+              0.0283734
+            ],
+            "opponent_ms": [
+              0.0301689,
+              0.0300044,
+              0.0301122
+            ],
+            "ratio": 1.06356874781336,
+            "speedup": 1.064
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.031133650000000002,
+              0.031093799999999998,
+              0.031224000000000002
+            ],
+            "opponent_ms": [
+              0.03179245,
+              0.03195615,
+              0.0318721
+            ],
+            "ratio": 1.0232119018563306,
+            "speedup": 1.023
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.035174,
+              0.035037,
+              0.0352277
+            ],
+            "opponent_ms": [
+              0.0432402,
+              0.0434609,
+              0.04319624999999999
+            ],
+            "ratio": 1.2319691460875928,
+            "speedup": 1.232
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.036707699999999996,
+              0.03643955,
+              0.0363984
+            ],
+            "opponent_ms": [
+              0.04450895,
+              0.0442042,
+              0.0442288
+            ],
+            "ratio": 1.2135784506960658,
+            "speedup": 1.214
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.039360099999999995,
+              0.03906520000000001,
+              0.0388173
+            ],
+            "opponent_ms": [
+              0.04492825,
+              0.0449681,
+              0.044920100000000004
+            ],
+            "ratio": 1.1499114418278864,
+            "speedup": 1.15
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.039745100000000005,
+              0.0397532,
+              0.0398485
+            ],
+            "opponent_ms": [
+              0.0457963,
+              0.0458242,
+              0.045656199999999994
+            ],
+            "ratio": 1.1502329204074058,
+            "speedup": 1.15
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.040500400000000006,
+              0.0403468,
+              0.04059205
+            ],
+            "opponent_ms": [
+              0.0465762,
+              0.04648055,
+              0.0464888
+            ],
+            "ratio": 1.1491006884495787,
+            "speedup": 1.149
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0514643,
+              0.051552799999999996,
+              0.0516089
+            ],
+            "opponent_ms": [
+              0.07462895,
+              0.074905,
+              0.07471695
+            ],
+            "ratio": 1.4502786314625429,
+            "speedup": 1.45
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0521689,
+              0.052088100000000005,
+              0.0521885
+            ],
+            "opponent_ms": [
+              0.07794105000000001,
+              0.07803299999999999,
+              0.077777
+            ],
+            "ratio": 1.49413639429506,
+            "speedup": 1.494
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.052712300000000004,
+              0.05268079999999999,
+              0.0526088
+            ],
+            "opponent_ms": [
+              0.0785771,
+              0.078425,
+              0.07842095
+            ],
+            "ratio": 1.4900012515101493,
+            "speedup": 1.49
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.053312149999999996,
+              0.05334485,
+              0.053176299999999996
+            ],
+            "opponent_ms": [
+              0.0789849,
+              0.0791009,
+              0.07897295
+            ],
+            "ratio": 1.4831634542357375,
+            "speedup": 1.483
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0523849,
+              0.0522641,
+              0.0523528
+            ],
+            "opponent_ms": [
+              0.07947705,
+              0.07975689999999999,
+              0.0797051
+            ],
+            "ratio": 1.5218862802229418,
+            "speedup": 1.522
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0528486,
+              0.052808600000000004,
+              0.0528168
+            ],
+            "opponent_ms": [
+              0.0803769,
+              0.0806689,
+              0.080337
+            ],
+            "ratio": 1.5231672394874158,
+            "speedup": 1.523
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0560847,
+              0.0562968,
+              0.0562088
+            ],
+            "opponent_ms": [
+              0.08648900000000001,
+              0.087205,
+              0.08667705
+            ],
+            "ratio": 1.5443935763834264,
+            "speedup": 1.544
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.015496,
+              0.015496,
+              0.015424150000000001
+            ],
+            "opponent_ms": [
+              0.01556815,
+              0.015456300000000001,
+              0.01554405
+            ],
+            "ratio": 1.003279854115122,
+            "speedup": 1.003
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.017696,
+              0.017688199999999998,
+              0.017632050000000003
+            ],
+            "opponent_ms": [
+              0.018756000000000002,
+              0.0185482,
+              0.01868
+            ],
+            "ratio": 1.0559720807248798,
+            "speedup": 1.056
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0210884,
+              0.02085205,
+              0.0210601
+            ],
+            "opponent_ms": [
+              0.023448,
+              0.023520100000000002,
+              0.0235041
+            ],
+            "ratio": 1.118609730322811,
+            "speedup": 1.119
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0216001,
+              0.02163255,
+              0.021688199999999998
+            ],
+            "opponent_ms": [
+              0.023652100000000002,
+              0.0235203,
+              0.023672099999999998
+            ],
+            "ratio": 1.0912412831158629,
+            "speedup": 1.091
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0230643,
+              0.0230082,
+              0.023288200000000002
+            ],
+            "opponent_ms": [
+              0.0243921,
+              0.0243042,
+              0.0243281
+            ],
+            "ratio": 1.052834133804749,
+            "speedup": 1.053
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0234721,
+              0.0234801,
+              0.023616
+            ],
+            "opponent_ms": [
+              0.02664015,
+              0.0264802,
+              0.026568200000000004
+            ],
+            "ratio": 1.1292426604029475,
+            "speedup": 1.129
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0248002,
+              0.0248881,
+              0.024992
+            ],
+            "opponent_ms": [
+              0.027624199999999998,
+              0.02754405,
+              0.027576
+            ],
+            "ratio": 1.1079843170336048,
+            "speedup": 1.108
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.02544,
+              0.0255202,
+              0.0256961
+            ],
+            "opponent_ms": [
+              0.0297405,
+              0.0296642,
+              0.0297448
+            ],
+            "ratio": 1.1629860935771146,
+            "speedup": 1.163
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.028385,
+              0.028204100000000003,
+              0.028176800000000002
+            ],
+            "opponent_ms": [
+              0.0314322,
+              0.031288300000000005,
+              0.031376
+            ],
+            "ratio": 1.110078870532405,
+            "speedup": 1.11
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0315762,
+              0.0316561,
+              0.03165665
+            ],
+            "opponent_ms": [
+              0.039198449999999996,
+              0.0392045,
+              0.0393567
+            ],
+            "ratio": 1.241024686820009,
+            "speedup": 1.241
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0327762,
+              0.03287215,
+              0.0328321
+            ],
+            "opponent_ms": [
+              0.0397924,
+              0.039824399999999996,
+              0.03968035
+            ],
+            "ratio": 1.2113784182817502,
+            "speedup": 1.211
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0354489,
+              0.035671999999999995,
+              0.03557215
+            ],
+            "opponent_ms": [
+              0.0401404,
+              0.0402046,
+              0.04035255
+            ],
+            "ratio": 1.131260689796672,
+            "speedup": 1.131
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.03633645,
+              0.036448,
+              0.0364808
+            ],
+            "opponent_ms": [
+              0.0406565,
+              0.0407327,
+              0.0407126
+            ],
+            "ratio": 1.1174818843744212,
+            "speedup": 1.117
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0369761,
+              0.036952200000000004,
+              0.036929000000000003
+            ],
+            "opponent_ms": [
+              0.0411966,
+              0.0412647,
+              0.0412166
+            ],
+            "ratio": 1.1156494613567103,
+            "speedup": 1.116
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.047521999999999995,
+              0.047390749999999995,
+              0.0474655
+            ],
+            "opponent_ms": [
+              0.0693568,
+              0.0692407,
+              0.0693848
+            ],
+            "ratio": 1.4607733216812109,
+            "speedup": 1.461
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.04768345,
+              0.047838900000000004,
+              0.04791515
+            ],
+            "opponent_ms": [
+              0.0722248,
+              0.072413,
+              0.07241689999999999
+            ],
+            "ratio": 1.5132372972186552,
+            "speedup": 1.513
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.048257900000000006,
+              0.0486335,
+              0.0483574
+            ],
+            "opponent_ms": [
+              0.0725849,
+              0.0727207,
+              0.0727749
+            ],
+            "ratio": 1.5014343746424543,
+            "speedup": 1.501
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0486025,
+              0.0486311,
+              0.04870055000000001
+            ],
+            "opponent_ms": [
+              0.0731928,
+              0.0729407,
+              0.07315289999999999
+            ],
+            "ratio": 1.5026381908729323,
+            "speedup": 1.503
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.0478423,
+              0.0479805,
+              0.0478482
+            ],
+            "opponent_ms": [
+              0.07314670000000001,
+              0.07317080000000001,
+              0.0734128
+            ],
+            "ratio": 1.5293984129867522,
+            "speedup": 1.529
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.048492099999999996,
+              0.048821500000000004,
+              0.0485023
+            ],
+            "opponent_ms": [
+              0.073561,
+              0.07350090000000001,
+              0.07375899999999999
+            ],
+            "ratio": 1.5143872774685385,
+            "speedup": 1.514
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        },
+        {
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            }
+          },
+          "verdict": "passed",
+          "is_demoted": false,
+          "versus": "baseline",
+          "versus_name": "aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline",
+          "threshold": "retain",
+          "comparison": {
+            "candidate_ms": [
+              0.050902199999999995,
+              0.05076625,
+              0.050560499999999994
+            ],
+            "opponent_ms": [
+              0.07854900000000001,
+              0.07913690000000001,
+              0.07888880000000001
+            ],
+            "ratio": 1.5540703774401199,
+            "speedup": 1.554
+          },
+          "kernel_hash": "4ef9e1cbeef53097315e04431df504d53e2751062993d45a04084eadb7018f19",
+          "trace_trials": []
+        }
+      ],
+      "demotions": [
+        {
+          "code": "regressed",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "detail": "ratio 0.860 over the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline does not clear retain"
+        },
+        {
+          "code": "regressed",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "detail": "ratio 0.928 over the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline does not clear retain"
+        },
+        {
+          "code": "regressed",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "detail": "ratio 0.971 over the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline does not clear retain"
+        },
+        {
+          "code": "regressed",
+          "schema_path": "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json",
+          "workload": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            }
+          },
+          "detail": "ratio 0.937 over the baseline aklr.plugins.sglang.layers.sparse_mla.baseline.Dsv4SparseDecodeBaseline does not clear retain"
+        }
+      ],
+      "profile": {
+        "num_trials": 3,
+        "graph_budget_ms": 20.0,
+        "max_log_ratio": 0.6931471805599453
+      },
+      "protocol": "79641a0229d579ec",
+      "bars": {
+        "hard_entry": 1.05,
+        "soft_entry": 1.03,
+        "retain": 0.99
+      },
+      "evaluations": {
+        "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/ca6f24496f3f5884.json": {
+          "n_tokens=6,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 0.86,
+            "microseconds": 18.3
+          },
+          "n_tokens=12,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 0.928,
+            "microseconds": 20.4
+          },
+          "n_tokens=18,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.005,
+            "microseconds": 23.5
+          },
+          "n_tokens=24,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 0.971,
+            "microseconds": 24.6
+          },
+          "n_tokens=30,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 0.937,
+            "microseconds": 26.0
+          },
+          "n_tokens=36,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.027,
+            "microseconds": 26.3
+          },
+          "n_tokens=42,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.03,
+            "microseconds": 27.5
+          },
+          "n_tokens=48,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.064,
+            "microseconds": 28.3
+          },
+          "n_tokens=60,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.023,
+            "microseconds": 31.1
+          },
+          "n_tokens=72,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.232,
+            "microseconds": 35.2
+          },
+          "n_tokens=84,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.214,
+            "microseconds": 36.4
+          },
+          "n_tokens=96,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.15,
+            "microseconds": 39.1
+          },
+          "n_tokens=108,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.15,
+            "microseconds": 39.8
+          },
+          "n_tokens=120,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.149,
+            "microseconds": 40.5
+          },
+          "n_tokens=132,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.45,
+            "microseconds": 51.6
+          },
+          "n_tokens=144,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.494,
+            "microseconds": 52.2
+          },
+          "n_tokens=156,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.49,
+            "microseconds": 52.7
+          },
+          "n_tokens=168,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.483,
+            "microseconds": 53.3
+          },
+          "n_tokens=180,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.522,
+            "microseconds": 52.4
+          },
+          "n_tokens=192,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.523,
+            "microseconds": 52.8
+          },
+          "n_tokens=240,n_pages=1165,n_extra_pages=349693,n_positions=65536": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 349693,
+              "n_positions": 65536
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.544,
+            "microseconds": 56.2
+          }
+        },
+        "aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/3cc8e8e3631cc745.json": {
+          "n_tokens=6,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 6,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.003,
+            "microseconds": 15.5
+          },
+          "n_tokens=12,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 12,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.056,
+            "microseconds": 17.7
+          },
+          "n_tokens=18,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 18,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.119,
+            "microseconds": 21.1
+          },
+          "n_tokens=24,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 24,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.091,
+            "microseconds": 21.6
+          },
+          "n_tokens=30,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 30,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.053,
+            "microseconds": 23.1
+          },
+          "n_tokens=36,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 36,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.129,
+            "microseconds": 23.5
+          },
+          "n_tokens=42,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 42,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.108,
+            "microseconds": 24.9
+          },
+          "n_tokens=48,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 48,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.163,
+            "microseconds": 25.5
+          },
+          "n_tokens=60,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 60,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.11,
+            "microseconds": 28.2
+          },
+          "n_tokens=72,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 72,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.241,
+            "microseconds": 31.7
+          },
+          "n_tokens=84,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 84,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.211,
+            "microseconds": 32.8
+          },
+          "n_tokens=96,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 96,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.131,
+            "microseconds": 35.6
+          },
+          "n_tokens=108,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 108,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.117,
+            "microseconds": 36.4
+          },
+          "n_tokens=120,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 120,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.116,
+            "microseconds": 37.0
+          },
+          "n_tokens=132,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 132,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.461,
+            "microseconds": 47.5
+          },
+          "n_tokens=144,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 144,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.513,
+            "microseconds": 47.8
+          },
+          "n_tokens=156,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 156,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.501,
+            "microseconds": 48.4
+          },
+          "n_tokens=168,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 168,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.503,
+            "microseconds": 48.6
+          },
+          "n_tokens=180,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 180,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.529,
+            "microseconds": 47.8
+          },
+          "n_tokens=192,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 192,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.514,
+            "microseconds": 48.5
+          },
+          "n_tokens=240,n_pages=1165,n_extra_pages=349693": {
+            "axes": {
+              "n_tokens": 240,
+              "n_pages": 1165,
+              "n_extra_pages": 349693
+            },
+            "scalars": {
+              "sm_scale": 0.04419417306780815
+            },
+            "accuracy": "passed",
+            "speedup": 1.554,
+            "microseconds": 50.8
+          }
+        }
+      },
+      "skipped_schemas": {},
+      "soft_admissions": []
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+ "G1_graph_replays_visible": {
+  "pass": true,
+  "kernels_per_replay": [
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8
+  ],
+  "launch_ops": {
+   "hipGraphLaunch": 160
+  }
+ },
+ "G2_phase_attribution": {
+  "pass": true,
+  "unmapped_no_api_record": 0,
+  "launch_outside_brackets": 0,
+  "eager_dispatches": 10
+ },
+ "G3_stop_honoured": {
+  "pass": true,
+  "dispatches_launched_after_stop": 0
+ },
+ "G4_kernel_names": {
+  "pass": true,
+  "names": {
+   "__amd_rocclr_copyBuffer": 40,
+   "Cijk_Ailk_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT64x64x256_MI16x16x1_SN_LDSB0_AFC0": 30,
+   "_ZN2at6native29vectorized_elementwise_kernelILi8ENS0_21CUDAFunctorOnSelf_addIN3c": 20,
+   "_ZN2at6native29vectorized_elementwise_kernelILi8EZZZNS0_12_GLOBAL__N_119launch_c": 20,
+   "_ZN2at6native29vectorized_elementwise_kernelILi4EZNS0_34bfloat16tofloat32_copy_k": 20,
+   "__amd_rocclr_fillBufferUnAligned": 20,
+   "_ZN2at6native13reduce_kernelILi512ELi1ENS0_8ReduceOpIfNS0_14func_wrapper_tIfZNS0": 20
+  }
+ },
+ "G5_timing_vs_hip_events": {
+  "pass": true,
+  "violations": [],
+  "span_over_event": [
+   0.484,
+   0.839,
+   0.842,
+   0.806,
+   0.844,
+   0.843,
+   0.842,
+   0.84,
+   0.843,
+   0.841,
+   0.842,
+   0.841,
+   0.841,
+   0.846,
+   0.841,
+   0.841,
+   0.841,
+   0.841,
+   0.84,
+   0.842
+  ]
+ },
+ "I1_causality_violations": {
+  "count": 0,
+  "of": 170,
+  "worst_ns": 0
+ },
+ "I2_graph_attribution": {
+  "graph_exec_nonzero": 1.0,
+  "capture_corr_resolved": 0.0,
+  "capture_ops": {}
+ },
+ "sdk_maps": [
+  "/lcp/build/lib/rocprofiler-sdk/librocprofiler-sdk-json-tool.so.0.0.0",
+  "/opt/venv/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk-roctx.so.1",
+  "/opt/venv/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk.so.1"
+ ],
+ "verdict": "PASS"
+}

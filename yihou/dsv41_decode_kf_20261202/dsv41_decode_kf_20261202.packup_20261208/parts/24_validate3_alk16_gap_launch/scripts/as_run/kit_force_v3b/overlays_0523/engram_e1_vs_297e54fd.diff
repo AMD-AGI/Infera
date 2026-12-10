@@ -1,0 +1,26 @@
+700a701,721
+>         # yihou overlay e1 ported to SGLang 0.5.23 @297e54fd (2026-12-04, AKLR e2e): SGLANG_ENGRAM_HOST_GTT=1 backs
+>         # the table with hipHostMalloc instead of mmap + cudaHostRegister (host page migration of registered USERPTR
+>         # memory evicted every KFD queue: multi-minute D freezes). Per-rank shards only.
+>         self.gtt = _is_hip and os.environ.get("SGLANG_ENGRAM_HOST_GTT") == "1"
+>         if self.gtt:
+>             if layout != "per_rank":
+>                 raise RuntimeError("SGLANG_ENGRAM_HOST_GTT=1 needs SGLANG_DSV41_ENGRAM_HOST_TABLE_LAYOUT=per_rank")
+>             lib = _hip_runtime()
+>             lib.hipHostMalloc.restype = ctypes.c_int
+>             lib.hipHostMalloc.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_size_t, ctypes.c_uint]
+>             ptr = ctypes.c_void_p()
+>             rc = lib.hipHostMalloc(ctypes.byref(ptr), nbytes, 0)
+>             if rc != 0 or not ptr.value:
+>                 raise RuntimeError(f"engram host table: hipHostMalloc({nbytes} bytes) failed: {rc}")
+>             self.fd = None
+>             self.mm = None
+>             self._gtt_array = (ctypes.c_uint8 * nbytes).from_address(ptr.value)
+>             self.bytes = torch.frombuffer(self._gtt_array, dtype=torch.uint8)
+>             self.device_ptr = _registered_device_ptr(ptr.value)
+>             logger.info("engram host table: %.1f GiB via hipHostMalloc (GTT, overlay e1 @0.5.23)", nbytes / 2**30)
+>             return
+776a798,800
+>         if getattr(self, "gtt", False):
+>             logger.info("engram host table %s: GTT-backed (overlay e1 @0.5.23), %.0f MiB", label, self.nbytes / 2**20)
+>             return
