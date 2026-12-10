@@ -37,6 +37,7 @@
   - `upstream/vllm-up-fp8comb`（#72385 分支 a2e9f8a155）：未提交修改 = fp8_combine 只量化发往其他 rank 的行 + 编译期 world size + 单测补断言 + `pynccl.py` `row_numel = input_tensor.shape[1:].numel()`。另有原 PR 工作树 `vllm-up-fp8comb-orig`。
   - `upstream/vllm-up-a4w4`（#72388）：干净，**按用户要求在用户合入 #71277 前不改**；#71277 / #71278 不动。
   - `upstream/vllm-up-smla`（第 8 项 vLLM 侧，本地提交 782af20641）与 `upstream/aiter-7997-rebase`（aiter 侧 b8f515608）：vLLM 单测在 overlay 下 2 项 FAILED，原因未查；文档 `dsv41-upstream-20261207/pr-work/smla-rope/`。
+  - 注意：`aiter-7997-rebase` 的本地提交带了 `Co-Authored-By: Claude ...` 尾注；仓库约定第三方仓库（ROCm/aiter）不加助手共同作者尾注，推送前需去掉（保留 Signed-off-by）。
   - `upstream/vllm-up-chunk`（#72394）干净；comm 流优先级实验副本在 `w/tmp/commstream/`（未验证）。
 - 镜像 tar：`/perf_apps/liyingli/images/` 保留旧（054985cc1e03-nightly-9c1d45c2）与新 v2（e2863375631b-...-p97866157），v0 已删。磁盘余量波动（16–430 GB，有他人写入）。
 
