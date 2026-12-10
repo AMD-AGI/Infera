@@ -414,7 +414,7 @@ Mooncake 用 v0.3.14 加 3 个补丁。镜像按既定决定保持现状，等�
 
 **待办**
 
-1. #71125 冲突：合入 main（只有测试文件，两边都保留），重跑单测和 pre-commit 后 push（需提交人同意）。
+1. ~~#71125 冲突~~ 12-10 已解决：合入 main，`test_cudagraph_manager.py` 两边测试都保留；核对了 main 的 #71152（warmup 改为每个 regime 一次）没有改变 FULL 捕获的标记位置；单测 68 过（nightly a7969e71）、pre-commit 19 项过，push 为 `2d59f835`，描述的单测段同步更新。
 2. #71277：等 Buildkite #109755 结果；确认 shen-shanshan 的 approve 在新 head 上是否仍有效。
 3. #71278、#69616、#71125：找 reviewer，`/ci run` + workflow 审批。
 4. #61985 再次冲突、#58710 长期不动：跟进作者；#58710 可考虑征得同意后另开 PR。

@@ -49,6 +49,7 @@ fork11|vllm-fork11|de7cf7f8c|tests/kernels/attention/test_rocm_aiter_mla_sparse_
 fork15-main|vllm-fork15-main|e9316b5bd7|tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py tests/kernels/moe/test_naive_dp_ep_dbo.py
 fork16-main|vllm-fork16-main|e9316b5bd7|tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch_pack.py tests/kernels/moe/test_naive_dp_ep_dbo.py
 fork16-main-nopatch|vllm-fork16-main|8aaf746bf|tests/kernels/moe/test_naive_dp_ep_dbo.py
+fork13-main|vllm-fork13-main|origin/main|tests/v1/cudagraph/test_cudagraph_manager.py tests/distributed/test_aiter_ag_rs_gate.py
 61985-fu|vllm-61985-fu|0c1634b03a|tests/v1/attention/test_rocm_draft_indexer_kv_dtype.py tests/v1/attention/test_rocm_paged_mxfp4_indexer_plan.py tests/model_executor/layers/test_mla_short_prefill_indexer.py
 61985-fu-nopatch|vllm-61985-fu|0c1634b03a|tests/v1/attention/test_rocm_paged_mxfp4_indexer_plan.py tests/model_executor/layers/test_mla_short_prefill_indexer.py
 LIST
