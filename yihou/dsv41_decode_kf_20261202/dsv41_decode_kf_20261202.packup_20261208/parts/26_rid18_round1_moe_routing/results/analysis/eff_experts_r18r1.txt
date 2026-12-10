@@ -1,0 +1,4 @@
+on layers 40 experts 384 eff_experts mean 87.3 min 53.9 top10% share 0.713
+ovl2 layers 40 experts 384 eff_experts mean 52.6 min 30.1 top10% share 0.846
+ovl4 layers 40 experts 384 eff_experts mean 83.1 min 53.6 top10% share 0.727
+ovl3 layers 40 experts 384 eff_experts mean 86.7 min 54.4 top10% share 0.714

@@ -1,0 +1,209 @@
+{
+ "arms": {
+  "on": [
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-gn18-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796872288.4410844.pt",
+    "passes": 2000,
+    "tokens": 239431680.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 33.20136483192199,
+    "imbalance_max": 47.38061329227611,
+    "ep_max_over_mean_mean": 1.3197665739136943,
+    "ep_max_over_mean_max": 1.6931106192797878
+   },
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-gn18-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796872506.2181544.pt",
+    "passes": 2000,
+    "tokens": 212751360.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 35.45506461627319,
+    "imbalance_max": 50.42524005486968,
+    "ep_max_over_mean_mean": 1.327518526791086,
+    "ep_max_over_mean_max": 1.7804167268307944
+   },
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-gn18-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796872717.227661.pt",
+    "passes": 2000,
+    "tokens": 243256320.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 32.07192176548589,
+    "imbalance_max": 46.38934141567216,
+    "ep_max_over_mean_mean": 1.3115642956367999,
+    "ep_max_over_mean_max": 1.6852551251289176
+   }
+  ],
+  "on:all": {
+   "tokens": 695439360.0,
+   "layers": 40,
+   "experts": 384,
+   "imbalance_mean": 33.468325934269814,
+   "imbalance_max": 47.96530170509762,
+   "ep_max_over_mean_mean": 1.3184279877400091,
+   "ep_max_over_mean_max": 1.7084249013458197
+  },
+  "ovl2": [
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-k218-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796875476.583081.pt",
+    "passes": 2000,
+    "tokens": 258186240.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 37.64180201082753,
+    "imbalance_max": 52.81260039264679,
+    "ep_max_over_mean_mean": 1.4119026792442544,
+    "ep_max_over_mean_max": 1.9661199605370139
+   },
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-k218-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796875687.4151742.pt",
+    "passes": 2000,
+    "tokens": 245537280.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 40.357143974226645,
+    "imbalance_max": 56.840574270432576,
+    "ep_max_over_mean_mean": 1.4291701854805918,
+    "ep_max_over_mean_max": 2.0244922481832495
+   },
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-k218-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796875898.1212869.pt",
+    "passes": 2000,
+    "tokens": 252702720.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 38.70749604911257,
+    "imbalance_max": 53.4337466569414,
+    "ep_max_over_mean_mean": 1.418906199347597,
+    "ep_max_over_mean_max": 1.9857533785152768
+   }
+  ],
+  "ovl2:all": {
+   "tokens": 756426240.0,
+   "layers": 40,
+   "experts": 384,
+   "imbalance_mean": 38.76625546993188,
+   "imbalance_max": 54.32759688505782,
+   "ep_max_over_mean_mean": 1.4168759666507604,
+   "ep_max_over_mean_max": 1.9916267315105303
+  },
+  "ovl4": [
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-k418-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796878603.6955826.pt",
+    "passes": 2000,
+    "tokens": 224248320.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 35.29171375732046,
+    "imbalance_max": 49.906914620363715,
+    "ep_max_over_mean_mean": 1.3225663764170004,
+    "ep_max_over_mean_max": 1.742665273924906
+   },
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-k418-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796878814.3510675.pt",
+    "passes": 2000,
+    "tokens": 245237760.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 33.87235062006764,
+    "imbalance_max": 47.808530627583615,
+    "ep_max_over_mean_mean": 1.3258281922000918,
+    "ep_max_over_mean_max": 1.682526540774145
+   },
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-k418-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796879024.786517.pt",
+    "passes": 2000,
+    "tokens": 256757760.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 32.52944334769084,
+    "imbalance_max": 46.04480737018425,
+    "ep_max_over_mean_mean": 1.317818444903087,
+    "ep_max_over_mean_max": 1.6673633544707664
+   }
+  ],
+  "ovl4:all": {
+   "tokens": 726243840.0,
+   "layers": 40,
+   "experts": 384,
+   "imbalance_mean": 33.80236879117625,
+   "imbalance_max": 47.83291562238931,
+   "ep_max_over_mean_mean": 1.3214274147922551,
+   "ep_max_over_mean_max": 1.6916361314679103
+  },
+  "ovl3": [
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-k318-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796881587.4498696.pt",
+    "passes": 2000,
+    "tokens": 241136640.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 34.00767246321422,
+    "imbalance_max": 48.481941524937895,
+    "ep_max_over_mean_mean": 1.3190672641038708,
+    "ep_max_over_mean_max": 1.6628023016328004
+   },
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-k318-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796881798.0172372.pt",
+    "passes": 2000,
+    "tokens": 226437120.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 35.92601580518247,
+    "imbalance_max": 51.46459096459096,
+    "ep_max_over_mean_mean": 1.3272931752532446,
+    "ep_max_over_mean_max": 1.7368572785239451
+   },
+   {
+    "run": "/var/tmp/yihou/r18_analysis/s16-k318-2p1d4-stickyp2-mr1024-m085d084",
+    "dump": "expert_distribution_recorder_1796882008.5467625.pt",
+    "passes": 2000,
+    "tokens": 254545920.0,
+    "layers": 40,
+    "experts": 384,
+    "imbalance_mean": 32.71966117547671,
+    "imbalance_max": 47.35119478638668,
+    "ep_max_over_mean_mean": 1.311714020008649,
+    "ep_max_over_mean_max": 1.712832639391745
+   }
+  ],
+  "ovl3:all": {
+   "tokens": 722119680.0,
+   "layers": 40,
+   "experts": 384,
+   "imbalance_mean": 34.12207208644418,
+   "imbalance_max": 49.018633144023994,
+   "ep_max_over_mean_mean": 1.3179165315090153,
+   "ep_max_over_mean_max": 1.7036595374329087
+  }
+ },
+ "l1_to_on": {
+  "ovl2": {
+   "mean": 0.8133102745810937,
+   "max": 1.0825005147868094,
+   "argmax_layer": 36
+  },
+  "ovl4": {
+   "mean": 0.10809450306251545,
+   "max": 0.13925900063112798,
+   "argmax_layer": 38
+  },
+  "ovl3": {
+   "mean": 0.07289603567762938,
+   "max": 0.10392426601729882,
+   "argmax_layer": 38
+  }
+ }
+}

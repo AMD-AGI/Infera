@@ -1,0 +1,119 @@
+commit 4db3492a40262488fe44f7fcce905762f43214ba
+Author: yihou <yihou@local.invalid>
+Date:   Tue Dec 8 07:41:42 2026 +0000
+
+    mxfp8_linear: keep schema (n, k) weights unshuffled on sglang 0.5.23 (forge2 b2 opt-out, local, never pushed)
+
+diff --git a/aklr/plugins/sglang/layers/mxfp8_linear/api.py b/aklr/plugins/sglang/layers/mxfp8_linear/api.py
+index 07eb7648..449b1995 100644
+--- a/aklr/plugins/sglang/layers/mxfp8_linear/api.py
++++ b/aklr/plugins/sglang/layers/mxfp8_linear/api.py
+@@ -3,6 +3,10 @@
+ 
+ from __future__ import annotations
+ 
++import functools
++import pathlib
++import re
++
+ from aklr.core.runtime.dispatch import FallbackReason, api
+ from aklr.plugins.sglang.hook import sglang_route
+ from aklr.plugins.sglang.layers.mxfp8_linear.contract import MXFP8_LINEAR
+@@ -53,3 +57,32 @@ def _aiter_mxfp8_blockscaled_linear(
+             raise RuntimeError(f"mxfp8_linear declined after the operand's quantization: {out}")
+         return out
+     return out.view(*input.shape[:-1], weight.shape[0])
++
++
++@functools.cache
++def _schema_shapes() -> frozenset[tuple[int, int]]:
++    """The (n, k) of this op's row-major schemas: the weights it serves, which it reads unshuffled only."""
++    impls = pathlib.Path(__file__).with_name("impls") / "triton"
++    names = (re.fullmatch(r"mxfp8_linear_n(\d+)_k(\d+)", p.name) for p in impls.iterdir() if p.is_dir())
++    return frozenset((int(m[1]), int(m[2])) for m in names if m is not None)
++
++
++@sglang_route(
++    "sglang.kernels.ops.gemm.mxfp8_aiter_gfx95.aiter_preshuffle_supported", versions=("0.5.23",), around=True
++)
++def _aiter_preshuffle_supported(orig, n, k):
++    """Keep the weights this op serves unshuffled. sglang preshuffles an aiter-route weight into aiter's (16, 16)
++    tiles at load when SGLANG_ROCM_MXFP8_AITER_PRESHUFFLE is set (AKLR's DeepSeek-V4.1-Flash glue sets it), and
++    the op serves only the row-major layout: an (n, k) with a schema stays plain while the op is enabled, every
++    other shape keeps sglang's answer. sglang asks once per layer at weight loading (fp8_hip's
++    process_dense_weights), before any call; its rows the schemas do not list then run aiter's plain path."""
++    from aklr.core.platform.env import RuntimeEnv
++
++    env = RuntimeEnv()
++    if (
++        (n, k) in _schema_shapes()
++        and not env.is_all_disabled
++        and MXFP8_LINEAR.contract_id not in env.disabled_contracts
++    ):
++        return False
++    return orig(n, k)
+diff --git a/tests/plugins/sglang/layers/test_mxfp8_linear_preshuffle_route.py b/tests/plugins/sglang/layers/test_mxfp8_linear_preshuffle_route.py
+new file mode 100644
+index 00000000..d66f2eed
+--- /dev/null
++++ b/tests/plugins/sglang/layers/test_mxfp8_linear_preshuffle_route.py
+@@ -0,0 +1,59 @@
++# SPDX-License-Identifier: MIT
++# Copyright (C) 2026, Advanced Micro Devices, Inc. All rights reserved.
++
++"""mxfp8_linear's route on sglang 0.5.23's aiter_preshuffle_supported: the (n, k) with a schema stay unshuffled
++while the op is enabled; every other shape, and every shape with the op disabled, keeps sglang's answer."""
++
++import pytest
++
++from aklr.plugins.sglang import hook
++from aklr.plugins.sglang.layers.mxfp8_linear import api
++
++ROUTES = {declared.target: declared for declared in hook.routes()}
++TARGET = "sglang.kernels.ops.gemm.mxfp8_aiter_gfx95.aiter_preshuffle_supported"
++
++
++@pytest.fixture
++def route():
++    declared = ROUTES[TARGET]
++    assert declared.around
++    return declared.route
++
++
++def sglang_says(answer):
++    calls = []
++
++    def orig(n, k):
++        calls.append((n, k))
++        return answer
++
++    return orig, calls
++
++
++@pytest.mark.parametrize("shape", sorted(api._schema_shapes()))
++def test_schema_shapes_stay_unshuffled(route, monkeypatch, shape):
++    monkeypatch.delenv("AKLR_DISABLE", raising=False)
++    orig, calls = sglang_says(True)
++    assert route(orig, *shape) is False
++    assert calls == []
++
++
++@pytest.mark.parametrize("shape", [(1280, 5120), (1536, 5120), (5120, 15360)])
++def test_other_shapes_keep_sglangs_answer(route, monkeypatch, shape):
++    monkeypatch.delenv("AKLR_DISABLE", raising=False)
++    for answer in (True, False):
++        orig, calls = sglang_says(answer)
++        assert route(orig, *shape) is answer
++        assert calls == [shape]
++
++
++@pytest.mark.parametrize("disable", ["1", "mxfp8_linear@1.0", "gemm@1.0,mxfp8_linear@1.0"])
++def test_disabled_op_keeps_sglangs_answer(route, monkeypatch, disable):
++    monkeypatch.setenv("AKLR_DISABLE", disable)
++    orig, calls = sglang_says(True)
++    assert route(orig, 1792, 5120) is True
++    assert calls == [(1792, 5120)]
++
++
++def test_schema_shapes_are_the_five_decode_linears():
++    assert api._schema_shapes() == {(1792, 5120), (32768, 1280), (4608, 5120), (5120, 2304), (5120, 8192)}
