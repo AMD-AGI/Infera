@@ -335,3 +335,135 @@ cd /shared_nfs/liyingli/vllm-pd-dpsk/w && sbatch -A amd-agentx -q amd-agentx-qos
 | M1 | 节点 A 上 1×P2，节点 B 上 D8（DEP8，AMD 配方：aiter_mega_moe + MoRI + fused_ep8 + S49 expert placement；从 `arms/k60-dep2-8a13616.sh` 改成 EP8），跨节点 KV；需要 §7 的两节点 sbatch / `SSH_CMD` 走 srun 包装 / D 节点监控，按 M0 结论写拓扑 json。目标：smoke + gate 通过，KV 全程 RDMA |
 | M2 | 节点 A 上 4×P2 + 路由器（本计划 §3 / §4 的 kit 多实例改动：INST / PORT_SHIFT / UMBP / 路由粘性），仍为一个 D8 |
 | M3 | 正式 P8D8 对 P2D2 的每 GPU 吞吐对比（同镜像基线）；D8 两个变体：mega_moe 对 k62c |
+
+---
+
+## 9. P8D8 M1：节点 A 1×P2 + 节点 B D8（DEP8），两节点流水线（12-10，脚本已写，未提交作业）
+
+M0（job 402294，LOG 12-10 04:51）的结论是本节的前提：ionic 是纯 rail 网络（A 的 `ionic_i` 只能到 B 的 `ionic_i`）；Mooncake 只有在
+**两端都按 GPU 写 rail 映射 + device_name 列出全部 8 张 NIC + `MC_ENABLE_DEST_DEVICE_AFFINITY=1`** 时才能从 A 的一张卡写到 B 的任意一张卡
+（`rail-destaff` 8/8，22.9–26.1 GB/s；不设亲和只有 1/8）；`ib_write_bw --tclass 104` 从 13–30 GB/s 升到 29–37 GB/s。
+
+### 9.1 布局
+
+| | 节点 A（batch 节点） | 节点 B |
+|---|---|---|
+| 进程 | P（DP2）+ etcd + UMBP + 路由器 + AgentX 客户端 | D8 = DEP8（TP1×DP8 + EP8） |
+| GPU | `PREFILL_GPUS=0,1`（`XN_P_GPUS`） | `DECODE_GPUS=0,…,7`（`XN_D_GPUS`） |
+| 镜像 | `infera-vllm-dsv41:054985cc1e03-dsv41f-8a13616`（两条腿同一个镜像；AgentX 客户端仍用 `CLIENT_IMAGE` 旧镜像） | 同左 |
+| 服务端口 | 31300 | 31301 |
+| DP RPC / DP master / VLLM_PORT / Mooncake bootstrap | 29610 / 29511 / 40000 / 28390 | 29612 / 29513 / 42000 / 28391 |
+| etcd / 路由器 | 22379(+1) / 28700 | — |
+| Mooncake 拓扑 json | `mc-topo-prefill.json`：cuda:0→ionic_0，cuda:1→ionic_1 | `mc-topo-decode.json`：cuda:i→ionic_i |
+| 日志 | `prefill.log`、`steplog-p/`、`trace-p/`、`host-telemetry.txt`、`ionic-<tag>-A.txt`、`docker-ctr.log`、`hang-dumps-prefill/`、`umbp.log`、`router.log` | `decode.log`、`steplog-d/`、`trace-d/`、`host-telemetry-B.txt`、`ionic-<tag>-B.txt`、`docker-ctr-B.log`、`hang-dumps-decode/` |
+
+两个节点都写同一个 NFS 上的 `LOG_DIR`（`w/logs/<RUN>`），分析脚本照旧在 A 上跑。
+
+为什么两条腿用同一个镜像：P 和 D 之间的 MooncakeConnector 握手、Mooncake 版本（8a13616 上是 PyPI 0.3.14）、instr 的挂载目录
+（`SP`，8a13616 是 python3.14）必须一致；所以"k50 的 P"在这里是 **k50 的 P 在 8a13616 上能跑的版本** = k60 的 P（k45 的 P 去掉
+`p_spf` / `p_smla_rope`，原因见 dep-decode-bringup §2）+ k50 唯一的 P 改动 `--long-prefill-token-threshold 8192`。混合镜像（P 用
+9c1d45c2）没有做：要改 kit 的单一 `INFERA_IMAGE` / `CTR_MOUNT_EXTRA`，还要验证两个 vLLM 版本之间的 KV 握手。
+
+### 9.2 文件
+
+| 文件 | 内容 |
+|---|---|
+| `W/run_queue_xn.sbatch`（新） | 两节点版 run_queue.sbatch，`#SBATCH` 头与 M0 的 `xnode_rdma.sbatch` 相同（`-N 2 --ntasks-per-node=1 --gres gpu:8 --exclusive`）。A = batch 节点，B = 另一个节点。两个节点各跑 node_ok（不通过 → 排除该节点重提，`busy-ours` / 内存碎片不写入 exclude 列表）→ 并行 node_prep（两边都要把权重放到本地 NVMe）→ 两边 node_prime + compaction + 每 NUMA order-10 检查 → `queue_loop.sh`（`QL_PIPELINE=pipeline_xn.sh`、`XN_DECODE_NODE=B`）→ 退出时两边删除我们的容器 |
+| `W/scripts/queue_loop.sh`（只加了环境变量开关） | `QL_PIPELINE`（默认 `pipeline_cr.sh`）决定快照和执行哪个 pipeline；`XN_DECODE_NODE` 非空时，每个条目前后也清理 B 上的容器 / UMBP 目录 / 残留监视进程。两个变量都不设时，行为与原来逐字节相同（diff 只有这三处） |
+| `W/scripts/pipeline_xn.sh`（新） | pipeline_cr.sh 的两节点版（§9.3） |
+| `W/scripts/cluster_xn.sh`（新） | cluster.cr.sh 的两节点版：`PREFILL_NODE/IP`=A、`DECODE_NODE/IP`=B，`SSH_CMD=xn_on.sh`，`RDMA_IB_DEVICES=RDMA_GPU_NICS=ionic_0..7`（kit leg.sh:99-109 的拓扑 json 由它生成，按物理卡号映射），`MC_ENV_EXTRA="MC_IB_TIMEOUT=18 MC_ENABLE_DEST_DEVICE_AFFINITY=1 MC_IB_TC=104"`（`XN_MC_TC=` 置空即不设 tc） |
+| `W/scripts/xn_on.sh`（新） | kit 的 `SSH_CMD`：本节点直接 `bash -c`，另一节点 `srun -N1 -n1 -w B --overlap --quiet bash -c "CMD" </dev/null`（与 M0 相同的调用；有 `XN_ON_TIMEOUT` 上限）。kit 一个文件都没改 |
+| `W/scripts/xn_node.sh`（新） | 每个节点上的步骤（nodeok / prep / memprep / imgload / gpufree / ports / ionic / telemetry / hangwatch / ctrlogs / killwatch / cleanup / s49），A 本地跑，B 经 xn_on.sh 跑，避免多层引号 |
+| `W/scripts/sync_repo_cr.sh`（追加一行） | 同步时也复制 `run_queue_xn.sbatch` |
+| `W/arms/x01-p2-d8dep8mega.sh`、`W/arms/x02-p2-d8dep8k62c.sh`（新） | §9.4 |
+| `W/queue/X/010-*.sh`、`020-*.sh`、`030-*.sh`（新） | §9.5 |
+
+### 9.3 pipeline_xn.sh 与 pipeline_cr.sh 的差异
+
+1. **镜像在两个节点都要有**：先在子 shell 里 source 一次 arm 得到 `IMAGE`，然后两边并行 `docker load`（缺镜像 → `NOT STARTED`，queue_loop 会放回重试）。
+2. **跨节点 Mooncake 预检（`XN_PREFLIGHT=1`）**：复用 M0 的 `xnode_lib.sh` / `xnode_mc.py`，但用**本次部署的镜像**（M0 用的是 9c1d45c2 镜像）和本次的 NIC 设置：A 的第一张 P 卡往 B 的 8 张 D 卡各写 1 GiB 并逐块校验。先测 `tc`（rail 映射 + 目的网卡亲和 + `MC_IB_TC=104`），不是 8/8 再测 `notc`；`notc` 通过就去掉 tc 继续跑（summary.log 会写明）；两个都不过 → `XN INFRA FAIL`，不起服务。约 3–5 分钟。
+3. **S49 专家放置**：`XN_EXPERT_PERM=auto` 时在镜像里找 `*S49*.npz` / `expert_plan*`（同时把 vLLM / amd-kernels 里读取 `expert_perm` 的代码行写到 `analysis/s49-probe.txt`）；也可以用 `XN_EXPERT_PERM=<容器内路径>` 直接指定，或 `XN_S49_FILE=<宿主文件>` 挂载进去。结果写到 arm.sh 的第一行，两条腿各自 source 时得到相同参数；找不到就用默认放置，并在 summary.log 里写明。
+4. **每个节点分别检查**：腿所在节点的显存（每卡 ≥ 250 GiB）和端口（按 §9.1 的端口表）；ionic 计数器、host telemetry、容器日志、decode 的 hang watch 都在 B 上也跑一份（后台的 srun 在退出时会被杀掉，B 上的残留进程用 `killwatch` 再清一次）。
+5. **smoke 判定**：kit 的 smoke.sh 写死了"decode runs DP2"，这一行换成"decode runs DP<D 卡数> with fp8_e4m3 KV"（从 decode.log 读）。另外加一条**跨节点 RDMA 检查**：smoke 前后各取一次两个节点的 ionic 计数器，要求 A 的 `tx_rdma_ucast_bytes` 和 B 的 `rx_rdma_ucast_bytes` 都增加 ≥ 10 MB，且承载流量的 rail（≥ 5% 字节的 NIC）两边一致；同时列出 B 上增加的 retx / err 计数器。两条腿日志都必须是 Mooncake RDMA（不允许 TCP），并打印 `Found N HCAs`。rail 检查失败、且不是引擎挂掉 → `XN INFRA FAIL`。AgentX 结束后同样打印一次整段 AgentX 的 rail 流量。
+6. 门禁和以前一样：gsm8k + needle 16k/64k/128k、kv-aware 检查，通过后打印 `XN GATE PASSED`，然后 golden 重启 decode（在 B 上）→ JIT 预热 → AgentX。
+7. 分析：与 pipeline_cr 相同，另外加 `d_step_bins.py`（D 步长按每 rank running 数分箱，DEP8 下每 rank 仍然 = 每 GPU）。`XN_WIN`（默认 "1200 2400"）同时决定 window_metrics 和 d_step_bins 的窗口；短跑用 "300 1200"。AgentX 引擎挂掉后的重试改为按作业剩余时间判断（原来按 6 h 作业写死）。
+
+### 9.4 两个 arm
+
+**x01-p2-d8dep8mega**（P = k50 的 P；D8 = AMD 的 DEP8 decode 配方）：
+
+| 项 | x01 | 来源 |
+|---|---|---|
+| MoE | `--enable-expert-parallel --all2all-backend mori --moe-backend aiter_mega_moe` | #5195 / #5383 |
+| amd_kernels | 全部路由打开（**包括 fused_ep8**，k60 在 EP2 时不得不关掉），`serving_transient_gib 4`，`expert_perm` = S49（若在镜像中找到） | #5195 / #5383 decode |
+| MoRI 堆 | `MORI_SHMEM_HEAP_SIZE=16G` | #5383 decode |
+| GMU | 0.88 | #5383 decode |
+| max-num-seqs | 72（72 × 8 rank = 576 ≥ c512） | #5383 decode |
+| MNBT | 1024 | #5383 decode |
+| CUDA graph | 每 (1+k) 一档，最大 max-num-seqs × (1+k)：k=2 时 3, 6, …, 216（AMD k=5 时是 6, …, 432），FULL_DECODE_ONLY | #5383 decode 的做法，按我们的 k 换算 |
+| 其他 env | `VLLM_RPC_TIMEOUT=600000`，`VLLM_RANDOMIZE_DP_DUMMY_INPUTS` 取默认 0 | #5383 |
+| 保留我们的设置 | DSpark k=2 + golden AL 2.43；KV fp8_e4m3；Engram `cpu_offload`（AMD 单节点 DEP8 是 HBM + `embedding_across_dp`，算另一个变量）；D_PSI 2；classic HIP graph + abrt | |
+
+去掉的 k50 decode instr（全部去掉，原因与 k60 在 EP2 时相同）：`d_a4w4_dispatch` + a4w4 专家 + dmoe 表（TP2-MoE 的 all-gather 直通和 TP2 形状，MegaMoE 自己做 dispatch 和专家计算）；`fp8_combine_g` + `d_moe_overlap`（改的是 TP-MoE 的 reduce-scatter，EP 没有 RS）；`d_topk_single`、`d_smla_flydsl`（8a13616 上由 amd_kernels 的 indexer / sparse_mla 路由替代；其 FlyDSL 覆盖文件是 python3.12 路径）；`d_alloc_cushion`（为 TP2 在 GMU 0.945 时的 verify 行增长设计，GMU 0.88 有余量）；D 上的共享专家流参数和 aux 优先级（TP-MoE 路径；MegaMoE 把共享专家融合了）；`dp_never_pause`（8a13616 上不用，`_c30.inc` 已设 0）。
+
+**x02-p2-d8dep8k62c**：x01 去掉 `--moe-backend aiter_mega_moe`，换成 k62c 的 decode MoE：aiter fused_moe a4w4 专家（`VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1`，MoRI 要求关掉融合共享专家）+ MoRI EPv1 + `d_mori_fp4`（FP4 dispatch + p2p combine）。`fused_ep8` 保持关闭（它是 MegaMoE 的单 launch kernel，换了 MoE 后端就没有可融合的对象，打开反而会绕过 d_mori_fp4 改过的 MoRI handle）；默认不用 S49（`X02_S49=1` 可试；S49 是为 MegaMoE EP8 布局做的置换，a4w4 + MoRI 路径是否认它没有验证）。d_mori_fp4 只在 EP2 上单测过，但代码与 world size 无关（容量 = 8 × MNBT 1024 = 8192 行，与 k61 的 2 × 4096 相同）。
+
+### 9.5 队列 X 与并发选择
+
+| 条目 | 内容 | 预计（min） |
+|---|---|---|
+| 010-x01-bringup-c512-short | x01 完整门禁 + **短打分窗口**（DURATION 1200 s，每 lane 1 个 warmup 请求，c512），先在两节点上把打分 / 分析的路径跑通，不算正式点。失败时：`XN INFRA FAIL`（预检 / RDMA / 非 decode 侧）→ 写 `queue/X/PAUSE`，作业在本条结束后退出、释放两个节点；decode 侧失败 → 把 020 挪到 `queue/X/parked/`，接着跑 030（x02 的 MoE 路径不同）；`NOT STARTED` → 不做判断，由 queue_loop 重试 | 200 |
+| 020-x01-c512 | x01 正式一小时 @ c512 | 250 |
+| 030-x02-c512 | x02 正式一小时 @ c512（同一对节点，与 020 按每 rank running 分箱比较 D 步长） | 250 |
+
+**为什么是 c512**：1 个 P2 给 8 张 decode 卡供数，P 按构造就是瓶颈（P2D2 里 decode 只有 2 张卡，P 在 c960–c1152 已经 90–97% 忙）。
+再提高并发只会拉长 P 的排队和 TTFT（P2D2 c768 的冷启动第一波在一个 P2 上就要约 1,800 s），吞吐不会增加。c512 正好是 AMD 自己 DEP8
+decode 的规模（#5383：72 × 8 = 576 ≥ 512），每个 D rank 约 64 个 running 请求（k=2 时每步 ≤ 216 行，在 amd_kernels 所有路由的
+1024 行门限和已建的 graph 内），P 的负载也落在 k50 P2D2 有 steplog 数据的区间。M1 在这个点上测：P 饱和时的吞吐（P 忙碌比例、P 队列、
+TTFT）、D8 在低负载下按 running/rank 的步长、跨节点 KV 传输是否健康（每 rail 的 tx/rx、retx、"Timeout waiting for P side ready"）。
+它**不是**和 P2D2 的每 GPU 对比（10 张卡、P 受限），那是 M3。
+
+提交命令（未提交；需要 agentx QOS 的 2 节点名额，作业约 12–13 h）：
+
+```bash
+cd /shared_nfs/liyingli/vllm-pd-dpsk/w && sbatch -A amd-agentx -q amd-agentx-qos -t 16:00:00 -J lyl-dsv41-xq-X \
+    -x "$(paste -sd, exclude_nodes.txt)" --export=ALL,QUEUE=X run_queue_xn.sbatch
+```
+提交前：在 COORDINATION.md 的 p8d8 行更新为 M1 进行中，并用 `scripts/commit_push.sh` 提交（会同步 arms / scripts / queue 和 run_queue_xn.sbatch）。
+如果 010 写了 `queue/X/PAUSE`，先看原因，删掉 PAUSE 再重提。
+
+### 9.6 已验证 / 未验证
+
+已验证（登录节点，离线）：
+- 所有新脚本 `bash -n` 通过；`queue_loop.sh` 的 diff 只有三处由环境变量控制的改动。
+- 两个 arm 在 `_c30.inc` 之后 source，打印出的 P / D 参数与上表一致（P：k60 的 P + long-prefill 8192；D：DEP8 参数、graph 列表 3…216、kernel-config；x02：去掉 mega_moe、加 a4w4 / d_mori_fp4、fused_ep8 关闭、不带 expert_perm）；GATE 被 k38 强制为 1。
+- 用打桩的 docker / srun / kit 包装把 pipeline_xn.sh 从头跑到尾：镜像加载 → S49 探测 → 两个节点的显存 / 端口检查 → up → RDMA 日志检查 → smoke 判定（用 k62c 的真实 smoke.log + 假的 DP8 decode 日志：11 ok）→ 门禁 → golden → AgentX → 分析 → 打包 → 退出时清理后台进程（没有残留）；预检失败路径（tc → notc → `XN INFRA FAIL`）也走通。跨节点 rail 检查用合成计数器单测过（5% 阈值过滤掉控制流量）。
+
+未验证（都要等真机）：
+- `srun --overlap` 作为 kit 的 SSH_CMD：wait_leg 每 15 s 两次 srun，起服务的一小时内约几百个 step；后台长时间 step（telemetry / hang watch）；step 数或速率是否受 spur 限制。
+- **8a13616 镜像上的跨节点 Mooncake**（M0 用的是 9c1d45c2 镜像，两边都是 Mooncake 0.3.14，但不是同一个构建）——由预检覆盖；`MC_IB_TC=104` 对 Mooncake 是否生效（M0 只在 ib_write_bw 上验证过 tc）——预检失败会自动回退。
+- 8 张 NIC 都注册大块 KV：D 每 rank 约 150+ GiB KV × 8 张 NIC（1 GiB 一个 MR）、P 每 rank 约 80 GiB × 8，注册时间和 ionic 的 MR 数上限都没测过（M0 只注册了 1 GiB）。
+- 目的网卡亲和下实际走哪几条 rail：按 Mooncake 的语义，P 的两张卡（rail 0、1，NUMA0）会通过 B 的 ionic_0/1 写入 B 的全部 8 张卡（其中 4 张在 NUMA1，跨 socket）；M0 的计数器显示 A gpu0 实际走了 ionic_5/6，说明选择逻辑和我们的理解不完全一致。smoke 的 rail 检查会把实际情况打印出来。
+- DEP8 本身：MegaMoE + fused_ep8 在 k=2、MNBT 1024、72 seqs、显式 graph 列表下能否起来；S49 的 npz 是否在镜像里、`expert_perm` 要的是路径还是名字（`analysis/s49-probe.txt` 会给出读取它的代码）；MoRI 堆 16G 是否够；GMU 0.88 + Engram cpu_offload 时的 KV 容量。
+- x02：d_mori_fp4 在 EP8（每 rank 48 个专家）上没跑过。
+- 跨节点 TCP：etcd 22379、路由器→D 31301、D→P 的 Mooncake bootstrap 28390、DP 端口在两台机器之间是否放通（M0 只验证了 Mooncake 握手用的 17100+ 端口）。
+- 作业头只有 `--exclusive`（与 M0 一样，没有 `--mem`）：batch step 的内存上限取决于集群默认值；重的东西都在容器里，分析脚本较轻。
+
+### 9.7 风险
+
+1. **DEP8 配方细节**（最可能卡住的地方）：fused_ep8 / S49 / MoRI 堆 / graph 列表之间的约束，只在 AMD 的 k=5 配方上验证过；k=2 时 graph 尺寸、MNBT 1024 与 MegaMoE 容量的关系要看启动日志。缓解：010 是短跑，decode 侧失败会自动 park 020，转去跑 x02；各个参数都有 `X_*` 开关。
+2. **跨节点 Mooncake 在 8a13616 上的行为和 MR 规模**：预检只证明了 1 GiB 能写通；真正的 KV 注册量大两个数量级。如果注册太慢或超出 MR 上限，可以把 `XN_NICS` 缩小（例如 D 端只用 P 实际用到的 rail），但那需要拓扑 json 与之配合，要先看 M1 的日志。
+3. **用 srun 远程控制的稳健性**：step 太多、srun 卡住（每次调用都有 `XN_ON_TIMEOUT` 上限）、作业被抢占时 B 上残留容器（退出 trap 和 queue_loop 的 B 端清理会处理；容器名前缀 `lyl-dsv41`）。
+4. **P 是瓶颈**：M1 的端到端数字主要反映 1 个 P2 的能力，D8 只能拿到低负载下的步长；D8 在高负载下的能力要到 M2 才能测。
+5. **DP8 lockstep 卡死**：DP 越大，等最慢 rank 的面越大；decode 的 hang watch 在 B 上跑（经 srun），卡死时 300 s 后引擎被杀，AgentX 阶段会按剩余时间重部署一次。
+6. **rail 集中**：目的网卡亲和让 KV 只走 P 卡所在的 rail（M1 是 2 条）；带宽足够（每条约 25 GB/s，P2 平均需求约 3.5 GB/s），但 B 端 NUMA0 的 NIC 写 NUMA1 的 GPU 要跨 socket；M2 的 4×P2 会用满 8 条 rail。
+
+### 9.8 M2（节点 A 上 4×P2）如何在此基础上扩展
+
+- 节点和作业层不用再改：run_queue_xn.sbatch、queue_loop 的 B 端清理、xn_on / xn_node、预检、rail 检查、B 端监控都直接复用。
+- **kit 的多 P 实例**（§3 的改动仍然需要，这是 M2 的主要工作）：leg.sh 的 `INST` / 每实例日志和 cmd 文件 / `mc-topo-$INST.json` / 显式 kv-events 端口；up.sh 按 `PREFILL_GPU_GROUPS` 循环起 P（`PORT=31300+10*i`、`PORT_SHIFT=1000*i`）和 UMBP（方案 A：每实例一个 socket）；common.sh 的 `start_umbp` 不能再 `pkill` 所有 server；smoke.sh / agentx.sh 的 P 端口和 GPU 数。
+- **pipeline_xn.sh 的改法**：`L_*` 表已经按腿组织，M2 把 prefill 一行展开成 p0…p3（各自的 GPU 组、端口、内部端口 +1000*i、日志 `prefill-p<i>.log`、steplog-p<i>/、hang watch），显存 / 端口检查、RDMA 日志检查、`kv()`、`died_legs`、stall watch、profile 都改成遍历这张表；smoke 判定里"prefill runs DP2"每个实例各检查一次；compare_runs 的端口表要能接受多个 P 端口（§5）。
+- **网络**：P 实例 i 用 GPU 2i、2i+1 → rail 2i、2i+1，8 条 rail 全部用上（每条 rail 对应一张 B 端 NIC），带宽余量充足；rail 检查自然覆盖 8 条 rail。
+- **内存 / GTT**：A 上 4 份 Engram 表约 812 GB（NUMA0、NUMA1 各两份），几乎必须先用 `engram_xleg` 共享表，否则 card1 的 GTT 很可能超限（§4.5）；UMBP 方案 A 是 4 个较小的池，或做方案 B（共享池）。
+- **D8 参数要跟着放大**：M2 的并发大约是 M1 的 4 倍（约 c1536–2048），max-num-seqs 72 不够，需要按 c/8 × 余量重设（以及对应的 graph 列表上限和 MoRI 容量），并检查每步行数是否越过 amd_kernels 的 1024 行门限。
+- 路由器：4 个 P worker × 2 rank = 8 个 target；会话粘性 + 负载上限（ROUTER_CAP）要重新调；AgentX 的 metrics URL 要包含 4 个 P 端口。

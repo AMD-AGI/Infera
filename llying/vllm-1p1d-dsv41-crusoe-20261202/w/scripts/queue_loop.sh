@@ -32,6 +32,13 @@ fi
 echo "${SLURM_JOB_ID:-nojob} $(hostname -s)" > "$Q/LOCK/job"
 trap 'rm -rf "$Q/LOCK"' EXIT
 qsay() { echo "$(ts) [queue $QUEUE job $JOB $H] $*" | tee -a "$QLOG" >> "$W/logs/summary.log"; }
+# Two-node jobs (run_queue_xn.sbatch, 12-10): QL_PIPELINE names the pipeline (default pipeline_cr.sh) and XN_DECODE_NODE
+# the second node, whose containers / UMBP dir / watchers are cleared around every entry like this node's. Both unset in
+# single-node jobs: nothing below changes for them.
+rm_remote() {
+    [[ -n "${XN_DECODE_NODE:-}" ]] || return 0
+    timeout -k 10 300 srun -N1 -n1 -w "$XN_DECODE_NODE" --overlap --quiet bash /shared_nfs/liyingli/vllm-pd-dpsk/w/scripts/xn_node.sh cleanup < /dev/null > /dev/null 2>&1
+}
 time_left_min() {
     # squeue %L: [days-]hours:minutes:seconds or minutes:seconds
     local l d=0 h=0 m=0
@@ -64,19 +71,21 @@ while :; do
         export RUN
         # Snapshot the pipeline and env.sh, so editing them during the run cannot change this run.
         snap=$W/logs/snap/$RUN; mkdir -p "$snap"
-        cp "$W/scripts/pipeline_cr.sh" "$W/scripts/env.sh" "$snap/"
+        cp "$W/scripts/${QL_PIPELINE:-pipeline_cr.sh}" "$W/scripts/env.sh" "$snap/"
         cp "$Q/running/$base" "$snap/entry.sh"
         docker ps -a --format '{{.Names}}' | grep -E '^lyl-dsv41' | xargs -r docker rm -f > /dev/null 2>&1
         rm -rf /dev/shm/lyl-dsv41-umbp
+        rm_remote
         export AX_RETRY_S=${AX_RETRY_S:-0}
         if declare -F entry_main > /dev/null; then
             entry_main
         else
-            bash "$snap/pipeline_cr.sh"
+            bash "$snap/${QL_PIPELINE:-pipeline_cr.sh}"
         fi
         rc=$?
         docker ps -a --format '{{.Names}}' | grep -E '^lyl-dsv41' | xargs -r docker rm -f > /dev/null 2>&1
         rm -rf /dev/shm/lyl-dsv41-umbp
+        rm_remote
         echo "$RUN" > "$Q/running/$base.run"
         exit $rc
     ) > "$W/logs/queue-$QUEUE-${base%.sh}.out" 2>&1
