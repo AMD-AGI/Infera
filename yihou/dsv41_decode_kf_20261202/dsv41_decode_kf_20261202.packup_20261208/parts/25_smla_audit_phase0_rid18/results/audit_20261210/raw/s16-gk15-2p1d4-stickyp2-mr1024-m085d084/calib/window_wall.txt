@@ -1,0 +1,5 @@
+fire=2026-12-09T17:13:04Z
+closed=2026-12-09T17:13:14Z
+band=strict
+running_at_fire=25 25 28 32 
+ranks_closed=4

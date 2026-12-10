@@ -1,0 +1,1 @@
+finalized=10 windows=10 seconds=10

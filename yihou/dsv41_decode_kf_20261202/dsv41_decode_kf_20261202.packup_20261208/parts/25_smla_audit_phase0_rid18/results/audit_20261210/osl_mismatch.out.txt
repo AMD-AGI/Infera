@@ -1,0 +1,4 @@
+gn15: n=14538 cancelled=0 err=0 OSL mean=974.96 median=417.0 osl_mismatch_pct mean=0.0000 nonzero=0 (0.000%) min=0.000 max=0.000
+gs15: n=14697 cancelled=0 err=0 OSL mean=977.27 median=417 osl_mismatch_pct mean=0.0000 nonzero=0 (0.000%) min=0.000 max=0.000
+gk15: n=14805 cancelled=0 err=0 OSL mean=977.98 median=418 osl_mismatch_pct mean=0.0000 nonzero=0 (0.000%) min=0.000 max=0.000
+alk16: n=14572 cancelled=0 err=0 OSL mean=973.75 median=416.0 osl_mismatch_pct mean=0.0000 nonzero=0 (0.000%) min=0.000 max=0.000
