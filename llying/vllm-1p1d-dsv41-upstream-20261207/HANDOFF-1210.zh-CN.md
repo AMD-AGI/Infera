@@ -35,7 +35,7 @@ gate（gsm8k / needle）各轮均通过，除 12-08 q32（needle@64k 31/32，未
 - **节点 / 队列**：hold 作业 `w/scripts/hold_queue.sbatch` 在节点上按名序执行 `w/queue/run/*.sh`（执行中移到 `running/`，结束到 `done/`，日志 `w/logs/q-<name>-<job>.log`、`w/logs/holdq-<job>.out`；抢占后需手动把 `running/` 条目移回 `run/`）。当前作业 37906（5 h）、37789（24 h）均 PENDING，估 12-10 06:48 起；**`run/` 故意为空**，节点到手由接手者决定用途（`stage/` 里是前会话的单点验证脚本，不必沿用）。`batch` QOS 频繁被抢占。llying-xmodel / precommit 等作业属用户其他会话，不碰。
 - **分析工具**（`w/scripts/`）：`trace_kstats.py`（按 kernel 每次调用耗时 / grid / 与其他流重叠）、`hit_series.py`（P 本地 / 外部前缀命中按时间切片）、`router_pred.py`、`kvm_hist.py`、`conc_bench.py`（双卡通信 / 计算并发微基准，未运行过）。
 - **PR 与代码**（均未推送；PR 列表与提交见 `vllm-prs.txt`；upstream draft PR 作者 llying-001）：
-  - `upstream/vllm-up-fp8comb`（#72385）：**未提交修改**——只量化发往其他 rank 的行、dequant 编译期 world size、单测补断言、`pynccl.py` 中 `row_numel = input_tensor.shape[1:].numel()`（修复某 rank 0 行时 IndexError）。修改后多卡单测 8/8 通过；单卡 kernel 计时见 q05 日志。原 PR 代码另有工作树 `upstream/vllm-up-fp8comb-orig`。
+  - `upstream/vllm-up-fp8comb`（#72385）：修复已提交并推送到 fork 实验分支 `llying-001/vllm:llying/exp-moe-fp8-combine-fix`（bef7f914f1，基于 PR 提交 a2e9f8a155；**PR 分支本身未更新**）——只量化发往其他 rank 的行、dequant 编译期 world size、单测补断言、`pynccl.py` 中 `row_numel = input_tensor.shape[1:].numel()`（修复某 rank 0 行时 IndexError）。修改后多卡单测 8/8 通过；单卡 kernel 计时见 q05 日志。原 PR 代码另有工作树 `upstream/vllm-up-fp8comb-orig`。
   - `upstream/vllm-up-a4w4`（#72388，叠在 #71277 上）：干净。用户要求：**#71277 / #71278 不动**；#72388 的修改等用户合入 #71277 后再做。
   - `upstream/vllm-up-chunk`（#72394，叠在第三方 #70331 上）：干净。
   - 第 8 项（P sparse MLA 融合 Q RoPE）：vLLM 侧 `upstream/vllm-up-smla` 本地提交 782af20641；aiter 侧 `upstream/aiter-7997-rebase` 本地提交 b8f515608（aiter#7997 rebase 到 main）。vLLM 单测在 overlay 下 2 项 FAILED，未查。文档 `pr-work/smla-rope/`。**aiter 提交带了 Claude Co-Authored-By 尾注，推送前去掉（第三方仓库不加助手尾注，保留 Signed-off-by）。**
