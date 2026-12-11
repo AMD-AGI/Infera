@@ -21,6 +21,11 @@ If the serving process cannot provide table k itself (12-11: the creator's creat
 reserve check on a full node, and it fell back to a per-leg table or /dev/shm), it answers every waiting and later request
 for k with a failure header instead of keeping the attachers in wait_for(k in _tables) for VPD_ENGRAM_XLEG_WAIT_S; the
 attachers log "creator fell back" and fall back at once (their own table, or vLLM's /dev/shm path).
+12-11 (X/012): a unix socket path holds at most 107 bytes; a long run name made $VPD_ENGRAM_XLEG_DIR/xleg.sock 114 bytes,
+the creator's bind raised OSError('AF_UNIX path too long') AFTER it had taken the lock, so it fell back to a per-leg table
+while the other legs, seeing a held lock and no server, waited VPD_ENGRAM_XLEG_WAIT_S (1800 s; gloo timed out). Now a path
+over 107 bytes is reached through /proc/self/fd/<fd of its directory>/xleg.sock (the same file; paths that fit are used
+exactly as before), and a creator whose server cannot start releases the lock, so another leg creates and serves instead.
 
 Env (all legs): VPD_ENGRAM_XLEG=auto (anything else: inert), VPD_ENGRAM_XLEG_DIR (/dev/shm/vpd_engram_xleg/default; use
 one per run), VPD_ENGRAM_XLEG_LEG=p|d, VPD_ENGRAM_XLEG_NUMA=p (default: only the P leg creates, on its GPU's NUMA node; D
@@ -72,6 +77,32 @@ def _gib(n):
 
 def _sock_path():
     return os.path.join(_DIR, "xleg.sock")
+
+
+_UNIX_PATH_MAX = 107  # sun_path is 108 bytes with the terminating NUL
+
+
+class _SockAddr:
+    """A filesystem unix-socket path usable by bind / connect: the path itself when it fits in sun_path, else
+    /proc/self/fd/<fd of its directory>/<name> (the same file; the directory fd stays open inside the with block)."""
+
+    def __init__(self, path):
+        self.path, self.fd = path, None
+
+    def __enter__(self):
+        if len(os.fsencode(self.path)) <= _UNIX_PATH_MAX:
+            return self.path
+        self.fd = os.open(os.path.dirname(self.path) or ".", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        short = f"/proc/self/fd/{self.fd}/{os.path.basename(self.path)}"
+        if len(os.fsencode(short)) > _UNIX_PATH_MAX:
+            raise OSError(f"AF_UNIX path too long even via /proc/self/fd: {short}")
+        return short
+
+    def __exit__(self, *exc):
+        if self.fd is not None:
+            os.close(self.fd)
+            self.fd = None
+        return False
 
 
 def _lock_path():
@@ -200,8 +231,13 @@ def _start_server():
     except FileNotFoundError:
         pass
     server = socket.socket(socket.AF_UNIX)
-    server.bind(path)
-    os.chmod(path, 0o777)
+    try:
+        with _SockAddr(path) as addr:
+            server.bind(addr)
+        os.chmod(path, 0o777)
+    except BaseException:
+        server.close()
+        raise
     server.listen(64)
     _state["server"] = True
 
@@ -230,6 +266,15 @@ def _try_lock(blocking=False):
     return True
 
 
+def _release_lock():
+    fd, _state["lock_fd"] = _state["lock_fd"], None
+    if fd is not None:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+
 def _start_takeover():
     """An attacher waits for the creator's lock; when the creator exits it serves the tables it holds."""
     import threading
@@ -244,6 +289,7 @@ def _start_takeover():
             _start_server()
             _log("took over the rendezvous (the creator exited); serving the tables this process holds")
         except Exception as e:  # noqa: BLE001
+            _release_lock()  # holding the lock without a server would make every later leg wait for nothing
             _log(f"takeover failed: {e!r}")
 
     threading.Thread(target=run, daemon=True, name="engram_xleg_takeover").start()
@@ -274,7 +320,8 @@ def _connect():
     s = socket.socket(socket.AF_UNIX)
     try:
         s.settimeout(10)
-        s.connect(_sock_path())
+        with _SockAddr(_sock_path()) as addr:
+            s.connect(addr)
     except OSError:
         s.close()
         return None
@@ -372,7 +419,15 @@ def _obtain(eht, k, num_bytes):
         got = ("create",)
 
     if role == "created":
-        _start_server()
+        try:
+            _start_server()
+        except BaseException as e:
+            # Nobody can attach to this process: give the lock back (and forget the role) so a waiting leg takes it and
+            # creates / serves instead of waiting VPD_ENGRAM_XLEG_WAIT_S for a server that will never come up.
+            _release_lock()
+            _state["role"] = None
+            _log(f"table {k}: cannot serve ({e!r}); released the rendezvous lock")
+            raise
         handles, fds, padded = create_table(eht, num_bytes, "interleave" if _NUMA == "interleave" else "local")
         return handles, fds, padded, None, "created", f"NUMA {'interleave' if _NUMA == 'interleave' else eht._gpu_numa_node()}"
     # Map before the group hears of the table, so a failure still falls back to a private table.

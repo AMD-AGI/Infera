@@ -9,8 +9,14 @@ whose chunks are memfds, so the FDs really travel over SCM_RIGHTS. Cases:
   waiting   D connects first and waits in _serve_one; C's create_table fails 1.5 s later: D must fall back right after that,
             not after VPD_ENGRAM_XLEG_WAIT_S
   devshm    C falls back and its per-leg table fails too (vLLM goes to /dev/shm): D must still be released
+  longdir   (12-11, X/012) VPD_ENGRAM_XLEG_DIR so long that xleg.sock is > 107 bytes (AF_UNIX limit): C must still serve
+            (bind / connect through /proc/self/fd/<dir fd>/xleg.sock, the socket file in the real dir) and D attach
+  longlate  the same long dir, C's create_table fails: D falls back at once (the failure header reaches it)
+  bindfail  C's server cannot start (bind raises 1.5 s after C took the lock, as in X/012): C must release the lock and
+            D create the table itself within ~2 s, not wait VPD_ENGRAM_XLEG_WAIT_S for a server that never comes
 Usage: python3 scripts/engram_xleg_fallback_test.py [MODULE_PATH]   (default: ../instr/engram_xleg.py next to this file)
-With the pre-12-11 module the "late" / "waiting" / "devshm" cases FAIL (D waits for VPD_ENGRAM_XLEG_WAIT_S = 6 s here).
+With the pre-12-11 module the "late" / "waiting" / "devshm" cases FAIL (D waits for VPD_ENGRAM_XLEG_WAIT_S = 6 s here);
+with the module of X/012 (before the AF_UNIX fix) "longdir", "longlate" and "bindfail" FAIL the same way.
 """
 import collections
 import importlib.util
@@ -149,10 +155,30 @@ def load_leg(tag, xdir):
     return m
 
 
-def run_case(name, c_eht, d_delay, expect_d_role, max_d_s, set_ready=False):
+def long_dir(name):
+    """A rendezvous dir whose xleg.sock path is 114 bytes (> 107), like X/012's
+    /dev/shm/vpd_engram_xleg/cr-X-012-amd-recipe-decode-mc4540-destnic-umbp450register-c4608-short-1211T2245."""
+    base = tempfile.mkdtemp(prefix=f"xleg-{name}-")
+    xdir = os.path.join(base, "r" * max(1, 114 - len(base) - len("//xleg.sock")))
+    os.makedirs(xdir)
+    assert len(os.path.join(xdir, "xleg.sock")) > 107, xdir
+    return xdir
+
+
+def failing_start_server(module, after_s):
+    """Replace module._start_server with one whose bind fails after_s seconds after the lock was taken."""
+    def start_server():
+        time.sleep(after_s)
+        raise OSError("AF_UNIX path too long (simulated)")
+    module._start_server = start_server
+
+
+def run_case(name, c_eht, d_delay, expect_d_role, max_d_s, set_ready=False, xdir=None, c_setup=None):
     """C calls share_host_table at t=0, D at t=d_delay; returns (ok, detail)."""
-    xdir = tempfile.mkdtemp(prefix=f"xleg-{name}-")
+    xdir = xdir or tempfile.mkdtemp(prefix=f"xleg-{name}-")
     c, d = load_leg(f"c_{name}", xdir), load_leg(f"d_{name}", xdir)
+    if c_setup:
+        c_setup(c)
     d_eht = FakeEHT("D")
     sh_c, sh_d = c._make_share_host_table(c_eht), d._make_share_host_table(d_eht)
     num_bytes = 3 * CHUNK + 1000
@@ -189,9 +215,11 @@ def run_case(name, c_eht, d_delay, expect_d_role, max_d_s, set_ready=False):
     d_last = d._tables.get(0, {}).get("role") or ("own" if d_eht.own_tables else ("devshm" if d_views is None else "?"))
     detail = (f"C role {c._state['role']} views {res['C'][0]} | D role {d_role} table {d_last} views {d_views} "
               f"error {d_err!r} in {d_s:.2f} s (D connected {d_delay:.1f} s after C)")
+    detail += f" | sock path {len(os.path.join(xdir, 'xleg.sock'))} B"
     ok = d_err is None and d_last == expect_d_role and d_s <= max_d_s
     if expect_d_role == "attached":
         ok = ok and d_views is not None and d_views["chunks"] == len(c_eht._chunk_ranges(c._tables[0]["padded"]))
+        ok = ok and os.path.exists(os.path.join(xdir, "xleg.sock"))  # the socket file lives in the real dir
     return ok, detail
 
 
@@ -211,6 +239,14 @@ def main():
     # devshm: C's own per-leg table fails as well (vLLM falls back to /dev/shm on C)
     results.append(("devshm", *run_case("devshm", FakeEHT("C", reserve_fail_after=1.0, own_table_fails=True), 0.3,
                                         "own", 3.0)))
+    # longdir: the X/012 failure -- the rendezvous socket path is longer than AF_UNIX allows
+    results.append(("longdir", *run_case("longdir", FakeEHT("C"), 0.5, "attached", 3.0, set_ready=True,
+                                         xdir=long_dir("longdir"))))
+    results.append(("longlate", *run_case("longlate", FakeEHT("C", reserve_fail_after=0.2), 1.0, "own", 2.0,
+                                          xdir=long_dir("longlate"))))
+    # bindfail: whatever stops C's server (here a simulated bind error 1.5 s after C took the lock), D must not wait
+    results.append(("bindfail", *run_case("bindfail", FakeEHT("C"), 0.3, "created", 3.0,
+                                          c_setup=lambda m: failing_start_server(m, 1.5))))
     log = tee.text()
     fell_back_line = any("[engram_xleg]" in ln and "creator fell back" in ln for ln in log.splitlines())
     print()

@@ -13,4 +13,5 @@ docker run --rm -v "$W/instr:/src" -w /src --entrypoint bash "$IMAGE" -c '
     gcc -shared -fPIC -O2 -o mlockall.so mlockall.c
     gcc -shared -fPIC -O2 -o umbp_pinned_pool.so umbp_pinned_pool.c -ldl -lpthread
     gcc -shared -fPIC -O2 -o umbp_vmm_pool.so umbp_vmm_pool.c -ldl -lpthread
+    gcc -shared -fPIC -O2 -o umbp_numa_bind.so umbp_numa_bind.c
     ls -la *.so'

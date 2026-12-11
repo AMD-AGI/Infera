@@ -27,6 +27,12 @@
 #   * UMBP: UMBP_GB_PER_INST (200) per server; UMBP_GB is set to the total (4 x 200 = 800 GB, the same total as P2D2's one
 #     pool). Host / GTT budget on node A: card1 GTT ~ UMBP 745 GiB + Engram create 189 + GPU0's own map 189 + UVA buffers
 #     ~25 = ~1,150 of 1,375 GiB/card (crusoe); NUMA node 0 holds the same ~1,150 GiB of the ~1,440 GB node.
+#   * UMBP_NUMA_BIND (12-11, after X/012): auto (default with UMBP_POOL=register and more than one instance; else off) runs
+#     each UMBP server bound to its instance's NUMA node (p0,p1 -> 0, p2,p3 -> 1 on crusoe; node from the GPUs' KFD / DRM
+#     sysfs), through instr/umbp_numa_bind.so (MPOL_BIND + CPU affinity, UMBP_NUMA_BIND_MODE=bind|preferred) -- X/012's four
+#     unbound 419 GiB register pools left node 0 with 4 GiB and the Engram table failed vLLM's 5 % node-0 reserve check.
+#     0: off (the kit then behaves as before). The kit logs per-NUMA avail / free before and after the pools (up.log), and
+#     this script once more after the legs are up (summary.log "per-NUMA after up").
 #   * smoke: the kit (multi-instance mode) checks N prefill + 1 decode workers and each instance's DP / GEM / UMBP; this
 #     script replaces the kit's decode-DP line with its own and adds the cross-node rail check; SMOKE_MIN_OK = 3N+6.
 #   * kv-aware: the router's prefill picks per target (router.log "picked=<ip>:<port>#dp<r>"), at the gate and over AgentX
@@ -49,6 +55,7 @@ SHEXP_PROBE=${SHEXP_PROBE:-0} STOP_AFTER_SMOKE=${STOP_AFTER_SMOKE:-0} AUX_PRIO=$
 DP_NEVER_PAUSE=${DP_NEVER_PAUSE:-1}
 XN_PREFLIGHT=${XN_PREFLIGHT:-1} XN_MC_TC=${XN_MC_TC-104} XN_EXPERT_PERM=${XN_EXPERT_PERM-auto} XN_RDMA_MIN_MB=${XN_RDMA_MIN_MB:-10}
 XNF_ENGRAM_XLEG=${XNF_ENGRAM_XLEG:-1} XNF_XLEG_REQUIRED=${XNF_XLEG_REQUIRED:-1}
+UMBP_NUMA_BIND=${UMBP_NUMA_BIND:-}                 # default (auto for register pools) decided after the arm, next to UMBP_POOL
 read -r XN_WIN_A XN_WIN_B <<<"${XN_WIN:-1200 2400}"
 arm_name=$(basename "$ARM" .sh)
 RUN=${RUN:-xnf-c$CONC-$arm_name-$(date -u +%m%dT%H%M)}
@@ -191,6 +198,15 @@ case $UMBP_POOL in
     register) ;;
     *) echo "UMBP_POOL must be vmm, pinned or register, got $UMBP_POOL" >&2; exit 1 ;;
 esac
+# one UMBP server per instance, each bound to its instance's NUMA node (kit common.sh start_umbp); one instance: no binding
+[[ -z $UMBP_NUMA_BIND ]] && { [[ $UMBP_POOL == register ]] && UMBP_NUMA_BIND=auto || UMBP_NUMA_BIND=0; }
+if [[ $UMBP_NUMA_BIND != 0 ]] && ((NPI > 1)); then
+    cp "${UMBP_NUMA_SO_SRC:-$W/instr/umbp_numa_bind.so}" "$LOG_DIR/umbp_numa_bind.so" || exit 1
+    export UMBP_NUMA_BIND UMBP_NUMA_SO=$LOG_DIR/umbp_numa_bind.so
+    [[ -n "${UMBP_NUMA_BIND_MODE:-}" ]] && export UMBP_NUMA_BIND_MODE
+else
+    UMBP_NUMA_BIND=0
+fi
 ((HOSTALLOC_LOG)) && { mkdir -p "$LOG_DIR/hostalloc" && chmod 777 "$LOG_DIR/hostalloc" &&
     cp "${HOSTALLOC_SO:-$W/instr/hostalloc_log.so}" "$LOG_DIR/hostalloc_log.so" || exit 1
     export UMBP_PRELOAD_EXTRA="${UMBP_PRELOAD_EXTRA:+$UMBP_PRELOAD_EXTRA:}$LOG_DIR/hostalloc_log.so"
@@ -370,8 +386,9 @@ say "up in $((SECONDS - t0)) s; KV tokens/rank: $(kv); router listen backlog $(s
 ((UVA_VMM)) && say "uva_vmm: $(grep -ahE '\[uva_vmm\] (pid|HIP VMM allocation failed|patch failed)' $(plogs) "$LOG_DIR"/decode.log | cut -c1-160 | sort | uniq -c | sort -rn | head -6 | tr -s ' ' | tr '\n' ';')"
 for n in "${PI[@]}"; do
     u=$LOG_DIR/umbp-${n#prefill-}.log
-    say "UMBP pool ($UMBP_POOL, $n): $(grep -aE 'umbp_vmm_pool|umbp_pinned_pool|registered for GPU access|hipHostRegister of' "$u" 2>/dev/null | cut -c1-200 | tr '\n' ';')"
+    say "UMBP pool ($UMBP_POOL, $n): $(grep -aE 'umbp_vmm_pool|umbp_pinned_pool|umbp_numa_bind|registered for GPU access|hipHostRegister of' "$u" 2>/dev/null | cut -c1-200 | tr '\n' ';')"
 done
+[[ $UMBP_NUMA_BIND != 0 ]] && say "per-NUMA after up (UMBP_NUMA_BIND=$UMBP_NUMA_BIND): $(bash -c "source $KIT/common.sh; numa_mem" 2>/dev/null)"
 for l in "${LEGS[@]}"; do
     say "$l: $(grep -aoE 'Found [0-9]+ HCAs?|installTransport, type=[a-z]+|couldn.t load driver[^ ]*|TcpTransport' "$LOG_DIR/$l.log" | sort | uniq -c | tr -s ' ' | tr '\n' ';') graphs: $(tr '\r' '\n' < "$LOG_DIR/$l.log" | grep -aoE 'Graph capturing finished in [0-9]+ secs, took [0-9.]+ GiB|Available KV cache memory: [0-9.]+ GiB' | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
 done
