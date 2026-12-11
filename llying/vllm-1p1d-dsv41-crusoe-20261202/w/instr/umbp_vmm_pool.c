@@ -33,7 +33,9 @@
  *   /dev/dri/renderD* fails with EPERM in this process (libhsakmt skips such a node, as under a device cgroup), so the
  *   first GPU becomes this instance's first GPU. HIP then numbers the remaining GPUs 0..n-1, so HIP_VISIBLE_DEVICES /
  *   CUDA_VISIBLE_DEVICES are rewritten to 0..n-1 (same order) and ROCR_VISIBLE_DEVICES is dropped.
- *   (analysis/umbp-gtt-card1.zh-CN.md section 4B.)
+ *   (analysis/umbp-gtt-card1.zh-CN.md section 4B.) DO NOT USE: in job 412698 (logs/gttdiag-412698/hip-own.txt) a
+ *   process under it got hipGetDeviceCount error 100. Kept for reference; umbp_gtt_diag.sbatch now isolates each
+ *   server / instance in its own container with only its GPUs' /dev/dri nodes instead.
  *   gcc -shared -fPIC -O2 -o umbp_vmm_pool.so umbp_vmm_pool.c -ldl -lpthread
  */
 #define _GNU_SOURCE
