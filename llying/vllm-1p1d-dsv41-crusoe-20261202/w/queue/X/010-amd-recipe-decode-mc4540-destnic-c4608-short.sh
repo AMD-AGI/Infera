@@ -1,4 +1,4 @@
-# X/070 (12-11): AMD recipe decode, full scale, UMBP 280 GB, image 8a13616-mc4540 (Mooncake v0.3.14 + #4540 + #4541). Variant b: plus MC_RDMA_WRITE_PREFER_DEST_NIC=1: each D GPU receives only on its local NIC (vs X/060).
+# X/010 (12-11, user: tune transport on the new image first, then compare the three decodes on it): AMD recipe decode, full scale c4608, UMBP 280 GB, image 8a13616-mc4540 with MC_RDMA_WRITE_PREFER_DEST_NIC=1 + MC_IB_TIMEOUT=18. Doubles as the transport check: smoke rail check, B retx/seq_err counters, "transfer engine returned -1" count.
 source /shared_nfs/liyingli/vllm-pd-dpsk/w/queue/_c30.inc
 QL_PIPELINE=pipeline_xnf.sh
 XF_MORI_HEAP=16G XF_D_GMU=0.85; export XF_MORI_HEAP XF_D_GMU

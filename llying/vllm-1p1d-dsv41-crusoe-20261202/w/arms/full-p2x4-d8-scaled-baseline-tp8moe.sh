@@ -38,3 +38,5 @@ _d=(); for _e in "${D_ENV_X[@]}"; do
     _d+=("$_e")
 done; D_ENV_X=("${_d[@]}")
 export AGENTX_DECODE_EP=1
+# 12-11: IMAGE_MAIN_MC selects the main image rebuilt with Mooncake v0.3.14 + #4540 + #4541 (same transport as the 8a13616-mc4540 arms).
+[[ -n ${IMAGE_MAIN_MC:-} ]] && { IMAGE=$IMAGE_MAIN_MC; export IMAGE; }
