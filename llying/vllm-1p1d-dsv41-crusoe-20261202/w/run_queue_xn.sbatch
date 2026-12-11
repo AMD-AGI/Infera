@@ -27,8 +27,8 @@ A=$(hostname -s)
 # xn_hold keeps the allocation up to XN_HOLD_MIN (120) min: touch queue/$QUEUE/RESUME to rerun this script (fresh copy
 # from disk, i.e. after a fix) or queue/$QUEUE/RELEASE to end. XN_HOLD_MIN=0 restores the old "end the job" behaviour.
 xn_hold() {
-    local why=$1 m=${XN_HOLD_MIN:-120} f=$W/queue/$QUEUE i
-    echo "$(ts) [queue $QUEUE job $JOB $A+${B:-?}] HOLD FAILED: $why; holding the nodes up to $m min (touch $f/RESUME to rerun, $f/RELEASE to end)" | tee -a "$W/logs/summary.log"
+    local why=$1 m=${XN_HOLD_MIN:-40} f=$W/queue/$QUEUE i
+    echo "$(ts) [queue $QUEUE job $JOB $A+${B:-?}] HOLD FAILED: $why; holding the nodes up to $m min (12-10 user: a GPU-idle watchdog cancels jobs after 50 min below 25% util) (touch $f/RESUME to rerun, $f/RELEASE to end)" | tee -a "$W/logs/summary.log"
     (( m > 0 )) || exit 0
     rm -f "$f/RESUME" "$f/RELEASE"
     for ((i = 0; i < m * 2; i++)); do
