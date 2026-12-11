@@ -37,12 +37,25 @@ qsay() { echo "$(ts) [queue $QUEUE job $JOB $H] $*" | tee -a "$QLOG" >> "$W/logs
 # single-node jobs: nothing below changes for them.
 rm_remote() {
     [[ -n "${XN_DECODE_NODE:-}" ]] || return 0
+    if [[ -n "${XN_B_JOBID:-}" ]]; then   # cross-QOS pair (scripts/xn_pair.sh): node B belongs to the holder job
+        timeout -k 10 300 env SLURM_JOB_ID="$XN_B_JOBID" SLURM_JOBID="$XN_B_JOBID" srun --jobid "$XN_B_JOBID" -N1 -n1 -w "$XN_DECODE_NODE" --overlap bash /shared_nfs/liyingli/vllm-pd-dpsk/w/scripts/xn_node.sh cleanup < /dev/null > /dev/null 2>&1
+        return
+    fi
     timeout -k 10 300 srun -N1 -n1 -w "$XN_DECODE_NODE" --overlap bash /shared_nfs/liyingli/vllm-pd-dpsk/w/scripts/xn_node.sh cleanup < /dev/null > /dev/null 2>&1
 }
 time_left_min() {
+    # cross-QOS pair (scripts/xn_pair.sh): the smaller of this job's and node B's holder job's time left
+    if [[ -n "${XN_B_JOBID:-}" ]]; then
+        local ta tb
+        ta=$(time_left_min1 "$JOB"); tb=$(time_left_min1 "$XN_B_JOBID")
+        echo $(( tb < ta ? tb : ta )); return
+    fi
+    time_left_min1 "$JOB"
+}
+time_left_min1() {
     # squeue %L: [days-]hours:minutes:seconds or minutes:seconds
     local l d=0 h=0 m=0
-    l=$(squeue -h -j "$JOB" -o %L 2>/dev/null | tr -d ' ')
+    l=$(squeue -h -j "$1" -o %L 2>/dev/null | tr -d ' ')
     [[ -z "$l" || "$l" == INVALID || "$l" == UNLIMITED ]] && { echo 99999; return; }
     [[ "$l" == *-* ]] && { d=${l%%-*}; l=${l#*-}; }
     IFS=: read -r a b c <<<"$l"

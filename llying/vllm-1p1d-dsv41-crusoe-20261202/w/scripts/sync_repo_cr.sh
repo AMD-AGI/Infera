@@ -9,3 +9,4 @@ mkdir -p "$R/w"
 rsync -a --delete --exclude '*.so' --exclude '__pycache__' --exclude '*.pyc' "$W/scripts" "$W/arms" "$W/instr" "$W/queue" "$W/tune" "$R/w/"
 cp "$W/run_queue.sbatch" "$W/exclude_nodes.txt" "$R/w/"
 [[ -f "$W/run_queue_xn.sbatch" ]] && cp "$W/run_queue_xn.sbatch" "$R/w/"   # two-node runner (P8D8, 12-10)
+[[ -f "$W/run_queue_xnp.sbatch" ]] && cp "$W/run_queue_xnp.sbatch" "$R/w/"   # cross-QOS pair half (12-11, scripts/xn_pair.sh)

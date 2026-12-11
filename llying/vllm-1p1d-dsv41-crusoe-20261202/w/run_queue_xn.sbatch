@@ -38,8 +38,15 @@ xn_hold() {
     done
     echo "== $(ts) hold timed out; ending the job"; exit 0
 }
+if [[ -n "${XN_PAIR_B:-}" ]]; then
+    # Cross-QOS pair (12-11, scripts/xn_pair.sh + run_queue_xnp.sbatch): this is a 1-node job; node B is the 1-node holder job
+    # XN_B_JOBID, reached through `srun --jobid $XN_B_JOBID` (xn_on.sh, queue_loop.sh rm_remote).
+    NODES=("$A" "$XN_PAIR_B")
+    echo "-- cross-QOS pair: node B $XN_PAIR_B belongs to job ${XN_B_JOBID:?XN_B_JOBID} ($(squeue -h -j "$XN_B_JOBID" -o '%a/%q %T %L' 2>/dev/null))"
+else
 mapfile -t NODES < <(scontrol show hostnames "${SLURM_JOB_NODELIST:-}" 2>/dev/null)
 ((${#NODES[@]} == 2)) || mapfile -t NODES < <(timeout 120 srun -N2 --ntasks-per-node=1 --overlap hostname -s 2>/dev/null | sort -u)
+fi
 B=""; for n in "${NODES[@]}"; do [[ "${n%%.*}" != "$A" ]] && B=${n%%.*}; done
 echo "== $(ts) job $JOB ($SLURM_JOB_NAME, ${SLURM_JOB_ACCOUNT:-?}/${SLURM_JOB_QOS:-?}, resubmission ${RESUB:-0}) nodes ${NODES[*]:-?}: A=$A (prefill) B=${B:-?} (decode) QUEUE=${QUEUE:-}"
 [[ -n "${QUEUE:-}" && -d $W/queue/$QUEUE ]] || { echo "== no queue dir queue/${QUEUE:-}; ending the job"; exit 0; }
@@ -65,6 +72,9 @@ echo "-- prefill GPUs $PREFILL_GPUS on $A, decode GPUs $DECODE_GPUS on $B"
 
 xn_resubmit() { # bad nodes... : exclude them (unless only busy with our own job) and submit this script again
     local n=${RESUB:-0} avoid tl drop=() v
+    if [[ -n "${XN_B_JOBID:-}" ]]; then   # cross-QOS pair: xn_pair.sh resubmits both halves with their own account / QOS
+        bash "$W/scripts/xn_pair.sh" resubmit "$@"; return 0
+    fi
     (( n < 4 )) || { echo "== resubmitted $n times already; giving up"; return 0; }
     for v in "$@"; do
         [[ $v == *:busy-ours ]] && continue
@@ -101,6 +111,8 @@ trap rm_ours EXIT TERM INT
 # RESUME ran memprep again and the whole job ended during it (memprep on B "Terminated", job COMPLETING).
 if [[ ${XN_RESUMED:-0} == 1 ]]; then
     echo "-- $(ts) resumed: skipping node prep and memprep"
+elif [[ ${XN_PAIR_PREPPED:-0} == 1 ]]; then
+    echo "-- $(ts) cross-QOS pair: scripts/xn_pair.sh prepared both nodes while they waited; skipping node prep and memprep"
 else
 # ---- node prep on both, in parallel --------------------------------------------------------------------------------
 bash "$XN" prep "$JOB" > "logs/job-$JOB-prep-A.txt" 2>&1 &

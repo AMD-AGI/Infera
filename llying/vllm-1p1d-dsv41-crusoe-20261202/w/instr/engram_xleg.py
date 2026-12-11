@@ -17,6 +17,10 @@ This module replaces engram_host_table.share_host_table with a copy whose group 
   * an attaching rank 0 does not write the table: its load_weight compares 64 rows of the checkpoint shard with the
     shared table (deterministic sample, _verify_rows) and raises on any difference.
 Any error or a timeout before attaching falls back to the current behaviour (this leg creates its own table).
+If the serving process cannot provide table k itself (12-11: the creator's create_table failed, e.g. vLLM's 5 % host-memory
+reserve check on a full node, and it fell back to a per-leg table or /dev/shm), it answers every waiting and later request
+for k with a failure header instead of keeping the attachers in wait_for(k in _tables) for VPD_ENGRAM_XLEG_WAIT_S; the
+attachers log "creator fell back" and fall back at once (their own table, or vLLM's /dev/shm path).
 
 Env (all legs): VPD_ENGRAM_XLEG=auto (anything else: inert), VPD_ENGRAM_XLEG_DIR (/dev/shm/vpd_engram_xleg/default; use
 one per run), VPD_ENGRAM_XLEG_LEG=p|d, VPD_ENGRAM_XLEG_NUMA=p (default: only the P leg creates, on its GPU's NUMA node; D
@@ -53,6 +57,7 @@ _state = {
     "last": None,  # (k, role) of the latest share_host_table call in this process, read by DPSharedEngramStorage
 }
 _tables = {}  # k -> {"fds", "padded", "num_bytes", "ready": Event, "ptrs": set, "loaded": set, "role"}
+_failed = {}  # k -> reason: tables this serving process will never serve (it fell back); guarded by _cond
 _cond = None  # threading.Condition guarding _tables (created lazily)
 
 
@@ -161,9 +166,15 @@ def _serve_one(conn):
             conn.settimeout(_WAIT_S + 60)
             k = int.from_bytes(_recv_exact(conn, 4), "little")
             with _cond:
-                if not _cond.wait_for(lambda: k in _tables, timeout=_WAIT_S):
+                if not _cond.wait_for(lambda: k in _tables or k in _failed, timeout=_WAIT_S):
                     return
-                entry = _tables[k]
+                entry = _tables.get(k)
+                failed = _failed.get(k) if entry is None else None
+            if entry is None:
+                header = json.dumps({"k": k, "n": 0, "failed": failed, "key": _KEY, "pid": os.getpid()}).encode()
+                conn.sendall(len(header).to_bytes(4, "little") + header)
+                _log(f"told a waiting leg that table {k} will not be served ({failed})")
+                return
             if not entry["ready"].wait(timeout=_WAIT_S):
                 return
             fds = entry["fds"]
@@ -238,9 +249,25 @@ def _start_takeover():
     threading.Thread(target=run, daemon=True, name="engram_xleg_takeover").start()
 
 
+def _mark_failed(k, reason):
+    """This process serves the rendezvous but will not provide table k: wake and answer the attachers waiting for it."""
+    if _cond is None:
+        return
+    with _cond:
+        if k in _tables or k in _failed:
+            return
+        _failed[k] = reason
+        _cond.notify_all()
+    _log(f"table {k}: not served by this process ({reason}); waiting legs are told to fall back")
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # client
 # ---------------------------------------------------------------------------------------------------------------------
+class CreatorFellBack(RuntimeError):
+    """The serving process reported that it will not serve the requested table."""
+
+
 def _connect():
     import socket
 
@@ -267,6 +294,8 @@ def _fetch(s, k, num_bytes, eht):
             s.settimeout(_WAIT_S + 60)
             s.sendall(int(k).to_bytes(4, "little"))
             header = json.loads(_recv_exact(s, int.from_bytes(_recv_exact(s, 4), "little")))
+            if header.get("failed"):
+                raise CreatorFellBack(f"table {k}: creator fell back (serving pid {header.get('pid')}: {header['failed']})")
             n = int(header["n"])
             while len(fds) < n:
                 _, got, _, _ = socket.recv_fds(s, 1, _FD_BATCH)
@@ -302,6 +331,9 @@ def _attach(eht, k, num_bytes, deadline, may_create):
             try:
                 fds, padded, header = _fetch(s, k, num_bytes, eht)
                 return ("attached", fds, padded, f"from pid {header.get('pid')}")
+            except CreatorFellBack as e:
+                _log(f"{e}; not waiting for it any longer")
+                return ("fellback", None, None, str(e))
             except Exception as e:  # noqa: BLE001
                 last_err = e
         if may_create and _try_lock():
@@ -325,11 +357,15 @@ def _obtain(eht, k, num_bytes):
             role = "created"
         elif got[0] == "attached":
             role = "attached"
+        elif got[0] == "fellback":
+            raise RuntimeError(got[3])
         else:
             raise TimeoutError(f"no table {k} within {_WAIT_S:.0f} s ({got[3]})")
         _state["role"] = role
     elif role == "attached":
         got = _attach(eht, k, num_bytes, t0 + _WAIT_S, False)
+        if got[0] == "fellback":
+            raise RuntimeError(got[3])
         if got[0] != "attached":
             raise TimeoutError(f"no table {k} from the serving leg ({got[3]})")
     else:
@@ -393,6 +429,8 @@ def _make_share_host_table(eht):
                     handles, fds, padded_bytes, views, role, how = _obtain(eht, k, num_bytes)
                 except Exception as e:  # noqa: BLE001
                     _log(f"table {k}: FALLBACK to a per-leg table ({e!r})")
+                    if _state["server"]:
+                        _mark_failed(k, f"creator fell back to a per-leg table: {e!r}")
                     handles, fds, padded_bytes = eht._create_table(num_bytes)
                     role, how = "own", f"NUMA {eht._gpu_numa_node()}"
                 directory = tempfile.mkdtemp(prefix="vllm_engram_", dir=SHM_PATH)
@@ -429,6 +467,10 @@ def _make_share_host_table(eht):
                     _register(k, fds, table.padded_bytes, num_bytes, role)
                 except Exception as e:  # noqa: BLE001
                     _log(f"table {k}: keeping the FDs failed ({e!r}); it will not be served")
+            if rank0 and _state["server"] and k not in _tables:
+                # The creator (or an attacher that took over) fell back for table k: its socket is already up and the
+                # other legs wait on it -- tell them now instead of letting them wait VPD_ENGRAM_XLEG_WAIT_S.
+                _mark_failed(k, f"role {role or 'none'}, {'vLLM falls back to /dev/shm: ' + str(error) if error else 'per-leg table'}")
             eht._close(fds)
             eht._release(handles)
             if server is not None:

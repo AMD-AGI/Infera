@@ -148,15 +148,43 @@ wrap() { bash "$BIN/cluster_xn.sh" "$@"; }
 nics() { nodeA ionic "$LOG_DIR/ionic-$1-A.txt"; nodeB ionic "$LOG_DIR/ionic-$1-B.txt" > /dev/null 2>&1; }
 BG=()                                     # local srun / watcher pids of this run (killed at exit)
 bgB() { XN_T=${XN_BG_TIMEOUT:-86400} nodeB "$@" > /dev/null 2>&1 & BG+=($!); }
+# 12-11: stopping a run with `kill -TERM <this script's pid>` left its watchers alive (X/036, X/037: 2-4 processes on node A,
+# a stall watch kept reporting): cleanup killed only BG, not the stall / profile / tcp watchers, the foreground step (kit
+# AgentX client) nor the xn_on.sh -> timeout -> srun children of the bgB subshells. bash runs the EXIT trap at once on TERM
+# (default disposition; a TERM trap would wait for the foreground command), so cleanup now first kills the whole process
+# tree of this script: one snapshot of every descendant by parent pid (pgrep -P, recursively -- never pkill -f), TERM, then
+# KILL whatever is still alive after 10 s; then the teardown as before, plus removing our containers on node A as
+# queue_loop.sh does (node B: `xn_node.sh cleanup`). INT exits at the next command (no longer ignored after a step).
+run_tree() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do [[ $c == "$2" ]] || { echo "$c"; run_tree "$c" "$2"; }; done; }
+kill_run_tree() {
+    local pids p left i
+    pids=$(run_tree $$ "$BASHPID"); pids=${pids//$'\n'/ }
+    [[ -n "${pids// }" ]] || return 0
+    echo "$(ts) cleanup: stopping this run's processes: $pids" >> "$LOG_DIR/cleanup.log"
+    kill -TERM $pids 2>/dev/null
+    for ((i = 0; i < 20; i++)); do
+        left=""
+        for p in $pids; do [[ $(ps -o stat= -p "$p" 2>/dev/null) == [^Z]* ]] && left+=" $p"; done
+        [[ -z "$left" ]] && return 0
+        sleep 0.5
+    done
+    echo "$(ts) cleanup: KILL$left" >> "$LOG_DIR/cleanup.log"
+    kill -KILL $left 2>/dev/null
+}
 cleanup() {
+    trap ':' TERM INT                     # a second TERM / INT does not cut the teardown short
+    kill_run_tree
     docker logs "$CTR" > "$LOG_DIR/docker-ctr.log" 2>&1
     nodeB ctrlogs "$CTR" "$LOG_DIR/docker-ctr-B.log" > /dev/null 2>&1
     wrap down > "$LOG_DIR/down.log" 2>&1
     ((${#BG[@]})) && kill "${BG[@]}" 2>/dev/null
     nodeB killwatch "$LOG_DIR" > /dev/null 2>&1
     nodeB cleanup > /dev/null 2>&1
+    docker ps -a --format '{{.Names}}' | grep -E '^lyl-dsv41' | xargs -r docker rm -f > /dev/null 2>&1
+    rm -rf /dev/shm/lyl-dsv41-umbp
 }
 trap cleanup EXIT
+trap 'exit 130' INT
 IP=$XN_IP_A
 RP=$ROUTER_PORT
 cp "$LOG_DIR/arm.sh" "$LOG_DIR/analysis/arm.sh"
@@ -495,9 +523,15 @@ golden_smoke
 jit_warm
 run_agentx
 AX_RETRY_S=${AX_RETRY_S:-12600}
-job_left_s() { # squeue %L: [days-]hours:minutes:seconds or minutes:seconds (as queue_loop.sh)
+job_left_s() { # the smaller of this job's and, in a cross-QOS pair (scripts/xn_pair.sh), node B's holder job's time left
+    local a b
+    a=$(job_left_s1 "${SLURM_JOB_ID:-0}")
+    [[ -n "${XN_B_JOBID:-}" ]] || { echo "$a"; return; }
+    b=$(job_left_s1 "$XN_B_JOBID"); echo $(( b < a ? b : a ))
+}
+job_left_s1() { # JOBID; squeue %L: [days-]hours:minutes:seconds or minutes:seconds (as queue_loop.sh)
     local l d=0 h=0 m=0 s=0 a b c
-    l=$(squeue -h -j "${SLURM_JOB_ID:-0}" -o %L 2>/dev/null | tr -d ' ')
+    l=$(squeue -h -j "${1:-0}" -o %L 2>/dev/null | tr -d ' ')
     [[ -z "$l" || "$l" == INVALID || "$l" == UNLIMITED ]] && { echo 0; return; }
     [[ "$l" == *-* ]] && { d=${l%%-*}; l=${l#*-}; }
     IFS=: read -r a b c <<<"$l"
