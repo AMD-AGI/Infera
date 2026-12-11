@@ -26,17 +26,28 @@
  *   chunk i on the i-th (mod n) node that has memory. All 418 GiB on the GPUs' node (which also holds the Engram
  *   tables) left that node so little movable memory that compaction there rose ~6x and reached the engines' own
  *   pinned buffers (EXPERIMENT 4.11, hangE).
+ *   UMBP_VMM_OWN_GPUS (unset = off, nothing below happens): "visible" (take HIP_VISIBLE_DEVICES) or a list of
+ *   physical GPU indices (KFD topology order). Every host VMM allocation is created against libhsakmt's FIRST GPU (it
+ *   is charged to that card's GTT and its pages come from that card's TTM pool, i.e. its NUMA node), whatever
+ *   HIP_VISIBLE_DEVICES / ROCR_VISIBLE_DEVICES / the HostNuma node say. With this set, open() of every other GPU's
+ *   /dev/dri/renderD* fails with EPERM in this process (libhsakmt skips such a node, as under a device cgroup), so the
+ *   first GPU becomes this instance's first GPU. HIP then numbers the remaining GPUs 0..n-1, so HIP_VISIBLE_DEVICES /
+ *   CUDA_VISIBLE_DEVICES are rewritten to 0..n-1 (same order) and ROCR_VISIBLE_DEVICES is dropped.
+ *   (analysis/umbp-gtt-card1.zh-CN.md section 4B.)
  *   gcc -shared -fPIC -O2 -o umbp_vmm_pool.so umbp_vmm_pool.c -ldl -lpthread
  */
 #define _GNU_SOURCE
+#undef _FORTIFY_SOURCE /* this file defines open() / openat(); the fortify inline wrappers would clash */
 #include <dlfcn.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/mman.h>
 #include <sys/types.h>
 #include <time.h>
@@ -104,6 +115,208 @@ static long parse_num(const char *env, long fallback)
 static void *hip_sym(const char *name)
 {
     return dlsym(RTLD_DEFAULT, name);
+}
+
+/* ---- UMBP_VMM_OWN_GPUS: hide the other GPUs' render nodes (see the header). n_own == 0: every hook passes through. */
+#define MAX_OWN 16
+static int own_minor[MAX_OWN], n_own;
+static char own_list[256];
+
+/* Render minor of every GPU node, in KFD topology order. UMBP_VMM_KFD_TOPOLOGY overrides the sysfs directory (tests). */
+static int kfd_gpu_minors(int *minor, int max)
+{
+    const char *dir = getenv("UMBP_VMM_KFD_TOPOLOGY");
+    if (!dir || !*dir)
+        dir = "/sys/class/kfd/kfd/topology/nodes";
+    int n = 0;
+    for (int node = 0; node < 256 && n < max; node++) {
+        char path[512], line[256];
+        snprintf(path, sizeof path, "%s/%d/properties", dir, node);
+        FILE *f = fopen(path, "r");
+        if (!f)
+            break;
+        long simd = 0, m = -1, v;
+        while (fgets(line, sizeof line, f)) {
+            if (sscanf(line, "simd_count %ld", &v) == 1)
+                simd = v;
+            else if (sscanf(line, "drm_render_minor %ld", &v) == 1)
+                m = v;
+        }
+        fclose(f);
+        if (simd > 0 && m > 0)
+            minor[n++] = (int)m;
+    }
+    return n;
+}
+
+__attribute__((constructor)) static void own_gpus_init(void)
+{
+    const char *own = getenv("UMBP_VMM_OWN_GPUS");
+    if (!own || !*own)
+        return;
+    if (!strcmp(own, "visible"))
+        own = getenv("HIP_VISIBLE_DEVICES");
+    if (!own || !*own) {
+        note("UMBP_VMM_OWN_GPUS=visible but HIP_VISIBLE_DEVICES is empty; nothing hidden");
+        return;
+    }
+    int minor[64], n = kfd_gpu_minors(minor, 64), k = 0, mine[MAX_OWN];
+    char buf[256], list[256] = "", *save = NULL;
+    snprintf(buf, sizeof buf, "%s", own);
+    for (char *t = strtok_r(buf, ",", &save); t; t = strtok_r(NULL, ",", &save)) {
+        char *end;
+        long i = strtol(t, &end, 10);
+        if (end == t || *end || i < 0 || i >= n || k >= MAX_OWN) {
+            note("UMBP_VMM_OWN_GPUS: GPU '%s' not in the KFD topology (%d GPUs); nothing hidden", t, n);
+            return;
+        }
+        mine[k] = minor[i];
+        snprintf(list + strlen(list), sizeof list - strlen(list), "%s%d", k ? "," : "", k);
+        k++;
+    }
+    if (!k)
+        return;
+    memcpy(own_minor, mine, sizeof mine);
+    snprintf(own_list, sizeof own_list, "%s", own);
+    setenv("HIP_VISIBLE_DEVICES", list, 1);
+    setenv("CUDA_VISIBLE_DEVICES", list, 1);
+    unsetenv("ROCR_VISIBLE_DEVICES");
+    /* "visible" resolved to the physical list, so a child process that loads this shim hides the same GPUs (it sees
+     * the rewritten HIP_VISIBLE_DEVICES) */
+    setenv("UMBP_VMM_OWN_GPUS", own_list, 1);
+    char minors[128] = "";
+    for (int i = 0; i < k; i++)
+        snprintf(minors + strlen(minors), sizeof minors - strlen(minors), "%s%d", i ? "," : "", mine[i]);
+    n_own = k; /* last: the hooks start hiding only now */
+    note("own GPUs %s (render minors %s of %d GPUs): other render nodes hidden, HIP_VISIBLE_DEVICES=%s", own_list,
+         minors, n, list);
+}
+
+static int hidden(const char *path)
+{
+    if (!n_own || !path || strncmp(path, "/dev/dri/renderD", 16))
+        return 0;
+    char *end;
+    long m = strtol(path + 16, &end, 10);
+    if (end == path + 16 || *end)
+        return 0;
+    for (int i = 0; i < n_own; i++)
+        if (own_minor[i] == m)
+            return 0;
+    return 1;
+}
+
+static mode_t open_mode(int flags, va_list ap)
+{
+    return (flags & O_CREAT) || (flags & O_TMPFILE) == O_TMPFILE ? va_arg(ap, mode_t) : 0;
+}
+
+typedef int (*open_fn)(const char *, int, ...);
+typedef int (*openat_fn)(int, const char *, int, ...);
+typedef int (*open2_fn)(const char *, int);
+typedef int (*openat2_fn)(int, const char *, int);
+#define REAL(var, name, type)                                                                                         \
+    static type var;                                                                                                  \
+    if (!var)                                                                                                         \
+        var = (type)dlsym(RTLD_NEXT, name)
+#define HIDE(path)                                                                                                    \
+    if (hidden(path)) {                                                                                               \
+        errno = EPERM;                                                                                                \
+        return -1;                                                                                                    \
+    }
+
+int open(const char *path, int flags, ...)
+{
+    va_list ap;
+    va_start(ap, flags);
+    mode_t m = open_mode(flags, ap);
+    va_end(ap);
+    REAL(real, "open", open_fn);
+    HIDE(path);
+    return real(path, flags, m);
+}
+
+int open64(const char *path, int flags, ...)
+{
+    va_list ap;
+    va_start(ap, flags);
+    mode_t m = open_mode(flags, ap);
+    va_end(ap);
+    REAL(real, "open64", open_fn);
+    HIDE(path);
+    return real(path, flags, m);
+}
+
+int openat(int dirfd, const char *path, int flags, ...)
+{
+    va_list ap;
+    va_start(ap, flags);
+    mode_t m = open_mode(flags, ap);
+    va_end(ap);
+    REAL(real, "openat", openat_fn);
+    HIDE(path);
+    return real(dirfd, path, flags, m);
+}
+
+int openat64(int dirfd, const char *path, int flags, ...)
+{
+    va_list ap;
+    va_start(ap, flags);
+    mode_t m = open_mode(flags, ap);
+    va_end(ap);
+    REAL(real, "openat64", openat_fn);
+    HIDE(path);
+    return real(dirfd, path, flags, m);
+}
+
+int __open_2(const char *path, int flags)
+{
+    REAL(real, "__open_2", open2_fn);
+    HIDE(path);
+    return real(path, flags);
+}
+
+int __open64_2(const char *path, int flags)
+{
+    REAL(real, "__open64_2", open2_fn);
+    HIDE(path);
+    return real(path, flags);
+}
+
+int __openat_2(int dirfd, const char *path, int flags)
+{
+    REAL(real, "__openat_2", openat2_fn);
+    HIDE(path);
+    return real(dirfd, path, flags);
+}
+
+int __openat64_2(int dirfd, const char *path, int flags)
+{
+    REAL(real, "__openat64_2", openat2_fn);
+    HIDE(path);
+    return real(dirfd, path, flags);
+}
+
+/* After a pool is built with UMBP_VMM_OWN_GPUS: HIP device d must be the GPU behind own_minor[d]. */
+static void own_gpus_check(void)
+{
+    if (!n_own)
+        return;
+    hipError_t (*bus_id)(char *, int, int) = (hipError_t(*)(char *, int, int))hip_sym("hipDeviceGetPCIBusId");
+    for (int d = 0; d < n_own; d++) {
+        char id[64] = {0}, link[512], path[96];
+        if (!bus_id || bus_id(id, sizeof id, d) != kHipSuccess) {
+            note("own GPUs check: hipDeviceGetPCIBusId(%d) failed", d);
+            continue;
+        }
+        snprintf(path, sizeof path, "/sys/class/drm/renderD%d/device", own_minor[d]);
+        ssize_t r = readlink(path, link, sizeof link - 1);
+        link[r > 0 ? r : 0] = 0;
+        const char *base = strrchr(link, '/') ? strrchr(link, '/') + 1 : link;
+        int same = *base && !strcasecmp(base, id);
+        note("own GPUs check: HIP device %d = %s, renderD%d = %s: %s", d, id, own_minor[d], base,
+             same ? "match" : "MISMATCH (UMBP_VMM_OWN_GPUS mapping is wrong)");
+    }
 }
 
 static void *(*real_mmap_fn(void))(void *, size_t, int, int, int, off_t)
@@ -375,6 +588,9 @@ void *mmap(void *addr, size_t len, int prot, int flags, int fd, off_t off)
             pthread_mutex_unlock(&pools_lock);
             note("pool of %zu MiB in HIP VMM host memory (%s): CPU %p, device %p, in %.1f s", len >> 20, why,
                  (void *)p.cpu, (void *)p.gpu, secs);
+            in_hip = 1;
+            own_gpus_check();
+            in_hip = 0;
             return (void *)p.cpu;
         }
         note("HIP VMM pool of %zu MiB failed after %.1f s (%s); falling back to anonymous mmap", len >> 20, secs, why);
