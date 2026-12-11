@@ -1173,3 +1173,10 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - X/037（480 GB×4）、X/038（360 GB×4）：3/4 prefill 起不来。原因：节点上所有 HIP VMM 主机内存（4 个 UMBP 池 + Engram 表 189 GiB + UvaBuffer）都记在首卡（card0 = GPU0）的 GTT，且物理页都落 NUMA 0；card0 ≈ 4×池 + 221 GiB，上限 ~1,376 GiB（≈ MemTotal/2，很可能是全局 TTM/KFD 上限）→ 每池最多 ~290 GB；超出后 Engram 建表因 node0 内存不足回退，xleg 的 attach 方等一张永远不会就绪的表（最长 1,800 s）。
 - 406564 在 20:33 被取消（非本会话脚本），节点释放。
 - 方案：A. UMBP_HUGEPAGES=1（hugetlb + userptr，不占 GTT；需宿主机预留大页 = root）；B. umbp_vmm_pool 的 UMBP_VMM_OWN_GPUS 补丁让每个池记到本实例的卡（若上限是全局的则不增总量，只改善 NUMA）；C. 诊断全局 vs 每卡上限；E. 修 xleg 回退时 attach 方空等的 bug。短期可用 280 GB×4（每会话 ~0.24 GB，P2D2 的 35%）或降低并发。
+
+## 12-11 P8D8 主机缓存容量：VMM 主机内存全局上限 ~1,376 GiB/节点；改用 register 池测试
+- X/010（280 GB）：NUMA 0 低于 5% 预留，Engram 退回 /dev/shm → INVALID（engram_xleg 回退修复生效，未再空等）。X/011（240 GB，新 Mooncake 镜像 + PREFER_DEST_NIC）：门禁全过，smoke 跨节点 B 端错误/重传计数为 0（#4540/#4541 生效）；但预热二轮 UMBP 命中 0–3%、GPU 前缀 0–30%，预热 5.1 万请求需 ~4 h。
+- 容量账：c4608 / 4 个 P 实例 = 每实例 ~1,150 会话 ≈ 830 GB KV（与 P2D2 c1152 同）；P2D2 = GPU 193 + UMBP 800 GB；P8D8 240 GB 只覆盖 ~30%。B300 828k 每 P worker 仅 ~716 会话、主要靠 GPU 命中（93%）。
+- GTT 诊断 v2（414653）：容器隔离可行（池记到本卡、页落本 NUMA；跨容器导入只加导入卡 GTT）；但 VMM 主机内存是**每节点全局 ~1,376 GiB**（GPU0 707 + GPU4 668 时第二个池 error 2，NUMA1 仍有 617 GiB）→ VMM 池每实例 ≤ ~290 GiB，容器不能扩容。
+- InferenceX 规则（CONFIGS.md / MODELS.md）：多节点时每个 2 卡 prefill worker 整进程 ≤ ~752 GiB（mi355x-amds 2.94 TiB × 2/8）；KV 卸载 ≤ 3 TB × GPU 比例。
+- 下一步 X/012：UMBP_POOL=register（匿名页 + hipHostRegister，KFD userptr，不计 GTT）450 GB/实例，观察 KFD 撤队列与命中率；之后再叠 lazy、再做三种 decode 对比。021/030/015 暂停。

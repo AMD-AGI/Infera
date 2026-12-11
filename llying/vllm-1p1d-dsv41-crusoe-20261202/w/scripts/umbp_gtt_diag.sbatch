@@ -203,10 +203,16 @@ def norm(b):  # "0002:00:01.0" in any case / width -> (domain, bus, dev, fn)
 top = "/sys/class/kfd/kfd/topology/nodes"
 kfd = []
 for node in sorted(os.listdir(top), key=int):
-    props = dict(l.split()[:2] for l in open(f"{top}/{node}/properties") if len(l.split()) >= 2)
+    try:  # 12-11: inside an isolated container the KFD topology of other GPUs is EPERM (= they are hidden): skip them
+        props = dict(l.split()[:2] for l in open(f"{top}/{node}/properties") if len(l.split()) >= 2)
+    except PermissionError:
+        continue
     if int(props.get("simd_count", 0)) > 0 and int(props.get("drm_render_minor", 0)) > 0:
         kfd.append(norm(os.path.basename(os.path.realpath(f"/sys/class/drm/renderD{props['drm_render_minor']}/device"))))
-want = [kfd[int(i)] for i in sys.argv[1].split(",")] if len(sys.argv) > 1 else kfd
+idx = [int(i) for i in sys.argv[1].split(",")] if len(sys.argv) > 1 else []
+# isolated container: only its own GPUs are readable, so kfd already IS the expected list (in KFD order)
+want = kfd if (not idx or len(kfd) == len(idx)) else [kfd[i] for i in idx]
+print("KFD-visible GPUs:", len(kfd))
 print("/dev/dri:", " ".join(sorted(os.listdir("/dev/dri"))))
 hip = ctypes.CDLL("libamdhip64.so")
 n = ctypes.c_int()
