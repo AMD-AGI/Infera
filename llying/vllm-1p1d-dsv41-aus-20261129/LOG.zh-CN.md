@@ -1220,3 +1220,10 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 1×P8（单个 DP8 prefill 实例）的问题：本配方 prefill 是 "DP × TP1 注意力 + MoE 在 DP rank 间张量并行"，DP8 时 MoE 需在 8 卡间 allgather 全部 token（每层约 7×256 MB / rank / 步，DP2 时 1×），预计 prefill 步长显著变长 → 会改变 prefill 计算本身，不是单变量。
 - 替代：保持 4×P2 计算不变，只让 4 个实例连同一个 UMBP standalone server（1.68 TB 池，MPOL_INTERLEAVE 跨两 NUMA + 钉页）。UMBP runtime 设计上就支持"一主机一池、多引擎共享"。阻碍：worker 以本实例内 HIP 序号（0/1）向 server 注册 GPU IPC，共享 server（看到 0–7）会映射错卡；正在调查最小补丁（设备序号偏移）。
 - 已完成：umbp_numa_bind 新增 interleave 模式（容器内单测 8 GiB → N0 4.00 / N1 4.00 GiB）；pipeline_xnf 支持 UMBP_NUMA_BIND=interleave。
+
+## 12-12 10:00 共享 UMBP 池：GEM 分配器 v2 通过测试，排 X/018（在 033 之前）
+- 共享 server 的障碍（调查报告 w/analysis/umbp-shared-server/）：worker 用本实例 HIP 序号注册 KV；KV 是 GEM BO，IPC 打开由 libhip_gem_alloc 处理，它按"调用方当前设备"导入、授权并记录设备 → 共享 server 会把实例 i 的 KV 记到 GPU 0/1，拷贝也在错卡上做。
+- 修复：hip_gem_alloc v2 在 IPC 句柄中附带导出方 PCI bus id，打开方按 bus id 找到真正的 GPU 来导入 / 授权 / 记录（instr/gemipc，v1 句柄仍兼容）。两进程测试（v3-074 容器内；导出方只见 GPU5，打开方见 0–7 并选 device 0）：原分配器记录 device=0（错卡）；v2 记录 device=5，64 MiB 内容正确。
+- kit up.sh 新增 UMBP_SHARED=1（一个 server、全部 GPU、4×UMBP_GB_PER_INST）；pipeline_xnf UMBP_SHARED=1 挂载 v2 分配器并默认 interleave。
+- X/018 = X/014 + UMBP_SHARED=1（1,680 GB 单池，交错 + 钉页），单变量、同节点；关注 8/8 devices gatherable、注册耗时、单 server 的 lookup/传输超时。
+- 另：node A 的 srun --overlap 自 ~09:13 起报 "an interactive session for this job is already active on this node"，改在 node B 容器内测试；节点 A 上的作业本身不受影响。

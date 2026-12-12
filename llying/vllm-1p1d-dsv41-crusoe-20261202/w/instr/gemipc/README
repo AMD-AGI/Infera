@@ -1,0 +1,10 @@
+hip_gem_alloc v2 (12-12): the image's GEM KV allocator (opt/deploy/docker/native/hip_gem_alloc.c) + the exporter's PCI bus id
+in the IPC handle; the opener imports, grants access and records the device on the GPU that owns the BO (by bus id), not
+on the caller's current device. Needed for ONE UMBP server shared by several prefill instances (pipeline_xnf UMBP_SHARED=1):
+each instance registers its KV by its local HIP index, which names another GPU in the server.
+Build (in the image): r=/opt/rocm; gcc -O2 -Wall -shared -fPIC -D__HIP_PLATFORM_AMD__ -I$r/include hip_gem_alloc_v2.c \
+  -o libhip_gem_alloc_v2.so -L$r/lib -lamdhip64 -lhsa-runtime64 -libverbs -lpthread -ldl
+Test 12-12 on v3-074 (ipc_test.c; exporter HIP_VISIBLE_DEVICES=5, opener sees 0-7 and selects device 0):
+  image's allocator: open ok, recorded device=0 (wrong GPU), data ok via peer access
+  v2:                open ok, recorded device=5, 64 MiB content correct (copy on the recorded device, as UMBP does)
+Source of the change: analysis/umbp-shared-server/hip_gem_alloc.shared-umbp.diff

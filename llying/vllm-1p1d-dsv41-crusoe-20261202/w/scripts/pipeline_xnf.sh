@@ -186,6 +186,15 @@ if [[ -n "${ROUTER_CAP:-}" ]]; then
     mounts+=" $W/${ROUTER_BIN_DIR:-router_bin}/infera-router:/opt/vpd/infera-router:ro $W/${ROUTER_BIN_DIR:-router_bin}/infera-router-wrapper:/usr/local/bin/infera-router:ro"
     mounts+=" $W/${ROUTER_BIN_DIR:-router_bin}/router_extra_args_$ROUTER_CAP:/opt/vpd/router_extra_args:ro"
 fi
+# UMBP_SHARED=1 (12-12): one UMBP server / pool for all instances (kit up.sh), its pool interleaved over the NUMA nodes;
+# the GEM allocator with PCI-bus-id IPC handles (instr/gemipc, hip_gem_alloc v2) replaces the image's, so the shared
+# server maps each instance's KV on the GPU that owns it.
+if ((${UMBP_SHARED:-0})); then
+    [[ -r $W/instr/gemipc/libhip_gem_alloc_v2.so ]] || { echo "UMBP_SHARED=1: instr/gemipc/libhip_gem_alloc_v2.so missing" >&2; exit 1; }
+    mounts+=" $W/instr/gemipc/libhip_gem_alloc_v2.so:/usr/local/lib/libhip_gem_alloc.so:ro"
+    export UMBP_SHARED=1
+    [[ -z $UMBP_NUMA_BIND ]] && UMBP_NUMA_BIND=interleave
+fi
 [[ -n "$mounts" ]] && export CTR_MOUNT_EXTRA="${mounts# }"
 export INFERA_IMAGE=$IMAGE MODEL_MOUNT MODEL TOKENIZER=$MODEL SERVED CTR INFERENCEX_DIR UMBP_DIR=/dev/shm/lyl-dsv41-umbp
 export ROUTER_RUST_LOG=${ROUTER_RUST_LOG:-info,infera_router::render_probe=debug}
