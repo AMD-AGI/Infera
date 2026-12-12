@@ -1232,3 +1232,9 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 289,664 tok/s/GPU（X/014 AMD 配方 303,695，−4.6%），output 2,365（2,563），交互性 p50/p90 86/77 tok/s/user（132/112，−35%），TTFT p50 33.9 s，命中 0.942。稳态窗 301,954 / 交互性 87.3。prefill 仍饱和 → 总吞吐差异小，差别体现在每用户 decode 速度。
 - 同等每 rank 请求数下的 decode 步长（ms，我们 / AMD）：16–23 行 21.5/15.2；24–31 22.1/16.2；32–39 22.8/17.1；40–47 24.5/18.3；48–55 25.5/18.8；56–63 26.9/19.4；64–71 28.1/20.8 → AMD/我们 ≈ 0.71–0.74（与 M1 c512 的 0.71 一致）。线性拟合：截距约 19 vs 13 ms，斜率约 0.14 vs 0.12 ms/请求 → 差距主要是固定开销（每步 ~6 ms，融合 kernel / mega_moe），随批量增长的部分相近。
 - 小问题：10:24 路由把 decode 判为不健康 ~70 s（5 个请求失败）；结束时 344 个请求在途、引擎空闲（stall-1.txt），prefill 卡顿累计比 X/014 多（p1:r1 265 s）。（先前我据错误的日志文件判断"decode 几乎空闲、可能无效"，已更正：结果有效。）
+
+## 12-12 12:40 X/018 无效：共享 UMBP server 在门禁期间 GPU 内存访问错误退出 → 修复为 v2.1、新增门禁、排 X/019
+- X/018：单 server 1.6 TB 池注册 46 s（8/8 devices gatherable）、8 个 GPU IPC 注册均成功、prefill KV 容量不变（90.62 GiB/rank）；但 11:24:37 server 报 "Memory access fault by GPU node-3" 后退出。smoke / accuracy（gsm8k 0.990）照样通过（UMBP 失败时退回重算），AgentX 全程外部命中 0%，预热比 X/014 慢（2,460 s 时 9.6k vs 12.4k 返回）。该轮作废（节点 A 无法 srun 进去中止，只能跑完，~13:30）。
+- 原因：v2 只给"拥有者 GPU"授权访问；server 的部分 kernel 在"导出方序号"对应的设备上运行。kread.hip 复现（导出方 GPU5、打开方见 0–7、kernel 在 device 1 读）：只授权拥有者 → 同样的 "Memory access fault by GPU node-3"；授权全部设备 → 结果正确。v2.1 授权全部可见 GPU（拥有者优先）。
+- 新门禁：UMBP server 进程数达标且 umbp 日志无 memory fault，否则 XN INFRA FAIL（不跑 AgentX）。
+- X/019 = X/018 用 v2.1 重跑，排在 033 之前。

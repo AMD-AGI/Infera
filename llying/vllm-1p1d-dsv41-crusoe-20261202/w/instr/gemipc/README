@@ -8,3 +8,7 @@ Test 12-12 on v3-074 (ipc_test.c; exporter HIP_VISIBLE_DEVICES=5, opener sees 0-
   image's allocator: open ok, recorded device=0 (wrong GPU), data ok via peer access
   v2:                open ok, recorded device=5, 64 MiB content correct (copy on the recorded device, as UMBP does)
 Source of the change: analysis/umbp-shared-server/hip_gem_alloc.shared-umbp.diff
+v2.1 (12-12, after X/018): every visible GPU gets access to an imported buffer (owner first; HIP_GEM_IPC_ACCESS=owner restores
+owner-only). X/018's shared UMBP server died at 11:24 with "Memory access fault by GPU node-3": some server kernels run on the
+device the exporter's index names. kread.hip (exporter GPU5, opener sees 0-7, kernel on device 1 reads the buffer) reproduced
+it on v3-074: owner-only -> "Memory access fault by GPU node-3"; all devices -> sum correct (67108864).

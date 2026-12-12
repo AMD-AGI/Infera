@@ -571,7 +571,16 @@ if ((GATE)); then
     bash "$W/scripts/kvaware_check.sh" "$LOG_DIR" "http://$IP:$RP" "http://$IP:$PREFILL_PORT" "$SERVED" > "$LOG_DIR/kvaware.log" 2>&1; rc=$?
     say "kv-aware check rc=$rc: $(grep -aE '^two-turn' "$LOG_DIR/kvaware.log" | head -c 300); prefill picks so far per target: $(router_picks)"
     ((rc)) && { say "kv-aware check FAILED: no AgentX point"; exit 1; }
-    say "XN GATE PASSED (smoke + cross-node RDMA + accuracy + kv-aware; $NPI prefill instances)"
+    # 12-12 (X/018): the shared UMBP server died of a GPU memory fault during the gates; smoke / accuracy still passed (UMBP
+    # failures fall back to recompute) and AgentX ran 2 h without a host cache. Gate on the servers being alive and clean.
+    want_srv=$NPI; ((${UMBP_SHARED:-0})) && want_srv=1
+    n_srv=$(timeout 30 docker exec "$CTR" pgrep -c -f '[u]mbp_standalone_server' 2>/dev/null || echo 0)
+    faults=$(cat "$LOG_DIR"/umbp-p*.log 2>/dev/null | grep -ac 'Memory access fault')
+    if (( ${UMBP:-1} == 1 )) && (( n_srv < want_srv || faults > 0 )); then
+        say "XN INFRA FAIL: UMBP servers alive $n_srv of $want_srv, GPU memory faults in umbp logs: $faults ($(grep -ah 'Memory access fault' "$LOG_DIR"/umbp-p*.log | head -1 | cut -c1-160)); no AgentX point"
+        exit 1
+    fi
+    say "XN GATE PASSED (smoke + cross-node RDMA + accuracy + kv-aware + UMBP servers $n_srv/$want_srv alive; $NPI prefill instances)"
     ((${STOP_AFTER_GATE:-0})) && { say "STOP_AFTER_GATE: gate passed"; exit 0; }
     t1=$SECONDS
     wrap golden > "$LOG_DIR/golden.log" 2>&1 || { say "golden restart failed: $(tail -2 "$LOG_DIR/golden.log" | tr '\n' ' ')"; exit 1; }

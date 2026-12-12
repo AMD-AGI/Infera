@@ -34,6 +34,11 @@ int main(int argc, char **argv) {
         unsigned char *b = malloc(n); hipMemcpy(b, p, n, hipMemcpyDeviceToHost);
         size_t bad = 0; for (size_t i = 0; i < n; i++) bad += b[i] != 0x5a;
         printf("open: %s device=%d expect=%s bad_bytes=%zu\n", hipGetErrorString(e), a.device, argv[3], bad);
+        /* copy issued from ANOTHER device (1), as some UMBP server paths do: needs access granted there too */
+        hipSetDevice(1); memset(b, 0, n); void *d1 = NULL; hipMalloc(&d1, n);
+        hipError_t e2 = hipMemcpy(d1, p, n, hipMemcpyDeviceToDevice); hipDeviceSynchronize();
+        hipMemcpy(b, d1, n, hipMemcpyDeviceToHost); bad = 0; for (size_t i = 0; i < n; i++) bad += b[i] != 0x5a;
+        printf("copy from device 1: %s bad_bytes=%zu\n", hipGetErrorString(e2), bad);
         hipIpcCloseMemHandle(p); return 0;
     }
     return 2;

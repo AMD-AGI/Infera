@@ -19,3 +19,4 @@ entry_main() {
     fi
     return $rc
 }
+# rc=0 node=crsuse2-m2m-v3-024 job=414969 run=cr-X-023-our-decode-umbp420register-c4608-short-1212T0848 start=2026-12-12T08:48:28Z min=139

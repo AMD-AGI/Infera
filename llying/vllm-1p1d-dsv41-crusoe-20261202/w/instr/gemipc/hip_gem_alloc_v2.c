@@ -275,12 +275,28 @@ hipError_t hipIpcOpenMemHandle(void **devPtr, hipIpcMemHandle_t handle, unsigned
     if (he == hipSuccess) he = hipMemAddressReserve(&ptr, g.size, 2ull << 20, NULL, 0);
     if (he == hipSuccess) he = hipMemMap(ptr, g.size, 0, vmem, 0);
     if (he == hipSuccess) {
-        hipMemAccessDesc ad;
-        memset(&ad, 0, sizeof ad);
-        ad.location.type = hipMemLocationTypeDevice;
-        ad.location.id = dev;
-        ad.flags = hipMemAccessFlagsProtReadWrite;
-        he = hipMemSetAccess(ptr, g.size, &ad, 1);
+        // 12-12 (X/018): grant EVERY visible device, the owner first. The shared UMBP server faulted ("Memory access
+        // fault by GPU node-3") with access on the owner only: some of its copies run on the device the exporter's index
+        // names here, not the one hipPointerGetAttributes reports. HIP_GEM_IPC_ACCESS=owner restores owner-only access.
+        hipMemAccessDesc ad[64];
+        int n = 0, ndev = 0;
+        const char *acc = getenv("HIP_GEM_IPC_ACCESS");
+        if (hipGetDeviceCount(&ndev) != hipSuccess || ndev < 1 || (acc && !strcmp(acc, "owner"))) ndev = 0;
+        memset(ad, 0, sizeof ad);
+        ad[n].location.type = hipMemLocationTypeDevice;
+        ad[n].location.id = dev;
+        ad[n++].flags = hipMemAccessFlagsProtReadWrite;
+        for (int d = 0; d < ndev && n < 64; d++) {
+            if (d == dev) continue;
+            ad[n].location.type = hipMemLocationTypeDevice;
+            ad[n].location.id = d;
+            ad[n++].flags = hipMemAccessFlagsProtReadWrite;
+        }
+        he = hipMemSetAccess(ptr, g.size, ad, n);
+        if (he != hipSuccess && n > 1) {  // a peer the owner cannot reach: owner only, as before
+            (void)hipGetLastError();
+            he = hipMemSetAccess(ptr, g.size, ad, 1);
+        }
     }
     if (dev != caller_dev) hipSetDevice(caller_dev);
     if (he != hipSuccess) {
