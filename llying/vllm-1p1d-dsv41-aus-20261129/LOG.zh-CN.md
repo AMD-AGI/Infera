@@ -1187,3 +1187,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 问题：NUMA 0 的两个 UMBP 服务（p0、p1）KFD 撤队列累计 ~600 s / 85 min（最近 12 min 内 +160 s，约 22% 时间），MORI 传输超时 → "transfers are refused while 4 timed-out transfer(s) are still blocked"，prefill 视 UMBP 不可用，30 s 窗口命中在 0% 与 95% 间跳；NUMA 1 的 p2、p3 为 0。NUMA 0 只剩 7–14 GB 空闲（另有 194 GB 非活跃页缓存），compaction 不停迁移池页（pgmigrate 持续增长），每次迁移触发 MMU notifier → KFD 撤该进程队列。
 - 软件解法（无需 root）：instr/umbp_pin.so 拦截 UMBP 服务的 hipHostRegister，先用 io_uring 固定缓冲区（IORING_REGISTER_BUFFERS，FOLL_LONGTERM）把池页长期钉住；6.8 内核 compaction 会跳过被钉住的匿名页，khugepaged 也不折叠，因此不再迁移、不再撤队列。不占网卡 MR / 页表。容器内单测：3 GiB → VmPin 3072 MiB、0.3 s，H2D/D2H 正确；UMBP_PIN=0 直通。pipeline_xnf.sh 新增 UMBP_PIN=1。
 - 队列：X/013 跑完计分窗口；X/014 = X/013 + UMBP_PIN=1（同节点、单变量：看 UMBP 服务 evicted_ms、umbp 可用率、各实例命中、窗口吞吐）；023（我们的 decode）、033（放大基线 decode）同样加 UMBP_PIN=1，三种 decode 在同一缓存 / 传输配置下对比。
+
+## 12-12 02:15 X/013 结果：302k tok/s/GPU（P2D2 ~850k 的 0.36×）——prefill 饱和，缺失率决定吞吐
+- AgentX c4608：total 302,415 / output 2,583 tok/s/GPU，TTFT p50 36.8 s，交互性 131 tok/s/user，命中 0.943（P2D2 0.981）。
+- prefill 每个 rank 每步都到 32,768 token 上限（~70k tok/s/rank），每实例排队 ~1.2k；decode 每 rank 仅 8–71 请求、步长 15–20 ms。未命中 token/GPU 与 P2D2 相当（~34k vs ~32k），吞吐差距 ≈ 缺失率之比（5.7% / 1.9% ≈ 3×）。
+- 缺失来源：(1) NUMA 0 池被迁移撤队列（全程 41 次、1,416 s，计分窗内 0 s 但 p0/p1 零命中窗口更多）→ X/014 钉页；(2) 容量：每实例 ~1,150 会话只有 420 GB（P2D2 800 GB）→ X/016 = X/014 + lazy_offload（不再在主机重复保存 GPU 上的块，等效 ~600 GB）。023/033 是否加 lazy 由 X/016 决定；若命中仍明显低于 0.98，下一步调 P:D 比例（decode 很空）。
