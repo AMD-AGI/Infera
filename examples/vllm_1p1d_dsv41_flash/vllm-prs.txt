@@ -23,6 +23,9 @@
 72385 a2e9f8a155612386b3b82727a3eda91e9c19b5a3
 # Prefill MoE: #70331 (split AG -> experts -> RS overlap) + any DP size, slice count, token gate, shared experts in the windows:
 72394 5d2c9c86e2b36b908d7cac9699051664f37f0cec 7e7beb1b0158473d221e44f8f741c4c20d5ed4c2 f8664bab7df5bee3f455817b0850c166a98fa3c7 ef314e2d59219c3b348ca1cd3288cf6f51a4a470   # first two: #70331
+# The split's collectives on a plain stream instead of a CU-masked HIP queue (that queue made P's MoE steps ~20% slower);
+# to be folded into #72394:
+llying-001:llying/exp-split-comm-prio 33bd5563a6eab787a08b507593f111c41b85c4aa 3e16358f7923e40c0cfaf4e50fb172e0ae7c33c6
 # Prefill scheduling: shortest-prefill-first (#72396, --scheduling-policy shortest_prefill_first) + connector-hit prefetch for
 # it (#72397, UMBP lookup_prefetch_limit); #72397's head carries #72396's two commits first:
 72397 6f2e803414661e31230b3978b497e9440990cb5f 52077e2f2f5e287f63b3af6379a334aa9c71ee91 373db1bb5ff07fd5774959ce1f30536c8d80abac cbb8df196cfdff6bad7f2715de285332b6af0bbb
