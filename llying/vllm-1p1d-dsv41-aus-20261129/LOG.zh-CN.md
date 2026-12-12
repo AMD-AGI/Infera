@@ -1245,3 +1245,4 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 共享 server 健康：无内存错误、KFD 撤队列 0 s、计分窗内不可用 0 s；但 lookup 1 s 超时成簇出现（87 次 "unresponsive"，约 10 簇）——单进程服务 8 rank 的争用，待调（拷贝线程 / 每 NUMA 一个 server）。路由 rank 不均衡仍在（18.9k vs 9.8k）。
 - 仍为 P2D2（~850k）的 0.45×。下一步方向：把闲着的 decode 算力转给 prefill（P:D 比）；以及更长计分窗下预热遗留的影响。
 - 队列：033（放大基线 decode）已按"独立池"配置启动——与 X/014（AMD）、X/023（我们的）同一缓存配置，正好构成三种 decode 的同条件对比；之后 X/024 = 我们的 decode + 共享池。
+- 15:40 排队：X/024（我们的 decode + 共享池，D8）→ X/041（同 X/024，但 decode 只用 4 卡 DEP4 = P8D4；arms/full-p2x4-d4-our-a4w4-mori-fp4.sh）。理由：X/019 prefill 饱和、decode 大半空闲，同样的 prefill 产出放在 12 卡上每卡 +33%（若 D4 跟得上）。AMD 配方没有 EP4 的 MegaMoE profile（aiter 只有 ep2/ep8），fused_ep8 需 EP8，故 D4 用我们的 EP 路径。
