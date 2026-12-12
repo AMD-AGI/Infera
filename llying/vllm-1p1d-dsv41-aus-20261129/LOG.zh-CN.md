@@ -1198,3 +1198,9 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 结果：total 303,695 tok/s/GPU（X/013 302,415，+0.4%，噪声内），命中 0.943（同），TTFT p50 36.6 s，交互性 132 tok/s/user；稳态窗 303,853。各实例窗口内 prefill ~135k tok/s、排队 1.1–1.4k、外部命中 66–75%。
 - 解读：X/013 的撤队列集中在预热期、计分窗内 0 s，所以钉页只修正确性/稳健性，不改吞吐。吞吐仍由缺失率决定：每 P GPU 未命中 token ~34k/s（P2D2 ~32k/s），差距 = 缺失率之比。另：P8D8 的交互性 132 tok/s/user vs P2D2 33.6 —— 两者在吞吐-交互性曲线上的不同点（P8D8 decode 很空、prefill 饱和）。
 - 钉页保留为默认（023/033 已加）。下一步 X/016（+ lazy_offload，容量）正在跑；若仍不够，调 P:D 比（把 decode 闲置的算力挪给 prefill）。
+
+## 12-12 05:30 X/014 缺失来源拆解（logs/cr-X-014-*/analysis/miss-breakdown/summary.txt）→ 排 X/017（路由可见全部主机缓存）
+- 0.943 / 0.981 的"server 命中"含 decode 端（P→D 传输按 100% 外部命中计）。只看 prefill：X/014 0.885（缺失 11.5%）vs P2D2 0.9615（3.85%），3× 缺失差；每 P GPU 未命中 token ~69k vs ~66k tok/s，仍相当 → 吞吐由缺失率决定的结论不变。
+- 拆解 7.6 pt：工作负载本身 ~0.2 pt（全局无限缓存缺失 1.9% vs 1.7%）；同一对话的多次重放分散到 ~3.6/4 个实例、彼此不能共享 ~2.5 pt；容量 / 淘汰 ~5 pt，主要是预热遗留：预热 84 min、计分 20 min，8 个 rank 中 4 个"冷 rank"33–44% 的 token 续接预热期的会话（复用间隔 p90 ~2,200 s，已被淘汰），命中仅 0.58–0.70，TTFT p90 240–350 s；路由因此几乎不给它们新会话（17k vs 10k 的不均衡是结果不是原因）。
+- 根因之一：UMBP 连接器 kv_event_max_objects 默认 65,536，420 GB 池有数十万个对象，AgentX 开始 ~10 min 即 "UMBP KV event tracking limit reached"，路由看不到大部分主机缓存前缀 → 重放无法回到持有前缀的实例。P2D2 只有一个实例，不受影响。
+- X/017 = X/016 + kv_event_max_objects 1,048,576（arms/full-p2x4-d8-amd-recipe-lazy-ev1m.sh），单变量、同节点。
