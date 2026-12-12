@@ -1238,3 +1238,10 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 原因：v2 只给"拥有者 GPU"授权访问；server 的部分 kernel 在"导出方序号"对应的设备上运行。kread.hip 复现（导出方 GPU5、打开方见 0–7、kernel 在 device 1 读）：只授权拥有者 → 同样的 "Memory access fault by GPU node-3"；授权全部设备 → 结果正确。v2.1 授权全部可见 GPU（拥有者优先）。
 - 新门禁：UMBP server 进程数达标且 umbp 日志无 memory fault，否则 XN INFRA FAIL（不跑 AgentX）。
 - X/019 = X/018 用 v2.1 重跑，排在 033 之前。
+
+## 12-12 15:20 X/019（= X/014 + 4 个 P2 实例共享一个 1,680 GB UMBP 池，GEM 分配器 v2.1）：P8D8 目前最好，+26%
+- 382,418 tok/s/GPU（X/014 303,695，+25.9%）；稳态窗 394,143；output 3,117（+21.6%）；命中 0.956（0.943，trace 理论 0.958）；TTFT p50/p90 33.1/76.3 s（36.6/94.2）；交互性 119 tok/s/user（132）；预热 78 min（84）。
+- 机理：prefill 仍饱和（每 rank 每步 32k token 上限），缺失 5.7%→4.4%，吞吐按缺失率之比上升，与此前估计的"重放分散到 4 个缓存 ~2.5 pt"一致。decode 更忙（每 rank 最高 64–71 请求、步长 15–21 ms），仍远未饱和。
+- 共享 server 健康：无内存错误、KFD 撤队列 0 s、计分窗内不可用 0 s；但 lookup 1 s 超时成簇出现（87 次 "unresponsive"，约 10 簇）——单进程服务 8 rank 的争用，待调（拷贝线程 / 每 NUMA 一个 server）。路由 rank 不均衡仍在（18.9k vs 9.8k）。
+- 仍为 P2D2（~850k）的 0.45×。下一步方向：把闲着的 decode 算力转给 prefill（P:D 比）；以及更长计分窗下预热遗留的影响。
+- 队列：033（放大基线 decode）已按"独立池"配置启动——与 X/014（AMD）、X/023（我们的）同一缓存配置，正好构成三种 decode 的同条件对比；之后 X/024 = 我们的 decode + 共享池。

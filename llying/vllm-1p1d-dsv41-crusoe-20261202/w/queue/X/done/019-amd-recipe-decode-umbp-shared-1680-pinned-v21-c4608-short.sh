@@ -16,3 +16,4 @@ entry_main() {
     return $rc
 }
 # rc=0 node=crsuse2-m2m-v3-024 job=414969 run=cr-X-014-amd-recipe-decode-umbp420register-pinned-c4608-short-1212T0213 start=2026-12-12T02:13:13Z min=136
+# rc=0 node=crsuse2-m2m-v3-024 job=414969 run=cr-X-019-amd-recipe-decode-umbp-shared-1680-pinned-v21-c4608-short-1212T1303 start=2026-12-12T13:03:48Z min=130
