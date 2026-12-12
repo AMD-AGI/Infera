@@ -1227,3 +1227,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - kit up.sh 新增 UMBP_SHARED=1（一个 server、全部 GPU、4×UMBP_GB_PER_INST）；pipeline_xnf UMBP_SHARED=1 挂载 v2 分配器并默认 interleave。
 - X/018 = X/014 + UMBP_SHARED=1（1,680 GB 单池，交错 + 钉页），单变量、同节点；关注 8/8 devices gatherable、注册耗时、单 server 的 lookup/传输超时。
 - 另：node A 的 srun --overlap 自 ~09:13 起报 "an interactive session for this job is already active on this node"，改在 node B 容器内测试；节点 A 上的作业本身不受影响。
+
+## 12-12 11:10 X/023（我们的 decode：DEP8 a4w4 + FP4 dispatch + p2p combine；其余同 X/014）
+- 289,664 tok/s/GPU（X/014 AMD 配方 303,695，−4.6%），output 2,365（2,563），交互性 p50/p90 86/77 tok/s/user（132/112，−35%），TTFT p50 33.9 s，命中 0.942。稳态窗 301,954 / 交互性 87.3。prefill 仍饱和 → 总吞吐差异小，差别体现在每用户 decode 速度。
+- 同等每 rank 请求数下的 decode 步长（ms，我们 / AMD）：16–23 行 21.5/15.2；24–31 22.1/16.2；32–39 22.8/17.1；40–47 24.5/18.3；48–55 25.5/18.8；56–63 26.9/19.4；64–71 28.1/20.8 → AMD/我们 ≈ 0.71–0.74（与 M1 c512 的 0.71 一致）。线性拟合：截距约 19 vs 13 ms，斜率约 0.14 vs 0.12 ms/请求 → 差距主要是固定开销（每步 ~6 ms，融合 kernel / mega_moe），随批量增长的部分相近。
+- 小问题：10:24 路由把 decode 判为不健康 ~70 s（5 个请求失败）；结束时 344 个请求在途、引擎空闲（stall-1.txt），prefill 卡顿累计比 X/014 多（p1:r1 265 s）。（先前我据错误的日志文件判断"decode 几乎空闲、可能无效"，已更正：结果有效。）
