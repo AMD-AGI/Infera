@@ -198,6 +198,12 @@ case $UMBP_POOL in
     register) ;;
     *) echo "UMBP_POOL must be vmm, pinned or register, got $UMBP_POOL" >&2; exit 1 ;;
 esac
+# UMBP_PIN=1 (12-12, after X/013): long-term pin the register pool (instr/umbp_pin.c, io_uring fixed buffers) so compaction
+# cannot migrate its pages -- X/013's NUMA-0 servers spent 430-450 s in KFD evictions and prefill saw UMBP unavailable.
+if [[ $UMBP_POOL == register ]] && ((${UMBP_PIN:-0})); then
+    cp "$W/instr/umbp_pin.so" "$LOG_DIR/umbp_pin.so" || exit 1
+    export UMBP_PRELOAD_EXTRA="${UMBP_PRELOAD_EXTRA:+$UMBP_PRELOAD_EXTRA:}$LOG_DIR/umbp_pin.so"
+fi
 # one UMBP server per instance, each bound to its instance's NUMA node (kit common.sh start_umbp); one instance: no binding
 [[ -z $UMBP_NUMA_BIND ]] && { [[ $UMBP_POOL == register ]] && UMBP_NUMA_BIND=auto || UMBP_NUMA_BIND=0; }
 if [[ $UMBP_NUMA_BIND != 0 ]] && ((NPI > 1)); then
@@ -386,7 +392,7 @@ say "up in $((SECONDS - t0)) s; KV tokens/rank: $(kv); router listen backlog $(s
 ((UVA_VMM)) && say "uva_vmm: $(grep -ahE '\[uva_vmm\] (pid|HIP VMM allocation failed|patch failed)' $(plogs) "$LOG_DIR"/decode.log | cut -c1-160 | sort | uniq -c | sort -rn | head -6 | tr -s ' ' | tr '\n' ';')"
 for n in "${PI[@]}"; do
     u=$LOG_DIR/umbp-${n#prefill-}.log
-    say "UMBP pool ($UMBP_POOL, $n): $(grep -aE 'umbp_vmm_pool|umbp_pinned_pool|umbp_numa_bind|registered for GPU access|hipHostRegister of' "$u" 2>/dev/null | cut -c1-200 | tr '\n' ';')"
+    say "UMBP pool ($UMBP_POOL, $n): $(grep -aE 'umbp_vmm_pool|umbp_pinned_pool|umbp_numa_bind|umbp_pin|registered for GPU access|hipHostRegister of' "$u" 2>/dev/null | cut -c1-200 | tr '\n' ';')"
 done
 [[ $UMBP_NUMA_BIND != 0 ]] && say "per-NUMA after up (UMBP_NUMA_BIND=$UMBP_NUMA_BIND): $(bash -c "source $KIT/common.sh; numa_mem" 2>/dev/null)"
 for l in "${LEGS[@]}"; do

@@ -1180,3 +1180,10 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - GTT 诊断 v2（414653）：容器隔离可行（池记到本卡、页落本 NUMA；跨容器导入只加导入卡 GTT）；但 VMM 主机内存是**每节点全局 ~1,376 GiB**（GPU0 707 + GPU4 668 时第二个池 error 2，NUMA1 仍有 617 GiB）→ VMM 池每实例 ≤ ~290 GiB，容器不能扩容。
 - InferenceX 规则（CONFIGS.md / MODELS.md）：多节点时每个 2 卡 prefill worker 整进程 ≤ ~752 GiB（mi355x-amds 2.94 TiB × 2/8）；KV 卸载 ≤ 3 TB × GPU 比例。
 - 下一步 X/012：UMBP_POOL=register（匿名页 + hipHostRegister，KFD userptr，不计 GTT）450 GB/实例，观察 KFD 撤队列与命中率；之后再叠 lazy、再做三种 decode 对比。021/030/015 暂停。
+
+## 12-12 01:30 P8D8 X/013（AMD 配方 decode，register 池 420 GB×4，按 NUMA 绑定）：命中上来了，但 NUMA 0 的两个 UMBP 池被 KFD 反复撤队列 → 新增"池页长期钉住"（instr/umbp_pin.c）
+- X/012（450 GB 不绑 NUMA）失败：池全落 NUMA 0，Engram 低于预留；xleg 套接字路径超 107 字节；引擎 gloo 1,800 s 超时。已修：池按实例 NUMA 绑定（umbp_numa_bind.so）、xleg 用 /proc/self/fd 短路径、池降到 420 GB。
+- X/013（414969，A=v3-024 / B=v3-074）：门禁全过（gsm8k 0.980），Engram 只建一次、无回退。预热前 35 min 卡在首轮冷请求（每实例排队 ~1.3–1.5k），之后命中升到 85–98%，12 min 内返回数从 1.4 万涨到 3.5 万。
+- 问题：NUMA 0 的两个 UMBP 服务（p0、p1）KFD 撤队列累计 ~600 s / 85 min（最近 12 min 内 +160 s，约 22% 时间），MORI 传输超时 → "transfers are refused while 4 timed-out transfer(s) are still blocked"，prefill 视 UMBP 不可用，30 s 窗口命中在 0% 与 95% 间跳；NUMA 1 的 p2、p3 为 0。NUMA 0 只剩 7–14 GB 空闲（另有 194 GB 非活跃页缓存），compaction 不停迁移池页（pgmigrate 持续增长），每次迁移触发 MMU notifier → KFD 撤该进程队列。
+- 软件解法（无需 root）：instr/umbp_pin.so 拦截 UMBP 服务的 hipHostRegister，先用 io_uring 固定缓冲区（IORING_REGISTER_BUFFERS，FOLL_LONGTERM）把池页长期钉住；6.8 内核 compaction 会跳过被钉住的匿名页，khugepaged 也不折叠，因此不再迁移、不再撤队列。不占网卡 MR / 页表。容器内单测：3 GiB → VmPin 3072 MiB、0.3 s，H2D/D2H 正确；UMBP_PIN=0 直通。pipeline_xnf.sh 新增 UMBP_PIN=1。
+- 队列：X/013 跑完计分窗口；X/014 = X/013 + UMBP_PIN=1（同节点、单变量：看 UMBP 服务 evicted_ms、umbp 可用率、各实例命中、窗口吞吐）；023（我们的 decode）、033（放大基线 decode）同样加 UMBP_PIN=1，三种 decode 在同一缓存 / 传输配置下对比。
