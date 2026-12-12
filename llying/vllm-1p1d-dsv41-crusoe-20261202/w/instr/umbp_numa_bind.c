@@ -16,6 +16,7 @@
  * Every step logs one "[umbp_numa_bind]" line on stderr (the server's log, umbp-p<i>.log); a failure leaves the process
  * unbound and says so.
  *   gcc -shared -fPIC -O2 -o umbp_numa_bind.so umbp_numa_bind.c
+ * 12-12 unit test (v3-024, in the image): interleave 0,1 -> 8 GiB touched = N0 4.00 / N1 4.00 GiB; bind 1 -> N1 8.00 GiB.
  */
 #define _GNU_SOURCE
 #include <errno.h>

@@ -206,7 +206,15 @@ if [[ $UMBP_POOL == register ]] && ((${UMBP_PIN:-0})); then
 fi
 # one UMBP server per instance, each bound to its instance's NUMA node (kit common.sh start_umbp); one instance: no binding
 [[ -z $UMBP_NUMA_BIND ]] && { [[ $UMBP_POOL == register ]] && UMBP_NUMA_BIND=auto || UMBP_NUMA_BIND=0; }
-if [[ $UMBP_NUMA_BIND != 0 ]] && ((NPI > 1)); then
+if [[ $UMBP_NUMA_BIND == interleave ]]; then
+    # 12-12: one pool larger than a NUMA node (1xP8, one DP8 prefill instance): MPOL_INTERLEAVE over all nodes through the
+    # same shim (UMBP_NUMA_BIND_MODE=interleave), passed as a plain preload + env so the kit's per-node logic stays off.
+    cp "${UMBP_NUMA_SO_SRC:-$W/instr/umbp_numa_bind.so}" "$LOG_DIR/umbp_numa_bind.so" || exit 1
+    nodes=$(cd /sys/devices/system/node && ls -d node[0-9]* | sed 's/node//' | sort -n | paste -sd,)
+    export UMBP_PRELOAD_EXTRA="${UMBP_PRELOAD_EXTRA:+$UMBP_PRELOAD_EXTRA:}$LOG_DIR/umbp_numa_bind.so"
+    export UMBP_ENV_EXTRA="${UMBP_ENV_EXTRA:+$UMBP_ENV_EXTRA }UMBP_NUMA_BIND_NODE=$nodes UMBP_NUMA_BIND_MODE=interleave"
+    UMBP_NUMA_BIND=0
+elif [[ $UMBP_NUMA_BIND != 0 ]] && ((NPI > 1)); then
     cp "${UMBP_NUMA_SO_SRC:-$W/instr/umbp_numa_bind.so}" "$LOG_DIR/umbp_numa_bind.so" || exit 1
     export UMBP_NUMA_BIND UMBP_NUMA_SO=$LOG_DIR/umbp_numa_bind.so
     [[ -n "${UMBP_NUMA_BIND_MODE:-}" ]] && export UMBP_NUMA_BIND_MODE

@@ -1215,3 +1215,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 1M 上限也在 AgentX ~40–45 min 时打满（X/014 在 ~4 min），即每 rank 跟踪对象 >1M。计分窗前段外部命中 80–90%，但整体没有提高 → 重放分散 / 路由可见性至少不是可以靠这个参数修好的那部分。
 - 结论：软件层面的主机缓存手段（钉页 ✔ 稳健性；lazy ✘ −37%；事件上限 ✘）都没有把 4×P2 的命中拉近 P2D2。剩下的结构性因素：4 个独立缓存域（重放分散 + 冷热 rank）。下一步考虑 1×P8（DP8，单 UMBP 池 ~1.68 TB 跨两 NUMA 交错 + 钉页）——与 P2D2 同构（所有 rank 共享一个主机池），消除跨实例分散；umbp_numa_bind 新增 interleave 模式。
 - 队列：X/023（我们的 decode，同 X/014 配置）照常运行以免节点空闲（看门狗），其 decode 步长 bins 仍可在低负载区对比 DEP8 两种 MoE 路径。
+
+## 12-12 09:10 下一步设计：共享主机缓存（4 个 P2 实例共用一个 UMBP 池）优先于 1×P8
+- 1×P8（单个 DP8 prefill 实例）的问题：本配方 prefill 是 "DP × TP1 注意力 + MoE 在 DP rank 间张量并行"，DP8 时 MoE 需在 8 卡间 allgather 全部 token（每层约 7×256 MB / rank / 步，DP2 时 1×），预计 prefill 步长显著变长 → 会改变 prefill 计算本身，不是单变量。
+- 替代：保持 4×P2 计算不变，只让 4 个实例连同一个 UMBP standalone server（1.68 TB 池，MPOL_INTERLEAVE 跨两 NUMA + 钉页）。UMBP runtime 设计上就支持"一主机一池、多引擎共享"。阻碍：worker 以本实例内 HIP 序号（0/1）向 server 注册 GPU IPC，共享 server（看到 0–7）会映射错卡；正在调查最小补丁（设备序号偏移）。
+- 已完成：umbp_numa_bind 新增 interleave 模式（容器内单测 8 GiB → N0 4.00 / N1 4.00 GiB）；pipeline_xnf 支持 UMBP_NUMA_BIND=interleave。
