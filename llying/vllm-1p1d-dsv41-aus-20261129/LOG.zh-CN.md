@@ -1204,3 +1204,8 @@ A/020（c928）与 B/030（k02，c896）的 profile_export 按计分时段统计
 - 拆解 7.6 pt：工作负载本身 ~0.2 pt（全局无限缓存缺失 1.9% vs 1.7%）；同一对话的多次重放分散到 ~3.6/4 个实例、彼此不能共享 ~2.5 pt；容量 / 淘汰 ~5 pt，主要是预热遗留：预热 84 min、计分 20 min，8 个 rank 中 4 个"冷 rank"33–44% 的 token 续接预热期的会话（复用间隔 p90 ~2,200 s，已被淘汰），命中仅 0.58–0.70，TTFT p90 240–350 s；路由因此几乎不给它们新会话（17k vs 10k 的不均衡是结果不是原因）。
 - 根因之一：UMBP 连接器 kv_event_max_objects 默认 65,536，420 GB 池有数十万个对象，AgentX 开始 ~10 min 即 "UMBP KV event tracking limit reached"，路由看不到大部分主机缓存前缀 → 重放无法回到持有前缀的实例。P2D2 只有一个实例，不受影响。
 - X/017 = X/016 + kv_event_max_objects 1,048,576（arms/full-p2x4-d8-amd-recipe-lazy-ev1m.sh），单变量、同节点。
+
+## 12-12 06:40 X/016（= X/014 + UMBP lazy_offload）：明显变差，放弃 lazy
+- 189,843 tok/s/GPU（X/014 303,695，−37%），稳态窗 160,211；命中 0.908（0.943）；TTFT p50/p90 24.0/361 s（稳态窗 p50 308 s）。预热反而快（76 vs 84 min）。
+- 机理：计分窗内各实例外部（UMBP）命中 ~72%（X/014 66–75%，持平），但 GPU 前缀命中从 ~22% 降到 ~10%。lazy 模式下块离开 GPU 前要先写主机，连接器为此保留 / 提前释放 GPU 块（scheduler.py lazy window：选"下一个要被淘汰的块"并放回空闲队列前端），GPU 前缀缓存的有效容量变小；主机端"省下的重复"带来的容量并没有转化为更高的外部命中。
+- X/017 改为 X/014 + kv_event_max_objects 1,048,576（arms/full-p2x4-d8-amd-recipe-ev1m.sh，不含 lazy），在 X/016 结束前已替换。
