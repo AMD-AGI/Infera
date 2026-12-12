@@ -15,3 +15,4 @@ entry_main() {
     fi
     return $rc
 }
+# rc=0 node=crsuse2-m2m-v3-024 job=414969 run=cr-X-016-amd-recipe-decode-umbp420register-pinned-lazy-c4608-short-1212T0429 start=2026-12-12T04:29:57Z min=127

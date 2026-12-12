@@ -9,6 +9,8 @@
  *   UMBP_NUMA_BIND_NODE=N       the node (unset or empty: the shim does nothing -- the original behaviour)
  *   UMBP_NUMA_BIND_MODE=bind    MPOL_BIND (default; allocation never spills to another node)
  *                    preferred  MPOL_PREFERRED (node N first, other nodes when N is full)
+ *                    interleave MPOL_INTERLEAVE over the node LIST in UMBP_NUMA_BIND_NODE (e.g. "0,1" or "0-1"; 12-12, one
+ *                               DP8 prefill instance with one pool larger than a NUMA node); no CPU affinity change
  *   UMBP_NUMA_BIND_CPUS=1       also restrict the CPU affinity to node N's CPUs (default 1; 0: memory only). The new mask
  *                               is node N's cpulist AND the current mask (a container cpuset is honoured); empty: unchanged.
  * Every step logs one "[umbp_numa_bind]" line on stderr (the server's log, umbp-p<i>.log); a failure leaves the process
@@ -26,6 +28,7 @@
 
 #define MPOL_PREFERRED_ 1
 #define MPOL_BIND_ 2
+#define MPOL_INTERLEAVE_ 3
 #define MAX_NODES 1024
 
 /* decimal number at s (no sign); *end = first byte after it (== s: none) */
@@ -65,6 +68,27 @@ __attribute__((constructor)) static void umbp_numa_bind(void)
     if (!v || !*v)
         return;
     const char *end;
+    const char *m0 = getenv("UMBP_NUMA_BIND_MODE");
+    if (m0 && strcmp(m0, "interleave") == 0) {
+        unsigned long imask[MAX_NODES / (8 * sizeof(unsigned long))];
+        cpu_set_t nodes;
+        int n = 0;
+        memset(imask, 0, sizeof(imask));
+        parse_cpulist(v, &nodes); /* same list syntax */
+        for (int i = 0; i < MAX_NODES && i < CPU_SETSIZE; i++)
+            if (CPU_ISSET(i, &nodes)) {
+                imask[i / (8 * sizeof(unsigned long))] |= 1UL << (i % (8 * sizeof(unsigned long)));
+                n++;
+            }
+        if (n == 0 || syscall(SYS_set_mempolicy, MPOL_INTERLEAVE_, imask, (unsigned long)MAX_NODES + 1) != 0) {
+            fprintf(stderr, "[umbp_numa_bind] pid %d: MPOL_INTERLEAVE over '%s' failed: %s; memory left unbound\n", getpid(), v,
+                    n ? strerror(errno) : "empty node list");
+            return;
+        }
+        fprintf(stderr, "[umbp_numa_bind] pid %d: memory MPOL_INTERLEAVE over nodes %s (%d nodes), CPU affinity unchanged\n",
+                getpid(), v, n);
+        return;
+    }
     long node = parse_ulong(v, &end);
     if (end == v || *end || node >= MAX_NODES) {
         fprintf(stderr, "[umbp_numa_bind] pid %d: bad UMBP_NUMA_BIND_NODE '%s'; left unbound\n", getpid(), v);
