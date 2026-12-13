@@ -87,6 +87,34 @@ Open point: decode −0.8…−1.4% although decode steps are not split; #72385 
 A/A control (q695, both arms unmodified) will show whether this is the test's arm bias. Also still to add: the comm
 stream root cause (CU-masked HIP queue made the split ~20% slower; P single-engine and 1P1D data in CONCLUSION-1211).
 
-## #72388, #72381, #72389, #72384, #72396, fused Q RoPE
+## #72388 — MXFP4 naive DP dispatch for DeepSeek-V4.1's AITER a4w4 MoE (stacked on #71277)
+
+Status: data complete (2 rounds). The PR arm carries #72388's branch as is: #71277's two commits in the version #72388 is
+stacked on (25ef563922, d041090116; #71277's current head 4c0326a69a is newer) plus 2da8be31bd. main = the image (a4w4
+experts on, BF16 all-gather).
+
+Draft text:
+
+> **Validation on DeepSeek-V4.1-Flash** (setup above; both arms `VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1`; PR arm: this PR's
+> files, `VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1`, which gathers MXFP4 above 512 gathered tokens).
+>
+> **Accuracy** (GSM8K zero-shot, 1,319 questions, ±0.0054): 0.960 → 0.962 and 0.964 → 0.962. DSpark acceptance length
+> unchanged (e.g. decode512 workload 1.972 → 1.963, 1.958 → 1.975).
+>
+> **Prefill** (16,384 in / 32 out, 512 prompts, concurrency 32):
+>
+> | round (PR on) | total tok/s | TTFT p50 / p90 (ms) | TPOT p50 (ms) |
+> |---|---|---|---|
+> | 1 (GPUs 4,5) | 78,678 → 93,262 (+18.5%) | 1,687 / 2,975 → 1,474 / 2,540 | 161.7 → 134.4 |
+> | 2 (GPUs 0,1) | 79,659 → 93,052 (+16.8%) | 1,809 / 3,231 → 1,213 / 2,540 | 151.5 → 139.4 |
+>
+> **Large decode batches** (1,024 / 1,024, 2,560 prompts, concurrency 512: ~256 sequences per rank, decode steps gather
+> more than 512 tokens with 2 draft tokens): output tok/s 12,462 → 13,060 (+4.8%) and 12,393 → 13,422 (+8.3%); TPOT p50
+> 37.6 → 35.8 and 37.7 → 35.0 ms; ITL p50 65.7 → 62.0 and 65.3 → 60.6 ms.
+>
+> **Small decode batches** (1,024 / 1,024, concurrency 64: below the 512-token window, BF16 path unchanged): output tok/s
+> +0.7% / −1.1%.
+
+## #72381, #72389, #72384, #72396, fused Q RoPE
 
 Queued (TEST-PLAN-PR-1213.zh-CN.md §8). #72397 needs a P/D deployment with the UMBP connector; not covered by this driver.
