@@ -56,8 +56,36 @@ GPUs: 78,226 and 81,079 tok/s in two runs), but consistent in sign; a longer dec
 
 ## #72394 — split AG/RS overlap (+ comm stream fix)
 
-Status: **not usable yet.** Round 1 (old driver, both arms started at once with identical container PIDs) PR −3.1%,
-round 2 (fixed driver) PR +17.0% on prefill; main 78,226 / 78,441. Clean rerun (`pr72394c`, both rounds) running.
+Status: data complete for the switch-on comparison (3 valid rounds). The first round with the old driver (both arms
+started at once, identical container PIDs: NCCL IPC trouble seen in the same condition) gave PR −3.1% and is discarded;
+the rerun on the same node and GPU layout with the fixed driver gave +20.1%. **Note:** these numbers include the comm
+stream fix (fork `llying/exp-split-comm-prio` 33bd5563a6 + 3e16358f79), which is not on the PR branch yet (a plain push
+of the two commits, pending your OK; the commits carry the environment's `Co-authored-by` trailer, ★16).
+
+Draft text:
+
+> **Validation on DeepSeek-V4.1-Flash** (setup above; PR arm: #70331 + this PR's files,
+> `VLLM_ROCM_MOE_SPLIT_AG_RS=1`, 3 slices, `VLLM_ROCM_MOE_SPLIT_AG_RS_MIN_TOKENS=4096`,
+> `VLLM_ROCM_MOE_SPLIT_AG_RS_SHARED_EXPERTS=1`). The split runs in eager steps of at least 4,096 tokens summed over the
+> DP ranks (prefill); decode steps in FULL graphs are not split.
+>
+> **Accuracy** (GSM8K zero-shot, 1,319 questions, ±0.0054): round 1 0.962 → 0.962, round 2 0.957 → 0.960. DSpark acceptance
+> length unchanged (decode workload 1.980 → 1.972, 1.967 → 1.958).
+>
+> **Prefill** (16,384 in / 32 out, 512 prompts, concurrency 32):
+>
+> | round (PR on) | total tok/s | TTFT p50 / p90 (ms) | TPOT p50 (ms) |
+> |---|---|---|---|
+> | 1 (GPUs 4,5) | 79,017 → 94,893 (+20.1%) | 1,655 / 2,983 → 1,436 / 2,426 | 159.9 → 131.5 |
+> | 2 (GPUs 0,1) | 78,210 → 90,949 (+16.3%) | 1,443 / 2,705 → 1,190 / 2,131 | 168.5 → 145.3 |
+> | 2, repeat (GPUs 0,1) | 78,441 → 91,737 (+17.0%) | 1,458 / 2,897 → 1,420 / 2,407 | 164.8 → 138.1 |
+>
+> **Decode** (1,024 / 1,024, 640 prompts, concurrency 64): output tok/s 3,932 → 3,883 (−1.2%), 3,945 → 3,892 (−1.4%),
+> 3,975 → 3,944 (−0.8%).
+
+Open point: decode −0.8…−1.4% although decode steps are not split; #72385 shows the same on its later-started arm. The
+A/A control (q695, both arms unmodified) will show whether this is the test's arm bias. Also still to add: the comm
+stream root cause (CU-masked HIP queue made the split ~20% slower; P single-engine and 1P1D data in CONCLUSION-1211).
 
 ## #72388, #72381, #72389, #72384, #72396, fused Q RoPE
 
