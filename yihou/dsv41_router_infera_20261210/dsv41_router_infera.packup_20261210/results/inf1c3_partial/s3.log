@@ -1,0 +1,18 @@
+2026-12-12T00:01:07Z init tag=rt10-n0133-inf1c3 img=yihou-dsv41rt-sglang:v0523-1111-infera034-3442463d23f0 xfer=mooncake ib=ionic_2 mc_disable_hip=1 host_ionic=1 replay=1 gem=1
+2026-12-12T00:01:07Z gem files: libhip_gem_alloc.so=6caaba890050 utils.py=e971c76ec5ed conn.py=3541002f7d16 
+12197fbbc5cdcf004834407fc14b0f23182fd556b43aaad959bbad4723bac758
+2026-12-12T00:01:10Z etcd: {"etcdserver":"3.5.14","etcdcluster":"3.5.0"}
+2026-12-12T00:01:10Z 2P1D-D4: P0 0,1 / P1 2,3 / D0 4,5,6,7 (TP4 DPA4), denominator 8, ib=ionic_2
+2026-12-12T00:01:10Z start yihou-dsv41rt-rt10-n0133-inf1c3-p0 role=prefill gpus=0,1 port=6100 boot=28998 args: --tensor-parallel-size 2 --data-parallel-size 2 --expert-parallel-size 2 --enable-dp-attention --enable-dp-lm-head --enable-dp-attention-local-control-broadcast --load-balance-method follow_bootstrap_room --mem-fraction-static 0.85 --chunked-prefill-size 65536 --swa-prefix-tails 12288 --schedule-policy shortest-prefill-first --max-running-requests 512 --cuda-graph-max-bs-decode 128 --mem-fraction-static 0.85 --swa-prefix-tails 2048 --chunked-prefill-size 32768 --enable-hierarchical-cache --hicache-ratio 1.5
+c3bf98c305eb948bc3c8e79d28ecd54d492bbbe22797dc7993678a8799edacbc
+2026-12-12T00:01:10Z start yihou-dsv41rt-rt10-n0133-inf1c3-p1 role=prefill gpus=2,3 port=6300 boot=28996 args: --tensor-parallel-size 2 --data-parallel-size 2 --expert-parallel-size 2 --enable-dp-attention --enable-dp-lm-head --enable-dp-attention-local-control-broadcast --load-balance-method follow_bootstrap_room --mem-fraction-static 0.85 --chunked-prefill-size 65536 --swa-prefix-tails 12288 --schedule-policy shortest-prefill-first --max-running-requests 512 --cuda-graph-max-bs-decode 128 --mem-fraction-static 0.85 --swa-prefix-tails 2048 --chunked-prefill-size 32768 --enable-hierarchical-cache --hicache-ratio 1.5
+6fff8a7600ef4c19bd3960ddcdbeeec3336ae8769bf7593a5c12c1c91db2dce2
+2026-12-12T00:01:10Z start yihou-dsv41rt-rt10-n0133-inf1c3-d0 role=decode gpus=4,5,6,7 port=6200 boot=28999 args: --tensor-parallel-size 4 --data-parallel-size 4 --expert-parallel-size 4 --enable-dp-attention --enable-dp-lm-head --enable-dp-attention-local-control-broadcast --load-balance-method follow_bootstrap_room --mem-fraction-static 0.85 --swa-prefix-tails 12288 --max-running-requests 1024 --cuda-graph-max-bs-decode 256 --mem-fraction-static 0.84 --swa-prefix-tails 0
+77d8bf88a4c00f78e41513d26b31ce68c42c8b2a2522d12feb83096724d5b656
+2026-12-12T00:04:18Z engine http://127.0.0.1:6100 healthy
+2026-12-12T00:04:20Z engine http://127.0.0.1:6300 healthy
+2026-12-12T00:05:23Z engine http://127.0.0.1:6200 healthy
+2026-12-12T00:05:23Z router (infera): --host 0.0.0.0 --port 8000 --router-backend rust --discovery-backend etcd --etcd-endpoint 127.0.0.1:23790  --request-transport http --kv-event-transport zmq --router-tokenizer-path /models/DeepSeek-V4.1-Flash --router-policy kv-aware --kv-prefill-overlap-weight 20 --kv-decode-overlap-weight 2 --session-affinity prefill --pd-prefill-guard-release completion --decode-input-demand on --decode-request-weight 1000000 --router-tokenize on
+b18c19587c22b389c58c329f25017da9505dd56698b2a4a9e7035f754b3b8e7f
+2026-12-12T00:05:28Z router workers: [decode prefill prefill] (want [decode prefill prefill])
+2026-12-12T00:05:28Z smoke: {"id":"infera-3149982219496262886","object":"chat.completion","created":1797033928,"model":"deepseek-ai/DeepSeek-V4.1-Flash","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning_content":"We need answer. User asks \"Say hello in five words.\" Need comply exactly five words. \"

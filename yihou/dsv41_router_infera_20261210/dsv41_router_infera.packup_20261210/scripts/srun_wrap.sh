@@ -6,8 +6,11 @@ GO=$1; NT=$2; ARM=$3; CONC=$4; T=rt10-$NT-$ARM
 cleanup() {
   trap - EXIT TERM INT HUP
   for c in $(docker ps --filter "name=yihou-dsv41rt-$T" --format '{{.Names}}'); do
-    case "$c" in yihou-dsv41rt-$T*) docker stop -t 30 "$c" >/dev/null 2>&1 ;; esac
+    # parallel stops: slurm SIGKILLs the step KillWait seconds after SIGTERM
+    case "$c" in yihou-dsv41rt-$T*) ( docker stop -t 20 "$c" >/dev/null 2>&1; echo "$(date -u +%FT%TZ) srun_wrap: docker stop $c rc=$?" ) & SPIDS="${SPIDS:-} $!" ;; esac
   done
+  [ -n "${SPIDS:-}" ] && wait $SPIDS
+  echo "$(date -u +%FT%TZ) srun_wrap: still running after cleanup: [$(docker ps --filter "name=yihou-dsv41rt-$T" --format '{{.Names}}' | tr '\n' ' ')]"
   [ -n "${CHILD:-}" ] && kill -TERM -- "-$CHILD" 2>/dev/null
   echo "$(date -u +%FT%TZ) srun_wrap: cleanup done for $T"
 }

@@ -1,0 +1,2 @@
+n 12218 span_s 635 tok/s/GPU 302463 ttft p50 1.56 p90 3.75
+n 25191 span_s 1230 tok/s/GPU 325579 ttft p50 1.64 p90 3.32

@@ -1,0 +1,6 @@
+2026-12-12T00:05:28Z point start tag=rt10-n0133-inf1c3-c768 url=http://127.0.0.1:8000 conc=768 gpus(TP env)=8 mode=fast metrics=http://127.0.0.1:6100/metrics,http://127.0.0.1:6300/metrics,http://127.0.0.1:6200/metrics image=yihou-dsv41rt-sglang:v0523-1111-infera034-3442463d23f0
+2026-12-12T00:05:28Z WARN http://127.0.0.1:6100/metrics exposes no vllm:* metric (harness will fail its prefix check)
+2026-12-12T00:05:28Z WARN http://127.0.0.1:6300/metrics exposes no vllm:* metric (harness will fail its prefix check)
+2026-12-12T00:05:28Z WARN http://127.0.0.1:6200/metrics exposes no vllm:* metric (harness will fail its prefix check)
+2026-12-12T00:05:28Z client start (yihou-dsv41rt-rt10-n0133-inf1c3-c768-client); log /perf_apps/yihou/dsv41_vllm_pd_20261119/runs/rt10-n0133-inf1c3-c768/bench/client.log
+2026-12-12T00:43:27Z SIGTERM/INT: stopping yihou-dsv41rt-rt10-n0133-inf1c3-c768-client

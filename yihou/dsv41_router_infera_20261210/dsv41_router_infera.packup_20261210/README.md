@@ -11,7 +11,7 @@
 | e1bsgl | sgl gateway, cache_aware + `--max-tree-size 1073741824`, p2c least_requests | **337,706.9** | 1.61 / 2.45 / 4.87 | 18.15 / 19.73 | 0.9570 | 26,465 / 5 |
 | inf1b | Infera 0.3.4 kv-aware 20/2, session affinity prefill, guard completion, decode demand on (w 1e6), router-tokenize on | **325,578.5** | 1.64 / 3.32 / 7.41 | 17.95 / 19.46 | 0.9560 | 25,191 / 6 |
 
-Infera is -3.6% vs the same-node old gateway, above the 300k bar. Not measured yet: c896 / c1024 (run lost to a preemption), replicates.
+Infera is -3.6% vs the same-node old gateway, above the 300k bar. Not measured: c896 / c1024 (inf1c3 lost to a preemption on n01-33, then a missed grant; see notes.md addendum), replicates.
 
 ## Findings (first-hand)
 1. With DSv4.1 and 0.3.4, `--router-tokenize on` forwards nothing (`infera_router_tokenize_forward_total{decision="fallback",reason="native_encoder"}`),

@@ -62,3 +62,12 @@ PR bar >= ~300K. Mandatory: P --enable-hierarchical-cache --hicache-ratio 1.5; c
 - ~17:40Z lead rules: on openai batch nodes start engines only from a script under the job's srun step, with a trap that docker-stops
   our named containers on exit (scripts/srun_wrap.sh via launch_arm_srun.sh). Do not change engine env or Infera code.
   OPEN hypothesis: new-session placement without prefix scoring (render parity 0) explains the Infera -3.6% / TTFT-tail gap.
+- 2026-12-11 23:55Z regrant job 38001 on n01-33; request extended to 12-12 04:56Z; inf1c3 (POINTS 768 896 1024) via launch_arm_srun.sh
+  23:56:56Z; router up + smoke 00:05:28Z; warmup done 00:32:12Z. 00:42:18Z step cancelled (preemption, requeued); srun_wrap cleanup
+  done 00:43:27Z (docker stop loop ran; return codes not logged). Partial c768: 12,218 profiling records, analysis/partial.py ->
+  ~302,463 tok/s/GPU over 635 s (UNOFFICIAL; same script reproduces inf1b 325,579 on its full file).
+- 2026-12-12 ~00:55Z lead: next grant -> POINTS "896 1024" only, tag inf1c4, srun wrapper; srun_wrap.sh now logs rc per docker stop and
+  the list of containers still running after cleanup. PR waits for the user's call.
+- INCIDENT 2026-12-12: grant missed. 00:53Z 38001 failed verification on n10-29 (foreign container) -> job 38330; 02:00:41Z granted +
+  verified on n06-25; my waiter exited rc=0 at 02:00Z but the session did not process it until 12-13 03:26Z; node idle 02:00Z -> 04:45Z,
+  request released at its end (04:56Z set by me). Nothing of mine started on n06-25. Reported to lead 12-13 03:27Z; no request held now.

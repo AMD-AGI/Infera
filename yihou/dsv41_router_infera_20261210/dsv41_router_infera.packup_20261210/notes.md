@@ -40,3 +40,18 @@
 ## Logs
 Not packed (size): router.log (24-29 MB), server.log per engine, aiperf_artifacts (~1 GB per point). They remain at
 `/perf_apps/yihou/dsv41_vllm_pd_20261119/runs/rt10-n0129-{inf1,inf1b,e1bsgl,inf1c2}{,-c768}/`. Excerpts in logs_excerpt/.
+
+## Addendum 2026-12-13: later attempts (no new score)
+- **inf1c3, n01-33, job 38001 (regrant 2026-12-11 23:55Z).** Same Infera flags, POINTS "768 896 1024", launched via launch_arm_srun.sh
+  (srun --overlap + srun_wrap.sh) 23:56:56Z; router + smoke OK 00:05:28Z; warmup done 00:32:12Z. 00:42:18Z "STEP 38001.0 ... CANCELLED
+  ... DUE to SIGNAL Terminated" (preemption); "00:43:27Z srun_wrap: cleanup done" (logs_excerpt/srun_n0133_inf1c3.log). The stop rc
+  was not logged in that version, so the stops are not proven.
+  UNOFFICIAL partial c768 (NOT a score): 12,218 profiling records over 635 s -> ~302,463 tok/s/GPU, TTFT p50 1.56 / p90 3.75 s
+  (analysis/partial.py; the same script on inf1b's full file gives 325,579 = its official score; a half window is not comparable).
+  results/inf1c3_partial/.
+- **srun_wrap.sh change** (after inf1c3): parallel `docker stop -t 20` per container with `rc=` logged, wait on the stop PIDs only,
+  then a "still running after cleanup: [...]" line. Local dry test ran the trap; the stop path itself was not exercised (dummy
+  containers failed to start).
+- **Missed grant, 2026-12-12:** 38001 failed verification on n10-29 (foreign container) -> job 38330 granted on n06-25 at 02:00:41Z;
+  my waiter fired but this session did not process it; node idle until the request was released at 04:44Z. Nothing of mine started
+  there. c896 / c1024 not measured. Router line paused by the lead pending the user's decision on the PR (no new requests).
