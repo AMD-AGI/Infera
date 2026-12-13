@@ -78,3 +78,4 @@ DeepSeek-V4.1-Flash 单节点 `vllm serve`、两组各占半个节点同时跑�
 |---|---|
 | 12-13 16:38 | #72394（#70331 + #72394 + 修复）在 5a571ad7 上干净应用，改 5 个源文件，覆盖文件 `w/overlay/pr72394-main`（pr/、base/） |
 | 12-13 16:45 | q67 两轮开始：r1 在 n10-29（main GPU 0,1），r2 在 n06-25（PR GPU 0,1）；nightly 镜像 n06-25 拉取 18 s；镜像文件核对通过 |
+| 12-13 16:46 | r2（n06-25）main 组起不来：`ncclCommInitRank` 报 `hipIpcGetMemHandle failed : invalid argument`。两组容器同时启动、共享宿主 IPC 与 /dev/shm，两组的 worker PID 相同（都是 59 / 62，实查日志）；推断是 NCCL 共享内存 / IPC 名称冲突。r1（n10-29）两组都过了这一步（时序不同）。处理：新脚本 `pr_ab2.sh`（`--pid=host`，PR 组晚 90 s 启动），r2 用它重跑（q67b，运行名 `pr72394-r2b-*`）；正在跑的 r1 不改 |
