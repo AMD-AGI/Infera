@@ -17,7 +17,9 @@ concurrency 64 (correct = last number of the answer). DSpark acceptance length f
 
 ## #72385 — FP8 combine for the all-gather/reduce-scatter backend (with follow-up bef7f914f1)
 
-Status: data complete (2 rounds). **Note:** the follow-up commit bef7f914f1 (quantize and exchange only the rows for other
+Status: **prefill gain not established yet**: the A/A control (both arms unmodified) gave −2.0% / +7.5% on the same
+512-prompt prefill workload; rerun with a 4x longer prefill workload queued (`pr72385l`). Accuracy and decode as below.
+**Note:** the follow-up commit bef7f914f1 (quantize and exchange only the rows for other
 ranks; `pynccl.all_to_all_single` row size from the shape) is on `llying-001:llying/exp-moe-fp8-combine-fix`, not yet on
 the PR branch; these numbers include it. Pushing it to the PR branch is a plain push (no force), pending your OK.
 
@@ -83,8 +85,8 @@ Draft text:
 > **Decode** (1,024 / 1,024, 640 prompts, concurrency 64): output tok/s 3,932 → 3,883 (−1.2%), 3,945 → 3,892 (−1.4%),
 > 3,975 → 3,944 (−0.8%).
 
-Open point: decode −0.8…−1.4% although decode steps are not split; #72385 shows the same on its later-started arm. The
-A/A control (q695, both arms unmodified) will show whether this is the test's arm bias. Also still to add: the comm
+Decode −0.8…−1.4%: the A/A control shows −0.8% / −0.6% between two unmodified arms (the later-started one lower), so
+this is the test's arm bias, not the PR. Prefill gains of +16…20% are well above the A/A spread (−2.0% / +7.5%). Also still to add: the comm
 stream root cause (CU-masked HIP queue made the split ~20% slower; P single-engine and 1P1D data in CONCLUSION-1211).
 
 ## #72388 — MXFP4 naive DP dispatch for DeepSeek-V4.1's AITER a4w4 MoE (stacked on #71277)
