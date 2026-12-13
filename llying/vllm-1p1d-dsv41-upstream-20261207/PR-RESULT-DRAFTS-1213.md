@@ -13,6 +13,27 @@ allgather_reducescatter backend), fp8 KV cache, DSpark 2 draft tokens, FULL_DECO
 prompts, concurrency 32; decode 1,024 / 1,024, 640 prompts, concurrency 64. GSM8K: zero-shot, all 1,319 test questions,
 concurrency 64 (correct = last number of the answer). DSpark acceptance length from the servers' spec-decode counters.
 
+## Branches prepared for the PR updates (pushed to the fork 12-13 21:30; no PR touched, no force-push)
+
+Commits rebuilt with `git commit-tree` so they carry only `Signed-off-by` (and human co-authors), none of the
+environment's assistant trailers:
+
+| For | Fork branch (`llying-001/vllm`) | Commit | Content |
+|---|---|---|---|
+| #72394 | `llying/split-ag-rs-plain-stream` | 5c1dc7736d | on the PR head ef314e2d59: the comm stream fix (33bd5563a6 + 3e16358f79) squashed into one commit, message = 3e16358f79's |
+| #72385 | `llying/moe-fp8-combine-own-rows` | 6e4f92e571 | on the PR head a2e9f8a155: the follow-up bef7f914f1, same tree, without its `Co-authored-by: Claude` line |
+| new PR (fused Q RoPE, vLLM side) | `llying/dsv41-smla-fused-q-rope-main` | a604363116 | on main 5a571ad7: 3a1ed17873 (test fixture fix), without the assistant trailer |
+| new PR (decode MoE combine overlap) | `llying/dsv41-decode-moe-overlap` | 374c13fd60 | on main 5a571ad7 + #72385's two commits (as cherry-picked; see below) |
+| (image stack variant) | `llying/dsv41-decode-moe-overlap-stack` | a7fbaaad98 | the same change on the image's PR stack |
+
+Updating #72394 / #72385 = pushing those commits onto the PR branches (fast-forward, no force) — pending your OK.
+
+**Trailer audit (fact, `git log`):** the commits already on our open PRs carry `Co-authored-by: Claude ...` lines:
+#72381 dce94d16af; #72384 65fa9e3048, c508ebb609; #72385 a2e9f8a155; #72388 25ef563922, d041090116, 2da8be31bd;
+#72389 ad7078ca92; #72394 f8664bab7d, ef314e2d59; #72397 6f2e803414, 52077e2f2f, 373db1bb5f, cbb8df196c. Removing them
+needs history rewriting (force-push), which I have not done; your call. The decode-overlap branch stacks copies of
+#72385's commits that carry the same line.
+
 ---
 
 ## #72385 — FP8 combine for the all-gather/reduce-scatter backend (with follow-up bef7f914f1)
