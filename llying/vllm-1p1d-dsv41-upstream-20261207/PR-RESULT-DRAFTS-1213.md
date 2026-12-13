@@ -1,0 +1,64 @@
+# Draft "Result" sections for the upstream PRs (12-13, for review before any PR is edited)
+
+Data from `w/scripts/pr_ab3.sh` (main vs main + PR on one node, both arms at once; see TEST-PLAN-PR-1213.zh-CN.md §7).
+Each section is written to replace / extend the PR's current "Result". Nothing has been posted.
+
+Common setup (all sections): image `vllm/vllm-openai-rocm:nightly-5a571ad7f7cbdfbd64085ec3302778e4de522409`
+(vLLM 0.35.0rc1.dev892+g5a571ad7f, AITER 0.1.31.post1). The image's copies of the files a PR changes match the PR's base
+on 5a571ad7 (byte-compared before every round); the PR arm bind-mounts the PR's versions read-only, nothing else differs.
+DeepSeek-V4.1-Flash, `vllm serve` DP2 x TP1 per arm (attention DP, MoE TP across the 2 ranks through the
+allgather_reducescatter backend), fp8 KV cache, DSpark 2 draft tokens, FULL_DECODE_ONLY graphs, max-num-batched-tokens
+32768; one arm on GPUs 0,1 and the other on GPUs 4,5 of one 8x MI355X node at the same time; round 2 swaps the halves
+(on a second node). Workloads (`vllm bench serve`, random, `--ignore-eos`, seed 1): prefill 16,384 in / 32 out, 512
+prompts, concurrency 32; decode 1,024 / 1,024, 640 prompts, concurrency 64. GSM8K: zero-shot, all 1,319 test questions,
+concurrency 64 (correct = last number of the answer). DSpark acceptance length from the servers' spec-decode counters.
+
+---
+
+## #72385 — FP8 combine for the all-gather/reduce-scatter backend (with follow-up bef7f914f1)
+
+Status: data complete (2 rounds). **Note:** the follow-up commit bef7f914f1 (quantize and exchange only the rows for other
+ranks; `pynccl.all_to_all_single` row size from the shape) is on `llying-001:llying/exp-moe-fp8-combine-fix`, not yet on
+the PR branch; these numbers include it. Pushing it to the PR branch is a plain push (no force), pending your OK.
+
+Draft text:
+
+> **Validation on DeepSeek-V4.1-Flash** (setup above; PR arm: this PR's files, `VLLM_MOE_AG_RS_FP8_COMBINE=1`,
+> `VLLM_MOE_AG_RS_FP8_COMBINE_MIN_TOKENS=1024`). The FP8 combine replaces the bf16 reduce-scatter where the AITER custom
+> reduce-scatter does not apply: eager / prefill steps. Decode steps run in FULL graphs with uniform batches and keep the
+> AITER path, so decode is unchanged by design.
+>
+> **Accuracy** (GSM8K zero-shot, 1,319 questions; standard error ±0.0054):
+>
+> | | round 1 | round 2 | both |
+> |---|---|---|---|
+> | main | 0.964 | 0.960 | 0.962 |
+> | main + this PR | 0.957 | 0.961 | 0.959 |
+>
+> DSpark acceptance length unchanged (prefill / decode / GSM8K workloads: main 1.288 / 1.970 / 2.562 and 1.280 / 1.977 /
+> 2.550; PR 1.283 / 1.964 / 2.546 and 1.279 / 1.960 / 2.540).
+>
+> **Prefill** (16,384 in / 32 out, 512 prompts, concurrency 32):
+>
+> | round (PR on) | total tok/s | TTFT p50 / p90 (ms) | TPOT p50 (ms) |
+> |---|---|---|---|
+> | 1 (GPUs 4,5) | 81,079 → 86,010 (+6.1%) | 1,519 / 3,003 → 1,324 / 2,645 | 158.7 → 152.6 |
+> | 2 (GPUs 0,1) | 80,775 → 87,985 (+8.9%) | 1,711 / 2,909 → 1,549 / 2,675 | 156.0 → 142.0 |
+>
+> **Decode** (1,024 / 1,024, 640 prompts, concurrency 64): output tok/s 3,914 → 3,862 (−1.3%) and 3,978 → 3,946 (−0.8%);
+> TPOT p50 15.5 → 15.6 and 15.2 → 15.3 ms.
+
+Open point: decode is −1.3% / −0.8% in both rounds although decode steps should not reach the FP8 combine; the
+workload's admission (prefill) steps of new requests do. Within run-to-run noise (main's prefill on the same node and
+GPUs: 78,226 and 81,079 tok/s in two runs), but consistent in sign; a longer decode-only run would settle it.
+
+---
+
+## #72394 — split AG/RS overlap (+ comm stream fix)
+
+Status: **not usable yet.** Round 1 (old driver, both arms started at once with identical container PIDs) PR −3.1%,
+round 2 (fixed driver) PR +17.0% on prefill; main 78,226 / 78,441. Clean rerun (`pr72394c`, both rounds) running.
+
+## #72388, #72381, #72389, #72384, #72396, fused Q RoPE
+
+Queued (TEST-PLAN-PR-1213.zh-CN.md §8). #72397 needs a P/D deployment with the UMBP connector; not covered by this driver.
