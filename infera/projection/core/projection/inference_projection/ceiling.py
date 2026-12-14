@@ -17,19 +17,72 @@ ceiling prices the same deployment with each lever at its physical best:
     HBM round trips go.
   * ``launch``  -- no per-step host overhead, per-kernel occupancy, launch
     floor or mixed-step penalty: graph-captured, persistent-kernel behaviour.
-  * ``kernel``  -- a measured prefill rate slower than the simulator does not
-    slow the ceiling down.
+  * ``kernel``  -- every kernel at its physical floor: its FLOPs at the dtype's
+    datasheet peak or its bytes at peak HBM bandwidth, whichever is longer, and
+    a collective's bytes over the links at their raw bandwidth. The engine's
+    unmodelled kernels cost nothing. Origami's and the SDPA simulator's
+    kernels price the expected bound; a measured kernel can beat them.
+  * ``cache``   -- the prefix cache keeps every prefix it has seen, so a
+    request misses only on what no earlier request sent.
 
-GEMM and attention kernels stay Origami's and the SDPA simulator's in both
-bounds. A measurement above the ceiling is a modelling error to fix, not a
-better kernel. The headroom, split by lever, is what a tuning loop has left to
-chase, and where.
+The DES prices each step from its kernels under these levers, so a measurement
+above the ceiling is a modelling error to fix, not a better kernel. The
+headroom, split by lever, is what a tuning loop has left to chase, and where.
+
+The physical best is a bound, not a target: no kernel runs at the datasheet
+peak, and a step is not one kernel. Two request fields say what can be reached
+instead, and the ceiling is then the best a stack could be built to:
+
+  * ``ceiling_kernel_efficiency`` (``--ceiling-kernel-efficiency``) -- the
+    fraction of peak the kernel lever prices at: a kernel takes its floor over
+    this, and never longer than it takes today.
+  * ``ceiling_kernel_occupancy_us`` (``--ceiling-kernel-occupancy-us``) -- the
+    device occupancy the launch lever leaves on each kernel fusion did not
+    remove. Graph replay takes the host dispatch away, not the kernels, so a
+    decode step of a few rows stays bound by how many kernels it issues, and
+    fusion is what shortens it. A kernel at its ceiling pays it as well: one
+    that is launch-bound today does not shrink to the bytes it moves.
+
+With either set the kernel lever scales the step the projector prices rather
+than replacing it with the kernels' floors (``step_mix.kernel_reach_factor``).
+The step model and the kernel trace are two descriptions of one step and do
+not agree on its level: a long-context decode of a sparse-attention model
+keeps a charge in the first, fitted to served steps, that no kernel of the
+second carries. Priced from the floors alone that difference was booked as
+kernel headroom (DeepSeek-V4 at 535k tokens of context: 2.1x where its kernels
+have 1.26x). A collective keeps its latency under the kernel lever: at decode
+message sizes it is not bound by link bandwidth, and ``overlap`` is the lever
+that hides it.
+
+A lever can also be held to part of the step, which is how one change is
+priced rather than a bound on all of them (:mod:`directions`):
+
+  * ``ceiling_kernel_ops`` (``--ceiling-kernel-ops``) -- the kernel lever acts
+    on the kernels whose op is named, and the rest run as today.
+  * ``ceiling_fused_ops`` (``--ceiling-fused-ops``) -- the fusion lever folds
+    the named ops and no others.
+  * ``ceiling_kernel_target`` (``--ceiling-kernel-target``) -- what the kernel
+    lever prices a kernel at, instead of its floor. ``estimate`` is the
+    simulator's estimate of it: the kernel as it is written, efficiently
+    implemented and as light to launch as the simulators assume. A
+    calibration says how far above that the stack runs it today. ``body`` is
+    the same estimate with a call still costing what launching it costs today
+    (a calibration's ``min_us``, or the cheapest launch it measured on the
+    stack where the kernel has none): a faster kernel body does not remove
+    its launch, fewer or lighter launches do. The estimate is a kernel model's
+    (Origami, the SDPA simulator, the collectives model) and, for a kernel
+    the simulators have no model of, the flop/byte roofline's.
+
+Such a lever is priced by the replay from the step's kernels
+(``step_mix.cost_step_ms`` under a calibration, ``step_mix.scoped_step_ms``
+without one); the analytic projection leaves it out.
 """
 
 from __future__ import annotations
 
-LEVERS = ("overlap", "fusion", "launch", "kernel")
+LEVERS = ("overlap", "fusion", "launch", "kernel", "cache")
 BOUNDS = ("expected", "ceiling")
+KERNEL_TARGETS = ("floor", "estimate", "body")
 
 
 def parse_levers(text) -> tuple:
@@ -40,6 +93,14 @@ def parse_levers(text) -> tuple:
     return tuple(dict.fromkeys(names))
 
 
+def parse_ops(text) -> tuple:
+    """Kernel op names (or ``fnmatch`` patterns) a lever is limited to, comma-separated."""
+    names = [t.strip() for t in str(text or "").split(",") if t.strip()]
+    if not names:
+        raise ValueError("a lever's ops: name at least one kernel op")
+    return tuple(dict.fromkeys(names))
+
+
 def check_bound(req, *, benchmark: bool) -> None:
     bound = getattr(req, "projection_bound", "expected")
     if bound not in BOUNDS:
@@ -47,6 +108,16 @@ def check_bound(req, *, benchmark: bool) -> None:
     bad = [n for n in getattr(req, "ceiling_levers", ()) if n not in LEVERS]
     if bad:
         raise ValueError(f"ceiling levers {bad!r}: choose from {', '.join(LEVERS)}")
+    eff = float(getattr(req, "ceiling_kernel_efficiency", 1.0) or 0.0)
+    if not 0.0 < eff <= 1.0:
+        raise ValueError(f"ceiling kernel efficiency {eff:g}: a fraction of peak in (0, 1]")
+    if float(getattr(req, "ceiling_kernel_occupancy_us", 0.0) or 0.0) < 0.0:
+        raise ValueError("ceiling kernel occupancy must be >= 0 us")
+    target = getattr(req, "ceiling_kernel_target", "floor")
+    if target not in KERNEL_TARGETS:
+        raise ValueError(
+            f"ceiling kernel target {target!r}: choose from {', '.join(KERNEL_TARGETS)}"
+        )
     if bound == "ceiling" and benchmark:
         raise ValueError(
             "the ceiling bound is priced from the simulator; a measured anchor "

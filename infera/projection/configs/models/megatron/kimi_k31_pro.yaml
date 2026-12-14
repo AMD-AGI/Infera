@@ -1,0 +1,29 @@
+extends:
+  - kimi_k3.yaml
+
+# Kimi-K3.1-Pro (Kimi-K3's layers with DeepSeek Sparse Attention on its full-attention layers)
+# 2.8T total params, ~50B active.
+# https://huggingface.co/moonshotai/Kimi-K3.1-Pro
+#
+# The checkpoint's text_config is Kimi-K3's, key for key (93 layers, 24 MLA and
+# 69 KDA, the same latent MoE), plus one block: ``dsa_config``. Its
+# ``dsa_layers`` are exactly the 24 ``full_attn_layers``, so every layer that
+# keeps a per-token KV cache also carries a lightning indexer and attends to
+# the top 2048 tokens it selects (``index_topk: 2048``,
+# ``index_topk_freq: 1``: each of the 24 computes its own index, none is
+# shared). The 69 KDA layers are untouched.
+#
+# The sparse window is a request property in this projection, so it is
+# declared here for tooling and passed as ``--sparse-attention-topk 2048``.
+sparse_attention_topk: 2048
+
+# The index cache: a 128-wide key per token (``index_head_dim: 128``) on each
+# of the 24 indexed layers. vLLM serves it block-scaled 4-bit
+# (``--attention-config '{"indexer_kv_dtype":"mxfp4"}'``).
+sparse_index_head_dim: 128
+sparse_index_layers: 24
+sparse_index_dtype: mxfp4
+
+# The indexer's query heads (``index_num_heads: 32``): each scores the whole
+# context, which is the indexer's time.
+sparse_index_n_heads: 32

@@ -332,3 +332,25 @@ def test_a_split_reports_the_prefix_cache_it_actually_warmed(tmp_path):
     assert point.packing["disaggregated"] == 1.0, "this must be the split path"
     assert point.prefix, "a split reported no prefix-cache summary at all"
     assert point.prefix["hit_rate"] > 0.0
+
+
+def test_a_hybrid_window_hit_ends_where_the_windowed_kv_is_still_resident():
+    """SGLang reclaims a hybrid model's windowed-layer KV on its own, and a prefix
+    is only reusable up to a point whose trailing window still has it."""
+    cache = des_mod._BlockCache(capacity_blocks=0, window_blocks=2, swa_capacity_blocks=4)
+    cache.insert([0, 1, 2, 3])  # windowed KV kept for blocks 2 and 3
+    assert cache.prefix_match([0, 1, 2, 3, 9]) == 4
+    assert cache.prefix_match([0, 1, 2, 7]) == 0  # block 1's windowed KV is gone
+
+    cache.insert([5, 6])
+    cache.insert([7, 8])  # the windowed pool is full: blocks 2 and 3 lose theirs first
+    assert cache.swa_evictions == 2
+    assert cache.prefix_match([0, 1, 2, 3]) == 0
+    assert cache.prefix_match([7, 8, 1]) == 2
+    assert len(cache) == 8, "the full-attention KV stays"
+
+
+def test_without_a_windowed_pool_the_cache_is_the_radix_cache_it_was():
+    cache = des_mod._BlockCache(capacity_blocks=0, window_blocks=2, swa_capacity_blocks=0)
+    cache.insert([0, 1, 2, 3])
+    assert cache.prefix_match([0, 1, 2, 7]) == 3

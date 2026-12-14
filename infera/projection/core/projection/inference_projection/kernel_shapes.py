@@ -14,8 +14,10 @@ kernel for the shapes a real trace produces:
 * ``attention``: prefill (extend) and decode attention, one row per step
   composition: sequences, query tokens, the longest and mean KV span, heads and
   head dims on one rank, the KV-cache dtype and the sliding window. Windowed
-  layers are their own rows; their prefill spans are the sequences' own (the
-  kernel masks outside the window), and their decode spans are capped at the
+  layers are their own rows; their prefill spans are the sequences' own, timed
+  over the band each query attends (prefill kernels skip the blocks outside the
+  window: a 16k-token chunk on a 2048 window costs about a ninth of the full
+  span at 130k on the Muse 1106 image), and their decode spans are capped at the
   window only when the engine keeps just the window's blocks
   (``sink_window_decode_capped``, SGLang's hybrid SWA pool). MLA prefill is the
   per-head attention it runs and MLA decode the absorbed form over the latent.
@@ -66,7 +68,10 @@ import math
 from collections import Counter
 from dataclasses import dataclass
 
-from infera.projection.core.projection.simulation_backends.origami_backend import profile_peaks
+from infera.projection.core.projection.simulation_backends.origami_backend import (
+    profile_peaks,
+    spec_peak_tflops,
+)
 
 from . import gemm_shapes
 from . import layer_plan as lp
@@ -560,9 +565,7 @@ def _mlp_side(cfg, tokens: int, c: lp.Counts) -> list[tuple[Kernel, int]]:
         experts, topk = int(mc.num_experts), int(mc.moe_router_topk or 1)
         local = max(1, experts // ep)
         pad = gemm_shapes.moe_pad(cfg)
-        ffn = gemm_shapes._pad(
-            max(1, int(mc.moe_ffn_hidden_size or mc.ffn_hidden_size) // max(1, tp // ep)), pad
-        )
+        ffn = gemm_shapes._pad(max(1, gemm_shapes.moe_intermediate(mc) // max(1, tp // ep)), pad)
         rows = max(1, math.ceil(tokens * topk * local / experts))
         width = int(getattr(mc, "moe_latent_hidden_size", 0) or 0) or int(mc.hidden_size)
         padded = gemm_shapes._pad(width, pad)
@@ -748,6 +751,7 @@ def step_kernels(cfg, step: Step, counts: lp.Counts | None = None) -> list[tuple
                 groups=g.groups,
                 topk=g.topk,
                 rows_per_expert=g.rows_per_expert,
+                **({"active": g.active} if g.active else {}),
             ),
             calls,
         )
@@ -996,6 +1000,7 @@ class Timer:
         self.clock = getattr(projector, "_gpu_clock", None)
         peak, bw = profile_peaks(self.arch, self.clock)
         self.bw = float(getattr(self.gemm, "hbm_bandwidth_gbps", None) or bw)
+        self.hbm_peak = max(self.bw, float(bw))
         self.peak = float(getattr(self.gemm, "peak_tflops_bf16", None) or peak)
         mp = getattr(getattr(projector, "cfg", None), "model_parallel_config", None)
         self.dp = max(1, int(getattr(mp, "attention_data_parallel_size", 1) or 1))
@@ -1013,6 +1018,7 @@ class Timer:
                     d["groups"],
                     d["topk"],
                     d["rows_per_expert"],
+                    d.get("active", 0),
                 )
                 us = gemm_shapes._estimate_us(self.gemm, g)
                 return (us, "origami") if us is not None else self._roofline(k, d)
@@ -1037,8 +1043,14 @@ class Timer:
         if d.get("topk"):
             span = min(span, d["topk"])
         q = max(1, d["q"] // max(1, d["batch"])) if prefill else d["q"]
+        batch = d["batch"]
+        w = int(d.get("window") or 0)
+        if prefill and w and span > w:
+            # Each window-long block of queries attends its own block and the one before.
+            blocks = -(-q // w)
+            batch, q, span = batch * blocks, min(q, w), min(span, 2 * w)
         r = self.sdpa.simulate_sdpa(
-            batch_size=d["batch"],
+            batch_size=batch,
             num_heads=d["heads"],
             seq_len=q,
             head_dim=d["qk_dim"],
@@ -1074,6 +1086,47 @@ class Timer:
             return float(_min_over_protocols(cm.run_allgather, c._args, msg, d["ranks"], ["tp"]))
         return None
 
+    def floor_us(self, k: Kernel) -> float | None:
+        """The least one call of ``k`` can take on this GPU, which no implementation
+        beats: its FLOPs at the dtype's datasheet peak or its bytes at peak HBM
+        bandwidth, whichever is longer; a collective's bytes over the links at their
+        raw bandwidth. ``None`` where the traffic isn't known."""
+        d = dict(k.dims)
+        if k.kind == "collective":
+            return self._comm_floor_us(k, d)
+        flops, nbytes = _traffic(k, d)
+        if not flops and not nbytes:
+            return None
+        peak = spec_peak_tflops(self.arch, k.dtype)
+        return 1e6 * max(nbytes / (self.hbm_peak * 1e9), flops / (peak * 1e12))
+
+    def floor_bound(self, k: Kernel) -> str | None:
+        """What sets ``floor_us``: the kernel's "bytes" over HBM, its "flops" at peak
+        compute, or a collective's bytes over the "link"."""
+        d = dict(k.dims)
+        if k.kind == "collective":
+            return "link"
+        flops, nbytes = _traffic(k, d)
+        if not flops and not nbytes:
+            return None
+        peak = spec_peak_tflops(self.arch, k.dtype)
+        return "bytes" if nbytes / (self.hbm_peak * 1e9) >= flops / (peak * 1e12) else "flops"
+
+    def _comm_floor_us(self, k: Kernel, d: dict) -> float | None:
+        args = getattr(self.comm, "_args", None)
+        if args is None or not d.get("bytes"):
+            return None
+        g = max(1, int(d.get("ranks") or getattr(self.comm, "tp", 1) or 1))
+        if g <= 1:
+            return 0.0
+        bw = float(getattr(args, "_raw_node_bw", args.node_bw / max(args.bw_eff, 1e-9)))
+        size = int(getattr(args, "node_size", g) or g)
+        if getattr(args, "node_topology", "") == "mesh" and g < size:
+            bw *= (g - 1) / (size - 1)
+        # An all-reduce moves each byte out and back; a gather, scatter or A2A once.
+        moved = 2.0 if k.op in ("tp_allreduce", "embed_allreduce") else 1.0
+        return 1e6 * moved * (g - 1) / g * float(d["bytes"]) / (bw * 1e9)
+
     def _roofline(self, k: Kernel, d: dict) -> tuple[float | None, str | None]:
         flops, nbytes = _traffic(k, d)
         if not flops and not nbytes:
@@ -1094,7 +1147,7 @@ def _traffic(k: Kernel, d: dict) -> tuple[float, float]:
     a, op = _ACT_BYTES, k.op
     if k.kind == "gemm":
         m = d["rows_per_expert"] * d["groups"] if d["groups"] > 1 else d["m"]
-        w = d["n"] * d["k"] * d["groups"] * _bytes(k.dtype)
+        w = d["n"] * d["k"] * (d.get("active") or d["groups"]) * _bytes(k.dtype)
         return 2.0 * m * d["n"] * d["k"], w + m * (d["k"] + d["n"]) * a
     if op == "attn_decode_reduce":
         # Each partition's output plus its max and sum, merged into one row per head.
@@ -1289,6 +1342,17 @@ class KernelTrace(gemm_shapes.GemmTrace):
             row["est_us"] = None if us is None else round(us, 3)
             row["est_total_ms"] = None if us is None else round(us * n / 1000.0, 3)
             row["est_source"] = src
+            fl = self.floor(pool, k) if estimate else None
+            row["floor_us"] = None if fl is None else round(fl, 3)
+            if fl is not None:
+                timer = self._timers.get(pool) or self._timers.get(pool.split("/", 1)[0])
+                row["floor_bound"] = timer.floor_bound(k)
+            if estimate and self.calibration is not None:
+                # What the calibration moved the row from, and the least a call costs.
+                model = self.estimate(pool, k)[0]
+                row["model_us"] = None if model is None else round(model, 3)
+                row["min_us"] = round(self.calibration.min_us(row), 3)
+                row["launch_us"] = round(self.calibration.launch_us(), 3)
             busy[pool] += (us or 0.0) * n
             out.append(row)
         out += self._extra_rows(busy)
@@ -1307,20 +1371,37 @@ class KernelTrace(gemm_shapes.GemmTrace):
         )
         return out
 
+    def estimate(self, pool: str, k: Kernel) -> tuple[float | None, str | None]:
+        """One call of ``k`` on ``pool`` as the simulators estimate it, memoised: an
+        efficient implementation of the kernel, before any calibration or speedup."""
+        memo = self.__dict__.setdefault("_estimated", {})
+        key = (pool, k)
+        if key not in memo:
+            timer = self._timers.get(pool) or self._timers.get(pool.split("/", 1)[0])
+            memo[key] = timer.us(k) if timer is not None else (None, None)
+        return memo[key]
+
     def time(self, pool: str, k: Kernel) -> tuple[float | None, str | None]:
         """One call of ``k`` on ``pool``, memoised, calibrated, before any speedup."""
         memo = self.__dict__.setdefault("_timed", {})
         key = (pool, k)
         if key not in memo:
-            timer = self._timers.get(pool) or self._timers.get(pool.split("/", 1)[0])
-            us, src = timer.us(k) if timer is not None else (None, None)
+            us, src = self.estimate(pool, k)
             if us is not None and self.calibration is not None:
-                f = self.calibration.factor(
-                    {"pool": pool, "kind": k.kind, "op": k.op, "dtype": k.dtype, **dict(k.dims)}
-                )
+                row = {"pool": pool, "kind": k.kind, "op": k.op, "dtype": k.dtype, **dict(k.dims)}
+                f = self.calibration.factor(row)
                 if f is not None:
-                    us, src = us * f, f"{src}+calibrated"
+                    us, src = max(us * f, self.calibration.min_us(row)), f"{src}+calibrated"
             memo[key] = (us, src)
+        return memo[key]
+
+    def floor(self, pool: str, k: Kernel) -> float | None:
+        """One call of ``k`` on ``pool`` at its physical floor (``Timer.floor_us``), memoised."""
+        memo = self.__dict__.setdefault("_floors", {})
+        key = (pool, k)
+        if key not in memo:
+            timer = self._timers.get(pool) or self._timers.get(pool.split("/", 1)[0])
+            memo[key] = timer.floor_us(k) if timer is not None else None
         return memo[key]
 
     def _extra_rows(self, busy: Counter) -> list[dict]:

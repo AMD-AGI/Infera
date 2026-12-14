@@ -137,6 +137,39 @@ def test_windowed_layers_are_their_own_rows_and_decode_reads_the_window_if_the_p
     assert dec == {0: 5120, 128: 256}
 
 
+def test_a_windowed_prefill_is_timed_over_the_band_its_queries_attend():
+    calls = []
+
+    def simulate_sdpa(**kw):
+        calls.append(kw)
+        return SimpleNamespace(
+            forward_time_ms=1e-9 * kw["batch_size"] * kw["seq_len"] * kw["seq_len_kv"]
+        )
+
+    timer = ks.Timer(SimpleNamespace())
+    timer.sdpa = SimpleNamespace(is_available=lambda: True, simulate_sdpa=simulate_sdpa)
+    dims = dict(
+        batch=1,
+        q=16384,
+        max_q=16384,
+        max_kv=131072,
+        mean_kv=131072,
+        heads=32,
+        kv_heads=4,
+        qk_dim=64,
+        v_dim=64,
+    )
+    full, _ = timer.us(ks._k("attention", "attn_prefill", "fp8", window=0, **dims))
+    band, _ = timer.us(ks._k("attention", "attn_prefill", "fp8", window=2048, **dims))
+    assert calls[0]["seq_len_kv"] == 131072 and calls[0]["batch_size"] == 1
+    assert (calls[1]["batch_size"], calls[1]["seq_len"], calls[1]["seq_len_kv"]) == (8, 2048, 4096)
+    assert band < full / 7
+    short, _ = timer.us(
+        ks._k("attention", "attn_prefill", "fp8", window=2048, **{**dims, "mean_kv": 1024})
+    )
+    assert calls[2]["batch_size"] == 1  # a span inside the window is the full one
+
+
 def test_attention_dp_splits_sequences_and_dcp_splits_their_spans():
     ops = _kernels(_cfg(_gqa(), tp=8, dp=4), decode=[1000] * 10)
     d = ops["attn_decode"][0][1]
@@ -356,6 +389,16 @@ def test_a_latent_moe_runs_its_experts_on_the_latent():
     ops = _kernels(_cfg(_moe(moe_latent_hidden_size=1024), tp=8, ep=8), decode=[100] * 8)
     assert ops["moe_gate_up"][0][1]["k"] == 1024 and ops["moe_down"][0][1]["n"] == 1024
     assert ops["moe_latent_down"][0][1]["n"] == 1024 and ops["moe_latent_up"][0][1]["k"] == 1024
+
+
+def test_a_latent_moe_expert_keeps_the_weights_its_residual_width_equivalent_states():
+    # Muse Spark's shape at a quarter: 4096 x 4096 experts on a 4096 latent of an 8192
+    # residual, written as moe_ffn 2048 at the residual width.
+    mc = _moe(hidden_size=8192, moe_ffn_hidden_size=2048, moe_latent_hidden_size=4096)
+    ops = _kernels(_cfg(mc, tp=4, ep=4), decode=[100] * 8)
+    up, down = ops["moe_gate_up"][0][1], ops["moe_down"][0][1]
+    assert (up["n"], up["k"]) == (2 * 4096, 4096) and (down["n"], down["k"]) == (4096, 4096)
+    assert up["n"] * up["k"] + down["n"] * down["k"] == 3 * 8192 * 2048
 
 
 def test_quantized_activations_are_cast_in_front_of_each_low_precision_gemm():
