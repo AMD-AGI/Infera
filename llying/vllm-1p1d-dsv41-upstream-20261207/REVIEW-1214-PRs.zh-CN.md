@@ -76,6 +76,23 @@
 | 12-14 07:44 / 07:46 | **两轮 A/A 都在第二组起栈时失败（实查）**：v3-024 上 pr 组（GPU 2,3）、v3-203 上 pr 组（GPU 0,1，交换后）都在 `ncclCommInitRank` 报 `hipIpcGetMemHandle failed : invalid argument`（`logs/prab/cr-UB*-020-aal-44d-r*-1214T0742/pr/server.log`）；先起的 main 组已过 NCCL 初始化、在加载权重。两组 worker 在各自 PID 命名空间里的 PID 相同（都是 59 / 62）。AUS 12-13 16:46 的同一报错也是两组 PID 相同（当时共享 IPC 命名空间、未用 `--pid=host`），加 `--pid=host` 后消失。快速失败保护触发 PAUSE，两个作业结束 |
 | 12-14 08:00 | 处理：`pr_ab5.sh` 的 pr 组在启动 python 前先 fork 10000 个短命进程（`PID_OFFSET`），让它的 PID 与 main 组不同（推断：冲突来自相同 PID，未验证）；UB1 队首加 `006-ipc-probe`（`scripts/ipc_probe.sh`：两个容器各跑 2 卡 NCCL all_reduce，分"PID 相同"和"PID 错开"两种），作为直接证据。`pr_unit.sh` 增加 `PR_EXTRA`（aiter 文件）、`UNIT_MOUNTS`、`LINT`（ruff 0.17.2，vLLM pre-commit 的版本；登录节点装不了 ruff）。重排：UB1 = 探针 → 第一档单测重跑（含 ruff）→ A/A 第一轮 → 三个 PR 第一轮；UB2 = 第二档单测 → A/A 第二轮 → 三个 PR 第二轮。提交 burst 419966（UB1）、419967（UB2），排除 v3-183 |
 
+### 5.1 #72394 A/B 两轮（12-14 08:47–09:16，实测；`logs/prab/cr-UB{1,2}-030-pr72394-44d-r*-*/result.txt`）
+
+main = nightly 44d 原样；pr = 同一镜像 + exp 分支的 5 个文件 + `VLLM_ROCM_MOE_SPLIT_AG_RS=1 / CHUNKS=3 / MIN_TOKENS=4096 / SHARED_EXPERTS=1`。两组都是 DP2 + TP1、不开 EP（AllGather + ReduceScatter 派发，与 1P1D 配方的 P 相同）、`max-num-batched-tokens 32768`。负载按 spec 默认：prefill、decode、gsm8k（没有 decode512）。两轮都是起栈约 10 分钟、0 traceback、全部完成 0 失败、gsm8k.jsonl 各 1319 行，产物人工看过。
+
+| pr 相对 main | r1（UB1，main GPU 3,4 / pr 5,6） | 同节点 A/A r1 | r2（UB2，main 2,3 / pr 0,1） | 同节点 A/A r2 |
+|---|---|---|---|---|
+| prefill 总吞吐 | 75,654 → 75,607（−0.1%） | +4.3% | 76,364 → 73,181（**−4.2%**） | +3.3% |
+| prefill TTFT p50 / TPOT p50 | +17.0% / −2.4% | +16.7% / −8.0% | +7.5% / +2.6% | +23.6% / −6.8% |
+| decode 总吞吐 / TPOT p50 | −1.6% / +0.6% | −1.3% / +2.3% | −1.1% / −0.2% | −0.3% / 0.0% |
+| gsm8k | 0.961 → 0.961（runaway 3 → 0） | 0.962 → 0.960 | 0.963 → 0.956（runaway 1 → 3） | 0.956 → 0.966 |
+| MTP 接受长度 decode / gsm8k | 1.979 → 1.959 / 2.565 → 2.542 | | 1.962 → 1.961 / 2.558 → 2.563 | |
+
+- 事实：pr 组的 server log 里没有切分路径的日志（PR 不打印），这两轮无法从日志确认切分实际执行。
+- 事实：与 1P1D 配方 P 的差别——配方还开着 `VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1`（#72388）、`VLLM_MOE_AG_RS_FP8_COMBINE=1`（#72385）、`VLLM_AUX_STREAM_HIGH_PRIORITY=1`、`VLLM_ROCM_UVA_HIP_VMM=1`、`--long-prefill-token-threshold 8192`；这里按"只带必要依赖"只加 #72394。
+
+推断（未验证，不作结论）：两轮 prefill 都没有看到提升；若 A/A 里"pr 组偏高 3–4%"在这里同样存在，#72394 单独打开时 prefill 低 4–7%。精度与 A/A 的波动同量级。切分是否真的执行、与 FP4 派发 / FP8 combine 叠加时是否不同，需要另外的实验（例如 pr 组加一行一次性日志或 trace、或两组都带 #72385 + #72388 再比 #72394），等第一档跑完与 ★34 一起给方案。
+
 ## 6. 第二档：decode 重叠、融合 Q RoPE（12-14 07:50 起）
 
 两个子任务按 review 的"必须修 + 主要建议"改完，我逐个提交看过 diff 和说明后推 fork（只新建分支，不涉及任何 PR）：

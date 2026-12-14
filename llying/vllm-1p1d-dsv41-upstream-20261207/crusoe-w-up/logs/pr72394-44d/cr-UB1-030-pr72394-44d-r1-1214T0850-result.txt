@@ -1,0 +1,6 @@
+prefill (main -> pr): total tok/s 75653.7 -> 75607.1 (-0.1%); output tok/s 147.5 -> 147.4 (-0.1%); TTFT p50 ms 1291.9 -> 1511.2 (+17.0%); TTFT p90 ms 2390.4 -> 2567.8 (+7.4%); TPOT p50 ms 180.9 -> 176.6 (-2.4%); ITL p50 ms 278.7 -> 23.5 (-91.6%); failed 0/0
+decode (main -> pr): total tok/s 7776.7 -> 7650.3 (-1.6%); output tok/s 3888.4 -> 3825.1 (-1.6%); TTFT p50 ms 124.3 -> 125.3 (+0.7%); TTFT p90 ms 283.5 -> 296.2 (+4.5%); TPOT p50 ms 15.6 -> 15.7 (+0.6%); ITL p50 ms 26.5 -> 26.6 (+0.2%); failed 0/0
+acceptance length main: prefill 1.282, decode 1.979, gsm8k 2.565
+acceptance length pr: prefill 1.280, decode 1.959, gsm8k 2.542
+gsm8k main: gsm8k: n=1319 correct=1267 accuracy=0.961 errors=0 runaway=3 garbled=0 prompt_tokens_p50=102 completion_tokens_p50=203 completion_tokens_max=16384
+gsm8k pr: gsm8k: n=1319 correct=1268 accuracy=0.961 errors=0 runaway=0 garbled=0 prompt_tokens_p50=102 completion_tokens_p50=202 completion_tokens_max=9178
