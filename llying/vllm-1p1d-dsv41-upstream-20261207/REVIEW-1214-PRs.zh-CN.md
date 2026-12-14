@@ -220,3 +220,22 @@ main = nightly 44d 原样；pr = 同一镜像 + exp 分支的 5 个文件 + `VLL
 | ★36 | 已有提交的助手尾注怎么处理 | **A：每个 PR 在下次更新（推 review 修复）时，一次性改写提交说明去掉尾注（代码树不变）并 force-push 一次；只对我们自己的 8 个 PR，#71277 / #71278 不动；需要你对这一次 force-push 明确授权** | B：不改写，合并时在 PR 里请维护者编辑 squash 说明 | C：不处理 |
 |---|---|---|---|---|
 | 理由 | | 一次解决，和推修复同时做，不额外打扰 reviewer | 不 force-push，但依赖维护者手动操作，容易漏 | — |
+
+## 9. 第三档与融合 Q RoPE 的准备（12-14 10:55，已排队）
+
+实验分支（都只有 Signed-off-by；推到 fork，不动 PR 分支）：
+
+| PR | fork 分支 / 提交 | 相对 PR 头的改动 | 带 PR 时加的环境变量 |
+|---|---|---|---|
+| #72384 | `llying/exp-72384-on-44d15cc` 3a56908f7e | a911630132：GPU 的 NUMA 节点每个设备只查一次（原来每次分配都初始化、关闭一次 amdsmi）；49f889eb30：只有 StagedWriteTensor 的 UVA 张量（一次按满尺寸分配）走 HIP VMM，`UvaBufferPool` 的槽位保持 pinned（槽位在服务中按 2 的幂重新分配，原来超过 1 MiB 就会在服务中途做 HIP VMM 分配，旧槽位立即 unmap）；合并 main 44d（buffer_utils.py 冲突取 main 的 pinned 路径）。不设环境变量时行为与 main 完全一致（已逐行核对） | `VLLM_ROCM_UVA_HIP_VMM=1` |
+| #72389 | `llying/exp-72389-on-44d15cc` 523e443e8b | 8a07eb04df：envs.py 说明"只作用于目标模型，DSpark / MTP 草稿模型的 MoE 保持 a8w4"；合并 main 44d | 无（作用于基础环境里已有的 `VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1`） |
+| #72381 | `llying/exp-72381-on-44d15cc` 3ee4f6f4c3 | 只合并 main 44d，无冲突、无代码改动。review 结论是"收益待数据证明"，这次 ABA 就是这份数据；有收益再做区分机制（优先级本身 vs 流池复用）的实验 | `VLLM_AUX_STREAM_HIGH_PRIORITY=1` |
+| 融合 Q RoPE（aiter 侧） | 本地 `llying/sparse-mla-fused-q-rope` cee731e16（未推，见 ★33） | 4a96ee008（F1）：`q_scale` 原样传给 kernel，只检查元数据（1 个元素、f32、连续、与 q 同设备），去掉每次调用的 GPU 转换；加 CPU 测试。c1f631f4f（F2）：融合测试改为与 PyTorch 参考 `reference()` 比较。cee731e16（F4）：kernel 名里加 `qcs_stride`，区分融合 / 非融合两种变体 | `VLLM_ROCM_AITER_SPARSE_MLA_FUSED_Q_ROPE_MIN_TOKENS=2048`（vLLM 侧 8f663b8dbd 不变） |
+
+F2 改了测试输入（事实）：数据标准差 2 → 1、top-k cache 8 → 0.5、`q_scale` 1 → 2⁻⁴。原因：旧数据下注意力接近 one-hot，e4m3 概率舍入和 MXFP8 输出舍入叠加可能超过与 f32 参考比较的 0.1 容差；非 1 的 `q_scale` 让测试同时覆盖 `1/q_scale` 和缩放折叠。还没在 GPU 上跑过，下面的 `070-unit-rope` 会跑；通过就保留，不通过我分析后再报。
+
+排队（新 spec 都用登录节点检查过文件引用；#72384 的 `rocm_host_memory.py` 是新增文件，脚本会确认镜像里没有它）：
+- 机器 v3-222（作业 419967），排在 `070-unit-72389` 后：`072-unit-72384`（test_uva.py、test_engram_dp_shard.py + ruff）、`074-unit-72381`（test_torch_utils.py + ruff）、`080-aba-72384-72381`（第一组卡 #72384，第二组卡 #72381，A 都是镜像原样）。
+- 机器 v3-080（作业 419966）：`070-unit-rope`（aiter 的 test_sparse_mla.py `-k "fused_q_rope or fp8 or q_scale"`，再跑 vLLM 侧融合 Q RoPE 测试 + ruff，都用 cee731e16 的 aiter 文件）、`080-aba-rope-72389`（第一组卡融合 Q RoPE，第二组卡 #72389，A 都是镜像原样）。
+- 文件：`ab/pr72384-44d.spec`、`ab/pr72381-44d.spec`、`ab/prrope-aiter-44d-b.spec`、`ab/prrope-aba-44d.spec`；overlay `pr72384-44d`（5 个文件）、`pr72381-44d`（2 个）、`prrope-44d/aiter/pr-cee731e16`（旧的 `aiter/pr` 保留）。
+- 预计：两台机器当前的 ABA 约 11:40–11:50 结束，单测各 10–25 分钟，新一批 ABA 约 12:10 开始、13:50 前结束。第四档（#72396 / #72397 移到 #73258 上）之后再排。
