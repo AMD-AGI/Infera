@@ -94,3 +94,14 @@
 - 两条分支 `py_compile` 通过；ruff 在第二档单测条目里跑（`014-unit-t2-44d`）。
 
 待定（要你决定）：aiter 侧没有 fork（`llying-001/aiter` 不存在），建 fork / 开 aiter PR、以及与 #7997 作者的协调，等你决定；vLLM 侧的新 PR 也等你看过单测和对比数据再开。
+
+### 6.1 aiter#7997 的现状与 ★33（12-14 08:15 实查 GitHub）
+
+- [ROCm/aiter#7997](https://github.com/ROCm/aiter/pull/7997)（Fangzhou Ai，11-15 开，OPEN，标签 Triton/Gluon）：sparse MLA gfx950 fp8 kernel 可选地在 kernel 里做 Q RoPE + fp8 转换。vLLM 侧配套的 [vllm#67800](https://github.com/vllm-project/vllm/pull/67800) 已于 12-03 关闭。
+- 12-07 我们（llying-001）在 #7997 留言：问是否还打算推进；若不打算，能否由我们 rebase 后另开新 PR 并注明来源。作者至今没有回复（PR 上作者的评论数为 0）。
+- 12-13 维护者 vgokhale 给出 CHANGES_REQUESTED（4 条）：F1 wrapper 里 `q_scale.reshape(1).to(torch.float32).contiguous()` 每次调用都在 GPU 上做转换 / 拷贝（团队规则：Triton host 代码不经 PyTorch 发起 GPU 工作）；F2 测试拿同一个 kernel 的两步模式当参考（规则：只和 PyTorch golden 参考比）；F3 q_norm 模式没有测试；F4 新 constexpr（`qcs_stride`、`APPLY_Q_NORM`）没进 `make_kernel_repr` 的名字。
+- 本地分支 58c369883 对照：F3 已因删除 q_norm 变体而消失；F1（`sparse_mla.py:1060/1070` 仍是原写法）、F2（测试未改）、F4（repr 仍只列 5 个）都还没改。不论走哪条路都要先改这三条。
+
+| ★33 | aiter 侧怎么提交 | **A：在 #7997 回复维护者和作者，附上我们 rebase 到 main 并改完 F1–F4 的分支（需要先建 `llying-001/aiter` fork），请作者合入或给我们推送权限；作者若 2 个工作日内不回复，再开新 PR，注明 supersedes #7997、保留他的作者身份** | B：现在直接开新 PR（注明来源） | C：只等作者 |
+|---|---|---|---|---|
+| 理由 | | review 已在 #7997 上进行，另开 PR 会分散维护者的意见；删 q_norm 是对作者设计的改动，应先让他知道；12-07 已问过一次，给一个明确的期限再接手 | 最快，但与仍 OPEN 的原 PR 重复，维护者要在两处 review | 作者 3 周无活动，可能一直等不到 |
