@@ -33,11 +33,20 @@ gem_procs(){ on "$1" "docker exec $CTR bash -c 'n=0; for e in /proc/[0-9]*/envir
 echo "===== 1. router + PD pairing ====="
 # One prefill and one decode worker, each with its DP ranks. A single worker means the second leg
 # never registered in etcd — which a per-leg /health check cannot tell you.
+if [ "${ROUTER_KIND:-infera}" = vllm ]; then
+  # vllm-router: GET /workers lists one entry per DP rank (url@rank) with worker_type and health.
+  w=$(curl -s -m10 "$URL/workers")
+  echo "$w" | python3 -c 'import json,sys
+for x in json.load(sys.stdin).get("workers", []):
+    print("  ", x.get("worker_type"), x.get("url"), "healthy=%s" % x.get("is_healthy"), "load=%s" % x.get("load"))' 2>/dev/null
+  np=$(echo "$w" | grep -o '"worker_type": *"prefill"' | wc -l); nd=$(echo "$w" | grep -o '"worker_type": *"decode"' | wc -l)
+else
 w=$(curl -s -m10 "$URL/v1/workers")
 echo "$w" | python3 -c 'import json,sys
 for x in json.load(sys.stdin).get("workers", []):
     print("  ", x.get("disagg_mode"), x.get("url"), "dp_size=%s" % x.get("dp_size"), "kv_events=%s" % bool(x.get("kv_events_endpoint")))' 2>/dev/null
 np=$(echo "$w" | grep -o '"disagg_mode": *"prefill"' | wc -l); nd=$(echo "$w" | grep -o '"disagg_mode": *"decode"' | wc -l)
+fi
 check "router sees $np prefill + $nd decode worker(s) (want 1 + 1)" "$([ "$np" -ge 1 ] && [ "$nd" -ge 1 ] && echo ok)"
 
 echo; echo "===== 2. completions through the router ====="

@@ -118,6 +118,7 @@ start_umbp(){
 #       that holds its prefix; the decode leg is one worker whose ranks vLLM balances itself.
 start_router(){
   local ip="${1:?router bind ip}"
+  [ "${ROUTER_KIND:-infera}" = vllm ] && { start_vllm_router "$ip"; return; }
   require_env TOKENIZER "tokenizer path the router loads for kv-aware routing"
   # [p]: a bare 'python3 -m infera.server' pattern matches this bash -c itself, which kill -9 then takes down
   # before the router is touched -- the old router keeps the port and the new one exits on EADDRINUSE.
@@ -139,8 +140,9 @@ start_router(){
   # ROUTER_PRELOAD: a library (path inside the container) preloaded into the router (debugging shims). The router
   #   listens with a backlog of 4096 itself (--listen-backlog / INFERA_ROUTER_LISTEN_BACKLOG): ~1,000 connections
   #   arrive at once at AgentX's warmup phase switch.
+  # ROUTER_BIN: the router binary the launcher execs (INFERA_ROUTER_BIN), ahead of its bundled copy and PATH.
   docker exec -d -e INFERA_VLLM_MOONCAKE_SERIAL="${MOONCAKE_SERIAL:-1}" ${ROUTER_RUST_LOG:+-e RUST_LOG=$ROUTER_RUST_LOG} \
-    ${ROUTER_PRELOAD:+-e LD_PRELOAD=$ROUTER_PRELOAD} \
+    ${ROUTER_PRELOAD:+-e LD_PRELOAD=$ROUTER_PRELOAD} ${ROUTER_BIN:+-e INFERA_ROUTER_BIN=$ROUTER_BIN} \
     "$CTR" bash -c "exec python3 -m infera.server \
     --host 0.0.0.0 --port $ROUTER_PORT --router-backend rust \
     --discovery-backend etcd --etcd-endpoint $ip:$ETCD_PORT \
@@ -152,6 +154,34 @@ start_router(){
     --timeout-keep-alive 600 ${ROUTER_EXTRA_ARGS:-} > $LOG_DIR/router.log 2>&1"
   wait_health "http://$ip:$ROUTER_PORT/health" 24 5 || { tail -30 "$LOG_DIR/router.log"; die "router did not come up"; }
   log "router up on :$ROUTER_PORT (rust, kv-aware, session affinity ${SESSION_AFFINITY:-prefill})"
+}
+
+# what: the vLLM router (PyPI vllm-router, unpacked on the host and mounted into $CTR at VR_PYTHONPATH)
+#       in place of the infera router, on the same port. ROUTER_KIND=vllm selects it in start_router.
+# how : InferenceX's vLLM PD flags: consistent_hash (X-Session-ID / X-Correlation-ID) for both legs,
+#       the Mooncake connector (engine_id per DP rank from the prefill's bootstrap server), DP2 per leg
+#       addressed with X-data-parallel-rank, 4 h request timeout, no retries. VR_POLICY / VR_P_POLICY /
+#       VR_D_POLICY / VR_EXTRA_ARGS change the policy or add flags. Metrics on VR_PROM_PORT, not ROUTER_PORT.
+start_vllm_router(){
+  local ip="${1:?router bind ip}"
+  require_env VR_PYTHONPATH "vllm-router package dir(s) inside the container"
+  docker exec "$CTR" bash -c "pkill -9 -f '[v]llm_router.launch_router'; pkill -9 -f '[p]ython3 -m infera.server'; pkill -9 -x infera-router; true"
+  local i
+  for i in $(seq 1 15); do
+    docker exec "$CTR" pgrep -f '[v]llm_router.launch_router' > /dev/null || break
+    sleep 1
+  done
+  docker exec "$CTR" pgrep -f '[v]llm_router.launch_router' > /dev/null && die "old vllm-router still running in $CTR"
+  docker exec -d -e PYTHONPATH="$VR_PYTHONPATH" ${ROUTER_PRELOAD:+-e LD_PRELOAD=$ROUTER_PRELOAD} \
+    ${VR_RUST_LOG:+-e RUST_LOG=$VR_RUST_LOG} "$CTR" bash -c "exec python3 -m vllm_router.launch_router \
+    --host 0.0.0.0 --port $ROUTER_PORT --vllm-pd-disaggregation --kv-connector mooncake \
+    --prefill http://$PREFILL_IP:$PREFILL_PORT $((28390 + ${PORT_SHIFT:-0})) --decode http://${DECODE_IP:-$PREFILL_IP}:$DECODE_PORT \
+    --intra-node-data-parallel-size ${VR_DP:-2} --policy ${VR_POLICY:-consistent_hash} \
+    ${VR_P_POLICY:+--prefill-policy $VR_P_POLICY} ${VR_D_POLICY:+--decode-policy $VR_D_POLICY} \
+    --request-timeout-secs 14400 --disable-retries \
+    --prometheus-host 0.0.0.0 --prometheus-port ${VR_PROM_PORT:-28701} ${VR_EXTRA_ARGS:-} > $LOG_DIR/router.log 2>&1"
+  wait_health "http://$ip:$ROUTER_PORT/health" 60 5 || { tail -30 "$LOG_DIR/router.log"; die "vllm-router did not come up"; }
+  log "vllm-router up on :$ROUTER_PORT (policy ${VR_POLICY:-consistent_hash}${VR_P_POLICY:+ prefill $VR_P_POLICY}${VR_D_POLICY:+ decode $VR_D_POLICY}, $(docker exec "$CTR" bash -c "PYTHONPATH=$VR_PYTHONPATH python3 -c 'import vllm_router.version as v; print(v.__version__)'" 2>&1 | tail -1))"
 }
 
 # what: poll an HTTP endpoint until it answers. why: a leg's cold start is minutes and silence
