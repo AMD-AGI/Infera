@@ -71,3 +71,22 @@ PR bar >= ~300K. Mandatory: P --enable-hierarchical-cache --hicache-ratio 1.5; c
 - INCIDENT 2026-12-12: grant missed. 00:53Z 38001 failed verification on n10-29 (foreign container) -> job 38330; 02:00:41Z granted +
   verified on n06-25; my waiter exited rc=0 at 02:00Z but the session did not process it until 12-13 03:26Z; node idle 02:00Z -> 04:45Z,
   request released at its end (04:56Z set by me). Nothing of mine started on n06-25. Reported to lead 12-13 03:27Z; no request held now.
+- 2026-12-13 user decision (via lead): open PR now. Done: InferenceX PR https://github.com/SemiAnalysisAI/InferenceX/pull/5589
+  (branch amd/dsv41flash-mi355x-infera-router-0.3.4 @ 281d6cde, signed off, no Co-Authored-By; files: infera-sglang.sh (= #5485),
+  recipe dsv41flash/infera-sglang/mi355x-fp4/agentx/disagg-2p1d-hicache-infera034.yaml, master key ...-disagg-infera034 conc 768/896/1024,
+  workload.py binding + installer test, changelog). Local checks: ruff check/format OK; infx tests 3941 passed, 3 failed
+  (klaud/test_klaud_finished.py, fail identically on clean origin/main = environment); matrix.changed: 1 key, 3 points.
+  srt-slurm infera frontend itself sets --advertise-host and INFERA_DEFAULT_KV_FP8=0, so the recipe does not.
+  Closed #5345 and #5331 with a comment linking #5589. Label full-sweep-fail-fast applied; Run Sweep 49062845021 pending.
+- 2026-12-13 ~07:45Z #5589 canary 57241 FAILED: aiperf warmup 0/210, every request 503
+  '{"error":"no active worker for model=\"deepseek-ai/DeepSeek-V4.1-Flash\""}' (ci5589/a16660883181 profile_export.jsonl); workers served
+  "DeepSeek-V4.1-Flash" (prefill log --served-model-name DeepSeek-V4.1-Flash = srtctl default = checkpoint dir name; router log
+  model=DeepSeek-V4.1-Flash), client sends deepseek-ai/DeepSeek-V4.1-Flash; infera-router matches model names exactly (old sgl gateway
+  ignores them). Fix fe0f660c: served-model-name: deepseek-ai/DeepSeek-V4.1-Flash in the engine args anchor (as #5485 sets it).
+  Also seen in CI router log: render probe VERIFIED ("matched on 5 probe bodies", variant tool_dump=client_order) and KV events
+  subscribed -> unlike the local run, kv-aware prefix scoring is active in CI (why it differs from local parity 0: not established).
+  New sweep run 49083567384 in progress; label kept.
+- #5589 rerun 49083567384 (slurm 57260) FAILED: infera_router_0 exit 1, resolve_tokenizer_path -> snapshot_download HfHubHTTPError 429
+  (Hub api quota). Run 1 router resolved via /root/.cache (router env had no HF_HOME). Fix 7519f934: frontend.env HF_HOME=/hf_hub_cache,
+  HF_HUB_CACHE=/hf_hub_cache/hub, HF_HUB_OFFLINE=1 (cache filled by srtctl pre-download, same mount as engines; offline
+  snapshot_download verified locally against a cache with refs/main). New sweep run 49207661770.

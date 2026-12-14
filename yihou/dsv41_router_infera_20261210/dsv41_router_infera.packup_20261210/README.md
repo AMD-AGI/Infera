@@ -13,6 +13,15 @@
 
 Infera is -3.6% vs the same-node old gateway, above the 300k bar. Not measured: c896 / c1024 (inf1c3 lost to a preemption on n01-33, then a missed grant; see notes.md addendum), replicates.
 
+## CI (InferenceX PR #5589, run 49083567384 attempt 3, mi355x-amds; relayed by the lead)
+| conc | tok/s/GPU | cache hit overall | TTFT p50 s | TPOT p50 ms |
+|---|---:|---:|---:|---:|
+| 768 | 297,895 | 0.532 | 12.6 | 14.9 |
+| 896 | 278,676 | 0.523 | 19.0 | 14.1 |
+| 1024 | 272,613 | 0.525 | 22.8 | 14.0 |
+
+Three canary failures and their fixes, and the cache-hit metric caveat (OPEN): notes.md "Addendum 2026-12-14".
+
 ## Findings (first-hand)
 1. With DSv4.1 and 0.3.4, `--router-tokenize on` forwards nothing (`infera_router_tokenize_forward_total{decision="fallback",reason="native_encoder"}`),
    and the token prefix cache is documented as unused by the DSv4 encoder (config.rs). Both are inert here.

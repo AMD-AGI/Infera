@@ -1,0 +1,10 @@
+INFO:infera.common.tokenizer:resolved HF id 'deepseek-ai/DeepSeek-V4.1-Flash' → /root/.cache/huggingface/hub/models--deepseek-ai--DeepSeek-V4.1-Flash/snapshots/314113f8a7dadb388215396ba5fbee2c610a04d6
+2026-12-13T06:52:47.255716Z  INFO infera_router::discovery: etcd: worker 10.24.112.103:6164 registered/updated (http://10.24.112.103:6164)
+2026-12-13T06:52:47.294663Z  INFO infera_router::render_probe: kv-aware: render verified against this worker worker=10.24.112.103:6164 model=DeepSeek-V4.1-Flash variant=tool_dump=client_order detail="matched on 5 probe bodies"
+2026-12-13T06:52:55.405205Z  INFO infera_router::discovery: etcd: worker 10.24.112.103:6132 registered/updated (http://10.24.112.103:6132)
+2026-12-13T06:52:55.405382Z  INFO infera_router::kv_event: kv events: subscribing worker=10.24.112.103:6132 ranks=2 endpoint=tcp://10.24.112.103:3002
+2026-12-13T06:52:55.440429Z  INFO infera_router::render_probe: kv-aware: render verified against this worker worker=10.24.112.103:6132 model=DeepSeek-V4.1-Flash variant=tool_dump=client_order detail="matched on 5 probe bodies"
+2026-12-13T06:52:56.808451Z  INFO infera_router::discovery: etcd: worker 10.24.112.103:6100 registered/updated (http://10.24.112.103:6100)
+2026-12-13T06:52:56.808607Z  INFO infera_router::kv_event: kv events: subscribing worker=10.24.112.103:6100 ranks=2 endpoint=tcp://10.24.112.103:3000
+2026-12-13T06:52:56.843367Z  INFO infera_router::render_probe: kv-aware: render verified against this worker worker=10.24.112.103:6100 model=DeepSeek-V4.1-Flash variant=tool_dump=client_order detail="matched on 5 probe bodies"
+served-model-name DeepSeek-V4.1-Flash

@@ -55,3 +55,29 @@ Not packed (size): router.log (24-29 MB), server.log per engine, aiperf_artifact
 - **Missed grant, 2026-12-12:** 38001 failed verification on n10-29 (foreign container) -> job 38330 granted on n06-25 at 02:00:41Z;
   my waiter fired but this session did not process it; node idle until the request was released at 04:44Z. Nothing of mine started
   there. c896 / c1024 not measured. Router line paused by the lead pending the user's decision on the PR (no new requests).
+
+## Addendum 2026-12-14: InferenceX PR #5589 and its CI
+- PR https://github.com/SemiAnalysisAI/InferenceX/pull/5589 opened 2026-12-13 (branch amd/dsv41flash-mi355x-infera-router-0.3.4);
+  #5345 and #5331 closed with "Superseded by #5589"; label full-sweep-fail-fast.
+- Canary failure 1, run 49062845021 (slurm 57241, head 281d6cde): 210/210 warmup requests 503
+  `no active worker for model="deepseek-ai/DeepSeek-V4.1-Flash"` (results/ci5589/run49062845021_errors.txt). srtctl's default
+  served name is the checkpoint dir name `DeepSeek-V4.1-Flash`; infera-router matches model names exactly (the old gateway ignores
+  them). Fix fe0f660c: `served-model-name: deepseek-ai/DeepSeek-V4.1-Flash` in the engine args.
+- Canary failure 2, run 49083567384 attempt 1 (slurm 57260, head fe0f660c): infera_router_0 exit 1, resolve_tokenizer_path ->
+  snapshot_download HfHubHTTPError 429 (Hub API quota). The lead re-ran the failed jobs unchanged (shared quota; #5485 uses the
+  same path). My later fix 7519f934 (router frontend.env HF_HOME=/hf_hub_cache, HF_HUB_CACHE, HF_HUB_OFFLINE=1) was pushed
+  2026-12-14 03:46Z, after the green attempt 3, and started sweep 49207661770; keep/revert is the lead's call.
+- Failure 3, run 49083567384 attempt 2 (lead's diagnosis): warmup aborted on 3 long-ISL requests (345k/344k/444k tokens) that ended
+  after 802-951 s with HTTP 200 but no `content` (aiperf InvalidInferenceResultError "only usage/metadata"); hypothesis (lead,
+  unverified): reasoning-only output with reasoning-parser auto + SGLANG_DEFAULT_THINKING=1. Attempt 3 passed unchanged.
+  results/ci5589/run49083567384a2_failures.jsonl.
+- CI result, run 49083567384 attempt 3 (head fe0f660c), mi355x-amds; numbers as relayed by the lead (not re-read by me):
+  c768 297,895 tok/s/GPU (cache hit overall 0.532, TTFT p50 12.6 s, TPOT p50 14.9 ms); c896 278,676 (0.523, 19.0 s, 14.1 ms);
+  c1024 272,613 (0.525, 22.8 s, 14.0 ms). Unofficial run https://inferencex.semianalysis.com/inference?unofficialRun=49083567384.
+  c1024 AgentX eval passed.
+- CI router log (run 49062845021): render probe VERIFIED ("matched on 5 probe bodies", tool_dump=client_order) and KV events
+  subscribed, unlike the local parity 0 (results/ci5589/run49062845021_router_excerpt.txt). Why they differ: not established.
+- Cache-hit metric: InferenceX overall_cache_hit_rate = sum(sglang:cached_tokens)/sum(sglang:prompt_tokens) over the 3 metric URLs
+  in the aiperf window (infx/results/agentic/backends/sglang.py:47-74). Local: inf1b 0.579 gpu / 0.636 overall, e1bsgl 0.872 / 0.956;
+  the engines' cumulative counters at run end are close (each prefill ~0.91 in both; D 3195/3522M vs 3310/3630M). The window
+  metric's prompt denominator differs (~9.65B vs ~6.65B); cause not established. OPEN.

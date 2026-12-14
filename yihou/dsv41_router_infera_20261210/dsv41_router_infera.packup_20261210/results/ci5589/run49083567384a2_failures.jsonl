@@ -1,0 +1,1 @@
+{"schema_version": 1, "status": "error", "slurm_job_id": "57262", "restart_count": 0, "code": "benchmark_failed", "error": "Benchmark failed with exit code 1", "cause": {"producer": "benchmark", "return_code": 1}}
