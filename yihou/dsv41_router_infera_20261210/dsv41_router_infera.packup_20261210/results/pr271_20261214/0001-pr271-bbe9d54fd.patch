@@ -1,0 +1,2949 @@
+From bbe9d54fdfa8d761be719ff79ffd5720eb2770c9 Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Mon, 14 Dec 2026 10:49:14 +0000
+Subject: [PATCH] feat(router): DeepSeek-V4.1 chat encoder for kv-aware routing
+
+SGLang >= 0.5.23 renders DeepSeek-V4.1 chat through deepseek-recipe
+(DeepseekV41Encoding), not encoding_dsv4.py; the router rendered the V4
+format, so render parity was 0 and kv-aware scored no prefix.
+
+- encoding_dsv41.rs: recipe's V4.1 render plus SGLang's request handling
+  (effort tiers and budgets, chat_template_kwargs thinking/effort, top-level
+  reasoning_effort normalized before the server-default kwargs merge, tools
+  and tool_choice, billing header, user-turn merging, tool results in call
+  order), tokenized as recipe's PromptTokenizer. Exact ids or None (route on
+  load): reasoning/thinking fields, numeric-string efforts, non-standard
+  schema types, truthy strict, unnamed tool calls, V4.1 /v1/responses,
+  shapes the engine refuses.
+- Detection as sglang is_deepseek_v41_arch, before V4.
+- Version gate: V4.1 hashed only for workers the render probe Confirms on
+  an SGLang with the recipe path; older engines (Infera's 0.5.22 image) are
+  recorded Diverged and routed on load. V4.1 probe sends a thinking body.
+- --kv-default-thinking / --kv-dsv41-reasoning-effort mirror the engine's
+  SGLANG_DEFAULT_THINKING / SGLANG_DSV41_REASONING_EFFORT.
+- Goldens (gen.py) through the engine's request model and recipe renderer,
+  for sglang 6be0d75ae0 + deepseek-recipe 0.2.0 and 1.0 5d521f0d2a +
+  sgl-deepseek-recipe 0.2.1; parity byte- and token-exact.
+
+Second review (12-14): effort precedence client kwargs > field > server
+default; a pick hashes all targets or none; the V4.1 gate applies only to
+rendered requests; bodies with messages plus prompt/input_ids route on load;
+a worker whose engine version changed in place is re-probed.
+
+Signed-off-by: yihou <yihou@amd.com>
+---
+ infera/server/args.py                         |  14 +
+ infera/server/launch_rust.py                  |   5 +
+ manual/features/kv_aware_routing.md           |  32 +-
+ manual/reference/environment.md               |   2 +
+ rust/router/src/block_hasher.rs               | 181 +++-
+ rust/router/src/config.rs                     |  39 +
+ rust/router/src/encoding_dsv4.rs              |  20 +-
+ rust/router/src/encoding_dsv41.rs             | 853 ++++++++++++++++++
+ rust/router/src/lib.rs                        |   1 +
+ rust/router/src/main.rs                       |   6 +-
+ rust/router/src/policy.rs                     | 101 ++-
+ rust/router/src/render_probe.rs               | 185 +++-
+ rust/router/src/token_service/forward.rs      |   3 +-
+ rust/router/src/token_service/mod.rs          |   5 +-
+ rust/router/tests/dsv41_parity.rs             |  96 ++
+ .../tests/fixtures/dsv41_recipe/expected.json | 175 ++++
+ .../router/tests/fixtures/dsv41_recipe/gen.py | 555 ++++++++++++
+ rust/router/tests/functional.rs               |  46 +
+ tests/unit/server/test_launch_rust.py         |  20 +
+ 19 files changed, 2301 insertions(+), 38 deletions(-)
+ create mode 100644 rust/router/src/encoding_dsv41.rs
+ create mode 100644 rust/router/tests/dsv41_parity.rs
+ create mode 100644 rust/router/tests/fixtures/dsv41_recipe/expected.json
+ create mode 100644 rust/router/tests/fixtures/dsv41_recipe/gen.py
+
+diff --git a/infera/server/args.py b/infera/server/args.py
+index e860d0060..7cf637775 100644
+--- a/infera/server/args.py
++++ b/infera/server/args.py
+@@ -273,6 +273,20 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
+         "Unset defers to $INFERA_KV_TOKEN_CACHE, else on. "
+         "Size it with INFERA_KV_TOKEN_CACHE_MB (default 2048).",
+     )
++    parser.add_argument(
++        "--kv-default-thinking",
++        action=argparse.BooleanOptionalAction,
++        default=None,
++        help="Rust backend, DeepSeek-V4.1: the workers' SGLANG_DEFAULT_THINKING. "
++        "Unset defers to $INFERA_KV_DEFAULT_THINKING, else off.",
++    )
++    parser.add_argument(
++        "--kv-dsv41-reasoning-effort",
++        default=None,
++        help="Rust backend, DeepSeek-V4.1: the workers' SGLANG_DSV41_REASONING_EFFORT "
++        "(a tier, an integer budget 1-100 or a float 0-0.99). Unset defers to "
++        "$INFERA_KV_DSV41_REASONING_EFFORT.",
++    )
+     parser.add_argument(
+         "--kv-per-worker-template-kwargs",
+         action=argparse.BooleanOptionalAction,
+diff --git a/infera/server/launch_rust.py b/infera/server/launch_rust.py
+index 864277e8b..f175fb852 100644
+--- a/infera/server/launch_rust.py
++++ b/infera/server/launch_rust.py
+@@ -204,6 +204,11 @@ def exec_rust(args: argparse.Namespace) -> None:
+         # must win over that variable.
+         if args.kv_token_cache is not None:
+             argv += ["--kv-token-cache", "true" if args.kv_token_cache else "false"]
++        # DeepSeek-V4.1 render defaults: only when given, for the same reason.
++        if args.kv_default_thinking is not None:
++            argv += ["--kv-default-thinking", "true" if args.kv_default_thinking else "false"]
++        if args.kv_dsv41_reasoning_effort is not None:
++            argv += ["--kv-dsv41-reasoning-effort", args.kv_dsv41_reasoning_effort]
+     # Only when on, so the default argv still starts an older binary.
+     if args.session_affinity != "off":
+         argv += [
+diff --git a/manual/features/kv_aware_routing.md b/manual/features/kv_aware_routing.md
+index 77c2d023c..d27e39001 100644
+--- a/manual/features/kv_aware_routing.md
++++ b/manual/features/kv_aware_routing.md
+@@ -196,6 +196,36 @@ affects whether the prefix cache it relies on persists:
+ 
+ Full list on the [environment variables](../reference/environment.md) page.
+ 
++## DeepSeek-V4.1 (Rust)
++
++SGLang (0.5.23 and later) renders DeepSeek-V4.1 chat through `deepseek-recipe`,
++and two engine environment variables no request shows decide its first block:
++`SGLANG_DEFAULT_THINKING` (in thinking mode every prompt opens with a
++`<｜System｜>Reasoning Effort: …` line) and `SGLANG_DSV41_REASONING_EFFORT`.
++Give the router the workers' values:
++
++| Engine env | Router flag | Router env |
++|---|---|---|
++| `SGLANG_DEFAULT_THINKING=1` | `--kv-default-thinking` | `INFERA_KV_DEFAULT_THINKING` |
++| `SGLANG_DSV41_REASONING_EFFORT=high` | `--kv-dsv41-reasoning-effort high` | `INFERA_KV_DSV41_REASONING_EFFORT` |
++
++Unset matches an engine with both unset. The model is detected from
++`config.json` (`model_type: deepseek_v41` or a `DeepseekV41` architecture) or
++`INFERA_KV_CHAT_ENCODING=dsv41`.
++The router hashes DeepSeek-V4.1 requests only for workers whose render probe
++passed on an SGLang with the recipe path (a release from 0.5.23, or a nightly
++built from 2026-10-25); older builds, including Infera's default
++`0.5.22.dev20261018` image, tokenize differently and are routed on load
++(`infera_router_render_parity` 0, or -1 when the version cannot be read).
++The golden prompts cover sglang 0.5.23 (`6be0d75ae0`, `deepseek-recipe` 0.2.0)
++and 1.0 (`5d521f0d2a`, `sgl-deepseek-recipe` 0.2.1). DeepSeek-V4.1 workers on
++other engines (vLLM, ATOM) are never probed, so they are routed on load.
++Requests whose render the router does not reproduce exactly are also routed on
++load: `/v1/responses` (so `/v1/responses/input_tokens` answers 503), `reasoning` or
++`thinking` request fields, a numeric-string `reasoning_effort`, images, prefix
++continuation, tasks, JSON response formats, strict tools, unnamed tool calls (1.0
++refuses them), and tool schemas with a non-standard `type`.
++
+ ## Token prefix cache (Rust)
+ 
+ To hash a prompt the router renders the chat template and tokenizes the whole
+@@ -395,7 +425,7 @@ tokenization:
+   instance whose probe has not finished (a restart behind the same worker id
+   voids its predecessor's result), multimodal, client-supplied ids, a chat
+   body that also carries a `prompt`, `/v1/responses`, and the DeepSeek-V4 /
+-  Kimi-K3 native encoders.
++  DeepSeek-V4.1 / Kimi-K3 native encoders.
+ - Over NATS, a body the ids would grow past the broker's `max_payload` keeps
+   its original form (`reason="transport_payload_limit"`; in PD for both legs).
+ - An explicit `--router-tokenize off` on the Python launcher also clears
+diff --git a/manual/reference/environment.md b/manual/reference/environment.md
+index d6b2b302f..40a155bb8 100644
+--- a/manual/reference/environment.md
++++ b/manual/reference/environment.md
+@@ -83,6 +83,8 @@ Read by the Rust router with `--router-policy kv-aware`; `python -m infera.serve
+ | `INFERA_KV_TOKEN_CACHE` | `true` | `false` (or `0`, `no`, `off`) turns the cache off. `--kv-token-cache` / `--no-kv-token-cache` win over it. |
+ | `INFERA_KV_TOKEN_CACHE_MB` | `2048` (MiB) | Memory budget for cached prompt token ids. `0` turns the cache off. |
+ | `INFERA_KV_TOKEN_CACHE_VERIFY_EVERY` | `64` | After the first 8 checks, compare every N-th hit with a full encode in the background; one mismatch turns the cache off. `0` stops after the first 8. |
++| `INFERA_KV_DEFAULT_THINKING` | `false` | DeepSeek-V4.1: the workers' `SGLANG_DEFAULT_THINKING`. `--kv-default-thinking` / `--no-kv-default-thinking` win over it. See [kv-aware routing](../features/kv_aware_routing.md). |
++| `INFERA_KV_DSV41_REASONING_EFFORT` | unset | DeepSeek-V4.1: the workers' `SGLANG_DSV41_REASONING_EFFORT` (a tier, an integer budget 1-100 or a float 0-0.99). `--kv-dsv41-reasoning-effort` wins over it. |
+ 
+ ## Engine startup (set on the engine process)
+ 
+diff --git a/rust/router/src/block_hasher.rs b/rust/router/src/block_hasher.rs
+index 766307a2d..728e1c0f7 100644
+--- a/rust/router/src/block_hasher.rs
++++ b/rust/router/src/block_hasher.rs
+@@ -17,6 +17,7 @@
+ //! cost function falls back to load-only routing — never a 500 — exactly like
+ //! the Python side.
+ 
++use std::borrow::Cow;
+ use std::collections::BTreeMap;
+ use std::fmt::Write as _;
+ use std::io;
+@@ -30,6 +31,7 @@ use serde_json::Value;
+ use tokenizers::Tokenizer;
+ 
+ use crate::encoding_dsv4::{encode_messages, DSV4_THINKING_MODE};
++use crate::encoding_dsv41::Dsv41Defaults;
+ use crate::hasher::hash_request;
+ use crate::tiktoken::KimiTokenizer;
+ 
+@@ -141,6 +143,38 @@ macro_rules! warn_throttled {
+     }};
+ }
+ 
++/// DeepSeek-V4.1 chat: the engine's defaults, and the tokenizer without its
++/// added vocabulary, which recipe's `PromptTokenizer` encodes plain text with.
++struct Dsv41 {
++    defaults: Dsv41Defaults,
++    plain: Tokenizer,
++}
++
++impl Dsv41 {
++    /// Each plain region encoded on its own, each special range as its id
++    /// (`PromptTokenizer::encode_ids`), then an integer budget spliced into the
++    /// effort line (`DeepSeekRecipe._replace_effort_budget`).
++    fn token_ids(&self, tokenizer: &Tokenizer, body: &Value) -> Option<Vec<u32>> {
++        use crate::encoding_dsv41::{budget_line, render_chat, BUDGET_TIER_VALUE};
++        let rendered = render_chat(body, &self.defaults)?;
++        let plain = |s: &str| Some(self.plain.encode_fast(s, false).ok()?.get_ids().to_vec());
++        let mut ids = Vec::new();
++        for (piece, special) in rendered.prompt.segments() {
++            if special {
++                ids.push(tokenizer.token_to_id(piece)?);
++            } else if !piece.is_empty() {
++                ids.extend(plain(piece)?);
++            }
++        }
++        if let Some(budget) = rendered.budget {
++            let tier = plain(&budget_line(BUDGET_TIER_VALUE))?;
++            let at = ids.windows(tier.len()).position(|w| w == tier)?;
++            ids.splice(at..at + tier.len(), plain(&budget_line(budget))?);
++        }
++        Some(ids)
++    }
++}
++
+ pub struct BlockHasher {
+     tokenizer: Option<Tokenizer>,
+     /// Kimi-style tiktoken tokenizer (no `tokenizer.json`). Takes precedence
+@@ -155,6 +189,8 @@ pub struct BlockHasher {
+     /// This model speaks Kimi-K3's native XTML chat encoding instead of a Jinja
+     /// `chat_template` (see `crate::encoding_k3`).
+     kimi_k3: bool,
++    /// DeepSeek-V4.1 chat (see `crate::encoding_dsv41`).
++    dsv41: Option<Dsv41>,
+     /// Token ids of recent prompts, so a follow-up turn encodes only its new
+     /// text (see `crate::token_cache`). Off unless `with_token_cache` is given
+     /// a budget.
+@@ -453,6 +489,17 @@ impl BlockHasher {
+             }
+         });
+ 
++        let dsv41 = tokenizer
++            .as_ref()
++            .filter(|_| detect_dsv41(&cfg_dir))
++            .map(|t| {
++                let mut plain = t.clone();
++                plain.with_added_vocabulary(tokenizers::AddedVocabulary::new());
++                Dsv41 {
++                    defaults: Dsv41Defaults::default(),
++                    plain,
++                }
++            });
+         BlockHasher {
+             tokenizer,
+             tiktoken,
+@@ -460,12 +507,48 @@ impl BlockHasher {
+             chat_template,
+             bos_token,
+             eos_token,
+-            dsv4: detect_dsv4(&cfg_dir),
++            dsv4: dsv41.is_none() && detect_dsv4(&cfg_dir),
+             kimi_k3: detect_kimi_k3(&cfg_dir),
++            dsv41,
+             token_cache: None,
+         }
+     }
+ 
++    /// The workers' `SGLANG_DEFAULT_THINKING` / `SGLANG_DSV41_REASONING_EFFORT`;
++    /// a no-op for every model but DeepSeek-V4.1.
++    pub fn with_dsv41_defaults(mut self, defaults: Dsv41Defaults) -> Self {
++        if let Some(d) = self.dsv41.as_mut() {
++            tracing::info!(?defaults, "kv-aware: DeepSeek-V4.1 render defaults");
++            d.defaults = defaults;
++        }
++        self
++    }
++
++    pub fn is_dsv41(&self) -> bool {
++        self.dsv41.is_some()
++    }
++
++    /// Whether `body`'s ids would come from the DeepSeek-V4.1 chat render
++    /// (which only a Confirmed worker reproduces), not a pre-tokenized `prompt`.
++    pub fn renders_dsv41(&self, body: &Value) -> bool {
++        self.dsv41.is_some() && token_ids_from_prompt(body).is_none()
++    }
++
++    /// `base` (the chat view of the client's `raw` body) as SGLang's request
++    /// model leaves it: DeepSeek-V4.1 only, see
++    /// `crate::encoding_dsv41::normalize_request`. Apply BEFORE
++    /// `RenderVariant::apply`. `None` routes on load, as do all V4.1
++    /// `/v1/responses` bodies.
++    pub fn normalise_request<'a>(&self, raw: &Value, base: &'a Value) -> Option<Cow<'a, Value>> {
++        if self.dsv41.is_none() || base.get("messages").is_none() {
++            return Some(Cow::Borrowed(base));
++        }
++        if crate::responses_input::is_responses_body(raw) {
++            return None;
++        }
++        crate::encoding_dsv41::normalize_request(base)
++    }
++
+     /// Keep up to `max_bytes` of token ids from recent prompts and encode only
+     /// the text after the longest cached prefix. A no-op for a zero budget, a
+     /// tiktoken model, or a template with no special token to cut at.
+@@ -492,6 +575,7 @@ impl BlockHasher {
+             eos_token: None,
+             dsv4: false,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+         }
+@@ -520,6 +604,11 @@ impl BlockHasher {
+     /// divergence crosses a block boundary, whereas token ids name the exact
+     /// position where our render stopped being the engine's.
+     pub fn token_ids_for(&self, body: &Value) -> Option<Vec<u32>> {
++        if self.dsv41.is_some() {
++            let base = crate::responses_input::normalised(body);
++            return self
++                .token_ids_with(&*self.normalise_request(body, &base)?, ToolDump::default());
++        }
+         self.token_ids_with(body, ToolDump::default())
+     }
+ 
+@@ -552,6 +641,17 @@ impl BlockHasher {
+         // engine's kv-event token ids byte-for-byte, so there's zero tokenizer
+         // mismatch. This is how tiktoken-only models (Kimi) are routed, since
+         // the HF `tokenizers` crate can't load their vocab.
++        // `messages` with a `prompt` or client `input_ids` is ambiguous: the
++        // endpoint, unknown here, picks the field the engine tokenizes (chat
++        // templates `messages`, SGLang chat takes `input_ids` verbatim, a
++        // completion takes `prompt`). Routed on load.
++        if body.get("messages").is_some()
++            && ["prompt", "input_ids"]
++                .iter()
++                .any(|k| body.get(*k).is_some_and(|v| !v.is_null()))
++        {
++            return None;
++        }
+         if let Some(ids) = token_ids_from_prompt(body) {
+             return Some(Prepared::Ids(ids));
+         }
+@@ -589,6 +689,19 @@ impl BlockHasher {
+         } else {
+             body
+         };
++        // DeepSeek-V4.1 chat: recipe's render, tokenized as recipe does.
++        if let (Some(d), Some(tok), Some(_)) = (&self.dsv41, &self.tokenizer, body.get("messages"))
++        {
++            let ids = d.token_ids(tok, body);
++            if ids.is_none() {
++                warn_throttled!(
++                    keys = ?client_keys,
++                    "kv-aware: DeepSeek-V4.1 request shape this router does not reproduce; \
++                     routing on load for this request"
++                );
++            }
++            return ids.map(Prepared::Ids);
++        }
+         // Kimi-K3 renders chat in imperative Python and ships no Jinja template
+         // at all, so the chat-template path below has nothing to apply and every
+         // chat request would hash to nothing. Encode it natively instead. The
+@@ -693,7 +806,7 @@ impl BlockHasher {
+     /// This model renders chat through a hand-ported native encoder
+     /// (DeepSeek-V4, Kimi-K3) rather than its Jinja template.
+     pub fn uses_native_encoder(&self) -> bool {
+-        self.dsv4 || self.kimi_k3
++        self.dsv4 || self.kimi_k3 || self.dsv41.is_some()
+     }
+ 
+     /// A GLM-5.3 template, which SGLang 0.5.23+ swaps for a Python renderer
+@@ -1414,6 +1527,24 @@ fn detect_dsv4(cfg_dir: &Path) -> bool {
+     detect_encoding(cfg_dir, "dsv4", "DeepseekV4")
+ }
+ 
++/// sglang `is_deepseek_v41_arch`: `model_type` `deepseek_v41` or a
++/// `DeepseekV41` architecture. Decided before V4, whose marker it contains.
++fn detect_dsv41(cfg_dir: &Path) -> bool {
++    let model_type = || -> Option<bool> {
++        let text = std::fs::read_to_string(cfg_dir.join("config.json")).ok()?;
++        Some(
++            serde_json::from_str::<Value>(&text)
++                .ok()?
++                .get("model_type")?
++                == "deepseek_v41",
++        )
++    };
++    match std::env::var("INFERA_KV_CHAT_ENCODING") {
++        Ok(spec) if spec != "dsv41" => false,
++        _ => detect_encoding(cfg_dir, "dsv41", "DeepseekV41") || model_type() == Some(true),
++    }
++}
++
+ fn detect_kimi_k3(cfg_dir: &Path) -> bool {
+     detect_encoding(cfg_dir, "kimi_k3", "KimiK3")
+ }
+@@ -1489,6 +1620,38 @@ mod tests {
+         assert!(h.hash_for(&json!({"prompt": "text"}), 4).is_empty());
+     }
+ 
++    /// `messages` with a `prompt` or `input_ids` is not hashed: the endpoint
++    /// decides which field the engine tokenizes (see `prepare_with`).
++    #[test]
++    fn ambiguous_token_source_is_not_hashed() {
++        let h = BlockHasher {
++            tokenizer: Some(crate::token_cache::tests::tokenizer()),
++            tiktoken: None,
++            dsv4: false,
++            kimi_k3: false,
++            dsv41: None,
++            token_cache: None,
++            effort_kwarg: None,
++            chat_template: Some("<|user|>{{ messages }}<|assistant|>".to_string()),
++            bos_token: None,
++            eos_token: None,
++        };
++        let chat = json!({"messages": [{"role": "user", "content": "hi"}]});
++        let mut both = chat.clone();
++        both["prompt"] = json!([1, 2, 3]);
++        assert!(h.token_ids_for(&chat).is_some());
++        assert_eq!(h.token_ids_for(&both), None);
++        both["prompt"] = json!("text");
++        assert_eq!(h.token_ids_for(&both), None);
++        let mut ids = chat.clone();
++        ids["input_ids"] = json!([1, 2, 3]);
++        assert_eq!(h.token_ids_for(&ids), None);
++        assert_eq!(
++            h.token_ids_for(&json!({"prompt": [1, 2, 3]})),
++            Some(vec![1, 2, 3])
++        );
++    }
++
+     /// Model dir for a weight-backed test, from the environment.
+     ///
+     /// These used to carry a hardcoded absolute path from whichever machine the
+@@ -1690,6 +1853,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: false,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: Some(
+@@ -1724,6 +1888,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: false,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: Some(
+@@ -1769,6 +1934,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: false,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: Some("<|user|>{{ messages }}<|assistant|>".to_string()),
+@@ -1805,6 +1971,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: false,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: None,
+@@ -1842,6 +2009,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: false,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: Some(
+@@ -1877,6 +2045,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: false,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: Some(
+@@ -1914,6 +2083,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: false,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: Some(QWEN3_TEMPLATE.to_string()),
+@@ -1950,6 +2120,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: false,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: Some(
+@@ -1984,6 +2155,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: false,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: Some(
+@@ -2014,6 +2186,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: false,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: Some(
+@@ -2071,6 +2244,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: true,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: None,
+@@ -2103,6 +2277,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: true,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: Some(QWEN3_TEMPLATE.to_string()),
+@@ -2156,6 +2331,7 @@ mod tests {
+             tiktoken: Some(tk),
+             dsv4: true,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: None,
+@@ -2185,6 +2361,7 @@ mod tests {
+             tiktoken: None,
+             dsv4: true,
+             kimi_k3: false,
++            dsv41: None,
+             token_cache: None,
+             effort_kwarg: None,
+             chat_template: None,
+diff --git a/rust/router/src/config.rs b/rust/router/src/config.rs
+index 31ba71294..2e9ea75ba 100644
+--- a/rust/router/src/config.rs
++++ b/rust/router/src/config.rs
+@@ -268,6 +268,24 @@ pub struct Config {
+     #[arg(long, default_value_t = true, action = clap::ArgAction::Set)]
+     pub kv_per_worker_template_kwargs: bool,
+ 
++    /// kv-aware, DeepSeek-V4.1: the workers' `SGLANG_DEFAULT_THINKING`, an
++    /// engine environment variable no request or server info shows. In thinking
++    /// mode every prompt opens with a reasoning-effort line.
++    #[arg(
++        long,
++        default_value_t = false,
++        action = clap::ArgAction::Set,
++        value_parser = clap::builder::BoolishValueParser::new(),
++        env = "INFERA_KV_DEFAULT_THINKING"
++    )]
++    pub kv_default_thinking: bool,
++
++    /// kv-aware, DeepSeek-V4.1: the workers' `SGLANG_DSV41_REASONING_EFFORT`
++    /// (a tier, an integer budget 1-100 or a fraction 0-0.99 of 100; unset is
++    /// the `high` tier).
++    #[arg(long, env = "INFERA_KV_DSV41_REASONING_EFFORT")]
++    pub kv_dsv41_reasoning_effort: Option<String>,
++
+     /// kv-aware: base overlap weight in `cost = w*(blocks-hits) + active`.
+     #[arg(long, default_value_t = 1.0)]
+     pub kv_overlap_weight: f64,
+@@ -318,6 +336,26 @@ impl Config {
+         }
+     }
+ 
++    /// The DeepSeek-V4.1 render defaults; an effort the engine refuses at boot
++    /// is refused here. The engine strips the value; empty is unset.
++    pub fn dsv41_defaults(&self) -> anyhow::Result<crate::encoding_dsv41::Dsv41Defaults> {
++        use crate::encoding_dsv41::{Dsv41Defaults, Effort};
++        let raw = self
++            .kv_dsv41_reasoning_effort
++            .as_deref()
++            .unwrap_or("")
++            .trim();
++        let effort = match raw {
++            "" => None,
++            _ => Effort::parse(&raw.into())
++                .map_err(|e| anyhow::anyhow!("--kv-dsv41-reasoning-effort: {e}"))?,
++        };
++        Ok(Dsv41Defaults {
++            thinking: self.kv_default_thinking,
++            effort,
++        })
++    }
++
+     pub fn parse_and_validate() -> anyhow::Result<Self> {
+         let c = Config::parse();
+         c.validate()?;
+@@ -341,6 +379,7 @@ impl Config {
+                 Err(e) => anyhow::bail!("--kv-default-chat-template-kwargs is not JSON: {e}"),
+             }
+         }
++        self.dsv41_defaults()?;
+         if self.decode_input_demand != crate::decode_demand::Mode::Off
+             && self.router_policy != "kv-aware"
+         {
+diff --git a/rust/router/src/encoding_dsv4.rs b/rust/router/src/encoding_dsv4.rs
+index 7a42bc8f1..6c817ea74 100644
+--- a/rust/router/src/encoding_dsv4.rs
++++ b/rust/router/src/encoding_dsv4.rs
+@@ -33,14 +33,14 @@ use crate::block_hasher::PyJsonFormatter;
+ /// Mirrors `DSV4_THINKING_MODE` on the Python side.
+ pub const DSV4_THINKING_MODE: &str = "chat";
+ 
+-const BOS_TOKEN: &str = "<｜begin▁of▁sentence｜>";
+-const EOS_TOKEN: &str = "<｜end▁of▁sentence｜>";
+-const THINKING_START_TOKEN: &str = "<think>";
+-const THINKING_END_TOKEN: &str = "</think>";
+-const DSML_TOKEN: &str = "｜DSML｜";
+-const USER_SP_TOKEN: &str = "<｜User｜>";
+-const ASSISTANT_SP_TOKEN: &str = "<｜Assistant｜>";
+-const LATEST_REMINDER_SP_TOKEN: &str = "<｜latest_reminder｜>";
++pub(crate) const BOS_TOKEN: &str = "<｜begin▁of▁sentence｜>";
++pub(crate) const EOS_TOKEN: &str = "<｜end▁of▁sentence｜>";
++pub(crate) const THINKING_START_TOKEN: &str = "<think>";
++pub(crate) const THINKING_END_TOKEN: &str = "</think>";
++pub(crate) const DSML_TOKEN: &str = "｜DSML｜";
++pub(crate) const USER_SP_TOKEN: &str = "<｜User｜>";
++pub(crate) const ASSISTANT_SP_TOKEN: &str = "<｜Assistant｜>";
++pub(crate) const LATEST_REMINDER_SP_TOKEN: &str = "<｜latest_reminder｜>";
+ const TOOL_CALLS_BLOCK_NAME: &str = "tool_calls";
+ 
+ const RESPONSE_FORMAT_TEMPLATE: &str =
+@@ -88,7 +88,7 @@ fn task_sp_token(task: &str) -> Option<&'static str> {
+ 
+ /// Python truthiness, which the reference implementation leans on throughout
+ /// (`if tools:`, `if tool_calls:`): an empty list/string/object is *absent*.
+-fn truthy(v: Option<&Value>) -> bool {
++pub(crate) fn truthy(v: Option<&Value>) -> bool {
+     match v {
+         None | Some(Value::Null) => false,
+         Some(Value::Bool(b)) => *b,
+@@ -115,7 +115,7 @@ fn field<'a>(msg: &'a Value, key: &str) -> Option<&'a Value> {
+ /// `json.dumps(value, ensure_ascii=False)`: Python's separators (`", "`, `": "`)
+ /// and no escaping of non-ASCII. Key order is the document's — serde_json is
+ /// built here with `preserve_order`, so it matches Python's insertion order.
+-fn to_json(v: &Value) -> Option<String> {
++pub(crate) fn to_json(v: &Value) -> Option<String> {
+     let mut buf = Vec::new();
+     v.serialize(&mut serde_json::Serializer::with_formatter(
+         &mut buf,
+diff --git a/rust/router/src/encoding_dsv41.rs b/rust/router/src/encoding_dsv41.rs
+new file mode 100644
+index 000000000..b69abc9ed
+--- /dev/null
++++ b/rust/router/src/encoding_dsv41.rs
+@@ -0,0 +1,853 @@
++///////////////////////////////////////////////////////////////////////////////
++// Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
++//
++// SPDX-License-Identifier: MIT
++///////////////////////////////////////////////////////////////////////////////
++//! DeepSeek-V4.1 chat encoding, as SGLang (>= 0.5.23, checked at 6be0d75ae0)
++//! renders it through `deepseek-recipe` 0.2.0 (`DeepseekV41Encoding`, MIT,
++//! Copyright (c) 2026 DeepSeek): `entrypoints/openai/serving_deepseek_recipe.py`,
++//! `parser/deepseek_recipe_renderer.py`, and the request handling in
++//! `protocol.py` / `serving_chat.py` around them.
++//!
++//! The output is a [`Prompt`]: text plus the ranges recipe encodes as special
++//! tokens (`PromptTokenizer::encode_ids` encodes the rest without the added
++//! vocabulary). Anything not modelled exactly returns `None` and is routed on
++//! load. Golden data: `tests/fixtures/dsv41_recipe`.
++
++use std::collections::{HashMap, HashSet};
++use std::ops::Range;
++
++use serde_json::{Map, Value};
++
++use crate::encoding_dsv4::{
++    to_json, truthy, ASSISTANT_SP_TOKEN as ASSISTANT, BOS_TOKEN as BOS, DSML_TOKEN as DSML,
++    EOS_TOKEN as EOS, LATEST_REMINDER_SP_TOKEN as LATEST_REMINDER, THINKING_END_TOKEN as THINK_END,
++    THINKING_START_TOKEN as THINK_START, USER_SP_TOKEN as USER,
++};
++
++const SYSTEM: &str = "<｜System｜>";
++/// recipe `ASSISTANT_SPECIAL_TOKENS`: the only spellings assistant text keeps
++/// as special tokens.
++const GROUNDING: [&str; 8] = [
++    "<｜ref｜>",
++    "<｜/ref｜>",
++    "<｜box｜>",
++    "<｜/box｜>",
++    "<｜point｜>",
++    "<｜/point｜>",
++    "<｜polygon｜>",
++    "<｜/polygon｜>",
++];
++const SCHEMA_TYPES: [&str; 7] = [
++    "null", "boolean", "object", "array", "number", "string", "integer",
++];
++
++/// recipe's tool prompt; `§D§`, `§S§`, `§E§` are DSML, `<think>`, `</think>`.
++const TOOLS_PROMPT: &str = "## Tools\n\nYou have access to a set of tools to help answer the \
++user's question. You can invoke tools by writing a \"<§D§ calls>\" block like the following:\n\n\
++<§D§ calls>\n<§D§ invoke name=\"$TOOL_NAME\">\n<§D§ parameter name=\"$PARAMETER_NAME\" \
++string=\"true|false\">$PARAMETER_VALUE</§D§ parameter>\n...\n</§D§ invoke>\n\
++<§D§ invoke name=\"$TOOL_NAME2\">\n...\n</§D§ invoke>\n</§D§ calls>\n\nString parameters \
++should be specified as is and set `string=\"true\"`. For all other types (numbers, booleans, \
++arrays, objects), pass the value in JSON format and set `string=\"false\"`.\n\nIf thinking_mode \
++is enabled (triggered by §S§), you MUST output your complete reasoning inside §S§...§E§ BEFORE \
++any tool calls or final response.\n\nOtherwise, output directly after §E§ with tool calls or \
++final response.\n\n### Available Tool Schemas\n\n";
++const TOOLS_PROMPT_END: &str = "\n\nYou MUST strictly follow the above defined tool name and \
++parameter schemas to invoke tool calls.\n";
++
++/// The effort line's tier score, which an integer budget replaces
++/// (`deepseek_recipe_renderer.BUDGET_TIER_VALUE` / `BUDGET_LINE`).
++pub const BUDGET_TIER_VALUE: u32 = 75;
++
++pub fn budget_line(score: u32) -> String {
++    format!("Reasoning Effort: {score}")
++}
++
++/// A reasoning effort as the recipe path resolves it.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Effort {
++    /// A recipe tier, by the score its effort line carries.
++    Tier(u32),
++    /// An integer budget in [1, 100], spliced into the `high` tier's line.
++    Budget(u32),
++}
++
++impl Effort {
++    /// `_numeric_effort` then `parse_effort_budget` or recipe's tier names.
++    /// `Ok(None)` is unset (null or `"none"`): the server default applies.
++    pub fn parse(v: &Value) -> Result<Option<Effort>, String> {
++        let budget = |f: f64, int: bool| match (int, f) {
++            (true, f) if (1.0..=100.0).contains(&f) => Ok(Some(Effort::Budget(f as u32))),
++            (false, f) if (0.0..=0.99).contains(&f) => Ok(Some(Effort::Budget(
++                ((f * 100.0).round_ties_even() as u32).max(1),
++            ))),
++            _ => Err(format!(
++                "reasoning_effort {v} is outside [1, 100] and [0, 0.99]"
++            )),
++        };
++        match v {
++            Value::Null => Ok(None),
++            Value::Number(n) => budget(n.as_f64().unwrap_or(f64::NAN), !n.is_f64()),
++            Value::String(s) => {
++                // `re.fullmatch(r"\d+(\.\d+)?", effort.strip())`, ASCII only.
++                let t = s.trim_matches(|c: char| c.is_ascii_whitespace());
++                let digits = |d: &str| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit());
++                let (int, frac) = t.split_once('.').unwrap_or((t, "0"));
++                if digits(int) && digits(frac) {
++                    return budget(t.parse().map_err(|e| format!("{e}"))?, !t.contains('.'));
++                }
++                match s.as_str() {
++                    "none" => Ok(None),
++                    "minimal" | "low" => Ok(Some(Effort::Tier(50))),
++                    "medium" | "high" | "xhigh" => Ok(Some(Effort::Tier(75))),
++                    "ultra" | "max" => Ok(Some(Effort::Tier(100))),
++                    _ => Err(format!("unknown reasoning_effort {s:?}")),
++                }
++            }
++            _ => Err(format!("reasoning_effort must be a string or number: {v}")),
++        }
++    }
++}
++
++/// The engine settings a render depends on and no request carries:
++/// `SGLANG_DEFAULT_THINKING` and `SGLANG_DSV41_REASONING_EFFORT`.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct Dsv41Defaults {
++    pub thinking: bool,
++    pub effort: Option<Effort>,
++}
++
++/// A rendered prompt: its text and the byte ranges that are special tokens.
++#[derive(Clone, Debug, Default)]
++pub struct Prompt {
++    text: String,
++    special: Vec<Range<usize>>,
++}
++
++impl Prompt {
++    fn plain(&mut self, s: &str) {
++        self.text.push_str(s);
++    }
++
++    fn special(&mut self, s: &str) {
++        let start = self.text.len();
++        self.text.push_str(s);
++        self.special.push(start..self.text.len());
++    }
++
++    /// A static template with `§D§` / `§S§` / `§E§` special tokens.
++    fn template(&mut self, t: &str) {
++        for (i, piece) in t.split('§').enumerate() {
++            match (i % 2, piece) {
++                (0, _) => self.plain(piece),
++                (_, "S") => self.special(THINK_START),
++                (_, "E") => self.special(THINK_END),
++                _ => self.special(DSML),
++            }
++        }
++    }
++
++    /// Assistant text: grounding tokens are special, anything else is text.
++    /// One pass: every grounding token starts with '<' and none prefixes another.
++    fn assistant_text(&mut self, s: &str) {
++        let (mut from, mut at) = (0, 0);
++        while let Some(off) = s[at..].find('<') {
++            let start = at + off;
++            match GROUNDING.iter().find(|t| s[start..].starts_with(*t)) {
++                Some(t) => {
++                    self.plain(&s[from..start]);
++                    self.special(t);
++                    (from, at) = (start + t.len(), start + t.len());
++                }
++                None => at = start + 1,
++            }
++        }
++        self.plain(&s[from..]);
++    }
++
++    pub fn text(&self) -> &str {
++        &self.text
++    }
++
++    /// Alternating plain (`false`, possibly empty) and special pieces.
++    pub fn segments(&self) -> Vec<(&str, bool)> {
++        let mut out = Vec::with_capacity(self.special.len() * 2 + 1);
++        let mut cursor = 0;
++        for r in &self.special {
++            out.push((&self.text[cursor..r.start], false));
++            out.push((&self.text[r.clone()], true));
++            cursor = r.end;
++        }
++        out.push((&self.text[cursor..], false));
++        out
++    }
++}
++
++pub struct Rendered {
++    pub prompt: Prompt,
++    /// An integer budget the engine splices into the effort line's ids.
++    pub budget: Option<u32>,
++}
++
++/// `json.dumps` style; `None` for a float whose Python repr serde_json might
++/// not reproduce (exponent form, or four or more leading fraction zeros).
++fn stringify(v: &Value) -> Option<String> {
++    fn plain_floats(v: &Value) -> bool {
++        match v {
++            Value::Number(n) if n.is_f64() => {
++                let s = n.to_string();
++                !s.contains('e') && !s.trim_start_matches('-').starts_with("0.0000")
++            }
++            Value::Array(a) => a.iter().all(plain_floats),
++            Value::Object(o) => o.values().all(plain_floats),
++            _ => true,
++        }
++    }
++    plain_floats(v).then(|| to_json(v))?
++}
++
++/// Every `type` under `v` is a standard JSON Schema type, listed once, so
++/// sglang's `normalize_json_schema_types` (`function_call/utils.py`, applied by
++/// `serving_chat._validate_request`) leaves the schema as the client sent it.
++fn standard_types(v: &Value) -> bool {
++    let standard = |t: &Value| t.as_str().is_some_and(|s| SCHEMA_TYPES.contains(&s));
++    match v {
++        Value::Array(a) => a.iter().all(standard_types),
++        Value::Object(o) => o.iter().all(|(k, v)| {
++            let ok = k != "type"
++                || match v {
++                    Value::String(_) => standard(v),
++                    Value::Array(a) => {
++                        !a.is_empty()
++                            && a.iter()
++                                .enumerate()
++                                .all(|(i, t)| standard(t) && !a[..i].contains(t))
++                    }
++                    Value::Object(_) => true,
++                    _ => false,
++                };
++            ok && standard_types(v)
++        }),
++        _ => true,
++    }
++}
++
++struct ToolCall {
++    name: String,
++    arguments: String,
++}
++
++enum Msg {
++    System(String),
++    User(String),
++    Reminder(String),
++    Tool(String),
++    Assistant {
++        content: String,
++        reasoning: Option<String>,
++        calls: Vec<ToolCall>,
++    },
++}
++
++/// A string, or text parts joined with a blank line; null is "".
++fn text_content(v: Option<&Value>) -> Option<String> {
++    match v.unwrap_or(&Value::Null) {
++        Value::Null => Some(String::new()),
++        Value::String(s) => Some(s.clone()),
++        Value::Array(parts) => {
++            let mut texts = Vec::with_capacity(parts.len());
++            for p in parts {
++                if p.get("type").and_then(Value::as_str) != Some("text") {
++                    return None;
++                }
++                texts.push(p.get("text")?.as_str()?);
++            }
++            Some(texts.join("\n\n"))
++        }
++        _ => None,
++    }
++}
++
++/// The messages as recipe's `transform_messages` and `normalize_messages`
++/// leave them, after `_null_content_as_empty` and `_trailing_assistant_turn`.
++fn convert_messages(raw: &[Value]) -> Option<Vec<Msg>> {
++    let mut out: Vec<Msg> = Vec::with_capacity(raw.len());
++    let mut i = 0;
++    while i < raw.len() {
++        let m = &raw[i];
++        i += 1;
++        let content = m.get("content");
++        let mut role = m.get("role")?.as_str()?;
++        // sglang 1.0 refuses an unnamed assistant call, even in a trailing turn.
++        let unnamed = |c: &Value| {
++            c.pointer("/function/name")
++                .and_then(Value::as_str)
++                .is_none_or(str::is_empty)
++        };
++        if role == "assistant"
++            && m.get("tool_calls")
++                .and_then(Value::as_array)
++                .is_some_and(|c| c.iter().any(unnamed))
++        {
++            return None;
++        }
++        // A trailing assistant text turn is re-sent as a user turn.
++        if i == raw.len() && role == "assistant" {
++            if !matches!(content, None | Some(Value::Null | Value::String(_))) {
++                return None;
++            }
++            role = "user";
++        }
++        let msg = match role {
++            "system" | "developer" => {
++                if m.get("tools").is_some_and(|t| !t.is_null()) {
++                    return None;
++                }
++                // recipe `strip_billing_header`.
++                let mut text = text_content(content)?;
++                if text.starts_with("x-anthropic-billing-header") {
++                    text = match ["\n", "You are"].iter().filter_map(|p| text.find(p)).min() {
++                        Some(at) => text[at..].trim_start().to_string(),
++                        None => String::new(),
++                    };
++                }
++                if text.is_empty() {
++                    continue;
++                }
++                Msg::System(text)
++            }
++            "user" => Msg::User(text_content(content)?),
++            "latest_reminder" => match content {
++                None | Some(Value::Null) => Msg::Reminder(String::new()),
++                Some(c) => Msg::Reminder(c.as_str()?.to_string()),
++            },
++            "assistant" => {
++                if truthy(m.get("prefix")) {
++                    return None;
++                }
++                let reasoning = match m.get("reasoning_content") {
++                    None | Some(Value::Null) => None,
++                    Some(r) => Some(r.as_str()?.to_string()),
++                };
++                let mut calls = Vec::new();
++                let mut slots = HashMap::new();
++                if let Some(tcs) = m.get("tool_calls").filter(|v| !v.is_null()) {
++                    for (k, tc) in tcs.as_array().filter(|a| !a.is_empty())?.iter().enumerate() {
++                        let f = tc.get("function")?;
++                        if tc.get("type")?.as_str()? != "function"
++                            || slots.insert(tc.get("id")?.as_str()?, k).is_some()
++                        {
++                            return None;
++                        }
++                        calls.push(ToolCall {
++                            name: f.get("name")?.as_str()?.to_string(),
++                            arguments: f.get("arguments")?.as_str()?.to_string(),
++                        });
++                    }
++                }
++                // One tool message per call follows, in any order; recipe's
++                // `sort_tool_results_by_call_order` puts them in call order.
++                let mut results: Vec<Option<String>> = vec![None; calls.len()];
++                for _ in 0..calls.len() {
++                    let t = raw.get(i)?;
++                    i += 1;
++                    if t.get("role")?.as_str()? != "tool" {
++                        return None;
++                    }
++                    let slot = &mut results[*slots.get(t.get("tool_call_id")?.as_str()?)?];
++                    if slot.replace(text_content(t.get("content"))?).is_some() {
++                        return None;
++                    }
++                }
++                out.push(Msg::Assistant {
++                    content: text_content(content)?,
++                    reasoning,
++                    calls,
++                });
++                out.extend(results.into_iter().flatten().map(Msg::Tool));
++                continue;
++            }
++            _ => return None,
++        };
++        // recipe `normalize_messages`: consecutive user turns join with a blank
++        // line; a reminder right after a reminder is dropped.
++        match (out.last_mut(), msg) {
++            (Some(Msg::User(prev)), Msg::User(next)) => {
++                prev.push_str("\n\n");
++                prev.push_str(&next);
++            }
++            (Some(Msg::Reminder(_)), Msg::Reminder(_)) => {}
++            (_, msg) => out.push(msg),
++        }
++    }
++    (!out.is_empty()).then_some(out)
++}
++
++struct ToolDef<'a> {
++    name: &'a str,
++    description: &'a str,
++    parameters: Value,
++}
++
++/// The tools the engine renders: none for `tool_choice` `"none"`, only the
++/// named one for a named choice (`serving_chat`). Declined: a `strict` tool
++/// (recipe rewrites its schema; pydantic reads `"true"`, `1` as true), a
++/// schema sglang would normalize, and what the engine refuses (a name outside
++/// recipe's `validate_tool_name`, a choice no tool satisfies).
++fn convert_tools(body: &Value) -> Option<Vec<ToolDef<'_>>> {
++    let tools = match body.get("tools") {
++        None | Some(Value::Null) => &[][..],
++        Some(v) => v.as_array()?,
++    };
++    let choice = body.get("tool_choice").unwrap_or(&Value::Null);
++    let named = match choice {
++        Value::Object(_) => Some(choice.get("function")?.get("name")?.as_str()?),
++        Value::Null => None,
++        Value::String(s) if ["auto", "required", "none"].contains(&s.as_str()) => None,
++        _ => return None,
++    };
++    let mut names = HashSet::new();
++    let mut out = Vec::with_capacity(tools.len());
++    for t in tools {
++        let f = t.get("function")?;
++        let name = f.get("name")?.as_str()?;
++        let parameters = f.get("parameters").filter(|p| !p.is_null());
++        if t.get("type").and_then(Value::as_str).unwrap_or("function") != "function"
++            || !(1..=128).contains(&name.len())
++            || !name
++                .bytes()
++                .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
++            || !matches!(
++                f.get("strict"),
++                None | Some(Value::Null | Value::Bool(false))
++            )
++            || !parameters.is_none_or(standard_types)
++        {
++            return None;
++        }
++        if choice == "none" || named.is_some_and(|n| n != name) {
++            continue;
++        }
++        if !names.insert(name)
++            || parameters.is_some_and(|p| p.get("type").and_then(Value::as_str) != Some("object"))
++        {
++            return None;
++        }
++        out.push(ToolDef {
++            name,
++            description: match f.get("description") {
++                None | Some(Value::Null) => "",
++                Some(d) => d.as_str()?,
++            },
++            parameters: parameters
++                .cloned()
++                .unwrap_or_else(|| Value::Object(Map::new())),
++        });
++    }
++    let unsatisfied = out.is_empty() && (named.is_some() || choice == "required");
++    (!unsatisfied).then_some(out)
++}
++
++fn tool_calls(p: &mut Prompt, calls: &[ToolCall]) -> Option<()> {
++    p.template("\n\n<§D§ calls>\n");
++    for (i, call) in calls.iter().enumerate() {
++        p.plain(if i > 0 { "\n<" } else { "<" });
++        p.special(DSML);
++        p.plain(&format!(" invoke name=\"{}\">\n", call.name));
++        // recipe `parse_tool_call_arguments`: anything but a JSON object is one
++        // `arguments` string parameter holding the original text.
++        let args: Map<String, Value> = serde_json::from_str(&call.arguments).unwrap_or_else(|_| {
++            Map::from_iter([("arguments".into(), Value::String(call.arguments.clone()))])
++        });
++        for (j, (key, value)) in args.iter().enumerate() {
++            let (is_str, value) = match value.as_str() {
++                Some(s) => ("true", s.to_string()),
++                None => ("false", stringify(value)?),
++            };
++            p.plain(if j > 0 { "\n<" } else { "<" });
++            p.special(DSML);
++            p.plain(&format!(
++                " parameter name=\"{key}\" string=\"{is_str}\">{value}</"
++            ));
++            p.template("§D§ parameter>");
++        }
++        p.template("\n</§D§ invoke>");
++    }
++    p.template("\n</§D§ calls>");
++    Some(())
++}
++
++/// recipe `DeepseekV41Encoding::render_conversation`.
++fn render(mut messages: Vec<Msg>, tools: &[ToolDef], thinking: bool, score: u32) -> Option<Prompt> {
++    // The tool prompt joins the first system turn, inserted empty if none.
++    if !tools.is_empty() && !matches!(messages.first(), Some(Msg::System(_))) {
++        messages.insert(0, Msg::System(String::new()));
++    }
++    let mut p = Prompt::default();
++    p.special(BOS);
++    for (index, m) in messages.iter().enumerate() {
++        if index == 0 && (thinking || matches!(m, Msg::System(_))) {
++            p.special(SYSTEM);
++        }
++        if index == 0 && thinking {
++            p.plain(&format!(
++                "{} (range 1-100, the higher the value, the more thorough the reasoning)\n\n",
++                budget_line(score)
++            ));
++        }
++        let user_or_separator = |p: &mut Prompt| {
++            if index > 0 && matches!(messages[index - 1], Msg::User(_) | Msg::Tool(_)) {
++                p.plain("\n\n");
++            } else {
++                p.special(USER);
++            }
++        };
++        match m {
++            Msg::System(content) => {
++                if index > 0 {
++                    p.special(SYSTEM);
++                }
++                p.plain(content);
++                if index == 0 && !tools.is_empty() {
++                    p.plain("\n\n");
++                    p.template(TOOLS_PROMPT);
++                    let mut schemas = Vec::with_capacity(tools.len());
++                    for t in tools {
++                        let mut def = Map::new();
++                        def.insert("name".into(), t.name.into());
++                        def.insert("description".into(), t.description.into());
++                        def.insert("parameters".into(), t.parameters.clone());
++                        schemas.push(stringify(&Value::Object(def))?);
++                    }
++                    p.plain(&schemas.join("\n"));
++                    p.plain(TOOLS_PROMPT_END);
++                }
++            }
++            Msg::User(content) => {
++                user_or_separator(&mut p);
++                p.plain(content);
++            }
++            Msg::Tool(content) => {
++                user_or_separator(&mut p);
++                p.plain(&format!("<tool_result>{content}</tool_result>"));
++            }
++            Msg::Reminder(content) => {
++                p.special(LATEST_REMINDER);
++                p.plain(content);
++            }
++            Msg::Assistant {
++                content,
++                reasoning,
++                calls,
++            } => {
++                p.special(ASSISTANT);
++                // Earlier reasoning is rendered only with the tool prompt, in
++                // thinking mode (recipe `normalize_reasoning_content`).
++                if thinking && index > 0 && !tools.is_empty() {
++                    p.special(THINK_START);
++                    p.assistant_text(reasoning.as_deref().unwrap_or(""));
++                }
++                p.special(THINK_END);
++                p.assistant_text(content);
++                if !calls.is_empty() {
++                    tool_calls(&mut p, calls)?;
++                }
++                p.special(EOS);
++            }
++        }
++    }
++    p.special(ASSISTANT);
++    p.special(if thinking { THINK_START } else { THINK_END });
++    Some(p)
++}
++
++/// SGLang's request model for the top-level `reasoning_effort`
++/// (`ChatCompletionRequest.normalize_reasoning_inputs` and the field type,
++/// `protocol.py`): a tier or a float in [0, 0.99], which sets
++/// `chat_template_kwargs.thinking` (to `effort != "none"`) unless the client
++/// did. Then `serving_chat._convert_to_internal_request` pops
++/// `chat_template_kwargs.reasoning_effort` and, unless null, assigns it to the
++/// field unvalidated. Both run before `--default-chat-template-kwargs` is
++/// merged, so call this before `RenderVariant::apply`. Numeric strings in the
++/// field are declined.
++pub fn normalize_request(body: &Value) -> Option<std::borrow::Cow<'_, Value>> {
++    let effort = match body.get("reasoning_effort") {
++        None | Some(Value::Null) => None,
++        Some(e @ Value::String(s))
++            if s == "none" || matches!(Effort::parse(e), Ok(Some(Effort::Tier(_)))) =>
++        {
++            Some(e.clone())
++        }
++        // A float field: what `Effort::parse` takes as a fraction.
++        Some(Value::Number(n)) => {
++            Some(Some(Value::from(n.as_f64()?)).filter(|f| Effort::parse(f).is_ok())?)
++        }
++        Some(_) => return None,
++    };
++    if effort.is_none()
++        && body
++            .pointer("/chat_template_kwargs/reasoning_effort")
++            .is_none()
++    {
++        return Some(std::borrow::Cow::Borrowed(body));
++    }
++    let mut out = body.as_object()?.clone();
++    let mut ctk = match out.remove("chat_template_kwargs") {
++        None | Some(Value::Null) => Map::new(),
++        Some(Value::Object(o)) => o,
++        Some(_) => return None,
++    };
++    if let Some(effort) = effort {
++        ctk.entry("thinking")
++            .or_insert(Value::Bool(effort.as_str() != Some("none")));
++        out.insert("reasoning_effort".into(), effort);
++    }
++    if let Some(kwarg) = ctk.remove("reasoning_effort").filter(|v| !v.is_null()) {
++        out.insert("reasoning_effort".into(), kwarg);
++    }
++    out.insert("chat_template_kwargs".into(), Value::Object(ctk));
++    Some(std::borrow::Cow::Owned(Value::Object(out)))
++}
++
++/// Render a chat body (after [`normalize_request`] and `RenderVariant::apply`)
++/// the way SGLang renders it for DeepSeek-V4.1, or `None`.
++pub fn render_chat(body: &Value, defaults: &Dsv41Defaults) -> Option<Rendered> {
++    // Not modelled: prefix continuation, tasks, `reasoning` / `thinking`
++    // request fields, JSON response formats.
++    if truthy(body.get("continue_final_message"))
++        || ["task", "thinking", "reasoning"]
++            .iter()
++            .any(|k| body.get(*k).is_some_and(|v| !v.is_null()))
++    {
++        return None;
++    }
++    if let Some(rf) = body.get("response_format").filter(|v| !v.is_null()) {
++        if !matches!(
++            rf.get("type").and_then(Value::as_str),
++            Some("text" | "structural_tag")
++        ) {
++            return None;
++        }
++    }
++    let empty = Map::new();
++    let ctk = match body.get("chat_template_kwargs") {
++        None | Some(Value::Null) => &empty,
++        Some(v) => v.as_object()?,
++    };
++    // The client's effort is the field by now; a server default fills it only
++    // when unset (`_process_messages`).
++    let field = body.get("reasoning_effort").filter(|v| !v.is_null());
++    let effort = Effort::parse(
++        field
++            .or(ctk.get("reasoning_effort"))
++            .unwrap_or(&Value::Null),
++    )
++    .ok()?
++    .or(defaults.effort);
++    let thinking = ctk
++        .get("thinking")
++        .map_or(defaults.thinking, |v| truthy(Some(v)));
++    let tools = convert_tools(body)?;
++    let messages = convert_messages(body.get("messages")?.as_array()?)?;
++    let score = match effort {
++        Some(Effort::Tier(score)) => score,
++        _ => BUDGET_TIER_VALUE,
++    };
++    Some(Rendered {
++        prompt: render(messages, &tools, thinking, score)?,
++        budget: match effort {
++            Some(Effort::Budget(b)) if thinking => Some(b),
++            _ => None,
++        },
++    })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    #[test]
++    fn efforts_parse_like_the_engine() {
++        let p = |v: Value| Effort::parse(&v);
++        assert_eq!(p(json!("high")), Ok(Some(Effort::Tier(75))));
++        assert_eq!(p(json!("minimal")), Ok(Some(Effort::Tier(50))));
++        assert_eq!(p(json!("ultra")), Ok(Some(Effort::Tier(100))));
++        assert_eq!(p(json!("none")), Ok(None));
++        assert_eq!(p(json!(" 30 ")), Ok(Some(Effort::Budget(30))));
++        assert_eq!(p(json!("0.3")), Ok(Some(Effort::Budget(30))));
++        assert_eq!(p(json!(7)), Ok(Some(Effort::Budget(7))));
++        assert_eq!(
++            p(json!(0.425)),
++            Ok(Some(Effort::Budget(42))),
++            "half to even"
++        );
++        assert_eq!(p(json!(0.0)), Ok(Some(Effort::Budget(1))));
++        for bad in [
++            json!(0),
++            json!(101),
++            json!(30.0),
++            json!(-1),
++            json!("High"),
++            json!(true),
++        ] {
++            assert!(p(bad.clone()).is_err(), "{bad}");
++        }
++    }
++
++    #[test]
++    fn the_effort_field_sets_thinking_unless_the_client_did() {
++        let n = |extra: Value| {
++            let mut body = json!({"messages": [{"role": "user", "content": "hi"}]});
++            body.as_object_mut()
++                .unwrap()
++                .extend(extra.as_object().unwrap().clone());
++            normalize_request(&body).map(std::borrow::Cow::into_owned)
++        };
++        let out = n(json!({"reasoning_effort": 0})).unwrap();
++        assert_eq!(out["reasoning_effort"], json!(0.0));
++        assert_eq!(out["chat_template_kwargs"], json!({"thinking": true}));
++        let out = n(json!({"reasoning_effort": "none", "chat_template_kwargs": {"a": 1}})).unwrap();
++        assert_eq!(
++            out["chat_template_kwargs"],
++            json!({"a": 1, "thinking": false})
++        );
++        let out = n(json!({"reasoning_effort": "low",
++                           "chat_template_kwargs": {"thinking": false}}))
++        .unwrap();
++        assert_eq!(out["chat_template_kwargs"], json!({"thinking": false}));
++        // The engine's 422s, and shapes declined rather than modelled.
++        for bad in [
++            json!(30),
++            json!(1.5),
++            json!(true),
++            json!("bogus"),
++            json!("0.5"),
++            json!(" low"),
++        ] {
++            assert!(n(json!({"reasoning_effort": bad})).is_none(), "{bad}");
++        }
++        assert!(n(json!({"reasoning_effort": "low", "chat_template_kwargs": "x"})).is_none());
++        // serving_chat moves a kwargs effort onto the field as is; a null goes.
++        let out = n(json!({"reasoning_effort": "low",
++                           "chat_template_kwargs": {"reasoning_effort": 30}}))
++        .unwrap();
++        assert_eq!(out["reasoning_effort"], json!(30));
++        assert_eq!(out["chat_template_kwargs"], json!({"thinking": true}));
++        let out = n(json!({"chat_template_kwargs": {"reasoning_effort": null}})).unwrap();
++        assert_eq!(out["chat_template_kwargs"], json!({}));
++    }
++
++    #[test]
++    fn unmodelled_shapes_are_declined() {
++        let d = Dsv41Defaults::default();
++        let user = json!([{"role": "user", "content": "hi"}]);
++        let f = |function: Value| json!({"messages": user, "tools": [{"type": "function", "function": function}]});
++        let schema = |t: Value| {
++            f(
++                json!({"name": "f", "parameters": {"type": "object", "properties": {"x": {"type": t}}}}),
++            )
++        };
++        let w = || json!({"type": "function", "function": {"name": "w"}});
++        let c = |id: &str| json!({"id": id, "type": "function", "function": {"name": "w", "arguments": "{}"}});
++        let r = |id: &str| json!({"role": "tool", "tool_call_id": id, "content": "x"});
++        let call_turn = |calls: Value, results: Value| {
++            let mut m = vec![
++                json!({"role": "user", "content": "go"}),
++                json!({"role": "assistant", "content": "", "tool_calls": calls}),
++            ];
++            m.extend(results.as_array().unwrap().iter().cloned());
++            m.push(json!({"role": "user", "content": "next"}));
++            json!({"messages": m})
++        };
++        let nameless = |f: Value| {
++            call_turn(
++                json!([{"id": "a", "type": "function", "function": f}]),
++                json!([r("a")]),
++            )
++        };
++        for body in [
++            json!({"messages": user, "task": "query"}),
++            json!({"messages": user, "thinking": true}),
++            json!({"messages": user, "reasoning": {"effort": "low"}}),
++            json!({"messages": user, "response_format": {"type": "json_schema"}}),
++            json!({"messages": user, "reasoning_effort": "bogus"}),
++            json!({"messages": user, "chat_template_kwargs": {"reasoning_effort": 0}}),
++            json!({"messages": [{"role": "tool", "tool_call_id": "a", "content": "x"}]}),
++            json!({"messages": [{"role": "latest_reminder", "content": [{"type": "text", "text": "x"}]}]}),
++            json!({"messages": [{"role": "assistant", "content": "a", "prefix": true}, {"role": "user", "content": "b"}]}),
++            json!({"messages": []}),
++            f(json!({"name": "f", "strict": true})),
++            f(json!({"name": "f", "strict": 1})),
++            f(json!({"name": "f", "parameters": {"type": "array"}})),
++            schema(json!("String")),
++            schema(json!(["integer", 1])),
++            schema(json!(7)),
++            f(
++                json!({"name": "f", "parameters": {"type": "object", "$defs": {"a": {"type": "uuid"}}}}),
++            ),
++            f(
++                json!({"name": "f", "parameters": {"type": "object", "properties": {"x": {"default": 1e-7}}}}),
++            ),
++            f(
++                json!({"name": "f", "parameters": {"type": "object", "properties": {"x": {"default": 1e16}}}}),
++            ),
++            f(
++                json!({"name": "f", "parameters": {"type": "object", "properties": {"x": {"type": []}}}}),
++            ),
++            f(json!({"name": "f.g"})),
++            f(json!({"name": ""})),
++            json!({"messages": user, "tools": [w(), w()]}),
++            json!({"messages": user, "tools": [w()], "tool_choice": "any"}),
++            json!({"messages": user, "tools": [w()], "tool_choice": {"type": "function", "function": {"name": "zz"}}}),
++            json!({"messages": user, "tool_choice": "required"}),
++            json!({"messages": user, "tools": [], "tool_choice": "required"}),
++            json!({"messages": user, "chat_template_kwargs": "x"}),
++            call_turn(json!([]), json!([])),
++            call_turn(json!([c("a"), c("a")]), json!([r("a"), r("a")])),
++            call_turn(json!([c("a"), c("b")]), json!([r("a")])),
++            call_turn(json!([c("a")]), json!([r("a"), r("a")])),
++            call_turn(json!([c("a"), c("b")]), json!([r("a"), r("a")])),
++            call_turn(json!([c("a")]), json!([r("b")])),
++            nameless(json!({"name": "", "arguments": "{}"})),
++            nameless(json!({"arguments": "{}"})),
++        ] {
++            assert!(render_chat(&body, &d).is_none(), "{body}");
++        }
++        // A property named "type" is a schema, not a type name.
++        let ok = f(
++            json!({"name": "f", "strict": false, "parameters": {"type": "object",
++            "properties": {"type": {"type": ["string", "null"]}}}}),
++        );
++        assert!(render_chat(&ok, &d).is_some());
++    }
++
++    #[test]
++    fn tool_results_and_grounding_tokens_are_linear() {
++        let n = 20_000;
++        let calls: Vec<Value> = (0..n)
++            .map(|k| {
++                json!({"id": format!("c{k}"), "type": "function",
++                            "function": {"name": "f", "arguments": "{}"}})
++            })
++            .collect();
++        let mut messages = vec![
++            json!({"role": "user", "content": "go"}),
++            json!({"role": "assistant", "content": "<<x<｜point｜>".repeat(n), "tool_calls": calls}),
++        ];
++        messages.extend((0..n).rev().map(|k| {
++            json!({"role": "tool", "tool_call_id": format!("c{k}"), "content": format!("r{k}")})
++        }));
++        let r = render_chat(&json!({"messages": messages}), &Dsv41Defaults::default()).unwrap();
++        let text = r.prompt.text();
++        assert!(text.find("<tool_result>r0<").unwrap() < text.find("<tool_result>r1<").unwrap());
++        let points = r
++            .prompt
++            .segments()
++            .iter()
++            .filter(|(t, s)| *s && *t == "<｜point｜>")
++            .count();
++        assert_eq!(points, n);
++    }
++}
+diff --git a/rust/router/src/lib.rs b/rust/router/src/lib.rs
+index 00084c548..5b941c7a3 100644
+--- a/rust/router/src/lib.rs
++++ b/rust/router/src/lib.rs
+@@ -27,6 +27,7 @@ pub mod discovery;
+ pub mod discovery_k8s;
+ pub mod dp;
+ pub mod encoding_dsv4;
++pub mod encoding_dsv41;
+ pub mod encoding_k3;
+ pub mod handlers;
+ pub mod hasher;
+diff --git a/rust/router/src/main.rs b/rust/router/src/main.rs
+index b478b2c9a..09d53b64f 100644
+--- a/rust/router/src/main.rs
++++ b/rust/router/src/main.rs
+@@ -53,7 +53,8 @@ async fn main() -> anyhow::Result<()> {
+         // The one token prefix cache: the kv-aware policy adopts this hasher.
+         let svc = token_service::TokenService::new(
+             BlockHasher::load(path)
+-                .with_token_cache(cfg.kv_token_cache_bytes(), cfg.kv_token_cache_verify_every),
++                .with_token_cache(cfg.kv_token_cache_bytes(), cfg.kv_token_cache_verify_every)
++                .with_dsv41_defaults(cfg.dsv41_defaults().expect("validated at startup")),
+             VariantRegistry::new(
+                 RenderVariant::from_default_chat_template_kwargs(
+                     cfg.kv_default_chat_template_kwargs
+@@ -120,7 +121,8 @@ async fn main() -> anyhow::Result<()> {
+             .filter(|_| token_service.is_none())
+         {
+             Some(p) => BlockHasher::load(p)
+-                .with_token_cache(cfg.kv_token_cache_bytes(), cfg.kv_token_cache_verify_every),
++                .with_token_cache(cfg.kv_token_cache_bytes(), cfg.kv_token_cache_verify_every)
++                .with_dsv41_defaults(cfg.dsv41_defaults().expect("validated at startup")),
+             None => BlockHasher::disabled(),
+         };
+         // The flush actor reports each answer back to the view it repairs.
+diff --git a/rust/router/src/policy.rs b/rust/router/src/policy.rs
+index 7f734e6e3..5539a6cf0 100644
+--- a/rust/router/src/policy.rs
++++ b/rust/router/src/policy.rs
+@@ -745,6 +745,8 @@ impl Policy for KvEventAwarePolicy {
+         // `chat_template_kwargs` onto a body `to_chat_body` rebuilds from
+         // scratch, dropping the variant for `/v1/responses` alone.
+         let base = crate::responses_input::normalised(request);
++        // DeepSeek-V4.1: the engine's request model runs before that merge too.
++        let request_view = self.hasher.normalise_request(request, &base);
+         // Read once per target: the render probe can replace a worker's variant
+         // mid-pick, and hashing and demand must tokenize the same variant.
+         let variants: Vec<_> = targets
+@@ -753,14 +755,29 @@ impl Policy for KvEventAwarePolicy {
+             .collect();
+         let ids_for = |variant: &crate::render_variant::RenderVariant| {
+             tokens.get_or_tokenize(variant.id(), || {
+-                self.tokenize(&variant.apply(&base), variant.tool_dump())
++                self.tokenize(
++                    &variant.apply(request_view.as_deref()?),
++                    variant.tool_dump(),
++                )
+             })
+         };
+         let mut hashes_for: HashMap<(i64, u64), Vec<u64>> = HashMap::new();
+         let mut key_of: Vec<Option<(i64, u64)>> = Vec::with_capacity(targets.len());
++        // DeepSeek-V4.1 rendered ids are the engine's only on SGLang's
++        // deepseek-recipe path, which the render probe confirms per worker (it
++        // never confirms an older engine, see `render_probe::dsv41_recipe_path`);
++        // other targets get no blocks and are routed on load.
++        let hashed = |id: &str| {
++            !self.hasher.renders_dsv41(request)
++                || self.parity.verdict(id) == Some(crate::render_probe::Parity::Confirmed)
++        };
++        // All or none: `record_dispatch` charges an unhashed target a flat
++        // UNKNOWN_COST_BLOCKS and a hashed one each missed block, which would
++        // steer long prompts to the unhashed.
++        let all_hashed = targets.iter().all(|t| hashed(&t.worker.worker_id));
+         for (t, variant) in targets.iter().zip(&variants) {
+             let key = match t.worker.kv_block_size {
+-                Some(bs) if bs > 0 => {
++                Some(bs) if bs > 0 && all_hashed => {
+                     let key = (bs, variant.id());
+                     hashes_for.entry(key).or_insert_with(|| {
+                         ids_for(variant)
+@@ -1618,7 +1635,7 @@ mod tests {
+             (json!({"prompt":"no tokenizer"}), 3),
+             (json!({"prompt":[1,2], "n":u64::MAX}), u128::from(u64::MAX)),
+             (json!({"prompt":[1,2], "n":0}), 2),
+-            (json!({"prompt":[1,2], "messages":image}), 2),
++            (json!({"prompt":[1,2], "messages":image}), 4), // estimated: ambiguous token source
+         ] {
+             let policy = demand_policy(DecodeDemandMode::On);
+             let pick = policy.pick(&[worker("a", 0, None)], &request, Role::Decode);
+@@ -1867,4 +1884,82 @@ mod tests {
+         drop((a, b));
+         assert!(policy.demand_snapshot().is_empty());
+     }
++
++    /// The render probe is the version gate: a DeepSeek-V4.1 worker gets
++    /// blocks only once its probe has Confirmed it (an engine off the recipe
++    /// path is recorded Diverged or Unknown without being asked).
++    #[test]
++    fn dsv41_hashes_only_for_workers_the_probe_confirmed() {
++        use crate::render_probe::Parity;
++        let dir = std::env::temp_dir().join(format!("infera-dsv41-gate-{}", std::process::id()));
++        std::fs::create_dir_all(&dir).unwrap();
++        let vocab = [
++            "[UNK]",
++            "<｜begin▁of▁sentence｜>",
++            "<｜User｜>",
++            "<｜Assistant｜>",
++            "</think>",
++            "hi",
++        ];
++        let model = tokenizers::models::wordlevel::WordLevel::builder()
++            .vocab(
++                vocab
++                    .iter()
++                    .enumerate()
++                    .map(|(i, t)| (t.to_string(), i as u32))
++                    .collect(),
++            )
++            .unk_token("[UNK]".into())
++            .build()
++            .unwrap();
++        let mut tokenizer = tokenizers::Tokenizer::new(model);
++        tokenizer.with_pre_tokenizer(Some(tokenizers::pre_tokenizers::whitespace::Whitespace {}));
++        tokenizer.save(dir.join("tokenizer.json"), false).unwrap();
++        std::fs::write(dir.join("config.json"), r#"{"model_type": "deepseek_v41"}"#).unwrap();
++        let hasher = BlockHasher::load(dir.to_str().unwrap());
++        std::fs::remove_dir_all(&dir).unwrap();
++        assert!(hasher.is_dsv41());
++        let policy = KvEventAwarePolicy::new(
++            Arc::new(KvEventClient::nats_fed()),
++            hasher,
++            20.0,
++            None,
++            None,
++        );
++        let request = json!({"messages": [{"role": "user", "content": "hi"}]});
++        let blocks = |id: &str| {
++            policy
++                .pick(&[worker(id, 1, None)], &request, Role::Mixed)
++                .blocks
++        };
++        assert!(blocks("a").is_empty(), "not probed yet");
++        for (id, verdict, want) in [
++            ("a", Parity::Confirmed, 5),
++            ("b", Parity::Diverged, 0),
++            ("c", Parity::Unknown, 0),
++        ] {
++            let epoch = policy.parity.claim(id, "m").unwrap();
++            policy.parity.record(id, epoch, "m", verdict);
++            assert_eq!(blocks(id).len(), want, "{id}");
++        }
++        // A pick over a Confirmed and a Diverged worker hashes for neither, so
++        // both are charged alike.
++        for (id, verdict) in [("p", Parity::Confirmed), ("q", Parity::Diverged)] {
++            let epoch = policy.parity.claim(id, "m").unwrap();
++            policy.parity.record(id, epoch, "m", verdict);
++        }
++        let both = [worker("p", 1, None), worker("q", 1, None)];
++        let picked: std::collections::HashSet<_> = (0..4)
++            .map(|_| {
++                let pick = policy.pick(&both, &request, Role::Mixed);
++                assert!(pick.blocks.is_empty());
++                pick.target.worker.worker_id.clone()
++            })
++            .collect();
++        assert_eq!(picked.len(), 2);
++        // Pre-tokenized ids do not depend on the render.
++        let ids = json!({"prompt": [5, 5]});
++        let pick = policy.pick(&[worker("b", 1, None)], &ids, Role::Mixed);
++        assert_eq!(pick.blocks.len(), 2, "on a Diverged worker");
++    }
+ }
+diff --git a/rust/router/src/render_probe.rs b/rust/router/src/render_probe.rs
+index eb857dd9f..03c112254 100644
+--- a/rust/router/src/render_probe.rs
++++ b/rust/router/src/render_probe.rs
+@@ -41,7 +41,7 @@ use crate::render_variant::{RenderVariant, VariantRegistry};
+ /// against production workers at registration, so it must cost the engine
+ /// almost nothing (`/v1/tokenize` never schedules a forward pass). Each body
+ /// earns its place by covering a divergence we have actually shipped.
+-fn probe_bodies() -> Vec<(&'static str, Value)> {
++fn probe_bodies(dsv41: bool) -> Vec<(&'static str, Value)> {
+     let tools = json!([{
+         "type": "function",
+         "function": {
+@@ -96,7 +96,17 @@ fn probe_bodies() -> Vec<(&'static str, Value)> {
+         // to nothing unless `responses_input` rebuilds the chat request. Chat
+         // probes stay green through that. Tokenise the converted chat body --
+         // `/v1/tokenize` runs `_process_messages`, not `_make_request`.
+-        ("responses", json!({"input": "What is 2+2?"})),
++        if dsv41 {
++            // DeepSeek-V4.1 `/v1/responses` bodies are never hashed. Thinking
++            // shows the default effort (--kv-dsv41-reasoning-effort) instead.
++            let thinking = json!({"thinking": true});
++            (
++                "thinking",
++                json!({"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": thinking}),
++            )
++        } else {
++            ("responses", json!({"input": "What is 2+2?"}))
++        },
+     ]
+ }
+ 
+@@ -166,6 +176,9 @@ pub struct ParityRegistry {
+     /// restart keeps the id and changes the kv endpoint; without this a
+     /// Confirmed/Diverged latch would skip the replacement.
+     identity: Mutex<HashMap<String, String>>,
++    /// worker_id -> the engine version last read from it. An in-place image
++    /// change keeps the registration, and so the identity, but not this.
++    versions: Mutex<HashMap<String, String>>,
+ }
+ 
+ impl ParityRegistry {
+@@ -340,6 +353,16 @@ impl ParityRegistry {
+             .lock()
+             .expect("parity identity mutex poisoned")
+             .retain(|id, _| alive(id));
++        let mut versions = self.versions.lock().unwrap_or_else(PoisonError::into_inner);
++        versions.retain(|id, _| alive(id));
++    }
++
++    /// Record the engine version just read from `worker_id`; true if it
++    /// differs from the one read before.
++    pub fn note_version(&self, worker_id: &str, version: &str) -> bool {
++        let mut versions = self.versions.lock().unwrap_or_else(PoisonError::into_inner);
++        let old = versions.insert(worker_id.to_string(), version.to_string());
++        old.is_some_and(|old| old != version)
+     }
+ 
+     /// Whether this worker's current instance consumes chat `input_ids`;
+@@ -475,6 +498,50 @@ pub fn accepts_chat_input_ids(version: &str) -> Option<bool> {
+     Some((major, minor, patch) >= (0, 5, 13))
+ }
+ 
++/// Whether this SGLang version renders DeepSeek-V4.1 through deepseek-recipe,
++/// whose per-segment tokenization the router reproduces (sglang e22a530859,
++/// merged 2026-10-24 01:05 UTC, first released in v0.5.23). Older builds encode
++/// the whole rendered string, so a message quoting `<｜User｜>` gets its id.
++/// True for releases from 0.5.23, nightlies (`X.Y.Z.devYYYYMMDD`) built from
++/// 2026-10-25 and scm builds past 0.5.23; anything else cannot tell or is older.
++pub fn dsv41_recipe_path(version: &str) -> bool {
++    let v = version.trim_start_matches('v');
++    let v = v.split('+').next().unwrap_or(v);
++    let (release, dev) = match v.split_once(".dev") {
++        Some((release, dev)) => (release, Some(dev)),
++        None => (v, None),
++    };
++    let Ok([major, minor, patch]) = release
++        .split('.')
++        .map(str::parse::<u64>)
++        .collect::<Result<Vec<_>, _>>()
++        .map(<[u64; 3]>::try_from)
++        .unwrap_or(Err(Vec::new()))
++    else {
++        return false;
++    };
++    let mmp = (major, minor, patch);
++    match dev {
++        None => mmp >= (0, 5, 23),
++        Some(d) if d.len() == 8 && d.starts_with("20") => {
++            mmp >= (0, 5, 22) && d.parse::<u64>().is_ok_and(|date| date >= 20261025)
++        }
++        Some(_) => mmp > (0, 5, 23),
++    }
++}
++
++/// The verdict for a DeepSeek-V4.1 worker off the recipe path, which is never
++/// probed (so never Confirmed, so never hashed): Diverged, or Unknown when its
++/// version cannot be read. `None`: probe it.
++pub fn dsv41_gate(is_dsv41: bool, version: Option<&str>) -> Option<Parity> {
++    match version {
++        _ if !is_dsv41 => None,
++        Some(v) if dsv41_recipe_path(v) => None,
++        Some(_) => Some(Parity::Diverged),
++        None => Some(Parity::Unknown),
++    }
++}
++
+ /// Compare our render against the worker's for every probe body.
+ ///
+ /// `variant` is the server-side template default this worker was found to
+@@ -488,7 +555,7 @@ pub async fn probe_worker(
+     worker: &Worker,
+     variant: &RenderVariant,
+ ) -> (Parity, String) {
+-    let bodies = probe_bodies();
++    let bodies = probe_bodies(hasher.is_dsv41());
+     let mut unknown: Vec<String> = Vec::new();
+     let mut declined: Vec<String> = Vec::new();
+     let mut mismatches: Vec<String> = Vec::new();
+@@ -502,7 +569,9 @@ pub async fn probe_worker(
+         // Responses probe body silently loses the variant and the probe reports
+         // a parity the live path does not have.
+         let normalised = crate::responses_input::normalised(&body);
+-        let Some(ours) = hasher.token_ids_with(&variant.apply(&normalised), variant.tool_dump())
++        let Some(ours) = hasher
++            .normalise_request(&body, &normalised)
++            .and_then(|b| hasher.token_ids_with(&variant.apply(&b), variant.tool_dump()))
+         else {
+             // NOT folded in with "engine did not answer". The two look alike --
+             // neither produced a comparison -- and mean opposite things. An
+@@ -629,6 +698,9 @@ pub fn spawn_probes(
+     if !hasher.is_enabled() || tokio::runtime::Handle::try_current().is_err() {
+         return;
+     }
++    // Workers already judged (or being probed): their engine version is read
++    // again below, and a change re-probes them.
++    let mut recheck: Vec<(Arc<Worker>, String)> = Vec::new();
+     let todo: Vec<(Arc<Worker>, u64)> = workers
+         .iter()
+         // `/v1/tokenize` is sglang's. vLLM's equivalent differs in both path
+@@ -643,17 +715,19 @@ pub fn spawn_probes(
+                 w.dp_size,
+                 w.dp_rank
+             );
+-            registry
+-                .claim_identity(&w.worker_id, &w.model_name, &identity)
+-                .map(|(epoch, replaced)| {
+-                    if replaced {
+-                        variants.forget(&w.worker_id);
+-                    }
+-                    (Arc::clone(w), epoch)
+-                })
++            let claimed = registry.claim_identity(&w.worker_id, &w.model_name, &identity);
++            if claimed.is_none() {
++                recheck.push((Arc::clone(w), identity));
++            }
++            claimed.map(|(epoch, replaced)| {
++                if replaced {
++                    variants.forget(&w.worker_id);
++                }
++                (Arc::clone(w), epoch)
++            })
+         })
+         .collect();
+-    if todo.is_empty() {
++    if todo.is_empty() && recheck.is_empty() {
+         return;
+     }
+     tokio::spawn(async move {
+@@ -674,10 +748,28 @@ pub fn spawn_probes(
+                 return;
+             }
+         };
++        let mut todo = todo;
++        for (w, identity) in recheck {
++            let Some(version) = engine_version(&client, &w.url).await else {
++                continue;
++            };
++            if registry.note_version(&w.worker_id, &version) {
++                registry.retain(|id| id != w.worker_id);
++                variants.forget(&w.worker_id);
++                if let Some((epoch, _)) =
++                    registry.claim_identity(&w.worker_id, &w.model_name, &identity)
++                {
++                    todo.push((w, epoch));
++                }
++            }
++        }
+         for (w, epoch) in todo {
+             // Whether this worker can take router ids at all, independent of
+             // whether its render matches ours.
+             let version = engine_version(&client, &w.url).await;
++            if let Some(v) = &version {
++                registry.note_version(&w.worker_id, v);
++            }
+             let accepts = version.as_deref().and_then(accepts_chat_input_ids);
+             tracing::info!(
+                 worker = %w.worker_id,
+@@ -701,13 +793,17 @@ pub fn spawn_probes(
+             } else {
+                 variants.for_worker(&w.worker_id)
+             };
+-            let (mut verdict, mut detail) = probe_worker(&hasher, &client, &w, &variant).await;
++            let gate = dsv41_gate(hasher.is_dsv41(), version.as_deref());
++            let (mut verdict, mut detail) = match gate {
++                Some(verdict) => (verdict, format!("SGLang version {version:?}")),
++                None => probe_worker(&hasher, &client, &w, &variant).await,
++            };
+             // sglang 0.5.23 changed how `Tool.model_dump()` orders and omits
+             // fields, which only the tool-carrying probes see. Before calling
+             // the worker diverged, try the other shape; if every probe then
+             // matches, that is the engine's, and the worker is recorded with it
+             // so hashing and forwarding render tools its way.
+-            if verdict == Parity::Diverged {
++            if verdict == Parity::Diverged && gate.is_none() {
+                 let alt = Arc::new(
+                     (*variant)
+                         .clone()
+@@ -732,6 +828,11 @@ pub fn spawn_probes(
+                 }
+             }
+             match verdict {
++                _ if gate.is_some() => tracing::warn!(
++                    worker = %w.worker_id, model = %w.model_name, detail,
++                    "kv-aware: DeepSeek-V4.1 is hashed only on SGLang with deepseek-recipe \
++                     (0.5.23+); routing this worker on load"
++                ),
+                 Parity::Diverged => tracing::error!(
+                     worker = %w.worker_id, model = %w.model_name,
+                     variant = %variant.label(), detail,
+@@ -768,7 +869,59 @@ pub fn spawn_probes(
+ 
+ #[cfg(test)]
+ mod version_tests {
+-    use super::accepts_chat_input_ids;
++    use super::{accepts_chat_input_ids, dsv41_gate, dsv41_recipe_path, Parity};
++
++    #[test]
++    fn dsv41_workers_off_the_recipe_path_are_never_probed() {
++        let old = Some("0.5.22.dev20261018+g8dee3f6bdb");
++        assert_eq!(dsv41_gate(true, old), Some(Parity::Diverged));
++        assert_eq!(dsv41_gate(true, None), Some(Parity::Unknown));
++        assert_eq!(dsv41_gate(true, Some("0.5.23")), None);
++        assert_eq!(dsv41_gate(false, old), None);
++        assert_eq!(dsv41_gate(false, None), None);
++        // Every V4.1 probe body is a chat body the router hashes.
++        let bodies = super::probe_bodies(true);
++        assert!(bodies.iter().all(|(_, b)| b.get("messages").is_some()));
++    }
++
++    /// A worker's default effort must not override (or decline) the probe's
++    /// explicit one: the engine keeps the client's (`dsv41_recipe` goldens).
++    #[test]
++    fn dsv41_probe_bodies_render_under_a_worker_default_effort() {
++        use crate::encoding_dsv41::{normalize_request, render_chat};
++        let kwargs = serde_json::json!({"reasoning_effort": "high"});
++        let v =
++            crate::render_variant::RenderVariant::from_default_chat_template_kwargs(Some(&kwargs));
++        for (name, body) in super::probe_bodies(true) {
++            let b = v.apply(&normalize_request(&body).unwrap()).into_owned();
++            let r = render_chat(&b, &Default::default()).expect(name);
++            let low = name == "effort";
++            assert_eq!(r.prompt.text().contains("Effort: 50 "), low, "{name}");
++        }
++    }
++
++    #[test]
++    fn dsv41_recipe_path_starts_with_e22a530859() {
++        for (v, want) in [
++            ("0.5.22.dev20261018+g8dee3f6bdb", false), // Infera's default image
++            ("0.5.22", false),
++            ("0.5.21", false),
++            ("0.5.22.dev20261024+gabc", false), // either side of the merge
++            ("0.5.22.dev20261025+gabc", true),
++            ("0.5.23.dev20261111+g6be0d75ae0", true),
++            ("0.5.23", true),
++            ("v0.5.23", true),
++            ("1.0.0", true),
++            ("1.0.1.dev20261205+g1234", true),
++            ("0.5.24.dev7+g1234", true),
++            ("0.5.23.dev12+g703e763d", false), // scm build before the v0.5.23 tag
++            ("0.5.23rc1", false),
++            ("0.5", false),
++            ("", false),
++        ] {
++            assert_eq!(dsv41_recipe_path(v), want, "{v}");
++        }
++    }
+ 
+     #[test]
+     fn chat_input_ids_start_at_0_5_13() {
+diff --git a/rust/router/src/token_service/forward.rs b/rust/router/src/token_service/forward.rs
+index 03b459050..db7f761ba 100644
+--- a/rust/router/src/token_service/forward.rs
++++ b/rust/router/src/token_service/forward.rs
+@@ -120,8 +120,7 @@ pub fn eligible(body: &Value) -> Result<(), Reason> {
+     let Some(obj) = body.as_object() else {
+         return Err("not_object");
+     };
+-    // The shared renderer prefers a token `prompt` over `messages`; the chat
+-    // engine ignores `prompt`. Such a body could get ids from the wrong field.
++    // The chat engine ignores `prompt`; a body carrying one is left as sent.
+     if obj.get("prompt").is_some_and(|v| !v.is_null()) {
+         return Err("foreign_prompt_field");
+     }
+diff --git a/rust/router/src/token_service/mod.rs b/rust/router/src/token_service/mod.rs
+index 797bec70a..dbac0c50a 100644
+--- a/rust/router/src/token_service/mod.rs
++++ b/rust/router/src/token_service/mod.rs
+@@ -144,11 +144,12 @@ impl TokenService {
+         if wanted.is_empty() {
+             return;
+         }
+-        let base = crate::responses_input::normalised(request);
++        let chat = crate::responses_input::normalised(request);
++        let base = self.hasher.normalise_request(request, &chat);
+         let encode_all = || -> Vec<Option<Arc<[u32]>>> {
+             wanted
+                 .iter()
+-                .map(|v| self.token_ids(&v.apply(&base), v.tool_dump()))
++                .map(|v| self.token_ids(&v.apply(base.as_deref()?), v.tool_dump()))
+                 .collect()
+         };
+         // `block_in_place` needs the multi-thread runtime.
+diff --git a/rust/router/tests/dsv41_parity.rs b/rust/router/tests/dsv41_parity.rs
+new file mode 100644
+index 000000000..58e931c2c
+--- /dev/null
++++ b/rust/router/tests/dsv41_parity.rs
+@@ -0,0 +1,96 @@
++//! DeepSeek-V4.1 prompts against the engine's own path: `fixtures/dsv41_recipe`
++//! is written by `gen.py` there (the request model and recipe renderer of
++//! every engine its header lists: sglang 6be0d75ae0 and 1.0's 5d521f0d2a,
++//! which agree on every case they run; declined cases run on neither). Byte
++//! for byte always; token for token when
++//! `INFERA_DSV41_TOKENIZER_DIR` holds the DeepSeek-V4.1-Flash `config.json` and
++//! `tokenizer.json` (not vendored). A case the engine refuses or the router
++//! must decline renders and hashes to nothing. Bodies take the policy's path:
++//! the `/v1/responses` view, the request model, the server kwargs, the render.
++
++use infera_router::block_hasher::{BlockHasher, ToolDump};
++use infera_router::encoding_dsv41::{
++    budget_line, normalize_request, render_chat, Dsv41Defaults, Effort, BUDGET_TIER_VALUE,
++};
++use infera_router::render_variant::RenderVariant;
++use infera_router::responses_input::{is_responses_body, normalised};
++use serde_json::Value;
++
++fn cases() -> Vec<Value> {
++    let doc: Value = serde_json::from_str(include_str!("fixtures/dsv41_recipe/expected.json"))
++        .expect("fixture parses");
++    doc["cases"].as_array().expect("cases").clone()
++}
++
++fn defaults(case: &Value) -> Dsv41Defaults {
++    Dsv41Defaults {
++        thinking: case["thinking"].as_bool().unwrap(),
++        effort: Effort::parse(&case["effort"]).expect("a valid engine default"),
++    }
++}
++
++fn variant(case: &Value) -> RenderVariant {
++    RenderVariant::from_default_chat_template_kwargs(case.get("kwargs"))
++}
++
++/// What the engine renders, or `None` for a case that must not hash.
++fn expected(case: &Value) -> Option<&Value> {
++    let skip = |k: &str| case.get(k).and_then(Value::as_bool) == Some(true);
++    (!skip("refused") && !skip("declined")).then_some(case)
++}
++
++#[test]
++fn every_case_renders_the_engine_prompt_byte_for_byte() {
++    let mut failures = Vec::new();
++    for case in cases() {
++        let name = case["name"].as_str().unwrap();
++        let raw = &case["body"];
++        let got = (!is_responses_body(raw))
++            .then(|| normalize_request(raw))
++            .flatten()
++            .and_then(|b| render_chat(&variant(&case).apply(&b), &defaults(&case)))
++            .map(|r| {
++                let text = r.prompt.text();
++                match r.budget {
++                    Some(b) => text.replacen(&budget_line(BUDGET_TIER_VALUE), &budget_line(b), 1),
++                    None => text.to_string(),
++                }
++            });
++        let want = expected(&case).map(|c| c["prompt"].as_str().unwrap().to_string());
++        if got != want {
++            failures.push(format!("{name}:\n  router {got:?}\n  engine {want:?}"));
++        }
++    }
++    assert!(failures.is_empty(), "{}", failures.join("\n"));
++}
++
++#[test]
++fn every_case_tokenizes_to_the_engine_ids() {
++    let Ok(dir) = std::env::var("INFERA_DSV41_TOKENIZER_DIR") else {
++        eprintln!("INFERA_DSV41_TOKENIZER_DIR unset; token parity skipped");
++        return;
++    };
++    let mut failures = Vec::new();
++    for case in cases() {
++        let name = case["name"].as_str().unwrap();
++        let hasher = BlockHasher::load(&dir).with_dsv41_defaults(defaults(&case));
++        assert!(hasher.is_dsv41(), "{dir} is not detected as DeepSeek-V4.1");
++        let raw = &case["body"];
++        let base = normalised(raw);
++        let got = hasher
++            .normalise_request(raw, &base)
++            .and_then(|b| hasher.token_ids_with(&variant(&case).apply(&b), ToolDump::default()));
++        let want: Option<Vec<u32>> =
++            expected(&case).map(|c| serde_json::from_value(c["ids"].clone()).expect("ids"));
++        if got != want {
++            let at = got.iter().flatten().zip(want.iter().flatten());
++            let at = at.take_while(|(a, b)| a == b).count();
++            failures.push(format!("{name}: first difference at token {at}"));
++        }
++        // Without server kwargs, `token_ids_for` is the same path.
++        if variant(&case).is_empty() && hasher.token_ids_for(raw) != want {
++            failures.push(format!("{name}: token_ids_for disagrees"));
++        }
++    }
++    assert!(failures.is_empty(), "{}", failures.join("\n"));
++}
+diff --git a/rust/router/tests/fixtures/dsv41_recipe/expected.json b/rust/router/tests/fixtures/dsv41_recipe/expected.json
+new file mode 100644
+index 000000000..ff4813264
+--- /dev/null
++++ b/rust/router/tests/fixtures/dsv41_recipe/expected.json
+@@ -0,0 +1,175 @@
++{"engines": [{"sglang_ref": "6be0d75ae060699396a6cab5f356ef499b90de5a", "deepseek_recipe": "0.2.0"}, {"sglang_ref": "5d521f0d2a2be2b89e813776b07d1a826e1f5014", "deepseek_recipe": "0.2.1"}], "tokenizer_sha256": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b",
++ "cases": [
++  {"name": "plain chat", "thinking": false, "effort": null, "body": {"messages": [{"role": "user", "content": "What is 2+2?"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜User｜>What is 2+2?<｜Assistant｜></think>",
++   "ids": [0,128803,3085,344,223,20,13,20,33,128804,128822]},
++  {"name": "thinking, effort unset", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "What is 2+2?"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>What is 2+2?<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,3085,344,223,20,13,20,33,128804,128821]},
++  {"name": "thinking, env low", "thinking": true, "effort": "low", "body": {"messages": [{"role": "user", "content": "hi"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 50 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1328,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "thinking, env max", "thinking": true, "effort": "max", "body": {"messages": [{"role": "user", "content": "hi"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 100 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1457,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "thinking, env budget 30", "thinking": true, "effort": "30", "body": {"messages": [{"role": "user", "content": "hi"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 30 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1059,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "chat ignores env budget", "thinking": false, "effort": "30", "body": {"messages": [{"role": "user", "content": "hi"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜User｜>hi<｜Assistant｜></think>",
++   "ids": [0,128803,6366,128804,128822]},
++  {"name": "field low turns thinking on", "thinking": false, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning_effort": "low"},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 50 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1328,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "field none turns thinking off", "thinking": true, "effort": "max", "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning_effort": "none"},
++   "prompt": "<｜begin▁of▁sentence｜><｜User｜>hi<｜Assistant｜></think>",
++   "ids": [0,128803,6366,128804,128822]},
++  {"name": "field none, kwargs thinking, env effort", "thinking": true, "effort": "max", "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning_effort": "none", "chat_template_kwargs": {"thinking": true}},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 100 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1457,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "field low before server thinking off", "thinking": false, "effort": null, "kwargs": {"thinking": false}, "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning_effort": "low"},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 50 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1328,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "server thinking and effort", "thinking": false, "effort": null, "kwargs": {"thinking": true, "reasoning_effort": "max"}, "body": {"messages": [{"role": "user", "content": "hi"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 100 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1457,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "kwargs effort over server effort", "thinking": true, "effort": null, "kwargs": {"reasoning_effort": "max"}, "body": {"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": {"reasoning_effort": "low"}},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 50 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1328,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "explicit effort over server effort", "thinking": false, "effort": null, "kwargs": {"reasoning_effort": "high"}, "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning_effort": "low"},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 50 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1328,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "field and kwargs efforts differ", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning_effort": "low", "chat_template_kwargs": {"reasoning_effort": "max"}},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 100 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1457,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "kwargs effort over field and server effort", "thinking": true, "effort": null, "kwargs": {"reasoning_effort": "high"}, "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning_effort": "low", "chat_template_kwargs": {"reasoning_effort": "max"}},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 100 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1457,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "kwargs none over server effort", "thinking": true, "effort": "low", "kwargs": {"reasoning_effort": "max"}, "body": {"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": {"reasoning_effort": "none"}},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 50 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1328,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "kwargs numeric string over server effort", "thinking": true, "effort": null, "kwargs": {"reasoning_effort": "max"}, "body": {"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": {"reasoning_effort": "30"}},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 30 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1059,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "null kwargs effort under a server effort", "thinking": true, "effort": "low", "kwargs": {"reasoning_effort": "max"}, "body": {"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": {"reasoning_effort": null}},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 100 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1457,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "field float 0 is budget 1", "thinking": false, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning_effort": 0},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 1 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,19,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "field float budget", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning_effort": 0.42},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 42 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,3180,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "field integer budget refused", "thinking": true, "effort": "high", "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning_effort": 30}, "refused": true},
++  {"name": "kwargs integer budget", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": {"reasoning_effort": 7}},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 7 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,25,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "kwargs effort", "thinking": true, "effort": "low", "body": {"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": {"reasoning_effort": "max"}},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 100 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,1457,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "kwargs thinking on", "thinking": false, "effort": "high", "body": {"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": {"thinking": true}},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "kwargs thinking off", "thinking": true, "effort": "high", "body": {"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": {"thinking": false}},
++   "prompt": "<｜begin▁of▁sentence｜><｜User｜>hi<｜Assistant｜></think>",
++   "ids": [0,128803,6366,128804,128822]},
++  {"name": "system, thinking", "thinking": true, "effort": "high", "body": {"messages": [{"role": "system", "content": "Be nice."}, {"role": "user", "content": "hi"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\nBe nice.<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,7153,10722,16,128803,6366,128804,128821]},
++  {"name": "system, chat", "thinking": false, "effort": null, "body": {"messages": [{"role": "system", "content": "Be nice."}, {"role": "user", "content": "hi"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Be nice.<｜User｜>hi<｜Assistant｜></think>",
++   "ids": [0,128799,7153,10722,16,128803,6366,128804,128822]},
++  {"name": "empty system dropped", "thinking": true, "effort": null, "body": {"messages": [{"role": "system", "content": ""}, {"role": "user", "content": "hi"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "developer is system", "thinking": true, "effort": null, "body": {"messages": [{"role": "developer", "content": "B"}, {"role": "user", "content": "hi"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\nB<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,36,128803,6366,128804,128821]},
++  {"name": "billing header stripped", "thinking": true, "effort": null, "body": {"messages": [{"role": "system", "content": "x-anthropic-billing-header: c=1;\nYou are C."}, {"role": "user", "content": "hi"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\nYou are C.<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,3476,477,345,16,128803,6366,128804,128821]},
++  {"name": "mid-conversation system", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}, {"role": "system", "content": "late"}, {"role": "user", "content": "c"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>a<｜Assistant｜></think>b<｜end▁of▁sentence｜><｜System｜>late<｜User｜>c<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,67,128804,128822,68,1,128799,18254,128803,69,128804,128821]},
++  {"name": "multi turn, thinking", "thinking": true, "effort": null, "body": {"messages": [{"role": "system", "content": "S"}, {"role": "user", "content": "one"}, {"role": "assistant", "content": "two", "reasoning_content": "r1"}, {"role": "user", "content": "three"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\nS<｜User｜>one<｜Assistant｜></think>two<｜end▁of▁sentence｜><｜User｜>three<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,53,128803,791,128804,128822,23315,1,128803,30230,128804,128821]},
++  {"name": "multi turn, chat", "thinking": false, "effort": null, "body": {"messages": [{"role": "system", "content": "S"}, {"role": "user", "content": "one"}, {"role": "assistant", "content": "two", "reasoning_content": "r1"}, {"role": "user", "content": "three"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>S<｜User｜>one<｜Assistant｜></think>two<｜end▁of▁sentence｜><｜User｜>three<｜Assistant｜></think>",
++   "ids": [0,128799,53,128803,791,128804,128822,23315,1,128803,30230,128804,128822]},
++  {"name": "consecutive users merge", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "a"}, {"role": "user", "content": "b"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>a\n\nb<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,67,271,68,128804,128821]},
++  {"name": "text parts join", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": [{"type": "text", "text": "a"}, {"type": "text", "text": "b"}]}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>a\n\nb<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,67,271,68,128804,128821]},
++  {"name": "trailing assistant becomes user", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "a"}, {"role": "assistant", "content": "partial"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>a\n\npartial<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,67,271,14004,128804,128821]},
++  {"name": "latest reminders", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "a"}, {"role": "latest_reminder", "content": "r1"}, {"role": "latest_reminder", "content": "r2"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>a<｜latest_reminder｜>r1<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,67,128828,84,19,128804,128821]},
++  {"name": "tools, thinking", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "weather in Paris?"}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n\n\n## Tools\n\nYou have access to a set of tools to help answer the user's question. You can invoke tools by writing a \"<｜DSML｜ calls>\" block like the following:\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"$TOOL_NAME\">\n<｜DSML｜ parameter name=\"$PARAMETER_NAME\" string=\"true|false\">$PARAMETER_VALUE</｜DSML｜ parameter>\n...\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"$TOOL_NAME2\">\n...\n</｜DSML｜ invoke>\n</｜DSML｜ calls>\n\nString parameters should be specified as is and set `string=\"true\"`. For all other types (numbers, booleans, arrays, objects), pass the value in JSON format and set `string=\"false\"`.\n\nIf thinking_mode is enabled (triggered by <think>), you MUST output your complete reasoning inside <think>...</think> BEFORE any tool calls or final response.\n\nOtherwise, output directly after </think> with tool calls or final response.\n\n### Available Tool Schemas\n\n{\"name\": \"get_weather\", \"description\": \"Get the weather.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}}\n\nYou MUST strictly follow the above defined tool name and parameter schemas to invoke tool calls.\n<｜User｜>weather in Paris?<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,86262,372,27193,271,3476,611,3278,304,260,1341,294,6704,304,1694,3287,270,3967,734,3417,16,2042,588,34756,6704,513,4985,260,38322,128825,10699,48902,5603,1277,270,2502,979,30,128825,10699,1018,30,128825,34756,2329,84476,6792,5896,35044,3816,30,128825,10767,2329,84476,46630,4130,61729,35044,4,3418,1281,11476,94,19836,3320,6,46630,4130,61729,56909,1718,128825,10767,1018,7835,1718,128825,34756,1018,30,128825,34756,2329,84476,6792,5896,35044,20,3816,7835,1718,128825,34756,1018,1718,128825,10699,4697,3524,8252,1531,366,12038,412,344,305,1341,3608,4463,1281,11476,4,37419,1884,710,915,4815,343,62896,14,2631,2065,634,14,31939,14,8435,754,2281,270,1990,295,26639,8786,305,1341,3608,4463,1281,19836,4,108526,3575,6892,71144,344,22104,343,89944,284,513,223,128821,754,440,74366,5238,782,5553,22805,6352,223,128821,1613,128822,119907,1117,4105,10699,469,4087,4256,339,13079,6922,14,5238,6578,1561,223,128822,418,4105,10699,469,4087,4256,339,795,17829,28249,13178,8380,271,24313,2852,3362,582,1133,65,50219,1760,582,20855,3362,582,6287,270,9670,66910,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,37399,3362,28612,4611,3362,582,4463,4,3831,33236,3476,74366,29851,1605,270,3554,6428,4105,2329,305,10767,5815,8380,304,34756,4105,10699,603,128803,50219,295,11111,33,128804,128821]},
++  {"name": "tools, chat", "thinking": false, "effort": null, "body": {"messages": [{"role": "user", "content": "weather in Paris?"}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>\n\n## Tools\n\nYou have access to a set of tools to help answer the user's question. You can invoke tools by writing a \"<｜DSML｜ calls>\" block like the following:\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"$TOOL_NAME\">\n<｜DSML｜ parameter name=\"$PARAMETER_NAME\" string=\"true|false\">$PARAMETER_VALUE</｜DSML｜ parameter>\n...\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"$TOOL_NAME2\">\n...\n</｜DSML｜ invoke>\n</｜DSML｜ calls>\n\nString parameters should be specified as is and set `string=\"true\"`. For all other types (numbers, booleans, arrays, objects), pass the value in JSON format and set `string=\"false\"`.\n\nIf thinking_mode is enabled (triggered by <think>), you MUST output your complete reasoning inside <think>...</think> BEFORE any tool calls or final response.\n\nOtherwise, output directly after </think> with tool calls or final response.\n\n### Available Tool Schemas\n\n{\"name\": \"get_weather\", \"description\": \"Get the weather.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}}\n\nYou MUST strictly follow the above defined tool name and parameter schemas to invoke tool calls.\n<｜User｜>weather in Paris?<｜Assistant｜></think>",
++   "ids": [0,128799,271,372,27193,271,3476,611,3278,304,260,1341,294,6704,304,1694,3287,270,3967,734,3417,16,2042,588,34756,6704,513,4985,260,38322,128825,10699,48902,5603,1277,270,2502,979,30,128825,10699,1018,30,128825,34756,2329,84476,6792,5896,35044,3816,30,128825,10767,2329,84476,46630,4130,61729,35044,4,3418,1281,11476,94,19836,3320,6,46630,4130,61729,56909,1718,128825,10767,1018,7835,1718,128825,34756,1018,30,128825,34756,2329,84476,6792,5896,35044,20,3816,7835,1718,128825,34756,1018,1718,128825,10699,4697,3524,8252,1531,366,12038,412,344,305,1341,3608,4463,1281,11476,4,37419,1884,710,915,4815,343,62896,14,2631,2065,634,14,31939,14,8435,754,2281,270,1990,295,26639,8786,305,1341,3608,4463,1281,19836,4,108526,3575,6892,71144,344,22104,343,89944,284,513,223,128821,754,440,74366,5238,782,5553,22805,6352,223,128821,1613,128822,119907,1117,4105,10699,469,4087,4256,339,13079,6922,14,5238,6578,1561,223,128822,418,4105,10699,469,4087,4256,339,795,17829,28249,13178,8380,271,24313,2852,3362,582,1133,65,50219,1760,582,20855,3362,582,6287,270,9670,66910,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,37399,3362,28612,4611,3362,582,4463,4,3831,33236,3476,74366,29851,1605,270,3554,6428,4105,2329,305,10767,5815,8380,304,34756,4105,10699,603,128803,50219,295,11111,33,128804,128822]},
++  {"name": "tool call, thinking", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "weather in Paris?"}, {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "get_weather", "arguments": "{\"city\": \"P\"}"}}]}, {"role": "tool", "tool_call_id": "c1", "content": "18C"}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n\n\n## Tools\n\nYou have access to a set of tools to help answer the user's question. You can invoke tools by writing a \"<｜DSML｜ calls>\" block like the following:\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"$TOOL_NAME\">\n<｜DSML｜ parameter name=\"$PARAMETER_NAME\" string=\"true|false\">$PARAMETER_VALUE</｜DSML｜ parameter>\n...\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"$TOOL_NAME2\">\n...\n</｜DSML｜ invoke>\n</｜DSML｜ calls>\n\nString parameters should be specified as is and set `string=\"true\"`. For all other types (numbers, booleans, arrays, objects), pass the value in JSON format and set `string=\"false\"`.\n\nIf thinking_mode is enabled (triggered by <think>), you MUST output your complete reasoning inside <think>...</think> BEFORE any tool calls or final response.\n\nOtherwise, output directly after </think> with tool calls or final response.\n\n### Available Tool Schemas\n\n{\"name\": \"get_weather\", \"description\": \"Get the weather.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}}\n\nYou MUST strictly follow the above defined tool name and parameter schemas to invoke tool calls.\n<｜User｜>weather in Paris?<｜Assistant｜><think></think>\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"get_weather\">\n<｜DSML｜ parameter name=\"city\" string=\"true\">P</｜DSML｜ parameter>\n</｜DSML｜ invoke>\n</｜DSML｜ calls><｜end▁of▁sentence｜><｜User｜><tool_result>18C</tool_result><｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,86262,372,27193,271,3476,611,3278,304,260,1341,294,6704,304,1694,3287,270,3967,734,3417,16,2042,588,34756,6704,513,4985,260,38322,128825,10699,48902,5603,1277,270,2502,979,30,128825,10699,1018,30,128825,34756,2329,84476,6792,5896,35044,3816,30,128825,10767,2329,84476,46630,4130,61729,35044,4,3418,1281,11476,94,19836,3320,6,46630,4130,61729,56909,1718,128825,10767,1018,7835,1718,128825,34756,1018,30,128825,34756,2329,84476,6792,5896,35044,20,3816,7835,1718,128825,34756,1018,1718,128825,10699,4697,3524,8252,1531,366,12038,412,344,305,1341,3608,4463,1281,11476,4,37419,1884,710,915,4815,343,62896,14,2631,2065,634,14,31939,14,8435,754,2281,270,1990,295,26639,8786,305,1341,3608,4463,1281,19836,4,108526,3575,6892,71144,344,22104,343,89944,284,513,223,128821,754,440,74366,5238,782,5553,22805,6352,223,128821,1613,128822,119907,1117,4105,10699,469,4087,4256,339,13079,6922,14,5238,6578,1561,223,128822,418,4105,10699,469,4087,4256,339,795,17829,28249,13178,8380,271,24313,2852,3362,582,1133,65,50219,1760,582,20855,3362,582,6287,270,9670,66910,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,37399,3362,28612,4611,3362,582,4463,4,3831,33236,3476,74366,29851,1605,270,3554,6428,4105,2329,305,10767,5815,8380,304,34756,4105,10699,603,128803,50219,295,11111,33,128804,128821,128822,271,30,128825,10699,1018,30,128825,34756,2329,1281,1133,65,50219,3816,30,128825,10767,2329,1281,37399,4,3418,1281,11476,3320,50,1718,128825,10767,1018,1718,128825,34756,1018,1718,128825,10699,32,1,128803,30,72461,46148,32,864,37,1718,72461,46148,32,128804,128821]},
++  {"name": "tool history without tools", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "weather in Paris?"}, {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "get_weather", "arguments": "{\"city\": \"P\"}"}}]}, {"role": "tool", "tool_call_id": "c1", "content": "18C"}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>weather in Paris?<｜Assistant｜></think>\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"get_weather\">\n<｜DSML｜ parameter name=\"city\" string=\"true\">P</｜DSML｜ parameter>\n</｜DSML｜ invoke>\n</｜DSML｜ calls><｜end▁of▁sentence｜><｜User｜><tool_result>18C</tool_result><｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,50219,295,11111,33,128804,128822,271,30,128825,10699,1018,30,128825,34756,2329,1281,1133,65,50219,3816,30,128825,10767,2329,1281,37399,4,3418,1281,11476,3320,50,1718,128825,10767,1018,1718,128825,34756,1018,1718,128825,10699,32,1,128803,30,72461,46148,32,864,37,1718,72461,46148,32,128804,128821]},
++  {"name": "agent loop, results reordered", "thinking": true, "effort": null, "body": {"messages": [{"role": "system", "content": "You are a coding agent."}, {"role": "user", "content": "weather and time?"}, {"role": "assistant", "content": null, "reasoning_content": "Two lookups.", "tool_calls": [{"id": "a", "type": "function", "function": {"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}}, {"id": "b", "type": "function", "function": {"name": "get_time", "arguments": "{\"tz\": \"CET\", \"n\": 2}"}}]}, {"role": "tool", "tool_call_id": "b", "content": "10:00"}, {"role": "tool", "tool_call_id": "a", "content": [{"type": "text", "text": "18C"}]}, {"role": "assistant", "content": "18C at 10:00.", "reasoning_content": "Done."}, {"role": "user", "content": "thanks"}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}, {"type": "function", "function": {"name": "get_time", "parameters": {"type": "object", "properties": {"tz": {"type": "string"}}}}}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\nYou are a coding agent.\n\n## Tools\n\nYou have access to a set of tools to help answer the user's question. You can invoke tools by writing a \"<｜DSML｜ calls>\" block like the following:\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"$TOOL_NAME\">\n<｜DSML｜ parameter name=\"$PARAMETER_NAME\" string=\"true|false\">$PARAMETER_VALUE</｜DSML｜ parameter>\n...\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"$TOOL_NAME2\">\n...\n</｜DSML｜ invoke>\n</｜DSML｜ calls>\n\nString parameters should be specified as is and set `string=\"true\"`. For all other types (numbers, booleans, arrays, objects), pass the value in JSON format and set `string=\"false\"`.\n\nIf thinking_mode is enabled (triggered by <think>), you MUST output your complete reasoning inside <think>...</think> BEFORE any tool calls or final response.\n\nOtherwise, output directly after </think> with tool calls or final response.\n\n### Available Tool Schemas\n\n{\"name\": \"get_weather\", \"description\": \"Get the weather.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}}\n{\"name\": \"get_time\", \"description\": \"\", \"parameters\": {\"type\": \"object\", \"properties\": {\"tz\": {\"type\": \"string\"}}}}\n\nYou MUST strictly follow the above defined tool name and parameter schemas to invoke tool calls.\n<｜User｜>weather and time?<｜Assistant｜><think>Two lookups.</think>\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"get_weather\">\n<｜DSML｜ parameter name=\"city\" string=\"true\">Paris</｜DSML｜ parameter>\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"get_time\">\n<｜DSML｜ parameter name=\"tz\" string=\"true\">CET</｜DSML｜ parameter>\n<｜DSML｜ parameter name=\"n\" string=\"false\">2</｜DSML｜ parameter>\n</｜DSML｜ invoke>\n</｜DSML｜ calls><｜end▁of▁sentence｜><｜User｜><tool_result>18C</tool_result>\n\n<tool_result>10:00</tool_result><｜Assistant｜><think>Done.</think>18C at 10:00.<｜end▁of▁sentence｜><｜User｜>thanks<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,3476,477,260,20255,11014,339,372,27193,271,3476,611,3278,304,260,1341,294,6704,304,1694,3287,270,3967,734,3417,16,2042,588,34756,6704,513,4985,260,38322,128825,10699,48902,5603,1277,270,2502,979,30,128825,10699,1018,30,128825,34756,2329,84476,6792,5896,35044,3816,30,128825,10767,2329,84476,46630,4130,61729,35044,4,3418,1281,11476,94,19836,3320,6,46630,4130,61729,56909,1718,128825,10767,1018,7835,1718,128825,34756,1018,30,128825,34756,2329,84476,6792,5896,35044,20,3816,7835,1718,128825,34756,1018,1718,128825,10699,4697,3524,8252,1531,366,12038,412,344,305,1341,3608,4463,1281,11476,4,37419,1884,710,915,4815,343,62896,14,2631,2065,634,14,31939,14,8435,754,2281,270,1990,295,26639,8786,305,1341,3608,4463,1281,19836,4,108526,3575,6892,71144,344,22104,343,89944,284,513,223,128821,754,440,74366,5238,782,5553,22805,6352,223,128821,1613,128822,119907,1117,4105,10699,469,4087,4256,339,13079,6922,14,5238,6578,1561,223,128822,418,4105,10699,469,4087,4256,339,795,17829,28249,13178,8380,271,24313,2852,3362,582,1133,65,50219,1760,582,20855,3362,582,6287,270,9670,66910,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,37399,3362,28612,4611,3362,582,4463,4,3831,30316,24313,2852,3362,582,1133,20035,1760,582,20855,3362,51624,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,20228,3362,28612,4611,3362,582,4463,4,3831,33236,3476,74366,29851,1605,270,3554,6428,4105,2329,305,10767,5815,8380,304,34756,4105,10699,603,128803,50219,305,1014,33,128804,128821,14959,1747,13953,16,128822,271,30,128825,10699,1018,30,128825,34756,2329,1281,1133,65,50219,3816,30,128825,10767,2329,1281,37399,4,3418,1281,11476,3320,51119,1718,128825,10767,1018,1718,128825,34756,1018,30,128825,34756,2329,1281,1133,20035,3816,30,128825,10767,2329,1281,20228,4,3418,1281,11476,3320,37,3402,1718,128825,10767,1018,30,128825,10767,2329,1281,80,4,3418,1281,19836,3320,20,1718,128825,10767,1018,1718,128825,34756,1018,1718,128825,10699,32,1,128803,30,72461,46148,32,864,37,1718,72461,46148,4697,30,72461,46148,32,553,28,504,1718,72461,46148,32,128804,128821,68520,16,128822,864,37,509,223,553,28,504,16,1,128803,78349,128804,128821]},
++  {"name": "agent loop, chat", "thinking": false, "effort": null, "body": {"messages": [{"role": "system", "content": "You are a coding agent."}, {"role": "user", "content": "weather and time?"}, {"role": "assistant", "content": null, "reasoning_content": "Two lookups.", "tool_calls": [{"id": "a", "type": "function", "function": {"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}}, {"id": "b", "type": "function", "function": {"name": "get_time", "arguments": "{\"tz\": \"CET\", \"n\": 2}"}}]}, {"role": "tool", "tool_call_id": "b", "content": "10:00"}, {"role": "tool", "tool_call_id": "a", "content": [{"type": "text", "text": "18C"}]}, {"role": "assistant", "content": "18C at 10:00.", "reasoning_content": "Done."}, {"role": "user", "content": "thanks"}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}, {"type": "function", "function": {"name": "get_time", "parameters": {"type": "object", "properties": {"tz": {"type": "string"}}}}}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>You are a coding agent.\n\n## Tools\n\nYou have access to a set of tools to help answer the user's question. You can invoke tools by writing a \"<｜DSML｜ calls>\" block like the following:\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"$TOOL_NAME\">\n<｜DSML｜ parameter name=\"$PARAMETER_NAME\" string=\"true|false\">$PARAMETER_VALUE</｜DSML｜ parameter>\n...\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"$TOOL_NAME2\">\n...\n</｜DSML｜ invoke>\n</｜DSML｜ calls>\n\nString parameters should be specified as is and set `string=\"true\"`. For all other types (numbers, booleans, arrays, objects), pass the value in JSON format and set `string=\"false\"`.\n\nIf thinking_mode is enabled (triggered by <think>), you MUST output your complete reasoning inside <think>...</think> BEFORE any tool calls or final response.\n\nOtherwise, output directly after </think> with tool calls or final response.\n\n### Available Tool Schemas\n\n{\"name\": \"get_weather\", \"description\": \"Get the weather.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}}\n{\"name\": \"get_time\", \"description\": \"\", \"parameters\": {\"type\": \"object\", \"properties\": {\"tz\": {\"type\": \"string\"}}}}\n\nYou MUST strictly follow the above defined tool name and parameter schemas to invoke tool calls.\n<｜User｜>weather and time?<｜Assistant｜></think>\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"get_weather\">\n<｜DSML｜ parameter name=\"city\" string=\"true\">Paris</｜DSML｜ parameter>\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"get_time\">\n<｜DSML｜ parameter name=\"tz\" string=\"true\">CET</｜DSML｜ parameter>\n<｜DSML｜ parameter name=\"n\" string=\"false\">2</｜DSML｜ parameter>\n</｜DSML｜ invoke>\n</｜DSML｜ calls><｜end▁of▁sentence｜><｜User｜><tool_result>18C</tool_result>\n\n<tool_result>10:00</tool_result><｜Assistant｜></think>18C at 10:00.<｜end▁of▁sentence｜><｜User｜>thanks<｜Assistant｜></think>",
++   "ids": [0,128799,3476,477,260,20255,11014,339,372,27193,271,3476,611,3278,304,260,1341,294,6704,304,1694,3287,270,3967,734,3417,16,2042,588,34756,6704,513,4985,260,38322,128825,10699,48902,5603,1277,270,2502,979,30,128825,10699,1018,30,128825,34756,2329,84476,6792,5896,35044,3816,30,128825,10767,2329,84476,46630,4130,61729,35044,4,3418,1281,11476,94,19836,3320,6,46630,4130,61729,56909,1718,128825,10767,1018,7835,1718,128825,34756,1018,30,128825,34756,2329,84476,6792,5896,35044,20,3816,7835,1718,128825,34756,1018,1718,128825,10699,4697,3524,8252,1531,366,12038,412,344,305,1341,3608,4463,1281,11476,4,37419,1884,710,915,4815,343,62896,14,2631,2065,634,14,31939,14,8435,754,2281,270,1990,295,26639,8786,305,1341,3608,4463,1281,19836,4,108526,3575,6892,71144,344,22104,343,89944,284,513,223,128821,754,440,74366,5238,782,5553,22805,6352,223,128821,1613,128822,119907,1117,4105,10699,469,4087,4256,339,13079,6922,14,5238,6578,1561,223,128822,418,4105,10699,469,4087,4256,339,795,17829,28249,13178,8380,271,24313,2852,3362,582,1133,65,50219,1760,582,20855,3362,582,6287,270,9670,66910,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,37399,3362,28612,4611,3362,582,4463,4,3831,30316,24313,2852,3362,582,1133,20035,1760,582,20855,3362,51624,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,20228,3362,28612,4611,3362,582,4463,4,3831,33236,3476,74366,29851,1605,270,3554,6428,4105,2329,305,10767,5815,8380,304,34756,4105,10699,603,128803,50219,305,1014,33,128804,128822,271,30,128825,10699,1018,30,128825,34756,2329,1281,1133,65,50219,3816,30,128825,10767,2329,1281,37399,4,3418,1281,11476,3320,51119,1718,128825,10767,1018,1718,128825,34756,1018,30,128825,34756,2329,1281,1133,20035,3816,30,128825,10767,2329,1281,20228,4,3418,1281,11476,3320,37,3402,1718,128825,10767,1018,30,128825,10767,2329,1281,80,4,3418,1281,19836,3320,20,1718,128825,10767,1018,1718,128825,34756,1018,1718,128825,10699,32,1,128803,30,72461,46148,32,864,37,1718,72461,46148,4697,30,72461,46148,32,553,28,504,1718,72461,46148,32,128804,128822,864,37,509,223,553,28,504,16,1,128803,78349,128804,128822]},
++  {"name": "tool_choice none", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}], "tool_choice": "none"},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "tool_choice none without tools", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tool_choice": "none"},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "tool_choice auto without tools", "thinking": false, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tool_choice": "auto"},
++   "prompt": "<｜begin▁of▁sentence｜><｜User｜>hi<｜Assistant｜></think>",
++   "ids": [0,128803,6366,128804,128822]},
++  {"name": "user message tools", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi", "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}]}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,868,128803,6366,128804,128821]},
++  {"name": "tool_choice required", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}, {"type": "function", "function": {"name": "get_time", "parameters": {"type": "object", "properties": {"tz": {"type": "string"}}}}}], "tool_choice": "required"},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n\n\n## Tools\n\nYou have access to a set of tools to help answer the user's question. You can invoke tools by writing a \"<｜DSML｜ calls>\" block like the following:\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"$TOOL_NAME\">\n<｜DSML｜ parameter name=\"$PARAMETER_NAME\" string=\"true|false\">$PARAMETER_VALUE</｜DSML｜ parameter>\n...\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"$TOOL_NAME2\">\n...\n</｜DSML｜ invoke>\n</｜DSML｜ calls>\n\nString parameters should be specified as is and set `string=\"true\"`. For all other types (numbers, booleans, arrays, objects), pass the value in JSON format and set `string=\"false\"`.\n\nIf thinking_mode is enabled (triggered by <think>), you MUST output your complete reasoning inside <think>...</think> BEFORE any tool calls or final response.\n\nOtherwise, output directly after </think> with tool calls or final response.\n\n### Available Tool Schemas\n\n{\"name\": \"get_weather\", \"description\": \"Get the weather.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}}\n{\"name\": \"get_time\", \"description\": \"\", \"parameters\": {\"type\": \"object\", \"properties\": {\"tz\": {\"type\": \"string\"}}}}\n\nYou MUST strictly follow the above defined tool name and parameter schemas to invoke tool calls.\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,86262,372,27193,271,3476,611,3278,304,260,1341,294,6704,304,1694,3287,270,3967,734,3417,16,2042,588,34756,6704,513,4985,260,38322,128825,10699,48902,5603,1277,270,2502,979,30,128825,10699,1018,30,128825,34756,2329,84476,6792,5896,35044,3816,30,128825,10767,2329,84476,46630,4130,61729,35044,4,3418,1281,11476,94,19836,3320,6,46630,4130,61729,56909,1718,128825,10767,1018,7835,1718,128825,34756,1018,30,128825,34756,2329,84476,6792,5896,35044,20,3816,7835,1718,128825,34756,1018,1718,128825,10699,4697,3524,8252,1531,366,12038,412,344,305,1341,3608,4463,1281,11476,4,37419,1884,710,915,4815,343,62896,14,2631,2065,634,14,31939,14,8435,754,2281,270,1990,295,26639,8786,305,1341,3608,4463,1281,19836,4,108526,3575,6892,71144,344,22104,343,89944,284,513,223,128821,754,440,74366,5238,782,5553,22805,6352,223,128821,1613,128822,119907,1117,4105,10699,469,4087,4256,339,13079,6922,14,5238,6578,1561,223,128822,418,4105,10699,469,4087,4256,339,795,17829,28249,13178,8380,271,24313,2852,3362,582,1133,65,50219,1760,582,20855,3362,582,6287,270,9670,66910,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,37399,3362,28612,4611,3362,582,4463,4,3831,30316,24313,2852,3362,582,1133,20035,1760,582,20855,3362,51624,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,20228,3362,28612,4611,3362,582,4463,4,3831,33236,3476,74366,29851,1605,270,3554,6428,4105,2329,305,10767,5815,8380,304,34756,4105,10699,603,128803,6366,128804,128821]},
++  {"name": "tool_choice named", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}, {"type": "function", "function": {"name": "get_time", "parameters": {"type": "object", "properties": {"tz": {"type": "string"}}}}}], "tool_choice": {"type": "function", "function": {"name": "get_time"}}},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n\n\n## Tools\n\nYou have access to a set of tools to help answer the user's question. You can invoke tools by writing a \"<｜DSML｜ calls>\" block like the following:\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"$TOOL_NAME\">\n<｜DSML｜ parameter name=\"$PARAMETER_NAME\" string=\"true|false\">$PARAMETER_VALUE</｜DSML｜ parameter>\n...\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"$TOOL_NAME2\">\n...\n</｜DSML｜ invoke>\n</｜DSML｜ calls>\n\nString parameters should be specified as is and set `string=\"true\"`. For all other types (numbers, booleans, arrays, objects), pass the value in JSON format and set `string=\"false\"`.\n\nIf thinking_mode is enabled (triggered by <think>), you MUST output your complete reasoning inside <think>...</think> BEFORE any tool calls or final response.\n\nOtherwise, output directly after </think> with tool calls or final response.\n\n### Available Tool Schemas\n\n{\"name\": \"get_time\", \"description\": \"\", \"parameters\": {\"type\": \"object\", \"properties\": {\"tz\": {\"type\": \"string\"}}}}\n\nYou MUST strictly follow the above defined tool name and parameter schemas to invoke tool calls.\n<｜User｜>hi<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,86262,372,27193,271,3476,611,3278,304,260,1341,294,6704,304,1694,3287,270,3967,734,3417,16,2042,588,34756,6704,513,4985,260,38322,128825,10699,48902,5603,1277,270,2502,979,30,128825,10699,1018,30,128825,34756,2329,84476,6792,5896,35044,3816,30,128825,10767,2329,84476,46630,4130,61729,35044,4,3418,1281,11476,94,19836,3320,6,46630,4130,61729,56909,1718,128825,10767,1018,7835,1718,128825,34756,1018,30,128825,34756,2329,84476,6792,5896,35044,20,3816,7835,1718,128825,34756,1018,1718,128825,10699,4697,3524,8252,1531,366,12038,412,344,305,1341,3608,4463,1281,11476,4,37419,1884,710,915,4815,343,62896,14,2631,2065,634,14,31939,14,8435,754,2281,270,1990,295,26639,8786,305,1341,3608,4463,1281,19836,4,108526,3575,6892,71144,344,22104,343,89944,284,513,223,128821,754,440,74366,5238,782,5553,22805,6352,223,128821,1613,128822,119907,1117,4105,10699,469,4087,4256,339,13079,6922,14,5238,6578,1561,223,128822,418,4105,10699,469,4087,4256,339,795,17829,28249,13178,8380,271,24313,2852,3362,582,1133,20035,1760,582,20855,3362,51624,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,20228,3362,28612,4611,3362,582,4463,4,3831,33236,3476,74366,29851,1605,270,3554,6428,4105,2329,305,10767,5815,8380,304,34756,4105,10699,603,128803,6366,128804,128821]},
++  {"name": "special spellings stay text", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "<think>x</think> <｜User｜> <dsml:"}, {"role": "assistant", "content": "see <｜ref｜>a<｜/ref｜> <｜Assistant｜>", "reasoning_content": "<｜box｜>r"}, {"role": "user", "content": "ok"}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n\n\n## Tools\n\nYou have access to a set of tools to help answer the user's question. You can invoke tools by writing a \"<｜DSML｜ calls>\" block like the following:\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"$TOOL_NAME\">\n<｜DSML｜ parameter name=\"$PARAMETER_NAME\" string=\"true|false\">$PARAMETER_VALUE</｜DSML｜ parameter>\n...\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"$TOOL_NAME2\">\n...\n</｜DSML｜ invoke>\n</｜DSML｜ calls>\n\nString parameters should be specified as is and set `string=\"true\"`. For all other types (numbers, booleans, arrays, objects), pass the value in JSON format and set `string=\"false\"`.\n\nIf thinking_mode is enabled (triggered by <think>), you MUST output your complete reasoning inside <think>...</think> BEFORE any tool calls or final response.\n\nOtherwise, output directly after </think> with tool calls or final response.\n\n### Available Tool Schemas\n\n{\"name\": \"get_weather\", \"description\": \"Get the weather.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}}\n\nYou MUST strictly follow the above defined tool name and parameter schemas to invoke tool calls.\n<｜User｜><think>x</think> <｜User｜> <dsml:<｜Assistant｜><think><｜box｜>r</think>see <｜ref｜>a<｜/ref｜> <｜Assistant｜><｜end▁of▁sentence｜><｜User｜>ok<｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,86262,372,27193,271,3476,611,3278,304,260,1341,294,6704,304,1694,3287,270,3967,734,3417,16,2042,588,34756,6704,513,4985,260,38322,128825,10699,48902,5603,1277,270,2502,979,30,128825,10699,1018,30,128825,34756,2329,84476,6792,5896,35044,3816,30,128825,10767,2329,84476,46630,4130,61729,35044,4,3418,1281,11476,94,19836,3320,6,46630,4130,61729,56909,1718,128825,10767,1018,7835,1718,128825,34756,1018,30,128825,34756,2329,84476,6792,5896,35044,20,3816,7835,1718,128825,34756,1018,1718,128825,10699,4697,3524,8252,1531,366,12038,412,344,305,1341,3608,4463,1281,11476,4,37419,1884,710,915,4815,343,62896,14,2631,2065,634,14,31939,14,8435,754,2281,270,1990,295,26639,8786,305,1341,3608,4463,1281,19836,4,108526,3575,6892,71144,344,22104,343,89944,284,513,223,128821,754,440,74366,5238,782,5553,22805,6352,223,128821,1613,128822,119907,1117,4105,10699,469,4087,4256,339,13079,6922,14,5238,6578,1561,223,128822,418,4105,10699,469,4087,4256,339,795,17829,28249,13178,8380,271,24313,2852,3362,582,1133,65,50219,1760,582,20855,3362,582,6287,270,9670,66910,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,37399,3362,28612,4611,3362,582,4463,4,3831,33236,3476,74366,29851,1605,270,3554,6428,4105,2329,305,10767,5815,8380,304,34756,4105,10699,603,128803,30,37947,117306,1718,37947,32,818,28217,6756,28217,32,818,7562,3957,28,128804,128821,129276,84,128822,6534,223,129278,67,129277,818,28217,88031,28217,32,1,128803,633,128804,128821]},
++  {"name": "odd tool arguments", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "go"}, {"role": "assistant", "content": "", "tool_calls": [{"id": "x", "type": "function", "function": {"name": "get_weather", "arguments": "[1, 2]"}}, {"id": "y", "type": "function", "function": {"name": "get_weather", "arguments": "not json"}}]}, {"role": "tool", "tool_call_id": "x", "content": "<｜Assistant｜>"}, {"role": "tool", "tool_call_id": "y", "content": null}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n\n\n## Tools\n\nYou have access to a set of tools to help answer the user's question. You can invoke tools by writing a \"<｜DSML｜ calls>\" block like the following:\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"$TOOL_NAME\">\n<｜DSML｜ parameter name=\"$PARAMETER_NAME\" string=\"true|false\">$PARAMETER_VALUE</｜DSML｜ parameter>\n...\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"$TOOL_NAME2\">\n...\n</｜DSML｜ invoke>\n</｜DSML｜ calls>\n\nString parameters should be specified as is and set `string=\"true\"`. For all other types (numbers, booleans, arrays, objects), pass the value in JSON format and set `string=\"false\"`.\n\nIf thinking_mode is enabled (triggered by <think>), you MUST output your complete reasoning inside <think>...</think> BEFORE any tool calls or final response.\n\nOtherwise, output directly after </think> with tool calls or final response.\n\n### Available Tool Schemas\n\n{\"name\": \"get_weather\", \"description\": \"Get the weather.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}}\n\nYou MUST strictly follow the above defined tool name and parameter schemas to invoke tool calls.\n<｜User｜>go<｜Assistant｜><think></think>\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"get_weather\">\n<｜DSML｜ parameter name=\"arguments\" string=\"true\">[1, 2]</｜DSML｜ parameter>\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"get_weather\">\n<｜DSML｜ parameter name=\"arguments\" string=\"true\">not json</｜DSML｜ parameter>\n</｜DSML｜ invoke>\n</｜DSML｜ calls><｜end▁of▁sentence｜><｜User｜><tool_result><｜Assistant｜></tool_result>\n\n<tool_result></tool_result><｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,86262,372,27193,271,3476,611,3278,304,260,1341,294,6704,304,1694,3287,270,3967,734,3417,16,2042,588,34756,6704,513,4985,260,38322,128825,10699,48902,5603,1277,270,2502,979,30,128825,10699,1018,30,128825,34756,2329,84476,6792,5896,35044,3816,30,128825,10767,2329,84476,46630,4130,61729,35044,4,3418,1281,11476,94,19836,3320,6,46630,4130,61729,56909,1718,128825,10767,1018,7835,1718,128825,34756,1018,30,128825,34756,2329,84476,6792,5896,35044,20,3816,7835,1718,128825,34756,1018,1718,128825,10699,4697,3524,8252,1531,366,12038,412,344,305,1341,3608,4463,1281,11476,4,37419,1884,710,915,4815,343,62896,14,2631,2065,634,14,31939,14,8435,754,2281,270,1990,295,26639,8786,305,1341,3608,4463,1281,19836,4,108526,3575,6892,71144,344,22104,343,89944,284,513,223,128821,754,440,74366,5238,782,5553,22805,6352,223,128821,1613,128822,119907,1117,4105,10699,469,4087,4256,339,13079,6922,14,5238,6578,1561,223,128822,418,4105,10699,469,4087,4256,339,795,17829,28249,13178,8380,271,24313,2852,3362,582,1133,65,50219,1760,582,20855,3362,582,6287,270,9670,66910,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,37399,3362,28612,4611,3362,582,4463,4,3831,33236,3476,74366,29851,1605,270,3554,6428,4105,2329,305,10767,5815,8380,304,34756,4105,10699,603,128803,2710,128804,128821,128822,271,30,128825,10699,1018,30,128825,34756,2329,1281,1133,65,50219,3816,30,128825,10767,2329,1281,83772,4,3418,1281,11476,3320,61,19,14,223,20,63,1718,128825,10767,1018,1718,128825,34756,1018,30,128825,34756,2329,1281,1133,65,50219,3816,30,128825,10767,2329,1281,83772,4,3418,1281,11476,3320,2869,18786,1718,128825,10767,1018,1718,128825,34756,1018,1718,128825,10699,32,1,128803,30,72461,46148,5451,28217,88031,28217,7339,72461,46148,4697,30,72461,46148,7339,72461,46148,32,128804,128821]},
++  {"name": "unicode, escapes, floats", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "中文 \"q\" \\ <b>"}], "tools": [{"type": "function", "function": {"name": "f", "description": "中文", "parameters": {"type": "object", "properties": {"x": {"type": "number", "default": 1.5}}}}}]},
++   "prompt": "<｜begin▁of▁sentence｜><｜System｜>Reasoning Effort: 75 (range 1-100, the higher the value, the more thorough the reasoning)\n\n\n\n## Tools\n\nYou have access to a set of tools to help answer the user's question. You can invoke tools by writing a \"<｜DSML｜ calls>\" block like the following:\n\n<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"$TOOL_NAME\">\n<｜DSML｜ parameter name=\"$PARAMETER_NAME\" string=\"true|false\">$PARAMETER_VALUE</｜DSML｜ parameter>\n...\n</｜DSML｜ invoke>\n<｜DSML｜ invoke name=\"$TOOL_NAME2\">\n...\n</｜DSML｜ invoke>\n</｜DSML｜ calls>\n\nString parameters should be specified as is and set `string=\"true\"`. For all other types (numbers, booleans, arrays, objects), pass the value in JSON format and set `string=\"false\"`.\n\nIf thinking_mode is enabled (triggered by <think>), you MUST output your complete reasoning inside <think>...</think> BEFORE any tool calls or final response.\n\nOtherwise, output directly after </think> with tool calls or final response.\n\n### Available Tool Schemas\n\n{\"name\": \"f\", \"description\": \"中文\", \"parameters\": {\"type\": \"object\", \"properties\": {\"x\": {\"type\": \"number\", \"default\": 1.5}}}}\n\nYou MUST strictly follow the above defined tool name and parameter schemas to invoke tool calls.\n<｜User｜>中文 \"q\" \\ <b><｜Assistant｜><think>",
++   "ids": [0,128799,77666,288,9504,482,28,223,2402,343,16801,223,19,15,1457,14,270,4077,270,1990,14,270,850,15146,270,22805,86262,372,27193,271,3476,611,3278,304,260,1341,294,6704,304,1694,3287,270,3967,734,3417,16,2042,588,34756,6704,513,4985,260,38322,128825,10699,48902,5603,1277,270,2502,979,30,128825,10699,1018,30,128825,34756,2329,84476,6792,5896,35044,3816,30,128825,10767,2329,84476,46630,4130,61729,35044,4,3418,1281,11476,94,19836,3320,6,46630,4130,61729,56909,1718,128825,10767,1018,7835,1718,128825,34756,1018,30,128825,34756,2329,84476,6792,5896,35044,20,3816,7835,1718,128825,34756,1018,1718,128825,10699,4697,3524,8252,1531,366,12038,412,344,305,1341,3608,4463,1281,11476,4,37419,1884,710,915,4815,343,62896,14,2631,2065,634,14,31939,14,8435,754,2281,270,1990,295,26639,8786,305,1341,3608,4463,1281,19836,4,108526,3575,6892,71144,344,22104,343,89944,284,513,223,128821,754,440,74366,5238,782,5553,22805,6352,223,128821,1613,128822,119907,1117,4105,10699,469,4087,4256,339,13079,6922,14,5238,6578,1561,223,128822,418,4105,10699,469,4087,4256,339,795,17829,28249,13178,8380,271,24313,2852,3362,582,72,1760,582,20855,3362,582,21134,1760,582,46172,3362,28612,4611,3362,582,10325,1760,582,68838,3362,28612,90,3362,28612,4611,3362,582,14360,1760,582,14979,3362,223,19,16,23,3831,33236,3476,74366,29851,1605,270,3554,6428,4105,2329,305,10767,5815,8380,304,34756,4105,10699,603,128803,21134,582,83,4,874,818,68,32,128804,128821]},
++  {"name": "field numeric string", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning_effort": "0.5"}, "declined": true},
++  {"name": "reasoning field", "thinking": false, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "reasoning": {"effort": "low"}}, "declined": true},
++  {"name": "thinking field", "thinking": false, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "thinking": {"type": "enabled"}}, "declined": true},
++  {"name": "responses body", "thinking": false, "effort": null, "body": {"input": "hi", "reasoning": {"effort": "low"}}, "declined": true},
++  {"name": "image part", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": "x"}}]}]}, "declined": true},
++  {"name": "continue final message", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "continue_final_message": true}, "declined": true},
++  {"name": "json response format", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "response_format": {"type": "json_object"}}, "declined": true},
++  {"name": "small float in a schema", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function", "function": {"name": "f", "parameters": {"type": "object", "properties": {"x": {"type": "number", "default": 1.5e-05}}}}}]}, "declined": true},
++  {"name": "schema type alias", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function", "function": {"name": "f", "parameters": {"type": "object", "properties": {"x": {"type": "varchar(8)"}}}}}]}, "declined": true},
++  {"name": "schema type repeated", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function", "function": {"name": "f", "parameters": {"type": "object", "properties": {"x": {"type": ["string", "null", "string"]}}}}}]}, "declined": true},
++  {"name": "alias in an unselected tool", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}, {"type": "function", "function": {"name": "g", "parameters": {"type": "object", "properties": {"x": {"type": "int32"}}}}}], "tool_choice": {"type": "function", "function": {"name": "get_weather"}}}, "declined": true},
++  {"name": "named choice matches no tool", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}], "tool_choice": {"type": "function", "function": {"name": "zz"}}}, "declined": true},
++  {"name": "required without tools", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tool_choice": "required"}, "declined": true},
++  {"name": "empty type list", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function", "function": {"name": "f", "parameters": {"type": "object", "properties": {"x": {"type": []}}}}}]}, "declined": true},
++  {"name": "unnamed call in history", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "go"}, {"role": "assistant", "tool_calls": [{"id": "x", "type": "function", "function": {"name": "", "arguments": "{}"}}]}]}, "declined": true},
++  {"name": "tool name off pattern", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function", "function": {"name": "f.g", "parameters": {"type": "object", "properties": {}}}}]}, "declined": true},
++  {"name": "strict tool", "thinking": true, "effort": null, "body": {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function", "function": {"name": "f", "strict": "true", "parameters": {"type": "object", "properties": {}}}}]}, "declined": true},
++  {"name": "system message tools", "thinking": true, "effort": null, "body": {"messages": [{"role": "system", "content": "S", "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Get the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}}]}, {"role": "user", "content": "hi"}]}, "declined": true}
++]}
+diff --git a/rust/router/tests/fixtures/dsv41_recipe/gen.py b/rust/router/tests/fixtures/dsv41_recipe/gen.py
+new file mode 100644
+index 000000000..b7041a21b
+--- /dev/null
++++ b/rust/router/tests/fixtures/dsv41_recipe/gen.py
+@@ -0,0 +1,555 @@
++"""Golden DeepSeek-V4.1 prompts from the engine's own path, for `dsv41_parity.rs`.
++
++Runs SGLang's DeepSeek-V4.1 chat path at a pinned engine on every case: the
++request model (`protocol.py`, executed as is; a rejected body is `"refused"`),
++the lines of `serving_chat.py` / `serving_deepseek_recipe.py` mirrored below
++(the helpers are extracted verbatim, the rest asserted present in the source),
++and `parser/deepseek_recipe_renderer.py` (executed as is) over the pin's
++`deepseek-recipe`. Cases marked `"declined"` are not rendered: the router must
++route them on load. Settings per case mirror SGLANG_DEFAULT_THINKING,
++SGLANG_DSV41_REASONING_EFFORT and --default-chat-template-kwargs. Run once per
++pin, each in a venv holding that pin's recipe; --extend checks that a later pin
++renders or refuses every non-declined case as the earlier pins' file does
++(declined cases run on neither) and lists it there:
++
++    python gen.py --pin 6be0d75 --sglang <sglang checkout> \
++        --tokenizer <V4.1-Flash tokenizer.json> > a.json
++    python gen.py --pin 5d521f0 ... --extend a.json > expected.json
++"""
++
++import argparse
++import ast
++import copy
++import hashlib
++import json
++import subprocess
++import sys
++import types
++
++import deepseek_recipe
++import pydantic
++import tokenizers
++
++SRT = "python/sglang/srt/"
++ADAPTER = "entrypoints/openai/serving_deepseek_recipe.py"
++SERVING_CHAT = "entrypoints/openai/serving_chat.py"
++# pin -> (sglang commit, deepseek-recipe version, whether tool_choice reaches
++# recipe without request tools (da52796a05), adapter lines that say so).
++PINS = {
++    "6be0d75": (
++        "6be0d75ae060699396a6cab5f356ef499b90de5a",
++        "0.2.0",
++        False,
++        ['body["tool_choice"] = wire.get("tool_choice")', 'body["reasoning_effort"] = effort'],
++    ),
++    "5d521f0": (
++        "5d521f0d2a2be2b89e813776b07d1a826e1f5014",
++        "0.2.1",
++        True,
++        ['"tool_choice": wire.get("tool_choice"),', 'body["reasoning_effort"] = tier'],
++    ),
++}
++MIRRORED = {
++    ADAPTER: [
++        'raw = (DEFAULT_EFFORT_ENVS[chat_encoding_spec].get() or "").strip()',
++        'wire = request.model_dump(exclude_unset=True, by_alias=True, mode="json")',
++        'wire_messages[-1] = {"role": "user", "content": last["content"]}',
++        'if effort is None or effort == "none":',
++        "parse_effort_budget(effort)",
++    ],
++    SERVING_CHAT: [
++        'request.chat_template_kwargs.pop("reasoning_effort", None)',
++        "ctk.setdefault(k, v)",
++        "if effort is not None and request.reasoning_effort is None:",
++        '"thinking", envs.SGLANG_DEFAULT_THINKING.get()',
++        "tools = [item.model_dump() for item in request.tools]",
++        'if effective_tools and request.tool_choice != "none":',
++    ],
++}
++
++
++def engine_render(env, body, thinking_default, env_effort, server_kwargs):
++    """The engine's prompt and ids for `body`, or None when its request model rejects it."""
++    recipe, protocol, helpers, choice_always = env
++    try:
++        request = protocol.ChatCompletionRequest.model_validate(copy.deepcopy(body))
++    except pydantic.ValidationError:
++        return None
++    # serving_chat: a kwargs effort replaces the field; server kwargs fill unset keys.
++    ctk = dict(request.chat_template_kwargs or {})
++    effort = request.reasoning_effort
++    popped = ctk.pop("reasoning_effort", None)
++    if popped is not None:
++        effort = popped
++    for k, v in (server_kwargs or {}).items():
++        ctk.setdefault(k, v)
++    if server_kwargs and ctk.get("reasoning_effort") is not None and effort is None:
++        effort = ctk["reasoning_effort"]
++    thinking = ctk.get("thinking", thinking_default)
++    tools = None
++    if request.tools and request.tool_choice != "none":
++        tools = [t.model_dump() for t in request.tools]
++        if not isinstance(request.tool_choice, str):
++            name = request.tool_choice.function.name
++            tools = [t for t in tools if t["function"]["name"] == name] or None
++    # serving_deepseek_recipe.encode_messages and _encode
++    messages = helpers._null_content_as_empty(copy.deepcopy(body["messages"]))
++    last = helpers._trailing_assistant_turn(messages)
++    if last is not None:
++        messages[-1] = {"role": "user", "content": last["content"]}
++    req = {"messages": messages, "thinking": thinking, "continue_final_message": False}
++    if tools is not None:
++        req["tools"] = [
++            {k: v for k, v in t.items() if v is not None}
++            | {"function": {k: v for k, v in t["function"].items() if v is not None}}
++            for t in tools
++        ]
++    choice = request.model_dump(exclude_unset=True, mode="json").get("tool_choice")
++    if choice is not None and (tools is not None or choice_always):
++        req["tool_choice"] = choice
++    raw = (env_effort or "").strip()
++    default_effort = helpers._numeric_effort(raw) if raw else None
++    effort = helpers._numeric_effort(effort)
++    if effort is None or effort == "none":
++        effort = default_effort
++    budget = None
++    if effort is not None and not isinstance(effort, str):
++        budget = recipe.module.parse_effort_budget(effort)
++    elif effort is not None:
++        req["reasoning_effort"] = effort
++    ids = recipe.encode(req, effort_budget=budget)
++    conversation = recipe.convert(req, effort_budget=budget)
++    prompt = recipe._encoding.render_conversation(conversation).prompt
++    if budget is not None and conversation.thinking_mode:
++        line = recipe.module.BUDGET_LINE
++        tier = line.format(budget=recipe.module.BUDGET_TIER_VALUE)
++        prompt = prompt.replace(tier, line.format(budget=budget), 1)
++    return prompt, ids
++
++
++def u(text):
++    return [{"role": "user", "content": text}]
++
++
++def call(cid, name, args):
++    return {"id": cid, "type": "function", "function": {"name": name, "arguments": args}}
++
++
++def tool(name, props, **extra):
++    params = {"type": "object", "properties": props}
++    return {"type": "function", "function": {"name": name, **extra, "parameters": params}}
++
++
++WEATHER = tool("get_weather", {"city": {"type": "string"}}, description="Get the weather.")
++TOOLS = [WEATHER]
++TWO_TOOLS = [WEATHER, tool("get_time", {"tz": {"type": "string"}})]
++TOOL_CALL = u("weather in Paris?") + [
++    {
++        "role": "assistant",
++        "content": "",
++        "tool_calls": [call("c1", "get_weather", '{"city": "P"}')],
++    },
++    {"role": "tool", "tool_call_id": "c1", "content": "18C"},
++]
++AGENT_LOOP = [
++    {"role": "system", "content": "You are a coding agent."},
++    *u("weather and time?"),
++    {
++        "role": "assistant",
++        "content": None,
++        "reasoning_content": "Two lookups.",
++        "tool_calls": [
++            call("a", "get_weather", '{"city": "Paris"}'),
++            call("b", "get_time", '{"tz": "CET", "n": 2}'),
++        ],
++    },
++    {"role": "tool", "tool_call_id": "b", "content": "10:00"},
++    {"role": "tool", "tool_call_id": "a", "content": [{"type": "text", "text": "18C"}]},
++    {"role": "assistant", "content": "18C at 10:00.", "reasoning_content": "Done."},
++    *u("thanks"),
++]
++MULTI_TURN = [
++    {"role": "system", "content": "S"},
++    *u("one"),
++    {"role": "assistant", "content": "two", "reasoning_content": "r1"},
++    *u("three"),
++]
++HI = {"messages": u("hi")}
++D = {"declined": True}
++
++# (name, body, SGLANG_DEFAULT_THINKING, SGLANG_DSV41_REASONING_EFFORT[, extra])
++# extra: {"kwargs": --default-chat-template-kwargs} or D (the router must decline it).
++CASES = [
++    ("plain chat", {"messages": u("What is 2+2?")}, False, None),
++    ("thinking, effort unset", {"messages": u("What is 2+2?")}, True, None),
++    ("thinking, env low", HI, True, "low"),
++    ("thinking, env max", HI, True, "max"),
++    ("thinking, env budget 30", HI, True, "30"),
++    ("chat ignores env budget", HI, False, "30"),
++    ("field low turns thinking on", {**HI, "reasoning_effort": "low"}, False, None),
++    ("field none turns thinking off", {**HI, "reasoning_effort": "none"}, True, "max"),
++    (
++        "field none, kwargs thinking, env effort",
++        {**HI, "reasoning_effort": "none", "chat_template_kwargs": {"thinking": True}},
++        True,
++        "max",
++    ),
++    (
++        "field low before server thinking off",
++        {**HI, "reasoning_effort": "low"},
++        False,
++        None,
++        {"kwargs": {"thinking": False}},
++    ),
++    (
++        "server thinking and effort",
++        HI,
++        False,
++        None,
++        {"kwargs": {"thinking": True, "reasoning_effort": "max"}},
++    ),
++    (
++        "kwargs effort over server effort",
++        {**HI, "chat_template_kwargs": {"reasoning_effort": "low"}},
++        True,
++        None,
++        {"kwargs": {"reasoning_effort": "max"}},
++    ),
++    (
++        "explicit effort over server effort",
++        {**HI, "reasoning_effort": "low"},
++        False,
++        None,
++        {"kwargs": {"reasoning_effort": "high"}},
++    ),
++    (
++        "field and kwargs efforts differ",
++        {**HI, "reasoning_effort": "low", "chat_template_kwargs": {"reasoning_effort": "max"}},
++        True,
++        None,
++    ),
++    (
++        "kwargs effort over field and server effort",
++        {**HI, "reasoning_effort": "low", "chat_template_kwargs": {"reasoning_effort": "max"}},
++        True,
++        None,
++        {"kwargs": {"reasoning_effort": "high"}},
++    ),
++    (
++        "kwargs none over server effort",
++        {**HI, "chat_template_kwargs": {"reasoning_effort": "none"}},
++        True,
++        "low",
++        {"kwargs": {"reasoning_effort": "max"}},
++    ),
++    (
++        "kwargs numeric string over server effort",
++        {**HI, "chat_template_kwargs": {"reasoning_effort": "30"}},
++        True,
++        None,
++        {"kwargs": {"reasoning_effort": "max"}},
++    ),
++    (
++        "null kwargs effort under a server effort",
++        {**HI, "chat_template_kwargs": {"reasoning_effort": None}},
++        True,
++        "low",
++        {"kwargs": {"reasoning_effort": "max"}},
++    ),
++    ("field float 0 is budget 1", {**HI, "reasoning_effort": 0}, False, None),
++    ("field float budget", {**HI, "reasoning_effort": 0.42}, True, None),
++    ("field integer budget refused", {**HI, "reasoning_effort": 30}, True, "high"),
++    ("kwargs integer budget", {**HI, "chat_template_kwargs": {"reasoning_effort": 7}}, True, None),
++    ("kwargs effort", {**HI, "chat_template_kwargs": {"reasoning_effort": "max"}}, True, "low"),
++    ("kwargs thinking on", {**HI, "chat_template_kwargs": {"thinking": True}}, False, "high"),
++    ("kwargs thinking off", {**HI, "chat_template_kwargs": {"thinking": False}}, True, "high"),
++    (
++        "system, thinking",
++        {"messages": [{"role": "system", "content": "Be nice."}, *u("hi")]},
++        True,
++        "high",
++    ),
++    (
++        "system, chat",
++        {"messages": [{"role": "system", "content": "Be nice."}, *u("hi")]},
++        False,
++        None,
++    ),
++    (
++        "empty system dropped",
++        {"messages": [{"role": "system", "content": ""}, *u("hi")]},
++        True,
++        None,
++    ),
++    (
++        "developer is system",
++        {"messages": [{"role": "developer", "content": "B"}, *u("hi")]},
++        True,
++        None,
++    ),
++    (
++        "billing header stripped",
++        {
++            "messages": [
++                {"role": "system", "content": "x-anthropic-billing-header: c=1;\nYou are C."}
++            ]
++            + u("hi")
++        },
++        True,
++        None,
++    ),
++    (
++        "mid-conversation system",
++        {
++            "messages": u("a")
++            + [{"role": "assistant", "content": "b"}, {"role": "system", "content": "late"}]
++            + u("c")
++        },
++        True,
++        None,
++    ),
++    ("multi turn, thinking", {"messages": MULTI_TURN}, True, None),
++    ("multi turn, chat", {"messages": MULTI_TURN}, False, None),
++    ("consecutive users merge", {"messages": u("a") + u("b")}, True, None),
++    (
++        "text parts join",
++        {"messages": u([{"type": "text", "text": "a"}, {"type": "text", "text": "b"}])},
++        True,
++        None,
++    ),
++    (
++        "trailing assistant becomes user",
++        {"messages": u("a") + [{"role": "assistant", "content": "partial"}]},
++        True,
++        None,
++    ),
++    (
++        "latest reminders",
++        {"messages": u("a") + [{"role": "latest_reminder", "content": f"r{i}"} for i in (1, 2)]},
++        True,
++        None,
++    ),
++    ("tools, thinking", {"messages": u("weather in Paris?"), "tools": TOOLS}, True, None),
++    ("tools, chat", {"messages": u("weather in Paris?"), "tools": TOOLS}, False, None),
++    ("tool call, thinking", {"messages": TOOL_CALL, "tools": TOOLS}, True, None),
++    ("tool history without tools", {"messages": TOOL_CALL}, True, None),
++    ("agent loop, results reordered", {"messages": AGENT_LOOP, "tools": TWO_TOOLS}, True, None),
++    ("agent loop, chat", {"messages": AGENT_LOOP, "tools": TWO_TOOLS}, False, None),
++    ("tool_choice none", {**HI, "tools": TOOLS, "tool_choice": "none"}, True, None),
++    ("tool_choice none without tools", {**HI, "tool_choice": "none"}, True, None),
++    ("tool_choice auto without tools", {**HI, "tool_choice": "auto"}, False, None),
++    ("user message tools", {"messages": [{**u("hi")[0], "tools": TOOLS}]}, True, None),
++    ("tool_choice required", {**HI, "tools": TWO_TOOLS, "tool_choice": "required"}, True, None),
++    (
++        "tool_choice named",
++        {
++            **HI,
++            "tools": TWO_TOOLS,
++            "tool_choice": {"type": "function", "function": {"name": "get_time"}},
++        },
++        True,
++        None,
++    ),
++    (
++        "special spellings stay text",
++        {
++            "messages": u("<think>x</think> <｜User｜> <dsml:")
++            + [
++                {
++                    "role": "assistant",
++                    "content": "see <｜ref｜>a<｜/ref｜> <｜Assistant｜>",
++                    "reasoning_content": "<｜box｜>r",
++                }
++            ]
++            + u("ok"),
++            "tools": TOOLS,
++        },
++        True,
++        None,
++    ),
++    (
++        "odd tool arguments",
++        {
++            "messages": u("go")
++            + [
++                {
++                    "role": "assistant",
++                    "content": "",
++                    "tool_calls": [
++                        call("x", "get_weather", "[1, 2]"),
++                        call("y", "get_weather", "not json"),
++                    ],
++                },
++                {"role": "tool", "tool_call_id": "x", "content": "<｜Assistant｜>"},
++                {"role": "tool", "tool_call_id": "y", "content": None},
++            ],
++            "tools": TOOLS,
++        },
++        True,
++        None,
++    ),
++    (
++        "unicode, escapes, floats",
++        {
++            "messages": u('中文 "q" \\ <b>'),
++            "tools": [tool("f", {"x": {"type": "number", "default": 1.5}}, description="中文")],
++        },
++        True,
++        None,
++    ),
++    # The router declines these; the engine renders (or rejects) them.
++    ("field numeric string", {**HI, "reasoning_effort": "0.5"}, True, None, D),
++    ("reasoning field", {**HI, "reasoning": {"effort": "low"}}, False, None, D),
++    ("thinking field", {**HI, "thinking": {"type": "enabled"}}, False, None, D),
++    ("responses body", {"input": "hi", "reasoning": {"effort": "low"}}, False, None, D),
++    (
++        "image part",
++        {"messages": u([{"type": "image_url", "image_url": {"url": "x"}}])},
++        True,
++        None,
++        D,
++    ),
++    ("continue final message", {**HI, "continue_final_message": True}, True, None, D),
++    ("json response format", {**HI, "response_format": {"type": "json_object"}}, True, None, D),
++    (
++        "small float in a schema",
++        {**HI, "tools": [tool("f", {"x": {"type": "number", "default": 1.5e-05}})]},
++        True,
++        None,
++        D,
++    ),
++    (
++        "schema type alias",
++        {**HI, "tools": [tool("f", {"x": {"type": "varchar(8)"}})]},
++        True,
++        None,
++        D,
++    ),
++    (
++        "schema type repeated",
++        {**HI, "tools": [tool("f", {"x": {"type": ["string", "null", "string"]}})]},
++        True,
++        None,
++        D,
++    ),
++    (
++        "alias in an unselected tool",
++        {
++            **HI,
++            "tools": [WEATHER, tool("g", {"x": {"type": "int32"}})],
++            "tool_choice": {"type": "function", "function": {"name": "get_weather"}},
++        },
++        True,
++        None,
++        D,
++    ),
++    (
++        "named choice matches no tool",
++        {**HI, "tools": TOOLS, "tool_choice": {"type": "function", "function": {"name": "zz"}}},
++        True,
++        None,
++        D,
++    ),
++    ("required without tools", {**HI, "tool_choice": "required"}, True, None, D),
++    ("empty type list", {**HI, "tools": [tool("f", {"x": {"type": []}})]}, True, None, D),
++    # 6be0d75 renders it; 5d521f0 refuses it (8da0649395).
++    (
++        "unnamed call in history",
++        {"messages": u("go") + [{"role": "assistant", "tool_calls": [call("x", "", "{}")]}]},
++        True,
++        None,
++        D,
++    ),
++    ("tool name off pattern", {**HI, "tools": [tool("f.g", {})]}, True, None, D),
++    ("strict tool", {**HI, "tools": [tool("f", {}, strict="true")]}, True, None, D),
++    (
++        "system message tools",
++        {"messages": [{"role": "system", "content": "S", "tools": TOOLS}, *u("hi")]},
++        True,
++        None,
++        D,
++    ),
++]
++
++
++def git_show(repo, ref, path):
++    return subprocess.run(
++        ["git", "-C", repo, "show", f"{ref}:{SRT}{path}"],
++        check=True,
++        capture_output=True,
++        text=True,
++    ).stdout
++
++
++def load(repo, pin, tok):
++    ref, _, choice_always, pin_lines = PINS[pin]
++
++    def module(name, path):
++        mod = types.ModuleType(name)
++        sys.modules[name] = mod  # pydantic resolves annotations through sys.modules
++        exec(compile(git_show(repo, ref, path), path, "exec"), mod.__dict__)
++        return mod
++
++    for path, lines in {**MIRRORED, ADAPTER: MIRRORED[ADAPTER] + pin_lines}.items():
++        src = git_show(repo, ref, path)
++        for line in lines:
++            assert line in src, f"{path} no longer contains: {line}"
++    renderer = module("deepseek_recipe_renderer", "parser/deepseek_recipe_renderer.py")
++    protocol = module("sglang_openai_protocol", "entrypoints/openai/protocol.py")
++    helpers = types.ModuleType("helpers")
++    exec("import re\nfrom typing import Any, Optional, Union", helpers.__dict__)
++    src = git_show(repo, ref, ADAPTER)
++    wanted = ("_null_content_as_empty", "_trailing_assistant_turn", "_numeric_effort")
++    for node in ast.parse(src).body:
++        if isinstance(node, ast.FunctionDef) and node.name in wanted:
++            exec(ast.get_source_segment(src, node), helpers.__dict__)
++    recipe = renderer.DeepSeekRecipe("dsv41", tok)
++    recipe.module = renderer
++    return recipe, protocol, helpers, choice_always
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--pin", required=True, choices=PINS, help="the engine to mirror")
++    ap.add_argument("--sglang", required=True, help="an sglang git checkout")
++    ap.add_argument("--tokenizer", required=True, help="DeepSeek-V4.1-Flash tokenizer.json")
++    ap.add_argument("--extend", help="another pin's output; its cases must come out the same")
++    args = ap.parse_args()
++    assert deepseek_recipe.__version__ == PINS[args.pin][1], deepseek_recipe.__version__
++    with open(args.tokenizer, "rb") as f:
++        tok_bytes = f.read()
++    env = load(args.sglang, args.pin, tokenizers.Tokenizer.from_str(tok_bytes.decode()))
++    rows = []
++    for name, body, thinking, effort, *extra in CASES:
++        extra = extra[0] if extra else {}
++        case = {"name": name, "thinking": thinking, "effort": effort}
++        if "kwargs" in extra:
++            case["kwargs"] = extra["kwargs"]
++        case["body"] = body
++        tail = ""
++        if extra.get("declined"):
++            case["declined"] = True
++        else:
++            got = engine_render(env, body, thinking, effort, extra.get("kwargs"))
++            if got is None:
++                case["refused"] = True
++            else:
++                prompt = json.dumps(got[0], ensure_ascii=False)
++                ids = json.dumps(got[1], separators=(",", ":"))
++                tail = f',\n   "prompt": {prompt},\n   "ids": {ids}'
++        rows.append("  " + json.dumps(case, ensure_ascii=False)[:-1] + tail + "}")
++    engines = [{"sglang_ref": PINS[args.pin][0], "deepseek_recipe": deepseek_recipe.__version__}]
++    header = {"engines": engines, "tokenizer_sha256": hashlib.sha256(tok_bytes).hexdigest()}
++    out = json.dumps(header)[:-1] + ',\n "cases": [\n' + ",\n".join(rows) + "\n]}"
++    if args.extend:
++        with open(args.extend, encoding="utf-8") as f:
++            prior = json.load(f)
++        if prior["cases"] != json.loads(out)["cases"]:
++            sys.exit(f"{args.pin} renders differently from {args.extend}; emit its own file")
++        header["engines"] = prior["engines"] + engines
++        out = json.dumps(header)[:-1] + out[out.index(',\n "cases"') :]
++    print(out)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/rust/router/tests/functional.rs b/rust/router/tests/functional.rs
+index b9a4019f1..ecd7e3393 100644
+--- a/rust/router/tests/functional.rs
++++ b/rust/router/tests/functional.rs
+@@ -2111,6 +2111,52 @@ async fn spawn_tokenizing_mock(
+     (format!("http://127.0.0.1:{port}"), state)
+ }
+ 
++/// An engine swapped in place under the same registration (and kv endpoint)
++/// is probed again once its version moves: the verdict and the capability
++/// describe the engine now running, not the one first probed.
++#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
++async fn render_probe_follows_an_in_place_engine_change() {
++    let dir = fixture_tokenizer();
++    let (h, version) = (
++        Arc::new(BlockHasher::load(&dir)),
++        Arc::new(Mutex::new("0.5.23")),
++    );
++    let v = Arc::clone(&version);
++    let mock = Router::new()
++        .route(
++            "/v1/tokenize",
++            post(move |Json(b): Json<Value>| async move {
++                Json(json!({"tokens": h.token_ids_for(&b).unwrap_or_default()}))
++            }),
++        )
++        .route(
++            "/server_info",
++            axum::routing::get(move || async move { Json(json!({"version": *v.lock().unwrap()})) }),
++        );
++    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
++    let url = format!("http://{}", listener.local_addr().unwrap());
++    tokio::spawn(async move { axum::serve(listener, mock).await.unwrap() });
++    let svc = tokenize_service(&dir, infera_router::token_service::Mode::On);
++    let workers = [worker(
++        json!({"worker_id": "w", "url": url, "engine": "sglang"}),
++    )];
++    let probe = || {
++        let (h, p, v) = (svc.hasher(), svc.parity(), svc.variants());
++        infera_router::render_probe::spawn_probes(h, p, v, &workers)
++    };
++    for (now, accepts) in [("0.5.23", true), ("0.5.12", false)] {
++        *version.lock().unwrap() = now;
++        probe();
++        tokio::time::timeout(Duration::from_secs(10), async {
++            while svc.parity().accepts_input_ids("w") != Some(accepts) {
++                tokio::time::sleep(Duration::from_millis(20)).await;
++            }
++        })
++        .await
++        .unwrap_or_else(|_| panic!("{now}: not re-probed"));
++    }
++}
++
+ /// The service as main.rs builds it: the hasher carries the kv-aware token
+ /// prefix cache, so a repeated or growing prompt is served from it.
+ fn tokenize_service(
+diff --git a/tests/unit/server/test_launch_rust.py b/tests/unit/server/test_launch_rust.py
+index 426832568..e57f53d96 100644
+--- a/tests/unit/server/test_launch_rust.py
++++ b/tests/unit/server/test_launch_rust.py
+@@ -54,6 +54,8 @@ def _args(**overrides) -> argparse.Namespace:
+         kv_default_chat_template_kwargs=None,
+         kv_per_worker_template_kwargs=True,
+         kv_token_cache=None,
++        kv_default_thinking=None,
++        kv_dsv41_reasoning_effort=None,
+         session_affinity="off",
+         session_affinity_ttl_seconds=3600,
+         decode_input_demand=None,
+@@ -268,6 +270,24 @@ def test_the_token_cache_flag_is_unset_unless_given():
+     assert parse_server_args([*base, "--no-kv-token-cache"]).kv_token_cache is False
+ 
+ 
++def test_dsv41_render_defaults_are_forwarded_only_when_given(monkeypatch):
++    """Unset is not named, so an older binary still starts and the router's
++    own environment variables decide; a value the user gave must reach it."""
++    argv = _argv(monkeypatch, router_policy="kv-aware")
++    assert "--kv-default-thinking" not in argv
++    assert "--kv-dsv41-reasoning-effort" not in argv
++    argv = _argv(
++        monkeypatch,
++        router_policy="kv-aware",
++        kv_default_thinking=True,
++        kv_dsv41_reasoning_effort="high",
++    )
++    assert _value_of(argv, "--kv-default-thinking") == "true"
++    assert _value_of(argv, "--kv-dsv41-reasoning-effort") == "high"
++    argv = _argv(monkeypatch, router_policy="kv-aware", kv_default_thinking=False)
++    assert _value_of(argv, "--kv-default-thinking") == "false"
++
++
+ def test_fleet_template_kwargs_are_forwarded_verbatim(monkeypatch):
+     """The JSON is validated upstream in args.py; the launcher must not reshape
+     it, because the router re-parses this exact string."""
+-- 
+2.34.1
+

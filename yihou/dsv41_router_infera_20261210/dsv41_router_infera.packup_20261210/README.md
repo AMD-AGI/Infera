@@ -38,3 +38,7 @@ Three canary failures and their fixes, and the cache-hit metric caveat (OPEN): n
 REPRODUCE.md (steps) · environment.md · scripts/ (launchers as run) · results/<arm>/ (cfg = resolved engine/router commands, bench =
 InferenceX result + metrics, stages.txt.gz = 15 s engine metric samples, router_prom.txt) · results/ledger_rows.csv (incl. E1/E1b refs)
 · analysis/ (TTFT split, steady-window hit) · logs_excerpt/ · notes.md (fixes, incidents, gotchas). Full logs: see notes.md "Logs".
+
+## Addendum 2026-12-14: Infera #271 encoder PR
+
+See `results/pr271_20261214/README.md`. Covers the slim version, the SGLang 1.0 adaptation, the two review rounds, and the squash to `bbe9d54fd`. No runs.
