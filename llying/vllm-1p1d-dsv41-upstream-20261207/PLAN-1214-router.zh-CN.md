@@ -116,3 +116,8 @@
 | 12:01 | rab-I0-n10-29 门禁全过：gsm8k 0.985，needle 全对；前缀复用 8/8（每次命中 2944/3051 token，换新会话也是 HBM 命中 8/8）；kv-aware 8/8。11:58 起 AgentX。n05-29 的 axf-u16 也在 11:58 起 AgentX |
 | 12:10 | 读代码对比完成（`ROUTER-COMPARE-1214.zh-CN.md`）；核实 #262 对 DSV4.1 不生效 |
 | 13:43 | **axf-u16-n05-29 完成（实测，q600 的 u16 轮 = n05-29 上的 Infera 基线，kit-run）**：852,104 tok/s/GPU；TTFT p50/p90 3.58/8.48 s；P 端 prefix 命中率 0.981；0 次 KFD 驱逐；d 上 >5 s 的停顿 2 次（各 16 s）。与 n06-25 的 u16（854,302）一致。接着跑 k50oldp |
+| 13:51 | **rab-I0-n10-29 完成（实测）**：834,951 tok/s/GPU；TTFT p50/p90 3.49/8.62 s；prefix 命中率 0.980。n10-29（amdgpu 6.16）以往也比 n06-25 低（u14 在 n10-29 为 k50old 的 0.984），所以只做同节点比较 |
+| 13:51–14:13 | rab-V1-n10-29 门禁全过：smoke 看到 2+2 个 rank 条目；gsm8k 0.970，needle 全对；前缀复用同会话 8/8，新会话 HBM 2/8、HBM 或 UMBP 8/8（consistent_hash 按会话放置，换会话后多数落到另一个 rank，由 UMBP 兜住）。14:13 起 AgentX |
+| 15:41 | **AUS 严格配对第一次跑完（实测，n05-29，u16 在前）**：u16 852,104，k50old 844,105，u16/k50old = **1.0095**；k50old TTFT p50/p90 3.81/9.15 s。之后 n05-29 开始 q611（I1 → V1 → I0） |
+| 15:45 | **路由进程开销（实测）**：<br>· I0 Infera router：计分窗口内持续约 5.1 核（12:36→13:46 CPU 时间增加 21,483 s），RSS 约 61 GiB（12:46 后稳定）。<br>· V1 vllm-router：启动后 5,980 s 内共用 1,238 s CPU（平均 0.21 核，含开跑前约 10 分钟空闲），RSS 15.9 GB。<br>这是否影响吞吐或 TTFT 属于推断，等 V1 结果出来再对比 |
+| 15:50 | pipeline_aus2 按 `launch_router` 找进程，但 vllm-router 用 setproctitle 把进程名改成了 `vllm::router`，所以 V1 的"router process"行和 CPU 采样是空的；V1 改用 srun 按 `docker top` 每 5 分钟补采（`logs/rab-V1-n10-29-router-cpu.txt`）。新建 pipeline_aus3 / run_aus3（只改进程匹配），尚未开跑的 q612 和模板已改用它。q611 正在跑，按规则不改；它的 V1 轮同样用 srun 补采 |
