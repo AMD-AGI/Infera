@@ -792,3 +792,40 @@ def get_moe_mlp_profiler_spec(config: TrainingConfig) -> ModuleProfilerSpec:
         config=config,
         sub_profiler_specs=None,
     )
+
+
+# ---------------------------
+# Optional native acceleration
+# ---------------------------
+#
+# ``_sample_busiest_rank_load`` above is the reference. When the Rust extension
+# is available (see ``infera.projection.native``) the name is rebound to a
+# wrapper that asks it first; it regenerates numpy's random stream exactly and
+# returns the identical pair, or ``None`` when it cannot be certain (a near-tie
+# in a row's top-k, an unusual argument type), in which case the function above
+# runs.
+
+
+def _install_native():
+    from infera.projection import native as _native
+
+    ext = _native.load()
+    if ext is None:
+        return
+    py_sample = _sample_busiest_rank_load
+    native_sample = ext.rank_load_sample
+
+    def sample(num_experts: int, topk: int, ep: int, tokens: int, skew: float):
+        out = native_sample(num_experts, topk, ep, tokens, skew)
+        if out is None:
+            return py_sample(num_experts, topk, ep, tokens, skew)
+        return out
+
+    sample.__name__ = py_sample.__name__
+    sample.__qualname__ = py_sample.__qualname__
+    sample.__doc__ = py_sample.__doc__
+    sample.__wrapped__ = py_sample
+    globals()["_sample_busiest_rank_load"] = sample
+
+
+_install_native()
