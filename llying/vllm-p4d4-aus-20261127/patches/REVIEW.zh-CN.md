@@ -343,20 +343,20 @@ v0.34 上用影子比较对 716 万行生产 decode 数据逐行核对，没有�
 配方镜像（Infera #256，已于 12-07 合入 main）按 `deploy/docker/patches/vllm_glm52/series.txt` 在 nightly de7cf7f8 上打 11 个补丁，
 Mooncake 用 v0.3.14 加 3 个补丁。镜像按既定决定保持现状，等补丁都进上游后统一更新并重测。
 
-**镜像里的 vLLM 补丁 → 上游状态（12-10 查询）**
+**镜像里的 vLLM 补丁 → 上游状态（12-14 更新）**
 
-| 补丁 | 对应上游 PR | 作者 | 状态（12-10） | 变化 / 待办 |
+| 补丁 | 对应上游 PR | 作者 | 状态（12-14） | 变化 / 待办 |
 |---|---|---|---|---|
-| `61985-mxfp4-indexer-kcache-glm5` | [#61985](https://github.com/vllm-project/vllm/pull/61985) | whx-sjtu | open，**draft**，**又出现冲突**（12-09 `needs-rebase`）；head 仍是 `02d029f4`（12-04） | 12-04 作者请 ROCm reviewer（AndreasKaratzas、tjtanaa）review 并授权 MI355 CI，之后没有回应。12-09 我们在 PR 下回复了作者，附上 #72480 |
-| `61985-followup-mtp-draft-fp8-indexer-cache` | [#72480](https://github.com/vllm-project/vllm/pull/72480)（我们） | llying-001 | open，draft，叠在 #61985 `02d029f4` 上；5 项检查通过 | 等 #61985 合入后转 ready |
-| `58710-rebased-seq-lens-sync-skip` | [#58710](https://github.com/vllm-project/vllm/pull/58710) | NickLucche | open，`needs-rebase`，最后一次提交 10-25 | **12-10 有新进展**：yuzhouo7 在 PR 下贴了 gfx942（8×MI308X）数据（长上下文 decode 里 95% 的同步发生在可以跳过的步骤），帮助推动合入。作者仍未 rebase。我们 12-01 的留言未获回复；如果长期不动，可征得作者同意后用 fork#11（rebase 版，单测 83/83）另开 PR |
+| `61985-mxfp4-indexer-kcache-glm5` | [#61985](https://github.com/vllm-project/vllm/pull/61985) | whx-sjtu | open，**draft**，有冲突（`needs-rebase`，12-09 起）；head 仍是 `02d029f4`（12-04），没有 reviewer 回应 | 12-04 作者请 ROCm reviewer（AndreasKaratzas、tjtanaa）review 并授权 MI355 CI，至今没有回应；12-09 我们在 PR 下回复并附 #72480。待办：跟进作者 rebase |
+| `61985-followup-mtp-draft-fp8-indexer-cache` | [#72480](https://github.com/vllm-project/vllm/pull/72480)（我们） | llying-001 | open，draft，叠在 #61985 `02d029f4` 上，随 #61985 一起冲突（`needs-rebase`） | 等 #61985 rebase / 合入后再 rebase 并转 ready |
+| `58710-rebased-seq-lens-sync-skip` | [#58710](https://github.com/vllm-project/vllm/pull/58710) | NickLucche | open，`needs-rebase`，最后一次提交 10-25 | 12-10 yuzhouo7 贴了 gfx942 数据（长上下文 decode 里 95% 的同步可以跳过）帮助推动；作者仍未 rebase。若长期不动，可征得作者同意后用 fork#11 另开 PR |
 | `69540-cpu-lru-no-heap-compaction` | [#69540](https://github.com/vllm-project/vllm/pull/69540) | dorado269 | **已合入**（11-30） | 下次重建镜像时去掉 |
 | `68845-coalesce-adjacent-hit-ranges` | [#68845](https://github.com/vllm-project/vllm/pull/68845) | Alex-ai-future | **已合入**（12-03） | 下次重建镜像时去掉 |
-| `69616-rocm-fused-shared-experts-once-per-token-dp` | [#69616](https://github.com/vllm-project/vllm/pull/69616)（我们） | llying-001 | open，`ready` + `verified`，等 review；CI 110 过 / 3 挂（与 PR 无关，见 11.7） | 12-10 描述补上 DeepSeek-V3 交叉验证（见下） |
-| `aiter-agrs-full-graph` | [#71125](https://github.com/vllm-project/vllm/pull/71125)（我们，取代 fork#13 旧设计） | llying-001 | open，`ready` + `verified`，没有人工 review；CI 271 过 / 3 挂；**12-10 出现冲突**（`needs-rebase`） | 冲突只在测试文件 `tests/v1/cudagraph/test_cudagraph_manager.py`：main 在同一位置新增了 3 个测试（`test_descs_to_warm_*`、`test_capture_prepare_order_*`），两边都保留即可。待提交人同意后合入 main、重跑单测和 pre-commit 再 push |
-| `60909-exact-size-pinned-host-buffers` | [#60909](https://github.com/vllm-project/vllm/pull/60909) | lobo235 | open，等 review（12-07 作者 rebase，head `554da3f0`）；仍不含 CPU KV 层那一半 | KV 层交给 [#69254](https://github.com/vllm-project/vllm/pull/69254)（yuzhouo7，open，12-09 有更新，orozery 12-08 请 Etelis 看）。它走注册内存路线，我们在 MI355X 上见过 KFD 迁移导致注册失效，所以配方仍用 fork#14 的精确锁页分配 |
-| `moe-mxfp4-dispatch` | [#71277](https://github.com/vllm-project/vllm/pull/71277)（我们） | llying-001 | open，`ready` + `verified`；shen-shanshan 12-09 已 approve；12-10 她又合入一次 main（head `b675fe89`）并触发 `/ci run`（Buildkite #109755，运行中） | 12-09 按 reviewer 意见改成按模型 opt-in（见下） |
-| `moe-mxfp4-dispatch-pack` | [#71278](https://github.com/vllm-project/vllm/pull/71278)（我们） | llying-001 | open，`ready` + `verified`，没有人工 review；新 head `eb549d2f` 还没跑 CI | 12-09 修掉提前 return（见下）；需要 `/ci run` 和 workflow 审批 |
+| `69616-rocm-fused-shared-experts-once-per-token-dp` | [#69616](https://github.com/vllm-project/vllm/pull/69616)（我们） | llying-001 | **已合入**（12-14 02:33，shen-shanshan；合入前 Fangzhou-Ai 12-11 合入 main 并 `/ci run`） | 下次重建镜像时去掉；它合入后 #71277 / #71278 出现冲突 |
+| `aiter-agrs-full-graph` | [#71125](https://github.com/vllm-project/vllm/pull/71125)（我们，取代 fork#13 旧设计） | llying-001 | open，`ready` + `verified`，没有人工 review；12-10 冲突已解决（head `2d59f835`，单测 68 过、pre-commit 过），描述已更新 | 需要 reviewer 和 `/ci run` |
+| `60909-exact-size-pinned-host-buffers` | [#60909](https://github.com/vllm-project/vllm/pull/60909) | lobo235 | open，**reviewer 要求修改（CHANGES_REQUESTED）**，有冲突（`needs-rebase`），12-14 有更新；仍不含 CPU KV 层那一半 | KV 层交给 [#69254](https://github.com/vllm-project/vllm/pull/69254)（yuzhouo7，open，12-14 有更新）。配方仍用 fork#14 的精确锁页分配（注册内存在 MI355X 上被 KFD 撤销过） |
+| `moe-mxfp4-dispatch` | [#71277](https://github.com/vllm-project/vllm/pull/71277)（我们） | llying-001 | open，`ready` + `verified`，shen-shanshan 12-09 已 approve；12-11 Fangzhou-Ai 合入 main 并 `/ci run`（head `4c0326a6`）；**12-14 #69616 合入后出现冲突**（`needs-rebase`） | 待办：解决冲突（保留 #69616 在 `prepare` 末尾的 localize），重跑单测和 pre-commit 后 push（需提交人同意） |
+| `moe-mxfp4-dispatch-pack` | [#71278](https://github.com/vllm-project/vllm/pull/71278)（我们） | llying-001 | open，`ready` + `verified`；12-10 shen-shanshan 第二轮 review 两条意见；12-14 她合入 main 并 `/ci run`（head `59ed15c1`）；**随后出现冲突** | 第二轮 review 的改动在本地（fork16 `c0936fe0`），未 push；收益复核见 11.11 与之后的微基准，处理方向待提交人决定 |
 | `dsa-triton-decode-topk` | 不提上游（fork#17） | — | — | 只在 AgentX 这类长且长度差异大的上下文上有收益，配方打开、默认关 |
 
 **Mooncake（`patches/mooncake_v0314/`）**
