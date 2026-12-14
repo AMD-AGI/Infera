@@ -842,6 +842,9 @@ def resolve_draft(projector) -> Draft | None:
     if d.ffn_hidden_size:
         over["ffn_hidden_size"] = d.ffn_hidden_size
         over["moe_pattern"] = [0] * d.layers
+        # An own-shape draft layer is a SwiGLU block whatever the target's MLP
+        # is (Ergo's experts are squared-ReLU, its drafter is not).
+        over["swiglu"] = True
     for field, value in (
         ("num_attention_heads", d.heads),
         ("num_query_groups", d.kv_heads),

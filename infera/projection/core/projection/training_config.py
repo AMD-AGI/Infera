@@ -92,6 +92,10 @@ class ModelConfig:
     # well as prefill (SGLang's hybrid SWA pool, as Muse Spark runs). Off, decode
     # charges the full context, which is what vLLM's runs measured.
     sink_window_decode_capped: bool = False
+    # The recipe quantizes the KV cache of the full-attention layers only
+    # (vLLM ``--kv-cache-dtype-skip-layers sliding_window``, as Ergo is served):
+    # a windowed layer stores BF16 whatever ``kv_cache_dtype`` is.
+    sink_window_kv_unquantized: bool = False
     # Hybrid compressed attention (DeepSeek-V4). ``compress_ratios`` is a
     # per-layer schedule naming which attention branch each layer runs, using
     # the same 0 / 4 / 128 encoding the reference implementation accepts (see

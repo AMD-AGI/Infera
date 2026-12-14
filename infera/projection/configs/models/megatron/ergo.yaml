@@ -1,0 +1,118 @@
+extends:
+  - language_model.yaml
+
+# Amazon Ergo (GQA + interleaved sliding window + MoE with squared-ReLU experts)
+# 1.1T total params, ~55B active.
+# https://huggingface.co/Amazon-FMR/Ergo
+#
+# Attention interleaves three sliding-window layers (512 tokens, rotary) with
+# one global layer (``global_attention_every_n_layers`` 4, no position
+# embedding): 48 of the 64 layers are windowed, so only the 16 global layers
+# grow with context. That is what makes a 1M-token context servable.
+sink_sliding_window: 512
+sink_window_layer_fraction: 0.75            # 48 / 64
+# The serving recipes treat the two layer kinds as separate KV pools (they
+# set the windowed layers' KV precision on its own, below), so a windowed
+# layer is taken to hold and read only its window at decode as well. The KV
+# occupancy InferenceX reports for its MI355X runs is in line with that; a
+# decode step timed against context length would settle it.
+sink_window_decode_capped: true
+# The recipes quantize the KV cache of the global layers only
+# (``--kv-cache-dtype-skip-layers sliding_window``): a windowed layer stores
+# BF16 whatever ``kv_cache_dtype`` says.
+sink_window_kv_unquantized: true
+
+# The feed-forward stack is one dense layer (intermediate 32768) and 63 MoE
+# layers of 256 routed experts (top-8) plus one shared expert. Every MLP is a
+# squared ReLU between two matrices, with no gate: an expert is 8192 x 4096 and
+# 4096 x 8192, which reproduces the parameter count,
+# 63 layers x 256 experts x 2 x 8192 x 4096 = 1.082T of the 1.105T.
+#
+# The MXFP4 release (the default checkpoint, 626 GB) quantizes the routed
+# experts only: attention, the shared experts and the dense layer stay BF16.
+# Serve it with MXFP4 experts behind BF16 linear weights and an fp8 KV cache
+# (``--moe-expert-dtype mxfp4 --linear-weight-dtype bf16 --kv-cache-dtype fp8``,
+# the ``mxfp4moekvfp8`` precision of a Pareto sweep), as InferenceX does.
+#
+# Not priced: each expert's output RMSNorm, the learned residual gates and the
+# FP32 residual stream (embeddings and the LM head are FP32 in the checkpoint
+# and are counted here at the linear width, about 9 GB short of 626 GB).
+
+tokenizer_type: HuggingFaceTokenizer
+tokenizer_model: Amazon-FMR/Ergo
+
+# model architecture
+num_layers: 64
+hidden_size: 8192
+ffn_hidden_size: 32768      # first_dense_intermediate_size (num_dense_blocks: 1)
+num_attention_heads: 64
+
+# GQA (64 Q heads, 8 KV heads, head_dim 128) with per-head QK normalization.
+group_query_attention: true
+num_query_groups: 8
+kv_channels: 128
+qk_layernorm: true
+
+# MoE
+moe_layer_freq: "([0]*1+[1]*63)"
+num_experts: 256
+moe_router_topk: 8
+moe_ffn_hidden_size: 4096                   # moe_intermediate_size
+moe_shared_expert_intermediate_size: 8192   # shared_intermediate_size
+moe_router_score_function: sigmoid          # sigmoid_topk
+moe_router_enable_expert_bias: true         # moe_load_balance_strategy: deepseek
+moe_router_pre_softmax: false
+moe_router_topk_scaling_factor: 2.8284271247461903   # moe_routed_scaling_factor
+moe_token_dispatcher_type: alltoall
+
+# MoE optimization
+expert_model_parallel_size: 8
+moe_grouped_gemm: true
+moe_use_legacy_grouped_gemm: false
+moe_permute_fusion: true
+moe_shared_expert_overlap: true
+
+# The checkpoint ships no MTP head. It is served with Amazon-FMR/Ergo-dspark:
+# five dense layers of their own shape (GQA 64 x 128 with 8 KV heads, SwiGLU
+# 16384, a 32768-token window, BF16) that draft a block of 8 in one pass from
+# the hidden states of five target layers, behind DSpark's rank-256 Markov
+# head. InferenceX runs it with 8 draft tokens on B300 and 6 on MI355X, with
+# probabilistic drafting and block verification; its acceptance lengths were
+# measured on B300 with SPEED-Bench's coding set.
+speculative:
+  default: dspark
+  dspark:
+    layers: 5
+    window: 32768
+    ffn: 16384
+    heads: 64
+    kv_heads: 8
+    head_dim: 128
+    fused_layers: 5
+    acceptance:
+      default: ergo-mxfp8__dspark__ergo-dspark__probabilistic-block.yaml
+
+mtp_num_layers: 0
+
+rotary_base: 1000000
+
+# other settings
+vocab_size: 262144
+make_vocab_size_divisible_by: 64
+max_position_embeddings: 1048576
+swiglu: false
+squared_relu: true
+bias_swiglu_fusion: false
+add_bias_linear: false
+attention_softmax_in_fp32: true
+untie_embeddings_and_output_weights: true   # tie_word_embeddings: false
+hidden_dropout: 0.0
+attention_dropout: 0.0
+
+position_embedding_type: rope
+normalization: RMSNorm
+norm_epsilon: 1.0e-12
+init_method_std: 0.02
+
+apply_rope_fusion: false
+masked_softmax_fusion: false
