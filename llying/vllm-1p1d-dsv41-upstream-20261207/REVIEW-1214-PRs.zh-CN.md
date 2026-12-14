@@ -114,12 +114,13 @@
 | #72394（exp 分支） | 32 passed | 收集报错（新测试文件依赖 PR 代码，预期） | 通过 |
 | #72385 | 8 passed | 收集报错（预期） | 通过 |
 | #72388 | 63 passed | 见 012 日志 | 通过 |
-| decode 重叠（dmo） | 46 passed，4 failed | 收集报错（预期） | 通过 |
+| decode 重叠（dmo） | 46 passed，4 failed；修测试后重跑 50 passed | 收集报错（预期） | 第一次通过；重跑时 format 不过（测试一行），已修 |
 | 融合 Q RoPE vLLM 侧 | 32 passed | 32 failed（预期：分发代码不存在） | 通过 |
 | 融合 Q RoPE aiter 侧（`-k "fused_q_rope or fp8"`） | 124 passed | 88 passed、36 failed（36 = 新的 fused 测试全部参数组合；fp8 kernel 的 88 个回归测试有无 PR 都通过） | — |
 
 - 探针证实了 A/A 失败的原因：两个容器的 worker PID 相同会触发这个报错，错开后消失。`pr_ab5.sh` 已带 PID 错开，A/A 两轮已在跑（UB2 08:17 起，UB1 08:20 起）。
 - dmo 的 4 个失败都在 `test_column_combine_where_moe_combine_takes_fp8` 的"每 rank 行数相等 + 有 AITER 通信器"组合：测试里的假 `should_custom_rs` 不接受 `dim` 关键字，而代码一直以 `dim=0` 调用。只改测试（6b12ba1b73，已快进推到 `llying/exp-dmo-on-44d15cc`），UB1 已排 `015-unit-dmo-b` 重跑。
+- 12-14 08:50 `015-unit-dmo-b`（实测）：带 PR 文件 50 passed；对照 rc=2（收集报错，预期）；ruff check 通过，ruff format 报 6b12ba1b73 改的那一行应合成一行（88 列以内）。只改格式，提交 1ce87287e1（commit-tree，仅 Signed-off-by），已快进推到 `llying/exp-dmo-on-44d15cc`。覆盖文件只含 `vllm/`，不受影响。
 
 ### 6.3 A/A 两轮结果（12-14 08:17–08:49，实测；两组都是 nightly 44d 原样，`logs/prab/cr-UB{1,2}-020-aal-44d-r*b-*/result.txt`）
 
