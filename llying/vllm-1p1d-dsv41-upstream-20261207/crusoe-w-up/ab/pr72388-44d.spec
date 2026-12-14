@@ -8,3 +8,4 @@ PR_ENV=(VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1)
 WORKLOADS="prefill decode decode512 gsm8k"
 UNIT_TESTS=(tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py)
 UNIT_SRC=/shared_nfs/liyingli/vllm-pd-dpsk/src/up/dev/pr72388
+LINT=(tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py vllm/_aiter_ops.py vllm/envs.py vllm/model_executor/layers/fused_moe/config.py vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py vllm/model_executor/layers/fused_moe/modular_kernel.py vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py vllm/models/deepseek_v32/amd/model.py vllm/models/deepseek_v41/amd/model.py)

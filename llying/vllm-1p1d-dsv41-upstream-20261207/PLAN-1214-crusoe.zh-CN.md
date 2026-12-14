@@ -106,3 +106,4 @@ review 完成后：汇总成一份问题清单（★ 标推荐的修改范围）
 | 12-14 06:22 | 005 完成：从 hfc 缓存拷 510 GB（48 个 safetensors）用 186 s；页缓存 1012 → 66 GB。010-u16 开始 |
 | 12-14 06:40 | 010-u16 起栈 902 s，smoke 全过，精度门通过（gsm8k 0.970，needle 全对），kv-aware 通过；D 日志有 `AITER MoE computes GEMM2 in 2 blocks ...`；容器内核对 aiter 两个覆盖文件与 u16 的 vLLM 覆盖文件 md5 一致（`srun --overlap docker exec md5sum`）。进入 AgentX |
 | 12-14 06:45 | 10 份 PR review 完成，汇总见 `REVIEW-1214-PRs.zh-CN.md`（详细在 `review-1214/`）。跨 PR 的主要事实：MRV2 下 AITER AG/RS 从不运行，D 上 M ≥ 1024 的步一直走 FP8 combine，HANDOFF / PLAN-1212 对 u16 收益来源的推断需要改写 |
+| 12-14 08:00 | burst 侧（PR 对比）第一次重提后两轮 A/A 都在第二组起栈时失败（`hipIpcGetMemHandle`，两组 worker PID 相同），已改 `pr_ab5.sh` 并重提 419966 / 419967，详见 `REVIEW-1214-PRs.zh-CN.md` §5。UA（419782，ABA 配对）不受影响，010-u16 的 AgentX 在跑 |

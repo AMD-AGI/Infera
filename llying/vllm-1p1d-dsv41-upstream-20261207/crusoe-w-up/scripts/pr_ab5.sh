@@ -4,7 +4,10 @@
 # own stray lyl-dsv41 containers blocking the start (a crusoe job holds half a node; other jobs' containers are theirs).
 # crusoe's docker-authz denies --pid=host (12-14 07:26): each arm runs in its own IPC and PID namespaces instead of
 # the host's, so the two arms cannot share /dev/shm names either (the AUS failure --pid=host avoided); the PR arm
-# still starts 90 s after main.
+# still starts 90 s after main. 12-14 07:44 / 07:46 the second arm still died in ncclCommInitRank with
+# `hipIpcGetMemHandle failed: invalid argument` (first arm up), its worker PIDs identical to the first arm's in the
+# other namespace: the PR arm now forks PID_OFFSET (10000) short-lived processes before python starts, so its PIDs
+# differ from main's (scripts/ipc_probe.sh checks both cases).
 # pr_ab4.sh SPEC RUN SWAP: pr_ab3.sh with the prefill workload 4x longer (2048 prompts instead of 512): the A/A control
 # (both arms unmodified) gave prefill total tok/s -2.0% / +7.5% with 512 prompts (~100 s). pr_ab3.sh: pr_ab2.sh plus workload decode512 (random 1024 / 1024, 2560 prompts, concurrency 512: ~256
 # sequences per rank, so decode steps gather > 512 tokens with DSpark k=2), workload mixed (random 8192 +-90% in /
@@ -73,8 +76,8 @@ docker rm -f lyl-dsv41-ab-main lyl-dsv41-ab-pr >/dev/null 2>&1
 IFS=, read -r _g0 _g1 _g2 _g3 <<< "${AB_GPUS:-0,1,4,5}"
 if [ "$SWAP" = 1 ]; then G_MAIN=$_g2,$_g3 G_PR=$_g0,$_g1; else G_MAIN=$_g0,$_g1 G_PR=$_g2,$_g3; fi
 SPECDEC='{"method":"dspark","num_speculative_tokens":2,"draft_sample_method":"probabilistic","rejection_sample_method":"block","enable_adaptive_verification":false}'
-start_arm() {  # start_arm NAME GPUS PORT SHIFT extra docker args...
-  local name=$1 g=$2 port=$3 sh=$4; shift 4
+start_arm() {  # start_arm NAME GPUS PORT SHIFT PID_OFFSET extra docker args...
+  local name=$1 g=$2 port=$3 sh=$4 pidoff=$5; shift 5
   local envs=(HIP_VISIBLE_DEVICES=$g CUDA_VISIBLE_DEVICES=$g VLLM_ROCM_USE_AITER=1 VLLM_ROCM_USE_AITER_MOE=1
       VLLM_ROCM_QUICK_REDUCE_QUANTIZATION=NONE AITER_TRITON_LOG_LEVEL=ERROR VLLM_ROCM_USE_AITER_TRITON_SPARSE_MLA=True
       VLLM_USE_BREAKABLE_CUDAGRAPH=1 OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1 VLLM_ENGINE_READY_TIMEOUT_S=3600 PYTHONHASHSEED=0
@@ -85,10 +88,12 @@ start_arm() {  # start_arm NAME GPUS PORT SHIFT extra docker args...
   while [ $# -gt 0 ]; do case $1 in -e) extra_env+=("$2"); shift 2 ;; -v) mnt+=(-v "$2"); shift 2 ;; *) shift ;; esac; done
   envs+=("${extra_env[@]}")
   local denv=(); for e in "${envs[@]}"; do denv+=(-e "$e"); done
-  { echo "image $IMG $(docker image inspect $IMG --format '{{.Id}}')"; printf 'env %s\n' "${envs[@]}"; printf 'mount %s\n' "${mnt[@]}"; } > $LD/$name/config.txt
+  { echo "image $IMG $(docker image inspect $IMG --format '{{.Id}}')"; printf 'env %s\n' "${envs[@]}"; printf 'mount %s\n' "${mnt[@]}"
+    echo "pid_offset $pidoff"; } > $LD/$name/config.txt
   docker run -d --name lyl-dsv41-ab-$name --network=host --shm-size=64G --device=/dev/kfd --device=/dev/dri "${gids[@]}" \
     --cap-add=SYS_PTRACE --cap-add=IPC_LOCK --security-opt seccomp=unconfined --ulimit memlock=-1:-1 \
-    --ulimit nofile=1048576:1048576 -v $MODEL_MOUNT:$MODEL_MOUNT:ro "${mnt[@]}" "${denv[@]}" --entrypoint python3 $IMG \
+    --ulimit nofile=1048576:1048576 -v $MODEL_MOUNT:$MODEL_MOUNT:ro "${mnt[@]}" "${denv[@]}" --entrypoint bash $IMG \
+    -c 'n=$1; shift; for ((i = 0; i < n; i++)); do ( : ); done; exec python3 "$@"' _ $pidoff \
     -m vllm.entrypoints.cli.main serve --host 0.0.0.0 --port $port --model $MODEL --served-model-name $SERVED \
     --language-model-only --tokenizer-mode deepseek_v41 --tool-call-parser deepseek_v41 --enable-auto-tool-choice \
     --reasoning-parser deepseek_v41 --moe-backend aiter --gpu-memory-utilization 0.90 \
@@ -104,10 +109,10 @@ PEXTRA=(); for e in "${PR_ENV[@]}"; do PEXTRA+=(-e "$e"); done
 for m in "${MNT[@]}"; do [ "$m" != -v ] && PEXTRA+=(-v "$m"); done
 say "start: image $IMG, main GPUs $G_MAIN, pr GPUs $G_PR, PR env ${PR_ENV[*]:-none}, $((${#MNT[@]} / 2)) PR files"
 t0=$SECONDS
-start_arm main $G_MAIN 31500 0 || exit 1
+start_arm main $G_MAIN 31500 0 0 || exit 1
 sleep 90
 ARM_ARGS=("${PR_ARGS[@]}")
-start_arm pr $G_PR 31600 100 "${PEXTRA[@]}" || { docker rm -f lyl-dsv41-ab-main >/dev/null; exit 1; }
+start_arm pr $G_PR 31600 100 "${PID_OFFSET:-10000}" "${PEXTRA[@]}" || { docker rm -f lyl-dsv41-ab-main >/dev/null; exit 1; }
 for i in $(seq 1 360); do
   okm=0; okp=0
   curl -sf -m 5 http://127.0.0.1:31500/v1/models >/dev/null && okm=1

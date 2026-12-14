@@ -8,3 +8,4 @@ PR_ENV=(VLLM_ROCM_MOE_SPLIT_AG_RS=1 VLLM_ROCM_MOE_SPLIT_AG_RS_CHUNKS=3 VLLM_ROCM
         VLLM_ROCM_MOE_SPLIT_AG_RS_SHARED_EXPERTS=1)
 UNIT_TESTS=(tests/kernels/moe/test_split_ag_rs_layout.py)
 UNIT_SRC=/shared_nfs/liyingli/vllm-pd-dpsk/src/up/dev/pr72394
+LINT=(tests/kernels/moe/test_split_ag_rs_layout.py vllm/envs.py vllm/model_executor/layers/fused_moe/modular_kernel.py vllm/model_executor/layers/fused_moe/runner/shared_experts.py vllm/model_executor/layers/fused_moe/split_ag_rs.py vllm/models/deepseek_v4/amd/model.py)

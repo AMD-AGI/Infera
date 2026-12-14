@@ -72,3 +72,25 @@
 | 12-14 07:40 | burst 作业 419883（队列 UB1，v3-031）：三个 PR 的单测 → A/A → #72394 → #72385 → #72388，第一轮（main 组在作业的前两张卡）；419884（UB2，v3-136）：同样四项的第二轮（交换 GPU）。工作负载：prefill（16k/32，2048 条，并发 32）、decode（1k/1k，640 条，并发 64）、decode512（2560 条，并发 512）、GSM8K 1319 题 |
 | 12-14 07:26 | **两个作业的全部条目在几秒内失败（实查）**：crusoe 的 docker-authz 拒绝 `--pid=host`（`denied [N1]: --pid=host`）。pr_ab2 起在 AUS 上用它避免两组容器共享 /dev/shm 时的 NCCL 冲突。队列跑空，两个作业结束（各约 15 分钟节点准备）。另：v3-031 上节点体检把集群的指标采集容器 `crusoe-amd-exporter` 当成遗留容器停掉了，已用 `docker start` 恢复，w-up 的 `node_check.sh` 改为跳过它 |
 | 12-14 07:45 | 修正：`pr_ab5.sh` / `pr_unit.sh` 去掉 `--ipc=host --pid=host`，两组容器各用自己的 IPC / PID 命名空间（各自的 /dev/shm，不会冲突），第二组仍晚 90 s 启动；在 UA 节点上用 busybox 验证新参数通过 authz、`--pid=host` 被拒。条目加保护：一轮在 5 分钟内失败即 PAUSE 队列，不再连续烧掉后面的条目。重新提交 419914（UB1，v3-024）、419915（UB2，v3-203） |
+| 12-14 07:42 | **单测（实查）**：三个 spec 的两遍都在 1 s 内 rc=4：`tests/conftest.py` 需要 `tblib`，nightly 镜像里没有（这轮用的还是修改前的 `pr_unit.sh`）。改为容器内先装测试依赖（`pytest>=9.2.0 pytest-asyncio pytest-forked pytest-timeout tblib`），重跑条目已排 |
+| 12-14 07:44 / 07:46 | **两轮 A/A 都在第二组起栈时失败（实查）**：v3-024 上 pr 组（GPU 2,3）、v3-203 上 pr 组（GPU 0,1，交换后）都在 `ncclCommInitRank` 报 `hipIpcGetMemHandle failed : invalid argument`（`logs/prab/cr-UB*-020-aal-44d-r*-1214T0742/pr/server.log`）；先起的 main 组已过 NCCL 初始化、在加载权重。两组 worker 在各自 PID 命名空间里的 PID 相同（都是 59 / 62）。AUS 12-13 16:46 的同一报错也是两组 PID 相同（当时共享 IPC 命名空间、未用 `--pid=host`），加 `--pid=host` 后消失。快速失败保护触发 PAUSE，两个作业结束 |
+| 12-14 08:00 | 处理：`pr_ab5.sh` 的 pr 组在启动 python 前先 fork 10000 个短命进程（`PID_OFFSET`），让它的 PID 与 main 组不同（推断：冲突来自相同 PID，未验证）；UB1 队首加 `006-ipc-probe`（`scripts/ipc_probe.sh`：两个容器各跑 2 卡 NCCL all_reduce，分"PID 相同"和"PID 错开"两种），作为直接证据。`pr_unit.sh` 增加 `PR_EXTRA`（aiter 文件）、`UNIT_MOUNTS`、`LINT`（ruff 0.17.2，vLLM pre-commit 的版本；登录节点装不了 ruff）。重排：UB1 = 探针 → 第一档单测重跑（含 ruff）→ A/A 第一轮 → 三个 PR 第一轮；UB2 = 第二档单测 → A/A 第二轮 → 三个 PR 第二轮。提交 burst 419966（UB1）、419967（UB2），排除 v3-183 |
+
+## 6. 第二档：decode 重叠、融合 Q RoPE（12-14 07:50 起）
+
+两个子任务按 review 的"必须修 + 主要建议"改完，我逐个提交看过 diff 和说明后推 fork（只新建分支，不涉及任何 PR）：
+
+| 内容 | 分支 | 头 | 提交 |
+|---|---|---|---|
+| decode MoE combine 与 GEMM2 按列分块重叠 | `llying/exp-dmo-on-44d15cc`（基于 `exp-72385-on-44d15cc`） | b67787e3c0 | 移植 u16 实现 + 6 个修复：FP8 combine 只判定一次（`moe_combine_uses_fp8`，AITER custom RS 能跑的步不被改成 FP8；低于重叠阈值不再分组 combine）；交接用 `ColumnCombine` 协议 + `try/finally` + 异步 finalize 断言；w2 重排做标记、不重复重排、重新加载时复位；进入 AITER `_stage2_override` 前检查参数；日志 / 文档；env 文档写明 draft 模型靠 #72389 排除 |
+| 融合 Q RoPE（vLLM 侧） | `llying/exp-rope-on-44d15cc`（基于 44d15cc43） | 8f663b8dbd | 移植 #67800（Fangzhou Ai，保留 Co-authored-by）+ 5 个修复：带 decode token 的步不走融合；只接受 GPT-J RoPE；`_plain_fp8_sparse_mla` 用显式 `q_rope` 参数并断言 q 的 dtype；KV-only 插入传 `kv_mxfp8`、断言 int64；env 文档 + 一次性日志；测试覆盖 16/32/64 头、单分配交错缓存、MXFP8 输出、两个 CPU 分发测试 |
+| 融合 Q RoPE（aiter 侧） | 本地 `llying/sparse-mla-fused-q-rope`（`src/up/aiter-dev/rope`，基于 aiter main c2f0c639c） | 58c369883 | a2a670858 = aiter#7997（作者 Fangzhou Ai）rebase 到 main；58c369883 = 三处检查（`qpos_ptr` 不按对齐特化、q_scale 设备、positions / cos_sin 连续且同设备）+ 删 q_norm 变体 |
+
+我看过的要点（实查代码）：
+- 尾注：所有新提交只有 `Signed-off-by: liyingli`（rope 第一个提交另有 Fangzhou Ai 的 Co-authored-by，aiter 第一个提交作者是他），没有助手尾注。
+- rope：per-tensor fp8 KV 强制要求 aiter sparse MLA（否则 `_register_plain_fp8_kv_scales` 报错），所以融合路径留下的 bf16 q 只会进 `_plain_fp8_sparse_mla`；AKR decode 用 q dtype 挡住。V4.1 基类的 fp8 插入传 `apply_q_norm=False`（`deepseek_v41/attention.py` 的 full-cache fp8 分支），wq_b 之后本来就没有逐头 norm，融合路径只做 RoPE + fp8 转换是对的。`kv_mxfp8` 在 ROCm 上恒为 False，与基类 KV-only 插入一致。
+- aiter：子任务写的提交说明里有"q_norm 变体的精度测试在 gfx950 上失败（max err 0.81 > tol 0.31）"，这条在 crusoe 的原始数据里找不到出处（来自之前会话的结论），已改写说明（树不变，bc875da00 → 58c369883，未推送过）：删除理由只保留"没有调用方"和"标注为未优化"。
+- dmo：同步 finalize 本来就不跑 shared experts，跳过 `_finalize` 不漏算（异步的情况有断言）；侧流上用到的张量保留到 `finish` 后才释放，输出由 `finish` 让当前流等待。nightly 44d 的 aiter v0.1.31.post1 有 `_stage2_override`（按 `stage2_args` / `stage2_kwargs` 调用，与 dmo 的检查一致）；它对 one-stage 配置会报错，DSV4.1 a4w4 在这版 aiter 里是不是两段式要由 GPU 单测确认。
+- 两条分支 `py_compile` 通过；ruff 在第二档单测条目里跑（`014-unit-t2-44d`）。
+
+待定（要你决定）：aiter 侧没有 fork（`llying-001/aiter` 不存在），建 fork / 开 aiter PR、以及与 #7997 作者的协调，等你决定；vLLM 侧的新 PR 也等你看过单测和对比数据再开。

@@ -8,3 +8,4 @@ PR_ENV=(VLLM_MOE_AG_RS_FP8_COMBINE=1 VLLM_MOE_AG_RS_FP8_COMBINE_MIN_TOKENS=1024)
 WORKLOADS="prefill decode decode512 gsm8k"
 UNIT_TESTS=(tests/distributed/test_moe_fp8_combine.py)
 UNIT_SRC=/shared_nfs/liyingli/vllm-pd-dpsk/src/up/dev/pr72385
+LINT=(tests/distributed/test_moe_fp8_combine.py vllm/distributed/device_communicators/all2all.py vllm/distributed/device_communicators/base_device_communicator.py vllm/distributed/device_communicators/cuda_communicator.py vllm/distributed/device_communicators/fp8_combine.py vllm/distributed/device_communicators/pynccl.py vllm/envs.py)
