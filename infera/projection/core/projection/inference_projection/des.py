@@ -65,6 +65,7 @@ import json
 import math
 import os
 import random
+import sys
 from collections import OrderedDict
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -81,6 +82,11 @@ _CTX_BUCKET = 256
 # Query-token bucket for prefill chunk sizes (heterogeneous per step); keeps the
 # mixed-step cost cache small without materially changing the composed cost.
 _TOK_BUCKET = 64
+# Advance a stretch of decode-only steps in ``simulate_once`` without rebuilding
+# the schedule for each one. The stretch is stepped with the same arithmetic,
+# in the same order, as the general path, so results are identical with this
+# off; it exists as a switch for the test that checks exactly that.
+_FAST_DECODE_RUNS = True
 
 
 def _slope(xs: list[float], ys: list[float]) -> float:
@@ -107,9 +113,13 @@ def _band(xs: list[float], lo: float, hi: float) -> float:
     the step (+3.8%, +5.6%), so a small change is sized on this and the
     percentile itself is kept for comparing with a measurement.
     """
-    if not xs:
+    return _band_sorted(sorted(xs), lo, hi)
+
+
+def _band_sorted(s: list[float], lo: float, hi: float) -> float:
+    """``_band`` over a list that is already sorted ascending."""
+    if not s:
         return 0.0
-    s = sorted(xs)
     a = int(len(s) * lo)
     b = max(a + 1, int(len(s) * hi))
     part = s[a:b] or s[-1:]
@@ -120,7 +130,13 @@ def _pct(xs: list[float], p: float) -> float:
     """Linear-interpolation percentile (p in [0, 1]); 0.0 for empty input."""
     if not xs:
         return 0.0
-    s = sorted(xs)
+    return _pct_sorted(sorted(xs), p)
+
+
+def _pct_sorted(s: list[float], p: float) -> float:
+    """``_pct`` over a list that is already sorted ascending."""
+    if not s:
+        return 0.0
     if len(s) == 1:
         return s[0]
     k = (len(s) - 1) * p
@@ -129,6 +145,21 @@ def _pct(xs: list[float], p: float) -> float:
     if f == c:
         return s[int(k)]
     return s[f] * (c - k) + s[c] * (k - f)
+
+
+def _dist(xs: list[float]) -> dict[str, float]:
+    """Mean, percentiles and the band around the P90 of one latency sample."""
+    # One sort serves every percentile and the band; the inter-token sample of
+    # a long run holds millions of gaps.
+    s = sorted(xs)
+    return {
+        "mean": (sum(xs) / len(xs)) if xs else 0.0,
+        "p50": _pct_sorted(s, 0.50),
+        "p75": _pct_sorted(s, 0.75),
+        "p90": _pct_sorted(s, 0.90),
+        "p90_band": _band_sorted(s, 0.85, 0.95),
+        "p99": _pct_sorted(s, 0.99),
+    }
 
 
 def _floor_pricing(projector):
@@ -250,6 +281,19 @@ class _Req:
     def kv_len(self) -> int:
         """Context length attended to right now."""
         return self.prompt_len + self.generated if self.prefill_done else self.num_computed
+
+
+def _itl_dist(sample: list[_Req], detok_ms: float, keep: bool) -> tuple:
+    """Distribution of the scored requests' inter-token gaps, as the client sees them.
+
+    Each gap carries the per-token detokenize cost. Returns ``(_dist(gaps),
+    gaps)``, the second ``None`` unless ``keep``: a long run has one gap per
+    generated token, and only a caller that pools samples needs the list.
+    """
+    itl_all: list[float] = []
+    for r in sample:
+        itl_all.extend([x + detok_ms for x in r.itls])
+    return _dist(itl_all), (itl_all if keep else None)
 
 
 @dataclass
@@ -819,6 +863,116 @@ def _build_workload(
     return reqs
 
 
+# The native scheduling loop (``des_loop`` of the Rust extension), or ``None``.
+# Set once at import by ``_install_native``; ``simulate_once`` works without it.
+_NATIVE_LOOP = None
+# What the native loop reproduces without calling: if any of these has been
+# replaced since import, the Python loop runs.
+_NATIVE_LOOP_GUARDS: tuple = ()
+# ``_CostKernel.decode_step_ms`` and what it is built from. While these are
+# the stock ones the native loop asks for each ``(batch, context bucket)``
+# once and reuses the answer, which is what the method's own memo does.
+_NATIVE_DECODE_GUARDS: tuple = ()
+# The same for ``simulate_disaggregated``'s event loop.
+_NATIVE_SPLIT_LOOP = None
+_NATIVE_SPLIT_GUARDS: tuple = ()
+
+
+def _stock_decode(kernel) -> bool:
+    """Whether ``kernel.decode_step_ms`` is the memoised method and nothing else.
+
+    Then a repeat of a ``(batch, context bucket)`` it has already answered
+    returns the stored value and does nothing more, so a native loop can keep
+    the answers itself instead of calling back for each step.
+    """
+    return (
+        _NATIVE_DECODE_GUARDS
+        == (
+            _CostKernel.__dict__.get("decode_step_ms"),
+            _CostKernel.__dict__.get("_bucket"),
+            _CostKernel.__dict__.get("_record"),
+        )
+        and "decode_step_ms" not in vars(kernel)
+        and type(vars(kernel).get("_decode")) is dict
+        and type(_CTX_BUCKET) is int
+        and not kernel.recording()
+    )
+
+
+def _native_loop(pending, kernel, rng, spec_k, params):
+    """Run ``simulate_once``'s scheduling loop natively, or return ``None``.
+
+    The extension takes step costs from ``kernel`` and random draws from
+    ``rng`` exactly as the Python loop does and leaves ``pending`` untouched
+    unless it finishes. When it gives up part-way, the draws it consumed are
+    put back so the Python loop starts from the same generator state.
+    """
+    loop = _NATIVE_LOOP
+    if (
+        loop is None
+        or type(kernel) is not _CostKernel
+        or type(rng) is not random.Random
+        or _NATIVE_LOOP_GUARDS
+        != (_Req.__dict__.get("reserved_kv"), _Req.__dict__.get("kv_len"), _sample_accepted)
+    ):
+        return None
+    state = rng.getstate() if spec_k > 0 else None
+    out = loop(
+        _Req,
+        pending,
+        kernel.decode_step_ms,
+        kernel.mixed_step_ms,
+        rng.random,
+        params,
+        _CTX_BUCKET if _stock_decode(kernel) else 0,
+    )
+    if out is None and state is not None:
+        rng.setstate(state)
+    return out
+
+
+def _native_split_loop(pending, p_kernel, d_kernel, rng, projector, decode_proj, spec_k, params):
+    """Run ``simulate_disaggregated``'s event loop natively, or return ``None``.
+
+    The contract is ``_native_loop``'s: the same step costs, handoff costs and
+    random draws are asked of the same objects in the same order, ``pending``
+    is untouched unless the loop finishes, and the draws are put back when it
+    does not.
+    """
+    loop = _NATIVE_SPLIT_LOOP
+    if (
+        loop is None
+        or type(p_kernel) is not _CostKernel
+        or type(d_kernel) is not _CostKernel
+        or type(rng) is not random.Random
+        or _NATIVE_SPLIT_GUARDS
+        != (
+            _Req.__dict__.get("reserved_kv"),
+            _Req.__dict__.get("kv_len"),
+            _Req.__dict__.get("__eq__"),
+            _sample_accepted,
+        )
+        or p_kernel.recording()
+        or d_kernel.recording()
+    ):
+        return None
+    state = rng.getstate() if spec_k > 0 else None
+    out = loop(
+        _Req,
+        pending,
+        p_kernel.mixed_step_ms,
+        d_kernel.decode_step_ms,
+        rng.random,
+        projector.kv_handoff_ms,
+        decode_proj,
+        params,
+        _CTX_BUCKET if _stock_decode(d_kernel) else 0,
+    )
+    if out is None and state is not None:
+        rng.setstate(state)
+    return out
+
+
 def simulate_once(
     inference_config: InferenceConfig,
     projector: InferencePerformanceProjector,
@@ -1172,10 +1326,88 @@ def simulate_once(
     min_free = max(0, int(getattr(req, "min_free_slots_delay", 0) or 0))
     stream_n = max(1, int(getattr(req, "stream_interval", 1) or 1))
     last_prefill_step = -(1 << 30)
+    # See ``_FAST_DECODE_RUNS``. Per-step records and a shape trace want every
+    # step's composition, so they take the general path throughout.
+    fast_decode = _FAST_DECODE_RUNS and not record_steps and not kernel.recording()
+    # Steps to leave before looking for a decode-only stretch again, and how
+    # many looks in a row found none. Either path gives the same step, so this
+    # only decides where the time goes.
+    fast_wait = fast_miss = 0
+    # The loop below is the reference. For the modes the native extension
+    # covers it is run there instead, on a copy of the state, and hands back
+    # the locals the code after the loop reads with the requests updated; when
+    # it declines (``None``) nothing has changed and the loop runs here.
+    _nat = None
+    if not (
+        session_mode
+        or tier_block_ms
+        or record_steps
+        or fe_us > 0
+        or fe_unc_us > 0
+        or step_unc_us > 0
+        or delay_passes > 0
+        or idle_cap_ms > 0
+        or kernel.recording()
+        # Prefill spacing, grouped admission, a stream interval, the one-off
+        # engine time and per-request acceptance are not in the native loop.
+        or pd_interval > 0
+        or min_free > 1
+        or stream_n > 1
+        or admit_ms > 0
+        or req_rates
+    ):
+        _nat = _native_loop(
+            pending,
+            kernel,
+            rng,
+            spec_k,
+            (
+                clients,
+                closed_loop,
+                think_ms,
+                max_running,
+                token_budget,
+                long_prefill,
+                max_model_len,
+                spec_k,
+                accept,
+                spec_rates,
+                q_len,
+                kv_pool,
+                input_len,
+                horizon,
+                max_steps,
+                bool(prefill_exclusive),
+                new_seqs_per_step,
+                bool(fast_decode),
+            ),
+        )
+    if _nat is not None:
+        (
+            now,
+            busy_ms,
+            steps,
+            stalled,
+            kv_used,
+            backlog,
+            pk_steps,
+            pk_batch,
+            pk_maxbatch,
+            pk_prefill_reqs,
+            pk_decode_reqs,
+            pk_qtokens,
+            pk_prefill_steps,
+            pk_kv_peak,
+            pk_kv_sum,
+            done,
+            running,
+            waiting,
+        ) = _nat
     # A session replay stops issuing at the horizon and lets what is already
     # in flight finish, which is what the harness reports over.
     while (
-        len(done) < n
+        _nat is None
+        and len(done) < n
         and steps < max_steps
         and (now < horizon or (session_mode and (running or waiting or fe_heap or load_heap)))
     ):
@@ -1212,6 +1444,150 @@ def simulate_once(
                 now = max(now, min(nxt))
                 continue
             break
+
+        # 2b) A stretch of decode-only steps over an unchanged batch. Once every
+        #     resident sequence is decoding and nothing can be admitted, each
+        #     step until the next arrival or the next completion schedules the
+        #     same sequences for the same tokens, so the general path below
+        #     would rebuild an identical schedule every time. Step through the
+        #     stretch here instead and hand back before the step in which a
+        #     sequence could finish, which the general path retires.
+        if fast_wait > 0:
+            fast_wait -= 1
+        elif (
+            fast_decode
+            and running
+            and running[-1].prefill_done
+            and (not waiting or len(running) >= max_running)
+        ):
+            nb = len(running)
+            # ``room``: the fewest tokens any sequence has left. A step commits
+            # at most ``q_len`` per sequence, so nobody finishes while it is
+            # larger than that.
+            room = 0
+            ctx_sum = 0
+            # Whether the client is still to see some sequence's first stream
+            # flush (``stream_interval``); the stretch then marks it, at the
+            # step the general path would.
+            unseen = False
+            if token_budget <= 0 or token_budget >= nb * q_len:
+                room = math.inf
+                for r in running:
+                    if not r.prefill_done:
+                        room = 0
+                        break
+                    left = r.output_len - r.generated
+                    if left < room:
+                        room = left
+                    ctx_sum += r.prompt_len + r.generated
+                    if r.visible_ms < 0:
+                        unseen = True
+            if room <= q_len:
+                fast_miss += 1
+                fast_wait = min(fast_miss - 1, 16)
+            else:
+                fast_miss = 0
+                # Nothing is due now (it was just ingested); the stretch ends
+                # at whatever comes due first.
+                t_evt = pending[next_arrival].arrival_ms if next_arrival < n else math.inf
+                for h in (arrivals_heap, fe_heap, load_heap):
+                    if h and h[0][0] < t_evt:
+                        t_evt = h[0][0]
+                nwait = len(waiting)
+                if delay_passes > 0 and waiting:
+                    # The prefill delayer starts counting passes for the queue's
+                    # head at the first step that sees it behind a decode.
+                    delay_seen.setdefault(waiting[0].idx, steps)
+                took = 0
+                if spec_k <= 0:
+                    # One token per sequence per step. A sequence's gaps after
+                    # the first are the same for all of them, so they are
+                    # collected once and appended after the stretch.
+                    gaps: list[float] = []
+                    first_dt = first_now = 0.0
+                    # The clock after each step, kept only while a sequence is
+                    # unseen: its first flush falls on one of them.
+                    ends: list[float] = []
+                    while True:
+                        step_dt = kernel.decode_step_ms(nb, int(ctx_sum / nb), kvs=None)
+                        before = now
+                        now += step_dt
+                        busy_ms += step_dt
+                        if took == 0:
+                            first_dt, first_now = step_dt, now
+                        else:
+                            gaps.append(now - before)
+                        if unseen:
+                            ends.append(now)
+                        took += 1
+                        ctx_sum += nb
+                        room -= 1
+                        backlog.append((now, nwait))
+                        pk_kv_sum += kv_used
+                        if (
+                            room <= q_len
+                            or steps >= max_steps
+                            or not (now < horizon or session_mode)
+                            or t_evt <= now + 1e-9
+                        ):
+                            break
+                        steps += 1
+                    for r in running:
+                        last = r.last_emit_ms
+                        r.itls.append((first_now - last) if last >= 0 else first_dt)
+                        r.itls.extend(gaps)
+                        if unseen and r.visible_ms < 0:
+                            # Nobody finishes in a stretch, so a flush that
+                            # waits for the whole output is not in it.
+                            flush = max(1, min(stream_n, r.output_len) - r.generated)
+                            if flush <= took:
+                                r.visible_ms = ends[flush - 1]
+                        r.generated += took
+                        r.last_emit_ms = now
+                else:
+                    while True:
+                        step_dt = kernel.decode_step_ms(nb, int(ctx_sum / nb), kvs=None)
+                        now += step_dt
+                        busy_ms += step_dt
+                        room = math.inf
+                        for r in running:
+                            left = r.output_len - r.generated
+                            acc = _sample_accepted(
+                                rng,
+                                spec_k,
+                                accept,
+                                left,
+                                req_rates.get(r.accept_factor, spec_rates),
+                            )
+                            r.generated += acc
+                            gap = (now - r.last_emit_ms) if r.last_emit_ms >= 0 else step_dt
+                            r.last_emit_ms = now
+                            per_tok = gap / acc
+                            r.itls.extend([per_tok] * acc)
+                            if r.visible_ms < 0 and r.generated >= min(stream_n, r.output_len):
+                                r.visible_ms = now
+                            ctx_sum += acc
+                            left -= acc
+                            if left < room:
+                                room = left
+                        took += 1
+                        backlog.append((now, nwait))
+                        pk_kv_sum += kv_used
+                        if (
+                            room <= q_len
+                            or steps >= max_steps
+                            or not (now < horizon or session_mode)
+                            or t_evt <= now + 1e-9
+                        ):
+                            break
+                        steps += 1
+                pk_steps += took
+                pk_batch += nb * took
+                pk_maxbatch = max(pk_maxbatch, nb)
+                pk_decode_reqs += nb * took
+                pk_qtokens += nb * q_len * took
+                pk_kv_peak = max(pk_kv_peak, kv_used)
+                continue
 
         # 3) Build the step: Phase 1 (running) then Phase 2 (admit), sharing the
         #    per-step token budget. ``scheduled`` = (req, q, is_prefill, kv_start).
@@ -1606,9 +1982,7 @@ def simulate_once(
         for r in sample
         if r.finish_ms >= 0 and r.generated > 1
     ]
-    itl_all: list[float] = []
-    for r in sample:
-        itl_all.extend(x + detok_ms for x in r.itls)
+    itl_dist, itl_all = _itl_dist(sample, detok_ms, bool(return_samples))
 
     makespan = max((r.finish_ms for r in done), default=0.0)
     total_out = sum(r.generated for r in done)
@@ -1662,14 +2036,7 @@ def simulate_once(
         saturated = True
 
     def dist(xs: list[float]) -> dict[str, float]:
-        return {
-            "mean": (sum(xs) / len(xs)) if xs else 0.0,
-            "p50": _pct(xs, 0.50),
-            "p75": _pct(xs, 0.75),
-            "p90": _pct(xs, 0.90),
-            "p90_band": _band(xs, 0.85, 0.95),
-            "p99": _pct(xs, 0.99),
-        }
+        return _dist(xs)
 
     packing = {
         "num_steps": float(pk_steps),
@@ -1725,7 +2092,7 @@ def simulate_once(
         ttft_arrival=dist(ttft_arrival),
         queue_wait=dist(queue_wait),
         tpot=dist(tpot),
-        itl=dist(itl_all),
+        itl=itl_dist,
         e2e=dist(e2e),
         e2e_per_token=dist(e2e_per_token),
         packing=packing,
@@ -2499,14 +2866,7 @@ def _aggregate_instances(results: list[DESResult], prefix_summary: dict[str, flo
         return out
 
     def dist(xs: list[float]) -> dict[str, float]:
-        return {
-            "mean": (sum(xs) / len(xs)) if xs else 0.0,
-            "p50": _pct(xs, 0.50),
-            "p75": _pct(xs, 0.75),
-            "p90": _pct(xs, 0.90),
-            "p90_band": _band(xs, 0.85, 0.95),
-            "p99": _pct(xs, 0.99),
-        }
+        return _dist(xs)
 
     n_inst = max(1, len(results))
     makespan = max((r.makespan_ms for r in results), default=0.0)
@@ -3055,7 +3415,63 @@ def simulate_disaggregated(
     guard = 0
     bound = 4000 * max(1, n)
     horizon = duration_ms if duration_ms and duration_ms > 0 else math.inf
-    while guard < bound:
+    # The loop below is the reference. Without storage tiers, the idle cap or
+    # the per-step uncached charge it is run by the native extension instead,
+    # on a copy of the state, which hands back the locals the code after the
+    # loop reads with the requests updated; when that declines (``None``)
+    # nothing has changed and the loop runs here.
+    _nat = None
+    if not (tier_block_ms or idle_cap_ms > 0 or split_unc_ms > 0):
+        _nat = _native_split_loop(
+            pending,
+            p_kernel,
+            d_kernel,
+            rng,
+            projector,
+            decode_proj,
+            spec_k,
+            (
+                clients,
+                closed_loop,
+                think_ms,
+                p_max_running,
+                d_max_running,
+                token_budget,
+                rank_budget,
+                long_prefill,
+                max_model_len,
+                spec_k,
+                accept,
+                spec_rates,
+                q_len,
+                input_len,
+                p_replicas,
+                replicas,
+                p_pool,
+                d_pool,
+                ttft_at_decode,
+                ttft_at_admit,
+                horizon,
+                bound,
+            ),
+        )
+    if _nat is not None:
+        (
+            done,
+            handoff,
+            now_p,
+            now_d,
+            p_busy,
+            d_busy,
+            p_steps,
+            d_steps,
+            pk_p_batch,
+            pk_d_batch,
+            pk_q_tokens,
+            pk_maxbatch,
+            pk_kv_peak,
+        ) = _nat
+    while _nat is None and guard < bound:
         guard += 1
         # Both stations are fed against the simulation clock rather than the
         # prefill station's own. Gating arrivals on ``now_p`` hid every request
@@ -3156,9 +3572,7 @@ def simulate_disaggregated(
         for r in sample
         if r.finish_ms >= 0 and r.generated > 1
     ]
-    itl_all: list[float] = []
-    for r in sample:
-        itl_all.extend(x + detok_ms for x in r.itls)
+    itl_dist, itl_all = _itl_dist(sample, detok_ms, bool(return_samples))
 
     makespan = max((r.finish_ms for r in done), default=0.0)
     total_out = sum(r.generated for r in done)
@@ -3186,14 +3600,7 @@ def simulate_disaggregated(
         saturated = True
 
     def dist(xs: list[float]) -> dict[str, float]:
-        return {
-            "mean": (sum(xs) / len(xs)) if xs else 0.0,
-            "p50": _pct(xs, 0.50),
-            "p75": _pct(xs, 0.75),
-            "p90": _pct(xs, 0.90),
-            "p90_band": _band(xs, 0.85, 0.95),
-            "p99": _pct(xs, 0.99),
-        }
+        return _dist(xs)
 
     steps = p_steps + d_steps
     packing = {
@@ -3267,7 +3674,7 @@ def simulate_disaggregated(
         ttft_arrival=dist(ttft_arrival),
         queue_wait=dist(queue_wait),
         tpot=dist(tpot),
-        itl=dist(itl_all),
+        itl=itl_dist,
         e2e=dist(e2e),
         e2e_per_token=dist(e2e_per_token),
         packing=packing,
@@ -3766,3 +4173,152 @@ def run_des(
         out["curve"] = curve
         out["max_sustainable_rate"] = mu
     return out
+
+
+# ---------------------------
+# Optional native acceleration
+# ---------------------------
+#
+# The scheduling loop in ``simulate_once`` is the reference. When the Rust
+# extension is available (see ``infera.projection.native``) the same loop runs
+# there for the ordinary modes -- open or closed arrivals, KV pool, chunked or
+# exclusive prefill, speculative decoding, a horizon -- calling the same cost
+# kernel and the same random generator in the same order. Session replays,
+# storage tiers, the serial front end, the prefill delayer, the idle cap,
+# prefill spacing, grouped admission, a stream interval above one token, the
+# one-off engine time, per-request acceptance, per-step records and shape
+# traces always run in Python.
+
+
+def _install_native():
+    global _NATIVE_LOOP, _NATIVE_LOOP_GUARDS, _NATIVE_DECODE_GUARDS
+    global _NATIVE_SPLIT_LOOP, _NATIVE_SPLIT_GUARDS
+    from infera.projection import native as _native
+
+    ext = _native.load()
+    if ext is None or not hasattr(ext, "des_loop"):
+        return
+    _NATIVE_LOOP_GUARDS = (
+        _Req.__dict__.get("reserved_kv"),
+        _Req.__dict__.get("kv_len"),
+        _sample_accepted,
+    )
+    _NATIVE_DECODE_GUARDS = (
+        _CostKernel.__dict__.get("decode_step_ms"),
+        _CostKernel.__dict__.get("_bucket"),
+        _CostKernel.__dict__.get("_record"),
+    )
+    _NATIVE_LOOP = ext.des_loop
+    if hasattr(ext, "des_split_loop"):
+        _NATIVE_SPLIT_GUARDS = (
+            _Req.__dict__.get("reserved_kv"),
+            _Req.__dict__.get("kv_len"),
+            _Req.__dict__.get("__eq__"),
+            _sample_accepted,
+        )
+        _NATIVE_SPLIT_LOOP = ext.des_split_loop
+    _install_native_stats(ext)
+
+
+def _same_number(a, b) -> bool:
+    return type(a) is type(b) and float(a).hex() == float(b).hex()
+
+
+def _native_stats_agree(native_dist, native_slope, native_itl=None) -> bool:
+    """Whether the native statistics reproduce this interpreter's, on samples chosen to tell.
+
+    The built-in ``sum()`` adds ``float``s with a compensation term and other
+    numbers without one, and how it does so is a detail of the interpreter
+    release. The samples below come out differently under any other rule, so
+    a native kernel written for a different one is simply not installed.
+    """
+    np64 = getattr(sys.modules.get("numpy"), "float64", None)
+    floats = [1e16, 1.0, 1.0, -1e16, 0.1, 0.2, 0.3, 1e-3, 7.5, -0.0, 0.1, 3e15, 2.5, -3e15]
+    samples = [floats, floats[::-1], floats[:3], []]
+    if np64 is not None:
+        numpy = [np64(x) for x in floats]
+        samples += [numpy, floats[:6] + numpy[6:] + floats, numpy[:2] + floats, [np64(1.5)]]
+    try:
+        for xs in samples:
+            want, got = _dist(xs), native_dist(xs)
+            if got is None or list(got) != list(want):
+                return False
+            if not all(_same_number(got[k], want[k]) for k in want):
+                return False
+            ys = [x * 0.5 + i for i, x in enumerate(xs)]
+            if len(xs) >= 2:
+                got = native_slope(xs, ys)
+                if got is None or not _same_number(got, _slope(xs, ys)):
+                    return False
+        if native_itl is not None:
+            reqs = [
+                _Req(idx=i, arrival_ms=0.0, prompt_len=1, output_len=1, itls=list(xs))
+                for i, xs in enumerate(samples)
+            ]
+            for sample, detok_ms, keep in (
+                (reqs, 0.0, True),
+                (reqs, 0.0125, True),
+                (reqs[::-1], 0.0125, False),
+                (reqs[3:4], 0.5, True),
+                (reqs[-1:], 1e16, False),
+            ):
+                want = _itl_dist(sample, detok_ms, keep)
+                got = native_itl(_Req, sample, detok_ms, keep)
+                if got is None or list(got[0]) != list(want[0]):
+                    return False
+                if not all(_same_number(got[0][k], want[0][k]) for k in want[0]):
+                    return False
+                if type(got[1]) is not type(want[1]):
+                    return False
+                if keep and not (
+                    len(got[1]) == len(want[1]) and all(map(_same_number, got[1], want[1]))
+                ):
+                    return False
+    except Exception:  # noqa: BLE001 - whatever went wrong, the Python functions stay
+        return False
+    return True
+
+
+def _install_native_stats(ext) -> None:
+    """Rebind ``_dist``, ``_slope`` and ``_itl_dist`` to wrappers that ask the extension first."""
+    native_dist = getattr(ext, "des_dist", None)
+    native_slope = getattr(ext, "des_slope", None)
+    native_itl = getattr(ext, "des_itl_dist", None)
+    if native_dist is None or native_slope is None:
+        return
+    if not _native_stats_agree(native_dist, native_slope, native_itl):
+        return
+    py_dist, py_slope, py_itl = _dist, _slope, _itl_dist
+    pct_sorted, band_sorted = _pct_sorted, _band_sorted
+
+    def stock_helpers():
+        # ``_pct_sorted`` and ``_band_sorted`` are folded into the native functions.
+        return _pct_sorted is pct_sorted and _band_sorted is band_sorted
+
+    def dist(xs):
+        out = native_dist(xs) if stock_helpers() else None
+        return py_dist(xs) if out is None else out
+
+    def slope(xs, ys):
+        out = native_slope(xs, ys)
+        return py_slope(xs, ys) if out is None else out
+
+    def itl_dist(sample, detok_ms, keep):
+        # The native function is ``_itl_dist`` with ``_dist`` folded in.
+        out = None
+        if _dist is dist and stock_helpers():
+            out = native_itl(_Req, sample, detok_ms, keep)
+        return py_itl(sample, detok_ms, keep) if out is None else out
+
+    wrappers = [(dist, py_dist), (slope, py_slope)]
+    if native_itl is not None:
+        wrappers.append((itl_dist, py_itl))
+    for wrapper, reference in wrappers:
+        wrapper.__name__ = reference.__name__
+        wrapper.__qualname__ = reference.__qualname__
+        wrapper.__doc__ = reference.__doc__
+        wrapper.__wrapped__ = reference
+        globals()[reference.__name__] = wrapper
+
+
+_install_native()
