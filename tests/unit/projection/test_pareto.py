@@ -837,8 +837,17 @@ def test_fill_metrics_reads_the_p75_and_e2e_per_token():
     )
     perf = SimpleNamespace(replica_gpus=8, extras={})
     P._fill_metrics(pt, {"performance": perf, "des": {"point": des}}, 0.0)
-    assert (pt.ttft_p75_ms, pt.tpot_p75_ms, pt.e2e_p50_ms, pt.e2e_p75_ms) == (400.0, 11.0, 900.0, 1500.0)
-    assert (pt.e2e_per_token_p50_ms, pt.e2e_per_token_p75_ms, pt.e2e_per_token_p90_ms) == (20.0, 25.0, 40.0)
+    assert (pt.ttft_p75_ms, pt.tpot_p75_ms, pt.e2e_p50_ms, pt.e2e_p75_ms) == (
+        400.0,
+        11.0,
+        900.0,
+        1500.0,
+    )
+    assert (pt.e2e_per_token_p50_ms, pt.e2e_per_token_p75_ms, pt.e2e_per_token_p90_ms) == (
+        20.0,
+        25.0,
+        40.0,
+    )
 
 
 def test_fill_metrics_attention_dp_counts_only_busy_ranks():

@@ -103,7 +103,9 @@ def test_a_small_batch_reads_only_the_experts_it_routes_to():
     assert _by_op(cfg, tokens=4096)["moe_down"][0].active == 16
     from infera.projection.core.projection.inference_projection import kernel_shapes as ks
 
-    k = ks._k("gemm", "moe_gate_up", "bf16", m=4, n=5760, k=4096, groups=16, topk=4, rows_per_expert=1)
+    k = ks._k(
+        "gemm", "moe_gate_up", "bf16", m=4, n=5760, k=4096, groups=16, topk=4, rows_per_expert=1
+    )
     _, full = ks._traffic(k, dict(k.dims))
     _, routed = ks._traffic(k, dict(k.dims, active=2))
     assert routed < full / 7

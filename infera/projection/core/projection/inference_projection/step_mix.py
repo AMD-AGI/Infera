@@ -876,7 +876,9 @@ def cost_step_ms(calibration, projector, pool: str, q_len: int, cost) -> float:
     # The measured prefill scale is today's stack's. Kernels at their floors over
     # the whole step replace it; a kernel lever on part of the step, or to the
     # kernels' estimates, changes those kernels and keeps the rest of today.
-    whole = "kernel" in levers and (scope is None or not (scope.kernel_ops or scope.target != "floor"))
+    whole = "kernel" in levers and (
+        scope is None or not (scope.kernel_ops or scope.target != "floor")
+    )
     scale = calibration.prefill_scale(pool) if cost[0] != "decode" and not whole else 1.0
     if scale != 1.0:
         # What the prefill adds to the step: its kernels less those of its

@@ -83,11 +83,16 @@ def test_factors_scale_the_report_and_extras_take_a_share_of_each_pool():
 def test_a_launch_bound_call_costs_its_min_us_and_a_large_one_its_bytes():
     raw = {"schema": kc.SCHEMA, "factors": [{"op": "rmsnorm", "factor": 1.0, "min_us": 7.0}]}
     with pytest.raises(ValueError):
-        kc.Calibration.parse({"schema": kc.SCHEMA, "factors": [{"op": "x", "factor": 1, "min_us": -1}]})
+        kc.Calibration.parse(
+            {"schema": kc.SCHEMA, "factors": [{"op": "x", "factor": 1, "min_us": -1}]}
+        )
     plain = _by_op(_replay(_Timed(_cfg()))[0].kernels())["rmsnorm"]
     trace = _replay(_Timed(_cfg()))[0]
     trace.calibration = kc.Calibration.parse(raw)
-    assert trace.calibration.min_us({"op": "rmsnorm"}) == 7.0 and trace.calibration.min_us({"op": "x"}) == 0.0
+    assert (
+        trace.calibration.min_us({"op": "rmsnorm"}) == 7.0
+        and trace.calibration.min_us({"op": "x"}) == 0.0
+    )
     before = {r["tokens"]: r["est_us"] for r in plain}
     for r in _by_op(trace.kernels())["rmsnorm"]:
         assert r["est_us"] == pytest.approx(max(7.0, before[r["tokens"]]), abs=1e-3)
@@ -172,10 +177,19 @@ def test_a_prefill_scale_moves_what_the_prefill_adds_to_a_step_and_nothing_else(
         kc.Calibration.parse({**CAL, "steps": {"prefill_scale": -1.0}})
 
     decode = ("decode", 2, 512)
-    assert sm.cost_step_ms(half, p, "engine", 1, decode) == sm.cost_step_ms(bare, p, "engine", 1, decode)
+    assert sm.cost_step_ms(half, p, "engine", 1, decode) == sm.cost_step_ms(
+        bare, p, "engine", 1, decode
+    )
 
     gap = STEPS["mixed_gap_us"] / 1000.0
-    alone = ("mixed", 0, 4096, 0, 4096, 1)  # a prefill and no decode rows: all of it is the prefill's
+    alone = (
+        "mixed",
+        0,
+        4096,
+        0,
+        4096,
+        1,
+    )  # a prefill and no decode rows: all of it is the prefill's
     assert sm.cost_step_ms(half, p, "engine", 1, alone) - gap == pytest.approx(
         0.5 * (sm.cost_step_ms(bare, p, "engine", 1, alone) - gap)
     )
@@ -184,11 +198,15 @@ def test_a_prefill_scale_moves_what_the_prefill_adds_to_a_step_and_nothing_else(
     rows = sm.cost_step_ms(bare, p, "engine", 1, decode) - STEPS["decode_gap_us"] / 1000.0
     whole = sm.cost_step_ms(bare, p, "engine", 1, mixed) - gap
     assert whole > rows
-    assert sm.cost_step_ms(half, p, "engine", 1, mixed) - gap == pytest.approx(rows + 0.5 * (whole - rows))
+    assert sm.cost_step_ms(half, p, "engine", 1, mixed) - gap == pytest.approx(
+        rows + 0.5 * (whole - rows)
+    )
 
     # At the kernel ceiling every kernel is at its floor, which no bench of today's stack rescales.
     p._at_ceiling = lambda lever: lever == "kernel"
-    assert sm.cost_step_ms(half, p, "engine", 1, alone) == sm.cost_step_ms(bare, p, "engine", 1, alone)
+    assert sm.cost_step_ms(half, p, "engine", 1, alone) == sm.cost_step_ms(
+        bare, p, "engine", 1, alone
+    )
 
 
 def test_the_ceiling_s_levers_act_on_a_calibrated_step():

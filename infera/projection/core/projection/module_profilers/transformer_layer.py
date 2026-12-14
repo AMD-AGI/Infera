@@ -110,7 +110,9 @@ def _moe_tp_allreduce_count(config) -> int:
     mp = config.model_parallel_config
     tp = max(1, mp.tensor_model_parallel_size)
     ep = max(1, getattr(mp, "expert_model_parallel_size", 1) or 1)
-    allreduce_dispatch = (os.environ.get("INFERASIM_EP_DISPATCH", "a2a") or "a2a").strip().lower() == "allreduce"
+    allreduce_dispatch = (
+        os.environ.get("INFERASIM_EP_DISPATCH", "a2a") or "a2a"
+    ).strip().lower() == "allreduce"
     base = 2 if (tp // ep) > 1 or (ep > 1 and allreduce_dispatch) else 1
     return max(0, base - _attention_allreduce_dropped(config))
 

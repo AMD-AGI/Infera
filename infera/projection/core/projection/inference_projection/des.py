@@ -748,7 +748,9 @@ def _scaled_rates(k: int, accept: float, rates: list[float] | None, factor: floa
     Every position's rate is multiplied by one number (and held at 1.0), found
     by bisection; the result is bounded by one token and by ``k + 1``.
     """
-    base = [min(1.0, max(0.0, float(r))) for r in (rates[:k] if rates is not None else [accept] * k)]
+    base = [
+        min(1.0, max(0.0, float(r))) for r in (rates[:k] if rates is not None else [accept] * k)
+    ]
     if factor == 1.0 or not base or max(base) <= 0.0:
         return base
     target = min(float(len(base) + 1), max(1.0, factor * _expected_accepted(base)))

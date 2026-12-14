@@ -273,7 +273,9 @@ def _swa_cfg(ratio=None, engine="sglang", window=2048, frac=0.75):
 
     req = InferenceRequestConfig(serving_engine=engine, swa_full_tokens_ratio=ratio)
     mc = SimpleNamespace(
-        sink_sliding_window=window, sink_window_even_layers_only=False, sink_window_layer_fraction=frac
+        sink_sliding_window=window,
+        sink_window_even_layers_only=False,
+        sink_window_layer_fraction=frac,
     )
     return SimpleNamespace(request_config=req, model_config=mc)
 

@@ -1040,7 +1040,9 @@ class InferenceRequestConfig:
 
     def resolved_ceiling_occupancy_us(self) -> float:
         """Per-kernel occupancy the launch ceiling leaves: never above today's."""
-        return max(0.0, min(self.today_occupancy_us(), float(self.ceiling_kernel_occupancy_us or 0.0)))
+        return max(
+            0.0, min(self.today_occupancy_us(), float(self.ceiling_kernel_occupancy_us or 0.0))
+        )
 
     def reachable_ceiling(self) -> bool:
         """Whether the ceiling is a reachable one rather than the physical floor."""

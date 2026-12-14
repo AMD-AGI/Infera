@@ -92,7 +92,10 @@ METRICS: dict[str, tuple[str, bool]] = {
     "e2e_per_token_p50_ms": ("Median end-to-end latency per output token (ms)", False),
     "e2e_per_token_p75_ms": ("P75 end-to-end latency per output token (ms)", False),
     "e2e_per_token_p90_ms": ("P90 end-to-end latency per output token (ms)", False),
-    "e2e_per_token_p90_band_ms": ("End-to-end latency per output token, mean of P85 to P95 (ms)", False),
+    "e2e_per_token_p90_band_ms": (
+        "End-to-end latency per output token, mean of P85 to P95 (ms)",
+        False,
+    ),
     "cost_per_mtok": ("Cost per million total tokens ($)", False),
     "prefix_hit_rate": ("Prefix-cache block reuse", True),
 }
