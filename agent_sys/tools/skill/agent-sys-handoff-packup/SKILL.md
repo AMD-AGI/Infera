@@ -71,8 +71,8 @@ the destination(s).
 Scale this to the kind: a hello-world-sized record needs its inputs, the
 commands and the environment; an experiment needs everything below. Gather as
 experiment-result-packup Phase 1 does (spec, working log, result dirs, memory,
-conversation corrections); if that skill is installed, use it for a `code`
-kind's packup tree (`references/layouts.md`), else follow its rules below.
+conversation corrections); use it (installed with these skills) for a `code`
+kind's packup tree (`references/layouts.md`); its rules are also below.
 
 ```bash
 $ASTK template --package <pkg> --kind <kind> --out <staging>/content [--var ...]   # skeleton + "what to write"
@@ -186,3 +186,9 @@ $ASTK remote backup <delivered content dir | store version dir> --summary "<what
 Name the engine, model, hardware, operator and the headline number — a search
 matches the summary and tags. Fix or ask about a refusal; `--allow-big` /
 `--allow-unscanned` only after the user's yes.
+
+## Observability
+
+In an agent_sys o11y fleet, record goals, run starts and ends, results, plans, campaigns and incidents
+with the `agent-sys-o11y-writer` skill (tools `ledger_append`, `session_register`);
+never edit the run ledger by hand.

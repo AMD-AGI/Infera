@@ -110,6 +110,17 @@ impl Rendered {
     }
 }
 
+/// What [`BlockHasher::prepare`] made of a request body.
+pub enum Prepared {
+    /// Final ids: no HF encode is involved.
+    Ids(Vec<u32>),
+    /// A rendered prompt still to be encoded by the HF tokenizer.
+    Text {
+        text: String,
+        add_special_tokens: bool,
+    },
+}
+
 /// `tracing::warn!`, but only the 1st and then every 1000th occurrence.
 ///
 /// Every caller below sits in `hash_for`, which runs on *every* routing
@@ -146,6 +157,10 @@ pub struct BlockHasher {
     /// This model speaks Kimi-K3's native XTML chat encoding instead of a Jinja
     /// `chat_template` (see `crate::encoding_k3`).
     kimi_k3: bool,
+    /// Token ids of recent prompts, so a follow-up turn encodes only its new
+    /// text (see `crate::token_cache`). Off unless `with_token_cache` is given
+    /// a budget.
+    token_cache: Option<crate::token_cache::TokenPrefixCache>,
     /// The engine's `reasoning_config.effort_kwarg`, if this template has one.
     ///
     /// serving_chat.py:1283-1293 remaps `reasoning_effort` onto a boolean
@@ -450,7 +465,24 @@ impl BlockHasher {
             dsv4: detect_dsv4(&cfg_dir),
             dsv41: detect_dsv41(&cfg_dir),
             kimi_k3: detect_kimi_k3(&cfg_dir),
+            token_cache: None,
         }
+    }
+
+    /// Keep up to `max_bytes` of token ids from recent prompts and encode only
+    /// the text after the longest cached prefix. A no-op for a zero budget, a
+    /// tiktoken model, or a template with no special token to cut at.
+    pub fn with_token_cache(mut self, max_bytes: usize, verify_every: u64) -> Self {
+        self.token_cache = match (&self.tokenizer, &self.tiktoken) {
+            (Some(tok), None) => crate::token_cache::TokenPrefixCache::new(
+                tok,
+                self.chat_template.as_deref(),
+                max_bytes,
+                verify_every,
+            ),
+            _ => None,
+        };
+        self
     }
 
     /// A no-op hasher (no tokenizer) — used when `--kv-tokenizer-path` is unset.
@@ -464,6 +496,7 @@ impl BlockHasher {
             dsv4: false,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
         }
     }
@@ -491,6 +524,32 @@ impl BlockHasher {
     /// divergence crosses a block boundary, whereas token ids name the exact
     /// position where our render stopped being the engine's.
     pub fn token_ids_for(&self, body: &Value) -> Option<Vec<u32>> {
+        self.token_ids_with(body, ToolDump::default())
+    }
+
+    /// `token_ids_for`, with the engine's `Tool.model_dump()` shape given
+    /// explicitly (see [`ToolDump`]); the render probe picks it per worker.
+    pub fn token_ids_with(&self, body: &Value, tools: ToolDump) -> Option<Vec<u32>> {
+        match self.prepare_with(body, tools)? {
+            Prepared::Ids(ids) => Some(ids),
+            Prepared::Text {
+                text,
+                add_special_tokens,
+            } => self.encode_text(&text, add_special_tokens),
+        }
+    }
+
+    /// Everything `token_ids_for` does short of the final HF `encode`: the
+    /// render, or the ids outright where no HF encode is involved (a
+    /// pre-tokenized `prompt`, the Kimi native and tiktoken paths). Split out
+    /// so `crate::token_service` can put a cache in front of that encode and
+    /// still produce exactly the ids `token_ids_for` would.
+    pub fn prepare(&self, body: &Value) -> Option<Prepared> {
+        self.prepare_with(body, ToolDump::default())
+    }
+
+    /// `prepare`, with the engine's tool dump shape given explicitly.
+    pub fn prepare_with(&self, body: &Value, tools: ToolDump) -> Option<Prepared> {
         // Fast path: the request already carries token ids (`prompt` as an array
         // of ints — the OpenAI-legal pre-tokenized form the engines accept
         // verbatim). Hash them directly: no tokenizer, and the ids match the
@@ -498,7 +557,7 @@ impl BlockHasher {
         // mismatch. This is how tiktoken-only models (Kimi) are routed, since
         // the HF `tokenizers` crate can't load their vocab.
         if let Some(ids) = token_ids_from_prompt(body) {
-            return Some(ids);
+            return Some(Prepared::Ids(ids));
         }
         // Text path: needs a loaded tokenizer (HF fast or Kimi tiktoken).
         if self.tokenizer.is_none() && self.tiktoken.is_none() {
@@ -542,14 +601,14 @@ impl BlockHasher {
         if self.kimi_k3 {
             if let Some(tk) = &self.tiktoken {
                 if let Some(segments) = crate::encoding_k3::encode_chat(body) {
-                    return Some(tk.encode_segments(&segments));
+                    return Some(Prepared::Ids(tk.encode_segments(&segments)));
                 }
             }
         }
         let Rendered {
             text,
             add_special_tokens,
-        } = match self.render_text(body) {
+        } = match self.render_text(body, tools) {
             Some(t) => t,
             // Every other degradation in this file says so; this one used to be
             // the exception, and it is the one that fires on a whole endpoint at
@@ -586,11 +645,28 @@ impl BlockHasher {
                 );
                 return None;
             }
-            return Some(tk.encode(&text));
+            return Some(Prepared::Ids(tk.encode(&text)));
         }
-        let tok = self.tokenizer.as_ref().expect("checked above");
-        match tok.encode(text, add_special_tokens) {
-            Ok(enc) => Some(enc.get_ids().to_vec()),
+        Some(Prepared::Text {
+            text,
+            add_special_tokens,
+        })
+    }
+
+    /// The HF fast tokenizer's encode of an already-rendered prompt, through the
+    /// token prefix cache when one is configured.
+    pub fn encode_text(&self, text: &str, add_special_tokens: bool) -> Option<Vec<u32>> {
+        let tok = self.tokenizer.as_ref()?;
+        // The cache splices ids at special-token boundaries, which is only the
+        // same as a full encode when no post-processor adds tokens around it.
+        let encoded = match &self.token_cache {
+            Some(cache) if !add_special_tokens => cache.encode(tok, text),
+            _ => tok
+                .encode(text, add_special_tokens)
+                .map(|enc| enc.get_ids().to_vec()),
+        };
+        match encoded {
+            Ok(ids) => Some(ids),
             Err(e) => {
                 tracing::warn!(err = %e, "kv-aware: tokenisation failed");
                 None
@@ -598,11 +674,56 @@ impl BlockHasher {
         }
     }
 
+    /// The token prefix cache disabled itself after a check caught a wrong hit
+    /// (see `crate::token_cache`). `false` without a cache.
+    pub fn token_cache_tripped(&self) -> bool {
+        self.token_cache.as_ref().is_some_and(|c| c.tripped())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn trip_token_cache(&self) -> bool {
+        self.token_cache.as_ref().map(|c| c.trip()).is_some()
+    }
+
+    /// The HF fast tokenizer behind [`Prepared::Text`]; `None` when there is
+    /// none, or when the tiktoken encoder takes the text path instead.
+    pub fn hf_tokenizer(&self) -> Option<&Tokenizer> {
+        if self.tiktoken.is_some() {
+            return None;
+        }
+        self.tokenizer.as_ref()
+    }
+
+    /// This model renders chat through a hand-ported native encoder
+    /// (DeepSeek-V4, Kimi-K3) rather than its Jinja template.
+    pub fn uses_native_encoder(&self) -> bool {
+        self.dsv4 || self.kimi_k3
+    }
+
+    /// A GLM-5.3 template, which SGLang 0.5.23+ swaps for a Python renderer
+    /// that encodes the prompt segment by segment (`python_chat_template.py`
+    /// `may_replace_jinja_template`, the substring test of
+    /// `template_detection._is_glm53`).
+    pub fn engine_may_render_in_python(&self) -> bool {
+        self.chat_template.as_deref().is_some_and(|t| {
+            [
+                "[gMASK]<sop>",
+                "Reasoning Effort:",
+                "<tool_call>",
+                "<arg_key>",
+                "<arg_value>",
+            ]
+            .iter()
+            .all(|needle| t.contains(needle))
+                && !t.contains("enable_thinking")
+        })
+    }
+
     /// A prompt string plus the `add_special_tokens` the engine tokenizes it
     /// with. The chat-template and completion paths carry any leading special
     /// token as text already, so a tokenizer that prepends BOS would double it;
     /// the dsv4 encoder's output is tokenized plainly instead.
-    fn render_text(&self, body: &Value) -> Option<Rendered> {
+    fn render_text(&self, body: &Value, tools: ToolDump) -> Option<Rendered> {
         if let Some(messages) = body.get("messages") {
             if let Some(arr) = messages.as_array() {
                 // V4.1 renders through its own encoder or not at all: the V4
@@ -624,7 +745,7 @@ impl BlockHasher {
                     }
                 }
                 return self
-                    .apply_chat_template(body, messages)
+                    .apply_chat_template(body, messages, tools)
                     .map(Rendered::verbatim);
             }
         }
@@ -639,7 +760,7 @@ impl BlockHasher {
 
     #[cfg(test)]
     fn render_text_str(&self, body: &Value) -> Option<String> {
-        self.render_text(body).map(|r| r.text)
+        self.render_text(body, ToolDump::default()).map(|r| r.text)
     }
 
     /// Render a chat body with DeepSeek-V4's native encoder.
@@ -689,7 +810,12 @@ impl BlockHasher {
         rendered
     }
 
-    fn apply_chat_template(&self, body: &Value, messages: &Value) -> Option<String> {
+    fn apply_chat_template(
+        &self,
+        body: &Value,
+        messages: &Value,
+        tools: ToolDump,
+    ) -> Option<String> {
         let template = self.chat_template.as_ref()?;
         let mut env = Environment::new();
         // transformers renders with both of these on. minijinja defaults them off,
@@ -745,7 +871,7 @@ impl BlockHasher {
             return None;
         }
         let tmpl = env.get_template("chat").ok()?;
-        let base = self.template_context(body);
+        let base = self.template_context(body, tools);
         let render = |msgs: &Value,
                       mut ctx: BTreeMap<String, minijinja::Value>|
          -> Result<String, minijinja::Error> {
@@ -833,7 +959,11 @@ impl BlockHasher {
     /// into `request.chat_template_kwargs` server-side (serving_chat.py:1196).
     /// The router is not told that flag, so a fleet using it still diverges;
     /// that needs a router-side channel for the same value, not a change here.
-    fn template_context(&self, body: &Value) -> BTreeMap<String, minijinja::Value> {
+    fn template_context(
+        &self,
+        body: &Value,
+        tools: ToolDump,
+    ) -> BTreeMap<String, minijinja::Value> {
         use minijinja::Value as JValue;
         let mut ctx: BTreeMap<String, JValue> = BTreeMap::new();
         ctx.insert("add_generation_prompt".into(), JValue::from(true));
@@ -842,7 +972,10 @@ impl BlockHasher {
         // `tools=tools` is passed unconditionally, so the name is always bound
         // -- to none when the request carries none, which templates test with
         // a plain `{%- if tools -%}`.
-        ctx.insert("tools".into(), JValue::from_serialize(chat_tools(body)));
+        ctx.insert(
+            "tools".into(),
+            JValue::from_serialize(chat_tools(body, tools)),
+        );
         // `if request.reasoning_effort is not None` -- absent, not none, so a
         // template's `reasoning_effort is defined` stays false.
         if let Some(effort) = body.get("reasoning_effort").filter(|v| !v.is_null()) {
@@ -898,7 +1031,7 @@ impl BlockHasher {
 /// engine and misses from block 0 onward. Both the added keys and their order
 /// are load-bearing; the order is pydantic's field-declaration order, which is
 /// why this builds the object rather than copying the client's.
-fn chat_tools(body: &Value) -> Option<Vec<Value>> {
+fn chat_tools(body: &Value, style: ToolDump) -> Option<Vec<Value>> {
     let request_tools = body
         .get("tools")
         .and_then(Value::as_array)
@@ -944,7 +1077,10 @@ fn chat_tools(body: &Value) -> Option<Vec<Value>> {
                     == Some(name)
             }
         })
-        .map(tool_model_dump)
+        .map(|t| match style {
+            ToolDump::Pydantic => tool_model_dump(t),
+            ToolDump::ClientOrder => tool_model_dump_client_order(t),
+        })
         .collect();
     (!out.is_empty()).then_some(out)
 }
@@ -977,7 +1113,7 @@ fn tool_model_dump(tool: &Value) -> Value {
         get("parameters").unwrap_or(Value::Null),
     );
     func.insert("strict".into(), get("strict").unwrap_or(Value::Bool(false)));
-    if let Some(dl) = get("defer_loading").filter(|v| !v.is_null()) {
+    if let Some(dl) = function_defer_loading(tool) {
         func.insert("defer_loading".into(), dl);
     }
     let mut out = serde_json::Map::new();
@@ -993,6 +1129,114 @@ fn tool_model_dump(tool: &Value) -> Value {
         tool.get("defer_loading").cloned().unwrap_or(Value::Null),
     );
     Value::Object(out)
+}
+
+/// The `Function.defer_loading` the engine ends up with: the client's, or --
+/// when the client set it only on the tool -- the tool's, which
+/// `Tool._propagate_defer_loading` copies down (sglang 0.5.22 and 0.5.23).
+fn function_defer_loading(tool: &Value) -> Option<Value> {
+    let own = tool
+        .get("function")
+        .and_then(|f| f.get("defer_loading"))
+        .filter(|v| !v.is_null());
+    own.or_else(|| tool.get("defer_loading").filter(|v| !v.is_null()))
+        .cloned()
+}
+
+/// One `Tool.model_dump()` as sglang 0.5.23 (`703e763d`, protocol.py:845-897)
+/// produces it.
+///
+/// ```text
+/// Function  description=None  name  parameters=None  strict=None  defer_loading=None
+///           + key_order: the client's keys, captured before validation
+/// Tool      type='function'  function  defer_loading=None
+/// ```
+///
+/// `Function`'s serializer drops `strict` and `defer_loading` when they are
+/// None, then re-emits the keys the client sent in the client's order and
+/// appends the rest (in field order) -- so an unsent `description` or
+/// `parameters` still appears, as null, after the client's keys. `Tool`'s
+/// serializer drops its own `defer_loading` when None and keeps field order.
+fn tool_model_dump_client_order(tool: &Value) -> Value {
+    const FIELDS: [&str; 5] = [
+        "description",
+        "name",
+        "parameters",
+        "strict",
+        "defer_loading",
+    ];
+    let f = tool.get("function");
+    let mut data: Vec<(&str, Value)> = FIELDS
+        .iter()
+        .map(|&k| {
+            let v = if k == "defer_loading" {
+                function_defer_loading(tool).unwrap_or(Value::Null)
+            } else {
+                f.and_then(|f| f.get(k)).cloned().unwrap_or(Value::Null)
+            };
+            (k, v)
+        })
+        .filter(|(k, v)| !((*k == "strict" || *k == "defer_loading") && v.is_null()))
+        .collect();
+    let client_order: Vec<&str> = f
+        .and_then(Value::as_object)
+        .map(|o| o.keys().map(String::as_str).collect())
+        .unwrap_or_default();
+    let mut func = serde_json::Map::new();
+    for k in &client_order {
+        if let Some(at) = data.iter().position(|(dk, _)| dk == k) {
+            let (dk, v) = data.remove(at);
+            func.insert(dk.to_string(), v);
+        }
+    }
+    for (k, v) in data {
+        func.insert(k.to_string(), v);
+    }
+    let mut out = serde_json::Map::new();
+    out.insert(
+        "type".into(),
+        tool.get("type")
+            .cloned()
+            .unwrap_or_else(|| Value::String("function".into())),
+    );
+    out.insert("function".into(), Value::Object(func));
+    if let Some(dl) = tool.get("defer_loading").filter(|v| !v.is_null()) {
+        out.insert("defer_loading".into(), dl.clone());
+    }
+    Value::Object(out)
+}
+
+/// Which shape of `Tool.model_dump()` the engine hands its chat template.
+///
+/// sglang changed it in 0.5.23: 0.5.22 emits pydantic field order with
+/// defaults materialised (`strict: false`, `Tool.defer_loading: null`);
+/// 0.5.23 keeps the client's key order and omits unset `strict` /
+/// `defer_loading`. A template that serialises tools (GLM-5.x, Qwen3) renders
+/// different text for the two, so the router has to match the worker it talks
+/// to. The render probe decides per worker (`crate::render_probe`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum ToolDump {
+    /// sglang <= 0.5.22. The default: what the router has always produced.
+    #[default]
+    Pydantic,
+    /// sglang >= 0.5.23.
+    ClientOrder,
+}
+
+impl ToolDump {
+    pub fn other(self) -> Self {
+        match self {
+            ToolDump::Pydantic => ToolDump::ClientOrder,
+            ToolDump::ClientOrder => ToolDump::Pydantic,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ToolDump::Pydantic => "pydantic",
+            ToolDump::ClientOrder => "client_order",
+        }
+    }
 }
 
 /// sglang's `reasoning_config.effort_kwarg` for this template, if any.
@@ -1469,6 +1713,7 @@ mod tests {
             dsv4: false,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{%- for m in messages -%}\
@@ -1484,12 +1729,121 @@ mod tests {
         };
         let messages = json!([{"content": "<think>  weighing it  </think>  the answer  "}]);
         assert_eq!(
-            h.apply_chat_template(&json!({}), &messages).as_deref(),
+            h.apply_chat_template(&json!({}), &messages, ToolDump::default())
+                .as_deref(),
             Some("[the answer|weighing it]"),
             "split() must keep empty fields and index from the end; strip() must \
              trim both ends -- anything else changes the token stream and every \
              block hash with it"
         );
+    }
+
+    /// The token prefix cache changes how the ids are computed, never the ids:
+    /// a growing chat hashes the same with and without it.
+    #[test]
+    fn token_cache_does_not_change_token_ids() {
+        let make = || BlockHasher {
+            tokenizer: Some(crate::token_cache::tests::tokenizer()),
+            tiktoken: None,
+            dsv4: false,
+            kimi_k3: false,
+            token_cache: None,
+            effort_kwarg: None,
+            chat_template: Some(
+                "{%- for m in messages -%}\
+                 {%- if m['role'] == 'user' -%}<|user|>{%- else -%}<|assistant|>{%- endif -%}\
+                 {{ m['content'] }}{%- endfor -%}\
+                 {%- if add_generation_prompt -%}<|assistant|>{%- endif -%}"
+                    .to_string(),
+            ),
+            bos_token: None,
+            eos_token: None,
+        };
+        let plain = make();
+        let cached = make().with_token_cache(1 << 20, 1);
+        let cache = cached
+            .token_cache
+            .as_ref()
+            .expect("the template has markers");
+        // No budget, no cache.
+        assert!(make().with_token_cache(0, 1).token_cache.is_none());
+
+        let mut messages = Vec::new();
+        for i in 0..12 {
+            messages.push(json!({"role": "user", "content": format!("hello world {i}")}));
+            let body = json!({"messages": messages});
+            let want = plain.token_ids_for(&body).expect("renders and encodes");
+            assert!(!want.is_empty());
+            assert_eq!(cached.token_ids_for(&body), Some(want), "turn {i}");
+            assert_eq!(cached.hash_for(&body, 4), plain.hash_for(&body, 4));
+            messages.push(json!({"role": "assistant", "content": format!("hello hello {i}")}));
+        }
+        assert!(cache.hit_count() >= 11);
+        assert!(cache.settled_and_enabled());
+    }
+
+    /// A `/v1/completions` prompt is tokenized as it is sent, so it goes
+    /// through the cache too: a client that renders the chat itself and sends
+    /// the growing text gets the same ids, and reuses the prefix.
+    #[test]
+    fn token_cache_covers_completion_prompts() {
+        let make = || BlockHasher {
+            tokenizer: Some(crate::token_cache::tests::tokenizer()),
+            tiktoken: None,
+            dsv4: false,
+            kimi_k3: false,
+            token_cache: None,
+            effort_kwarg: None,
+            chat_template: Some("<|user|>{{ messages }}<|assistant|>".to_string()),
+            bos_token: None,
+            eos_token: None,
+        };
+        let plain = make();
+        let cached = make().with_token_cache(1 << 20, 1);
+        let cache = cached
+            .token_cache
+            .as_ref()
+            .expect("the template has markers");
+        let mut prompt = String::new();
+        for i in 0..6 {
+            prompt.push_str(&format!("<|user|>hello {i}<|assistant|>world {i}"));
+            let body = json!({"prompt": prompt});
+            let want = plain.token_ids_for(&body).expect("encodes");
+            assert_eq!(cached.token_ids_for(&body), Some(want), "turn {i}");
+        }
+        assert_eq!(cache.hit_count(), 5);
+        // A prompt that already carries token ids is never tokenized.
+        let ids = json!({"prompt": [1, 2, 3]});
+        assert_eq!(cached.token_ids_for(&ids), plain.token_ids_for(&ids));
+        assert_eq!(cache.hit_count(), 5);
+        assert!(cache.settled_and_enabled());
+    }
+
+    /// A model without a chat template has nothing to say which special
+    /// tokens are safe to cut at, so it gets no cache and encodes in full.
+    #[test]
+    fn token_cache_needs_a_chat_template() {
+        let h = BlockHasher {
+            tokenizer: Some(crate::token_cache::tests::tokenizer()),
+            tiktoken: None,
+            dsv4: false,
+            kimi_k3: false,
+            token_cache: None,
+            effort_kwarg: None,
+            chat_template: None,
+            bos_token: None,
+            eos_token: None,
+        }
+        .with_token_cache(1 << 20, 1);
+        assert!(h.token_cache.is_none());
+        assert!(h
+            .token_ids_for(&json!({"prompt": "<|user|>hello"}))
+            .is_some_and(|ids| !ids.is_empty()));
+        // No tokenizer at all: still no cache, and no panic.
+        assert!(BlockHasher::disabled()
+            .with_token_cache(1 << 20, 1)
+            .token_cache
+            .is_none());
     }
 
     /// Qwen3's template guards its multi-step-tool branch with both methods at
@@ -1512,6 +1866,7 @@ mod tests {
             dsv4: false,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{%- for m in messages -%}\
@@ -1529,7 +1884,8 @@ mod tests {
             {"content": "plain question"},
         ]);
         assert_eq!(
-            h.apply_chat_template(&json!({}), &messages).as_deref(),
+            h.apply_chat_template(&json!({}), &messages, ToolDump::default())
+                .as_deref(),
             Some("[tool][user:plain question]"),
             "both methods must exist, or the whole template errors and every \
              chat request hashes to nothing"
@@ -1546,6 +1902,7 @@ mod tests {
             dsv4: false,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{{ s.startswith('ab') }}|{{ s.endswith('yz') }}|\
@@ -1583,6 +1940,7 @@ mod tests {
             dsv4: false,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(QWEN3_TEMPLATE.to_string()),
             bos_token: None,
@@ -1595,7 +1953,8 @@ mod tests {
             {"role": "user", "content": "a plain question"},
         ]);
         assert_eq!(
-            h.apply_chat_template(&json!({}), &messages).as_deref(),
+            h.apply_chat_template(&json!({}), &messages, ToolDump::default())
+                .as_deref(),
             Some(
                 "<|im_start|>system\nYou are helpful.<|im_end|>\n\
                  <|im_start|>user\n<tool_response>prior</tool_response><|im_end|>\n\
@@ -1618,6 +1977,7 @@ mod tests {
             dsv4: false,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{%- set s = messages[0]['content'] -%}\
@@ -1633,7 +1993,8 @@ mod tests {
         //         -> strip(" x") trims spaces and 'x' from both ends
         let messages = json!([{"content": "a,,b "}]);
         assert_eq!(
-            h.apply_chat_template(&json!({}), &messages).as_deref(),
+            h.apply_chat_template(&json!({}), &messages, ToolDump::default())
+                .as_deref(),
             Some("3|1|a,,b|a,,b |a,,b")
         );
     }
@@ -1651,6 +2012,7 @@ mod tests {
             dsv4: false,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{{ messages[0] | tojson }}|{{ messages[0] | tojson(ensure_ascii=True) }}"
@@ -1661,7 +2023,8 @@ mod tests {
         };
         let messages = json!([{"z": "<a&b>", "a": [1, 2], "u": "中文"}]);
         assert_eq!(
-            h.apply_chat_template(&json!({}), &messages).as_deref(),
+            h.apply_chat_template(&json!({}), &messages, ToolDump::default())
+                .as_deref(),
             Some(
                 r#"{"z": "<a&b>", "a": [1, 2], "u": "中文"}|{"z": "<a&b>", "a": [1, 2], "u": "\u4e2d\u6587"}"#
             ),
@@ -1680,6 +2043,7 @@ mod tests {
             dsv4: false,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
                 "{%- set d = messages[0] -%}\
@@ -1692,7 +2056,8 @@ mod tests {
         };
         let messages = json!([{"path": "/etc/hosts", "limit": 40}]);
         assert_eq!(
-            h.apply_chat_template(&json!({}), &messages).as_deref(),
+            h.apply_chat_template(&json!({}), &messages, ToolDump::default())
+                .as_deref(),
             Some("path=/etc/hosts;limit=40;|path,limit|/etc/hosts,40"),
             "items() must unpack as (key, value), agree with keys()/values(), and \
              keep the request's own key order rather than alphabetising it"
@@ -1738,6 +2103,7 @@ mod tests {
             dsv4: true,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: None,
             bos_token: None,
@@ -1801,24 +2167,37 @@ mod tests {
             dsv4: true,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: Some(QWEN3_TEMPLATE.to_string()),
             bos_token: None,
             eos_token: None,
         };
         let body = json!({"messages": [{"role": "user", "content": "hi"}]});
-        assert!(h.render_text(&body).unwrap().add_special_tokens);
+        assert!(
+            h.render_text(&body, ToolDump::default())
+                .unwrap()
+                .add_special_tokens
+        );
 
         // Tools push the same body onto the chat-template path.
         let templated = json!({
             "messages": [{"role": "user", "content": "hi"}],
             "tools": [{"type": "function", "function": {"name": "f", "parameters": {}}}],
         });
-        assert!(!h.render_text(&templated).unwrap().add_special_tokens);
+        assert!(
+            !h.render_text(&templated, ToolDump::default())
+                .unwrap()
+                .add_special_tokens
+        );
 
         // Completion prompts spell out their own specials too.
         let prompt = json!({"prompt": "hi"});
-        assert!(!h.render_text(&prompt).unwrap().add_special_tokens);
+        assert!(
+            !h.render_text(&prompt, ToolDump::default())
+                .unwrap()
+                .add_special_tokens
+        );
     }
 
     /// The tiktoken path must not silently drop the flag the HF path honours.
@@ -1842,6 +2221,7 @@ mod tests {
             dsv4: true,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: None,
             bos_token: None,
@@ -1849,7 +2229,11 @@ mod tests {
         };
         // dsv4's encoder output is the one render tokenized with specials.
         let body = json!({"messages": [{"role": "user", "content": "hi"}]});
-        assert!(h.render_text(&body).unwrap().add_special_tokens);
+        assert!(
+            h.render_text(&body, ToolDump::default())
+                .unwrap()
+                .add_special_tokens
+        );
         assert!(
             h.hash_for(&body, 4).is_empty(),
             "refuse rather than hash a prefix the engine will not match"
@@ -1867,6 +2251,7 @@ mod tests {
             dsv4: true,
             dsv41: false,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: None,
             bos_token: None,
@@ -1942,7 +2327,8 @@ mod tests {
             {"role": "tool", "content": "127.0.0.1 localhost"},
         ]);
         assert_eq!(
-            h.apply_chat_template(&json!({}), &messages).as_deref(),
+            h.apply_chat_template(&json!({}), &messages, ToolDump::default())
+                .as_deref(),
             Some(concat!(
                 "[gMASK]<sop><|system|>Reasoning Effort: Max",
                 "<|user|>read the config file",
@@ -2087,5 +2473,143 @@ mod tool_call_args_tests {
         let messages = json!([{"role": "tool", "content": null}]);
         let out = normalize_messages_for_template(&messages).expect("should rewrite");
         assert_eq!(out[0]["content"], json!(""));
+    }
+}
+
+/// `Tool.model_dump()` in both sglang shapes, against the engine's own pydantic
+/// models. The expected strings were produced by running sglang's `Function` /
+/// `Tool` classes verbatim (0.5.22 protocol.py:784-812; 0.5.23 `703e763d`
+/// protocol.py:845-897) under pydantic 2.13 on each input; "REJECTED" is an
+/// input that engine refuses (0.5.22 has `strict: bool`).
+#[cfg(test)]
+mod tool_dump_tests {
+    use super::*;
+    use serde_json::Value;
+
+    const CASES: &[(&str, &str, &str)] = &[
+        (
+            r#"{"type": "function", "function": {"name": "get_weather", "description": "Get the weather for a city.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}"#,
+            r#"{"type": "function", "function": {"description": "Get the weather for a city.", "name": "get_weather", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}, "strict": false}, "defer_loading": null}"#,
+            r#"{"type": "function", "function": {"name": "get_weather", "description": "Get the weather for a city.", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}"#,
+        ),
+        (
+            r#"{"type": "function", "function": {"description": "D", "name": "f", "parameters": {"type": "object"}}}"#,
+            r#"{"type": "function", "function": {"description": "D", "name": "f", "parameters": {"type": "object"}, "strict": false}, "defer_loading": null}"#,
+            r#"{"type": "function", "function": {"description": "D", "name": "f", "parameters": {"type": "object"}}}"#,
+        ),
+        (
+            r#"{"type": "function", "function": {"name": "g", "parameters": {"type": "object"}}}"#,
+            r#"{"type": "function", "function": {"description": null, "name": "g", "parameters": {"type": "object"}, "strict": false}, "defer_loading": null}"#,
+            r#"{"type": "function", "function": {"name": "g", "parameters": {"type": "object"}, "description": null}}"#,
+        ),
+        (
+            r#"{"type": "function", "function": {"name": "h", "strict": false, "description": "x"}}"#,
+            r#"{"type": "function", "function": {"description": "x", "name": "h", "parameters": null, "strict": false}, "defer_loading": null}"#,
+            r#"{"type": "function", "function": {"name": "h", "strict": false, "description": "x", "parameters": null}}"#,
+        ),
+        (
+            r#"{"type": "function", "function": {"name": "i", "strict": null, "defer_loading": null}}"#,
+            r#"REJECTED"#,
+            r#"{"type": "function", "function": {"name": "i", "description": null, "parameters": null}}"#,
+        ),
+        (
+            r#"{"type": "function", "defer_loading": true, "function": {"parameters": {}, "name": "j"}}"#,
+            r#"{"type": "function", "function": {"description": null, "name": "j", "parameters": {}, "strict": false, "defer_loading": true}, "defer_loading": true}"#,
+            r#"{"type": "function", "function": {"parameters": {}, "name": "j", "description": null, "defer_loading": true}, "defer_loading": true}"#,
+        ),
+        (
+            r#"{"function": {"name": "k", "defer_loading": false, "description": "y"}}"#,
+            r#"{"type": "function", "function": {"description": "y", "name": "k", "parameters": null, "strict": false, "defer_loading": false}, "defer_loading": null}"#,
+            r#"{"type": "function", "function": {"name": "k", "defer_loading": false, "description": "y", "parameters": null}}"#,
+        ),
+    ];
+
+    /// Order-sensitive: serde_json's Map equality ignores key order, and the
+    /// order is the whole point here.
+    fn canon(s: &str) -> String {
+        serde_json::to_string(&serde_json::from_str::<Value>(s).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn both_tool_dump_shapes_match_sglang_pydantic() {
+        for (input, v0522, v0523) in CASES {
+            let tool: Value = serde_json::from_str(input).unwrap();
+            if *v0522 != "REJECTED" {
+                let got = serde_json::to_string(&tool_model_dump(&tool)).unwrap();
+                assert_eq!(got, canon(v0522), "0.5.22 shape for {input}");
+            }
+            let got = serde_json::to_string(&tool_model_dump_client_order(&tool)).unwrap();
+            assert_eq!(got, canon(v0523), "0.5.23 shape for {input}");
+        }
+    }
+
+    fn real_dirs() -> Vec<String> {
+        std::env::var("INFERA_TEST_TOKENIZER_DIRS")
+            .unwrap_or_else(|_| "/data/models/Qwen3-0.6B".to_string())
+            .split(':')
+            .filter(|d| {
+                let ok = std::path::Path::new(d).join("tokenizer.json").exists();
+                if !ok && !d.is_empty() {
+                    eprintln!("skipping tool dump render test on {d}: no tokenizer.json");
+                }
+                ok
+            })
+            .map(str::to_string)
+            .collect()
+    }
+
+    /// The render probe's `tools` body through a real template in both shapes:
+    /// the two renders differ, and the 0.5.23 one keeps the client's key order
+    /// -- the divergence seen live on v0.5.23 + GLM-5.2 (`{"description": "Get`
+    /// vs `{"name": "get`). Plain chat renders identically either way.
+    #[test]
+    fn tool_dump_shape_changes_only_tool_renders() {
+        let tools = serde_json::json!([{"type": "function", "function": {
+            "name": "get_weather", "description": "Get the weather for a city.",
+            "parameters": {"type": "object", "properties": {"city": {"type": "string"}},
+                           "required": ["city"]}}}]);
+        let with_tools = serde_json::json!({"messages": [{"role": "user", "content": "weather in Paris?"}],
+                                            "tools": tools});
+        let plain = serde_json::json!({"messages": [{"role": "user", "content": "What is 2+2?"}]});
+        for dir in real_dirs() {
+            let h = BlockHasher::load(&dir);
+            if h.uses_native_encoder() {
+                eprintln!("{dir}: native chat encoder, no Jinja tool render; skipped");
+                continue;
+            }
+            let old = h.render_text(&with_tools, ToolDump::Pydantic).unwrap().text;
+            let new = h
+                .render_text(&with_tools, ToolDump::ClientOrder)
+                .unwrap()
+                .text;
+            assert_ne!(old, new, "{dir}: tool shapes rendered the same");
+            assert!(
+                new.contains(r#"{"name": "get_weather", "description": "Get"#),
+                "{dir}: {new}"
+            );
+            assert!(
+                !new.contains("strict"),
+                "{dir}: 0.5.23 omits unset strict: {new}"
+            );
+            assert!(
+                old.contains(
+                    r#""description": "Get the weather for a city.", "name": "get_weather""#
+                ),
+                "{dir}: {old}"
+            );
+            assert_eq!(
+                h.render_text(&plain, ToolDump::Pydantic).unwrap().text,
+                h.render_text(&plain, ToolDump::ClientOrder).unwrap().text,
+                "{dir}"
+            );
+            assert_ne!(
+                h.token_ids_with(&with_tools, ToolDump::Pydantic),
+                h.token_ids_with(&with_tools, ToolDump::ClientOrder)
+            );
+            assert_eq!(
+                h.token_ids_for(&with_tools),
+                h.token_ids_with(&with_tools, ToolDump::Pydantic)
+            );
+        }
     }
 }

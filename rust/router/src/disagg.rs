@@ -80,6 +80,19 @@ pub async fn dispatch(
             w.worker_id.as_str()
         });
     let tokens = RequestTokens::default();
+    // Router-side tokenization: tokenize once, off the runtime, before either
+    // pick, so kv-aware hashing reads these ids instead of tokenizing inline
+    // and the forwarded ids are the ones it hashed.
+    if let Some(svc) = &state.tokens {
+        svc.pretokenize(
+            path,
+            request,
+            raw.len(),
+            p_avail.iter().chain(d_avail.iter()),
+            &tokens,
+        )
+        .await;
+    }
     let (p_pick, p_session) = state.sessions.pick(
         state.policy.as_ref(),
         &p_avail,
@@ -130,7 +143,7 @@ pub async fn dispatch(
             }
         };
 
-        let base: Map<String, Value> = match serde_json::from_slice::<Value>(&raw) {
+        let mut base: Map<String, Value> = match serde_json::from_slice::<Value>(&raw) {
             Ok(Value::Object(m)) => m,
             Ok(_) => {
                 guard.invalidate_sessions();
@@ -141,6 +154,30 @@ pub async fn dispatch(
                 return json_error(StatusCode::BAD_REQUEST, &format!("bad json: {e}"));
             }
         };
+
+        // Both legs get the prefill worker's ids: the decode builds its KV
+        // layout from them, so they must be the very ids the prefill ran.
+        if let Some(svc) = &state.tokens {
+            let mut decision = svc.forward_ids(path, request, &p.worker, Some(&d.worker), &tokens);
+            // Both legs share one body size, so one check decides both before
+            // either is sent: over NATS a body the broker would refuse keeps
+            // its original form on both legs.
+            if let Ok(ids) = &decision {
+                let over_nats = state.nats.as_ref().filter(|_| {
+                    p.worker.request_transport == "nats" && d.worker.request_transport == "nats"
+                });
+                let grown = raw.len() + crate::token_service::forward::ids_json_len(ids);
+                if over_nats
+                    .is_some_and(|n| !crate::nats_request::body_fits(n.max_payload(), grown))
+                {
+                    decision = Err("transport_payload_limit");
+                }
+            }
+            if let Ok(ids) = &decision {
+                crate::token_service::forward::apply_to_map(&mut base, ids);
+            }
+            crate::metrics::record_tokenize_forward(decision.map(|_| ()));
+        }
 
         // ATOM: the decode body is built from the prefill's response, so the
         // legs run one after the other, over HTTP as on the Python backend.
@@ -175,7 +212,7 @@ pub async fn dispatch(
             d_body.insert("disagg_prefill_dp_rank".into(), Value::from(rank));
         }
 
-        if proto == protocol::PdProtocol::VllmMooncake && vllm_mooncake_serial() {
+        if proto == protocol::PdProtocol::VllmMooncake && state.vllm_mooncake_serial {
             return vllm_serial_pull(state, &p, &d, path, p_body, d_body, stream, guard).await;
         }
 
@@ -413,17 +450,7 @@ async fn serial_pull(
         tracker.finish();
         return json_error(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string());
     }
-    serial_decode(state, d, path, d_body, stream, guard, tracker).await
-}
-
-/// `INFERA_VLLM_MOONCAKE_SERIAL=1`, read once: run vLLM Mooncake legs one after the other, as
-/// the Python backend does. With concurrent legs the decode reserves KV on arrival for requests
-/// the prefill has not started, while a prefill that reorders its queue (cache-aware admission,
-/// priority) holds finished KV the decode has not reserved; under memory pressure each side
-/// waits on the other.
-fn vllm_mooncake_serial() -> bool {
-    static SERIAL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *SERIAL.get_or_init(|| std::env::var("INFERA_VLLM_MOONCAKE_SERIAL").as_deref() == Ok("1"))
+    serial_decode(state, d, path, d_body, stream, guard, tracker, false).await
 }
 
 /// vLLM Mooncake, serial: POST the prefill (one token, KV kept for the decode to pull) and wait
@@ -498,13 +525,17 @@ async fn vllm_serial_pull(
         tracker.finish();
         return json_error(status, &msg);
     }
-    drop(guard.take_first());
+    // Release the prefill's load now only in `--pd-prefill-guard-release completion` mode, as
+    // the concurrent path does; otherwise it is held until the decode ends.
+    drop(take_prefill_guard(state, &mut guard));
     drop(prefill_session);
-    serial_decode(state, d, path, d_body, stream, guard, tracker).await
+    serial_decode(state, d, path, d_body, stream, guard, tracker, true).await
 }
 
 /// The decode leg of a serial pull: unary, or the decode's SSE stream with the guard released
-/// when it ends.
+/// when it ends. `track_done` keeps the stream's SSE terminator tracking (a stream is complete
+/// only once its `[DONE]` arrived), as the concurrent vLLM path has; nothing listens for the end.
+#[allow(clippy::too_many_arguments)]
 async fn serial_decode(
     state: &AppState,
     d: &RouteTarget,
@@ -513,6 +544,7 @@ async fn serial_decode(
     stream: bool,
     guard: ActiveGuard,
     mut tracker: crate::metrics::RequestTracker,
+    track_done: bool,
 ) -> Response {
     dp::insert_body_rank(&mut d_body, d);
     let d_url = format!("{}{}", d.worker.url, path);
@@ -535,7 +567,7 @@ async fn serial_decode(
                     request_id: String::new(),
                     stall_warn: state.stream_stall_warn,
                 },
-                None,
+                track_done.then(|| oneshot::channel().0),
                 Some(tracker),
             )))
             .expect("stream response is valid"),
@@ -1712,11 +1744,13 @@ mod tests {
             nats: None,
             pd_prefill_drain_timeout: Duration::from_secs(1),
             pd_prefill_guard_release: crate::config::PrefillGuardRelease::Decode,
+            vllm_mooncake_serial: false,
             sessions: Arc::new(crate::session_affinity::Sessions::default()),
             stream_stall_warn: crate::proxy::StallWarn {
                 before_first_byte: Duration::from_secs(10),
                 mid_stream: Duration::from_secs(10),
             },
+            tokens: None,
         };
         (state, policy)
     }
