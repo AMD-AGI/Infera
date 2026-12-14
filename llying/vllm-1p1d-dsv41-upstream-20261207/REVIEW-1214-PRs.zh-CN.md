@@ -269,7 +269,7 @@ F2 改了测试输入（事实）：数据标准差 2 → 1、top-k cache 8 → 
 
 实测：
 - 只有 b 段的服务日志有 "AITER MoE computes GEMM2 in 2 column blocks and FP8-combines each block as soon as it is computed."，a1 / a2 没有：开关只在 b 段生效。
-- decode512：ITL 中位数 63.0 / 63.2 / 63.1 ms（不带 / 带 / 不带）不变，均值 73.9 / 77.3 / 73.4 ms（+5.0%），p90 107.0 / 116.9 / 105.2 ms（+10.2%）；持续时间 207.5 / 217.2 / 206.3 s。（更正 12-14 20:40：这里原来还写了"按每步 token 数的直方图约 90% 的步 ≤ 1024 token"。`vllm:iteration_tokens_total` 是每个 API 服务进程各记一次，每次只记该进程那一半请求本步生成的 token 数 + 计算的输入 token 数，不是一步的总 token 数，所以那句不成立，已删除。）
+- decode512：ITL 中位数 63.0 / 63.2 / 63.1 ms（不带 / 带 / 不带）不变，均值 73.9 / 77.3 / 73.4 ms（+5.0%），p90 107.0 / 116.9 / 105.2 ms（+10.2%）；持续时间 207.5 / 217.2 / 206.3 s。（更正 12-14 20:00：这里原来还写了"按每步 token 数的直方图约 90% 的步 ≤ 1024 token"。`vllm:iteration_tokens_total` 是每个 API 服务进程各记一次，每次只记该进程那一半请求本步生成的 token 数 + 计算的输入 token 数，不是一步的总 token 数，所以那句不成立，已删除。）
 - decode（64 并发）：ITL 中位数 26.5 / 27.1 / 26.4 ms（+2.3%），TPOT 中位数 15.7 / 16.1 / 15.9 ms。
 - 测试服务与生产 decode 实例的差别：测试用 cudagraph 最大 1024 token、`max-num-seqs` 默认、没有 #72389（草稿模型的 MoE 也被改成列块布局并参与重叠）；生产 decode 是纯 decode、每卡约 360 个请求（约 1080 token / 步）、cudagraph 到 2304、带 #72389。
 
@@ -361,7 +361,7 @@ F2 改了测试输入（事实）：数据标准差 2 → 1、top-k cache 8 → 
 - 步里带 decode、两个 rank 的 token 数不均衡时，切分可能不划算：小的一边也被切成 3 块，多出的 launch 和同步大于重叠收益。现在只有个别日志样本，没有直接证据。
 - 第一次 ABA 的 −5.1%（干净的 prefill 负载、v3-080）仍然解释不了：E2 在同一 PR、同样的 bf16 条件下，纯 prefill 和带缓存命中的 prefill 都是 +20% 左右。
 
-### 10.5 E4：严格复现第一次 ABA 的 prefill（12-14 20:15 排队）
+### 10.5 E4：严格复现第一次 ABA 的 prefill（12-14 19:58 排队）
 
 - 新脚本 `scripts/pr_aba3.sh` = `pr_aba2.sh`，只把新负载的随机种子分开（prefill1 用 101、dwave720 用 102；老负载仍用 1）。老负载按第一次 ABA 的顺序放在最前面，就是严格复现。
 - 队列 E4 `010-aba3-72394diag-72389`，负载 prefill、decode、decode512、prefill1：
