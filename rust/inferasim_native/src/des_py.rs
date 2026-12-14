@@ -5,6 +5,8 @@ use pyo3::exceptions::PyException;
 use pyo3::intern;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
+use std::collections::HashMap;
+
 use pyo3::types::{PyBool, PyBytes, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple, PyType};
 
 static NP_FLOAT64: PyOnceLock<Option<Py<PyAny>>> = PyOnceLock::new();
@@ -269,6 +271,10 @@ struct PyHost<'a, 'py> {
     random: &'a Bound<'py, PyAny>,
     decode_kwargs: Bound<'py, PyDict>,
     mixed_kwargs: Bound<'py, PyDict>,
+    /// `_CTX_BUCKET` when decode step costs may be remembered here, else 0.
+    decode_bucket: i64,
+    /// What `kernel.decode_step_ms` returned for each `(batch, bucket)`.
+    decode_memo: HashMap<(i64, i64), T>,
     /// Something that is not an `Exception` (KeyboardInterrupt, SystemExit):
     /// it must reach the caller rather than be retried in Python.
     fatal: Option<PyErr>,
@@ -306,8 +312,29 @@ impl PyHost<'_, '_> {
 
 impl Host for PyHost<'_, '_> {
     fn decode_step(&mut self, batch: i64, ctx: i64) -> Option<T> {
+        if self.decode_bucket <= 0 {
+            let r = self.decode.call((batch, ctx), Some(&self.decode_kwargs));
+            return self.step_cost(r);
+        }
+        // ``_CostKernel.decode_step_ms`` keeps one cost per
+        // ``(batch, _bucket(ctx))`` and, with no shape trace active, does
+        // nothing else; a long decode stretch asks for the same few keys tens
+        // of thousands of times. The first request for a key goes to Python
+        // (which computes and stores it as it always did); repeats are
+        // answered from here with that same value.
+        if !(0..(1i64 << 53)).contains(&ctx) {
+            return None;
+        }
+        let b = self.decode_bucket;
+        // max(_CTX_BUCKET, int(round(ctx / _CTX_BUCKET)) * _CTX_BUCKET)
+        let bucket = (((ctx as f64 / b as f64).round_ties_even() as i64) * b).max(b);
+        if let Some(t) = self.decode_memo.get(&(batch, bucket)) {
+            return Some(*t);
+        }
         let r = self.decode.call((batch, ctx), Some(&self.decode_kwargs));
-        self.step_cost(r)
+        let t = self.step_cost(r)?;
+        self.decode_memo.insert((batch, bucket), t);
+        Some(t)
     }
 
     fn mixed_step(&mut self, d: i64, tok: i64, ctx: i64, kv: i64, reqs: i64) -> Option<T> {
@@ -394,7 +421,12 @@ fn build_result<'py>(
 /// the locals the code after the loop uses, with the requests updated in
 /// place -- or `None`, with nothing changed except what calling the cost
 /// kernel and `random` changes, when the Python loop has to run instead.
+///
+/// `decode_bucket` is the cost kernel's context bucket size when
+/// `decode_step` is the stock, memoised `_CostKernel.decode_step_ms` (so its
+/// repeats need not be asked for again), and 0 to call it for every step.
 #[pyfunction]
+#[allow(clippy::too_many_arguments)]
 fn des_loop<'py>(
     py: Python<'py>,
     req_type: &Bound<'py, PyType>,
@@ -403,7 +435,11 @@ fn des_loop<'py>(
     mixed_step: &Bound<'py, PyAny>,
     random: &Bound<'py, PyAny>,
     params: &Bound<'py, PyAny>,
+    decode_bucket: &Bound<'py, PyAny>,
 ) -> PyResult<Option<Bound<'py, PyTuple>>> {
+    let Some(decode_bucket) = exact_int(decode_bucket, 0, 1 << 30) else {
+        return Ok(None);
+    };
     let (Ok(pending), Ok(params)) = (
         pending.cast_exact::<PyList>(),
         params.cast_exact::<PyTuple>(),
@@ -438,6 +474,8 @@ fn des_loop<'py>(
         random,
         decode_kwargs,
         mixed_kwargs,
+        decode_bucket,
+        decode_memo: HashMap::new(),
         fatal: None,
     };
     let Some(out) = des::run(&mut reqs, &params, &mut host) else {

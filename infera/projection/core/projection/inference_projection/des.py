@@ -660,6 +660,10 @@ _NATIVE_LOOP = None
 # What the native loop reproduces without calling: if any of these has been
 # replaced since import, the Python loop runs.
 _NATIVE_LOOP_GUARDS: tuple = ()
+# ``_CostKernel.decode_step_ms`` and what it is built from. While these are
+# the stock ones the native loop asks for each ``(batch, context bucket)``
+# once and reuses the answer, which is what the method's own memo does.
+_NATIVE_DECODE_GUARDS: tuple = ()
 
 
 def _native_loop(pending, kernel, rng, spec_k, params):
@@ -679,8 +683,28 @@ def _native_loop(pending, kernel, rng, spec_k, params):
         != (_Req.__dict__.get("reserved_kv"), _Req.__dict__.get("kv_len"), _sample_accepted)
     ):
         return None
+    stock_decode = (
+        _NATIVE_DECODE_GUARDS
+        == (
+            _CostKernel.__dict__.get("decode_step_ms"),
+            _CostKernel.__dict__.get("_bucket"),
+            _CostKernel.__dict__.get("_record"),
+        )
+        and "decode_step_ms" not in vars(kernel)
+        and type(vars(kernel).get("_decode")) is dict
+        and type(_CTX_BUCKET) is int
+        and not kernel.recording()
+    )
     state = rng.getstate() if spec_k > 0 else None
-    out = loop(_Req, pending, kernel.decode_step_ms, kernel.mixed_step_ms, rng.random, params)
+    out = loop(
+        _Req,
+        pending,
+        kernel.decode_step_ms,
+        kernel.mixed_step_ms,
+        rng.random,
+        params,
+        _CTX_BUCKET if stock_decode else 0,
+    )
     if out is None and state is not None:
         rng.setstate(state)
     return out
@@ -3661,7 +3685,7 @@ def run_des(
 
 
 def _install_native():
-    global _NATIVE_LOOP, _NATIVE_LOOP_GUARDS
+    global _NATIVE_LOOP, _NATIVE_LOOP_GUARDS, _NATIVE_DECODE_GUARDS
     from infera.projection import native as _native
 
     ext = _native.load()
@@ -3671,6 +3695,11 @@ def _install_native():
         _Req.__dict__.get("reserved_kv"),
         _Req.__dict__.get("kv_len"),
         _sample_accepted,
+    )
+    _NATIVE_DECODE_GUARDS = (
+        _CostKernel.__dict__.get("decode_step_ms"),
+        _CostKernel.__dict__.get("_bucket"),
+        _CostKernel.__dict__.get("_record"),
     )
     _NATIVE_LOOP = ext.des_loop
 

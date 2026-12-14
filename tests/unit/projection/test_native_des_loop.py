@@ -180,7 +180,7 @@ def test_giving_up_half_way_leaves_no_trace(odd_type):
 def test_random_generator_is_put_back_when_the_loop_declines(monkeypatch):
     seen = {}
 
-    def declines_after_drawing(req_type, pending, decode, mixed, rand, params):
+    def declines_after_drawing(req_type, pending, decode, mixed, rand, params, bucket):
         seen["draws"] = [rand() for _ in range(17)]
         return None
 
@@ -284,3 +284,57 @@ def test_random_scenarios(seed):
     summary = fuzz.run(700, seed)
     assert not summary["mismatches"], summary["mismatches"][0]["scenario"]
     assert summary["native"] > 500, summary
+
+
+def test_a_replaced_decode_cost_method_is_called_for_every_step(monkeypatch):
+    # The native loop remembers decode step costs per (batch, context bucket)
+    # only while ``decode_step_ms`` is the stock, memoised method. A
+    # replacement that prices the raw context has to be asked every time.
+    calls = []
+
+    def raw_context_cost(self, batch, ctx, kvs=None):
+        calls.append((batch, ctx))
+        return np.float64(1.0 + 0.01 * batch + 1e-4 * ctx)
+
+    scenario = _scenario(kwargs={"closed_loop_clients": 8, "rate_per_s": 0.0})
+    stock, _, was_native = _both(scenario)
+    assert was_native
+    monkeypatch.setattr(des._CostKernel, "decode_step_ms", raw_context_cost)
+    want, _ = fuzz.run_scenario(des, scenario, native=False)
+    python_calls, calls[:] = list(calls), []
+    got, was_native = fuzz.run_scenario(des, scenario, native=True)
+    assert was_native
+    assert want == got and want != stock
+    assert calls == python_calls and len(set(calls)) > 50
+
+
+def test_decode_costs_are_asked_for_once_per_key():
+    asked = []
+
+    class Counting(fuzz.StubProjector):
+        def decode_step_latency_ms(self, batch, ctx, q_len):
+            asked.append((batch, ctx))
+            return super().decode_step_latency_ms(batch, ctx, q_len)
+
+    def run(native):
+        saved = des._NATIVE_LOOP
+        if not native:
+            des._NATIVE_LOOP = None
+        try:
+            asked.clear()
+            cfg = fuzz.StubConfig(
+                fuzz.StubRequestConfig(input_seq_len=256, output_seq_len=200, max_concurrency=4)
+            )
+            result = des.simulate_once(
+                cfg, Counting(True, False, None, 1.0), rate_per_s=0.0, num_requests=12, seed=3
+            )
+            return fuzz.describe(result), list(asked)
+        finally:
+            des._NATIVE_LOOP = saved
+
+    want, python_asked = run(False)
+    got, native_asked = run(True)
+    assert want == got
+    # The projector sees the same requests in the same order either way.
+    assert native_asked == python_asked
+    assert len(python_asked) == len(set(python_asked))
