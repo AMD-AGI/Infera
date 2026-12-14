@@ -115,3 +115,4 @@
 | 11:50 | 修好测试（7fff98fda），在 n10-29 上用 srun --overlap 并行编译（86 s），510 个测试全过，产物 `router_bin_main/infera-router`。加入 q612（I1 → V1），让 n10-29 也能补 I1 |
 | 12:01 | rab-I0-n10-29 门禁全过：gsm8k 0.985，needle 全对；前缀复用 8/8（每次命中 2944/3051 token，换新会话也是 HBM 命中 8/8）；kv-aware 8/8。11:58 起 AgentX。n05-29 的 axf-u16 也在 11:58 起 AgentX |
 | 12:10 | 读代码对比完成（`ROUTER-COMPARE-1214.zh-CN.md`）；核实 #262 对 DSV4.1 不生效 |
+| 13:43 | **axf-u16-n05-29 完成（实测，q600 的 u16 轮 = n05-29 上的 Infera 基线，kit-run）**：852,104 tok/s/GPU；TTFT p50/p90 3.58/8.48 s；P 端 prefix 命中率 0.981；0 次 KFD 驱逐；d 上 >5 s 的停顿 2 次（各 16 s）。与 n06-25 的 u16（854,302）一致。接着跑 k50oldp |
