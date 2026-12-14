@@ -1,0 +1,285 @@
+diff --git a/inferencex-e2e/benchmarks/multi_node/srt-slurm-recipes/configs/infera-sglang.sh b/inferencex-e2e/benchmarks/multi_node/srt-slurm-recipes/configs/infera-sglang.sh
+new file mode 100755
+index 00000000..31e4e5a9
+--- /dev/null
++++ b/inferencex-e2e/benchmarks/multi_node/srt-slurm-recipes/configs/infera-sglang.sh
+@@ -0,0 +1,33 @@
++#!/usr/bin/env bash
++# Install Infera, at the master config's router version, into the stock SGLang image for the
++# Infera points. amd-infera's Linux x86_64 wheel on PyPI bundles the infera-router
++# binary next to the infera.engine.sglang worker wrapper, so the master's router version is the
++# Infera version. Only nats-py is missing from the lmsysorg ROCm image; --no-deps keeps every
++# package the image ships (torch, sglang, transformers, ...) at its pinned version.
++set -eo pipefail
++source /infmax-workspace/benchmarks/check_env.sh
++check_env_vars ROUTER_VERSION
++pip_install=(python3 -m pip install)
++if python3 -m pip install --help 2>/dev/null | grep -q -- --break-system-packages; then
++    pip_install+=(--break-system-packages)
++fi
++"${pip_install[@]}" --quiet --no-cache-dir --no-deps \
++    "nats-py==2.16.0" \
++    "amd-infera==${ROUTER_VERSION}"
++# The router the launcher will exec: the wheel's bundled binary, not one on PATH. Fails if pip
++# fell back to the pure-Python wheel (a platform outside manylinux_2_28 x86_64).
++python3 -c "import infera.engine.sglang; from infera.server.launch_rust import _find_binary; _find_binary()"
++# Lift RLIMIT_MEMLOCK's soft limit to the hard limit in the shell that starts the worker
++# ($PPID: srtctl runs this script, then the worker, from one shell). The RDMA driver charges
++# every KV registration against the soft limit before falling back to peer memory, and the
++# remapped container root has no CAP_IPC_LOCK, so the 8 GiB limit Slurm propagates fails
++# Mooncake's concurrent 1 GiB registrations with ENOMEM. Infera does this itself from
++# AMD-AGI/Infera#239; drop this once the router version carries it.
++python3 - "$PPID" <<'PY'
++import resource, sys
++pid = int(sys.argv[1])
++soft, hard = resource.prlimit(pid, resource.RLIMIT_MEMLOCK)
++if soft != hard:
++    resource.prlimit(pid, resource.RLIMIT_MEMLOCK, (hard, hard))
++    print(f"RLIMIT_MEMLOCK of pid {pid}: soft {soft} -> {hard}")
++PY
+diff --git a/inferencex-e2e/benchmarks/multi_node/srt-slurm-recipes/dsv41flash/infera-sglang/mi355x-fp4/agentx/disagg-2p1d-hicache-infera034.yaml b/inferencex-e2e/benchmarks/multi_node/srt-slurm-recipes/dsv41flash/infera-sglang/mi355x-fp4/agentx/disagg-2p1d-hicache-infera034.yaml
+new file mode 100644
+index 00000000..2f16977f
+--- /dev/null
++++ b/inferencex-e2e/benchmarks/multi_node/srt-slurm-recipes/dsv41flash/infera-sglang/mi355x-fp4/agentx/disagg-2p1d-hicache-infera034.yaml
+@@ -0,0 +1,161 @@
++# DeepSeek-V4.1-Flash FP4 AgentX on one MI355X node: stock SGLang P/D behind the Infera router.
++#
++# Every worker is `python3 -m infera.engine.sglang`, which starts SGLang's own server with the
++# flags below and registers it in the job's etcd; `infera-router` discovers the workers there
++# (srt-slurm `frontend.type: infera`). infera-sglang.sh installs Infera at the master config's
++# router version and raises the worker's memlock soft limit.
++#
++# Two TP2 / EP2 DP-attention prefills with HiCache (host-to-device ratio 1.5) and one TP4 / EP4
++# DP-attention decode, DSpark block 5 on both roles, KV over Mooncake on one RDMA rail.
++# Router: kv-aware with prefill session affinity on X-Session-ID, prefill guard released on
++# completion, and decode input demand with request weight 1,000,000 (balances requests held per
++# decode rank).
++schema: 2
++name: dsv41flash-fp4-mi355x-sglang-agentic-dspark-disagg-infera034
++engine: sglang
++setup_script: infera-sglang.sh
++slurm:
++  time_limit: '08:00:00'
++sbatch_directives:
++  mem: '0'
++srun_options:
++  container-remap-root: ''
++  container-writable: ''
++  mem: '0'
++container_mounts:
++  /dev/infiniband: /dev/infiniband
++extra_mount:
++  - /usr/lib/x86_64-linux-gnu/libibverbs/libionic-rdmav34.so:/usr/lib/x86_64-linux-gnu/libibverbs/libionic-rdmav34.so:ro
++  - /etc/libibverbs.d/ionic.driver:/etc/libibverbs.d/ionic.driver:ro
++resources:
++  gpu_type: mi355x
++  gpus_per_node: 8
++frontend:
++  type: infera
++  enable_multiple_frontends: false
++  args:
++    router-policy: kv-aware
++    kv-prefill-overlap-weight: 20
++    kv-decode-overlap-weight: 2
++    session-affinity: prefill
++    pd-prefill-guard-release: completion
++    decode-input-demand: "on"
++    decode-request-weight: 1000000
++    router-tokenize: "on"
++observability:
++  enabled: false
++  tachometer:
++    enabled: false
++health_check:
++  max_attempts: 720
++  interval_seconds: 5
++roles:
++  prefill:
++    nodes: 1
++    kv_events: true
++    args:
++      <<: &engine_args
++        # infera-router matches the request's model name exactly; serve the id the client sends
++        # (srtctl's default is the checkpoint directory name, DeepSeek-V4.1-Flash).
++        served-model-name: deepseek-ai/DeepSeek-V4.1-Flash
++        trust-remote-code: true
++        speculative-algorithm: DSPARK
++        speculative-dspark-block-size: 5
++        enforce-shared-experts-fusion: true
++        fp8-gemm-backend: aiter
++        cuda-graph-backend-prefill: disabled
++        reasoning-parser: auto
++        tool-call-parser: auto
++        tokenizer-backend: fastokens
++        tokenizer-worker-num: 2
++        image-processor-backend: pil
++        watchdog-timeout: 3600
++        enable-metrics: true
++        disaggregation-transfer-backend: mooncake
++        disaggregation-ib-device: rdma2
++        enable-decoder-swa-bounded-replay: true
++        enable-dp-attention: true
++        enable-dp-lm-head: true
++        enable-dp-attention-local-control-broadcast: true
++        load-balance-method: follow_bootstrap_room
++      tensor-parallel-size: 2
++      data-parallel-size: 2
++      expert-parallel-size: 2
++      mem-fraction-static: 0.85
++      chunked-prefill-size: 32768
++      swa-prefix-tails: 2048
++      schedule-policy: shortest-prefill-first
++      max-running-requests: 512
++      cuda-graph-max-bs-decode: 128
++      enable-hierarchical-cache: true
++      hicache-ratio: 1.5
++    env: &engine_env
++      PYTHONNOUSERSITE: '1'
++      PYTHONUNBUFFERED: '1'
++      HF_HOME: /hf_hub_cache
++      HF_HUB_CACHE: /hf_hub_cache/hub
++      HUGGINGFACE_HUB_CACHE: /hf_hub_cache/hub
++      NCCL_SOCKET_IFNAME: '@fabric.socket-ifname'
++      GLOO_SOCKET_IFNAME: '@fabric.socket-ifname'
++      MC_GID_INDEX: '@fabric.rdma-gid-index'
++      MC_MAX_MR_SIZE: '1073741824'
++      MC_IB_TIMEOUT: '18'
++      MC_RDMA_NOTIFY_ENABLED: '0'
++      MC_HIP_KFD_PIN_FIX: '0'
++      MC_DISABLE_HIP: '1'
++      # Register GPU KV through peer memory to avoid the KFD dma-buf pin charge.
++      MOONCAKE_DISABLE_HIP_DMABUF: '1'
++      RDMAV_FORK_SAFE: '1'
++      SGLANG_ENABLE_DSV41_ENGRAM_HOST_TABLE: '1'
++      SGLANG_DSV41_ENGRAM_HOST_TABLE_LAYOUT: per_rank
++      HSA_USERPTR_FOR_PAGED_MEM: '0'
++      HSA_NO_SCRATCH_RECLAIM: '1'
++      HSA_ENABLE_QUEUE_FAULT_MESSAGE: '1'
++      SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT: '3600'
++      SGLANG_DISAGGREGATION_WAITING_TIMEOUT: '3600'
++      SGLANG_DISAGGREGATION_FORCE_QUERY_PREFILL_DP_RANK: '1'
++      SGLANG_TIMEOUT_KEEP_ALIVE: '900'
++      SGLANG_DEFAULT_THINKING: '1'
++      SGLANG_DSV41_REASONING_EFFORT: high
++      SGLANG_USE_AITER: '1'
++      SGLANG_USE_ROCM700A: '0'
++      TRITON_HIP_USE_ASYNC_COPY: '0'
++      ROCM_QUICK_REDUCE_QUANTIZATION: INT8
++      SGLANG_OPT_HIP_OPUS_SPARSE_PREFILL: 'true'
++      SGLANG_HIP_FP4_INDEXER_ROWGROUP: '1'
++      TORCH_BLAS_PREFER_HIPBLASLT: '1'
++      GPU_MAX_HW_QUEUES: '5'
++      SGLANG_SHARED_EXPERT_TP1: '1'
++      SGLANG_DP_SHARED_EXPERT_LOCAL: '1'
++      SGLANG_DP_USE_GATHERV: '1'
++      SGLANG_DP_USE_REDUCE_SCATTER: '1'
++      SGLANG_AITER_CAPTURE_COPY_IN: '1'
++      SGLANG_HIP_DSV41_INDEX_K_PAGE8: '1'
++      SGLANG_CUDA_COREDUMP_BEFORE_CRASH: '0'
++      SGLANG_PYSPY_DUMP_BEFORE_CRASH: '0'
++      INFERA_ENGINE_READY_TIMEOUT: '3600'
++  decode:
++    nodes: colocate
++    args:
++      <<: *engine_args
++      tensor-parallel-size: 4
++      data-parallel-size: 4
++      expert-parallel-size: 4
++      mem-fraction-static: 0.84
++      swa-prefix-tails: 0
++      max-running-requests: 1024
++      cuda-graph-max-bs-decode: 256
++    env:
++      <<: *engine_env
++      SGLANG_TRITON_LOAD_WARNING_THRESHOLD_GB: '1000'
++benchmark:
++  placement:
++    node: head
++  env:
++    # HiCache on the two TP2 prefills: about 131 GB per rank at ratio 1.5, four ranks.
++    KV_OFFLOAD_DRAM_SIZE: '525GB'
++    # infera-router keys session affinity on X-Session-ID.
++    AIPERF_HTTP_X_SESSION_ID_FROM_CORRELATION_ID: '1'
++    AIPERF_REQUIRED_SERVER_METRIC_PREFIX: 'sglang:'
++    AIPERF_HTTP_TCP_USER_TIMEOUT: '900000'
++    AGENTIC_WARMUP_GRACE_PERIOD: '3600'
+diff --git a/inferencex-e2e/configs/amd-master.yaml b/inferencex-e2e/configs/amd-master.yaml
+index 57d1400a..26dc8ef6 100644
+--- a/inferencex-e2e/configs/amd-master.yaml
++++ b/inferencex-e2e/configs/amd-master.yaml
+@@ -1359,6 +1359,33 @@ dsv41flash-fp4-mi355x-sglang-agentic-dspark:
+       - { gpus-per-worker: 2, tp: 2, ep: 1, dp-attn: true, kv-offloading: none, spec-decoding: mtp, conc-list: [32, 64], srt-recipe: agentic.yaml }
+       - { gpus-per-worker: 2, tp: 2, ep: 2, dp-attn: true, kv-offloading: dram, kv-offload-backend: { name: hicache }, spec-decoding: mtp, conc-list: [128, 256], srt-recipe: agentic.yaml }
+ 
++# DeepSeek-V4.1-Flash FP4 AgentX on one MI355X node: stock SGLang prefill/decode disaggregation behind
++# the Infera router. Workers start through infera.engine.sglang and register in etcd; the router routes
++# kv-aware with prefill session affinity and decode input demand. Two TP2 / EP2 DP-attention prefills
++# with HiCache, one TP4 / EP4 DP-attention decode, DSpark on both roles, KV over Mooncake.
++dsv41flash-fp4-mi355x-sglang-agentic-dspark-disagg-infera034:
++  image: lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111@sha256:190c60d49255f084121606f63728265c27dfd98acbfa3eb4996928c128b57a1c
++  model: deepseek-ai/DeepSeek-V4.1-Flash
++  model-prefix: dsv41flash
++  runner: cluster:mi355x-amds
++  precision: fp4
++  framework: sglang
++  kv-p2p-transfer: mooncake
++  router: { name: infera-router, version: "0.3.4" }
++  multinode: true
++  disagg: true
++  srt-recipe-dir: dsv41flash/infera-sglang/mi355x-fp4/agentx
++  scenarios:
++    agentic-coding:
++    - search-space:
++      - spec-decoding: mtp
++        conc-list: [768, 896, 1024]
++        kv-offloading: dram
++        kv-offload-backend: { name: hicache }
++        srt-recipe: disagg-2p1d-hicache-infera034.yaml
++        prefill: { num-worker: 2, gpus-per-worker: 2, tp: 2, ep: 2, dp-attn: true }
++        decode: { num-worker: 1, gpus-per-worker: 4, tp: 4, ep: 4, dp-attn: true }
++
+ musespark-fp4-mi355x-sglang-agentic-dflash:
+   image: lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261205@sha256:84cb806da54e742298045c262374d9f55c2d09f2c3d27dde13f9cba18a90b5fb
+   model: amd/Muse-Spark-Open-816B-A42B-Quark-MXFP4
+diff --git a/inferencex-e2e/infx/srt_slurm/workload.py b/inferencex-e2e/infx/srt_slurm/workload.py
+index a44d5210..eb7f84e7 100644
+--- a/inferencex-e2e/infx/srt_slurm/workload.py
++++ b/inferencex-e2e/infx/srt_slurm/workload.py
+@@ -105,6 +105,7 @@ INSTALLERS = {
+     "tokenspeed-nightly-rocm.sh": ("router", "smg"),
+     "glm5.3-tilert-rocm.sh": ("router", "tilert-pd-router"),
+     "dsv41flash-tilert-nv.sh": ("router", "tilert-pd-router"),
++    "infera-sglang.sh": ("router", "infera-router"),
+     "vllm-mooncake.sh": ("kv-offload-backend", "mooncake"),
+     "vllm-router.sh": ("router", "vllm-router"),
+ }
+diff --git a/inferencex-e2e/infx/tests/srt_slurm/test_setup_scripts.py b/inferencex-e2e/infx/tests/srt_slurm/test_setup_scripts.py
+index b37a1621..93a2ddfd 100644
+--- a/inferencex-e2e/infx/tests/srt_slurm/test_setup_scripts.py
++++ b/inferencex-e2e/infx/tests/srt_slurm/test_setup_scripts.py
+@@ -60,6 +60,7 @@ def test_an_installer_fails_without_the_version_the_binder_writes(tmp_path, scri
+     ("vllm-mooncake.sh", {"KV_OFFLOAD_BACKEND_VERSION": "9.8.7"},
+      {"mooncake-transfer-engine-cuda13==9.8.7"}),
+     ("glm5.3-tilert-rocm.sh", {"ROUTER_VERSION": "9.8.7", "TILERT_ROLE": "prefill"}, {"tilert==9.8.7"}),
++    ("infera-sglang.sh", {"ROUTER_VERSION": "9.8.7"}, {"--no-deps", "amd-infera==9.8.7"}),
+ ])  # fmt: skip
+ def test_an_installer_installs_exactly_the_bound_version(tmp_path, script, env, expected):
+     result, installs = run(tmp_path, script, env)
+diff --git a/inferencex-e2e/perf-changelog.yaml b/inferencex-e2e/perf-changelog.yaml
+index b6a3bd86..6fbec8f1 100644
+--- a/inferencex-e2e/perf-changelog.yaml
++++ b/inferencex-e2e/perf-changelog.yaml
+@@ -14425,3 +14425,12 @@
+     - "The image is patched at launch by a setup script, which the no-engine-patch rule does not allow: it applies sgl-project/sglang#57396 (--kv-cache-dtype-skip-layers) and its unmerged follow-up (per-layer KV dtype in FlashInfer prefill, --disable-kv-cache-fp8-query). Every point: FP8 KV on global-attention layers with sliding-window layers kept BF16, BF16 query on FlashInfer prefill and trtllm_mha decode, 1,048,576-token context."
+     - "Draft data type: the Amazon-FMR/Ergo-dspark draft (revision dd6ea892) runs as shipped in BF16 with eight-token DSpark in its own BF16 KV pool; throughput runs use the ergo golden AL curve from #5344."
+   pr-link: https://github.com/SemiAnalysisAI/InferenceX/pull/5579
++
++- config-keys:
++    - dsv41flash-fp4-mi355x-sglang-agentic-dspark-disagg-infera034
++  scenario-type:
++    - agentic-coding
++  description:
++    - "Add dsv41flash-fp4-mi355x-sglang-agentic-dspark-disagg-infera034: DeepSeek-V4.1-Flash FP4 AgentX prefill/decode on one MI355X node with stock, unpatched SGLang (lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111, pinned by digest) behind Infera router 0.3.4 (amd-infera 0.3.4 installed by infera-sglang.sh). Workers start through infera.engine.sglang and register in etcd; the router routes kv-aware with prefill session affinity, prefill guard release on completion, and decode input demand with request weight 1,000,000."
++    - "Two TP2 / EP2 DP-attention prefills with HiCache at a host-to-device ratio of 1.5 (about 525 GB per deployment) and one TP4 / EP4 DP-attention decode, DSpark block 5 on both roles, Mooncake KV transfer on one RDMA rail, at concurrency 768, 896 and 1024."
++  pr-link: https://github.com/SemiAnalysisAI/InferenceX/pull/5589

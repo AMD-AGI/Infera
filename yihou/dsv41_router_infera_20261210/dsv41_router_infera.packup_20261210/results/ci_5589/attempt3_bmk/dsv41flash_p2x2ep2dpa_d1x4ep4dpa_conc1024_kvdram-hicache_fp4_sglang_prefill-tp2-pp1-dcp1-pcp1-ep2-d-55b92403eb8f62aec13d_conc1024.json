@@ -1,0 +1,339 @@
+{
+  "hw": "cluster:mi355x-amds",
+  "conc": 1024,
+  "image": "lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111@sha256:190c60d49255f084121606f63728265c27dfd98acbfa3eb4996928c128b57a1c",
+  "recipe_fingerprint": "2f4f141277b4396f24116a275f61b3f7a69f866a148ba4ae782e086309e30927",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash",
+  "infmax_model_prefix": "dsv41flash",
+  "framework": "sglang",
+  "precision": "fp4",
+  "spec_decoding": "mtp",
+  "disagg": true,
+  "scenario_type": "agentic-coding",
+  "is_multinode": true,
+  "num_gpus": 8,
+  "tp": 6,
+  "ep": 4,
+  "dp_attention": "true",
+  "kv_offloading": "dram",
+  "kv_offload_backend": {
+    "name": "hicache"
+  },
+  "num_requests_total": 76183,
+  "num_requests_successful": 64844,
+  "request_accounting": {
+    "records_total": 76183,
+    "records_profiled": 64844,
+    "records_dropped_total": 11339,
+    "records_warmup_dropped": 11339,
+    "records_error_dropped": 37,
+    "error_categories": {
+      "InvalidInferenceResultError": 37
+    }
+  },
+  "prefill_num_workers": 2,
+  "prefill_tp": 2,
+  "prefill_pp": 1,
+  "prefill_dcp_size": 1,
+  "prefill_pcp_size": 1,
+  "prefill_ep": 2,
+  "prefill_dp_attention": "true",
+  "num_prefill_gpu": 4,
+  "decode_num_workers": 1,
+  "decode_tp": 4,
+  "decode_pp": 1,
+  "decode_dcp_size": 1,
+  "decode_pcp_size": 1,
+  "decode_ep": 4,
+  "decode_dp_attention": "true",
+  "num_decode_gpu": 4,
+  "spec_algorithm": "dspark",
+  "spec_draft_model": "native",
+  "allocated_cpu_dram_gb": 3228.98074,
+  "decode_allocated_cpu_dram_gb": 1614.49037,
+  "kv_offload_dram_gb": 525,
+  "router": {
+    "name": "infera-router",
+    "version": "0.3.4"
+  },
+  "kv_p2p_transfer": "mooncake",
+  "dataset": {
+    "source_type": "public_dataset",
+    "loader": "semianalysis_cc_traces_weka_062126",
+    "hf_dataset_name": "semianalysisai/cc-traces-weka-062126",
+    "hf_split": "train",
+    "num_dataset_entries": 393
+  },
+  "request_metrics": {
+    "qps": {
+      "window_seconds": 1,
+      "samples": 3625,
+      "mean": 17.88745,
+      "p50": 17,
+      "p75": 24,
+      "p90": 31,
+      "p95": 36,
+      "std": 10.36067
+    },
+    "latency": {
+      "ttft": {
+        "mean": 37.36976,
+        "p50": 22.76334,
+        "p75": 34.0162,
+        "p90": 63.48264,
+        "p95": 76.32275,
+        "std": 121.55587
+      },
+      "e2el": {
+        "mean": 51.58104,
+        "p50": 32.78956,
+        "p75": 53.05118,
+        "p90": 82.47868,
+        "p95": 102.65955,
+        "std": 125.30229
+      },
+      "itl": {
+        "mean": 0.01483,
+        "p50": 0.01404,
+        "p75": 0.01737,
+        "p90": 0.02098,
+        "p95": 0.02376,
+        "std": 0.01393
+      },
+      "tpot": {
+        "mean": 0.01483,
+        "p50": 0.01404,
+        "p75": 0.01737,
+        "p90": 0.02098,
+        "p95": 0.02376,
+        "std": 0.01393
+      },
+      "intvty": {
+        "mean": 67.43026,
+        "p50": 71.20754,
+        "p75": 57.57777,
+        "p90": 47.66872,
+        "p95": 42.09398,
+        "std": 55.66628
+      },
+      "e2e_norm_intvty": {
+        "mean": 4.01531,
+        "p50": 15.88332,
+        "p75": 7.0834,
+        "p90": 3.36579,
+        "p95": 1.86068,
+        "std": 19.42919
+      },
+      "full_response_itl": {
+        "mean": 0.01483,
+        "p50": 0.01405,
+        "p75": 0.01737,
+        "p90": 0.02098,
+        "p95": 0.02376,
+        "std": 0.01394
+      },
+      "full_response_intvty": {
+        "mean": 67.41003,
+        "p50": 71.19768,
+        "p75": 57.56823,
+        "p90": 47.65616,
+        "p95": 42.07996,
+        "std": 55.4368
+      }
+    },
+    "tokens": {
+      "input": {
+        "total": 7852328608,
+        "mean": 121095.68515,
+        "p50": 88460.5,
+        "p75": 152941.25,
+        "p90": 254346.7,
+        "p95": 363675.5,
+        "std": 115488.27872
+      },
+      "output_actual": {
+        "total": 64329510,
+        "mean": 992.06573,
+        "p50": 425,
+        "p75": 997,
+        "p90": 2276.7,
+        "p95": 3748,
+        "std": 1986.35644
+      },
+      "output_expected": {
+        "total": 83384563,
+        "mean": 1329.57926,
+        "p50": 511,
+        "p75": 1349,
+        "p90": 3355,
+        "p95": 5542,
+        "std": 2462.74216
+      }
+    },
+    "throughput": {
+      "input": {
+        "tokens_per_second": 2163183.90702
+      },
+      "output": {
+        "tokens_per_second": 17721.69349
+      },
+      "total": {
+        "tokens_per_second": 2180905.60051
+      },
+      "duration_seconds": 3629.98661,
+      "per_gpu": {
+        "total_tput_tps": 272613.20006,
+        "output_tput_tps": 2215.21169,
+        "input_tput_tps": 270397.98838
+      }
+    },
+    "cache": {
+      "theoretical_cache_hit_rate": 0.96478
+    }
+  },
+  "server_metrics": {
+    "present": true,
+    "adapter": "sglang",
+    "metric_count": 151,
+    "cache": {
+      "gpu_cache_hit_rate": 0.45285,
+      "cpu_cache_hit_rate": 0.07214,
+      "external_cache_hit_rate": 0.07214,
+      "overall_cache_hit_rate": 0.52499,
+      "prefix_cache_hits": null,
+      "prefix_cache_queries": null,
+      "external_prefix_cache_hits": null,
+      "external_prefix_cache_queries": null,
+      "cached_tokens_by_source": {
+        "device": 12752878592,
+        "host": 2031591936
+      },
+      "frontend_cache_hit_rate": null,
+      "router_kv_hit_rate": null,
+      "router_shared_cache_hit_rate": null,
+      "frontend_cached_tokens": null,
+      "frontend_input_tokens": null
+    },
+    "kv_cache": {
+      "gpu_usage_pct": 0.56,
+      "gpu_total_tokens": 506770432,
+      "cpu_usage_pct": 1,
+      "cpu_used_tokens": 54594304,
+      "cpu_total_tokens": 54594304
+    },
+    "kv_offload": {
+      "bytes_gpu_to_cpu": null,
+      "bytes_cpu_to_gpu": null,
+      "time_gpu_to_cpu": null,
+      "time_cpu_to_gpu": null,
+      "bandwidth_gpu_to_cpu_bytes_per_second": null,
+      "bandwidth_cpu_to_gpu_bytes_per_second": null
+    },
+    "tokens": {
+      "prompt_total": 28161257006,
+      "generation_total": 129984927,
+      "requests_completed": 64844,
+      "prompt_by_source": {
+        "gpu_cache_hit": 12752878592,
+        "cpu_or_external_cache_hit": 2031591936,
+        "computed": 487841535,
+        "raw": {
+          "device": 12752878592,
+          "host": 2031591936
+        }
+      }
+    },
+    "sources": []
+  },
+  "kv_cache_pool_tokens": 506770432,
+  "warnings": [
+    "Server KV cache hit rate 45.3% is more than 25% below the theoretical 96.5%"
+  ],
+  "run_attempt": 3,
+  "power_metric_schema_version": 2,
+  "power_valid": 1,
+  "avg_power_w": 895.567,
+  "p75_power_w": 907.875,
+  "p75_total_gpu_power_w": 7263.0,
+  "p90_power_w": 912.625,
+  "p90_total_gpu_power_w": 7301.0,
+  "avg_total_gpu_power_w": 7164.532,
+  "total_gpu_energy_j": 26078905.113,
+  "joules_per_successful_query": 402.179155,
+  "joules_per_input_token": 0.003321,
+  "joules_per_output_token": 0.405396,
+  "joules_per_total_token": 0.003294,
+  "prefill_gpu_energy_j": 12367112.348,
+  "prefill_avg_power_w": 849.389,
+  "prefill_joules_per_input_token": 0.001575,
+  "decode_gpu_energy_j": 13711792.765,
+  "decode_avg_power_w": 941.744,
+  "decode_joules_per_output_token": 0.213149,
+  "active_token_joules_per_query_p50": 294.88191,
+  "active_token_joules_per_query_p90": 842.902857,
+  "active_token_request_count": 64844,
+  "active_token_weight_source": "total_tokens",
+  "cpu_power_valid": 1,
+  "avg_cpu_socket_power_w": 268.526,
+  "avg_total_cpu_power_w": 537.052,
+  "total_cpu_energy_j": 1954870.826,
+  "workers": [
+    {
+      "role": "decode",
+      "worker_idx": 0,
+      "hosts": [
+        "mia1-p01-g50"
+      ],
+      "num_gpus": 4,
+      "avg_power_w": 941.744
+    },
+    {
+      "role": "prefill",
+      "worker_idx": 0,
+      "hosts": [
+        "mia1-p01-g50"
+      ],
+      "num_gpus": 2,
+      "avg_power_w": 846.615
+    },
+    {
+      "role": "prefill",
+      "worker_idx": 1,
+      "hosts": [
+        "mia1-p01-g50"
+      ],
+      "num_gpus": 2,
+      "avg_power_w": 852.163
+    }
+  ],
+  "power_invalid_reasons": [],
+  "power_audit": {
+    "source": "LOGS/agentic/conc_1024/power_validation.json",
+    "window_start_unix": 1797176148.459841,
+    "window_end_unix": 1797179788.460879,
+    "expected_gpu_count": 8,
+    "observed_gpu_count": 8,
+    "max_sample_gap_s": 1.096388339996338,
+    "producer_sha": "ecadb98b869fd2820708ce2f1a3c42ec18a1fa3f",
+    "exporter_image_sha256": "2a27e7334859ebeec74d699a02effbc51d99f54dbc33909728460f86178d0870",
+    "observed_gpu_ids": [
+      "mia1-p01-g50/692524014516",
+      "mia1-p01-g50/692525013805",
+      "mia1-p01-g50/692524013967",
+      "mia1-p01-g50/692525007749",
+      "mia1-p01-g50/692525017163",
+      "mia1-p01-g50/692525007834",
+      "mia1-p01-g50/692523010804",
+      "mia1-p01-g50/692525007856"
+    ],
+    "cpu": {
+      "sensor_kind": "rapl_package",
+      "source": "rapl",
+      "expected_sockets": 2,
+      "observed_sockets": 2,
+      "sample_row_count": 14176,
+      "reason_codes": []
+    }
+  },
+  "require_power": false
+}
