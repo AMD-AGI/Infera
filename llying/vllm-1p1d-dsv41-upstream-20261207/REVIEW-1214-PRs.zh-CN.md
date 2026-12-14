@@ -50,3 +50,23 @@
 | 4 | #72396 / #72397：在 #73258 之上做移植分支（参考 Yiranwu/vllm#2），连接器 API 拆成独立 PR | 依赖维护者接口，先准备分支，GitHub 上的沟通由你决定 |
 
 所有代码改动先推 fork 实验分支（`git commit -s`，用 `git commit-tree` 避开环境自动追加的尾注）；PR 本身在你看过数据之前不动。
+
+## 5. 第一档执行记录（★32 = 分档推进，12-14 07:00 起）
+
+对比基准：最新的 ROCm nightly `vllm/vllm-openai-rocm:nightly-44d15cc43dd72c1ef9eca8e37ff08704897eb7b8`
+（nightly 每天约 05:35 UTC 一个：c6a0f556 / 5a571ad7 / 44d15cc43；登录节点访问不了 Docker Hub API，用计算节点 `docker manifest inspect` 查）。
+实验分支都合入 44d15cc43（不是 main 最新头），覆盖文件因此与镜像逐字节对应；新提交都只有 Signed-off-by（`git commit-tree`），已推 fork：
+
+| PR | fork 分支（`llying-001/vllm`） | 头 | 内容 |
+|---|---|---|---|
+| #72385 | `llying/exp-72385-on-44d15cc` | 938ddf9691 | PR 头 a2e9f8a155 + 跟进修复 6e4f92e571 + 合入 44d15cc43（CI 冲突：保留 main 把 `test_pp_transport` 移走，只加本 PR 的测试）+ env / docstring 写清 AITER RS 的实际运行条件（MRV2 下 decode 图也走 FP8） |
+| #72394 | `llying/exp-72394-on-44d15cc` | 2f49451bbe | PR 头 ef314e2d59 + 通信流修复（与 5c1dc7736d 同一棵树，提交说明改掉"关掉切分 450 ms"的歧义）+ 合入 44d15cc43（无冲突）+ CI `num_devices: 2` |
+| #72388 | `llying/exp-72388-on-44d15cc` | 2580a7e8f8 | PR 头 2da8be31bd + 合入 #71277 当前头 4c0326a69a（以 #71277 的代码为底，把按专家形状的窗口叠在 `allow_mxfp4_dispatch` 之上；保留 `mxfp4_dispatch` 布尔属性、另加 `mxfp4_dispatch_tokens`，不牵动 #71278；#71277 的测试全部保留并适配，DSV4.1 GPU 测试改用 `AiterMxfp4Experts.prepare_mxfp4_weights`、去掉 main 已删除的 `fused_moe_supports_quant_dtype_a`；CI 去掉重复）+ DSV4.1 opt-in 提交 + 合入 44d15cc43（`naive_dp_ep.py` 两边各加函数，都保留；localize 在两条路径之后都执行） |
+
+覆盖文件 `w-up/overlay/pr7238{5,8}-44d`、`pr72394-44d`（`make_overlay.sh`：44d15cc43 与分支头之间 `vllm/` 下的差异）。
+对比驱动 `pr_ab5.sh`（= 审查过的 `pr_ab4.sh` + GSM8K 用本地 jsonl（与 hfc 同一快照、客户端离线）+ kit-up 探针 + 只拦我们自己的残留容器）；
+单测驱动 `pr_unit.sh`（镜像 + PR 文件跑一遍，镜像原样再跑一遍作对照）。spec：`w-up/ab/{aal,pr72394,pr72385,pr72388}-44d.spec`。
+
+| 时间 | 事件 |
+|---|---|
+| 12-14 07:40 | burst 作业 419883（队列 UB1，v3-031）：三个 PR 的单测 → A/A → #72394 → #72385 → #72388，第一轮（main 组在作业的前两张卡）；419884（UB2，v3-136）：同样四项的第二轮（交换 GPU）。工作负载：prefill（16k/32，2048 条，并发 32）、decode（1k/1k，640 条，并发 64）、decode512（2560 条，并发 512）、GSM8K 1319 题 |
