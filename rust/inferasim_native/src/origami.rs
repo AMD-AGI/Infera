@@ -14,10 +14,19 @@
 //! that is not memoised yet, a clock set through the environment after the
 //! backend was built, argument types other than plain `int` / `str` / `bool`,
 //! a subclass, or a helper that has been replaced (monkeypatched).
+//!
+//! One piece of `_ensure_initialized` is reproduced as well: going back to a
+//! datatype the backend has been initialised for before. A projection's
+//! profilers share one backend and ask it for `bf16` and `fp8` GEMMs in turn,
+//! and each turn rebuilt the same few dozen candidate configs through the
+//! Origami bindings. `remember` notes what an initialisation left behind;
+//! `switch_dtype` puts it back -- the same attributes, the same line on
+//! stdout -- after checking that an initialisation now would be given the
+//! same hardware, datatype, tiles and occupancies.
 
 use crate::value::{f, i, pymax, pymin, take_poison, Kind, EXACT_LIMIT, V};
 use pyo3::prelude::*;
-use pyo3::types::{PyBool, PyBytes, PyDict, PyFloat, PyInt, PyString, PyTuple, PyType};
+use pyo3::types::{PyBool, PyBytes, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple, PyType};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 macro_rules! names {
@@ -42,12 +51,16 @@ names! {
     initialized = "_initialized",
     init_dtype = "_init_dtype",
     fp8_origami_str = "_fp8_origami_str",
+    configs = "_configs",
+    clock_ghz_attr = "_clock_ghz",
+    init_memo = "_native_init_memo",
     // methods this path stands in for
     is_available = "is_available",
     ensure_initialized = "_ensure_initialized",
     hardware_at = "_hardware_at",
     roofline_ceiling_ms = "_roofline_ceiling_ms",
     hbm_bandwidth_gbps = "hbm_bandwidth_gbps",
+    resolve_fp8_mi = "_resolve_fp8_mi",
     // module functions this path stands in for
     resolve_clock_mhz = "resolve_clock_mhz",
     profile_arch = "_profile_arch",
@@ -72,6 +85,18 @@ names! {
     roofline_compute_eff = "_ROOFLINE_COMPUTE_EFF",
     fallback_hbm_bw_gbps = "_FALLBACK_HBM_BW_GBPS",
     simulation_result = "SimulationResult",
+    candidate_tile_sizes = "_candidate_tile_sizes",
+    default_occupancies = "_DEFAULT_OCCUPANCIES",
+    print = "print",
+    builtins = "__builtins__",
+    format = "__format__",
+    // Origami hardware and config attributes
+    hw_n_cu = "N_CU",
+    hw_num_xcd = "NUM_XCD",
+    mi = "mi",
+    dim_m = "m",
+    dim_n = "n",
+    dim_k = "k",
     // profile attributes
     n_cu = "n_cu",
     arch_enum_name = "arch_enum_name",
@@ -115,6 +140,7 @@ const CLASS_GUARDS: &[N] = &[
     N::hardware_at,
     N::roofline_ceiling_ms,
     N::hbm_bandwidth_gbps,
+    N::resolve_fp8_mi,
 ];
 
 /// Methods an instance could shadow through its own `__dict__`.
@@ -123,9 +149,21 @@ const INSTANCE_SHADOWS: &[N] = &[
     N::ensure_initialized,
     N::hardware_at,
     N::roofline_ceiling_ms,
+    N::resolve_fp8_mi,
 ];
 
+const RANK_ENV: &[u8] = b"RANK";
 const CLOCK_ENV: &[u8] = b"INFERASIM_GPU_CLOCK_MHZ";
+
+/// A datatype switch that has been checked and is ready to be made.
+struct Switch<'py> {
+    /// `_fp8_origami_str`, assigned only when the datatype is `fp8`.
+    fp8_str: Option<Bound<'py, PyAny>>,
+    configs: Bound<'py, PyList>,
+    key: Bound<'py, PyTuple>,
+    /// `print` and the line to print, when this is rank 0.
+    announce: Option<(Bound<'py, PyAny>, String)>,
+}
 
 #[pyclass(frozen, module = "infera.projection.native._inferasim_native")]
 pub struct OrigamiFast {
@@ -136,6 +174,8 @@ pub struct OrigamiFast {
     class_guards: Vec<Py<PyAny>>,
     environ_type: Py<PyType>,
     clock_env: Py<PyBytes>,
+    rank_env: Py<PyBytes>,
+    switched: AtomicU64,
     native: AtomicU64,
     fallback: AtomicU64,
 }
@@ -191,23 +231,202 @@ impl OrigamiFast {
         self.names[n as usize].bind(py)
     }
 
-    /// `os.getenv("INFERASIM_GPU_CLOCK_MHZ")` is unset or empty. `None` when
-    /// it holds a value (Python would parse it) or `os.environ` is not the
-    /// mapping the interpreter created.
-    fn clock_env_unset(&self, py: Python<'_>, os: &Bound<'_, PyAny>) -> Option<()> {
+    /// `os.environ` as stored: `Some(None)` when `key` is unset, the raw
+    /// bytes when it is set. `None` when `os.environ` is not the mapping the
+    /// interpreter created.
+    fn env<'py>(
+        &self,
+        py: Python<'py>,
+        os: &Bound<'py, PyAny>,
+        key: &Bound<'py, PyBytes>,
+    ) -> Option<Option<Bound<'py, PyBytes>>> {
         let environ = os.getattr(self.name(py, N::environ)).ok()?;
         if !environ.get_type().is(self.environ_type.bind(py)) {
             return None;
         }
         let data = environ.getattr(self.name(py, N::data)).ok()?;
         let data = data.cast_exact::<PyDict>().ok()?;
-        match data.get_item(self.clock_env.bind(py)).ok()? {
+        match data.get_item(key).ok()? {
+            None => Some(None),
+            Some(v) => Some(Some(v.cast_into_exact::<PyBytes>().ok()?)),
+        }
+    }
+
+    /// `os.getenv("INFERASIM_GPU_CLOCK_MHZ")` is unset or empty. `None` when
+    /// it holds a value (Python would parse it).
+    fn clock_env_unset(&self, py: Python<'_>, os: &Bound<'_, PyAny>) -> Option<()> {
+        match self.env(py, os, self.clock_env.bind(py))? {
             None => Some(()),
+            Some(v) => v.as_bytes().is_empty().then_some(()),
+        }
+    }
+
+    /// `int(os.getenv("RANK", "0")) == 0`, for values that are plain decimal
+    /// digits; `None` for anything else `int()` might accept or reject.
+    fn is_rank_0(&self, py: Python<'_>, os: &Bound<'_, PyAny>) -> Option<bool> {
+        match self.env(py, os, self.rank_env.bind(py))? {
+            None => Some(true),
             Some(v) => {
-                let v = v.cast_exact::<PyBytes>().ok()?;
-                v.as_bytes().is_empty().then_some(())
+                let v = v.as_bytes();
+                if v.is_empty() || v.len() > 9 || !v.iter().all(u8::is_ascii_digit) {
+                    return None;
+                }
+                Some(v.iter().all(|b| *b == b'0'))
             }
         }
+    }
+
+    /// What `_ensure_initialized(dtype)` would do for a backend that is
+    /// initialised for another datatype but has been initialised for `dtype`
+    /// before (see `remember`): everything checked and prepared, nothing
+    /// changed yet. `None` when the Python method has to do it.
+    fn plan_switch<'py>(
+        &self,
+        py: Python<'py>,
+        g: &Bound<'py, PyDict>,
+        d: &Bound<'py, PyDict>,
+        dtype: &Bound<'py, PyString>,
+        dtype_str: &str,
+    ) -> Option<Switch<'py>> {
+        let nm = |x: N| self.name(py, x);
+        let glob = |x: N| -> Option<Bound<'py, PyAny>> { g.get_item(nm(x)).ok()? };
+        let attr = |x: N| -> Option<Bound<'py, PyAny>> { d.get_item(nm(x)).ok()? };
+
+        let memo = attr(N::init_memo)?.cast_into_exact::<PyDict>().ok()?;
+        let entry = memo.get_item(dtype).ok()??;
+        let entry = entry.cast_exact::<PyTuple>().ok()?;
+        if entry.len() != 5 {
+            return None;
+        }
+        // The same hardware object and the same Origami module as then.
+        let hardware = attr(N::hardware)?;
+        if hardware.is_none() || !hardware.is(&entry.get_item(0).ok()?) {
+            return None;
+        }
+        if !glob(N::origami)?.is(&entry.get_item(1).ok()?) {
+            return None;
+        }
+        let configs = entry.get_item(2).ok()?.cast_into_exact::<PyList>().ok()?;
+        let key = entry.get_item(3).ok()?.cast_into_exact::<PyTuple>().ok()?;
+        if key.len() != 4 || configs.is_empty() {
+            return None;
+        }
+        let fp8 = dtype_str == "fp8";
+        let mi_dtype_str = key.get_item(1).ok()?;
+        let mi_dtype = mi_dtype_str.cast_exact::<PyString>().ok()?.to_str().ok()?;
+        let fp8_str = if fp8 {
+            // ``_resolve_fp8_mi`` depends on the module and the hardware only.
+            let was = entry.get_item(4).ok()?;
+            let s = was.cast_exact::<PyString>().ok()?.to_str().ok()?;
+            if s.is_empty() || s != mi_dtype {
+                return None;
+            }
+            Some(was)
+        } else {
+            // origami_str = _DTYPE_MAP.get(dtype, "bf16")
+            let table = glob(N::dtype_map)?.cast_into_exact::<PyDict>().ok()?;
+            let now = match table.get_item(dtype).ok()? {
+                Some(v) => v.cast_into_exact::<PyString>().ok()?,
+                None => nm(N::bf16).clone(),
+            };
+            if now.to_str().ok()? != mi_dtype {
+                return None;
+            }
+            None
+        };
+        // mi_hardware_key = self._hardware_keys.get(id(self._hardware))
+        let hardware_keys = attr(N::hardware_keys)?;
+        let hardware_key = hardware_keys
+            .cast_exact::<PyDict>()
+            .ok()?
+            .get_item(hardware.as_ptr() as usize)
+            .ok()??;
+        if hardware_key.is_none() || !hardware_key.eq(key.get_item(0).ok()?).ok()? {
+            return None;
+        }
+        // The candidate list is tiles x occupancies around one instruction.
+        let mi = configs.get_item(0).ok()?.getattr(nm(N::mi)).ok()?;
+        let mi_k = mi.getattr(nm(N::dim_k)).ok()?;
+        let tiles = glob(N::candidate_tile_sizes)?.call1((&mi_k,)).ok()?;
+        let tiles = tiles.cast_exact::<PyList>().ok()?;
+        if !tiles.to_tuple().eq(key.get_item(2).ok()?).ok()? {
+            return None;
+        }
+        let occupancies = glob(N::default_occupancies)?;
+        let occupancies = occupancies.cast_exact::<PyList>().ok()?;
+        if !occupancies.to_tuple().eq(key.get_item(3).ok()?).ok()? {
+            return None;
+        }
+        if configs.len() != tiles.len().checked_mul(occupancies.len())? {
+            return None;
+        }
+
+        let os = glob(N::os)?;
+        let announce = if self.is_rank_0(py, &os)? {
+            // An f-string field is ``format(value, "")``.
+            let text = |obj: &Bound<'py, PyAny>| -> Option<String> {
+                obj.call_method1(nm(N::format), ("",))
+                    .ok()?
+                    .cast_into_exact::<PyString>()
+                    .ok()?
+                    .to_str()
+                    .ok()
+                    .map(str::to_owned)
+            };
+            let line = format!(
+                "[inferasim:Origami] Initialised: N_CU={}, NUM_XCD={}, clock={} GHz, MI={}x{}x{}, dtype={}, {} candidate configs",
+                text(&hardware.getattr(nm(N::hw_n_cu)).ok()?)?,
+                text(&hardware.getattr(nm(N::hw_num_xcd)).ok()?)?,
+                text(&attr(N::clock_ghz_attr)?)?,
+                text(&mi.getattr(nm(N::dim_m)).ok()?)?,
+                text(&mi.getattr(nm(N::dim_n)).ok()?)?,
+                text(&mi_k)?,
+                dtype_str,
+                configs.len(),
+            );
+            let print = match glob(N::print) {
+                Some(p) => p,
+                None => {
+                    let builtins = glob(N::builtins)?;
+                    match builtins.cast_exact::<PyDict>() {
+                        Ok(b) => b.get_item(nm(N::print)).ok()??,
+                        Err(_) => builtins.getattr(nm(N::print)).ok()?,
+                    }
+                }
+            };
+            Some((print, line))
+        } else {
+            None
+        };
+        Some(Switch {
+            fp8_str,
+            configs,
+            key,
+            announce,
+        })
+    }
+
+    /// Carry out a planned switch, in the order the Python method assigns.
+    fn apply_switch<'py>(
+        &self,
+        py: Python<'py>,
+        d: &Bound<'py, PyDict>,
+        dtype: &Bound<'py, PyString>,
+        plan: Switch<'py>,
+    ) -> PyResult<()> {
+        let nm = |x: N| self.name(py, x);
+        if let Some(fp8_str) = plan.fp8_str {
+            d.set_item(nm(N::fp8_origami_str), fp8_str)?;
+        }
+        d.set_item(nm(N::configs), plan.configs)?;
+        d.set_item(nm(N::init_dtype), dtype)?;
+        d.set_item(nm(N::configs_key), plan.key)?;
+        if let Some((print, line)) = plan.announce {
+            print.call1((line,))?;
+        }
+        d.set_item(nm(N::initialized), true)?;
+        self.switched.fetch_add(1, Ordering::Relaxed);
+        Ok(())
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -222,6 +441,7 @@ impl OrigamiFast {
         trans_a: &Bound<'py, PyAny>,
         trans_b: &Bound<'py, PyAny>,
         batch: &Bound<'py, PyAny>,
+        raised: &mut Option<PyErr>,
     ) -> Option<Bound<'py, PyAny>> {
         let nm = |x: N| self.name(py, x);
 
@@ -274,13 +494,20 @@ impl OrigamiFast {
         let trans_a = trans_a.cast_exact::<PyBool>().ok()?;
         let trans_b = trans_b.cast_exact::<PyBool>().ok()?;
 
-        // ---- _ensure_initialized(dtype): only when it has nothing to do ----
+        // ---- _ensure_initialized(dtype): when it has nothing to do, or
+        // only has to go back to a datatype it has built before ----
         if attr(N::hardware)?.is_none() || !is_true(&attr(N::initialized)?) {
             return None;
         }
         let init_dtype = attr(N::init_dtype)?;
         if init_dtype.cast_exact::<PyString>().ok()?.to_str().ok()? != dtype_str {
-            return None;
+            let plan = self.plan_switch(py, g, d, dtype_s, dtype_str)?;
+            // From here the backend is as the Python method would leave it,
+            // so declining further down hands Python a finished switch.
+            if let Err(err) = self.apply_switch(py, d, dtype_s, plan) {
+                *raised = Some(err);
+                return None;
+            }
         }
 
         // ---- _hardware_at(dtype) ----
@@ -503,6 +730,67 @@ impl OrigamiFast {
     }
 }
 
+impl OrigamiFast {
+    fn remember_inner<'py>(
+        &self,
+        py: Python<'py>,
+        backend: &Bound<'py, PyAny>,
+        dtype: &Bound<'py, PyAny>,
+    ) -> Option<()> {
+        let nm = |x: N| self.name(py, x);
+        if !backend.get_type().is(self.cls.bind(py)) {
+            return None;
+        }
+        let dtype = dtype.cast_exact::<PyString>().ok()?;
+        let d = backend.getattr(nm(N::dict)).ok()?;
+        let d = d.cast_exact::<PyDict>().ok()?;
+        let attr = |x: N| -> Option<Bound<'py, PyAny>> { d.get_item(nm(x)).ok()? };
+        if !is_true(&attr(N::initialized)?) {
+            return None;
+        }
+        let init_dtype = attr(N::init_dtype)?;
+        if init_dtype.cast_exact::<PyString>().ok()?.to_str().ok()? != dtype.to_str().ok()? {
+            return None;
+        }
+        let hardware = attr(N::hardware)?;
+        let origami = self.globals.bind(py).get_item(nm(N::origami)).ok()??;
+        let configs = attr(N::configs)?;
+        let key = attr(N::configs_key)?;
+        if hardware.is_none()
+            || origami.is_none()
+            || !configs.is_exact_instance_of::<PyList>()
+            || !key.is_exact_instance_of::<PyTuple>()
+        {
+            return None;
+        }
+        let memo = match attr(N::init_memo) {
+            Some(m) => m.cast_into_exact::<PyDict>().ok()?,
+            None => {
+                let m = PyDict::new(py);
+                d.set_item(nm(N::init_memo), &m).ok()?;
+                m
+            }
+        };
+        if let Some(old) = memo.get_item(dtype).ok()? {
+            let old = old.cast_exact::<PyTuple>().ok()?;
+            if old.len() == 5
+                && old.get_item(0).ok()?.is(&hardware)
+                && old.get_item(1).ok()?.is(&origami)
+                && old.get_item(2).ok()?.is(&configs)
+                && old.get_item(3).ok()?.is(&key)
+            {
+                return Some(());
+            }
+        }
+        let entry = PyTuple::new(
+            py,
+            [hardware, origami, configs, key, attr(N::fp8_origami_str)?],
+        )
+        .ok()?;
+        memo.set_item(dtype, entry).ok()
+    }
+}
+
 #[pymethods]
 impl OrigamiFast {
     /// `globals` is the `origami_backend` module's namespace and `cls` its
@@ -530,6 +818,8 @@ impl OrigamiFast {
         Ok(OrigamiFast {
             environ_type: environ.get_type().unbind(),
             clock_env: PyBytes::new(py, CLOCK_ENV).unbind(),
+            rank_env: PyBytes::new(py, RANK_ENV).unbind(),
+            switched: AtomicU64::new(0),
             globals: globals.unbind(),
             cls: cls.unbind(),
             names,
@@ -555,14 +845,48 @@ impl OrigamiFast {
         trans_a: &Bound<'py, PyAny>,
         trans_b: &Bound<'py, PyAny>,
         batch: &Bound<'py, PyAny>,
-    ) -> Option<Bound<'py, PyAny>> {
-        let out = self.fast(py, backend, m, n, k, dtype, trans_a, trans_b, batch);
+    ) -> PyResult<Option<Bound<'py, PyAny>>> {
+        let mut raised = None;
+        let out = self.fast(
+            py,
+            backend,
+            m,
+            n,
+            k,
+            dtype,
+            trans_a,
+            trans_b,
+            batch,
+            &mut raised,
+        );
+        if let Some(err) = raised {
+            // ``print`` raised: the Python method would have raised it too.
+            return Err(err);
+        }
         if out.is_none() {
             self.fallback.fetch_add(1, Ordering::Relaxed);
         } else {
             self.native.fetch_add(1, Ordering::Relaxed);
         }
-        out
+        Ok(out)
+    }
+
+    /// Note what the backend's initialisation for `dtype` left behind, so a
+    /// later return to `dtype` can be made here. Called after the Python
+    /// method has run; does nothing unless the backend is in exactly the
+    /// state `_ensure_initialized(dtype)` produces.
+    fn remember<'py>(
+        &self,
+        py: Python<'py>,
+        backend: &Bound<'py, PyAny>,
+        dtype: &Bound<'py, PyAny>,
+    ) {
+        let _ = self.remember_inner(py, backend, dtype);
+    }
+
+    /// How many times a datatype switch was made here.
+    fn switches(&self) -> u64 {
+        self.switched.load(Ordering::Relaxed)
     }
 
     /// `(native, fallback)` call counts since the last `reset_stats()`.
@@ -574,6 +898,7 @@ impl OrigamiFast {
     }
 
     fn reset_stats(&self) {
+        self.switched.store(0, Ordering::Relaxed);
         self.native.store(0, Ordering::Relaxed);
         self.fallback.store(0, Ordering::Relaxed);
     }

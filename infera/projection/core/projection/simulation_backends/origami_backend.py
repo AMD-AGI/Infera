@@ -1030,6 +1030,11 @@ def _install_native():
     except Exception:  # noqa: BLE001 - an environment it does not recognise: stay in Python
         return
     fast = kernel.gemm
+    # After the Python method has run, the kernel notes the candidate configs
+    # the backend now holds for this dtype. A projection's profilers share one
+    # backend and alternate between dtypes, and going back to one it has held
+    # before is then a matter of putting those configs back.
+    remember = getattr(kernel, "remember", None)
 
     def simulate_gemm(
         self,
@@ -1043,7 +1048,9 @@ def _install_native():
     ) -> SimulationResult:
         out = fast(self, m, n, k, dtype, trans_a, trans_b, batch)
         if out is None:
-            return reference(self, m, n, k, dtype, trans_a, trans_b, batch)
+            out = reference(self, m, n, k, dtype, trans_a, trans_b, batch)
+            if remember is not None:
+                remember(self, dtype)
         return out
 
     simulate_gemm.__qualname__ = reference.__qualname__

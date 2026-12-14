@@ -7,7 +7,9 @@
 
 It answers only the repeat -- hardware built, tile memoised -- and has to read
 everything the method reads at the time of the call, so most of these tests
-change something the method depends on and check the answer follows.
+change something the method depends on and check the answer follows. The same
+goes for the one piece of initialisation it does: going back to a datatype
+the backend has held before.
 """
 
 from __future__ import annotations
@@ -332,8 +334,134 @@ def test_backend_without_a_known_profile_goes_to_python():
     assert want is not None
 
 
+# --- going back to a datatype the backend has been initialised for ---------
+
+
+def _alternating_pair(dtypes=("bf16", "fp8"), **backend_kwargs):
+    """A reference and a native backend that have each run every datatype once."""
+    ref_b, nat_b = _backend(**backend_kwargs), _backend(**backend_kwargs)
+    for dtype in dtypes:
+        fuzz.outcome(REFERENCE, ref_b, (64, 4096, 4096, dtype), {})
+        fuzz.outcome(NATIVE, nat_b, (64, 4096, 4096, dtype), {})
+    return ref_b, nat_b
+
+
+def _step(ref_b, nat_b, dtype, shape=(64, 4096, 4096)):
+    """One call on each side: ``(python, native, switched natively?)``."""
+    want = fuzz.outcome(REFERENCE, ref_b, (*shape, dtype), {}, {}, True)
+    KERNEL.reset_stats()
+    got = fuzz.outcome(NATIVE, nat_b, (*shape, dtype), {}, {}, True)
+    return want, got, KERNEL.switches() == 1
+
+
+@pytest.mark.parametrize("arch", ["mi355x", "mi325x", "gfx942"])
+def test_alternating_dtypes_switch_natively_and_announce_the_same(arch):
+    ref_b, nat_b = _alternating_pair(gpu_arch=arch)
+    for dtype in ("bf16", "fp8", "bf16", "fp8"):
+        want, got, switched = _step(ref_b, nat_b, dtype)
+        assert switched and KERNEL.stats() == (1, 0)
+        assert want == got
+        assert want[1].startswith("[inferasim:Origami] Initialised: N_CU=")
+        assert f"dtype={dtype}, " in want[1] and want[1].endswith(" candidate configs\n")
+    # The same datatype again has nothing to announce.
+    want, got, switched = _step(ref_b, nat_b, "fp8")
+    assert not switched and want == got and want[1] == ""
+
+
+def test_a_first_initialisation_is_left_to_python():
+    ref_b, nat_b = _alternating_pair(dtypes=("bf16",))
+    want, got, switched = _step(ref_b, nat_b, "fp8")
+    assert not switched and KERNEL.stats() == (0, 1)
+    assert want == got and "dtype=fp8" in want[1]
+
+
+@pytest.mark.parametrize(
+    ("rank", "announces", "native"),
+    [("0", True, True), ("00", True, True), ("1", False, True), (" 0", True, False)],
+)
+def test_the_rank_decides_whether_the_switch_is_announced(monkeypatch, rank, announces, native):
+    ref_b, nat_b = _alternating_pair()
+    monkeypatch.setenv("RANK", rank)
+    want, got, switched = _step(ref_b, nat_b, "bf16")
+    assert want == got and switched is native
+    assert bool(want[1]) is announces
+
+
+def test_a_rank_that_is_not_a_number_raises_as_in_python(monkeypatch):
+    ref_b, nat_b = _alternating_pair()
+    monkeypatch.setenv("RANK", "first")
+    want, got, switched = _step(ref_b, nat_b, "bf16")
+    assert not switched
+    assert want == got and want[0] == ("raise", "ValueError")
+    # Python had already assigned the new datatype when it raised.
+    assert want[2][1] == "bf16"
+
+
+def test_an_error_from_print_propagates_with_the_same_state(monkeypatch):
+    class Closed(io.StringIO):
+        def write(self, text):
+            raise BrokenPipeError("stdout is gone")
+
+    ref_b, nat_b = _alternating_pair()
+
+    def call(fn, backend):
+        with contextlib.redirect_stdout(Closed()), pytest.raises(BrokenPipeError):
+            fn(backend, 64, 4096, 4096, "bf16")
+        return (backend._initialized, backend._init_dtype, backend._configs_key)
+
+    KERNEL.reset_stats()
+    assert call(REFERENCE, ref_b) == call(NATIVE, nat_b)
+    assert KERNEL.switches() == 0  # the switch did not complete
+    assert nat_b._init_dtype == "bf16"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda mp: mp.setattr(ob, "_DEFAULT_OCCUPANCIES", [1, 2, 8]),
+        lambda mp: mp.setattr(ob, "_MAX_STATIC_TILE_K", 256),
+        lambda mp: mp.setitem(ob._DTYPE_MAP, "bf16", "f16"),
+        lambda mp: mp.setattr(ob, "_candidate_tile_sizes", lambda k: [(64, 64, 32)]),
+        lambda mp: mp.setattr(OrigamiGEMMBackend, "_resolve_fp8_mi", lambda self: None),
+    ],
+)
+def test_a_changed_ingredient_sends_the_switch_to_python(monkeypatch, change):
+    ref_b, nat_b = _alternating_pair()
+    change(monkeypatch)
+    natively = []
+    for dtype in ("bf16", "fp8"):
+        want, got, switched = _step(ref_b, nat_b, dtype)
+        assert want == got
+        natively.append(switched)
+    # Whichever datatype the change touches is rebuilt by the Python method.
+    assert not all(natively)
+
+
+def test_a_switch_puts_back_what_the_initialisation_built():
+    ref_b, nat_b = _alternating_pair()
+    first = {}
+    for dtype in ("bf16", "fp8"):
+        want, got, switched = _step(ref_b, nat_b, dtype)
+        assert switched and want == got
+        first[dtype] = nat_b._configs
+    want, got, switched = _step(ref_b, nat_b, "bf16")
+    assert switched and want == got
+    assert nat_b._configs is first["bf16"] and nat_b._fp8_origami_str == ref_b._fp8_origami_str
+
+
+def test_another_hardware_object_invalidates_what_was_remembered():
+    ref_b, nat_b = _alternating_pair()
+    for b in (ref_b, nat_b):
+        hw = b._get_hardware()
+        b._hardware_keys[id(hw)] = b._hardware_keys.get(id(b._hardware))
+        b._hardware = hw
+    want, got, switched = _step(ref_b, nat_b, "bf16")
+    assert not switched and want == got
+
+
 @pytest.mark.parametrize("seed", [11, 12, 13])
 def test_random_call_sequences(seed):
     summary = fuzz.run(40000, seed)
     assert not summary["mismatches"], summary["mismatches"][:2]
     assert summary["native"] > 10000, summary
+    assert summary["outcomes"]["switched natively"] > 2000, summary
