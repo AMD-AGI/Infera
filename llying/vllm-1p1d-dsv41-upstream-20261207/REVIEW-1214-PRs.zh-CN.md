@@ -105,3 +105,18 @@
 | ★33 | aiter 侧怎么提交 | **A：在 #7997 回复维护者和作者，附上我们 rebase 到 main 并改完 F1–F4 的分支（需要先建 `llying-001/aiter` fork），请作者合入或给我们推送权限；作者若 2 个工作日内不回复，再开新 PR，注明 supersedes #7997、保留他的作者身份** | B：现在直接开新 PR（注明来源） | C：只等作者 |
 |---|---|---|---|---|
 | 理由 | | review 已在 #7997 上进行，另开 PR 会分散维护者的意见；删 q_norm 是对作者设计的改动，应先让他知道；12-07 已问过一次，给一个明确的期限再接手 | 最快，但与仍 OPEN 的原 PR 重复，维护者要在两处 review | 作者 3 周无活动，可能一直等不到 |
+
+### 6.2 单测与探针结果（12-14 08:12–08:20，实测，日志在 w-up/logs/prab/ 与 logs/ipc-probe/）
+
+| 项目 | 带 PR 文件 | 镜像原样（对照） | ruff |
+|---|---|---|---|
+| 双容器 NCCL 探针（v3-080） | PID 相同：A 通过，B 报 `hipIpcGetMemHandle failed : invalid argument`；B 的 PID 错开 10000：A、B 都通过（PID 166/167 对 10166/10167） | — | — |
+| #72394（exp 分支） | 32 passed | 收集报错（新测试文件依赖 PR 代码，预期） | 通过 |
+| #72385 | 8 passed | 收集报错（预期） | 通过 |
+| #72388 | 63 passed | 见 012 日志 | 通过 |
+| decode 重叠（dmo） | 46 passed，4 failed | 收集报错（预期） | 通过 |
+| 融合 Q RoPE vLLM 侧 | 32 passed | 32 failed（预期：分发代码不存在） | 通过 |
+| 融合 Q RoPE aiter 侧（`-k "fused_q_rope or fp8"`） | 124 passed | 88 passed、36 failed（36 = 新的 fused 测试全部参数组合；fp8 kernel 的 88 个回归测试有无 PR 都通过） | — |
+
+- 探针证实了 A/A 失败的原因：两个容器的 worker PID 相同会触发这个报错，错开后消失。`pr_ab5.sh` 已带 PID 错开，A/A 两轮已在跑（UB2 08:17 起，UB1 08:20 起）。
+- dmo 的 4 个失败都在 `test_column_combine_where_moe_combine_takes_fp8` 的"每 rank 行数相等 + 有 AITER 通信器"组合：测试里的假 `should_custom_rs` 不接受 `dim` 关键字，而代码一直以 `dim=0` 调用。只改测试（6b12ba1b73，已快进推到 `llying/exp-dmo-on-44d15cc`），UB1 已排 `015-unit-dmo-b` 重跑。
