@@ -1,0 +1,1 @@
+vllm: image stack (kit 3e836a927, sim head 2a17e28e7400666200b94cc840053476a8853f27) + fused Q RoPE 3a1ed17873 + FP8 combine follow-up bef7f914f1 + decode MoE combine overlap a7fbaaad98 (branch llying/dsv41-decode-moe-overlap-stack). base/ = the image's files (absent = new file).

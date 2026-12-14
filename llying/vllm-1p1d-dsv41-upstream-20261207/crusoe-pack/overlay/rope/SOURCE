@@ -1,0 +1,1 @@
+vllm: image stack (vllm-prs.txt @ kit 3e836a927) + 3a1ed17873 (llying/dsv41-smla-fused-q-rope, test fixture fix); base/ = the stack without it (= the fixed image's files). aiter: pr-work/smla-rope/overlay-aiter-v0.1.30.post2 (v0.1.30.post2 + rebased aiter#7997 b8f515608)

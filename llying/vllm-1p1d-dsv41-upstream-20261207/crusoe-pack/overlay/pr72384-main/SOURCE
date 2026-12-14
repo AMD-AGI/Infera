@@ -1,0 +1,1 @@
+main 5a571ad7 + #72384 (65fa9e3048, c508ebb609 with the buffer_utils.py conflict resolved: main now calls current_platform.get_accelerator_view_from_cpu_tensor; the PR's fallback uses that). base/ = main's versions (rocm_host_memory.py is new).
