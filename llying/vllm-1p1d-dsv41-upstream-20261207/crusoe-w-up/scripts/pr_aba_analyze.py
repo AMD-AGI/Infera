@@ -22,7 +22,8 @@ def pct(a, b):
 
 KEYS = [("total_token_throughput", "total tok/s"), ("output_throughput", "output tok/s"),
         ("median_ttft_ms", "TTFT p50 ms"), ("p90_ttft_ms", "TTFT p90 ms"),
-        ("median_tpot_ms", "TPOT p50 ms"), ("median_itl_ms", "ITL p50 ms")]
+        ("median_tpot_ms", "TPOT p50 ms"), ("median_itl_ms", "ITL p50 ms"), ("mean_itl_ms", "ITL mean ms"),
+        ("p90_itl_ms", "ITL p90 ms")]
 for name in workloads:
     if name == "gsm8k":
         continue
