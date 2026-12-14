@@ -1,0 +1,52 @@
+# 上游 PR 全面 review：汇总（12-14）
+
+逐项详细审阅在 `review-1214/`（每份含问题清单、严重度、文件行号、修法、性能分析、与最新 main 的冲突、测试缺口、验证测量方案）。
+审阅范围：8 个已开 PR（#72381、#72384、#72385、#72388、#72389、#72394、#72396、#72397）+ 两个待开 PR（融合 Q RoPE、decode MoE 重叠）。
+做法：6 个子代理在登录节点只读代码（本地 blobless 仓库 `src/up/vllm`，PR 头 `refs/pr/<n>`，最新 main bded28aa0），不推送、不在 GitHub 留言；
+关键事实由我抽查（见各节"已核对"）。约定：**事实** = 读代码 / git 已核实；**推断** = 未验证。
+
+## 1. 跨 PR 的发现
+
+1. **D 上的 combine 路径与此前的理解不同（事实，已核对）。** Model Runner V2 捕获 FULL 图时 `batch_descriptor=None`
+   （main `vllm/v1/worker/gpu/cudagraph_utils.py` 的 `forward_fn`），`_can_use_aiter_ag_rs` 要求 `bd is not None and bd.uniform`，所以 **AITER 自定义 AG/RS 在整套部署里从未运行**；
+   修复是我们自己的 #71125（OPEN）。因此从 u12 起，D 上 M_total ≥ 1024 的 decode 步一直走 #72385 的 FP8 combine，其余走 RCCL bf16 RS。
+   - 推翻的推断：PLAN-1212 §6.4"D 走 AITER bf16 RS，所以 u15 无效"、HANDOFF-1214 §1"u16 的改善 = FP8 combine 取代 AITER RS 再叠加重叠"。
+   - 新的推断（未验证）：u16 的 D 每步约 −2 ms 主要来自重叠本身（u14 / u15 的 D 早已是 FP8 combine）。核实办法：D 的 trace 里看 `_quant_kernel` / `_dequant_sum_kernel` + RCCL send/recv 与 AITER `cross_device_reduce` 是否出现。
+   - #71125 合入后 decode 会改走 AITER RS，#72385 与 decode 重叠在 D 上的效果都要重测；而且两者对"FP8 与 AITER RS 谁优先"给出了相反的答案（#72385：AITER 优先；decode 重叠：FP8 优先），需要统一成一个判定函数。
+2. **#72388 rebase 到 #71277 当前头（4c0326a69a）后，DSV4.1 必须显式 opt-in `allow_mxfp4_dispatch`（事实）。** #71277 新加了按模型的开关（默认 False，只有 GLM-5.x 设 True）；只解决文本冲突的话，DSV4.1 路径变成死代码，实测的预填充 +17–18%、大批 decode +5–8% 都会消失。修法只改 #72388 自己（在 DSV4.1 的 MoE 构造里设 True），不动 #71277。最终镜像若换成 #71277 新头也要注意这一点。
+3. **#72396 / #72397 要移到维护者的排序接口上（事实）。** 接口 PR [#73258](https://github.com/vllm-project/vllm/pull/73258)（Yiranwu，12-10，Draft）已删除 #72396 改动的每个挂接点，并已内含 #72396 第一个提交的工具函数；作者还在自己的 fork 上做了"SPF 建在接口上"的预览（Yiranwu/vllm#2）。#72397 里"策略在排序时调用连接器"的做法放不进接口（`OrderingContext` 不含连接器）。
+4. **#72394 实测收益依赖的通信流修复不在 PR 里（事实）。** 按 GitHub 上现在的 PR 头合入，DSV4.1 DP2 上得不到 +16–20%；修复改的是 #70331（fanxingran）的函数，需要与原作者协调。
+5. **融合 Q RoPE 在 vLLM main 上是死代码（事实）。** main 固定 aiter v0.1.31.post1（`docker/Dockerfile.rocm_base`），没有 `q_rope_positions`，vLLM 的新测试会一直 skip。顺序只能是 aiter PR → aiter 发版 → vLLM bump → vLLM PR。
+6. **文档与 env 说明多处落后于实现（事实）**：#72385、#72388、#72389、decode 重叠的 env 文档；#72394 的 PR 描述仍以 CU 掩码队列为前提。
+
+## 2. 逐个 PR
+
+| PR | 结论 | 必须修 | 主要建议 | 详细 |
+|---|---|---|---|---|
+| #72394 split AG/RS | 逻辑正确；收益依赖修复 | ① 修复 5c1dc7736d 进 PR（或并入 #70331）；② PR 描述 / 提交说明按"普通流"重写；③ 修复改变 #70331 的 DP4 行为，需与原作者协调或补测；④ CI 步骤缺 `num_devices: 2`（已核对），两卡测试可能被跳过 | 共享专家"预测 vs 实际切分"判定统一（`_split_plan`）；最后一段也用私有输出（消除 R(K-1) 与共享专家第 2 段并发读写 workspace 的潜在竞争，已核对代码结构）；CU 掩码分支修复后成死代码，建议删除；`AiterMxfp4Mxfp8Experts`（main 新子类）会被自动纳入切分，需排除或测试 | `pr72394` |
+| #72385 FP8 combine | 方向对；当前 main 上 decode 也走 FP8 | ① 跟进修复 6e4f92e571 进 PR（含 pynccl 0 行 `row_numel`），PR 正文的性能表用修复后代码重测 | env 文档写清 AITER 优先依赖 #71125 与 64 MiB 上限；`MIN_TOKENS` 只作用于 eager（图回放下 64 tok/rank 时 FP8 已更快）；与 decode 重叠统一判定函数；解决 `.buildkite/test_areas/distributed.yaml` 冲突 | `pr72385` |
+| #72388 MXFP4 dispatch（DSV4.1） | 窗口逻辑正确、图安全 | ① rebase 后 DSV4.1 opt-in `allow_mxfp4_dispatch`；② GPU 测试 helper 用了旧 `convert_weight_to_mxfp4_moe_kernel_format` 签名，在 main / nightly 上直接报错（#71619 的语义冲突，git 查不出）；③ 解决与 #71277 头的 5 处冲突，保留 #71277 已有测试，去掉 CI 重复；④ env 文档 | 窗口依赖 AITER 内部行为，失配时是非法访存而不是退回慢路径：加防护与不变量测试 | `pr72388` |
+| #72389 draft 不用 a4w4 | 方向对、风险低 | ① env 文档改为"只作用于 target" | tag 白名单识别 draft 较脆弱（嵌套 tag、`extract_hidden_states`、插件 speculator），建议在 `DraftModelSpeculator.load_model` 统一设标志 | `pr72389` |
+| #72381 aux 流高优先级 | 代码对；**价值未证明** | ① 合入前提：拿出收益数据（修复后 P 单引擎开 / 关 443 / 444 ms；修复前关掉反而更快） | 推断：效果可能来自 torch 流池别名（普通优先级池 32 条轮转，aux 流可能与主流 / 捕获流是同一个 HIP 流），而不是优先级；若如此，正确修法是池外专用流（main 已有 `_new_external_stream`）。建议先做机制区分实验，无可复现 ≥2% 收益就关闭 | `pr72381` |
+| #72384 UVA 用 HIP VMM | 方向对、实现严谨；价值在稳定性 | ① 与 main 冲突；只保留 PR 一侧会在默认路径 `NameError`（我们本地的解决方式正确） | `_gpu_numa_node()` 每次分配都 init / shutdown amdsmi，需缓存；服务期池扩容会走 VMM 并立即 unmap 旧槽（延迟尖刺、违约时由静默读旧数据变成 GPU 页错误）：建议池槽保持 pinned；内存紧时回退 pinned 恰好失去保护；生产配方里 Engram 表仍可能是 userptr，需配合 `VLLM_ROCM_ENGRAM_HIP_VMM=1` | `pr72384` |
+| #72396 最短 prefill 优先 | 实现集中、无硬伤 | ① 移到 #73258 接口；② 本地命中缓存不随前缀增长刷新，且重复了 main 已有的 `WaitingPrefillEstimator` | 推断 + 事实：有 KV 连接器时（含我们的 Mooncake + UMBP）waiting 队列几乎不重排，单独上线 ≈ FCFS；每步无条件重排；"running 优先于 waiting"未变 | `pr72396` |
+| #72397 UMBP lookahead | 方向对，是 SPF 在有连接器时生效的前提 | ① 连接器答不上来时每步重复全量本地探测（对所有未实现 hook 的连接器都是回归）；② 设计放不进 #73258 | 连接器 API 可拆成独立的 KV connector PR；预取复用要求 `num_computed_tokens` 完全相等，本地命中漂移会让预取作废；MultiConnector 未跟进 main 的 `range_aware` | `pr72397` |
+| 融合 Q RoPE（vLLM a604363116 + aiter#7997 rebase） | 数值语义与单独 Q pass 一致；aiter rebase 忠实 | V1：依赖顺序（见 §1 第 5 条）；aiter：q_norm 变体建议删掉（无调用方、精度测试未过） | V3：门控看整步 token 数，混合步的 decode 行也会走融合路径并失去 AKR decode（当前 D 最大步 1536 < 2048 不受影响，但 SPEC_K≥3 或 max-num-seqs≥683 时会进入）→ 加 `num_decode_tokens == 0`；V2：`_plain_fp8_sparse_mla` 只凭 dtype 判断"原始 q"，对需要 q-norm 的 DSV4（非 .1）语义不对；2048 阈值缺扫描数据；测试未覆盖生产用的 MXFP8 输出与单次分配 cache 布局；两边都要署名 Fangzhou Ai | `fused-q-rope` |
+| decode MoE 重叠（374c13fd60） | 机制正确（图捕获、跨 rank 一致、0 行 rank、显存） | ① 与 #72385 的 AITER RS 优先级相反，需统一（当前 MRV2 下无可观测差别） | draft 排除依赖 #72389（upstream main 上 draft 也会被重排并走重叠）；modular kernel 用可变属性交接、跳过 `_finalize`，上游可接受性风险，建议显式传参 + 协议类；依赖 AITER 私有 API（`_fused_moe_impl`、`_stage2_override`），w2 重排后无法回退；重排永久，没有 combine 时也多一次拷贝和 K 次 launch；重排后的权重无标记、不防重入 | `decode-moe-overlap` |
+
+## 3. 对现行实验的影响
+
+- 正在跑的 ABA 配对（队列 UA）测的是 u16 配方本身，不受 review 结论影响，按计划跑完（不中途改方向）。
+- u16 用到的代码里，review 没有发现会导致错误结果的缺陷：decode 重叠的问题都是上游可接受性 / 将来的语义风险；融合 Q RoPE 的 V3 在当前 D 配置下不触发（推断，依据配方参数）；#72394 的 V6 竞争今天不触发（共享专家 down_proj 不用 workspace，已核对）。
+- 需要补的验证：D 的 combine 实际路径（§1 第 1 条），可在 PR 对比测试或一轮带 profile 的整轮里顺带确认。
+
+## 4. 建议的下一步（★32，待你确认）
+
+| 顺序 | 内容 | 理由 |
+|---|---|---|
+| 1 | **#72394（+ 修复）、#72385（+ 跟进修复）、#72388（rebase 到 #71277 头 + DSV4.1 opt-in）**：在 fork 实验分支上按"必须修"改，rebase 到最新 main；随后用 `pr_ab`（crusoe 版，burst）做 main vs main + PR | 实测收益最大、配方必需；不改的话 PR 现状复现不出收益（#72394）或 rebase 后功能消失（#72388） |
+| 2 | **decode 重叠、融合 Q RoPE**：按"必须修 + 主要建议"改成可开 PR 的形态（统一 combine 判定、显式交接、权重标记、AITER 版本检查；Q RoPE 加 decode 行门控、删 q_norm 变体），新 PR 要你同意后再开；aiter 侧先开 aiter PR | 860k 对齐的增量来自这两项 |
+| 3 | #72384（rebase + NUMA 缓存 + 池槽保持 pinned）、#72389（env 文档）、#72381（先做机制区分实验，再决定改为池外专用流还是关闭） | 改动小或需先有数据 |
+| 4 | #72396 / #72397：在 #73258 之上做移植分支（参考 Yiranwu/vllm#2），连接器 API 拆成独立 PR | 依赖维护者接口，先准备分支，GitHub 上的沟通由你决定 |
+
+所有代码改动先推 fork 实验分支（`git commit -s`，用 `git commit-tree` 避开环境自动追加的尾注）；PR 本身在你看过数据之前不动。
