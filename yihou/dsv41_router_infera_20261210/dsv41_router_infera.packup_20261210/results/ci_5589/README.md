@@ -38,7 +38,14 @@ On the same InferenceX metric (`server_metrics.cache`), the cache hit rate is fa
 | Local, n01-29 (`../inf1b`) | Infera | 0.579 / 0.636 |
 | Local, n01-29 (`../e1bsgl`) | Old gateway | 0.872 / 0.956 |
 
-The earlier claim of "same P hit 0.910 vs 0.913" used a different counter.
+The earlier "same P hit 0.910 vs 0.913" came from a different counter: the engines' own cumulative `sglang:prompt_tokens` / `sglang:cached_tokens` at the end of each local run, which are about 0.91 for both routers:
+
+| Local run | P0 cached / prompt | P1 cached / prompt | D cached / prompt |
+|---|---|---|---|
+| inf1b (Infera) | 1593M / 1751M | 1602M / 1760M | 3195M / 3522M |
+| e1bsgl (gateway) | 1675M / 1833M | 1635M / 1794M | 3310M / 3630M |
+
+InferenceX's `overall_cache_hit_rate` = sum(`sglang:cached_tokens`) / sum(`sglang:prompt_tokens`) over the three engines in the aiperf server-metrics window (`infx/results/agentic/backends/sglang.py:47-74`). Its cached numerators are similar (device 5.59B Infera vs 5.80B gateway); its prompt denominator is not (about 9.65B vs 6.65B). So the local 0.636 vs 0.956 gap comes from that denominator; why the window counts more prompt tokens with Infera is not established.
 
 What the CI router log shows:
 - The render probe was verified.
@@ -47,7 +54,6 @@ What the CI router log shows:
 
 The Infera source aligns `bootstrap_room % dp_size` to the chosen prefill DP rank (`rust/router/src/dp.rs`), so a DP-rank mismatch is ruled out at code level. The cause is not established.
 
-TTFT grows with concurrency, which is consistent with prefill recompute.
 
 ## Files
 
