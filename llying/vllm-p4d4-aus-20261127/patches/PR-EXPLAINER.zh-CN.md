@@ -26,34 +26,123 @@ GLM-5.2：一共 78 层，其中 75 层是 MoE 层；每层 256 个路由专家�
 - `topk_ids`：选中了哪 8 个专家，例如 `[3, 17, 42, ...]`；
 - `topk_weights`：这 8 个专家各自的权重。
 
-### 0.2 多卡怎么分工：DP、TP、EP
-
-一台机器有 8 张 GPU。我们的 decode 配置是 **DP4 × TP1**：4 张卡，每张卡独立服务一部分请求。
+### 0.2 多卡怎么分工：DP、TP、EP、PP
 
 | 名词 | 含义 | 类比 |
 |---|---|---|
-| **DP**（数据并行） | 每张卡处理不同的请求 | 4 个窗口，各自接待各自的客人 |
-| **TP**（张量并行） | 一个矩阵切成几块，每张卡算一块 | 一道大题几个人分着算 |
-| **EP**（专家并行） | 256 个专家分给几张卡，每张卡只放一部分 | 每个窗口只会几项业务 |
+| **DP**（数据并行） | 每张卡处理不同的请求，权重各放一份 | 4 个窗口，各自接待各自的客人 |
+| **TP**（张量并行） | 一个矩阵切成几块，每张卡算一块，算完再合并 | 一道大题几个人分着算 |
+| **EP**（专家并行） | 256 个专家分给几张卡，每张卡只放一部分完整的专家 | 每个窗口只会几项业务 |
+| **PP**（流水线并行） | 按层切，每张卡放连续的几十层 | 流水线上的几道工序 |
 
-问题出在 MoE 层。attention 部分每张卡算自己的 token 就行；但 MoE 的专家权重是按卡切开的，一个 token 要用的专家可能在别的卡上。所以每个 MoE 层前后都要做跨卡通信：
+下面以 recipe（Infera #256）的实际配置为准，数字取自 GLM-5.2 的 `config.json` 和 recipe 的引擎参数。
+
+#### 0.2.1 GLM-5.2 的结构
 
 ```
-         rank0      rank1      rank2      rank3
-attention  [a0 a1]  [b0 b1 b2] [c0]       [d0 d1]     各算各的 token
-
-   ↓ dispatch（分发）= all-gather：每张卡都拿到所有卡的 token
-
-MoE      [a0 a1 b0 b1 b2 c0 d0 d1] × 4 张卡（每张卡算自己那部分权重）
-
-   ↓ combine（合并）= reduce-scatter：把各卡的部分结果相加，再还给 token 原来所在的卡
-
-attention  [a0 a1]  [b0 b1 b2] [c0]       [d0 d1]
+输入 token ─> embedding（词表 154,880 × 6144）
+   ├─ 第 0–2 层：attention + 普通 FFN（dense，中间维 12,288）
+   ├─ 第 3–77 层（75 层）：attention + MoE
+   │     attention：MLA + DSA 稀疏注意力（64 个头，q_lora 2048，kv_lora 512，每个 token 只看 indexer 选出的 2,048 个历史 token）
+   │     MoE：路由器 + 256 个路由专家（每个专家中间维 2,048）+ 1 个共享专家，每个 token 选 8 个路由专家
+   ├─ 第 78 层：MTP 草稿层（结构同 MoE 层，用来一次猜后面几个 token；它的专家是 BF16）
+   └─ LM head（6144 × 154,880）─> 下一个 token 的概率
+hidden size = 6144（每个 token 在层与层之间传的向量长度）
 ```
 
-这种"先 all-gather、再 reduce-scatter"的做法，vLLM 叫 **naive DP/EP dispatch**，也叫 **AG/RS**（All-Gather / Reduce-Scatter）。4 个 PR 都改在这里。
+一个 MoE 专家就是一个小 FFN：`6144 ─(gate/up)→ 2×2048 ─(激活)→ 2048 ─(down)→ 6144`。
 
-关键点：每个 MoE 层都要做一次 all-gather 和一次 reduce-scatter，75 层就是 150 次通信，而且全在 decode 的关键路径上。decode 每一步只有几十个 token，单次通信的固定开销占比很大。
+#### 0.2.2 P4D4：prefill 和 decode 分开部署（PD 分离）
+
+recipe 是一台 8 卡机器，4 张卡做 prefill，4 张卡做 decode。KV cache 由 Mooncake 从 prefill 卡传到 decode 卡：
+
+```
+            ┌──────────── prefill（GPU 0–3）────────────┐         ┌──────────── decode（GPU 4–7）─────────────┐
+请求 ──路由─>│ 一个引擎，PP4 × TP1（流水线并行）            │ ─KV──> │ 4 个引擎副本，DP4 × TP1（数据并行）         │──> 输出
+            │ GPU0：第 0–19 层   GPU1：第 20–39 层          │ Mooncake│ 每张卡各自服务一批请求，MoE 层跨 4 卡协作   │
+            │ GPU2：第 40–59 层  GPU3：第 60–77 层          │         │                                              │
+            └──────────────────────────────────────────────┘         └──────────────────────────────────────────────┘
+```
+
+- **prefill（`--pipeline-parallel-size 4`）**：按层切成 4 段，每张卡放完整的 20 层左右（包括这些层的全部 256 个专家），
+  卡与卡之间只传一段段的 hidden state。**prefill 的 MoE 层没有跨卡通信**，所以这 4 个 PR 都不影响 prefill。
+- **decode（`--data-parallel-size 4 --tensor-parallel-size 1`，没有 `--enable-expert-parallel`）**：4 张卡各自接一部分请求。
+  下面讲的都是 decode。
+
+#### 0.2.3 decode 每一层的权重和激活怎么切
+
+以一个 decode 步为例：4 张卡各服务 26 个请求，开 MTP 时每个请求每步要验证 4 个 token，所以每张卡每步 104 个 token，4 张卡合计 416 个。
+
+| 部分 | 权重怎么放 | 激活（每张卡） | 跨卡通信 |
+|---|---|---|---|
+| embedding、LM head | 每张卡一份完整的 | 自己的 104 个 token | 无 |
+| attention（含 indexer） | 每张卡一份完整的 | 自己的 104 个 token，KV cache 只存自己的请求 | 无 |
+| 第 0–2 层 dense FFN | 每张卡一份完整的 | 自己的 104 个 token | 无 |
+| **第 3–77 层 MoE** | **每个专家（含共享专家）沿中间维切成 4 份，每张卡放 256 个专家各自的 1/4（中间维 2048 → 512）**；路由器每张卡一份 | **全部 416 个 token** | **进 MoE 前 all-gather，出 MoE 后 reduce-scatter** |
+
+MoE 层这样切，是因为 vLLM 在 DP > 1 又没开 EP 时，会把 MoE 当成 "TP = DP × TP = 4" 来切（`FusedMoEParallelConfig.make` 里的
+`flatten_tp_across_dp_and_pcp`；启动日志："Detected DP deployment with no --enable-expert-parallel. Falling back to AllGather+ReduceScatter
+dispatch/combine"）。attention 是各算各的（DP），MoE 是 4 卡合起来算（TP）。
+
+一个 MoE 层里数据怎么流动：
+
+```
+                 GPU4            GPU5            GPU6            GPU7
+attention 输出   x0[104×6144]    x1[104×6144]    x2[104×6144]    x3[104×6144]
+路由（本地算）   ids0/w0[104×8]  ids1/w1         ids2/w2         ids3/w3
+
+① all-gather（dispatch）：每张卡拿到全部 416 个 token 的 x、ids、w
+                 X[416×6144]     X[416×6144]     X[416×6144]     X[416×6144]
+
+② 每张卡对全部 416 个 token、各自选中的 8 个专家，用自己那 1/4 的中间维计算：
+   X ─(gate/up 的 1/4：6144→2×512)→ 激活 ─(down 的 1/4：512→6144)→ 部分和 P_r[416×6144]
+   真正的结果 = P_4 + P_5 + P_6 + P_7（中间维切开了，down 投影的结果要四份相加）
+
+③ reduce-scatter（combine）：四份部分和相加，每张卡只拿回自己那 104 行
+                 y0[104×6144]    y1[104×6144]    y2[104×6144]    y3[104×6144]
+```
+
+这和普通 TP 的 "FFN 后 all-reduce" 是同一个道理；只是每张卡只需要自己 token 的结果，所以用 reduce-scatter 代替 all-reduce，
+省掉不需要的那 3/4。
+
+每个 MoE 层每张卡要发出的数据（每个 token）：
+
+| 通信 | 不开 #71277 | 开 #71277 |
+|---|---|---|
+| all-gather：hidden | 6144 × 2 B = 12,288 B（BF16） | 3,072 + 192 = 3,264 B（MXFP4 + scale） |
+| all-gather：ids + weights | 9 × 4 + 9 × 4 = 72 B（第 9 列是融合进来的共享专家，见第 4 章） | 同左 |
+| reduce-scatter：部分和 | 12,288 B（BF16） | 同左 |
+
+#### 0.2.4 为什么不用 EP + all-to-all
+
+你记得的没错：大规模 EP 通常用 all-to-all（DeepEP、MoRI 这类 kernel）。三种做法对比如下：
+
+| 做法 | 专家怎么放 | 一个 token 怎么走 | vLLM 里怎么开 |
+|---|---|---|---|
+| **A. TP-MoE + AG/RS（recipe 用的）** | 每个专家切成 4 份，每卡 1/4 | 发给所有卡；每卡算所有专家的 1/4；RS 相加 | DP>1 且不开 EP（默认） |
+| B. EP + AG/RS | 每卡放 64 个完整专家 | 发给所有卡；每卡只算落在自己身上的专家；RS 相加 | `--enable-expert-parallel`（all2all 后端默认仍是 AG/RS） |
+| C. EP + all-to-all | 每卡放 64 个完整专家 | 只发给"它选中的专家所在的卡"；算完再按原路发回 | `--enable-expert-parallel --all2all-backend mori`（或 DeepEP） |
+
+all-to-all 的优势是"只发给需要的卡"。专家分散在很多卡、很多节点上时，一个 token 只命中其中少数几张卡，这样能省下大量带宽。
+但在我们这台单机 4 卡的 decode 上，这个优势几乎不存在：
+
+- **一个 token 几乎会命中每张卡。** 每卡 64 个专家，token 选 8 个，某张卡一个都没被选中的概率约为 (192/256)^8 ≈ 10%，
+  平均要发给 3.6 张卡（其中一张是自己）。all-to-all 发出的数据量和 all-gather 基本一样，还要多做 token 重排和元数据交换。
+- **负载更均衡。** A 方式每张卡都算所有被选中专家的 1/4，工作量天然相等；B、C 方式下，热门专家所在的卡会更忙，一步的时间由最慢的卡决定。
+- **能用上更快的路径。** A 方式可以用 AITER 的融合共享专家，也可以在 FULL CUDA graph 里用 AITER 自定义 AG/RS（第 1 章）；
+  MoRI 不支持融合共享专家（会直接断言拒绝）。
+- **实测**（11-18，`vllm-decode-trackA-20261118/README.zh-CN.md` §3.2，GLM-5.2 DP4 MTP3，长上下文 decode 每步 p50）：
+
+  | 配置 | 每步 |
+  |---|---|
+  | A：非 EP，加 aiter AG/RS 等优化（recipe 采用） | **49.77 ms** |
+  | B：EP + AG/RS + 融合共享专家（修好 #69616 的 bug 后），同样的优化 | 50.82 ms |
+  | B：EP + AG/RS，关闭融合共享专家 | 54.49 ms |
+  | C：EP + MoRI all-to-all（修好两处接入问题后） | 54.85 ms（修之前 63.56 ms） |
+
+  所以单机 decode 用的是 A。#69616 的 bug 就是在试 B 的时候发现的：EP + AG/RS + 融合共享专家输出乱码。
+
+多节点、每张卡只放很少专家、或者 batch 很大时，C 才更划算。DSV4.1 那边的大 EP 部署（DP8 + EP）走的就是这类 all-to-all。
 
 ### 0.3 vLLM 里这部分代码的结构
 
