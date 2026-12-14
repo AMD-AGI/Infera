@@ -1746,6 +1746,7 @@ mod tests {
             tokenizer: Some(crate::token_cache::tests::tokenizer()),
             tiktoken: None,
             dsv4: false,
+            dsv41: false,
             kimi_k3: false,
             token_cache: None,
             effort_kwarg: None,
@@ -1791,6 +1792,7 @@ mod tests {
             tokenizer: Some(crate::token_cache::tests::tokenizer()),
             tiktoken: None,
             dsv4: false,
+            dsv41: false,
             kimi_k3: false,
             token_cache: None,
             effort_kwarg: None,
@@ -1827,6 +1829,7 @@ mod tests {
             tokenizer: Some(crate::token_cache::tests::tokenizer()),
             tiktoken: None,
             dsv4: false,
+            dsv41: false,
             kimi_k3: false,
             token_cache: None,
             effort_kwarg: None,
@@ -2134,13 +2137,14 @@ mod tests {
             dsv4: false,
             dsv41: true,
             kimi_k3: false,
+            token_cache: None,
             effort_kwarg: None,
             chat_template: None,
             bos_token: None,
             eos_token: None,
         };
         let body = json!({"messages": [{"role": "user", "content": "hi"}]});
-        let r = h.render_text(&body).expect("renders");
+        let r = h.render_text(&body, ToolDump::default()).expect("renders");
         assert!(!r.add_special_tokens);
         assert_eq!(
             r.text,
@@ -2151,7 +2155,7 @@ mod tests {
             "messages": [{"role": "user", "content": "hi"}],
             "tools": [{"type": "function", "function": {"name": "f"}}],
         });
-        assert!(h.render_text(&with_tools).is_none());
+        assert!(h.render_text(&with_tools, ToolDump::default()).is_none());
     }
 
     /// serving_chat tokenizes the dsv4 encoder's output with a plain
