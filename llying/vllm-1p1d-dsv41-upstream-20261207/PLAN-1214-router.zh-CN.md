@@ -35,6 +35,7 @@
   - 合并后 block_hasher 的 6 处测试代码对不上（字段和 `render_text` 参数），已修。
 - 构建：在新栈镜像里（glibc 2.35）用 rust:1-bookworm 的工具链编译，510 个测试全过。产物在 `w/router_bin_main/infera-router`（sha256 04b3043e…）。
 - 部署：只替换二进制，挂到 `/opt/vpd/infera-router`，用 wrapper 覆盖 `/usr/local/bin/infera-router`，再设 `INFERA_ROUTER_BIN` 指向它。启动器 python 和 engine 侧都不动。
+- 合并版实际多出什么（12:10 核实）：main 最主要的 #262 token 前缀缓存对 DSV4.1 **不生效**。它要求有 chat_template（`token_cache.rs:182`），而 DSV4.1 的 `tokenizer_config.json` 没有这个字段。所以 I1 相对 I0 只多 #264 的 kv-event flush 修复、main 串行路径的细化，以及 #256 带进来的其他路由改动，预期差别很小（推断）。I1 照计划跑，用来回答"新版 Infera 有没有变化"；要让 #262 对 DSV4.1 生效，需要给 DSV4.1 编码器单独做前缀缓存（见 `ROUTER-COMPARE-1214.zh-CN.md` 第 8 节第 2 条）。
 
 ## 3. vLLM router 版本与接法
 
@@ -87,7 +88,14 @@
 
 ## 5. 策略差别（读代码）
 
-见 `ROUTER-COMPARE-1214.zh-CN.md`（子任务读代码整理，逐条带 file:line）。
+见 `ROUTER-COMPARE-1214.zh-CN.md`（子任务读代码整理，逐条带 file:line）。要点（读代码得到；凡涉及性能的都是推断）：
+- 两腿时序相同：串行，P 生成 1 个 token 后返回，P 返回时释放 P 的准入。
+- P rank：Infera 按 `-20·hits + load` 选；vllm-router consistent_hash 按会话头固定 rank，不看负载。
+- D rank：Infera 按"在途输入 token + 125000 × 请求数"选；vllm-router 仍按会话哈希，而 D 关了 prefix cache，粘会话没有收益（推断）。
+- 分词：Infera 每个请求在 tokio runtime 线程上同步分词（128k token 约 0.2 s 单核，推断）；consistent_hash 不分词。
+- UMBP：Infera 解析 KV 事件时忽略 `medium`，CPU 层事件会改写 GPU 视图。
+- 运维风险（vllm-router）：`/health` 每 60 s 一次、超时 5 s，连续 3 次失败会让整个 P 池下线，直接 503；`engine_id` 只在启动时查一次。V1 如果出现成片 503，先查这一条。
+- 其他：Infera 的 D 腿把 `max_tokens` 减 1，vllm-router 不减；对 AgentX 输出 token 数的影响很小（推断），比较时记在案。
 
 ## 6. 待确认的决策
 
@@ -105,3 +113,5 @@
 | 11:33 | 给 `w/scripts/env.sh` 加 `KIT_REPO` 覆盖（默认值不变）。当时没注意到 q600 已在跑，而它的 pipeline 每次 wrap 都会重读 env.sh。改动对默认路径没有影响，以后改共享文件前先查 squeue |
 | 11:45 | n10-29 开始 q610。合并版 router 编译失败（只是 block_hasher 测试代码），I1 从该条目跳过；vllm-router 在镜像内 import 通过；I0 轮开跑 |
 | 11:50 | 修好测试（7fff98fda），在 n10-29 上用 srun --overlap 并行编译（86 s），510 个测试全过，产物 `router_bin_main/infera-router`。加入 q612（I1 → V1），让 n10-29 也能补 I1 |
+| 12:01 | rab-I0-n10-29 门禁全过：gsm8k 0.985，needle 全对；前缀复用 8/8（每次命中 2944/3051 token，换新会话也是 HBM 命中 8/8）；kv-aware 8/8。11:58 起 AgentX。n05-29 的 axf-u16 也在 11:58 起 AgentX |
+| 12:10 | 读代码对比完成（`ROUTER-COMPARE-1214.zh-CN.md`）；核实 #262 对 DSV4.1 不生效 |
