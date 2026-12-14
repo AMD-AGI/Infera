@@ -79,6 +79,9 @@ recipe 是一台 8 卡机器，4 张卡做 prefill，4 张卡做 decode。KV cac
 | attention（含 indexer） | 每张卡一份完整的 | 自己的 104 个 token，KV cache 只存自己的请求 | 无 |
 | 第 0–2 层 dense FFN | 每张卡一份完整的 | 自己的 104 个 token | 无 |
 | **第 3–77 层 MoE** | **每个专家（含共享专家）沿中间维切成 4 份，每张卡放 256 个专家各自的 1/4（中间维 2048 → 512）**；路由器每张卡一份 | **全部 416 个 token** | **进 MoE 前 all-gather，出 MoE 后 reduce-scatter** |
+| MTP 草稿层（第 78 层）的 eh_proj、attention | 每张卡一份完整的（草稿层自己的 KV cache，DSA indexer 保持 FP8，见 #72480） | 自己的 token | 无 |
+| **MTP 草稿层的 MoE** | **和目标层一样切 4 份**（专家是 BF16，用 `AiterUnquantizedExperts`） | 全部 4 张卡的 token | **all-gather + reduce-scatter**，每跑一次草稿就一组 |
+| 草稿层的 embedding、LM head | 和目标模型共用同一份 | — | 无 |
 
 MoE 层这样切，是因为 vLLM 在 DP > 1 又没开 EP 时，会把 MoE 当成 "TP = DP × TP = 4" 来切（`FusedMoEParallelConfig.make` 里的
 `flatten_tp_across_dp_and_pcp`；启动日志："Detected DP deployment with no --enable-expert-parallel. Falling back to AllGather+ReduceScatter
@@ -100,6 +103,21 @@ attention 输出   x0[104×6144]    x1[104×6144]    x2[104×6144]    x3[104×61
 
 ③ reduce-scatter（combine）：四份部分和相加，每张卡只拿回自己那 104 行
                  y0[104×6144]    y1[104×6144]    y2[104×6144]    y3[104×6144]
+```
+
+**一个 decode 步里，MoE 通信一共发生多少次**（MTP 草稿 k 个 token；验证时用 k=3，recipe 用 k=4）：
+
+```
+一个 decode 步
+├─ 目标模型前向（验证）：每个请求 1+k 个 token（例：每卡 26 请求 × 4 = 104）
+│    └─ 75 个 MoE 层，每层一组 all-gather + reduce-scatter            → 75 组
+└─ 草稿层前向 k 次（猜下一步的 k 个 token）
+     ├─ 第 1 次：接着本步新确认的 token 跑（每卡约 104 个）
+     └─ 第 2…k 次：每个请求 1 个 token（每卡 26 个，4 卡合计 104 个）
+          └─ 每次 1 个 MoE 层，一组 all-gather + reduce-scatter     → k 组
+合计每步 75 + k 组；草稿层那几组的 token 少、专家是 BF16，所以 #71277 / #71278 不作用在草稿层上
+（第 2…k 次合计 104 个 token，低于 #71277 的 129 下限；experts 也不是 MXFP4）。
+#71125、#69616 对草稿层同样生效：草稿层的 decode 也在 FULL graph 里，开 EP 时它的融合共享专家同样会被标记错。
 ```
 
 这和普通 TP 的 "FFN 后 all-reduce" 是同一个道理；只是每张卡只需要自己 token 的结果，所以用 reduce-scatter 代替 all-reduce，
