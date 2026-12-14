@@ -1,0 +1,6 @@
+label,conc,value_tok_s_per_gpu,reference,delta_pct,date,status,note
+infx1106-tp4-ms-foow-c40-v026m1 (A: new base),40,50485.2,,,2026-11-12,ok,"official 3600 s; TTFT p50/p95 1.30/2.98 s; ITL 9.96 ms; 4716 req; qps 1.30285; match-stats overlay (behaviour-neutral)"
+infx1106-tp4-nb-ep4perm-c40-v026e1 (B: new base + EP4 perm),40,51003.4,50485.2,1.0,2026-11-12,kept-provisional,"official 3600 s; TTFT p50/p95 1.28/2.78 s; ITL 9.73 ms; 4756 req; qps 1.31645; 60 permuted layers x 4 ranks; one run"
+new-base mean (5 runs on 4 nodes),40,50634,,,2026-11-11..12,reference,"range 50454.8..50792.4; e1 is +0.7 % vs this mean"
+infx1106-tp4-a4hist-c40-v026h1 (histogram data run),40,40214.6,,,2026-11-12,data,"900 s screen, unscored, not comparable with 3600 s scores; logger on; 37 dumps"
+infx1106-tp4-a4hist-c40-v003h2 (histogram data run),40,40431.8,,,2026-11-12,data,"900 s screen, unscored, not comparable with 3600 s scores; logger on; 39 dumps; other node"

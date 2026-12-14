@@ -1,0 +1,163 @@
+{
+ "node_id": "version-migration",
+ "title": "Engine version migration: relax, then step back",
+ "parent": "ops",
+ "children": [],
+ "edges": [
+  "skill:iterative-debug-loop",
+  "uses:debug-loop"
+ ],
+ "transferability": "[agnostic method]",
+ "status": "method",
+ "evidence": "mixed",
+ "evidence_note": "phase 1-2 faults, repros and passes: own experiments + code reads; v0.5.22 port notes and aggregated v0.5.22 delta: teammate (second-hand)",
+ "headline": {
+  "metric": "AgentX total tok/s (per GPU) on the new engine version after the relax-then-step-back method",
+  "reference": "v0.5.19 reference 168,260 (21,032/GPU) at C40, index_share ON, other node; phase 1 at full target: 0 of 5 rounds passed",
+  "value": "relaxed e1c 168,389 (21,049/GPU) at C40; full target e2c PASS 164,194 (20,524/GPU) at C44 (no v0.5.19 C44 reference)",
+  "delta_pct": 0.1,
+  "concurrency": 40,
+  "shape": "same-node 1P1D P4D4, TP4/DP4 DP attention both legs, KV over HIP IPC, EAGLE 5/1/6 sim acceptance 3.61 (not a correctness result), SGLang v0.5.21, MI355X; single runs, not like-for-like"
+ },
+ "runs": [
+  {
+   "label": "c44a",
+   "value": "prefill wedged after first /health",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-09",
+   "status": "fixed",
+   "note": "blocking ZMQ PUSH for KV metrics; non-blocking send mount (sglang PR #46820)"
+  },
+  {
+   "label": "c44b",
+   "value": "prefill DP3 triton/LLVM abort at warm-up 293/488",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-09",
+   "status": "fixed",
+   "note": "v0.5.21 hand absorb-BMM config at M=256; config None mount"
+  },
+  {
+   "label": "c44c",
+   "value": "decode MAF 6 min into profiling",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-09",
+   "status": "fixed",
+   "note": "index_share_for_mtp_iteration=true; set false (not proven causal on v0.5.21)"
+  },
+  {
+   "label": "c44d",
+   "value": "prefill MAF 12 min into profiling",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-09",
+   "status": "fixed",
+   "note": "H1 chunked host registration >256 GiB; SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512"
+  },
+  {
+   "label": "c44e",
+   "value": "no data (hold job ended)",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-09",
+   "status": "void",
+   "note": "hold script sleep 86400; raised time limit did not extend it"
+  },
+  {
+   "label": "e1c (E1 relaxed, C40)",
+   "value": "168,389 tok/s total (21,049/GPU)",
+   "reference": "v0.5.19 reference 168,260 (21,032/GPU), index_share ON, other node",
+   "delta_pct": 0.1,
+   "date": "2026-10-10",
+   "status": "kept",
+   "note": "PASS 4174 ok / 2 err; TTFT p50 2.85 s; ITL p50 13.2 ms; single run, simulated acceptance"
+  },
+  {
+   "label": "e2b4 (target minus fused indexer, C44)",
+   "value": "162,774 tok/s total (20,347/GPU)",
+   "reference": "e1c 168,389",
+   "delta_pct": -3.3,
+   "date": "2026-10-10",
+   "status": "kept",
+   "note": "PASS 4138 ok / 1 err; pool, decode mem and concurrency changed together"
+  },
+  {
+   "label": "e2c (E2 target, C44)",
+   "value": "164,194 tok/s total (20,524/GPU)",
+   "reference": "e2b4 162,774",
+   "delta_pct": 0.9,
+   "date": "2026-10-10",
+   "status": "kept",
+   "note": "PASS 4179 ok / 2 err; fused indexer ON; MAF/Traceback/KV-fail/201 = 0; single samples"
+  },
+  {
+   "label": "e2g A1 (target recipe, fresh, C40)",
+   "value": "19,640 tok/s/chip",
+   "reference": "v0.5.19 fresh 21,032",
+   "delta_pct": -6.6,
+   "date": "2026-10-11",
+   "status": "info",
+   "note": "bundled with transport (HIP IPC), index_share false, HiCache 450, decode mem 0.95"
+  },
+  {
+   "label": "e2g A2 (same stack, warm, C40)",
+   "value": "22,114 tok/s/chip",
+   "reference": "v0.5.19 fresh 21,032",
+   "delta_pct": 5.1,
+   "date": "2026-10-11",
+   "status": "info",
+   "note": "warm-stack protocol; 4 warm runs mean 21,853"
+  },
+  {
+   "label": "v0.5.22 vs v0.5.21 image, aggregated TP4+DP4 attention (teammate)",
+   "value": "32,809 tok/s/GPU",
+   "reference": "31,605 (v0.5.21 image)",
+   "delta_pct": 3.8,
+   "date": "2026-10-19",
+   "status": "info",
+   "note": "second-hand; C48; same node, different days"
+  }
+ ],
+ "knobs": [
+  "--hicache-ratio 1.5 (E1) / --hicache-size 450 (E2)",
+  "SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512 (prefill)",
+  "--json-model-override-args {\"index_share_for_mtp_iteration\":false}",
+  "--no-enable-dsa-fused-indexer + SGLANG_DISABLE_AITER_FUSED_FP8_DSA_INDEXER=1 (E1 only)",
+  "--mem-fraction-static 0.85 (E1) / 0.95 (E2) decode",
+  "CONC 40 (E1) / 44 (E2)",
+  "runtime mount: KV-metrics ZMQ send zmq.NOBLOCK + drop on zmq.Again",
+  "runtime mount: _absorb_bmm_config -> None",
+  "DECODE_PID_OFFSET=30000 (same-node PID disjointness)",
+  "fixed ports < 30000",
+  "Mooncake PR #4340 in the image",
+  "--cuda-graph-max-bs-decode (v0.5.22 rename)"
+ ],
+ "glm52_specific": [
+  "The five v0.5.21 faults (blocking KV-metrics PUSH, absorb-BMM hand config at M=256, index_share decode MAF, >256 GiB chunked host registration, PID collisions) are SGLang v0.5.21 / ROCm 7.2 / Mooncake faae8dd4 specific",
+  "H1 boundary 6,118,144 tokens/rank follows from GLM-5.2's 44,928 B per-token host cell and 64-token pages",
+  "DSA fused indexer and index_share knobs exist only for DSA models with MTP"
+ ],
+ "lessons": [
+  "Find any passing relaxed config first, then restore the target in hypothesis groups whose failures are separable",
+  "Map each relaxation to exactly one hypothesis; write E1 and E2 as defaults over one base and diff their rendered commands",
+  "Name each fault with a no-model micro-repro whose control/trigger/fix outcomes are predicted beforehand; deploy a fix only after the repro discriminates",
+  "Carry diagnostics in every run and hard-stop on every known fault signature before the benchmark",
+  "On a base bump re-derive each local patch, drop what landed upstream, assert built artifacts (markers, library hashes) inside the image, and re-audit every inherited runtime mount individually",
+  "Diff the new launch against the proven run's live command/server_args, not its README; a knob named in a recipe may never have been applied",
+  "A hang with idle GPUs and no error: py-spy the scheduler main thread; telemetry sends in the scheduler loop must be non-blocking",
+  "Grep recipes for renamed/split CLI flags (argparse prefix ambiguity) and run the project's e2e tests",
+  "Treat an engine upgrade as a multi-variable change when comparing throughput: same node, concurrency, transport, overrides and fresh/warm protocol, with replicates"
+ ],
+ "open_directions": [
+  "Upgrade throughput effect never isolated (single confounded runs: +0.1 % relaxed, -6.6 % fresh target)",
+  "e2b4 changed pool, decode mem and concurrency together; no replicate of e2c",
+  "index_share=true not re-tested on v0.5.21; no real-acceptance run in the migration",
+  "Absorb-BMM abort: triggering config field not isolated (waves_per_eu 4 likely)",
+  "Same-node HIP IPC vs reference RDMA transport cost not verified",
+  "May flip (inference): non-DSA/MTP models, host pool < 256 GiB/rank, cross-node legs, small bumps",
+  "If stalled: pinned old image + read-only overlay (runtime-patch-delivery), change shape (shape-same-vs-cross-node), debug-loop",
+  "Before GPU runs: changelog + gh search (sglang #46820, Mooncake #4340, #45483, Infera #210), read emit_kv_metrics / _absorb_bmm_config / _cuda_host_register, diff live server_args"
+ ]
+}

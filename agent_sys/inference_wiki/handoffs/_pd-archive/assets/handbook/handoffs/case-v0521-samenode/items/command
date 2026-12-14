@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# Phase 2 (v0.5.21 same-node 1P1D P4D4) — reference stacks and the measurement loop, in placeholder form.
+#
+# What it shows:
+#   1. the launch of the phase's reference recipes on ONE 8-GPU node (prefill GPUs 0-3, decode GPUs 4-7):
+#      e2g (C40 22,114) -> q1 (decode max running 96, prefill mem 0.88; C48 22,306)
+#      -> pf90 (prefill mem 0.90; C48 23,127) -> ofg4b (+ OffloaderV2 G4K1 on prefill; C48 23,771)
+#   2. the warm-stack protocol (A1 fresh unscored, flush decode then prefill, A2 scored)
+#   3. a concurrency sweep as consecutive runs on one warm stack
+#   4. the read-outs used to decide (score / qps / ISL / TTFT, KV pool size, /metrics stage residence)
+# What to change for a new model:
+#   model path and parser flags, TP/DP split, KV dtype, MTP flags (drop SIMULATE_ACC_* for real acceptance),
+#   HiCache size (host DRAM budget), mem fractions (re-derive from the startup log), offload group size,
+#   the concurrency points, and the engine launcher (this phase used the Infera launcher around SGLang).
+# Not runnable as-is: images, mounts and the bench client wrapper are site-specific.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${WORK:?}"
+NODE_IP="${NODE_IP:-<tuning-node-ip>}"
+RECIPE="${RECIPE:-pf90}"          # e2g | q1 | pf90 | ofg4b
+CONC_LIST="${CONC_LIST:-48}"      # client-side concurrency points, run back-to-back on one warm stack
+
+# ---------------------------------------------------------------- recipe deltas (one variable per round)
+PREFILL_MEM=0.85; DECODE_MAX_RUNNING=64; OFFLOAD_ARGS=()
+# decode tokenizer/detokenizer workers 4/4: standing rule from 10-15 on (C56/C64 offload rounds); the four reference
+# recipes below (incl. ofg4b 23,771) ran with the default 1/1. Set TOKW=1 to add them.
+TOKW_ARGS=(); [ "${TOKW:-0}" = 1 ] && TOKW_ARGS=(--tokenizer-worker-num 4 --detokenizer-worker-num 4)
+case "$RECIPE" in
+  e2g)   ;;                                                     # reference of 10-11
+  q1)    PREFILL_MEM=0.88; DECODE_MAX_RUNNING=96 ;;             # 10-12
+  pf90)  PREFILL_MEM=0.90; DECODE_MAX_RUNNING=96 ;;             # 10-14
+  ofg4b) PREFILL_MEM=0.90; DECODE_MAX_RUNNING=96
+         OFFLOAD_ARGS=(--offload-group-size 4 --offload-num-in-group 1 --offload-prefetch-step 1 --offload-mode cpu) ;;
+  *) echo "unknown RECIPE $RECIPE" >&2; exit 2 ;;
+esac
+
+COMMON_ENV=(
+  -e SGLANG_USE_AITER=1 -e SGLANG_OPT_USE_TOPK_V2=false -e SGLANG_DP_USE_GATHERV=1
+  -e SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT=1800 -e SGLANG_DISAGGREGATION_WAITING_TIMEOUT=1800
+  -e MC_TE_FILTERS=no_such_rdma_device            # forces Mooncake onto HIP IPC (same node, no NIC)
+  # note: MC_DISABLE_HIP_TRANSPORT=1 was also set in the phase; it did not decide the transport (reported unread by Mooncake faae8dd4)
+)
+COMMON_ARGS=(
+  --model-path "${MODEL_DIR}" --trust-remote-code
+  --tp-size 4 --dp-size 4 --enable-dp-attention --ep-size 1
+  --dsa-prefill-backend triton --dsa-decode-backend triton
+  --kv-cache-dtype fp8_e4m3 --chunked-prefill-size 32768
+  --json-model-override-args '{"index_share_for_mtp_iteration":false}'
+  --disaggregation-transfer-backend mooncake
+  --enable-aiter-allreduce-fusion --enable-fused-qk-norm-rope --enable-metrics --enable-cache-report
+  --reasoning-parser glm45 --tool-call-parser glm47
+)
+DOCKER=(docker run -d --init --network host --ipc host --shm-size 32g
+        --device /dev/kfd --device /dev/dri --cap-add IPC_LOCK --cap-add SYS_PTRACE
+        --security-opt seccomp=unconfined --ulimit memlock=-1:-1
+        -v "${MODEL_DIR}:${MODEL_DIR}:ro" -v "${WORK}:${WORK}")
+
+launch_prefill() {
+  # ofg4b also mounted a patched sglang offloader.py over the image (the is_shuffled patch: re-materialized expert
+  # weights keep the kernel-dispatch attribute) and the runtime mounts of the bring-up (non-blocking kv-events
+  # publisher, absorb-bmm config off); the rendered prefill also carried --hicache-ratio 1.5 (--hicache-size wins).
+  "${DOCKER[@]}" --name pd-prefill -e HIP_VISIBLE_DEVICES=0,1,2,3 "${COMMON_ENV[@]}" \
+    -e SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512 \
+    "${IMAGE}" python3 -m infera.engine.sglang "${COMMON_ARGS[@]}" \
+    --host "${NODE_IP}" --port 29101 --disaggregation-mode prefill --disaggregation-bootstrap-port 28198 \
+    --mem-fraction-static "${PREFILL_MEM}" --max-running-requests 64 --cuda-graph-max-bs-prefill 64 \
+    --enable-hierarchical-cache --hicache-size 450 --hicache-write-policy write_through \
+    --hicache-io-backend kernel --hicache-mem-layout page_first \
+    "${OFFLOAD_ARGS[@]}"
+}
+
+launch_decode() {
+  # Same-node PID-namespace collision workaround: fork 30000 throwaway subshells before exec so decode rank PIDs
+  # never equal prefill rank PIDs (ROCr @hsa<pid> socket / CLR same-PID guard). Use --pid host where allowed.
+  "${DOCKER[@]}" --name pd-decode -e HIP_VISIBLE_DEVICES=4,5,6,7 "${COMMON_ENV[@]}" \
+    -e SGLANG_SIMULATE_ACC_LEN=3.61 -e SGLANG_SIMULATE_ACC_METHOD=match-expected \
+    -e SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token \
+    "${IMAGE}" bash -c 'i=0; while [ $i -lt 30000 ]; do ( : ); i=$((i+1)); done; exec "$@"' _ \
+    python3 -m infera.engine.sglang "${COMMON_ARGS[@]}" \
+    --host "${NODE_IP}" --port 29357 --disaggregation-mode decode \
+    --mem-fraction-static 0.95 --max-running-requests "${DECODE_MAX_RUNNING}" --cuda-graph-max-bs-decode 64 \
+    --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 \
+    --speculative-num-draft-tokens 6 --disable-custom-all-reduce \
+    "${TOKW_ARGS[@]}"
+}
+
+launch_router() {
+  "${DOCKER[@]}" --name pd-router -e INFERA_PD_DP_RANK_AFFINITY=true "${IMAGE}" \
+    python3 -m infera.server --host 0.0.0.0 --port 28100 --router-backend rust \
+    --router-tokenizer-path "${MODEL_DIR}" --router-policy kv-aware \
+    --kv-prefill-overlap-weight 20.0 --kv-decode-overlap-weight 2.0
+}
+
+# ---------------------------------------------------------------- gates and verification
+gpu_idle_twice() {   # HiCache-450 stacks took 20-35 min to release VRAM after stop: gate twice, 60 s apart
+  for _ in 1 2; do
+    rocm-smi --showmemuse --json | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if all(float(v.get("GPU Memory Allocated (VRAM%)",0))<1 for v in d.values()) else 1)' || return 1
+    sleep 60
+  done
+}
+
+verify_live() {
+  # the knob must reach the process: read pool sizes and args back from the running servers
+  curl -s "http://${NODE_IP}:29101/get_server_info" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("prefill", d.get("mem_fraction_static"), d.get("max_total_num_tokens"), d.get("hicache_size"), d.get("offload_group_size"))'
+  curl -s "http://${NODE_IP}:29357/get_server_info" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("decode", d.get("max_running_requests"), d.get("max_total_num_tokens"))'
+  docker logs pd-prefill 2>&1 | grep -E "KV Cache is allocated|max_total_num_tokens|avail mem" | head
+  docker logs pd-prefill 2>&1 | grep -c "Memory access fault" || true
+}
+
+flush_both() {   # decode first, then prefill; caches cold again, the stack stays warm
+  curl -s -X POST "http://${NODE_IP}:29357/flush_cache"
+  curl -s -X POST "http://${NODE_IP}:29101/flush_cache"
+}
+
+run_agentx() {   # $1 = concurrency, $2 = label; AgentX full mode 3600 s, warm-up 10 per lane (InferenceX client)
+  local c="$1" label="$2"
+  mkdir -p "${WORK}/runs/${RECIPE}/agentx-c${c}-${label}"
+  CONC="$c" RESULT_DIR="${WORK}/runs/${RECIPE}/agentx-c${c}-${label}" \
+    bash "${WORK}/bench/agentx_bench.sh" --base-url "http://${NODE_IP}:28100" --mode full --duration 3600
+}
+
+sample_metrics() {  # 5 s /metrics sampler for Little's-law stage residence (queue, in-flight KV send, decode running)
+  while :; do
+    for p in 29101 29357; do
+      printf '%s\t%s\t' "$(date +%s)" "$p"
+      curl -s "http://${NODE_IP}:${p}/metrics" | grep -E "num_queue_reqs|num_running_reqs|token_usage|num_prefill_inflight|num_decode_transfer|num_decode_prealloc" | tr '\n' ' '
+      echo
+    done
+    sleep 5
+  done >> "${WORK}/runs/${RECIPE}/metrics.tsv"
+}
+
+read_out() {  # score and the three numbers it is made of; plus hit rates and computed (non-hit) prompt tokens
+  python3 - "$1" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+rm, sm = d["request_metrics"], d.get("server_metrics", {})
+print("score tok/s/chip", rm["throughput"]["per_gpu"]["total_tput_tps"])
+print("qps", rm.get("qps", {}).get("mean"), "mean ISL", rm.get("tokens", {}).get("input", {}).get("mean"))
+print("TTFT", rm.get("ttft"), "TPOT", rm.get("tpot"))
+print("cache", sm.get("cache"), "computed prompt tokens", sm.get("tokens", {}).get("prompt_by_source", {}).get("computed"))
+PY
+}
+
+# ---------------------------------------------------------------- the loop of this phase
+gpu_idle_twice
+launch_prefill; launch_decode; launch_router
+verify_live
+sample_metrics & SAMPLER=$!
+first_c="${CONC_LIST%% *}"
+run_agentx "$first_c" A1          # fresh stack: unscored (~10 % slower on this stack at C40)
+flush_both
+n=2
+for c in ${CONC_LIST}; do         # A2 = scored; later points are 3rd/4th runs on the same stack (record run position)
+  run_agentx "$c" "A${n}"
+  read_out "${WORK}/runs/${RECIPE}/agentx-c${c}-A${n}/agentx_conc${c}.json"
+  n=$((n+1))
+done
+kill "$SAMPLER"
+# Decision used here: keep a change if its A2 >= the reference A2 on the same node (noise ~1-2 % warm on one node;
+# not resolvable across nodes below ~3 %). Re-sweep concurrency after every stack change.

@@ -1,0 +1,13 @@
+iteration,date_utc,kf_session,outcome,mean_case_speedup,raw_mean_ms,commit,agent_turns,T144_bs24_ms_unscored,T192_bs32_ms,T240_bs40_ms,T288_bs48_ms,T384_bs64_ms,plan_or_error,lesson
+pristine,2026-10-23 13:00,-,baseline,1.0,0.0585,751e3c32,-,0.045506,0.053976,0.058481,0.074556,0.094126,pristine production split-K path copied from sglang 93034eba91,SNR 35.58 dB vs fp32 (gate 30 + LSE <= 0.05)
+1,2026-10-23 14:33,1,KEEP,1.493033,0.0350,6948b847,57,0.032795,0.034215,0.035045,0.060451,0.062986,one program per row over all 64 heads with 16x16 MFMA,BLOCK_H=64 / BLOCK_K=64 / 3 stages / 4 warps / matrix_instr_nonkdim=16; nonkdim=0 picks 32x32 MFMA and spills (0.95x)
+2,2026-10-23,1,ORCHESTRATION_ERROR,,,,,,,,,specialist infrastructure failed before any analysis was produced,
+3,2026-10-23,1,no outcome recorded,,,,,,,,,run interrupted (the in-container watchdog killed both DCP campaigns once at 15:48Z; attribution of iteration 3 to that kill is inference),
+4,2026-10-23 17:15,2,KEEP,1.575815,0.0344,d92c36bc,75,0.031930,0.033070,0.034445,0.051381,0.061566,split overflow rows into merged tile pieces and load q once,rows >= 256 split into S pieces merged by a reduce kernel: T288 60.5 -> 51.4 us
+5,2026-10-23 19:00,2,KEEP (integrated),1.639143,0.0340,6af13db6,53,0.031275,0.032435,0.034015,0.047686,0.057096,make scalar args compile-time constants and move empty-row select to row scale,constexpr scalars alone were ~9 % slower; only together with the row-scale select they won
+6,2026-10-23/24,2,no outcome recorded,,,,,,,,,run interrupted (node preemption per the session log),
+7,2026-10-24,3,ORCHESTRATION_ERROR,,,,,,,,,specialist infrastructure failed before any analysis was produced,
+8,2026-10-24 02:30,3,KEEP (campaign best; not integrated),1.691238,0.0321,cabd158e,48,0.029475,0.031175,0.032130,0.047270,0.056950,floor tile-loop trip count to fold pipeline guards; store LSE after outputs,MIN_ITERS=3 folds drain guards (instructions 3638 -> 2670); outputs bitwise identical
+9,2026-10-24,3,ORCHESTRATION_ERROR,,,,,,,,,specialist infrastructure failed before any analysis was produced,
+10,2026-10-24,3,ORCHESTRATION_ERROR,,,,,,,,,orchestration backend exceeded 1800s timeout,
+11,2026-10-24,3,ORCHESTRATION_ERROR,,,,,,,,,specialist infrastructure failed before any analysis was produced; KF stopped after 3 consecutive infrastructure errors (exit 0),

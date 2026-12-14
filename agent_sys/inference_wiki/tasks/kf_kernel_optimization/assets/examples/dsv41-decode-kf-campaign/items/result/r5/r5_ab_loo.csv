@@ -1,0 +1,13 @@
+B_per_rank,arm,runs,step_ms_p50_mean,delta_vs_A_pct,source
+8,A,1,21.245,0.00,nfs_v3182_r5/ab_table_r5.md
+8,X(moe+indexer+smla+mhc+gemm+topk),1,19.613,-7.68,nfs_v3182_r5/ab_table_r5.md
+32,A,4,33.373,0.00,nfs_v3182_r5/ab_table_r5.md
+32,X(moe+indexer+smla+mhc+gemm+topk),2,31.475,-5.69,nfs_v3182_r5/ab_table_r5.md
+40,A,1,37.251,0.00,nfs_v3182_r5/ab_table_r5.md
+40,X(moe+indexer+smla+mhc+gemm+topk),1,35.318,-5.19,nfs_v3182_r5/ab_table_r5.md
+32,X-moe,1,31.664,-5.12,nfs_v3182_r5/ab_table_r5.md
+32,X-indexer,1,31.697,-5.02,nfs_v3182_r5/ab_table_r5.md
+32,X-smla,1,32.183,-3.57,nfs_v3182_r5/ab_table_r5.md
+32,X-mhc,1,32.209,-3.49,nfs_v3182_r5/ab_table_r5.md
+32,X-gemm,1,32.036,-4.01,nfs_v3182_r5/ab_table_r5.md
+32,X-topk,1,31.599,-5.32,nfs_v3182_r5/ab_table_r5.md

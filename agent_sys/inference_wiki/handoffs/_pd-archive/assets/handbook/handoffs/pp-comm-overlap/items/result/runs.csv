@@ -1,0 +1,19 @@
+label,date,concurrency,settings,score_tok_s_gpu,reference,delta_pct,ttft_p50_s,ttft_p90_s,status,evidence,note
+llr14,2026-10-25,80,reference (PP4 prefill + async 1; overlap off),43043,,,3.47-3.80,9.04-10.06,reference,experiment,one of 3 reference runs
+llr14r,2026-10-25,80,reference replicate,42366,,,,,reference,experiment,
+llr19,2026-10-25,80,reference replicate,42659,,,3.80,9.89,reference,experiment,mean of 3 = 42689
+llr21,2026-10-25,80,+ prefill SGLANG_PP_COMM_OVERLAP=1,42983,42689,,3.17,6.81,kept,experiment,score recomputed from jsonl (json lost)
+llr21r,2026-10-25,80,llr21 replicate,43716,42689,,2.99,6.62,kept,experiment,KV xfer p50/p90 1.24/2.56 s
+llr22,2026-10-25,80,llr21 + no-op kernel flag (3rd replicate),43497,42689,,3.09,7.16,kept,experiment,
+llr21-mean,2026-10-25,80,mean of llr21/llr21r/llr22,43399,42689,+1.7,,6.6-7.2,kept,experiment,spread +-0.9 %
+llr23,2026-10-25,88,llr21 config at C88,44233,43399,+1.9,4.09,11.96,info,experiment,
+llr20b,2026-10-25,80,+ prefill SGLANG_PP_SKIP_PURE_CHUNKED_OUTPUT_COMM=1,,,,,,rejected,experiment,AssertionError prefill.py:896 on PP3
+llr37,2026-10-27,104,final stack (overlap on + custom AR on),48713,,,6.0,15.0,reference,experiment,
+llr37r,2026-10-27,104,replicate,48103,,,,,reference,experiment,mean of 2 = 48408
+llr44,2026-10-27,104,llr37 without overlap,41457,48408,-14.4,9.2,,info,experiment,12 transfer timeouts
+llr45,2026-10-28,104,overlap off + decode custom AR off,42186,48408,,7.6,,info,experiment,14 timeouts
+llr45r,2026-10-28,104,replicate,37919,48408,,11.3,,info,experiment,17 timeouts
+llr46,2026-10-28,96,overlap off + custom AR off,42543,,,5.9,,info,experiment,5 timeouts
+llr48,2026-10-28,88,overlap off + custom AR off,44245,,,4.8,,info,experiment,1 timeout; best garble-free-settings run
+llr47,2026-10-28,112,overlap off + custom AR off,39475,,,11.8,,info,experiment,21 timeouts
+teammate-llr37-v3,2026-10-27,104,llr37 + chunk-wait patch v3 (other node pair),48360,48408,-0.1,6.23,14.74,kept,second-hand,0 errors in 11624 requests

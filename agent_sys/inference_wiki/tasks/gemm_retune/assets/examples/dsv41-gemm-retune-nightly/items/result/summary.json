@@ -1,0 +1,159 @@
+{
+  "status": "rejected",
+  "node_id": "dsv41-gemm-retune-nightly",
+  "title": "DSv4.1-Flash PD decode (D engine), aiter Triton MXFP8 W32X32 tile retune on SGLang 1.0 nightly, MI355X: no step gain, rejected",
+  "kind": "gemm_tuned_configs",
+  "date_utc": "2026-12-02T17:25Z/2026-12-02T18:35Z",
+  "transferability": "Same image (aiter 581579ab), same model and D layout (TP4 DPA4 EP4, DSPARK block 5, verify M=6*bs, draft M=5*bs), gfx950. Results are conditional on the reduced search space (BLOCK_M<=64, BLOCK_N<=64).",
+  "evidence": [
+    "items/result/part2_results/ab_step_ms_p50.csv",
+    "items/result/part2_results/tuned_vs_shipped_tile.csv",
+    "items/result/part2_results/RESULT.orig.md",
+    "items/result/part2_results/local/ab_table.md",
+    "items/result/part2_results/local/vs_before.md",
+    "items/result/part2_results/local/ab/",
+    "items/result/tuned/tri_w32x32_final/ + tri_w32x32_final.sha256"
+  ],
+  "headline": {
+    "metric": "tool3 in-process decode step p50 (ms), L=131072, OSL 256, interleaved A/B then B/A",
+    "reference": "shipped aiter 581579ab GEMM-AFP8WFP8_A32_W32X32 tiles",
+    "value": {
+      "B8": 21.15,
+      "B16": 25.58,
+      "B32": 33.13,
+      "B40": 37.62
+    },
+    "reference_value": {
+      "B8": 21.16,
+      "B16": 25.67,
+      "B32": 33.28,
+      "B40": 37.24
+    },
+    "delta_pct": {
+      "B8": -0.05,
+      "B16": -0.35,
+      "B32": -0.47,
+      "B40": 1.03
+    },
+    "concurrency": "B/rank 8, 16, 32, 40 (tool3 offline, not serving)",
+    "shape": "dense MXFP8 GEMMs of the verify (M=6*bs) and draft (M=5*bs) decode forward"
+  },
+  "runs": [
+    {
+      "run": "tool3 A/B pass1+pass2",
+      "change": "tuned W32X32 family mounted :ro",
+      "B": 8,
+      "A_ms": 21.16,
+      "B_ms": 21.15,
+      "delta_pct": -0.05,
+      "status": "neutral"
+    },
+    {
+      "run": "tool3 A/B pass1+pass2",
+      "change": "tuned W32X32 family mounted :ro",
+      "B": 16,
+      "A_ms": 25.67,
+      "B_ms": 25.58,
+      "delta_pct": -0.35,
+      "status": "small gain (<0.5 %), B faster in both passes, significance not tested"
+    },
+    {
+      "run": "tool3 A/B pass1+pass2",
+      "change": "tuned W32X32 family mounted :ro",
+      "B": 32,
+      "A_ms": 33.28,
+      "B_ms": 33.13,
+      "delta_pct": -0.47,
+      "status": "small gain (<0.5 %), B faster in both passes, significance not tested"
+    },
+    {
+      "run": "tool3 A/B pass1+pass2",
+      "change": "tuned W32X32 family mounted :ro",
+      "B": 40,
+      "A_ms": 37.24,
+      "B_ms": 37.62,
+      "delta_pct": 1.03,
+      "status": "rejected (slower in both passes)"
+    }
+  ],
+  "noise_band": "2 passes per arm; per-B pass-to-pass spread A 0.85/0.23/0.09/0.54 %, B 0.09/0.16/0.82/0.11 % at B8/16/32/40 (recomputed from ab_step_ms_p50.csv). The source's 'A spread 0.1-0.9 %' is the range across B. Only B8 is inside the noise per point; B16/B32 were faster in both passes (<0.5 %), significance not tested; B40 slower in both passes.",
+  "tile_level": {
+    "main_verify_gemms_best_vs_shipped": "0.94-1.09x at most swept Ms; exceptions >= 1.1x: wo_b 5120x8192 M144/156 1.11x, shared down 5120x2304 M96 1.15x",
+    "draft_wq_a_1280x5120": "1.46-2.34x (14.4-16.0 us -> 6.1-10.4 us); no shipped file (DEFAULT.json at every M); 3 calls/step, ~20-30 us/step (<0.1%); step effect not measurable",
+    "in_model_dense_fp8_family_B32": "4.43 -> 4.36 ms/step (profiled A/B, per RESULT.orig.md)"
+  },
+  "knobs": [
+    "aiter Triton JSON family GEMM-AFP8WFP8_A32_W32X32 (the group32 CSV is inert for these GEMMs)",
+    "exact decode M bounds inserted (add_exact_m_bounds.py)",
+    "reduced SEARCH_SPACE (patches/space_dsv41.py.patch)",
+    "W32X32 sweep registration (patches/tuning_kernels_w32x32.py.txt)"
+  ],
+  "lessons": [
+    "On this image the DSv4.1 dense MXFP8 GEMMs take their tile from the Triton JSON family W32X32, not from the group32 CSV row: a CSV retune changes nothing.",
+    "The aiter 581579ab sweep tool has no W32X32 entry; a registration patch was needed.",
+    "Shipped tiles are already within ~1.1x of the reduced-space best at decode M for the 5 main verify GEMMs; tile tuning does not approach the 2x per-op target.",
+    "The only clear win (draft wq_a, no shipped file) is under 0.1% of the step."
+  ],
+  "open_directions": [
+    "B40 regression not explained: per-kernel profile A/B at B40 (only B8/B32 profiled)",
+    "Bin-S verify Ms 6-42, 60-84, 108, 120 not swept (except wo_b/gate_up M6/M12 partial)",
+    "Shapes not swept: indexer wq_b 4096x1280, Engram wkv 25600x6144, draft 512x5120, commit-KV 1536x5120, main_proj 5120x15360",
+    "wo_a mxscale BMM and bf16 tgemm tuners not run; full search space not run",
+    "No serving e2e A/B of the tuned family (tool3 only)"
+  ],
+  "full_kit": {
+    "repo": "infera",
+    "branch": "internal dev branch",
+    "commit": "626535bab27ca4731e172acaeef88d2de9610e21",
+    "path": "${OWNER_DIR}/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204",
+    "part": "parts/2_gemm_tune"
+  },
+  "gaps": [
+    "reduction scripts for ab_table.md / sweep_table.md / vs_before.md not saved; kernel_table.py invocation not logged",
+    "node-local raw sweep records (tri_runs/) lost at node cleanup",
+    "items/command not turnkey: manual NFS staging and tool3 kit build; all Environment variables must be set",
+    "host driver / firmware / CPU / RAM of the tuning node not captured"
+  ],
+  "follow_up_20261206": {
+    "note": "Added after the retune; see README section 'Follow-up after the retune'. Not retune evidence.",
+    "forge_gemm_per_op_S_M": {
+      "r1_264bf67": [
+        1.052,
+        1.09
+      ],
+      "r2_950c607": [
+        1.145,
+        1.166
+      ],
+      "r3_02f7f9d": [
+        1.169,
+        1.182
+      ]
+    },
+    "aklr_validate_passed_of_workloads": {
+      "N1_20261204_1522Z_old_heads_c5d8d2ae_main_43c6b8b4_73wl": "66/73, min/median/max 1.00/1.20/1.73",
+      "N2_20261205_0353Z_rid4_old_heads_c5d8d2ae_73wl": "68/73, min/median/max 0.99/1.21/1.73",
+      "N2_20261205_0455Z_rid6_new_heads_600448ee5_merge_648f7597_main_13fecdce_118wl": "112/118, min/median/max 0.91/1.22/1.75",
+      "note": "N1 != N2 (different nodes). Like-for-like for the kernel change is rid4 vs rid6 (same node), which still changes AKLR main and the workload set."
+    },
+    "aklr_served_gemm_points_on_D": {
+      "r3_N1_old_heads_main_43c6b8b4": 264,
+      "r5_N2_old_heads_no_515": 272,
+      "r6_N2_new_heads_main_13fecdce_with_515": 0,
+      "note": "r3->r5 cross-node; r5->r6 changes PR heads and AKLR main together, so it does not isolate #515; attribution from code read"
+    },
+    "r6_zero_cause": "AKLR main #515 sets SGLANG_ROCM_MXFP8_AITER_PRESHUFFLE=1 by default (AKLR_SGLANG_DSV41_MXFP8_PRESHUFFLE); sglang 297e54fd shuffles dense fp8 weights (16,16) when n%16==0 and k%32==0; the GEMM route declines weight_preshuffled",
+    "new_baseline": "aiter preshuffled MXFP8 GEMM (isBpreshuffled=True), dsv41 bpreshuffle tuned csv with 68 M rows per (N,K); ours vs it not measured",
+    "sources": "infera dev/yihou/dsv41: cd9439778 packup_20261205 parts/13_aklr_closing/README.md (2b/2c/2d/4), parts/13_aklr_closing/patches/gemm/porting/PR_BODY.gh.md, parts/13_aklr_closing/reviews/REVIEW_r3.md, parts/14_forge_r3_final/README.md and results/per_op_final_r3.md, research_q20261205/gemm_to_aklr.md; 626535bab packup_20261204 parts/3_forge_r1/results/remeasure_final/FINAL.log, parts/4_forge_r2/results/final_remeasure_r2.csv, parts/5_overlay5_ab/results/r5_summary.md; 44084a898 packup_20261206 parts/16_r3_tool3_openai/README.md",
+    "forge_gemm_noise_field": {
+      "r1_264bf67": 1.3368,
+      "r2_950c607": 1.338,
+      "r3_02f7f9d": 1.3847,
+      "note": "Forge noise figure for the same re-measure: r1/r3 the 'noise' field on the compare line (FINAL.log, per_op_final_r3.md), r2 the noise_floor column of final_remeasure_r2.csv; every GEMM speedup is below it; its definition was not checked, so the gains are not shown to exceed it"
+    },
+    "tool3_loo_gemm_20261204": "B32 L128k, round-2 heads, node N3: LOO 32.036 ms (1 run) - X 31.475 ms (2 runs) = 0.561 ms saved, 1.68% of A 33.373 ms; latest GEMM-specific step number",
+    "tool3_ab_round3_20261205": "node N4, X = 6 round-3 overlays incl. gemm 02f7f9d: B8/B32/B40 -8.48/-7.01/-7.20%; LOO only indexer/top-k, no GEMM share",
+    "split_k_rows_not_ported": "three ranges, not reconciled: part 14 README sec. 4 (a round-3 document; same range as the round-2 'Tradeoffs' section): Forge split-K configs wo_b 6-30 and 72-120/240, gate_up 72-108; #511 PR body round-3 section 'Since bdd656697' (supersedes older sections): still out wo_b 6-60, wo_b 72-120/240, gate_up 72-120; REVIEW_r3.md: left-out rows wo_b 6-120/240, gate_up 72-120. The PR body 'Tradeoffs' section repeats the first range but describes round-2 head bdd656697",
+    "n1280_k5120_role": "retune kit: draft wq_a; gemm_to_aklr.md (Answer item 5, E2): DSpark draft stacked wkv, mapping not first-hand (#511 PR body: layer not determined); not reconciled. 204 untuned lines in each r6 AKLR arm (off/on/main, N2) are all N1280 K5120 (first-hand); 0 in the r3/r5 AKLR arms and native/overlay arms; draft-rows attribution is an inference"
+  }
+}

@@ -6,6 +6,12 @@ task/handoff discipline that turns a result into something the next person can r
 campaigns, and a dashboard that keeps a long optimisation moving and shows where it stands. You keep
 working in the Claude Code TUI you already use, usually in tmux.
 
+Start public PD serving optimization with the [Inference E2E Speedup Wiki](inference_wiki/README.md).
+Its experiment loop and decision graph link to the original
+[Infera Knowledge task packages and validated evidence](inference_wiki/tasks/README.md).
+See the Wiki's [source review](inference_wiki/workflows/reference/reviewed-evidence.md) for selection,
+publication status and reproduction limits. A remote knowledge base is optional.
+
 ## 1. Install
 
 ```bash

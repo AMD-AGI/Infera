@@ -1,0 +1,32 @@
+version-migration: traps
+
+1. A hang with idle GPUs and no MAF/Traceback/OOM is a blocked scheduler loop: py-spy the scheduler main thread
+   first. On SGLang v0.5.21 it was a blocking ZMQ PUSH for KV metrics with no receiver.
+2. When a harness is ported to a new base, inherited runtime mounts must be classified one by one. Four of five
+   dropped mounts were obsolete; the fifth was the fix for the first failure.
+3. A knob named in a recipe may never have been applied: the old engine launcher ignored a generic EXTRA_ENV, so the
+   "proven" run never set SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB. Diff against the proven run's live docker command /
+   server_args.
+4. Latent bugs: the old version was "fine" only because its runs never filled the host pool past 256 GiB and its
+   PID layout happened not to collide.
+5. A prepared fix is not evidence; deploy only after a micro-repro with predicted control/trigger/fix arms
+   discriminates (the first absorb-BMM hypothesis was weakened before the sweep found M=256).
+6. MAF "Reason: Unknown" is asynchronous; the logged host stack is not the faulting kernel. Use a lean ROCm debug
+   agent run if you need the kernel name.
+7. Renamed or split CLI flags turn into ambiguous argparse prefixes (v0.5.22 --cuda-graph-max-bs -> exit 2). Grep
+   all recipes, run the project's e2e tests.
+8. Validators compare fields that change meaning (v0.5.21 reports dp_size=1, attn_dp_size=4 for DP attention).
+9. Same-node legs share the host network namespace: fixed ports must sit below the ephemeral range; PIDs must be
+   disjoint across containers (PID offset when --pid host is not allowed); IPC mode must match on both legs.
+10. Transport env names changed between base images (MC_USE_HIP_IPC new; MOONCAKE_DISABLE_HIP_DMABUF and
+    MC_DISABLE_HIP gone). Re-check transport selection after every bump.
+11. A hold job whose script ends releases the node regardless of its time limit (exec sleep infinity).
+12. Simulated acceptance was on in every throughput round: no pass here certifies output correctness.
+13. Upgrade throughput deltas were never isolated: single runs, different nodes, concurrency, transport,
+    index_share and fresh vs warm stacks. +0.1 % (relaxed, C40) and -6.6 % (target recipe, fresh) are both
+    confounded.
+14. Open: index_share=true not re-tested on v0.5.21 in this migration; no replicate of the target pass; no
+    real-acceptance run in the migration.
+15. These traps are priors from one bump (v0.5.19 -> v0.5.21 on MI355X). Before a costly round, spend minutes on the
+    changelog, upstream PR search and a live-config diff (README "Open directions"); the gates are a minimum bar,
+    not a checklist to polish.

@@ -1,0 +1,243 @@
+{
+ "node_id": "prefill-pp4-tp1",
+ "title": "PP4 x TP1 prefill instead of TP4/DP4-attention prefill",
+ "parent": "prefill",
+ "children": [
+  "pp-comm-overlap"
+ ],
+ "inline_subnodes": [
+  "pp-integration-pitfalls",
+  "pp-async-batch-depth",
+  "pp-lockstep-bubbles"
+ ],
+ "edges": [
+  "requires:router-dp-rank-affinity",
+  "requires:prefill-mtp-seed",
+  "supersedes:offloaderv2"
+ ],
+ "incoming_edges": [
+  "shape-4plus4-pp4-dpa4 composed-of:prefill-pp4-tp1",
+  "offloaderv2 superseded-by:prefill-pp4-tp1",
+  "cross-rank-fix enables:prefill-pp4-tp1",
+  "case-dcp-decode-leg exercised:prefill-pp4-tp1",
+  "hicache-evict-headroom related:pp-lockstep-bubbles"
+ ],
+ "subnode_edges": [
+  "pp-async-batch-depth hazard:best-stack-garble",
+  "pp-lockstep-bubbles related:hicache-evict-headroom"
+ ],
+ "transferability": "[agnostic mechanism; evidence only vs an imbalanced DP-attention prefill] PP4 x TP1 removed DPA rank-imbalance queueing (p90 13.7-15.9 s -> 0.14 s). PP vs a plain-TP prefill was never measured: an A/B lever when prefill_queue binds, not a default; integration pitfalls and PP knobs [agnostic SGLang PP]; layer partition and memory numbers GLM-5.2-specific",
+ "status": "kept",
+ "evidence": "mixed",
+ "evidence_note": "switch: own experiments (bundled with 6 other changes, single runs, simulated acceptance) + teammate experiments (second-hand); pitfalls: code read + experiment; bubbles: traces (own and teammate); the 'no rank imbalance' mechanism is inferred from the prefill queue collapse, not isolated",
+ "headline": {
+  "metric": "AgentX total tok/s per GPU (8 GPUs), single run",
+  "reference": "dcpx11 25,197 (TP4/DP4-attention prefill + DCP4 decode)",
+  "value": 27426,
+  "delta_pct": 8.8,
+  "concurrency": 56,
+  "shape": "PP4xTP1 prefill (layers 20/20/20/18, chunk 8192) -> DCP4 decode, cross-node 4+4 MI355X, EAGLE 5/1/6, sim acceptance 3.61; bundled with SPF, HiCache write_back, no OffloaderV2, prefill mem 0.88 / max-running 256, decode empty_cache patch with decode mem 0.88, decode max-running 96 (= graph max 96)"
+ },
+ "runs": [
+  {
+   "label": "dcpx11",
+   "value": 25197,
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-23",
+   "status": "reference",
+   "note": "TP4/DPA prefill + DCP4 decode, C56; prefill queue p90 13.74 s"
+  },
+  {
+   "label": "dpax1",
+   "value": 26321,
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-23",
+   "status": "reference",
+   "note": "TP4/DPA prefill + DPA4 decode, C56; prefill queue p90 15.85 s"
+  },
+  {
+   "label": "ppdc1",
+   "value": 27426,
+   "reference": "dcpx11 25,197",
+   "delta_pct": 8.8,
+   "date": "2026-10-23",
+   "status": "kept",
+   "note": "PP4 prefill bundle, C56; prefill queue p90 0.14 s; TTFT p50/p90 1.68/3.59 s; +4.2 % vs dpax1 (different decode)"
+  },
+  {
+   "label": "ppdc3",
+   "value": 27457,
+   "reference": "ppdc1 27,426",
+   "delta_pct": 0.1,
+   "date": "2026-10-23",
+   "status": "neutral",
+   "note": "write_through instead of write_back, C56"
+  },
+  {
+   "label": "ppdc2 C64",
+   "value": 29817,
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-23",
+   "status": "info",
+   "note": "concurrency sweep"
+  },
+  {
+   "label": "ppdc2 C72",
+   "value": 31128,
+   "reference": "dcpx11 25,197 (C56)",
+   "delta_pct": 23.5,
+   "date": "2026-10-23",
+   "status": "kept",
+   "note": "best of the PP4 + DCP4 sweep; different concurrency than the reference"
+  },
+  {
+   "label": "ppdc4 C80",
+   "value": 31076,
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-23",
+   "status": "info",
+   "note": "plateau; ISL 111.7k vs 130.3k at C56"
+  },
+  {
+   "label": "teammate 4+8 C88 PP4 chunk 8k",
+   "value": 29071,
+   "reference": "TP4/DPA cold 27,453",
+   "delta_pct": 5.9,
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": "second-hand, per GPU over 12 GPUs; chunk 16k 28,202; bundled: PP4 run carried prefill MTP, reference cold without it"
+  },
+  {
+   "label": "teammate 4+8 C112 PP4",
+   "value": 29540,
+   "reference": "C88 29,071",
+   "delta_pct": 1.6,
+   "date": "2026-10-21",
+   "status": "info",
+   "note": "second-hand; one PP4 prefill tops out ~3.0 req/s"
+  },
+  {
+   "label": "teammate 66k cold request",
+   "value": 37.5,
+   "reference": "TP4/DPA 14.2 s",
+   "delta_pct": null,
+   "date": "2026-10-21",
+   "status": "info",
+   "note": "TTFT seconds; one request's chunks are not pipelined (#inflight-req 1)"
+  },
+  {
+   "label": "llr1",
+   "value": 37392,
+   "reference": "teammate kit 37,310",
+   "delta_pct": 0.2,
+   "date": "2026-10-23",
+   "status": "reference",
+   "note": "4+4 PP4 + DPA4 reproduction, C80; base of the 48k stack"
+  },
+  {
+   "label": "llr11",
+   "value": 42506,
+   "reference": "llr10 41,453",
+   "delta_pct": 2.5,
+   "date": "2026-10-24",
+   "status": "kept",
+   "note": "--pp-async-batch-depth 1, C80"
+  },
+  {
+   "label": "llr15",
+   "value": 42411,
+   "reference": "llr14 43,043",
+   "delta_pct": -1.5,
+   "date": "2026-10-24",
+   "status": "rejected",
+   "note": "--pp-async-batch-depth 2"
+  },
+  {
+   "label": "llr17b",
+   "value": 42225,
+   "reference": "llr14 43,043",
+   "delta_pct": -1.9,
+   "date": "2026-10-25",
+   "status": "rejected",
+   "note": "chunk 4096 (decode mem 0.92 vs 0.93); single run; -1.1 % vs llr14 config mean 42,689"
+  },
+  {
+   "label": "llr38",
+   "value": 46862,
+   "reference": "C96 mean 47,897",
+   "delta_pct": -2.2,
+   "date": "2026-10-27",
+   "status": "rejected",
+   "note": "chunk 16384; PP0 1.93 -> 1.34 batches/s"
+  },
+  {
+   "label": "teammate layer split 19/19/20/20",
+   "value": 29758,
+   "reference": "30,071",
+   "delta_pct": -1.0,
+   "date": "2026-10-24",
+   "status": "rejected",
+   "note": "second-hand, 4+8 C112"
+  },
+  {
+   "label": "teammate async depth 1 prefill-bound",
+   "value": 32235,
+   "reference": "30,071",
+   "delta_pct": 7.2,
+   "date": "2026-10-24",
+   "status": "kept",
+   "note": "second-hand, 4+8 C112; correct only with the v3 chunk-wait patch"
+  },
+  {
+   "label": "llr37 (best stack)",
+   "value": 48204,
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-27",
+   "status": "kept",
+   "note": "mean of 3 at C104 (48,713 / 48,103 / 47,795); built on this PP4 prefill"
+  }
+ ],
+ "knobs": [
+  "--tp-size 1 --pp-size 4 (prefill)",
+  "SGLANG_PP_LAYER_PARTITION=20,20,20,18",
+  "--chunked-prefill-size 8192 --max-prefill-tokens 8192",
+  "--disable-overlap-schedule (redundant: forced off for pp > 1)",
+  "--mem-fraction-static 0.88 --max-running-requests 256 (prefill)",
+  "--pp-async-batch-depth 1",
+  "SGLANG_PP_COMM_OVERLAP=1 (child pp-comm-overlap, with chunk-wait patch v3)",
+  "router DP-rank affinity off (PD_DP_RANK_AFFINITY=0 / INFERA_PD_DP_RANK_AFFINITY=false)",
+  "remove OffloaderV2 args (--offload-group-size/-num-in-group/-prefetch-step/-mode)",
+  "model patch: config.hidden_size instead of embed_tokens.embedding_dim on non-first PP stages",
+  "scoring: report prefill TP as tp*pp"
+ ],
+ "glm52_specific": [
+  "Layer partition 20/20/20/18 (78 layers; last stage carries LM head + NextN draft layer, draft experts unsplit at TP1, 21.6 GB)",
+  "Per-stage KV 124.45 / 121.81 / 121.81 / 108.97 GB + 7.08 GB draft KV on PP3 at mem 0.88; one pool of 10,738,496 tokens",
+  "The AttributeError site is the gfx95 aiter MoE buffer-sizing branch in deepseek_v2.py (n_routed_experts == 256)",
+  "Magnitudes are for MI355X, AgentX mean ISL ~110-130k, simulated acceptance 3.61 / 2.99"
+ ],
+ "open_directions": [
+  "PP4 alone never isolated (ppdc1 bundled 6 changes; teammate +5.9 % carried prefill MTP)",
+  "PP vs plain-TP (non-DPA) prefill never measured; TP2 x PP2 rejected by analysis only",
+  "E4 (early send of cached prefix off) queued, no result",
+  "gloo _pp_sync and per-leaf write_back event syncs: code read only, not modified",
+  "SGLANG_PP_SKIP_PURE_CHUNKED_OUTPUT_COMM=1 and bucketed BF16 GEMM retune for TP1 shapes not run",
+  "May flip (inference): balanced DPA ranks, no prefill queueing, light load / TTFT-sensitive long cold turns, short ISL, non-MLA model",
+  "If PP knobs stall: P:D ratio / instance count (shape-pd-ratio-instances), decode layout (decode-dpa-vs-dcp), ring host fixes (hicache-evict-headroom), PD vs aggregated (deployment-shape)",
+  "Before a GPU run: read event_loop_pp_disagg_prefill, _pp_sync, maybe_send_cached_prefix_chunk; search upstream (sglang #34465); read prefill queue p90, per-rank load, decode slack"
+ ],
+ "lessons": [
+  "When a DP-attention prefill is queue-bound with uneven rank load under long-context load, try one TP1 x PPn instance before router tuning",
+  "PP prefill raises throughput but not single-request latency: one request's chunks walk the stages serially",
+  "Measure prefill capacity under long cached context, not on cold prompts (here ~13k vs 25.8k new tok/s)",
+  "After PP, re-tune chunk size (8192 here) and sweep --pp-async-batch-depth (1 good, 2 worse)",
+  "Any PP knob that lets the CPU run ahead of the GPU can expose a chunk-KV transfer race; gate with real acceptance and prompts longer than the chunk",
+  "When a parallel layout changes, re-check model code for first/last-stage-only attributes, rank-to-rank router rules, and the scoring denominator",
+  "PP stages run in lockstep: build a cross-rank aligned critical path; on GLM-5.2 the traces point to host-side gaps, not layer imbalance, as what sets the beat (not isolated by an experiment)"
+ ]
+}

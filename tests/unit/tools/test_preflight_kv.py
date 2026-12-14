@@ -16,6 +16,8 @@ report names the real cause instead of a bare mismatch.
 
 from __future__ import annotations
 
+import pytest
+
 from infera.tools.preflight.network import mooncakeperf, moriperf
 from infera.tools.preflight.network.netperf import _parse_rdma_errno
 
@@ -122,30 +124,44 @@ def test_mooncake_run_root_uses_id_when_available(monkeypatch, tmp_path):
     assert mooncakeperf._run_root(str(tmp_path)) == str(tmp_path / "mooncakeperf" / "run-42")
 
 
-def test_mooncake_operation_agreement_rejects_rank_mismatch(tmp_path):
-    exchange = tmp_path / "operation"
-    exchange.mkdir()
-    (exchange / "1").write_text("write", encoding="utf-8")
+def _proposal(operation="read", **variants):
+    return {"operation": operation, "world": 2, "bindings": True, "variants": variants}
 
-    operation, values = mooncakeperf._agree_operation(
-        str(exchange), rank=0, world=2, operation="read"
+
+def test_mooncake_plan_rejects_rank_opcode_mismatch():
+    plan = mooncakeperf._decide_plan([_proposal("read"), _proposal("write")], world=2)
+    assert "read, write" in plan["error"]
+
+
+def test_mooncake_plan_keeps_only_coordinated_variants():
+    plan = mooncakeperf._decide_plan(
+        [
+            _proposal(rdma="", tcp="", **{"rdma-gpu0": "mixed GIDs", "rdma-gpu1": ""}),
+            _proposal(rdma="", tcp="", **{"rdma-gpu0": ""}),
+        ],
+        world=2,
     )
 
-    assert operation is None
-    assert values == ["read", "write"]
+    assert plan == {
+        "operation": "read",
+        "variants": {"rdma": [], "tcp": [], "rdma-gpu0": ["rank 0: mixed GIDs"]},
+    }
 
 
-def test_mooncake_operation_agreement_accepts_one_opcode(tmp_path):
-    exchange = tmp_path / "operation"
-    exchange.mkdir()
-    (exchange / "1").write_text("write", encoding="utf-8")
+def test_mooncake_current_ranks_share_plan_and_cannot_reuse_it(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
 
-    operation, values = mooncakeperf._agree_operation(
-        str(exchange), rank=0, world=2, operation="write"
-    )
+    root = str(tmp_path / "fresh")
+    local = _proposal(tcp="")
+    monkeypatch.setattr(mooncakeperf, "_TARGET_TIMEOUT", 2)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(mooncakeperf._agree_plan, root, rank, 2, local) for rank in (1, 0)]
+        assert [future.result(timeout=5) for future in futures] == [
+            {"operation": "read", "variants": {"tcp": []}},
+        ] * 2
 
-    assert operation == "write"
-    assert values == ["write"]
+    assert "already used" in mooncakeperf._agree_plan(root, 0, 2, local)["error"]
+    assert "already joined" in mooncakeperf._agree_plan(root, 1, 2, local)["error"]
 
 
 # The CPU (host-DRAM) baseline must mirror the aux/metadata buffers PD actually
@@ -209,7 +225,6 @@ def test_mooncake_spawn_replaces_non_utf8_native_logs(monkeypatch, tmp_path):
 
 
 def test_mooncake_selected_gid_overrides_nic_probe(monkeypatch):
-    monkeypatch.setattr(mooncakeperf, "_GID_CACHE", None)
     monkeypatch.setattr(
         mooncakeperf, "_nics", lambda: (_ for _ in ()).throw(AssertionError("unexpected"))
     )
@@ -219,7 +234,6 @@ def test_mooncake_selected_gid_overrides_nic_probe(monkeypatch):
 
 
 def test_mooncake_invalid_selected_gid_warns_and_uses_detected_value(monkeypatch, capsys):
-    monkeypatch.setattr(mooncakeperf, "_GID_CACHE", None)
     monkeypatch.setattr(mooncakeperf, "_nics", lambda: ["mlx5_0"])
     monkeypatch.setattr(mooncakeperf, "_gid_index", lambda _: 7)
     monkeypatch.setenv("INFERA_PREFLIGHT_GID_INDEX", "not-an-integer")
@@ -241,10 +255,99 @@ def test_mooncake_selected_device_pins_gpu_variants(monkeypatch):
 
 
 def test_mooncake_selected_device_list_is_not_collapsed(monkeypatch):
-    monkeypatch.setattr(mooncakeperf, "_nics", lambda: ["ionic_0", "ionic_1"])
+    monkeypatch.setattr(mooncakeperf, "_nics", lambda: [f"ionic_{index}" for index in range(4)])
     monkeypatch.setenv("INFERA_PREFLIGHT_RDMA_DEVICE", "ionic_0,ionic_1,ionic_2,ionic_3")
 
     variants = mooncakeperf._variants(1)
 
     assert variants[0][-1] == "ionic_0"
+    assert variants[1] == ("rdma-default", "rdma", "none", "cpu", -1, "ionic_0")
     assert variants[-1][-1] == "ionic_0,ionic_1,ionic_2,ionic_3"
+
+
+def test_mooncake_gid_comes_from_the_variant_hca(monkeypatch):
+    monkeypatch.delenv("INFERA_PREFLIGHT_GID_INDEX", raising=False)
+    monkeypatch.delenv("MC_TE_FILTERS", raising=False)
+    monkeypatch.setattr(mooncakeperf, "_nics", lambda: ["ionic_0", "ionic_1"])
+    monkeypatch.setattr(mooncakeperf, "_gid_index", {"ionic_0": 2, "ionic_1": 5}.__getitem__)
+
+    assert mooncakeperf._ref_gid("ionic_1") == 5
+    with pytest.raises(ValueError, match="ionic_0=2, ionic_1=5"):
+        mooncakeperf._ref_gid("ionic_0,ionic_1")
+    with pytest.raises(ValueError, match="different detected GID indices"):
+        mooncakeperf._ref_gid()
+
+    monkeypatch.setenv("INFERA_PREFLIGHT_GID_INDEX", "7")
+    assert mooncakeperf._ref_gid("ionic_0,ionic_1") == 7
+
+
+def test_mooncake_inherited_allow_list_excludes_other_visible_hcas(monkeypatch):
+    monkeypatch.delenv("INFERA_PREFLIGHT_GID_INDEX", raising=False)
+    monkeypatch.delenv("INFERA_PREFLIGHT_RDMA_DEVICE", raising=False)
+    monkeypatch.setenv("MC_TE_FILTERS", "ionic_1")
+    monkeypatch.setattr(mooncakeperf, "_nics", lambda: ["ionic_0", "ionic_1"])
+    monkeypatch.setattr(mooncakeperf, "_gid_index", {"ionic_0": 2, "ionic_1": 5}.__getitem__)
+
+    variants = mooncakeperf._variants(1)
+    assert [variant[-1] for variant in variants] == ["ionic_1", "ionic_1", "", "ionic_1"]
+    assert mooncakeperf._ref_gid() == 5
+
+
+def test_mooncake_host_control_removes_only_the_gid_pin(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    launched = []
+
+    def fake_run(args, **kwargs):
+        launched.append((args, kwargs["env"]))
+        return SimpleNamespace(returncode=0, stdout="")
+
+    monkeypatch.setattr(mooncakeperf.subprocess, "run", fake_run)
+    monkeypatch.setattr(mooncakeperf, "_nics", lambda: ["ionic_0", "ionic_1"])
+    monkeypatch.setenv("INFERA_PREFLIGHT_RDMA_DEVICE", "ionic_1")
+    monkeypatch.setenv("MC_GID_INDEX", "9")
+
+    host_variants = mooncakeperf._variants(0)[:2]
+    for (_, protocol, mode, loc, gpu, dev), gid in zip(host_variants, (5, None)):
+        mooncakeperf._spawn(
+            "initiator",
+            str(tmp_path),
+            "127.0.0.1:19001",
+            "node-a",
+            protocol,
+            mode,
+            "read",
+            loc,
+            gpu,
+            dev,
+            gid,
+        )
+
+    (pinned_args, pinned_env), (default_args, default_env) = launched
+    assert pinned_args == default_args
+    assert pinned_env.pop("MC_GID_INDEX") == "5"
+    assert "MC_GID_INDEX" not in default_env
+    assert pinned_env == default_env
+
+
+def test_mooncake_automatic_gid_failure_preserves_observed_cause():
+    rec = _mismatch_rec("rdma-default", None)
+    rec.update(gb_s=None, reason="register_failed", dev="ionic_1")
+
+    finding = mooncakeperf._finding(rec, "nodeA")
+
+    assert finding.level == "warn"
+    assert finding.details["reason"] == "register_failed"
+    assert finding.details["dev"] == "ionic_1"
+    assert finding.details["env"] == "automatic GID"
+
+
+def test_mooncake_pinned_gid_failure_preserves_attempted_configuration():
+    rec = _mismatch_rec("rdma", None)
+    rec.update(gb_s=None, reason="register_failed", dev="ionic_1", gid_index=5, verified=None)
+
+    finding = mooncakeperf._finding(rec, "nodeA")
+
+    assert finding.level == "fail"
+    assert finding.details["env"] == "MC_GID_INDEX=5"
+    assert finding.details["verified"] is None

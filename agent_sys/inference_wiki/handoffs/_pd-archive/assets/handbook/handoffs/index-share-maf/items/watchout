@@ -1,0 +1,17 @@
+index-share-maf: traps
+
+1. Simulated acceptance (SGLANG_SIMULATE_ACC_LEN=3.61) in every scored round: no correctness claim; "0 MAF" is stability only.
+2. A clean run is not proof. v0.5.19: a clean ~80 min C40 run was a lucky survivor; v0.5.21: e2d ran 60 min clean with the feature on. Quote faults per hour per variant; soak > 1.5 h at load.
+3. A fault that stops after a fix may only have become rarer: the fix has ~2 h A1+A2 windows on 3 nodes plus later baselines, not a proof.
+4. Model config defaults: GLM-5.2 config.json enables index_share_for_mtp_iteration; an empty override '{}' is ON. Reporting the literal config value hid the switch for hours.
+5. Async HIP faults: the host stack at the abort is where the host was, not the faulting kernel (c44c pointed at fused_dsa_draft_extend_metadata). Use the ROCm debug agent.
+6. KFD node id in "Memory access fault by GPU node-N" is not the HIP index (here KFD = HIP + 2). Map before blaming a rank.
+7. One DP rank faults; the others die ~10 min later on the collective watchdog, then Mooncake retry errors. Read the first error, not the last.
+8. A matching log line is not a matching signature (upstream #39517 names a kernel and HSA_STATUS; ours named neither).
+9. Check the gate before adopting a mechanism: the negative-length-as-uint32 site was in a kernel disabled on ROCm.
+10. Guards: allocate before CUDA-graph capture, report eager calls synchronously; four guard versions were blind otherwise.
+11. "Upgrade the image" fixes nothing if the hazard files are byte-identical to upstream main; check that first.
+12. Feature-off workarounds have a cost and outlive their reason (a month here); the knob's value is in index-share-for-mtp (small: ON vs OFF -1.4 % e2d to +0.9 % llr3, single runs).
+13. Under DCP decode the idle path differs; a separate idle-rank indexer fault in DP2xDCP2 needed its own fix. Do not assume this fix covers DCP.
+14. The top-k kernel still has no row-bound check; any other producer of stale lengths would over-read again.
+15. Score comparisons here are n=1; idx true+fix vs idx false (-1.0 %) is not a performance claim.

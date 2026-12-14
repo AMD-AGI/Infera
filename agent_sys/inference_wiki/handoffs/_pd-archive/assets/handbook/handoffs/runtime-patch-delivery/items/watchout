@@ -1,0 +1,32 @@
+runtime-patch-delivery: traps (items 1-10 are silent: none raises an error at start-up)
+
+1. Single-file mount on top of a whole-tree overlay replaces the branch's version of that file and silently reverts
+   branch commits (a mounted conn.py would have dropped the DCP relayout; a mounted prefill.py the PP wait-event fix).
+   Map each mount to branch content (folded commit, upstream, cherry-pick) instead.
+2. Layered shell configs: a plain assignment in the base overwrites an earlier export; ':=' defaults do not. The GLM-5.2
+   base hard-assigned the mount TSV, so an overlay exporting it before sourcing would lose the mount. Set mount lists and
+   all knobs after sourcing the base; render the dryrun and token-diff it against the reference.
+3. "Additive only" is a claim to check: one of three mounts described as additive had a change hunk (90c95,103).
+   Classify every hunk against the file of the exact image ID you run, and re-diff after every image bump.
+4. Positional (slot-indexed) patches can compile and pass bytecode-marker checks while reading the wrong field. Audit the
+   absolute pack length and offsets by hand; matching the read side against its neighbours is not enough.
+   "Hunk succeeded at X (offset Y lines)" is a line shift, not fuzz.
+5. Line-addressed patches land in the wrong class when the file moves (36 lines between two trees). Anchor appliers on a
+   syntactic landmark, skip if present, exit non-zero if the marker is absent afterwards.
+6. Verify in the real runtime: some model modules query the GPU at import, so docker build cannot verify; a source grep
+   can pass while stale __pycache__ bytecode is loaded. Use a GPU-container import, a per-rank log marker and sha256
+   inside the container. Inside containers cd /tmp before import sglang.
+7. Overlay Python runs on top of the image's compiled parts (sgl-kernel, aiter, triton); the DCP overlay was 90 commits
+   ahead of the in-image SGLang. No systematic symbol-compatibility check was recorded (inference: it worked).
+8. Routers and validators assume one model path; change a leg's model by mounting config.json over the same path in that
+   leg's container only.
+9. Kit hooks turn features on: DECODE_CUSTOM_AR=1 enables decode custom all-reduce, implicated in garbled output with
+   real acceptance. All throughput numbers in this campaign used simulated acceptance; delivery says nothing about
+   correctness. Hook variables must also be added to the kit's forwarded-variable list.
+10. Record the exact rendered launch command, image ID and overlay sha at launch; one DCP round's driver env had to be
+    reconstructed afterwards, and the exact git archive command was never captured.
+11. Public benchmark harnesses (InferenceX review checklist) reject inline patching, overwriting container files and
+    rebuilt engine components without a waiver; the teammate's plan (open, second-hand) moves the deployment layer to a
+    pinned GitHub-release wheel and the engine fixes to upstream PRs.
+12. Workarounds age: keep a per-engine-version list of runtime fixes and re-test on every upgrade whether each is still
+    needed (the noblock fix was submitted as upstream PR #46820, open as of 10-27; the absorb-BMM workaround is upstream issue #46829 with no PR).

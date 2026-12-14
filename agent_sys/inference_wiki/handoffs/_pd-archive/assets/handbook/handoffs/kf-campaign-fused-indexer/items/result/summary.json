@@ -1,0 +1,76 @@
+{
+  "node_id": "kf-campaign-fused-indexer",
+  "title": "KF campaign: gfx950 fused decode DSA indexer (rows <= 48) - exact 1.33-1.40x op, no e2e gain (module-path no-op, then -1.5 % live at K3)",
+  "kind": "kernel_campaign_result",
+  "package": "kf_kernel_optimization",
+  "parent": "kf-overlay-integration",
+  "children": [],
+  "edges": [
+    "consumes -> workset-glm52-decode",
+    "integrates_via -> kf-overlay-integration",
+    "sibling -> kf-campaign-indexer",
+    "sibling -> kf-campaign-sparse-mla",
+    "motivated_by -> kf-campaign-indexer (rows <= 48 never reached the KF indexer)",
+    "related -> profile-e2e-live-server"
+  ],
+  "transferability": "[agnostic] campaign method, time-share ceiling, engagement proof, module-path trap; [arch:DSA][arch:MTP] kernel content (sibling MTP rows share a page table)",
+  "status": "neutral",
+  "evidence": "mixed",
+  "date": "2026-10-24 .. 2026-10-29",
+  "operator": {
+    "production_entry": "Gfx950FusedIndexer.run (sglang gfx950 fused decode indexer, 4 HIP kernels: dual_gemv_bf16, qk_rope_hadamard_quant_and_cache, logits_hist, topk_transform)",
+    "served_when": "DECODE / TARGET_VERIFY indexer calls with 1 <= rows <= 48 on gfx950 (Indexer.forward_cuda returns before _get_topk_paged)",
+    "calls_per_decode_iteration": 21,
+    "task_cases": "rows = 6 x bs, bs 2/4/6/8 (P 24/31/29/16 %), contexts lognormal median 180k sigma 0.9 clipped [4096, 600k], 34,787-page index-K pool, synthetic in-driver",
+    "gate": "exact: identical top-2048 slot set per row + identical K-write bytes (SNR 100), threshold 60"
+  },
+  "campaign": {
+    "tool": "KernelForge f107746 forge-loop",
+    "fellow": "hip-fellow",
+    "campaign_id": "9518d5d2",
+    "kept_iterations": [1, 2, 3, 4, 8, 10],
+    "kf_score_by_iteration": {"1": 1.179556, "2": 1.21421, "3": 1.277483, "4": 1.328203, "8": 1.360513, "10": 1.399768},
+    "kf_wall_ms": {"baseline": 0.1298, "iter4": 0.088, "iter10": 0.0851},
+    "integrated": "iter4 1748c11c",
+    "best": "iter10 8dcc5a11 (not integrated)",
+    "segments": [
+      {"start": "2026-10-24T09:01", "end": "2026-10-24T18:36", "agent_calls": 35, "llm_cost_usd": 161.67},
+      {"start": "2026-10-24T18:38", "end": "cut by node lease", "agent_calls": 18, "llm_cost_usd": 93.06}
+    ]
+  },
+  "headline": {
+    "metric": "AgentX score tok/s/chip (PD 4+4 C104, K3)",
+    "reference": "llr37 / llr37r mean 48,408",
+    "value": 47674,
+    "delta_pct": -1.5,
+    "concurrency": 104,
+    "shape": "decode TP4/DP4 DPA, EAGLE 3/1/4 (4 rows per request), rows 4..48 engaged KF"
+  },
+  "runs": [
+    {"label": "KF iter4 vs pristine, serving image, P-weighted", "value": 0.076192, "reference": 0.103551, "delta_pct": -26.4, "date": "2026-10-24", "status": "kept", "note": "1.359x; T12/T24/T36/T48 1.17/1.23/1.47/1.47x; all 8 cases exact"},
+    {"label": "KF iter10 (campaign best), KF score", "value": 1.399768, "reference": 1.0, "delta_pct": null, "date": "2026-10-24", "status": "open", "note": "never integrated or run e2e"},
+    {"label": "kfc1 (DPA bundle + fused) vs kfb3 (DPA bundle), same-node P4D4 C56, TPOT mean ms", "value": 11.25, "reference": 11.23, "delta_pct": 0.2, "date": "2026-10-24", "status": "neutral", "note": "A1/A2 11.25/11.25 vs 11.17/11.29; different nodes; score 25,366/25,169 vs 25,456/25,645"},
+    {"label": "llr22 (switch on) vs llr21 runs, PD 4+4 C80 EAGLE 5/1/6, score", "value": 43497, "reference": 43350, "delta_pct": null, "date": "2026-10-25", "status": "void", "note": "no-op: patch target module absent in that image (0 decision lines); reference = llr21 42,983 / llr21r 43,716"},
+    {"label": "llr42 (fused live) vs llr37/llr37r, PD 4+4 C104 K3, score", "value": 47674, "reference": 48408, "delta_pct": -1.5, "date": "2026-10-27", "status": "rejected", "note": "single run; qps 3.211 -> 3.196; decode step p50 42.4 -> 43.1 ms; TPOT 15.0 -> 15.2 ms; CHECK rows=48 48/48 identical"},
+    {"label": "upstream PR #47276 form, TP8 120k conc 8, median ITL ms", "value": 4.98, "reference": 5.08, "delta_pct": -1.8, "date": "2026-10-29", "status": "info", "note": "range midpoints; PR 4.96-5.00 (2 servers, 4 runs) vs main 5.06-5.10 (4 servers, 8 runs); the PR body states 1.8 %; re-engineered kernel, not the KF bytes"}
+  ],
+  "knobs": [
+    "campaign.env: FELLOW=hip-fellow SNR=60.0 TARGET_FUNCTIONS=fused_decode_indexer,modules,Workspace,SRC_*",
+    "overlay switch INFERA_KERNEL_FUSED_INDEXER=1 (historical name redacted), INFERA_KERNEL_CHECK=1 (default)",
+    "overlay import targets: sglang.srt.layers.attention.dsa.gfx950_fused_indexer AND sglang.kernels.ops.attention.dsa.hip_gfx950.fused_decode",
+    "kernel host constants: SIBLING_ROWS=6, GROUP_MIN_ROWS=36, LOGITS_BLOCKS_PER_ROW=32, TOPK_G=48"
+  ],
+  "glm52_specific": [
+    "4-kernel gfx950 fused indexer, MAX_ROWS 48, 32 index heads x 128, page 64, 132-byte cache rows, top-2048",
+    "21 indexer layers per TARGET_VERIFY with index_share_for_mtp_iteration",
+    "served per-rank decode batch mean 4.6-5.4 at DPA C56"
+  ],
+  "lessons": [
+    "Choose the KF target by time share (per-call time x calls per iteration / iteration time) and compare that ceiling with the e2e noise band before spending a campaign.",
+    "Task cases must use the deployment's rows-per-request (draft-token count); a kernel specialised for 6 sibling rows can lose at 4.",
+    "Prove engagement from decision logs for every served shape; a module move upstream turns an import-hook overlay into a silent no-op.",
+    "Measure the kernel at all served row counts, not only the scored cases; KF only optimises what the driver times.",
+    "Pin which iteration is integrated; e2e numbers belong to that commit, not to the campaign best.",
+    "When an exact op is a few percent of the step, an e2e A/B needs crossed nodes and replicates or a per-kernel in-model profile; a single run cannot resolve it."
+  ]
+}

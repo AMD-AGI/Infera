@@ -1,0 +1,27 @@
+Sender transfer-queue sharding - traps
+
+1. Shard by request (bootstrap_room), never by chunk: the receiver needs per-request FIFO (non-final chunks before the
+   final one, aux/Success last). Hashing the room keeps all chunks of a request in one queue.
+2. room % N aliases with DP routing: the DP controller routes by bootstrap_room % dp_size, so with 4 DPs and 4 queues
+   room % 4 == prefill DP rank and still gives one worker per DP. Two runs were wasted on this (e2f same-node,
+   dcpx7 cross-node). Use a multiplicative (0x9E3779B97F4A7C15) or splitmix64 hash.
+3. Re-check after every layout or routing change: DPA4 + 1:1 affinity also gives one worker per DP by the same code rule (measured
+   same-node, not py-spied cross-node) but cross-node transfer was cheap (p50 ~1 s); the same path became the bottleneck under a DP1 DCP4 decode (p50 21.3 s).
+   The DCP patch is gated on requires_dcp_relayout and does nothing for DPA destinations.
+4. TPOT can rise when transfer gets faster (same-node 13.3 -> 15.0 ms, DCP 15.6 -> 16.7 ms) and same-node prefill
+   forward slowed (avg 4.18 -> 4.62 s). Mechanism not established. Same-node mix was not adopted by the user
+   (P/D interference hampers analysis) - a decision, not a perf rejection; do not re-propose without the user.
+5. Single runs (n=1 per arm), ~3 % run-to-run band, simulated MTP acceptance 3.61 (no correctness claim).
+   g4xm4 A1 has no score (quota error); dcpx7 has no score; the mix per-shard log covers ~30 min.
+6. Mix drift: ISL mean moved 138,105 -> 132,321 between the same-node arms; read qps, stage histograms and TPOT.
+7. A transfer worker at ~100 % CPU is spinning in getBatchTransferStatus (waiting), not working; use py-spy + per-call
+   wall/wait.
+8. Splitting one call into k layer groups gave no gain (per-block cost serialized process-wide); concurrency must come
+   from different requests on different workers.
+9. Upstream sglang PR #42163 (open draft, external) implements the room shard with splitmix64; our evidence was posted
+   there. Track it instead of filing a competing PR; keep the per-shard logging local.
+10. Before trusting any new transfer path: one run with --disaggregation-enable-kv-checksum on both legs.
+11. e2f (2026-10-10) changed two things (room % 4 shard + a local non-final-chunk wait-event fix); its +1.5 % is
+    not attributable. Part of the dest-mode queue wait on that date came from that over-waiting event patch (code
+    read) - check wait gating before measuring the shard lever.
+12. TPOT rise alongside more decode running requests (DCP 14.4 -> 17.2) is a co-observation; the causal link is inference.

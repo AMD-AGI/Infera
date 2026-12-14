@@ -1,0 +1,30 @@
+Decode layout DPA4 vs DCP4 — traps (GLM-5.2, 2026-10-21..23)
+
+1. Simulated acceptance (SGLANG_SIMULATE_ACC_LEN=3.61) waives correctness in every perf number. The DCP4 PD decode has
+   only 5-request sim-off gates (eager and graph); a 40-concurrent sim-off check in graph mode was never run.
+   DP2 x DCP2 garbled under concurrency (3/200, 13/240, 27/320), unbisected.
+2. TPOT is not the decision metric in a closed loop. Cross-node dcpx6 (DCP4) had lower TPOT (15.6 vs 15.9 ms) and
+   faster per-request decode (100.1 vs 72.7 tok/s) but scored 22.9 % lower: fewer requests reached the decode.
+   Compare decode output rate (running x accept / step) and the end-to-end score at each layout's best concurrency.
+3. Fix the KV transfer before judging the decode layout. Under DCP each prefill rank sends each request to all 4
+   decode ranks; stock pack + constant transfer-queue shard gave KV transfer p50 21.3 s. Verdicts before the fix are void.
+4. Re-run the incumbent layout on the new stack. The image / transfer changes moved DPA4 too (25,524 -> 26,321).
+5. DCP gave LESS KV, not more: index-K replicated per rank (56,016 vs 47,700 B/token/rank), draft KV charged x4 by
+   the pool planner (3.57 GiB), custom AR buffers ~14 GiB/GPU, graph page tables sized for 1M context. The 17.59 GB
+   attention-weight saving did not reach the KV budget. Write the per-token account first.
+6. In PD the decode radix cache is off (with EAGLE/MTP), so DCP's aggregated-mode win (3.1x KV -> 93 % prefix hit ->
+   5x throughput at c40) does not apply. Mixed (/4 GPUs) and PD (/8 GPUs) scores are not comparable.
+7. DCP decode mem 0.87-0.92 aborted with HSA_STATUS_ERROR_OUT_OF_RESOURCES minutes into load (never a torch OOM),
+   once at 17 % KV usage; caching-allocator reserve growth (+15-17 GiB). All-rank empty_cache when free < 6 GiB fixed
+   0.88; 0.92 then ran but slower (unexplained). Free memory after init is not runtime headroom.
+8. attn_tp % dcp == 0 is required but not enforced: DP4 + DCP4 (attn_tp 1) is structurally invalid and no guard
+   rejects it.
+9. The leg-level A/Bs are not single-variable: memory fraction (0.85/0.88 vs 0.95), graph set, max-running, router
+   affinity and MoE EP4 vs EP1 differ with the layout. The same-node r-series reference is an older image.
+10. Several rows are second-hand (teammate plan A, teammate memory account and burst OOM, fixed-N A/B 55.5 vs
+    41.9 ms, equal-load 92 vs 71 ms). S1/S2/S2n are our own runs of the teammate's config.
+    No matched-load DPA4 vs DCP4 kernel trace exists from our own runs; why the DCP step is slower is not established.
+11. Single runs throughout; closed-loop spread ~3 %; the C56 gap (4.3 % best DCP4 variant; 6.0 / 6.3 % for
+    dcpx10 / dcpx12) is close to the noise band.
+12. The verdict is a GLM-5.2 prior. On a new model, do the desk analysis first (per-rank memory account from the
+    KV-pool / pool-planner code, decode KV usage of the incumbent run, upstream DCP PRs); see README "Open directions".

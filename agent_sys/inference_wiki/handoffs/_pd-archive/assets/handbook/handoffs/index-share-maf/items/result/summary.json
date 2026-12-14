@@ -1,0 +1,186 @@
+{
+ "node_id": "index-share-maf",
+ "title": "Case: index_share decode memory access fault",
+ "parent": "correctness",
+ "children": [],
+ "edges": [
+  "unblocks:index-share-for-mtp",
+  "method:gpu-fault-localization"
+ ],
+ "transferability": "[arch:DSA+MTP, method agnostic]",
+ "status": "fixed",
+ "status_note": "root-caused and fixed (additive EagerRunner idle fix); upstream equivalent #45156 open, our #45483 closed as duplicate (2026-10-27); kernel still lacks a row-bound check",
+ "evidence": "mixed",
+ "evidence_note": "fault counts, bisect and fixed rounds: experiment; root-cause chain: code read tied to debug-agent/guard/dump experiments; v0.5.19 TP8 rows and off-cost: experiment (parallel session of ours, P8D8 TP8/DP8, same image and cluster)",
+ "headline": {
+  "metric": "decode Memory access fault count over full AgentX A1+A2",
+  "reference": "8 faulting rounds without the fix (index_share true)",
+  "value": "0 MAF in idxf1a/b/c (3 nodes) + dbge6a A1 with the fix",
+  "delta_pct": null,
+  "concurrency": 56,
+  "shape": "same-node PD 1P1D P4D4, TP4/DP4 DP attention both legs, EAGLE 5/1/6 sim 3.61, SGLang v0.5.21-based image, triton DSA, MI355X"
+ },
+ "runs": [
+  {
+   "label": "v0519-on-x5",
+   "value": "4 faults in 5 runs at 32/39/54/71 min",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "reference",
+   "note": "TP4/DP4 cross-node, index_share on, tilelang DSA"
+  },
+  {
+   "label": "v0519-off-total",
+   "value": "0 faults in ~11.5 accumulated h (later 13 h 33 min clean in the P8D8 sweep)",
+   "reference": "5 faults ON (incl. parallel-session TP8 at 1 h 26 min)",
+   "delta_pct": null,
+   "date": "2026-09-19",
+   "status": "kept",
+   "note": "workaround index_share=false; correlational; TP8 rows = parallel session of ours (P8D8 TP8/DP8, same image and cluster); off cost ~0.3 % (that TP8 C80 pair)"
+  },
+  {
+   "label": "c44c",
+   "value": "decode MAF 6 min into profiling; ~5,900 eager collectives/rank",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-09",
+   "status": "reference",
+   "note": "v0.5.21 same-node P4D4, index_share true"
+  },
+  {
+   "label": "c44d",
+   "value": "0 decode MAF (also c44e/e1c/e2b4/e2c)",
+   "reference": "c44c",
+   "delta_pct": null,
+   "date": "2026-10-10",
+   "status": "kept",
+   "note": "index_share false as the only change; not proven causal"
+  },
+  {
+   "label": "e2d",
+   "value": "21,383 tok/s/chip, 60 min 0 MAF",
+   "reference": "R030 index_share false 21,696",
+   "delta_pct": -1.4,
+   "date": "2026-10-10",
+   "status": "neutral",
+   "note": "C40, single runs, debug agent on decode; both runs in an unexplained fast window, an exact replicate of the reference config later gave 19,640"
+  },
+  {
+   "label": "g4n2/g4n2b/g4n1/g4n4",
+   "value": "MAF in all 4 (23-100 min into load)",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-20",
+   "status": "reference",
+   "note": "bisect: chunk 65536, node, custom AR off all still fault with index_share true"
+  },
+  {
+   "label": "g4n3",
+   "value": "A1+A2 clean; A2 22,045",
+   "reference": "g4n1 (MAF)",
+   "delta_pct": null,
+   "date": "2026-10-20",
+   "status": "info",
+   "note": "index_share false; g4n3b on another node clean, A2 21,044"
+  },
+  {
+   "label": "dbge1a/dbge1b",
+   "value": "MAF; debug agent: coop_topk_kernel<2048,12,4096,1024> pc +700 in both",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-20",
+   "status": "info",
+   "note": "kernel named"
+  },
+  {
+   "label": "dbge4a",
+   "value": "1 BAD k-only call (len 19,238 in 2048-wide row) -> MAF 1 s later",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-20",
+   "status": "info",
+   "note": "call-site guard v2, synchronous eager check"
+  },
+  {
+   "label": "dbge5a/dbge5b",
+   "value": "12 / 24 BAD clamped, 0 MAF; dumps = IDLE batches with stale metadata",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-20",
+   "status": "info",
+   "note": "guard v3 mask mode"
+  },
+  {
+   "label": "dbge6a",
+   "value": "full A1, 0 BAD, 0 MAF; A1 21,189",
+   "reference": "dbge5a",
+   "delta_pct": null,
+   "date": "2026-10-20",
+   "status": "fixed",
+   "note": "guards count + fix; debug agent on, score not comparable"
+  },
+  {
+   "label": "idxf1a",
+   "value": "A1+A2 0 MAF; A2 21,814",
+   "reference": "g4n1 (MAF ~43 min into A2)",
+   "delta_pct": null,
+   "date": "2026-10-20",
+   "status": "fixed",
+   "note": "fix as the only change; vs idx-false g4n3 A2 22,045 = -1.0 %, n=1, not a perf claim"
+  },
+  {
+   "label": "idxf1b",
+   "value": "A1+A2 0 MAF; A2 21,538",
+   "reference": "idxf1a",
+   "delta_pct": null,
+   "date": "2026-10-21",
+   "status": "fixed",
+   "note": "replicate on a third node"
+  },
+  {
+   "label": "idxf1c",
+   "value": "A1+A2 0 MAF; A2 20,516",
+   "reference": "idxf1a",
+   "delta_pct": null,
+   "date": "2026-10-21",
+   "status": "fixed",
+   "note": "replicate on a fourth node; n=3 mean 21,289, range -3.6..+2.5 %"
+  }
+ ],
+ "knobs": [
+  "--json-model-override-args '{\"index_share_for_mtp_iteration\": true|false}' (both legs; model default true)",
+  "EagerRunner._execute_idle: also init_forward_metadata on get_attn_backend() when it differs from model_runner.attn_backend (items/code/idlefix-eager-runner.patch; upstream #45156)",
+  "HSA_TOOLS_LIB=/opt/rocm/lib/librocm-debug-agent.so.2 HSA_ENABLE_DEBUG=1 ROCM_DEBUG_AGENT_OPTIONS=--disable-linux-signals (decode, diagnosis)",
+  "call-site top-k guard off|count|mask, armed before capture, synchronous eager check (kit-local)",
+  "--disable-custom-all-reduce (bisect variable only)"
+ ],
+ "glm52_specific": [
+  "GLM-5.2 config.json has index_share_for_mtp_iteration=true; DSA index_topk=2048",
+  "faulting kernel sgl::dsa_topk::coop_topk_kernel<2048,12,4096,1024> on gfx950; stale per-batch max lengths 3,804..470,995 in the guard records (19,238 dbge4a, 104,740 dbge5a)",
+  "file:line chain refers to sglang 9f5d8712 + image-local diff (v0.5.21 era)",
+  "on these 8-GPU nodes KFD node id = HIP index + 2"
+ ],
+ "lessons": [
+  "Idle / DP-padding ranks still run model code: every backend read in the forward context must be re-initialized for the idle batch, or bounds-less kernels read the previous batch's lengths",
+  "A graph-incompatible batch min-reduced over DP forces all ranks eager; count eager fallbacks after startup as a health metric",
+  "Soak >1.5 h at load and quote faults per hour per variant before trusting a spec-decode + sparse-attention + DP-attention stack",
+  "Bisect a crash one knob per round across nodes; a fault that follows a feature flag across nodes and chunk sizes is software",
+  "HIP faults are async: name the kernel with the ROCm debug agent, map SGPRs to kernel args from the disassembly",
+  "A guard must exist before CUDA-graph capture and report eager calls synchronously, else it is blind to the killing call",
+  "Check the gate (is that code path enabled?) before adopting a mechanism that matches the symptoms",
+  "Before 'upgrade the image', diff the hazard files against upstream and check what hardware the enabling PR was validated on",
+  "Resolve model-config defaults to runtime effect; fix the idle path instead of carrying a feature-off workaround when the feature matters"
+ ],
+ "open_directions": [
+  "Kernel coop_topk still lacks a row-bound check; a bound check was not tried",
+  "Other runners/paths reading a non-reinitialized forward-context backend not audited (only _execute_idle)",
+  "Cost of the extra idle init_forward_metadata not measured",
+  "DCP decode idle path not covered by this fix",
+  "Upstream #45156 form never run by us; port to main 93088901 compile-checked only",
+  "Fault-free windows ~170 min per round: fixed may mean rarer",
+  "May flip without DP attention, with graph-compatible drafting (prefill-mtp-seed), or a bounded k-only indexer path (inference)",
+  "If the lever stalls: index_share throughput delta was inside noise; consider decode-dpa-vs-dcp, case-dcp-decode-leg, mtp-depth",
+  "Before a GPU soak: read EagerRunner._execute_idle / _draft_forward_idle / get_attn_backend / dsa_indexer k-only path, search sglang #45156 #45483 #39517, count eager idle drafts in a decode log"
+ ]
+}

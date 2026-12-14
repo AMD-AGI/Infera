@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Rerun ONE tool3 point (B32 per rank, L 128k = 131072, OSL 256, accept 3.51 simulated) from scratch on a GPU host with
+# 4 idle MI355X GPUs and docker. Assembled from the kit's REPRODUCE.md steps 1-2 (sync_kit_nt.sh layout, t3_env.sh,
+# create_container.sh, run_grid_t3.sh); the 2026-12-02 run used the same scripts on node A with WORK=${NODE_SCRATCH}/dsv41_decode_kf.
+# This file was ASSEMBLED, NOT RUN as a whole (each step ran on 2026-12-02 through the kit scripts it calls).
+# Needs: MODEL_DIR (DeepSeek-V4.1-Flash weights), IMAGE (lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201, pulled),
+# WORK (an empty dir you own), GPUS (default 0,1,2,3), OWNER_TAG (default yihou; container prefix ${OWNER_TAG}-dsv41-*, docker
+# label owner=${OWNER_TAG}; the kit guards also require WORK and its cache dir paths to contain the string ${OWNER_TAG}).
+# Expected: $WORK/work/iterations/t3r_b32_l128k/result_yihou.json with graph_execution_counts target == draft == verify_iterations
+# (72) and realized_accept_length 3.5694; step p50 of unprofiled iterations ~33.3 ms (2026-12-02 value; same-node noise not measured).
+# Deletes nothing. Cold JIT + graph capture can take > 20 min: run detached (setsid nohup ... > log 2>&1 &).
+set -euo pipefail
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${WORK:?}"
+export OWNER_TAG=${OWNER_TAG:-yihou}
+case "$WORK" in *"$OWNER_TAG"*) ;; *) echo "WORK must contain OWNER_TAG=$OWNER_TAG (kit path guard)" >&2; exit 2;; esac
+HERE=$(cd "$(dirname "$0")" && pwd)
+M=$HERE/codes/dsv41_decode_bench_tool_nightly.packup_20261204/scripts
+# 1) node kit layout KIT/{common,sglang_inproc/{tool3_spec_step,tool2_perop,presets}} (what sync_kit_nt.sh builds, local copy)
+KIT=$WORK/kit
+[ ! -e "$KIT" ] || { echo "refusing existing $KIT" >&2; exit 2; }
+mkdir -p "$KIT/sglang_inproc/presets"
+cp -a "$M/common" "$KIT/common"
+cp -a "$M/tool3_nt" "$KIT/sglang_inproc/tool3_spec_step"
+cp -a "$M/tool2_nt" "$KIT/sglang_inproc/tool2_perop"
+cp -a "$M/presets/." "$KIT/sglang_inproc/presets/"
+cp -a "$M/presets/dsv41_nt_d.env" "$KIT/sglang_inproc/presets/dsv41.env"
+cp -a "$HERE/codes/dsv41_decode_bench_tool_nightly.packup_20261204/patches/engram_gtt_overlay/engram.py" "$WORK/engram.py"
+# 2) env (scripts/node/t3_env.sh with the host paths replaced by $WORK / $MODEL_DIR / $IMAGE)
+export KIT_DIR=$KIT WORK_DIR=$WORK/work CACHE_DIR=$WORK/cache CONTAINER=${CONTAINER:-${OWNER_TAG}-dsv41-inproc-nt}
+export MODEL_DIR IMAGE
+export PINNED_DIGEST=$(docker image inspect -f '{{.Id}}' "$IMAGE")
+[ "$PINNED_DIGEST" = sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d ] || echo "WARNING: image id $PINNED_DIGEST != the 2026-12-02 digest" >&2
+export PIDHOST=${PIDHOST:-0}
+export EXTRA_MOUNTS="$WORK/engram.py:/sgl-workspace/sglang/python/sglang/srt/layers/engram.py:ro"
+mkdir -p "$WORK_DIR" "$CACHE_DIR"
+# 3) container on 4 GPUs
+GPUS=${GPUS:-0,1,2,3} bash "$KIT_DIR/sglang_inproc/tool3_spec_step/scripts/create_container.sh"
+# 4) one point (B per rank 32 -> global 128; L 131072), tag r -> iteration t3r_b32_l128k
+bash "$M/measure_scripts/run_grid_t3.sh" "32" "131072" r
+# 5) step table (CPU): step ms p50 from steps_yihou.jsonl excluding iterations 1-3 and the profiled 38-46 (the headline
+#    metric; regen/step_table.py is a 2026-12-04 reconstruction, the original generator was not saved), then the GPU
+#    kernel-family table over the 5 profiled iterations.
+python3 -I -B "$HERE/codes/regen/step_table.py" "$WORK_DIR/iterations/t3r_b32_l128k"
+python3 -I "$M/measure_scripts/kernel_table.py" --steps 5 --json "$WORK_DIR/iterations/t3r_b32_l128k/kernel_table.json" \
+  "$WORK_DIR"/iterations/t3r_b32_l128k/profile/*.trace.json.gz > "$WORK_DIR/iterations/t3r_b32_l128k/kernel_table.txt"

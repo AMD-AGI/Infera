@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Reproduce dsv41-decode-kf-campaign: Forge rounds 1-2 -> sealed re-measure -> tool3 overlay A/B -> c320 AgentX e2e
+# (overlay5q on D only) -> engagement read-out. Faithful to what ran 2026-12-02..04 (UTC); every step below is a
+# pointer into the full kit plus the commands from its REPRODUCE.md files. GPU steps need one 8-GPU MI355X node each,
+# held through your own launcher / pool (cluster access, Forge gateway env file: items/env/secrets.md).
+#
+# Variables (README "Environment"): ${WORK} ${IMAGE} ${MODEL_DIR} ${INFERA_REPO} ${OWNER_TAG} ${NODE_SCRATCH} ${NFS_ROOT}.
+# NOT turnkey (README "Watch out"): t3_r5 needs NFS-staged inputs that are in neither this handoff nor the commit
+# (round2/ab_overlay5_stage, round2/ab_overlay5_topk, forge_kit stage engines, refs/aiter_main); e2e needs the client
+# venv, dataset copy and GEM allocator build of the base chain; r2_apply to the recorded base tree needs the sealed
+# worksets that exist only in the NFS forge_results.tgz files. Each step checks its prerequisites and stops if missing.
+#
+# Full kit: infera commit 626535bab, path yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204
+#   (slim subset; the full 101 MB copy is an untracked local worktree dir and ${NFS_ROOT}/dsv41_decode_kf/packup_backup_20261204/).
+set -euo pipefail
+
+OWNER_TAG=${OWNER_TAG:-yihou}    # your own name tag: container prefix ${OWNER_TAG}-dsv41-*, scratch-dir guard
+: "${IMAGE:=lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201}"
+PINNED_DIGEST=sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d
+: "${INFERA_REPO:?set INFERA_REPO to an infera checkout that has commit 626535bab}"
+STEP="${1:-print}"   # print | r2_apply <op> <gate> | t3_r5 | e2e <job>
+HO=$(cd "$(dirname "$0")" && pwd)   # this handoff's items/ dir (desensitized copies under code/)
+
+git -C "$INFERA_REPO" cat-file -e 626535bab^{commit}
+PK="$INFERA_REPO/yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204"
+[ -d "$PK" ] || git -C "$INFERA_REPO" checkout 626535bab -- yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204
+
+need() { for p in "$@"; do [ -e "$p" ] || { echo "MISSING prerequisite: $p (see README Watch out)" >&2; exit 3; }; done; }
+guard_scratch() { case "$1" in *"$OWNER_TAG"*) ;; *) echo "$1 must contain OWNER_TAG=$OWNER_TAG" >&2; exit 2;; esac; }
+
+case "$STEP" in
+print)
+  cat <<EOF
+Order (top-level $PK/REPRODUCE.md):
+ 1. part 1  $PK/parts/1_measure/REPRODUCE.md      tool2/tool3 port to sglang 5d521f0d2a, tool3 grid, calibrated D profile -> HOT_OPS
+ 2. part 2  $PK/parts/2_gemm_tune/REPRODUCE.md    optional, rejected GEMM tile retune
+ 3. part 3  $PK/parts/3_forge_r1/REPRODUCE.md     kfcap capture + Forge round 1 (8 h) + tool3 A/B/C
+ 4. part 4  $PK/parts/4_forge_r2/REPRODUCE.md     Forge round 2 (8 h); or apply patch series: $0 r2_apply <op> <gate>
+ 5. part 5  $PK/parts/5_overlay5_ab/REPRODUCE.md  overlay5 + topk build + tool3 r5 A/B + LOO: $0 t3_r5
+ 6. part 6  $PK/parts/6_e2e_c320/REPRODUCE.md     c320 AgentX e2e A vs X2 + activation check: $0 e2e <job>
+EOF
+  ;;
+r2_apply)
+  # part 4 REPRODUCE A1. <op> in dsv41_{indexer,mhc_boundary,moe_experts,mxfp8_gemm,sparse_mla}_decode. PRINTS the
+  # steps only. Route (a) reaches the recorded base tree only with the SEALED workset of <op>, which exists only inside
+  # the NFS forge_results.tgz files (README Environment table; the worksets handoff has pre-seal copies): unverified
+  # from this handoff + commit alone. Route (b) is what overlay5 actually used on node D: apply the series onto the
+  # unsealed stage engine with workset paths excluded (items/code/overlay5/node_n182/yihou_n182_src.sh); it yields the
+  # editable sources, not the recorded commit SHAs. Bundles (items/code/forge_r*_patches/bundles) need the exact base
+  # commit as prerequisite (bundle header) and so also need route (a).
+  : "${WORK:?set WORK to a node-local scratch dir}"
+  OP="${2:?op}"; GATE="${3:?gate dB: indexer 20.0 moe 30.0 smla 25.0 mhc 28.402 gemm 45.0}"
+  PART="$PK/parts/4_forge_r2"
+  cd "$PART/scripts/kit_core"
+  WSK_DEVICE=cpu python3 -P tests/test_kit_cpu.py          # kit self-test, expect "0 failure(s)"
+  echo "(a) bash node/prep_engine.sh stage/engine_$OP <SEALED ws dir from forge_results.tgz> ${WORK}/eng_$OP $OP <prepare_forge_workspace.py> $GATE"
+  echo "    git -C ${WORK}/eng_$OP rev-parse HEAD^{tree}   # must equal the base tree in $PART/patches/PATCHES.md, else stop"
+  echo "    git -C ${WORK}/eng_$OP am $PART/patches/patches/$OP/*.patch"
+  echo "(b) apply with --exclude='.infera_forge_workset/*' --exclude='forge_experiments/*' onto stage/engine_$OP (see yihou_n182_src.sh)"
+  ;;
+t3_r5)
+  # part 5 REPRODUCE steps 1-7 (stage, overlay5, topk build, smokes, r5 A/B + LOO). Runs the copies in
+  # items/code/overlay5/node_n182/ (= kit node_n182 scripts with paths as variables). Those scripts fix the layout
+  # R=${NODE_SCRATCH}/dsv41_decode_kf (KIT_DIR=$R/kit_t3 WORK_DIR=$R/work_t3 CACHE_DIR=$R/cache_t3) and
+  # N=${NFS_ROOT}/dsv41_decode_kf (staging + logs); WORK must equal $R so nothing is silently redirected.
+  : "${NODE_SCRATCH:?set NODE_SCRATCH: your own dir on the node local disk}"; : "${NFS_ROOT:?set NFS_ROOT: your own dir on the shared NFS}"
+  : "${MODEL_DIR:?set MODEL_DIR to the node-local DeepSeek-V4.1-Flash copy (48 safetensors)}"
+  guard_scratch "$NODE_SCRATCH"
+  R="$NODE_SCRATCH/dsv41_decode_kf"; N="$NFS_ROOT/dsv41_decode_kf"; : "${WORK:=$R}"
+  [ "$WORK" = "$R" ] || { echo "t3_r5: node scripts use $R; set WORK=$R (got $WORK)" >&2; exit 2; }
+  [ "$MODEL_DIR" = "$R/models/DeepSeek-V4.1-Flash" ] || echo "note: node scripts mount $R/models/DeepSeek-V4.1-Flash, not MODEL_DIR" >&2
+  KIT_TGZ="${KIT_TGZ:-$PK/parts/5_overlay5_ab/scripts/nfs_round2_kit/kit_t3.tgz}"   # NOT in commit 626535bab (.tgz excluded)
+  need "$KIT_TGZ" "$N/round2/ab_overlay5_stage" "$N/round2/ab_overlay5_topk" "$N/forge_kit/kit/round2/ab_seq_v2.sh" "$N/refs/aiter_main"
+  echo "cacdbdea962f3dd10a636f92cac4cb4e991c4b0bff27211d8058efe95a0a1085  $KIT_TGZ" | sha256sum -c -   # 239,816 B
+  mkdir -p "$N/round2" "$N/node"
+  [ -e "$N/round2/kit_t3.tgz" ] || cp "$KIT_TGZ" "$N/round2/kit_t3.tgz"
+  : "${SHARED_MODELS:?set SHARED_MODELS: the shared model store (stage.sh copies the model from it)}"
+  S="$HO/code/overlay5/node_n182"; export OWNER_TAG NODE_SCRATCH NFS_ROOT SHARED_MODELS
+  bash "$S/yihou_n182_stage.sh"     # model copy from ${SHARED_MODELS}, kit_t3, ab_seq_v2.sh, aiter main source
+  KIT_DIR=$R/kit_t3 WORK_DIR=$R/work_t3 CACHE_DIR=$R/cache_t3 CONTAINER=${OWNER_TAG}-dsv41-t3n182 GPUS=0,1,2,3 PIDHOST=0 \
+    MODEL_DIR="$R/models/DeepSeek-V4.1-Flash" IMAGE="$IMAGE" PINNED_DIGEST="$PINNED_DIGEST" \
+    bash "$R/kit_t3/sglang_inproc/tool3_spec_step/scripts/create_container.sh"
+  # topk .so (aiter main 826369e9a): topk.sh launches the build, which fails (notes T13); topk2/topk3 are the working
+  # wrappers. All three start background jobs: wait for each log ($N/node/n182_topk_*.out) before the next line.
+  mkdir -p "$R/kit_t3/ab_overlay5_topk" && cp "$N/round2/ab_overlay5_topk/"* "$R/kit_t3/ab_overlay5_topk/"   # = yihou_n182_topk.sh part (2) staging
+  bash "$S/yihou_n182_topk2.sh"
+  bash "$S/yihou_n182_topk3.sh"
+  bash "$S/yihou_n182_ov5.sh"       # stages ab_overlay5 from $N/round2/ab_overlay5_stage + unit smoke (background)
+  bash "$S/yihou_n182_sm5.sh"       # check_hits ok=True, all 6 ops
+  bash "$S/yihou_n182_r5.sh"        # 16 runs, ~52 min
+  python3 "$PK/parts/5_overlay5_ab/scripts/t3_abc/ab_table.py" "$R/work_t3/iterations" r5
+  # expected: B8/B32/B40 -7.68 / -5.69 / -5.19 % (items/result/r5/r5_ab_loo.csv)
+  ;;
+e2e)
+  # part 6 REPRODUCE sec. B. Launchers = items/code/e2e_launch/ (desensitized copies of the commit's
+  # parts/6_e2e_c320/scripts/e2e_kfov5/); base chain scripts = commit parts/6_e2e_c320/scripts/nightly_base/
+  # (go_cru_nightly.sh, launch_nt1s_yihou.sh, run_point.sh, cru_env.sh, s3_pd_*.sh). They expect the NFS layout
+  # CH=${NFS_ROOT}/dsv41_vllm_pd_20261119 (runs/chain, ws/scripts/kit/cru_env.sh, venv-agentx, hf_home dataset, ws/gem*)
+  # and KF=${NFS_ROOT}/dsv41_decode_kf/e2e_kfov5. The client venv, dataset copy and GEM allocator build are NOT in the
+  # handoff or the commit. Stage ${NODE_SCRATCH}/dsv41_decode_kf/kit_t3/ab_overlay5q = ab_overlay5 tree with
+  # sitecustomize.py replaced by items/code/overlay5q/sitecustomize.py, the topk .so, and e2e_launch/zz_kfov5.pth.
+  : "${NFS_ROOT:?set NFS_ROOT}"; : "${NODE_SCRATCH:?set NODE_SCRATCH}"; guard_scratch "$NODE_SCRATCH"
+  CH="$NFS_ROOT/dsv41_vllm_pd_20261119"; KF="$NFS_ROOT/dsv41_decode_kf/e2e_kfov5"; JOB="${2:?scheduler job id}"
+  need "$CH/runs/chain" "$CH/ws/scripts/kit/cru_env.sh" "$CH/ws/scripts/sgl/s3_pd_lib8_kfov5.sh" "$CH/ws/scripts/sgl/s3_pd_2p1d4_8_kfov5.sh" \
+       "$CH/venv-agentx" "$NODE_SCRATCH/dsv41_decode_kf/kit_t3/ab_overlay5q" "$NODE_SCRATCH/dsv41_decode_kf/e2e_kfov5/zz_kfov5.pth"
+  # launchers: the handoff copies (same as the commit's e2e_kfov5/ apart from variable paths); staged only if absent
+  [ -d "$KF" ] || { mkdir -p "$KF"; cp -a "$HO/code/e2e_launch/." "$KF/"; }
+  export OWNER_TAG NFS_ROOT NODE_SCRATCH
+  cd "$CH/runs/chain"
+  bash "$KF/launch_kfov5_e2e.sh"  "$JOB" k5a182 A 320   # A native
+  # wait for "go_np1d2: done" in $KF/launch_<tag>.log before the next run
+  bash "$KF/launch_kfov5q_e2e.sh" "$JOB" k5q182 X 320   # X2 overlay5q on D only
+  # MANDATORY activation check: every D scheduler rank done=[1] with all 6 ops hit, else the X number does not count
+  python3 "$PK/parts/6_e2e_c320/scripts/kfov_hits_summary.py" "$CH/runs/s16-k5q182-2p1d4-stickyp2-mr1024-m085d084/d0/kfov"
+  python3 "$PK/parts/6_e2e_c320/scripts/node_tools/decode_steps_b20.py" \
+    "$CH/runs/s16-k5a182-2p1d4-stickyp2-mr1024-m085d084" "$CH/runs/s16-k5q182-2p1d4-stickyp2-mr1024-m085d084"
+  # expected (single runs): D step median 32.95 -> 29.53 ms; tok/s/GPU 188,194.2 -> 192,909.4; ITL p50 9.93 -> 8.68 ms
+  ;;
+*) echo "unknown step $STEP" >&2; exit 2 ;;
+esac

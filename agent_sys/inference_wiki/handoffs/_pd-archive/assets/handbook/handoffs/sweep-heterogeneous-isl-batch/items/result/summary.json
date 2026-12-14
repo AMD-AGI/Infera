@@ -1,0 +1,71 @@
+{
+  "node_id": "sweep-heterogeneous-isl-batch",
+  "title": "Heterogeneous-ISL batches in the in-process decode bench: feature, F1-F4 findings, verification runs",
+  "kind": "decode_bench_sweep",
+  "parent": "kernel-profiling-overview",
+  "children": [],
+  "edges": [
+    "extends -> tool-inprocess-step-bench",
+    "enables -> sweep-isl-300k-fraction-c64",
+    "enables -> sweep-isl-500k-fraction-c48",
+    "related -> profile-ep8-c256-decode"
+  ],
+  "transferability": "[agnostic] F2/F4 and the verification design (any spec-decode bench with simulated acceptance); [arch:DSA/MLA] F1 code read and the dense/sparse dispatch note; [specific] gate values 3.6134393063583814 / 2768",
+  "status": "kept",
+  "status_note": "feature kept and used by two later sweeps; correctness of the bench under ragged batches verified; whether a ragged batch's TPOT is interpretable was left open by this work (later sweeps give an ordering, not a mechanism)",
+  "evidence": "mixed",
+  "question": "Can the scheduler-free decode bench run a batch whose requests have different ISLs without giving up its determinism gates, and what in SGLang has to change for it?",
+  "findings": {
+    "F1": {"claim": "The attention backend needs zero changes: dsa_backend takes seq_lens per request and derives max_seqlen_k via .max(); CUDA graphs are captured per batch size, not per sequence length.", "evidence": "code-read (pinned fork in the container, re-read 2026-11-02 in a v0.5.15-line checkout) + experiment (target_graph=True on all 20 smoke iterations of a ragged batch)"},
+    "F2": {"claim": "Simulated acceptance is one scalar per iteration broadcast across the batch (spec_utils sim_accept_index[:, :simulate_acc_len]); len(set(accept_lens)) == 1 stays TRUE and is KEPT; only the len(set(previous_lens)) == 1 half is removed.", "evidence": "code-read + experiment (every acceptance field bit-identical between a 2k/8k ragged batch and a uniform 8k control; CPU proof over uniform/bimodal/2..31002 spreads)"},
+    "F3": {"claim": "KV allocation is uniform-max: prepare_for_extend runs before the per-request truncation over rows sized for max(ISL); a mixed batch costs the same KV as an all-longest batch.", "evidence": "code-read + experiment (bimodal 2k/8k and uniform 8k both reserved 67072 tokens per rank; one 300K request per rank raised the reservation 640512 -> 2480128)"},
+    "F4": {"claim": "validate_worker_progress is already elementwise: zero changes; it reconciles bookkeeping against the worker's new_seq_lens per request every iteration.", "evidence": "code-read + experiment (2768 iterations per point at mixed 70K/500K batches without a mismatch)"}
+  },
+  "design": {
+    "plan": "Plan 1: every attention-DP rank gets the same ISL multiset in the same order, resolved once in the parent and pickled to ranks; Plan 2 (uneven global split) rejected because it would delete the cross-rank determinism check",
+    "modes": ["uniform:<v> (or bare int)", "bimodal:<a>,<b>,<ratio> (minority side ceil, exact Fraction)", "normal:<mean>,<std>[,<lo>,<hi>] (private RNG, saturating clamp)", "list:<v,...> | list:@file"],
+    "spec_scope": "per attention-DP rank: count = batch_size // dp_size",
+    "gates": {
+      "unit_tests": "60 passed, 40 subtests passed (26 before)",
+      "regression": "uniform C=256 ISL 70000 OSL 10000: realized_accept_length 3.6134393063583814 bit-exact, verify_iterations 2768, complete True",
+      "ragged_vs_uniform": "verify_iterations, raw_accept_tokens, realized_accept_length, useful_output_tokens, accept_histogram, num_correct_drafts, target_graph_iterations identical",
+      "old_results": "verify_point.py passes all 11 pre-change result files (1 missing, pre-existing)",
+      "kernel_identity": "FlyDSL sparse MLA declined x8 (same as published baseline); which fallback ran was not logged (TileLang inferred from dispatch code, proven at TP8/DPA C256 by with_stack); 'Loading tilelang libs' x8 is not a marker"
+    }
+  },
+  "headline": {
+    "metric": "acceptance-gate equality between ragged and uniform runs (bit-exact)",
+    "reference": "uniform 8192, C=64, OSL 128, 20 steps: realized_accept_length 3.9, 20 iterations, useful 4992",
+    "value": "bimodal 2048/8192 (2 short + 6 long per rank): realized_accept_length 3.9, 20 iterations, useful 4992",
+    "delta_pct": 0.0,
+    "concurrency": 64,
+    "shape": "TP8 EP1 DPA dp8 local bs 8, EAGLE 5/6/1, sim accept 3.61, fp8 KV, CUDA graph ON"
+  },
+  "runs": [
+    {"label": "smokeA_bimodal", "value": null, "reference": null, "delta_pct": null, "date": "2026-09-15", "status": "void", "note": "C=8 at dp=8 -> local batch 1; bimodal degenerates; failed at parse time in the parent in 0 s (guard working)"},
+    {"label": "smokeA2_bimodal_c64", "value": 10.822083120449232, "reference": 10.816141103322689, "delta_pct": 0.055, "date": "2026-09-15", "status": "info", "note": "TPOT ms vs uniform control smokeB; single runs, delta below 0.35-0.61 % drift; establishes that a ragged batch runs, not its cost"},
+    {"label": "regression_uniform70k_c256", "value": 25.774790025595575, "reference": 25.6862, "delta_pct": 0.35, "date": "2026-09-15", "status": "kept", "note": "gate bit-exact; TPOT vs p1-arm baseline single-shot (mission baseline 25.6740); no conclusion on refactor cost"},
+    {"label": "c64_one300k vs c64_all70k_control", "value": 12.098938039783388, "reference": 12.553722716588528, "delta_pct": -3.62, "date": "2026-09-15", "status": "void", "note": "one run per arm, order confounded; the control was later found to be a 4.75 % outlier vs a byte-identical point (11.9839)"}
+  ],
+  "knobs": [
+    "--input-len-spec uniform:|bimodal:|normal:|list:",
+    "--input-len (back-compat; mutually exclusive with --input-len-spec)",
+    "--max-running-requests C (mandatory above 48 with speculative decoding)",
+    "verify_point.py --expect-heterogeneous --expect-output-len --expect-accept"
+  ],
+  "glm52_specific": [
+    "gate values realized_accept_length 3.6134393063583814 and verify_iterations 2768 (accept 3.61, OSL 10000)",
+    "DSA dual-graph dispatch on max_kv_len vs index_topk=2048: a mixed batch is routed by its longest member",
+    "FlyDSL sparse MLA declines 64 local q heads under DP attention; the fallback (TileLang) is inferred from the dispatch code, not logged",
+    "max_position_embeddings 1048576 makes ISL 300000/500000 legal"
+  ],
+  "lessons": [
+    "Before adding ragged batches to a bench, read the attention backend, graph capture keys, acceptance simulation and progress checks: on GLM-5.2 all four were already ragged-safe and only the bench's own bookkeeping assumed uniformity.",
+    "Keep the acceptance-uniformity assertion when acceptance is simulated as a broadcast scalar; it is what makes the determinism gate bit-reproducible and it transfers to ragged batches unchanged.",
+    "Replace element-0 checks with an order-sensitive digest of the whole length vector in any cross-rank signature.",
+    "Uniform-max allocation means a mixed batch reserves KV as if every request were the longest: size experiments on max(ISL), and control for the reservation change when comparing a uniform point against mixed points.",
+    "Resolve random workload specs once in the parent with a private RNG; never consume from the global stream that drives simulated acceptance.",
+    "A single-number 'input_len' in a result file must be null for a mixed batch; downstream tools would otherwise misfile it.",
+    "Prove 'ragged runs' with acceptance-field equality against a uniform control; do not read TPOT from single smoke runs."
+  ]
+}

@@ -1,0 +1,232 @@
+{
+ "node_id": "case-v0519-start",
+ "title": "Phase 1 (09-18..09-23): v0.5.19 starting point, garble root cause, first sweeps",
+ "parent": "glm52-case-study",
+ "children": [],
+ "edges": [
+  "exercised:rail-pinning",
+  "exercised:custom-ar-garble",
+  "exercised:concurrency-sweep"
+ ],
+ "transferability": "[specific] numbers; [agnostic] bring-up process lessons",
+ "status": "info",
+ "status_note": "case node: starting point 20,711 recorded; same-rail transfer fixed; decode custom-AR garble fixed by --disable-custom-all-reduce; sweeps showed collapse past C40 (P4D4) / C112 (P8D8); same-node triton + IndexShare 21,032 kept (bundled)",
+ "evidence": "mixed",
+ "evidence_note": "own experiments (single runs) for all throughput and correctness rows; code read for IndexShare / fused top-k / GID facts; official upstream PR table for SGLANG_DSA_FUSE_TOPK; second-hand for the earlier cross-rank failure count, the TP8 IndexShare-ON coherence result (accept 4.69) and the TP8 IndexShare-ON fault at 1 h 26 m (parallel session)",
+ "headline": {
+  "metric": "AgentX tok/s/chip (all P+D GPUs), simulated MTP acceptance 3.61",
+  "reference": null,
+  "value": "20,711.1 (campaign starting point)",
+  "delta_pct": null,
+  "concurrency": 40,
+  "shape": "cross-node 1P1D P4D4, TP4/DP4 DP-attention both legs, decode EAGLE 5/1/6, prefill HiCache 1.5, decode custom AR on, SGLang 0.5.19, MI355X"
+ },
+ "runs": [
+  {
+   "label": "C32 (validated config.sh, cross-node P4D4)",
+   "value": "12,448.1 tok/s/chip",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "info",
+   "note": "simulated acceptance, custom AR on, HiCache off, BS 64, 1200 s; 6 variables differ from C40"
+  },
+  {
+   "label": "C40 starting point (config.full minus 2)",
+   "value": "20,711.1 tok/s/chip",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "reference",
+   "note": "simulated 3.61, decode custom AR on (later shown to garble), HiCache 1.5, BS 128, IndexShare workaround removed, 3600 s; 3 dropped InvalidInferenceResultError"
+  },
+  {
+   "label": "R03-R07 garble bisect",
+   "value": "custom AR off: 8/8 coherent, accept min 2.8625 (R05)",
+   "reference": "R03 custom AR on: 0/16, min 1.00",
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "fixed",
+   "note": "TP4/DP4, IndexShare off, real acceptance; mechanism not established"
+  },
+  {
+   "label": "T1 real-acceptance C40 fast",
+   "value": "12,157 tok/s/chip",
+   "reference": "not comparable to C40 20,711",
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "info",
+   "note": "config.sh base, decode --disable-custom-all-reduce, accept len min 2.15 / mean 2.5868; 40.95 % output-token deficit, cause undetermined"
+  },
+  {
+   "label": "t2f P4D4 C40 (custom AR off)",
+   "value": "19,799 tok/s/chip (158,390 total)",
+   "reference": "t2e custom AR on 19,670 (157,362 total)",
+   "delta_pct": 0.65,
+   "date": "2026-09-19",
+   "status": "kept",
+   "note": "single-variable A/B, simulated"
+  },
+  {
+   "label": "t2f P4D4 C56",
+   "value": "14,676 tok/s/chip (117,407 total)",
+   "reference": "t2e C56 15,322 (122,579 total)",
+   "delta_pct": -4.2,
+   "date": "2026-09-20",
+   "status": "kept",
+   "note": "custom AR off kept for correctness; C56 past the knee"
+  },
+  {
+   "label": "t2f sweep C72",
+   "value": "8,764 tok/s/chip",
+   "reference": "t2f C40 19,799",
+   "delta_pct": -55.7,
+   "date": "2026-09-20",
+   "status": "info",
+   "note": "KV GPU usage 1.0, GPU cache hit 27.3 %"
+  },
+  {
+   "label": "t2f sweep C96",
+   "value": "3,028 tok/s/chip",
+   "reference": "t2f C40 19,799",
+   "delta_pct": -84.7,
+   "date": "2026-09-20",
+   "status": "info",
+   "note": "TTFT mean 418.61 s, GPU cache hit 11.5 %; C128 not obtained (non-GPU failures)"
+  },
+  {
+   "label": "P8D8 C80",
+   "value": "19,513 tok/s/chip",
+   "reference": "IndexShare on + fused top-k off 19,575",
+   "delta_pct": -0.3,
+   "date": "2026-09-19",
+   "status": "kept",
+   "note": "index_share=false fault mitigation; two settings differ so it bounds the cost"
+  },
+  {
+   "label": "P8D8 C112",
+   "value": "19,014 tok/s/chip",
+   "reference": "P8D8 C80 19,513",
+   "delta_pct": -2.6,
+   "date": "2026-09-20",
+   "status": "info",
+   "note": "flat"
+  },
+  {
+   "label": "P8D8 C144",
+   "value": "12,555 tok/s/chip",
+   "reference": "P8D8 C112 19,014",
+   "delta_pct": -34,
+   "date": "2026-09-20",
+   "status": "info",
+   "note": "cliff"
+  },
+  {
+   "label": "P8D8 C192",
+   "value": "7,409 tok/s/chip",
+   "reference": "P8D8 C144",
+   "delta_pct": -41,
+   "date": "2026-09-20",
+   "status": "info",
+   "note": ""
+  },
+  {
+   "label": "P8D8 C256",
+   "value": "5,329 tok/s/chip",
+   "reference": "P8D8 C192",
+   "delta_pct": -28,
+   "date": "2026-09-20",
+   "status": "info",
+   "note": "queueing collapse, not OOM; 487 dropped"
+  },
+  {
+   "label": "SGLANG_DSA_FUSE_TOPK=0 (upstream PR #36714 table)",
+   "value": "p50 TPOT 23.16 ms",
+   "reference": "fused 7.94 ms",
+   "delta_pct": 192,
+   "date": "2026-09-19",
+   "status": "rejected",
+   "note": "official source, MI355X GLM-5.2-MXFP4 1P1D TP2"
+  },
+  {
+   "label": "same-node P4D4 C40 fast, HiCache off",
+   "value": "10,286 tok/s/chip",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-22",
+   "status": "info",
+   "note": "bring-up milestone, not a performance reference"
+  },
+  {
+   "label": "same-node P4D4 C40 full, triton DSA + IndexShare ON + HiCache",
+   "value": "21,032 tok/s/chip",
+   "reference": "t2f cross-node 19,799",
+   "delta_pct": 6.2,
+   "date": "2026-09-23",
+   "status": "kept",
+   "note": "three variables bundled; TTFT p95 -25 %; cache hit matched within 0.3 pt"
+  },
+  {
+   "label": "synthetic 8-expert KV capacity",
+   "value": "3,990,400 KV tokens/prefill rank",
+   "reference": "~2.28M historical 256-expert (different config)",
+   "delta_pct": null,
+   "date": "2026-09-23",
+   "status": "info",
+   "note": "not a controlled A/B"
+  }
+ ],
+ "knobs": [
+  "--disaggregation-ib-device '{\"0\":\"ionic_2\",\"1\":\"ionic_3\",\"2\":\"ionic_4\",\"3\":\"ionic_5\"}' (per-GPU JSON map, local device index keys)",
+  "MC_TE_FILTERS=ionic_2,ionic_3,ionic_4,ionic_5",
+  "MC_GID_INDEX=1",
+  "MC_ENABLE_DEST_DEVICE_AFFINITY=1",
+  "PD_DP_RANK_AFFINITY=1 -> INFERA_PD_DP_RANK_AFFINITY=true (router)",
+  "SGLANG_ENABLE_FAILED_SESSION_PROBE=1",
+  "SGLANG_FAILED_SESSION_PROBE_INTERVAL_S=30",
+  "--disable-custom-all-reduce (decode only)",
+  "--json-model-override-args '{\"index_share_for_mtp_iteration\":false|true}'",
+  "SGLANG_DSA_FUSE_TOPK (keep default True)",
+  "--dsa-prefill-backend / --dsa-decode-backend tilelang|triton, --dsa-topk-backend sgl-kernel",
+  "--speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6",
+  "--mem-fraction-static 0.85",
+  "--chunked-prefill-size 32768",
+  "--max-running-requests 128 (64 base, 256 P8D8)",
+  "--cuda-graph-max-bs-{prefill,decode} 128",
+  "--enable-hierarchical-cache --hicache-ratio 1.5 --hicache-write-policy write_through --hicache-io-backend kernel --hicache-mem-layout page_first (prefill)",
+  "SGLANG_SIMULATE_ACC_LEN=3.61 (timing only)",
+  "SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=1",
+  "SGLANG_OPT_USE_TOPK_V2=false (already default)",
+  "HSA_NO_SCRATCH_RECLAIM=0 prefill / 1 decode",
+  "same-node: ENGINE_PORT_STRIDE=256, SAME_NODE_START_GATE=health, per-role AITER_JIT_CACHE_ROOT"
+ ],
+ "glm52_specific": [
+  "20,711 / 12,157 / 19,799 / 19,513 / 21,032 tok/s/chip absolute values",
+  "index_share_for_mtp_iteration (GLM-5.2 DSA + MTP config field) and the DSA indexer memory fault on v0.5.19",
+  "NextN draft class missing fused_shared_experts_architecture (GlmMoeDsaForCausalLMNextN)",
+  "flydsl / aiter DSA backends not accepted by the v0.5.19 nightly; triton recommended for TP4 MXFP4, tilelang for TP8",
+  "IPv6-only, physically isolated ionic rails with rail id in the GID 2nd hextet; dead NIC / foreign pod on one node"
+ ],
+ "lessons": [
+  "Verify KV transfer per GPU and per rail before the engine; on rail-isolated fabrics pin GPU->NIC on both ends and pin prefill rank i -> decode rank i.",
+  "Look for the cheap contradicting evidence (CPU-DRAM RDMA over the same NICs passed) before calling a symmetric failure dead hardware.",
+  "Record the first baseline with every config delta and its correctness status; never chain a speedup across simulated- and real-acceptance runs or across configs that differ in several variables.",
+  "Fast under simulated acceptance can be wrong: gate every new parallel shape with real-acceptance coherence; bisect MTP on/off first, then custom all-reduce on/off.",
+  "Price each correctness workaround with a same-stack single-variable A/B at two concurrencies before assuming it is expensive.",
+  "Check upstream per-platform speed tables before disabling a fused kernel as a workaround (ROCm unfused paths can be multiples slower).",
+  "Sweep concurrency from below the knee and bracket the peak; past saturation throughput falls off a cliff while ITL improves.",
+  "Normalize concurrency per GPU when comparing shapes; a wider TP of a 1P1D pair did not raise per-chip throughput.",
+  "Verify a patch is in the running image and on an executed path before attributing anything to it.",
+  "Keep a known-working regression config separate from the aspirational full-feature config.",
+  "Co-locating two engines on one host breaks launcher assumptions (unique node/IP, port blocks, concurrent RCCL init, shared JIT cache)."
+ ],
+ "open_directions": [
+  "Custom-AR garble mechanism not established; custom AR x IndexShare x TP width never crossed in one controlled run",
+  "T1 40.95 % output-token deficit: DECODE_MTP=0 separating run not done; dropped InvalidInferenceResultError not analysed",
+  "Triton DSA, JIT grouped-topk, PR #37152, HSA_NO_SCRATCH_RECLAIM never single-variable A/B'd; HiCache host-pool thrash unknown",
+  "Neither sweep bracketed its peak; no replicates, noise band unmeasured in phase 1",
+  "May flip elsewhere (inference): fused top-k penalty 2.92x on MI355X vs ~3 % on H20 (#31477); rail pinning only matters on isolated IPv6 rails",
+  "If one-knob changes stall: shape-pd-ratio-instances, shape-4plus4-pp4-dpa4, shape-same-vs-cross-node, decode-dpa-vs-dcp, async-cpu-tier, context-resend-decode-radix, shape-pd-vs-aggregated",
+  "Before a GPU run: read custom_all_reduce.py, parse_ib_device_config(), Policy::pick_at_rank, fused_shared_experts_architecture; search PR #36714/#29787/#37152 and issues #39517/#37648; read startup log, /server_info spec_accept_length, /metrics KV usage and prefix hit"
+ ]
+}

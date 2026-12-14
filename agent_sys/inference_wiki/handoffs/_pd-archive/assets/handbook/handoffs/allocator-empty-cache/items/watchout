@@ -1,0 +1,21 @@
+allocator-empty-cache - traps
+
+1. Single runs. The +6.7 % (vs S2) / +8.9 % (vs S2r) compares runs on different nodes; the only spread estimate is
+   two 0.85 runs, 2.0 % apart.
+2. The measured builds carried patches 01 (memlog) + 02 (TP0-only release) + 03 (all-rank release). 03 alone and the
+   cost of empty_cache() were never measured.
+3. 0.92 + patch was stable but 18.6 % slower than 0.88 + patch (S2m 22,540 vs S2n 27,685, same node), cause not
+   measured. More KV is not monotonic throughput. Replicate before going one notch higher.
+4. Release must run on every rank. A release at a TP0-only log point (S2k) let TP0 recover while ranks 1-2 aborted.
+5. The abort is ROCm HSA_STATUS_ERROR_OUT_OF_RESOURCES followed by "Fatal Python error: Aborted", not a torch OOM.
+   The link to the full device is inferred from timing; one run (S2f) aborted with 2.9 GiB still free.
+6. PYTORCH_HIP_ALLOC_CONF expandable_segments:True and garbage_collection_threshold:0.9 did not change the growth.
+7. The memlog line is TP0-only (the Decode batch line is TP0-only); sample rocm-smi on all decode GPUs too.
+8. Experiment-grade patch: hard-coded 6 GiB and period 8, getattr counter. If steady-state free memory after graph
+   capture is already below the threshold (likely at 0.95 on the later DPA4 stack), it fires every 8 iterations from
+   the start; cost unknown. Filed upstream as sglang issue #46831 (no PR).
+9. Simulated acceptance (3.61): these runs carry no correctness evidence.
+10. Early-run VRAM drift elsewhere was first suspected to be allocator growth; it turned out to be a draft-layer
+    warm-up path. Verify before attributing a drift to the allocator.
+11. On the later DPA4 stack, decode mem 0.93-0.95 aborted with the same HSA error in some configs without the patch
+    (and 0.95/0.96 completed in others); no allocator trace was taken there, so the cause of those aborts is unknown.

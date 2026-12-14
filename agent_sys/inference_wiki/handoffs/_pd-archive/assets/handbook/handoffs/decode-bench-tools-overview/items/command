@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Decode bench tools overview: one data point with each of the three tool families, side by side,
+# plus the cross-tool checks. Sketch with placeholders (not runnable as-is); the exact launchers,
+# flags and patches are in each child handoff's items/ (tool-fake-input-decode, tool-perop-microbench,
+# tool-inprocess-step-bench). For a new model: replace the GLM-5.2 server flags (DSA backends, EAGLE 5/6/1,
+# fp8 KV) with the new model's decode recipe and keep the SAME shape (TP/EP/DPA, ISL, OSL, C) in all tools.
+set -euo pipefail
+
+: "${MODEL_DIR:?model weights}"
+: "${IMAGE:?SGLang ROCm image + local patches}"
+: "${WORK:?output directory}"
+TP="${TP:-4}"; EP="${EP:-4}"; ISL="${ISL:-70000}"; OSL="${OSL:-10000}"; C="${C:-16}"
+FAKE_KIT="${FAKE_KIT:-${WORK}/tool1}"     # items/codes of handoff tool-fake-input-decode
+AKLR_DIR="${AKLR_DIR:-${WORK}/aklr}"      # checkout of the AKLR repo (tool 2)
+TOOL3="${TOOL3:-${WORK}/tool3}"           # items/codes/sglang_decode_internal_bench of handoff tool-inprocess-step-bench
+
+# --- Tool 1: serving-stack decode throughput / TPOT at exact ISL/OSL/C (bring-up per (topology, C)) ---
+# Prereqs from the tool-1 handoff: ${WORK}/t1/source/ (fake-only fixes), ${WORK}/t1/reference/synthetic_prompts_512.json.
+PORT1="${PORT1:-31816}"
+wait_ready() {  # launch_fake_decode.sh returns right after `docker run -d`; poll until the server answers
+  until curl -fsS "http://127.0.0.1:${PORT1}/server_info" >/dev/null 2>&1; do sleep 30; done
+}
+tool1() {
+  # unforced bring-up + capacity preflight first (MODE=decode), then restart in MODE=sim for the measurement
+  # (SGLANG_SIMULATE_ACC_LEN is read at import, so the mode switch needs a new server on the same port)
+  WS="${WORK}/t1" ROUND="c${C}-pre" MODE=decode IMAGE="${IMAGE}" MODEL_DIR="${MODEL_DIR}" TP="${TP}" EP="${EP}" \
+    NGPU="${TP}" CONC="${C}" CGBS="${C}" MEM=0.85 PORT="${PORT1}" bash "${FAKE_KIT}/launch_fake_decode.sh"
+  wait_ready
+  # preflight imports sglang: run it inside the server container ($WS is mounted at the same path)
+  cp "${FAKE_KIT}/preflight_fake.py" "${WORK}/t1/"
+  docker exec -e PYTHONPATH=/sglang/python "fake-decode-c${C}-pre" python3 -B "${WORK}/t1/preflight_fake.py" \
+    --out "${WORK}/t1/rounds/c${C}-pre" --isl "${ISL}" --conc "${C}" --osl 32 --port "${PORT1}"
+  docker stop --timeout 300 "fake-decode-c${C}-pre"   # frees GPUs and the port (launch refuses a busy port)
+  WS="${WORK}/t1" ROUND="c${C}" MODE=sim IMAGE="${IMAGE}" MODEL_DIR="${MODEL_DIR}" TP="${TP}" EP="${EP}" \
+    NGPU="${TP}" CONC="${C}" CGBS="${C}" MEM=0.85 PORT="${PORT1}" bash "${FAKE_KIT}/launch_fake_decode.sh"
+  wait_ready
+  WS="${WORK}/t1" ROUND="c${C}" NAME="fake-decode-c${C}" MODEL_DIR="${MODEL_DIR}" PORT="${PORT1}" \
+    ISL="${ISL}" OSL="${OSL}" N=128 CONC="${C}" WARMUP=16 bash "${FAKE_KIT}/bench_fake_decode.sh"
+  # the client runs detached: wait for its exit code, then dump the server log the gate reads
+  until [ -s "${WORK}/t1/rounds/c${C}/bench-exit-code.txt" ]; do sleep 60; done
+  docker logs "fake-decode-c${C}" > "${WORK}/t1/rounds/c${C}/server-final.log" 2>&1
+  python3 -B "${FAKE_KIT}/gate_round.py" "${WORK}/t1/rounds/c${C}"
+  docker stop --timeout 300 "fake-decode-c${C}"
+}
+
+# --- Tool 2: per-operator cost + shape export (teammate's tool; second-hand commands from its glm52 README) ---
+# Same shape incl. MTP: without the speculative flags tool 2 times plain decode, not the EAGLE iteration.
+# EP in tool 2 goes through `--moe-a2a-backend mori` with DP attention (README); a TP4/EP4 DPA-off point has no
+# documented tool-2 equivalent, so run it at the nearest documented shape and say so.
+tool2() {
+  export PYTHONPATH=/sgl-workspace/aiter:/sgl-workspace/sglang/python
+  SPEC=(--speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6)
+  ( cd "${AKLR_DIR}/aklr/benchmarks/models/glm52" &&
+    SGLANG_SIMULATE_ACC_LEN=3.61 python3 profile_decode.py --model "${MODEL_DIR}" --tp-size "${TP}" "${SPEC[@]}" \
+      --ISL "${ISL}" --CONC "${C}" --reps 20 &&
+    AKLR_EXPORT=1 AKLR_EXPORT_DIR="${WORK}/aklr_export" python3 profile_decode.py --model "${MODEL_DIR}" \
+      --tp-size "${TP}" --ISL "${ISL}" --CONC "${C}" --reps 20 )
+}
+
+# --- Tool 3: whole speculative iteration cost (~6 min per point warm) + optional profile ---
+# Prereq: an owned container from tool 3's scripts/create_container.sh (CONTAINER=kb-..., IMAGE = digest).
+tool3() {
+  mkdir -p "${WORK}/t3"
+  ( cd "${WORK}/t3" &&
+    bash "${TOOL3}/scripts/run_decode.sh" "tp${TP}_ep${EP}_c${C}" --tp-size "${TP}" --ep-size "${EP}" \
+      --batch-size "${C}" --max-running-requests "${C}" --input-len "${ISL}" --output-len "${OSL}" \
+      --accept-length 3.61 --warmup-steps 10 --mem-fraction-static 0.85 )
+  # scripts/verify_point.py hard-codes tp 8 / dp 8 / DPA on (it gates the TP8 sweeps); for other shapes check the
+  # generic fields directly, and re-derive the realized-accept constant per OSL (3.6134393063583814 is 3.61 @ OSL 10000)
+  python3 -B - "${WORK}/t3/iterations/tp${TP}_ep${EP}_c${C}/result_kb.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+bad = [k for k, ok in [("complete", r.get("complete") is True),
+                       ("useful_output_tokens == C*OSL",
+                        r.get("useful_output_tokens") == r.get("batch_size", 0) * r.get("output_len", 0))] if not ok]
+print("tpot_ms", r.get("tpot_ms"), "realized_accept_length", r.get("realized_accept_length"), "FAILED" if bad else "ok", bad)
+sys.exit(1 if bad else 0)
+PY
+}
+
+# --- Cross-tool checks (run for every tool, every point) ---
+checks() {
+  # requested vs executed kernel backend (shape gates differ by rows AND heads per rank)
+  grep -a -h -E "declined|engaged|no tuned" "${WORK}"/t1/rounds/*/server-final.log "${WORK}"/t3/iterations/*/runtime.log || true
+  # tool 3 vs tool 1 calibration: compare tool-1 mean client TPOT with tool-3 tpot_ms at >= 3 values of C;
+  # GLM-5.2 prior (TP4/EP4 DPA-off, 70k/10k, one run each): TPOT within 1 % at C16-C24, +22-24 % at C4/C8 (cause open).
+  # (tool 1 mean TPOT is in rounds/c${C}/benchmark.jsonl; also compare output tok/s, which diverged at C20/C24)
+  python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["tpot_ms"])' \
+    "${WORK}/t3/iterations/tp${TP}_ep${EP}_c${C}/result_kb.json"
+}
+
+case "${1:-all}" in
+  tool1) tool1 ;; tool2) tool2 ;; tool3) tool3 ;; checks) checks ;;
+  all) tool1; tool2; tool3; checks ;;
+  *) echo "usage: $0 [tool1|tool2|tool3|checks|all]" >&2; exit 2 ;;
+esac

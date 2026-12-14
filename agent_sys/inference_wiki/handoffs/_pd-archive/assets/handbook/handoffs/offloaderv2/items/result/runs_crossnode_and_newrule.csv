@@ -1,0 +1,16 @@
+round,bench,offload,shape,conc,score_tok_s_chip,qps,isl_mean,ttft_p50_s,ttft_p90_s,tpot_ms,gpu_hit,cpu_hit,transfer_kv_stage_p50_s,note
+idxf1a,A2,G4K1 s1,same-node new rule,56,21814,1.252,138462,13.80,45.12,12.7,0.846,0.078,6.18,baseline band node I
+idxf1b,A2,G4K1 s1,same-node new rule,56,21538,1.238,138176,15.22,48.58,12.2,0.845,0.076,7.53,baseline band node J
+idxf1c,A2,G4K1 s1,same-node new rule,56,20516,1.194,136509,15.27,46.38,12.3,0.842,0.073,7.39,baseline band node K
+g4p1,A1,G4K1 s2,same-node new rule,56,21247,1.215,138984,14.93,49.09,12.9,0.896,0.034,7.28,prefetch step 2 node K
+g4p1,A2,G4K1 s2,same-node new rule,56,21342,1.226,138306,14.96,46.73,12.3,0.847,0.075,7.35,prefetch step 2 node K
+g4x1,A1,G4K1 s1,cross-node,56,24976,1.510,131305,4.65,26.62,15.7,0.884,0.046,1.08,
+g4x1,A2,G4K1 s1,cross-node,56,24362,1.467,131845,4.55,28.78,15.7,0.855,0.055,1.11,
+g4x2,A1,G4K1 s1,cross-node,56,24398,1.521,127327,4.51,26.65,15.8,0.886,0.042,1.07,
+g4x2,A2,G4K1 s1,cross-node,56,24896,1.519,130083,4.53,27.93,15.6,0.845,0.073,1.09,
+g4x2,A3,G4K1 s1,cross-node,60,23056,1.454,125806,6.26,42.06,16.0,0.806,0.095,1.22,
+g4x2,A4,G4K1 s1,cross-node,64,22670,1.487,120949,8.45,53.11,16.1,0.752,0.145,1.32,
+g3x1,A1,G3K1 s1,cross-node,56,25524,1.557,130174,4.28,21.96,15.9,0.906,0.032,1.06,best of 10-21
+g3x1,A2,G3K1 s1,cross-node,56,25376,1.554,129627,4.53,27.22,15.4,0.873,0.048,1.09,best of 10-21
+g3x1,A3,G3K1 s1,cross-node,60,23905,1.461,129858,5.56,37.27,15.6,0.838,0.073,1.23,
+g3x1,A4,G3K1 s1,cross-node,64,22860,1.492,121522,8.29,44.39,16.1,0.814,0.087,1.29,

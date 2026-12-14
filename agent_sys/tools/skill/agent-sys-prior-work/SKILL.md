@@ -33,7 +33,7 @@ one line (quote the error), then continue as far as it works.
 
 `$ASTK remote status` exits 3 when it is not. Then `$ASTK mode` shows
 `ask_remote`: `no` means the user declined setup — say nothing and go on
-(the local examples are still searched). Otherwise ask once
+(bundled tasks and public guide handoffs are still searched). Otherwise ask once
 (AskUserQuestion): configure now / not now / never ask again. To configure,
 ask for the repo URL and confirm the user name (default: the local part of
 `git config user.email`):
@@ -56,12 +56,16 @@ use the current Hyperloom migration entry and public AKLR KB references; keep
 the predecessor's original source revision and measured evidence intact.
 
 ```bash
-$ASTK remote search <terms...> --limit 10              # syncs first; also the local agent_sys examples
+$ASTK remote search <terms...> --limit 10              # syncs first; also searches bundled tasks and handoffs
 $ASTK remote search <other terms...> --no-sync --type handoff
 ```
 
-The lexical ranking only decides what to read. A `weak` hit matched few terms
-(usually noise); a `local` hit is a task in this checkout's `examples/`.
+The lexical ranking only decides what to read. A `weak` hit matched few
+terms. A `local` hit is a bundled task or public guide handoff. Public
+copies of the same handoff ID are indexed once, preferring the standalone
+publication, then a specialized task example, then the PD handbook copy.
+Search by the published ID for an exact match. The returned path identifies
+the selected copy.
 
 ## 3. Read and judge the candidates
 
@@ -72,7 +76,9 @@ secret in it, tell the user and do not copy it.
 - **task**: `assets/main.task/readme.md`, the leaf readmes, the validators'
   readmes (the bar), `plan.task.yaml.txt`.
 - **handoff**: `content/README.md` (Purpose, Result, Environment, Watch out),
-  the result files, `items/env/`, `validation.yaml`, `META.astk.json`.
+  the result files, `items/env/`, `validation.yaml`, `META.astk.json`. For a
+  bundled task or handbook handoff, start from the returned directory's
+  `README.md` and `items/`. Consult any publication verdicts separately.
 
 Judge each: same model, engine (and version), hardware — numbers and flags
 transfer only within the same context; tier (release > staging > draft); age

@@ -1,0 +1,107 @@
+{
+  "node_id": "kv-transfer",
+  "title": "KV transfer (Mooncake over RDMA / HIP IPC)",
+  "parent": "root",
+  "children": [
+    "rail-pinning",
+    "cross-rank-fix",
+    "same-node-hip-ipc",
+    "sender-queue-shard",
+    "dcp-pack-fix",
+    "context-resend-decode-radix"
+  ],
+  "inline_subnodes": [
+    "mooncake-ionic-limits",
+    "transfer-event-gating",
+    "dcp-fanout-rails",
+    "transfer-metric-semantics",
+    "transfer-timeouts"
+  ],
+  "edges": [],
+  "sub_item_edges": [
+    {"source": "mooncake-ionic-limits", "relation": "related", "target": "live-config-verification"},
+    {"source": "transfer-event-gating", "relation": "related", "target": "pp-comm-overlap"},
+    {"source": "transfer-event-gating", "relation": "lesson", "target": "bottleneck-history"},
+    {"source": "dcp-fanout-rails", "relation": "requires", "target": "cross-rank-fix"},
+    {"source": "dcp-fanout-rails", "relation": "related", "target": "decode-dpa-vs-dcp"},
+    {"source": "transfer-metric-semantics", "relation": "related", "target": "metric-semantics"},
+    {"source": "transfer-timeouts", "relation": "related", "target": "best-stack-garble"}
+  ],
+  "transferability": "[agnostic structure and method; Mooncake / ionic env vars, NIC names and patches specific]",
+  "status": "info",
+  "evidence": "mixed",
+  "headline": {
+    "metric": "RDMA load at the 41.7k stack (sender tx sum, 1 s NIC counters)",
+    "reference": "line rate of the 4 x 400 Gb/s rails in use",
+    "value": "mean 16.35 GB/s, p90 33.45, max 65.90 = 8.2 % of line rate; retx and ack_timeout deltas 0",
+    "delta_pct": null,
+    "concurrency": "C80",
+    "shape": "cross-node 4+4: PP4xTP1 prefill -> TP4/DP4 DPA decode, EAGLE 5/1/6, simulated acceptance"
+  },
+  "children_headlines": [
+    {"child": "rail-pinning", "reference": "stock shared NIC list: 8/16 per-GPU directions pass", "value": "16/16 verified per pinned rail", "delta_pct": null, "status": "fixed", "evidence": "experiment"},
+    {"child": "cross-rank-fix", "reference": "51 failures, 256,452 tok/s (P8D8 aggregate, C80)", "value": "0 failures, 270,759 tok/s", "delta_pct": 5.6, "status": "fixed", "evidence": "second-hand (teammate RCA) + our enabling runs"},
+    {"child": "same-node-hip-ipc", "reference": "same-node mean of 3 = 21,289 (C56)", "value": "cross-node 24,362 / 24,896", "delta_pct": "+14.4 / +16.9", "status": "open", "evidence": "experiment (confounded by node pair, decode NUMA placement and 4-7 % lower cross-node ISL)"},
+    {"child": "sender-queue-shard", "reference": "dcpx6 19,691 (DCP4 decode, C56)", "value": "dcpx7b 21,302", "delta_pct": 8.2, "status": "kept", "evidence": "experiment, n=1"},
+    {"child": "dcp-pack-fix", "reference": "dcpx8c 19,997 (C56)", "value": "dcpx10 24,753", "delta_pct": 23.8, "status": "kept", "evidence": "experiment, n=1"},
+    {"child": "context-resend-decode-radix", "reference": "llr11 42,506 (C80)", "value": "llr12 40,814", "delta_pct": -4.0, "status": "rejected", "evidence": "experiment, n=1"}
+  ],
+  "runs": [
+    {"label": "llr7r NIC probe", "value": "tx sum mean 16.35 / p90 33.45 / max 65.90 GB/s (8.2 % of line rate), 0 retx", "reference": "line rate", "delta_pct": null, "date": "2026-10-24", "status": "info", "note": "1 s counters, ~133 s window; rails uneven 1.52x"},
+    {"label": "KV bytes per request (v0.5.21)", "value": "avg 7.3-8.1 GB, p50 ~5 GB", "reference": null, "delta_pct": null, "date": "2026-10-19", "status": "info", "note": "whole context re-sent each turn; teammate v0.5.22 kit accounting p50 ~850-864 MB"},
+    {"label": "llr11/12/14 latency analysis", "value": "~1.5 s floor at C80 = ~4 PP iterations (431-433 ms); 205-408 ms at low load; size-independent (r <= 0.2)", "reference": null, "delta_pct": null, "date": "2026-10-25", "status": "info", "note": "PP consensus mechanism is inference consistent with code"},
+    {"label": "llr24 stage histograms (C96)", "value": "kv_transfer_latency p50 1.81 / p90 4.13 s; bootstrap p90 9.4 s; decode alloc p90 12.2 s", "reference": null, "delta_pct": null, "date": "2026-10-26", "status": "info", "note": "bootstrap/alloc tail = decode capacity, not network"},
+    {"label": "e2f non-final event at launch (+ room shard)", "value": 19864, "reference": "e2e 19,565 (same-node C40)", "delta_pct": 1.5, "date": "2026-10-10", "status": "neutral", "note": "void as an A/B (two variables, fresh vs warm); TTFT mean 5.57 s within the fresh-run range 5.1-7.6 s, 'best C40 TTFT' refuted by other runs at 5.14/5.21/5.30 s; decode-bound"},
+    {"label": "layer-group parallel transfer (PAR=k)", "value": "no meaningful gain", "reference": "PAR=1", "delta_pct": null, "date": "2026-10-10", "status": "rejected", "note": "byte-exact"},
+    {"label": "MC_MAX_MR_SIZE=1 GiB", "value": "2 of 632 buffers failed EINVAL without it; registers fine with it", "reference": null, "delta_pct": null, "date": "2026-10-20", "status": "fixed", "note": "teammate RCA with standalone repro"},
+    {"label": "transfer timeouts, best stack (overlap on, C104)", "value": "3 / 4 / 2", "reference": null, "delta_pct": null, "date": "2026-10-28", "status": "info", "note": "llr37 / llr37r / llr37r2; mean of 3 = 48,204 with simulated acceptance; this stack garbles with real acceptance (teammate, second-hand)"},
+    {"label": "transfer timeouts, overlap off (C88-C112)", "value": "1-21; llr45r 37,919 vs llr45 42,186 (-10 %)", "reference": "overlap on 2-4", "delta_pct": null, "date": "2026-10-28", "status": "open", "note": "correlation only; prefill-side cause unmeasured; llr44 overlap off only, llr45-48 overlap off + decode custom AR off"},
+    {"label": "decode-only restart", "value": "10.6 % no-content errors", "reference": "fresh full stack 0 profiling errors", "delta_pct": null, "date": "2026-10-21", "status": "info", "note": "restart all legs together"}
+  ],
+  "knobs": [
+    "--disaggregation-ib-device (per-GPU JSON map or shared NIC list, both legs)",
+    "MC_TE_FILTERS=<same NIC list>",
+    "MC_GID_INDEX=1",
+    "MC_ENABLE_DEST_DEVICE_AFFINITY=1",
+    "MC_ENABLE_DEST_LOCAL_RAIL=1 (patched Mooncake)",
+    "MC_IB_TIMEOUT=18 (patched Mooncake)",
+    "MC_MAX_MR_SIZE=1073741824",
+    "MC_NUM_QP_PER_EP=1 (ATOM kit, not run by us)",
+    "MOONCAKE_DISABLE_HIP_DMABUF per cluster (but read nowhere in Mooncake faae8dd4)",
+    "SGLANG_DISAGGREGATION_QUEUE_SIZE / SGLANG_DISAGGREGATION_THREAD_POOL_SIZE",
+    "SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT=1800, SGLANG_DISAGGREGATION_WAITING_TIMEOUT=1800, SGLANG_TIMEOUT_KEEP_ALIVE=900",
+    "SGLANG_ENABLE_FAILED_SESSION_PROBE=1 (Infera PR #173)",
+    "router PD DP-rank affinity on/off"
+  ],
+  "glm52_specific": [
+    "~5-8 GB KV per request at AgentX ISL ~120-145k (MLA + DSA indexer state)",
+    "AMD ionic NIC limits: 2 GiB max MR with a 1 GiB-alignment EINVAL bug; dma-buf behaviour differs per cluster driver",
+    "Mooncake faae8dd4 env-name quirks (MC_DISABLE_HIP_TRANSPORT, MOONCAKE_DISABLE_HIP_DMABUF, MC_HIP_STREAM_PRIORITY read nowhere)",
+    "same-node HIP IPC slowness on MI355X (cause open)",
+    "DCP pack fix numbers belong to a local SGLang v0.5.22 overlay; the upstream revision keeps the producer wait"
+  ],
+  "lessons": [
+    "In agentic multi-turn PD the full context KV is re-sent each turn unless decode has prefix reuse; size transfer as qps x full-context KV bytes.",
+    "Sample NIC hardware counters at ~1 s on both ends (bytes, retx, ack timeouts) before blaming the network; averages hide bursts.",
+    "Make every prefill-rank x decode-rank pair transfer correctly (reachability matrix, byte-checked probe, transfer smoke) before any tuning.",
+    "Diagnose at the send boundary: active workers per sender, queue wait, pack/stage kernels, sync; the wire was idle every time on GLM-5.2.",
+    "Correlate transfer latency with size and with scheduler iteration time; size-independent latency is control-plane latency.",
+    "Read the code behind every transfer metric; latency/speed metrics bundle queueing, polling and consensus waits; never derive bandwidth from waits.",
+    "Verify every transport env var is read by the binary before running an experiment on it; unread knobs give void results.",
+    "Re-check sender sharding and fan-out whenever the P/D parallel layout changes (DP1/DCP decode, PP prefill).",
+    "A transfer fix only raises throughput if transfer is on the critical path; on a decode-bound run it moves TTFT, and it can raise TPOT.",
+    "Count 1800 s transfer timeouts and failures in every run; restart all PD legs together and smoke-test after restarts."
+  ],
+  "open_directions": [
+    "Best-stack MC_* env never isolated; whether its Mooncake reads MC_IB_TIMEOUT / MC_ENABLE_DEST_LOCAL_RAIL unverified",
+    "No isolated A/B of the dest-local-rail patch; MC_NUM_QP_PER_EP=1 not run",
+    "D17 PP non-final send gating never GPU-validated (cf. sglang #45524, #43299)",
+    "PP latency floor: decisive log-only patch (first local Success vs release per rid) not run; < 100 ms fast mode unexplained",
+    "Prefill-side cause of 1800 s timeouts and of the C128 wedge unmeasured; same-node HIP IPC slowness open",
+    "PP prefill -> DCP decode never run cross-node; rail-to-PP-stage mapping and kv replica factor unknown",
+    "May flip when KV cell is larger (bf16 GQA ~6.8x) so wire demand nears line rate, on non-rail-isolated fabrics or other NIC drivers, or when the run is not decode-bound (inference)",
+    "Decode prefix reuse (-4 %) could flip with balanced DP routing or no MTP blocker (inference)",
+    "If stalled go structural: shape-same-vs-cross-node, shape-pd-ratio-instances, decode-dpa-vs-dcp, prefill-pp4-tp1, context-resend-decode-radix, async-cpu-tier",
+    "Before a GPU run: read prefill.py send_kv_chunk, conn.py shard key / required_dst_info_num, scheduler_pp_mixin.py consensus; strings engine.so; NIC 1 s counters, #inflight-req vs #transfer-req, py-spy, send sub-timers"
+  ]
+}

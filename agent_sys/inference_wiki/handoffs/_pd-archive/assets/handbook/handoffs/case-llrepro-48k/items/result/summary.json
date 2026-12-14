@@ -1,0 +1,494 @@
+{
+ "node_id": "case-llrepro-48k",
+ "title": "Phase 5 (10-23..10-28): reproduce the 4+4 kit, stack one variable at a time to 48.2k",
+ "parent": "glm52-case-study",
+ "children": [],
+ "edges": [
+  "exercised:shape-4plus4-pp4-dpa4",
+  "exercised:kf-decode-overlay",
+  "exercised:mtp-depth",
+  "exercised:best-stack-garble",
+  "exercised:gap-analysis-vs-reference"
+ ],
+ "transferability": "[specific] numbers and knobs; [agnostic] reproduce-then-stack procedure",
+ "status": "info",
+ "evidence": "mixed",
+ "headline": {
+  "metric": "AgentX total tok/s per GPU (8 GPUs, simulated MTP acceptance)",
+  "reference": "37,392 (llr1, teammate kit reproduced at C80, K5, sim 3.61)",
+  "value": "48,204 (llr37 config, mean of 3 at C104, K3, sim 2.99)",
+  "delta_pct": 28.9,
+  "concurrency": "C104",
+  "shape": "4+4 cross-node: 1 x PP4xTP1 prefill + 1 x TP4/DP4-attention EAGLE decode"
+ },
+ "runs": [
+  {
+   "label": "teammate 4+4 kit (second-hand)",
+   "value": 37310,
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-22",
+   "status": "info",
+   "note": "target recipe, other node pair; C80"
+  },
+  {
+   "label": "llr1 kit reproduced",
+   "value": 37392,
+   "reference": "teammate 37,310",
+   "delta_pct": 0.2,
+   "date": "2026-10-23",
+   "status": "kept",
+   "note": "base; qps 2.557 vs 2.553, ISL 116.0k vs 115.9k; C80"
+  },
+  {
+   "label": "llr2 decode mem 0.95",
+   "value": 35997,
+   "reference": "llr1 37,392",
+   "delta_pct": -3.7,
+   "date": "2026-10-23",
+   "status": "neutral",
+   "note": "qps +2.4 %, TTFT p90 -36 %, mean ISL -6 % (mix); C80"
+  },
+  {
+   "label": "llr3 index_share both legs",
+   "value": 37743,
+   "reference": "llr1 37,392",
+   "delta_pct": 0.9,
+   "date": "2026-10-23",
+   "status": "kept",
+   "note": "TPOT -3.4 %; C80"
+  },
+  {
+   "label": "llr4 decode detokenizer 4",
+   "value": 37601,
+   "reference": "llr3 37,743",
+   "delta_pct": -0.4,
+   "date": "2026-10-23",
+   "status": "neutral",
+   "note": "C80; not kept; inside C80 noise"
+  },
+  {
+   "label": "llr5 decode kernel overlay",
+   "value": 40777,
+   "reference": "llr3 37,743",
+   "delta_pct": 8.0,
+   "date": "2026-10-24",
+   "status": "kept",
+   "note": "step p50 70.1 -> 55.3 ms; C80"
+  },
+  {
+   "label": "llr6 decode custom AR",
+   "value": 40937,
+   "reference": "llr5 40,777",
+   "delta_pct": 0.4,
+   "date": "2026-10-24",
+   "status": "kept",
+   "note": "TPOT -4.8 %; later garble contributor; C80"
+  },
+  {
+   "label": "llr7 TOPK_V2=false",
+   "value": 41679,
+   "reference": "llr6 40,937",
+   "delta_pct": 1.8,
+   "date": "2026-10-24",
+   "status": "kept",
+   "note": "overlay top-k engages; step p50 50.5 ms; C80"
+  },
+  {
+   "label": "llr8 decode mem 0.95 (K5, overlay, AR)",
+   "value": null,
+   "reference": "llr7",
+   "delta_pct": null,
+   "date": "2026-10-24",
+   "status": "void",
+   "note": "HSA out of resources; C80"
+  },
+  {
+   "label": "llr9c graph capture 11 sizes",
+   "value": 37990,
+   "reference": "llr7 41,679",
+   "delta_pct": -8.9,
+   "date": "2026-10-24",
+   "status": "rejected",
+   "note": "padding, step 50.5 -> 60.1 ms; C80"
+  },
+  {
+   "label": "llr10 decode mem 0.93",
+   "value": 41453,
+   "reference": "llr7 41,679",
+   "delta_pct": -0.5,
+   "date": "2026-10-24",
+   "status": "neutral",
+   "note": "kept as base; later not robust; C80"
+  },
+  {
+   "label": "llr11 pp-async-batch-depth 1",
+   "value": 42506,
+   "reference": "llr10 41,453",
+   "delta_pct": 2.5,
+   "date": "2026-10-24",
+   "status": "kept",
+   "note": "prefill PP0 1.74 -> 1.99 batch/s; C80"
+  },
+  {
+   "label": "llr12 decode radix + session affinity both",
+   "value": 40814,
+   "reference": "llr11 42,506",
+   "delta_pct": -4.0,
+   "date": "2026-10-24",
+   "status": "rejected",
+   "note": "DP-rank imbalance; C80"
+  },
+  {
+   "label": "llr13 stream-interval 30",
+   "value": 42892,
+   "reference": "llr11 42,506",
+   "delta_pct": 0.9,
+   "date": "2026-10-24",
+   "status": "neutral",
+   "note": "kept; C80"
+  },
+  {
+   "label": "llr14 CLIP_MAX_NEW_TOKENS_ESTIMATION=8",
+   "value": 43043,
+   "reference": "llr13 42,892",
+   "delta_pct": 0.35,
+   "date": "2026-10-24",
+   "status": "neutral",
+   "note": "config mean of 3 = 42,689; C80"
+  },
+  {
+   "label": "llr15 pp-async-batch-depth 2",
+   "value": 42411,
+   "reference": "llr14 43,043",
+   "delta_pct": -1.5,
+   "date": "2026-10-24",
+   "status": "rejected",
+   "note": "C80"
+  },
+  {
+   "label": "llr17b prefill chunk 4096 (mem 0.92)",
+   "value": 42225,
+   "reference": "llr14 config",
+   "delta_pct": null,
+   "date": "2026-10-25",
+   "status": "rejected",
+   "note": "llr17 at mem 0.93 void (decode OOM); C80"
+  },
+  {
+   "label": "llr21 PP comm overlap (mean of 3)",
+   "value": 43399,
+   "reference": "llr14 mean 42,689",
+   "delta_pct": 1.7,
+   "date": "2026-10-25",
+   "status": "kept",
+   "note": "42,983 / 43,716 / 43,497; later main garble cause; C80"
+  },
+  {
+   "label": "llr23 C88",
+   "value": 44233,
+   "reference": "llr21 mean 43,399",
+   "delta_pct": 1.9,
+   "date": "2026-10-25",
+   "status": "kept",
+   "note": "C88"
+  },
+  {
+   "label": "llr24 C96",
+   "value": 44432,
+   "reference": "llr23 44,233",
+   "delta_pct": 0.45,
+   "date": "2026-10-26",
+   "status": "kept",
+   "note": "decode-bound: KV 0.90, prealloc-wait 0.59; C96"
+  },
+  {
+   "label": "llr25 graph cap 80 (K5)",
+   "value": null,
+   "reference": "llr24",
+   "delta_pct": null,
+   "date": "2026-10-26",
+   "status": "void",
+   "note": "HSA out of resources; C96"
+  },
+  {
+   "label": "llr26 draft MoE online FP8 (K5)",
+   "value": 45066,
+   "reference": "llr24 44,432",
+   "delta_pct": 1.4,
+   "date": "2026-10-26",
+   "status": "kept",
+   "note": "C96"
+  },
+  {
+   "label": "llr27 MTP K3 (EAGLE 3/1/4, sim 2.99)",
+   "value": 46565,
+   "reference": "llr24 44,432",
+   "delta_pct": 4.8,
+   "date": "2026-10-26",
+   "status": "kept",
+   "note": "step p50 55.3 -> 44.6 ms; C96"
+  },
+  {
+   "label": "llr28 MLA bmm per-M configs",
+   "value": 44847,
+   "reference": "llr24 44,432",
+   "delta_pct": 0.9,
+   "date": "2026-10-26",
+   "status": "neutral",
+   "note": "not carried; C96"
+  },
+  {
+   "label": "llr29 K3 + draft FP8",
+   "value": 47014,
+   "reference": "llr27 46,565",
+   "delta_pct": 1.0,
+   "date": "2026-10-26",
+   "status": "kept",
+   "note": "C96"
+  },
+  {
+   "label": "llr31 K3 + graph cap 80",
+   "value": 46406,
+   "reference": "llr27 46,565",
+   "delta_pct": -0.3,
+   "date": "2026-10-26",
+   "status": "neutral",
+   "note": "cap never binds; C96"
+  },
+  {
+   "label": "llr32 aiter GEMM csv #1",
+   "value": 47447,
+   "reference": "llr29 47,014",
+   "delta_pct": 0.9,
+   "date": "2026-10-26",
+   "status": "kept",
+   "note": "75 shapes; C96"
+  },
+  {
+   "label": "llr33 decode mem 0.95",
+   "value": 47957,
+   "reference": "llr32 47,447",
+   "delta_pct": 1.1,
+   "date": "2026-10-26",
+   "status": "kept",
+   "note": "KV +4.2 %; C96"
+  },
+  {
+   "label": "llr34 draft MXFP4",
+   "value": 47282,
+   "reference": "llr32 47,447",
+   "delta_pct": -0.3,
+   "date": "2026-10-27",
+   "status": "neutral",
+   "note": "FP8 kept; C96"
+  },
+  {
+   "label": "llr35/llr35r aiter GEMM csv #2",
+   "value": 47897,
+   "reference": "llr33 47,957",
+   "delta_pct": -0.2,
+   "date": "2026-10-27",
+   "status": "neutral",
+   "note": "47,843 / 47,950 mean 47,897; kept; C96"
+  },
+  {
+   "label": "llr36 decode mem 0.96",
+   "value": 47861,
+   "reference": "llr35 47,843",
+   "delta_pct": 0.04,
+   "date": "2026-10-27",
+   "status": "neutral",
+   "note": "C96"
+  },
+  {
+   "label": "llr37/r/r2 C104 (mean of 3)",
+   "value": 48204,
+   "reference": "C96 mean 47,897",
+   "delta_pct": 0.6,
+   "date": "2026-10-27..28",
+   "status": "kept",
+   "note": "48,713 / 48,103 / 47,795; best stack; C104"
+  },
+  {
+   "label": "llr38 prefill chunk 16384",
+   "value": 46862,
+   "reference": "C96 mean 47,897",
+   "delta_pct": -2.2,
+   "date": "2026-10-27",
+   "status": "rejected",
+   "note": "C96"
+  },
+  {
+   "label": "llr39 C112",
+   "value": 45668,
+   "reference": "llr37 48,713",
+   "delta_pct": -6.3,
+   "date": "2026-10-27",
+   "status": "rejected",
+   "note": "C112"
+  },
+  {
+   "label": "llr40 dp-lm-head",
+   "value": 46898,
+   "reference": "C104 mean 48,408",
+   "delta_pct": -3.1,
+   "date": "2026-10-27",
+   "status": "rejected",
+   "note": "C104"
+  },
+  {
+   "label": "llr41 local control broadcast",
+   "value": 48027,
+   "reference": "C104 mean 48,408",
+   "delta_pct": -0.8,
+   "date": "2026-10-27",
+   "status": "neutral",
+   "note": "C104"
+  },
+  {
+   "label": "llr42 overlay fused indexer",
+   "value": 47674,
+   "reference": "C104 mean 48,408",
+   "delta_pct": -1.5,
+   "date": "2026-10-27",
+   "status": "rejected",
+   "note": "not kept; C104"
+  },
+  {
+   "label": "llr43 C108",
+   "value": 47322,
+   "reference": "C104 mean 48,408",
+   "delta_pct": -2.2,
+   "date": "2026-10-27",
+   "status": "rejected",
+   "note": "peak C104; C108"
+  },
+  {
+   "label": "llr44 PP comm overlap off",
+   "value": 41457,
+   "reference": "C104 mean 48,408",
+   "delta_pct": -14.4,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "cost of the correct setting; 12 transfer timeouts; C104"
+  },
+  {
+   "label": "llr45 overlap off + custom AR off",
+   "value": 42186,
+   "reference": "llr44 41,457",
+   "delta_pct": 1.8,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "replicate llr45r 37,919; C104"
+  },
+  {
+   "label": "llr46 garble-free settings C96",
+   "value": 42543,
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "C96"
+  },
+  {
+   "label": "llr47 garble-free settings C112",
+   "value": 39475,
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "C112"
+  },
+  {
+   "label": "llr48 garble-free settings C88",
+   "value": 44245,
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "garble-free best, single run; C88"
+  },
+  {
+   "label": "llr50 INT4 quick reduce",
+   "value": 48010,
+   "reference": "C104 mean 48,204",
+   "delta_pct": -0.4,
+   "date": "2026-10-28",
+   "status": "neutral",
+   "note": "C104"
+  },
+  {
+   "label": "llr51 decode mem 0.96 at C104",
+   "value": 48806,
+   "reference": "C104 mean 48,204",
+   "delta_pct": 1.2,
+   "date": "2026-10-28",
+   "status": "open",
+   "note": "qps flat; not replicated; C104"
+  },
+  {
+   "label": "llr52 DP controller blocking poll",
+   "value": 47402,
+   "reference": "C104 mean 48,204",
+   "delta_pct": -1.7,
+   "date": "2026-10-28",
+   "status": "neutral",
+   "note": "C104"
+  },
+  {
+   "label": "teammate llr37 + chunk-wait patch v3 (second-hand)",
+   "value": 48360,
+   "reference": "C104 mean 48,408",
+   "delta_pct": -0.1,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "correct under teammate gate; other node pair; C104"
+  }
+ ],
+ "knobs": [
+  "--json-model-override-args {\"index_share_for_mtp_iteration\":true} (both legs)",
+  "decode kernel overlay (mount + PYTHONPATH + per-kernel switches)",
+  "DECODE_CUSTOM_AR=1 (decode custom all-reduce on; garble source)",
+  "SGLANG_OPT_USE_TOPK_V2=false (decode)",
+  "--mem-fraction-static 0.93 -> 0.95 (decode)",
+  "--pp-async-batch-depth 1 (prefill; also exposes the PP chunk-KV race without the chunk-wait fix, second-hand)",
+  "--stream-interval 30 (decode)",
+  "SGLANG_CLIP_MAX_NEW_TOKENS_ESTIMATION=8 (decode)",
+  "SGLANG_PP_COMM_OVERLAP=1 (prefill; main garble source without the chunk-wait fix)",
+  "--speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4 (both legs)",
+  "SGLANG_GLM_NEXTN_MOE_PTPC=1 (decode, draft MoE online FP8)",
+  "two aiter BF16 tuned-GEMM csvs mounted into aiter model_configs (decode)",
+  "CONC 80 -> 88 -> 96 -> 104"
+ ],
+ "glm52_specific": [
+  "all absolute scores and per-step deltas",
+  "the decode kernel overlay (GLM-5.2 DSA sparse MLA / indexer / MoE on gfx950)",
+  "index_share_for_mtp_iteration (GLM DSA model override)",
+  "SGLANG_GLM_NEXTN_MOE_PTPC draft FP8 switch",
+  "the tuned GEMM shape lists",
+  "peak concurrency C104 for this 8-GPU shape",
+  "simulated acceptance values 3.61 / 2.99"
+ ],
+ "lessons": [
+  "Reproduce the best available recipe on your own nodes to within noise before changing anything; it separates recipe gaps from hardware gaps.",
+  "Keep a single ledger with one variable per run, a named reference, the score and the supporting counters (qps, ISL, TTFT/TPOT, decode step, KV usage, prealloc wait, prefill batches/s).",
+  "Pick the next lever from the measured limiter; after the shape is right, decode-step kernels on the verify path and prefill PP serialization gave the largest steps.",
+  "Re-find the concurrency peak after every large change to step time or KV capacity.",
+  "Measure the run-to-run spread (here ~1 %) and treat single-run gains inside it as unestablished.",
+  "A setting's value is operating-point dependent: re-test memory fraction and comm settings after K, kernel or concurrency changes.",
+  "Gate real-acceptance correctness early and after any kept change to communication, scheduling depth or synchronization, with prompts longer than one prefill chunk; the performance-only stack here was not output-correct, turning the culprit settings off cost 8-21 %, and a targeted ordering fix (teammate's chunk-wait patch, second-hand) restored correctness at no measured cost.",
+  "Require a per-rank 'patched' log line for any runtime patch before scoring; one fused-indexer test was a silent no-op."
+ ],
+ "open_directions": [
+  "Not replicated / not run: llr51 decode mem 0.96 (+1.2 %), prefill mem 0.91, bucketed prefill GEMM retune, verify-graph interior trace, own llr37 + v3 replicates",
+  "Not isolated: inherited kit knobs (SPF, write_back, HiCache size, layer partition, fused-qk-norm-rope / allreduce-fusion) and the small knobs kept on single runs",
+  "Unexplained: PP comm overlap +1.7 % at C80 vs -14.4 % to remove at C104",
+  "Could flip (inference): K3 > K5 rests on simulated acceptance; overlay gain is GLM DSA on gfx950; peak concurrency and memory steps depend on KV per token",
+  "If the stack stalls: shape-pd-ratio-instances, decode-dpa-vs-dcp, context-resend-decode-radix, async-cpu-tier, prefill-kv-capacity, hicache-evict-headroom",
+  "Before a GPU run: read the knob's dispatch path (top-k / fused-indexer gates, prefill.py PP consensus, DP controller loop), search upstream (Infera PR #209 (ATOM recipe analysis, second-hand), Infera #188), check the op is on the binding leg's critical path"
+ ],
+ "notes": [
+  "Second-hand (teammate, other node pair): llr37 + chunk-wait patch v3 = 48,360 at C104 and passed real-acceptance gates (1319-question probe 0.972, 0 garbled; needle 64/64 at 16k, 16/16 at ~100k)."
+ ]
+}

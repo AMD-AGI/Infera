@@ -1,0 +1,14 @@
+label,conc,value_tok_s_per_gpu,reference,delta_pct,date,status,note
+p3 node A off infx1106-tp4-c40-o139nr,40,47995.1,,0.0,2026-11-10,reference,TP4 1106 reclaim0; TTFT p95 3.36
+p3 node A on infx1106-tp4-fooww-c40-o139nrf,40,50581.5,47995.1,5.39,2026-11-11,kept,TTFT p95 2.85
+p3 node B off infx1106-tp4-c40-b06a1,40,47777.3,,0.0,2026-11-11,reference,TTFT p95 3.19
+p3 node B on infx1106-tp4-fooww-c40-b06f1,40,50560.0,47777.3,5.82,2026-11-11,kept,TTFT p95 2.75
+p3 node C off infx1106-tp4-ms-nofoow-c40-v026m0,40,47478.8,,0.0,2026-11-12,reference,match-stats overlay
+p3 node C on infx1106-tp4-ms-foow-c40-v026m1,40,50485.2,47478.8,6.33,2026-11-12,kept,match-stats overlay
+p3 node D on infx1106-tp4-nb-c40-v117a1,40,50792.4,,,2026-11-11,info,new base no off partner
+p3 node D on infx1106-tp4-nb-c40-v117a2,40,50779.2,,,2026-11-11,info,new base no off partner
+p3 node E on infx1106-tp4-nb-c40-v003a3,40,50454.8,,,2026-11-11/12,info,new base no off partner
+p2 M1 control tp8hicoal-mstats-c96o-n0433m1,96,29383.9,,0.0,2026-11-07,reference,TP8 1020 warmup 2 SDMA=0
+p2 F1b on tp8hicoal-fooww-c96o-n0433f1b,96,33683.3,29383.9,14.63,2026-11-07,kept,same node
+p2 F2 on,96,33672.9,29053.7,15.90,2026-11-07,kept,vs M2
+p2 M2 control,96,29053.7,,0.0,2026-11-07,reference,

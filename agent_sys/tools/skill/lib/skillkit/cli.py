@@ -482,16 +482,23 @@ def cmd_remote_install_skill(a: argparse.Namespace) -> int:
 
 
 def cmd_remote_search(a: argparse.Namespace) -> int:
+    messages = sys.stderr if a.json else sys.stdout
     try:
         cfg = remote.load()
     except remote.NotConfigured:
         cfg = None
-        print("knowledge repo not configured: searching the local agent_sys examples only")
+        message = "No knowledge repo is configured."
+        if not a.no_local:
+            message += " Searching bundled Agent System items."
+        print(message, file=messages)
     if cfg is not None and not a.no_sync:
         try:
-            print(f"synced {remote.sync(cfg)}")
+            print(f"synced {remote.sync(cfg)}", file=messages)
         except remote.RemoteError as exc:
-            print(f"sync failed, searching the local clone as it is: {str(exc).splitlines()[0]}")
+            print(
+                f"sync failed, searching the local clone as it is: {str(exc).splitlines()[0]}",
+                file=messages,
+            )
     types = tuple(a.type or ("task", "handoff"))
     res = search_mod.search(
         cfg, " ".join(a.query), limit=a.limit, types=types, local=not a.no_local
@@ -501,7 +508,7 @@ def cmd_remote_search(a: argparse.Namespace) -> int:
         return 0
     print(f"searched {res.searched} items; {len(res.hits)} shown")
     for h in res.hits:
-        where = {"release": "release", "local": "local example"}.get(h.tier, f"{h.user}/{h.tier}")
+        where = {"release": "release", "local": f"local {h.type}"}.get(h.tier, f"{h.user}/{h.tier}")
         flags = ("weak " if h.weak else "") + ("unsealed" if h.sealed is False else "")
         print(f"[{h.score:6.2f}] {h.type:<8} {where:<24} {h.name}  {flags.strip()}")
         print(f"         {h.path}")
@@ -705,7 +712,7 @@ def parser() -> argparse.ArgumentParser:
     _cmd(r, "search", cmd_remote_search, "sync, then rank tasks/handoffs by relevance to a request",
          ("query", {"nargs": "+"}), ("--limit", {"type": int, "default": 10}),
          ("--type*", one_of), "--no-sync?",
-         ("--no-local?", "skip this checkout's agent_sys examples"), "--json?")
+         ("--no-local?", "skip this checkout's bundled tasks and handoffs"), "--json?")
 
     _cmd(sub, "mode", cmd_mode,
          "when the entry skill engages: auto | explicit (only if agent_sys is named)",

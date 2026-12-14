@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# What this shows: how phase 5 (GLM-5.2 PD AgentX, 37,392 -> 48,204 tok/s/chip) was executed:
+#   1. the reference site file = the teammate's 4+4 kit moved to our nodes (llr1),
+#   2. the one-variable deltas in the order they were stacked (each = one fresh deployment + one 3600-s AgentX run),
+#   3. the per-run wrapper (wait idle -> up -> bench -> save logs -> stop) and the reads used to pick the next step.
+# Faithful to the site files and wrapper that ran (hosts, paths, image tag and personal prefixes replaced by
+# placeholders); not meant to run as-is.
+# For a NEW model: replace the reference with your own best available recipe, keep the hook mechanism (role-scoped
+# EXTRA_ARGS / ENV / MOUNT, appended so they win over kit defaults), and rebuild the delta list from YOUR limiter
+# readings; the GLM-5.2 deltas below are an example order, not a recipe.
+set -uo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+KIT_DIR=${KIT_DIR:-${WORK}/kit}   # checkout of the Infera PD example kit (Infera commit 06796e13) + the teammate's kit diff
+
+# ---------------------------------------------------------------------------------------------------------------
+# 1. Reference site file (llr1 = teammate 4+4 kit on our nodes, C80, K5, simulated acceptance 3.61)
+# ---------------------------------------------------------------------------------------------------------------
+site_llr1() {
+  export PREFILL_NODE_IP=${PREFILL_NODE} DECODE_NODE_IP=${DECODE_NODE} DECODE_SSH=${DECODE_NODE}
+  export MODEL=${MODEL_DIR} SERVED_MODEL=glm5.2-mxfp4 IMAGE=${IMAGE} WORK_DIR=${WORK}
+  export RDMA_DEVICES="${RDMA_DEVICES:-<rdma-dev-0>,<rdma-dev-1>,<rdma-dev-2>,<rdma-dev-3>,<rdma-dev-4>,<rdma-dev-5>,<rdma-dev-6>,<rdma-dev-7>}"
+  export MC_GID_INDEX=1 MOONCAKE_DISABLE_HIP_DMABUF=0
+  export PREFILL_WORKERS=1 PREFILL0_GPUS=4,5,6,7 DECODE_GPUS=4,5,6,7 PP4_CHUNK=8192
+  export SIM_ACCEPT_LEN=3.61 PREFILL_EXTRA_ARGS= DECODE_EXTRA_ARGS= ROUTER_EXTRA_ARGS=
+  export CONC=80 DURATION=3600 WARMUP_PER_LANE=10 CTR=pd-llr
+  export DECODE_MOUNT_EXTRA= DECODE_ENV_EXTRA= DECODE_CUSTOM_AR= PREFILL_ENV_EXTRA=
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# 2. Kept deltas, in stacking order (each line = what the next site file changed; score = tok/s/GPU over 8 GPUs)
+# ---------------------------------------------------------------------------------------------------------------
+IDX='--json-model-override-args {"index_share_for_mtp_iteration":true}'
+K3='--speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4'
+OVERLAY_MOUNT="${WORK}/kf_overlay:/kf_overlay:ro"
+OVERLAY_ENV="PYTHONPATH=/kf_overlay KF_SPARSE=1 KF_INDEXER=1 KF_MOE=1"     # overlay switches (renamed)
+GEMM_MOUNTS="${WORK}/gemm/glm52_dpa_bf16_tuned_gemm.csv:/sgl-workspace/aiter/aiter/configs/model_configs/glm52_dpa_bf16_tuned_gemm.csv:ro"
+GEMM_MOUNTS2="${WORK}/gemm/glm52_ptpc_bf16_tuned_gemm.csv:/sgl-workspace/aiter/aiter/configs/model_configs/glm52_ptpc_bf16_tuned_gemm.csv:ro"
+
+step_llr3()  { PREFILL_EXTRA_ARGS="$IDX"; DECODE_EXTRA_ARGS="$IDX"; }                       # 37,743  +0.9 %
+step_llr5()  { DECODE_MOUNT_EXTRA="$OVERLAY_MOUNT"; DECODE_ENV_EXTRA="$OVERLAY_ENV"; }       # 40,777  +8.0 %
+step_llr6()  { DECODE_CUSTOM_AR=1; }                                                          # 40,937  +0.4 % (garble source)
+step_llr7()  { DECODE_ENV_EXTRA+=" SGLANG_OPT_USE_TOPK_V2=false"; }                           # 41,679  +1.8 %
+step_llr10() { DECODE_EXTRA_ARGS+=" --mem-fraction-static 0.93"; }                            # 41,453  neutral (base)
+step_llr11() { PREFILL_EXTRA_ARGS+=" --pp-async-batch-depth 1"; }                             # 42,506  +2.5 %
+step_llr13() { DECODE_EXTRA_ARGS+=" --stream-interval 30"; }                                  # 42,892  neutral
+step_llr14() { DECODE_ENV_EXTRA+=" SGLANG_CLIP_MAX_NEW_TOKENS_ESTIMATION=8"; }                # 43,043  neutral (mean of 3 42,689)
+step_llr21() { PREFILL_ENV_EXTRA="SGLANG_PP_COMM_OVERLAP=1"; }                                # 43,399 mean of 3, +1.7 % (MAIN garble source)
+step_llr23() { CONC=88; }                                                                     # 44,233  +1.9 %
+step_llr24() { CONC=96; }                                                                     # 44,432  +0.45 %
+step_llr27() { PREFILL_EXTRA_ARGS+=" $K3"; DECODE_EXTRA_ARGS+=" $K3"; SIM_ACCEPT_LEN=2.99; }  # 46,565  +4.8 % (rests on simulated acceptance)
+step_llr29() { DECODE_ENV_EXTRA+=" SGLANG_GLM_NEXTN_MOE_PTPC=1"; }                            # 47,014  +1.0 % (draft MoE online FP8)
+step_llr32() { DECODE_MOUNT_EXTRA+=" $GEMM_MOUNTS"; }                                         # 47,447  +0.9 %
+step_llr33() { DECODE_EXTRA_ARGS=${DECODE_EXTRA_ARGS/--mem-fraction-static 0.93/--mem-fraction-static 0.95}; }  # 47,957 +1.1 %
+step_llr35() { DECODE_MOUNT_EXTRA+=" $GEMM_MOUNTS2"; }                                        # 47,843 / 47,950 neutral, kept
+step_llr37() { CONC=104; }                                                                    # 48,713 / 48,103 / 47,795 mean 48,204
+
+KEPT_STEPS=(llr3 llr5 llr6 llr7 llr10 llr11 llr13 llr14 llr21 llr23 llr24 llr27 llr29 llr32 llr33 llr35 llr37)
+
+# Garble-reckoning deltas on top of llr37 (cost of the settings a correct stack needs; still simulated acceptance)
+step_llr44() { PREFILL_ENV_EXTRA=; }                                    # 41,457 (-14.4 % vs C104 mean 48,408)
+step_llr45() { PREFILL_ENV_EXTRA=; DECODE_CUSTOM_AR=; }                 # 42,186; replicate 37,919 (unstable)
+step_llr48() { PREFILL_ENV_EXTRA=; DECODE_CUSTOM_AR=; CONC=88; }        # 44,245 (garble-free peak, single run)
+
+# ---------------------------------------------------------------------------------------------------------------
+# 3. One run point (the wrapper that ran, reduced): wait idle, remove only OUR exited containers, up, bench, save, stop
+# ---------------------------------------------------------------------------------------------------------------
+run_point() {   # usage: run_point <run-id>   (site variables already exported)
+  local run_id=$1 rd
+  export RUN_ID=$run_id
+  for _ in $(seq 1 120); do
+    [[ $(docker ps -q | wc -l) == 0 && $(ssh -o BatchMode=yes "${DECODE_NODE}" "docker ps -q | wc -l") == 0 ]] && break
+    sleep 60
+  done
+  for c in $(docker ps -a --filter status=exited --format '{{.Names}}' | grep "^${CTR}-"); do docker rm "$c" >/dev/null; done
+  df -h / "${WORK}" | tail -2                                    # a full disk once took a node down
+  bash "${KIT_DIR}/engine/up.sh" && bash "${KIT_DIR}/engine/agentx/agentx.sh"
+  rd=$(cat "${WORK}/current_run"); mkdir -p "${rd}/logs"
+  for c in $(docker ps -a --format '{{.Names}}' | grep "^${CTR}-"); do
+    docker logs "$c" > "${rd}/logs/$c.log" 2>&1; docker stop -t 30 "$c" >/dev/null
+  done
+  # (same save + stop on ${DECODE_NODE} over ssh)
+  echo "result: ${rd}/agentx/agentx_conc${CONC}.json"
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# 4. Reads per run that chose the next step (decode-bound vs prefill-bound; mix drift; silent failures)
+# ---------------------------------------------------------------------------------------------------------------
+reads() {   # usage: reads <run-dir>
+  local rd=$1 dlog plog
+  dlog=$(ls "${rd}"/logs/*decode*.log | head -n 1); plog=$(ls "${rd}"/logs/*prefill*.log | head -n 1)
+  # score, qps, mean ISL, TTFT p50/p90, TPOT from the AgentX json (score = total tok/s per GPU over 8 GPUs)
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print({k: d[k] for k in d if any(t in k.lower() for t in ("throughput","qps","ttft","tpot","isl","input_len"))})' \
+    "${rd}/agentx/agentx_conc${CONC}.json" || true
+  # applied server args (hooks are last-wins): chunk, decode mem fraction, EAGLE steps, overrides
+  grep -m1 -oE 'chunked_prefill_size=[0-9]+' "$plog" || true
+  grep -m1 -oE 'mem_fraction_static=[0-9.]+|speculative_num_steps=[0-9]+' "$dlog" || true
+  # decode: running per rank, KV usage, pre-allocation queue, transfer queue (steady window)
+  grep 'Decode batch' "$dlog" | tail -n 400 | grep -oE '(#running-req|token usage|#prealloc-req|#transfer-req): [0-9.]+' \
+    | awk -F': ' '{s[$1]+=$2; n[$1]++} END {for (k in s) printf "%s mean %.2f\n", k, s[k]/n[k]}' || true
+  # prefill PP0 batch rate proxy: prefill batch lines per minute
+  grep -c 'Prefill batch' "$plog" || true
+  # silent failures: fatal signatures, 1800-s transfer timeouts, runtime patch actually loaded on every rank
+  grep -E 'HSA_STATUS_ERROR_OUT_OF_RESOURCES|Memory access fault|Traceback' "${rd}"/logs/*.log | head -n 5 || true
+  grep -c 'timed out after 1800' "$dlog" || true
+  grep -c 'patched' "$dlog" || true                                # expect one line per rank per patched kernel
+  # GPU busy on both legs once per operating point (decode 99-100 % = decode-bound; prefill 61-81 % at C96)
+  rocm-smi --showuse || true
+  ssh -o BatchMode=yes "${DECODE_NODE}" rocm-smi --showuse || true
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Driver (dry): print the stacked site for the best stack and the order of runs
+# ---------------------------------------------------------------------------------------------------------------
+site_llr1
+for s in "${KEPT_STEPS[@]}"; do "step_${s}"; echo "after ${s}: CONC=${CONC} SIM=${SIM_ACCEPT_LEN}"; done
+echo "PREFILL_EXTRA_ARGS=${PREFILL_EXTRA_ARGS}"
+echo "DECODE_EXTRA_ARGS=${DECODE_EXTRA_ARGS}"
+echo "DECODE_ENV_EXTRA=${DECODE_ENV_EXTRA} DECODE_CUSTOM_AR=${DECODE_CUSTOM_AR} PREFILL_ENV_EXTRA=${PREFILL_ENV_EXTRA}"
+echo "DECODE_MOUNT_EXTRA=${DECODE_MOUNT_EXTRA}"
+# run_point llr37; reads "$(cat "${WORK}/current_run")"
+declare -f run_point reads step_llr44 step_llr45 step_llr48 >/dev/null

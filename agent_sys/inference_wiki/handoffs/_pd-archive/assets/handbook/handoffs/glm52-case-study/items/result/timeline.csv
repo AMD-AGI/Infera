@@ -1,0 +1,21 @@
+label,value,reference,delta_pct,date,status,note
+"C40 start (09-18, cross-node P4D4, v0.5.19)",20711,,,2026-09-18,info,campaign start; simulated 3.61; decode custom AR on (later found to garble)
+same-node triton + index_share + HiCache (09-23),21032,"t2f cross-node 19,799",6.2,2026-09-23,kept,3 variables bundled; case-v0519-start
+"e2g A2 (v0.5.21 warm-stack protocol, C40)",22114,"v0.5.19 21,032",5.1,2026-10-11,kept,case-v0521-samenode
+"ofg4b A2 (OffloaderV2 G4, C48)",23771,"e2g A2 22,114",7.5,2026-10-15,kept,"same-node best, n=1, other node"
+same-node new-rule band mean (C56),21289,,,2026-10-21,reference,spread -3.6 / +2.5 %
+"g3x1 A1 (cross-node RDMA rail i<->i, G3, C56)",25524,"band mean 21,289",19.9,2026-10-21,kept,"A2 25,376; case-crossnode-g3x1"
+dcpx6 (decode -> DCP4 only),19691,"g3x1 25,524",-22.9,2026-10-22,baseline,KV transfer p50 21.29 s
+dcpx11 (DCP4 after transfer fixes),25197,"dcpx6 19,691",28.0,2026-10-23,kept,"delta computed; dpax1 DPA4 26,321 on the same stack (DCP -4.3 %)"
+ppdc2 C72 (PP4 prefill + DCP4),31128,"ppdc1 C56 27,426",13.5,2026-10-23,kept,DCP best overall; bundled ppdc1
+ppda1 C80 (PP4 prefill + DPA4),34288,"ppdc4 C80 31,076",10.3,2026-10-23,kept,verdict DPA4; case-dcp-decode-leg
+ppda3 (+ router R2),36543,"ppda1 34,288",6.6,2026-10-23,kept,router env only
+"llr1 (teammate 4+4 kit reproduced, C80)",37392,"teammate 37,310 (second-hand)",0.2,2026-10-23,reference,case-llrepro-48k
+"llr7 (index_share, kernel overlay, custom AR, TOPK_V2=false)",41679,"llr1 37,392",11.5,2026-10-24,kept,delta computed
+llr21 mean of 3 (pp-async 1 + PP comm overlap),43399,"llr14 config mean 42,689",1.7,2026-10-25,kept,both later implicated in the garble
+llr24 (C96),44432,"llr23 C88 44,233",0.45,2026-10-26,kept,
+"llr35 mean of 2 (K3, FP8 draft, GEMM csvs, decode mem 0.95)",47897,"llr24 44,432",7.8,2026-10-27,kept,
+llr37 mean of 3 (C104) = best stack,48204,"C96 mean 47,897",0.6,2026-10-28,kept,"48,713 / 48,103 / 47,795; not output-correct as run"
+"llr51 (decode mem 0.96, C104)",48806,"C104 mean 48,204",1.2,2026-10-28,open,unreplicated
+llr48 garble-free settings best (C88),44245,"C104 mean 48,204",-8.2,2026-10-28,info,PP comm overlap + decode custom AR off (pp-async 1 still on); timed only
+teammate llr37 + chunk-wait fix v3 (C104),48360,"our C104 mean of 2 48,408",-0.1,2026-10-27,fixed,"second-hand, other node pair; correctness gates passed"

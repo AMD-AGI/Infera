@@ -1,0 +1,58 @@
+{
+  "node_id": "bottleneck-history",
+  "title": "How the binding stage moved during the campaign",
+  "parent": "bottleneck-localization",
+  "children": [],
+  "edges": ["case-of:tuning-flow"],
+  "transferability": "agnostic pattern (the binding stage moves with shape and concurrency; faster decode moves the queue upstream; re-diagnose after every structural win; confirm with a one-leg probe plus control); specific stage order and numbers (GLM-5.2-MXFP4, MI355X, SGLang v0.5.19/0.5.21/0.5.22-based images, Mooncake, simulated MTP acceptance)",
+  "status": "info",
+  "evidence": "mixed",
+  "evidence_note": "P1-P6 first-hand experiments (P3 non-faithful arms, P5 confounded); P0 and P7 second-hand (teammate); mechanisms mostly not established",
+  "headline": {
+    "metric": "binding PD stage at the operating point (sequence)",
+    "reference": "same-node C40: decode step bound (decode busy 0.93-0.96 per DP)",
+    "value": "C104 best stack: prefill queue non-empty in 63-82 % of bins; prefill knobs +2.6..+4.6 % (second-hand)",
+    "delta_pct": null,
+    "concurrency": "40 -> 104",
+    "shape": "same-node 1P1D P4D4 TP4/DPA4 -> cross-node 1P1D P4D4 -> cross-node 4+4 PP4xTP1 prefill + TP4/DPA4 decode"
+  },
+  "runs": [
+    {"label": "P0 teammate P8D8 C80", "value": "P queue mean 5.576 s", "reference": "D allocation mean 0.034 s", "delta_pct": null, "date": "2026-09-23", "status": "info", "note": "second-hand; misses >= 32K = 3.44 % of requests, 41.58 % of miss tokens, 18.80 chunks, 19.13 s forward; chunk adjusted to 4096/rank"},
+    {"label": "P1 same-node C40", "value": "decode busy 0.93-0.96 per DP", "reference": null, "delta_pct": null, "date": "2026-10-11", "status": "info", "note": "step ~23-26 ms + ~3.0-3.5 ms per request on busiest rank; admission never binds; earlier prefill/transfer reading superseded"},
+    {"label": "P2 same-node C40 -> C44", "value": "KV send residence 5.25 s", "reference": "2.95 s at C40", "delta_pct": 78, "date": "2026-10-12", "status": "info", "note": "TTFT decomposition only (whether it bound the C44 score not established); Little's law on 5-s /metrics; decode transfer-queue residence 4.54 -> 8.19 s; ~7.9 GB per request (ledger arithmetic)"},
+    {"label": "P3 x8p (prefill 8 experts, prefill KV +50.8 %)", "value": 25905, "reference": "q1 22,306", "delta_pct": 16.1, "date": "2026-10-13", "status": "info", "note": "C48 A2; x8pc control (KV capped) 22,489 +0.8 %; x8d2 (decode KV +32.9 %) 23,591 +5.8 %; x128p 25,297 +13.4 % (180 empty-content errors per run, cause not investigated); q1 reference is its A3 run; single runs, 4 nodes, non-faithful"},
+    {"label": "P4 same-node G2 C64", "value": "inflight 23.0 s", "reference": "pf90 C48 inflight 5.7 s", "delta_pct": null, "date": "2026-10-19", "status": "info", "note": "reference and value are different prefill configs (pf90 vs OffloaderV2 G2); prefill_transfer_kv_cache avg 4.9 s (C48) -> 15.1-18.6 s (C64); 7.3-8.1 GB per request"},
+    {"label": "P5 ppdc1 (PP4 prefill, DCP4 decode) C56", "value": 27426, "reference": "g3x1 (TP4/DPA prefill) 25,524", "delta_pct": 7.5, "date": "2026-10-23", "status": "info", "note": "prefill queue p90 18.66 -> 0.14 s; confounded (SPF, write_back, no OffloaderV2, DCP4 decode); delta computed"},
+    {"label": "P6 llr7 vs llr3 C80", "value": 41679, "reference": "llr3 37,743", "delta_pct": 10.4, "date": "2026-10-24", "status": "info", "note": "decode step p50 70.1 -> 50.5 ms; prefill queue-req 1.17 -> 2.87; pending 148k -> 367k; decode transfer-req 3.0 -> 4.5 per rank"},
+    {"label": "P6 llr24 C96", "value": 44432, "reference": "llr21r C80 mean of 3 43,399", "delta_pct": 2.4, "date": "2026-10-26", "status": "info", "note": "decode GPU 100 %, KV mean 0.90, prealloc-wait 0.59; prefill GPU 61-81 %; delta computed"},
+    {"label": "P7 HC500 + E1 (teammate) C104", "value": 50574, "reference": "v3 base 48,360", "delta_pct": 4.6, "date": "2026-10-28", "status": "info", "note": "second-hand; prefill bins with a queue 82 % -> 63 %; HC500 exceeds the bench host-DRAM budget; E1 alone 49,807 / 49,631 (mean +2.8 %)"}
+  ],
+  "knobs": [
+    "none (method case); diagnostics: decode/prefill batch log lines (#running-req, token usage, #prealloc-req, #transfer-req, #queue-req, #pending-token, #bootstrap-req, #inflight-req)",
+    "/metrics: per_stage_req_latency_seconds{stage=prefill_transfer_kv_cache}, queue_time_seconds, kv_transfer_total_mb, num_prefill_inflight_queue_reqs, num_queue_reqs",
+    "one-leg capacity probe used in P3: --max-total-tokens on the reduced leg (+ a capped control), --ep-size 4, --disable-shared-experts-fusion"
+  ],
+  "glm52_specific": [
+    "stage order: decode step (C40) -> KV send (C44) -> prefill device KV (C48) -> transfer stage (same-node C56-C64) -> DPA prefill queue (cross-node C56) -> decode compute + KV (4+4 C96) -> prefill queue (C104)",
+    "~7.3-8.1 GB KV per AgentX request because the whole context is re-sent each turn (decode radix cache unavailable with EAGLE in this version)",
+    "same-node HIP-IPC transfer stage ~10x the cross-node RDMA one at C56 (different prefill configs)",
+    "all numbers under simulated MTP acceptance (3.61 / 2.99)"
+  ],
+  "open_directions": [
+    "Not isolated: inflight residence = wire time vs wait-for-decode-ack (P2/P4)",
+    "Not explained: mechanism of the P6 upstream queue shift and the P7 queue share",
+    "Not measured: binding stage at C72-C80 on the PP4 + DCP4 stack (P5)",
+    "Could flip: less KV per token or decode prefix reuse shrinks the per-request transfer volume (inference)",
+    "Structural options if a leg stalls: shape-pd-ratio-instances (P:D>1, DEP decode), decode-dpa-vs-dcp, prefill-pp4-tp1, async-cpu-tier, context-resend-decode-radix",
+    "Before a GPU run: read send_kv_chunk/release_kv_cache, the chunked_req-before-waiting scheduler path and evict_for_alloc; check gauges are actually set; validate Little's law on existing logs"
+  ],
+  "lessons": [
+    "Name the binding stage from busy fractions, queue occupancy and matched-load step time, not from TTFT shares or throughput alone; two readings in this campaign were withdrawn on that basis.",
+    "Improving a non-binding stage leaves a closed-loop score unchanged; requests just wait longer at the binding stage.",
+    "After a structural speed-up of one leg, re-run the bottleneck finder: the queue usually moves to the adjacent upstream stage.",
+    "Confirm a capacity bottleneck with a one-leg probe plus a control that changes the same code path without the capacity.",
+    "In multi-turn agentic PD, KV transfer volume equals the full context per turn; measure the transfer stage explicitly, and expect it to dominate on slow (same-node IPC) transports.",
+    "The prefill queue follows the second moment of service time (few huge-miss requests); measure the miss distribution, not mean tokens.",
+    "Only the leg that is queued most of the time at the operating concurrency responds to its own knobs."
+  ]
+}

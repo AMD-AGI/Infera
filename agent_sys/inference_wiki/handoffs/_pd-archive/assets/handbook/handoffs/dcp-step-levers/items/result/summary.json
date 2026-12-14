@@ -1,0 +1,73 @@
+{
+  "node_id": "dcp-step-levers",
+  "title": "DCP decode step levers (custom AR, kv_b BF16 q-rep, split indexer, a2a)",
+  "parent": "decode-dpa-vs-dcp",
+  "children": [],
+  "edges": ["related:kernel-ab-protocol"],
+  "transferability": "[layout:DCP] (GLM-5.2 numbers are MLA/DSA)",
+  "status": "kept",
+  "evidence": "mixed",
+  "headline": {
+    "metric": "decode step ms at running == N (fixed-batch decodebench, sim acceptance 3.61, CUDA graph)",
+    "reference": "replicated DSA decode indexer (kv_b BF16 on in both arms), ~200K cached context, N=32: 72.4-72.5 ms",
+    "value": "split indexer + Triton radix-select merge: 63.3 ms",
+    "delta_pct": -12.6,
+    "concurrency": "N = 32 running requests (one DCP4 decode batch)",
+    "shape": "mixed 4-GPU server, TP4/EP4 + DCP4, EAGLE 5/1/6, GLM-5.2-MXFP4 on MI355X"
+  },
+  "runs": [
+    {"label": "trace-pdBeperf-r2-verify-bs24", "value": "70.6 ms: RCCL 17.8, indexer logits 15.6, MoE 10.3, indexer top-k 9.3, GEMM 8.0, sparse MLA 3.4", "reference": "-", "delta_pct": null, "date": "2026-10-21", "status": "info", "note": "one verify sample, custom AR off, legacy indexer; 314 RCCL kernels (~4 per layer)"},
+    {"label": "customAR-on-vs-off-decodebench-34K", "value": "33.05 / 43.6 / 53.0 / 59.15 ms (N 8/16/24/32)", "reference": "OFF 36.9 / 47.1 / 56.75 / 62.75 ms", "delta_pct": -7, "date": "2026-10-21", "status": "kept", "note": "-3.5..-3.9 ms/step, two pairs with GPU halves swapped; -11 % at N 8, -6 % at N 32"},
+    {"label": "customAR-PD-r2-to-r4", "value": "A2 18,321 tok/s/chip (TPOT 19.7 ms)", "reference": "r2 A2b 17,053 (TPOT 21.5 ms)", "delta_pct": 7.4, "date": "2026-10-21", "status": "kept", "note": "also NCCL_DEBUG INFO -> off; A1 16,670 -> 17,473 (+4.8 %); one run each"},
+    {"label": "customAR-KV-cost", "value": "KV 8,894,208 tokens (AR on, mem 0.85); custom AR buffers 14.03 GiB/GPU (probe at mem 0.92)", "reference": "AR off 9,764,352 tokens", "delta_pct": -8.9, "date": "2026-10-22", "status": "info", "note": "buffers allocated before weight load, charged to the KV budget"},
+    {"label": "customAR-mixed-smoke600", "value": "ON 17,102 tok/s/GPU", "reference": "OFF 20,948", "delta_pct": -18.4, "date": "2026-10-21", "status": "void", "note": "600 s smokes, noisy; contradicted by the decodebench"},
+    {"label": "T10-keep-kv-b-bf16", "value": "32.9 / 42.2 / 51.35 / 57.6 ms", "reference": "33.35 / 43.8 / 53.1 / 59.3 ms", "delta_pct": -3, "date": "2026-10-21", "status": "kept", "note": "34K; q-rep active on 78 layers; weights +0.34 GB/GPU, KV -0.28 %; mixed AgentX 26,152 vs 26,277 (neutral)"},
+    {"label": "T7-split-indexer-torch", "value": "33.5 / 49.5 / 59.2 / 65.7 ms", "reference": "33.25 / 43.5 / 53.0 / 59.2 ms", "delta_pct": 11, "date": "2026-10-21", "status": "rejected", "note": "34K, +6 ms at N >= 16; 150K parity (T9)"},
+    {"label": "T12-split-triton-sort-merge", "value": "34K +2.0..+2.6 ms; 150K -1.1 / -2.9 ms", "reference": "replicated indexer", "delta_pct": null, "date": "2026-10-21", "status": "neutral", "note": "superseded by the radix merge; merge 102 us/layer"},
+    {"label": "T15-split-triton-radix-merge", "value": "34K +0.5..+1.5 ms; 150K -2.6..-3.1 (N16) / -4.1..-4.2 ms (N24)", "reference": "replicated indexer", "delta_pct": null, "date": "2026-10-22", "status": "kept", "note": "merge 46 us/layer; sim-off gate 40/40"},
+    {"label": "T16-split-triton-radix-200K", "value": "45.7 / 56.0 / 63.3 ms (N 16/24/32)", "reference": "50.1 / 62.65 / 72.45 ms", "delta_pct": -12.6, "date": "2026-10-22", "status": "kept", "note": "-4.4 / -6.6 / -9.1..-9.2 ms; PD AgentX decode context ~180-216K per request"},
+    {"label": "T18-kvb-plus-split-on-vs-off-180K", "value": "45.0 / 54.8 / 61.7 ms", "reference": "50.0 / 62.3 / 71.2 ms", "delta_pct": -13.3, "date": "2026-10-22", "status": "kept", "note": "one pair, halves not swapped, amdgpu 6.14 node"},
+    {"label": "PD-r5b-A1", "value": "19,400 tok/s/chip, TPOT 17.3 ms, 52.7 ms/step @ 16.7 running", "reference": "r4 A1b 17,473, 69.4 ms/step", "delta_pct": 11.0, "date": "2026-10-22", "status": "kept", "note": "r4 + kv_b BF16 + split Triton + debug agent off + different node/driver/sha: not attributable to one knob"},
+    {"label": "T11-index-share-true-vs-false", "value": "32.8 / 43.3 / 53.05 / 59.35 ms", "reference": "false 33.05 / 43.35 / 53.35 / 59.5 ms", "delta_pct": null, "date": "2026-10-21", "status": "neutral", "note": "34K, sim off; <= 0.3 ms"},
+    {"label": "T18-MoE-EP1-vs-EP4", "value": "EP1 42.2 / 52.9 / 59.8 ms", "reference": "EP4 45.1 / 54.7 / 61.6 ms", "delta_pct": null, "date": "2026-10-22", "status": "open", "note": "one pair, not swapped; not run end to end"},
+    {"label": "a2a-vs-ag_rs", "value": "a2a: 1 collective per layer (bf16 output + fp32 LSE)", "reference": "ag_rs: LSE all-gather + fp32 reduce-scatter", "delta_pct": null, "date": "2026-10-21", "status": "kept", "note": "code read; latency not measured"},
+    {"label": "pdE2-r2-r6-sim-off-gates-DP2xDCP2-PD-graph", "value": "garbled 3/200 (custom AR + kv_b BF16 + split Triton); 13/240 (index_share true); 27/320 (split off)", "reference": "eager 0/40 (one round)", "delta_pct": null, "date": "2026-10-22", "status": "open", "note": "sim off, 40-concurrent fresh seeds via PD router; not separable from round variance; not bisected; custom AR off aborted at graph capture (hipErrorCapturedEvent)"},
+    {"label": "ATOM-PR209-decode-patches", "value": "step ~40 ms", "reference": "42.77 ms at B40, ~101K context", "delta_pct": -6.5, "date": "2026-10-23", "status": "info", "note": "second-hand (published, other engine, MTP K3 AL 2.99); not reproduced on SGLang"}
+  ],
+  "knobs": [
+    "drop --disable-custom-all-reduce; --enable-aiter-allreduce-fusion",
+    "SGLANG_DSA_DCP_KEEP_KV_B_BF16=1 with --dcp-replicate-q-proj (default True under a2a)",
+    "SGLANG_DSA_DCP_SPLIT_DECODE_INDEXER=1",
+    "SGLANG_DSA_DCP_SPLIT_INDEXER_TRITON=1",
+    "--dcp-comm-backend a2a",
+    "index_share_for_mtp_iteration via --json-model-override-args (neutral)",
+    "--cuda-graph-max-bs-decode >= expected running (one DP group holds the whole batch)"
+  ],
+  "glm52_specific": [
+    "gfx950 loader converts GLM's BF16 kv_b_proj to per-tensor FP8, which made q-rep prepare 0 target layers",
+    "21 full DSA indexer layers, index_topk 2048, fp8 index K replicated on every DCP rank",
+    "gfx950 fused DSA indexer serves only <= 48 rows (verify rows = 6 x batch with EAGLE 5/1/6)",
+    "PD AgentX decode context ~180-216K tokens per request, which puts the split indexer in its winning regime",
+    "Measured numbers are SGLang ROCm DCP branch (main fda84f80b7 + #44322 + local commits) on MI355X"
+  ],
+  "open_directions": [
+    "P14/P16/P19/P20/P22/P23 SGLang DCP candidates: code read only, unmeasured",
+    "MoE EP1 vs EP4 on the DCP4 decode: one unswapped pair, not run end to end",
+    "Custom AR vs AR+RMSNorm fusion not separated; a2a vs ag_rs latency unmeasured",
+    "No end-to-end ablation of the levers on the later cross-node PP4 stack",
+    "Variant A index-K sharding designed, not built",
+    "DCP4 PD graph-mode 40-concurrent sim-off gate pending; DP2xDCP2 garbling not bisected",
+    "Conclusion may flip at < ~150K decode context or on a KV-bound decode (inference)",
+    "If levers stall, revisit layout: decode-dpa-vs-dcp, shape-pd-ratio-instances (DEP, P:D>1), kf-decode-overlay, context-resend-decode-radix",
+    "Before a GPU run: trace share of RCCL/indexer, grep q-rep layer count, read per-request decode context and KV usage"
+  ],
+  "lessons": [
+    "On a TP/CP-attention decode, trace one step first: collectives and replicated work (indexer, latent projections) dominated (RCCL 25 %, indexer 35 % of one verify).",
+    "Custom all-reduce is a multi-ms/step lever on attn_tp > 1 decodes and unlocks AR+norm fusion, but costs KV memory and needs a concurrent correctness check.",
+    "Grep startup logs for 'active on N layers' lines; a default-on optimization can be silently inert because of a weight dtype or quantization gate.",
+    "For split-replicated-work + exchange changes compute break-even = exchange cost / fraction removed, and expect a fixed per-layer cost that only long contexts amortize; benchmark at the workload's real context.",
+    "Count kernels per step when a compute-saving change gets slower; hoist layer-invariant metadata and fuse small exchange ops.",
+    "Use a fixed-batch decodebench with swapped GPU halves; short end-to-end smokes pointed the wrong way twice.",
+    "Check that hot-path collectives land on the fast custom kernel; dtype/size gates silently fall back to RCCL/NCCL."
+  ]
+}

@@ -1,0 +1,27 @@
+Decode admission / allocation policy - traps
+
+1. Simulated MTP acceptance (SGLANG_SIMULATE_ACC_LEN=3.61) in every run: throughput numbers only, never correctness.
+2. Every runshare cell is n = 1; -2.2 % at C56 is about the 2.0 % warm-replicate spread. Not a measured regression,
+   not a measured gain.
+3. Under the early allocation policy a blocked decode admission also blocks the prefill start of that request; a FIFO
+   break behind one ~0.7 M-token prompt stalls everything behind it (runshare v1: -3.8 %). Use skip + aging if you cap.
+4. A functional smoke that never reaches the cap proves nothing (64 x 69k-token prompts never did; 64 x ~231k did).
+5. AgentX warm-up (max_tokens=1) fires an admission cap constantly (~2.6 M blocked checks in 14 min); decode /metrics
+   pool gauges refresh only on decode batches and read 0 there.
+6. sglang:pending_prealloc_token_usage is never assigned in v0.5.21 (always 0); "pre-allocated usage" excludes deferred
+   KV releases of aborted transfers (held up to 30 s). Derive non-running KV as pool used minus running KV.
+7. One decode retraction stops admission and pop_transferred (and the prefill under early) until it is resumed; keep
+   headroom so it never happens.
+8. Admission diagnostics may log only one of the two thresholds the decision uses (second-hand); "rejected" in a log
+   means deferred this round. Read the decision code.
+9. The closed-loop mix drifts (tb56 A2 mean ISL -3.4 % vs control): compare qps, TTFT and ISL, not the score alone.
+10. Run the no-patch control on the same node, back-to-back; cross-node or cross-version comparisons (the old sweep)
+    are not attributable.
+11. prefill_complete forces prefill HiCache write_back and must be set on both legs (child prefill-complete-policy).
+12. Open: runshare v2 warm C40 never run; no admission change was tried at the decode-bound C96 regime of the final stack.
+13. Decode stayed near full at C56/C64 (token_usage 0.91-1.00, 0 retractions) and the limiter there was not decomposed;
+    do not read the runshare result as "decode was not the limiter".
+14. The tb56/tb56n prefill ran without speculative args (rendered command); its effect on absolute numbers was not checked.
+15. GLM-5.2 results are priors: before spending GPU hours on admission for a new model, do the cheap analysis in the
+    README "Open directions" (code read, upstream search, KV-holder measurement); if one-knob admission changes keep
+    landing inside noise, step back to structural options instead of tuning the cap.

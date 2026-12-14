@@ -36,11 +36,17 @@ step 1 as far as it works.
 
 ## 1. Look for prior work
 
-Invoke the `agent-sys-prior-work` skill (Skill tool) with the user's request,
-saying that this entry skill invoked it. It syncs the knowledge repo (and the
-local agent_sys examples), searches, reads and judges the candidates, and
-returns a report; it offers repo setup once if none is configured. Show the
-user the report before going further; the routing below is yours.
+For agentic prefill/decode serving optimization, open
+`$SKILL_ROOT/../../inference_wiki/README.md` in this Infera checkout. Follow
+its native serving workflow and use the separate knowledge graph to choose
+an experiment after each measurement. If there is no configured knowledge
+remote, use the Wiki's tagged tasks, handoffs and prior results.
+
+For other requests or when a knowledge base is configured for the serving study,
+invoke `agent-sys-prior-work` (Skill tool) with the user's request and state
+that this entry skill invoked it. It searches the knowledge base and local
+agent_sys examples and offers repo setup once if none is configured. Show
+the user its report before routing the work.
 
 ## 2. Route the work
 
@@ -50,7 +56,7 @@ for exactly those — nothing else.
 
 | situation | do |
 |---|---|
-| **e2e / agentic LLM serving optimisation** — throughput of a whole serving stack under an agentic or closed-loop multi-turn workload (AgentX, agent traces), PD disaggregation, a new model's PD bring-up | hand over to the `pd-agentx-tuning` skill (below); use the prior-work report as its input |
+| **e2e / agentic LLM serving optimisation** — throughput of a whole serving stack under an agentic or closed-loop multi-turn workload (AgentX, agent traces), PD disaggregation, a new model's PD bring-up | use the Wiki's serving optimization workflow, supplemented by the `pd-agentx-tuning` skill (below) if configured |
 | the user only asked what exists | report, and stop; ask before starting any work |
 | prior work shows little headroom (e.g. a measured ~1.0x) | measure the real opportunity first (profile the actual workload) and report before spending GPU hours |
 | **kernel optimization with Forge / Hyperloom / AKLR** — prepare, run, inspect, steer, resume or finish a campaign | use `agent-sys-kernel-forge` (below); preserve a matching task's workset, validators and engine integration |

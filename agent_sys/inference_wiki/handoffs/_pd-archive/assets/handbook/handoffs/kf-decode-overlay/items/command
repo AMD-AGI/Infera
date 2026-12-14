@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# kf-decode-overlay: apply and measure a decode-only kernel overlay (sparse MLA / indexer / MoE) on a PD decode leg.
+#
+# What it shows (faithful to the GLM-5.2 runs llr5/llr7/ppda2/llr42, written with placeholders; not meant to run as-is):
+#   A. reference vs lever site envs (one variable: decode-only mount + PYTHONPATH + per-kernel switches),
+#   B. pre-launch checks (overlay files present, every hook target module importable in the image, gate envs),
+#   C. post-start engagement checks per rank (installed / patched / rows=N -> KF|orig / CHECK / RAISED),
+#   D. the live verify-row distribution (which kernel serves which bucket),
+#   E. the metrics to compare and the decision rule.
+# Env names: the real overlay prefixes them with its owner's name; shown here as KF_PREFIX (desensitized).
+# For a new model: replace the overlay with your own kernels + gates, change the row multiplier to your
+# num_draft_tokens, keep the structure and keep one variable per run.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+KIT_DIR="${KIT_DIR:-${WORK}/kit}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs}"
+OVERLAY="${OVERLAY:-${WORK}/kf_overlay}"        # contains sitecustomize.py and the <owner>_kf package
+KF_PREFIX="${KF_PREFIX:-OWNER_KF}"             # real overlay: <OWNER>_KF_SPARSE etc.
+DECODE_CTR="${DECODE_CTR:-pd-decode}"
+DRAFT_TOKENS="${DRAFT_TOKENS:-6}"              # EAGLE num_draft_tokens: K5 = 6 (5/1/6), K3 = 4 (3/1/4)
+
+# ---------------------------------------------------------------- A. site envs (reference vs lever)
+write_site() {  # $1 = run id, $2 = decode mount ("" = none), $3 = decode-only env (space separated K=V)
+    cat >"${WORK}/$1.site.env" <<SITE
+export PREFILL_NODE_IP=${PREFILL_NODE} DECODE_NODE_IP=${DECODE_NODE} DECODE_SSH=${DECODE_NODE}
+export MODEL=${MODEL_DIR} IMAGE=${IMAGE} WORK_DIR=${WORK}/work
+export RDMA_DEVICES=rdma0,rdma1,rdma2,rdma3,rdma4,rdma5,rdma6,rdma7 MC_GID_INDEX=1
+export PREFILL_WORKERS=1 PREFILL0_GPUS=4,5,6,7 DECODE_GPUS=4,5,6,7 PP4_CHUNK=8192
+export SIM_ACCEPT_LEN=3.61   # perf runs only (speed, not correctness); unset for correctness runs
+export PREFILL_EXTRA_ARGS='--json-model-override-args {"index_share_for_mtp_iteration":true}'
+export DECODE_EXTRA_ARGS='--json-model-override-args {"index_share_for_mtp_iteration":true}'
+export CONC=80 DURATION=3600 WARMUP_PER_LANE=10
+export DECODE_MOUNT_EXTRA="$2"
+export DECODE_ENV_EXTRA="$3"   # appended after the kit's default env list, so a key here overrides the default
+SITE
+}
+write_all_sites() {
+# reference (llr3-like)
+write_site ref "" ""
+# lever, step 1 (llr5-like): sparse MLA + indexer + MoE
+write_site kf "${OVERLAY}:/kf_overlay:ro" \
+    "PYTHONPATH=/kf_overlay ${KF_PREFIX}_SPARSE=1 ${KF_PREFIX}_INDEXER=1 ${KF_PREFIX}_MOE=1"
+# lever, step 2 (llr7-like): let the KF top-k engage (its gate needs not should_use_topk_v2())
+write_site kf_topk "${OVERLAY}:/kf_overlay:ro" \
+    "PYTHONPATH=/kf_overlay ${KF_PREFIX}_SPARSE=1 ${KF_PREFIX}_INDEXER=1 ${KF_PREFIX}_MOE=1 SGLANG_OPT_USE_TOPK_V2=false"
+# optional (llr42-like, rejected on GLM-5.2: -1.5 %): kernel for the built-in gfx950 fused indexer path (rows <= 48)
+write_site kf_fused "${OVERLAY}:/kf_overlay:ro" \
+    "PYTHONPATH=/kf_overlay ${KF_PREFIX}_SPARSE=1 ${KF_PREFIX}_INDEXER=1 ${KF_PREFIX}_MOE=1 ${KF_PREFIX}_FUSED_INDEXER=1 SGLANG_OPT_USE_TOPK_V2=false"
+}
+# one-variable check of the launch command: dryrun both and diff tokens (only the mount/env tokens may differ)
+dryrun_diff() {  # $1 $2 = site ids
+    for s in "$1" "$2"; do ( source "${WORK}/$s.site.env"; bash "${KIT_DIR}/run.sh" dryrun ) >"${WORK}/dryrun.$s.txt" 2>&1; done
+    diff <(tr ' ' '\n' <"${WORK}/dryrun.$1.txt") <(tr ' ' '\n' <"${WORK}/dryrun.$2.txt") | grep '^[<>]' || true
+}
+
+# ---------------------------------------------------------------- B. pre-launch checks
+prelaunch() {
+    [[ -f "${OVERLAY}/sitecustomize.py" ]] || { echo "overlay sitecustomize.py missing"; return 1; }
+    # every hook target must exist in THIS image; a missing module = silent no-op (llr22)
+    docker run --rm -v "${OVERLAY}:/kf_overlay:ro" "${IMAGE}" python3 -c '
+import importlib
+for m in ["sglang.kernels.ops.attention.dsa.triton_sparse_mla",
+          "sglang.srt.layers.attention.dsa_backend",
+          "sglang.srt.layers.attention.dsa.dsa_indexer",
+          "sglang.srt.layers.attention.dsa.dsa_topk_backend",
+          "sglang.srt.layers.moe.moe_runner.aiter",
+          "sglang.srt.layers.attention.dsa.gfx950_fused_indexer",           # newer layout (upstream 693d333+)
+          "sglang.kernels.ops.attention.dsa.hip_gfx950.fused_decode"]:     # older layout
+    try:
+        importlib.import_module(m); print("OK     ", m)
+    except Exception as e:
+        print("MISSING", m, type(e).__name__)
+'
+}
+
+# ---------------------------------------------------------------- C. post-start engagement checks (decode node)
+engagement() {  # run on the decode node after the server is up and graphs are captured
+    local log="${RUN_DIR}/decode.log"
+    docker exec "${DECODE_CTR}" env | grep -E "PYTHONPATH|_KF_|SGLANG_OPT_USE_TOPK_V2|SGLANG_DSA_FUSE_TOPK" || true
+    docker logs "${DECODE_CTR}" >"${log}" 2>&1 || true
+    grep -c "installed:" "${log}" || true                                   # one per python process
+    grep -E "patched (triton_sparse_mla_fwd|dsa_indexer.aiter_paged_mqa_logits|DSATopKBackend.topk_transform|AiterRunnerCore.run|Gfx950FusedIndexer.run)" "${log}" \
+        | sed 's/pid=[0-9]*//' | sort | uniq -c
+    # per-shape decisions; strip tqdm noise; expect "-> KF" at the validated rows
+    grep -oE "(sparse_mla|indexer_logits|indexer_topk|moe|fused_indexer) (rows|M)=[0-9]+.* -> (KF|orig)( \(capture\))?" "${log}" \
+        | sort | uniq -c
+    grep -E "CHECK " "${log}" | sed 's/pid=[0-9]*//' | sort | uniq -c       # snr / exact / identical sets
+    grep -cE "RAISED|PATCH FAILED" "${log}" || true                          # must be 0
+    grep -c "v2=True -> orig" "${log}" || true                               # >0 = top-k bypassed by SGLANG_OPT_USE_TOPK_V2
+    grep -E "Memory access fault|HSA_STATUS_ERROR" "${log}" | head -3 || true
+}
+
+# ---------------------------------------------------------------- D. live verify-row buckets (which kernel serves what)
+row_buckets() {  # (adjust the regex to your scheduler log format) steady-window decode log -> share of decode lines by TARGET_VERIFY rows = DRAFT_TOKENS x running/rank
+    local log="${RUN_DIR}/decode.log"
+    grep -oE "#running-req: [0-9]+" "${log}" | awk -v k="${DRAFT_TOKENS}" '
+        { r = $2 * k; n++; if (r <= 48) a++; else if (r <= 128) b++; else c++ }
+        END { if (n) printf "rows<=48 %.3f  49-128 %.3f  >128 %.3f  (n=%d)\n", a/n, b/n, c/n, n }'
+    # GLM-5.2 llr7: <=48 0.333 (built-in gfx950 fused indexer), 49-128 0.652 (KF indexer), >128 0.016 (original)
+}
+
+# ---------------------------------------------------------------- E. measure and decide
+measure() {  # $1 = run id; read the AgentX summary + decode step stats
+    local d="${RUN_DIR}/$1"
+    python3 -c 'import json,sys; j=json.load(open(sys.argv[1])); print({k: j.get(k) for k in ("total_tput_tps","qps","ttft_p50","ttft_p90","tpot_mean","isl_mean")})' \
+        "${d}/agentx.json" || true
+    grep -oE "step[_ ]ms[=: ]+[0-9.]+" "${d}/decode.log" | awk '{print $NF}' | sort -n \
+        | awk '{a[NR]=$1} END { if (NR) print "decode step p50 ms", a[int(NR/2)+1] }' || true
+    # Decision: keep only if decode step p50 falls AND score/qps rise beyond the noise band (~+-0.9 % at C80);
+    # a kernel that is faster in isolation but does not move step p50 is rejected (llr42: 42.4 -> 43.1 ms, -1.5 %).
+    # Then: real-acceptance correctness check (unset SIM_ACCEPT_LEN; GSM8K / long-context probe) before shipping.
+}
+
+case "${1:-help}" in
+    sites)      write_all_sites; echo "site envs written to ${WORK}" ;;
+    diff)       dryrun_diff ref kf ;;
+    prelaunch)  prelaunch ;;
+    engagement) engagement ;;
+    rows)       row_buckets ;;
+    measure)    measure "${2:?run id}" ;;
+    *)          echo "usage: $0 {sites|diff|prelaunch|engagement|rows|measure <run>}" ;;
+esac

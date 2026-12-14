@@ -1,0 +1,25 @@
+Traps for static EP expert placement (Muse Spark TP4/EP4, 2026-11-12)
+
+1. One e2e run. +1.0 % (51,003.4 vs 50,485.2) is inside node-to-node spread (0.7 %) plus run noise. Keep only after a
+   same-node interleaved replicate (A B A B, 3600 s). The A run carried a behaviour-neutral match-stats overlay; B did not.
+2. Measure the ceiling first. Placement changes waiting, not work: mean expert time stayed 12.39 vs 12.51 ms/step. The
+   gain is bounded by the measured EP wait (here 1.39 ms of a 42.62 ms verify step).
+3. Static perm only helps persistent skew. Compare the histogram imbalance with the uniform-routing floor at the same
+   row counts (here 1.42 vs 0.16 ms/step). Near the floor = batch-random = no static fix.
+4. Overfitting. Fit on older calls, evaluate on newer calls, and on a second run on another node (here transfer kept
+   ~80 % of the self-fit gain). Drop the first calls per layer (capture/warm-up; --skip 300).
+5. Simulated acceptance (AL 4.05). Histograms, fit and scores were made with forced acceptance. Hot experts under real
+   acceptance were not measured.
+6. Workload-specific table. The perm encodes this replay's routing; a new dataset, ISL mix or checkpoint needs new
+   histograms. Layers missing from the json silently stay identity.
+7. Numerics: per-(token, slot) expert rows are bitwise equal, but the rank-local partial sums before the all-reduce
+   regroup, so outputs are tolerance-level (rel max diff 3.1e-3..4.0e-3 in the check), not bitwise.
+8. Engagement: prove it from the live server (60 permuted layers, 4 rank lines). The loader and forward hook must use
+   the same table; the overlay refuses the NVFP4-source requant path when on.
+9. Stock recorders may not work. SGLang's --expert-distribution-recorder-mode recorded nothing for this model (no hooks
+   in the model code); a logger in the MoE kernel wrapper was needed. Its cost was not measured: data runs only.
+10. Cross-node traces. Identity and perm traces came from different nodes and batch mixes; compare per-layer spread and
+    sum(max - mean), not VERIFY window medians.
+11. Profiling on this image: 50/60-step captures hung or produced no traces; 20-30 steps worked.
+12. Micro-to-e2e conversion ~0.5x: modelled -0.63 ms/step (~2 % of step) became +1.0 % e2e; phase-2 EP8 predicted ~3 %
+    and measured +1.1 % (bundled with a GEMM change, so not separated).

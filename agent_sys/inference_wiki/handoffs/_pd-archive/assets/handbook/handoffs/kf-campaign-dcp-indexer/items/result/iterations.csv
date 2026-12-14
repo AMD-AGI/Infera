@@ -1,0 +1,11 @@
+iteration,decision,kf_score_mean_case_speedup,repeat_scores,T144_bs24_ms_unscored,T192_bs32_ms,T240_bs40_ms,T288_bs48_ms,T384_bs64_ms,raw_mean_ms,commit,snr_db,turns,plan,timestamp_utc_as_logged
+0,pristine,1.0,,0.230703,0.360494,0.374874,0.409045,0.351834,0.361,c0b12509,100,,production pipeline (aiter gluon logits + sgl fast_topk_v2 + triton pack + triton merge),2026-10-23 13:06
+1,KEEP,1.488407,1.489829/1.491049/1.488407,0.158602,0.222403,0.259113,0.262733,0.263903,0.2591,3ca74a30,100,38,"aiter VarCtx (length-balanced) logits schedule, WavePerEU 4, ChunkK 128 if T<=192 else 256; two-pointer merge kernel (no torch.cat, int32 keys, 31-step count search)",2026-10-23 14:16
+2,(no result),,,,,,,,,,,,session interrupted (stale running session reconciled after a node change); its stashed selector variant was later measured slower (see iteration 3 lessons),2026-10-23 15:52
+3,KEEP,1.761125,1.770352/1.761125/1.762904,0.137992,0.168762,0.217892,0.226413,0.252093,0.2179,c4eb991f,100,79,"in-file exact est/collect/select selector replaces sgl fast_topk_v2 + pack (cap 8,192 candidates per row, target 2 x k, exact fallback over the whole row when count < k or > cap)",2026-10-23 17:12
+4,KEEP (best; integrated),2.388587,2.396597/2.388587/2.395562,0.112621,0.133621,0.155092,0.167462,0.174582,0.1551,09f754e5,100,82,"in-file persistent Gluon logits kernel: 256 CUs x 2 CTAs, one 64-token page per stage, 6 sibling rows of a request reuse each K tile; bit-exact logits",2026-10-23 18:39
+5,ORCHESTRATION_ERROR,,,,,,,,,,,,specialist infrastructure failed before any analysis was produced,2026-10-23 19:34
+6,(no result),,,,,,,,,,,,session interrupted (stale running session reconciled),2026-10-24 00:37
+7,ORCHESTRATION_ERROR,,,,,,,,,,,,specialist infrastructure failed before any analysis was produced,2026-10-24 01:13
+8,ORCHESTRATION_ERROR,,,,,,,,,,,,orchestration backend exceeded 1800 s timeout,2026-10-24 02:20
+9,ORCHESTRATION_ERROR -> run_terminated (orchestration_failed),,,,,,,,,,,,3rd consecutive infrastructure error; KF stopped with exit 0,2026-10-24 03:32

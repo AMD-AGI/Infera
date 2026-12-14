@@ -1,0 +1,37 @@
+Same-node vs cross-node placement - traps (GLM-5.2, MI355X, SGLang v0.5.21-based image + Mooncake)
+
+1. The placement delta is bundled. Cross-node +14-20 % also changed the node pair, the decode NUMA node
+   (NUMA1 -> NUMA0), the ISL mix (4-7 % shorter, not normalised) and, for the best run, OffloaderV2 group 4 -> 3.
+   The isolating control (same host, RDMA transport) was never run.
+2. Compare each placement at its own concurrency peak. Same-node C52 was +9.8 % over same-node C56; against it the
+   cross-node C56 gain is only +4.3 / +6.5 % (G4) and +8.6 % (G3), n=1 reference. Cross-node C52 was not run.
+3. The config does not tell you the transport. Mooncake prefers hip (priority 4) over rdma (2) for a same-host peer,
+   so a same-node config naming RDMA NICs still moved KV over HIP IPC. Check `Found N HCAs` / rdma installs in the
+   startup log.
+4. Never set MC_DISABLE_HIP for a same-node pair (same-host RDMA is not a working fallback on this stack); force
+   HIP with an MC_TE_FILTERS value that matches no NIC instead, keep real names in --disaggregation-ib-device.
+5. Idle microbenchmarks lie about same-node copies: 57-63 GB/s idle vs ~4.89 GiB/s per copy (clean-batch median) and 2.62 GiB/s per
+   Mooncake call in production, with 5.43 s mean queue wait. Measure under the real workload.
+6. TPOT rose 12.5 -> 15.7 ms cross-node because decode ran more requests at once (23 vs 15); per-step cost at
+   matched busiest-rank load was identical. Do not reject a placement on TPOT. "Faster transfer -> bigger decode
+   batch" is a hypothesis, not tested.
+7. Do not derive bandwidth from kv_transfer_latency / speed histograms (they include waits); use a per-call sender
+   log for wire speed.
+8. Same-node needs fixes that never show cross-node: topology loader rejecting one host for two roles, SGLang
+   derived-port overlap (stride 256), PID collision between the two containers (decode PID offset 30000). A first
+   "swapping GPU sets fixed it" reading was wrong.
+9. The 10-23 expectation that cross-node PP+DCP / PP+DPA beats same-node references is an inference; measured pairs
+   were +12.4 % and -0.6 %, both confounded (images, 1800 vs 3600 s windows, clients).
+10. Once cross-node transfer is ~1-2 s it no longer decides the score; at C60/C64 transfer moved only 1.1 -> 1.3 s
+    while the prefill queue and prefix hit moved. Re-localize the bottleneck after the switch.
+11. Simulated acceptance 3.61: throughput only, no correctness. Reference band -3.6 / +2.5 % (3 nodes); most other
+    points are single runs.
+12. The harness rendered MC_DISABLE_HIP_TRANSPORT=1 in both placements and same-node still used the HIP transport
+    (observed; whether this Mooncake build reads that variable was not checked). Verify the transport from logs.
+13. The 09-23 v0.5.19 same-node reference (co-location ~-5.6 %) named ionic RDMA in its config; whether it actually
+    used HIP or RDMA was never checked from its logs, so the v0.5.19 and v0.5.21 placement costs may not compare
+    the same transports.
+14. S1 / S2n (same-node PP references) are experiments from a parallel session on other nodes (different image,
+    window, client); the teammate 4+4 C80 number is second-hand. Comparisons against them are confounded.
+15. Before an A/B, read the transport selection code and the transfer-stage histograms (README `## Open directions`);
+    if transfer is already ~1-2 s the placement A/B is unlikely to be decisive.

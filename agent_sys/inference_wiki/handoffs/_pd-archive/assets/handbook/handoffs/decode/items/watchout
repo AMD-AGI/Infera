@@ -1,0 +1,26 @@
+Decode leg - traps (GLM-5.2 PD AgentX campaign)
+
+1. Simulated MTP acceptance is timing, not correctness. Every decode score in this branch forced acceptance (3.61 for
+   K5, 2.99 for K3). The 48k best stack (decode custom all-reduce on + prefill PP comm overlap) garbles under real
+   acceptance.
+2. Decode custom all-reduce (AITER) with DP attention + decode graphs garbled outputs on v0.5.19..v0.5.22-era images;
+   its measured gain on the 4+4 stack was +0.4 % (inside noise, TPOT -4.8 %). Keep it behind a real-acceptance gate.
+   On a DCP4 decode its buffers took 14.03 GiB/GPU before weights (+9.2 % KV when disabled).
+3. Base images set ROCM_QUICK_REDUCE_QUANTIZATION=INT8 (lossy) in ENV (teammate, second-hand). Inspect image ENV.
+4. A per-DP KV peak of 0.99 is not "decode-bound": check prealloc waits, retractions, decode GPU busy and a one-leg
+   capacity test (same-node C48: more decode KV +5.8 %, more prefill KV +13-16 %).
+5. If decode running is flat while transfer-req / prefill queues grow with concurrency, the limiter is upstream.
+6. AgentX ISL grows within a run (~100k -> 147-169k): decode running falls (~66 -> ~36 at C96) at constant KV usage.
+   Separate steady and late windows.
+7. Under DP attention every global cap is per rank (/ DP size) and the step follows the busiest rank. Run averages
+   hide short-term skew. Padding to the max rank's bs is from v0.5.19/v0.5.21-era code reads; not verified on the v0.5.22 stack.
+8. Noise: C80 ~+-0.9 %, C104 +-1 % (3 runs), mix varies > 3 %. Most decode knobs here moved < 1 %; a single run is not
+   a result. Judge by qps, TTFT/TPOT, step p50 and prealloc-wait next to the score.
+9. "Rules" are not measurements: decode tokenizer/detokenizer 4/4 became a rule without a measured gain and changed a
+   variable mid-sweep. Mark such changes per row.
+10. A 100 %-CPU thread (DP controller busy-poll) was not on the critical path (fix -1.7 %, neutral).
+11. Second-hand teammate numbers (tokenizer +13.6 %, TP8 custom-AR-off step 80.4 vs 38.7 ms, P8D8 decode KV 35.94 %)
+    came from other shapes/clusters; re-measure before relying on them.
+12. Local optimum: when several one-knob decode runs land inside the noise band, stop adding knobs; re-diagnose the
+    binding stage and consider the structural options in README "Open directions" (P:D ratio, DEP/DCP layout, decode
+    prefix reuse, async CPU tier). Do the cheap code/upstream/trace reads before spending GPU hours.

@@ -1,0 +1,22 @@
+Traps for SGLANG_PP_COMM_OVERLAP=1 (PP prefill under PD)
+
+1. Silent output corruption. On its own the flag let the KV transfer worker RDMA-read a non-final prefill chunk's KV
+   before the stage forward that writes it had finished. Chunked prompts break (prompts longer than the chunk size;
+   per the teammate also shorter prompts split at a batch boundary); with the async trigger it reproduced at
+   concurrency 1. Simulated-acceptance perf scores and last-number GSM8K scoring did not show it; on the clean config
+   the short-prompt probe was clean, but on the full stack it had 7-10 of 200 garbled.
+2. --pp-async-batch-depth 1 triggers the same race. Both are fixed by the chunk-wait patch v3 (forward_stream event
+   before every non-final chunk send under pp > 1, and for cached-prefix early sends).
+3. Do not re-try the allocator-reuse fix: record_stream on received (v1) or sent (v2) proxy tensors did not help.
+4. The value of the flag depends on concurrency: +1.7 % when adopted at C80, -14.4 % for removing it at C104 (single
+   run). Measure the safe alternative at the final operating point.
+5. Overlap off made the C104 stack unstable (37.9-42.5k) with more 1800 s KVPoll.WaitingForInput timeouts:
+   correlation only, prefill-side cause not measured.
+6. v3 is not proven complete: under a capped prefill pool (300k tokens/stage) a test and its control both had 4/200
+   garbled probe prompts (teammate, second-hand). Treat it as a separate open race.
+7. Make sure the env reaches the prefill process (the launcher needed a prefill-only env hook); grep the prefill log
+   for "communication overlap enabled".
+8. SGLANG_PP_SKIP_PURE_CHUNKED_OUTPUT_COMM=1 asserts (batch.spec_info is result.next_draft_input,
+   disaggregation/prefill.py:896) on the last PP stage when the prefill runs an EAGLE/MTP draft.
+9. Raising the chunk size (16384) only partly masks the race (measured with the async trigger): ~14k prompts improved,
+   ~26k prompts still broke.

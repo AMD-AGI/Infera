@@ -1,0 +1,28 @@
+aiter GEMM retune - traps
+
+1. Timing-only: every e2e number here used simulated MTP acceptance (SGLANG_SIMULATE_ACC_LEN=2.99) on a stack that
+   garbles under real acceptance. No correctness run was done with the tuned csvs.
+2. Single runs: csv #1 +0.9 % (47,447 vs 47,014) is inside the ~+-1 % replicate band; the consistent signal was the
+   per-rank decode step p50 (43.2-43.4 -> 41.9-42.2 ms). csv #2 was neutral (-0.2 %).
+3. The shape set moves: K5 -> K3 added 10 new M values; the FP8 draft added 49 shapes on new (N, K) classes; TP1 PP4
+   prefill adds 24576x6144 vs TP4. Re-harvest after changing verify width, draft precision or layout.
+4. Duplicate keys (gfx, cu_num, M, N, K, bias, dtype, outdtype, scaleAB, bpreshuffle) across mounted and image csvs
+   raise at start-up; aiter (local checkout code read) first rewrites the source csvs to the best row. Dedupe first.
+5. AITER_CONFIG_GEMM_BF16 set = model_configs/ scan skipped. File names must match *bf16_tuned_gemm*.csv and must not
+   contain "untuned".
+6. The fallback log line names the merged file (/tmp/aiter_configs/bf16_tuned_gemm.csv), not your mount; confirm the
+   "merge tuned file under model_configs/" line instead.
+7. Tune on the same GPU model and image; cu_num and the library candidates are part of the result.
+8. Prefill: M = arbitrary chunk length (3,523 distinct shapes in one PD prefill log). Exact-M tuning does not cover it. Padded-M rule
+   (code read, local aiter checkout 5ce8f6218, getPaddedM; image copy not diffed): lookup exact M, then gl=0 (round
+   up to 16/32/64/128 by M range), then gl=1 (next power of 2) -> 5 buckets 512..8192 cover M 257-8192 per (N, K).
+   Re-read getPaddedM in your image. A teammate
+   found tuned prefill kernels identical in family to the default (< 0.3 %); test 2-3 hot shapes before a campaign.
+9. The aiter fused-MoE tuner had no candidates for an unquantized BF16 E=257 MoE; not every op is tunable.
+10. One layer can use several GEMM backends (hipBLASLt + GSU reduction tail, triton, aiter asm hgemm); attribute time
+    per backend and include split-K / GSU tails.
+11. On the tuning node, a second 4-GPU RCCL server (not the tuner) started while the other 4 GPUs were in use failed
+    with hipIpcGetMemHandle "invalid argument" (4 attempts; cause not investigated).
+12. It is a ~1 % lever on GLM-5.2. Before a costly pass (prefill, new target) estimate the fallback shapes' share of
+    the binding stage from the log and a graph-mode kernel ranking; if several retunes land in the noise band, step
+    back to structural options (see README "Open directions").

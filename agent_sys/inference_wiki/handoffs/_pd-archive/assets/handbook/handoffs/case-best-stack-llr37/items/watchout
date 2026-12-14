@@ -1,0 +1,47 @@
+Best stack llr37 (GLM-5.2 PD-AgentX, 48,204 mean of 3 at C104): traps
+
+1. Not output-correct.
+   - Every score uses simulated MTP acceptance (2.99 at K3).
+   - With real acceptance the stack garbled (teammate's bisect, second-hand): prefill SGLANG_PP_COMM_OVERLAP=1 and
+     --pp-async-batch-depth 1 (PP non-final chunk-KV race), plus decode custom all-reduce (see best-stack-garble).
+   - On a single TP4/DP4 server, the kit flags --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion together
+     with custom AR also produced garbage. That was not isolated, and the flags are in every e2e run.
+2. The "garble-free" settings are much slower and unstable, and NOT shown correct: they still ran
+   --pp-async-batch-depth 1 without the chunk-wait fix and were never checked with real acceptance.
+   - Overlap off: -14.4 % at C104 (41,457).
+   - Overlap off + custom AR off: 37,919-44,245 across concurrency and replicates. Its peak moved down to C88.
+   - Garble-free runs mostly logged more 1800 s KV-transfer timeouts (1-21 per run, 5-21 at C96-C112, vs 2-4 with
+     overlap on). Correlation only; the mechanism was not measured.
+3. Acceptance is a modeling choice. Real K3 acceptance measured 2.61 (synthetic, greedy) to 3.24 (coding, greedy) on
+   small samples, vs the simulated 2.99. The K5 -> K3 gain (+4.8 %) depends on it.
+4. Many stack items were never isolated.
+   - Steps below about 1 % are inside the run-to-run spread: custom AR +0.4 %, stream interval +0.9 %, clip
+     estimation +0.35 %, GEMM csv #2 -0.2 %, decode mem 0.93 neutral.
+   - The kit defaults (SPF, HiCache settings, router weights) were inherited, not re-measured on this stack.
+5. Single runs dominate. Only C96 (2 runs) and C104 (3 runs) were replicated; the spread at C104 is about +-1 %.
+   - The best single run (llr51, decode mem 0.96, 48,806) is unreplicated. Its qps was flat and its ISL moved +1.5 %.
+6. Mix drift. The closed-loop AgentX mix varies by more than 3 % between runs. Judge by qps, TTFT/TPOT, stage
+   counters and ISL, not by the score alone.
+7. Metadata. The AgentX JSON says the prefill is TP4/PP1, but the worker actually runs PP4/TP1. The 8-GPU denominator
+   is correct. The score counts replayed input tokens, including cache hits (input 48,310 + output 403 tok/s/GPU).
+8. Memory knobs are coupled to MTP depth and graphs.
+   - Decode mem 0.95 died with "HSA out of resources" at K5 + KF + custom AR (llr8).
+   - It worked at K3, where the verify graph was 7.5 instead of 10.5 GB per rank (the causal link is an inference;
+     llr8 and llr33 differ in more than MTP depth).
+   - Re-check memory knobs after any change of speculative width, draft precision or graph sizes.
+9. The concurrency peak is stack-specific: C104 here, with C108 -1.8 % and C112 -5.3 % vs the 48,204 mean
+   of 3 (-2.2 % vs the 2-run mean 48,408; -6.3 % vs the 48,713 single run). Re-sweep it after every big change and
+   after removing unsafe flags.
+10. Not publishable as is (teammate's InferenceX compliance review, second-hand). The KF overlay (monkeypatch), the
+    FP8 draft (NextN is published BF16), the GEMM csvs mounted into the image, and the replaced deepseek_v2.py are
+    not allowed. index_share is questionable.
+11. Kernel switches are not proof of execution.
+    - Check the overlay's "installed" line on every decode process.
+    - Check that aiter merged both csv files with 0 "not found tuned config" lines.
+    - An earlier fused-indexer switch (llr22) was a silent no-op because its patch target module did not exist in
+      this image.
+12. Open at release: llr51 replicate, prefill mem 0.91 (llr53), bucketed prefill GEMM retune, and the root cause of
+    the 1800 s transfer timeouts.
+13. Local optimum. At C104 several one-knob changes in a row landed inside the +-1 % band (llr41, llr50, llr52).
+    That is a cue to re-check which leg binds and consider structural options (README "Open directions"), and to
+    analyze code / traces / upstream issues before spending GPU hours on the next knob.

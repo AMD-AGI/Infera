@@ -1,0 +1,27 @@
+Traps of phase 3 (cross-node g3x1, GLM-5.2 PD-AgentX)
+
+1. Simulated acceptance 3.61 waives correctness. No score here is a correctness result; decode custom all-reduce (ON in
+   this stack) was known to corrupt the speculative path with real acceptance.
+2. g3x1 is a single bring-up. G3 over G4 is 2-4 % at C56/C60, about the G4 replicate spread (A1 24,976 vs 24,398).
+3. Cross-node vs same-node (+14-20 %) is compared at different ISL means (cross-node 4-7 % lower); not normalised.
+4. The same-node baseline is a band (3 nodes, mean 21,289, -3.6/+2.5 %); single runs inside it are not results.
+5. Higher cross-node TPOT (15.4-15.9 vs 12.2-12.7 ms) is more requests decoding at once, not a slower step (matched-load
+   binning). Do not "fix" it as a decode regression.
+6. The concurrency peak moves with the shape (same-node C52, cross-node C56). Re-sweep after any shape change.
+7. A new rule set can fault 20-100 min into load (index_share + EAGLE idle path). Run full A1+A2 on more than one node
+   before tuning on top of it.
+8. OffloaderV2 needs the is_shuffled patch, or offloaded MoE layers lose the preshuffled-weight tag (code read;
+   effect on output/speed not measured).
+9. MC_DISABLE_HIP_TRANSPORT=1 was present even in the same-node rounds that used HIP; it did not select the transport
+   here (MC_TE_FILTERS and Mooncake's cross-host choice did). Not checked whether this Mooncake build reads it.
+10. Rails isolated: pin GPU i -> NIC i on both legs and keep router DP-rank affinity; auto NIC choice made GPUs
+    unreachable in an earlier cross-node bring-up. Probe every rail before launch.
+11. HiCache size is bounded by the GTT aperture once host pools come from hipHostMalloc (PR #42553): budget KV pool +
+    indexer pool (0.229 x KV here) x ranks; 450 GB/rank did not fit, 260 was an assumption with margin.
+12. chunk 65536 crashed one prefill rank in A2 (HSA_STATUS_ERROR_OUT_OF_RESOURCES); cause not established, one run.
+13. Image re-ID after docker load on a new node breaks a JIT cache keyed by image ID (cold JIT; a partial cache once hung
+    PD warm-up). A full node disk took a node out for days: keep outputs on shared storage, check / before launch.
+14. Many knobs of the end point were never isolated (decode max_running 96 + mem 0.95, custom AR, tok/detok 4/4,
+    index_share, GTT HiCache 260, the version upgrade). Treat them as hypotheses on a new model.
+15. These numbers are priors, not rules. If several one-knob rounds land inside the noise band, step back to the
+    structural options and the pre-run analysis listed in README `## Open directions`.

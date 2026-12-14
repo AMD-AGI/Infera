@@ -130,12 +130,43 @@ def test_run_id_overrides_job_id(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("operation", ["", "invalid"])
-def test_invalid_operation_is_rejected(tmp_path, operation):
-    agreed, values = probe._agree_operation(str(tmp_path), 0, 1, operation)
-    assert agreed is None
-    assert values == [operation]
+def test_invalid_operation_is_rejected(operation):
+    local = {"world": 1, "operation": operation, "bindings": True, "variants": {"tcp": ""}}
+    assert "ranks must agree on read or write" in probe._decide_plan([local], 1)["error"]
 
 
 def test_missing_rank_fails_agreement(tmp_path, monkeypatch):
-    monkeypatch.setattr(probe, "_TARGET_TIMEOUT", 0)
-    assert probe._agree_operation(str(tmp_path), 0, 2, "write") == (None, [])
+    monkeypatch.setattr(probe, "_wait_file", lambda path, timeout: Path(path).exists())
+    root = str(tmp_path / "fresh")
+    local = {"world": 2, "operation": "write", "bindings": True, "variants": {"tcp": ""}}
+    early = probe._agree_plan(root, 0, 2, local)
+    late = probe._agree_plan(root, 1, 2, local)
+    assert early == late == {"error": "timed out waiting for rank 1 readiness"}
+
+
+def test_late_rank_never_starts_workers_after_shared_abort(tmp_path, monkeypatch):
+    import sys
+    from types import ModuleType
+
+    mooncake = ModuleType("mooncake")
+    mooncake.engine = ModuleType("mooncake.engine")
+    monkeypatch.setitem(sys.modules, "mooncake", mooncake)
+    monkeypatch.setitem(sys.modules, "mooncake.engine", mooncake.engine)
+    monkeypatch.delenv("INFERA_PREFLIGHT_RUN_ID", raising=False)
+    monkeypatch.delenv("SLURM_JOB_ID", raising=False)
+    monkeypatch.delenv("MC_TE_FILTERS", raising=False)
+    monkeypatch.setattr(probe, "_kv_gpus", lambda: 1)
+    monkeypatch.setattr(probe, "_nics", lambda: ["ionic_0"])
+    monkeypatch.setattr(probe, "_gid_index", lambda _: 2)
+    monkeypatch.setattr(probe, "_wait_file", lambda path, timeout: Path(path).exists())
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("an incomplete shared plan started a transfer worker")
+
+    monkeypatch.setattr(probe, "_spawn", unexpected)
+    early = probe.run(str(tmp_path), 0, 2, "node-a")
+    late = probe.run(str(tmp_path), 1, 2, "node-b")
+
+    assert early == late
+    assert early[0].level == "fail"
+    assert "timed out waiting for rank 1" in early[0].details["reason"]

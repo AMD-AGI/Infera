@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# What this shows: how one scored Muse Spark AgentX run of phase 3 was executed (colocated, one SGLang instance,
+# TP4/EP4 on GPUs 0-3 of one MI355X node): the InferenceX #4881 reference recipe, the new base (+ reclaim0 + FOOWW,
+# 50,634 mean of 5) and the best config (+ EP4 expert placement, 51,003.4, one run), then the AgentX client.
+# Faithful to scripts/server_launch.py + client_launch.py + agentx_run.py of the phase-3 pack-up (hosts, paths and
+# personal prefixes replaced by placeholders); not a turnkey launcher (no lease gate, no log follower, no queue).
+# For a NEW model: keep the structure (reference recipe -> one delta per run -> same-node pair), replace the deltas.
+#
+# Usage: STEP=r1|base|ep4 bash command        (one fresh server per run; stop it after the client finishes)
+set -euo pipefail
+
+: "${IMAGE:?1106 image, e.g. lmsysorg/sglang-rocm:muse-spark-open-mi355-1106@sha256:d231181d...}"
+: "${MODEL_DIR:?Muse-Spark-Open-816B-A42B-Quark-MXFP4 weights}" "${DRAFT_DIR:?DFlash draft weights}"
+: "${WORK:?work dir holding overlays and results}"
+STEP=${STEP:-base}
+TAG=${TAG:-muse-tp4-${STEP}-c40}
+CONC=${CONC:-40}
+PORT=${PORT:-28000}
+
+# --- 1. Launcher defaults (every run) ----------------------------------------------------------------------------
+ENV=(
+  -e SGLANG_USE_AITER=1 -e SGLANG_USE_AITER_UNIFIED_ATTN=1 -e MUSE_MOE_BACKEND=flydsl -e HF_HUB_OFFLINE=1
+  -e SGLANG_TIMEOUT_KEEP_ALIVE=900 -e PYTHONNOUSERSITE=1
+  # simulated DFlash acceptance: every score in this handoff rests on it (not a correctness claim)
+  -e SGLANG_SIMULATE_ACC_LEN=4.05 -e SGLANG_SIMULATE_ACC_METHOD=match-expected
+  -e SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token
+)
+ARGS=(
+  --host 0.0.0.0 --port "$PORT" --model-path /models/main
+  --served-model-name amd/Muse-Spark-Open-816B-A42B-Quark-MXFP4
+  --attention-backend aiter --kv-cache-dtype fp8_e4m3
+  --speculative-algorithm DFLASH --speculative-draft-model-path /models/draft
+  --speculative-draft-attention-backend triton --speculative-num-draft-tokens 8 --speculative-draft-window-size 2048
+  --reasoning-parser muse --tool-call-parser muse --watchdog-timeout 1800 --enable-metrics
+  --scheduler-recv-interval 20 --tokenizer-worker-num 4 --random-seed 42
+  --enable-hierarchical-cache --hicache-write-policy write_through --hicache-io-backend kernel --hicache-mem-layout page_first
+)
+
+# --- 2. Reference = InferenceX #4881 TP4 C40 recipe (R1: 47,441.5 / 48,011.1 vs published 47,866) ---------------
+ENV+=(
+  -e PYTORCH_HIP_ALLOC_CONF=expandable_segments:True -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+  -e SGLANG_AITER_HONOR_EXPLICIT_MEM_FRACTION=1 -e SGLANG_WARMUP_TIMEOUT=1800 -e HIP_VISIBLE_DEVICES=0,1,2,3
+)
+ARGS+=(
+  --tensor-parallel-size 4 --expert-parallel-size 4 --page-size 128 --hicache-size 310 --swa-full-tokens-ratio 0.2
+  --schedule-policy shortest-prefill-first --max-running-requests 80 --cuda-graph-max-bs-decode 80
+  --chunked-prefill-size 16384 --max-prefill-tokens 16384 --prefill-decode-interval 24 --stream-interval 20
+  --mem-fraction-static 0.86
+)
+MOUNTS=()
+
+# --- 3. Kept deltas, in order ------------------------------------------------------------------------------------
+if [[ $STEP == base || $STEP == ep4 ]]; then
+  ENV+=(-e HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0)                   # stability: TP4 crashed 4/6 runs on one node without it
+  ENV+=(-e SGLANG_OPT_UNIFIED_CACHE_FREE_OUT_OF_WINDOW_SLOTS=1)  # FOOWW: +5.4 / +5.8 / +6.3 % same-node -> base 50,634
+fi
+if [[ $STEP == ep4 ]]; then                                      # +1.0 % one run (51,003.4); replicate pending
+  OV=${WORK}/candidates/kf2-epperm-ep4-r1                         # model.py sha256 23761765..., perm_ep4.json 0b024c86...
+  echo "23761765a2e3aee0840b4ae13a540c30333a9cc38e00e6a0458c64215e114ef4  ${OV}/model.py" | sha256sum -c -
+  echo "0b024c86b6fcaa86be1b8f71257aae05240dc97a9bea8b3c6db5a9a5d67d8b39  ${OV}/perm_ep4.json" | sha256sum -c -
+  MOUNTS+=(-v "${OV}/model.py:/sgl-workspace/sglang/python/sglang/srt/rocm_muse_spark/model.py:ro"
+           -v "${OV}:/overlay/kf2-epperm-ep4-r1:ro")
+  ENV+=(-e SGLANG_YIHOU_KF2_EP_PERM=/overlay/kf2-epperm-ep4-r1/perm_ep4.json)
+fi
+# Rejected / neutral deltas measured on the base (do not apply): --stream-interval 50 (0.0 / +0.15 %),
+# --prefill-decode-interval 48 (-3.6 %), SGLANG_MUSE_PREFILL_ULYSSES=0 (-2.5 %), gemm-r6-det BF16 csvs (0.0 %),
+# CONC=48 (+0.6 %, no FOOWW), CONC=56 (-5.1 %, no FOOWW).
+
+# --- 4. Server --------------------------------------------------------------------------------------------------
+mkdir -p "${WORK}/runs/${TAG}"
+docker run -d --rm --ulimit core=0 --name "muse-${TAG}" --network host --ipc host --shm-size 64g \
+  --device /dev/kfd --device /dev/dri --group-add video --group-add render \
+  --cap-add SYS_PTRACE --security-opt seccomp=unconfined \
+  -v "${MODEL_DIR}:/models/main:ro" -v "${DRAFT_DIR}:/models/draft:ro" "${MOUNTS[@]}" \
+  "${ENV[@]}" "${IMAGE}" python3 -m sglang.launch_server "${ARGS[@]}"
+docker logs -f "muse-${TAG}" > "${WORK}/runs/${TAG}/server.log" 2>&1 &
+timeout 3600 bash -c "until curl -sf http://127.0.0.1:${PORT}/health >/dev/null; do sleep 30; done"
+[[ $STEP == ep4 ]] && grep -m1 'kf2-ep-perm\] loaded' "${WORK}/runs/${TAG}/server.log"   # engagement proof
+
+# --- 5. Client: InferenceX AgentX replay via AIPerf 1.0.12, official mode ---------------------------------------
+# (ran in a separate container from a venv; the AIPerf CLI path is ${AIPERF}). The original wrapper (agentx_run.py,
+# --mode official) also ran a dataset gate first and converted the AIPerf artefacts into inferencex_result.json.
+: "${AIPERF:?path to the aiperf CLI of the InferenceX AgentX harness}"
+timeout 9000 "${AIPERF}" profile --url "http://127.0.0.1:${PORT}" --model amd/Muse-Spark-Open-816B-A42B-Quark-MXFP4 \
+  --tokenizer "${MODEL_DIR}" --concurrency "${CONC}" --benchmark-duration 3600 --warmup-requests-per-lane 10 \
+  --random-seed 42 --tokenizer-trust-remote-code --server-metrics "http://127.0.0.1:${PORT}/metrics" \
+  --output-artifact-dir "${WORK}/runs/${TAG}/aiperf_artifacts" --public-dataset semianalysis_cc_traces_weka_062126
+
+# --- 6. Reads used for every decision --------------------------------------------------------------------------
+# score   = request_metrics.throughput.per_gpu.total_tput_tps (InferenceX result JSON, num_gpus 4)
+# health  = request_metrics.qps.samples ~3,620 and request_accounting.records_profiled ~4,700 (else the server died)
+# context = TTFT p50/p95, ITL, tokens per request (score = qps x mean tokens/request in a closed loop)
+# decide  = same-node interleaved pair (A B A B); node-to-node spread of the base was 0.7 %
+docker stop "muse-${TAG}"

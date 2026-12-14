@@ -1,0 +1,144 @@
+{
+ "node_id": "shape-same-vs-cross-node",
+ "title": "Same-node vs cross-node legs: the KV path decides",
+ "parent": "deployment-shape",
+ "children": [],
+ "edges": [
+  "explained-by:same-node-hip-ipc",
+  "requires:rail-pinning",
+  "measured-by:matched-load-step-time",
+  "related:same-node-colocation",
+  "related:samenode-pid-collision"
+ ],
+ "transferability": "agnostic principle (placement changes the KV transport; measure the transfer stage in both placements); MI355X / ROCm / Mooncake numbers are stack-specific",
+ "status": "kept",
+ "evidence": "mixed",
+ "headline": {
+  "metric": "AgentX tok/s/chip (A2, 3600 s, simulated acceptance 3.61)",
+  "reference": "same-node 1P1D P4D4 C56, mean of 3 nodes = 21,289",
+  "value": "cross-node 24,362 / 24,896 (g4x1 / g4x2); 25,376 with OffloaderV2 G3 (g3x1)",
+  "delta_pct": "+14.4 / +16.9 (+14 to +20 across all cross-node C56 runs; confounded by node pair, decode NUMA placement and 4-7 % lower cross-node ISL)",
+  "concurrency": 56,
+  "shape": "1P1D P4D4, TP4/DP4 DP-attention both legs, EAGLE 5/1/6; same-node P GPU0-3 / D GPU4-7 vs <prefill-node> GPU0-3 -> <decode-node> GPU0-3 over RDMA rail i <-> rail i"
+ },
+ "runs": [
+  {
+   "label": "idxf1a/b/c same-node C56 (3 nodes)",
+   "value": "A1 20,530 / 21,243 / 21,291; A2 21,814 / 21,538 / 20,516 (mean 21,289)",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-21",
+   "status": "reference",
+   "note": "band -3.6 / +2.5 %; transfer_kv stage p50 6.2-7.5 s; TPOT 12.2-12.7 ms"
+  },
+  {
+   "label": "g4c1 same-node C52",
+   "value": "A1 23,048 / A2 23,367",
+   "reference": "same-node C56 mean 21,289",
+   "delta_pct": "+9.8",
+   "date": "2026-10-21",
+   "status": "info",
+   "note": "same-node concurrency peak, n=1; transfer_kv p50 4.27 s"
+  },
+  {
+   "label": "g4x1 cross-node C56",
+   "value": "A1 24,976 / A2 24,362",
+   "reference": "same-node mean A1 21,021 / A2 21,289",
+   "delta_pct": "+18.8 (A1) / +14.4 (A2)",
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": "transfer_kv p50 1.08-1.11 s; TTFT p50 4.55 s; TPOT 15.7 ms; ISL 4-7 % lower"
+  },
+  {
+   "label": "g4x2 cross-node C56 replicate",
+   "value": "A1 24,398 / A2 24,896",
+   "reference": "same-node mean A1 21,021 / A2 21,289",
+   "delta_pct": "+16.1 (A1) / +16.9 (A2)",
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": "C60 23,056, C64 22,670 on the same stack"
+  },
+  {
+   "label": "g3x1 cross-node C56 + OffloaderV2 group 3",
+   "value": "A1 25,524 / A2 25,376",
+   "reference": "same-node A2 mean 21,289",
+   "delta_pct": "+19.9 (A1 vs A2 mean; +21.4 vs A1 mean 21,021) / +19.2 (A2)",
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": "bundles the OffloaderV2 G4 -> G3 change; vs same-node C52 peak +8.6 %"
+  },
+  {
+   "label": "v0.5.19 same-node tilelang midpoint vs cross-node t2f",
+   "value": "~149,601 vs 158,390 tok/s total",
+   "reference": "cross-node t2f 158,390",
+   "delta_pct": "-5.6",
+   "date": "2026-09-23",
+   "status": "info",
+   "note": "same-node number self-computed from an 89 % window; the transport this same-node run used (HIP or RDMA) was not checked"
+  },
+  {
+   "label": "first same-node P4D4 kit C40 fast, HiCache off",
+   "value": "10,286 tok/s/chip, 0/843 errors",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-22",
+   "status": "kept",
+   "note": "feasibility; no paired cross-node control"
+  },
+  {
+   "label": "ppdc2 cross-node PP4+DCP4 C72 vs same-node S2n",
+   "value": "31,128 vs 27,685",
+   "reference": "S2n 27,685 (another session, same-node, C80, 1800 s; experiment, parallel session, other node)",
+   "delta_pct": "+12.4",
+   "date": "2026-10-23",
+   "status": "info",
+   "note": "confounded: images, windows (3600 vs 1800 s), clients and concurrency (C72 vs C80) differ"
+  },
+  {
+   "label": "ppda1 cross-node PP4+DPA4 C80 vs same-node S1",
+   "value": "34,288 vs 34,509",
+   "reference": "S1 34,509 (another session, same-node, C80, 1800 s window; experiment, parallel session, other node)",
+   "delta_pct": "-0.6",
+   "date": "2026-10-23",
+   "status": "info",
+   "note": "confounded; ppda1 gap to the teammate 4+4 kit (37,310, second-hand) sat in decode pre-allocation wait with equal transfer stage time; count-based router balancing behind it is inferred"
+  }
+ ],
+ "knobs": [
+  "same-node: PREFILL_GPU_DEVICES=0,1,2,3 DECODE_GPU_DEVICES=4,5,6,7",
+  "same-node: ENGINE_PORT_STRIDE=256, start-gate leg 2 on /health, DECODE_PID_OFFSET=30000",
+  "same-node: MC_TE_FILTERS=<no matching NIC> (forces the Mooncake HIP transport); never MC_DISABLE_HIP",
+  "cross-node: --disaggregation-ib-device '{\"0\":\"ionic_0\",\"1\":\"ionic_1\",\"2\":\"ionic_2\",\"3\":\"ionic_3\"}' on both legs",
+  "cross-node: MC_TE_FILTERS=ionic_0,ionic_1,ionic_2,ionic_3, MC_GID_INDEX=1, router PD_DP_RANK_AFFINITY=1",
+  "cross-node: MC_DISABLE_HIP absent (Mooncake picks rdma for a cross-host target)",
+  "both placements (harness defaults, rendered, not tuned): MC_DISABLE_HIP_TRANSPORT=1, MC_ENABLE_DEST_DEVICE_AFFINITY=1"
+ ],
+ "glm52_specific": [
+  "Same-node KV used Mooncake's HIP transport over XGMI (hip priority 4 > rdma 2 for a same-host peer)",
+  "Per Mooncake call: HIP 2.62 GiB/s with 5.43 s queue wait vs RDMA 20.1 GiB/s with 0.34 s",
+  "Production HIP peer copies ~4.89 GiB/s per copy (clean-batch median; wall / GPU span 1.00) vs 57-63 GB/s idle microbench; cause open",
+  "Ionic rails isolated: NIC_i reaches only NIC_i; rail probe 38.3-38.6 GB/s NUMA-local, 27.5-29.6 GB/s cross-NUMA",
+  "On v0.5.19 co-location cost ~5.6 % (transport of that same-node run not checked); on v0.5.21 the same-node HIP path cost 14-20 % at C56",
+  "Peak concurrency: same-node C52, cross-node C56"
+ ],
+ "lessons": [
+  "Placement changes the KV transport; an apparently local path (same-host GPU IPC) can be several times slower than cross-node RDMA under load",
+  "Find out which transport each placement actually uses from the startup log / library code, not from the config",
+  "Compare placements with the transfer-stage histograms and a per-call sender log, not only the score",
+  "Get a reference band (3 nodes here: -3.6 / +2.5 %) before reading a placement delta",
+  "Re-sweep concurrency per placement and compare peak with peak",
+  "A higher TPOT after a placement change can be more concurrent decode, not a slower step: use matched-load binning",
+  "Once transfer is ~1-2 s it stops deciding the score; re-localize the bottleneck (router, decode admission, prefill queue)"
+ ],
+ "evidence_note": "C56 A/B and all cross-node runs: experiment; S1 / S2n same-node references: experiment (parallel session, other node; comparison confounded); PP-era expectation: inference; Mooncake transport selection: code read + experiment",
+ "open_directions": [
+  "Same-host RDMA control to isolate transport from node pair / NUMA / ISL (never run)",
+  "Cross-node at C52 for a peak-vs-peak comparison (not run; gain may be +4-9 %)",
+  "Cause of slow production HIP peer copies (~4.9 GiB/s vs 57-63 GB/s idle) open; see same-node-hip-ipc",
+  "Transport of the v0.5.19 same-node reference and whether MC_DISABLE_HIP_TRANSPORT is read: unchecked",
+  "Limiter above cross-node C56 not isolated (transfer 1.1 -> 1.3 s while prefill queue moved)",
+  "Could flip with a same-host transport that keeps idle bandwidth under load, non-isolated rails, or small per-request KV (inference)",
+  "If stalled go structural: shape-pd-ratio-instances, prefill-pp4-tp1, decode-dpa-vs-dcp, context-resend-decode-radix, async-cpu-tier",
+  "Before a GPU run: read Mooncake isHipReachableTarget, startup HCA log and transfer_kv stage histograms; A/B only if transfer is seconds and dominates TTFT"
+ ]
+}

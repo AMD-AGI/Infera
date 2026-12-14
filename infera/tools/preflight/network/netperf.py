@@ -321,10 +321,10 @@ def _client_pair(
     return recs
 
 
-def _barrier(bdir: str, rank: int, world: int) -> None:
+def _barrier(bdir: str, rank: int, world: int) -> bool:
     os.makedirs(bdir, exist_ok=True)
     _touch(os.path.join(bdir, str(rank)))
-    _wait_count(bdir, world, _BARRIER_TIMEOUT)
+    return _wait_count(bdir, world, _BARRIER_TIMEOUT)
 
 
 def _agree_min(exch_dir: str, rank: int, world: int, local: int, timeout: float) -> int:

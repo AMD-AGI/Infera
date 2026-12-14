@@ -1,0 +1,24 @@
+Decode step anatomy - traps
+
+1. Batch point: the operator shares (MoE 35.5 %, sparse MLA 18.4 %, RCCL 13.4 %, o_proj 10.0 %, indexer ~9.8 % of
+   verify) were measured at B = 4 requests per rank. The live decode ran ~10-12 per rank (verify rows mostly 49-128).
+   The planned bs 8/10/12/14 graph-ON sweep was never run. Do not extrapolate shares across batch.
+2. The live verify graph had 0 kernel records in the torch trace; "verify <= 42.3 ms of 50.93 ms" is an upper bound
+   assuming in-order streams. Its interior in production is unknown.
+3. A profiled run is not a score: the profiled replicate scored 38,935 vs 41,679 for the same config (~82 % of the
+   gap attributed to the profiling window, inference).
+4. Eager profiles inflate verify 1.56x and add a 2.8 ms glue phase that vanishes under graphs. Time from graph mode,
+   shapes from an eager twin at the same point.
+5. "Graph ON" can silently run eager: check graph_execution_counts == steps (one run captured graphs, replayed 0).
+6. Never run two profiles concurrently on one node; the eager P1/P2 pair did, so their absolute times are contaminated
+   (whole eager verify 137.1 ms at 240K vs 51.7 ms at 110K, x2.65; cause of the excess not established).
+7. Synthetic KV + simulated acceptance (3.61): shapes exact, MoE routing balance and verify rows not the deployment's.
+   Simulated acceptance is not correctness.
+8. Config drift: the offline profile had custom all-reduce OFF and a bf16 draft MoE; later stacks used custom AR on,
+   an FP8 draft MoE, MTP K3 and a custom kernel overlay. Re-profile after any of these.
+9. Context dependence: only the indexer's shapes depend on context. Its timing growth was measured eager
+   (contaminated) and the step growth (+5/+10/+13 % at 131K vs 34K) on a DCP4 decode, not on DPA graph ON.
+10. Graph-kernel visibility differs by run: offline graph ON showed verify/draft-extend kernels but not the
+    draft-decode graph; the live trace showed draft but not verify. Mechanism not established; check records first.
+11. Unexplained: top-k kernel time fell at 2x context; collective type and Cijk -> projection labels in the live
+    trace are unverified.

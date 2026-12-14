@@ -1,0 +1,33 @@
+Watch-outs: case-dcp-decode-leg (DCP4 decode leg, GLM-5.2, 2026-10-21..23)
+
+1. Simulated acceptance (SGLANG_SIMULATE_ACC_LEN=3.61) in every perf run: acceptance is forced, so output quality is not tested; no number here
+   is a correctness claim. The no-wait DCP pack under a PP prefill was not correctness-checked on this stack
+   (a teammate reported GSM8K 0.9712 / 0.9697 with the same pack + shard fix on a PP4 prefill: second-hand).
+2. One bench per row except g3x1 (A1 25,524 / A2 25,376). Spread ~3 %: dcpx11 vs dcpx10 (+1.8 %) and dcpx12 (-2.2 %)
+   are inside it.
+3. Confounded rounds: dcpx8c (prefill MTP + stats logging), ppdc1 (seven changes), r5b (node, driver, SDMA, debug
+   agent, two knobs, code). Do not attribute their deltas to a single knob.
+4. Same-node rows (HIP IPC transfer, other nodes, 1800 s for the teammate-config stages) are not comparable to the
+   cross-node rows. S2n and S2 ran on different nodes.
+5. dpax1 vs g3x1 (+3.1 %) mixes image, prefill MTP, rail patches and MC_MAX_MR_SIZE: not a lever.
+6. kv_transfer_total_mb may be multiplied by the DCP replica factor (code read of the metric; not checked against wire
+   bytes): ~23-25 GB p50 on the TP4/DPA4-prefill DCP rows, but ~3.6-4.1 GB on the PP4-prefill DCP rows (not
+   explained). kv_transfer_speed is derived from waits: compare latencies and stage histograms, not MB or GB/s.
+7. Decode 'Decode batch' lines and gauges start only after the AgentX warm-up (max_tokens=1 requests). An earlier
+   claim that 4 tokenizer workers drop decode logs was wrong.
+8. DCP decode memory: mem 0.90 / 0.92 aborted with HSA_STATUS_ERROR_OUT_OF_RESOURCES (no torch OOM), 7-12 min into
+   load, after late Triton kernel loads (seen only with index_share on; mechanism not established). Read free memory
+   after init first; the all-rank empty_cache patch enabled 0.88; 0.92 + patch was stable but slower (cause unmeasured).
+9. DCP's smaller decode weights did not become more KV: 8.87 M tokens at 0.85 vs 12.2 M for DPA4 at 0.95; graphs and
+   buffers outside the pool were ~13.4-19.3 GB vs ~4.8 GB for DPA4 (measured). Further candidate reasons (index-K
+   replicated per DCP rank, draft KV counted x4, custom AR ~14 GiB) are a teammate's analysis: second-hand.
+10. The stock transfer-queue shard (sum of destination ports % workers) is constant for a DP1 decode, and
+    bootstrap_room % workers equals the prefill DP rank: both pin one sender worker. Check with py-spy how many
+    workers are active.
+11. Harness traps: base config's decode NCCL_DEBUG=INFO (log spam during DCP capture); inherited
+    PD_DP_RANK_AFFINITY=0 breaking a dryrun check; a mounts file without a trailing newline drops its last row;
+    stopped containers block round-name reuse; under PP the per-GPU denominator must be TP x PP.
+12. Closed-loop mix drift: mean ISL fell 130k -> 112k from C56 to C80, so part of the higher score at higher C is a
+    lighter mix. The binding limit at C72-C80 (prefill prefix capacity vs decode step) was not measured.
+13. Open: why S2 decode admission backed up; which half of the pack fix matters; the DCP-vs-DPA TPOT gap (18.4 vs
+    16.7 ms on the same stack) - see decode-dpa-vs-dcp.

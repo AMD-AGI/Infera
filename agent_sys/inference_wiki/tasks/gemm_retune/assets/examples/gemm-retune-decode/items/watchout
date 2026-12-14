@@ -1,0 +1,35 @@
+Decode GEMM retune (aiter BF16 a16w16) - traps. Line refs are a local aiter checkout 5ce8f6218; re-read in your image.
+
+1. Duplicate keys: aiter merges the default csv + EVERY configs/model_configs/*bf16_tuned_gemm*.csv (all models,
+   12 files in 5ce8f6218). A duplicate key (M,N,K,bias,dtype,outdtype,scaleAB,bpreshuffle,cu_num,gfx) makes it
+   rewrite the source csvs to the lowest-us row and then raise RuntimeError "... Please re-run." at start-up
+   (aiter/jit/core.py update_config_files). Check overlap against every image csv, not only the default file.
+   With a :ro mount the write-back to your own file would fail first (inference from the code read; not run).
+2. AITER_CONFIG_GEMM_BF16 set => the model_configs scan is skipped; a mounted csv silently does nothing
+   (core.py get_config_file).
+3. File name must contain 'bf16_tuned_gemm' and must not contain 'untuned'.
+4. The fallback log line names /tmp/aiter_configs/bf16_tuned_gemm.csv (the merged table), not your file. Verify with
+   the "merge tuned file under model_configs/" line instead.
+5. Caches: the table is read once per process (lru_cache), per-shape lookups are cached too, and the merged file
+   lives in the container's /tmp/aiter_configs/. Change a csv => fresh container / restart.
+6. Image identity: tune and serve with the same image and GPU model (gfx + cu_num in the key). FlyDSL rows whose
+   kernel name the serving image's FlyDSL catalog does not know are dropped at run time with a warning
+   ("not recognized by the current catalog") and the lookup falls through; hipBLASLt solidx is passed through
+   unchecked (validity across hipBLASLt builds not read/measured).
+7. The tuner's default --tuned_file is the image's own configs/bf16_tuned_gemm.csv (or $GTUNE_TUNED): always pass
+   your own output file. Shapes already present in the output file are skipped unless --all.
+8. The shape set moves: K5 -> K3 added 10 new M on 6144x16384; the FP8 draft added 49 shapes on two new (N,K)
+   classes. Re-harvest after MTP width, draft precision, parallel layout or image change.
+9. The harvest includes every captured CUDA-graph batch size, not only the runtime-hot ones; that is fine (cheap),
+   but it means row count says nothing about time share.
+10. One fallback log line per (process, shape): line count ~ distinct shapes x ranks, not call count.
+11. GEMMs that do not go through aiter tgemm (triton q_b_proj, aiter hgemm qkv_a) and split-K / GSU reduction tails
+    never log a fallback; this workflow does not see them.
+12. The fused-MoE tuner had no candidates for the BF16 (unquantized) E=257 draft MoE (stage-1 tasks 0).
+13. ~1 % effects: a single run is inside the replicate band. Read per-rank decode step p50/p90; replicate before
+    claiming a gain. All GLM-5.2 runs used simulated acceptance (timing only); no correctness run with the csvs.
+14. Tuner node: a second 4-GPU job on the same node (other half busy) failed with
+    "hipIpcGetMemHandle failed: invalid argument" (RCCL server attempt; not investigated). Never tune on GPUs that
+    serve a benchmark.
+15. The tuner's torch-native candidate showed us=inf / err_ratio 1.0 for 38 of the 57 o_proj shapes; the reason is
+    not established (spot check M=22: the triton candidate is also us=inf / err_ratio 1.0). Do not read "inf" in the -o2 file as "torch is infinitely slow".

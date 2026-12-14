@@ -1,0 +1,146 @@
+{
+  "node_id": "same-node-colocation",
+  "title": "Same-node P and D containers: PID, port and IPC collisions",
+  "parent": "ops",
+  "children": [
+    "samenode-pid-collision"
+  ],
+  "edges": [
+    "related:same-node-hip-ipc",
+    "related:shape-same-vs-cross-node",
+    "related:samenode-pid-collision"
+  ],
+  "transferability": "[agnostic] checklist of per-instance identities to make disjoint; [specific: SGLang] --port+233 derived block; [specific: ROCm 7.2.0] PID collision points (child)",
+  "status": "fixed",
+  "evidence": "mixed",
+  "headline": null,
+  "runs": [
+    {
+      "label": "C1 topology check (relaxed loader)",
+      "value": "repo rc=1 'node and data_ip must be unique'; relaxed rc=0; exact duplicate still rejected",
+      "reference": "repo topology.py",
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "fixed",
+      "note": "harness change, no-op cross-node"
+    },
+    {
+      "label": "C2 round 6 port block, stride 1 (29001/29002)",
+      "value": "prefill died: zmq.error.ZMQError Address already in use (tcp://127.0.0.1:29236); 9 of 10 derived ports overlapped",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "fixed",
+      "note": "ENGINE_PORT_STRIDE=256 (29001/29257); round 7 no ZMQ collision"
+    },
+    {
+      "label": "C3 client URL mirror",
+      "value": "agentx_env.py URL = base + index * ENGINE_PORT_STRIDE",
+      "reference": "base + index",
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "fixed",
+      "note": "code-read"
+    },
+    {
+      "label": "C6 /health start gate",
+      "value": "gate fired, decode died 2/2; manual retries after ~9 and ~17 min up 2/2",
+      "reference": "round 16 by-hand stagger: up",
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "neutral",
+      "note": "not sufficient; cause was PID collision (child)"
+    },
+    {
+      "label": "C8 node-IP hairpin",
+      "value": "connect to own primary IP refused on one node; 127.0.0.1 and RoCE IP worked",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "info",
+      "note": "host iptables; node/IP attribution in the note ambiguous"
+    },
+    {
+      "label": "C4 R015 fixed ports inside ephemeral range",
+      "value": "decode a1/a2: scheduler_input_port at 39595 is not available; 39595 held by prefill scheduler_DP0_TP0 (ephemeral)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "fixed",
+      "note": "interim stride 22000; final all fixed ports < 30000 + port_preflight (33 ports)"
+    },
+    {
+      "label": "C5 teammate extra prefill worker",
+      "value": "internal DP event ports 25539-25546 vs KV publisher 25541: Address already in use after HTTP health",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-28",
+      "status": "fixed",
+      "note": "second-hand; allocator exclusion 25000-32767 + registration readiness; layout and readiness checks passed, full B6 rerun with the fix not run (preempted)"
+    },
+    {
+      "label": "C2 teammate 2P1D v0.5.22 prefills 27201/27202",
+      "value": "port_base at 27436 is not available",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "fixed",
+      "note": "second-hand; PREFILL_PORT + 256*i"
+    },
+    {
+      "label": "child samenode-pid-collision: DECODE_PID_OFFSET=30000",
+      "value": "decode first try 3/3; 201 = 0, KV fail = 0 over full AgentX runs",
+      "reference": "default IPC + private PID: decode 0/4",
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "kept",
+      "note": "--pid host validated where allowed (1/1)"
+    },
+    {
+      "label": "C9 --ipc host + shared INFERA_NODEPORT_RANGE",
+      "value": "no collision observed",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "open",
+      "note": "de-confliction not verified"
+    }
+  ],
+  "knobs": [
+    "ENGINE_PORT_STRIDE=256 (instance i --port = base + 256*i); mirror it in every URL derivation",
+    "all fixed ports < 30000 (below ip_local_port_range 32768-60999 and reserved 30000-32767): etcd 24501/24502, router 28100, engines 29101/29357, bootstrap 28198, kv-events 25657, snapshot 28901",
+    "port_preflight: every fixed port < 30000 and not listening (ss -Htln) before launch",
+    "DECODE_PID_OFFSET=30000 or docker run --pid host on both engines (child samenode-pid-collision)",
+    "same IPC mode on both legs (default dma-buf); HSA_ENABLE_IPC_MODE_LEGACY=1 is not a fix",
+    "AITER_JIT_CACHE_ROOT per role / GPU slot",
+    "SAME_NODE_START_GATE=health (harmless ordering, not a fix), ENGINE_START_STAGGER_S=0; decode retry up to 3 as backstop",
+    "topology loader: reject only exact duplicate (role,node,ip) rows",
+    "teammate: INFERA_NODEPORT_RANGE allocator exclusion 25000-32767; readiness = etcd registration"
+  ],
+  "glm52_specific": [
+    "SGLang v0.5.19-v0.5.22 derive the internal block at --port+233 (dist_init), port_base +234, 6+dp ports (11 at DP4)",
+    "node ephemeral range 32768-60999, reserved 30000-32767, pid_max 4,194,304",
+    "ROCm 7.2.0 PID-keyed identities (ROCr @hsa<pid>, CLR same-PID guard 201)",
+    "cluster docker authorization plugin denied --pid=host",
+    "same-node shape later dropped for throughput because same-node KV over HIP IPC/XGMI was slower than cross-node RDMA"
+  ],
+  "lessons": [
+    "Co-located containers share network/IPC namespaces but not PID namespaces: enumerate every per-instance identity (port blocks, ephemeral ports, PIDs, socket/shm names, cache dirs, harness uniqueness checks) and make each disjoint before the first launch.",
+    "Engines reserve hidden port blocks above --port; give instances a large stride (256 here), never adjacent ports.",
+    "Keep every fixed service port below the kernel ephemeral range; otherwise the second-starting process collides deterministically for the life of the first.",
+    "A value derived in several places (launcher, client, router) must be changed in all of them.",
+    "A start gate or a retry that sometimes works is not a fix; census identities before calling it a race.",
+    "HTTP health is not readiness: check port availability before model load and registration after.",
+    "Test a plain socket connect to the advertised host IP from the same host before blaming the transfer engine."
+  ],
+  "open_directions": [
+    "C9: dynamic-port de-confliction in shared INFERA_NODEPORT_RANGE 30000-32767 not verified; per-role range split not tried",
+    "C5 teammate fix (allocator exclusion 25000-32767 + registration readiness) never ran a full benchmark",
+    "C6: settle time vs chance in decode retry not isolated (moot once PIDs explained)",
+    "C8: hairpin node/IP attribution ambiguous; Mooncake same-host connect path not code-read",
+    "stride 256 holding for dp < ~16 is an inference, untested",
+    "may flip: other engine port derivation, other ip_local_port_range, --pid host allowed or ROCm without PID-keyed identities",
+    "if co-location stalls: cross-node legs over RDMA (shape-same-vs-cross-node) or instance count / P:D ratio (shape-pd-ratio-instances)",
+    "before a GPU launch: read server_args.py port derivation + every URL derivation, node port/PID limits, ss/@hsa<pid> census"
+  ]
+}

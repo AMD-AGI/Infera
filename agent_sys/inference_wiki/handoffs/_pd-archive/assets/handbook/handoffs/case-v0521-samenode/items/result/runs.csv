@@ -1,0 +1,26 @@
+label,value_tok_s_chip,reference,delta_pct,date,status,note
+"v0.5.19 triton + index_share (Phase 1, fresh) C40",21032,self,,2026-09-23,reference,starting point
+e1c v0.5.21 relaxed (fresh) C40,21049,"21,032",0.1,2026-10-10,info,"HiCache ratio 1.5, decode 0.85, fused indexer off"
+e2c v0.5.21 target (fresh) C44,20524,-,,2026-10-10,kept,target config pass
+e2g A1 (fresh) C40,19640,-,,2026-10-11,info,fresh-stack penalty
+"e2g A2 (warm, scored) C40",22114,"21,032",5.1,2026-10-11,kept,"warm-stack protocol; warm mean of 4 = 21,853"
+q1 A2 C44,21862,-,,2026-10-12,kept,decode max running 96 + prefill mem 0.88; different node from e2g
+q1 A3 C48,22306,"22,114 (e2g A2 C40)",0.9,2026-10-12,kept,C48 knee; 3rd run on stack
+q1 A4 C52,21418,"22,306",-4.0,2026-10-12,info,past the knee
+k1 A2 HiCache 360 C44,21342,"21,773 (X1, same node)",-2.0,2026-10-12,rejected,"q1 A2 21,862 on another node: -2.4 %"
+runshare v1 pc40c A2 C40,21271,"22,114",-3.8,2026-10-12,rejected,decode in-flight KV cap 0.5
+runshare v2 tb56 A2 C56,17611,"18,016 (tb56n)",-2.2,2026-10-13,rejected,"same node, HiCache ~154 GB"
+x8p A2 synthetic prefill 8 experts C48,25905,"22,306",16.1,2026-10-13,info,"capacity probe, not faithful"
+x8pc A2 capped control C48,22489,"22,306",0.8,2026-10-13,info,KV held -> no gain
+x8d2 A2 decode 8 experts C48,23591,"22,306",5.8,2026-10-13,info,decode KV +32.9 %
+hc50 A2 HiCache 50 GB C40,20112,"22,114",-9.1,2026-10-13,info,node + image build differ
+pc48b A2 prefill_complete C48,20002,"19,158 (pc48e early)",4.4,2026-10-13,rejected,A1 sign opposite (-5.6 %); both >10 % below q1
+pf90 A2 prefill mem 0.90 C48,23127,"22,306",3.7,2026-10-14,kept,different node
+pf92 A1 prefill mem 0.92 C48 (fresh),23003,"21,859 (pf90 A1)",5.2,2026-10-14,open,A2 lost to node failure
+wts48 A2 write_through_selective C48,21226,"22,306",-4.8,2026-10-14,rejected,node/build differ
+tw90 A2 decode tokenizer 4 C48,22597,"23,127",-2.3,2026-10-14,neutral,A1 +1.7 %
+ofs0 A2 OffloaderV2 G8K1 C48,22825,"23,127",-1.3,2026-10-15,neutral,A1 +2.4 %
+ofg4b A2 OffloaderV2 G4K1 C48,23771,"23,127 (pf90 A2)",2.8,2026-10-15,kept,phase best; different node
+ofg3b A2 OffloaderV2 G3K1 C48,23200,"23,127",0.3,2026-10-15,info,different node
+ofg2h21 A2 G2K1 C56,21780,-,,2026-10-18,info,no no-offload C56 reference
+ofg4h5 A2 G4K1 C64,18535,-,,2026-10-18,info,C64 ~15 % below C56

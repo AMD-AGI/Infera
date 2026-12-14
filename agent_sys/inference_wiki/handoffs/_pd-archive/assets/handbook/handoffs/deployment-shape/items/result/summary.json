@@ -1,0 +1,313 @@
+{
+ "node_id": "deployment-shape",
+ "title": "Deployment shape and topology",
+ "parent": "root",
+ "children": [
+  "shape-same-vs-cross-node",
+  "shape-pd-ratio-instances",
+  "shape-4plus4-pp4-dpa4"
+ ],
+ "inline_subnodes": [
+  "shape-baseline-1p1d-dpa",
+  "shape-tp-width",
+  "shape-pd-vs-aggregated",
+  "prefill-delayer-agg",
+  "gpu-nic-numa-selection"
+ ],
+ "edges": [],
+ "inline_edges": [
+  "shape-tp-width related:router-r2-decode-demand",
+  "shape-pd-vs-aggregated related:context-resend-decode-radix",
+  "prefill-delayer-agg related:shape-pd-vs-aggregated",
+  "gpu-nic-numa-selection related:rail-pinning"
+ ],
+ "transferability": "[agnostic choices, GLM numbers]",
+ "status": "method",
+ "evidence": "mixed",
+ "evidence_note": "Same-node vs cross-node A/B and the 4+4 stack: experiment (replicated); P:D ratio, P8D4, aggregated rounds: teammate experiments (second-hand, mostly single runs); P8D8 vs P4D4: inference (uncontrolled); B300 / GB300 points: official source (InferenceX); decision order: inference from the campaign. All aggregated-mode rows, P8D4 rows, ratio rows and the HIP-ordinal mapping are teammate experiments (second-hand). Chunk division by attention-DP size: code read (SGLang v0.5.22-based source).",
+ "headline": {
+  "metric": "AgentX total tok/s per GPU (all P+D GPUs; simulated MTP acceptance)",
+  "reference": "first baseline 1P1D P4D4 cross-node TP4/DP4 DPA both legs, C40 = 20,711 (2026-09-18)",
+  "value": "4+4 PP4xTP1 prefill + TP4/DPA4 EAGLE 3/1/4 decode, cross-node, C104 = 48,204 (llr37, mean of 3)",
+  "delta_pct": 132.7,
+  "concurrency": "C40 -> C104",
+  "shape": "1P1D P4D4 (TP4/DPA both legs) -> 4+4 PP4 prefill + DPA4 decode; delta mixes shape with image, kernel, MTP, router and memory changes"
+ },
+ "children_headlines": [
+  {
+   "child": "shape-same-vs-cross-node",
+   "reference": "same-node C56 mean of 3 nodes 21,289",
+   "value": "24,362 / 24,896 (A2); 25,376 with OffloaderV2 G3",
+   "delta_pct": "+14.4 / +16.9 (+14 to +20 across runs)",
+   "concurrency": 56,
+   "status": "kept",
+   "evidence": "experiment"
+  },
+  {
+   "child": "shape-pd-ratio-instances",
+   "reference": "2P1D C64 18,202 (16 GPUs)",
+   "value": "1P1D C64 23,241 (12 GPUs)",
+   "delta_pct": 27.7,
+   "concurrency": 64,
+   "status": "kept (P:D>1 and DEP decode open)",
+   "evidence": "second-hand"
+  },
+  {
+   "child": "shape-4plus4-pp4-dpa4",
+   "reference": "llr1 37,392 (teammate kit reproduced)",
+   "value": "llr37 48,204 (mean of 3)",
+   "delta_pct": 28.9,
+   "concurrency": 104,
+   "status": "kept (not output-correct under real acceptance)",
+   "evidence": "experiment"
+  }
+ ],
+ "runs": [
+  {
+   "label": "first AgentX baseline 1P1D P4D4 cross-node (v0.5.19)",
+   "value": 20711.1,
+   "reference": "C32 config 12,448.1 (six variables differ)",
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "info",
+   "note": "C40; simulated acceptance 3.61 + custom AR on, later garbled with real acceptance; single run"
+  },
+  {
+   "label": "P8D8 cross-node TP8/DP8 C80",
+   "value": 19513,
+   "reference": "P4D4 C40 19,799 (t2f) / 20,711",
+   "delta_pct": null,
+   "date": "2026-09-19",
+   "status": "info",
+   "note": "matched 5 lanes/GPU; uncontrolled"
+  },
+  {
+   "label": "same-node P4D4 triton + index_share C40 (v0.5.19)",
+   "value": 21032,
+   "reference": "cross-node t2f 19,799",
+   "delta_pct": 6.2,
+   "date": "2026-09-23",
+   "status": "kept",
+   "note": "three variables at once; experiment, single run"
+  },
+  {
+   "label": "teammate P8D4 untuned C80",
+   "value": 19258.92,
+   "reference": "P8D8 22,521.42",
+   "delta_pct": -14.5,
+   "date": "2026-10-09",
+   "status": "info",
+   "note": "decode KV-bound; second-hand"
+  },
+  {
+   "label": "teammate P8D4 + P-only affinity + graph bs 64 + decode mem 0.90",
+   "value": 21081,
+   "reference": "P8D4 19,259",
+   "delta_pct": 9.5,
+   "date": "2026-10-10",
+   "status": "kept",
+   "note": "second-hand"
+  },
+  {
+   "label": "teammate P8D4 + R2",
+   "value": 23051,
+   "reference": "P8D8 22,521 (16 GPUs)",
+   "delta_pct": 2.4,
+   "date": "2026-10-10",
+   "status": "kept",
+   "note": "12 vs 16 GPUs; node change confounds; second-hand"
+  },
+  {
+   "label": "same-node P4D4 v0.5.21 warm protocol C40",
+   "value": 22114,
+   "reference": "v0.5.19 21,032",
+   "delta_pct": 5.1,
+   "date": "2026-10-11",
+   "status": "kept",
+   "note": "warm mean 21,853"
+  },
+  {
+   "label": "teammate agg TP8/DP8 t8c C128",
+   "value": 23366,
+   "reference": "agg TP4 a4 31,221",
+   "delta_pct": -25.2,
+   "date": "2026-10-15..20",
+   "status": "rejected",
+   "note": "second-hand"
+  },
+  {
+   "label": "teammate agg TP4+DPA4 a3 C48",
+   "value": 31605,
+   "reference": "B300 Dynamo agg C48 42,047",
+   "delta_pct": -24.8,
+   "date": "2026-10-15..20",
+   "status": "info",
+   "note": "second-hand"
+  },
+  {
+   "label": "teammate agg a4 write_back + mem 0.92 C64",
+   "value": 31221,
+   "reference": "a3 C64 30,027",
+   "delta_pct": 4.0,
+   "date": "2026-10-15..20",
+   "status": "kept",
+   "note": "second-hand"
+  },
+  {
+   "label": "teammate agg a5 delayer cap 20 C64",
+   "value": 29810,
+   "reference": "a4 31,221",
+   "delta_pct": -4.5,
+   "date": "2026-10-15..20",
+   "status": "rejected",
+   "note": "second-hand"
+  },
+  {
+   "label": "teammate agg a6b delayer 120 + mem 0.90 C64",
+   "value": 32228,
+   "reference": "a4 31,221",
+   "delta_pct": 3.2,
+   "date": "2026-10-15..20",
+   "status": "kept",
+   "note": "best agg TP4; second-hand"
+  },
+  {
+   "label": "teammate agg a7d DP spec-prefill coordination C64",
+   "value": 29307,
+   "reference": "a6b 32,228",
+   "delta_pct": -9.1,
+   "date": "2026-10-15..20",
+   "status": "rejected",
+   "note": "a7/a7b crashed HSA out of resources; second-hand"
+  },
+  {
+   "label": "teammate agg b2 delayer piggyback C48",
+   "value": 31004,
+   "reference": "a3 31,605 (same node)",
+   "delta_pct": -1.9,
+   "date": "2026-10-15..20",
+   "status": "rejected",
+   "note": "TTFT trade-off; other node pair +2.7 %; second-hand"
+  },
+  {
+   "label": "teammate agg b4 session affinity off C48",
+   "value": 9694,
+   "reference": "b0r 32,776",
+   "delta_pct": -70,
+   "date": "2026-10-15..20",
+   "status": "rejected",
+   "note": "second-hand"
+  },
+  {
+   "label": "cross-node g4x1 / g4x2 C56 (A2)",
+   "value": "24,362 / 24,896",
+   "reference": "same-node C56 mean 21,289",
+   "delta_pct": "+14.4 / +16.9",
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": "child shape-same-vs-cross-node; confounded by node pair, decode NUMA placement and 4-7 % lower cross-node ISL"
+  },
+  {
+   "label": "cross-node g3x1 C56 (A2)",
+   "value": 25376,
+   "reference": "same-node C56 mean 21,289",
+   "delta_pct": 19.2,
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": "bundles OffloaderV2 G3"
+  },
+  {
+   "label": "teammate 1P1D C64 vs 2P1D C64",
+   "value": 23241,
+   "reference": "2P1D 18,202",
+   "delta_pct": 27.7,
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": "child shape-pd-ratio-instances; second-hand"
+  },
+  {
+   "label": "teammate 4+4 PP4 C80 vs 4+8 PP4 C112",
+   "value": 37310,
+   "reference": "4+8 29,540 (12 GPUs)",
+   "delta_pct": 26.3,
+   "date": "2026-10-22",
+   "status": "info",
+   "note": "own arithmetic; different concurrency; second-hand"
+  },
+  {
+   "label": "PP4xTP1 prefill bundle vs TP4/DPA4 prefill (DCP4 decode) C56",
+   "value": 27426,
+   "reference": "dcpx11 25,197",
+   "delta_pct": 8.8,
+   "date": "2026-10-23",
+   "status": "kept",
+   "note": "handoff prefill-pp4-tp1; bundle"
+  },
+  {
+   "label": "ppda1 DPA4 decode vs ppdc4 DCP4 decode C80",
+   "value": 34288,
+   "reference": "31,076",
+   "delta_pct": 10.3,
+   "date": "2026-10-23",
+   "status": "kept",
+   "note": "handoff decode-dpa-vs-dcp; bundle: decode mem 0.88 -> 0.95, graph max 96 -> 64, empty_cache patch dropped; single run each"
+  },
+  {
+   "label": "llr1 teammate 4+4 kit reproduced C80",
+   "value": 37392,
+   "reference": "teammate 37,310",
+   "delta_pct": 0.2,
+   "date": "2026-10-23",
+   "status": "info",
+   "note": "base of the llr series"
+  },
+  {
+   "label": "llr37 best stack C104 mean of 3",
+   "value": 48204,
+   "reference": "llr1 37,392",
+   "delta_pct": 28.9,
+   "date": "2026-10-28",
+   "status": "kept",
+   "note": "48,713 / 48,103 / 47,795; child shape-4plus4-pp4-dpa4"
+  }
+ ],
+ "knobs": [
+  "--tp-size N --dp-size N --enable-dp-attention (N = 4 preferred over 8)",
+  "prefill --tp-size 1 --pp-size 4 --disable-overlap-schedule + SGLANG_PP_LAYER_PARTITION=20,20,20,18",
+  "decode DPA4 (--tp-size 4 --dp-size 4 --enable-dp-attention --ep-size 1) over DCP4 (--dcp-size 4)",
+  "PREFILL_GPU_DEVICES / DECODE_GPU_DEVICES = single-NUMA quad (0,1,2,3 or 4,5,6,7)",
+  "--disaggregation-ib-device per-GPU JSON map (container-local keys) + MC_TE_FILTERS",
+  "kit PREFILL_WORKERS / PREFILL0_GPUS / PREFILL1_GPUS / DECODE_GPUS",
+  "--chunked-prefill-size (global, divided by DP size)",
+  "aggregated: --enable-dp-lm-head --enable-prefill-delayer --prefill-delayer-max-delay-passes 120",
+  "SGLANG_SET_CPU_AFFINITY=0 + docker --cpuset-cpus per leg (prepared, not run)"
+ ],
+ "glm52_specific": [
+  "Crossover / peak concurrencies (same-node C52, cross-node C56, PP4+DCP4 C72-C80, 4+4 C104)",
+  "Same-node KV used Mooncake HIP transport over XGMI and ran ~7x slower than RDMA under load",
+  "MI355X node layout: GPU0-3 + NIC0-3 on NUMA0, GPU4-7 + NIC4-7 on NUMA1; rails isolated (NIC_i reaches only NIC_i)",
+  "Aggregated TP4+DPA4 best 32,228/GPU vs B300 42,047 (C48); eager ms per rank-prefill 387 vs 246",
+  "Layer partition 20,20,20,18 for PP4 (78 decoder layers + LM head + NextN draft on the last stage)"
+ ],
+ "open_directions": [
+  "P:D > 1 and DEP decode never ran on our stack (GB300 3xPP4 + DEP8 12:8, 63,647 at C264, InferenceX, not reproduced)",
+  "Cross- vs same-node lacks a clean same-pair A/B (node pair, decode NUMA, ISL confound)",
+  "Why same-host HIP IPC KV is ~7x slower than RDMA is open (same-node-hip-ipc); a faster IPC path could flip placement (inference)",
+  "Per-leg cpuset + SGLANG_SET_CPU_AFFINITY=0 prepared, never run; straddling vs single-NUMA quad has no score A/B",
+  "No aligning DP-attention prefill scheduler tested in aggregated mode (1,606 eager steps/h vs 984 aligned bound)",
+  "InferenceX prefill flags (cuda graph off, max-running 16, default overlap schedule) not run on MI355X",
+  "1P over 2P holds until one prefill saturates; lower hit rate or more cold prefill may favour P:D > 1 (inference)",
+  "Structural alternatives: shape-pd-ratio-instances, decode-dpa-vs-dcp, dp2-dcp2-hybrid, prefill-pp4-tp1, async-cpu-tier, context-resend-decode-radix",
+  "Before a GPU run: read _handle_data_parallelism, set_gpu_proc_affinity, Mooncake get_ib_devices_for_gpu; live server_args, transfer_kv histogram, prefill busy/queue, decode KV / pre-allocation wait, per-rank cuda_graph_passes"
+ ],
+ "lessons": [
+  "Shape changes were the largest single steps on GLM-5.2 (cross-node +14.4 / +16.9 %, replicated but confounded by node pair, NUMA and ISL); fix the shape before tuning knobs inside it (inference from this campaign).",
+  "Every shape decision is a claim about the binding leg: measure transfer stage, prefill queue, decode KV / pre-allocation wait and busiest-rank step before and after.",
+  "Prefer narrow replicated instances (TP4 + DP-attention, PP for long-context prefill) over wide TP; pure TP replicates MLA KV.",
+  "Divide by all P+D GPUs; compare shapes per GPU and in total, peak against peak.",
+  "Same-host placement can change the KV transport to a slower one; read the transport from logs.",
+  "Under DP-attention one rank's prefill stalls all ranks (aggregated) and count-based decode picks leave one rank KV-full (PD); balance by demand, keep session locality.",
+  "Re-sweep concurrency after every shape change.",
+  "Reproduce the strongest known shape within noise before stacking on it."
+ ]
+}

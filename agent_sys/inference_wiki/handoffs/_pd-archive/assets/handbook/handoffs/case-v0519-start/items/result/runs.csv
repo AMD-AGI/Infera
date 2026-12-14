@@ -1,0 +1,18 @@
+label,value,reference,delta_pct,date,status,note
+"C32 (validated config.sh, cross-node P4D4)","12,448.1 tok/s/chip",,,2026-09-18,info,"simulated acceptance, custom AR on, HiCache off, BS 64, 1200 s; 6 variables differ from C40"
+C40 starting point (config.full minus 2),"20,711.1 tok/s/chip",,,2026-09-18,reference,"simulated 3.61, decode custom AR on (later shown to garble), HiCache 1.5, BS 128, IndexShare workaround removed, 3600 s; 3 dropped InvalidInferenceResultError"
+R03-R07 garble bisect,"custom AR off: 8/8 coherent, accept min 2.8625 (R05)","R03 custom AR on: 0/16, min 1.00",,2026-09-18,fixed,"TP4/DP4, IndexShare off, real acceptance; mechanism not established"
+T1 real-acceptance C40 fast,"12,157 tok/s/chip","not comparable to C40 20,711",,2026-09-18,info,"config.sh base, decode --disable-custom-all-reduce, accept len min 2.15 / mean 2.5868; 40.95 % output-token deficit, cause undetermined"
+t2f P4D4 C40 (custom AR off),"19,799 tok/s/chip (158,390 total)","t2e custom AR on 19,670 (157,362 total)",0.65,2026-09-19,kept,"single-variable A/B, simulated"
+t2f P4D4 C56,"14,676 tok/s/chip (117,407 total)","t2e C56 15,322 (122,579 total)",-4.2,2026-09-20,kept,custom AR off kept for correctness; C56 past the knee
+t2f sweep C72,"8,764 tok/s/chip","t2f C40 19,799",-55.7,2026-09-20,info,"KV GPU usage 1.0, GPU cache hit 27.3 %"
+t2f sweep C96,"3,028 tok/s/chip","t2f C40 19,799",-84.7,2026-09-20,info,"TTFT mean 418.61 s, GPU cache hit 11.5 %; C128 not obtained (non-GPU failures)"
+P8D8 C80,"19,513 tok/s/chip","IndexShare on + fused top-k off 19,575",-0.3,2026-09-19,kept,index_share=false fault mitigation; two settings differ so it bounds the cost
+P8D8 C112,"19,014 tok/s/chip","P8D8 C80 19,513",-2.6,2026-09-20,info,flat
+P8D8 C144,"12,555 tok/s/chip","P8D8 C112 19,014",-34,2026-09-20,info,cliff
+P8D8 C192,"7,409 tok/s/chip",P8D8 C144,-41,2026-09-20,info,
+P8D8 C256,"5,329 tok/s/chip",P8D8 C192,-28,2026-09-20,info,"queueing collapse, not OOM; 487 dropped"
+SGLANG_DSA_FUSE_TOPK=0 (upstream PR #36714 table),p50 TPOT 23.16 ms,fused 7.94 ms,192,2026-09-19,rejected,"official source, MI355X GLM-5.2-MXFP4 1P1D TP2"
+"same-node P4D4 C40 fast, HiCache off","10,286 tok/s/chip",,,2026-09-22,info,"bring-up milestone, not a performance reference"
+"same-node P4D4 C40 full, triton DSA + IndexShare ON + HiCache","21,032 tok/s/chip","t2f cross-node 19,799",6.2,2026-09-23,kept,three variables bundled; TTFT p95 -25 %; cache hit matched within 0.3 pt
+synthetic 8-expert KV capacity,"3,990,400 KV tokens/prefill rank",~2.28M historical 256-expert (different config),,2026-09-23,info,not a controlled A/B

@@ -1,0 +1,36 @@
+custom-ar-garble: traps
+
+1. Simulated acceptance (SGLANG_SIMULATE_ACC_LEN) forces the accept count and never looks at output; it hid this bug
+   for every throughput run. Correctness needs real acceptance and human-checked content.
+2. Shape dependence: decode TP4/DP4 garbled with custom AR on; TP8/DP8 with custom AR on (IndexShare also on) was
+   coherent (TP size and IndexShare both differed; not isolated). Re-gating each TP size you ship is advisable.
+3. Aggregated vs PD: the aiter registered-capture bug needs eager EXTEND steps interleaved with decode-graph replays.
+   A PD decode has no EXTEND and was clean with custom AR on (v0.5.22). The v0.5.19 PD failure (speculative path only)
+   is not shown to share this mechanism; its mechanism is not established.
+4. Garbled output could read HIGH acceptance (rejection sampling counts a draft and target that degenerate to the same
+   tail as accepted; a recognized alternative, not observed as such here). By design, low acceptance alone should make
+   EAGLE slow, not wrong (design expectation). Check content, not the gauge.
+5. Idle DP ranks report spec_accept_length 0.0. Accept length (1.25) and accept rate (0.05) are different metrics.
+6. Rank-periodic failure modes (period = dp_size) are a clue, not a localization; one shared cause can show different
+   garbage per rank.
+7. --disable-custom-all-reduce also turns off QuickReduce on SGLang/ROCm; the base image sets lossy INT8 QuickReduce.
+   QuickReduce off alone did not fix the aggregated garble.
+8. SGLANG_AITER_CAPTURE_COPY_IN defaults to "0" despite a comment saying "set to 0 to restore", and without the patch
+   it does not cover the all-reduce (43 garbled with it set).
+9. SGLang has no --no-enable-aiter-allreduce-fusion; turning the fusion off needed a launcher conditional. Confirm
+   every toggle from the engine's own server-args dump.
+10. An empty-but-set env only survives ${VAR-default} (single dash); ${VAR:-default} silently restores the default
+    (e.g. re-enables simulated acceptance).
+11. Do not blame custom AR from a one-line config diff: a decode memory fault in the same weeks faulted with custom AR
+    both off and on; it went away only with IndexShare off (correlation, kernel not identified).
+12. --enable-fused-qk-norm-rope / --enable-aiter-allreduce-fusion with custom AR gave garbage on a v0.5.22-based image
+    in one test; culprit not isolated.
+13. The cost numbers are single runs under simulated acceptance; the PD gain of custom AR (+0.2 to +0.4 %) sits inside
+    the ~0.9 % noise band; the aggregated deployment lost ~15 % interactivity p90 with it off (second-hand). The t2
+    C56 point (-4.2 % for off) was in a KV-saturated regime.
+14. In 200-prompt probes, rare "bad-start" garbles (1-3 %) appeared only with decode custom AR on, but did not
+    reproduce on 1319 prompts; use >= 1319 prompts for rare events before attributing them.
+15. In the aggregated deployment the garble did not need MTP (61/200 garbled with MTP off, custom AR on); in the
+    September PD case MTP off was clean. Do not assume the speculative path is the only exposure.
+16. Before spending GPU hours on this lever, read the dispatch / capture code and the per-rank custom-AR log lines
+    first (README "Open directions"); a code read can make the bisect unnecessary.

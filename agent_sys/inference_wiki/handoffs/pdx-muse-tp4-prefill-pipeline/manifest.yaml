@@ -1,0 +1,6 @@
+digest:
+  sha256: baed60e5cfdf36bf7ecc735b1f28f9c0e4e407fad85d886a423fa9109cd9347b
+algorithm: agent_sys.handoff.tree.v1
+kind: agentx_experiment_evidence
+producer: 008df5d6-539c-5a8a-a553-0a71b551f118
+created_at: '2026-12-13T09:28:04.435066+00:00'

@@ -1,0 +1,48 @@
+label,conc,value_tok_s_per_gpu,reference,delta_pct,date,status,note
+teammate 4+4 kit (second-hand),C80,37310,,,2026-10-22,info,"target recipe, other node pair"
+llr1 kit reproduced,C80,37392,"teammate 37,310",0.2,2026-10-23,kept,"base; qps 2.557 vs 2.553, ISL 116.0k vs 115.9k"
+llr2 decode mem 0.95,C80,35997,"llr1 37,392",-3.7,2026-10-23,neutral,"qps +2.4 %, TTFT p90 -36 %, mean ISL -6 % (mix)"
+llr3 index_share both legs,C80,37743,"llr1 37,392",0.9,2026-10-23,kept,TPOT -3.4 %
+llr4 decode detokenizer 4,C80,37601,"llr3 37,743",-0.4,2026-10-23,neutral,not kept; inside C80 noise
+llr5 decode kernel overlay,C80,40777,"llr3 37,743",8.0,2026-10-24,kept,step p50 70.1 -> 55.3 ms
+llr6 decode custom AR,C80,40937,"llr5 40,777",0.4,2026-10-24,kept,TPOT -4.8 %; later garble contributor
+llr7 TOPK_V2=false,C80,41679,"llr6 40,937",1.8,2026-10-24,kept,overlay top-k engages; step p50 50.5 ms
+"llr8 decode mem 0.95 (K5, overlay, AR)",C80,,llr7,,2026-10-24,void,HSA out of resources
+llr9c graph capture 11 sizes,C80,37990,"llr7 41,679",-8.9,2026-10-24,rejected,"padding, step 50.5 -> 60.1 ms"
+llr10 decode mem 0.93,C80,41453,"llr7 41,679",-0.5,2026-10-24,neutral,kept as base; later not robust
+llr11 pp-async-batch-depth 1,C80,42506,"llr10 41,453",2.5,2026-10-24,kept,prefill PP0 1.74 -> 1.99 batch/s
+llr12 decode radix + session affinity both,C80,40814,"llr11 42,506",-4.0,2026-10-24,rejected,DP-rank imbalance
+llr13 stream-interval 30,C80,42892,"llr11 42,506",0.9,2026-10-24,neutral,kept
+llr14 CLIP_MAX_NEW_TOKENS_ESTIMATION=8,C80,43043,"llr13 42,892",0.35,2026-10-24,neutral,"config mean of 3 = 42,689"
+llr15 pp-async-batch-depth 2,C80,42411,"llr14 43,043",-1.5,2026-10-24,rejected,
+llr17b prefill chunk 4096 (mem 0.92),C80,42225,llr14 config,,2026-10-25,rejected,llr17 at mem 0.93 void (decode OOM)
+llr21 PP comm overlap (mean of 3),C80,43399,"llr14 mean 42,689",1.7,2026-10-25,kept,"42,983 / 43,716 / 43,497; later main garble cause"
+llr23 C88,C88,44233,"llr21 mean 43,399",1.9,2026-10-25,kept,
+llr24 C96,C96,44432,"llr23 44,233",0.45,2026-10-26,kept,"decode-bound: KV 0.90, prealloc-wait 0.59"
+llr25 graph cap 80 (K5),C96,,llr24,,2026-10-26,void,HSA out of resources
+llr26 draft MoE online FP8 (K5),C96,45066,"llr24 44,432",1.4,2026-10-26,kept,
+"llr27 MTP K3 (EAGLE 3/1/4, sim 2.99)",C96,46565,"llr24 44,432",4.8,2026-10-26,kept,step p50 55.3 -> 44.6 ms
+llr28 MLA bmm per-M configs,C96,44847,"llr24 44,432",0.9,2026-10-26,neutral,not carried
+llr29 K3 + draft FP8,C96,47014,"llr27 46,565",1.0,2026-10-26,kept,
+llr31 K3 + graph cap 80,C96,46406,"llr27 46,565",-0.3,2026-10-26,neutral,cap never binds
+llr32 aiter GEMM csv #1,C96,47447,"llr29 47,014",0.9,2026-10-26,kept,75 shapes
+llr33 decode mem 0.95,C96,47957,"llr32 47,447",1.1,2026-10-26,kept,KV +4.2 %
+llr34 draft MXFP4,C96,47282,"llr32 47,447",-0.3,2026-10-27,neutral,FP8 kept
+llr35/llr35r aiter GEMM csv #2,C96,47897,"llr33 47,957",-0.2,2026-10-27,neutral,"47,843 / 47,950 mean 47,897; kept"
+llr36 decode mem 0.96,C96,47861,"llr35 47,843",0.04,2026-10-27,neutral,
+llr37/r/r2 C104 (mean of 3),C104,48204,"C96 mean 47,897",0.6,2026-10-27..28,kept,"48,713 / 48,103 / 47,795; best stack"
+llr38 prefill chunk 16384,C96,46862,"C96 mean 47,897",-2.2,2026-10-27,rejected,
+llr39 C112,C112,45668,"llr37 48,713",-6.3,2026-10-27,rejected,
+llr40 dp-lm-head,C104,46898,"C104 mean 48,408",-3.1,2026-10-27,rejected,
+llr41 local control broadcast,C104,48027,"C104 mean 48,408",-0.8,2026-10-27,neutral,
+llr42 overlay fused indexer,C104,47674,"C104 mean 48,408",-1.5,2026-10-27,rejected,not kept
+llr43 C108,C108,47322,"C104 mean 48,408",-2.2,2026-10-27,rejected,peak C104
+llr44 PP comm overlap off,C104,41457,"C104 mean 48,408",-14.4,2026-10-28,info,cost of the correct setting; 12 transfer timeouts
+llr45 overlap off + custom AR off,C104,42186,"llr44 41,457",1.8,2026-10-28,info,"replicate llr45r 37,919"
+llr46 garble-free settings C96,C96,42543,,,2026-10-28,info,
+llr47 garble-free settings C112,C112,39475,,,2026-10-28,info,
+llr48 garble-free settings C88,C88,44245,,,2026-10-28,info,"garble-free best, single run"
+llr50 INT4 quick reduce,C104,48010,"C104 mean 48,204",-0.4,2026-10-28,neutral,
+llr51 decode mem 0.96 at C104,C104,48806,"C104 mean 48,204",1.2,2026-10-28,open,qps flat; not replicated
+llr52 DP controller blocking poll,C104,47402,"C104 mean 48,204",-1.7,2026-10-28,neutral,
+teammate llr37 + chunk-wait patch v3 (second-hand),C104,48360,"C104 mean 48,408",-0.1,2026-10-28,info,correct under teammate gate; other node pair

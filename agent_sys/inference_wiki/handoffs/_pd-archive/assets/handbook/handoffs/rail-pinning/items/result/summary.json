@@ -1,0 +1,162 @@
+{
+ "node_id": "rail-pinning",
+ "title": "Same-rail NIC pinning on rail-isolated fabrics",
+ "parent": "kv-transfer",
+ "children": [],
+ "edges": [
+  "requires:router-dp-rank-affinity",
+  "verified-by:rdma-preflight-tools"
+ ],
+ "related": [
+  "cross-rank-fix",
+  "dcp-fanout-rails",
+  "mooncake-ionic-limits",
+  "same-node-hip-ipc"
+ ],
+ "transferability": "agnostic for rail-isolated RDMA (NIC names, GID layout and rail-id table are fabric-specific)",
+ "status": "fixed",
+ "evidence": "mixed",
+ "headline": {
+  "metric": "per-GPU byte-verified Mooncake GPU-memory WRITE, 8 GPUs x 2 directions",
+  "reference": "stock shared NIC list, auto HCA choice: 8/16 pass (GPUs 4-7 transfer_failed both directions)",
+  "value": "16/16 verified on each pinned rail (ionic_2/3/4/5)",
+  "delta_pct": null,
+  "concurrency": null,
+  "shape": "preflight, cross-node 2 nodes x 8 GPUs"
+ },
+ "runs": [
+  {
+   "label": "team issue log: symmetric P8D8 DPA, no rank affinity, stock list",
+   "value": "600 s diagnostic: 48 transfer failures, all cross-rank (0 same-rank), 31 P7->D0; session blacklisted after first failure",
+   "reference": null,
+   "delta_pct": null,
+   "date": "before 2026-09-18",
+   "status": "info",
+   "note": "second-hand (team issue document); motivates this node"
+  },
+  {
+   "label": "preflight run1 (auto)",
+   "value": "GPUs 0-3 45.03-45.89 GB/s; GPUs 4-7 transfer_failed",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "baseline",
+   "note": "experiment"
+  },
+  {
+   "label": "preflight pin ionic_4",
+   "value": "16/16 verified; NUMA-local 41.08-41.13 GB/s, others 29.06-31.30",
+   "reference": "run1",
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "fixed",
+   "note": "experiment"
+  },
+  {
+   "label": "preflight pin ionic_2/3/5",
+   "value": "16/16 verified each",
+   "reference": "run1",
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "fixed",
+   "note": "experiment"
+  },
+  {
+   "label": "1P1D P4D4 C32 pinned + affinity",
+   "value": "12,448.1 tok/s/chip; 0 affinity 503s; 0 cross-rail failures",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "kept",
+   "note": "single run; custom AR on + simulated acceptance 3.61, not a pinning A/B"
+  },
+  {
+   "label": "1P1D P4D4 C40 pinned + affinity",
+   "value": "20,711.1 tok/s/chip; 0 affinity 503s; 0 cross-rail failures",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "kept",
+   "note": "single run; same caveat"
+  },
+  {
+   "label": "P8D8 sweep C80-C256",
+   "value": "rail faults 0/0 on all five points",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-20",
+   "status": "kept",
+   "note": "one deployment, 13 h 33 m"
+  },
+  {
+   "label": "v0.5.21 cross-node P4D4 GPUs 0-3",
+   "value": "4 x Found 1 HCAs, 4 rdma installs per leg; 25,524 tok/s/chip at C56 (g3x1)",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": "experiment"
+  },
+  {
+   "label": "teammate: one NIC per rank, affinity off",
+   "value": "cqe with error 12 on prefill DP3 -> decode DP4",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-09",
+   "status": "rejected",
+   "note": "second-hand"
+  },
+  {
+   "label": "teammate: shared ionic_0..7 + dest-local-rail Mooncake patch",
+   "value": "0 transfer errors, P8D4 run",
+   "reference": "one NIC per rank",
+   "delta_pct": null,
+   "date": "2026-10-10",
+   "status": "kept",
+   "note": "second-hand"
+  },
+  {
+   "label": "final 48.2k stack (llr37)",
+   "value": "pinning not used: shared 8-NIC list + dest-device affinity + dest-local rail + MC_IB_TIMEOUT=18",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-28",
+   "status": "superseded",
+   "note": "code-read of the kit worker script"
+  }
+ ],
+ "knobs": [
+  "--disaggregation-ib-device '{\"0\":\"ionic_0\",\"1\":\"ionic_1\",\"2\":\"ionic_2\",\"3\":\"ionic_3\"}' (keys = container-local visible GPU index)",
+  "MC_TE_FILTERS=ionic_0,ionic_1,ionic_2,ionic_3",
+  "MC_GID_INDEX=1",
+  "PD_DP_RANK_AFFINITY=1 (router INFERA_PD_DP_RANK_AFFINITY=true)",
+  "MC_ENABLE_DEST_DEVICE_AFFINITY=1",
+  "host libionic.so bind-mounted into engine containers"
+ ],
+ "glm52_specific": [
+  "ionic NIC names and the GPU_n <-> ionic_n NUMA-local pairing",
+  "rails IPv6-only: GID index 1 routable, index 0 link-local",
+  "rail id = 2nd hextet of GID index 1, not in NIC order (0800,0700,0500,0600,0400,0300,0100,0200)",
+  "one node had a dead NIC (no netdev, all-zero GID)"
+ ],
+ "lessons": [
+  "Measure the NIC reachability matrix of a new cluster before launching the engine; on isolated rails a mismatch is unreachable, not slow",
+  "Never leave HCA choice to independent auto-discovery at both ends on an isolated fabric: pin GPU -> NIC per rank on both legs",
+  "Device-indexed settings are keyed by the container-local visible index",
+  "When one config value changes format, audit every variable derived from it (MC_TE_FILTERS defaulting to the device var)",
+  "Set the GID index explicitly after checking GID types",
+  "Pinning requires router DP-rank affinity; asymmetric layouts need affinity off and therefore a cross-rank-capable transfer engine instead of pinning",
+  "Presence-tested env switches (MC_ENABLE_DEST_DEVICE_AFFINITY) cannot be disabled with =0; unset them",
+  "Before blaming hardware, look for a cheap contradiction (CPU-DRAM RDMA over the same NICs passed)",
+  "Verify from the engine's own startup log (RDMA device lines, Found N HCAs) that both legs agree"
+ ],
+ "open_directions": [
+  "Why auto-discovery matched NICs on GPUs 0-3 but not 4-7 was not established (no Mooncake selection code cited)",
+  "No throughput A/B of pinning vs shared list + cross-rank-fix on a symmetric shape",
+  "Dest-device affinity on top of single-NIC pinning not measured; NIC firmware/driver versions not captured",
+  "Whether the second teammate cluster routes across rails is open: measure the reachability matrix, do not assume",
+  "Flips if rails route across (pinning unneeded), same-node HIP IPC (map inert), or asymmetric shapes (pinning breaks)",
+  "Structural alternative: shared NIC list + cross-rank-fix, dcp-fanout-rails, router-dp-rank-affinity off",
+  "Before a GPU run: read parse_ib_device_config / get_ib_devices_for_gpu and Mooncake config.cpp / worker_pool.cpp; search Mooncake issues/PRs (PR #4340); run full-matrix preflight + CPU-DRAM probe"
+ ]
+}

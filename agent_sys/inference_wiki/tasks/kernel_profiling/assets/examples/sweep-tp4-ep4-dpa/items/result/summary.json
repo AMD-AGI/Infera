@@ -1,0 +1,70 @@
+{
+  "node_id": "sweep-tp4-ep4-dpa",
+  "title": "TP4 / EP4 decode sweep, DP attention off vs on, C = 4..24 (in-process decode bench, GLM-5.2)",
+  "kind": "decode_bench_sweep",
+  "parent": "kernel-profiling-overview",
+  "children": [],
+  "edges": [
+    "uses -> tool-inprocess-step-bench",
+    "followed_by -> sweep-tp4-noep-dpa",
+    "followed_by -> sweep-tp4-highconc-ep",
+    "related -> sweep-tp8-ep8-vs-ep1",
+    "related -> pdx:decode-dpa-vs-dcp"
+  ],
+  "transferability": "method [agnostic]; numbers [arch:MLA|DSA|MoE|MTP], GLM-5.2 specific",
+  "status": "info",
+  "evidence": "experiment",
+  "question": "At TP4 EP4 on one 4-GPU decode instance, does DP attention (DP4, attention TP1) beat attention TP4 (DP1), and where does the preference flip with global concurrency?",
+  "design": {
+    "arms": ["DPA off: TP4 EP4 DP1, local bs = C, 16 local Q heads", "DPA on: TP4 EP4 DP4, local bs = C/4, 64 local Q heads"],
+    "concurrency": [4, 8, 16, 20, 24],
+    "order": "sequential, DPA off C4..C24 then DPA on C4..C24, same node and container",
+    "replicates": 1,
+    "workload": "GLM-5.2-MXFP4, ISL 70000, OSL 10000, EAGLE 5/6/1, simulated acceptance 3.61, FP8 KV, mem-fraction 0.85, warmup 10",
+    "gate": "complete; useful_output_tokens == C*10000; verify_iterations == 2768; realized_accept_length == 3.6134393063583814; 2768 target/draft/draft_extend graph executions on every rank; launcher exit 0"
+  },
+  "headline": {
+    "metric": "decode-loop TPOT ms (elapsed*1000*C/useful)",
+    "reference": "DPA on at the same C",
+    "value": "DPA off 6.150486 ms vs DPA on 7.199074 ms at C4; DPA off 12.632195 vs DPA on 12.276834 at C24",
+    "delta_pct": "-14.57 (C4), -9.82 (C8), -6.33 (C16), -1.19 (C20), +2.90 (C24); negative = DPA off faster",
+    "concurrency": "4..24",
+    "shape": "TP4 EP4, ISL 70000, OSL 10000"
+  },
+  "runs": [
+    {"label": "dpa_off_c4", "value": 6.150485536899941, "reference": "dpa_on_c4 7.199073620900163", "delta_pct": -14.57, "date": "2026-09-10", "status": "pass", "note": "FlyDSL sparse MLA engaged"},
+    {"label": "dpa_off_c8", "value": 7.99908359490073, "reference": "dpa_on_c8 8.870461466099368", "delta_pct": -9.82, "date": "2026-09-10", "status": "pass", "note": "FlyDSL sparse MLA engaged"},
+    {"label": "dpa_off_c16", "value": 10.286110925300454, "reference": "dpa_on_c16 10.98085749430029", "delta_pct": -6.33, "date": "2026-09-10", "status": "pass", "note": "FlyDSL sparse MLA engaged"},
+    {"label": "dpa_off_c20", "value": 11.667058517300756, "reference": "dpa_on_c20 11.807832517800852", "delta_pct": -1.19, "date": "2026-09-10", "status": "pass", "note": "verify seq 120 > 96 declines FlyDSL"},
+    {"label": "dpa_off_c24", "value": 12.632195279200095, "reference": "dpa_on_c24 12.276834153399978", "delta_pct": 2.90, "date": "2026-09-10", "status": "pass", "note": "verify seq 144 > 96 declines FlyDSL"},
+    {"label": "dpa_on_c4..c24", "value": "7.199074 / 8.870461 / 10.980857 / 11.807833 / 12.276834", "reference": "", "delta_pct": null, "date": "2026-09-10", "status": "pass", "note": "all phases decline FlyDSL (64 local q heads); fallback kernel identity not established"}
+  ],
+  "conclusion": "DPA off faster at C4-C20, DPA on faster at C24; crossover between C20 and C24 is indicative (margin near noise, n=1). Arms ran different attention kernels, so this is the stack's dispatch/fallback comparison, not pure DPA.",
+  "knobs": [
+    "--enable-dp-attention",
+    "--tp-size 4 --ep-size 4",
+    "--batch-size C (global)",
+    "--cuda-graph-bs-decode <local bs>",
+    "--dsa-decode-backend flydsl",
+    "--max-running-requests C (needed above C48)"
+  ],
+  "glm52_specific": [
+    "64 Q heads per rank under DPA at TP4 exceed the FlyDSL sparse-MLA decode gate (8 or 16 heads)",
+    "verify rows = local bs x 6 draft tokens; FlyDSL row limit 96 is hit at DPA-off C20 (120) and C24 (144)",
+    "KV reservation 80,064 tokens per request at ISL 70000 + OSL 10000",
+    "verify_iterations 2768 and realized acceptance 3.6134393063583814 for OSL 10000 at accept 3.61"
+  ],
+  "lessons": [
+    "DPA vs attention TP is concurrency dependent; sweep past the operating point",
+    "Log the executed kernel per point; a topology A/B can silently become a kernel A/B",
+    "Per-rank KV demand is divided by dp_size under DPA (reserved 1,921,536 vs 480,384 tokens at C24), but the per-rank pool also differed (136.43 vs 115.30 GB); compute max C per arm before comparing TPOT",
+    "Gate points on deterministic invariants of the work (useful tokens, iterations, acceptance) so a mismatch means a different run",
+    "Count outputs once per DP shard and once per TP replica group"
+  ],
+  "caveats": [
+    "single run per point",
+    "simulated acceptance and synthetic KV: decode-loop performance only, not correctness or serving latency",
+    "7-int cross-rank progress all-gather inside timing",
+    "graph bs = local bs (one captured size)"
+  ]
+}

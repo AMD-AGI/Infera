@@ -1,0 +1,47 @@
+Measurement discipline: traps seen on GLM-5.2 PD AgentX (see README for numbers and sources)
+
+Protocol and noise
+- Simulated acceptance (SGLANG_SIMULATE_ACC_LEN) = throughput only; text is garbled by design. Never present it as correctness.
+- First run on a fresh stack vs a warm second run differed by -3.6 .. +13.4 % same-node (child warm-stack-protocol). Never compare across protocols or window lengths (1800 s reads ~6 % lower than 3600 s).
+- Replicates on the same node pair (4+4 stack): +-0.1 .. +-1 %; same-node v0.5.21 baseline over 3 nodes -3.6 .. +2.5 %; identical argv on two nodes -9.3 % (unexplained). Never compare single runs across nodes.
+- Spread grows near saturation; re-measure at each operating point. 2-3 replicates is a small sample.
+- Opposite-sign single replicates (A1 +, A2 -) = no established effect.
+- Garble-free settings were unstable run-to-run (llr45 vs llr45r -10 %).
+
+One variable
+- A multi-variable pair is not a sweep (C32 vs C40 differed in six variables).
+- A data point cited for one knob may carry other knobs in its recipe (e1c: HiCache plus decode mem and three indexer knobs).
+- A recipe knob may never reach the process (generic EXTRA_ENV never read). Diff the rendered/live command, not the README.
+- Empty argv diff on another node or image build is still not single-variable.
+- Inherited plain assignments in a sourced config clear earlier overrides; queue picks can run an older site file. Record the actual parent from what ran.
+- Header boilerplate in site files goes stale (C80 header on a C104 run).
+- Inherited "mitigation" env defaults accumulate without A/B; keep them on a labelled list.
+
+Live config
+- server_info holds CLI args only; env knobs need docker inspect. A Cmd-only snapshot cannot prove an env is unset.
+- No-ops seen: env read nowhere, patched module path absent in the image, default already equal, presence-only getenv (=0 still on), env renamed between builds. Require a positive engagement log line per lever.
+- Prove an override in the direction that differs from the default (AutoConfig reads the checkpoint, not the override).
+- A generic log line (e.g. an [aiter] import) is not evidence for a specific backend; take evidence from the live process.
+- Audits with hard-coded expectations stop deliberate changes (3+ bring-ups lost); role-only rules can false-fail. Derive expectations from the launch config.
+- Engine field semantics move across versions (v0.5.21 dp_size=1, attn_dp_size=4 under DP attention).
+
+Judging and metrics
+- Closed-loop mix is an output: a lower score can hide higher qps (llr2 -3.7 % score, +2.4 % qps, ISL -6 %).
+- Check prefix-hit parity before comparing; an earlier 0.52x comparison was a hit artefact.
+- At saturation, percentile TTFT can fall because fewer / shorter requests completed; quote mean, p90 and completions.
+- Total tok/s includes cache-hit input tokens; longer outputs raise output tok/s without capacity.
+- Dead gauge (pending_prealloc_token_usage), event-driven gauges (decode pool gauges 0 in warm-up, frozen series), instantaneous is_cuda_graph gauge, stale host gauge after flush, idle rank accept length 0.
+- Resident KV ~100 % is not exhaustion (used vs evictable vs free).
+- Hit counters changed semantics in v0.5.22; write_back makes GPU+host hit exceed 100 %; AgentX gpu_hit 0.37-0.50 vs prefill log 0.963-0.966 is unexplained.
+- Per-GPU denominators and JSON topology fields lie under PP / DCP / mixed (total/5, decode_dcp_size=1, is_multinode inferred). Recompute from total tok/s and the real GPU count.
+- AIPerf: {value, unit} objects, differently defined aggregate fields, progress errors vs raw records, counter-reset warnings; ignore_eos still left ~3 % short outputs (teammate).
+- Server cumulative .prom snapshots include warm-up; log-binning and /metrics sampling differ in method. Record scrape gaps, never zero-fill.
+- Name variants by the variable they change (a "_triton" suffix was a launch-arg capture, not a backend A/B).
+
+Open
+- Cause of the node-to-node -9.3 %; cause of the gpu_hit swing; llr51 (+1.2 %) replicate not run; discriminating test of the JSON override mechanism not run; inherited mitigations never A/B-tested.
+
+Liveliness and cost
+- These traps are a minimum bar, not a checklist to polish; the ones that protect a verdict are token diff, live engagement proof, no cross-node / cross-protocol single-run comparison, simulated acceptance never reported as correctness.
+- About three kept-or-neutral one-knob runs in a row each gaining less than ~2x the noise band (GLM-5.2: < ~2 %) = local optimum (step back every ~5 scored runs regardless): re-diagnose the binding stage and the mix, then consider structural changes (README "Open directions").
+- A grep or code read of the knob's parser and the metric's writer costs no GPU time and found every no-op knob and the dead gauge here; do it before a long run.

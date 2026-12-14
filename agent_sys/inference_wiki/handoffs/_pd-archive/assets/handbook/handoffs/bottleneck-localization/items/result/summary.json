@@ -1,0 +1,230 @@
+{
+ "node_id": "bottleneck-localization",
+ "title": "Locate the binding PD stage (queue states, Little's law)",
+ "parent": "methodology",
+ "children": [
+  "capacity-probe-truncation",
+  "gap-analysis-vs-reference",
+  "bottleneck-history"
+ ],
+ "inline_subnodes": [
+  "matched-load-step-time",
+  "request-tracing"
+ ],
+ "edges": [
+  "skill:llm-pd-bottleneck-finder"
+ ],
+ "incoming_edges": [
+  "concurrency-sweep depends-on",
+  "tuning-flow uses",
+  "measurement-discipline related",
+  "prefill-kv-capacity measured-by",
+  "decode-bound-diagnosis method",
+  "decode-frontend-cpu method",
+  "analysis-toolkit serves",
+  "node-probes serves",
+  "shape-same-vs-cross-node measured-by matched-load-step-time",
+  "decode-dpa-vs-dcp measured-by matched-load-step-time",
+  "kernel-ab-protocol related matched-load-step-time"
+ ],
+ "transferability": "[agnostic] five-state verdict rule, Little's-law residence with closure, matched-load step comparison, evidence protocol and 'confirm by moving it' apply to any PD engine; counter names are SGLang's; every number and the pre-allocation peak band are [specific] to GLM-5.2 on MI355X under simulated MTP acceptance",
+ "status": "method",
+ "evidence": "mixed",
+ "evidence_note": "own experiments (residence, closure, prealloc gauge, matched-load binning, step-p50 attribution); code read of upstream SGLang queue docstrings; teammate results second-hand (tokenizer plateau, OTLP tracing, cohort Little check, step model); skill worked example is another model",
+ "headline": {
+  "metric": "Little's-law closure: decode #running/lambda vs client (e2e - TTFT)",
+  "reference": "client latency from the benchmark result",
+  "value": "differences 0.05-0.28 s over 9 windows (C40/C44); residences then localized the limiter upstream of decode (q1 C44->C52: prefill queue 2.01->5.15 s, KV send 4.54->8.23 s, decode running 12.79->12.69 s)",
+  "delta_pct": null,
+  "concurrency": "40-52",
+  "shape": "same-node 1P1D P4D4, TP4/DP4 DP-attention both legs, EAGLE 5/1/6 (sim 3.61)"
+ },
+ "runs": [
+  {
+   "label": "closure validation (9 windows)",
+   "value": "0.05-0.28 s",
+   "reference": "client e2e - TTFT",
+   "delta_pct": null,
+   "date": "2026-10-12",
+   "status": "info",
+   "note": "same-node v0.5.21; source note rounds to 'within 0.2 s'; TTFT - #transfer/lambda 0.64-0.97 s"
+  },
+  {
+   "label": "q1 residence C44/C48/C52",
+   "value": "P queue 2.01/3.55/5.15 s; KV send 4.54/6.52/8.23 s; D transfer 7.04/11.02/14.95 s; D running 12.79/12.05/12.69 s",
+   "reference": "C44",
+   "delta_pct": null,
+   "date": "2026-10-13",
+   "status": "info",
+   "note": "limiter upstream of decode; single run per conc"
+  },
+  {
+   "label": "residence C40 -> C44 warm",
+   "value": "KV send 2.95 -> 5.25 s; P queue 0.97 -> 2.26 s; D transfer 4.54 -> 8.19 s",
+   "reference": "e2g A2 C40",
+   "delta_pct": null,
+   "date": "2026-10-12",
+   "status": "info",
+   "note": "+4 lanes gave +3 % lambda (1.171 -> 1.207; source pairs e2j R2 C40 with X1 C44)"
+  },
+  {
+   "label": "prealloc-wait gauge, llr21 config",
+   "value": "C80 0.11 / C88 0.35 / C96 0.59",
+   "reference": "scores 43,716 / 44,233 / 44,432",
+   "delta_pct": null,
+   "date": "2026-10-26",
+   "status": "info",
+   "note": "decode GPU 100 %, KV mean 0.90 at C96; prefill GPU 61-81 %; +20 % lanes -> +2.3 % req/s"
+  },
+  {
+   "label": "prealloc-wait gauge, best K3 stack",
+   "value": "C96 0.35 / C104 0.58 / C108 0.73 / C112 0.90",
+   "reference": "scores 47,897 (mean) / 48,713 (mean of 3 48,204) / 47,322 / 45,668",
+   "delta_pct": null,
+   "date": "2026-10-27",
+   "status": "info",
+   "note": "score peak near 0.5-0.6"
+  },
+  {
+   "label": "prealloc-wait gauge, garble-free settings",
+   "value": "C88 0.23 / C96 0.42 / C112 0.94",
+   "reference": "scores 44,245 / 42,543 / 39,475",
+   "delta_pct": null,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "peak moves down to <= C88; single runs; settings judged garble-free by a teammate's bisect (second-hand); C104 unstable (42,186 vs 37,919)"
+  },
+  {
+   "label": "matched-load: cross-node vs same-node TPOT",
+   "value": "residual +0.15 / +0.08 ms",
+   "reference": "pooled same-node curve (noise -0.17..+0.13 ms)",
+   "delta_pct": null,
+   "date": "2026-10-21",
+   "status": "info",
+   "note": "TPOT 15.7 vs 12.2-12.7 ms explained by load: busiest-rank running 9.69 vs 6.0-6.7"
+  },
+  {
+   "label": "decode output rate DCP4 vs DPA4",
+   "value": "~1.11 tok/ms",
+   "reference": "DPA4 ~1.25 tok/ms",
+   "delta_pct": -11,
+   "date": "2026-10-22",
+   "status": "info",
+   "note": "same 4 GPUs, same-node C40, derived from decode_stats means"
+  },
+  {
+   "label": "step p50 attribution (4+4 C96/C104)",
+   "value": "55.3 -> 42.3 ms",
+   "reference": "llr24",
+   "delta_pct": -23.5,
+   "date": "2026-10-27",
+   "status": "info",
+   "note": "unchanged step = neutral e2e; raised step (dp-lm-head 43.0, fused indexer 43.1) = loss"
+  },
+  {
+   "label": "request accounting llr7r C80",
+   "value": "D running ~41-46, D transfer ~16-19, P inflight ~8.5-9.0, P bootstrap 2.35-2.74, P queue 3.3-4.0",
+   "reference": "80 lanes",
+   "delta_pct": null,
+   "date": "2026-10-24",
+   "status": "info",
+   "note": "approximate; sum can exceed 80"
+  },
+  {
+   "label": "TTFT decomposition (21,696 run)",
+   "value": "queue 1.10 / bootstrap 0.02 / compute 2.28 / KV transfer 1.91 s",
+   "reference": "client TTFT 5.61 s (sum 5.31)",
+   "delta_pct": null,
+   "date": "2026-10-10",
+   "status": "info",
+   "note": "7.78 GB per request; 4.1 GB/s effective"
+  },
+  {
+   "label": "tokenizer plateau (teammate 3P1D C176)",
+   "value": "decode TTFT 31.7 s vs prefill done 2.84 s",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-14",
+   "status": "info",
+   "note": "second-hand; HTTP/TokenizerManager 99.9 % CPU; fixed by --tokenizer-worker-num 4"
+  },
+  {
+   "label": "cohort Little check (teammate P8D8 C80)",
+   "value": "P waiting 14.948 vs 14.966; D transfer wait 25.255 vs 25.271",
+   "reference": "sampled gauges",
+   "delta_pct": null,
+   "date": "2026-09-23",
+   "status": "info",
+   "note": "second-hand; C112 P waiting 58.021 vs 58.433"
+  },
+  {
+   "label": "child capacity-probe-truncation",
+   "value": 25905,
+   "reference": "q1 22,306",
+   "delta_pct": 16.1,
+   "date": "2026-10-13",
+   "status": "method",
+   "note": "control x8pc 22,489 (+0.8 %); decode-only x8d2 23,591 (+5.8 %); n=1, non-faithful leg"
+  },
+  {
+   "label": "child gap-analysis-vs-reference",
+   "value": 37392,
+   "reference": "teammate 37,310",
+   "delta_pct": 0.2,
+   "date": "2026-10-23",
+   "status": "method",
+   "note": "gap of ppda1 34,288 located in decode pre-allocation wait -> R2 36,543 (+6.6 %)"
+  },
+  {
+   "label": "child bottleneck-history",
+   "value": "7 phases",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "decode step -> KV send -> prefill device KV -> transfer -> DPA prefill queue -> decode compute + KV -> prefill queue"
+  }
+ ],
+ "knobs": [
+  "metrics_sampler.py OUT.tsv DURATION 5 decode=http://<decode-node>:<port> prefill=http://<prefill-node>:<port>",
+  "residence.py TSV DATE HH:MM:SS HH:MM:SS QPS (window = benchmark profiling phase; QPS = ok requests / duration)",
+  "batch-line stats: steady window skip 10 min, drop last 3 min; prealloc-wait = frac of decode samples with #prealloc-req > 0",
+  "busiest_rank_binning.py --ref <ref TSVs> --cand <cand TSVs> (skip first 10 min of activity, last 2 min)",
+  "stage histograms differenced over the window: per_stage_req_latency_seconds{stage,dp_rank}, queue_time_seconds, kv_transfer_*, time_to_first_token_seconds, inter_token_latency_seconds",
+  "per-process CPU (HTTP/TokenizerManager, detokenizer, schedulers) and 1-s GPU use/VRAM per leg",
+  "optional tracing: --enable-request-time-stats-logging --enable-trace --trace-modules request,mooncake",
+  "optional Mooncake metrics: MC_TE_METRIC=1 (sum per-thread throughput per timestamp)"
+ ],
+ "glm52_specific": [
+  "binding-stage sequence C40 -> C104 (see bottleneck-history)",
+  "~7.3-8.1 GB KV re-sent per AgentX turn because the decode radix cache is unavailable with EAGLE in v0.5.21",
+  "pre-allocation-wait peak band 0.5-0.6 on the K3 stack; garble-free settings peak at C88",
+  "decode step vs busiest-rank running: @8 32-33, @16 42-43, @24 51-52 ms on the best stack (teammate re-run)",
+  "all numbers under simulated MTP acceptance (3.61 / 2.99)"
+ ],
+ "lessons": [
+  "The queue grows immediately upstream of the slowest stage; read the five states before reading throughput or TTFT.",
+  "Turn queue gauges into residences with Little's law and validate by closure against client latency before using them.",
+  "A deep queue is a candidate; call a bottleneck only with a resource at its limit (two direct evidences, contradictions resolved).",
+  "Transfer is the bottleneck only if the sender's outbound queue is deep; a high decode transfer-in with a shallow outbound is a mirage.",
+  "In a closed loop compare decode cost at matched busiest-rank load and by decode output rate, never by raw TPOT.",
+  "Use the decode pre-allocation-wait fraction with qps as the decode saturation gauge when sweeping concurrency.",
+  "Account for every in-flight request by stage; it shows what a concurrency increase will fill.",
+  "Confirm a reading by moving the bottleneck with a written prediction (one-leg probe, P:D change, concurrency step).",
+  "Re-diagnose after every structural win and at every concurrency; faster decode moves the queue upstream.",
+  "When server-side stages sum far below client TTFT, look at front-end process CPU; exclude busy-poll processes."
+ ],
+ "noise_band": "same-config replicates ~1-2 % on the 4+4 stack (C104 x3: 48,713 / 48,103 / 47,795); busiest-rank binning noise floor -0.17..+0.13 ms; closed-loop mean ISL moves > 3 % between runs",
+ "replicates": "mostly 1 per point; C104 best stack 3",
+ "open_directions": [
+  "KV-send (inflight) residence not split into wire time vs waiting for the decode ack",
+  "DP-rank lockstep (why busiest-rank binning fits) not verified in code",
+  "faster cross-node transfer -> bigger decode batch is an untested hypothesis (no matched-concurrency run)",
+  "busiest-DP 5->6 running step jump (+5.1 ms, MoE/GEMM tile switch) untested",
+  "request-tracing overhead never measured; per-request stage-timeline plan not executed",
+  "prealloc-wait peak band 0.5-0.6 and step-vs-running table are stack-specific; real acceptance lowered the peak to C88",
+  "decode radix cache usable with MTP would cut the ~7.3-8.1 GB/turn re-send and may move the binding stage (inference)",
+  "if one-knob levers stall inside 1-2 %: re-read the five states, then try structure (shape-pd-ratio-instances, deployment-shape, decode-dpa-vs-dcp, prefill-pp4-tp1, async-cpu-tier, context-resend-decode-radix, router-r2-decode-demand, case-open-items)",
+  "before a GPU run: read disaggregation/prefill.py, disaggregation/decode.py, metrics_reporter.py, disagg.py (LSP/serena), search upstream issues/PRs for the counters, read existing /metrics TSVs, batch lines and differenced histograms"
+ ]
+}

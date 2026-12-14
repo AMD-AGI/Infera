@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Decode leg (area overview): diagnose whether the PD decode binds, then the one-variable decode A/B knobs that ran
+# on GLM-5.2. Placeholder form; not a turnkey launcher (the runs used an in-house harness around SGLang PD + an
+# Infera router + Mooncake).
+#
+# What it shows:
+#   0. Decode-bound check: per-DP running / token usage / prealloc / transfer queues from the decode log, GPU busy and
+#      VRAM on both legs, req/s vs concurrency.
+#   1. Host-side checks: decode process CPU, py-spy of the decode scheduler, image ENV for lossy collective defaults.
+#   2. The final-stack decode flags (llr37 = best stack, C104) and the inline sub-item knobs to A/B one at a time.
+#   Children carry their own commands: decode-dpa-vs-dcp, decode-max-running-graph-bs, decode-admission-policy,
+#   decode-step-anatomy.
+# What to change for a new model:
+#   - parallel sizes (TP/DP/EP), speculative flags, attention backends and KV dtype of YOUR decode leg;
+#   - the log patterns if your SGLang version prints different "Decode batch" fields;
+#   - concurrency points around your knee (we used C80 / C96 / C104).
+set -euo pipefail
+
+: "${WORK:?set WORK (a directory you own)}"
+: "${MODEL_DIR:=/models/new-model}"
+: "${IMAGE:=sglang-rocm-image}"
+: "${PREFILL_NODE:=prefill-node}"
+: "${DECODE_NODE:=decode-node}"
+: "${RUN_DIR:=${WORK}/runs/current}"
+DECODE_LOG="${RUN_DIR}/logs/decode.log"
+DECODE_URL="http://${DECODE_NODE}:30000"
+mkdir -p "${WORK}/decode-diag"
+
+# ---- 0. Is the decode the limiter? -----------------------------------------------------------------------------
+# 0a. Per-DP gauges over the steady window (SGLang "Decode batch" lines carry #running-req, token usage,
+#     #prealloc-req, #transfer-req, #queue-req per DP rank). Decode-bound on GLM-5.2 C96: running ~12-13/rank,
+#     token usage mean 0.90-0.91, prealloc-req frac>0 0.57-0.61, queue-req 0.
+grep -h "Decode batch" "${DECODE_LOG}" > "${WORK}/decode-diag/decode_batch.txt" || true
+python3 - "${WORK}/decode-diag/decode_batch.txt" <<'PY'
+import re, sys, statistics as st
+keys = {"running": r"#running-req: (\d+)", "usage": r"token usage: ([\d.]+)",
+        "prealloc": r"#prealloc-req: (\d+)", "transfer": r"#transfer-req: (\d+)", "queue": r"#queue-req: (\d+)"}
+rows = {k: [] for k in keys}
+for line in open(sys.argv[1], errors="ignore"):
+    for k, pat in keys.items():
+        m = re.search(pat, line)
+        if m:
+            rows[k].append(float(m.group(1)))
+for k, v in rows.items():
+    if v:
+        frac = sum(1 for x in v if x > 0) / len(v)
+        print(f"{k:9s} n={len(v)} mean={st.mean(v):.2f} max={max(v):.2f} frac>0={frac:.2f}")
+u = rows["usage"]
+if u:
+    print(f"time at usage>=0.95: {sum(1 for x in u if x >= 0.95) / len(u):.2f}")
+PY
+# 0b. Prometheus gauges (5 s sampler during the run) - same quantities per DP rank.
+curl -s -m 10 "${DECODE_URL}/metrics" | grep -E "num_running_reqs|token_usage|num_prealloc|num_transfer|num_retracted" \
+  > "${WORK}/decode-diag/metrics.$(date +%s).txt" || true
+# 0c. GPU busy / VRAM / power on both legs (decode-bound C96: decode 100 %, 286-288 of 288 GiB; prefill 61-81 %).
+for node in "${PREFILL_NODE}" "${DECODE_NODE}"; do
+  ssh -n "${node}" "rocm-smi --showuse --showmemuse --showpower" > "${WORK}/decode-diag/gpu.${node}.txt" || true
+done
+# 0d. Decision: compare req/s at C and C+20 % (C80 -> C96 gave +2.3 % req/s); if decode running stays flat while
+#     transfer-req / prefill queue grow, the limiter is upstream (prefill or transfer), not the decode.
+
+# ---- 1. Host side ---------------------------------------------------------------------------------------------
+ssh -n "${DECODE_NODE}" "top -b -n 1 -o %CPU | head -25" > "${WORK}/decode-diag/top.decode.txt" || true
+# py-spy needs a sidecar with SYS_PTRACE in the decode container's PID namespace; dump each scheduler a few times.
+# Look for: synchronize / .item() in the per-step path (graph_variants.select, eagle_prepare_for_verify),
+# the DP controller NOBLOCK recv loop at 100 % CPU, a TokenizerManager at ~100 % CPU.
+DECODE_PIDS="${DECODE_PIDS:-}"
+for pid in ${DECODE_PIDS}; do
+  ssh -n "${DECODE_NODE}" "py-spy dump --pid ${pid} --nonblocking" > "${WORK}/decode-diag/pyspy.${pid}.txt" || true
+done
+# Image ENV: the base image set ROCM_QUICK_REDUCE_QUANTIZATION=INT8 (lossy) on v0.5.21/v0.5.22-era images.
+docker image inspect "${IMAGE}" --format '{{range .Config.Env}}{{println .}}{{end}}' \
+  | grep -E "QUICK_REDUCE|CUSTOM_ALL|NCCL|RCCL" || true
+
+# ---- 2. Final-stack decode leg (llr37) and the one-variable knobs ---------------------------------------------
+DECODE_ARGS=(
+  --model-path "${MODEL_DIR}" --trust-remote-code
+  --disaggregation-mode decode --disaggregation-transfer-backend mooncake
+  --tp-size 4 --dp-size 4 --enable-dp-attention --ep-size 1
+  --max-running-requests 256 --cuda-graph-max-bs-decode 256   # 64 per rank after division by DP 4
+  --mem-fraction-static 0.95
+  --kv-cache-dtype fp8_e4m3 --dsa-prefill-backend triton --dsa-decode-backend triton
+  --json-model-override-args '{"index_share_for_mtp_iteration":true}'
+  --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion
+  --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4
+  --tokenizer-worker-num 4 --stream-interval 30
+  --enable-metrics --watchdog-timeout 3600
+)
+# Kit default adds --disable-custom-all-reduce (RCCL; garble-safe). The best stack dropped it on the decode only:
+#   +0.4 % score, TPOT -4.8 % (C80), garble suspect -> keep only behind a real-acceptance gate.
+DECODE_CUSTOM_AR="${DECODE_CUSTOM_AR:-1}"
+if [[ "${DECODE_CUSTOM_AR}" != 1 ]]; then DECODE_ARGS+=(--disable-custom-all-reduce); fi
+DECODE_ENV=(
+  SGLANG_OPT_USE_TOPK_V2=false
+  SGLANG_CLIP_MAX_NEW_TOKENS_ESTIMATION=8   # +0.35 %, neutral-kept
+  SGLANG_GLM_NEXTN_MOE_PTPC=1               # draft (NextN) MoE in FP8 (spec-decoding branch)
+  SGLANG_SIMULATE_ACC_LEN=2.99              # timing only; never a correctness claim
+  SGLANG_SIMULATE_ACC_METHOD=match-expected SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token
+)
+# The best stack also mounted a custom decode kernel overlay (kernels branch, kf-decode-overlay; enabled by its own
+# env switches) and two retuned aiter BF16 GEMM csv files (aiter-gemm-retune); not repeated here.
+
+# One-variable A/B arms tried on top of the best stack (C104; reference = mean of 3 replicates):
+#   A1: DECODE_ENV+=(ROCM_QUICK_REDUCE_QUANTIZATION=INT4)          -> -0.4 % (neutral; check accuracy first)
+#   A2: DECODE_ARGS+=(--enable-dp-attention-local-control-broadcast) -> -0.8 % (neutral)
+#   A3: DECODE_ARGS+=(--enable-dp-lm-head)                           -> -3.1 % (rejected)
+#   A4: DP controller blocking poll (patch: recv_from_tokenizer.poll(timeout=1000) after the NOBLOCK drain)
+#                                                                    -> -1.7 % (neutral)
+#   A5 (C80 era): --detokenizer-worker-num 4 -> -0.4 %; --stream-interval 30 -> +0.9 %
+ARM="${ARM:-base}"
+case "${ARM}" in
+  quick-reduce-int4) DECODE_ENV+=(ROCM_QUICK_REDUCE_QUANTIZATION=INT4) ;;
+  local-ctrl-bcast)  DECODE_ARGS+=(--enable-dp-attention-local-control-broadcast) ;;
+  dp-lm-head)        DECODE_ARGS+=(--enable-dp-lm-head) ;;
+  detok4)            DECODE_ARGS+=(--detokenizer-worker-num 4) ;;
+  base)              ;;
+  *) echo "unknown ARM ${ARM}" >&2; exit 2 ;;
+esac
+
+# Dry run: print the exact decode launch (the harness runs it inside ${IMAGE} on ${DECODE_NODE}); diff the printed
+# command against the reference arm before launching, so exactly one token differs.
+printf '%s ' env "${DECODE_ENV[@]}" python3 -m sglang.launch_server "${DECODE_ARGS[@]}" \
+  > "${WORK}/decode-diag/decode_cmd.${ARM}.txt"
+echo >> "${WORK}/decode-diag/decode_cmd.${ARM}.txt"
+echo "decode command for arm ${ARM}: ${WORK}/decode-diag/decode_cmd.${ARM}.txt"
+# After the run: confirm the flag is active (server_args line in the decode log), then compare score, qps, TPOT,
+# decode step p50 and prealloc-wait fraction against the replicated reference; keep only if > noise (~+-1 %).
+grep -m1 -o "server_args=ServerArgs(.*" "${DECODE_LOG}" | tr ',' '\n' \
+  | grep -E "disable_custom_all_reduce|enable_dp_lm_head|local_control_broadcast|stream_interval|tokenizer_worker_num|detokenizer_worker_num" || true

@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "node_id": "muse-vllm-exact-prefill",
+  "title": "Muse vLLM batch cap and exact AITER host-metadata fix",
+  "parent": "case-muse-agentx-vllm",
+  "children": [],
+  "edges": [
+    "related:prefill",
+    "feeds:muse-vllm-swa-replay",
+    "feeds:muse-vllm-host-tier-stalls"
+  ],
+  "transferability": "Re-measure the lever on the effective software and serving shape.",
+  "status": "kept",
+  "evidence": "experiment",
+  "evidence_note": "Historical experiment evidence extracted from identified worktree sources. Measurements and causal limits appear in the README.",
+  "layout": "aggregated",
+  "tags": [
+    "agentx",
+    "muse",
+    "vllm",
+    "mi355x",
+    "layout:aggregated",
+    "aggregated",
+    "mix",
+    "prefill",
+    "chunking",
+    "metadata",
+    "aiter"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "simulation-only",
+  "runs": [
+    {
+      "id": "r7",
+      "label": "f1-r7-host1024-c58-off",
+      "value": 45529.0,
+      "source": "source-1",
+      "node": "v-a",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "r20",
+      "label": "n3-r20-iter-c58-off",
+      "value": 45627.6,
+      "source": "source-2",
+      "node": "v-c",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "r21",
+      "label": "o2-r21-gemm6-c58-off",
+      "value": 45460.8,
+      "source": "source-3",
+      "node": "v-b",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "r13",
+      "label": "g1-r13-psi24-c58-off",
+      "value": 45932.1,
+      "source": "source-4",
+      "node": "v-d",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "r24-a",
+      "label": "r1-r24-mnbt8k-c58-off",
+      "value": 47471.5,
+      "source": "source-5",
+      "node": "v-b",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "r24-b",
+      "label": "v1-r24-mnbt8k-rep-c58-off",
+      "value": 47467.2,
+      "source": "source-6",
+      "node": "v-b",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "r28",
+      "label": "x2-r28-exthost-rep-c58-off",
+      "value": 51516.7,
+      "source": "source-7",
+      "node": "v-b",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "c40-base",
+      "label": "m2-r6-base-c40",
+      "value": 40804.2,
+      "source": "source-8",
+      "node": "v-b",
+      "regime": "vllm-preview-c40-900",
+      "concurrency": 40
+    },
+    {
+      "id": "c40-exthost-a",
+      "label": "u1-r26-exthost-c40",
+      "value": 42378.6,
+      "source": "source-9",
+      "node": "v-b",
+      "regime": "vllm-preview-c40-900",
+      "concurrency": 40
+    },
+    {
+      "id": "c40-exthost-b",
+      "label": "u3-r26-exthost-rep-c40",
+      "value": 42589.5,
+      "source": "source-10",
+      "node": "v-b",
+      "regime": "vllm-preview-c40-900",
+      "concurrency": 40
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "r24-batch-cap",
+      "control": [
+        "r7",
+        "r20",
+        "r21",
+        "r13"
+      ],
+      "candidate": [
+        "r24-a",
+        "r24-b"
+      ],
+      "delta_pct": 4.01,
+      "note": "Four-node r7 family includes diagnostic or neutral variants.",
+      "class": "directional"
+    },
+    {
+      "id": "r28-metadata",
+      "control": [
+        "r24-a",
+        "r24-b"
+      ],
+      "candidate": [
+        "r28"
+      ],
+      "delta_pct": 8.53,
+      "note": "C58 on the same node and GPU half; one candidate, two controls.",
+      "class": "matched"
+    },
+    {
+      "id": "c40-screen-metadata",
+      "control": [
+        "c40-base"
+      ],
+      "candidate": [
+        "c40-exthost-a",
+        "c40-exthost-b"
+      ],
+      "delta_pct": 4.12,
+      "note": "Short screens and different GPU halves on one node.",
+      "class": "directional"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "f1-r7-host1024-c58-off",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "n3-r20-iter-c58-off",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "o2-r21-gemm6-c58-off",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "g1-r13-psi24-c58-off",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "r1-r24-mnbt8k-c58-off",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-6",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "v1-r24-mnbt8k-rep-c58-off",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-7",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "x2-r28-exthost-rep-c58-off",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-8",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "m2-r6-base-c40",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-9",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "u1-r26-exthost-c40",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-10",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "u3-r26-exthost-rep-c40",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-11",
+      "path": "historical-archive/working_process.md-3d96507fb21a",
+      "locator": "Lines 203-218 for r24, scoped exactness and r28",
+      "sha256": "e24763b5733453ae0d693f26e33da4c5edb0730d607a07676370f4515e8aa73a"
+    },
+    {
+      "id": "source-12",
+      "path": "historical-archive/changes.md-dc994153a69d",
+      "locator": "Section 3.2, exthost patch boundary",
+      "sha256": "a40815665f66df18f89bda4a1bfb2e5f2bb465b4588b6416debd332a90cff0e1"
+    },
+    {
+      "id": "source-13",
+      "path": "historical-archive/reproduce.md-73cca2b43821",
+      "locator": "Pinned deployment and benchmark procedure",
+      "sha256": "a72646846d232eeed837c3d279824c606a8c020e88d4fcbb4258e3ada9752e61"
+    },
+    {
+      "id": "source-14",
+      "path": "historical-archive/environment.md-c41d65ed0669",
+      "locator": "Recorded image, model, software and machine provenance",
+      "sha256": "22cb6649dfb8ee3a45e15130e8ac842f939a63583ff2b9b6d53bc4a84cd47d88"
+    },
+    {
+      "id": "source-15",
+      "path": "historical-archive/exthost.diff-9a2b09777b31",
+      "locator": "Original packup patch digest. The public patch applies the documented portability transform.",
+      "sha256": "2c92bf5855d6cef626e6aded1d1737ac189f6ea6234eb4d2a53bfe6887f3ed25"
+    }
+  ],
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "r28-metadata",
+    "value": 51516.7,
+    "shape": "vLLM, one aggregated TP4/EP4 instance on 4 MI355X GPUs"
+  },
+  "period_utc": {
+    "start": "2026-11-19",
+    "end": "2026-11-19"
+  }
+}

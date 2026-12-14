@@ -1,0 +1,66 @@
+{
+  "node_id": "capacity-probe-truncation",
+  "title": "Causal capacity probe: synthetic expert truncation on one leg + capped control",
+  "parent": "bottleneck-localization",
+  "children": [],
+  "edges": ["found:prefill-kv-capacity", "found:offloaderv2"],
+  "transferability": "[arch:MoE probe, agnostic logic] truncation needs a removable weight component that leaves the KV layout untouched (MoE experts); the one-leg-at-a-time + capped-control logic is model-agnostic; all numbers [specific] to GLM-5.2 v0.5.21 same-node P4D4 C48, throughput only",
+  "status": "method",
+  "evidence": "experiment",
+  "headline": {
+    "metric": "AgentX tok/s/chip, A2 warm (simulated acceptance 3.61; truncated leg non-faithful)",
+    "reference": "q1 22,306 (real 256 experts both legs, prefill KV 2,433,088/rank)",
+    "value": 25905,
+    "delta_pct": 16.1,
+    "concurrency": 48,
+    "shape": "same-node 1P1D P4D4, TP4/DP4 DP-attention both legs, EAGLE 5/1/6; prefill leg truncated to 8 experts (EP4), prefill KV 3,670,016/rank"
+  },
+  "runs": [
+    {"label": "q1 (A3)", "value": 22306, "reference": null, "delta_pct": null, "date": "2026-10-13", "status": "reference", "note": "real 256 experts both legs; prefill KV 2,433,088, decode KV 2,762,176; TTFT 11.97 s; prefill GPU hit 0.839; node-A"},
+    {"label": "x8pc", "value": 22489, "reference": "q1 22306", "delta_pct": 0.8, "date": "2026-10-13", "status": "neutral", "note": "capped control: prefill 8 experts, --max-total-tokens 2433088; A1 21,591; TTFT 12.28 s; node-B"},
+    {"label": "x8d2", "value": 23591, "reference": "q1 22306", "delta_pct": 5.8, "date": "2026-10-13", "status": "info", "note": "decode 8 experts (target + MTP draft), decode KV 3,670,016 (+32.9 %); +4.9 % vs x8pc same node; A1 22,511; TTFT 10.43 s; no decode control arm; node-B"},
+    {"label": "x128p", "value": 25297, "reference": "q1 22306", "delta_pct": 13.4, "date": "2026-10-13", "status": "info", "note": "prefill 128 experts, no cap, prefill KV 3,318,400 (+36.4 %); A1 24,316; TTFT 6.23 s; 180 InvalidInferenceResultError per bench, not investigated; node-C"},
+    {"label": "x8p", "value": 25905, "reference": "q1 22306", "delta_pct": 16.1, "date": "2026-10-13", "status": "info", "note": "prefill 8 experts, cap 3,670,016 (+50.8 %); A1 25,347; TTFT 5.45 s; GPU hit 0.950; node-D"},
+    {"label": "x8d2 (A3, C52)", "value": 21713, "reference": "x8d2 C48 23591", "delta_pct": null, "date": "2026-10-13", "status": "info", "note": "C52 below its C48, as for q1 (C52 21,418 < C48 22,306)"},
+    {"label": "x8d", "value": null, "reference": "q1 22306", "delta_pct": null, "date": "2026-10-13", "status": "void", "note": "decode 8 experts on a node with 13,198,148 correctable + 2 deferred HBM ECC errors on one GPU; A1 20,230 flagged, A2 crashed (memory access fault); rerun as x8d2"},
+    {"label": "expert8 origin kit", "value": 7120.09, "reference": null, "delta_pct": null, "date": "2026-09-23", "status": "info", "note": "cross-node 8 experts both legs, MTP/HiCache off, 4096/1024 C32 total tok/s (output 1,424.02); KV 3,990,400 / 4,097,408 tokens/rank P/D; not comparable"},
+    {"label": "remembered 26k", "value": 26462, "reference": null, "delta_pct": null, "date": "2026-09-24", "status": "info", "note": "v0.5.19, 8 experts on BOTH legs incl. draft, C56, --max-total-tokens 3670016 both legs; not comparable to v0.5.21 one-leg numbers"}
+  ],
+  "knobs": [
+    "overlay config.json on ONE leg: n_routed_experts 256 -> 8 (ep_size 4, marker synthetic_expert8 true) or 256 -> 128 (marker synthetic_keep_experts 128)",
+    "loader patch: filtered safetensors iterator (experts >= N never read), gate.weight and e_score_correction_bias sliced to N",
+    "expert8 routing patch: route_all_eight custom routing + topk.py bypass",
+    "--ep-size 4 (expert8), --disable-shared-experts-fusion (both)",
+    "--max-total-tokens 3670016 (expert8 default) / 2433088 (capped control) / none (expert128)",
+    "harness: E8_LEG=prefill|decode, E8_MAX_TOTAL_TOKENS, EN_LEG=prefill; same --model-path both legs, overlay mounted over ${MODEL_DIR}/config.json in one container"
+  ],
+  "glm52_specific": [
+    "GLM-5.2-MXFP4: 256 routed experts, top-8 sigmoid, n_group 1, 78 layers + 1 NextN layer; class GlmMoeDsaForCausalLM subclasses DeepseekV2ForCausalLM",
+    "prefill KV/rank 2,433,088 (real, mem 0.88) vs 3,318,400 (128 experts) vs 3,670,016 (8 experts, capped)",
+    "real 256 experts at EP4 add 87.40 GB/rank of weights vs 8 experts; 3,670,016 tokens would need 307.6 GB on a 287.98 GB card",
+    "the 3,670,016 cap was inherited from v0.5.19 (its config comment cites an int32 device-side KV-store bound; also credited with removing Mooncake auto-split / memory-region registration failures), not derived; v0.5.21 indexes that store with int64 (code read)",
+    "score ordering with prefill KV holds for the q1 recipe at C48 same-node; P8D8 prefill KV expansion was neutral (second-hand, a teammate's result; see prefill-kv-capacity)"
+  ],
+  "open_directions": [
+    "No capped control on the decode arm (x8d2 +5.8 % mixes capacity and MoE compute)",
+    "Every arm n = 1 on different nodes; x8p vs x128p unresolved; replicate before sizing a lever",
+    "x128p 180 empty-content errors per bench not investigated",
+    "Whether v0.5.21 needs any --max-total-tokens cap at 8 experts not tested (3,670,016 inherited from v0.5.19)",
+    "Not re-probed on later stacks (PP4 prefill, 4+4, decode-bound at C96+); P8D8 prefill KV expansion neutral (second-hand)",
+    "Dense-model downward probe (cap one leg's KV by X %) not run",
+    "May flip (inference) with low prefix reuse, a decode-bound or retracting decode, a large host KV tier, or more HBM per GPU",
+    "If stalled: re-diagnose (bottleneck-localization, bottleneck-history), then prefill-pp4-tp1, shape-pd-ratio-instances, decode-dpa-vs-dcp, hicache",
+    "Before a GPU run: read reference per-leg max_total_num_tokens, token_usage p90/max, queues, radix/host hit, retractions; read DeepseekV2MoE.__init__, loader weight iterator, topk select_experts, fusion condition, PD bootstrap check"
+  ],
+  "lessons": [
+    "To find which PD leg's capacity binds, relieve one leg at a time (even with a synthetic, non-faithful checkpoint) at the operating concurrency and compare against the real model.",
+    "When a hack changes two things (capacity and compute), add a control arm that keeps the hack but undoes one of them (cap the KV back).",
+    "Shrink a weight component that leaves attention/KV geometry untouched so PD KV transfer stays compatible with a real leg on the other side.",
+    "Filter tensors in the weight iterator before materialization; mount an overlay config.json over the model's in one container so both legs keep one model path.",
+    "The uncapped gain is an upper bound for a faithful memory lever of that size; re-measure the faithful lever on the real model.",
+    "Never carry absolute capacity knobs from a synthetic model to the real one; re-derive from the weight-load / memory-pool log lines.",
+    "Trace the exact provenance (version, model variant, legs, concurrency, caps) of any remembered headline number before chasing it.",
+    "Check GPU ECC counters before every round; a faulty GPU produced a plausible-looking low number before crashing.",
+    "Decode KV is worth less than prefill KV when the decode never retracts; read retraction counts and peak usage before buying decode capacity."
+  ]
+}

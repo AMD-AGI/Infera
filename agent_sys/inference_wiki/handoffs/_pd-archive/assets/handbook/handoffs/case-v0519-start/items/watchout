@@ -1,0 +1,55 @@
+Phase 1 (v0.5.19 start) — traps
+
+1. Simulated acceptance is timing only. SGLANG_SIMULATE_ACC_LEN=3.61 forces the accept count; the text is garbled by
+   construction and the acceptance gauge (~3.6) reports the forced value. Every phase-1 throughput number except T1
+   used it. The 20,711 starting point was also taken with decode custom all-reduce ON, the configuration later shown
+   to garble under real acceptance.
+2. Never chain across acceptance modes or configs: C40 20,711 (simulated, full config, custom AR on, 3600 s) and T1
+   12,157 (real, validated base config, HiCache off, BS 64, 1200 s, custom AR off) differ in many variables.
+   T1 also produced only 59 % of the requested output tokens (cause undetermined), so its output-derived figures
+   are not comparable to runs that fulfilled the trace.
+3. C32 -> C40 changed six things (concurrency, HiCache, max-running/graph bs, JIT grouped-topk, IndexShare workaround,
+   warmup/duration). It is not a concurrency sweep; the TTFT gain is unattributable.
+4. A symmetric, cleanly grouped transfer failure (GPUs 4-7 fail both directions) looks like dead hardware but was
+   NIC auto-selection on isolated rails. The cheap contradiction: CPU-DRAM RDMA over the same NICs passed.
+5. Rail pinning needs both halves: per-GPU NIC map (+ explicit MC_TE_FILTERS, MC_GID_INDEX=1 on IPv6-only rails) AND
+   router prefill-rank i -> decode-rank i. The router env must reach the router container (a wiring patch was
+   required; the router flag accepts only true/false). Later asymmetric layouts (PP prefill, DCP decode) need the
+   affinity OFF.
+6. JSON NIC map keys are container-local device indices. Rail id comes from the GID (2nd hextet), not the NIC index.
+7. Shell: a bare '}' inside ${VAR:=...} truncates the JSON value; ${X:-default} treats empty as unset, so clearing a
+   variable before sourcing a config that uses ':-' does nothing (clear it after).
+8. The custom-AR garble finding is conditional (TP4/DP4, IndexShare off). A TP8/DP8 IndexShare-ON custom-AR-ON
+   run in a parallel session was coherent at real accept 4.69 (second-hand; two variables differ). Mechanism not established in this phase. Bisect MTP on/off first,
+   then custom AR on/off; AITER AR fusion was neither necessary nor sufficient.
+9. The NextN fusion defect was real but not the garble cause; one-sample acceptance differences are within noise.
+   Grep a new draft model's startup log for silently disabled fusions ("does not support fused shared expert").
+10. Workaround costs: decode --disable-custom-all-reduce +0.65 % at C40 but -4.2 % at C56 (cost grows with
+    concurrency; A/B at more than one point). index_share=false ~-0.3 % at P8D8 C80 (bounds only: two settings
+    differed). SGLANG_DSA_FUSE_TOPK=0 = 2.92x decode TPOT on MI355X per upstream table: a poor workaround there
+    (~3 % on H20 per #31477, so check the target platform's table first).
+11. IndexShare ON had an unfixed DSA indexer GPU memory access fault on this stack (4/5 TP4 runs at 32-71 min; TP8 at
+    1 h 26 m in a parallel session's run, second-hand). A clean 1 h run with IndexShare ON (the same-node 21,032) does not prove stability.
+12. Dropped InvalidInferenceResultError records (C40 3, same-node 2 and 4) and P8D8 dropped error
+    records (3..487, type not broken down) were never analysed per request; they can be the tip of a correctness problem.
+13. Peak bracketing: P4D4 peaked at its lowest point (C40) and P8D8's peak is at or below C80; neither sweep bracketed
+    the maximum. Past the knee throughput falls off a cliff while ITL and interactivity improve (survivors).
+14. Shape comparisons: normalize concurrency per GPU. P8D8 C80 vs P4D4 C40 was not a controlled A/B (images, nodes,
+    max-running, IndexShare, custom AR differed).
+15. Patch provenance: PR #37152 was inert in T1 (HiCache off) and absent from the T2 image despite a config comment
+    saying otherwise. Grep markers inside the running container and confirm the path executes.
+16. A requested "optimization" (SGLANG_OPT_USE_TOPK_V2=false) was already the default. Check before scheduling a run.
+17. config.full.sh requested DSA backends (flydsl, aiter top-k) that the nightly's argparse rejected; the C40 result is
+    "full minus 2". Check the image's own argparse choices.
+18. Same-node: harness uniqueness checks reject one host for two roles; derived SGLang port blocks overlap (stride
+    256); concurrent RCCL init of two legs kills one (hipIpcGetMemHandle failed); a /health start gate was not
+    sufficient (2/2 decode deaths; manual retries 9 and 17 min later worked; threshold vs race not established).
+    Same-host KV goes over HIP IPC, so RDMA NIC tuning there is inert. One candidate node segfaulted this workload
+    with identical software versions (machine state; root cause not established).
+19. Monitoring: an on-disk log follower died in an NFS-full event and reported faults=0 from a dead file for ~90 min;
+    scan docker logs directly. 'docker logs --tail 300 | grep -c "Decode batch"' read 0 because the tail was all
+    /metrics polling.
+20. C128 on P4D4 was lost twice to non-GPU causes (shared NFS full; a Mooncake KV-transfer wedge on decode). Write
+    bulk run output to node-local disk.
+21. The synthetic 8-expert KV-capacity numbers are not a controlled 256-vs-8 A/B and allocated KV is not proven
+    sustainable at full occupancy.

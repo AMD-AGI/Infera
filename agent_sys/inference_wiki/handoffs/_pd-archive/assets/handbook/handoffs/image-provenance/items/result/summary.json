@@ -1,0 +1,181 @@
+{
+  "node_id": "image-provenance",
+  "title": "Image provenance: in-image commits, not tags",
+  "parent": "ops",
+  "children": [],
+  "edges": [],
+  "transferability": "[agnostic] container practice; IDs, commits and file names are GLM-5.2 / SGLang-ROCm specific, the method transfers unchanged",
+  "status": "info",
+  "evidence": "mixed",
+  "headline": {
+    "metric": "decode ITL p50 (tag-drift case, second-hand)",
+    "reference": "known-good image 9.9-11.8 ms",
+    "value": "43.00 / 46.09 / 46.51 ms at C32 / C48 / C64",
+    "delta_pct": null,
+    "concurrency": "C32-C64",
+    "shape": "earlier v0.5.18-era campaign (deployment shape not recorded in the source; second-hand)"
+  },
+  "runs": [
+    {
+      "label": "tag drift (c29bd17/b02ab81 -> 402df1e/2c71811)",
+      "value": "ITL p50 43.00/46.09/46.51 ms (C32/C48/C64); C96 12.36 ms",
+      "reference": "9.9-11.8 ms known-good",
+      "delta_pct": null,
+      "date": "before 2026-09-18",
+      "status": "fixed",
+      "note": "second-hand; build did not forward SGLANG_SHA/AITER_SHA, verify compared image IDs only; anti-recurrence Infera commit 24ec6e2 (contents not re-read); recurrence on later nightlies left open"
+    },
+    {
+      "label": "thin layer per node",
+      "value": "IDs fd7220a5 vs 972d8fd9",
+      "reference": "per-node runtime checks",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "independent builds on independent bases; checks a-d PASS on both; .orig sets identical"
+    },
+    {
+      "label": "import check inside docker build",
+      "value": "No HIP GPUs are available",
+      "reference": "post-build GPU-attached docker run",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "model import calls torch.cuda.get_device_properties(0) at import time"
+    },
+    {
+      "label": "overlay2 vs containerd store",
+      "value": "IDs fd7220a5 vs 291f148a; DiffID list sha 82048ee5...870887cd on both (72 layers)",
+      "reference": "content identity",
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "info",
+      "note": "save|load ~5 min 37 s for ~66 GB, ~115 MB/s"
+    },
+    {
+      "label": "tar load on a fresh node",
+      "value": "ID 291f148a; 72 DiffIDs match",
+      "reference": "deployment fd7220a5",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "sglang a9fb1c3238, aiter 4ad99832, triton 3.7.0 confirmed in-container"
+    },
+    {
+      "label": "R020 runtime-lib hashes",
+      "value": "libamdhip64 / libhsa-runtime64 byte-identical across 3 images",
+      "reference": "suspected ROCr/HIP regression",
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "info",
+      "note": "suspicion refuted; real cause PID collision (CLR same-PID guard, error 201)"
+    },
+    {
+      "label": "EXPECTED_IMAGE_ID per node",
+      "value": "9d755dd6 on the build node + loaded nodes (8 total), e8e2838f on 1 (re-ID), 9872bbda own build",
+      "reference": "launcher refuses mismatch",
+      "delta_pct": null,
+      "date": "2026-10-10..13",
+      "status": "kept",
+      "note": "acceptance = loaded Mooncake engine.so sha256 + verify fail=0"
+    },
+    {
+      "label": "'v0.5.21' image base",
+      "value": "main 11b1fb21de, ahead 540 / behind 2 vs tag",
+      "reference": "v0.5.21 tag",
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "#40703 in image not tag; #43407 #43442 #43173 not in image"
+    },
+    {
+      "label": "actual tree in that image",
+      "value": "HEAD 9f5d8712 + 353-line local diff",
+      "reference": "recorded 11b1fb21de",
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "info",
+      "note": "code-read"
+    },
+    {
+      "label": "JIT cache re-key after re-ID",
+      "value": "seeded cache copied under e8e2838f",
+      "reference": "cold JIT otherwise",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "aiter cache path includes image ID"
+    },
+    {
+      "label": "partial cache warm-up hang",
+      "value": "4 .so vs 16 + stale lock; warm-up failed after 30 min",
+      "reference": "re-seeded cache: warm-up 61 s",
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "fixed",
+      "note": "repeat run blocked on the stale lock (py-spy); cause of the first 30 min not verified; launch checks: .so 16 prefill / 14 decode, lock_* 0, KFD pids 0"
+    },
+    {
+      "label": "node pool platform difference",
+      "value": "kernel 6.8.12 / amdgpu 6.16.13 vs 6.8.0 / 6.14.14",
+      "reference": "same image",
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "info",
+      "note": "effect not measured"
+    },
+    {
+      "label": "rebuild from Infera fdbafb60 Dockerfile",
+      "value": 37392,
+      "reference": "teammate build 37,310",
+      "delta_pct": 0.2,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "image ID differs (f69f49e3); kit hunks +3 lines; AgentX C80 one run each, simulated acceptance 3.61; different node pairs, so not a pure image A/B"
+    },
+    {
+      "label": "llr37 baked vs mounted audit",
+      "value": null,
+      "reference": "frozen image Dockerfile",
+      "delta_pct": null,
+      "date": "2026-10-27..28",
+      "status": "method",
+      "note": "mounted only: PP deepseek_v2.py fix, decode kernel overlay, two aiter CSVs, role hooks; llr37 48,713 first run / 48,204 mean of 3 with simulated acceptance 2.99 (no correctness claim)"
+    }
+  ],
+  "knobs": [
+    "build ARGs: SGLANG_SHA, AITER_SHA (forward them), SGLANG_BASE_IMAGE pinned by digest, MOONCAKE_GIT_REF",
+    "EXPECTED_IMAGE_ID=<sha256> per node (launcher refuses mismatch or empty)",
+    "docker image inspect --format '{{range .RootFS.Layers}}{{println .}}{{end}}' (DiffID list hash)",
+    "python3 -c 'import sglang; print(sglang.__version__)' (+g<commit>)",
+    "sha256sum of the loaded Mooncake engine .so, libamdhip64, libhsa-runtime64",
+    "gh api repos/<owner>/<repo>/compare/<merge_sha>...<image_commit> --jq .status (PR containment)",
+    "docker run --device /dev/kfd --device /dev/dri ... (GPU-attached import check)"
+  ],
+  "glm52_specific": [
+    "the 'v0.5.21' image was upstream main 11b1fb21de (ahead 540 / behind 2) and actually 9f5d8712 + a 353-line local diff",
+    "importing the GLM model module on ROCm SGLang calls torch.cuda.get_device_properties(0) at import time",
+    "image IDs 9d755dd6 / e8e2838f / 9872bbda / f69f49e3 and the 72-layer DiffID list are this campaign's artifacts",
+    "aiter JIT cache path in this harness includes the image ID; expected .so counts 16 prefill / 14 decode"
+  ],
+  "lessons": [
+    "A tag is not an identity: record in-image engine/aiter/transfer-engine commits and loaded-library hashes per run",
+    "Equal image IDs across nodes do not prove the right source; unequal IDs do not prove different content - compare RootFS DiffIDs",
+    "Version labels can hide hundreds of commits; check PR containment against the image commit, and read code from the tree inside the image",
+    "Verify patches the way they run (GPU-attached import, or fresh bytecode + __pycache__ freshness), not by source grep",
+    "Pin the expected image ID per node and refuse to launch on a mismatch; caches keyed by image ID must be re-keyed and checked for completeness after a re-ID",
+    "Hash the suspected binary in both images before blaming 'the image' for a regression",
+    "Rebuilds from the same Dockerfile are not byte-identical when bases float; pin the base digest and record the result ID",
+    "A recipe = image identity + explicit mount list + site env; never re-apply baked fixes from current-main PRs"
+  ],
+  "open_directions": [
+    "tag-drift ITL regression: recurrence on later nightlies and mechanism not isolated (an aiter fork PR, unverified)",
+    "content identity of e8e2838f vs 9d755dd6 not checked by DiffID/checksum",
+    "Infera/router commit inside the v0.5.22-based image unknown (__commit_id__ = None)",
+    "throughput effect of node-pool kernel/amdgpu driver difference not measured",
+    "rebuild equivalence rests on one run each on different node pairs (+0.2 %)",
+    "inference: GPU-free model import, registry-digest pulls or content-keyed JIT caches would remove parts of this pitfall",
+    "if the procedure stalls: runtime-patch-delivery, version-migration, jit-cache-warmup, live-config-verification",
+    "before a GPU A/B blaming the image: gh compare PR containment, sha256 of the blamed .so in both images, DiffIDs; identical -> A/B unnecessary"
+  ]
+}

@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# spec-decoding (branch overview): the speculative-decoding configuration of the final GLM-5.2 PD stack and the
+# branch-level checks that come before and after every speculative lever.
+#
+# What it shows (faithful to the llr27..llr37 site env files, written with placeholders; not meant to run as-is):
+#   A. the speculative flags on BOTH PD legs (EAGLE K3 3/1/4, index_share on, FP8 draft experts on the decode),
+#      plus the simulated-acceptance env used for perf runs only;
+#   B. wiring / engagement checks read from the two legs' logs (live server args, draft flag confirmation,
+#      disabled fusions, decode radix state);
+#   C. the reads that judge a speculative change (score, qps, TPOT, decode step, graph memory, free memory,
+#      untuned GEMM shapes, live accept gauge on ranks that moved);
+#   D. the MXFP4-draft variant (items/code/mxfp4_draft.patch) that was measured and not kept.
+# For a new model: replace K and the golden acceptance per K, the draft-precision switch (model specific), and the
+# model flag (index_share is DSA specific). Keep every speculative flag identical on the two legs.
+# The per-lever detail is in the child handoffs: acceptance-measurement, mtp-depth, index-share-for-mtp,
+# prefill-mtp-seed.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+KIT_DIR="${KIT_DIR:-${WORK}/kit}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs}"
+
+K=3                                   # draft steps; GLM-5.2 kept K3 (llr27) over K5 (llr24)
+declare -A GOLDEN_AL=([3]=2.99 [4]=3.33 [5]=3.61)   # InferenceX golden accept length for GLM-5.2; replace
+SPEC="--speculative-algorithm EAGLE --speculative-num-steps ${K} --speculative-eagle-topk 1 --speculative-num-draft-tokens $((K + 1))"
+MODEL_OVR='{"index_share_for_mtp_iteration":true}'   # DSA-specific; must match on both legs (no spaces if word-split)
+
+# ------------------------------------------------------------------ A. both legs
+# Prefill (PP4 x TP1 on 4 GPUs): carries the SAME speculative flags so the draft KV / seed crosses the wire.
+prefill_cmd=(python3 -m sglang.launch_server --model-path "${MODEL_DIR}" --trust-remote-code
+    --disaggregation-mode prefill --pp-size 4 --tp-size 1 --chunked-prefill-size 8192 --pp-async-batch-depth 1
+    --json-model-override-args "${MODEL_OVR}" ${SPEC}
+    --max-running-requests 64)          # from prefill-mtp-seed (EAGLE caps the prefill at 48 otherwise); value not in the llr site env
+# Decode (TP4 / DP4 DP-attention, 4 GPUs).
+decode_cmd=(python3 -m sglang.launch_server --model-path "${MODEL_DIR}" --trust-remote-code
+    --disaggregation-mode decode --tp-size 4 --dp-size 4 --enable-dp-attention --ep-size 1
+    --kv-cache-dtype fp8_e4m3 --mem-fraction-static 0.95 --stream-interval 30
+    --json-model-override-args "${MODEL_OVR}" ${SPEC})
+# Decode env: draft experts online FP8 (GLM-specific switch; set on the decode only in our runs - see Watch out),
+# and the simulated acceptance for PERF RUNS ONLY (absent = real acceptance; timing-only, no correctness).
+decode_env=(SGLANG_GLM_NEXTN_MOE_PTPC=1
+    SGLANG_SIMULATE_ACC_LEN="${GOLDEN_AL[$K]}"
+    SGLANG_SIMULATE_ACC_METHOD=match-expected
+    SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token)
+printf 'prefill: %s\n' "${prefill_cmd[*]}"
+printf 'decode : %s %s\n' "${decode_env[*]}" "${decode_cmd[*]}"
+# Launch through your PD kit (the GLM-5.2 runs used one site env file per run), e.g.:
+#   bash "${KIT_DIR}/run_llr.sh" "${WORK}/<run>.site.env" "<run>-c96"
+
+# ------------------------------------------------------------------ B. wiring / engagement checks
+run="${1:-lever}"
+d="${RUN_DIR}/${run}"
+if [[ -d "${d}" ]]; then
+    # B1. live speculative args on BOTH legs must be identical (last flag on the command line wins)
+    for leg in prefill decode; do
+        grep -m1 -o "speculative_algorithm': '[A-Z]*'.*speculative_num_draft_tokens': [0-9]*" "${d}/${leg}.log" \
+            | sed "s/^/${leg}: /" || echo "${leg}: no speculative args found (prefill without EAGLE = seedless draft)"
+        grep -m1 -o "json_model_override_args': '[^']*'" "${d}/${leg}.log" | sed "s/^/${leg}: /" || true
+    done
+    # B2. draft precision flag engaged, and fusions it disabled
+    grep -E "NEXTN_MOE_PTPC|casting draft expert weights|shared experts fusion|fused shared expert" "${d}/decode.log" | sort -u | head
+    # B3. decode prefix cache state under speculation (spec-cache-interactions)
+    grep -m3 -E "Radix cache is (disabled|enabled) for decode server|disable_radix_cache': (True|False)" "${d}/decode.log" || true
+    grep -m1 -E "Decode MTP and HiCache cannot both be enabled|mutually exclusive" "${d}"/*.log || true
+    # B4. the simulation variable must be ABSENT in a real-acceptance (correctness) run
+    grep -c "SGLANG_SIMULATE_ACC_LEN" "${d}/decode.launch.sh" 2>/dev/null || echo "no launch line saved: check the emitted docker/env line"
+
+    # ------------------------------------------------------------------ C. reads that judge a speculative change
+    python3 -I "${KIT_DIR}/llsum.py" "${d}"        # score, qps, TPOT, TTFT, ISL (mix drift)
+    python3 -I "${KIT_DIR}/bneck.py" "${d}"        # decode step p50/p90, running per rank, KV usage, prealloc waits
+    grep -E "Capture target verify CUDA graph end|Capture draft (decode|extend) CUDA graph end|max_total_num_tokens=" \
+        "${d}/decode.log" | sed -E 's/bs=\[[^]]*\], //' | head
+    # untuned GEMM shapes appear after a K or draft-precision change -> aiter-gemm-retune
+    grep -o "not found tuned config.*" "${d}/decode.log" | sort | uniq -c | sort -rn | head -20
+fi
+# Live accept gauge (timing check only under simulation; read only DP ranks whose value moved between two reads):
+curl -s "http://${DECODE_NODE}:${DECODE_PORT:-30000}/metrics" | grep -E "^sglang:spec_accept_(length|rate)|^sglang:spec_verify_calls_total" || true
+
+# ------------------------------------------------------------------ D. MXFP4 draft variant (measured, not kept)
+# Mount the two patched SGLang files (items/code/mxfp4_draft.patch applied to the image's tree) read-only and
+# replace the FP8 switch by the draft quantization flag:
+P=/sgl-workspace/sglang/python/sglang/srt
+mxfp4_mounts=(-v "${WORK}/mxdraft/model_config.py:${P}/configs/model_config.py:ro"
+    -v "${WORK}/mxdraft/weight_utils.py:${P}/model_loader/weight_utils.py:ro")
+mxfp4_decode_cmd=("${decode_cmd[@]}" --speculative-draft-model-quantization quark_mxfp4)   # and unset SGLANG_GLM_NEXTN_MOE_PTPC
+printf 'mxfp4 variant: docker run %s ... %s\n' "${mxfp4_mounts[*]}" "${mxfp4_decode_cmd[*]}"
+# GLM-5.2: llr34 47,282 vs llr32 47,447 (-0.3 %); draft memory 6.92 -> 5.07 GB; real acceptance K5 3.16-3.42 vs 3.55.

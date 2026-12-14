@@ -1,0 +1,15 @@
+label,date,value,reference,delta_pct,status,note
+v0519-on-x5,2026-09-18,4 faults in 5 runs at 32/39/54/71 min,,,reference,"TP4/DP4 cross-node, index_share on, tilelang DSA"
+v0519-off-total,2026-09-19,0 faults in ~11.5 accumulated h (later 13 h 33 min clean in the P8D8 sweep),5 faults ON (incl. parallel-session TP8 at 1 h 26 min),,kept,workaround index_share=false; correlational; TP8 rows = parallel session of ours (P8D8 TP8/DP8; same image and cluster); off cost ~0.3 % (that TP8 C80 pair)
+c44c,2026-10-09,"decode MAF 6 min into profiling; ~5,900 eager collectives/rank",,,reference,"v0.5.21 same-node P4D4, index_share true"
+c44d,2026-10-10,0 decode MAF (also c44e/e1c/e2b4/e2c),c44c,,kept,index_share false as the only change; not proven causal
+e2d,2026-10-10,"21,383 tok/s/chip, 60 min 0 MAF","R030 index_share false 21,696",-1.4,neutral,"C40, single runs, debug agent on decode; both in an unexplained fast window (reference config replicate later 19,640)"
+g4n2/g4n2b/g4n1/g4n4,2026-10-20,MAF in all 4 (23-100 min into load),,,reference,"bisect: chunk 65536, node, custom AR off all still fault with index_share true"
+g4n3,2026-10-20,"A1+A2 clean; A2 22,045",g4n1 (MAF),,info,"index_share false; g4n3b on another node clean, A2 21,044"
+dbge1a/dbge1b,2026-10-20,"MAF; debug agent: coop_topk_kernel<2048,12,4096,1024> pc +700 in both",,,info,kernel named
+dbge4a,2026-10-20,"1 BAD k-only call (len 19,238 in 2048-wide row) -> MAF 1 s later",,,info,"call-site guard v2, synchronous eager check"
+dbge5a/dbge5b,2026-10-20,"12 / 24 BAD clamped, 0 MAF; dumps = IDLE batches with stale metadata",,,info,guard v3 mask mode
+dbge6a,2026-10-20,"full A1, 0 BAD, 0 MAF; A1 21,189",dbge5a,,fixed,"guards count + fix; debug agent on, score not comparable"
+idxf1a,2026-10-20,"A1+A2 0 MAF; A2 21,814",g4n1 (MAF ~43 min into A2),,fixed,"fix as the only change; vs idx-false g4n3 A2 22,045 = -1.0 %, n=1, not a perf claim"
+idxf1b,2026-10-21,"A1+A2 0 MAF; A2 21,538",idxf1a,,fixed,replicate on a third node
+idxf1c,2026-10-21,"A1+A2 0 MAF; A2 20,516",idxf1a,,fixed,"replicate on a fourth node; n=3 mean 21,289, range -3.6..+2.5 %"

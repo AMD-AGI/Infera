@@ -1,0 +1,35 @@
+date,stack,run,conc,score_tok_s_chip,qps,ttft_p50_s,decode_kv_usage,prealloc_wait_frac,timeouts_1800s,status,note
+2026-09-19,t2f v0.5.19 P4D4 cross-node,t2f,40,19799,,4.17,,,,info,peak = lowest point
+2026-09-19,t2f v0.5.19 P4D4 cross-node,t2f,56,14676,,17.64,,,,info,server GPU hit 0.650
+2026-09-19,t2f v0.5.19 P4D4 cross-node,t2f,72,8764,,85.21,,,,info,server GPU hit 0.273
+2026-09-19,t2f v0.5.19 P4D4 cross-node,t2f,96,3028,,44.67,,,,info,server GPU hit 0.115
+2026-09-20,P8D8 v0.5.19 cross-node,c080,80,19513,,5.694,,,,info,errors 3
+2026-09-20,P8D8 v0.5.19 cross-node,c112,112,19014,,11.301,,,,info,errors 5
+2026-09-20,P8D8 v0.5.19 cross-node,c144,144,12555,,52.452,,,,info,errors 32
+2026-09-20,P8D8 v0.5.19 cross-node,c192,192,7409,,132.823,,,,info,errors 185
+2026-09-20,P8D8 v0.5.19 cross-node,c256,256,5329,,159.511,,,,info,errors 487
+2026-10-12,q1 v0.5.21 same-node,Q1 A2,44,21862,1.208,,,,,ref,
+2026-10-12,q1 v0.5.21 same-node,Q1 A3,48,22306,1.220,,,,,kept,
+2026-10-12,q1 v0.5.21 same-node,Q1 A4,52,21418,1.256,,,,,info,ISL -6.7 %
+2026-10-21,G3 v0.5.21 cross-node,g3x1 A1,56,25524,1.557,4.28,,,,kept,
+2026-10-21,G3 v0.5.21 cross-node,g3x1 A2,56,25376,1.554,4.53,,,,kept,
+2026-10-21,G3 v0.5.21 cross-node,g3x1 A3,60,23905,1.461,5.56,,,,info,
+2026-10-21,G3 v0.5.21 cross-node,g3x1 A4,64,22860,1.492,8.29,,,,info,
+2026-10-23,ppdc PP4 + DCP4,ppdc1,56,27426,1.671,1.68,,,,ref,
+2026-10-23,ppdc PP4 + DCP4,ppdc2,64,29817,1.898,2.17,,,,info,
+2026-10-23,ppdc PP4 + DCP4,ppdc2,72,31128,2.075,3.85,,,,kept,
+2026-10-23,ppdc PP4 + DCP4,ppdc4,80,31076,2.208,8.48,,,,info,
+2026-10-26,4+4 llr21 config,llr21r,80,43716,2.875,2.99,0.75,0.11,,ref,mean of 3 = 43399
+2026-10-25,4+4 llr21 config,llr23,88,44233,2.931,4.09,0.85,0.35,,info,
+2026-10-26,4+4 llr21 config,llr24,96,44432,2.941,5.51,0.90,0.59,,kept,
+2026-10-27,4+4 K3 stack,llr35,96,47843,3.126,5.0,0.86,0.35,,ref,llr35r 47950
+2026-10-27,4+4 K3 stack,llr37,104,48713,3.209,6.0,0.92,0.58,3,kept,
+2026-10-27,4+4 K3 stack,llr37r,104,48103,3.213,,,,4,kept,
+2026-10-28,4+4 K3 stack,llr37r2,104,47795,,,,,2,kept,mean of 3 = 48204
+2026-10-27,4+4 K3 stack,llr43,108,47322,,8.0,,0.73,,rejected,
+2026-10-27,4+4 K3 stack,llr39,112,45668,3.066,10.0,0.95,0.90,,rejected,
+2026-10-28,4+4 K3 garble-free,llr48,88,44245,2.947,4.8,0.81,0.23,1,open,
+2026-10-28,4+4 K3 garble-free,llr46,96,42543,2.831,5.9,,0.42,5,info,
+2026-10-28,4+4 K3 garble-free,llr45,104,42186,2.896,7.6,,,14,info,
+2026-10-28,4+4 K3 garble-free,llr45r,104,37919,2.639,11.3,,,17,info,
+2026-10-28,4+4 K3 garble-free,llr47,112,39475,2.744,11.8,,0.94,21,rejected,

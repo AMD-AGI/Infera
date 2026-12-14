@@ -1,0 +1,125 @@
+{
+  "node_id": "sender-queue-shard",
+  "title": "Sender transfer-queue sharding (one active worker per DP)",
+  "parent": "kv-transfer",
+  "children": [],
+  "edges": [
+    "found-by:transfer-instrumentation",
+    "related:dcp-pack-fix"
+  ],
+  "transferability": "agnostic (SGLang PD + Mooncake, any model; degenerate key whenever a prefill rank's destination set is constant: DP-rank affinity or a DP1/DCP decode)",
+  "status": "kept",
+  "status_note": "kept under a DCP4 decode (+8.2 %); same-node hashed shard measured +7.5 % but not adopted by the user (TPOT +1.7 ms, P/D interference hampers analysis)",
+  "evidence": "mixed",
+  "headline": {
+    "metric": "AgentX tok/s/chip (A1, sim acceptance 3.61)",
+    "reference": "dcpx6 (DCP4 decode, stock port-sum shard) 19,691",
+    "value": 21302,
+    "delta_pct": 8.2,
+    "concurrency": 56,
+    "shape": "cross-node 1P1D, prefill TP4/DP4 DPA -> decode TP4 EP4 DP1 + DCP4, v0.5.22 overlay 93034eba91, Mooncake RDMA"
+  },
+  "runs": [
+    {
+      "label": "dcpx6",
+      "value": 19691,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "reference",
+      "note": "DCP4 decode, stock shard; A2 18,846; kv_transfer_latency p50 21.29 s; TPOT 15.6 ms; py-spy 1 active worker per prefill DP (probed in A2)"
+    },
+    {
+      "label": "dcpx7",
+      "value": null,
+      "reference": "dcpx6",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "void",
+      "note": "plain room % 4 = prefill DP rank; py-spy still 1 worker per DP; stopped in A1, no score"
+    },
+    {
+      "label": "dcpx7b",
+      "value": 21302,
+      "reference": "dcpx6 19,691",
+      "delta_pct": 8.2,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "hashed room ((room*0x9E3779B97F4A7C15)>>32)%4 for DCP destinations; py-spy 2-4 workers; kv_transfer_latency p50 11.29 s; TPOT 16.7 ms; n=1"
+    },
+    {
+      "label": "g4xb5",
+      "value": 21262,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-19",
+      "status": "reference",
+      "note": "same-node v0.5.21 P4D4 C56, dest (upstream) shard, A2 scored; transfer_kv avg 9.98 s; TPOT 13.3 ms"
+    },
+    {
+      "label": "g4xm4",
+      "value": 22854,
+      "reference": "g4xb5 21,262",
+      "delta_pct": 7.5,
+      "date": "2026-10-19",
+      "status": "rejected",
+      "note": "same node as g4xb5, mix (hashed room); transfer_kv avg 2.16 s; TPOT 15.0 ms; prefill_forward avg 4.18 -> 4.62 s; user decision 2026-10-20: not adopted; after warm-up 4 shards/DP, wait mean 0.07-0.57 s (mix log ~30 min only)"
+    },
+    {
+      "label": "g4xm3",
+      "value": 22495,
+      "reference": "g4xb5 21,262 (different node)",
+      "delta_pct": 5.8,
+      "date": "2026-10-19",
+      "status": "neutral",
+      "note": "mix on another node; supporting run; delta computed across nodes"
+    },
+    {
+      "label": "e2e",
+      "value": 19565,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "reference",
+      "note": "same-node C40, dest; one shard per DP, wait mean up to 7-17 s"
+    },
+    {
+      "label": "e2f",
+      "value": 19864,
+      "reference": "e2e 19,565",
+      "delta_pct": 1.5,
+      "date": "2026-10-10",
+      "status": "void",
+      "note": "plain room % 4 PLUS a local non-final-chunk wait-event fix (two variables); still one shard per DP (room % 4 == DP rank) so spreading was not tested; delta computed, inside noise, not attributable"
+    }
+  ],
+  "knobs": [
+    "SGLANG_DISAGGREGATION_QUEUE_SIZE=4 (upstream; queues x 1 worker per prefill DP)",
+    "XFER_SHARD=dest|room|mix (local v0.5.21 conn.py patch; archived env name carries a personal prefix)",
+    "DCP_SHARD=room (local v0.5.22-overlay conn.py patch; hashed room only for requires_dcp_relayout destinations)",
+    "XFER_LOG=1 (local log-only per-shard stats)",
+    "upstream alternative: sglang PR #42163 (open draft, splitmix64 room shard)"
+  ],
+  "glm52_specific": [
+    "Effect size depends on per-call transfer cost: same-node HIP IPC peer copies ran at ~1-4 GiB/s per DP under load; DCP fan-out was gated by a slow GPU pack (fixed separately)",
+    "TPOT rise (13.3 -> 15.0 ms same-node, 15.6 -> 16.7 ms DCP) measured with simulated acceptance 3.61, n=1",
+    "Under the final DPA4 decode the DCP patch is inactive (gated on requires_dcp_relayout); cross-node DPA transfer p50 ~1.0 s with the stock shard"
+  ],
+  "lessons": [
+    "Count active transfer workers per prefill rank with py-spy under load; one active of N means a degenerate shard key",
+    "A shard key derived from destination identity collapses when each sender has a constant destination set (DP affinity, DP1/DCP decode); re-check after every layout change",
+    "Never shard by raw id modulo N without checking the id's residue is not the routing key (room % dp_size = DP rank); use a multiplicative or splitmix hash",
+    "Shard by request, not by chunk: per-request FIFO (final chunk / aux last) is the only ordering invariant the receiver needs",
+    "Faster transfer can raise TPOT and slow prefill forward; judge by score, qps, stage histograms and TPOT together",
+    "Before re-sharding, verify the per-item wait gating: on GLM-5.2 a local non-final-chunk event patch over-waited and inflated the single worker's queue wait (code read)"
+  ],
+  "open_directions": [
+    "SGLANG_DISAGGREGATION_QUEUE_SIZE never varied (4 in all runs); all arms n=1, no replicate",
+    "Hashed shard never run against a cross-node DPA4 decode; stock DPA4 cross-node not py-spied; activity on the final best stack not recorded",
+    "No kv-checksum run of the hashed path recorded; TPOT / prefill_forward rise mechanism open",
+    "Same-node mix parked by user decision, not by data",
+    "May flip (inference): cheap transfer path (cross-node DPA p50 ~1 s), non-affinity routing with multi-DP decode, or decode-bound regime",
+    "Structural alternatives if it stalls: decode-dpa-vs-dcp, dcp-pack-fix, dcp-fanout-rails, context-resend-decode-radix, same-node-hip-ipc, transfer-event-gating",
+    "Analyze first: read MooncakeKVManager.add_transfer_request / transfer_worker (mooncake/conn.py) and DP routing; check sglang PR #42163; py-spy active workers, queue wait vs call wall, RDMA tx vs capacity"
+  ]
+}

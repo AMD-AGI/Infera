@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# Deployment shape and topology - decision-guide commands (GLM-5.2 recipe, placeholder form).
+#
+# What it shows:
+#   preflight  - GPU / NIC / NUMA / PCI survey that decides the GPU quad per node (gpu-nic-numa-selection)
+#   agg        - the aggregated (non-PD) TP4+DPA4 single-instance launch used as the PD-vs-aggregated reference
+#   pd         - the PD shape skeletons in the order they were decided (placement, leg width, leg layout, ratio);
+#                full per-shape commands live in the child handoffs shape-same-vs-cross-node,
+#                shape-pd-ratio-instances and shape-4plus4-pp4-dpa4
+#   measure    - the per-leg reads that decide every shape change (transfer stage, prefill queue, decode KV / prealloc)
+#   sweep      - re-sweep concurrency after a shape change
+# It is a faithful outline of what ran (the real runs used bench kits that render docker + launch_server lines),
+# not a turnkey script.
+#
+# For a new model: replace ${MODEL_DIR} / ${IMAGE}, NIC names (ionic_*), GPU quads, PP layer partition,
+# MTP settings and memory fractions; keep the decision order and the per-leg measurements.
+set -euo pipefail
+
+MODEL_DIR="${MODEL_DIR:-/models/your-model}"
+IMAGE="${IMAGE:-your-sglang-rocm-image}"
+WORK="${WORK:-./work}"
+PREFILL_NODE="${PREFILL_NODE:-prefill-node}"
+DECODE_NODE="${DECODE_NODE:-decode-node}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs/current}"
+
+# ------------------------------------------------------------------------------------------------
+# 0. Preflight: pick a single-NUMA GPU quad whose NICs are healthy (run on every node).
+preflight() {
+    echo "== NICs: netdev present, GID[1] non-zero, NUMA node (trust sysfs, not ibv_devinfo)"
+    for d in /sys/class/infiniband/*; do
+        n=$(basename "$d")
+        netdev=$(ls "$d/device/net" 2>/dev/null | head -1 || true)
+        gid=$(cat "$d/ports/1/gids/1" 2>/dev/null || echo missing)
+        numa=$(cat "$d/device/numa_node" 2>/dev/null || echo ?)
+        echo "$n netdev=${netdev:-NONE} gid1=$gid numa=$numa"
+    done
+    echo "== GPUs: PCI address and NUMA node per ROCm-SMI card; foreign processes"
+    rocm-smi --showbus --showmemuse || true
+    for bdf in $(rocm-smi --showbus --csv 2>/dev/null | awk -F, 'NR>1{print tolower($2)}'); do
+        echo "$bdf numa=$(cat /sys/bus/pci/devices/$bdf/numa_node 2>/dev/null || echo ?)"
+    done
+    rocm-smi --showpids || true
+    echo "== HIP ordinal -> PCI address (HIP ordinal != SMI card index; map by PCI)"
+    docker run --rm --device=/dev/kfd --device=/dev/dri "$IMAGE" python3 -c '
+import torch
+for i in range(torch.cuda.device_count()):
+    p = torch.cuda.get_device_properties(i)
+    print(i, getattr(p, "pci_domain_id", "?"), getattr(p, "pci_bus_id", "?"), getattr(p, "pci_device_id", "?"))
+' || true
+    # Decision: GPU quad 0,1,2,3 (NUMA0) or 4,5,6,7 (NUMA1) with all four NICs healthy on BOTH nodes.
+    # RDMA map keys are container-local indices: with HIP_VISIBLE_DEVICES=2,3,4,5 key "0" is physical GPU2.
+}
+
+# ------------------------------------------------------------------------------------------------
+# 1. Aggregated reference (teammate a6b recipe): one mixed TP4 + DP4-attention instance on 4 GPUs.
+agg() {
+    docker run -d --name agg-tp4dpa --network host --ipc host --device=/dev/kfd --device=/dev/dri \
+        -e HIP_VISIBLE_DEVICES=0,1,2,3 -e SGLANG_SIMULATE_ACC_LEN=3.61 \
+        -v "$MODEL_DIR:$MODEL_DIR:ro" "$IMAGE" \
+        python3 -m sglang.launch_server --model-path "$MODEL_DIR" \
+            --tp-size 4 --dp-size 4 --enable-dp-attention --enable-dp-lm-head --ep-size 1 \
+            --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 \
+            --speculative-num-draft-tokens 6 \
+            --chunked-prefill-size 32768 --max-prefill-tokens 8192 --max-running-requests 128 \
+            --cuda-graph-max-bs 64 \
+            --enable-prefill-delayer --prefill-delayer-max-delay-passes 120 \
+            --mem-fraction-static 0.90 --kv-cache-dtype fp8_e4m3 \
+            --enable-hierarchical-cache --hicache-size 270 --hicache-write-policy write_back \
+            --hicache-io-backend kernel --hicache-mem-layout page_first \
+            --tokenizer-worker-num 4 --port 30000
+    # Router: kv-aware with session affinity on (INFERA_SESSION_AFFINITY=both, TTL 3600 s).
+    # Affinity off cost -70 % in this mode. Graph-bs flag name differs by SGLang version (decode graph max bs 64).
+}
+
+# ------------------------------------------------------------------------------------------------
+# 2. PD shapes, in decision order. Only the shape-defining flags are shown.
+pd() {
+    # 2a. Placement: identical 1P1D P4D4 config, same-node (prefill GPU0-3 / decode GPU4-7) vs cross-node
+    #     (GPU0-3 on two nodes, KV over RDMA rail i <-> rail i). See shape-same-vs-cross-node.
+    local IB='{"0":"ionic_0","1":"ionic_1","2":"ionic_2","3":"ionic_3"}'
+    local MC_ENV=(-e MC_TE_FILTERS=ionic_0,ionic_1,ionic_2,ionic_3 -e MC_GID_INDEX=1
+                  -e MC_ENABLE_DEST_DEVICE_AFFINITY=1)
+    echo "cross-node: prefill on $PREFILL_NODE, decode on $DECODE_NODE; ib map $IB; mooncake env ${MC_ENV[*]}"
+
+    # 2b. Leg width: prefer TP4 + DP-attention instances over TP8 (shape-tp-width).
+    local LEG_DPA4=(--tp-size 4 --dp-size 4 --enable-dp-attention --ep-size 1)
+    local LEG_DPA8=(--tp-size 8 --dp-size 8 --enable-dp-attention --ep-size 1)   # did not raise per-chip throughput
+
+    # 2c. Leg layout (other branches: prefill-pp4-tp1, decode-dpa-vs-dcp).
+    local PREFILL_PP4=(--tp-size 1 --pp-size 4 --disable-overlap-schedule
+                       --chunked-prefill-size 8192 --max-prefill-tokens 8192
+                       --schedule-policy shortest-prefill-first)
+    local PREFILL_PP4_ENV=(-e SGLANG_PP_LAYER_PARTITION=20,20,20,18)   # GLM-5.2: 78 layers; last stage holds LM head + NextN
+    local DECODE_DCP4=(--tp-size 4 --ep-size 4 --dcp-size 4)          # rejected: -9.4 % vs DPA4 at C80
+    echo "dpa4: ${LEG_DPA4[*]} | dpa8: ${LEG_DPA8[*]} | pp4: ${PREFILL_PP4[*]} ${PREFILL_PP4_ENV[*]} | dcp4: ${DECODE_DCP4[*]}"
+
+    # 2d. P:D ratio / instance count (shape-pd-ratio-instances): kit switches
+    #     PREFILL_WORKERS=1|2 PREFILL0_GPUS=0,1,2,3 PREFILL1_GPUS=4,5,6,7 DECODE_GPUS=0,1,2,3[,4,5,6,7]
+    #     Two prefill instances on one node: base ports 256 apart, NIC map by physical GPU,
+    #     chunk 16384 at DP4 to keep 4096/rank, MC_MAX_MR_SIZE=1073741824 for an 8-GPU decode.
+
+    # 2e. Best shape (shape-4plus4-pp4-dpa4): 1 x PP4xTP1 prefill + 1 x TP4/DPA4 EAGLE 3/1/4 decode, cross-node, C104.
+}
+
+# ------------------------------------------------------------------------------------------------
+# 3. Per-leg measurements that decide every shape change (log names as in SGLang + the kits).
+measure() {
+    local P_LOG="$RUN_DIR/prefill.log" D_LOG="$RUN_DIR/decode.log"
+    echo "== transfer stage and transport (placement decision)"
+    grep -E "transfer_kv|Transport|hip|rdma" "$P_LOG" | tail -n 20 || true
+    echo "== prefill queue (ratio / layout decision): #queue-req per log line"
+    grep -oE "#queue-req: [0-9]+" "$P_LOG" | awk '{s+=$2; n++; if($2>0) q++} END{if(n) print "mean", s/n, "frac>0", q/n}' || true
+    echo "== decode KV usage and pre-allocation queue (decode-bound check)"
+    grep -oE "token usage: [0-9.]+" "$D_LOG" | awk '{s+=$3; n++} END{if(n) print "mean KV usage", s/n}' || true
+    grep -oE "#prealloc-req: [0-9]+|#transfer-req: [0-9]+" "$D_LOG" | sort | uniq -c | sort -rn | head || true
+    echo "== per-rank imbalance: running requests per DP rank"
+    grep -oE "DP[0-9]+ .*#running-req: [0-9]+" "$D_LOG" | awk '{print $1, $NF}' | sort | uniq -c | head -n 20 || true
+    echo "== score: total tok/s divided by ALL P+D GPUs (TP x PP x DCP per instance, summed)"
+}
+
+# ------------------------------------------------------------------------------------------------
+# 4. Re-sweep concurrency after a shape change; compare peak with peak.
+sweep() {
+    for c in ${CONCS:-56 72 80 88 96 104 112}; do
+        echo "run AgentX 3600 s, 10 warm-up requests per lane, CONC=$c, fresh deployment, results -> $RUN_DIR/c$c"
+    done
+}
+
+case "${1:-}" in
+    preflight) preflight ;;
+    agg) agg ;;
+    pd) pd ;;
+    measure) measure ;;
+    sweep) sweep ;;
+    *) echo "usage: $0 {preflight|agg|pd|measure|sweep}"; exit 2 ;;
+esac

@@ -1,0 +1,12 @@
+label,change,reference,value,delta,concurrency,layout,date,status,evidence,note
+ppda2,ppda1 + overlay SPARSE/INDEXER/MOE (TOPK_V2=false),ppda1 34288,40780,+18.9 %,80,cross-node PP4xTP1 prefill -> TP4/DP4 DPA decode EAGLE 5/1/6,2026-10-23,kept,experiment single run,TPOT 20.0 -> 14.2 ms; qps 2.372 -> 2.684; ISL 114.7k -> 120.6k; TTFT p50 4.12 -> 4.79 s
+llr5,llr3 + overlay (kit TOPK_V2=true; KF top-k bypassed),llr3 37743,40777,+8.0 %,80,cross-node teammate kit PP4xTP1 -> TP4/DP4 DPA,2026-10-24,kept,experiment single run,TPOT 19.8 -> 16.5 ms; decode step p50 70.1 -> 55.3 ms; qps 2.574 -> 2.707; ISL 116.4k -> 119.6k
+llr7,llr6 (llr5 + decode custom AR) + decode TOPK_V2=false,llr6 40937,41679,+1.8 %,80,same as llr5,2026-10-24,kept,experiment single run,TPOT 15.7 -> 15.4 ms; step p50 52.9 -> 50.5 ms
+kfb1/kfb2 vs kfa1/kfa2,overlay on vs off; 2 benches x 2 nodes per arm; crossed,off 24190 / 25336 / 24267 / 24991 (TPOT 15.31 / 14.69 / 15.10 / 15.05),on 25529 / 25763 / 25850 / 26180 (TPOT 11.29 / 11.19 / 11.33 / 11.34),TPOT mean -24 %; p90 -32 %; score +1..+8 %,56,same-node P4D4 DPA prefill + DPA decode,2026-10-23,kept,experiment 4 benches per arm,TTFT p50 6.85-7.63 -> 8.20-8.65 s (cause not established)
+kdb1 vs kda1,DPA overlay on DCP4 decode,27062 / 27051 (TPOT 19.44 / 19.26),27077 / 27033 (TPOT 19.38 / 19.26),~0,56,same-node DCP4 decode,2026-10-23,neutral,experiment,kernels not on the DCP path (engagement log)
+kdc1 vs kda1,DCP_SPARSE + DCP_INDEXER,27.06k (TPOT 19.44 / 19.26),25.6k (TPOT 21.33 / 21.13),-5 % score,56,same-node DCP4,2026-10-23..25,rejected,experiment,
+kde1,DCP_INDEXER only,TPOT 19.44,TPOT 21.51 (A1 recomputed from raw records),+10.6 % TPOT,56,same-node DCP4,2026-10-23..25,rejected,experiment,real inputs: selector cap overflow in 4/24 calls
+kdg1,DCP_SPARSE only (other node),TPOT 19.44 / 19.26,TPOT 18.92 / 18.82; 27306 / 27400,-2.5 % TPOT,56,same-node DCP4,2026-10-23..25,open,experiment,inside ~3 % node spread
+kfc1 vs kfb3,+ FUSED_INDEXER iter4 on the DPA bundle (different nodes),TPOT 11.17 / 11.29,TPOT 11.25 / 11.25,no measurable change,56,same-node DPA,2026-10-23..25,neutral,experiment,
+llr22,+ FUSED_INDEXER; target module absent in the image,llr21r 43716,43497,n/a,80,PD 4+4,2026-10-25,void,experiment + log read,0 decision lines = replicate
+llr42,+ FUSED_INDEXER with module-path alias,llr37/llr37r mean 48408,47674,-1.5 %,104,PD 4+4 EAGLE 3/1/4,2026-10-27,rejected,experiment single run,rows 4..48 -> KF; CHECK 48/48; step p50 42.4 -> 43.1 ms

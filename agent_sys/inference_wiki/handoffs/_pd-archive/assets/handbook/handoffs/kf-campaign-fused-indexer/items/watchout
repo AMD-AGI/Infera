@@ -1,0 +1,30 @@
+Traps of the fused-indexer KF campaign (GLM-5.2, MI355X, 2026-10-24 .. 10-29)
+
+1. Step share is not time share. The target was picked because rows <= 48 were 33 % (C80) / 88-93 % (C56) of decode
+   steps; its whole call is ~0.1 ms x 21 layers (~2 ms of a ~40 ms iteration) and the kernel win was ~0.57 ms
+   (~1.4 %), below the ~3 % run/node spread. Compute the ceiling before the campaign.
+2. Draft-token count is a kernel-shape parameter. The task, driver and KF grouping (SIBLING_ROWS = 6) assumed EAGLE
+   5/1/6. The stack it was tried on live ran EAGLE 3/1/4 (4 rows per request): grouping keys on rows % 6 and the KF
+   per-row logits kernel was later measured slower than production at 30-48 rows (48 rows 129.5 vs 79.1 us). The
+   -1.5 % of llr42 is consistent with this, but it was not profiled (inference).
+3. A switch is not an engagement. llr22 ran with the switch on and the patch target module absent (sglang moved the
+   module upstream): zero decision lines, a pure no-op. Register both module paths with a double-patch guard and
+   grep the decision log for "-> KF" per served row count.
+4. Integrated != best. e2e used iter 4 (1.328x KF score); the campaign best is iter 10 (1.400x), never run e2e.
+5. Two e2e A/Bs, neither clean: kfb3 vs kfc1 on different nodes (no crossing); llr42 one run vs a two-run reference
+   whose own spread is 1.25 % (48,713 vs 48,103), on a stack a teammate later reported to garble with real
+   acceptance (second-hand).
+6. The live CHECK compares slot sets on the first eligible eager call only (one row count, e.g. rows=48), not the
+   K-cache bytes and not the other row counts; the driver's K-byte check is the only K-write evidence.
+7. KF records can be noisy: iteration 2's "lesson" is a safety-classifier message; iteration 3 logged a denied edit of
+   a protected measurement file (protection worked). Read the version notes / diffs, not only the lesson field.
+8. Segment cut by the node lease (status left "running"); "finished" must come from the run's own exit code.
+9. Upstream form differs from KF: PR #47276 (ported from iter 4) keeps main's per-row kernel at 25+ rows, uses KF's
+   per-row kernel only at <= 24 rows, groups only with host-known rows-per-request = 6; its first port never grouped
+   and was ~2 % slower e2e while the kernel bench said 1.36x.
+11. Newer sglang main gates the fused path with more decline conditions (forced-unfused top-k, context parallelism,
+    LoRA, index page size, layer-split pool) in `Indexer._gfx950_fused_decode`; an overlay that replaces
+    `Gfx950FusedIndexer.run` is only reached when that gate passes - check the decision log, not the switch.
+10. Simulated acceptance (3.61 / 2.99) is speed only; no real-acceptance accuracy run with the KF fused kernel on in
+    the PD stacks. The PR form had a gsm8k smoke (TP8, real acceptance, 400 q: main 0.953, PR earlier revision
+    0.963), which barely exercises DSA (short contexts select every token).

@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Prefill aiter BF16 (a16w16) GEMM retune by padded-M buckets: harvest -> census -> bucket plan -> dedupe ->
+# boundary spot-check -> tune -> dedupe vs image -> mount on the PREFILL container -> verify -> A/B.
+#
+# Status: PLAN. Steps 1-4 ran on GLM-5.2 (log grep + computation: 3,523 shapes -> 38 gl=1 rows -> 22 after dedupe).
+# Steps 5-9 were never executed for prefill; they follow the decode retune that ran (handoff gemm-retune-decode).
+# What to change for a new model:
+#   - PREFILL_LOG from a run at YOUR operating point (TP/PP layout, chunk size, MTP width); re-harvest after changes.
+#   - KNOWN_CSVS: every tuned csv you will mount on the same leg + any already-tuned rows (teammate, decode csvs).
+#   - Re-read getPaddedM / get_GEMM_A16W16_config in YOUR image before trusting bucket_plan.py (aiter 5ce8f6218 rules).
+# Faithful sketch with placeholders, not a turnkey launcher.
+set -euo pipefail
+
+: "${IMAGE:?set IMAGE (SGLang ROCm image with aiter; tune and serve in the same image)}"
+: "${WORK:?set WORK (a scratch dir you own)}"
+: "${RUN_DIR:?set RUN_DIR (dir with the prefill engine log of the reference run)}"
+: "${KIT_DIR:?set KIT_DIR (dir holding items/ of this handoff)}"
+PREFILL_LOG="${PREFILL_LOG:-${RUN_DIR}/prefill.log}"
+TUNE_GPUS="${TUNE_GPUS:-0,1,2,3}"        # free GPUs of the same model on <tuning-node>; never GPUs serving a benchmark
+NAME="${NAME:-mymodel_prefill}"          # tuned file: *bf16_tuned_gemm*.csv, must not contain 'untuned'
+KNOWN_CSVS="${KNOWN_CSVS:-}"             # space-separated tuned csvs to dedupe against (decode csvs, teammate rows)
+AITER=/sgl-workspace/aiter               # aiter root inside the image
+T="${WORK}/aiter_retune/${NAME}"
+C="${KIT_DIR}/items/code"
+mkdir -p "${T}"
+
+# ---- 1. harvest (free: grep the log you already have) -----------------------------------------------------------
+echo "fallback lines: $(grep -c 'not found tuned config' "${PREFILL_LOG}" || true)"   # GLM-5.2 llr45: 13,164
+grep -o 'using [a-z]* solution:[0-9]*' "${PREFILL_LOG}" | sort | uniq -c || true      # GLM-5.2: all 'torch solution:0'
+python3 -I "${C}/untuned_parse.py" "${PREFILL_LOG}" > "${T}/census.txt"               # per (N,K): M set + fallback lib
+python3 -I "${C}/mk_untuned.py" "${PREFILL_LOG}" "${T}"                               # -> decode_bf16_untuned_gemm.csv (historical name)
+cp "${T}/decode_bf16_untuned_gemm.csv" "${T}/prefill_untuned_exact.csv"               # GLM-5.2: 3,523 rows
+
+# ---- 2. bucket plan (mirrors aiter getPaddedM) ------------------------------------------------------------------
+python3 -I "${C}/bucket_plan.py" "${T}/prefill_untuned_exact.csv" --gl 1 --out "${T}/bucket_gl1.csv"   # GLM-5.2: 38
+python3 -I "${C}/bucket_plan.py" "${T}/prefill_untuned_exact.csv" --gl 0 | tail -1                     # GLM-5.2: 522
+
+# ---- 3. which (N,K) does an upstream model csv already cover? (sibling models) ------------------------------------
+docker run --rm --entrypoint bash "${IMAGE}" -c \
+  "grep -l -E ',(32,6144|2624,6144|4096,2048|6144,16384|24576,6144|28672,512),' ${AITER}/aiter/configs/model_configs/*bf16_tuned_gemm*.csv || true"
+# (replace the (N,K) list with your census classes)
+
+# ---- 4. dedupe against already-tuned rows -------------------------------------------------------------------------
+if [ -n "${KNOWN_CSVS}" ]; then
+  # shellcheck disable=SC2086
+  python3 -I "${C}/drop_known_keys.py" "${T}/bucket_gl1.csv" "${T}/bucket_gl1.new.csv" ${KNOWN_CSVS}   # GLM-5.2: 38 -> 22
+else
+  cp "${T}/bucket_gl1.csv" "${T}/bucket_gl1.new.csv"
+fi
+
+# ---- 5. boundary spot-check BEFORE the full tune (not run on GLM-5.2) ------------------------------------------------
+# Pick the 2-3 hottest classes (from a prefill trace) and M at bucket boundaries, e.g. 4100 / 6000 / 8192 for the
+# M=8192 bucket. First tune just the bucket rows of those classes into spot_bf16_tuned_gemm.csv, then benchmark the
+# production operator (it uses the padded lookup) with and without that csv merged in model_configs/.
+cat > "${T}/boundary_untuned.csv" <<'EOF'
+M,N,K,bias,dtype,outdtype,scaleAB,bpreshuffle
+4100,6144,16384,False,torch.bfloat16,torch.bfloat16,False,False
+6000,6144,16384,False,torch.bfloat16,torch.bfloat16,False,False
+8192,6144,16384,False,torch.bfloat16,torch.bfloat16,False,False
+4100,24576,6144,False,torch.bfloat16,torch.bfloat16,False,False
+8192,24576,6144,False,torch.bfloat16,torch.bfloat16,False,False
+EOF
+for arm in default bucket; do
+  mnt=()
+  [ "${arm}" = bucket ] && mnt=(-v "${T}/spot_bf16_tuned_gemm.csv:${AITER}/aiter/configs/model_configs/spot_bf16_tuned_gemm.csv:ro")
+  [ "${arm}" = bucket ] && [ ! -f "${T}/spot_bf16_tuned_gemm.csv" ] && { echo "tune the spot rows first"; continue; }
+  docker run --rm --device /dev/kfd --device /dev/dri --group-add video -e HIP_VISIBLE_DEVICES="${TUNE_GPUS%%,*}" \
+    -e AITER_LOG_TUNED_CONFIG=1 "${mnt[@]}" -v "${T}:/w" -w "${AITER}" --entrypoint bash "${IMAGE}" -c \
+    "python3 csrc/gemm_a16w16/gemm_a16w16_tune.py -i /w/boundary_untuned.csv --run_config" \
+    > "${T}/boundary_${arm}.log" 2>&1 || true
+done
+# Read: per-M time default vs bucket. If the bucket kernel is not faster at the hot M, stop here for this class.
+
+# ---- 6. tune the bucket rows (same image, free GPUs) ----------------------------------------------------------------
+n=$(echo "${TUNE_GPUS}" | tr ',' '\n' | wc -l)
+docker run --rm --name "aitune-${NAME}" --device /dev/kfd --device /dev/dri --group-add video \
+  -e HIP_VISIBLE_DEVICES="${TUNE_GPUS}" -v "${T}:/w" -w "${AITER}" --entrypoint bash "${IMAGE}" -c \
+  "python3 csrc/gemm_a16w16/gemm_a16w16_tune.py --input_file /w/bucket_gl1.new.csv \
+   --tuned_file /w/${NAME}_bf16_tuned_gemm.csv -o2 /w/prof_gemm_${NAME}.csv --mp ${n} --libtype all --with-hipblaslt" \
+  > "${T}/tune.log" 2>&1 && rc=0 || rc=$?
+echo "TUNE_DONE rc=${rc}" >> "${T}/tune.log"
+# Variants: csrc/gemm_a16w16/gemm_tuner.py (subprocess wrapper, retries hipBLASLt GPU crashes);
+#           add --compare --update_improved --min_improvement_pct 3 to keep only rows that beat the pre-tune benchmark.
+
+# ---- 7. dedupe the tuned csv against the image + every csv mounted on the same leg (duplicate = start-up raise) ----
+docker run --rm -v "${T}:/w" -v "${C}:/c:ro" --entrypoint bash "${IMAGE}" -c \
+  "python3 -I /c/drop_known_keys.py /w/${NAME}_bf16_tuned_gemm.csv /w/dedupe_check.csv \
+     \$(ls ${AITER}/aiter/configs/*bf16_tuned_gemm*.csv ${AITER}/aiter/configs/model_configs/*bf16_tuned_gemm*.csv | grep -v untuned)"
+# expect: overlap 0 for every file and 'dropped 0'; repeat on the host with KNOWN_CSVS for the leg's other mounts.
+
+# ---- 8. mount on the PREFILL container (keep AITER_CONFIG_GEMM_BF16 UNSET) -------------------------------------------
+PREFILL_CSV_MOUNT="-v ${T}/${NAME}_bf16_tuned_gemm.csv:${AITER}/aiter/configs/model_configs/${NAME}_bf16_tuned_gemm.csv:ro"
+echo "prefill container extra mount: ${PREFILL_CSV_MOUNT}"
+# A harness with only a decode-side mount hook needs a prefill hook (kit change).
+
+# ---- 9. verify in the next run's prefill log, then the one-variable A/B ------------------------------------------------
+NEW_LOG="${NEW_LOG:-${RUN_DIR}/../next/prefill.log}"
+if [ -f "${NEW_LOG}" ]; then
+  grep -m1 "merge tuned file under model_configs/" "${NEW_LOG}" || echo "MERGE LINE MISSING: csv not used"
+  echo "fallback lines left: $(grep -c 'not found tuned config' "${NEW_LOG}" || true)"
+  grep -c "found padded_M" "${NEW_LOG}" || true      # only with AITER_LOG_TUNED_CONFIG=1
+fi
+# Read vs the parent run: score, qps, TTFT p50/p90, prefill batches/s per PP stage, per-stage step p50; replicate
+# (the GLM-5.2 stack these shapes come from drifted 42,186 -> 37,919 between two identical runs).

@@ -1,0 +1,770 @@
+{
+ "status": "open",
+ "evidence": "tool3 15-point grid + tool2 5-point run completed on 2026-12-02 with real weights at the D topology; graph counters == iterations at every tool3 point; direct comparison with the real PD D log at one batch bin (B32: -3.8 % at L128k, -1.6 % at L300k) and indirect at B~37 (busy +1.4 % vs calibrated e2e profile); B~12 not run; no same-node repeat pair",
+ "transferability": [
+  "specific: DeepSeek-V4.1-Flash, SGLang 5d521f0d2a",
+  "arch:DSA",
+  "arch:SWA-hybrid-KV",
+  "arch:DSPARK/MTP",
+  "agnostic: port-and-calibrate method"
+ ],
+ "image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201@sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d",
+ "sglang": "5d521f0d2a",
+ "aiter": "581579ab",
+ "kit": "infera 626535bab dev/yihou/dsv41 yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/1_measure",
+ "runs": [
+  {
+   "tool": "tool3",
+   "point": "t3g_b16_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 16,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 25.76,
+   "tpot_ms": 7.22,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b16_l300k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=307200, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 16,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 26.12,
+   "tpot_ms": 7.32,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b16_l32k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=32768, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 16,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 25.54,
+   "tpot_ms": 7.15,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b24_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 24,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 31.42,
+   "tpot_ms": 8.8,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b24_l300k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=307200, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 24,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 31.89,
+   "tpot_ms": 8.93,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b24_l32k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=32768, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 24,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 31.1,
+   "tpot_ms": 8.71,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b32_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 32,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 33.33,
+   "tpot_ms": 9.34,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b32_l300k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=307200, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 32,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 34.06,
+   "tpot_ms": 9.54,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b32_l32k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=32768, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 32,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 32.95,
+   "tpot_ms": 9.23,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_16"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b40_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 40,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 37.19,
+   "tpot_ms": 10.42,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b40_l300k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=307200, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 40,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 37.93,
+   "tpot_ms": 10.63,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b40_l32k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=32768, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 40,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 36.84,
+   "tpot_ms": 10.32,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b8_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 8,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 21.19,
+   "tpot_ms": 5.94,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b8_l300k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=307200, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 8,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 21.39,
+   "tpot_ms": 5.99,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3g_b8_l32k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=32768, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 8,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 21.14,
+   "tpot_ms": 5.92,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": [
+     "_sparse_mla_BLOCK_M_32"
+    ]
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "profiled run; step time from unprofiled iterations"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3p_b32_l128k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=131072, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 32,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 34.96,
+   "tpot_ms": 9.8,
+   "realized_accept": 3.5694,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": []
+   },
+   "gate": {
+    "graph_target": 72,
+    "graph_draft": 72,
+    "verify_iterations": 72,
+    "pass": true
+   },
+   "note": "host busy compiling during run"
+  },
+  {
+   "tool": "tool3",
+   "point": "t3s4_b8_l8k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, L=8192, OSL 256, synthetic-prefix tail 2048",
+   "batch_per_rank": 8,
+   "metric": "step ms p50 (unprofiled iterations)",
+   "value": 18.07,
+   "tpot_ms": 4.93,
+   "realized_accept": 3.6667,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "DeepseekV4HipRadixBackend",
+    "sparse_mla": []
+   },
+   "gate": {
+    "graph_target": 18,
+    "graph_draft": 18,
+    "verify_iterations": 18,
+    "pass": true
+   },
+   "note": "smoke"
+  },
+  {
+   "tool": "tool2",
+   "point": "t2m4_l4k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, ISL 4096, balanced routing",
+   "batch_per_rank": 8,
+   "metric": "graph forward ms per DSPARK step (sum of forwards), rank max",
+   "value": 22.416,
+   "rollup_ms": 22.084,
+   "gate": {
+    "rollup_over_forward": 0.985
+   },
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "tool2",
+   "point": "t2m4_l4k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, ISL 4096, balanced routing",
+   "batch_per_rank": 16,
+   "metric": "graph forward ms per DSPARK step (sum of forwards), rank max",
+   "value": 25.276,
+   "rollup_ms": 25.068,
+   "gate": {
+    "rollup_over_forward": 0.992
+   },
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "tool2",
+   "point": "t2m4_l4k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, ISL 4096, balanced routing",
+   "batch_per_rank": 24,
+   "metric": "graph forward ms per DSPARK step (sum of forwards), rank max",
+   "value": 30.048,
+   "rollup_ms": 29.85,
+   "gate": {
+    "rollup_over_forward": 0.993
+   },
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "tool2",
+   "point": "t2m4_l4k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, ISL 4096, balanced routing",
+   "batch_per_rank": 32,
+   "metric": "graph forward ms per DSPARK step (sum of forwards), rank max",
+   "value": 31.229,
+   "rollup_ms": 30.916,
+   "gate": {
+    "rollup_over_forward": 0.99
+   },
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "tool2",
+   "point": "t2m4_l4k",
+   "shape": "TP4 attn-DP4 EP4 DSPARK block5, ISL 4096, balanced routing",
+   "batch_per_rank": 40,
+   "metric": "graph forward ms per DSPARK step (sum of forwards), rank max",
+   "value": 34.362,
+   "rollup_ms": 34.207,
+   "gate": {
+    "rollup_over_forward": 0.995
+   },
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "server",
+   "point": "e2e v200mp D log running 21-40",
+   "metric": "D step ms p50 (running*accept/gen_tput)",
+   "value": 34.63,
+   "running_mean": 31.8,
+   "ctx_per_req_p50_k": 194.9,
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "server",
+   "point": "e2e v200mp D log running 1-20",
+   "metric": "D step ms p50",
+   "value": 23.63,
+   "running_mean": 11.9,
+   "ctx_per_req_p50_k": 160.3,
+   "simulated_accept": 3.51
+  },
+  {
+   "tool": "server",
+   "point": "e2e v200c2 calibrated profile bs 36-38",
+   "metric": "GPU ms per iteration VERIFY+DRAFT (profiler loaded)",
+   "value": 36.14,
+   "simulated_accept": 3.51
+  }
+ ],
+ "gaps": [
+  "Generator of results/t3_grid_steptime.md (headline step ms p50) was not saved; items/codes/regen/step_table.py is a 2026-12-04 reconstruction: 13/17 rows exact, 4 rows differ by 0.01 ms (t3s4_b8_l8k, t3g_b32_l32k mean, t3g_b8_l128k, t3p_b32_l128k mean); calibration rows exact.",
+  "items/command assembled from the kit steps, never run as one script.",
+  "Calibration bar (>= 3 batch sizes within ~5 %) not met: direct at B32 only, indirect at B~37; no same-node repeat pair (noise floor unmeasured).",
+  "Reference e2e launch chain depends on scripts / allocator / caches on the original cluster NFS not shipped here.",
+  "Copied scripts and notes are desensitized edits (not byte-identical to commit 626535bab; quoted md5/sha256 refer to originals; not re-run after edit); patches/*.diff, s3.log and *_yihou file names keep original owner literals; two script files are renamed vs 626535bab (scripts/e2e/launch_cb_nt1s_prof_yihou.sh, scripts/nfs_chain/go_ca_nightly.sh, cluster nicknames removed) and go_ca_nightly.sh passes SCHED_JOB_ID where the original passes the scheduler-named variable the unshipped s3_pd_* scripts read.",
+  "Host driver / firmware / NIC / CPU not captured."
+ ],
+ "desensitized": "2026-12-04: paths -> README Environment variables, hosts -> node A/B, clusters -> cluster A/B, scheduler -> LOGIN_HOST/REMOTE_SH/NODE_EXEC, job id -> <job>, teammate -> role + PROFILER_FORK_URL, guards -> OWNER_TAG (default yihou); 2026-12-06 v3: cluster nickname in round-3 file/dir names, log tags and comments -> cb / cluster B; agent names and internal note paths removed from comments",
+ "step_ab_over_time": {
+  "added": "2026-12-06",
+  "shape": "tool3 L=131072 OSL 256 simulated accept 3.51 (realized 3.569 in every completed run; one overlay4 A run rc=137, no result), unprofiled; per-run median step ms over iterations > 3; mean over runs",
+  "rows": [
+   {
+    "date": "2026-12-03",
+    "time_utc": "13:50-14:30Z",
+    "node": "node D (cluster A)",
+    "overlay": "r1 Forge round-1 best of mHC, smla, GEMM",
+    "ops_hit_rank0_sample": {
+     "B8": [
+      "mhc",
+      "smla",
+      "gemm"
+     ],
+     "B32": [
+      "mhc",
+      "gemm"
+     ],
+     "B40": [
+      "mhc",
+      "gemm"
+     ]
+    },
+    "delta_pct": {
+     "B8": -3.25,
+     "B32": -3.19,
+     "B40": -3.08
+    },
+    "step_ms": {
+     "B8": [
+      21.15,
+      20.464
+     ],
+     "B32": [
+      33.284,
+      32.221
+     ],
+     "B40": [
+      37.223,
+      36.076
+     ]
+    },
+    "reps_A_X": {
+     "B8": "1/1",
+     "B32": "2/2",
+     "B40": "1/1"
+    },
+    "b32_repeats": {
+     "A": [
+      33.2,
+      33.368
+     ],
+     "X": [
+      32.246,
+      32.195
+     ]
+    }
+   },
+   {
+    "date": "2026-12-03",
+    "time_utc": "23:22-23:46Z",
+    "node": "node D (cluster A), later scheduler job",
+    "overlay": "overlay4 mHC e1e5921 + smla 7c59eef + GEMM 950c607 (round 2)",
+    "ops_hit_rank0_sample": {
+     "B8": [
+      "mhc",
+      "smla",
+      "gemm"
+     ],
+     "B32": [
+      "mhc",
+      "gemm"
+     ],
+     "B40": [
+      "mhc",
+      "gemm"
+     ]
+    },
+    "delta_pct": {
+     "B8": -4.94,
+     "B32": -4.56,
+     "B40": -4.71
+    },
+    "step_ms": {
+     "B8": [
+      21.143,
+      20.099
+     ],
+     "B32": [
+      33.315,
+      31.797
+     ],
+     "B40": [
+      37.074,
+      35.329
+     ]
+    },
+    "reps_A_X": {
+     "B8": "1/1",
+     "B32": "1/2",
+     "B40": "1/1"
+    },
+    "b32_repeats": {
+     "X": [
+      31.784,
+      31.81
+     ]
+    },
+    "failed_runs": [
+     "B32 A rep 2 rc=137, no result"
+    ]
+   },
+   {
+    "date": "2026-12-04",
+    "time_utc": "03:10-04:02Z",
+    "node": "node E (cluster A)",
+    "overlay": "r5 overlay5 5 ops round-2 heads + router top-k",
+    "ops_hit_rank0_sample": "all 6 at B8/B32/B40",
+    "delta_pct": {
+     "B8": -7.68,
+     "B32": -5.69,
+     "B40": -5.19
+    },
+    "step_ms": {
+     "B8": [
+      21.245,
+      19.613
+     ],
+     "B32": [
+      33.373,
+      31.475
+     ],
+     "B40": [
+      37.251,
+      35.318
+     ]
+    },
+    "reps_A_X": {
+     "B8": "1/1",
+     "B32": "4/2",
+     "B40": "1/1"
+    },
+    "b32_repeats": {
+     "A": [
+      33.31,
+      33.432,
+      33.42,
+      33.331
+     ],
+     "X": [
+      31.474,
+      31.476
+     ]
+    }
+   },
+   {
+    "date": "2026-12-05",
+    "time_utc": "12:25-12:55Z",
+    "node": "node C (cluster B)",
+    "overlay": "r3 overlay6 5 ops round-3 heads + router top-k",
+    "ops_hit_rank0_sample": "all 6 at B8/B32/B40",
+    "delta_pct": {
+     "B8": -8.48,
+     "B32": -7.01,
+     "B40": -7.2
+    },
+    "step_ms": {
+     "B8": [
+      21.163,
+      19.368
+     ],
+     "B32": [
+      33.664,
+      31.303
+     ],
+     "B40": [
+      37.515,
+      34.814
+     ]
+    },
+    "reps_A_X": {
+     "B8": "1/1",
+     "B32": "2/2",
+     "B40": "1/1"
+    },
+    "b32_repeats": {
+     "A": [
+      33.688,
+      33.64
+     ],
+     "X": [
+      31.321,
+      31.284
+     ]
+    }
+   }
+  ],
+  "loo_b32_l128k": [
+   {
+    "date": "2026-12-04",
+    "reps": "LOO arms 1 each; X 2 (the A/B X runs 31.474 / 31.476)",
+    "saved_ms": {
+     "mhc": 0.734,
+     "smla": 0.708,
+     "gemm": 0.561,
+     "indexer": 0.222,
+     "moe": 0.189,
+     "topk": 0.124
+    },
+    "node": "node E (cluster A)",
+    "x_ms": 31.475
+   },
+   {
+    "date": "2026-12-05",
+    "reps": 3,
+    "x_ms": 31.32,
+    "saved_ms": {
+     "indexer": 0.174,
+     "topk": 0.145
+    },
+    "arm_composition_checked": true,
+    "node": "node C (cluster B)",
+    "range_ms": {
+     "X": [
+      31.29,
+      31.364
+     ],
+     "X-indexer": [
+      31.457,
+      31.52
+     ],
+     "X-topk": [
+      31.435,
+      31.488
+     ]
+    },
+    "command": "not saved; reconstruction in items/codes/r3_cluster_b_20261205/r3n_loo_reconstructed.sh (not re-run)"
+   }
+  ],
+  "source": "README 'Measurements over time'; packup 626535bab parts/3_forge_r1, 4_forge_r2, 5_overlay5_ab; items/codes/r3_cluster_b_20261205/ (originals in 44084a898 packup_20261206 parts/16_*)",
+  "revised": "2026-12-06 v5 (also v4; vN = handoff store version, as in META source)",
+  "caveats": [
+   "Rows ran on three nodes (D, E, C) and differ in op coverage and Forge heads; the row-to-row change is not a same-node trend and no single factor is isolated.",
+   "r1 and overlay4: smla hit only at B8 (rank-0 sample); their B32/B40 deltas are mHC + GEMM.",
+   "Repeat spreads are within-round only (B32 arm A 0.14-0.50 % of the mean); rows with 1 rep per arm have no noise estimate."
+  ],
+  "overlay4_smla_coverage": "first-hand: no smla key at B32/B40 in the rank-0 hit sample; 'smla plan covers rows <= 120' is second-hand (packup quotes the mission log)",
+  "r3l_loo_runner": "3 launches (12:11:49Z, 12:12:05Z, 12:12:51Z), 2 STOP lines (12:11:49Z cause not identified; 12:25:11Z after check_hits not clean, launch not identifiable); the remaining launch's end is not recorded; no item ran"
+ }
+}

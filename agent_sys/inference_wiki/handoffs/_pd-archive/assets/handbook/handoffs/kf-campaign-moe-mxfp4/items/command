@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# KF campaign for a decode MoE operator, as run for GLM-5.2-MXFP4 (2026-10-20 .. 10-23), in placeholder form.
+# Shows: (1) byte-roofline pre-check, (2) task dir + pristine validation, (3) campaign launch / resume,
+# (4) operator steering (structural review, roofline first), (5) reading the result, (6) kernel A/B in the serving
+# image, (7) overlay activation + engagement grep for the e2e A/B.
+# Placeholders: ${IMAGE_KF} ${IMAGE} ${MODEL_DIR} ${KF_WORK} ${NODE_LOCAL} ${OVERLAY_DIR} ${CT} ${GPU}.
+# For a new model: change the shapes in step 1, the production call path and cases in the task files
+# (items/code/task/), the fellow (backend family of the production kernel) and the SNR gate (calibrate it).
+set -euo pipefail
+: "${IMAGE_KF:?}" "${KF_WORK:?}" "${NODE_LOCAL:?}" "${CT:=kf-campaign}" "${GPU:=0}"
+NAME=moe_mxfp4
+T="${KF_WORK}/tasks/${NAME}"
+W="${KF_WORK}/campaigns/${NAME}"
+
+# ---- 1. Byte roofline before any GPU hour (shapes from the model config and the deployment) -----------------
+python3 - <<'PY'
+E, H, I = 257, 6144, 512            # experts incl. fused shared, hidden, per-rank intermediate (2048 / TP4)
+w13 = E * (2 * I) * H // 2          # MXFP4 packed, 2 elements per byte
+w13_s = E * (2 * I) * H // 32       # one e8m0 scale per 32 elements
+w2 = E * H * I // 2
+w2_s = E * H * I // 32
+total = w13 + w13_s + w2 + w2_s     # every expert is touched when M * topk >> E (decode M 192..336, topk 9)
+for name, bw in (("spec 8 TB/s", 8.0e12), ("measured stream ceiling 6.74 TB/s", 6.74e12)):
+    print(f"{name}: {total/1e9:.3f} GB/call -> floor {total/bw*1e6:.1f} us")
+# GLM-5.2: 1.288 GB/call; 8 TB/s -> ~161 us (misleading); 6.74 TB/s -> ~192 us + ~2.3 us launch floor.
+PY
+
+# ---- 2. Container + pristine validation of the task (driver must reproduce production) ----------------------
+docker run -d --name "${CT}" --network host --ipc=host --device=/dev/kfd --device=/dev/dri \
+  --group-add video --security-opt seccomp=unconfined \
+  -v "${KF_WORK}:${KF_WORK}" -v "${NODE_LOCAL}:${NODE_LOCAL}" "${IMAGE_KF}" sleep infinity
+docker exec "${CT}" bash -lc "pip install -e ${KF_WORK}/KernelForge >/dev/null"   # KernelForge f107746
+cat "${T}/campaign.env"   # KERNEL_FILE=moe_mxfp4_kernel.py FELLOW=flydsl-fellow SNR=30.0 TARGET_FUNCTIONS=glm52_moe_mxfp4,prepare_weights
+DRV_ENV=(-e HIP_VISIBLE_DEVICES="${GPU}" -e FLYDSL_RUNTIME_CACHE_DIR="${NODE_LOCAL}/flydsl-cache"
+         -e AITER_CONFIG_FMOE=/tmp/aiter_configs/tuned_fmoe.csv)
+docker exec "${DRV_ENV[@]}" -w "${T}" "${CT}" python3 driver.py                 # expect SNR: 46.29 dB (gate 30)
+docker exec "${DRV_ENV[@]}" -w "${T}" "${CT}" python3 driver.py --bench-mode    # x2: median_ms 0.235286 / 0.234251
+docker exec "${DRV_ENV[@]}" -w "${T}" "${CT}" python3 driver.py --bench-mode
+docker exec "${DRV_ENV[@]}" -w "${T}" "${CT}" python3 driver.py --profile-run   # exit 0, target op only (bs12 x6)
+# Compare with the in-model anchor: verify-phase MoE time / 75 calls (GLM-5.2: 14110/75 = 188 us bs10).
+
+# ---- 3. Campaign: fresh launch, then --resume after every preemption --------------------------------------
+source "${T}/campaign.env"
+if [[ ! -d "${W}/.git" ]]; then
+  mkdir -p "${W}/logs"
+  cp -r "${T}/${KERNEL_FILE}" "${T}/driver.py" "${T}/graph_harness.py" "${T}/program.md" "${T}/data" "${W}/"
+  printf '__pycache__/\n*.pyc\n*.log\nforge_experiments/\nlogs/\n' > "${W}/.gitignore"
+  git -C "${W}" init -q && git -C "${W}" add -A && git -C "${W}" commit -q -m "campaign ${NAME}: pristine inputs"
+fi
+mkdir -p "${W}/logs"
+DEADLINE=${DEADLINE:-$(( $(date +%s) + 6 * 3600 ))}
+ARGS=(--workspace "${W}" --max-hours 6.0 --deadline-unix "${DEADLINE}" --model claude-opus-5-5
+      --gpu-target gfx950 --gpu-type mi355x --result-json "${W}/forge_experiments/forge_result.json")
+if [[ -f "${W}/forge_experiments/campaign_config.json" ]]; then
+  # Resume: never touch a tree a live run holds (the workspace flock works across nodes on shared storage).
+  if [[ -f "${W}/forge_experiments/workspace.lock" ]] && ! flock -n "${W}/forge_experiments/workspace.lock" true; then
+    echo "live run holds the workspace"; exit 3
+  fi
+  if [[ -n "$(git -C "${W}" status --porcelain --untracked-files=no)" ]]; then   # preempted mid-iteration
+    TS=$(date -u +%Y%m%dT%H%M%SZ)
+    git -C "${W}" diff > "${W}/logs/interrupted.${TS}.diff"
+    git -C "${W}" stash push -q -m "interrupted-${TS}"
+  fi
+  ARGS+=(--resume)
+else
+  ARGS+=(--kernel "${W}/${KERNEL_FILE}" --driver "${W}/driver.py" --program-md-file "${W}/program.md"
+         --fellow "${FELLOW}" --snr-threshold "${SNR}" --git-branch forge-optimize --target-functions "${TARGET_FUNCTIONS}")
+fi
+TS=$(date -u +%Y%m%dT%H%M%SZ)
+printf '%q ' kernel-agents forge-loop "${ARGS[@]}" > "${W}/logs/cmd.${TS}.txt"
+docker exec -d -e HIP_VISIBLE_DEVICES="${GPU}" -e GPU_TARGET=gfx950 -e SGLANG_JIT_CACHE_DIR="${NODE_LOCAL}/sgl-jit" \
+  -e FLYDSL_RUNTIME_CACHE_DIR="${NODE_LOCAL}/flydsl-cache" -w /tmp "${CT}" bash -c \
+  "cd ${W} && $(cat "${W}/logs/cmd.${TS}.txt") > ${W}/logs/forge.${TS}.log 2>&1; echo \$? > ${W}/logs/exit.${TS}"
+# "Finished" = the newest run's own exit file is 0. KF also exits 0 after 3 consecutive orchestration errors:
+# resume anyway (FORCE_RESUME) if the budget is not used up.
+
+# ---- 4. Steering a stalled campaign (stop it first; KF reads run_state.json on resume) ---------------------
+steer() {   # $1 = directive text file; mirrors items/code/steering/apply_directive.sh
+  local s="${W}/forge_experiments/run_state.json"
+  cp -a "${s}" "${s}.backup-$(date -u +%Y%m%dT%H%MZ)"
+  python3 - "${s}" "$1" <<'PY'
+import json, sys
+p, d = sys.argv[1], sys.argv[2]
+s = json.load(open(p))
+s["active_hypothesis"] = open(d).read().strip()
+s.setdefault("stall", {})["no_improvement_iters"] = 3      # supervisor intervenes at the next iteration
+json.dump(s, open(p, "w"), indent=1)
+PY
+}
+# 4a (2026-10-21): structural review + suppressed directions -> items/code/steering/directive_1_structural.py
+# 4b (2026-10-22): roofline first -> steer items/code/steering/roofline_directive.md
+# After resume, confirm the intervention in the KF log:
+grep -a -E "supervisor\] intervening|Implementer: claude" "$(ls -t "${W}"/logs/forge.*.log | head -1)" | head -3 || true
+
+# ---- 5. Read the result ------------------------------------------------------------------------------------
+E="${W}/forge_experiments"
+cat "${E}/best_result.json"                    # GLM-5.2: iter 14, 1.104899x, 0.236 -> 0.213 ms, SNR 49.51
+cat "${E}/optimization_history.md" | grep -E "^## Iteration|Plan:|speedup:" || true
+ls "${E}/best/"                                # iter_002 iter_006 iter_008 iter_014: forge.patch benchmark.json publication.json validation.txt
+ls "${E}"/roofline_operator_report.md 2>/dev/null || true
+
+# ---- 6. Kernel A/B inside the serving image (graph replay, FORCE_ORIG toggle in one process) ---------------
+: "${IMAGE:?}" "${OVERLAY_DIR:?}"
+docker run --rm --network host --ipc=host --device=/dev/kfd --device=/dev/dri --group-add video \
+  -v "${KF_WORK}:${KF_WORK}" -v "${OVERLAY_DIR}:${OVERLAY_DIR}" \
+  -e HIP_VISIBLE_DEVICES="${GPU}" -e INFERA_KERNEL_MOE=1 -e AITER_USE_FLYDSL_MOE_SORTING=1 \
+  "${IMAGE}" python3 "${OVERLAY_DIR}/kbench.py" "${KF_WORK}/tasks" "${OVERLAY_DIR}" moe
+# GLM-5.2 (v0.5.22-based image): M192 1.129x, M240 1.089x, M288 1.095x, M336 1.087x; SNR vs prod 46.05-51.45 dB
+
+# ---- 7. e2e: decode leg only, one variable (the overlay); then prove engagement per M ----------------------
+# Decode container additions:  -v ${OVERLAY_DIR}:/kf_overlay  -e PYTHONPATH=/kf_overlay  -e INFERA_KERNEL_MOE=1
+# (bundle run also had INFERA_KERNEL_SPARSE=1 INFERA_KERNEL_INDEXER=1). Cross the A/B over two nodes.
+DECODE_LOG=${DECODE_LOG:-/dev/null}
+grep -o "\[infera-kernels\].*moe M=[0-9]* .*-> \(KF\|orig\)" "${DECODE_LOG}" | sed -E 's/.*moe M=([0-9]+).*-> (KF|orig).*/\1 \2/' | sort -n | uniq -c || true
+grep -E "CHECK moe|RAISED" "${DECODE_LOG}" || true     # live one-shot SNR vs original; RAISED = fell back
+# GLM-5.2: KF for M 120..432; M <= 96 and >= 480 on the original; read the per-rank batch histogram next.

@@ -12,8 +12,12 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
+      # Preserve imported evidence bytes, replay digests, and patch context.
+      # Package specs, validators, tools and guide prose still use these hooks.
       - id: trailing-whitespace
+        exclude: &inference-archive ^agent_sys/(?:inference_wiki/tasks/[^/]+/assets/examples/|inference_wiki/handoffs/(?:_pd-archive/assets/handbook/handoffs/|[^/]+/content/items/))
       - id: end-of-file-fixer
+        exclude: *inference-archive
       - id: check-yaml
         args: [--allow-multiple-documents]  # k8s manifests bundle several docs
         exclude: ^deploy/operator/helm/.*/templates/  # Helm Go-templates aren't valid YAML

@@ -1,0 +1,33 @@
+R2 (decode demand routing) - traps
+
+1. The env name differs per router build.
+   - The branch router reads INFERA_R2_DECODE_DEMAND.
+   - Upstream reads --decode-input-demand / INFERA_DECODE_INPUT_DEMAND.
+   - The branch name did not appear in one newer router binary (string count 0).
+   - Verify engagement from the router startup Config line and the per-candidate demand_mode=On lines, never from the
+     launch script.
+2. It requires --router-policy kv-aware (branch code). It silently falls back to the legacy pick when an input length is
+   unknown.
+3. Feature off is not request-count balancing.
+   - Without decode kv_block_size, the legacy pick is a smoothed round-robin of recent dispatches (x0.97 decay).
+   - It does not know when requests finish.
+4. It pays only when decode KV binds.
+   - Teammate P8D8 C80 (KV slack, prefill-bound): -1.01 %, while KV became much more even.
+   - Diagnose the per-rank decode_bootstrap / prealloc queue first.
+5. It balances tokens, not request counts.
+   - Per-rank batch sizes diverge, and ITL can rise (teammate 3P1D: ITL p50 14.0 -> 15.8 ms; ours: TPOT 20.0 -> 20.9 ms).
+   - With KV headroom, add the request weight. Refit the weight on your engine: 180k was right on v0.5.21 and too small
+     on v0.5.22 (1.05M).
+6. The request weight costs TTFT and context balance (+15 % TTFT mean at 1P1D C88). Do not use it at KV-full points.
+7. A fast-failing decode rank looks emptiest and attracts more load.
+   - Teammate 3P1D: 37.5 % no-content responses, TTFT 232 s.
+   - Run a transfer smoke (96 x ~8k concurrent, non-empty + 0 transfer failures) after every engine restart.
+   - Watch the per-rank 'Decode transfer failed' counts.
+8. After balancing, the limit moves to the total decode KV capacity (teammate P8D4: all 4 ranks > 85 % in 36 % of samples).
+   The next levers are capacity: mem fraction, DCP, KV dtype.
+9. Evidence strength.
+   - Single runs per arm; one-run noise is about ±3.5 %.
+   - Teammate P8D4 +9.3 % is confounded with a node change.
+   - All numbers use simulated MTP acceptance, which is not output correctness.
+10. The router in-flight count is not the decode running count: about 2x at 1P1D C88, because half the in-flight
+    requests are still in prefill or transfer. Calibrate on engine-side step data.

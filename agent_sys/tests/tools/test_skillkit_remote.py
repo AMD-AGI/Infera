@@ -67,6 +67,81 @@ def remote_files(repo: remote.Config, ref: str = "main") -> list[str]:
     return [p.decode() for p in out.split(b"\0") if p]
 
 
+def test_local_search_discovers_executable_wiki_packages(env):
+    wiki = AGENT_SYS / "inference_wiki"
+    items = search.local_items(("task",))
+    packages = {Path(item.path) for item in items}
+    assert HELLO in packages
+    for collection in ("tasks", "workflows"):
+        assert {main.parent for main in (wiki / collection).glob("*/main.yaml.in")} <= packages
+    assert all(item.name != "pd_agentx_tuning" for item in items)
+
+    astk = AGENT_SYS / "tools" / "skill" / "lib" / "astk.py"
+    workflow_id = "dsv41-c320-decode-kernels"
+    result = subprocess.check_output(
+        [
+            sys.executable,
+            "-B",
+            str(astk),
+            "remote",
+            "search",
+            "--no-sync",
+            "--json",
+            "--type",
+            "task",
+            workflow_id,
+        ],
+        text=True,
+    )
+    hit = json.loads(result)["hits"][0]
+    assert (hit["tier"], hit["name"], Path(hit["path"])) == (
+        "local",
+        workflow_id,
+        wiki / "workflows" / workflow_id,
+    )
+    assert search.search(None, workflow_id, local=False).searched == 0
+
+
+def test_no_remote_handoff_search_finds_wiki_entry_and_primary_evidence(env):
+    wiki = AGENT_SYS / "inference_wiki"
+    astk = AGENT_SYS / "tools" / "skill" / "lib" / "astk.py"
+    result = subprocess.check_output(
+        [
+            sys.executable,
+            "-B",
+            str(astk),
+            "remote",
+            "search",
+            "--no-sync",
+            "--json",
+            "--type",
+            "handoff",
+            "dsv41-calibprof-c320-decode",
+        ],
+        text=True,
+    )
+    hit = json.loads(result)["hits"][0]
+    assert (hit["type"], hit["tier"], hit["name"], hit["sealed"]) == (
+        "handoff",
+        "local",
+        "dsv41-calibprof-c320-decode",
+        None,
+    )
+    assert Path(hit["path"]) == wiki / "handoffs/dsv41-calibprof-c320-decode"
+
+    local = search.local_items(("handoff",))
+    worksets = [item for item in local if item.name == "workset-glm52-decode"]
+    assert [Path(item.path) for item in worksets] == [wiki / "handoffs/workset-glm52-decode"]
+    assert Path(worksets[0].meta["primary_evidence"]).is_relative_to(
+        wiki / "tasks/operator_workset_extraction"
+    )
+    router = next(item for item in local if item.name == "pdx-router-prefill-affinity")
+    assert Path(router.path) == wiki / "handoffs/pdx-router-prefill-affinity"
+    archive = next(item for item in local if item.name == "bottleneck-localization")
+    assert Path(archive.path) == wiki / "handoffs/bottleneck-localization"
+    assert Path(archive.meta["primary_evidence"]).is_relative_to(wiki / "handoffs/_pd-archive")
+
+
 def test_backup_promote_search_and_release(repo, tmp_path):
     assert remote.backup(repo, HELLO, name="hello")["relative"] == "alice/draft/tasks/hello"
     again = remote.backup(repo, HELLO, name="hello")

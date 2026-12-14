@@ -1,0 +1,12 @@
+set,run,shard,bench,conc,score_tok_s_chip,qps,isl_mean,ttft_mean_or_p50_s,tpot_ms,transfer_kv_p50_s,transfer_kv_p90_s,transfer_kv_avg_s,kv_transfer_latency_p50_s,kv_transfer_latency_p90_s,kv_speed_p50_gb_s,prefill_forward_avg_s,decode_transferred_p50_s,status
+same-node-v0521,g4xb5,dest,A1,56,20606,1.212,135094,17.95(mean),17.0,5.349,18.991,8.036,,,1.059,3.980,12.037,reference
+same-node-v0521,g4xb5,dest,A2,56,21262,1.223,138105,20.59(mean),13.3,7.312,21.758,9.977,,,0.862,4.178,15.166,reference(scored)
+same-node-v0521,g4xm4,mix,A1,56,,,,,,1.828,3.882,2.073,,,2.935,4.441,7.476,no JSON (quota error)
+same-node-v0521,g4xm4,mix,A2,56,22854,1.372,132321,14.83(mean),15.0,1.894,4.011,2.156,,,3.092,4.618,7.956,rejected by user (scored)
+same-node-v0521,g4xm3,mix,A1,56,21769,1.314,131591,14.16(mean),17.9,1.865,4.029,2.144,,,2.974,4.521,7.257,supporting (other node)
+same-node-v0521,g4xm3,mix,A2,56,22495,1.329,134476,15.88(mean),14.4,1.958,4.123,2.220,,,2.936,4.824,8.312,supporting (other node)
+xnode-dcp4-v0522,dcpx6,stock,A1,56,19691,1.163,134625,19.82(p50),15.6,18.29,49.41,28.08,21.29,39.53,1.17,,20.63,reference
+xnode-dcp4-v0522,dcpx7,room%4,A1,56,,,,,,,,,,,,,,void (stopped; 1 worker per DP)
+xnode-dcp4-v0522,dcpx7b,hash,A1,56,21302,1.315,128756,11.13(p50),16.7,8.94,40.65,16.13,11.29,28.99,2.49,,11.91,kept
+same-node-v0521-c40,e2e,dest,A1,40,19565,,,,,,,,,,,,,reference (single run)
+same-node-v0521-c40,e2f,room%4+event-fix,A1,40,19864,,,,,,,,,,,,,void for sharding (two variables; still 1 shard/DP)

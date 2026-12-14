@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# 300K-fraction series: what does raising the share of ISL-300000 requests do to a C=64 decode batch?
+# Desensitized copy of the driver that produced the GLM-5.2 table (logic kept, paths -> env vars).
+#
+# Six points at local batch 8 (C=64, dp=8) so each share lands on whole requests:
+#   0 % -> 0/8 at 300K, 12.5 % -> 1/8, 25 % -> 2/8, 50 % -> 4/8, 75 % -> 6/8, 100 % -> 8/8.
+# RUN ORDER IS DELIBERATELY NOT MONOTONE: 50, 0, 100, 25, 75, 12.5 (drift must not be collinear
+# with the factor). Do not tidy it into ascending order.
+# Every point: rocm-smi --showpids before and after (tenancy), ARG CHECK read-back, gate print.
+#
+# For a new model: change MODEL_DIR / L / S / C (keep C/dp an integer and each share a whole number of
+# requests per rank), the COMMON flags (TP/EP/DPA, spec decoding, mem fraction), and the expected
+# acceptance/iteration values in the gate (they are deterministic given OSL and accept length).
+# Creates only. Deletes nothing.
+set -euo pipefail
+
+NODE=${NODE:-<node-A>}                 # bench node (ssh target)
+BENCH_DIR=${BENCH_DIR:?set to the sglang_decode_internal_bench_and_profiling checkout}
+WS=${WS:-${WORK}/isl_fraction_ws}      # workspace: iterations/<name>/ and logs/; must be the SAME path on
+                                       # the driver host and the node (shared FS): the checks below read it locally
+CONT=${CONTAINER:?container name}
+IMG=${IMAGE:?image digest}
+RES_SUFFIX=${RES_SUFFIX:?suffix of config_/result_ json files, hard-coded in bench/profile_decode.py}
+export MODEL_DIR=${MODEL_DIR:?GLM-5.2-MXFP4 or your model}
+
+L=300000   # long ISL
+S=70000    # background ISL
+# name:spec-args (0 % and 100 % are uniform, so they use --input-len)
+SERIES=(
+  "s1_pct50:--input-len-spec list:$L,$L,$L,$L,$S,$S,$S,$S"
+  "s2_pct0:--input-len $S"
+  "s3_pct100:--input-len $L"
+  "s4_pct25:--input-len-spec list:$L,$L,$S,$S,$S,$S,$S,$S"
+  "s5_pct75:--input-len-spec list:$L,$L,$L,$L,$L,$L,$S,$S"
+  "s6_pct12:--input-len-spec list:$L,$S,$S,$S,$S,$S,$S,$S"
+)
+
+# MUST STAY ON ONE LINE: it is interpolated into a double-quoted ssh command, so a newline inside it
+# becomes a COMMAND SEPARATOR on the remote shell. Written over three lines once, four flags were
+# silently lost and three runs still passed every gate.
+COMMON="--tp-size 8 --ep-size 1 --enable-dp-attention --batch-size 64 --max-running-requests 64 --output-len 10000 --accept-length 3.61 --warmup-steps 10 --enable-aiter-allreduce-fusion --enable-fused-qk-norm-rope --mem-fraction-static 0.85"
+
+mkdir -p "$WS/logs"
+
+# Captures go to logs/, never into the iteration dir: run_decode.sh refuses an existing iteration dir.
+smi () {  # $1 = run name, $2 = before|after
+  ssh -o BatchMode=yes "$NODE" \
+    'date -u "+%Y-%m-%dT%H:%M:%SZ"; rocm-smi --showpids 2>&1; echo "--- temp/power ---"; rocm-smi --showtemp --showpower 2>&1' \
+    > "$WS/logs/smi_$1_$2.txt" 2>&1 || true
+}
+
+# 0. bench has --input-len-spec (no GPU needed): expect "60 passed, 40 subtests passed"
+( cd "$BENCH_DIR" && python3 -m pytest tests -q ) || echo "!! bench tests failed"
+# 1. GPUs free: expect "No KFD PIDs currently running"
+ssh -o BatchMode=yes "$NODE" 'rocm-smi --showpids'
+
+printf '===== 300K-fraction series, order: 50 0 100 25 75 12.5 =====\n'
+for i in "${!SERIES[@]}"; do
+  entry=${SERIES[$i]}
+  NAME=${entry%%:*}
+  SPEC=${entry#*:}
+  printf '\n===== [%d/6] %s  %s =====\n' "$((i+1))" "$NAME" "$SPEC"
+  date -u '+start %Y-%m-%dT%H:%M:%SZ'
+  smi "$NAME" before
+
+  # run_decode.sh: refuses an existing iteration dir; records command, git head, code diff, hashes,
+  # bench snapshot, runtime.log, launch_status.json; runs bench/profile_decode.py in the container.
+  # run_decode.sh reads the model path from MODEL (hard-coded default otherwise), asserts the
+  # container's image digest == IMAGE and its 'owner' label == $USER, and only accepts container
+  # names matching the owner-prefix regex in the script. Try it once with --dry-run first.
+  ssh -o BatchMode=yes "$NODE" \
+    "cd '$WS' && CONTAINER=$CONT IMAGE=$IMG MODEL=$MODEL_DIR bash $BENCH_DIR/scripts/run_decode.sh $NAME $SPEC $COMMON" \
+    || printf '!! run %s exited non-zero\n' "$NAME"
+
+  smi "$NAME" after
+  date -u '+done  %Y-%m-%dT%H:%M:%SZ'
+
+  # ARG CHECK + gate print. The harness writes config_<suffix>.json / result_<suffix>.json with a
+  # suffix hard-coded in bench/profile_decode.py; set RES_SUFFIX to it.
+  python3 - "$WS/iterations/$NAME" "$RES_SUFFIX" <<'PY'
+import json, sys
+d, sfx = sys.argv[1], sys.argv[2]
+try:
+    c = json.load(open(f"{d}/config_{sfx}.json"))
+    b, cli = c["benchmark"], " ".join(c["server_cli"])
+    bad = []
+    if b.get("warmup_steps") != 10: bad.append("warmup_steps=%r" % b.get("warmup_steps"))
+    if b.get("batch_size") != 64:   bad.append("batch_size=%r" % b.get("batch_size"))
+    for flag in ("--enable-aiter-allreduce-fusion", "--enable-fused-qk-norm-rope"):
+        if flag not in cli: bad.append("missing " + flag)
+    if "--mem-fraction-static 0.85" not in cli: bad.append("mem-fraction-static not 0.85")
+    print("  ARG CHECK: " + ("FAILED -> " + "; ".join(bad) if bad else "ok"))
+    r = json.load(open(f"{d}/result_{sfx}.json"))
+    gate = (r["complete"] and r["verify_iterations"] == 2768
+            and r["realized_accept_length"] == 3.6134393063583814)
+    print("  TPOT=%.4f accept=%s iters=%s complete=%s gate=%s" % (
+        r["effective_token_latency_ms_per_user"], r["realized_accept_length"],
+        r["verify_iterations"], r["complete"], gate))
+except Exception as e:
+    print("  no result:", e)
+PY
+  # Kernel identity (GLM-5.2): 'Set DSA backends' x1, 'FlyDSL sparse MLA decode declined' x15
+  # (8 with q shape (48, 64, 576), 7 with (8, 64, 576)). 'Loading tilelang libs' x8 is printed by every rank in
+  # every run: not a fallback marker (the executed fallback is not logged; TileLang is a dispatch-code inference).
+  # grep, never tail: runtime.log holds multi-MB single-line tqdm bars.
+  grep -aiE 'Set DSA backends|declined|Loading tilelang' "$WS/iterations/$NAME/runtime.log" | sort | uniq -c || true
+
+  if (( i < ${#SERIES[@]} - 1 )); then echo "  --- 60 s gap ---"; sleep 60; fi
+done
+printf '\n===== series complete =====\n'
+
+# Tenancy audit: all twelve captures should say 'No KFD PIDs'.
+for f in "$WS"/logs/smi_s*.txt; do
+  grep -q 'No KFD PIDs' "$f" && echo "$(basename "$f"): clean" || echo "$(basename "$f"): *** OTHER PIDS ***"
+done
+
+# Table + monotonicity in share order (and the equal-reservation subset 12.5-100 %).
+python3 - "$WS/iterations" "$RES_SUFFIX" <<'PY'
+import json, sys
+it, sfx = sys.argv[1], sys.argv[2]
+pts = [("0%", "s2_pct0", 2), ("12.5%", "s6_pct12", 6), ("25%", "s4_pct25", 4),
+       ("50%", "s1_pct50", 1), ("75%", "s5_pct75", 5), ("100%", "s3_pct100", 3)]
+rows = []
+for lab, n, order in pts:
+    r = json.load(open(f"{it}/{n}/result_{sfx}.json"))
+    rows.append((lab, order, r["effective_token_latency_ms_per_user"]))
+base = rows[0][2]
+for lab, order, t in rows:
+    print(f"{lab:>6} order={order} TPOT={t:8.4f} vs0={100*(t-base)/base:+6.2f}%")
+print("monotone (6 pts):", all(rows[i][2] < rows[i+1][2] for i in range(5)))
+print("monotone (equal reservation, 5 pts):", all(rows[i][2] < rows[i+1][2] for i in range(1, 5)))
+PY
+
+# Next step (not taken on GLM-5.2): repeat the 0 % point 3-4x in one contiguous window with tenancy
+# captures to measure the fixed-config noise floor before quoting any magnitude; then profile (graph
+# on) the 0 % and 100 % points to attribute the delta to kernels.

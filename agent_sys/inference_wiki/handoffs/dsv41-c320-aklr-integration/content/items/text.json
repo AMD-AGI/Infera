@@ -1,0 +1,155 @@
+{
+  "contributions": [
+    {
+      "e2e_claim": "not_measured",
+      "head": "d42d333a2",
+      "kernel_bar": {
+        "claim": "met",
+        "kernel_files": 1,
+        "max": 2.206,
+        "min": 1.808,
+        "workloads": 21,
+        "workloads_ge_1p05": 21
+      },
+      "merged_at": null,
+      "number": 510,
+      "op": "mHC boundary + norm (deepseek_v4_hc_boundary_norm_mxfp8@1.0)",
+      "state": "OPEN",
+      "url": "https://github.com/AMD-AGI/AKLR/pull/510"
+    },
+    {
+      "e2e_claim": "not_measured",
+      "head": "678b433a6",
+      "kernel_bar": {
+        "claim": "met",
+        "kernel_files": 5,
+        "max": 1.752,
+        "min": 0.905,
+        "workloads": 118,
+        "workloads_ge_1p05": 112
+      },
+      "merged_at": "2026-12-14T04:53:11Z",
+      "number": 511,
+      "op": "MXFP8 linears (mxfp8_linear@1.0, 5 shapes)",
+      "state": "MERGED",
+      "url": "https://github.com/AMD-AGI/AKLR/pull/511"
+    },
+    {
+      "e2e_claim": "not_measured",
+      "head": "a57107bff",
+      "kernel_bar": {
+        "claim": "met",
+        "kernel_files": 4,
+        "max": 1.637,
+        "min": 1.045,
+        "workloads": 84,
+        "workloads_ge_1p05": 83
+      },
+      "merged_at": "2026-12-14T04:54:41Z",
+      "number": 512,
+      "op": "sparse MLA decode (dsv4_sparse_decode@1.0, 4 schemas)",
+      "state": "MERGED",
+      "url": "https://github.com/AMD-AGI/AKLR/pull/512"
+    },
+    {
+      "e2e_claim": "not_measured",
+      "head": "8efcfe21e",
+      "kernel_bar": {
+        "claim": "met",
+        "kernel_files": 1,
+        "max": 1.133,
+        "min": 0.968,
+        "workloads": 21,
+        "workloads_ge_1p05": 2
+      },
+      "merged_at": "2026-12-14T01:57:30Z",
+      "number": 513,
+      "op": "routed MoE experts at EP4 (fused_moe@1.0)",
+      "state": "MERGED",
+      "url": "https://github.com/AMD-AGI/AKLR/pull/513"
+    },
+    {
+      "e2e_claim": "not_measured",
+      "head": "4021d9978",
+      "kernel_bar": {
+        "claim": "met",
+        "kernel_files": 3,
+        "max": 8.804,
+        "min": 1.225,
+        "workloads": 63,
+        "workloads_ge_1p05": 63
+      },
+      "merged_at": null,
+      "number": 514,
+      "op": "low-ratio DSA indexer (dsv4_indexer_{plain,source,reindex}_verify@1.0)",
+      "state": "OPEN",
+      "url": "https://github.com/AMD-AGI/AKLR/pull/514"
+    }
+  ],
+  "route_evidence": [
+    {
+      "arm": "native",
+      "dstep_med_ms_run_1_20": 22.86,
+      "dstep_med_ms_run_21_40": 34.06,
+      "session": "2026-12-05",
+      "tok_s_gpu": 189254.0,
+      "tpot_p50_ms": 9.94
+    },
+    {
+      "arm": "aklr_prs_off",
+      "dstep_med_ms_run_1_20": 21.47,
+      "dstep_med_ms_run_21_40": 31.36,
+      "session": "2026-12-05",
+      "tok_s_gpu": 192914.23,
+      "tpot_p50_ms": 9.0
+    },
+    {
+      "arm": "aklr_prs_on",
+      "dstep_med_ms_run_1_20": 20.8,
+      "dstep_med_ms_run_21_40": 30.3,
+      "session": "2026-12-05",
+      "tok_s_gpu": 193782.99,
+      "tpot_p50_ms": 8.71
+    },
+    {
+      "arm": "aklr_main",
+      "dstep_med_ms_run_1_20": 21.5,
+      "dstep_med_ms_run_21_40": 31.38,
+      "session": "2026-12-05",
+      "tok_s_gpu": 191489.15,
+      "tpot_p50_ms": 9.1
+    },
+    {
+      "arm": "aklr_onfix",
+      "dstep_med_ms_run_1_20": 20.93,
+      "dstep_med_ms_run_21_40": 29.08,
+      "session": "2026-12-10",
+      "tok_s_gpu": 195129.08,
+      "tpot_p50_ms": 8.39
+    },
+    {
+      "arm": "forge_overlay_idx4",
+      "dstep_med_ms_run_1_20": 21.35,
+      "dstep_med_ms_run_21_40": 29.73,
+      "session": "2026-12-10",
+      "tok_s_gpu": 195053.02,
+      "tpot_p50_ms": 8.54
+    }
+  ],
+  "serving_source": {
+    "artifact": "dsv41-aklr-integration/items/result/e2e_c320.csv",
+    "commit": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+    "knowledge_pr": 22,
+    "source_sha256": "5ded2ce78af7810760707c15e861f2d782726f4ef3d2847805db4e9acd130529"
+  },
+  "source": {
+    "artifact": "dsv41-aklr-integration/items/result/summary.json",
+    "commit": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+    "knowledge_pr": 22,
+    "source_sha256": "9d9164d9cc18dc8a4ffb7c1e5dd5624aeeafe86cce933986839ca6656991e7d9"
+  },
+  "status": "open",
+  "unresolved": [
+    "No per-PR route-off versus route-on serving comparison in this archive."
+  ]
+}

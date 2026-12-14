@@ -1,0 +1,19 @@
+Sparse MLA > 2 GiB slow path: traps
+
+1. A microbenchmark whose KV pool holds only the requests' tokens (0.3 GB here) runs the fast path (3.71 ms) and
+   hides the production slow path (5.12 ms at the 6.2 GB production pool). Size the pool tensor as in production.
+2. The cliff sits at 2^31 bytes of the operand tensor (1.9 GB fast, 2.3 GB slow); locality does not move it
+   (contiguous 5.115 ms vs fully random 5.203 ms at 90 GB).
+3. The autotuner picks a different config on each side of the cliff (BLOCK_N 64 -> 32). Do not carry a config
+   tuned on a small tensor into production.
+4. No tile config recovers the slow path, and some configs are numerically wrong (single/16,4,2 23.6 % of
+   elements > 2 % off; single/16,8,2 6.96 %; fused/16,128,8,3 0.565 %). Always read the correctness column.
+5. Splitting the pool into <= 2 GiB views inside one launch is correct but slower (5.977 vs 5.119 ms) and cannot
+   scale (the variant supports 4 views; 90 GB needs 42).
+6. A scalar per-tile base with a claimed 2 GiB range gives wrong output (max diff 0.2764, all elements off): the
+   buffer descriptor keeps the argument base while the offset overflows (teammate reading).
+7. The only correct "faster" variant (tilebase-noclaim/64,4,2, 4.986 vs 5.124 ms) needs a 0.303 ms index sort not
+   counted in its time: with it 5.289 ms, no gain (slightly slower).
+8. The cause is a teammate's code read of Triton 3.7.0; re-check the rule in the Triton version you use.
+9. Microbench only; the 11 % (no slow path) and 4-5 % (per-segment launches) prefill savings are estimates, and
+   the prefill GPU was only ~54 % busy, so an e2e gain would be smaller than the kernel gain.

@@ -1,0 +1,119 @@
+{
+  "node_id": "context-resend-decode-radix",
+  "title": "Whole-context re-send each turn; decode radix / prefix reuse",
+  "parent": "kv-transfer",
+  "children": [],
+  "edges": [
+    "blocked-by:spec-cache-interactions",
+    "trades-off:router-r2-decode-demand",
+    "trades-off:decode-dp-balance"
+  ],
+  "transferability": "[agnostic idea; arch:MTP blocks it on stock SGLang <= v0.5.21; arch:DSA indexer state must be checked]",
+  "status": "rejected",
+  "evidence": "mixed",
+  "headline": {
+    "metric": "AgentX score, total tok/s per GPU (8 GPUs, sim acceptance 3.61)",
+    "reference": "llr11 42,506",
+    "value": "llr12 40,814",
+    "delta_pct": -4.0,
+    "concurrency": "C80",
+    "shape": "cross-node 4+4: PP4xTP1 prefill -> TP4/DP4 DPA decode, EAGLE 5/1/6"
+  },
+  "runs": [
+    {
+      "label": "llr12 (ours)",
+      "value": "40,814; transfer MB p50 864.5 -> 44.6; decode_bootstrap p90 1.19 -> 6.47 s; TTFT p90 9.52 -> 13.69 s",
+      "reference": "llr11 42,506",
+      "delta_pct": -4.0,
+      "date": "2026-10-24",
+      "status": "rejected",
+      "note": "decode radix + router --session-affinity both; DP2 running 8.3 vs 10.4-13.0, prealloc frac 0.42; single run; no correctness check"
+    },
+    {
+      "label": "teammate P4D4 C40 B (decode radix, opt-in patch)",
+      "value": "171,279 total tok/s (21,410/GPU)",
+      "reference": "A ChunkCache 166,229 (20,779/GPU)",
+      "delta_pct": 3.0,
+      "date": "2026-09-24",
+      "status": "neutral",
+      "note": "second-hand; single run each; decode hit 89.0 % of requests; GSM8K real-acceptance gate 0.9682 / 0.9757 passed"
+    },
+    {
+      "label": "teammate P4D4 C40 C (B + decode HiCache write_through)",
+      "value": "163,539",
+      "reference": "B 171,279",
+      "delta_pct": -4.5,
+      "date": "2026-09-24",
+      "status": "rejected",
+      "note": "second-hand; ITL +6.2 %, about +1.7 ms/step at equal load"
+    },
+    {
+      "label": "teammate P8D8 C80 B2 (decode radix only)",
+      "value": "170.53 output tok/s/GPU",
+      "reference": "172.33",
+      "delta_pct": -1.04,
+      "date": "2026-09-28",
+      "status": "neutral",
+      "note": "second-hand; TTFT p90 -12.2 %; decode reuse 23.62 % of tokens"
+    },
+    {
+      "label": "teammate P8D8 C80 B3 (B2 + decode session affinity both)",
+      "value": "175.75 output tok/s/GPU",
+      "reference": "B2 170.53",
+      "delta_pct": 3.06,
+      "date": "2026-09-28",
+      "status": "neutral",
+      "note": "second-hand; confounded by +2.93 % output length; reuse ~91.8 %; decode RDMA rx 15.54 -> 4.89 GB/s"
+    },
+    {
+      "label": "teammate P8D4 C80 unpin decode (affinity prefill) + more decode KV",
+      "value": "21,081 total tok/s/GPU",
+      "reference": "affinity both 19,259",
+      "delta_pct": 9.5,
+      "date": "2026-10-09",
+      "status": "kept",
+      "note": "second-hand; two changes in one run (decode graph max bs 256 -> 64, decode mem 0.85 -> 0.90); decode reuse 35.3 -> 14.0 %; single run"
+    },
+    {
+      "label": "teammate P8D4 R2 + decode hit credit 0.5",
+      "value": "22,927 total tok/s/GPU",
+      "reference": "P8D4 + R2 23,051",
+      "delta_pct": -0.5,
+      "date": "2026-10-10",
+      "status": "neutral",
+      "note": "second-hand; reuse 9.2 -> 11.5 %; evictable pool ~5.5 % of decode KV"
+    }
+  ],
+  "knobs": [
+    "--disaggregation-decode-enable-radix-cache (decode)",
+    "SGLANG_EXPERIMENTAL_DECODE_RADIX_SPEC=1 (decode env; needs teammate patch 01 on SGLang a9fb1c3238 (v0.5.21 applicability unverified); EAGLE/NEXTN topk 1 only)",
+    "--enable-kv-events --kv-events on --kv-events-bind --kv-snapshot-port (decode)",
+    "router --session-affinity both (Infera; TTL 3600 s idle)",
+    "INFERA_R2_DECODE_HIT_CREDIT=0.5 (router build at Infera commit c8b0069f)"
+  ],
+  "glm52_specific": [
+    "KV bytes ~7.3-8.1 GB per request at ISL ~110-120k (~55 KB per prompt token by the metric; metric semantics not checked)",
+    "DSA indexer state: full-prompt transfer on the v0.5.19 image (teammate code read) vs index-K suffix-only on the v0.5.22 image (our code read)",
+    "index_share_for_mtp_iteration seed metadata validity on reused prefixes unknown",
+    "Prefill radix/HiCache hit ~0.95-0.96 on AgentX"
+  ],
+  "lessons": [
+    "Check whether the decode leg silently runs without a prefix cache under speculative decoding; read server_info, not the launch command.",
+    "Without decode prefix reuse every turn of a multi-turn session re-sends the whole context KV; size transfer and decode KV by full context per in-flight request.",
+    "Decode prefix reuse cuts transfer bytes (about 19x at p50 here) but not the active KV a running request needs; do not count it as capacity.",
+    "Decode reuse needs session-to-decode-DP-rank stickiness to hit, and pure stickiness creates hot ranks under lockstep DP attention; a policy must trade hit against load.",
+    "When decode KV is near full, old prefixes are evicted before the next turn and decode-side routing finds little to hit.",
+    "For sparse-attention models check that every per-token state, not only main KV, honours the incremental transfer.",
+    "If decode stickiness creates hot ranks, unpinning the decode rank (prefill-only affinity) can pay more than the reuse it gives up (teammate P8D4: +9.5 %, confounded with a KV increase)."
+  ],
+  "open_directions": [
+    "llr12 is n = 1; the rank-imbalance -> score link was not isolated",
+    "Hit-credit routing (INFERA_R2_DECODE_HIT_CREDIT) never run on our stack (teammate P8D4: -0.5 %, neutral)",
+    "Unpinning share of the teammate's +9.5 % not separated from the decode KV increase",
+    "Reuse correctness on the v0.5.22 image + kernel overlay unchecked (index_share seed metadata, draft KV, fully-matched prompt)",
+    "DSA indexer-state trimming on v0.5.19 not tested; kv_transfer_total_mb semantics and a prefill compute skip not read to the end",
+    "Could flip (inference) when transfer binds, decode has a large evictable pool, or decode has no DP-attention lockstep",
+    "If stalled: bottleneck-localization, decode-dp-balance, router-r2-decode-demand, decode-kv-capacity, decode-dpa-vs-dcp, shape-pd-ratio-instances, async-cpu-tier",
+    "Before a GPU run: read the PD spec guard, prefill start_send_idx loop, _allocatable_token_budgets and router session affinity; search sglang #19746/#40857, Infera #184/#188/#209/#210; check transfer share of TTFT and evictable pool vs one session"
+  ]
+}

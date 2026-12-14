@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Prefill KV / prefix-cache capacity: diagnose whether it binds, then raise prefill --mem-fraction-static.
+#
+# What it shows (faithful to the GLM-5.2 runs; harness wrappers reduced to the flags and reads that matter):
+#   1. read the KV sizing from the prefill startup log (weights, KV tokens, post-pool free) - never trust the flag
+#   2. sample prefill /metrics every 5 s during the scored run (token_usage, used/evictable/available, queue)
+#   3. read GPU / CPU prefix hit and computed (non-hit) prompt tokens from the AgentX result JSON
+#   4. sample runtime VRAM (rocm-smi, 5 s) over a full bench -> real headroom above the KV pool
+#   5. arms: mem-fraction steps, and the capped control (--max-total-tokens = baseline KV) for a split probe
+# The HiCache and OffloaderV2 levers have their own commands (child handoffs hicache, offloaderv2).
+# For a new model change: MODEL_DIR / IMAGE, TP/DP flags, the fraction list, BASE_KV_TOKENS (read from the
+# baseline startup log), CONC (the scoring concurrency), the HiCache size (pin it with --hicache-size, not a ratio).
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+PREFILL_PORT=${PREFILL_PORT:-30000}
+CONC=${CONC:-48}                      # GLM-5.2 same-node sweet spot; C52 / C64 were worse
+BASE_KV_TOKENS=${BASE_KV_TOKENS:-2433088}   # GLM-5.2 prefill KV/DP at mem 0.88 (q1 reference)
+RUN_DIR=${RUN_DIR:-${WORK}/runs/$(date +%Y%m%d-%H%M)}
+mkdir -p "${RUN_DIR}"
+
+# ---- prefill server flags of one arm (only the capacity-relevant part; rest of the recipe unchanged) -------
+prefill_args() {   # $1 = mem fraction, $2 = optional KV cap (control arm)
+  local frac=$1 cap=${2:-}
+  local args=(
+    --model-path "${MODEL_DIR}"
+    --disaggregation-mode prefill
+    --tp-size 4 --dp-size 4 --enable-dp-attention
+    --kv-cache-dtype fp8_e4m3
+    --chunked-prefill-size 32768
+    --mem-fraction-static "${frac}"           # GLM-5.2: 0.85 -> 0.88 -> 0.90 (kept) -> 0.92 (A1 only)
+    --enable-hierarchical-cache
+    --hicache-size 450                        # pin the host pool; a ratio would grow with the device pool
+    --hicache-write-policy write_through --hicache-io-backend kernel --hicache-mem-layout page_first
+  )
+  [[ -n "${cap}" ]] && args+=(--max-total-tokens "${cap}")   # capped control arm only
+  printf '%s\n' "${args[@]}"
+}
+
+# ---- 1. KV sizing from the startup log ------------------------------------------------------------------
+read_sizing() {   # $1 = prefill server log
+  grep -E 'Load weight end|KV Cache is allocated|Memory pool end' "$1" | grep 'DP0 TP0' || true
+  # GLM-5.2 DP0 at 0.90: "avail mem=158.58 GB, mem usage=119.84 GB" / "#tokens: 2541376, KV size: 130.71 GB" /
+  # "Memory pool end. avail mem=27.70 GB". Check: post-pool free ~= avail_before_weights x (1 - frac).
+}
+
+# ---- 2. prefill /metrics sampler (5 s) ------------------------------------------------------------------
+sample_metrics() {   # runs until killed
+  local out=${RUN_DIR}/prefill.metrics.tsv
+  while true; do
+    curl -s "http://${PREFILL_NODE}:${PREFILL_PORT}/metrics" \
+      | grep -E '^sglang:(token_usage|kv_used_tokens|kv_evictable_tokens|kv_available_tokens|num_queue_reqs|num_running_reqs|max_total_num_tokens|cache_hit_rate|hicache_host_used_tokens|load_back_tokens_total|evicted_tokens_total)' \
+      | sed "s/^/$(date +%s)\t/" >> "${out}"
+    sleep 5
+  done
+}
+# Read: token_usage p90 per DP (GLM-5.2: 0.34-0.54 with the 2.43 M pool vs 0.19-0.28 with 3.3-3.7 M),
+# num_queue_reqs mean (1.44-1.67 vs 0.88-0.90), and kv_available_tokens near 0 with a large evictable part
+# (= the pool is a full prefix cache, even when token_usage looks low).
+
+# ---- 3. hit split and computed tokens from the AgentX JSON ----------------------------------------------
+read_result() {   # $1 = agentx_conc<C>.json
+  python3 - "$1" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+r, c = d["request_metrics"], d["server_metrics"]["cache"]
+t = d["server_metrics"]["tokens"]["prompt_by_source"]
+print("score %.0f  qps %.3f  ISL %.0f  TTFT mean/p95 %.2f/%.2f s" % (
+    r["throughput"]["per_gpu"]["total_tput_tps"], r["qps"]["mean"], r["tokens"]["input"]["mean"],
+    r["latency"]["ttft"]["mean"], r["latency"]["ttft"]["p95"]))
+print("prefill GPU hit %.3f  CPU hit %.3f  computed prompt tokens %s" % (
+    c["gpu_cache_hit_rate"] or 0, c["cpu_cache_hit_rate"] or 0, t.get("computed")))
+EOF
+}
+# GLM-5.2 C48 A2: q1 0.839/0.088, 54.9 M computed -> pf90 0.860/0.071, 51.0 M -> x8p (synthetic) 0.950/0.002, 41.4 M.
+
+# ---- 4. runtime VRAM sampler on the prefill node (5 s) --------------------------------------------------
+vram_peak() {   # $1 = seconds
+  local out=${RUN_DIR}/vram.prefill.tsv end=$(( $(date +%s) + $1 ))
+  while [[ $(date +%s) -lt ${end} ]]; do
+    ssh -n "${PREFILL_NODE}" "rocm-smi --showmeminfo vram --json" 2>/dev/null | python3 -c "
+import json, sys, time
+d = json.load(sys.stdin)
+print(time.strftime('%H:%M:%S'), ' '.join(str(round(int(d[k]['VRAM Total Used Memory (B)']) / 2**30, 2))
+      for k in sorted(d) if k.startswith('card')))" >> "${out}"
+    sleep 5
+  done
+}
+# GLM-5.2 at mem 0.88: prefill peak 274.98-277.44 of 287.98 GiB -> 10.5-13.0 GiB never used,
+# 20.2-22.6 GiB used above the pool. Raise the fraction only into that measured gap, with a margin.
+
+# ---- 5. arms (each = full stack restart, A1 fresh + flush + A2 warm scored, same node as the control) ----
+arms() {
+  echo "control  : $(prefill_args 0.88 | tr '\n' ' ')"
+  for f in 0.90 0.92; do echo "mem ${f} : $(prefill_args "${f}" | tr '\n' ' ')"; done
+  # split probe (see capacity-probe-truncation): relieve prefill HBM by another means, then cap KV back:
+  echo "capped   : $(prefill_args 0.88 "${BASE_KV_TOKENS}" | tr '\n' ' ')"
+}
+
+case "${1:-arms}" in
+  sizing)  read_sizing "${2:?prefill log}" ;;
+  metrics) sample_metrics ;;
+  result)  read_result "${2:?agentx json}" ;;
+  vram)    vram_peak "${2:-3900}" ;;
+  arms)    arms ;;
+  *) echo "usage: $0 {sizing <log>|metrics|result <json>|vram [sec]|arms}" >&2; exit 2 ;;
+esac
+# Decision: keep a step only if GPU hit rises AND computed tokens fall AND score/qps moves outside the noise band at
+# equal ISL AND the scored warm run finished without OOM. KV up but nothing else moving -> capacity does not bind here.

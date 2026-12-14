@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Sender transfer-queue sharding: diagnose a degenerate shard key, apply the hashed-room shard, A/B it.
+#
+# What it shows (faithful to what ran on GLM-5.2; placeholders instead of hosts/paths/images):
+#   1. read the shard rule in the image's Mooncake conn.py and the DP routing rule;
+#   2. count active transfer_worker threads per prefill DP with py-spy (one active = degenerate key);
+#   3. mount a conn.py with the hashed-room shard on the PREFILL leg only and set its env;
+#   4. A/B one variable vs the reference and read score / transfer stages / TPOT.
+# For a new model: nothing model-specific here. Change CONTAINER names, the conn.py path for your sglang
+# version, and the bench driver. Prefer upstream sglang PR #42163 if it has landed in your image.
+set -euo pipefail
+
+: "${IMAGE:?SGLang ROCm image}" "${MODEL_DIR:?model dir}" "${WORK:?work dir}"
+: "${PREFILL_NODE:=<prefill-node>}" "${DECODE_NODE:=<decode-node>}"
+PREFILL_CONTAINER="${PREFILL_CONTAINER:-prefill-0}"
+SGL=/sgl-workspace/sglang/python/sglang/srt
+RUN="${RUN:-shard-ab}"
+
+# --- 1. read the rules (code read, inside the image) ---------------------------------------------
+read_rules() {
+    docker run --rm "${IMAGE}" bash -c "
+        grep -n 'shard_idx\|transfer_queues\|DISAGGREGATION_QUEUE_SIZE\|THREAD_POOL_SIZE' ${SGL}/disaggregation/mooncake/conn.py | head -40
+        grep -n 'bootstrap_room %' ${SGL}/managers/data_parallel_controller.py"
+    # Degenerate if: destination set per prefill DP is constant (DP-rank affinity, or a DP1/DCP/TP-only decode)
+    # -> port sum constant; and room % Q is constant when Q shares factors with the DP routing modulus.
+}
+
+# --- 2. count active transfer workers per prefill DP (run during steady-state load) -------------
+count_workers() {
+    ssh -n "${PREFILL_NODE}" "docker exec ${PREFILL_CONTAINER} bash -c '
+        for pid in \$(pgrep -f \"sglang::scheduler\"); do
+            echo \"== scheduler pid \$pid\"
+            py-spy dump --pid \$pid 2>/dev/null | awk \"/^Thread/{t=\\\$0} /transfer_worker/{print t}\" | sort -u
+            # inspect each transfer_worker stack: idle = blocked in queue.get; active = batch_transfer_sync /
+            # getBatchTransferStatus (spin) / send_kvcache*
+        done'" | tee "${WORK}/${RUN}.pyspy.txt"
+    # The local log-only per-shard stats (XFER_LOG=1) give the same answer: distinct shard= values per DP per minute.
+    ssh -n "${PREFILL_NODE}" "docker logs ${PREFILL_CONTAINER} 2>&1 | grep -E 'XFER shard=' | tail -40" || true
+}
+
+# --- 3. apply: prefill-only mount + env (one variable) -----------------------------------------
+# v0.5.21 (same-node set):   XFER_SHARD=mix   with items/code/xfer-shard-dest-room-mix.v0521.patch applied
+# v0.5.22 DCP overlay set:   DCP_SHARD=room   with items/code/dcp-hashed-room-shard.patch applied
+apply_shard() {
+    local conn_patched="${WORK}/conn.hashed-room.py"   # conn.py of YOUR image with the patch applied
+    PREFILL_EXTRA_MOUNTS="-v ${conn_patched}:${SGL}/disaggregation/mooncake/conn.py:ro"
+    PREFILL_EXTRA_ENV="DCP_SHARD=room"                   # or XFER_SHARD=mix on the v0.5.21 patch
+    export PREFILL_EXTRA_MOUNTS PREFILL_EXTRA_ENV
+    # SGLANG_DISAGGREGATION_QUEUE_SIZE stays at its default (4 here); decode leg unchanged.
+}
+
+# --- 4. A/B: same nodes, same concurrency; dryrun + token diff vs the reference first ----------
+run_ab() {
+    # Example launch of the prefill leg (other flags = your reference recipe, unchanged):
+    echo docker run -d --name "${PREFILL_CONTAINER}" --network host --ipc host \
+        --device /dev/kfd --device /dev/dri ${PREFILL_EXTRA_MOUNTS:-} \
+        -e "${PREFILL_EXTRA_ENV:-}" -e SGLANG_DISAGGREGATION_QUEUE_SIZE=4 \
+        -v "${MODEL_DIR}:${MODEL_DIR}:ro" "${IMAGE}" \
+        python3 -m sglang.launch_server --model-path "${MODEL_DIR}" --disaggregation-mode prefill \
+        --disaggregation-transfer-backend mooncake "<rest of the reference prefill flags>"
+    # Correctness gate for any new transfer path (simulated acceptance hides KV corruption):
+    #   add --disaggregation-enable-kv-checksum to BOTH legs for one non-scored run.
+    # Bench: AgentX at the reference concurrency (C56 here), 3600 s, scored run.
+}
+
+# --- 5. read the decision metrics ------------------------------------------------------------
+read_metrics() {
+    local csv="${WORK}/${RUN}/server_metrics_export.csv"
+    # score, qps, ISL mean, TTFT p50/p90, TPOT from the AgentX JSON; transfer stages from the server metrics:
+    grep -E 'prefill_transfer_kv_cache|kv_transfer_latency|kv_transfer_speed|prefill_forward|decode_transferred|num_running_reqs' \
+        "${csv}" | head -40 || true
+    # Keep if: score gain > ~3 % run-to-run band AND transfer stage down AND TPOT within budget.
+    # Same-node GLM-5.2: transfer avg 9.98 -> 2.16 s, +7.5 %, but TPOT 13.3 -> 15.0 ms (not adopted).
+    # DCP4 GLM-5.2: transfer p50 21.3 -> 11.3 s, 19,691 -> 21,302 (+8.2 %), kept.
+}
+
+case "${1:-help}" in
+    rules) read_rules ;;
+    workers) count_workers ;;
+    apply) apply_shard; run_ab ;;
+    metrics) read_metrics ;;
+    *) echo "usage: $0 rules|workers|apply|metrics" ;;
+esac

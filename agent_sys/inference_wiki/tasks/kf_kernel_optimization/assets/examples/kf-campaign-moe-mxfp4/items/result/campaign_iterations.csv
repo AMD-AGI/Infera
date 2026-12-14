@@ -1,0 +1,13 @@
+iteration,outcome,mean_case_speedup,raw_mean_ms,snr_db,commit,published_utc,turns,plan
+0,pristine,1.0,0.236,46.29,a88280ad,2026-10-20,,production aiter fused_moe (a4w4 FlyDSL; padded-M 256/512 -> block_m 32 pair)
+2,KEEP,1.042025,0.2261,49.4,bfe29fde,2026-10-20 20:18:52,25,key the tuned MoE config to the block_m=16 decode row
+6,KEEP,1.059421,0.2232,49.25,ef07a75c,2026-10-21 02:17:20,89,use the fused single-kernel prologue sort and retune gemm2 tile partitioner
+8,KEEP,1.096951,0.2142,49.26,5536f6c9,2026-10-21 06:49:50,66,replace aiter's single-CTA prologue sort with a multi-CTA HIP sort-and-zero kernel (supervisor intervention after directive 1)
+9,ORCHESTRATION_ERROR,,,,,,,
+10,NO_CHANGES,,,,,,192,keep iter-8 kernel unchanged; no feasible gain within this session
+11,INTERRUPTED,,,,,,,preempted; nothing measured
+12,REPORT_THEN_PREEMPTED,,,,,2026-10-22,,roofline_operator_report.md after directive 2 (roofline first); node preempted 17:44Z before a candidate was submitted (no iteration_result in events.jsonl)
+13,ORCHESTRATION_ERROR,,,,,,,
+14,KEEP,1.104899,0.213,49.51,9cd51e60,2026-10-22 22:57:22,295,spread shared-expert gemm1 tiles with prequantized activations; BK-256 gemm2; 4-MiB-aligned output; non-temporal zero fill
+17,REVERT_PERF,1.101790,0.2132,pass,,,103,read shared-expert block count from a prologue header
+18,REVERT_PERF,1.104067,0.2134,pass,,,326,issue gemm1 weight loads first; feed tiles from a prologue record; skip dead sort stores

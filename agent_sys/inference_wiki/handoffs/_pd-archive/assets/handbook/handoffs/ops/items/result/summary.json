@@ -1,0 +1,212 @@
+{
+ "node_id": "ops",
+ "title": "Operations: bring-up, images, nodes, hygiene",
+ "parent": "root",
+ "children": [
+  "version-migration",
+  "same-node-colocation",
+  "image-provenance",
+  "runtime-patch-delivery",
+  "jit-cache-warmup",
+  "node-preflight",
+  "cluster-preemption",
+  "storage-host-limits",
+  "shell-harness-traps"
+ ],
+ "edges": [],
+ "inline_subnodes": [
+  "vram-teardown",
+  "shared-host-safety"
+ ],
+ "transferability": "[platform specific, rules agnostic]",
+ "status": "method",
+ "evidence": "mixed",
+ "headline": null,
+ "runs": [
+  {
+   "label": "child version-migration: relaxed e1c at C40",
+   "value": "168,389 tok/s total (21,049/GPU)",
+   "reference": "v0.5.19 168,260 (21,032/GPU), other node",
+   "delta_pct": 0.1,
+   "date": "2026-10-10",
+   "status": "kept",
+   "note": "from child summary; 0 of 5 full-target rounds passed first; single runs, not like-for-like"
+  },
+  {
+   "label": "child same-node-colocation: DECODE_PID_OFFSET=30000",
+   "value": "decode first try 3/3; error 201 = 0; KV fail = 0",
+   "reference": "default IPC + private PID: decode 0/4",
+   "delta_pct": null,
+   "date": "2026-10-10",
+   "status": "kept",
+   "note": "from child summary"
+  },
+  {
+   "label": "child image-provenance: silently rebuilt tag",
+   "value": "decode ITL p50 43.00 / 46.09 / 46.51 ms (C32/C48/C64)",
+   "reference": "known-good 9.9-11.8 ms",
+   "delta_pct": null,
+   "date": "before 2026-09-18",
+   "status": "fixed",
+   "note": "second-hand"
+  },
+  {
+   "label": "child jit-cache-warmup: re-seed with cp -an",
+   "value": "PD warm-up 61 s",
+   "reference": "> 30 min timeout on a partial / locked cache",
+   "delta_pct": null,
+   "date": "2026-10-15",
+   "status": "fixed",
+   "note": "from child summary"
+  },
+  {
+   "label": "child node-preflight: x8d on an ECC-degraded GPU",
+   "value": 20230,
+   "reference": "x8d2 rerun on another node A1 22,511",
+   "delta_pct": -10.1,
+   "date": "2026-10-13",
+   "status": "void",
+   "note": "GPU3 correctable ECC 13,198,148; A2 died with a MAF; delta is A1 vs A1 on a different node, so it is not attributable to ECC alone"
+  },
+  {
+   "label": "child cluster-preemption: burst campaign",
+   "value": "26 of 34 rounds lost",
+   "reference": "34 rounds started",
+   "delta_pct": null,
+   "date": "2026-10-16..19",
+   "status": "info",
+   "note": "QoS cancels at 20 min; bring-up 25-35 min"
+  },
+  {
+   "label": "child storage-host-limits: ofg4h4 A1 after NUL-line record loss",
+   "value": 16905,
+   "reference": "ofg4h5 A1 18,192 (official rerun)",
+   "delta_pct": null,
+   "date": "2026-10-18",
+   "status": "void",
+   "note": "UNOFFICIAL, not comparable"
+  },
+  {
+   "label": "child storage-host-limits: decode node disk full",
+   "value": "node unreachable ~4 days",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-15..19",
+   "status": "fixed",
+   "note": "disk gate < 92 % pre-launch, watcher stops round at 95 %"
+  },
+  {
+   "label": "child shell-harness-traps: llr16 stop self-kill",
+   "value": "~30 min lost",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-24",
+   "status": "fixed",
+   "note": "pkill -f matched its own shell; stop by PID"
+  },
+  {
+   "label": "vram-teardown: P8D8 release after ~1.7 TB host pool",
+   "value": "33 min, then 40 min",
+   "reference": "P4D4 ~90 s",
+   "delta_pct": null,
+   "date": "2026-09-19",
+   "status": "kept",
+   "note": "gate wait_gpus_free (every GPU <= 1 % VRAM)"
+  },
+  {
+   "label": "vram-teardown: drain after HiCache-450 stack",
+   "value": "20-35 min (28-35 min in the harness era)",
+   "reference": "< 5 min after a 154 GB pool",
+   "delta_pct": null,
+   "date": "2026-10-10..12",
+   "status": "info",
+   "note": "mechanism not established"
+  },
+  {
+   "label": "vram-teardown: teammate reclaim with HiCache 250-500 GB/rank",
+   "value": "10-65 min",
+   "reference": "< 1 min without HiCache",
+   "delta_pct": null,
+   "date": "2026-10-21",
+   "status": "open",
+   "note": "second-hand; new engines on the same node stall in D state meanwhile"
+  },
+  {
+   "label": "vram-teardown: KFD-PID gate",
+   "value": "never passes on a node with a monitoring agent",
+   "reference": "VRAM gate < 1 GiB",
+   "delta_pct": null,
+   "date": "2026-10-15",
+   "status": "fixed",
+   "note": ""
+  },
+  {
+   "label": "vram-teardown: idle baseline",
+   "value": "297,766,912 B (~284 MiB) per GPU",
+   "reference": "gate < 400 MiB x2, 60 s apart",
+   "delta_pct": null,
+   "date": "2026-09-22",
+   "status": "info",
+   "note": ""
+  },
+  {
+   "label": "shared-host-safety: audited shared-storage cleanup",
+   "value": "189 GB",
+   "reference": "938.9 GB",
+   "delta_pct": -79.9,
+   "date": "2026-10-27",
+   "status": "info",
+   "note": "user-approved; literal per-path commands"
+  },
+  {
+   "label": "shared-host-safety: root-owned leftovers via narrowly mounted container",
+   "value": "32 targets emptied, 0 Permission denied",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-20",
+   "status": "info",
+   "note": "--network none, only literal target dirs mounted"
+  },
+  {
+   "label": "shared-host-safety: colleague's 23 h warm decode container stopped",
+   "value": "stopped before the HOLD arrived; not restarted",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "info",
+   "note": "irreversible; user-authorized"
+  }
+ ],
+ "knobs": [
+  "VRAM idle gate: rocm-smi --showmeminfo vram --json, max over GPUs < 400 MiB on 2 consecutive checks 60 s apart (idle floor ~284 MiB)",
+  "wait_gpus_free: TIMEOUT_S=3600 INTERVAL_S=30 THRESHOLD_PCT=1",
+  "teammate gate: every GPU <= 2 % VRAM and <= 5 % util, fail-closed",
+  "PP4_HICACHE=0 for debug-only stacks (fast release, teammate)",
+  "owner-tagged container names; teardown by exact name; docker rm only own exited containers, logs saved first, no -v",
+  "order of children: node-preflight -> vram gate -> image-provenance -> runtime-patch-delivery -> jit-cache-warmup -> same-node-colocation (if same node) -> cluster-preemption -> storage-host-limits -> shell-harness-traps -> version-migration (on upgrade)"
+ ],
+ "glm52_specific": [
+  "MI355X idle VRAM floor 297,766,912 B per GPU",
+  "VRAM release 10-40 min (ours; 10-65 min second-hand, teammate) after pinned HiCache host pools of 250-500 GB/rank; driver-class dependence not measured",
+  "QoS cancel at 20 min, 24 h MaxWall, 4 GB login-host cgroup",
+  "bring-up ~25-35 min (prefill HiCache 450 GB registration ~14-15 min), 3600 s AgentX bench ~80-85 min wall"
+ ],
+ "open_directions": [
+  "VRAM reclaim lag mechanism untested: only correlated with pinned host-pool size; USERPTR-unregistration hypothesis and driver-class dependence not measured",
+  "Page -1 memory access fault needing rocm-smi --gpureset (once in ~19 instance-hours) and the external SIGTERM source remain open",
+  "Host pool in a separate transfer-store process (ATOM PD, second-hand: release in seconds) not tried",
+  "Conclusions may shrink without large pinned host pools, on another driver/kernel, or on a non-preemptible allocation (inference)",
+  "Structural alternatives if ops cost dominates: HiCache off/smaller when not under test (hicache), cross-node shape (shape-same-vs-cross-node), a partition with PreemptExemptTime > bring-up (cluster-preemption), unattended guards (run-supervision)",
+  "Before a GPU run on an ops change: read run.v3 gpu_idle_gate, wait_gpus_free, wait_nodes_idle.py, stop.sh stop_prefix; read rocm-smi VRAM over time, D-state kworkers, docker ps; experiment only to separate named hypotheses"
+ ],
+ "lessons": [
+  "Infrastructure can cost more wall time than the experiments; set up gates before the first tuning run",
+  "Gate on the measured resource (per-GPU VRAM, disk free, per-engine health, result artifacts), never on proxies (container absence, stop rc, KFD PID count, driver status lines)",
+  "Require two idle readings >= 60 s apart on shared nodes; a single reading can land in a foreign job's gap",
+  "Budget teardown time proportional to pinned host memory; never judge 'stuck' inside the normal release window",
+  "Pin and record identities: in-image commits, image ID per node, cache keys, PIDs, port blocks",
+  "Budget ~3.5 h per A1+A2 round for a GLM-scale 1P1D stack and queue rounds behind idle gates",
+  "Any ops incident during a run voids it; rerun instead of re-scoring",
+  "Owner-tag everything; tear down by exact name; stop (never remove) others' containers only with approval; delete only literal checked paths in your own directory"
+ ]
+}

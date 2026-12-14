@@ -1,0 +1,65 @@
+{
+  "node_id": "gemm-retune-decode",
+  "title": "Decode GEMM retune from live-log fallbacks (aiter BF16 a16w16): csv #1 75 shapes +0.9 %, csv #2 49 FP8-draft shapes neutral",
+  "kind": "gemm_tuned_configs",
+  "task_package": "gemm_retune",
+  "parent": "pdx:aiter-gemm-retune",
+  "children": [],
+  "edges": [
+    "sibling -> gemm-retune-prefill-bucketed",
+    "extends -> pdx:aiter-gemm-retune",
+    "related -> pdx:kernels",
+    "related -> pdx:decode-step-anatomy",
+    "related -> pdx:mtp-depth",
+    "related -> pdx:measurement-discipline",
+    "related -> pdx:case-best-stack-llr37"
+  ],
+  "transferability": "workflow [agnostic]; file names, log strings, merge/lookup/padding rules [aiter specific]; shapes and numbers [specific] (GLM-5.2, MI355X gfx950 cu_num 256)",
+  "status": "kept",
+  "evidence": "mixed",
+  "headline": {
+    "metric": "AgentX tok/s/chip (total tok/s per GPU, 8 GPUs; simulated acceptance 2.99, EAGLE 3/1/4)",
+    "reference": "llr29 47,014",
+    "value": 47447,
+    "delta_pct": 0.9,
+    "concurrency": 96,
+    "shape": "4+4 cross-node PD: PP4 x TP1 prefill (chunk 8192) -> TP4/DP4 DP-attention decode; csv mounted on the decode leg only"
+  },
+  "runs": [
+    {"label": "llr32 = llr29 + decode csv #1 (75 shapes)", "value": 47447, "reference": "llr29 47,014", "delta_pct": 0.9, "date": "2026-10-26", "status": "kept", "note": "n=1, inside the ~+-1 % replicate band; qps 3.063 -> 3.104; TPOT 14.9 -> 14.7 ms; decode step p50 per rank 43.2-43.4 -> 41.9-42.2 ms, p90 52.1-52.3 -> 51.1-51.6 ms"},
+    {"label": "llr35 = llr33 + decode csv #2 (49 FP8-draft shapes)", "value": 47843, "reference": "llr33 47,957", "delta_pct": -0.2, "date": "2026-10-26", "status": "neutral", "note": "kept in stack (0 untuned BF16 GEMMs left); qps 3.114 -> 3.125; step p50 per rank 42.7-42.8 -> 42.1-42.6 ms"},
+    {"label": "llr35r = replicate of llr35", "value": 47950, "reference": "llr35 47,843", "delta_pct": 0.2, "date": "2026-10-27", "status": "info", "note": "replicate pair spread 0.2 %"},
+    {"label": "tuner microbench, csv #1 (N,K) classes vs torch-native candidate", "value": "x1.14-x1.95 summed over shapes", "reference": "torch solution 0 timing in the tuner's -o2 file", "delta_pct": null, "date": "2026-10-26", "status": "info", "note": "isolated microbench, unweighted by call counts; 38 of 57 o_proj shapes have torch us=inf (err_ratio 1.0) in the tuner output, cause not established"},
+    {"label": "aiter fused-MoE tuner on BF16 draft MoE E=257", "value": null, "reference": null, "delta_pct": null, "date": "2026-10-26", "status": "rejected", "note": "no candidates (stage-1 tasks 0); FP8 draft taken instead"}
+  ],
+  "knobs": [
+    "harvest: items/code/harvest_untuned.py <decode log> --out <dir> [--exclude <earlier tuned csvs>]",
+    "tune: python3 csrc/gemm_a16w16/gemm_a16w16_tune.py --input_file <untuned> --tuned_file <name>_bf16_tuned_gemm.csv -o2 <prof> --mp 4 --libtype all --with-hipblaslt (same image, free GPUs)",
+    "check: items/code/check_tuned_csv.py --aiter-configs <aiter>/aiter/configs --mine <tuned> --shapes <untuned>",
+    "mount: -v <tuned>:/sgl-workspace/aiter/aiter/configs/model_configs/<same name>:ro on the decode container",
+    "keep AITER_CONFIG_GEMM_BF16 unset; optional AITER_LOG_TUNED_CONFIG=1 for per-shape hit lines",
+    "verify: 'merge tuned file under model_configs/' lists the file; 'not found tuned config' count 0 for tuned shapes"
+  ],
+  "glm52_specific": [
+    "csv #1: 75 rows gfx950/256 (hipBLASLt 59, FlyDSL 16): 6144x16384 o_proj 57 rows M 1-384; 2624x6144, 32x6144, 4096x2048 6 rows each M 264-384",
+    "csv #2: 49 rows (FlyDSL 29, hipBLASLt 17, asm 2, torch 1): 1024x6144 42 rows M 4-1024; 6144x512 7 rows M 640-1024; all 49 fell back to torch solution 0 (196 lines)",
+    "upstream aiter 5ce8f6218 glm5_bf16_tuned_gemm.csv has gfx950 rows for 2624x6144, 32x6144, 4096x2048 only up to M 256 (+16384) and none for 6144x16384: our decode fallbacks sat in those gaps",
+    "tuning cost: 65 shapes 166,095 candidate rows ~1 h 20 min; 10 shapes ~34 min; 49 shapes 266,696 rows; 4 GPUs, all rc=0"
+  ],
+  "lessons": [
+    "Harvest the fallback shapes from the engine's own log at the real operating point; tune exactly those, offline, same image, same GPU model.",
+    "Before mounting: name contains bf16_tuned_gemm without 'untuned', zero key overlap with every image csv (aiter merges all models' model_configs csvs), and a lookup simulation over the harvested shapes.",
+    "After mounting: the merge log line and zero fallback lines are the engagement proof; per-rank decode step p50 is the cleaner signal than the score at ~1 % effects.",
+    "Re-harvest after MTP width, draft precision, parallel layout or image change; tune only the new shapes (--exclude).",
+    "Expect diminishing returns: the first pass (hot o_proj off the torch default) moved the step by ~1.2 ms of 43 ms; the second pass (draft-path shapes) was neutral."
+  ],
+  "open_directions": [
+    "Replicate csv #1 and take a per-kernel graph-mode trace before/after: the step drop is not attributed",
+    "Explain torch us=inf / err_ratio 1.0 for 38 o_proj shapes in the tuner output (accuracy-check or run failure; not read)",
+    "Read the image's aiter commit (not recorded) and diff its core.py / tuned_gemm.py / gemm_common.cu against 5ce8f6218",
+    "Try gemm_tuner.py wrapper with --compare --update_improved for a measured per-shape before/after",
+    "Decode GEMMs outside tgemm (triton q_b_proj, aiter hgemm qkv_a, GSU/split-K tails) never log a fallback and are outside this workflow",
+    "No correctness run with the csvs (all runs simulated acceptance)",
+    "Upstream: no aiter PR filed for the GLM-5.2 csvs"
+  ]
+}

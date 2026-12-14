@@ -1,0 +1,183 @@
+{
+ "node_id": "custom-ar-garble",
+ "title": "Case: decode custom all-reduce garbles the MTP path",
+ "parent": "correctness",
+ "children": [],
+ "edges": [
+  "method:garble-bisect-method",
+  "related:decode-collectives"
+ ],
+ "transferability": "[agnostic lesson, ROCm specifics]",
+ "status": "fixed",
+ "status_note": "v0.5.19 PD TP4 garble fixed by decode --disable-custom-all-reduce (mechanism not established); aggregated DPA garble root-caused and fixed by a capture copy-in patch (teammate); PD decode custom AR on was clean on v0.5.22 (teammate); 200-prompt bad-start association on the 48k stack not attributed",
+ "evidence": "mixed",
+ "evidence_note": "September bisect and cost A/B: own experiments; aggregated root cause, copy-in fix and v0.5.22 PD gate: teammate experiments + code read (second-hand); mechanism of the September PD failure: hypothesis only",
+ "headline": {
+  "metric": "coherent replies / min per-rank real spec_accept_length (16 or 8 identical temperature-0 requests)",
+  "reference": "R03 custom AR on: 0/16, min 1.00",
+  "value": "R05 decode --disable-custom-all-reduce: 8/8, min 2.8625",
+  "delta_pct": null,
+  "concurrency": 1,
+  "shape": "PD 1P1D, prefill TP4/DP4 DPA -> decode TP4/DP4 DPA, EAGLE 5/1/6, real acceptance, SGLang 0.5.19, IndexShare off, MI355X"
+ },
+ "runs": [
+  {
+   "label": "R03",
+   "value": "0/16 coherent, accept min 1.00",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "reference",
+   "note": "failing control; per-rank 1.0000/1.0000/2.8125/1.0000"
+  },
+  {
+   "label": "R04",
+   "value": "16/16",
+   "reference": "R03",
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "info",
+   "note": "MTP off; plain decode clean"
+  },
+  {
+   "label": "R05",
+   "value": "8/8, accept min 2.8625",
+   "reference": "R03",
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "fixed",
+   "note": "decode --disable-custom-all-reduce only"
+  },
+  {
+   "label": "R06",
+   "value": "8/8, accept min 2.5500",
+   "reference": "R05",
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "info",
+   "note": "NextN fusion fix removed; fix not needed"
+  },
+  {
+   "label": "R07",
+   "value": "0/16, accept min 1.00",
+   "reference": "R03",
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "info",
+   "note": "aiter AR fusion off, custom AR on: still garbled; no narrower knob"
+  },
+  {
+   "label": "t2f vs t2e C40",
+   "value": 158390,
+   "reference": "157,362 total tok/s (custom AR on)",
+   "delta_pct": 0.7,
+   "date": "2026-09-19",
+   "status": "kept",
+   "note": "cost of custom AR off; single runs; simulated acceptance 3.61, HiCache on"
+  },
+  {
+   "label": "t2f vs t2e C56",
+   "value": 117407,
+   "reference": "122,579 total tok/s (custom AR on)",
+   "delta_pct": -4.2,
+   "date": "2026-09-19",
+   "status": "kept",
+   "note": "cost of custom AR off; single runs; simulated acceptance 3.61, HiCache on; C56 was KV-capacity saturated"
+  },
+  {
+   "label": "llr6 vs llr5",
+   "value": 40937,
+   "reference": "40,777 tok/s/GPU (custom AR off)",
+   "delta_pct": 0.4,
+   "date": "2026-10-24",
+   "status": "kept",
+   "note": "custom AR on; TPOT 16.5 -> 15.7 ms (-4.8 %); sim acceptance; correctness waived"
+  },
+  {
+   "label": "teammate 4+4 C80",
+   "value": 37400,
+   "reference": "37,310 tok/s/GPU (off)",
+   "delta_pct": 0.2,
+   "date": "2026-10-23",
+   "status": "neutral",
+   "note": "second-hand; sim acceptance 3.61; off arm = kit run of 10-22 (not same window); 1-2 ms/step faster"
+  },
+  {
+   "label": "llr45 vs llr44",
+   "value": 42186,
+   "reference": "41,457 tok/s/GPU (custom AR on)",
+   "delta_pct": 1.8,
+   "date": "2026-10-27",
+   "status": "info",
+   "note": "custom AR off; inside spread; step p50 40.5 -> 43.4 ms; replicate llr45r 37,919"
+  },
+  {
+   "label": "agg car-arcopy (V1)",
+   "value": "0.975 correct, 0 garbled /200",
+   "reference": "50 garbled (custom AR on, minimal config)",
+   "delta_pct": null,
+   "date": "2026-10-23",
+   "status": "fixed",
+   "note": "second-hand; all-reduce capture copy-in; with MTP on 0.980 / 0"
+  },
+  {
+   "label": "PD v0.5.22 decode TP8 custom AR on",
+   "value": "GSM8K 0.9659/0.9674, probe 0.985 / 0 garbled",
+   "reference": "0.9666/0.9674 (off)",
+   "delta_pct": null,
+   "date": "2026-10-23",
+   "status": "info",
+   "note": "second-hand; PD decode runs no EXTEND"
+  },
+  {
+   "label": "full llr35 + v3 (custom AR on)",
+   "value": "0.972 / 0 garbled / 0 bad-start (1319)",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-27",
+   "status": "info",
+   "note": "second-hand; llr35 = best-stack config; v3 = teammate PP prefill KV-send race fix; needle 16k 64/64, 100k 16/16"
+  },
+  {
+   "label": "agg mtp0-200",
+   "value": "0.685 correct, 61 garbled /200",
+   "reference": "baseline 0.745 / 59",
+   "delta_pct": null,
+   "date": "2026-10-19",
+   "status": "info",
+   "note": "second-hand; aggregated garble does not need MTP"
+  }
+ ],
+ "knobs": [
+  "decode --disable-custom-all-reduce (also disables QuickReduce on SGLang/ROCm)",
+  "launcher hooks DECODE_CUSTOM_AR=1 / DECODE_NO_CUSTOM_AR=1 / DECODE_EXTRA_ARGS",
+  "AITER_ALLREDUCE_FUSION=0 (kit hook dropping --enable-aiter-allreduce-fusion)",
+  "SGLANG_AITER_CAPTURE_COPY_IN=1 + ar-capture-copy-in.patch (aggregated DPA fix)",
+  "ROCM_QUICK_REDUCE_QUANTIZATION (base image INT8)",
+  "SGLANG_SIMULATE_ACC_LEN unset for correctness runs"
+ ],
+ "glm52_specific": [
+  "The September failure was measured only on TP4/DP4 with index_share_for_mtp_iteration=false; TP8/DP8 with custom AR on (IndexShare on) was coherent",
+  "EAGLE draft of GLM-5.2 is a single-layer NextN model; verify runs 6 draft tokens at K5",
+  "The GLM DSA NextN class lacked fused_shared_experts_architecture (real defect, not the cause)",
+  "Perf deltas are for GLM-5.2 MXFP4 on MI355X with simulated acceptance (3.61 K5 / 2.99 K3) and single runs"
+ ],
+ "lessons": [
+  "Make custom all-reduce on/off one of the first garble-bisect axes, next to MTP on/off; test it per TP size and per deployment mode (aggregated vs PD)",
+  "Gate collective fast paths with real acceptance and content checks; simulated acceptance and high accept length do not prove coherent output",
+  "Graph-captured collectives that register graph-pool tensors with peers are unsafe when graph replays interleave with eager steps; copy into pre-registered buffers",
+  "Fill the 2x2 (A on/off x B on/off) before shipping a fix: it tells you whether a narrower fix exists",
+  "Read engine-dumped server args to confirm a toggle took effect; check which env knobs are no-ops on your image by code read before spending launches",
+  "On a PD decode with DP attention the custom all-reduce gain was within noise (+0.2 to +0.4 %), so the safe setting is cheap; A/B it at more than one concurrency",
+  "A collective-kernel garble can need the speculative path in one deployment (PD, R04 clean) and not in another (aggregated, MTP off still garbled); test MTP on/off and custom AR on/off as separate axes"
+ ],
+ "open_directions": [
+  "Mechanism of the September PD TP4 failure not established (size-gate hypothesis only); copy-in patch never run on that shape",
+  "TP4 garbled vs TP8 coherent differ in TP size and IndexShare; not isolated",
+  "fused-qk-norm-rope / aiter AR fusion culprit and the 200-prompt bad-start association not isolated",
+  "No throughput measurement of the copy-in patch; all cost A/Bs single runs under simulated acceptance",
+  "Could flip where communication is a larger decode share (aggregated lost 14.7 % interactivity p90 with custom AR off)",
+  "If the lever stalls: decode layout (decode-dpa-vs-dcp, dcp-step-levers) or shape (shape-pd-ratio-instances, shape-pd-vs-aggregated)",
+  "Before a GPU run: read dispatch_custom_allreduce / should_custom_ar in custom_all_reduce.py and capture copy-in in parallel_state.py; search sglang/aiter issues (ref Infera PR #210); read per-rank custom-AR log lines and server args"
+ ]
+}

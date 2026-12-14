@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# prefill-pp4-tp1: switch a DP-attention prefill to one TP1 x PPn instance under PD, and measure it.
+#
+# What it shows (faithful to the GLM-5.2 runs, written with placeholders; not meant to run as-is):
+#   A. diagnose: is the TP/DPA prefill queue-bound (prefill queue p90, per-rank load)?
+#   B. the PP4 x TP1 prefill launch (flags as used from ppdc1 / the 4+4 kit on), with the integration fixes:
+#      model hidden-size patch, router DP-rank affinity off, OffloaderV2 removed, EAGLE flags kept on the prefill.
+#   C. post-start checks: per-stage KV / free memory, scoring denominator (tp*pp), shape from the launch command.
+#   D. PP-specific follow-up knobs, one per run: chunk size, --pp-async-batch-depth, SGLANG_PP_COMM_OVERLAP (child).
+#   E. diagnostics for the lockstep ring: #inflight-req, PP0 batch rate, per-stage gaps.
+# For a new model: change MODEL_DIR, SGLANG_PP_LAYER_PARTITION (last stage carries LM head + draft layer, give it
+# fewer layers), chunk size, speculative flags; re-check the model file for first/last-stage-only attributes.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs}"
+KIT_DIR="${KIT_DIR:-${WORK}/kit}"
+PP="${PP:-4}"
+CHUNK="${CHUNK:-8192}"
+PARTITION="${PARTITION:-20,20,20,18}"
+SPEC_FLAGS="${SPEC_FLAGS:---speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6}"
+
+# ---------------------------------------------------------------- A. diagnose the TP/DPA prefill
+diagnose_reference() {  # $1 = run dir of the TP/DPA reference
+    # prefill queue time p50/p90 (seconds) from the per-request server metrics; GLM-5.2: p90 13.74-15.85 s at C56
+    zcat "$1/server_metrics_export.csv.gz" | head -1 | tr ',' '\n' | grep -n -i "queue" || true
+    # per-rank prefill load: queue length and new tokens per DP rank in the prefill log
+    grep -E "Prefill batch" "$1/prefill.log" | grep -oE "DP[0-9]+|#queue-req: [0-9]+" | sort | uniq -c | head -40 || true
+}
+
+# ---------------------------------------------------------------- B. PP4 x TP1 prefill launch
+build_model_patch() {  # patched model file built from the exact image (hunks may shift between builds)
+    mkdir -p "${WORK}/patches"
+    docker run --rm "${IMAGE}" cat /sgl-workspace/sglang/python/sglang/srt/models/deepseek_v2.py \
+        >"${WORK}/patches/deepseek_v2.py"
+    (cd "${WORK}/patches" && patch -p5 deepseek_v2.py <"${HANDOFF_DIR:-$PWD}/items/code/pp-hidden-size.patch")
+}
+
+launch_prefill() {  # the kit wraps the same args in its own engine entry point; plain launch_server shown here
+    local gpus="0,1,2,3"
+    docker run -d --name pd-prefill --network host --ipc host --shm-size 32g \
+        --device /dev/kfd --device /dev/dri --device /dev/infiniband \
+        --group-add video --group-add render --cap-add IPC_LOCK --ulimit memlock=-1:-1 \
+        -v "${MODEL_DIR}:${MODEL_DIR}:ro" \
+        -v "${WORK}/patches/deepseek_v2.py:/sgl-workspace/sglang/python/sglang/srt/models/deepseek_v2.py:ro" \
+        -e "HIP_VISIBLE_DEVICES=${gpus}" \
+        -e "SGLANG_PP_LAYER_PARTITION=${PARTITION}" \
+        -e SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512 \
+        -e SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT=1800 -e SGLANG_DISAGGREGATION_WAITING_TIMEOUT=1800 \
+        "${IMAGE}" \
+        python3 -m sglang.launch_server --model-path "${MODEL_DIR}" --trust-remote-code \
+            --host "${PREFILL_NODE}" --port 30000 \
+            --disaggregation-mode prefill --disaggregation-transfer-backend mooncake \
+            --tp-size 1 --pp-size "${PP}" --ep-size 1 --disable-overlap-schedule \
+            --chunked-prefill-size "${CHUNK}" --max-prefill-tokens "${CHUNK}" \
+            --mem-fraction-static 0.88 --max-running-requests 256 \
+            --schedule-policy shortest-prefill-first \
+            --kv-cache-dtype fp8_e4m3 \
+            --enable-hierarchical-cache --hicache-size 250 --hicache-ratio 1.5 \
+            --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first \
+            ${SPEC_FLAGS}
+    # Deliberately absent: --offload-group-size / --offload-num-in-group / --offload-prefetch-step / --offload-mode
+    # (OffloaderV2 dropped: each stage holds only its own layers).
+    # Debug start-up with the five HiCache flags removed: pinned host pools delay VRAM release by 10-65 min.
+}
+
+router_env() {
+    # One prefill DP rank: prefill-rank -> decode-rank affinity must be off (else everything lands on decode rank 0).
+    echo "INFERA_PD_DP_RANK_AFFINITY=false"   # harness knob: PD_DP_RANK_AFFINITY=0
+}
+
+# ---------------------------------------------------------------- C. post-start checks
+check_stages() {  # $1 = prefill log; the most-loaded stage sets the pool
+    grep -E "PP[0-9]\] KV Cache is allocated" "$1"          # per-stage KV size (GLM-5.2: 124.45/121.81/121.81/108.97 GB)
+    grep -E "PP[0-9]\] max_total_num_tokens=" "$1"          # one pool (10,738,496) + available_gpu_mem per stage
+    grep -c "AttributeError" "$1" || true                   # non-first-stage model-construction crash
+    grep -E "overlap" "$1" | head -3 || true               # overlap scheduler is forced off for pp > 1
+}
+check_denominator() {  # $1 = bench dir; per-GPU score must count tp*pp GPUs of the prefill
+    grep -E "^(TP|PREFILL_TP|DECODE_TP|PREFILL_DP_SIZE|DECODE_DP_SIZE)=" "$1/runtime.env"   # want PREFILL_TP=4
+    python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["request_metrics"]["throughput"])' \
+        "$(ls "$1"/agentx_conc*.json | head -1)"
+    # The result JSON metadata may still say prefill_tp 4 / prefill_pp 1: take the shape from the launch command.
+}
+
+# ---------------------------------------------------------------- D. follow-up knobs (one per run, same concurrency)
+# chunk:        CHUNK=8192 (kept) | 16384 (-2.2 % ours; teammate 29,071 -> 28,202, -3.0 %) | 4096 (-1.9 % ours, rejected)
+# async depth:  append "--pp-async-batch-depth 1" (+2.5 %; depth 2 -1.5 %). Needs the chunk-wait patch v3 for
+#               correctness (see handoff pp-comm-overlap).
+# comm overlap: prefill env SGLANG_PP_COMM_OVERLAP=1 + chunk-wait patch v3 (handoff pp-comm-overlap).
+# layer split:  PARTITION=19,19,20,20 gave -1.0 % (teammate); only re-split if a profile shows layer-compute imbalance.
+run_point() {  # $1 = run id, $2 = concurrency
+    bash "${KIT_DIR}/run_agentx.sh" --run "$1" --conc "$2" --duration 3600 --out "${RUN_DIR}/$1"
+}
+
+# ---------------------------------------------------------------- E. lockstep / capacity diagnostics
+pp_diag() {  # $1 = prefill log
+    # one request's chunks are not pipelined: expect "#inflight-req: 1"
+    grep -E "PP0\].*Prefill batch" "$1" | grep -oE "#inflight-req: [0-9]+" | sort | uniq -c
+    # full-chunk batches (eligible for output-skip shortcuts) and PP0 batch rate
+    grep -cE "PP0\].*#new-seq: 1, #new-token: ${CHUNK}" "$1" || true
+    awk '/PP0\].*Prefill batch/ {n++} END {print "PP0 prefill batches:", n}' "$1"
+    # queue saturation: share of batch lines with a non-empty queue
+    grep -E "PP0\].*Prefill batch" "$1" | grep -oE "#queue-req: [0-9]+" | awk '{q+=($2>0); n++} END {if (n) print "queued share", q/n}'
+}
+# Traces: capture all PP ranks in the same window, align steps across ranks, split each stage's pre-step idle into
+# causes (pp recv / pp send / sync / hicache pp sync / evict) and its own launch delay. Use per-step medians and clip
+# kernel end timestamps to the next op on the same stream (ROCm traces report impossible module totals otherwise).
+
+case "${1:-help}" in
+    diagnose) diagnose_reference "$2" ;;
+    patch) build_model_patch ;;
+    prefill) launch_prefill ;;
+    router-env) router_env ;;
+    check) check_stages "$2"; check_denominator "$3" ;;
+    run) run_point "$2" "$3" ;;
+    diag) pp_diag "$2" ;;
+    *) echo "usage: $0 diagnose <ref-run> | patch | prefill | router-env | check <prefill.log> <bench-dir> | run <id> <conc> | diag <prefill.log>" ;;
+esac

@@ -1,0 +1,16 @@
+Deployment shape - traps (GLM-5.2 PD AgentX campaign)
+
+1. Denominator: divide by ALL P+D GPUs (TP x PP x DCP per instance, summed). 4/8/12/16/20-GPU shapes compare only per GPU, and a per-GPU win of a smaller shape says nothing about total capacity.
+2. Most shape comparisons were confounded (image, node, max-running, index_share, custom all-reduce, date). Only the same-node vs cross-node C56 A/B was controlled and replicated. Teammate ratio / P8D4 / aggregated rows are second-hand single runs.
+3. TP8 is not 2 x TP4: different sharding; DP-attention ranks share TP coupling; pure TP replicates the MLA latent KV (pure TP4 2.49M tokens vs DP4 8.23M total) and does not divide the chunk.
+4. --chunked-prefill-size is global and divided by the attention-DP size (code read, SGLang v0.5.22-based source): 32768 at DP8 = 4096/rank (live args showed 4096); per a teammate checklist (second-hand), a second prefill worker at DP4 needs 16384 to keep 4096/rank.
+5. Same-node is not free locality: the same-host KV transport (Mooncake HIP over XGMI) ran ~7x slower than cross-node RDMA under load (transfer p50 ~7.5 s vs ~1.1 s; why it is this slow is not established). Read the transport from the startup / sender log.
+6. Higher TPOT after a shape change can be more concurrent decode, not a slower step: compare at matched decode load.
+7. The peak concurrency belongs to the shape: re-sweep; past the knee the drop is a cliff (C112 -6.3 % on the best stack).
+8. Node defects decide the GPU subset: foreign pod on a GPU; dead NIC with no netdev and all-zero sysfs GID while ibv_devinfo shows a stale GID. Trust sysfs. Never relax a free-VRAM check to hide a foreign process.
+9. HIP ordinal != ROCm-SMI card index (observed 0->3, 1->0, 2->2, 3->1, 4->7, 5->4, 6->6, 7->5): map by PCI address. RDMA map keys are container-local visible indices.
+10. Base-image SGLANG_SET_CPU_AFFINITY=1 pins same-node decode schedulers to the same (partly wrong-NUMA) CPU sets as prefill (code read); fix prepared, never run, effect unknown. --numa-node is a no-op on ROCm.
+11. Aggregated DP-attention (teammate, second-hand): one rank's prefill stalls all ranks (1,606 eager steps/h vs 984 aligned bound); session affinity off -70 %; DP spec-prefill coordination crashed (HSA out of resources) or -9.1 %; delayer piggyback is a TTFT trade-off.
+12. All throughput numbers except one P8D8 C72 real-acceptance point use simulated MTP acceptance; the best 4+4 stack garbles under real acceptance. Simulated acceptance != correctness.
+13. Open: P:D > 1 and DEP (EP + all-to-all) decode never ran on our stack; external GB300 12:8 with DEP8 reached 63,647 at C264 (InferenceX, not reproduced).
+14. Do not grind one knob: these GLM-5.2 numbers are priors. When consecutive one-knob changes stay inside the noise band, re-diagnose the binding leg (live server_args, transfer_kv histogram, prefill busy/queue, decode KV / pre-allocation wait) and consider the structural options in README "## Open directions" before the next GPU run.

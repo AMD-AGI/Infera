@@ -1,0 +1,235 @@
+{
+  "node_id": "case-dcp-decode-leg",
+  "title": "Phase 4 (10-21..10-23): DCP4 decode leg, transfer fixes, PP4 prefill, verdict DPA4",
+  "parent": "glm52-case-study",
+  "children": [],
+  "edges": [
+    "exercised:decode-dpa-vs-dcp",
+    "exercised:dcp-pack-fix",
+    "exercised:allocator-empty-cache",
+    "exercised:prefill-pp4-tp1"
+  ],
+  "transferability": "[specific] numbers; method lessons [agnostic]; DCP parts [arch:MLA/DSA + MTP]",
+  "status": "rejected",
+  "evidence": "experiment",
+  "headline": {
+    "metric": "AgentX tok/s/chip (total / 8 GPUs, simulated acceptance 3.61)",
+    "reference": "ppda1 34,288 (PP4 x TP1 prefill + DPA4 decode, same prefill)",
+    "value": 31076,
+    "delta_pct": -9.4,
+    "concurrency": 80,
+    "shape": "cross-node 1P1D P4D4: prefill PP4 x TP1 -> decode TP4 EP4 DP1 --dcp-size 4 (ppdc4); DCP best overall ppdc2 31,128 at C72"
+  },
+  "runs": [
+    {
+      "label": "g3x1",
+      "value": 25524,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "reference",
+      "note": "previous cross-node best: TP4/DPA4 prefill + DPA4 decode, v0.5.21 image, C56; A2 25,376; KV xfer p50 1.00 s"
+    },
+    {
+      "label": "dcpx2",
+      "value": null,
+      "reference": "g3x1",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "void",
+      "note": "decode only -> DCP4 (mem 0.85, max-running 64); stopped in A1; ITL ~21.0 ms vs ~15.4"
+    },
+    {
+      "label": "dcpx3/dcpx4",
+      "value": null,
+      "reference": "dcpx2",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "void",
+      "note": "decode mem 0.92/0.90, max-running 128, graph 128, index_share on: HSA_STATUS_ERROR_OUT_OF_RESOURCES 7/12 min into profiling"
+    },
+    {
+      "label": "dcpx6",
+      "value": 19691,
+      "reference": "g3x1 25524",
+      "delta_pct": -22.9,
+      "date": "2026-10-22",
+      "status": "baseline",
+      "note": "first scored cross-node DCP4; KV xfer p50 21.29 s vs 1.00 s; TPOT 15.6 vs 15.9 ms; decode running p50 14"
+    },
+    {
+      "label": "dcpx7b",
+      "value": 21302,
+      "reference": "dcpx6 19691",
+      "delta_pct": 8.2,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "hashed bootstrap_room transfer-queue shard (room % 4 in dcpx7 changed nothing); KV xfer p50 11.29 s"
+    },
+    {
+      "label": "dcpx8c",
+      "value": 19997,
+      "reference": "dcpx7b 21302",
+      "delta_pct": -6.1,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "+ prefill MTP flags + log-only stats, not separated; pack 77.6 ms, 91 % of send time"
+    },
+    {
+      "label": "dcpx10",
+      "value": 24753,
+      "reference": "dcpx8c 19997",
+      "delta_pct": 23.8,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "DCP pack fix; 0.6 ms/pack; KV xfer p50 0.93 s"
+    },
+    {
+      "label": "dcpx11",
+      "value": 25197,
+      "reference": "dcpx10 24753",
+      "delta_pct": 1.8,
+      "date": "2026-10-22..23",
+      "status": "kept",
+      "note": "decode graph max 96, 13 capture sizes; DCP best on TP4/DPA4 prefill; inside ~3 % spread; TPOT 18.4 ms; bench 10-22 23:39Z - 10-23 01:04Z"
+    },
+    {
+      "label": "dcpx12",
+      "value": 24651,
+      "reference": "dcpx11 25197",
+      "delta_pct": -2.2,
+      "date": "2026-10-23",
+      "status": "neutral",
+      "note": "decode mem 0.87 (KV 8.87 M -> 9.26 M tokens); KV not binding at C56"
+    },
+    {
+      "label": "dpax1",
+      "value": 26321,
+      "reference": "dcpx11 25197",
+      "delta_pct": 4.5,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "DPA4 decode (TP4/DP4, EP1) control on the same v0.5.22 stack; TPOT 16.7 ms; verdict: DCP4 -4.3 %"
+    },
+    {
+      "label": "ppdc1",
+      "value": 27426,
+      "reference": "dcpx11 25197",
+      "delta_pct": 8.8,
+      "date": "2026-10-23",
+      "status": "kept",
+      "note": "PP4 x TP1 prefill + SPF + write_back + no OffloaderV2 + decode empty_cache mem 0.88 + max-running 96 (7 changes at once), C56"
+    },
+    {
+      "label": "ppdc3",
+      "value": 27457,
+      "reference": "ppdc1 27426",
+      "delta_pct": 0.1,
+      "date": "2026-10-23",
+      "status": "neutral",
+      "note": "HiCache write_through instead of write_back, C56"
+    },
+    {
+      "label": "ppdc2 C64",
+      "value": 29817,
+      "reference": "ppdc1 C56 27426",
+      "delta_pct": 8.7,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "concurrency sweep; ISL 124,781"
+    },
+    {
+      "label": "ppdc2 C72",
+      "value": 31128,
+      "reference": "ppdc1 C56 27426",
+      "delta_pct": 13.5,
+      "date": "2026-10-23",
+      "status": "kept",
+      "note": "DCP best overall; 2nd bench on the C64 stack; ISL 119,069; TPOT 22.5 ms"
+    },
+    {
+      "label": "ppdc4 C80",
+      "value": 31076,
+      "reference": "ppdc1 C56 27426",
+      "delta_pct": 13.3,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "plateau; TPOT 23.5 ms; ISL 111,655"
+    },
+    {
+      "label": "ppda1 C80",
+      "value": 34288,
+      "reference": "ppdc4 31076",
+      "delta_pct": 10.3,
+      "date": "2026-10-23",
+      "status": "kept",
+      "note": "PP4 prefill + DPA4 decode; TPOT 20.0 ms; verdict: DPA4"
+    },
+    {
+      "label": "same-node r4 A2",
+      "value": 18321,
+      "reference": "DPA4 decode e2g A2 22114",
+      "delta_pct": -17.2,
+      "date": "2026-10-21",
+      "status": "rejected",
+      "note": "same-node C40 precursor, custom AR on; r2 A2b 17,053; r5b A1 19,400 unscored and not attributable"
+    },
+    {
+      "label": "same-node S2 (teammate config)",
+      "value": 25941,
+      "reference": "S1 DPA4 34509",
+      "delta_pct": -24.8,
+      "date": "2026-10-22",
+      "status": "rejected",
+      "note": "PP4 x TP1 prefill, C80 1800 s, pre-pack-fix code; S3 (+ OffloaderV2 on prefill) 21,025"
+    },
+    {
+      "label": "same-node S2n",
+      "value": 27685,
+      "reference": "S2 25941",
+      "delta_pct": 6.7,
+      "date": "2026-10-23",
+      "status": "kept",
+      "note": "all-rank empty_cache patch + decode mem 0.88; other node than S2; S2m (0.92) 22,540"
+    }
+  ],
+  "knobs": [
+    "decode: --tp-size 4 --ep-size 4 --dcp-size 4, no --enable-dp-attention",
+    "decode env: SGLANG_DSA_DCP_KEEP_KV_B_BF16=1 SGLANG_DSA_DCP_SPLIT_DECODE_INDEXER=1 SGLANG_DSA_DCP_SPLIT_INDEXER_TRITON=1",
+    "decode: custom all-reduce on; --mem-fraction-static 0.85 (0.88 with the all-rank empty_cache patch)",
+    "decode: --cuda-graph-max-bs-decode 96 --cuda-graph-bs-decode 1 2 4 8 12 16 24 32 40 48 64 80 96 (dcpx11, max-running 128); --max-running-requests 96 from ppdc1",
+    "router: INFERA_PD_DP_RANK_AFFINITY=false (one decode DP rank)",
+    "both legs: --disaggregation-ib-device ionic_0,ionic_1,ionic_2,ionic_3; MC_TE_FILTERS same; MC_ENABLE_DEST_DEVICE_AFFINITY=1; MC_ENABLE_DEST_LOCAL_RAIL=1; MC_IB_TIMEOUT=18 (rebuilt Mooncake); MC_MAX_MR_SIZE=1073741824",
+    "prefill: decode EAGLE flags (--speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6)",
+    "prefill: hashed transfer-queue shard + DCP pack fix (local patches, see sender-queue-shard, dcp-pack-fix)",
+    "prefill (ppdc): --tp-size 1 --pp-size 4 SGLANG_PP_LAYER_PARTITION=20,20,20,18 --chunked-prefill-size 8192 --max-prefill-tokens 8192 --disable-overlap-schedule --schedule-policy shortest-prefill-first --hicache-write-policy write_back --mem-fraction-static 0.88 --max-running-requests 256, no OffloaderV2",
+    "SGLANG_SIMULATE_ACC_LEN=3.61 (throughput only)"
+  ],
+  "glm52_specific": [
+    "DCP4 decode lost to DPA4 decode on GLM-5.2 AgentX: 25,197 vs 26,321 (TP4/DPA4 prefill, C56) and 31,076 vs 34,288 (PP4 prefill, C80)",
+    "DCP decode at mem 0.85 held 8.87 M KV tokens vs 12.2 M for DPA4 at 0.95 (measured); graphs + buffers outside the pool ~13.4-19.3 GB vs ~4.8 GB (measured); candidate reasons (index-K replicated per DCP rank, draft KV counted x4, custom AR ~14 GiB) are a teammate analysis, second-hand",
+    "decode mem 0.90/0.92 under DCP aborted with HSA_STATUS_ERROR_OUT_OF_RESOURCES without the empty_cache patch (ROCm)",
+    "the stock DCP pack took 77.6 ms/pack (kernel 0.66 ms idle) at prefill TP4/DPA4 + MTP, C56",
+    "the stock Mooncake transfer-queue shard (sum of dst ports % 4) is constant for a DP1 decode in the overlay used",
+    "AgentX mean ISL falls with concurrency (130k at C56 -> 112k at C80)"
+  ],
+  "lessons": [
+    "Trial a new decode layout by changing only that leg of a known-good PD stack; the regression is then localized to the leg or to the handoff.",
+    "A layout with faster per-request decode can lose end to end if it changes the prefill -> decode fan-out; read KV transfer latency, prefill transfer stage and decode running count, not only TPOT.",
+    "When KV transfer latency explodes but the NIC is idle, instrument sender sub-steps (queue choice, staging kernel, RDMA call, sync) before touching the network.",
+    "After fixing the new layout's handicap, rerun the old layout as a control on the identical new stack before claiming a win.",
+    "Choose the decode layout by the end-to-end score (total tok/s per chip) at each layout's best concurrency, not by TPOT.",
+    "Read free memory after init before raising mem-fraction; runtime aborts outside the KV pool (allocator reserve growth) cap it.",
+    "Re-sweep concurrency after every structural change; in a closed loop the mix gets lighter at higher concurrency, so check ISL with the score.",
+    "Keep confounded multi-change rounds labelled as such; ablate the parts that matter later.",
+    "When a new layout trails by more than ~15 %, stop knob-stacking; use a first-order throughput ~ 1/step model to see whether any knob can close the gap."
+  ],
+  "open_directions": [
+    "Desk analysis before any layout trial: fan-out (required_dst_info_num), sender queue choice, sharded vs replicated per-token state, incumbent decode KV usage",
+    "Not run here: index-K sharding across DCP ranks, draft-KV x4 accounting fix, custom AR memory under DCP",
+    "Not isolated: DCP vs DPA with equal decode mem / graph / max-running / empty_cache (dpax1, ppda1 are bundles)",
+    "Open: binding limit at C72-C80 on PP4 + DCP4; S2 admission backlog; S2m (0.92) slower; which half of the pack fix matters",
+    "Could flip (inference) when the decode is KV-bound, per-token state shards fully, decode prefix reuse is on, or fan-out is cheap",
+    "If stalled: bottleneck-localization, then structural options prefill-pp4-tp1, shape-pd-ratio-instances (P:D>1, DEP untested), context-resend-decode-radix, hicache async CPU tier"
+  ]
+}

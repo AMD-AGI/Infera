@@ -1,0 +1,68 @@
+{
+  "node_id": "cross-rank-fix",
+  "title": "Cross-rank transfer failures: dest-local rail, dest-pinned HCA, MC_IB_TIMEOUT=18",
+  "parent": "kv-transfer",
+  "children": [],
+  "edges": [
+    "enables:prefill-pp4-tp1",
+    "enables:decode-dpa-vs-dcp",
+    "enables:dcp-fanout-rails"
+  ],
+  "transferability": "[agnostic] method and rule (each destination GPU written by exactly one socket-local NIC; do not lengthen RC timeouts); [specific] ionic NIC drop behaviour, flat VM PCI topology, Mooncake faae8dd4 code paths",
+  "status": "fixed",
+  "evidence": "mixed",
+  "evidence_note": "RCA and A/B numbers are a teammate's experiments (second-hand for us, experiment class); our stack shows the enabling effect only (log/config read).",
+  "headline": {
+    "metric": "transfer failures / benchmark throughput tok/s (P8D8 aggregate, not per chip)",
+    "reference": "base image without patches, same node pair and contract: 51 failures, 256,452 tok/s",
+    "value": "0 failures, 270,759 tok/s (v3: three patches + MC_IB_TIMEOUT=18)",
+    "delta_pct": 5.6,
+    "concurrency": 80,
+    "shape": "P8D8 DPA both legs, cross-node, HiCache off, shared 8-HCA, PD_DP_RANK_AFFINITY=0, 1200 s"
+  },
+  "runs": [
+    {"label": "repro-01 (first pair)", "value": "56 client errors / 2608 (2.147 %); 56/1350 cross-NUMA vs 0/1438 same-NUMA", "reference": "-", "delta_pct": null, "date": "2026-09-21", "status": "info", "note": "36 CQE12, sender tx_rdma_ack_timeout +1547, 18 first failures -> 38 cascade"},
+    {"label": "repro-02 (base)", "value": "256,452 tok/s, 51 transfer failures, 54 client errors", "reference": "-", "delta_pct": null, "date": "2026-10-06", "status": "info", "note": "49/1359 cross-NUMA, 2/1342 same-NUMA (P0->D3, condition B)"},
+    {"label": "fix-01 (v1, dest-local rail only)", "value": "268,402 tok/s, 0 transfer failures, 1245 ACK timeouts", "reference": "repro-02", "delta_pct": 4.7, "date": "2026-10-06", "status": "void", "note": "superseded; 7.36M in-NIC drops remain (fan-in)"},
+    {"label": "fix-02 (v3 final, MC_IB_TIMEOUT=18)", "value": "270,759 tok/s, 0 failures, 20 ACK timeouts", "reference": "repro-02", "delta_pct": 5.6, "date": "2026-10-06", "status": "kept", "note": "21/22 gates; TTFT mean 10.62->10.09 s; ITL mean 12.02->12.58 ms, p95 21.16->20.21 ms"},
+    {"label": "fix-03 (v4, MC_IB_TIMEOUT=20)", "value": "264,555 tok/s, 0 failures, 18 ACK timeouts", "reference": "fix-02", "delta_pct": -2.3, "date": "2026-10-06", "status": "rejected", "note": "timeout length does not change residual count"},
+    {"label": "fix-05 (v3, MC_IB_TIMEOUT=24)", "value": "1387 requests, 3 transfer failures, run failed", "reference": "fix-04 (v3, 2608 req, 0 failures)", "delta_pct": null, "date": "2026-10-08", "status": "rejected", "note": "stall hit Mooncake 30 s sync-transfer timeout"},
+    {"label": "fix-06 (v3, roles swapped)", "value": "266,477 tok/s, 0 failures, 2579 requests", "reference": "-", "delta_pct": null, "date": "2026-10-08", "status": "kept", "note": "same residual stall behaviour with the other node as receiver"},
+    {"label": "our dcpx/ppda/llr stacks", "value": "no transfer failures; affinity-off shapes ran (best stack llr37 48,204 tok/s/chip mean of 3)", "reference": "-", "delta_pct": null, "date": "2026-10-22..28", "status": "kept", "note": "enabling only; no throughput A/B of the patches on our shapes"}
+  ],
+  "knobs": [
+    "MC_ENABLE_DEST_DEVICE_AFFINITY=1",
+    "MC_ENABLE_DEST_LOCAL_RAIL=1",
+    "MC_IB_TIMEOUT=18",
+    "--disaggregation-ib-device <shared list of all rails> and MC_TE_FILTERS=<same list>",
+    "MC_DISABLE_HIP_TRANSPORT=1",
+    "INFERA_PD_DP_RANK_AFFINITY=false (harness PD_DP_RANK_AFFINITY=0)",
+    "SGLANG_ENABLE_FAILED_SESSION_PROBE=1, SGLANG_FAILED_SESSION_PROBE_INTERVAL_S=30 (cascade mitigation only)",
+    "Mooncake faae8dd4 + items/code/01..03 patches (Infera PR #187; Mooncake PRs #4540/#4541)"
+  ],
+  "glm52_specific": [
+    "ionic NIC drops accepted frames inside the NIC under PCIe write back-pressure despite PFC (platform/firmware behaviour)",
+    "VM flat PCI topology makes Mooncake's PCI-distance HCA choice tie across the 4 NUMA-local NICs",
+    "rail-isolated fabric: ionic_k reaches only ionic_k",
+    "residual ~20 ACK timeouts / 1200 s at C80 (receive-NIC stalls) unexplained",
+    "per-GPU ingress cap after the fix ~41 GB/s (same-socket read) / ~33 GB/s (cross-socket read)"
+  ],
+  "open_directions": [
+    "No throughput A/B of the patches on our own shapes (enabling only); best-stack kit engine.so never strings-checked",
+    "Residual ~20 ACK timeouts / 1200 s at C80 and ITL mean +5 % unexplained; platform asks (PFC, xGMI/IOMMU/ATS, PCIe topology, ECN) without outcome",
+    "Bare metal with PCIe switches untested: Mooncake may already pick one NIC per GPU there (inference)",
+    "Larger per-request KV or faster decode may hit the one-NIC-per-GPU ingress cap (~41/~33 GB/s)",
+    "If stalled: router DP-rank affinity with a symmetric shape (router-dp-rank-affinity, shape-baseline-1p1d-dpa), DPA decode (decode-dpa-vs-dcp), fewer resent bytes (context-resend-decode-radix), P:D re-size (shape-pd-ratio-instances)",
+    "Before a GPU run: read RdmaTransport::submitTransferTask/selectDevice, Topology::resolve, MooncakeKVManager failed_sessions; search Mooncake #4540/#4541/#4340, Infera #187/#173; classify failures per router pick class and read nic_rx_loss / tx_rdma_ack_timeout"
+  ],
+  "lessons": [
+    "Make cross-rank KV transfer lossless before evaluating any router policy or layout that decouples prefill and decode ranks.",
+    "Localize transfer faults by classifying failures per router P/D pick class (same-rank, cross-rank same-NUMA, cross-rank cross-NUMA).",
+    "Each destination GPU should be written by exactly one NIC on its own socket; move the cross-socket hop to the sender's DMA read.",
+    "Limit NIC fan-in into one GPU: summed NIC line rate can exceed the GPU's PCIe link and cause in-NIC drops.",
+    "Use single-variable host-memory ib_write_bw probes (only the receiver buffer NUMA changes) to separate NIC/PCIe/NUMA effects from the inference stack.",
+    "Benchmark the fabric under concurrency and fan-in; isolated pair tests can all pass while production fails.",
+    "Do not lengthen RDMA retry timeouts to hide stalls; it delays failure detection and can trip higher-level timeouts.",
+    "Count first transfer failures separately from session-blacklist cascades and fix the first cause."
+  ]
+}

@@ -1,0 +1,10 @@
+label,stack,conc,flag,fix,score_tok_s_gpu,tpot_ms,reference,delta_pct,status,evidence,date
+llr1,"4+4 PP4 prefill + DPA4 decode, v0.5.22-based",80,false,n/a,37392,20.5,,,reference,experiment,2026-10-23
+llr3,same,80,true,n/a (image),37743,19.8,llr1,0.9,kept,experiment,2026-10-23
+g4n3 A1/A2,"same-node P4D4 TP4/DP4 DPA, v0.5.21, node A",56,false,no,20331/22045,15.1/12.8,,,reference,experiment,2026-10-20
+g4n3b A1/A2,"same, node B",56,false,no,19933/21044,15.2/12.1,,,info,experiment,2026-10-20
+g4n1 A1,"same, node A",56,true,no,21671,12.3,g4n3 A1,6.6,void (MAF in A2),experiment,2026-10-20
+idxf1a A1/A2,"same, node A",56,true,yes,20530/21814,12.2/12.7,g4n3 A2,-1.0,neutral,experiment,2026-10-20
+e2d,"same-node P4D4, v0.5.21",40,true,no (guards),21383,12.0 (p50),"e2c 21,696 warm",-1.4,open,experiment,2026-10-10
+peer P8D8 off/fused on,"cross-node TP8/DP8, v0.5.19",80,false,n/a,19513,,"on/fused off 19,575",-0.3,info,experiment (parallel session),2026-09-19
+teammate agg '{}',"aggregated TP4+DPA4, v0.5.22",48,true (default),n/a,32675,,"false 33,098",-1.3,neutral,second-hand,2026-10-20

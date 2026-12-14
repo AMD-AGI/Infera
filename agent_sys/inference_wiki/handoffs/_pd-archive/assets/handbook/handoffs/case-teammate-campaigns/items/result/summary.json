@@ -1,0 +1,642 @@
+{
+ "node_id": "case-teammate-campaigns",
+ "title": "Parallel teammate campaigns (09-21..10-28, second-hand)",
+ "parent": "glm52-case-study",
+ "children": [],
+ "edges": [
+  "exercised:cross-rank-fix",
+  "exercised:router-r2-decode-demand",
+  "exercised:hicache-evict-headroom"
+ ],
+ "transferability": "specific, second-hand",
+ "status": "info",
+ "evidence": "second-hand",
+ "headline": {
+  "metric": "AgentX total tok/s/GPU (simulated MTP acceptance 3.61)",
+  "reference": "35,637 (teammate 2P1D C176, 16 GPUs, v0.5.22, prefill without MTP; shape, PP4 and prefill MTP changed together)",
+  "value": 37310,
+  "delta_pct": 4.7,
+  "concurrency": 80,
+  "shape": "4+4 cross-node: PP4xTP1 prefill + TP4/DPA4 decode (8 GPUs)"
+ },
+ "runs": [
+  {
+   "label": "T1 cross-rank Mooncake fix v3 vs base (P8D8 C80 1200 s, node tok/s)",
+   "value": 270759,
+   "reference": 256452,
+   "delta_pct": 5.6,
+   "date": "2026-10-06",
+   "status": "kept",
+   "note": "transfer failures 51 -> 0; client errors 54 -> 0; ITL mean 12.02 -> 12.58 ms; 20 residual ACK timeouts; single run each"
+  },
+  {
+   "label": "T1 v4 MC_IB_TIMEOUT=20 (node tok/s)",
+   "value": 264555,
+   "reference": 256452,
+   "delta_pct": null,
+   "date": "2026-10-08",
+   "status": "info",
+   "note": "18 ACK timeouts; 0 failures"
+  },
+  {
+   "label": "T2 teammate P8D8 C80 aligned vs ours",
+   "value": 20517.14,
+   "reference": 19513.23,
+   "delta_pct": 5.14,
+   "date": "2026-09-22",
+   "status": "info",
+   "note": "different cluster and nightly; single runs"
+  },
+  {
+   "label": "T2 unaligned 1200 s vs aligned 3600 s",
+   "value": 20517.14,
+   "reference": 16891.12,
+   "delta_pct": 21.47,
+   "date": "2026-09-22",
+   "status": "info",
+   "note": "measurement settings alone"
+  },
+  {
+   "label": "T2 B4 rebuilt on our cluster (out tok/s/GPU)",
+   "value": 171.43,
+   "reference": 171.95,
+   "delta_pct": -0.3,
+   "date": "2026-10-09",
+   "status": "info",
+   "note": "cross-cluster reproduction"
+  },
+  {
+   "label": "T3 C80 -> C112",
+   "value": 18203.5,
+   "reference": 20115.59,
+   "delta_pct": -9.51,
+   "date": "2026-09-22",
+   "status": "rejected",
+   "note": "P queue 5.6 -> 22.4 s"
+  },
+  {
+   "label": "T3 chunk 4096 -> 8192 per rank",
+   "value": 19681.15,
+   "reference": 20602.16,
+   "delta_pct": -4.47,
+   "date": "2026-09-23",
+   "status": "rejected",
+   "note": "per-chunk window doubled"
+  },
+  {
+   "label": "T3 R1 guard release A0 -> G0",
+   "value": 21264.18,
+   "reference": 20166.3,
+   "delta_pct": 5.44,
+   "date": "2026-09-23",
+   "status": "kept",
+   "note": "same node same process; TTFT p90 -29.86 %"
+  },
+  {
+   "label": "T3 P KV 3.14M -> 3.40M/rank (out)",
+   "value": 161.86,
+   "reference": 161.66,
+   "delta_pct": 0.12,
+   "date": "2026-09-24",
+   "status": "neutral",
+   "note": "cross-node"
+  },
+  {
+   "label": "T3 R4 effective-work score (out)",
+   "value": 115.87,
+   "reference": 168.7,
+   "delta_pct": -31.32,
+   "date": "2026-09-24",
+   "status": "rejected",
+   "note": "misses 4.55 -> 10.92 %"
+  },
+  {
+   "label": "T3 prefill session affinity (out)",
+   "value": 172.33,
+   "reference": 168.7,
+   "delta_pct": 2.15,
+   "date": "2026-09-28",
+   "status": "kept",
+   "note": "decode node differed"
+  },
+  {
+   "label": "T3 Dynamo-style P score B1 (out)",
+   "value": 168.11,
+   "reference": 172.33,
+   "delta_pct": -2.45,
+   "date": "2026-09-28",
+   "status": "rejected",
+   "note": ""
+  },
+  {
+   "label": "T3 decode radix B2 (out)",
+   "value": 170.53,
+   "reference": 172.33,
+   "delta_pct": -1.04,
+   "date": "2026-09-28",
+   "status": "neutral",
+   "note": "TTFT p90 -12.2 %"
+  },
+  {
+   "label": "T3 decode radix + D affinity B3 (out)",
+   "value": 175.75,
+   "reference": 170.53,
+   "delta_pct": 3.06,
+   "date": "2026-09-28",
+   "status": "neutral",
+   "note": "output length +2.93 % confound"
+  },
+  {
+   "label": "T3 Triton DSA RB -> B4",
+   "value": 22755.73,
+   "reference": 21480.65,
+   "delta_pct": 5.94,
+   "date": "2026-09-28",
+   "status": "kept",
+   "note": "P and D switched together"
+  },
+  {
+   "label": "T3 decode radix under MTP, P4D4 C40 (node tok/s)",
+   "value": 171279,
+   "reference": 166229,
+   "delta_pct": 3.0,
+   "date": "2026-09-24",
+   "status": "neutral",
+   "note": "not adopted"
+  },
+  {
+   "label": "T3 decode HiCache, P4D4 C40 (node tok/s)",
+   "value": 163539,
+   "reference": 171279,
+   "delta_pct": -4.5,
+   "date": "2026-10-06",
+   "status": "rejected",
+   "note": "ITL +6.2 %"
+  },
+  {
+   "label": "T4 P8D8 -> P8D4 untuned",
+   "value": 19258.92,
+   "reference": 22521.42,
+   "delta_pct": -14.5,
+   "date": "2026-10-09",
+   "status": "info",
+   "note": "decode KV-bound"
+  },
+  {
+   "label": "T4 P8D4 tuning (P-only affinity, graph 64, decode mem 0.90)",
+   "value": 21081,
+   "reference": 19259,
+   "delta_pct": 9.5,
+   "date": "2026-10-10",
+   "status": "kept",
+   "note": "two changes"
+  },
+  {
+   "label": "T4 P8D4 + R2",
+   "value": 23051,
+   "reference": 21081,
+   "delta_pct": 9.3,
+   "date": "2026-10-10",
+   "status": "kept",
+   "note": "node change confounded"
+  },
+  {
+   "label": "T4 R2 at P8D8 C80 (out)",
+   "value": 154.79,
+   "reference": 156.37,
+   "delta_pct": -1.01,
+   "date": "2026-09-24",
+   "status": "neutral",
+   "note": "decode KV slack"
+  },
+  {
+   "label": "T4 R2 decode hit credit 0.5",
+   "value": 22927,
+   "reference": 23051,
+   "delta_pct": -0.5,
+   "date": "2026-10-12",
+   "status": "neutral",
+   "note": ""
+  },
+  {
+   "label": "T5 3P1D R1 C144",
+   "value": 19308,
+   "reference": 19503,
+   "delta_pct": -1.0,
+   "date": "2026-10-13",
+   "status": "kept",
+   "note": "noise; TTFT -6..-8 %"
+  },
+  {
+   "label": "T5 3P1D prefill session affinity C144",
+   "value": 21639,
+   "reference": 19308,
+   "delta_pct": 12.1,
+   "date": "2026-10-13",
+   "status": "kept",
+   "note": "cache share 88 -> 94 %"
+  },
+  {
+   "label": "T5 3P1D R2 C144",
+   "value": 22340,
+   "reference": 21639,
+   "delta_pct": 3.2,
+   "date": "2026-10-13",
+   "status": "kept",
+   "note": ""
+  },
+  {
+   "label": "T5 prefill mem 0.88 + HiCache 400/200 GB C160",
+   "value": 22279,
+   "reference": 21161,
+   "delta_pct": 5.3,
+   "date": "2026-10-14",
+   "status": "kept",
+   "note": "flat at C144"
+  },
+  {
+   "label": "T5 decode tokenizer workers 4 C144",
+   "value": 25269,
+   "reference": 22238,
+   "delta_pct": 13.6,
+   "date": "2026-10-14",
+   "status": "kept",
+   "note": "decode frontend CPU-bound"
+  },
+  {
+   "label": "T5 decode mem 0.92 C176",
+   "value": 30291,
+   "reference": 30562,
+   "delta_pct": -0.9,
+   "date": "2026-10-15",
+   "status": "neutral",
+   "note": ""
+  },
+  {
+   "label": "T5 decode mem 0.92 C192 vs C176",
+   "value": 31829,
+   "reference": 30562,
+   "delta_pct": 4.1,
+   "date": "2026-10-15",
+   "status": "kept",
+   "note": "concurrency changed too"
+  },
+  {
+   "label": "T5 2P1D t5b C176 vs 3P1D",
+   "value": 28900,
+   "reference": 30562,
+   "delta_pct": -5.4,
+   "date": "2026-10-14",
+   "status": "info",
+   "note": "prefill-bound"
+  },
+  {
+   "label": "T6 2P1D write_back a1-wt2 -> a1-wb C176",
+   "value": 30659,
+   "reference": 25695,
+   "delta_pct": 19.3,
+   "date": "2026-10-20",
+   "status": "kept",
+   "note": ""
+  },
+  {
+   "label": "T6 shortest-prefill-first a1-spf C176",
+   "value": 35377,
+   "reference": 30659,
+   "delta_pct": 15.4,
+   "date": "2026-10-20",
+   "status": "kept",
+   "note": "TTFT max 685 s; later found to rely on uninitialised draft KV"
+  },
+  {
+   "label": "T6 SPF C192 vs C176",
+   "value": 33698,
+   "reference": 35377,
+   "delta_pct": -4.7,
+   "date": "2026-10-20",
+   "status": "rejected",
+   "note": ""
+  },
+  {
+   "label": "T6 prefill_complete C192",
+   "value": 32339,
+   "reference": 33698,
+   "delta_pct": -4.0,
+   "date": "2026-10-20",
+   "status": "rejected",
+   "note": ""
+  },
+  {
+   "label": "T6 prefill MTP a4 cold -> a5-pmtp C176",
+   "value": 34582,
+   "reference": 33793,
+   "delta_pct": 2.3,
+   "date": "2026-10-21",
+   "status": "fixed",
+   "note": "-0.8 % vs warm 34,862"
+  },
+  {
+   "label": "T7 agg a3 C48 vs external B300",
+   "value": 31605,
+   "reference": 42047,
+   "delta_pct": -24.8,
+   "date": "2026-10-15",
+   "status": "info",
+   "note": "external reference"
+  },
+  {
+   "label": "T7 agg write_back + mem 0.92 C64",
+   "value": 31221,
+   "reference": 30027,
+   "delta_pct": 4.0,
+   "date": "2026-10-16",
+   "status": "kept",
+   "note": ""
+  },
+  {
+   "label": "T7 agg delayer 20",
+   "value": 29810,
+   "reference": 31221,
+   "delta_pct": -4.5,
+   "date": "2026-10-16",
+   "status": "rejected",
+   "note": ""
+  },
+  {
+   "label": "T7 agg delayer 120 + mem 0.90",
+   "value": 32228,
+   "reference": 31221,
+   "delta_pct": 3.2,
+   "date": "2026-10-16",
+   "status": "kept",
+   "note": "partly noise"
+  },
+  {
+   "label": "T7 agg TP8/DP8 C128",
+   "value": 23366,
+   "reference": 31221,
+   "delta_pct": -25.2,
+   "date": "2026-10-16",
+   "status": "rejected",
+   "note": ""
+  },
+  {
+   "label": "T7 DP spec prefill coordination a7d",
+   "value": 29307,
+   "reference": 32228,
+   "delta_pct": -9.1,
+   "date": "2026-10-17",
+   "status": "rejected",
+   "note": ""
+  },
+  {
+   "label": "T7 delayer piggyback same node",
+   "value": 31004,
+   "reference": 31605,
+   "delta_pct": -1.9,
+   "date": "2026-10-20",
+   "status": "rejected",
+   "note": "cross-node looked +6.6 %"
+  },
+  {
+   "label": "T7 index_share true vs false C48",
+   "value": 32675,
+   "reference": 33098,
+   "delta_pct": -1.3,
+   "date": "2026-10-20",
+   "status": "neutral",
+   "note": ""
+  },
+  {
+   "label": "T7 TOPK_V2 true C48",
+   "value": 34662,
+   "reference": 31931,
+   "delta_pct": 8.6,
+   "date": "2026-10-20",
+   "status": "kept",
+   "note": "GSM8K 0.980"
+  },
+  {
+   "label": "T7 custom AR garble fix (GSM8K 200q correct)",
+   "value": 0.985,
+   "reference": 0.745,
+   "delta_pct": null,
+   "date": "2026-10-20",
+   "status": "fixed",
+   "note": "59 -> 0 garbled"
+  },
+  {
+   "label": "T8 2P1D fused v0.5.22 C176",
+   "value": 35637,
+   "reference": 35377,
+   "delta_pct": 0.7,
+   "date": "2026-10-21",
+   "status": "info",
+   "note": ""
+  },
+  {
+   "label": "T8 1P(TP4)+1D(TP8) C64 vs 2P1D C64",
+   "value": 23241,
+   "reference": 18202,
+   "delta_pct": 27.7,
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": ""
+  },
+  {
+   "label": "T8 PP4 chunk 16384 -> 8192 C88",
+   "value": 29071,
+   "reference": 28202,
+   "delta_pct": 3.1,
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": ""
+  },
+  {
+   "label": "T8 PP4 + prefill MTP C64 vs TP4/DPA cold",
+   "value": 27253,
+   "reference": 23241,
+   "delta_pct": 17.3,
+   "date": "2026-10-22",
+   "status": "kept",
+   "note": "two variables"
+  },
+  {
+   "label": "T8 2P(PP4)+1D C176",
+   "value": 38392,
+   "reference": 35637,
+   "delta_pct": 7.7,
+   "date": "2026-10-22",
+   "status": "kept",
+   "note": "C192 36,781"
+  },
+  {
+   "label": "T8 4+4 C80 (8 GPUs) vs 2P1D C176 (16 GPUs)",
+   "value": 37310,
+   "reference": 35637,
+   "delta_pct": 4.7,
+   "date": "2026-10-22",
+   "status": "kept",
+   "note": "4+4 C64 32,532; shape, PP4 and prefill MTP changed together"
+  },
+  {
+   "label": "ours llr1 reproduction of 4+4 C80",
+   "value": 37392,
+   "reference": 37310,
+   "delta_pct": 0.2,
+   "date": "2026-10-24",
+   "status": "info",
+   "note": "our run on the teammate kit"
+  },
+  {
+   "label": "T8 decode request weight 1P1D C88",
+   "value": 27186,
+   "reference": 26462,
+   "delta_pct": 2.7,
+   "date": "2026-10-23",
+   "status": "kept",
+   "note": "interactivity p90 +43 %"
+  },
+  {
+   "label": "T8 decode request weight 4+8 C88",
+   "value": 31088,
+   "reference": 29071,
+   "delta_pct": 6.9,
+   "date": "2026-10-23",
+   "status": "kept",
+   "note": ""
+  },
+  {
+   "label": "T8 PD decode custom AR 4+4 C80",
+   "value": 37400,
+   "reference": 37310,
+   "delta_pct": 0.2,
+   "date": "2026-10-23",
+   "status": "neutral",
+   "note": "correct"
+  },
+  {
+   "label": "T8 DCP4 plan A 4+4 C80",
+   "value": 30903,
+   "reference": 37310,
+   "delta_pct": -17.2,
+   "date": "2026-10-23",
+   "status": "rejected",
+   "note": ""
+  },
+  {
+   "label": "T8 pp-async-batch-depth 1 4+8 C112",
+   "value": 32235,
+   "reference": 30071,
+   "delta_pct": 7.2,
+   "date": "2026-10-24",
+   "status": "fixed",
+   "note": "needs v3 patch for long prompts"
+  },
+  {
+   "label": "T8 PP layer split 19/19/20/20",
+   "value": 29758,
+   "reference": 30071,
+   "delta_pct": -1.0,
+   "date": "2026-10-24",
+   "status": "rejected",
+   "note": ""
+  },
+  {
+   "label": "T9 llr37 + v3 patch vs our llr37 mean",
+   "value": 48360,
+   "reference": 48408,
+   "delta_pct": -0.1,
+   "date": "2026-10-27",
+   "status": "fixed",
+   "note": "long-context correctness restored; reference = our two runs (48,713 / 48,103) on our node pair, value on the teammate's node pair"
+  },
+  {
+   "label": "T9 E1 eviction headroom 512K",
+   "value": 49807,
+   "reference": 48360,
+   "delta_pct": 3.0,
+   "date": "2026-10-27",
+   "status": "kept",
+   "note": ""
+  },
+  {
+   "label": "T9 E1 replicate",
+   "value": 49631,
+   "reference": 48360,
+   "delta_pct": 2.6,
+   "date": "2026-10-28",
+   "status": "kept",
+   "note": "mean of two +2.8 %"
+  },
+  {
+   "label": "T9 HC300 + E1",
+   "value": 49583,
+   "reference": 48360,
+   "delta_pct": 2.5,
+   "date": "2026-10-28",
+   "status": "neutral",
+   "note": "no gain over E1"
+  },
+  {
+   "label": "T9 HC500 + E1",
+   "value": 50574,
+   "reference": 48360,
+   "delta_pct": 4.6,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "beyond the host DRAM budget used"
+  },
+  {
+   "label": "T9 Triton sparse MLA > 2 GiB (ms per layer)",
+   "value": 5.12,
+   "reference": 3.71,
+   "delta_pct": 38.0,
+   "date": "2026-10-27",
+   "status": "open",
+   "note": "microbench"
+  }
+ ],
+ "knobs": [
+  "MC_ENABLE_DEST_DEVICE_AFFINITY=1 MC_ENABLE_DEST_LOCAL_RAIL=1 MC_IB_TIMEOUT=18 + dest-pinned HCA patch (Mooncake faae8dd4 + 3 patches, Infera PR #187)",
+  "PD_DP_RANK_AFFINITY=false",
+  "router: --router-policy kv-aware --kv-prefill-overlap-weight 20 --kv-decode-overlap-weight 2 --session-affinity prefill --pd-prefill-guard-release completion --decode-input-demand on",
+  "decode: --tokenizer-worker-num 4",
+  "prefill: --enable-hierarchical-cache --hicache-size 250 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first",
+  "prefill: --schedule-policy shortest-prefill-first",
+  "prefill and decode: --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6",
+  "prefill: --tp-size 1 --pp-size 4 --disable-overlap-schedule, SGLANG_PP_LAYER_PARTITION=20,20,20,18, chunk 8192",
+  "--dsa-prefill-backend triton --dsa-decode-backend triton; SGLANG_OPT_USE_TOPK_V2=true",
+  "--disable-custom-all-reduce (teammate, both legs)",
+  "MC_MAX_MR_SIZE=1073741824",
+  "pp-chunk-wait patch v3; SGLANG_EVICT_HEADROOM_TOKENS=524288 (patch)"
+ ],
+ "glm52_specific": [
+  "All absolute numbers: GLM-5.2-MXFP4 on MI355X, simulated acceptance 3.61 (K5) / 2.99 (K3)",
+  "PP layer partition 20,20,20,18 (last stage holds LM head + NextN draft)",
+  "Decode KV per rank figures (e.g. 3,003,264 tokens P8D8, 2,111,808 P8D4) depend on the model's KV size and weights",
+  "Triton sparse MLA 2 GiB slow path: production per-layer KV pool 6.2 GB with 64 heads at TP1",
+  "ionic NIC specifics: one NIC per receiving GPU, MC_MAX_MR_SIZE 1 GiB"
+ ],
+ "lessons": [
+  "Make cross-rank KV transfer lossless before evaluating any router policy that decouples prefill and decode ranks",
+  "Align measurement settings (duration, warm-up, caps, graph sizes) before comparing runs; alignment alone moved one run +21.47 %",
+  "Fix router load-accounting lifecycles (when a reservation is released) before tuning scoring formulas",
+  "For multi-turn agentic traffic, session -> prefill-rank affinity is the largest router lever; copied scoring formulas (R4, Dynamo-style) lost",
+  "Check the frontend CPU before calling a leg GPU-bound: one Python tokenizer/streaming process capped a 20-GPU deployment",
+  "When prefill is cache-bound, an exclusive GPU+host cache (write_back) and shortest-uncached-work-first queueing are large levers; add aging",
+  "In PD with speculative decoding the prefill must load the draft layer, or the decode draft reads uninitialised KV and numbers drift",
+  "Any change that lets the CPU run ahead (async depth, comm overlap) can expose missing GPU->transfer ordering; gate with prompts longer than the chunk",
+  "Never accept a cross-node A/B; repeat on the same node pair",
+  "Reproduce the strongest parallel result exactly, then gap-analyze against it stage by stage"
+ ],
+ "open_directions": [
+  "Not run for perf: R3 tiered cache routing (shadow 0/1139), decode radix under MTP (+3.0 % n=1; sglang #40857 merged 2026-10-14, Infera PR #184), decode request weight (branch, PR #213), non-expert FP8 (analysis only)",
+  "Open bugs/paths: ~20 residual RC ACK timeouts, 4/200 garble under a capped prefill pool, Triton sparse MLA > 2 GiB (+38 %)",
+  "Confounded rows: 4+4 vs 2P1D (shape + PP4 + prefill MTP), P8D4 + R2 (node change)",
+  "Could flip: R2 only pays when decode KV binds; tokenizer workers moot with a Rust frontend; write_back/SPF measured at ~95 % hit; DCP vs DPA ranking depends on per-step attention cost (inference)",
+  "Structural alternatives: shape-pd-ratio-instances, shape-4plus4-pp4-dpa4 / DCP, prefill-pp4-tp1, shape-pd-vs-aggregated, context-resend-decode-radix, hicache-write-policy, hicache-evict-headroom",
+  "Analyze first: router guard lifecycle (PR #185), pd_disaggregation_hook (#19746 spec rejection on v0.5.19/v0.5.21; lifted for EAGLE/EAGLE3 by #40857, merged 2026-10-14), process_prefill_chunk wait event, evict_for_alloc / start_writing; read stage histograms, frontend CPU, hipEventSynchronize share, actual vs theoretical hit",
+  "Skip the GPU run when the lever's resource is not binding; run it when binding plus a code-read mechanism make the A/B decisive"
+ ]
+}

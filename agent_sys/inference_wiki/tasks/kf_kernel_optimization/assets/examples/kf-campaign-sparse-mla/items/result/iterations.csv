@@ -1,0 +1,9 @@
+iteration,kf_mean_case_speedup,catalog_version_id,plan_note,source
+2,1.105146,kf-iter2-1e5362cd,"pick wider head block and shallower pipeline for oversubscribed decode launches",kernel.json + experience.jsonl
+5,2.022302,kf-iter5-44875198,"route decode to split-K at BLOCK_H=64 with computed splits, async copy, wide reduce (SNR 37.4 dB)",kernel.json + experience.jsonl + campaign notes
+7,2.104057,kf-iter7-50d4a761,"widen the split-K value group to 256 with a two-stage pipeline and blocked reduce",kernel.json + experience.jsonl
+9,2.165519,kf-iter9-eedda603,"fold accumulator rescale into the MFMA C operand, hoist fp8 scale",kernel.json + experience.jsonl
+10,2.227476,kf-iter10-0a9b6362,"stream KV gather with no-allocate cache hint, fp8 partials",kernel.json + experience.jsonl
+12,2.837185,kf-iter12-e82184fc,"fence P@V dots out of Triton's chain layout to stop duplicated Q@K^T work",kernel.json (experience lesson text lost to a classifier message)
+13,3.107004,kf-iter13-e0e55e46,"head-interleaved [d/4][h][d%4] partial stores: bs10 34.0->30.6 us, bs12 38.9->35.8 us",kernel.json + experience.jsonl
+14,3.165172,kf-iter14-64fbeaa2,"write-through partial/output stores plus compile-time tile trip count; 0.1151->0.0325 ms; SNR 31.75 dB",publication.json

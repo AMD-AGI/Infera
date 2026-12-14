@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# dcp-pack-fix: how the DCP pack fix was applied and measured on GLM-5.2 (PD, prefill DPA4 -> decode DCP4).
+# Shows: (1) the harness knobs / container mounts per round, (2) the transfer-stats summary that located the pack,
+# (3) the idle-GPU kernel equality + timing test, (4) the log greps and decision metrics.
+# For a new model: keep the procedure; change the model / parallel flags, the pack-entry count (layers x bytes),
+# the row counts in the kernel test (use your real per-send token counts), and the reference run.
+# Placeholders: ${MODEL_DIR} ${IMAGE} ${PREFILL_NODE} ${DECODE_NODE} ${WORK} ${KIT_DIR} ${RUN_DIR}. Not runnable as-is.
+set -euo pipefail
+
+SGL=/sgl-workspace/sglang/python/sglang/srt          # sglang source inside ${IMAGE}
+PATCHED_PACK=${KIT_DIR}/mounts/dcp_pack.patched.py      # overlay dcp_pack.py + items/code patch
+PATCHED_CONN=${KIT_DIR}/mounts/mooncake_conn.shard-stats.py   # hashed-room shard + log-only [xfer] stats
+
+# ---- 1. one variable per round (harness knobs as they ran) -------------------------------------------------
+# dcpx8c (pack baseline): DCPX_SHARD=xstats DCPX_PMTP=1 DCPX_PACKNOWAIT=0
+# dcpx9  (no-wait only) : DCPX_SHARD=xstats DCPX_PMTP=1 DCPX_PACKNOWAIT=1
+# dcpx10 (full fix)     : DCPX_SHARD=xstats DCPX_PMTP=1 DCPX_PACKNOWAIT=2
+# Equivalent raw form: mount the two files into the PREFILL container only and set its env.
+prefill_mounts=(
+  -v "${PATCHED_PACK}:${SGL}/disaggregation/common/dcp_pack.py:ro"
+  -v "${PATCHED_CONN}:${SGL}/disaggregation/mooncake/conn.py:ro"
+)
+prefill_env=(
+  -e DCP_PACK_NOWAIT=2          # renamed local gate: 2 = cached metadata + priority stream + no wait; 1 = no-wait only
+  -e DCP_SHARD=room             # renamed local gate: hashed bootstrap_room transfer-queue shard (sibling node)
+  -e XFER_STATS=1               # renamed local gate: log-only [xfer] stats every 30 s per process
+  -e SGLANG_DISAGGREGATION_QUEUE_SIZE=4
+)
+echo "docker run ... ${prefill_mounts[*]} ${prefill_env[*]} ${IMAGE} python -m sglang.launch_server --model-path ${MODEL_DIR} \\"
+echo "  --disaggregation-mode prefill --tp 4 --dp 4 --enable-dp-attention --mem-fraction-static 0.90 --chunked-prefill-size 32768 \\"
+echo "  --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6 ...  # on ${PREFILL_NODE}"
+echo "decode unchanged on ${DECODE_NODE}: --disaggregation-mode decode --tp 4 --ep 4 --dcp-size 4 --mem-fraction-static 0.85 \\"
+echo "  --max-running-requests 128 --cuda-graph-max-bs-decode 128 (SGLANG_SIMULATE_ACC_LEN=3.61 for throughput-only rounds)"
+
+# ---- 2. locate the cost at the send boundary --------------------------------------------------------------
+# The stats line (per prefill process, 30 s windows) carries: calls, bytes, rate, t_xfer (inside batch_transfer_sync),
+# dcp_calls / t_dcp (send_kvcache_dcp), pack_calls / t_pack (try_pack_dcp_src), pack_sub(index,launch,sync,n).
+PREFILL_LOG=${RUN_DIR}/prefill-0.log   # stats tag renamed to [xfer] here; match whatever tag your wrapper prints
+grep -F '[xfer]' "${PREFILL_LOG}" | tail -n 5 || true
+# Aggregate over the profiling window: pack/dcp share and ms/pack (dcpx8c 0.91 / 77.6; dcpx10 0.09 / 0.6).
+grep -F '[xfer]' "${PREFILL_LOG}" | python3 -c '
+import re, sys
+t_dcp = t_pack = n_pack = 0.0
+for line in sys.stdin:
+    m = re.search(r"t_dcp=([\d.]+)s pack_calls=(\d+) t_pack=([\d.]+)s", line)
+    if m:
+        t_dcp += float(m.group(1)); n_pack += int(m.group(2)); t_pack += float(m.group(3))
+if n_pack:
+    print(f"pack/dcp={t_pack / max(t_dcp, 1e-9):.2f} ms/pack={1e3 * t_pack / n_pack:.1f} n={int(n_pack)}")
+'
+# Also read the wire: NIC tx per rail far below line rate + transfer workers spinning in getBatchTransferStatus
+# (py-spy dump of the prefill) = the sender is waiting, not the network.
+
+# ---- 3. idle-GPU kernel test: equality + kernel-only time at production row counts ------------------------
+python3 - <<'PY'
+import time, torch
+# stock vs cached pack kernel; 78 MLA entries x 576 B (GLM-5.2) - change to your layers x bytes
+from sglang.srt.disaggregation.common import dcp_pack as m   # patched file on PYTHONPATH
+widths = [576] * 78
+src = [torch.randint(0, 256, (16384, w), dtype=torch.uint8, device="cuda") for w in widths]
+ptrs = [s.data_ptr() for s in src]
+for n in (1, 777, 8192):
+    idx = torch.arange(n, dtype=torch.int64, device="cuda") * 2
+    a = torch.empty(n * sum(widths), dtype=torch.uint8, device="cuda"); b = torch.empty_like(a)
+    m.copy_mla_rows_into_pack(ptrs, idx, a, widths); m._copy_rows_cached(ptrs, idx, b, widths)
+    torch.cuda.synchronize(); print("n", n, "equal", bool(torch.equal(a, b)))
+    for name, fn in (("cached", lambda: m._copy_rows_cached(ptrs, idx, b, widths)),
+                     ("stock", lambda: m.copy_mla_rows_into_pack(ptrs, idx, a, widths))):
+        torch.cuda.synchronize(); t = time.perf_counter()
+        for _ in range(20): fn()
+        torch.cuda.synchronize(); print(f"  {name} kernel ms {1e3 * (time.perf_counter() - t) / 20:.3f}")
+PY
+# GLM-5.2 result: n=8192 cached 0.655 ms, stock 0.661 ms, equal True -> 77.6 ms in service was queueing.
+
+# ---- 4. decision metrics + safety greps ---------------------------------------------------------------------
+grep -F 'PD DCP pack buffers allocated' "${PREFILL_LOG}" || true     # 4 x <MB>; 351.0 MB = 78 entries at chunk 8192
+grep -cE 'Traceback|HSA_STATUS_ERROR|KVPoll.Failed' "${RUN_DIR}"/*.log || true
+# Read from the bench summary: score, qps, TTFT p50/p90, TPOT, kv_transfer_latency p50/p90, decode running.
+# Keep if: ms/pack ~ idle kernel time, KV transfer p50 back to the non-DCP reference, score up beyond ~3 % spread,
+# AND a real-acceptance correctness check (smoke with long-prefix repeat + GSM8K + acceptance length) passes on every
+# prefill layout you deploy (PP with overlap off has no wait event on early cached-prefix sends).

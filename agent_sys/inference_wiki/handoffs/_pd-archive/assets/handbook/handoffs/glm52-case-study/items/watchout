@@ -1,0 +1,25 @@
+GLM-5.2 case study — traps (summary; details in each child handoff)
+
+1. Simulated acceptance is not correctness. Every score in this branch forces MTP acceptance (3.61 at K5, 2.99 at K3).
+   The first real-acceptance number (12,157, different config) must not be chained with the simulated start (20,711).
+2. The 48,204 best stack as run garbles under real acceptance (teammate detection 10-27, second-hand): prefill
+   SGLANG_PP_COMM_OVERLAP=1 and --pp-async-batch-depth 1 each break prompts longer than one prefill chunk; decode custom
+   all-reduce was also named first. Our "garble-free" runs removed only PP comm overlap + custom AR (pp-async 1 still
+   on, never correctness-checked) and scored -8.2 % to -21.3 % vs 48,204 (37,919-44,245); a PP chunk-wait patch
+   restored the teammate's gates with all settings kept (48,360 at C104 on the teammate's node pair, second-hand).
+3. Many rounds were bundled (Phase 1 same-node: 3 variables; Phase 3 new rule set; ppdc1: 7 changes; the teammate 4+4
+   kit: shape + PP4 + prefill MTP). Span deltas are not per-lever numbers.
+4. Many inherited knobs were never isolated on the final shape: SPF, write_back, HiCache size, PP layer partition,
+   tokenizer workers, fused-qk-norm-rope / aiter allreduce-fusion flags.
+5. References on other nodes / node pairs / placements are confounded (the KV transport itself changes between
+   same-node HIP IPC and cross-node RDMA).
+6. Closed-loop mix drift: mean ISL varies up to 6 % between runs and falls as concurrency rises; read qps and ISL with
+   every score.
+7. Noise band about +-1 % on the 4+4 stack; single-run gains inside it (stream-interval, CLIP estimation, second GEMM
+   csv, decode mem 0.96 at C104) are not established.
+8. Values depend on the operating point: PP comm overlap +1.7 % at C80 vs -14.4 % when removed at C104; decode mem 0.95
+   aborted at K5 with the kernel overlay + custom AR (llr8) and ran at K3 (llr33). Re-test memory and comm settings after MTP, kernel or concurrency changes.
+9. InferenceX publication rules exclude the kernel overlay, FP8 draft, mounted GEMM csvs and engine patches of the best
+   stack.
+10. External numbers (ATOM, GB300 Dynamo, PR bodies) are author-run, other engines / GPUs / precisions / GPU counts;
+    treat them as targets and checklists, not as expected gains.

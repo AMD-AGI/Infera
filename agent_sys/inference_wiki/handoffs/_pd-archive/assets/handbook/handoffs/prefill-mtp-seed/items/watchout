@@ -1,0 +1,32 @@
+Prefill MTP (PD + speculative decoding) - traps
+
+1. Silent failure. A prefill without the decode's speculative flags raises no error and the target output stays exact.
+   The decode draft reads zero (fresh) or stale (dirty) prompt KV/index-K and the first draft step of every new
+   request has no seed and runs eager. Detect it by auditing speculative_algorithm on BOTH legs.
+2. Simulated acceptance (SGLANG_SIMULATE_ACC_LEN) hides the draft-quality loss; it does not hide the timing cost.
+   Never present a simulated-acceptance score as evidence that the draft path is correct.
+3. Cold/warm drift. Mode N is slow on a fresh decode (GLM-5.2: draft top-k scatter 15-170x slower on tied zero scores)
+   and "fast" once the pool is dirty (drafts then read stale rows of other requests: wrong input by code read,
+   draft quality not measured; teammate data, second-hand). A fresh-stack benchmark runs the cold case. Warmed mode-N
+   scores are not a valid baseline (the teammate retired a 35,377 best for this reason).
+4. Do not repair the symptom: pre-warming the pool, non-zero pool init, or a tie-tolerant top-k kernel all leave the
+   draft reading wrong data.
+5. Under DP attention, graph compatibility is min-reduced over DP ranks: one seedless request makes every rank run the
+   draft step eager; the stock log's "cuda graph" field covers target-verify only, so these steps are invisible.
+6. Eager draft steps on the DSA path allocate full-context-width buffers (teammate code read: ~1 GB each at bs 40,
+   3.2 GB at bs 128). Keep decode --max-running-requests <= --cuda-graph-max-bs-decode and make sure seeds exist.
+7. Cost on the prefill: one more layer (about 4.6 GB/GPU on GLM-5.2), -6.6 % prefill KV tokens, one extra draft-extend
+   forward per chunk, slightly higher TTFT. OffloaderV2 does not offload the draft layer. Re-size prefill KV after.
+8. Set prefill --max-running-requests explicitly (code read: capped at 48 with EAGLE otherwise).
+9. Keep the speculative flags identical on both legs whenever MTP depth or draft precision changes.
+10. Harness audits that expect "no MTP on the prefill" stop the run (ours: live-config audit and AgentX env check).
+11. PP prefill: the last stage hosts the LM head and the NextN layer (GLM-5.2 PP4 split 20,20,20,18); with prefill MTP,
+    SGLANG_PP_SKIP_PURE_CHUNKED_OUTPUT_COMM=1 raised an AssertionError on our image.
+12. Simulation env scope: InferenceX sets SGLANG_SIMULATE_ACC_* on every spec-decoding role including the prefill; our
+    stacks set it on the decode only. Code read: on ROCm the prefill auto-enables rejection sampling unless
+    SGLANG_SIMULATE_ACC_LEN is visible to it. Effect not measured (open).
+13. DCP decode: the PD seed (output_dsa_topk_indices) is not remapped to local slots; correctness unverified (open).
+    A/B with SGLANG_DSA_DCP_PD_DROP_MTP_SEED=1 and real acceptance; never run in our group.
+14. Evidence quality: the +2.3 % / -0.8 % rows are second-hand (teammate, another cluster, n=1); our -6.1 % is n=1 and
+    bundled with logging while transfer was the bottleneck; the low-concurrency +14-17 % rows are confounded with PP4
+    and chunk 8k. No clean same-stack A/B of prefill MTP alone exists.

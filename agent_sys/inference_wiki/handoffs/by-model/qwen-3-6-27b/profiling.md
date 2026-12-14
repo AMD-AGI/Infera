@@ -1,0 +1,14 @@
+# Capture a bounded SGLang profile
+
+**Tags** `scope:aggregated` `goal:max-tput` `kind:example` `stage:p` `stage:d` `engine:sglang` `hardware:mi300x` `method:profiling` `method:trace-analysis` `bottleneck:kernel` `model:qwen-3-6-27b` `attention:gated-deltanet` `attention:gated-attention` `moe:none` `main-kernel:hipblaslt-gemm` `main-kernel:recurrent-gated-delta-rule`
+
+This example combines Infera's public profiler-off/profiler-on workflow with role-aware capture for DI. The runnable [Qwen3.6 profiling demo](../../../../examples/02b_profiling_qwen36/README.md) profiles a **colocated** SGLang endpoint. Its purposes are to reproduce the capture handoff and measure instrumentation-side effects. For a paired deployment, substitute the stage-specific DI workflow in the [profiling reference](../../../tools/profiling.md). [Current SGLang benchmark and profiling guide](https://docs.sglang.io/docs/developer_guide/benchmark_and_profiling)
+
+## Reproduce the evidence
+
+1. Set up the public demo's [deployment prerequisites](../../../../examples/02a_sglang_serve_qwen36/README.md), AIPerf image and Magpie checkout. Give each run an owned task directory, explicit port band, GPU assignment and resolved model/image paths. Follow the demo variables, replacing its sample output paths with an artifact mount under the task directory.
+2. Generate the demo's synthetic load with its trace generator. Record the trace digest and then run the demo's profiler-off and diagnostic profiler-on arms with the same trace, pacing and runtime. The profiled arm disables worker graphs to expose attribution in that runtime. The public comparison therefore includes instrumentation and execution-mode effects. Score the profiler-off arm. Use a separate matched graph-on capture if the goal is timing the graph path. [Profiled task contract](../../../../examples/llm_e2e_performance_optimization/e2e-flow/assets/run_profiling_mode_on.task/readme.md)
+3. Open the profiling result and kernel-table handoffs. Expect one closed measurement trace per configured rank, a nonempty kernel table and explicit statement of the runtime, graph state, sampling and optional stack capture. Confirm the profiling directory path is valid inside the worker container and mapped back to the control runner.
+4. On your DI deployment, confirm the target role and profiler API support, then repeat for the binding role during its steady workload window. Record profiler-off and profiled identifiers, achieved load, rank coverage, kernel share and one next experiment. Run a model-free replay probe before relying on a calibrated profiler or a new runtime.
+
+Package the exact timed arms, traces or reviewed public summaries, per-rank manifest, kernel table and reproduction instructions with the [handoff packup skill](../../../../tools/skill/agent-sys-handoff-packup/SKILL.md). Use [queue and trace analysis](../../../tools/diagnosis.md) before treating the top kernel as the bottleneck.

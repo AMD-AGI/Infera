@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# best-stack-garble: diagnose silent output corruption in a PD perf stack built under simulated acceptance.
+#
+# What it shows (as run on GLM-5.2, 4+4 PP4 prefill -> DPA4 decode, cross-node):
+#   1. a real-acceptance correctness gate on the exact perf stack (smoke, garble probe, long-context needle);
+#   2. a remove-one bisect in rounds (round 2 re-bases on "stack minus the dominant cause");
+#   3. add-back of a single suspect to a clean config, and a fix test (patch v3, see the pp-comm-overlap handoff);
+#   4. pricing the "safe" settings with the perf harness, counting 1800 s KV transfer timeouts.
+# Not runnable as-is: the launcher (up.sh / down.sh / smoke.sh), the probe scripts and the site-env hooks are those of
+# the teammate's kit. Replace them with your launcher. For a new model, change: the suspect list (every flag
+# your stack added under simulated acceptance), the chunk size (gate prompts must be longer than it), the context
+# lengths of the long-context probe, and the concurrency of the perf runs.
+set -euo pipefail
+
+: "${KIT_DIR:?}" "${WORK:?}" "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}"
+ROUTER="http://${PREFILL_NODE}:${ROUTER_PORT:-28300}"
+SERVED=${SERVED_MODEL:-served-model}
+PROMPTS=${PROMPTS:-${WORK}/gsm8k_samples.jsonl}   # GSM8K samples with the chat template applied
+
+# ---- 0. The stack under test (site env sourced by the kit). These are the llr35/llr37 knobs. ----
+write_stack_env() {   # $1 = output file
+  cat >"$1" <<EOF
+export MODEL=${MODEL_DIR} IMAGE=${IMAGE}
+export PREFILL0_GPUS=4,5,6,7 DECODE_GPUS=4,5,6,7 PP4_CHUNK=8192
+export PREFILL_EXTRA_ARGS='--json-model-override-args {"index_share_for_mtp_iteration":true} --pp-async-batch-depth 1 --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4'
+export DECODE_EXTRA_ARGS='--json-model-override-args {"index_share_for_mtp_iteration":true} --mem-fraction-static 0.95 --stream-interval 30 --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4'
+export DECODE_ENV_EXTRA="SGLANG_OPT_USE_TOPK_V2=false SGLANG_CLIP_MAX_NEW_TOKENS_ESTIMATION=8 SGLANG_GLM_NEXTN_MOE_PTPC=1"
+export DECODE_CUSTOM_AR=1                        # 1 = drop --disable-custom-all-reduce on the decode
+export PREFILL_ENV_EXTRA="SGLANG_PP_COMM_OVERLAP=1"
+EOF
+}
+mkdir -p "${WORK}/bisect"
+write_stack_env "${WORK}/bisect/ref.env"
+
+# ---- 1. Correctness gate with REAL acceptance (SIM_ACCEPT_LEN empty) on one fresh deployment per variant. ----
+gate() {   # $1 = site env
+  local site=$1 label
+  label=$(basename "$site" .env)
+  ( set -a; . "$site"; set +a
+    cd "$KIT_DIR"
+    SIM_ACCEPT_LEN= RUN_ID="$label" bash engine/up.sh          # SGLANG_SIMULATE_ACC_LEN must NOT be set
+    bash engine/smoke.sh | tee "${WORK}/bisect/${label}.smoke"  # includes long_prefix_cold + long_prefix_repeat
+    python3 gsm8k_probe.py "$PROMPTS" "$ROUTER" "$SERVED" "${WORK}/bisect/${label}.probe.jsonl" \
+      --limit "${PROBE_N:-200}" --concurrency 64                # PROBE_N=1319 for rare (1-3 %) signatures
+    python3 probe_badstart.py --show 0 "${WORK}/bisect/${label}.probe.jsonl"   # corrupt right after token 1
+    for spec in ${LONGCTX_SPECS:-16000:64 100000:16}; do       # needle + long-prefix GSM8K, > chunk size
+      python3 longctx_probe.py "$PROMPTS" "$ROUTER" "$SERVED" "${WORK}/bisect/${label}.longctx-${spec%%:*}.jsonl" \
+        --ctx-tokens "${spec%%:*}" --n "${spec##*:}" --concurrency "${LONGCTX_CONC:-32}"
+    done
+    bash engine/down.sh )
+}
+# Pass rule used: smoke 6/6; probe garbled 0 and accuracy >= 0.955; each long-context pass garbled 0,
+# needle >= 62/64, long-prefix GSM8K >= 60/64. Do not trust lm-eval GSM8K (last-number extraction): 0.9697 here.
+
+# ---- 2. Bisect round 1: stack minus ONE item, HiCache off in all variants, "ref" must still fail. ----
+variant() {   # $1 = name, $2 = override line appended to ref
+  { echo ". ${WORK}/bisect/ref.env"; echo "export PP4_HICACHE=0"; echo "$2"; } >"${WORK}/bisect/$1.env"
+}
+variant bis-ref        ":"
+variant bis-no-ppcomm  "export PREFILL_ENV_EXTRA="           # GLM-5.2: the only round-1 variant that fixed smoke/probe
+variant bis-no-car     "export DECODE_CUSTOM_AR=0"           # short-prompt garbles 7 -> 1
+# ... one variant per remaining suspect (kernel overlay, FP8 draft, MTP depth, index_share, GEMM csv, decode knobs)
+for v in bis-ref bis-no-ppcomm bis-no-car; do gate "${WORK}/bisect/${v}.env"; done
+
+# ---- 3. Round 2: re-base on "stack minus the dominant cause" and remove one item again (masking!). ----
+variant bis2-base      "export PREFILL_ENV_EXTRA="
+{ echo ". ${WORK}/bisect/bis2-base.env"
+  echo "export PREFILL_EXTRA_ARGS=\"\${PREFILL_EXTRA_ARGS/--pp-async-batch-depth 1/}\""; } >"${WORK}/bisect/bis2-no-async.env"
+gate "${WORK}/bisect/bis2-no-async.env"    # GLM-5.2: the only round-2 variant that restored long context (16/16)
+
+# ---- 4. Add-back to a clean config + fix test. Gate at concurrency 1 too (deterministic vs inter-request race). ----
+# clean config = kit default recipe (no perf-phase flags); add ONLY the suspect; then the same + patch v3.
+# PREFILL_MOUNT_EXTRA="${KIT_DIR}/patches/pp-chunk-wait/prefill.py:/sgl-workspace/sglang/python/sglang/srt/disaggregation/prefill.py:ro"
+# clean-async.env = the kit default recipe (your clean config) + "--pp-async-batch-depth 1" only; write it first.
+LONGCTX_CONC=1 LONGCTX_SPECS="16000:8" gate "${WORK}/bisect/clean-async.env" || true
+
+# ---- 5. Price the safe settings with the perf harness (simulated acceptance is fine here: timing only). ----
+# One fresh stack per run, AgentX 3600 s, same concurrency as the fast stack, then a short concurrency sweep.
+for c in 104 96 88 112; do
+  echo "run: PREFILL_ENV_EXTRA= DECODE_CUSTOM_AR=0 CONC=$c SIM_ACCEPT_LEN=2.99 run_perf.sh <site.env> <run-id>"
+done
+# Count 1800 s KV transfer timeouts in every decode log (GLM-5.2: 2-4 with overlap on; 5-21 off at C96-C112):
+grep -c "timed out after 1800.0s in KVPoll.WaitingForInput" "${RUN_DIR:-${WORK}/runs}"/*/decode*.log || true
+# Stage readings to compare against the fast stack: qps, TTFT p50, prefill PP0 batches/s, decode step p50,
+# prealloc-wait fraction, bootstrap-req mean, KV transfer p90 (the score alone hid a +7 % decode step slowdown).

@@ -1,0 +1,163 @@
+# Serving optimization workflow
+
+**Tags** `scope:di` `goal:max-tput` `kind:workflow` `stage:all` `method:intake` `method:sweep` `method:goodput` `method:experimentation` `method:packup`
+
+## 1. Agree on the objective
+
+Reuse answers already given. Ask the remaining questions as a short selection with editable defaults and exact values where needed.
+
+| Question | Options and details to confirm |
+| --- | --- |
+| 1. What are we serving? | Select the exact model and weight revision and precision, SGLang or vLLM with a version constraint, and PD or colocated. Record the router and KV transport when constrained. |
+| 2. What should improve? | Choose maximum total, input or output tok/s/chip, TTFT, TPOT at an agreed concurrency, or a named operator. Capture the workload, load contract, latency percentiles, goodput and correctness gates. |
+| 3. When should we stop? | Propose a threshold of 30% of an eligible InferenceX score (0.30×) for maximum throughput. Confirm it with the user or record their override. Offer a specific threshold or a time-boxed search. Agree on a plateau rule and a fallback if the public reference is incomparable or absent. |
+| 4. What can we spend? | Wall-clock time, token or dollar budget, GPU-hours, and the maximum simultaneous experiments. Confirm the effective Claude effort and ultracode within that budget. |
+| 5. Where can we run? | Nodes, GPU type and count, allocation or reservation, allowed containers and ports, weight location or authorized download destination, artifact filesystem and deletion policy. |
+
+Write a metric contract before comparing numbers. Report the exact workload, observation window, warm-up exclusion, offered versus completed requests, failures and timeouts, and latency percentiles. For maximum total throughput on a fixed-size PD deployment, divide the serving harness's measured input plus output tokens over the observation window by wall time in seconds and the total allocated serving accelerators across **both** pools. Record how the harness counts cached input, retries and requests that cross the time window. Fix that policy across A/B runs. Include every serving replica used to deliver the reported score, even when some were lightly loaded. Keep input, output and total rates separately and use the same GPU or chip unit as the comparison.
+
+Define goodput with an SLO-qualified request or token rate and state the valid denominator and threshold. For example, a request qualifies when it completes correctly within the agreed TTFT and TPOT limits. Record arrival rate, offered load, completion rate and qualifying rate together. Raw throughput from an SLO failure, correctness regression or unstable queue cannot become the best admissible run. For latency objectives, hold the agreed concurrency or arrival process fixed and compare the named percentile under the same correctness and failure gates.
+
+## 2. Research, then plan
+
+1. Search this guide using its [tag index](../../tags.md) and ask the Agent System entry and prior-work skills for relevant tasks or handoffs. Public deployments, upstream documentation and this guide are enough to start a review. Evaluate prior evidence by model architecture, engine commit, GPU, topology, workload, date and validator status.
+2. Collect the three model sources. Read an official technical report, paper or blog, the model publisher's Hugging Face config and inference code, and the applicable `modeling_*.py` implementation in Transformers. Record revisions and gaps. Verify what the deployed engine actually dispatches. Read model metadata without fetching the weights during research. Use the [model and hardware reference](../../tools/model-and-hardware.md) to record attention family and KV dimensions, experts and routing, quantization, graph support, memory capacity and relevant interconnect.
+3. Inventory the GPU allocation, storage mount and available space, driver and fabrics, Docker, tool versions and Agent System. Check available engine/router configurations and benchmark contracts. Use the [preflight](../../tools/preflight.md) after workspace setup to prove that tools can run in their actual contexts.
+4. Sketch a hypothesis from expected prefill work, decode memory and compute, KV transfer and scheduling. Write the plan with a resource cap, start recipe, falsifiable experiments, decisions and evidence gates. Hand sketches to independent teammates if it expedites review.
+5. Create the dedicated worktree and artifact folders after the plan. Clone or prepare only the required Infera, SGLang or vLLM, Mooncake and AITER revisions. Back up the existing instructions and merge the [serving optimization prompts](../../prompts/README.md). Write `mission.md`, validate preflight, configure o11y and assign the first experiments. Use Serena and the pinned revisions to follow configuration values into worker, scheduler, model runner and backend code.
+
+## 3. Choose an initial launch recipe
+
+Search in this order. Record the source revision, exact recipe, hardware and image digest and every difference from the intended workload.
+
+| Priority | Source | Action |
+| --- | --- | --- |
+| 1 | InferenceX recipe for the target engine and the same serving mode | Restore the recipe and its engine and transport pins, then check model precision, topology and harness equivalence. |
+| 2 | Official engine handbook or recipe for the same serving mode | Use the matching model and hardware recipe where available. Capture configuration and dependencies before adapting any settings. |
+| 3 | InferenceX recipe for the same engine and the other serving mode | Use it as an adaptation reference. Re-establish the launch, transport, denominator and baseline in the requested mode. |
+| 4 | Official engine recipe for the other serving mode | Apply the same adaptation gates. Treat connector, handoff, graph and worker-role behavior as fresh checks. |
+| 5 | No usable recipe | Mark automated bring-up unsupported by this workflow. Record the search and the missing prerequisites. |
+
+Use the [public deployment example](../../handoffs/by-model/glm52/deployment.md) for a clean bring-up sequence. Pin the relevant InferenceX run or config and inspect the engine's matching guide. [InferenceX recipe catalog](https://github.com/SemiAnalysisAI/InferenceX/blob/main/inferencex-e2e/configs/CONFIGS.md) · [SGLang deployment cookbook](https://docs.sglang.io/cookbook/intro) · [vLLM recipes](https://recipes.vllm.ai/)
+
+A recipe can seed launch even when its public score is ineligible as a reference. Compare only aligned model weights or precision, accelerator, workload digest, tool-turn and chat semantics, metric accounting, concurrency or request-rate policy and goodput gates. Record the comparable reference and pinned evidence. If none qualifies, agree on a measured local baseline and target before claiming improvement.
+
+## 4. Bring up and measure the baseline
+
+1. Launch an isolated container deployment. Check role registration, GPU and rank placement, model and tokenizer identity, and the expected KV transport. Run the [two-request smoke](../reference/validation.md#routine-iteration) through the router. Record the completion and needle result. Save strict testing for a designated milestone or the final handoff.
+2. Warm the same graph shapes, GEMM configurations and caches used by the measured workload. If graph capture or compilation is slow, use a bounded startup deadline, often around 30 minutes when expected, and observe server logs, GPU activity and recent build directory changes before deciding whether progress has stopped. A responsiveness check and the agreed deadline still govern a restart.
+3. Run and retain the stock launch under profiler-off conditions. Tune GEMM or verify an available tuned config on representative shapes and precisions if the selected backend exposes a compatible tuner. Pin configuration artifacts and compare to stock on correctness, shape-weighted latency and effective backend dispatch. Return to the same serving run to verify whether the tuned configuration helps. Preserve the original baseline with its provenance, then choose the best eligible starting configuration for diagnosis.
+4. Fix the harness, request mix, pacing, warm-up, observation window, cache state and restart policy. Save resolved argv, image digest, revisions, GPU/port allocation, environment variable names and benchmark output. Repeat the baseline or bracket later candidates with it when variance or machine contention is material.
+
+## 5. Repeat the experiment and optimization loop
+
+**Tags** `scope:di` `goal:max-tput` `kind:workflow` `stage:all` `method:experiment-loop` `method:bottleneck-localization` `method:ab` `method:sweep`
+
+Start with the verified baseline, the initial concurrency bracket and the
+mission's stopping conditions. Maintain the leading optimization candidate, the most recent strictly
+qualified milestone, and a separate queue of hypotheses. Keep the comparison
+record for each tested concurrency. A round can end with a keep, reject, neutral, invalid or open
+verdict. Every verdict changes the state of the next round.
+
+```mermaid
+flowchart TD
+  baseline[Verified baseline and first sweep] --> experiment[Collect a discriminating observation]
+  experiment --> analyze[Localize the binding stage and check alternatives]
+  analyze --> choose[Rank directions by evidence and expected gain per cost]
+  choose --> optimize[Implement the smallest change and verify dispatch]
+  optimize --> test[Compare with the control and re-sweep if needed]
+  test --> decision{Repeat within the mission budget?}
+  decision -->|Yes: keep, reject, neutral, invalid or open| experiment
+  decision -->|Stopping rule applies| qualify[Qualify and package the final champion]
+```
+
+1. **Experiment and measure.** Collect the shortest observation that can
+   narrow the problem. For a throughput cliff, compare a stable point below
+   the knee, its highest admissible neighbor and a point beyond it. Save
+   completed turns/s, input and output lengths, cached input tokens,
+   successful and failed cohorts, time-window boundaries and rank-level
+   queues. Load changes can change the delivered workload mix even with a
+   fixed seed. Rerun with a common warm-up and document initial cache and
+   graph state when this confounds the comparison.
+2. **Analyze and eliminate alternatives.** Map measurements to counters,
+   roles, queues and code on the *effective* build. Use phase timings or
+   matched-population Little's law to find where time accumulates. Separate
+   P scheduler wait, prefill compute, D allocation, sender work, transport,
+   D running and CPU or router delays. Compare per-rank distributions before
+   blaming a cluster-wide capacity limit. Investigate queue semantics,
+   sampled spans, upstream fixes and feature dispatch before spending on a
+   broad run. State the leading hypothesis and a plausible rival.
+3. **Choose a direction and a discriminator.** Query the
+   [decision graph](../../graph/README.md) by stage, observed signal and
+   bottleneck. Open the relevant source handoff, including prior failed
+   arms. Compare the knob's preconditions against this deployment. State
+   the expected movement in both the diagnostic signal and the mission
+   metric, the observation that falsifies it, and the cheapest measurement
+   that can decide between the alternatives.
+4. **Optimize and prove engagement.** Change one variable against the
+   current control. Declare interactions and test separate arms before
+   claiming a bundle's attribution. Inspect the effective command, backend
+   and shape dispatch, then use representative fake-input, in-process or
+   instrumented tests when they can answer the question. For kernel work,
+   reserve independent real-shaped validation cases and compare clean
+   anchors before sending the candidate to end to end.
+5. **Re-experiment and update.** Use a profiler-off A/B at the same load for
+   attribution. Match cache state, image, placement and workload timestamp
+   policy, and bracket by repeating the baseline if drift or variance makes
+   the result ambiguous. Run the lightweight smoke on the effective configuration, then record the measured gain and its status. Promote a result for reuse only after the milestone validation.
+   Re-sweep after an effective topology, capacity, precision, cache-policy
+   or step-time change, then locate the bottleneck at the new peak. Maintain
+   both the same-load comparison and the best admissible operating-point
+   comparison. Open another round with the updated champion and findings.
+
+### Use evidence to change direction
+
+| Round verdict | Champion | Next experiment |
+| --- | --- | --- |
+| Kept | Advance the tuning candidate when smoke passes and the change clears the noise band with comparable goodput and errors. Require strict validation for a milestone or final result. | Re-bracket concurrency and re-localize before ranking the next lever. A large structural win frequently moves the binding stage. |
+| Neutral | Retain the incumbent and record the measured range. | Retry only when a tighter window, better control or changed bottleneck creates a new decision. |
+| Rejected | Restore the incumbent and keep the negative outcome with the exact trigger. | Follow the competing hypothesis or check an explicitly recorded interaction before reopening. |
+| Invalid | Recover the original comparison boundary. Record no-effect dispatch, profiler-on throughput, authentication, or non-comparable hardware as invalid for the claim. | Repair the instrumentation or choose a matched replay. Point to the original run instead of overwriting it. |
+| Open | Retain the best qualified configuration and separate promising evidence from a decision. | Identify the missing metric, workload or acceptance gate and estimate its cost. |
+
+The historical GLM-5.2 optimization reviewed first-order structural options after
+about three consecutive one-variable results within roughly twice the noise
+band, or after about five scored trials regardless. Use it as a trigger to
+check the remaining headroom, balance P:D allocation, evaluate TP/EP/DPA/DCP,
+or spend reserved time on a discriminating new topology. Use the current
+optimization's estimated noise and budget when setting thresholds. Follow
+[discriminator and scoring rules](../reference/evidence.md) and the
+[original ordered tuning procedure](../../handoffs/_pd-archive/assets/handbook/references/tuning-flow.md).
+
+Record hypothesis, rival, control, expected signal, run start/end, effective
+config, outcome, evidence pointers and the next question through the
+[o11y writer skill](../../../tools/skill/agent-sys-o11y-writer/SKILL.md).
+Delegate the measurement and the independent evaluation when they can run in
+parallel. Retain the source and qualified evidence before workspace cleanup.
+
+## 6. Qualify, stop and package
+
+The target, approved budget, plateau condition or blocking correctness issue
+can end the loop. When a baseline already satisfies the target, close only
+if the mission permits a threshold-only check. Otherwise continue the agreed
+optimization work within the budget and record that the numeric target was
+already satisfied.
+
+Requalify the exact final stack with real speculative acceptance where
+applicable. Include known-answer requests that cross prefill chunk and cache
+reuse boundaries, and features or ranks affected by the optimization. Keep
+forced acceptance in timing evidence. Report best qualified and
+timing-only results separately with their concurrency and repetitions.
+When a failure disqualifies the candidate, fall back to the best previously
+qualified stack or reopen the correctness branch of the loop.
+
+Close with the original baseline, the current champion, changes and rejected
+alternatives, restart and warm-up contract, evidence limitations and a
+portable launch command. Run
+[experiment-result-packup](../../../tools/skill/experiment-result-packup/SKILL.md)
+and [handoff packup](../../../tools/skill/agent-sys-handoff-packup/SKILL.md).
+The [native workflow](README.md) records the accepted baseline, iterative
+evidence and final qualification. The [original PD AgentX archive](../../handoffs/_pd-archive/README.md)
+preserves the historical procedures and handoffs. Use the
+[experiment review task](../../tasks/agentx_experiment_review/README.md)
+when handing off recorded comparisons for others to reuse.

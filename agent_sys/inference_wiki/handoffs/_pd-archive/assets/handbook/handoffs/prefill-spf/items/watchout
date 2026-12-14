@@ -1,0 +1,9 @@
+prefill-spf watch-outs
+1. No aging: long cold requests starve. Teammate TTFT max 685 s at C176, 1,182 s at C192 (client timeout 900 s). Use hrrn or add aging before pushing concurrency.
+2. SPF moves the limit to decode KV held by requests waiting for transfer (early allocation): C192 was -4.7 % vs C176. Re-find the knee.
+3. +15.4 % is ONE second-hand run per arm on a 2P1D TP4/DPA prefill. On our PP4 prefill SPF came in a 7-item bundle and was never ablated. Both teammate arms ran a prefill without the EAGLE flags (decode draft layer read uninitialised KV); the teammate later retired them as a baseline (new baseline a5-pmtp 34,582, SPF on, no fcfs pair). Consecutive-round decode warm-up (step-time ratio 1.020 vs 0.995) may account for part of the delta.
+4. Requires prefix caching (startup ValueError otherwise). Only one unfinished chunked request is tracked per round.
+5. Reordering is not free in PD: a delayed long request pins its preallocated decode KV longer; a short miss can be a long input. Measure, do not argue.
+6. Restart only the prefill for the A/B; a full restart adds a cold-decode confound (teammate estimate about 5-10 %). Its root cause (teammate, profile + code read): prefill without the decode's speculative flags -> no draft KV transferred; give the prefill the same EAGLE flags.
+7. Throughput rounds use simulated MTP acceptance: no correctness claim.
+8. Prefill batch p50/p90 of #new-token sit at the chunk cap; use the mean, the full-chunk fraction and effective-token counters.

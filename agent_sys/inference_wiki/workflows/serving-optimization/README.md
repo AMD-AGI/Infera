@@ -1,0 +1,101 @@
+# Optimize serving throughput under a goodput constraint
+
+**Tags** `scope:di` `goal:max-tput` `kind:workflow` `agent_sys_type:task` `main_propose:e2e` `stage:p` `stage:d` `stage:kv` `stage:router` `method:intake` `method:sweep` `method:experiment-loop` `method:goodput`
+
+## Purpose
+
+Run a model-neutral serving optimization with an explicit workload, resource
+budget, measurement boundary and stopping rule. Start from an admissible
+baseline and keep the best verified result. The primary use case is
+prefill/decode disaggregation under a closed-loop agentic workload.
+
+## Inputs and prerequisites
+
+Gather the model and engine revision, deployment and available hardware,
+workload, target metric, latency and goodput constraints, budget, placement,
+configuration and artifact locations. Record the mission and approved runtimes.
+Use [tooling preflight](../../tasks/tooling-preflight/README.md) in the launch
+environment and choose an eligible starting point using the
+[full procedure](procedure.md). Reachable model weights and serving allocations
+remain site inputs.
+
+From the Infera checkout root, export the native package to your workspace,
+then inspect its resolved handoff graph. Supply `MISSION_FILE` as an absolute path to the agreed mission
+and run through the [Agent System task runner](../../../tools/skill/agent-sys-task-runner/SKILL.md)
+with the same variables.
+
+```sh
+astk="$PWD/agent_sys/tools/skill/lib/astk.py"
+wiki="$PWD/agent_sys/inference_wiki"
+package=$(python3 "$wiki/tools/export_package.py" serving-optimization "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/serving-optimization")
+python3 "$astk" show "${package:?export the workflow first}" --var "mission_file=$MISSION_FILE" --var "infera_checkout=$PWD"
+python3 "$astk" inspect "${package:?export the workflow first}" --var "mission_file=$MISSION_FILE" --var "infera_checkout=$PWD"
+```
+
+## Task graph
+
+| Native phase | Required input | Output |
+| --- | --- | --- |
+| [Establish the baseline](assets/establish_baseline.task/readme.md) | Agreed mission, live platform and starting recipe | `serving_baseline` with an eligible score, noise, workload, smoke and initial bottleneck |
+| [Optimize in repeated rounds](assets/optimize_serving.task/readme.md) | Accepted `serving_baseline` | `serving_tuning_evidence` with tested and rejected alternatives, selected incumbent and stop reason |
+| [Qualify the final stack](assets/qualify_serving.task/readme.md) | Accepted baseline and tuning evidence | `serving_qualification` with qualification or recorded reason why no stack qualified |
+
+The [native DAG template](main.yaml.in) advances through three gates. Repetition takes
+place inside `optimize_serving` so that every round can choose a different
+hypothesis. The same worktree keeps deployment, decisions and source artifacts
+available across rounds. Native handoffs carry the accepted records between
+leaves.
+
+## Analysis and decisions
+
+Experiment, analyze, choose a possible direction, optimize, then repeat the
+experiment. Before spending on a candidate, enter the [decision graph](../../graph/README.md)
+with the actual role, symptom and measurement boundary. Check competing
+explanations and compare against a matched control. Use the shortest valid
+test to prove dispatch. Re-sweep after meaningful layout or capacity changes
+and return to diagnosis when the bottleneck moves. The
+[decision loop and verdict table](procedure.md#5-repeat-the-experiment-and-optimization-loop)
+describe follow-up actions for every outcome.
+
+## Outputs and validation
+
+The native package exposes `serving_qualification` as its terminal handoff.
+The baseline and tuning evidence remain available internally and can be
+packed separately. The [record format](assets/record-format.md) and native
+CPU validators check the evidence contract and stated verdicts.
+
+Keep routine change checks to [curl and needle](../../tasks/serving-smoke/README.md).
+At selected milestones and at the end, apply the
+[strict validation policy](../reference/validation.md), independent
+measurement and scope-specific correctness. Save separately any results
+collected with forced speculative acceptance. Review and publish approved
+evidence with the existing handoff skill.
+
+## Examples and handoffs
+
+- [GLM-5.2 serving optimization](../../handoffs/glm52-case-study/README.md)
+  preserves the original paths, evidence and plateau criteria.
+- [Muse public sweep](../../handoffs/pdx-muse-tp4-c58-public-sweep/README.md)
+  shows a bounded operating-point comparison and its replayable result.
+- [GLM-5.2 real-acceptance failure](../../handoffs/best-stack-garble/README.md)
+  illustrates why a promising timing result can fail final qualification.
+
+## Similar workflows
+
+- [DeepSeek-V4.1 Flash C320 decode kernels](../dsv41-c320-decode-kernels/README.md)
+  expands the kernel-bound decode branch into a specific workset and serving verification workflow.
+
+## Related tasks
+
+- [Queue diagnosis](../../tasks/queue-residence/README.md) and
+  [RDMA/GEM diagnostics](../../tasks/rdma-mooncake/README.md) separate
+  queue wait from wire or registration failure.
+- [Profiling, workset and Forge tasks](../../tasks/TOOLS.md) supply
+  measured tools for the branch isolated by diagnosis.
+- [Experiment review](../../tasks/agentx_experiment_review/README.md)
+  checks comparisons and evidence before packup.
+
+## References
+
+[Procedure](procedure.md) · [Measurement and evidence](../reference/evidence.md) ·
+[Source review](../reference/reviewed-evidence.md) · [Operating prompts](../../prompts/README.md).

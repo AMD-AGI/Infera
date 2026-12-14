@@ -1,0 +1,181 @@
+{
+  "node_id": "shell-harness-traps",
+  "title": "Shell and harness traps",
+  "parent": "ops",
+  "children": [],
+  "edges": [],
+  "related_nodes": [
+    "live-config-verification",
+    "one-variable-discipline",
+    "run-supervision",
+    "shared-host-safety",
+    "storage-host-limits",
+    "agent-team-ops"
+  ],
+  "transferability": "[agnostic] bash/zsh/procps/ssh semantics and harness design rules; incident file names and costs are [specific] to the GLM-5.2 harness",
+  "status": "info",
+  "evidence": "mixed",
+  "headline": null,
+  "runs": [
+    {
+      "label": "RDMA map (1p1d samerail)",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "bare } inside ${RDMA_DEVICE:=...} truncated the per-GPU JSON map's last character; one debugging cycle; explicit if [[ -z ]] assignment"
+    },
+    {
+      "label": "expert8 bring-up",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "fixed",
+      "note": "inherited shell default added an extra trailing brace to JSON_MODEL_OVERRIDE_ARGS; launch failed before loading; assign after sourcing"
+    },
+    {
+      "label": "realacc C40 simulation switch",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "${DECODE_SIMULATE_ACC_LEN-3.61}: empty-but-set disables simulation; :- would restore 3.61; self-check must print SIMACC=[] (code read)"
+    },
+    {
+      "label": "P8D8 override cleared",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-19",
+      "status": "fixed",
+      "note": "base config assigns JSON_MODEL_OVERRIDE_ARGS=\"\" unconditionally; index_share=false set before source reached the engine empty; hit twice"
+    },
+    {
+      "label": "P8D8 grep -c checker",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-19",
+      "status": "fixed",
+      "note": "grep -c ... || echo 0 gave 0\\n0 and aborted a healthy deployment; '; true' + '| tail -1'"
+    },
+    {
+      "label": "same-node C40 zsh :r",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "fixed",
+      "note": "zsh :r modifier rewrote -v $M:$M:ro; router HFValidationError; quote mounts"
+    },
+    {
+      "label": "triton-idxshare full window",
+      "value": 3613.6,
+      "reference": "previous attempt died at 89 % of window",
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "fixed",
+      "note": "ssh ServerAliveInterval=30 ServerAliveCountMax=1000 added; next run completed 3,613.6 s; one observation, not a diagnosis"
+    },
+    {
+      "label": "2P1D duration window (teammate)",
+      "value": 30800,
+      "reference": "15.7k shown (wrong window)",
+      "delta_pct": null,
+      "date": "2026-10-19",
+      "status": "fixed",
+      "note": "AGENTX_DURATION=3600 hard-coded over 1800 s warm window halved the server-side prefill new-compute rate; second-hand"
+    },
+    {
+      "label": "DCP chain after transport error",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "driver died, client kept running; A2 not started for 70 min; status.tsv FAIL rows for running benches; retry until clean 'not running'"
+    },
+    {
+      "label": "dcpx1 NCCL_DEBUG",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "fixed",
+      "note": "~24k NCCL INFO lines in decode graph capture from inherited NCCL_DEBUG=INFO; round stopped and rerun"
+    },
+    {
+      "label": "dcpx8 round-name reuse",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "fixed",
+      "note": "stopped containers blocked the name; STOP at 'up'; 30 min lost; dcpx8b/dcpx8c"
+    },
+    {
+      "label": "llr16 stop self-kill",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "fixed",
+      "note": "pkill -f inside ssh bash -c holding the pattern killed the shell before docker stop; ~30 min lost; stop by PID"
+    },
+    {
+      "label": "llr34 queue race",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "site edited after the queue launched it (within 30 s of DONE); llr34 ran on the llr32 base instead of llr33; still one variable vs llr32"
+    },
+    {
+      "label": "Infera #218 (I05c) pipefail",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-27",
+      "status": "fixed",
+      "note": "pipefail + early-exit consumer rejected a valid Mooncake build artifact; fix: 11 real-ELF cases pass, unpatched 9 failed / 2 controls passed; full image not rebuilt; ready for review"
+    }
+  ],
+  "knobs": [
+    "if [[ -z \"${RDMA_DEVICE:-}\" ]]; then RDMA_DEVICE='<json>'; fi   (never ${VAR:=<json>})",
+    "DECODE_SIMULATE_ACC_LEN=\"${DECODE_SIMULATE_ACC_LEN-3.61}\" (single dash; empty = real acceptance)",
+    "JSON_MODEL_OVERRIDE_ARGS / DSA_TOPK_BACKEND assigned AFTER the source line",
+    "AGENTX_DURATION=\"${AGENTX_DURATION:-3600}\" (default, not override)",
+    "SSH_OPTS=-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=1000; ssh -n in loops",
+    "setsid nohup bash <copy-of-driver> ... < /dev/null > log 2>&1 &",
+    "STOP_QUEUE marker file checked by the run queue before each launch",
+    "ENGINE_TMPFS_SIZE=32g (teammate, TP8 decode compile filled 8g)",
+    "remove NCCL_DEBUG=INFO from perf rounds"
+  ],
+  "glm52_specific": [
+    "file names (config.sh / config.full.sh / overlay configs, run_llr / queue_runs / guard_llr, run.v3x / chain_x, stop.sh) are the GLM-5.2 harness's",
+    "the remote-exec 'transport error' came from one cluster's exec shim",
+    "the ~24k NCCL INFO lines were logged during DCP4 decode graph capture"
+  ],
+  "open_directions": [
+    "ssh keepalive fix for the 89 % client death is one observation; dropped channel suspected, not shown",
+    "root cause of the remote-exec 'transport error' not found; only worked around",
+    "Infera #218 (I05c) pipefail fix: 11 CPU cases pass, full image not rebuilt",
+    "if trap classes recur, lean on live-config-verification / one-variable-discipline / run-supervision; configs outside shell defaults untried (inference)",
+    "before rerunning a suspicious round, read dryrun tokdiff, docker inspect, server_args, chain log, client exit code + result JSON; regenerate from data when the window was wrong"
+  ],
+  "lessons": [
+    "A setting written in a config is not a setting the engine received: source the final config, print structured values in brackets, diff the rendered argv/env against the parent round, audit the live container.",
+    "Never pass JSON through ${VAR:=...} or ${VAR:-...}; assign plainly after all sourcing.",
+    "Know :- vs - when empty means 'off'; one character can turn a real-acceptance run into a simulated one.",
+    "Never pkill -f / pgrep -f with a pattern that appears in your own (or an ancestor's) command line; kill by PID or exact container name.",
+    "Never edit, mv-replace or git-update a script or config that a running job executes or re-sources; run from immutable copies; freeze queued configs at queue time.",
+    "Detach long drivers from the control host (setsid nohup, stdin from /dev/null) and keep ssh channels alive; make launches idempotent and verify state after ambiguous remote errors.",
+    "Judge run completion from artifacts (client exit code, result JSON), not from driver status lines.",
+    "Test every automated checker against known positive and negative input before it gates runs (grep -c exit code, pipefail SIGPIPE, word boundaries, last TSV row).",
+    "Derive server-side rate windows from the client's own window timestamps."
+  ]
+}

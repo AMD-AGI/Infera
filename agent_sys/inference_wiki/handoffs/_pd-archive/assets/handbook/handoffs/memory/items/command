@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# GPU memory budget and KV capacity: accounting, startup read-out, decode-only probes, and the runtime guard.
+#
+# What it shows (the diagnostics used on GLM-5.2; placeholders instead of hosts/paths/images):
+#   1. weight bytes per category from safetensors JSON headers (no GPU needed);
+#   2. per-leg startup read-out: avail before/after weights, KV pool, free after pool, graph costs, free after capture;
+#   3. decode-only startup probe per knob (one variable per probe) to read free-after-capture in minutes;
+#   4. the runtime guard during a load run: per-GPU VRAM sampling, low-free warnings, whole-log abort grep;
+#   5. budget arithmetic: predicted free after pool = pre * (1 - mfs).
+# For a new model: edit categorize() for your tensor names, the decode launch flags in decode_probe(), the GPU list,
+# and the log paths. The fraction steps themselves are in child handoffs (decode-kv-capacity -> decode-mem-fraction,
+# allocator-empty-cache for the all-rank empty_cache patch).
+set -euo pipefail
+
+: "${MODEL_DIR:?model dir}" "${WORK:?work dir}"
+: "${IMAGE:=<image>}" "${DECODE_NODE:=<decode-node>}" "${PREFILL_NODE:=<prefill-node>}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs/current}"
+DECODE_LOG="${DECODE_LOG:-${RUN_DIR}/decode-0.log}"
+PREFILL_LOG="${PREFILL_LOG:-${RUN_DIR}/prefill-0.log}"
+GPUS="${GPUS:-4,5,6,7}"
+
+# --- 1. weight bytes per category from safetensors headers ----------------------------------------------------------
+weights_from_headers() {
+    python3 - "${MODEL_DIR}" <<'PY'
+import json, os, struct, sys, collections
+root = sys.argv[1]
+def categorize(name):
+    # GLM-5.2 / DeepSeek-style names; adapt for a new model
+    if ".mlp.experts." in name and "shared" not in name: return "routed_experts"
+    if "shared_experts" in name: return "shared_experts"
+    if ".mlp.gate." in name: return "router"
+    if "self_attn" in name or "indexer" in name: return "attention"
+    if ".mlp." in name: return "dense_mlp"
+    return "embed_norm_head_other"
+tot = collections.Counter()
+for f in sorted(os.listdir(root)):
+    if not f.endswith(".safetensors"): continue
+    with open(os.path.join(root, f), "rb") as fh:
+        n = struct.unpack("<Q", fh.read(8))[0]
+        hdr = json.loads(fh.read(n))
+    for k, v in hdr.items():
+        if k == "__metadata__": continue
+        a, b = v["data_offsets"]
+        tot[categorize(k)] += b - a
+for k, v in tot.most_common():
+    print(f"{k:24s} {v / 2**30:10.2f} GiB")
+# Divide by the role's TP/EP layout for per-GPU bytes. Draft (MTP) layers: count separately (GLM-5.2: layer index 78).
+PY
+}
+
+# --- 2. startup read-out (rank 0; repeat per DP rank) ----------------------------------------------------------------
+startup_readout() {
+    local log="$1"
+    grep -a -m4 -E "Load weight (begin|end)" "${log}" || true
+    grep -a -m4 "KV Cache is allocated" "${log}" || true
+    grep -a -m2 "Memory pool end" "${log}" || true
+    grep -a -E "Capture .* end" "${log}" | head -n 6 || true
+    grep -a -m1 -o "max_total_num_tokens=[0-9]*.*available_gpu_mem=[0-9.]* GB" "${log}" || true
+    grep -a -m1 "Engine startup timings" "${log}" || true
+    grep -a -m2 -E "(Start of|End of) (pd )?disaggregation warmup" "${log}" || true   # normal 55-85 s apart
+    # all sglang "GB" are GiB (divided by 2^30)
+}
+
+# --- 3. decode-only startup probe: one variable per probe ------------------------------------------------------------
+decode_probe() {
+    local tag="$1" frac="$2"; shift 2           # remaining args = the single variable under test
+    docker run -d --name "memprobe-${tag}" --network host --ipc host \
+        --device /dev/kfd --device /dev/dri --group-add video \
+        -e HIP_VISIBLE_DEVICES="${GPUS}" -v "${MODEL_DIR}:/model:ro" -v "${WORK}:/work" "${IMAGE}" \
+        python3 -m sglang.launch_server --model-path /model --trust-remote-code \
+            --tp-size 4 --dp-size 4 --enable-dp-attention \
+            --kv-cache-dtype fp8_e4m3 --mem-fraction-static "${frac}" \
+            --max-running-requests 96 --cuda-graph-max-bs-decode 96 \
+            --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 \
+            --speculative-num-draft-tokens 4 \
+            --disaggregation-mode decode --port 30100 "$@" \
+        > "${WORK}/probe-${tag}.cid"
+    # wait for "max_total_num_tokens=... available_gpu_mem=..." then read it and stop the probe
+    until docker logs "memprobe-${tag}" 2>&1 | grep -q "available_gpu_mem"; do sleep 20; done
+    docker logs "memprobe-${tag}" > "${WORK}/probe-${tag}.log" 2>&1
+    startup_readout "${WORK}/probe-${tag}.log" | tee "${WORK}/probe-${tag}.mem.txt"
+    docker stop "memprobe-${tag}"
+}
+# The base argv above is the DPA4 K3 decode shape of the best stack. The probes below were run on a different base:
+# the DCP4 decode argv (TP4 EP4 DP1, no DP attention, --dcp-size 4, EAGLE 5/1/6, max-running 96, graph max bs 96,
+# context length 1M; see dcp-on-pd-enablement) -- swap the base flags to the shape you are probing.
+# Probes used on the DCP4 decode at 0.92 (each alone vs plain 0.92):
+#   decode_probe e2 0.92 --cuda-graph-bs-decode 96
+#   SGLANG_DISABLE_DRAFT_EXTEND_CUDA_GRAPH=1 (pass with -e) as e3
+#   decode_probe e5 0.92 --cuda-graph-max-bs-decode 64
+#   decode_probe e4c 0.92 --context-length 262144      # check the workload's ISL tail first
+#   decode_probe e7 0.92 --disable-custom-all-reduce    # read KV tokens too: custom AR is allocated before weights
+# Do not start two probes on one node at the same moment (RCCL init failure seen; stagger by a minute).
+
+# --- 4. runtime guard during a load run -------------------------------------------------------------------------------
+vram_sampler() {   # per-GPU used VRAM every 5 s into a TSV; run in the background for the whole run
+    while true; do
+        printf '%s\t' "$(date -u +%FT%TZ)"
+        rocm-smi --showmeminfo vram --json | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+print("\t".join(f"{k}:{int(v[\"VRAM Total Used Memory (B)\"]) / 2**30:.2f}" for k, v in sorted(d.items()) if k.startswith("card")))'
+        sleep 5
+    done >> "${RUN_DIR}/vram.tsv"
+}
+abort_check() {    # whole log, not a tail window
+    local log
+    for log in "${DECODE_LOG}" "${PREFILL_LOG}"; do
+        grep -a -c "HSA_STATUS_ERROR_OUT_OF_RESOURCES" "${log}" || true
+        grep -a -m3 -n -E "HSA_STATUS_ERROR_OUT_OF_RESOURCES|Fatal Python error|out of memory" "${log}" || true
+    done
+    # low-free warnings on decode (llr8 had 144 vs 0 in the stable run); the pattern is a placeholder:
+    # match it to the exact warning text your engine version prints
+    grep -a -c -i "low.*free\|free.*low" "${DECODE_LOG}" || true
+    # decode still batching? last Decode batch timestamp vs now
+    grep -a "Decode batch" "${DECODE_LOG}" | tail -n 1 | cut -c1-120
+}
+
+# --- 5. budget arithmetic ---------------------------------------------------------------------------------------------
+predict_post_pool_free() {   # pre = avail before weights (GiB), e.g. 278.42 on a GLM-5.2 prefill rank
+    local pre="$1"; shift
+    for f in "$@"; do python3 -c "print(f'mfs {${f}}: post-pool free ~ {${pre} * (1 - ${f}):.2f} GiB')"; done
+}
+
+case "${1:-help}" in
+    weights) weights_from_headers ;;
+    readout) startup_readout "${2:-${DECODE_LOG}}" ;;
+    probe)   shift; decode_probe "$@" ;;
+    sample)  vram_sampler ;;
+    guard)   abort_check ;;
+    budget)  shift; predict_post_pool_free "$@" ;;
+    *) echo "usage: $0 {weights|readout <log>|probe <tag> <frac> [flag...]|sample|guard|budget <pre> <f>...}" ;;
+esac

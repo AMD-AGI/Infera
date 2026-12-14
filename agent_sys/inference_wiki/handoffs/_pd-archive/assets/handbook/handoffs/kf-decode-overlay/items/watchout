@@ -1,0 +1,57 @@
+kf-decode-overlay - traps (GLM-5.2 decode kernel overlay)
+
+1. No correctness claim. Every throughput number used simulated MTP acceptance. No real-acceptance / GSM8K run with
+   the overlay in these rounds. CHECK runs once per kernel on the first eligible call outside graph capture:
+   sparse MLA 100 dB (bit-identical), indexer top-k identical index sets 120/120, indexer logits NOT bit-exact
+   (maxabs 4.8e-07..9.5e-07), MoE 51.3-52.4 dB SNR. The overlay sits in the 48k stack that garbles under real
+   acceptance (second-hand, teammate): bisect round 1 could not clear or blame it (masked by PP comm overlap); round 2
+   has a no-KF variant, no result in the sources.
+
+2. Forward mode. The indexer entry (_get_topk_paged) is shared by DECODE, TARGET_VERIFY and DRAFT_EXTEND_V2. A
+   non-verify rows=82 call into the KF top-k faulted the GPU (2026-10-23; recorded in the overlay
+   source comment only). Record the mode from the caller
+   (thread-local) and send every unvalidated mode to the original.
+
+3. Silent bypasses - each produced a "run" that tested nothing:
+   a. SGLANG_OPT_USE_TOPK_V2=true (teammate kit default) -> every top-k logged "v2=True -> orig" (llr5/llr6).
+   b. Built-in gfx950 fused DSA indexer handles verify rows <= 48 and returns before the patched functions
+      (33.3 % of llr7 decode log lines were in that bucket).
+   c. Fused-indexer hook targeted a module path that does not exist in the image (renamed upstream in 693d333);
+      llr22 = no-op, 0 decision lines. Fixed later with an alias (items/code/module-path-alias.patch).
+   d. KF indexer cap 128 rows: rows >= 132 stay on the original.
+   e. On a DCP decode the non-DCP kernels are not on the path at all (same-node DCP: no effect).
+   Rule: after every start grep installed / patched / "rows=N -> KF|orig" / CHECK / RAISED / PATCH FAILED per rank;
+   if a target shows no KF decision, the run is a replicate.
+
+4. Kernel-level speedups did not carry e2e:
+   - KF fused indexer 1.36x (0.1036 -> 0.0762 ms/call), exact -> llr42 -1.5 %, step p50 42.4 -> 43.1 ms.
+   - DCP indexer 2.0-2.7x on synthetic inputs -> -5 % e2e: real inputs exceeded the 8,192-candidate selector cap in
+     4/24 calls (slow exact fallback 1.8-2.5 ms vs 0.5 ms) and 1-3 rows differed in 11/24 calls.
+   Validate on real dumped inputs; decide on decode step p50 in the real run.
+
+5. Shapes drift. Candidates were validated on K5 verify rows (T = 6 x bs, bs 8-14); the deployed batch is mostly small
+   (same-node mean 4.6-5.4 per rank) and the final stack moved to K3 (T = 4 x bs). Re-validate after any MTP depth,
+   concurrency or batch-cap change.
+
+6. Memory. llr8 (overlay + custom AR + decode mem 0.95) aborted with HSA_STATUS_ERROR_OUT_OF_RESOURCES; 2.22 GB free
+   after graph capture vs 10.46 GB in llr7. The overlay's share is not measured; the DCP sparse KF launcher keeps its
+   own grow-only split-K buffers (code).
+
+7. TTFT rose with the overlay in every A/B (same-node +1.0..1.8 s; ppda2 p50 4.12 -> 4.79 s); cause not established.
+   ISL mean rose 2.8-5.1 % (closed-loop mix drift). Read qps / TPOT / step p50 with the score. All single runs except
+   the same-node 4+4 crossed A/B.
+
+8. sitecustomize shadowing. The overlay's sitecustomize.py hides the distribution's one; it must exec it first.
+
+9. Do not disable SGLANG_DSA_FUSE_TOPK to work around a top-k problem: the KF top-k gate needs it on, and upstream
+   PR #36714 shows ~2.92x decode TPOT on MI355X with it off.
+
+10. TOPK_V2 is inert on the DCP split-indexer path; TOPK_FORCE_PATH=one is a no-op on this sglang (aiter
+    top_k_per_row never called). Code-read the path before scheduling an A/B.
+
+11. Not upstreamable as an overlay; not allowed for an InferenceX-style publication (upstream image only). Upstream
+    path: re-implement the winning kernels in aiter with tests.
+
+12. Open: per-kernel e2e attribution (post-KF decode profile deliberately not run); why ppda2 (+18.9 %) gained more
+    than llr5 (+8.0 %); whether --enable-dsa-fused-indexer false disables the gfx950 fused path; KF best fused-indexer
+    iteration (fused-indexer build B, 1.40x) never run e2e.

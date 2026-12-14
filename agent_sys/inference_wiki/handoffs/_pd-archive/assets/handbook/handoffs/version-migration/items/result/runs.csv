@@ -1,0 +1,12 @@
+label,value,reference,delta_pct,date,status,note
+c44a,prefill wedged after first /health,,,2026-10-09,fixed,blocking ZMQ PUSH for KV metrics; non-blocking send mount (sglang PR #46820)
+c44b,prefill DP3 triton/LLVM abort at warm-up 293/488,,,2026-10-09,fixed,v0.5.21 hand absorb-BMM config at M=256; config None mount
+c44c,decode MAF 6 min into profiling,,,2026-10-09,fixed,index_share_for_mtp_iteration=true; set false (not proven causal on v0.5.21)
+c44d,prefill MAF 12 min into profiling,,,2026-10-09,fixed,H1 chunked host registration >256 GiB; SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512
+c44e,no data (hold job ended),,,2026-10-09,void,hold script sleep 86400; raised time limit did not extend it
+"e1c (E1 relaxed, C40)","168,389 tok/s total (21,049/GPU)","v0.5.19 reference 168,260 (21,032/GPU), index_share ON, other node",0.1,2026-10-10,kept,"PASS 4174 ok / 2 err; TTFT p50 2.85 s; ITL p50 13.2 ms; single run, simulated acceptance"
+"e2b4 (target minus fused indexer, C44)","162,774 tok/s total (20,347/GPU)","e1c 168,389",-3.3,2026-10-10,kept,"PASS 4138 ok / 1 err; pool, decode mem and concurrency changed together"
+"e2c (E2 target, C44)","164,194 tok/s total (20,524/GPU)","e2b4 162,774",0.9,2026-10-10,kept,PASS 4179 ok / 2 err; fused indexer ON; MAF/Traceback/KV-fail/201 = 0; single samples
+"e2g A1 (target recipe, fresh, C40)","19,640 tok/s/chip","v0.5.19 fresh 21,032",-6.6,2026-10-11,info,"bundled with transport (HIP IPC), index_share false, HiCache 450, decode mem 0.95"
+"e2g A2 (same stack, warm, C40)","22,114 tok/s/chip","v0.5.19 fresh 21,032",5.1,2026-10-11,info,"warm-stack protocol; 4 warm runs mean 21,853"
+"v0.5.22 vs v0.5.21 image, aggregated TP4+DP4 attention (teammate)","32,809 tok/s/GPU","31,605 (v0.5.21 image)",3.8,2026-10-19,info,"second-hand; C48; same node, different days"

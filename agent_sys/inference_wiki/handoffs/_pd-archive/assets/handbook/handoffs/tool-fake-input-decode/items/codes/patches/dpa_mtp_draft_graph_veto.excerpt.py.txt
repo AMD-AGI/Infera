@@ -1,0 +1,69 @@
+# Excerpt (changed hunks only) of the DP-attention + MTP fix for
+#   python/sglang/srt/speculative/eagle_worker_v2.py  @ SGLang 402df1e1 (GLM-5.2 dev fork)
+# Delivered as a read-only full-file bind mount; env var renamed from a personal prefix to DPA_MTP_FIX.
+#
+# Problem (code read + same-node control): EagleDraftWorker.draft() vetoes the draft CUDA graph from
+# PER-RANK data (`draft_input.dsa_topk_indices is None`) AFTER the DP mlp-sync already agreed a global
+# `can_run_dp_cuda_graph` (scheduler_components/dp_attn.py:224 <- bool(tp0_info_cpu[:, 2].min())), and idle
+# ranks are exempted by `is_idle()`. The busy rank runs the EAGER draft loop while idle ranks replay the
+# captured graph -> different collectives -> the DP group freezes. The veto fires only when the handoff carries
+# no indexer top-k: true for the `fake` backend, and for real transports when index-K is elided.
+#
+# Original upstream lines (eagle_worker_v2.py:515-521):
+#     if (can_run_decode_cuda_graph
+#         and not forward_batch.forward_mode.is_idle()
+#         and self.seed_dsa_topk_from_draft_extend
+#         and draft_input.dsa_topk_indices is None):
+#         can_run_decode_cuda_graph = False
+#
+# Two treatments (select with DPA_MTP_FIX):
+#   allreduce (default) - MAX-reduce the veto over the draft tp group. Removes the hang (r20: first HTTP 200 in
+#       14.7 s) but puts every rank on the eager draft path, where the DSA indexer padded-vs-real row trim is wrong
+#       on IDLE ranks: 5 of 8 ranks abort with
+#       `RuntimeError: Expected lengths.size(0) == B` (dsa_topk_backend.py:217 -> fast_topk_transform_fused).
+#   seedoff - disable MTP IndexShare seeding; the veto can never fire, all ranks stay on the captured graph.
+#       Used for every published DPA number. Label results "IndexShare off"; the cost of losing
+#       subsequent-step reuse was NOT measured.
+
+# ---- hunk 1: in __init__, after seed_dsa_topk_from_draft_extend is computed ----
+        self.seed_dsa_topk_from_draft_extend = (
+            self.index_share_for_mtp_iteration and self.dsa_index_topk is not None
+        )
+        _fix = os.environ.get("DPA_MTP_FIX", "allreduce")
+        if _fix == "seedoff":
+            self.seed_dsa_topk_from_draft_extend = False
+        self._dpa_mtp_fix = _fix
+
+# ---- hunk 2: in draft(), replacing the rank-local veto shown above ----
+        forward_batch, can_run_decode_cuda_graph = prepare_for_draft(
+            draft_input,
+            self.req_to_token_pool,
+            batch,
+            self.cuda_graph_runner,
+            self.draft_runner,
+            self.topk,
+            self.speculative_num_steps,
+        )
+        _veto_draft_graph = (
+            self.seed_dsa_topk_from_draft_extend
+            and not forward_batch.forward_mode.is_idle()
+            and draft_input.dsa_topk_indices is None
+        )
+        if self.seed_dsa_topk_from_draft_extend:
+            from sglang.srt.distributed.parallel_state import get_tp_group
+            from sglang.srt.layers.dp_attention import get_attention_dp_size
+
+            if get_attention_dp_size() > 1:
+                # Executed by every rank at the same program point (idle ranks reach draft() with
+                # EagleDraftInput.create_idle_input), so the reduce itself cannot desync.
+                _veto_t = torch.tensor(
+                    [int(_veto_draft_graph)], dtype=torch.int32, device=self.device
+                )
+                torch.distributed.all_reduce(
+                    _veto_t,
+                    op=torch.distributed.ReduceOp.MAX,
+                    group=get_tp_group().device_group,
+                )
+                _veto_draft_graph = bool(_veto_t.item())
+        if can_run_decode_cuda_graph and _veto_draft_graph:
+            can_run_decode_cuda_graph = False

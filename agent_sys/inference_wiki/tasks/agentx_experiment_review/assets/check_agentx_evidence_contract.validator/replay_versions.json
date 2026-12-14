@@ -1,0 +1,12 @@
+{
+  "_comment": "SHA-256 of every released replay file. A sealed handoff may carry any listed version; append the old hash before changing a trusted copy.",
+  "items/code/check.py": [
+    "a6c95b0737898d954c1e8c79b6a8e713e9fedc2a3108e9a68240588c3aaf9496"
+  ],
+  "items/code/summary.schema.json": [
+    "60a4d1f5fbe6727fba571b0de9c940645ef99643be5b241edcbe92dfa02fe5e4"
+  ],
+  "items/command": [
+    "3bf228c79b746198aeda83b73e881cd2ee27d808ae76231551d95ca7d288637b"
+  ]
+}

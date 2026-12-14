@@ -1,0 +1,47 @@
+Watch out -- measuring speculative (MTP / EAGLE) acceptance in a PD deployment
+
+1. Simulated acceptance is a timing tool. SGLANG_SIMULATE_ACC_LEN forces the accept COUNT (one draw per verify
+   step for the whole batch) and, with SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token, writes the draft's
+   UNVERIFIED tokens into the output. Garbled text is the designed behaviour; spec_accept_length reads back the
+   forced value (3.43-3.725 per rank at 3.61). Every throughput number taken with it carries no correctness claim
+   and no acceptance information. Label every such number.
+2. It hides real decode bugs. On GLM-5.2 decode custom all-reduce garbled the speculative path (real accept len
+   1.25 / rate 0.05, 0/16 coherent); every simulated perf run with custom AR on looked healthy. Run a
+   real-acceptance correctness probe on the exact config before trusting a stack.
+3. Do not gate a SIMULATED run on a coherence probe: a healthy 4.6 h simulated run was torn down once because a
+   probe returned garbage, which simulation produces by design. Coherence gates belong to real-acceptance runs.
+4. Prove "real" by absence: SGLANG_SIMULATE_ACC_LEN must occur 0 times in the emitted docker run / launch line.
+   The kit default ${DECODE_SIMULATE_ACC_LEN-3.61} uses a single dash so that an EMPTY value disables simulation;
+   ${VAR:-3.61} would silently restore 3.61.
+5. Accept length != accept rate. Length = accepted drafts + bonus token per verify step (healthy K5 ~2.5-4.5);
+   rate = accepted / proposed drafts (0.23-0.42 on the same run). The broken config read 1.25 / 0.05. Quoting one
+   for the other misleads by an order of magnitude. Name the metric in every report.
+6. Idle-gauge trap: a rank that served no decode reads 0.0 (looks like "accepts nothing"); a rank that served earlier
+   keeps its last value (the gauge is a recent mean, it does not decay). Scrape under load, before and after, and use
+   only ranks whose value moved; correlate with spec_verify_calls_total or keep a time series.
+7. Acceptance is input-driven. One unchanged service read 2.506 (freeform) to 4.456 (memorized list): a 1.78x spread.
+   A probe on an easy prompt (first ten primes) read 4.69 and was nearly used to argue for a config change. Measure on
+   what your benchmark actually sends AND on real prompts. Output length matters too (same prompt ~4.05 at
+   max_tokens 256 vs ~4.69 at 2048).
+8. The benchmark's own content can depress acceptance: AgentX traces carry no text; the client synthesizes filler.
+   GLM-5.2 offline: AgentX-like synthetic K5 2.67-2.81 / K3 2.32-2.61 vs real coding prompts K5 3.81-3.92 /
+   K3 3.12-3.24. Which one represents production traffic is a judgment call; report both.
+9. Simulated 3.61 / 2.99 were external values (InferenceX K5, Infera PR #209 (ATOM kit) K3), not measurements on this stack. On
+   AgentX-like prompts they flatter the stack (real 2.59 mean on AgentX C40 K5; -22 % to -26 % offline at K5); on real
+   coding prompts the real value is 4-9 % higher. The K3-vs-K5 choice (+4.8 % e2e) rests on the two simulated values;
+   the real K3/K5 ratio was 0.87-0.93 (AgentX-like) and 0.82-0.83 (real) vs 0.828 simulated. Real-acceptance e2e
+   throughput was not measured on the best stack.
+10. Real-acceptance vs simulated e2e runs differ in more than acceptance: the only early pair (TTFT p50 8.73 s vs
+    3.97 s, 12,157 vs 20,711 tok/s/chip) also changed custom AR, HiCache, max-running, warm-up and duration; and the
+    real run delivered only 59 % of the requested output tokens (cause undetermined; DECODE_MTP=0 control not run).
+    Attribute nothing from such a pair.
+11. Config-attribution of an acceptance gap: tabulate every argv row with first-hand evidence. On GLM-5.2, shape
+    (TP8 vs TP4) and base image were excluded; index_share_for_mtp_iteration and custom AR were confounded with the
+    workload and the verdict stayed suspended.
+12. PD wiring: the prefill leg must carry the same speculative args, otherwise the draft layer's KV / sparse-index
+    state is never transferred and decode reads uninitialized memory (a teammate's finding, second-hand): GSM8K
+    median 3.86 without vs 4.40-4.62 with; also a cold/warm decode speed drift. Newer SGLang errors out
+    ("state component count mismatch"); the version used here stayed silent.
+13. A high accept length is not proof of coherence: a draft and target that degenerate into the same repeated tail
+    still count as accepted (hypothesis from the config audit, not tested). Always look at the text.
+14. Do not machine-classify "is this coherent" with a short max_tokens: truncated-but-correct replies get mis-scored.

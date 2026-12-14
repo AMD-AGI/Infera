@@ -1,0 +1,65 @@
+{
+  "node_id": "decode-step-anatomy",
+  "title": "Decode step anatomy and operator cost model",
+  "parent": "decode",
+  "children": [],
+  "inline_subnodes": [],
+  "edges": ["feeds:kf-decode-overlay", "measured-by:kernel-profiling-graphs"],
+  "transferability": "[arch:MTP+MoE+DSA] (procedure model-agnostic; numbers GLM-5.2-MXFP4 / MI355X at B=4 per rank)",
+  "status": "info",
+  "evidence": "mixed",
+  "evidence_note": "experiment (live trace, offline profiles, DCP4 microbenchmark) + code-read (verify/draft-extend dispatch to the prefill attention backend) + arithmetic op grouping by the writer",
+  "headline": {
+    "metric": "share of decode step / of TARGET_VERIFY kernel time",
+    "reference": "llr7r live decode step p50 50.93 ms; p1g2 offline verify 33,079.6 us/iter",
+    "value": "verify <= 42.3 ms of 50.93 ms step (83 %); in verify: routed MoE 35.5 %, sparse MLA 18.4 %, RCCL 13.4 %, o_proj 10.0 %, DSA indexer ~9.8 %",
+    "delta_pct": null,
+    "concurrency": 80,
+    "shape": "decode TP4 / attention-DP4 / EP1, EAGLE 5/1/6, sim acceptance 3.61; live C80 ~10-12 running/rank; offline B=4/rank ISL 110,000 graph ON"
+  },
+  "runs": [
+    {"label": "llr7r live decode torch trace (40 steps x 4 ranks)", "value": "step p50 50.93 ms; verify <= 42.3; draft 4.12; draft_extend 2.21; non-graph 0.55; idle ~0.86 (1.7 %)", "reference": "llr7 config (41,679 tok/s/chip stack)", "delta_pct": null, "date": "2026-10-24", "status": "info", "note": "verify graph has 0 kernel records (interior unknown); 2 s capture; profiling perturbed the run (scored 38,935)"},
+    {"label": "p1g2 offline graph ON, B=16 global (4/rank), ISL 110,000", "value": "verify 33,079.6 us/iter (94.9 % of iteration kernel time); draft_extend 1,517.7; glue 36.6", "reference": "eager twin p1", "delta_pct": null, "date": "2026-10-08", "status": "info", "note": "n=1, rank 0, profiler on; 30/30 graph replays; synthetic KV"},
+    {"label": "p1 eager twin, same point", "value": "verify 51,738.2 us/iter (79.4 %); draft decode x4 6,906.9; draft_extend 3,345.8; glue 2,843.4", "reference": "p1g2 verify 33,079.6", "delta_pct": 56.4, "date": "2026-10-08", "status": "info", "note": "eager verify 1.56x graph; ran concurrently with p2 on the same node (absolute times contaminated)"},
+    {"label": "p2 eager, ISL 240,000 vs p1 ISL 110,000: indexer logits", "value": 2284.9, "reference": 1275.5, "delta_pct": 79, "date": "2026-10-08", "status": "info", "note": "x1.79 for x2.18 context; top-k kernels dropped (409.7/383.3 -> 187.0/184.6, unexplained); contaminated eager: the whole eager verify phase was 137,143.7 vs 51,738.2 us/iter (x2.65)"},
+    {"label": "DCP4 decodebench, 131K vs 34K context, custom AR on", "value": "34.8 / 47.8 / 59.8 ms/step", "reference": "33.0 / 43.6 / 53.0 ms/step", "delta_pct": "+5 / +10 / +13 (N 8/16/24)", "date": "2026-10-21", "status": "info", "note": "microbenchmark on a mixed (non-PD) server, cached prompts, waves of N; different decode layout (DCP4); not the live PD decode"}
+  ],
+  "knobs": [
+    "decode server POST /start_profile {num_steps:40, activities:[CPU,GPU]} (live anatomy)",
+    "offline decode bench: --batch-size <global B> --input-len <C> --accept-length 3.61 --profile --profile-start-step N --profile-num-steps 3 --profile-ranks 0",
+    "--disable-cuda-graph for the eager shape twin",
+    "check graph_execution_counts == steps in the bench result",
+    "deployment decode flags: --tp-size 4 --ep-size 1 --enable-dp-attention --speculative-num-steps 5 --speculative-num-draft-tokens 6 --speculative-eagle-topk 1 --kv-cache-dtype fp8_e4m3 --dsa-prefill-backend triton --dsa-decode-backend triton --dsa-topk-backend sgl-kernel --disable-custom-all-reduce"
+  ],
+  "glm52_specific": [
+    "78 decoder layers: 0-2 dense MLP, 75 MoE (257 experts incl. fused shared, top-k 9), DSA indexer on 21 layers (0,1,2,6,10,...,74), top-2048 sparse MLA",
+    "routed experts MXFP4 a4w4 (aiter), attention linears / o_proj / q_b / indexer / router bf16, MLA absorb fp8; draft MoE bf16 at profile time",
+    "verify rows T = 6B per rank, MoE rows G = 4T under attention-DP4",
+    "per-call (B=4/rank): MoE gemm1 90.9 us/layer, gemm2 44.3, sparse MLA split-K 52.4, o_proj 42.2, RCCL 28.1 per collective, indexer logits 51.3, top-k 37.5",
+    "live regime ~10-12 running per rank, verify rows 33.3 % <= 48, 65.2 % 49-128, 1.6 % > 128",
+    "AgentX decode rows ~180K context on average (profiled instant mean 216K, max 697K)"
+  ],
+  "lessons": [
+    "With MTP the decode leg's dominant forward is the extend-shaped target verify (draft_tokens x running rows); kernels tuned for 1-token decode miss it, and verify/draft-extend may dispatch to the prefill attention backend.",
+    "Write down local attention rows T and gathered MoE rows G = dp_size x T per forward before optimising.",
+    "Rank kernels in the deployment's graph mode, take shapes from an eager twin at the same batch, and verify graph replay counts.",
+    "Group kernels into op groups and per-call costs; predicted saving = calls x per-call delta, then scale by verify share of the step.",
+    "With top-k sparse attention only the indexer scales with context; it was < 10 % of verify at ~110K, so batch-dependent GEMMs and collectives dominate.",
+    "Profile at the production batch and context; a small-batch breakdown is a ranking hint, not the production profile.",
+    "Host idle between graph segments bounds what host-overhead work can win (here ~1.7 % of the step)."
+  ],
+  "open": [
+    "operator shares at the production batch (bs 8-14 per rank) were never measured",
+    "interior of the live verify graph is unknown (0 kernel records)",
+    "graph-ON context scaling on the DPA decode not measured"
+  ],
+  "open_directions": [
+    "Graph-ON operator shares at production batch (8-14/rank) never measured; live verify graph interior unknown",
+    "Anatomy predates custom AR on, FP8 draft MoE, MTP K3 and the kernel overlay; re-profile before reusing shares",
+    "Could flip (inference): larger batch, custom AR on, other K or DP size, dense attention, real acceptance/routing",
+    "If kernel work stalls: decode-bound-diagnosis, decode-dpa-vs-dcp, mtp-depth, shape-pd-ratio-instances, context-resend-decode-radix",
+    "Before GPU: read deepseek_v2.py dispatch_attn_forward_method + speculative_attention_mode, bench can_run_decode_cuda_graph; read decode log running/rank + verify-row histogram",
+    "No upstream issue/PR cited for this node; search sgl-project/sglang for verify-graph profiling / EAGLE verify kernels",
+    "Skip a GPU A/B when calls x per-call saving x verify share is below ~3 % e2e noise (fused indexer 1.36-1.40x op = -1.5 % e2e)"
+  ]
+}

@@ -1,0 +1,30 @@
+Node preflight and health -- traps (GLM-5.2 AgentX campaign, MI355X / ROCm)
+
+1. Enumeration is not health: rocm-smi --showproductname cannot fail. Allocation and RDMA registration also passed on a
+   setup whose first GPU kernel faulted. Health = allocate + kernel + compare + byte-verified transfer per rail.
+2. One idle reading is not idle: a foreign loop with short gaps let a launch start on top of it. Gate: all GPUs
+   < 400 MiB on two checks 60 s apart. rocm-smi --showmemuse is memory ACTIVITY %, not VRAM; use --showmeminfo vram.
+3. HBM ECC: a run on a GPU with 13,198,148 correctable + 2 deferred ECC errors was the lowest score of its series
+   (20,230; causation by ECC not established - the rerun was on another node) before the next run crashed with 'Memory access fault ... DRAM ECC failure / SRAM ECC failure'. Gate on 0 correctable and
+   0 deferred on every GPU; re-check after any outlier score; exclude the node in the next allocation.
+   The campaign was not consistent: a later checklist gated only on uncorrectable = 0 and one node with 85
+   correctable errors on GPU0 was used; no safe non-zero threshold was measured.
+4. A memory access fault can be hardware: read the reason line and the ECC counters before debugging the engine.
+5. Driver class is a variable: amdgpu 6.16.13 nodes hung in weight load (SDMA) until HSA_ENABLE_SDMA=0 (load 83 s vs
+   38 s on an amdgpu 6.14.14 node with SDMA), and DEBUG_AGENT=1 aborted a scheduler (rocm-dbgapi packet id). Label runs
+   by node class; do not compare across classes. Mechanisms not established. DEBUG_AGENT=1 means
+   HSA_TOOLS_LIB=librocm-debug-agent.so.2 + HSA_ENABLE_DEBUG=1; keep it for fault localisation, off for perf.
+6. Same software, one bad node: solo leg + wiped JIT cache + same run on another node; if only the node differs, move.
+   Root cause of the segfault node was never established.
+7. Shared nodes change between rounds: foreign containers, foreign listeners on your ports, docker down after a
+   reboot, docker root unmounted, full root disk, shared filesystem read-only on some nodes. Check every time.
+8. Never stop or remove another user's container without approval; never delete outside your own directory.
+9. After your own teardown of a large pinned host pool, VRAM release can take 30-40 min and is non-monotonic; a
+   launch 2 min after a teardown stalls. Do not call a bring-up hung inside its normal duration.
+10. Do not over-preflight: a same-day end-to-end pass on the same nodes beats re-running probes (~45 min lost once).
+11. The repo preflight.sh reads no config: export HOST_RDMA_LIB or every GPU transfer fails with an empty 'dev'; its
+    auto HCA selection fails across isolated rails; pin NICs per rail. Its network test covers diagonal pairs only.
+12. TMPDIR on NFS made a pure torch.fill_ fault ('Failed to unbundle code object'); use a tmpfs TMPDIR before
+    concluding a node is broken.
+13. Fixed service ports must sit below the ephemeral range (32768-60999 here); a derived port inside it collided
+    with an outgoing connection ('Address already in use').

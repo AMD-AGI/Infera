@@ -1,0 +1,25 @@
+Traps of the DCP sparse-MLA KF campaign (GLM-5.2, MI355X) - details in README "Watch out".
+
+1. A kernel tuned for one decode layout is a no-op on another: the DPA sparse-MLA overlay never ran on the DCP4 decode
+   (different kernel triton_sparse_mla_decode_splitk, ~512 owned slots, rows 6 x all running requests). Check which
+   function the live layout calls before choosing the KF target.
+2. Expected gain ~ at the noise: ~0.025 ms x 78 layers = ~2 ms of a ~70 ms verify step (~2.8 %, inference) vs ~3 %
+   run/node spread. The only isolated e2e arm (kdg1) ran on a different node than its base -> unresolved.
+3. "-> KF" in the engagement log is not "new code ran": the candidate's own shape gate sends rows < 128 (256-CU part)
+   to the unchanged split-K path (x1.00 at rows <= 96), and the hook has no forward-mode gate (draft decode calls reach it).
+4. Integrated != best: the overlay took iter5 (snapshot at 10-24 00:11Z, while the campaign ran); iter8 (+3.2 % on the
+   KF score) appeared at 02:30Z and was never integrated or run e2e.
+5. Synthetic inputs only: slot sets are random permutations inside a contiguous context, owned = slot % 4; real slot
+   localization / owned counts were never captured for this kernel (the sibling DCP indexer lost in-model exactly
+   because synthetic inputs hid a data-dependent path).
+6. Bundled A/B hides the culprit: the first DCP KF round (kdc1) bundled sparse + indexer and was 5 % slower; only the
+   single-kernel rounds (kde1 indexer-only slower, kdg1 sparse-only inside node spread, open) located it.
+7. KF ends with exit 0 after 3 consecutive orchestration infrastructure errors (this campaign: iterations 9-11) -> an
+   auto-resume watcher treated it as finished. Read the terminal reason in the log; FORCE_RESUME to continue.
+8. In-container watchdog read the guard heartbeat between truncate and write and killed both DCP campaigns once ->
+   write heartbeats tmp + mv; re-read non-numeric values.
+9. Kernel-level lessons recorded by KF: matrix_instr_nonkdim=16 is mandatory (default 32x32 MFMA spills);
+   schedule_hint="memory-bound-attention" miscompiles (SNR ~15 dB, LSE err 0.6-1.1); fewer loop instructions do not
+   predict speed (AGPR traffic reshuffles +-5-14 %), so A/B in one process; driver per-iteration timings are noisy
+   (T240 single samples 31.8-36.2 us) - judge with an in-process graph A/B, confirm with several driver runs.
+10. Simulated acceptance (SGLANG_SIMULATE_ACC_LEN=3.61) in every e2e round: speed only, no correctness claim.

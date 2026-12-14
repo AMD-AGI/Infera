@@ -1,0 +1,35 @@
+Traps and caveats for the TP8 EP8-vs-EP1 decode sweep (all first-hand in the source pack-ups)
+
+1. Single runs. 20 points, no repeats. Noise references measured elsewhere: TP4 within-node near-repeat
+   0.157-0.265 %, TP4 node-to-node 0.165-1.025 %; within-run upward drift +0.47 to +0.66 % (first vs
+   last quartile; +0.35 to +0.61 % thirds split) in a later TP8/EP1 C=256 session on another node.
+   C=224 (+0.19 %) is inside this band; the C=128 (-2.94 %) / C=160 (-5.35 %) swing (2.4 points) is
+   larger than any of these figures and is unexplained, not shown to be noise.
+2. Arms ran as two blocks (EP8 then EP1), not interleaved; drift collinear with arm order is not controlled.
+3. --max-running-requests C is mandatory: speculative decoding resets it to 48 and the per-rank
+   ReqToTokenPool is 48 // 8 = 6 slots at DP8. The failure ("alloc_req_slots runs out of memory,
+   req_to_token_pool.available_size()=6, num_reqs=16") reads like memory but is a slot cap.
+4. Requested != ran: --dsa-decode-backend flydsl was passed but FlyDSL sparse MLA declines 64 local Q
+   heads under DPA; TileLang main_kernel (partial + combine, two launches per DSA layer) ran.
+5. Simulated acceptance: complete=true and accept 3.6134393063583814 / 2768 iterations prove the same
+   logical work ran, not output correctness.
+6. tok/s = C*1000/TPOT by construction; do not count it as a second result.
+7. The C=256 EP8 and EP1 profiles come from different nodes and images (EP1 with PR #51 PTPC draft MoE):
+   not a single-variable pair. Their 10-iteration kernel totals differ by -0.51 % while sweep TPOT
+   differs by -2.20 %. Profiled TPOTs are not performance numbers.
+8. Rank GPU cost with device-kernel rows only (top_by_self_device_time_device_kernels_only); the sibling
+   list contains record_function spans that double-count (step[TARGET_VERIFY bs=32] 838.93 ms).
+9. Tuned GEMM CSVs (/tmp/aiter_configs) are part of the configuration; when relocating them for a
+   non-root container copy them byte-for-byte; an empty dir silently changes GEMM kernel selection.
+10. Non-root container on a root_squash share: run as host uid (+video/render groups), synthesize
+    passwd/group for a directory-only uid (getpwuid KeyError at torch import otherwise), drop
+    /root/.cargo/bin from PATH (inductor's nvcc probe raised PermissionError during graph capture).
+11. The image's AITER_COMMIT env var did not match the checked-out /aiter tree; read the tree.
+12. Graph capture is slow and silent (~5 min at C=128; a cold first point much longer). Do not kill a
+    quiet run; watch byte counts. Never tail/cat runtime.log without a byte limit (multi-MB tqdm lines).
+13. Keep the container alive between arms (same warm AITER JIT cache); the launcher refuses to overwrite
+    a point dir, which makes the sweep resumable.
+14. EP1 KV pool is 0.69 % larger than EP8's although EP1 target_initialized_bytes is larger; unexplained.
+15. C=352 would exceed the KV reservation of both pools (3,522,816 tokens needed); the sweep tops out
+    on reservation, not on device memory (peak allocated 256.36 GB of 288 GB at C=320).
+16. Do not splice this TP8 curve with TP4 curves.

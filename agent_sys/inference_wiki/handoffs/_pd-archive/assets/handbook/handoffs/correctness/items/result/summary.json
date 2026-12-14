@@ -1,0 +1,193 @@
+{
+ "node_id": "correctness",
+ "title": "Correctness under performance tuning",
+ "parent": "root",
+ "children": [
+  "sim-acceptance-waiver",
+  "correctness-gates",
+  "custom-ar-garble",
+  "best-stack-garble",
+  "index-share-maf"
+ ],
+ "inline_subnodes": [
+  "gpu-fault-localization",
+  "garble-bisect-method",
+  "collective-backend-hazards",
+  "idle-padding-rank-faults",
+  "unresolved-faults"
+ ],
+ "edges": [
+  "related:decode-dp-balance (from inline idle-padding-rank-faults)"
+ ],
+ "incoming_edges": [
+  "dp2-dcp2-hybrid related:gpu-fault-localization",
+  "debug-loop uses:gpu-fault-localization",
+  "debug-loop uses:garble-bisect-method",
+  "custom-ar-garble method:garble-bisect-method",
+  "index-share-maf method:gpu-fault-localization",
+  "decode-dp-balance related:idle-padding-rank-faults"
+ ],
+ "transferability": "[agnostic] method and failure classes; concrete bugs ROCm/aiter/SGLang/DSA specific",
+ "status": "method",
+ "evidence": "mixed",
+ "evidence_note": "own experiments and code reads for the 09-18 custom-AR bisect, the index_share MAF, the price runs and the localization ladder; teammate (second-hand) for the best-stack bisect and patch v3, the QuickReduce hang, the aggregated custom-AR root cause, the JIT grouped top-k gate and the prefill MAF rate; DP2 x DCP2 items from an adopted kit run in another session",
+ "headline": {
+  "metric": "AgentX total tok/s per GPU, simulated acceptance 2.99 (price of the correctness-safe prefill setting)",
+  "reference": "48,408 (llr37/llr37r mean, SGLANG_PP_COMM_OVERLAP=1, unsafe under real acceptance)",
+  "value": 41457,
+  "delta_pct": -14.4,
+  "concurrency": 104,
+  "shape": "4+4 cross-node: PP4xTP1 prefill -> TP4/DP4 DPA decode, EAGLE 3/1/4, MI355X"
+ },
+ "runs": [
+  {
+   "label": "R03 -> R05 (decode --disable-custom-all-reduce)",
+   "value": "8/8 coherent, min accept 2.8625",
+   "reference": "R03 0/16, min 1.00",
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "fixed",
+   "note": "child custom-ar-garble; real acceptance; experiment"
+  },
+  {
+   "label": "llr6 vs llr5 (decode custom AR on)",
+   "value": 40937,
+   "reference": "40,777 (off)",
+   "delta_pct": 0.4,
+   "date": "2026-10-24",
+   "status": "kept",
+   "note": "price of custom AR off; single runs, sim acceptance, correctness waived"
+  },
+  {
+   "label": "cx90 correctness suite",
+   "value": "22/23",
+   "reference": "same config at sim 3.61",
+   "delta_pct": null,
+   "date": "2026-10-14",
+   "status": "method",
+   "note": "child correctness-gates; FAIL = reasoning 4101 tokens vs max_tokens 4096"
+  },
+  {
+   "label": "llr35 real-acceptance check",
+   "value": "probe 10/200 garbled; needle 13/64 at 16k, 2/16 at ~86k",
+   "reference": "clean kit 64/64 needle, 0 garbled",
+   "delta_pct": null,
+   "date": "2026-10-27",
+   "status": "open",
+   "note": "child best-stack-garble; second-hand; main cause prefill SGLANG_PP_COMM_OVERLAP=1, second --pp-async-batch-depth 1"
+  },
+  {
+   "label": "llr44 (overlap off)",
+   "value": 41457,
+   "reference": "48,408",
+   "delta_pct": -14.4,
+   "date": "2026-10-27",
+   "status": "info",
+   "note": "C104; price of the safe prefill setting; 12 timeouts"
+  },
+  {
+   "label": "llr48 (overlap off, decode custom AR off, async depth 1)",
+   "value": 44245,
+   "reference": "48,204 (llr37 mean of 3)",
+   "delta_pct": -8.2,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "C88 best single run of the garble-free settings; not gated; settings unstable (llr45 42,186 vs llr45r 37,919)"
+  },
+  {
+   "label": "llr37 + patch v3",
+   "value": 48360,
+   "reference": "48,408",
+   "delta_pct": -0.1,
+   "date": "2026-10-27",
+   "status": "kept",
+   "note": "second-hand; full llr35 + v3: 1319-prompt probe 0 garbled, needle 16k 64/64, 100k 16/16"
+  },
+  {
+   "label": "idxf1a/b/c (idle fix)",
+   "value": "0 decode MAF in A1+A2 on 3 nodes",
+   "reference": "8 faulting rounds, faults 23-100 min into load",
+   "delta_pct": null,
+   "date": "2026-10-21",
+   "status": "fixed",
+   "note": "child index-share-maf; A2 21,814 / 21,538 / 20,516, n=3 mean 21,289"
+  },
+  {
+   "label": "prefill QuickReduce off",
+   "value": "prefill full chunk 1699/1654 ms",
+   "reference": "1505/1460 ms (QuickReduce on)",
+   "delta_pct": 13.0,
+   "date": "2026-10-19",
+   "status": "fixed",
+   "note": "second-hand; removed a QuickReduce-vs-RCCL deadlock; ~4.5 h no hang"
+  },
+  {
+   "label": "JIT grouped top-k off",
+   "value": "48/48",
+   "reference": "0/48 with SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=1",
+   "delta_pct": null,
+   "date": "2026-10-12",
+   "status": "fixed",
+   "note": "second-hand; known-answer KV gate"
+  },
+  {
+   "label": "prefill MAF 0xfffffffff000",
+   "value": "~1 per 17-19 prefill instance-hours",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-21",
+   "status": "open",
+   "note": "second-hand; long cached prefix + small new batch"
+  },
+  {
+   "label": "first real-acceptance run C40 output fulfilment",
+   "value": "40.95 % of requested output tokens not produced",
+   "reference": "C72 run 3.11 %",
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "open",
+   "note": "cause undetermined; AgentX reported 0 errors"
+  }
+ ],
+ "knobs": [
+  "SGLANG_SIMULATE_ACC_LEN=3.61|2.99 (+ SGLANG_SIMULATE_ACC_METHOD, SGLANG_SIMULATE_ACC_TOKEN_MODE): unset for every correctness run",
+  "--disable-custom-all-reduce (decode; also disables QuickReduce)",
+  "SGLANG_PP_COMM_OVERLAP=1 and --pp-async-batch-depth 1 (prefill PP): garble sources without patch v3",
+  "ROCM_QUICK_REDUCE_QUANTIZATION=NONE (prefill hang fix; base image sets INT8)",
+  "SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=0",
+  "--json-model-override-args '{\"index_share_for_mtp_iteration\": false}' (workaround before the idle fix)",
+  "SGLANG_DISAGGREGATION_DEFERRED_DECODE_KV_RELEASE=0 (cancel-hang fallback, write-after-free risk)",
+  "HSA_TOOLS_LIB=/opt/rocm/lib/librocm-debug-agent.so.2 HSA_ENABLE_DEBUG=1 ROCM_DEBUG_AGENT_OPTIONS=--disable-linux-signals (diagnosis only)",
+  "AMD_SERIALIZE_KERNEL=3, SGLANG_DP_USE_REDUCE_SCATTER=0, SGLANG_DEBUG_DSA_ROWS=1 (diagnosis)",
+  "--disaggregation-enable-kv-checksum, --max-total-tokens 300000 (gate-only)"
+ ],
+ "glm52_specific": [
+  "forced acceptance 3.61 (K5) / 2.99 (K3) vs real 2.32-2.81 on AgentX-style prompts",
+  "DSA sparse top-k threshold 2048 tokens; faulting kernel sgl::dsa_topk::coop_topk_kernel<2048,12,4096,1024> on gfx950",
+  "index_share_for_mtp_iteration=true is the GLM-5.2 config default",
+  "garble signatures 1!!!!, 1!Sans!..., word salad; garble often inside reasoning_content",
+  "KFD node id = HIP index + 2 on these 8-GPU nodes",
+  "the ~48k stack garbles under real acceptance via the PP chunk-KV race (second-hand)"
+ ],
+ "lessons": [
+  "Build and calibrate a real-acceptance gate before the first throughput run; re-gate every lever touching numerics, collectives, comm overlap/async depth, the KV path, the speculative path or idle ranks, and the final stack",
+  "Simulated acceptance and accuracy-only evals both miss content corruption",
+  "Measure the price of each unsafe flag next to the fast config; a within-noise gain does not justify a correctness risk",
+  "Bisect one knob per round with a known-bad reference; MTP off and custom all-reduce off are the first two axes; re-bisect after the dominant cause is fixed",
+  "Async GPU faults: find the first failing rank, rule out hardware, then serialize, debug agent, register map, guards armed before graph capture",
+  "Any decision that gates a collective must be identical on all ranks (backend choice, KV release, skip)",
+  "Idle / DP-padding ranks run model code: test them explicitly",
+  "Track faults per instance-hour, error-dropped records and per-request output fulfilment in every run"
+ ],
+ "open_directions": [
+  "DECODE_MTP=0 control for the 40.95 % OSL shortfall (benign EOS vs MTP defect) not run",
+  "GPU cancel repro of the deferred-KV-release hang fix not run (CPU tests only)",
+  "flag behind the single-server fused-flag garbage not isolated",
+  "residual 4/200 garble under a 300k capped prefill pool (control equal) open",
+  "prefill MAF at 0xfffffffff000 (~1 per 17-19 instance-hours) not seen yet under PP4; root cause open",
+  "idle-fix per-step cost unmeasured; runners other than EagerRunner not audited",
+  "could flip: custom AR garbled TP4/DP4 but not TP8 (second-hand); QuickReduce hang needs per-rank size divergence (DPA prefill); idle short circuit gated on CUDA (ROCm-only bug)",
+  "if a fast flag stays unsafe: fix the race in code (patch v3: 48,360 in one teammate run on another node pair, no same-node A/B, vs -14.4 % flag off, second-hand) or change collective/layout shape (decode-collectives, decode-dp-balance, dp2-dcp2-hybrid)",
+  "before a GPU bisect: read EagerRunner._execute_idle, process_batch_result_disagg_prefill, pop_transferred, all-reduce dispatch; search upstream (#45483/#45156, #45453, #36714, #37648, #39517, #23784); read last batch lines, dmesg, per-rank acceptance"
+ ]
+}

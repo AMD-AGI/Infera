@@ -1,0 +1,13 @@
+point,image,decode_backend,prefill_backend,ptpc,tpot_ms,backend_proven,is_performance_measurement,note
+p0_node_control,old_pin,flydsl,flydsl,n/a,25.7508,TileLang (FlyDSL declined),true,node control; published point on another node 25.6740
+p1,round1_pr51_pr50,flydsl,flydsl,0,25.6862,TileLang,true,ABBA arm A
+r2,round1_pr51_pr50,flydsl,flydsl,0,25.7953,TileLang,true,ABBA arm A
+r3,round1_pr51_pr50,flydsl,flydsl,0,25.7590,TileLang,true,ABBA arm A
+p2,round1_pr51_pr50,flydsl,flydsl,1,25.5179,TileLang; PTPC active,true,ABBA arm B
+r1,round1_pr51_pr50,flydsl,flydsl,1,25.4602,TileLang; PTPC active,true,ABBA arm B
+r4,round1_pr51_pr50,flydsl,flydsl,1,25.5232,TileLang; PTPC active,true,ABBA arm B
+p3,round1_pr51_pr50,triton,triton,1,25.4002,triton draft decode only; TileLang target verify,true,single run; delta below ceiling-consistent bound
+p4_profile,round1_pr51_pr50,triton,triton,1,25.3975,same as p3,false,profiled; not comparable
+b0,round2_pr51_pr54_aiterpr20,flydsl,flydsl,1,25.5417,TileLang,true,image control
+b1,round2_pr51_pr54_aiterpr20,aiter,aiter,1,,none (abort at graph capture),true,no result
+p5_profile,round1_pr51_pr50,flydsl,flydsl,1,25.4977,TileLang; PTPC active,false,profiled; the profile of record

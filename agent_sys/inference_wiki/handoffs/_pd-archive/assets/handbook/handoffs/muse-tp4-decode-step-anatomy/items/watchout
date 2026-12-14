@@ -1,0 +1,21 @@
+Muse TP4 verify-step anatomy - traps
+
+1. Batch point: the in-server anatomy is at bs 26 (208 verify rows). The served median is 14 running (112 rows,
+   p10-p90 8-20). Above 128 rows QKV leaves the FP8 small-M kernel and O / unpooler leave the row-major split-K path,
+   so dense shares at the median step differ. The median-step in-server split was never captured.
+2. Profile loads are not scores: the diagnostic load under a profile (900 s screen, warmup 2) printed 25,946.6.
+3. 50/60-step torch captures hung or wrote no traces on the 1106 image; 20-30 steps worked. /start_profile can outlive
+   its HTTP timeout while traces export: wait for the trace dir size to settle.
+4. A 2.3 s window chosen to contain prefill cannot give the prefill share of wall time; use the scheduler-log fit.
+5. Micro vs in-server: MoE in-server 211 us/layer vs 264 us in the uniform-routing micro (real routing touches fewer
+   experts). Dense micros agreed within 2-7 %. A first MoE micro wrote GB / TB/s fields 64x too small (fixed).
+6. "Far from the byte floor" is not "kernel-fixable": occupancy 7-13 %, MFMA 7-14 %, 0 LDS conflicts; every launch config,
+   aiter FlyDSL kernel and a Triton re-tiling stayed <= ~2 TB/s. Bound a design by its traffic before building it.
+7. rocprofv3: one counter group per pass; an over-limit counter group aborted the profiler and hung the second op ~45 min.
+8. AR time includes waiting: the fused finalize+AR spins until the slowest rank's MoE is done (corr 1.00 with the
+   per-rank deficit). Do not read in-server AR time as transfer cost.
+9. Full-attention rank skew is GPU-specific (the slow rank differs by node); do not chase it as a per-rank workload bug.
+10. Closed loop: C48 +0.6 %, C56 -5.1 % at TP4 (one run each) because tokens/request fell 151.9k -> 139.5k -> 122.6k.
+    Always read completed requests and tokens/request with the score.
+11. Simulated acceptance AL 4.05 sets verify rows; nothing here is a correctness claim.
+12. Precision-changing options (FP8 QKV > 128 rows, BF16 expert layers 0/61, AR bytes) are user decisions, not tuning.

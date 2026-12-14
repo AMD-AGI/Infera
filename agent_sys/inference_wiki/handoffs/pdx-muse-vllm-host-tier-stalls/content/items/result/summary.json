@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "node_id": "muse-vllm-host-tier-stalls",
+  "title": "Muse vLLM host-tier stall accounting and LRU tail fix",
+  "parent": "case-muse-agentx-vllm",
+  "children": [],
+  "edges": [
+    "related:muse-vllm-swa-replay",
+    "related:storage-host-limits",
+    "related:measurement-discipline"
+  ],
+  "transferability": "Re-measure the lever on the effective software and serving shape.",
+  "status": "neutral",
+  "evidence": "mixed",
+  "evidence_note": "Historical experiment evidence extracted from identified worktree sources. Measurements and causal limits appear in the README.",
+  "layout": "aggregated",
+  "tags": [
+    "agentx",
+    "muse",
+    "vllm",
+    "mi355x",
+    "layout:aggregated",
+    "aggregated",
+    "mix",
+    "host-kv",
+    "scheduler-stall",
+    "lru",
+    "recompute-storm"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "simulation-only",
+  "runs": [
+    {
+      "id": "hd3-base",
+      "label": "hd3-r28-base-g03-1122t1141-c58-off",
+      "value": 49496.07,
+      "source": "source-1",
+      "node": "host-a",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "hd3-split",
+      "label": "hd3-r28-split-g03-1122t1141-c58-off",
+      "value": 51541.25,
+      "source": "source-2",
+      "node": "host-a",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "hd3-split-r2",
+      "label": "hd3-r28-split-g03-1122t1141-r2-c58-off",
+      "value": 50196.21,
+      "source": "source-3",
+      "node": "host-a",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "hd4-split",
+      "label": "hd4-r28-split-g03-1122t1707-c58-off",
+      "value": 51025.59,
+      "source": "source-4",
+      "node": "host-a",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "hd4-splitgc",
+      "label": "hd4-r28-splitgc-g03-1122t1707-c58-off",
+      "value": 49853.75,
+      "source": "source-5",
+      "node": "host-a",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "storm",
+      "label": "sd-r28-diag-g03-1122t2309-c58-off",
+      "value": 40162.93,
+      "source": "source-6",
+      "node": "host-b",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "storm-repeat",
+      "label": "sd-r28-diagp1ho-g03-1122t2309-c58-off",
+      "value": 51391.7,
+      "source": "source-7",
+      "node": "host-b",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "split-lru-hd3",
+      "control": [
+        "hd3-base"
+      ],
+      "candidate": [
+        "hd3-split",
+        "hd3-split-r2"
+      ],
+      "delta_pct": 2.77,
+      "note": "Same node and instrumented config; two candidate replicates.",
+      "class": "matched"
+    },
+    {
+      "id": "gc-adjustment",
+      "control": [
+        "hd4-split"
+      ],
+      "candidate": [
+        "hd4-splitgc"
+      ],
+      "delta_pct": -2.3,
+      "note": "Same session, one per arm. The GC change bundles gen2 threshold and chunk untracking.",
+      "class": "directional"
+    },
+    {
+      "id": "storm-replication",
+      "control": [
+        "storm"
+      ],
+      "candidate": [
+        "storm-repeat"
+      ],
+      "delta_pct": 27.96,
+      "note": "Same config. Disagreement quantifies uncontrolled run variation.",
+      "class": "directional"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/results.csv-d3a8bfc6bbd9",
+      "locator": "hd3-r28-base-g03-1122t1141-c58-off",
+      "sha256": "997479cb786752411863ccdda5e837cab4ed08331a2b801223c29354b4ceb613"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/results.csv-d3a8bfc6bbd9",
+      "locator": "hd3-r28-split-g03-1122t1141-c58-off",
+      "sha256": "997479cb786752411863ccdda5e837cab4ed08331a2b801223c29354b4ceb613"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/results.csv-d3a8bfc6bbd9",
+      "locator": "hd3-r28-split-g03-1122t1141-r2-c58-off",
+      "sha256": "997479cb786752411863ccdda5e837cab4ed08331a2b801223c29354b4ceb613"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/results.csv-d3a8bfc6bbd9",
+      "locator": "hd4-r28-split-g03-1122t1707-c58-off",
+      "sha256": "997479cb786752411863ccdda5e837cab4ed08331a2b801223c29354b4ceb613"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/results.csv-d3a8bfc6bbd9",
+      "locator": "hd4-r28-splitgc-g03-1122t1707-c58-off",
+      "sha256": "997479cb786752411863ccdda5e837cab4ed08331a2b801223c29354b4ceb613"
+    },
+    {
+      "id": "source-6",
+      "path": "historical-archive/results.csv-d3a8bfc6bbd9",
+      "locator": "sd-r28-diag-g03-1122t2309-c58-off",
+      "sha256": "997479cb786752411863ccdda5e837cab4ed08331a2b801223c29354b4ceb613"
+    },
+    {
+      "id": "source-7",
+      "path": "historical-archive/results.csv-d3a8bfc6bbd9",
+      "locator": "sd-r28-diagp1ho-g03-1122t2309-c58-off",
+      "sha256": "997479cb786752411863ccdda5e837cab4ed08331a2b801223c29354b4ceb613"
+    },
+    {
+      "id": "source-8",
+      "path": "historical-archive/experiments.md-88fc1e958502",
+      "locator": "Sections 2-6, hostdiagnostics and exact-LRU A/B",
+      "sha256": "5b13c2ccb8de65477b10d0d89e30adc6eb89a75da8b6ffefba67cad1524d32ac"
+    },
+    {
+      "id": "source-9",
+      "path": "historical-archive/first_run_storm.md-5c767f1185c5",
+      "locator": "Request-level recompute storm analysis",
+      "sha256": "31ea89364d380972724d9c96616763658167475a4114c6b0f863aab85139eca8"
+    },
+    {
+      "id": "source-10",
+      "path": "historical-archive/reproduce.md-84d3beba6f28",
+      "locator": "Pinned deployment and benchmark procedure",
+      "sha256": "5ed39b14e238af92ce5c7df27fd46b74b74d55fcd3e6cee5e49bb6f44d2caddc"
+    },
+    {
+      "id": "source-11",
+      "path": "historical-archive/environment.md-7e90218a5143",
+      "locator": "Recorded image, model, software and machine provenance",
+      "sha256": "cbc8efe128929eeb9d82f8c567f588e6c387156f50909b4f403661d9a35ea97e"
+    },
+    {
+      "id": "source-12",
+      "path": "historical-archive/hd4-r28-split-g03.json-3ef7c0627d1c",
+      "locator": "Effective env of the hd4 reference or GC bundle",
+      "sha256": "0272e7554375bd94e5b95578967f4ccb2b1df7d548c2a85e6718169d606351fb"
+    },
+    {
+      "id": "source-13",
+      "path": "historical-archive/hd4-r28-splitgc-g03.json-dea4d187ecad",
+      "locator": "Effective env of the hd4 reference or GC bundle",
+      "sha256": "d6cda3f6c2e56ff8515a1901e92769490a858dd7c075c07b262a599c25c1c026"
+    }
+  ],
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "split-lru-hd3",
+    "value": 50868.73,
+    "shape": "vLLM, one aggregated TP4/EP4 instance on 4 MI355X GPUs"
+  },
+  "period_utc": {
+    "start": "2026-11-22",
+    "end": "2026-11-23"
+  }
+}

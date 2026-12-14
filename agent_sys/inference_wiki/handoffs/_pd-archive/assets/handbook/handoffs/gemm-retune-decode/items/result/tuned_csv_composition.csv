@@ -1,0 +1,7 @@
+csv,N,K,layer_role,rows,M_values,libtype_chosen,tuned_us_min_max,torch_native_us_sum_over_shapes_with_valid_torch,tuned_us_sum_same_shapes,microbench_ratio_torch_over_tuned,per_shape_ratio_min_max,shapes_with_torch_us_inf
+csv1,6144,16384,decode o_proj,57,1-384 (57 values),hipblaslt 53 / flydsl 4,29.9-84.8,773.1 (19 shapes: M 1-20 and 24 42 44 80 88),681.0,1.14,1.09-1.36,38
+csv1,2624,6144,q_a + kv_a (fused),6,264 288 312 336 360 384,hipblaslt 6,23.1-25.6,168.9,147.2,1.15,1.06-1.22,0
+csv1,32,6144,indexer weights_proj,6,264 288 312 336 360 384,flydsl 6,5.5-6.0,67.2,34.5,1.95,1.86-2.03,0
+csv1,4096,2048,indexer wq_b,6,264 288 312 336 360 384,flydsl 6,13.8-14.6,100.4,85.0,1.18,1.12-1.29,0
+csv2,1024,6144,FP8-draft path shape (role not traced),42,4-1024 (42 values),flydsl 29 / hipblaslt 10 / asm 2 / torch 1,6.2-26.0,729.5,563.1,1.30,1.00-2.01,0
+csv2,6144,512,FP8-draft path shape (role not traced),7,640 704 768 832 896 960 1024,hipblaslt 7,9.7-12.4,90.3,77.1,1.17,1.07-1.33,0

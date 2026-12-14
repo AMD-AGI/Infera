@@ -1,0 +1,40 @@
+Live PD-server profiling - traps (each happened in the GLM-5.2 campaign)
+
+1. Profiled run != score. llr7r (40-step decode + 20-step prefill trace + py-spy + probes) 38,935 vs llr7 41,679
+   (-6.6 %). The prefill trace save stalled PP stages ~45-49 s; ~82 % of the gap attributed to it is an inference.
+2. Graph kernels invisible. Live verify graph: 0 kernel records (llr7r all ranks; teammate 10-30 07:04 trace draft 94 /
+   verify 0 / draft_extend 57-58 per step). Offline bench: draft-decode graph 0. DCP4 trace: 1 of 20 verify launches.
+   Count kernels per hipGraphLaunch correlation (dtrace_graph_launch.py) before reading shares.
+3. DEBUG_CLR_GRAPH_PACKET_CAPTURE: the decode-bench README says "Do not set" (model-free probe: 15/15 identical
+   across unset/0/1, 19/20 replays; offline verify visible). The teammate's =0 made the live verify visible (1,937
+   kernels/step, second-hand). In CLR 7.2 source the flag acts only on linear graphs (max_streams_ == 1); the capture
+   path has a silent min(timestamps, kernel_names) truncation and a signal-ring coalescing path. Which of these hit the
+   live verify graph is NOT established. Set it in the container env before process start; collection-only;
+   ROCm/rocm-systems#14586 reports 1.7 -> 2.7 us per graph kernel untraced (500-kernel microbench; issue read, not
+   measured here); no on/off step-time A/B exists. The same issue reports rocprofiler-sdk 1.1.0 kernel tracing
+   crashing graph replays on ROCm 7.2.0 with packet capture on (clean with =0).
+4. "TRUE" (uppercase) disables packet capture: strcmp(value,"true") || atoi(value). Use 0 / 1.
+5. "Graph ON" that ran eager: the bench set a renamed flag; replays 0/0/0 -> 30/30/30 after the fix. Check graph
+   execution counts, and on the live server count eager NCCL lines after "fired up" (index_share true: ~17.8k/rank).
+6. Eager timing != graph timing: offline verify 51,738.2 vs 33,079.6 us/iter (1.56x); glue 2,843.4 vs 36.6 us.
+7. Eager debug path rotted: llr18 --disable-decode-cuda-graph crashed (topk.hip:184 "lengths must have one entry per
+   score row", then MAF).
+8. rocprofv3 --attach (rocprofiler-sdk 1.1.0, 3000 ms, kernel + memcpy trace) reported success and wrote nothing
+   (llr19, single attempt). Check output files while the run is still going.
+9. ROCm late end timestamps (teammate): a 64 KB HtoD "200 ms"; 5 us kernels "450-780 ms"; PP3 logits 95.8 % of 30
+   steps. Clip each kernel end to the next op on the same stream; earlier "6x top-k" / "8x small kernels" withdrawn.
+10. Regex bucketing misattributes (teammate): coop_topk_kernel -> MoE ("topk_"), fp8_mqa_logits -> sampling.
+11. NCCL kernel time on middle PP stages is waiting for the peer (moves only ~100-200 MB/step), not communication.
+12. Profiling beside another job: DP all-gather 62,159.6 vs 4,386.1 us/iter (45.3 % vs 8.5 % of verify).
+13. Probe pitfalls: NIC counters cumulative (diff t0/t1); decode gauges 0 during warm-up; append-mode TSV merged two
+    benches; grep -ci retract matched ~23k unrelated lines; a dead scheduler still serves /metrics 200.
+14. Debug tooling in perf runs: ROCm debug agent aborted a prefill scheduler on amdgpu 6.16; inherited
+    NCCL_DEBUG=INFO flooded graph capture (~24k lines); py-spy attached during graph capture coincided once with an
+    RCCL "invalid device pointer" crash.
+15. Instrument caps: the hipMemcpyAsync shim times <= 1024 copies per batch (14,664 of 40,641 batches overflowed; the
+    first whole-run ratio 1.46 / 6.35 GiB/s was wrong, clean batches 1.00 / 4.89 GiB/s). Kineto drops records silently
+    when its GPU activity buffer overflows (ACTIVITIES_MAX_GPU_BUFFER_SIZE_MB, config-file key).
+16. Fix that did not test its hypothesis: room % 4 shard key = DP rank; py-spy re-probe still showed 1 worker per DP.
+17. Batch point: offline op shares at B=4/rank vs live ~10-12/rank; the planned graph-ON bs 8/10/12/14 sweep never ran.
+18. Unvalidated parsers measure nothing: re-validate each parser on a run with a known answer.
+19. A docker exec killed on a timeout leaves the in-container process running: check the process tree.

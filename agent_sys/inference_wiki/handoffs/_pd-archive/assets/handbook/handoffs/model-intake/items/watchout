@@ -1,0 +1,25 @@
+Model intake - traps (GLM-5.2 examples; every item applies to a new model)
+
+1. "FP4 checkpoint" != FP4 model. On GLM-5.2-MXFP4 only the target routed experts are MXFP4; draft (MTP) experts,
+   attention linears, indexer, router, dense MLP and embedding are bf16 (MLA absorb fp8). Those bf16 groups later
+   became tuning targets (bf16 GEMM retune, draft FP8). Inventory every group, target and draft separately.
+2. The draft (MTP/NextN) is its own model class with a rewritten architecture name. It did not inherit the target's
+   shared-experts-fusion override; the gate returned a reason string and logged one line ("Config does not support
+   fused shared expert(s)"), no error. Diff target vs draft startup lines on every new image.
+3. Empty override '{}' means the checkpoint default. GLM-5.2's config.json has index_share_for_mtp_iteration = true;
+   reporting '{}' as "identical to the reference" hid the most relevant switch for hours, and every earlier run had
+   forced it false. Set feature flags explicitly and read them back from /get_server_info on each leg.
+4. KV cell: include sparse-attention side caches with their scales (132 B, not 128 B, per layer for index-K) and the
+   separate draft pool (708 B/token). The allocation log line is per attention-DP rank (one GPU), not per instance.
+5. A KV-saving feature that works offline can be gated off under PD, depending on the engine version (DSA index-K
+   elision required non-disaggregated mode on v0.5.19/v0.5.21, where the PD transfer matches buffer lists by length,
+   so a one-sided change would corrupt transfers; the v0.5.22-based stack logs the elided 47,700 B/token cell under PD).
+   Re-derive the cell from the KV log line of your engine version.
+6. Header byte accounting = checkpoint bytes, not VRAM (no padding, repacking, workspaces, graphs, KV).
+7. Shape captures used synthetic KV and simulated acceptance (3.61): shapes are exact, routing balance and timings are
+   not. A "graph ON" capture can silently run eager: check graph replay counters.
+8. Kernel shares are shares of the GPU-busy time; on the best-stack prefill the GPU was busy only 52-54 % of a step.
+   The prefill budget here is second-hand and from an older stack: re-measure for your model.
+9. Heads per GPU decide kernel variants (the tuned FP8 sparse-MLA path handled 8/16 heads per GPU, not 64 at TP1).
+10. Simulated acceptance is not correctness. The NextN fusion fix's effect on acceptance or throughput is NOT
+    established (n = 1 per arm, overlapping ranges).

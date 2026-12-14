@@ -1,0 +1,89 @@
+{
+  "node_id": "tuning-flow",
+  "title": "PD-AgentX tuning flow for a new model (ordered), incl. the objective per phase",
+  "parent": "methodology",
+  "children": [],
+  "inline_subnodes": [],
+  "edges": [
+    "uses:correctness-gates",
+    "uses:warm-stack-protocol",
+    "uses:gap-analysis-vs-reference",
+    "uses:concurrency-sweep",
+    "uses:bottleneck-localization",
+    "uses:idea-ranking-ledger",
+    "uses:measurement-discipline",
+    "uses:campaign-process",
+    "uses:model-intake"
+  ],
+  "transferability": "[agnostic]",
+  "status": "method",
+  "evidence": "mixed",
+  "headline": {
+    "metric": "AgentX tok/s/chip (total tok/s per GPU over all P+D GPUs), simulated MTP acceptance",
+    "reference": "llr1 = the teammate's 4+4 kit reproduced on our nodes, C80, 37,392 (teammate 37,310)",
+    "value": "llr37 stack at C104, mean of 3 = 48,204 (48,713 / 48,103 / 47,795)",
+    "delta_pct": 28.9,
+    "concurrency": "80 -> 104",
+    "shape": "1P1D 4+4 cross-node: PP4xTP1 prefill -> TP4/DP4 DPA decode, EAGLE K3 (3/1/4), sim acceptance 2.99"
+  },
+  "flow": [
+    "0 intake the model (dtypes, KV cell, feature switches, silent defaults)",
+    "1 agree the objective of the phase; correctness gate with real acceptance",
+    "2 fix measurement protocol and noise band",
+    "3 reproduce the strongest known recipe verbatim; use it as differential reference",
+    "4 concurrency sweep (bracket the peak)",
+    "5 locate the binding stage",
+    "6 attack it: capacity probe, then ranked levers, one variable per run, test where the bottleneck binds",
+    "7 re-sweep concurrency after a structural win or a large capacity / step-time change (small knobs: probe one point above the peak periodically)",
+    "8 re-qualify correctness of the final stack; report the garble-free envelope separately"
+  ],
+  "runs": [
+    {"label": "first pack-up 1P1D same-rail C40", "value": "20,711", "reference": "-", "delta_pct": null, "date": "2026-09-18", "status": "info", "note": "campaign start"},
+    {"label": "q1 C48 (v0.5.21 same-node, warm protocol)", "value": "22,306", "reference": "e2g A2 C40 22,114", "delta_pct": 0.9, "date": "2026-10-12", "status": "kept", "note": "objective was > 23,000; not reached"},
+    {"label": "g3x1 cross-node C56", "value": "25,524 / 25,376", "reference": "same-node C56 mean 21,289", "delta_pct": "+14 to +20", "date": "2026-10-21", "status": "kept", "note": "shape change"},
+    {"label": "ppdc2 PP4 prefill + DCP4 C72", "value": "31,128", "reference": "DCP4 1P1D 25,197", "delta_pct": 23.5, "date": "2026-10-23", "status": "kept", "note": "user directive: PP on prefill for load imbalance"},
+    {"label": "llr1 reproduce teammate 4+4 kit C80", "value": "37,392", "reference": "teammate 37,310", "delta_pct": 0.2, "date": "2026-10-23", "status": "info", "note": "differential reference; qps 2.557 vs 2.553, ISL 116.0k vs 115.9k"},
+    {"label": "ppda1 / ppda3 own stack vs reference", "value": "34,288 / 36,543", "reference": "llr1 37,392", "delta_pct": "ppda3 vs ppda1 +6.6", "date": "2026-10-23", "status": "info", "note": "gap to reference was almost all router R2"},
+    {"label": "llr7 C80 (KF kernels + custom AR + top-k)", "value": "41,679", "reference": "llr3 37,743", "delta_pct": 10.4, "date": "2026-10-24", "status": "kept", "note": "queue moved upstream: prefill pending tokens 148k -> 367k"},
+    {"label": "llr24 C96", "value": "44,432", "reference": "llr23 C88 44,233", "delta_pct": 0.45, "date": "2026-10-26", "status": "kept", "note": "decode-bound: KV 0.90, prealloc waits 59 %"},
+    {"label": "llr27 K3", "value": "46,565", "reference": "llr24 44,432", "delta_pct": 4.8, "date": "2026-10-26", "status": "kept", "note": "simulated acceptance 2.99 vs 3.61 is a modeling choice"},
+    {"label": "llr37 C104 x3", "value": "48,204 (mean of 3)", "reference": "C96 mean 47,897", "delta_pct": 0.6, "date": "2026-10-27", "status": "kept", "note": "best stack; the same flags garbled with real acceptance on llr35 (teammate check, second-hand)"},
+    {"label": "llr48 garble-free C88", "value": "44,245", "reference": "llr37 mean 48,204", "delta_pct": -8.2, "date": "2026-10-28", "status": "open", "note": "PP comm overlap off + decode custom AR off (suspected garble flags per teammate bisect); single run; output not re-checked"},
+    {"label": "llr44 PP comm overlap off C104", "value": "41,457", "reference": "C104 mean of 2 48,408", "delta_pct": -14.4, "date": "2026-10-27", "status": "info", "note": "cost of the correct setting at the final point vs +1.7 % gain at C80"}
+  ],
+  "knobs": [
+    "objective of the phase written into the brief (throughput only / latency SLO / correctness gate / publication rules)",
+    "SGLANG_SIMULATE_ACC_LEN unset for the correctness gate, 3.61 (EAGLE 5/1/6) or 2.99 (K3) for timing-only perf runs",
+    "CONC, DURATION=3600, WARMUP_PER_LANE=10 (AgentX/AIPerf client)",
+    "one site.env per run layered on its parent (PREFILL_EXTRA_ARGS / DECODE_EXTRA_ARGS / *_ENV_EXTRA, last-wins)",
+    "guard: stop the client if the decode logs no batch line for 300 s or logs an HSA/HIP fatal"
+  ],
+  "glm52_specific": [
+    "Trajectory numbers 20,711 -> 48,204 tok/s/chip and the concurrency peaks are this model/stack/hardware",
+    "The bottleneck at the final point (decode KV capacity) and the levers that paid (KF kernels, K3, draft FP8, GEMM retune, decode mem) are GLM-5.2 on MI355X",
+    "PP comm overlap and decode custom AR as garble contributors are specific to this image/stack (teammate bisect)",
+    "InferenceX golden acceptance values 3.61 (K=5) / 2.99 (K=3) are GLM-5.2 thinking_on"
+  ],
+  "lessons": [
+    "Agree and write down the objective per phase; drift between throughput and correctness costs machine time",
+    "Gate correctness with real acceptance before perf runs with simulated acceptance, and re-qualify the final stack",
+    "Reproduce the strongest known recipe verbatim first and diff against it; it isolates hardware from config",
+    "Know the noise band before keeping a delta; replicate the best",
+    "Locate the binding stage before choosing levers; rank imported ideas against the measured limiter",
+    "One variable per run; test each lever where its bottleneck binds",
+    "Re-sweep concurrency and re-locate the bottleneck after a structural win or a large kept change: the queue moves to the adjacent stage",
+    "Shape changes and kernel work gave the large steps; knob sweeps gave ~1 % each",
+    "Tag every lever with its publication compliance from the start",
+    "Close each phase with an explicit open list"
+  ],
+  "open_directions": [
+    "P:D > 1 and DEP decode untested on our stack (topology fixed at 4+4); see shape-pd-ratio-instances",
+    "Binding limit of the PP4+DCP4 plateau (C72-C80) not measured",
+    "Cause of garble-free KV-wait timeouts and -10 % replicate spread unexplained",
+    "Why removing PP comm overlap costs -14.4 % at C104 not measured",
+    "Mechanism of the queue move upstream (llr3 -> llr7) not established",
+    "10-28 open list: llr51r replicate, prefill mem 0.91, GEMM bucketed retune, verify-graph trace, HiCache load timing, KF fused indexer port",
+    "If one-knob runs stay in the noise band: re-locate the binding stage and try a structural option (deployment-shape, decode-dpa-vs-dcp, async-cpu-tier, context-resend-decode-radix)",
+    "Before a costly run: code read (LSP/serena) of the lever path and admission/prealloc, gh search issues/PRs, existing occupancy / Little's-law / prealloc-wait metrics; run only to separate named hypotheses"
+  ]
+}

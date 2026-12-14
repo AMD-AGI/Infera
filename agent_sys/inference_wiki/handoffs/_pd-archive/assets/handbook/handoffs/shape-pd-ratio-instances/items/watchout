@@ -1,0 +1,23 @@
+P:D ratio and instance count - traps
+
+1. Per-GPU denominators differ by shape (8 / 12 / 16 / 20 GPUs). A -5.4 % per-GPU drop (3P1D -> 2P1D) is a ~24 %
+   total drop (derived). Always state per-GPU and total.
+2. All ratio comparisons are a teammate's single runs (second-hand); none replicated; closed-loop mix varies > 3 %.
+3. 2P(PP4)+1D C176 +7.7 % combines PP4 prefill and prefill MTP; it is not a ratio effect.
+4. DP-attention decode: each step waits for the busiest rank; >= 7 running requests on it -> 80-90 ms steps (TP8,
+   custom all-reduce off). Lower concurrency on a fixed ratio then buys almost no interactivity; those points are
+   dominated and say nothing about the ratio.
+5. Fewer prefill instances shift the limiter to the prefix cache (GPU hit 50.3 % in 2P1D t5b) and to instance
+   imbalance via session affinity; fix cache / scheduling before blaming the ratio.
+6. Past the peak, extra lanes queue in prefill while holding decode KV (early allocation): 2P(PP4)+1D C192 -4.2 %,
+   TTFT p90 +44 %. Bracket the peak of every ratio.
+7. One prefill instance has a req/s ceiling (~3.0 req/s for one PP4xTP1 GLM-5.2 prefill on the teammate stack,
+   3.21 on our tuned stack); it caps 1P+nD no matter how wide the decode is.
+8. Two prefill instances on one node: DP attention takes 11 ports from --port+233; ports 1 apart collide -> stride 256.
+   A 24-GPU 2P8+1D8 run died on a port overlap (internal DP event ports vs the KV port) before measuring anything.
+9. 8-GPU decode KV buffers > 2 GiB: 1 GiB-aligned allocations failed Mooncake registration on ionic (EINVAL) ->
+   MC_MAX_MR_SIZE=1073741824. Intermittent because alignment is random.
+10. With HiCache pinned host pools VRAM can take 10-65 min to free after teardown; wait before the next fresh deploy.
+11. Untested: P:D > 1 on the tuned 4+4 recipe, DEP decode (mori a2a on ROCm), 1P(TP8)+1D, 2P(PP4)+1D C128 with decode
+    request balance.
+12. Simulated acceptance (3.61) numbers are throughput only, never correctness.

@@ -1,0 +1,103 @@
+diff --git a/dcp_sparse_kernel.py b/dcp_sparse_kernel.py
+index 1736ce1..2452747 100644
+--- a/dcp_sparse_kernel.py
++++ b/dcp_sparse_kernel.py
+@@ -633,8 +633,17 @@ def _sparse_mla_fused_kernel(
+     # Load q_nope with one [BLOCK_H, 512] load (requires NUM_GROUPS == 4).
+     Q_ONE_LOAD: tl.constexpr = False,
+     # Apply the empty-row (l_i == 0) select to the per-row 1 / l_i scale instead of the
+-    # [BLOCK_H, D_V] accumulators: an empty row ran no tile, so its accumulators are already 0.
++    # [BLOCK_H, D_V] accumulators: an empty row ran no tile (or, with MIN_ITERS, only fully masked ones), so its
++    # accumulators are already 0.
+     ROW_SCALE_SELECT: tl.constexpr = False,
++    # > 0: run the tile loop over jj in [0, max(n_tiles, MIN_ITERS)). The trip count is then provably
++    # >= MIN_ITERS, so the pipeliner's prologue/drain guards (predicated on the data-dependent trip count) fold
++    # away. Forced tiles past the row's (piece's) end are fully masked (index position >= the row length or, for
++    # pieces, >= tile_hi * BLOCK_K), and the finite running-max floor makes a fully masked tile a no-op
++    # (p = 0, alpha = 1).
++    MIN_ITERS: tl.constexpr = 0,
++    # Store the LSE after the output (its LDS layout conversion no longer sits in front of the output stores).
++    LSE_AFTER_OUT: tl.constexpr = False,
+ ):
+     """Single-pass with head-block splitting. grid=(seq, head_blocks)."""
+     if SPLIT_S > 1:
+@@ -699,7 +708,12 @@ def _sparse_mla_fused_kernel(
+     ).to(input_type)
+
+     neg_large = -3.4028234663852886e38
+-    m_i = tl.full((BLOCK_H,), neg_large, dtype=tl.float32)
++    if MIN_ITERS > 0:
++        # Finite floor: a fully masked (forced) tile then gives p = exp2(-3.4e38 + 1e30) = 0 and alpha = 1, and
++        # the first real tile's alpha = exp2(-1e30 - m) = 0 exactly as with -3.4e38.
++        m_i = tl.full((BLOCK_H,), -1.0e30, dtype=tl.float32)
++    else:
++        m_i = tl.full((BLOCK_H,), neg_large, dtype=tl.float32)
+     l_i = tl.zeros((BLOCK_H,), dtype=tl.float32)
+     acc0 = tl.zeros((BLOCK_H, _G), dtype=tl.float32)
+     if NUM_GROUPS >= 2:
+@@ -725,7 +739,21 @@ def _sparse_mla_fused_kernel(
+         tile_lo = tl.where(is_piece, (piece * num_tiles) // SPLIT_S, 0)
+         tile_hi = tl.where(is_piece, ((piece + 1) * num_tiles) // SPLIT_S, num_tiles)
+
+-    for j in tl.range(tile_lo, tile_hi, num_stages=PIPE_STAGES):
++    if MIN_ITERS > 0:
++        it_lo = 0
++        it_hi = tl.maximum(tile_hi - tile_lo, MIN_ITERS)
++        if SPLIT_S > 1:
++            # A forced tile of a piece must not read the next piece's slots. (Masking by a scalar j < tile_hi
++            # instead spills: 512 registers + scratch.)
++            valid_topk = tl.minimum(tile_hi * BLOCK_K, valid_topk)
++    else:
++        it_lo = tile_lo
++        it_hi = tile_hi
++    for jj in tl.range(it_lo, it_hi, num_stages=PIPE_STAGES):
++        if MIN_ITERS > 0:
++            j = tile_lo + jj
++        else:
++            j = jj
+         k_start = j * BLOCK_K
+         k_pos = k_start + k_offs
+         valid = k_pos < valid_topk
+@@ -822,7 +850,7 @@ def _sparse_mla_fused_kernel(
+     else:
+         out_row = t
+     o_base = out_ptr + out_row * H * D_V
+-    if STORE_LSE:
++    if STORE_LSE and not LSE_AFTER_OUT:
+         # Finite floor: the DCP merge weights an empty rank by exp2(lse - max),
+         # so an all-masked row must not come back as -inf.
+         lse = tl.where(l_i > 0.0, tl.log2(denom) + m_i, -1073741824.0)
+@@ -851,6 +879,10 @@ def _sparse_mla_fused_kernel(
+             acc3.to(tl.bfloat16),
+             mask=h_mask[:, None],
+         )
++    if STORE_LSE and LSE_AFTER_OUT:
++        # Same finite floor as above.
++        lse = tl.where(l_i > 0.0, tl.log2(denom) + m_i, -1073741824.0)
++        tl.store(lse_out_ptr + out_row * H + h_offs, lse, mask=h_mask)
+
+
+ @triton.jit
+@@ -1404,6 +1436,13 @@ _DCP_WIDE_Q_ONE_LOAD = True
+ _DCP_WIDE_ROW_SCALE_SELECT = True
+ # The wide binary needs ~447 registers per lane, so one 4-wave workgroup (= one row) is resident per CU.
+ _DCP_WIDE_WG_PER_CU = 1
++# Tile-loop trip count floor (see the kernel's MIN_ITERS) of the unsplit / overflow-split binaries:
++# PIPE_STAGES = 3 folds every prologue/drain guard (2 leaves some; 2 was slower on T192/T240).
++_DCP_WIDE_MIN_ITERS_FULL = 3
++_DCP_WIDE_MIN_ITERS_SPLIT = 3
++# LSE stored after the output (see LSE_AFTER_OUT). Measured: T192/T240 -1.4..-1.9 us; split binaries neutral.
++# Write-through (.wt) / nontemporal (.cs) output stores were slower.
++_DCP_WIDE_LSE_AFTER_OUT = True
+
+
+ def _dcp_overflow_splits(n_over: int, n_full: int) -> int:
+@@ -1514,6 +1553,8 @@ def _launch_dcp_wide(
+             N_ROWS=bs if split_s > 1 else 0,
+             Q_ONE_LOAD=_DCP_WIDE_Q_ONE_LOAD,
+             ROW_SCALE_SELECT=_DCP_WIDE_ROW_SCALE_SELECT,
++            MIN_ITERS=_DCP_WIDE_MIN_ITERS_SPLIT if split_s > 1 else _DCP_WIDE_MIN_ITERS_FULL,
++            LSE_AFTER_OUT=_DCP_WIDE_LSE_AFTER_OUT,
+             num_warps=_DCP_WIDE_NUM_WARPS,
+             num_stages=2,
+             matrix_instr_nonkdim=16,

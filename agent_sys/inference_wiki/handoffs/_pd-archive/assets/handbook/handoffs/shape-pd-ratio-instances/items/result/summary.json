@@ -1,0 +1,72 @@
+{
+  "node_id": "shape-pd-ratio-instances",
+  "title": "P:D ratio and instance count (1P1D, 2P1D, 3P1D, P:D>1, DEP decode)",
+  "parent": "deployment-shape",
+  "children": [],
+  "edges": ["depends-on:router-r2-decode-demand", "related:idea-ranking-ledger"],
+  "transferability": "[agnostic]",
+  "status": "open",
+  "evidence": "mixed",
+  "evidence_note": "All ratio comparisons are a teammate's single-run experiments (second-hand); external P:D>1 / DEP decode points are official-source (InferenceX, Infera PR #209); our own stack never varied the ratio (fixed at 4+4).",
+  "headline": {
+    "metric": "tok/s/GPU (all P+D GPUs, incl. cache-hit input; simulated MTP acceptance 3.61)",
+    "reference": "2P1D (2 x TP4/DPA4 prefill + TP8/DPA8 decode, 16 GPUs) C64 = 18,202",
+    "value": "1P1D (1 x TP4/DPA4 prefill + TP8/DPA8 decode, 12 GPUs) C64 = 23,241",
+    "delta_pct": 27.7,
+    "concurrency": "C64",
+    "shape": "1P1D vs 2P1D, SGLang v0.5.22, cold prefill (no prefill MTP)"
+  },
+  "runs": [
+    {"label": "2P1D C176 (16 GPU)", "value": 35637, "reference": "other-cluster 2P1D C176 35,377", "delta_pct": 0.7, "date": "2026-10-20", "status": "info", "note": "teammate; throughput peak of cold 2P1D; intvty p90 35.7"},
+    {"label": "2P1D C128 (16 GPU)", "value": 26592, "reference": "2P1D C176 35,637", "delta_pct": null, "date": "2026-10-20", "status": "info", "note": "dominated by C176 (busiest-rank step plateau)"},
+    {"label": "2P1D C96 (16 GPU)", "value": 23515, "reference": "2P1D C176", "delta_pct": null, "date": "2026-10-20", "status": "info", "note": "dominated"},
+    {"label": "2P1D C64 (16 GPU)", "value": 18202, "reference": null, "delta_pct": null, "date": "2026-10-21", "status": "info", "note": "prefill almost idle"},
+    {"label": "1P1D C32 (12 GPU)", "value": 14153, "reference": null, "delta_pct": null, "date": "2026-10-21", "status": "info", "note": "intvty p90 73.2"},
+    {"label": "1P1D C64 (12 GPU)", "value": 23241, "reference": "2P1D C64 18,202", "delta_pct": 27.7, "date": "2026-10-21", "status": "kept", "note": "teammate; p90 intvty 51.4 vs 49.4; TTFT p50 0.96 -> 2.65 s"},
+    {"label": "1P1D C88 (12 GPU)", "value": 27453, "reference": "2P1D C128 26,592", "delta_pct": 3.2, "date": "2026-10-21", "status": "kept", "note": "teammate; prefill saturated (queue in 74 % of 10 s windows); dominates 2P1D C128 and C96"},
+    {"label": "4+8 PP4 C88 (12 GPU)", "value": 29071, "reference": "1P1D TP4/DPA C88 27,453", "delta_pct": 5.9, "date": "2026-10-21", "status": "info", "note": "PP4 prefill + prefill MTP, chunk 8192"},
+    {"label": "4+8 PP4 C112 (12 GPU)", "value": 29540, "reference": "4+8 PP4 C88 29,071", "delta_pct": 1.6, "date": "2026-10-21", "status": "info", "note": "single PP4 prefill ceiling ~3.0 req/s (3.001)"},
+    {"label": "4+4 PP4 C64 (8 GPU)", "value": 32532, "reference": null, "delta_pct": null, "date": "2026-10-22", "status": "info", "note": "decode step on plateau"},
+    {"label": "4+4 PP4 C80 (8 GPU)", "value": 37310, "reference": "4+4 C64 32,532", "delta_pct": 14.7, "date": "2026-10-22", "status": "kept", "note": "decode KV full (rank > 0.9 45 % of the time)"},
+    {"label": "2P(PP4)+1D(TP8) C176 (16 GPU)", "value": 38392, "reference": "cold 2P(TP4/DPA)+1D C176 35,637", "delta_pct": 7.7, "date": "2026-10-22", "status": "kept", "note": "PP4 and prefill MTP not separated; vs 4+4 C80 +2.9 %"},
+    {"label": "2P(PP4)+1D(TP8) C192 (16 GPU)", "value": 36781, "reference": "2P(PP4)+1D C176 38,392", "delta_pct": -4.2, "date": "2026-10-22", "status": "rejected", "note": "both prefills queued 92 % of time; transfer-waiting requests hold decode KV"},
+    {"label": "3P(TP4)+1D(TP8) C176 (20 GPU), v0.5.21", "value": 30562, "reference": null, "delta_pct": null, "date": "2026-10-14", "status": "info", "note": "teammate best of that campaign"},
+    {"label": "2P(TP4)+1D(TP8) C176 (16 GPU), v0.5.21", "value": 28900, "reference": "3P1D C176 30,562", "delta_pct": -5.4, "date": "2026-10-14", "status": "rejected", "note": "prefill binds: GPU prefix hit 50.3 %, queue 10.2 s, instance imbalance"},
+    {"label": "2P8+1D8 and 4P4+1D8 C80 (24 GPU), v0.5.19", "value": null, "reference": null, "delta_pct": null, "date": "2026-09-29", "status": "void", "note": "never measured (port conflict, preemption, cancelled retries)"},
+    {"label": "P28 P:D>1 / DEP decode on our 4+4 stack", "value": null, "reference": null, "delta_pct": null, "date": "2026-10-28", "status": "open", "note": "not run; topology fixed at 4+4 by the user"},
+    {"label": "External GB300 3xPP4 + DEP8 (12:8) C264", "value": 63647, "reference": null, "delta_pct": null, "date": "2026-10-20", "status": "info", "note": "official source (InferenceX); C216 55,488; 4xPP4 + DEP16 (16:16) C256 44,453"}
+  ],
+  "knobs": [
+    "PREFILL_WORKERS=1|2 (kit: number of prefill instances)",
+    "PREFILL0_GPUS / PREFILL1_GPUS / DECODE_GPUS (decode TP = DP-attention size = GPU count)",
+    "prefill port stride PREFILL_PORT + 256*i for two instances on one node",
+    "MC_MAX_MR_SIZE=1073741824 (8-GPU decode KV buffers > 2 GiB)",
+    "prefill shape: --tp-size 4 --dp-size 4 --enable-dp-attention | --tp-size 1 --pp-size 4 --disable-overlap-schedule + SGLANG_PP_LAYER_PARTITION=20,20,20,18 + chunk 8192",
+    "untested: --enable-dp-attention --ep-size N --moe-a2a-backend mori (DEP decode on ROCm)"
+  ],
+  "glm52_specific": [
+    "Crossover concurrency ~C88 for one TP4/DPA prefill and C88-C112 for one PP4xTP1 prefill (~3.0 req/s x ~130k tokens/request on the teammate stack; 3.21 req/s on our later tuned stack)",
+    "Decode step plateau 80-90 ms once the busiest TP8/DPA8 rank runs >= 7 requests (custom all-reduce off)",
+    "4+4 decode KV pool ~12.0M tokens fills near C80 on the teammate kit",
+    "Throughput denominators of 8/12/16/20 GPUs; ~96 % prefix share of AgentX"
+  ],
+  "lessons": [
+    "Keep the P:D ratio and the decode EP width as explicit search dimensions; re-check them whenever per-instance prefill or decode capacity changes.",
+    "Prefill load scales with sessions per prefill instance: predict where one instance saturates from a multi-instance sweep before spending runs.",
+    "Per-GPU throughput favours the fewest prefill instances that keep the prefill queue unsaturated at the target concurrency; add prefill only above that point.",
+    "Measure one prefill instance's req/s ceiling; it caps (ceiling x tokens/request / all GPUs) regardless of how wide the decode is.",
+    "More decode GPUs per prefill pay only when the decode binds (KV full, pre-allocation waits); a prefill-bound deployment leaves the extra decode KV idle.",
+    "Removing prefill capacity shifts the limiter to the prefix cache and to instance imbalance; fix cache/scheduling before concluding the ratio is wrong.",
+    "Past the peak, extra concurrency queues in prefill while holding decode KV (early allocation): the score drops; always bracket the peak of each ratio.",
+    "Compare ratios per GPU AND in total, and against dominated points only on the Pareto front."
+  ],
+  "open_directions": [
+    "P:D > 1 and DEP decode (mori a2a, layers/moe/utils.py) never run on the tuned 4+4 stack (P28)",
+    "1P(TP8)+1D and 2P(PP4)+1D C128 with decode request balance (Infera PR #213) not run",
+    "24-GPU 2P8+1D8 / 4P4+1D8 void; no ratio comparison replicated",
+    "PP4 vs prefill MTP not separated inside 2P(PP4)+1D +7.7 %",
+    "Which leg binds without PP comm overlap (llr44) not established",
+    "Before a GPU run: read prefill queue fraction / req/s per instance and decode busiest-rank KV + pre-alloc waits; run +1 prefill only if prefill queued with decode KV headroom",
+    "If stalled: decode-dpa-vs-dcp, prefill-pp4-tp1, hicache / async-cpu-tier, router-r2-decode-demand, shape-same-vs-cross-node"
+  ]
+}

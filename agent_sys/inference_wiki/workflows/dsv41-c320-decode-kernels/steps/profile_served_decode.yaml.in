@@ -1,0 +1,57 @@
+# Task profile_served_decode: validators, kinds, then the task.
+- module: validator
+  name: check_calibprof_server_profile
+  version: '1'
+  brief: calibprof_server_profile is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - calibprof_server_profile
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/text.json:
+      - measurements
+      - gemm_shapes
+- module: handoff
+  name: calibprof_server_profile
+  version: '1'
+  description: Capture calibrated served phases and the top operator families by bin.
+  content_type: structured_text
+  scope: fixed.required
+  validators:
+  - check_calibprof_server_profile
+- module: task
+  name: profile_served_decode
+  description: Capture calibrated served phases and the top operator families by bin.
+  agent: profile_served_decode_agent
+  handoffs:
+  - agentx_e2e_baseline
+  - decode_load_shapes
+  - calibprof_server_profile
+  validators: []
+  task:
+    goal: Capture calibrated served phases and the top operator families by bin.
+    version: '1'
+    inputs:
+    - agentx_e2e_baseline
+    - decode_load_shapes
+    outputs:
+    - calibprof_server_profile
+    permissions:
+      grants:
+      - path: handoffs/agentx_e2e_baseline
+        access: read
+        kind: agentx_e2e_baseline
+      - path: handoffs/decode_load_shapes
+        access: read
+        kind: decode_load_shapes
+      - path: handoffs/calibprof_server_profile
+        access: write
+        kind: calibprof_server_profile
+    resources:
+      gpu: 8

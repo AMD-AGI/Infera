@@ -1,0 +1,28 @@
+capacity-probe-truncation: traps
+
+1. Throughput only. The truncated leg is a non-faithful model (garbage output); acceptance was simulated
+   (SGLANG_SIMULATE_ACC_LEN=3.61). Never quote these numbers as model quality or real throughput.
+2. Truncation changes capacity AND MoE compute/weight reads (expert8 also routes every token to the same 8 experts,
+   EP4). Only a capped-KV control separates them. On GLM-5.2 the control ran on the prefill leg only (x8pc 22,489 vs
+   q1 22,306); the decode arm (x8d2 +5.8 %) has no control.
+3. n = 1 per arm, each on a different node. Node-to-node spread was not measured in that session (elsewhere up to
+   ~9-10 % with identical argv). x8p vs x128p (25,905 vs 25,297) is not resolvable.
+4. x128p had 180 InvalidInferenceResultError (empty content) per bench; cause not investigated.
+5. x8d is void: a GPU with 13,198,148 correctable + 2 deferred HBM ECC errors gave a low A1 (20,230) and then a memory
+   access fault. Check ECC on every GPU before each round.
+6. Do not carry capacity knobs from the synthetic model to the real one: real 256 experts at EP4 add 87.40 GB/rank,
+   so --max-total-tokens 3670016 would need 307.6 GB on a 287.98 GB card. Re-derive from the weight-load and
+   memory-pool log lines.
+7. Trace provenance of remembered numbers: the "26k" was v0.5.19, 8 experts on both legs incl. the draft, C56,
+   KV capped 3,670,016 on both legs (26,462 / 26,071), not a v0.5.21 one-leg result. The 3,670,016 cap was a v0.5.19
+   setting (its config comment cites an int32 device-side KV-store bound and also credits it with removing Mooncake auto-split and
+   memory-region registration failures); v0.5.21 indexes that store with int64 (code read). In x8p the cap is
+   inherited, not derived; whether v0.5.21 needs a cap at 8 experts was not tested.
+8. An old synthetic kit may not run the same feature set (the 2026-09 kit: cross-node, EP4, no MTP, no HiCache).
+9. Use the MTP-capable patch variant on a leg that runs MTP; the target-only variant drops the NextN layer and raises
+   on the draft. The expert128 hook refuses the draft model (prefill-only).
+10. Keep one --model-path on both legs (overlay config mounted over the model's config.json in one container);
+    a separate overlay dir makes router / benchmark recipe disagree.
+11. Allocated KV capacity is not proven sustainable at full occupancy; the origin kit only ran 4096/1024 at C32.
+12. Higher concurrency did not follow capacity: x8d2 C52 21,713 < its C48 23,591 (q1: C52 21,418 < C48 22,306).
+13. The capacity ordering is regime-specific (same-node C48, q1 recipe); re-probe after every structural change.

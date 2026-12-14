@@ -1,0 +1,28 @@
+Traps of the DSA indexer KF campaign (details and sources in README "Watch out"):
+
+1. Rows <= 48 never reach the optimized path in serving: Indexer.forward_cuda sends DECODE / TARGET_VERIFY with
+   1..48 rows to the gfx950 fused 4-kernel indexer (MAX_ROWS = 48). The served per-rank batch was <= 8 (rows <= 48)
+   in 88-93 % of samples, so the candidate engaged only at rows 60..120 (bs 10-20, ~7-12 % of samples).
+   kbench at rows 48 measures a path production does not take there.
+2. KF top-k called outside TARGET_VERIFY faulted the GPU (rows=82, prefill-time batch): it indexes page_table_1 by
+   row, which is row-expanded only in TARGET_VERIFY. Gate on the mode AND page_table_1.shape[0] == rows.
+3. The overlay top-k engages only with SGLANG_OPT_USE_TOPK_V2=false; upstream default is v2 = true, and KF top-k
+   is only level with v2 at 48 / 60 rows (2x faster from 72 rows).
+4. KF top-k drops candidates silently above CAND = 8192 per row (threshold from a ~8192-element sample, no overflow
+   detection, no exact fallback). Synthetic / workset data never hit it; real DCP inputs hit the same cap family
+   in 4/24 calls.
+5. Tie-breaking is nondeterministic (atomic arrival order): compare per-row SETS, never order; v1 and v2 agree.
+6. A generic 30 dB SNR gate admits top-k selections with recall ~0.85; calibrate by perturbation or require
+   exact sets (gate 60 dB here).
+7. KF logits are not bitwise equal to aiter (max |diff| 7.6e-6, fp32 summation order); the CHECK line prints
+   exact=False even when the selected sets are identical.
+8. Host asserts rows <= 128 (_RMAX) and logits must fit 2^31 bytes (32-bit offsets); DCP layouts (rows ~200-290)
+   are outside the gate.
+9. Heterogeneous contexts (workset lognormal) cost more than uniform ones at the same mean: pristine bs12 logits
+   308 vs 246 us, top-k 174 vs 87 us. Anchor the driver against the in-model per-call time (verify-phase time /
+   21 calls) with uniform contexts first.
+10. KF stops with exit 0 after 3 consecutive orchestration infrastructure errors (here 2, non-consecutive:
+    iterations 12 and 16); 5 of 16 iteration slots were
+    interrupted sessions. Watchers must read the run's own exit + events, and stash a dirty tree before --resume.
+11. e2e numbers name the three-kernel bundle (sparse + indexer + MoE) on simulated acceptance 3.61: no isolated
+    indexer-only DPA e2e, no real-acceptance correctness run.

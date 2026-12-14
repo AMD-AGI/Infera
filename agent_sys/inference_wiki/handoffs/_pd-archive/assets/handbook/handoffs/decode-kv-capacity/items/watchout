@@ -1,0 +1,34 @@
+Decode KV capacity - traps
+
+1. Mean input length under-sizes decode KV. Use the step-weighted KV per running request (sum #token / sum #running-req
+   over decode log lines): 207k vs 125k mean-input estimate on a teammate's 3P1D (capacity ~90, not ~190); ~180k on
+   the 4+4 stack at C80.
+2. Prefill cache hits do not shrink decode KV. With decode prefix reuse off, decode allocates and receives the full
+   input for every request.
+3. Decode preallocates the full input KV at admission and holds it while prefill queues and computes. A full pool can
+   be mostly requests that are not generating (T2 running share 69 % -> 14 %; X1 C44 peak 0.65 of the pool in
+   transfer). Prefill slowness appears as decode KV pressure (teammate ledger: waiting-for-KV 3.10 M -> 8.63 M
+   token-equivalents from C80 to C112).
+4. High usage is not proof that capacity limits throughput: llr7 had 40-52 % of prealloc wait at usage < 0.95; a
+   teammate's P8D8 C80 used ~36 % globally with local rank hot spots and an upstream root cause.
+4b. More KV pays only if concurrency rises to use it (teammate 3P1D, second-hand): decode mem 0.85 -> 0.92 at C176
+   was -0.9 % (within noise) although KV pressure fell; the same 0.92 at C192 was +4.1 %. Re-sweep concurrency after
+   every capacity gain.
+5. Rank imbalance eats capacity: one rank near 99.8 % while another is below 50 %.
+6. Decode /metrics gauges were frozen (std 0 for an hour) on one image. Read the Decode batch log lines.
+7. The KV cell depends on the engine version: GLM-5.2 logged 55,224 B/token on v0.5.19/v0.5.21 and 47,700 B/token on
+   the v0.5.22-based stack. Re-derive capacity from the startup lines after every upgrade.
+8. Closed doors in PD (code read, v0.5.19/v0.5.21): decode HiCache (0 device tokens), FP4 KV (fp8 floor for DSA),
+   page size (64 forced on HIP DSA), --max-total-tokens (cap only), --enable-dsa-cache-layer-split (rejected on
+   decode), host retraction backup (excluded on HIP). CUDA-graph max bs does not change the pool (measured twice).
+   MTP off buys +7.3 % capacity but loses speculation (throughput not measured).
+9. --disaggregation-decode-extra-slots defaults to 2 x per-worker running only while per-worker <= 32, else 0: raising
+   --max-running-requests past 128 at DP4 silently removes transfer-queue slot headroom (code read, untested).
+10. Reserve knobs (num_reserved_decode_tokens 512, max-new-tokens clip 4096) are 0.1-0.3 % of the pool; cutting them
+    risks retraction for nothing.
+11. Capacity-only measurements (pool comes up) say nothing about runtime safety: HSA out-of-resources aborts come from
+    headroom outside the pool (see hsa-oor-headroom and decode-mem-fraction).
+12. Every throughput number uses simulated MTP acceptance; second-hand teammate data come from other images and shapes.
+13. These traps are GLM-5.2 priors, not rules. Before a capacity GPU run, read the Decode batch counters of an existing
+    run and the PD gates in code (README Open directions); if consecutive fraction steps land inside the noise band,
+    re-diagnose the binding stage instead of grinding the fraction.

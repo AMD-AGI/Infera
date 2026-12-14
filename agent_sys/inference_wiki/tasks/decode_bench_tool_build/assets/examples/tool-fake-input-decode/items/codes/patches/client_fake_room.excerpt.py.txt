@@ -1,0 +1,29 @@
+# Excerpt (changed hunks only) of the CLIENT-side fix in python/sglang/benchmark/serving.py @ SGLang 402df1e1.
+# The server under measurement is unmodified by this file. Env var renamed from a personal prefix to FAKE_DP_SIZE.
+#
+# Problem: `--fake-prefill` injected a constant `bootstrap_room = 0` into every request. Decode-side DP routing is
+# `bootstrap_room % dp_size` (srt/disaggregation/decode.py:595, srt/disaggregation/common/conn.py:1099), so with
+# DP attention every request lands on one rank; the other ranks sit in idle batches and the DP collectives never
+# match (measured at TP8/dp8: of 16 warmup requests only DP1 and DP2 ever ran a batch).
+# Omitting the key is NOT enough: the server-side fake room counter (tokenizer_manager.py:1405-1411) is assigned
+# after data_parallel_controller already dispatched (measured: `--load-balance-method follow_bootstrap_room` still
+# put all traffic on DP0). The client must set a distinct room AND `routed_dp_rank` (what SGLang's own PD warmup
+# sends, http_server.py:2164-2166).
+
+import itertools
+import os
+
+# ---- hunk 1: module level ----
+_FAKE_ROOM_COUNTER = itertools.count()
+
+# ---- hunk 2: in async_request_sglang_generate, after the payload dict is built ----
+        if "bootstrap_host" in payload:
+            payload["bootstrap_room"] = next(_FAKE_ROOM_COUNTER)
+            _dp = int(os.environ.get("FAKE_DP_SIZE", "0"))  # must equal the server's --dp-size; 0 = off
+            if _dp > 0:
+                payload["routed_dp_rank"] = payload["bootstrap_room"] % _dp
+
+# ---- hunk 3: in main(), the --fake-prefill injection ----
+    if getattr(args, "fake_prefill", False):
+        extra_request_body["bootstrap_host"] = FAKE_BOOTSTRAP_HOST
+        # original: extra_request_body["bootstrap_room"] = 0   (removed; hunk 2 assigns per request)

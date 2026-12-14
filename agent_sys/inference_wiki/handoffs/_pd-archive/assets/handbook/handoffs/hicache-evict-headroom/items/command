@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Eviction headroom (E1) on an SGLang HiCache write_back prefill: diagnose, apply, measure, gate.
+#
+# What it shows (faithful to the teammate's GLM-5.2 runs; the harness wrapper is not included, so the docker
+# launch lines below are reduced to the parts that matter for this lever):
+#   0. read eviction counters from prefill /metrics (is the device pool saturated, ~1 eviction per step?)
+#   1. take a prefill torch-profiler trace and look at the scheduler thread's blocking calls
+#   2. mount the patched unified_radix_cache.py into the PREFILL container only and set the headroom env
+#   3. re-run the scored benchmark and re-read the counters
+#   4. correctness gate: device pool capped, headroom below the cap, with and without the patch
+# For a new model, change: MODEL_DIR / IMAGE, the headroom (a few % of the per-rank device pool, well above the
+# prefill chunk size), CHUNK (the prefill chunk size used to turn token counters into steps), the
+# concurrency, and the path of unified_radix_cache.py if the SGLang version differs (re-apply the patch there).
+# E2 (SGLANG_HICACHE_NO_WRITE_FENCE=1) is shown commented out: it was never measured and is unsafe with SWA.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+PREFILL_PORT=${PREFILL_PORT:-30000}      # prefill HTTP port (/metrics, /start_profile)
+ROUTER_PORT=${ROUTER_PORT:-8000}
+CONC=${CONC:-104}
+CHUNK=${CHUNK:-8192}
+HEADROOM=${HEADROOM:-524288}             # GLM-5.2: 512K tokens ~ 5 % of a ~10.7M-token per-rank pool
+SGL=/sgl-workspace/sglang/python/sglang/srt # SGLang source root inside the image
+
+# ---- 0. eviction counters (per pp_rank; counters cover the deployment lifetime, compare the same stage) ----
+read_counters() {  # $1 = output .prom file
+  curl -s -m 10 "http://${PREFILL_NODE}:${PREFILL_PORT}/metrics" >"$1"
+  python3 - "$1" "${CHUNK}" <<'EOF'
+import collections, re, sys
+v = collections.defaultdict(dict)
+for line in open(sys.argv[1]):
+    m = re.match(r'(sglang:\w+)\{([^}]*)\} (\S+)', line)
+    if not m:
+        continue
+    name, lab, val = m.groups()
+    pp = re.search(r'pp_rank="(\d+)"', lab); mode = re.search(r'mode="(\w+)"', lab)
+    if pp:
+        v[int(pp.group(1))][name + ("/" + mode.group(1) if mode else "")] = float(val)
+chunk = int(sys.argv[2])
+for pp, d in sorted(v.items()):
+    steps = d.get("sglang:prefill_effective_tokens_total/input", 0) / chunk or 1
+    n = d.get("sglang:eviction_duration_seconds_count", 0); s = d.get("sglang:eviction_duration_seconds_sum", 0)
+    print(f"pp{pp}: evictions {n:.0f} ({n/steps:.2f}/step) total {s:.0f}s avg {1e3*s/max(n,1):.0f}ms"
+          f"  evicted/step {d.get('sglang:evicted_tokens_total',0)/steps/1e3:.0f}K"
+          f"  loadback/step {d.get('sglang:load_back_tokens_total',0)/steps/1e3:.0f}K"
+          f"  dropped {d.get('sglang:hicache_dropped_tokens_total',0):.0f}"
+          f"  host_used {d.get('sglang:hicache_host_used_tokens',0)/1e6:.1f}/{d.get('sglang:hicache_host_total_tokens',0)/1e6:.1f}M")
+EOF
+}
+# GLM-5.2 base signature: ~1.16 evictions/step, PP0 1,686 s total, avg 140 ms, host_used == host_total.
+
+# ---- 1. prefill trace during the scored load (after warmup), CPU+GPU, with shapes ----
+take_trace() {  # $1 = profile id, $2 = steps (30 was enough for the diagnosis; 120 for 4-stage alignment)
+  curl -s -m 60 -X POST "http://${PREFILL_NODE}:${PREFILL_PORT}/start_profile" -H 'Content-Type: application/json' \
+    -d "{\"output_dir\": \"/root/.cache/$1\", \"num_steps\": $2, \"activities\": [\"CPU\", \"GPU\"], \"profile_id\": \"$1\", \"record_shapes\": true}"
+}
+# Then, per PP rank trace, list the scheduler thread's blocking runtime calls by Python call site. The teammate's
+# scripts were prefill_sched_cpu.py (blocking calls + loop phases), prefill_gpu_timeline.py (per-step GPU busy /
+# idle gap) and prefill_pp_critical.py (all stages aligned: idle vs own launch delay):
+#   python3 prefill_sched_cpu.py  ${WORK}/traces/<id>-TP-0-PP-0.trace.json.gz
+#   python3 prefill_gpu_timeline.py ${WORK}/traces/<id>-TP-0-PP-0.trace.json.gz
+# Look for: hipEventSynchronize @ unified_radix_cache.py writing_check called from evict_for_alloc.
+# GLM-5.2: 3,700.8 ms x42 of a 13,330 ms span (35 % of the scheduler blocked), GPU busy 54 %.
+
+# ---- 2. launch the prefill with E1 (prefill only; decode unchanged) ----
+launch_prefill_e1() {
+  docker run -d --name prefill_e1 --network host --ipc host --privileged \
+    --device /dev/kfd --device /dev/dri --group-add video \
+    -e HIP_VISIBLE_DEVICES=4,5,6,7 \
+    -e SGLANG_PP_COMM_OVERLAP=1 \
+    -e SGLANG_EVICT_HEADROOM_TOKENS="${HEADROOM}" \
+    -v "${MODEL_DIR}:${MODEL_DIR}:ro" \
+    -v "${WORK}/patches/unified_radix_cache.py:${SGL}/mem_cache/unified_radix_cache.py:ro" \
+    "${IMAGE}" \
+    python3 -m sglang.launch_server --model-path "${MODEL_DIR}" \
+      --disaggregation-mode prefill --port "${PREFILL_PORT}" \
+      --tp-size 1 --pp-size 4 --chunked-prefill-size "${CHUNK}" `# harness knob PP4_CHUNK=8192` \
+      --pp-async-batch-depth 1 \
+      --enable-hierarchical-cache --hicache-write-policy write_back --hicache-size 250 \
+      --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4 \
+      "$@"
+  # E2 (unmeasured; models WITHOUT sliding-window attention only; gate first):
+  #   -v "${WORK}/patches/cache_controller.py:${SGL}/managers/cache_controller.py:ro" -e SGLANG_HICACHE_NO_WRITE_FENCE=1
+}
+# Build the mounted file once: copy the image's unified_radix_cache.py to ${WORK}/patches/ and apply
+#   patch -p0 ${WORK}/patches/unified_radix_cache.py < items/code/evict-headroom.patch
+
+# ---- 3. scored run (3600 s, full stack restart per variant), then re-read counters ----
+run_bench() {  # $1 = label
+  aiperf profile --scenario inferencex-agentx-mvp --url "http://${PREFILL_NODE}:${ROUTER_PORT}" \
+    --endpoint /v1/chat/completions --endpoint-type chat --streaming --model served-model \
+    --tokenizer "${MODEL_DIR}" --concurrency "${CONC}" --benchmark-duration 3600 --stats-interval 30 --random-seed 42 \
+    --failed-request-threshold 0.10 --trajectory-start-min-ratio 0.25 --trajectory-start-max-ratio 0.75 \
+    --warmup-requests-per-lane 10 --trace-idle-gap-cap-seconds 300 --warmup-grace-period 1800 \
+    --use-server-token-count --no-gpu-telemetry --tokenizer-trust-remote-code --num-dataset-entries 393 \
+    --slice-duration 1.0 --public-dataset semianalysis_cc_traces_weka_062126 \
+    --server-metrics "http://${PREFILL_NODE}:${ROUTER_PORT}/metrics" "http://${PREFILL_NODE}:${PREFILL_PORT}/metrics" \
+    --output-artifact-dir "${WORK}/runs/$1/aiperf_artifacts"
+  read_counters "${WORK}/runs/$1/prefill.prom"
+}
+# Expect: evictions/step drop ~10x with evicted/step unchanged; prefill beat median down (GLM-5.2 381 -> 328 ms);
+# ITL/TPOT flat. Replicate once (GLM-5.2: 49,807 and 49,631 vs 48,360).
+
+# ---- 4. correctness gate: capped pool, headroom below the cap; run the same gate WITHOUT the patch as control ----
+gate() {
+  HEADROOM=65536 launch_prefill_e1 --max-total-tokens 300000
+  # then: smoke + 200-question probe + two identical 16k x 128 long-context passes (the 2nd pass loads back
+  # from host what the 1st evicted), with REAL speculative acceptance (no simulated acceptance).
+  # Pass: smoke 6/6, probe garbled 0 and correct >= 0.955, each long-context pass garbled 0, needle >= 62/64,
+  # long-prefix GSM8K >= 60/64. If it fails, the control (same cap, no patch) decides whether E1 caused it.
+}
+
+case "${1:-}" in
+  counters) read_counters "${WORK}/prefill.prom" ;;
+  trace) take_trace "${2:-prefill-trace}" "${3:-30}" ;;
+  e1) shift; launch_prefill_e1 "$@" ;;
+  bench) run_bench "${2:?label}" ;;
+  gate) gate ;;
+  *) echo "usage: $0 counters | trace <id> <steps> | e1 [extra flags] | bench <label> | gate" ;;
+esac

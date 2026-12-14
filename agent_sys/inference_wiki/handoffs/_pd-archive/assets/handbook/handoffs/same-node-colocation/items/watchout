@@ -1,0 +1,20 @@
+Same-node co-location traps (GLM-5.2 bring-up, 2026-09-22 .. 2026-10-10):
+
+1. Every failure was one shared-namespace identity collision: ports (SGLang derived block at --port+233, ephemeral
+   ports, publisher ports), PIDs (ROCr @hsa<pid> socket, CLR same-PID guard 201), cache dirs, harness uniqueness
+   checks. Fixing one exposed the next. Enumerate them all before the first launch.
+2. Adjacent engine ports (29001/29002, 27201/27202, an example kit's 30000/30001) overlap the derived blocks.
+   Use a stride of 256 per instance and mirror it in every URL derivation (launcher, client, router).
+3. Fixed ports inside the ephemeral range (32768-60999 here) collide with the first leg's OS-assigned sockets;
+   deterministic for the life of that leg. Keep all fixed ports < 30000 and preflight them with ss.
+4. The /health start gate and retries looked like fixes (N=1 or 2) and were not; the cause was PIDs. Census
+   PIDs and ports before calling anything a race.
+5. HTTP health is not readiness (a teammate's extra worker passed health, then failed a port bind).
+6. Keep the IPC mode identical on both legs (correctness); legacy IPC on one leg broke KV import (201 / 17).
+7. One JIT cache dir per role / GPU slot; aiter's JIT build lock is PID-based.
+8. Hairpin: some nodes refuse connects to their own primary IP; per the source note (not re-verified by code read)
+   Mooncake uses that literal IP for same-host peers.
+9. Open: dynamic-port de-confliction in the shared INFERA_NODEPORT_RANGE 30000-32767 not verified.
+10. Simulated acceptance (3.61) runs: output text is not a correctness check.
+11. Before a GPU launch, read the port derivation and census a running leg (README `## Open directions`);
+    if co-location stalls, consider cross-node legs (shape-same-vs-cross-node).

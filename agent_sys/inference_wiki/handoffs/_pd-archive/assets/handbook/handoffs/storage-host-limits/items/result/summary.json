@@ -1,0 +1,63 @@
+{
+  "node_id": "storage-host-limits",
+  "title": "Disks, quotas and login-host limits",
+  "parent": "ops",
+  "children": [],
+  "edges": [],
+  "transferability": "[agnostic] rules: node-local scratch + compact copy-back, disk pre-flight + watcher, shared-FS writes are fallible, validate outputs before scoring, detach drivers on the compute node, stream instead of buffering, resolve symlinks before bind mounts; [cluster specific] the 4 GB login-host cgroup, 420 TB shared FS, read-only mounts on some nodes, 92/95 % thresholds",
+  "status": "info",
+  "evidence": "mixed",
+  "headline": null,
+  "runs": [
+    {"label": "t2f-c128-attempt1", "value": "shared 10 TB home 100 % full", "reference": null, "delta_pct": null, "date": "2026-09-19", "status": "void", "note": "every artifact write failed; resumed at ~700 G free; a watcher read a dead follower file reporting faults=0 for ~90 min"},
+    {"label": "R023-inferencex-symlink", "value": "bench failed after 55 s", "reference": null, "delta_pct": null, "date": "2026-10-10", "status": "fixed", "note": "INFERENCEX_DIR=$(readlink -f ...) mounted :ro"},
+    {"label": "login-host-loss-10-12", "value": "pc40d A2 and q4 chain lost", "reference": null, "delta_pct": null, "date": "2026-10-12", "status": "void", "note": "setsid nohup not enough; drivers moved to the compute node"},
+    {"label": "wts48-A1", "value": "A1 lost ~50 min in", "reference": null, "delta_pct": null, "date": "2026-10-14", "status": "void", "note": "login-host driver terminated 04:47; cause not established"},
+    {"label": "sync_back-cgroup-stall", "value": "~50 min D state, twice", "reference": null, "delta_pct": null, "date": "2026-10-15", "status": "fixed", "note": "ssh tar | base64 into a bash variable; wchan mem_cgroup_handle_over_high; streaming copy fix"},
+    {"label": "ofg2h3-A1-client-cache", "value": "client failed (_sysconfigdata_ missing, client-home missing)", "reference": null, "delta_pct": null, "date": "2026-10-15", "status": "fixed", "note": "reused per-node cache key; caches moved aside"},
+    {"label": "teammate-home-edquot", "value": "orchestration exited; node-local client finished", "reference": null, "delta_pct": null, "date": "2026-10-15", "status": "fixed", "note": "second-hand; 10-15 07:57 EDQUOT (an earlier fill in 10-13..10-14 led to deleting 9 x ~3.5 GB server_metrics copies); wait_home_space >= 20/5 GB, tee --output-error=warn, retried copy-back"},
+    {"label": "decode-node-disk-full", "value": "node unreachable ~4 days (10-15..10-19)", "reference": null, "delta_pct": null, "date": "2026-10-19", "status": "fixed", "note": "guard: docker root on nvme, / and nvme < 92 % pre-launch; 600 s watcher stops round at 95 %"},
+    {"label": "ofg4h4-A1-C64", "value": 16905, "reference": "ofg4h5 A1 18,192 (official rerun)", "delta_pct": null, "date": "2026-10-18", "status": "void", "note": "UNOFFICIAL: one NUL line (line 2473, 398,830 B) dropped; records lost; not comparable"},
+    {"label": "ofg4h4-A2-C64", "value": 17693, "reference": "ofg4h5 A2 18,535 (official rerun)", "delta_pct": null, "date": "2026-10-18", "status": "void", "note": "UNOFFICIAL: one NUL line (line 558, 51,158 B) dropped; A2 via continuation without driver; not comparable"},
+    {"label": "g4xm4-A1", "value": "bench FAIL rc=1", "reference": null, "delta_pct": null, "date": "2026-10-19", "status": "void", "note": "EDQUOT ~19:35Z killed tee; orphan client kept running"},
+    {"label": "llr20", "value": "failed at AgentX start", "reference": null, "delta_pct": null, "date": "2026-10-25", "status": "void", "note": "dataset mmap copy Disk quota exceeded"},
+    {"label": "llr21-C80", "value": 42983, "reference": "jsonl scorer reproduces llr14 43,043 and llr19 42,659 exactly", "delta_pct": null, "date": "2026-10-25", "status": "fixed", "note": "agentx_conc80.json not written (quota); score recomputed from profile_export.jsonl"},
+    {"label": "nfs-audit", "value": "938.9 GB -> 189 GB after user-approved cleanup", "reference": null, "delta_pct": null, "date": "2026-10-27", "status": "info", "note": "~3.2 GB per run, 46 x 6.22 GB dataset mmap copies, raw metrics gzip -1 22x"}
+  ],
+  "knobs": [
+    "WORK_DIR=<node-local dir> + rsync -a --exclude 'agentx/tmp/' --max-size=300m to shared FS",
+    "NODE_RW_ROOT=<node-local dir> (empty = shared FS) for nodes with a read-only shared mount",
+    "pre-launch disk guard: docker root on nvme mount, / and nvme < 92 % on both nodes",
+    "disk watcher every 600 s: >= 95 % stops the round",
+    "wait for >= 20 GB (start) / 5 GB (tail) free on the shared home (teammate, second-hand)",
+    "tee --output-error=warn on bench logs",
+    "setsid nohup bash <chain> ... < /dev/null & on the compute node",
+    "streaming ssh tar | tar -x instead of buffering in a shell variable",
+    "INFERENCEX_DIR=$(readlink -f ...) mounted :ro",
+    "jsonl_score.py to re-score from profile_export.jsonl (validate first)"
+  ],
+  "glm52_specific": [
+    "cluster limits: ~4 GB per-user login-host memory cgroup, 420 TB cluster-wide shared FS, 10 TB shared home, read-only shared mounts on two nodes",
+    "per-run sizes: ~3.2 GB per AgentX run (server_metrics_export.json 1.4-3.1 GB), 6.22 GB aiperf dataset mmap, 1.72 GB HF dataset blob, ~12 GB per per-node cache dir",
+    "thresholds 92 % / 95 % were our choice, not derived"
+  ],
+  "lessons": [
+    "Put hot benchmark output, datasets and caches on node-local disk; copy compact results to shared storage.",
+    "Gate every launch on free space of every disk it writes and watch it during the run.",
+    "A full shared FS kills drivers and log writers but not the client: validate outputs (NUL lines, missing JSON) before scoring.",
+    "Numbers re-scored after record loss are unofficial; rerun the round.",
+    "Run long drivers detached on the machine that does the work; make chains resumable.",
+    "Never buffer bulk data in shell variables on memory-policed hosts; stream copies and analysis.",
+    "Make the node-side write root a single knob; check ro/rw mounts per node.",
+    "Resolve symlinks before bind-mounting; treat reused per-node caches as untrusted.",
+    "Budget disk per run before the campaign; compress raw metrics; shared-storage cleanup is audit-first and the owner's call."
+  ],
+  "open_directions": [
+    "Cause of the 10-14 wts48 and 10-15 login-host driver losses not established",
+    "Records lost in the ofg4h4 NUL block unknown; jsonl_score.py not validated on a run with lost records",
+    "92/95 % and 20/5 GB thresholds chosen, not derived; gzip 22x measured on a 256 MB prefix only",
+    "Rules may change with per-user quotas, writable shared mounts everywhere, a managed driver host, or an atomic client summary writer (inference)",
+    "If ops losses keep voiding rounds: run-automation, node-preflight, run-supervision, cluster-preemption",
+    "Before a campaign: smoke run + du of the run dir, read the wrapper's write paths, findmnt/df per node, re-validate the re-scorer; no upstream issue/PR recorded"
+  ]
+}

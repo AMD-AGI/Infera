@@ -1,0 +1,188 @@
+{
+ "node_id": "spec-decoding",
+ "title": "Speculative decoding (EAGLE / NextN MTP)",
+ "parent": "root",
+ "children": [
+  "acceptance-measurement",
+  "mtp-depth",
+  "index-share-for-mtp",
+  "prefill-mtp-seed"
+ ],
+ "inline_subnodes": [
+  {
+   "id": "draft-quantization",
+   "title": "Draft (NextN) MoE precision: online FP8 PTPC vs MXFP4",
+   "kind": "knob",
+   "status": "kept (FP8); MXFP4 neutral",
+   "edges": [
+    "triggers:aiter-gemm-retune",
+    "enables:decode-mem-fraction"
+   ]
+  },
+  {
+   "id": "spec-cache-interactions",
+   "title": "Spec decoding vs decode caches: decode radix cache and decode HiCache blocked by EAGLE/MTP (owner of the fact)",
+   "kind": "pitfall",
+   "status": "info",
+   "edges": [
+    "blocks:context-resend-decode-radix"
+   ]
+  }
+ ],
+ "edges": [],
+ "incoming_edges": [
+  "prefill-pp4-tp1 requires:prefill-mtp-seed",
+  "context-resend-decode-radix blocked-by:spec-cache-interactions",
+  "decode-mem-fraction enabled-by:mtp-depth",
+  "decode-mem-fraction enabled-by:draft-quantization",
+  "decode-kv-capacity traded-off-by:mtp-depth",
+  "model-intake related:index-share-for-mtp",
+  "model-intake related:draft-quantization",
+  "warm-stack-protocol related:prefill-mtp-seed",
+  "sim-acceptance-waiver related:acceptance-measurement",
+  "index-share-maf unblocks:index-share-for-mtp",
+  "case-llrepro-48k exercised:mtp-depth"
+ ],
+ "transferability": "[arch:MTP] (children: index-share-for-mtp [arch:DSA+MTP]; spec-cache-interactions [agnostic SGLang PD, arch:MTP]; prefill-mtp-seed [arch:MTP under PD])",
+ "status": "kept",
+ "status_note": "area node; kept levers on the final stack: K3, FP8 draft experts, index_share on both legs, prefill MTP. All e2e numbers under simulated acceptance (no correctness claim).",
+ "evidence": "mixed",
+ "evidence_note": "e2e scores: own experiments, single runs, simulated acceptance; real acceptance and MXFP4 memory: own offline experiments; prefill MTP gain and decode HiCache -4.5 %: second-hand (teammate); decode radix / HiCache guards: code read (launcher, v0.5.21) and second-hand code read (upstream main)",
+ "headline": {
+  "metric": "AgentX total tok/s per GPU (8 GPUs); two sequential single runs (K3 then FP8 draft)",
+  "reference": "llr24 44,432 (K5 5/1/6, BF16 draft, sim acceptance 3.61)",
+  "value": 47014,
+  "delta_pct": 5.8,
+  "concurrency": 96,
+  "shape": "PD 4+4 cross-node: PP4xTP1 prefill (chunk 8192) -> TP4/DP4 DP-attention decode, GLM-5.2 MXFP4, MI355X, EAGLE 3/1/4 both legs, sim acceptance 2.99, decode draft experts FP8"
+ },
+ "runs": [
+  {
+   "label": "llr3 (index_share true both legs) vs llr1",
+   "value": 37743,
+   "reference": "37,392",
+   "delta_pct": 0.9,
+   "date": "2026-10-23",
+   "status": "kept",
+   "note": "child index-share-for-mtp; C80; TPOT 20.5 -> 19.8 ms"
+  },
+  {
+   "label": "llr26 (decode SGLANG_GLM_NEXTN_MOE_PTPC=1, K5) vs llr24",
+   "value": 45066,
+   "reference": "44,432",
+   "delta_pct": 1.4,
+   "date": "2026-10-26",
+   "status": "kept",
+   "note": "inline draft-quantization; step p50 55.3 -> 54.2 ms; TPOT 17.6 -> 17.2"
+  },
+  {
+   "label": "llr27 (K3 EAGLE 3/1/4 both legs, sim 2.99) vs llr24",
+   "value": 46565,
+   "reference": "44,432",
+   "delta_pct": 4.8,
+   "date": "2026-10-26",
+   "status": "kept",
+   "note": "child mtp-depth; step p50 55.3 -> 44.6 ms; verify graph 10.51 -> 7.46 GB"
+  },
+  {
+   "label": "llr29 (K3 + FP8 draft experts) vs llr27",
+   "value": 47014,
+   "reference": "46,565",
+   "delta_pct": 1.0,
+   "date": "2026-10-26",
+   "status": "kept",
+   "note": "inline draft-quantization; step p50 44.6 -> 43.3 ms; TPOT 15.4 -> 14.9; qps 3.041 -> 3.063"
+  },
+  {
+   "label": "llr33 (decode mem 0.93 -> 0.95) vs llr32",
+   "value": 47957,
+   "reference": "47,447",
+   "delta_pct": 1.1,
+   "date": "2026-10-27",
+   "status": "kept",
+   "note": "outside the branch; 0.95 was VOID at K5 on an earlier stack (llr8); that K3 + FP8 draft freed the memory for it is inference"
+  },
+  {
+   "label": "llr34 (MXFP4 draft instead of FP8) vs llr32",
+   "value": 47282,
+   "reference": "47,447",
+   "delta_pct": -0.3,
+   "date": "2026-10-27",
+   "status": "neutral",
+   "note": "inline draft-quantization; draft memory 6.92 -> 5.07 GB; real acceptance K5 3.16-3.42 vs bf16 3.55 (12 prompts); not used"
+  },
+  {
+   "label": "llr35 (GEMM retune csv #2: 49 FP8-draft shapes) vs llr33",
+   "value": 47843,
+   "reference": "47,957",
+   "delta_pct": -0.2,
+   "date": "2026-10-27",
+   "status": "neutral",
+   "note": "edge triggers:aiter-gemm-retune; kept in stack (0 untuned BF16 GEMMs left)"
+  },
+  {
+   "label": "teammate a5-pmtp (prefill MTP) vs a4-spf, fresh decode",
+   "value": 34582,
+   "reference": "33,793",
+   "delta_pct": 2.3,
+   "date": "2026-10-21",
+   "status": "fixed",
+   "note": "child prefill-mtp-seed; second-hand; 2P+1D 16 GPUs, C176"
+  },
+  {
+   "label": "teammate decode HiCache on top of decode radix (P4D4 C40)",
+   "value": 163539,
+   "reference": "171,279 total tok/s",
+   "delta_pct": -4.5,
+   "date": "2026-09-24",
+   "status": "rejected",
+   "note": "inline spec-cache-interactions; second-hand; ITL 13.58 -> 14.42 ms"
+  },
+  {
+   "label": "real acceptance offline, AgentX-like synthetic (40 req), K5 / K3 greedy",
+   "value": "2.806 / 2.605",
+   "reference": "simulated 3.61 / 2.99",
+   "delta_pct": -22.3,
+   "date": "2026-10-26",
+   "status": "info",
+   "note": "child acceptance-measurement; sampled K5 2.667 / K3 2.317"
+  }
+ ],
+ "knobs": [
+  "--speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4 (BOTH legs)",
+  "--json-model-override-args '{\"index_share_for_mtp_iteration\":true}' (BOTH legs; DSA models)",
+  "SGLANG_GLM_NEXTN_MOE_PTPC=1 (decode env; GLM draft experts online FP8)",
+  "--speculative-draft-model-quantization quark_mxfp4 (needs items/code/mxfp4_draft.patch; not kept)",
+  "SGLANG_SIMULATE_ACC_LEN=2.99 (K3) / 3.61 (K5), SGLANG_SIMULATE_ACC_METHOD=match-expected, SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token (decode env, perf runs only)",
+  "prefill --max-running-requests set explicitly when EAGLE is on",
+  "--disaggregation-decode-enable-radix-cache (rejected with EAGLE on v0.5.19/v0.5.21; accepted on the v0.5.22-based image)"
+ ],
+ "glm52_specific": [
+  "GLM-5.2: 78 decoder layers + 1 NextN MTP layer (model.layers.78); draft routed experts BF16 (E = 257) in the MXFP4 checkpoint",
+  "InferenceX golden accept length for GLM-5.2: K3 2.99, K4 3.33, K5 3.61",
+  "decode step p50 55.3 (K5, BF16 draft) -> 44.6 (K3) -> 43.3 ms (K3 + FP8 draft) at C96 on the 4+4 stack",
+  "BF16 draft MoE took 25.1 % + 12.1 % of DRAFT_EXTEND (1.52 ms/iter); aiter fused-MoE tuner has no candidates for BF16 E = 257",
+  "SGLANG_GLM_NEXTN_MOE_PTPC is a GLM-specific image switch and disables the draft shared-expert fusion",
+  "index_share_for_mtp_iteration defaults to true in the GLM-5.2 config.json"
+ ],
+ "open_directions": [
+  "K4 (golden 3.33) at C96/C104 not run",
+  "K3 vs K5 end-to-end with real acceptance not run (verdict rests on simulated 2.99 / 3.61)",
+  "FP8 draft precision on the prefill leg too (decode-only in llr26-llr37): effect not measured",
+  "DCP draft seed remap to local slots open",
+  "split of the K3 10.7 ms step saving between draft passes and verify rows not measured",
+  "decode radix + EAGLE with a balance-aware router (llr12 -4.0 %, n = 1, imbalance not isolated)",
+  "if this lever stalls: bottleneck-localization, then decode-dpa-vs-dcp, shape-pd-ratio-instances, context-resend-decode-radix, decode-kv-capacity",
+  "before a GPU run: read the draft-precision switch and pd_disaggregation_hook spec guard / hook order, search sglang #40857 #40263 #32459 #28771, read the decode step profile, offline real acceptance per K and free memory after capture"
+ ],
+ "lessons": [
+  "In PD, a speculative-decoding config is a two-leg config: algorithm, K, draft tokens, draft precision and PD-metadata model flags must match on prefill and decode; a missing producer is silent.",
+  "Simulated acceptance stabilizes A/B runs but is a chosen input: it decides depth verdicts and hides correctness; measure real acceptance per K on the benchmark's inputs and on real prompts.",
+  "On a step-bound decode at high batch, a shallower draft depth can beat a higher accept length; sweep K at the target concurrency.",
+  "Quantize the draft's unquantized weights first (cheap step-time win); stop where real acceptance starts to drop.",
+  "Every speculative change moves graph memory and GEMM shapes: re-test memory knobs and re-harvest untuned shapes afterwards.",
+  "Check startup logs for the confirmation line of each draft flag and for silently disabled fusions.",
+  "Speculation can close decode-side caches in PD (radix, HiCache); read the guards and hook order on every engine version and size transfer / decode KV by the full context.",
+  "Under DP attention, idle / padded ranks and seedless requests drive the draft onto eager paths; test hour-scale with them present."
+ ]
+}

@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "node_id": "case-muse-agentx-vllm",
+  "title": "Muse aggregated vLLM AgentX port and exact versus approximate milestones",
+  "parent": "root",
+  "children": [
+    "muse-vllm-exact-prefill",
+    "muse-vllm-swa-replay",
+    "muse-vllm-host-tier-stalls"
+  ],
+  "edges": [
+    "analogue-of:case-muse-agentx-colocated",
+    "related:gap-analysis-vs-reference"
+  ],
+  "transferability": "Re-measure the lever on the effective software and serving shape.",
+  "status": "info",
+  "evidence": "experiment",
+  "evidence_note": "Historical experiment evidence extracted from identified worktree sources. Measurements and causal limits appear in the README.",
+  "layout": "aggregated",
+  "tags": [
+    "agentx",
+    "muse",
+    "vllm",
+    "mi355x",
+    "layout:aggregated",
+    "aggregated",
+    "mix",
+    "vllm-port",
+    "host-kv",
+    "agentx-case"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "mixed",
+  "runs": [
+    {
+      "id": "nohost",
+      "label": "f1-r6-nohost-c58-off",
+      "value": 7901.0,
+      "source": "source-1",
+      "node": "v-a",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "host",
+      "label": "f1-r7-host1024-c58-off",
+      "value": 45529.0,
+      "source": "source-2",
+      "node": "v-a",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "r28",
+      "label": "x2-r28-exthost-rep-c58-off",
+      "value": 51516.7,
+      "source": "source-3",
+      "node": "v-b",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "replay-s3",
+      "label": "rcr-on-1121t1357-c58-off",
+      "value": 53161.93,
+      "source": "source-4",
+      "node": "v-c",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "replay-s4",
+      "label": "rcr-on-1121t1835-c58-off",
+      "value": 54845.41,
+      "source": "source-5",
+      "node": "v-c",
+      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "one-tib-host-tier",
+      "control": [
+        "nohost"
+      ],
+      "candidate": [
+        "host"
+      ],
+      "delta_pct": 476.24,
+      "note": "Same node, same C58 contract, opposite GPU halves.",
+      "class": "directional"
+    },
+    {
+      "id": "exact-to-approximate-milestones",
+      "control": [
+        "r28"
+      ],
+      "candidate": [
+        "replay-s3",
+        "replay-s4"
+      ],
+      "delta_pct": 4.83,
+      "note": "Cross-node and different correctness boundaries; for phase context only.",
+      "class": "historical"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "f1-r6-nohost-c58-off",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "f1-r7-host1024-c58-off",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/results.csv-a84ea83232d5",
+      "locator": "x2-r28-exthost-rep-c58-off",
+      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/results.csv-d3a8bfc6bbd9",
+      "locator": "rcr-on-1121t1357-c58-off",
+      "sha256": "997479cb786752411863ccdda5e837cab4ed08331a2b801223c29354b4ceb613"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/results.csv-d3a8bfc6bbd9",
+      "locator": "rcr-on-1121t1835-c58-off",
+      "sha256": "997479cb786752411863ccdda5e837cab4ed08331a2b801223c29354b4ceb613"
+    },
+    {
+      "id": "source-6",
+      "path": "historical-archive/history.md-043af1132bef",
+      "locator": "November 18-23 bring-up and milestone decisions",
+      "sha256": "8b3296930dd45fc8972a450b67184c3d8cda4a75289fc3361cf6c53227575f11"
+    },
+    {
+      "id": "source-7",
+      "path": "historical-archive/reproduce.md-84d3beba6f28",
+      "locator": "Pinned deployment and benchmark procedure",
+      "sha256": "5ed39b14e238af92ce5c7df27fd46b74b74d55fcd3e6cee5e49bb6f44d2caddc"
+    },
+    {
+      "id": "source-8",
+      "path": "historical-archive/environment.md-7e90218a5143",
+      "locator": "Recorded image, model, software and machine provenance",
+      "sha256": "cbc8efe128929eeb9d82f8c567f588e6c387156f50909b4f403661d9a35ea97e"
+    }
+  ],
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "one-tib-host-tier",
+    "value": 45529.0,
+    "shape": "vLLM, one aggregated TP4/EP4 instance on 4 MI355X GPUs"
+  },
+  "period_utc": {
+    "start": "2026-11-18",
+    "end": "2026-11-23"
+  }
+}

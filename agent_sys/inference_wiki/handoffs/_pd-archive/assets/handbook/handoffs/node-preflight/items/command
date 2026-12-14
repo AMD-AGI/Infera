@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# Node preflight and health gate for a PD bring-up (ROCm / MI355X example, from the GLM-5.2 AgentX campaign).
+#
+# What it shows (faithful to the checks that ran, written with placeholders; not meant to run as-is):
+#   0. when to skip the slow probes (same-day end-to-end pass on the same nodes),
+#   1. access, docker daemon, docker-root mount, disk, driver/kernel record,
+#   2. foreign-load census (containers, KFD PIDs, port listeners),
+#   3. HBM ECC gate (0 correctable / 0 deferred on every GPU),
+#   4. GPU-idle gate with the VRAM metric, two readings 60 s apart,
+#   5. image id + in-container patch markers per node, JIT cache counts and stale locks,
+#   6. driver-class env (amdgpu 6.16.13: HSA_ENABLE_SDMA=0, DEBUG_AGENT=0) and run labelling,
+#   7. a health test that can fail (allocate + kernel + compare) and the per-rail RDMA preflight.
+# What to change for a new model / platform: node names, fixed ports, expected image id and markers, expected JIT
+# cache counts, the VRAM idle threshold (idle baseline here ~283-284 MiB/GPU), the NIC names and the vendor tools
+# (nvidia-smi / dcgmi on NVIDIA). Never stop or remove another user's container without approval.
+set -uo pipefail
+
+PREFILL_NODE="${PREFILL_NODE:-<prefill-node>}"
+DECODE_NODE="${DECODE_NODE:-<decode-node>}"
+: "${IMAGE:=<image>}"                          # ${IMAGE}: SGLang ROCm image + local patches
+: "${WORK:=<work-dir>}"
+: "${RUN_DIR:=${WORK}/runs/preflight}"
+DOCKER_ROOT="${DOCKER_ROOT:-<docker-root>}"
+EXPECTED_IMAGE_ID="${EXPECTED_IMAGE_ID:-sha256:<expected>}"
+PORTS="${PORTS:-24501 24502 28100 29101 29357 28198 25657 28901}"   # etcd(2) router prefill decode bootstrap kv-events snapshot; all < 30000 (ephemeral 32768-60999)
+VRAM_IDLE_MIB="${VRAM_IDLE_MIB:-400}"
+MIN_DOCKER_FREE_GB="${MIN_DOCKER_FREE_GB:-120}"
+SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10)
+
+fail() { echo "FAIL $*"; FAILED=1; }
+FAILED=0
+
+# ---- 0. Skip rule -------------------------------------------------------------------------------------------
+# If the real engine ran end-to-end on these nodes, GPUs and NIC map within the last hours with 0 transfer
+# failures, and only an unrelated layer changed (e.g. a thin image layer over a few source files), skip steps 7b
+# (RDMA probes): on GLM-5.2 a redundant preflight cost ~45 min and produced only probe-invocation artifacts.
+
+# ---- 1. Access, docker, mounts, disk, driver ----------------------------------------------------------------
+check_basics() {
+  local n="$1"
+  "${SSH[@]}" "$n" true || { fail "$n ssh"; return; }
+  "${SSH[@]}" "$n" "systemctl is-active docker; docker info >/dev/null && echo docker-ok" || fail "$n docker"
+  # a rebooted node once had docker.service failed and the nvme docker root unmounted (/ 93 % full)
+  "${SSH[@]}" "$n" "findmnt -n ${DOCKER_ROOT} || echo DOCKER_ROOT_NOT_MOUNTED; df -h / ${DOCKER_ROOT}"
+  local free_gb
+  free_gb=$("${SSH[@]}" "$n" "df -BG --output=avail ${DOCKER_ROOT} | tail -1 | tr -dc 0-9")
+  [[ -n "$free_gb" && "$free_gb" -ge "$MIN_DOCKER_FREE_GB" ]] || fail "$n docker root free ${free_gb:-?} GB < ${MIN_DOCKER_FREE_GB}"
+  # record the driver class per node; it goes into the run label
+  "${SSH[@]}" "$n" "uname -r; rocm-smi --showdriverversion | grep -i version"
+  # shared filesystem writable? (some nodes mount it read-only -> write logs/caches to a node-local root)
+  "${SSH[@]}" "$n" "touch ${WORK}/.rw_probe 2>/dev/null && echo shared-rw || echo shared-RO-use-node-local-root"
+}
+
+# ---- 2. Foreign load census ---------------------------------------------------------------------------------
+check_foreign() {
+  local n="$1"
+  "${SSH[@]}" "$n" "docker ps -a --format '{{.Names}}\t{{.Status}}\t{{.Image}}'"
+  "${SSH[@]}" "$n" "rocm-smi --showpids"           # want: no KFD processes
+  local p
+  for p in $PORTS; do
+    "${SSH[@]}" "$n" "ss -ltn | grep -q ':${p} '" && fail "$n port ${p} already has a listener"
+  done
+  # If rocm-smi prints 'No AMD GPUs specified', the allocation holds no GPU cgroup: fix the allocation first.
+}
+
+# ---- 3. HBM ECC gate ----------------------------------------------------------------------------------------
+check_ecc() {
+  local n="$1"
+  # x8d: GPU3 had UMC correctable 13,198,148 + deferred 2 -> 'Memory access fault ... DRAM ECC failure' later.
+  "${SSH[@]}" "$n" 'amd-smi metric --ecc | grep -iE "GPU|correctable|deferred"' | tee "${RUN_DIR}/ecc.${n}.txt"
+  if grep -iE "(correctable|deferred)[^0-9]*[1-9]" "${RUN_DIR}/ecc.${n}.txt" >/dev/null; then
+    fail "$n non-zero ECC: exclude this node (new allocation with it excluded); mark earlier runs on it suspect"
+  fi
+}
+
+# ---- 4. GPU idle: VRAM metric, two readings 60 s apart ------------------------------------------------------
+vram_max_mib() {
+  # NOT 'rocm-smi --showmemuse' (memory activity %). Use the VRAM usage in bytes.
+  "${SSH[@]}" "$1" "rocm-smi --showmeminfo vram" |
+    awk '/Used Memory/ {v=$NF/1048576; if (v>m) m=v} END {printf "%d\n", m}'
+}
+check_idle_twice() {
+  local n="$1" a b
+  a=$(vram_max_mib "$n"); sleep 60; b=$(vram_max_mib "$n")
+  if (( a < VRAM_IDLE_MIB && b < VRAM_IDLE_MIB )); then echo "$n idle ($a, $b MiB)"
+  else fail "$n not idle ($a, $b MiB): foreign job or VRAM still draining after a teardown - wait, do not launch"; fi
+}
+# Repo equivalent (single reading, VRAM% <= 2 and GPU% <= 5):  GPU_IDLE_VRAM_PCT=2 GPU_IDLE_UTIL_PCT=5 ./check_nodes.sh <node> ...
+
+# ---- 5. Image id, patch markers, JIT caches -----------------------------------------------------------------
+check_image() {
+  local n="$1" id
+  id=$("${SSH[@]}" "$n" "docker image inspect --format '{{.Id}}' ${IMAGE}")
+  [[ "$id" == "$EXPECTED_IMAGE_ID" ]] || echo "WARN $n image id $id != expected (docker load re-IDs per node: compare RootFS DiffIDs)"
+  # markers grepped inside a CPU-only throwaway container ON THIS NODE (never inferred from another node)
+  "${SSH[@]}" "$n" "docker run --rm --network none --entrypoint bash ${IMAGE} -c \
+    'cd /tmp && python3 -c \"import sglang; print(sglang.__version__)\"; grep -c <patch-marker> <file-in-image>'"
+  # JIT caches: compiled .so count as on a known-good warm cache (16 / 14 in the GLM-5.2 campaign), 0 aiter locks
+  "${SSH[@]}" "$n" "find ${WORK}/cache/<node-key> -name '*.so' | wc -l; find ${WORK}/cache/<node-key> -name '*lock*' | wc -l"
+}
+# Image transfer (when the node lacks it): stream, do not stage a tar on shared storage.
+transfer_image() {
+  local src="$1" dst="$2"
+  set -o pipefail
+  "${SSH[@]}" "$src" "docker save ${IMAGE}" | "${SSH[@]}" "$dst" "docker load"
+}
+
+# ---- 6. Driver-class env and labelling ----------------------------------------------------------------------
+driver_env() {
+  local n="$1" drv
+  drv=$("${SSH[@]}" "$n" "rocm-smi --showdriverversion | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1")
+  case "$drv" in
+    # DEBUG_AGENT is a harness knob: 1 = HSA_TOOLS_LIB=librocm-debug-agent.so.2 + HSA_ENABLE_DEBUG=1; 0 = neither set
+    6.16.*) echo "-e HSA_ENABLE_SDMA=0 -e DEBUG_AGENT=0"   # weight-load hang in memcpy_and_sync otherwise;
+            ;;                                            # label runs '<class>/SDMA=0', not comparable to other classes
+    *)      echo "" ;;
+  esac
+}
+
+# ---- 7a. A health test that can fail ------------------------------------------------------------------------
+# 'rocm-smi --showproductname' only enumerates. Allocate, run a kernel, compare. TMPDIR must be a tmpfs (TMPDIR on
+# NFS made torch.fill_ fault with 'Failed to unbundle code object'). Illustrative equivalent: the campaign used a
+# pure torch.fill_ test plus the Mooncake byte-verified probe; any allocate+kernel+compare test serves.
+health_kernel() {
+  local n="$1"
+  "${SSH[@]}" "$n" "docker run --rm --device /dev/kfd --device /dev/dri --group-add video \
+    --tmpfs /tmp/hc:rw,exec,size=1g -e TMPDIR=/tmp/hc --entrypoint python3 ${IMAGE} -c '
+import torch
+for d in range(torch.cuda.device_count()):
+    x = torch.empty(1 << 28, dtype=torch.float32, device=f\"cuda:{d}\").fill_(1.0)
+    assert int(x.sum().item()) == (1 << 28), d
+print(\"kernel-ok\", torch.cuda.device_count())'"
+}
+
+# ---- 7b. RDMA per rail (see the rdma-preflight-tools node for the pinned probe and the cross-rank matrix) -----
+rdma_preflight() {
+  # preflight.sh reads no config file: without HOST_RDMA_LIB every GPU transfer fails with an empty "dev".
+  HOST_RDMA_LIB=/lib/x86_64-linux-gnu/libionic.so IMAGE="${IMAGE}" OUT_DIR="${RUN_DIR}/rdma" \
+    ./preflight.sh "${PREFILL_NODE}" "${DECODE_NODE}"
+  # Auto HCA selection fails across isolated rails (GPUs 4-7 failed while 0-3 passed); pin both ends per rail:
+  #   INFERA_PREFLIGHT_RDMA_DEVICE=ionic_<k> MC_GID_INDEX=1 python3 -m infera.tools.preflight --mooncake ...
+  # Pass rule: every matched rail byte-verified in both directions.
+}
+
+main() {
+  mkdir -p "${RUN_DIR}"
+  local n
+  for n in "${PREFILL_NODE}" "${DECODE_NODE}"; do
+    echo "== $n =="
+    check_basics "$n"; check_foreign "$n"; check_ecc "$n"; check_idle_twice "$n"; check_image "$n"
+    echo "driver env for $n: $(driver_env "$n")"
+    health_kernel "$n" || fail "$n kernel health"
+  done
+  rdma_preflight || fail "rdma preflight"
+  (( FAILED == 0 )) && echo "PREFLIGHT PASS" || { echo "PREFLIGHT FAIL - do not launch; record node state"; exit 1; }
+}
+
+main "$@"

@@ -1,0 +1,25 @@
+Kernel profiling traps (GLM-5.2, each happened at least once; details in the child handoffs)
+
+1. A whole graph can be missing from a torch trace with no error: offline draft-decode graph (1580 vs 1660
+   main_kernel), live target-verify graph (0 records with ROCm defaults), live DCP4 verify (1 of 20 launches).
+   Count kernels per hipGraphLaunch for every graph before reading shares.
+2. DEBUG_CLR_GRAPH_PACKET_CAPTURE: a teammate made the live verify graph visible with =0 (1,937 kernels/step,
+   second-hand); the offline bench README says "do not set it" (probe at default queues showed no effect).
+   It is not known that the probe ever engaged packet capture (max_streams readout printed nothing).
+   Test on your stack. =TRUE (uppercase) parses as disabled. Set before process start. Collection-only.
+3. Eager time is not graph time (verify 1.56x slower eager; graph OFF wall +42.3 %). Eager = identity/shapes only.
+4. record_function / step[...] rows overlap kernels: rank with device-kernel rows only.
+5. Generic names (TileLang main_kernel, ncclDevKernel_Generic_1) aggregate several kernels: decompose by launch
+   signature; regex buckets misattribute (coop_topk -> MoE, fp8_mqa_logits -> sampling).
+6. ROCm late end timestamps fake stalls: clip each kernel end to the next op on the same stream.
+7. Collective time on pipeline stages is mostly waiting; contamination inflates it first (all-gather 45.3 % vs
+   8.5 % of verify when another job shared the node). Profile alone.
+8. Offline batch != live batch (B=4/rank offline vs ~10-12/rank live 4+4; 4.6-5.4/rank on a later C56 stack vs ~9
+   assumed). Measure the live batch distribution first.
+9. Profiled runs are not scores (-6.6 % live; prefill trace save stalled PP stages ~45-49 s).
+10. "Graph ON" that ran eager (replay gate renamed: 0/0/0 replays). Check graph execution counters.
+11. Requested backend != executed backend (flydsl requested, TileLang ran). Prove activation.
+12. rocprofv3 --attach reported success and wrote nothing; ROCm debug agent aborted a scheduler on amdgpu 6.16;
+    NCCL_DEBUG=INFO floods graph capture. Keep debug tooling out of perf runs; check outputs exist.
+13. Eager diagnostic decode in the live server crashed (topk.hip:184) - eager paths rot; keep them tested.
+14. Validate each trace/log parser on a run with a known answer before quoting its categories.

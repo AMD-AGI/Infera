@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# KF campaign for the DSA indexer (paged-MQA logits + top-2048) of GLM-5.2-MXFP4 decode on MI355X, end to end:
+#   0) pristine == production check, 1) task validation (driver, bench, profile), 2) campaign launch / resume,
+#   3) re-measure the best candidate inside the serving image, 4) e2e A/B with the overlay, 5) engagement read-out.
+# Faithful to what ran (2026-10-20..23); placeholders: ${WORK} ${IMAGE} ${MODEL_DIR} ${KIT_DIR} ${GPU}.
+# For a new model: replace the task dir (kernel file copied verbatim from the image, driver with the model's
+# shapes and the deployment's batch histogram), re-calibrate the gate (section 1b), and re-check which
+# sglang path serves which row range BEFORE choosing the cases (section 0).
+set -euo pipefail
+: "${WORK:?}" "${IMAGE:?}" "${MODEL_DIR:?}" "${KIT_DIR:?}"
+GPU=${GPU:-0}
+T=${WORK}/tasks/indexer          # dsa_indexer_kernel.py (+ .pristine.py), driver.py, graph_harness.py, program.md, data/, campaign.env
+C=${WORK}/campaigns/indexer
+
+# ---- 0) cheap analysis first (no GPU): which code path serves which rows in the deployed version
+#   sglang srt/layers/attention/dsa/dsa_indexer.py: Indexer.forward_cuda -> gfx950 fused decode indexer gate
+#   (hip_gfx950/fused_decode.py MAX_ROWS = 48 in v0.5.21; gfx950_fused_indexer.py in newer trees) -> else
+#   _get_topk_paged -> aiter_paged_mqa_logits -> DSATopKBackend.topk_transform (v1 sgl-kernel or v2 by
+#   SGLANG_OPT_USE_TOPK_V2). Rows <= 48 never reach the kernel this campaign optimizes.
+#   grep -n "MAX_ROWS\|_get_topk_paged\|should_use_topk_v2\|aiter_paged_mqa_logits" <sglang>/python/sglang/srt/layers/attention/dsa/*.py
+#   gh search prs --repo sgl-project/sglang "paged_mqa_logits" ; gh search prs --repo ROCm/aiter "pa_mqa_logits"
+
+# ---- 1) task validation inside the campaign image (pristine must equal production; gate calibration)
+docker run --rm --device=/dev/kfd --device=/dev/dri --group-add video -e HIP_VISIBLE_DEVICES="${GPU}" \
+  -v "${WORK}:${WORK}" -w "${T}" "${IMAGE}" bash -c '
+    md5sum dsa_indexer_kernel.py dsa_indexer_kernel.pristine.py
+    python3 driver.py                 # case_snr lines + "SNR: <min> dB"; pristine 100..155 dB, gate 60
+    python3 driver.py --bench-mode    # case_ms per case (+ "unscored"), median_ms; run twice, expect < 0.5 % spread
+    python3 driver.py --profile-run   # one representative case only (for rocprofv3 --kernel-trace --stats)
+  '
+# 1b) gate calibration (done once, by hand): perturb the pristine selection and map dB -> recall
+#     (noise 1e-2 sigma -> 68 dB / recall 0.990; 1e-1 sigma -> 38 dB / 0.905; a 30 dB gate admits recall ~0.85) -> SNR=60
+
+# ---- 2) campaign: one GPU, state on shared storage, resumable
+source "${T}/campaign.env"   # KERNEL_FILE=dsa_indexer_kernel.py FELLOW=triton-fellow SNR=60.0 TARGET_FUNCTIONS=...
+if [[ ! -f "${C}/forge_experiments/campaign_config.json" ]]; then
+  mkdir -p "${C}"
+  cp -r "${T}/${KERNEL_FILE}" "${T}/driver.py" "${T}/graph_harness.py" "${T}/program.md" "${T}/data" "${C}/"
+  git -C "${C}" init -q && git -C "${C}" add -A && git -C "${C}" commit -q -m "campaign indexer: pristine inputs"
+  MODE=(--kernel "${C}/${KERNEL_FILE}" --driver "${C}/driver.py" --program-md-file "${C}/program.md"
+        --fellow "${FELLOW}" --snr-threshold "${SNR}" --git-branch forge-optimize --target-functions "${TARGET_FUNCTIONS}")
+else
+  # a preempted run leaves uncommitted edits and KF refuses a dirty tree: keep them, then resume clean
+  if [[ -n "$(git -C "${C}" status --porcelain --untracked-files=no)" ]]; then
+    git -C "${C}" diff > "${C}/interrupted.$(date -u +%Y%m%dT%H%M%SZ).diff"
+    git -C "${C}" stash push -q -m "interrupted-edits"
+  fi
+  MODE=(--resume)
+fi
+HIP_VISIBLE_DEVICES="${GPU}" kernel-agents forge-loop --workspace "${C}" --max-hours 6.0 \
+  --deadline-unix "${DEADLINE_UNIX:-$(( $(date +%s) + 6*3600 ))}" --model claude-opus-5-5 \
+  --gpu-target gfx950 --gpu-type mi355x --result-json "${C}/forge_experiments/forge_result.json" "${MODE[@]}"
+# KF exits 0 also after 3 consecutive orchestration infrastructure errors: "finished" = this run's own exit
+# code AND the reason in forge_experiments/events.jsonl, not the presence of forge_result.json.
+python3 - "${C}" <<'PY'
+import json, sys
+fe = sys.argv[1] + "/forge_experiments"
+b = json.load(open(fe + "/best_result.json"))
+print("best iter", b["iteration"], b["commit_hash"][:8], "speedup", b["speedup"], b["baseline_wall_ms"], "->", b["best_wall_ms"], "ms")
+for l in open(fe + "/experience.jsonl"):
+    e = json.loads(l); print(e["iteration"], e["outcome"][:40], "|", e["lesson"])
+PY
+
+# ---- 3) kernel A/B inside the SERVING image (same cases, graph replay, production vs KF in one process)
+#   overlay dir holds sitecustomize.py + infera_kernels/{__init__.py, kf_indexer.py (= best iter file)}
+docker run --rm --device=/dev/kfd --device=/dev/dri --group-add video -e HIP_VISIBLE_DEVICES="${GPU}" \
+  -v "${WORK}:${WORK}" -v "${KIT_DIR}:${KIT_DIR}" "${IMAGE}" bash -c "
+    INFERA_KERNEL_INDEXER=1 SGLANG_OPT_USE_TOPK_V2=false \
+    python3 ${KIT_DIR}/kbench.py ${WORK}/tasks ${KIT_DIR}/overlay indexer
+  "   # -> 'indexer T72_bs12: prod 0.4896 ms  KF 0.1340 ms  speedup 3.654x (cudagraph) | identical top-k sets 72/72 rows'
+
+# ---- 4) e2e A/B: one variable = overlay mount + switch on the decode leg (dryrun token diff shows only that)
+#   decode extra env:  PYTHONPATH=/overlay INFERA_KERNEL_INDEXER=1 SGLANG_OPT_USE_TOPK_V2=false
+#   decode extra mount: ${KIT_DIR}/overlay:/overlay:ro
+#   run KF-off and KF-on rounds crossed over two nodes, same bench (AgentX C56, 3600 s), compare TPOT mean/p90 + score.
+
+# ---- 5) engagement: which row counts actually ran the KF path, and the served batch histogram
+DECODE_LOG=${DECODE_LOG:-${WORK}/runs/<round>/decode-0.log}
+grep -a -o "\[infera-kernels\] pid=[0-9]* indexer_[a-z]* rows=[0-9]*[^>]*-> [A-Za-z]*" "${DECODE_LOG}" \
+  | sed 's/pid=[0-9]* //; s/ q=.*->/ ->/' | sort | uniq -c | sort -k3
+grep -a "CHECK indexer" "${DECODE_LOG}" | head    # logits maxabs / exact, top-k identical sets per row

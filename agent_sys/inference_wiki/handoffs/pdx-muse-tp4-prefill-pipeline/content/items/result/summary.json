@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "node_id": "muse-tp4-prefill-pipeline",
+  "title": "Muse high-concurrency prefill chunk cliff and stall-free collapse",
+  "parent": "case-muse-agentx-colocated",
+  "children": [],
+  "edges": [
+    "related:muse-tp4-c58-operating-point",
+    "related:bottleneck-localization",
+    "related:pp-comm-overlap"
+  ],
+  "transferability": "Re-measure the lever on the effective software and serving shape.",
+  "status": "open",
+  "evidence": "mixed",
+  "evidence_note": "Historical experiment evidence extracted from identified worktree sources. Measurements and causal limits appear in the README.",
+  "layout": "aggregated",
+  "tags": [
+    "agentx",
+    "muse",
+    "sglang",
+    "mi355x",
+    "layout:aggregated",
+    "aggregated",
+    "mix",
+    "prefill",
+    "ulysses",
+    "all-to-all",
+    "scheduler-stall",
+    "profiling"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "simulation-only",
+  "runs": [
+    {
+      "id": "on-18k",
+      "label": "infx1106-tp4-ep-c58-ch18k-v063",
+      "value": 31457.88359,
+      "source": "source-1",
+      "node": "pipeline-a",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "on-18k-spy",
+      "label": "infx1106-tp4-ep-c58-ch18k-v063-r3",
+      "value": 20608.66376,
+      "source": "source-2",
+      "node": "pipeline-a",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "off-18k",
+      "label": "infx1106-tp4-ep-c58-ch18k-ulpoff-v063",
+      "value": 57346.01408,
+      "source": "source-3",
+      "node": "pipeline-a",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "off-16k",
+      "label": "infx1106-tp4-ep-c58-ulpoff-v063",
+      "value": 57688.34505,
+      "source": "source-4",
+      "node": "pipeline-a",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "base-other",
+      "label": "infx1106-tp4-ep-c58-v020h1",
+      "value": 57807.78684,
+      "source": "source-5",
+      "node": "pipeline-b",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "off-other",
+      "label": "infx1106-tp4-ep-c58-ulpoff-v020-r2",
+      "value": 47793.42887,
+      "source": "source-6",
+      "node": "pipeline-b",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "pipeline-off-18k",
+      "control": [
+        "on-18k"
+      ],
+      "candidate": [
+        "off-18k"
+      ],
+      "delta_pct": 82.29,
+      "note": "Same node and chunk, pipeline switch, one scored run per arm.",
+      "class": "matched"
+    },
+    {
+      "id": "wrong-cause-check",
+      "control": [
+        "base-other"
+      ],
+      "candidate": [
+        "off-other"
+      ],
+      "delta_pct": -17.32,
+      "note": "Stall-free low-ISL result at base chunk. This comparison does not isolate the collapse trigger.",
+      "class": "directional"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/inferencex_result.json-a5598a0aa6a3",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "5d6def7fc788d48f2c6a71601effbca5b7eaee0c7f96d519f01decc2ab108fd3"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/inferencex_result.json-2e47e7fc4393",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "d0c702ca2282ffddc8a633f01648471006de030c31d5bf5d144a531d5ec5197e"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/inferencex_result.json-58d9b275d392",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "31807c508bb04aa4120796d606381d6eebf4f70c7e84a0a9360387b158e2d98b"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/inferencex_result.json-47147864eb43",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "3de2e0301a466208b0477253d1d41850c9aceb1b39706c787f05ff107b26479b"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/inferencex_result.json-b64399c5df73",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "174f9d0433ea076d18c871a807d6a039a1b38fb0494f450a9f7fb9b2f6780d33"
+    },
+    {
+      "id": "source-6",
+      "path": "historical-archive/inferencex_result.json-69a029558c0b",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "62437784aac57665b170726560342bc4283d9b89711beacb0669cb7aa34e792a"
+    },
+    {
+      "id": "source-7",
+      "path": "historical-archive/working_process.md-ff3c08fa4933",
+      "locator": "Lines 2101-2115 and 2128-2130 for timing, gap scan and collapse",
+      "sha256": "cda79010f50c77c57251ad12e4da5408e40189e8055e89c0d1ac7de585ca595b"
+    },
+    {
+      "id": "source-8",
+      "path": "historical-archive/reproduce.md-3d55d0932a8c",
+      "locator": "Pinned deployment and benchmark procedure",
+      "sha256": "fe63e398795cfc8ba3173e0e307a5faf53c4e17754d7272c518ae199d570f12d"
+    },
+    {
+      "id": "source-9",
+      "path": "historical-archive/environment.md-5547ae11304f",
+      "locator": "Recorded image, model, software and machine provenance",
+      "sha256": "9758ca68a44a49ba4de93811b3aac63ad584016a09cb742c30eefb6aff46f575"
+    }
+  ],
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "pipeline-off-18k",
+    "value": 57346.01,
+    "shape": "SGLang, one aggregated TP4/EP4 instance on 4 MI355X GPUs"
+  },
+  "period_utc": {
+    "start": "2026-11-17",
+    "end": "2026-11-18"
+  }
+}

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Sparse MLA prefill kernel: find the > 2 GiB pool-tensor slow path and test workarounds (microbench only).
+#
+# What it shows (faithful to the teammate's 2026-10-27 runs on one MI355X):
+#   1. production shape at a pool holding only the requests' tokens (config sweep, both index modes)
+#   2. pool-size scan across 2 GiB and placement scan (same indices) -> the 2 GiB cliff
+#   3. Triton-only workarounds: chunked views and tile-base (sorted indices) at small / production / huge pools
+# There is no serving flag: a real fix is a kernel change (per-segment launches + LSE combine, or a non-Triton kernel).
+# For a new model, change: --heads (heads per rank at the prefill TP), --topk, --seq (prefill chunk),
+# --reqs / --ctx, the row size (DIM / D_V / D_TAIL constants inside bench_sparse_mla.py), the kernel module import,
+# and POOL_GB_PROD = per-layer pool tensor size = pool tokens per rank x KV bytes per token per layer.
+set -euo pipefail
+
+: "${IMAGE:?}" "${WORK:?}"
+GPU=${GPU:-3}                         # one free GPU on <tuning-node>
+KIT_DIR=${KIT_DIR:-${WORK}/sparse_mla_bench}   # holds bench_sparse_mla.py + sparse_mla_chunked.py (items/code)
+OUT=${OUT:-${WORK}/results}
+POOL_GB_PROD=${POOL_GB_PROD:-6.2}     # GLM-5.2: 10.74 M tokens x 576 B per layer
+SHAPE=(--seq 8192 --heads 64 --topk 2048 --reqs 4 --ctx 131072)
+mkdir -p "${OUT}"
+TS=$(date +%m%dT%H%M)
+
+bench() {  # all args go to bench_sparse_mla.py; device flags are the usual ROCm docker flags (source shows "docker run ...")
+  docker run --rm --device=/dev/kfd --device=/dev/dri --group-add video --ipc=host \
+    -e HIP_VISIBLE_DEVICES="${GPU}" -v "${KIT_DIR}":/w -w /w \
+    --entrypoint python3 "${IMAGE}" /w/bench_sparse_mla.py "${SHAPE[@]}" "$@"
+}
+
+# ---- 1. config sweep at the small pool (prod vs 24 single, 81 fused, 3 fused-i32, 2 split-K) ----
+{ bench --mode overlap --overlap 0.7; bench --mode uniform --quick; } | tee "${OUT}/bench_sparse_mla-${TS}.txt"
+
+# ---- 2. pool size and placement: same indices, only the pool tensor changes ----
+{
+  bench --prod-only --pool-gb 0                       # requests' tokens only (0.3 GB here)
+  for s in 0 1 64 8192; do bench --prod-only --pool-gb 90 --scatter-run "$s"; done
+  bench --prod-only --mode uniform --pool-gb 90 --scatter-run 1
+  bench --prod-only --pool-gb 1.9                     # just below 2 GiB
+  bench --prod-only --pool-gb 2.3                     # just above 2 GiB
+  bench --quick --pool-gb 90 --scatter-run 1          # can any config recover it?
+} | tee "${OUT}/bench_sparse_mla-pool-${TS}.txt"
+
+# ---- 3. Triton-only workarounds (both were rejected on GLM-5.2) ----
+{
+  bench --chunked --pool-gb 90 --scatter-run 1        # fails: needs 42 views > 4
+  bench --chunked --pool-gb 0
+  bench --chunked --pool-gb "${POOL_GB_PROD}" --scatter-run 1
+  bench --chunked --mode uniform --pool-gb "${POOL_GB_PROD}" --scatter-run 64
+  bench --tilebase --pool-gb "${POOL_GB_PROD}" --scatter-run 1
+  bench --tilebase --pool-gb 0
+} | tee "${OUT}/bench_sparse_mla-chunked-${TS}.txt"
+
+# ---- read: prod ms + autotune pick per pool; a variant counts only if x > 1 AND ">2%:" is 0 ----
+grep -h -E '^seq |^prod |^best:' "${OUT}"/bench_sparse_mla-*"${TS}".txt
+grep -h -E '>2%: [1-9]' "${OUT}"/bench_sparse_mla-*"${TS}".txt || true   # numerically wrong variants

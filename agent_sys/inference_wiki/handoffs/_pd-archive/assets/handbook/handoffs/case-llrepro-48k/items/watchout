@@ -1,0 +1,35 @@
+Traps from phase 5 (reproduce the 4+4 kit, stack one variable at a time to 48.2k; GLM-5.2 PD AgentX)
+
+1. Every score used simulated MTP acceptance (3.61 at K5, 2.99 at K3). It is not correctness. Real acceptance on a
+   tuning node: K5 2.81 / K3 2.61 (AgentX-style synthetic prompts), K5 3.92 / K3 3.24 (real coding prompts). The K3
+   step (+4.8 %) rests on the simulated values.
+2. The final 48,204 stack garbles with real acceptance (teammate detection and bisect, second-hand, 10-27): prefill
+   SGLANG_PP_COMM_OVERLAP=1 mainly, decode custom all-reduce for short prompts. Both were kept on single-digit gains
+   under a performance-first directive; removing them cost -14.4 % at C104 (llr44) and made runs unstable
+   (llr45 42,186 vs llr45r 37,919); the garble-free peak moved to C88 (44,245, single run). A teammate's chunk-wait
+   patch (v3) restored correctness at 48,360 (second-hand). The teammate's later bisect found prefill
+   --pp-async-batch-depth 1 breaks prompts longer than one chunk as well (same race: middle-chunk KV handed to the
+   transfer engine before the stage finished computing it); with v3 the full stack incl. custom all-reduce passed his
+   gates (second-hand). Gate correctness on the reproduced base and after any kept change to communication,
+   scheduling depth or synchronization, with prompts longer than one prefill chunk.
+3. Operating-point dependence: PP comm overlap +1.7 % at C80 but -14.4 % to remove at C104; decode mem 0.95 aborted at
+   K5 with overlay + custom AR (llr8) but ran at K3 (llr33); mem 0.93 aborted later at heavier load (llr17). Re-test
+   memory fractions and comm settings after K, kernel or concurrency changes.
+4. Mix drift in closed-loop AgentX: mean ISL moved up to 6 % between runs (llr2: score -3.7 % with qps +2.4 %) and
+   ~100k -> 147-169k within a run. Read qps, ISL, TTFT and TPOT with every score.
+5. Noise: ~+-0.9 % at C80, +-1 % at C104 (3 runs). stream-interval 30, CLIP estimation 8, the second GEMM csv,
+   local control broadcast, INT4 quick reduce, DP-controller poll all sit inside it; their individual effect is not
+   established. llr51 (mem 0.96, +1.2 %) is unreplicated.
+6. Kit hooks are appended and last-wins: verify chunk size, memory fraction, EAGLE steps and json overrides in the
+   logged server_args each run.
+7. A runtime patch that never loads is a silent no-op (llr22: overlay target module path absent on this image).
+   Require a per-rank "patched" log line before scoring.
+8. Profiling perturbs (llr7r 38,935 vs 41,679); some diagnostics fail outright (eager decode crash, profiler attach
+   wrote nothing). Do not average profiled runs into the score.
+9. Supervision: llr8's client ran 55 min against a dead decode (patrol read only the last 5000 log lines); add a
+   node-side guard that stops the client when the decode stops batching or logs a fatal. A shared-filesystem quota hit
+   lost one result JSON (llr21; score recomputed from the per-request log): write runs to node-local disk.
+10. Kit decode flags --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion with custom all-reduce gave garbage
+    output on a single-server tuning node (flag not isolated); every e2e run here carried them.
+11. Inherited kit knobs (SPF, write_back, HiCache size, layer partition, tokenizer workers, fused-qk-norm-rope /
+    allreduce-fusion) were never isolated on this shape.

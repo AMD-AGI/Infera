@@ -1,0 +1,25 @@
+group,kernel,calls_per_iter,us_per_iter,pct_verify,us_per_call,note
+routed_moe,gemm1_a4w4 (MXFP4 a4w4 fused_moe stage 1),75,6818.8,20.6,90.9,"x bf16[96,6144]; w13 fp4x2[257,1024,3072]"
+routed_moe,gemm2_a4w4 (MXFP4 stage 2),75,3320.0,10.0,44.3,"inter [96*9,512]; w2 fp4x2[257,6144,256]"
+routed_moe,router gate hgemm bf16 n256 k6144,75,502.3,1.5,6.7,
+routed_moe,mxfp4 moe sort+quant,75,403.5,1.2,5.4,
+routed_moe,grouped topk (biased),75,363.4,1.1,4.8,
+routed_moe,fused_append_shared_experts,75,334.1,1.0,4.5,
+routed_moe,GROUP TOTAL,,11742.1,35.5,,
+sparse_mla,_sparse_mla_split_k_kernel (triton),78,4089.5,12.4,52.4,"q fp8[24,64,576]; topk idx [24,2048]; KV_SPLITS 2"
+sparse_mla,_sparse_mla_reduce_kernel,78,553.0,1.7,7.1,
+sparse_mla,MLA absorb bmm a8w8 x2,156,1070.9,3.2,6.9,
+sparse_mla,fused qk rope + cat + KV write,78,359.9,1.1,4.6,
+sparse_mla,GROUP TOTAL,,6073.3,18.4,,
+collectives,ncclDevKernel_Generic_1 (all-gather / reduce-scatter; custom AR off),158,4435.5,13.4,28.1,"gather [24,6144]->[96,6144]; scatter back"
+o_proj,hipBLASLt bf16 n6144 k16384 main,78,2779.4,8.4,35.6,"bf16[24,16384]"
+o_proj,hipBLASLt GSU tail,78,514.2,1.6,6.6,
+o_proj,GROUP TOTAL,,3293.6,10.0,42.2,
+indexer,paged mqa logits (gluon fp8),21,1077.9,3.3,51.3,"logits f32[24,110080]"
+indexer,top-k coop_mb scatter+refine+hist0+hist1,21,786.7,2.4,37.5,
+indexer,weights proj + rope + Hadamard + wq_b + wk + act_quant + K quant/cache + k_norm + mul + fill,21,~1368,~4.1,,fill assigned to indexer by call count [inference]
+indexer,GROUP TOTAL,,~3233,~9.8,,
+q_b_proj,triton gemm_a16_w16 bf16 n16384 k2048,78,1358.1,4.1,17.4,
+norms,add_rmsnorm+quant (156) + fused qk rmsnorm (78),234,1104.8,3.3,,
+qkv_a,hgemm bf16 n2624 k6144,78,821.2,2.5,10.5,
+verify,TOTAL (graph ON p1g2; B=4/rank; ISL 110000; rank 0; 5 iterations),,33079.6,100,,n=1; profiler on; synthetic KV; sim accept 3.61

@@ -1,0 +1,19 @@
+Phase 2 (v0.5.21 same-node capacity push) - traps
+
+1. Simulated acceptance (SGLANG_SIMULATE_ACC_LEN=3.61) waives correctness; smoke output is garbled by design. Only the
+   23-test suite (cx90 22/23 on pf90; 23/23 on OffloaderV2 G8/G3/G2; 22/23 on G4) touched correctness, and it is not a logit diff.
+2. Fresh vs warm: the first run on a fresh stack was ~10 % slower (C40 fresh 19,335-20,371 vs warm 21,681-22,114). The "22,114 v0.5.21 gain" over 21,032 is mostly
+   the warm protocol; compare A2 with A2. Later concurrency points were 3rd/4th runs on one stack (run-position confound).
+3. Node confounds: most rows are n = 1 on different nodes, one node ran its own image build. Below ~3 % across nodes is
+   not resolvable. The phase best (23,771) is not separable from pf90 23,127 / ofg3b 23,200.
+4. Score ~ qps x mean ISL: more lanes raised qps but cut ISL and grew TTFT; C52 fell below C48, every C56 below every C48 A2.
+5. Multi-variable arms (pc48: policy + HiCache size + write_back + decode mem + node) left a 10-14 % gap unattributed.
+6. MC_DISABLE_HIP_TRANSPORT=1 was set but did not decide the transport (MC_TE_FILTERS did). That the name is read
+   nowhere in Mooncake faae8dd4 is a code read recorded in the same-node-hip-ipc handoff, not re-verified here. Verify every env name against the exact component version.
+7. A knob named in a recipe is not a knob applied: diff against the live container command of the proven run.
+8. Synthetic expert truncation is a capacity probe, not a result (x128p had 180 empty-content errors per run).
+9. Operations: HiCache-450 stacks needed 20-35 min to release VRAM (gate on idle GPUs twice); fixed-sleep holds expired
+   at 24 h; preemptible allocations were cancelled; NFS quota and login-host loss killed drivers; a reused JIT cache with
+   missing .so files plus a stale lock hung PD warm-up.
+10. Open: mechanism of the fresh-stack penalty; offload vs no offload at C56/C64 (no like-for-like run); node effect
+    (19.7k vs 21.8k same config); pc64 first-request hang.

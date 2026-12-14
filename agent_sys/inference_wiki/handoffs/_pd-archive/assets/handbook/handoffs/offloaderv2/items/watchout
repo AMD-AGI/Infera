@@ -1,0 +1,28 @@
+OffloaderV2 (prefill MoE expert-weight offload) - traps
+
+1. No isolated gain. KV grew +6.9 % (1/8) to +32.9 % (1/2) but no throughput gain over no offload was shown outside
+   node noise. "Kept" for G3 is relative to G4 only (cross-node +2-4 %, one bring-up).
+2. Missing control. The only no-offload C56/C64 points used a different HiCache size (~154 GB) and prefill mem (0.88).
+   A baseline at another concurrency / config / node is not a control: run the no-offload arm at the same conc and node.
+3. Node effect. The same config scored 21,766 vs 19,746 on two nodes (-9.3 %). Ratio rows at C48 ran on four nodes.
+4. is_shuffled. OffloaderV2 cpu-mode device copies drop Python attributes; aiter picks preshuffled MXFP4 MoE kernels by
+   getattr(w, "is_shuffled"). Apply the PR #45484 patch. No unpatched run exists, so the failure mode is not shown.
+   shm_cpu / sharded_gpu modes have the same loss and are not fixed.
+5. Hook bypass. Two-batch overlap calls run_moe_core directly and never onloads the weights. Keep TBO/SBO off.
+6. Modes. Only cpu mode works at TP > 1; each rank pins its own shard. Under DP-attention every rank pays the copy.
+7. Host RAM. Sum all pinned consumers (HiCache 1.8 TB here + ~92 GB at 25 %, ~182-184 GB at 50 %, ~364 GB at 100 %).
+   Container limits and NUMA placement were not checked.
+8. Transient HBM. Each forward allocates (step+1) x ~1.13 GiB outside mem-fraction sizing; sample VRAM peak.
+9. PCIe sharing. HiCache host-hit load-back is H2D; concurrent H2D+D2H fell to 17.8-19.0 GB/s per direction.
+10. Per-forward cost. The full copy is paid per forward; partial chunks (38 % of steps) and short ones (21 % < 2048
+    tokens) give no cover.
+11. Do not raise the ratio with K > 1: adjacent offloaded layers leave ~0 ms of hiding window at prefetch step 1.
+12. The microbench gate (cap 25 %) proved conservative: 1/3 and 1/2 ran without collapse. Sweep end-to-end.
+13. Pinning after the post-load shuffle is disputed by two code reads; probe param.is_pinned() if overlap matters.
+14. Bring-up: one G4 bring-up waited 20 min 45 s in PD warm-up (others 60-85 s); cause unknown.
+15. All perf numbers use simulated MTP acceptance 3.61: correctness waived; the 23-test suite with real acceptance is
+    the only correctness evidence (G8/G3/G2 23/23, G4 22/23, reference 22/23).
+16. When the prefill moved to PP4 x TP1 the offloader was dropped without a paired A/B (second-hand: -19 % with it in
+    another session). Re-measure on your prefill parallelism before carrying it over.
+17. Local optimum. If consecutive ratio/step changes stay inside the noise band, step back (README `## Open
+    directions`): re-check that prefill KV capacity binds, and read code, upstream issues and logs before more GPU runs.

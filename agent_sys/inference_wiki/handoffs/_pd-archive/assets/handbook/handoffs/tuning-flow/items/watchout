@@ -1,0 +1,38 @@
+PD-AgentX tuning flow - traps
+
+1. Simulated acceptance is timing only. Every perf number of the GLM-5.2 flow used SGLANG_SIMULATE_ACC_LEN (3.61 at
+   K5, 2.99 at K3). The best stack's flags garble with real acceptance (teammate check of llr35 = llr37 flags at C96,
+   second-hand: probe 10/200 garbled, needle 13/64 at 16k, 2/16 at 86k vs 64/64 on the reference). The "garble-free"
+   runs only removed the two suspected flags; their output was not re-checked. Gate every new stack (step 1) and re-qualify the final one (step 8).
+2. Write the objective of the phase into the brief and re-read it before proposing a run. Throughput-only and
+   correctness-first phases need different runs; ~8 runs (llr44-llr48) went to a garble-free config during a
+   throughput phase before the user stopped it.
+3. An unsafe lever can cost much more at the final operating point than it gained where it was tested: prefill
+   SGLANG_PP_COMM_OVERLAP=1 gave +1.7 % at C80; removing it cost -14.4 % at C104. Mechanism not measured.
+4. The garble-free settings were unstable run to run (C104: 42,186 vs 37,919, -10 %) and had more 1800-s KV-wait
+   timeouts (5-21 per run at C96 and above, 1 at C88, vs 3-4 with overlap on at C104); correlation only.
+5. Noise: +-0.9 % at C80, +-1 % at C104 (3 replicates each). Single-run gains of +1-2 % shrink on replication (C104
+   +1.7 % single -> +0.6 % mean of 3). Most stacking steps are single runs.
+6. Multi-variable rounds are not attributable (one DCP round changed node, driver, debug agent, two knobs and code);
+   same argv on another node or image build is not a single-variable comparison.
+7. A reproduction is not an identity: the rebuilt image had a different image ID and a patch applied at a +3 line
+   offset; record such differences next to the "reproduced" claim.
+8. Score ~ qps x mean ISL in a closed loop; a lower score can hide higher qps (decode mem 0.95: -3.7 % score, qps
+   +2.4 %, TTFT p90 -36 %, mean ISL -6 %). Read qps, ISL, TTFT and stage histograms.
+9. After a stage gets faster the queue moves to the adjacent stage (llr3 -> llr7: decode step 70.1 -> 50.5 ms, prefill
+   pending tokens 148k -> 367k). Re-locate the bottleneck after every structural win or large kept change.
+10. A "throughput ~ 1 / decode step" model ranks decode levers but ignores prefill limits.
+11. Publication rules (InferenceX, teammate's reading, second-hand) can forbid the levers that gave the gain:
+    monkey-patched kernels, draft quantization below the published precision, files mounted over the image, engine
+    patches without waiver, FLOP-reducing tricks. Tag compliance per lever from the start.
+12. The dashboard ranks by E2E-normalized interactivity p90 (includes TTFT); TTFT-tail policies (shortest-prefill-first
+    without aging) can hurt that view even when throughput rises.
+13. Bring-up: eager decode steps at large batch cost memory and time on the GLM-5.2 DCP path (full-width page table);
+    keep eager at low concurrency.
+14. Open: the teammate's staged plan, Pareto method and InferenceX rule reading are second-hand and were not
+    re-verified here; the binding limit of the PP4+DCP4 plateau (C72-C80) was not measured.
+15. Local-optimum grinding: the late 4+4 stacking steps were ~+1 % each, near the +-1 % band. When several one-knob
+    runs land in the noise band, re-locate the binding stage and consider a structural option (README Open directions).
+16. Costly runs without prior analysis were the expensive mistakes (user list 2026-10-29): a withdrawn chunk-65536
+    "-9.8 %" attribution, a short-smoke +12 % that vanished, env vars read nowhere (void results), a fused indexer
+    1.36-1.40x op speedup that was -1.5 % e2e. Read the code path, upstream issues/PRs and existing traces first.

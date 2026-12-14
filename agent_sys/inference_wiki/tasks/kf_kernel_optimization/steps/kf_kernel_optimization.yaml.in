@@ -1,0 +1,53 @@
+# Task kf_kernel_optimization: validators, kinds, then the task.
+- module: validator
+  name: check_kernel_campaign_result
+  version: '1'
+  brief: kernel_campaign_result is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - kernel_campaign_result
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/result/summary.json:
+      - status
+- module: handoff
+  name: kernel_campaign_result
+  version: '1'
+  description: 'A Hyperloom Kernel Forge campaign result: workset used, iterations, best kernel (patch), correctness
+    and microbench evidence, integration route, e2e A/B, and the lessons.'
+  content_type: reproducible
+  scope: fixed.required
+  validators:
+  - check_kernel_campaign_result
+  items_schema:
+    type: object
+    properties:
+      env:
+        type: string
+    required:
+    - env
+- module: task
+  name: kf_kernel_optimization
+  description: Optimize one operator with Hyperloom Kernel Forge from its workset, then integrate the kernel into
+    the serving engine (overlay) and validate it end to end.
+  agent: kf_kernel_optimization_agent
+  handoffs:
+  - kernel_campaign_result
+  validators: []
+  task:
+    goal: Optimize with Hyperloom Forge, integrate the operator, and validate end to end.
+    version: '1'
+    inputs: []
+    outputs:
+    - kernel_campaign_result
+    permissions:
+      grants:
+      - path: handoffs/kernel_campaign_result
+        access: write
+        kind: kernel_campaign_result

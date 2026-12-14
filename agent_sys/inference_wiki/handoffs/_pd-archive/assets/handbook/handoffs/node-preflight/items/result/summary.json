@@ -1,0 +1,131 @@
+{
+  "node_id": "node-preflight",
+  "title": "Node preflight and health",
+  "parent": "ops",
+  "children": [],
+  "edges": [
+    "uses:rdma-preflight-tools"
+  ],
+  "transferability": "[agnostic] checklist and rules (two idle readings, ECC gate, node is a variable, re-validate only what changed); [specific ROCm/MI355X] commands, thresholds, amdgpu 6.16.13 HSA_ENABLE_SDMA=0 workaround, ionic RDMA probe details",
+  "status": "method",
+  "evidence": "mixed",
+  "headline": null,
+  "runs": [
+    {
+      "label": "x8d",
+      "value": 20230,
+      "reference": "x8d2 rerun on another node: A1 22,511 / A2 23,591",
+      "delta_pct": -10.1,
+      "date": "2026-10-13",
+      "status": "void",
+      "note": "GPU3 UMC correctable ECC 13,198,148 + deferred 2; A2 died with MAF 'DRAM ECC failure / SRAM ECC failure'; delta is A1 vs A1 on a different node, not attributable to ECC alone"
+    },
+    {
+      "label": "sdma-hang-amdgpu-6.16.13",
+      "value": "weight load 83 s with HSA_ENABLE_SDMA=0",
+      "reference": "38 s on an amdgpu 6.14.14 node with SDMA on; hang without the env",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "mechanism not established; runs labelled by node class, not comparable across classes"
+    },
+    {
+      "label": "debug-agent-abort",
+      "value": "rocm-dbgapi fatal os_queue_packet_id aborted a prefill scheduler",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "fixed",
+      "note": "DEBUG_AGENT=0 on amdgpu 6.16.13 nodes"
+    },
+    {
+      "label": "e1b-foreign-loop",
+      "value": "launched into a gap of a foreign 8-GPU loop; killed",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "fixed",
+      "note": "gate: all GPUs < 400 MiB on two checks 60 s apart; use --showmeminfo vram, not --showmemuse"
+    },
+    {
+      "label": "segfault-node",
+      "value": "4/4 schedulers segfault at scheduler.py:1894",
+      "reference": "identical solo leg on another node serves",
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "open",
+      "note": "kernel/amdgpu/ROCm/rdma/image DiffIDs identical; solo leg and wiped JIT cache still segfault; root cause not established"
+    },
+    {
+      "label": "unfailable-health-test",
+      "value": "rocm-smi --showproductname used to call a node healthy while allocation hung",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "VRAM release after teardown took 33 and 40 min; gate on VRAM before launch"
+    },
+    {
+      "label": "tmpdir-on-nfs",
+      "value": "torch.fill_ and Mooncake probe faulted while allocation and RDMA registration succeeded",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "fixed",
+      "note": "tmpfs TMPDIR fixed fill and all 8 directed GPU RDMA transfers; mechanism open"
+    },
+    {
+      "label": "redundant-preflight",
+      "value": "~45 min",
+      "reference": "R05 end-to-end pass 1.5 h earlier on same nodes/GPUs/NIC map",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "two 'failures' were probe-invocation artifacts"
+    },
+    {
+      "label": "repo-preflight-hostlib",
+      "value": "run1 all transfer_failed (empty dev); run2 GPU2 45.99, GPU3 45.70 GB/s; pinned probe (one HCA, ionic_4, for all GPUs) gpu2 29.9/28.9, gpu3 27.9/30.0, gpu4 40.4/41.3, gpu5 40.3/41.2 GB/s",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "export HOST_RDMA_LIB; pin NICs (recommended per rail; this probe pinned a single HCA)"
+    }
+  ],
+  "knobs": [
+    "rocm-smi --showmeminfo vram: all GPUs < 400 MiB, two checks 60 s apart",
+    "GPU_IDLE_VRAM_PCT=2, GPU_IDLE_UTIL_PCT=5 (check_nodes.sh)",
+    "amd-smi metric --ecc: 0 correctable / 0 deferred on every GPU",
+    "rocm-smi --showpids; docker ps -a; ss -ltn on fixed ports",
+    "HSA_ENABLE_SDMA=0 and DEBUG_AGENT=0 on amdgpu 6.16.13 nodes",
+    "df on docker root: ~120 GB free before an image load",
+    "HOST_RDMA_LIB exported for preflight.sh; pinned-NIC probe per rail",
+    "fixed service ports below the ephemeral range (< 30000): etcd 24501/24502, router 28100, engines 29101/29357, bootstrap 28198, kv-events 25657, snapshot 28901",
+    "ROCm debug agent off for perf (DEBUG_AGENT=0: no HSA_TOOLS_LIB=librocm-debug-agent.so.2 / HSA_ENABLE_DEBUG=1)"
+  ],
+  "glm52_specific": [
+    "amdgpu 6.16.13 SDMA weight-load hang and its HSA_ENABLE_SDMA=0 workaround (83 s vs 38 s load)",
+    "JIT cache .so counts 16/14 are specific to this image and model",
+    "ionic NIC / libionic GPUDirect provider details of the repo preflight",
+    "idle VRAM baseline ~283-284 MiB per MI355X GPU"
+  ],
+  "lessons": [
+    "A health check must allocate, run a kernel and byte-verify a transfer; enumeration cannot fail.",
+    "Require sustained idleness (two VRAM readings) on shared nodes; one reading can fall into a foreign job's gap.",
+    "Make zero uncorrectable/deferred ECC and no large or growing correctable count a launch gate (0 correctable was the conservative rule here; no safe non-zero threshold was measured); a degrading GPU may lower scores before it crashes (inference: here the run on the faulty GPU was the lowest of its series, but the rerun was on another node).",
+    "Record driver, DMA mode and debug tooling per node; a node change is a variable and breaks comparability.",
+    "When identical software fails on one node only, run solo-leg + cache-wipe + other-node differential and move on.",
+    "Re-validate only what changed: a same-day end-to-end pass on the same nodes beats a probe re-run.",
+    "Decide the ECC threshold before the campaign and apply it uniformly; here 0/0 was the stated gate but a later checklist only gated uncorrectable errors."
+  ],
+  "open_directions": [
+    "Segfault node root cause untested (residual KFD state, co-tenant, k8s/flannel); next discriminator --disable-overlap-schedule",
+    "SDMA hang (amdgpu 6.16.13), rocm-dbgapi packet-id abort and NFS TMPDIR fault mechanisms not established",
+    "ECC effect on score not isolated (x8d -10.1 % is cross-node, void); no safe non-zero correctable threshold measured",
+    "Node-to-node spread for identical configs never measured",
+    "Thresholds (400 MiB/60 s, ~120 GB disk, HSA_ENABLE_SDMA=0) are MI355X/driver-specific priors; re-derive on new hardware",
+    "If a node class keeps failing, change node/allocation (cluster-preemption, storage-host-limits) rather than the engine",
+    "Before a GPU probe: read MAF reason + amd-smi ECC, crash-site code (Scheduler.run_event_loop), stack dumps, per-node version diff, upstream driver issues"
+  ]
+}

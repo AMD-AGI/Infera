@@ -1,0 +1,216 @@
+{
+  "node_id": "tools",
+  "title": "Tools (log-only analysis, probes, run automation, kernel and transfer instrumentation)",
+  "parent": "root",
+  "children": [
+    "analysis-toolkit"
+  ],
+  "inline_subnodes": [
+    "node-probes",
+    "transfer-instrumentation",
+    "rdma-preflight-tools",
+    "decode-bench-tools",
+    "kernel-overlay-tool",
+    "run-automation",
+    "run-supervision"
+  ],
+  "edges": [
+    "node-probes serves:bottleneck-localization",
+    "transfer-instrumentation found:sender-queue-shard",
+    "transfer-instrumentation found:dcp-pack-fix",
+    "rdma-preflight-tools verifies:rail-pinning",
+    "decode-bench-tools serves:kernel-ab-protocol",
+    "kernel-overlay-tool used-by:kf-decode-overlay"
+  ],
+  "incoming_edges": [
+    "rail-pinning verified-by:rdma-preflight-tools",
+    "node-preflight uses:rdma-preflight-tools",
+    "sender-queue-shard found-by:transfer-instrumentation",
+    "dcp-pack-fix found-by:transfer-instrumentation",
+    "kf-decode-overlay uses:kernel-overlay-tool",
+    "kernel-ab-protocol uses:decode-bench-tools"
+  ],
+  "transferability": "[agnostic] patterns; [specific] script internals (SGLang v0.5.21/0.5.22 log lines, ionic NIC counters, HIP APIs, kit launcher layout)",
+  "status": "method",
+  "evidence": "mixed",
+  "headline": null,
+  "runs": [
+    {
+      "label": "pinned-NIC probe (rdma-preflight-tools)",
+      "value": "41.1 GB/s NUMA-local, ~31 GB/s cross-NUMA",
+      "reference": "auto HCA choice: GPUs 4-7 fail both directions",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "led to rail-pinning (8/16 -> 16/16 byte-verified)"
+    },
+    {
+      "label": "byte-verified GPU-memory RDMA probe",
+      "value": "8/8 directed PASS, 40.11-42.44 GB/s",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "info",
+      "note": "pre-bring-up gate"
+    },
+    {
+      "label": "per-rail cross-node probe",
+      "value": "38.3-38.6 GB/s same-NUMA, 27.5-29.6 cross-NUMA, CPU-DRAM 8.3-11.8, TCP 0.09",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "NUMA crossing ~-25 %"
+    },
+    {
+      "label": "1-s node probes on llr7r (4+4 kit)",
+      "value": "prefill tx mean 16.35 GB/s = 8.2 % of 4x400 Gb/s; retx/ack-timeout deltas 0",
+      "reference": "line rate",
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "info",
+      "note": "RDMA bandwidth not the limiter"
+    },
+    {
+      "label": "decode host thread probe (llr6/llr7r)",
+      "value": "DP controller 99.9 %, schedulers 89-96 %, native thread 98.7 %",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "open",
+      "note": "effect on GPU launch not measured"
+    },
+    {
+      "label": "node probes at C96 (llr24 44,432)",
+      "value": "decode GPU 100 %, VRAM 286-288/288 GiB; prefill GPU 61-81 %",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "decode-bound verdict"
+    },
+    {
+      "label": "per-shard sender log (same-node v0.5.21, DP-rank routing, g4xb5)",
+      "value": "1 shard per prefill DP, busy mostly 50-100 %, queue wait mean up to 25.8 s; mixed key (g4xm4) 4 shards/DP, wait 0.07-0.57 s",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-19",
+      "status": "info",
+      "note": "same-node mixed-key A/B +7.5 % (21,262 -> 22,854) with TPOT 13.3 -> 15.0 ms, not adopted"
+    },
+    {
+      "label": "py-spy probe of prefill schedulers (cross-node DCP4 decode, dcpx6)",
+      "value": "exactly one active transfer worker per prefill DP in each of 10 dumps; NIC tx ~2.5 GB/s per rail",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "led to hashed room shard: sender-queue-shard +8.2 % (19,691 -> 21,302, C56), kept; a room % 4 attempt (dcpx7) was shown by the same probe not to test the hypothesis"
+    },
+    {
+      "label": "send-boundary pack timers",
+      "value": "pack 91 % of send time, 77.6 ms/pack vs 0.66 ms idle kernel",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "led to dcp-pack-fix +23.8 % (19,997 -> 24,753, C56)"
+    },
+    {
+      "label": "per-call transfer stats after fix (ppdc1 / ppda1)",
+      "value": "1.9 ms/call, 12.8 GB/s in transfer, pack 23 % (DCP); 23.5 ms/call, 14.2 GB/s (DPA)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "window-sum over 4 PP stages"
+    },
+    {
+      "label": "hipMemcpyAsync LD_PRELOAD shim (g4h1)",
+      "value": "wall/GPU-span median 1.00, per-copy 4.89 GiB/s (clean batches)",
+      "reference": "superseded 1.46 / 6.35 GiB/s (OVERFLOW lines mixed in)",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "shim run 21,280 A2, inside baseline band"
+    },
+    {
+      "label": "eager-collective counter",
+      "value": "~17.8k eager NCCL lines/rank (index_share true) vs 0 (false)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "info",
+      "note": "silent graph fallback detected"
+    },
+    {
+      "label": "sitecustomize kernel overlay",
+      "value": "used by kf-decode-overlay +18.9 % (34,288 -> 40,780, C80)",
+      "reference": "ppda1 34,288",
+      "delta_pct": 18.9,
+      "date": "2026-10-23",
+      "status": "kept",
+      "note": "later: renamed target module -> silent no-op until aliased"
+    },
+    {
+      "label": "guard v2 / patrol incidents",
+      "value": "llr8 ~55 min against a dead decode; llr25 nodes idle ~2.5 h; guard caught llr17 within ~1 min",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "fixed",
+      "note": "arm after warm-up (~19 min without decode batch lines)"
+    },
+    {
+      "label": "remote guard in the job (teammate)",
+      "value": "idle after crash ~9 h -> ~2 min",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "fixed",
+      "note": "second-hand"
+    }
+  ],
+  "knobs": [
+    "PREFILL_EXTRA_ARGS / DECODE_EXTRA_ARGS / *_EXTRA_ENV / *_MOUNTS_ADD (role-scoped launcher hooks)",
+    "DECODE_ENV_EXTRA / DECODE_MOUNT_EXTRA / DECODE_CUSTOM_AR=1 / PREFILL_ENV_EXTRA (borrowed-kit hooks; empty = unchanged)",
+    "AITER_ALLREDUCE_FUSION=0|1",
+    "XFER_LOG=1 / XFER_STATS=1 (log-only sender stats patch; author-tag prefixed in the original)",
+    "MC_TE_METRIC=1 (sum per-thread throughput lines per window)",
+    "LD_PRELOAD=libhipxfer.so HIPXFER_DIR HIPXFER_MIN_BYTES (raise MAXC)",
+    "INFERA_PREFLIGHT_RDMA_DEVICE=<ionic_dev> INFERA_PREFLIGHT_MOONCAKE_OPCODE=write MC_GID_INDEX=1 HOST_RDMA_LIB",
+    "PYTHONPATH=<overlay> + per-kernel overlay switches + OVERLAY_CHECK",
+    "decode bench: --batch-size --input-len-spec --accept-length --shape-capture-step --disable-cuda-graph --profile",
+    "guard: arm at 'Phase profiling (profiling) started'; no 'Decode batch' in 300 s or fatal in 90 s -> stop client",
+    "STOP_QUEUE file"
+  ],
+  "glm52_specific": [
+    "AgentX warm-up requests are max_tokens=1: decode logs no batch lines for ~19 min of warm-up",
+    "ionic NIC sysfs counter names; ionic_n NUMA-local to GPU n; rail id order differs from device order",
+    "overlay call sites: SGLang triton sparse MLA, DSA indexer logits / top-k, aiter MoE runner; target module renamed in SGLang 693d333",
+    "Mooncake HIP transport (same-node) copies ran ~4.9 GiB/s per copy on GPU",
+    "all scores use simulated MTP acceptance (3.61 / 2.99)"
+  ],
+  "lessons": [
+    "Validate every tool against a known answer and record its caps before quoting its numbers",
+    "Mirror the engine's transport choice and container layout in preflight probes; test the full cross-rank matrix",
+    "Before naming hardware, look for a cheap contradicting path over the same component",
+    "When transfer is slow but the wire idle, instrument the sender at enqueue / dequeue / GPU wait / transfer call and time sub-steps against their isolated cost",
+    "Count active threads across a few py-spy dumps to find serialization",
+    "Deliver experimental kernels as a shape- and mode-gated, self-checking, fail-safe overlay with a positive per-rank engagement line",
+    "Encode every run as reference + ONE change in a file and let a validator check the live service against it",
+    "Supervise in the remote job, arm after warm-up, check progress not only error strings, and keep a run queue with a stop file"
+  ],
+  "open_directions": [
+    "Not measured: whether ~100 % decode host threads (DP controller, unidentified native thread) delay GPU launches",
+    "Not explained: KV transfer p50/p90 1.99/4.72 s on an idle link (llr7)",
+    "Not measured: why same-node HIP copies run ~4.9 GiB/s (SDMA vs blit, contention with HiCache/offloader copies)",
+    "Kernel workset export unvalidated (bs 8-14 not timed); decode-bench TPOT for mixed-ISL batches open",
+    "Flip (inference): wire near line rate -> rails/bandwidth first, not send-boundary instrumentation",
+    "Flip (inference): a transfer library with per-transfer timing makes the conn.py stats patch unnecessary",
+    "If a tool-found lever stalls: re-localize (bottleneck-localization), then decode-dpa-vs-dcp, shape-pd-ratio-instances, prefill-pp4-tp1, async-cpu-tier, context-resend-decode-radix",
+    "Before a GPU run: read Mooncake connector add_transfer_request / worker loop / batch_transfer_sync and the router DP-rank assignment (room % dp_size)",
+    "Before a GPU run: search upstream (GLM-5.2 examples: Mooncake PR #4340, SGLang commit 693d333 module rename) and check the overlay target exists in the image",
+    "Decisive vs unnecessary: wire > ~50 % line rate -> sender instrumentation unnecessary; one active worker per DP -> shard-key A/B decisive; 0 engagement lines -> A/B measures nothing"
+  ]
+}

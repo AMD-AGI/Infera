@@ -1,0 +1,69 @@
+{
+  "basis": "simulated acceptance timing, one run per headline arm",
+  "correctness": {
+    "comparative_0523_p50_ms": {
+      "aklr_on_old": 8.68,
+      "aklr_onfix": 8.39,
+      "ovl4_fixed": 8.54
+    },
+    "invalid_0523_overlay_p50_ms": [
+      8.03,
+      8.05
+    ],
+    "measured_on_headline_kernel_set": false,
+    "moe_routing_l1": 0.0773,
+    "per_arm_l1_pooled_2_rounds": {
+      "ovl2_broken": 0.8126,
+      "ovl3_mx_off": 0.0491,
+      "ovl4_fixed": 0.0773
+    },
+    "smla_sqnr_db_production_pool": {
+      "contract_min": 25,
+      "idx2_broken_gt2GiB": "4.6-5.1 (0/3 pass)",
+      "idx4_fixed_gt2GiB": "36.0-36.7 (3/3)",
+      "mx_off": "51-53",
+      "small_pool_both": "36.0-36.7"
+    }
+  },
+  "serving_ab": {
+    "accept_mean": {
+      "base": 3.51,
+      "new": 3.509
+    },
+    "d_step_ms": {
+      "base": {
+        "1_20": 23.46,
+        "21_40": 34.93,
+        "41_64": 40.07
+      },
+      "new": {
+        "1_20": 21.32,
+        "21_40": 31.06,
+        "41_64": 39.91
+      }
+    },
+    "delta_pct": {
+      "d_step_1_20": -9.1,
+      "d_step_21_40": -11.1,
+      "d_step_all": -10.4,
+      "interactivity_p50": 14.4,
+      "tok_s_gpu": 2.5,
+      "tpot_p50": -12.6,
+      "tpot_p90": -1.9
+    },
+    "noise_band_pct": 0.9,
+    "replicates": "one run per arm for the headline pair",
+    "same_node": true,
+    "tpot_p50_ms": {
+      "base": 9.93,
+      "new": 8.68
+    }
+  },
+  "source": {
+    "artifact": "dsv41-decode-kf-reintegration/items/result/summary.json",
+    "commit": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+    "knowledge_pr": 22,
+    "source_sha256": "80ccfd7f442bae973516404c7520cdf9e55570c911f368d3a57fe828cda01e89"
+  },
+  "status": "open"
+}

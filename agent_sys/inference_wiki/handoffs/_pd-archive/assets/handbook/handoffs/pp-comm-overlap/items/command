@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# pp-comm-overlap: apply and measure SGLANG_PP_COMM_OVERLAP=1 on a PP prefill under PD, safely.
+#
+# What it shows (faithful to the GLM-5.2 runs, written with placeholders; not meant to run as-is):
+#   A. the reference site env (PP4 x TP1 prefill, async depth 1) and the one-variable change (prefill env only),
+#   B. the chunk-wait patch v3 that must accompany the flag (mounted over disaggregation/prefill.py),
+#   C. the liveness check and the metrics to compare,
+#   D. the real-acceptance correctness gate (prompts longer than the chunk size, concurrency 1 and 64).
+# For a new model: change MODEL_DIR / layer partition / chunk size / spec-decode flags; keep the structure,
+# keep one variable per run, and re-locate the patch hunks if your SGLang version differs.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+KIT_DIR="${KIT_DIR:-${WORK}/kit}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs}"
+PATCH="${PATCH:-${WORK}/patches/pp-chunk-wait/prefill.py}"   # image prefill.py with items/code/pp-chunk-wait.patch applied
+
+# ---------------------------------------------------------------- A. site envs (reference vs lever)
+write_site() {  # $1 = run id, $2 = prefill-only env (space separated K=V), $3 = prefill mounts
+    cat >"${WORK}/$1.site.env" <<SITE
+export PREFILL_NODE_IP=${PREFILL_NODE} DECODE_NODE_IP=${DECODE_NODE} DECODE_SSH=${DECODE_NODE}
+export MODEL=${MODEL_DIR} IMAGE=${IMAGE} WORK_DIR=${WORK}/work
+export RDMA_DEVICES=rdma0,rdma1,rdma2,rdma3,rdma4,rdma5,rdma6,rdma7 MC_GID_INDEX=1
+export PREFILL_WORKERS=1 PREFILL0_GPUS=4,5,6,7 DECODE_GPUS=4,5,6,7 PP4_CHUNK=8192
+export SIM_ACCEPT_LEN=3.61   # perf runs only; unset for correctness runs
+export PREFILL_EXTRA_ARGS='--json-model-override-args {"index_share_for_mtp_iteration":true} --pp-async-batch-depth 1'
+export DECODE_EXTRA_ARGS='--json-model-override-args {"index_share_for_mtp_iteration":true} --mem-fraction-static 0.93 --stream-interval 30'
+export CONC=80 DURATION=3600 WARMUP_PER_LANE=10
+export DECODE_CUSTOM_AR=1
+export PREFILL_ENV_EXTRA="$2"
+export PREFILL_MOUNT_EXTRA="$3"
+SITE
+}
+# Reference (llr14-like): no overlap.
+write_site ref_c80 "" ""
+# The lever: prefill env only + the chunk-wait gate (never the flag without the gate).
+write_site ppcomm_c80 "SGLANG_PP_COMM_OVERLAP=1" \
+    "${PATCH}:/sgl-workspace/sglang/python/sglang/srt/disaggregation/prefill.py:ro"
+# Rejected sibling, kept for reference only (asserts with a prefill MTP/EAGLE draft):
+#   PREFILL_ENV_EXTRA="SGLANG_PP_SKIP_PURE_CHUNKED_OUTPUT_COMM=1"
+
+# How the kit passes prefill-only env into the container (hook added for this lever, worker.sh):
+#   [[ "$role" != prefill ]] || for kv in ${PREFILL_ENV_EXTRA:-}; do env_args+=(-e "$kv"); done
+
+# ---------------------------------------------------------------- B. build the patched prefill.py
+prepare_patch() {
+    mkdir -p "$(dirname "${PATCH}")"
+    docker run --rm "${IMAGE}" cat /sgl-workspace/sglang/python/sglang/srt/disaggregation/prefill.py >"${PATCH}"
+    (cd "$(dirname "${PATCH}")" && patch -p5 prefill.py <"${HANDOFF_DIR:-$PWD}/items/code/pp-chunk-wait.patch")
+}
+
+# ---------------------------------------------------------------- C. run, check liveness, compare
+run_one() {  # $1 = run id ; 3 runs per arm when the expected delta is ~1-2 % (C80 spread +-0.9 %)
+    bash "${KIT_DIR}/run_llr.sh" "${WORK}/$1.site.env" "$1"
+}
+check_live() {  # $1 = prefill log
+    grep -c "communication overlap enabled" "$1" || echo "WARNING: overlap flag not live in $1"
+}
+compare() {  # $1 = run dir; read these, not only the score
+    grep -E "score|qps|ttft_p50|ttft_p90|isl" "$1/summary.txt" || true
+    grep -c "Prefill batch" "$1/prefill.keylines.txt" || true                 # PP0 batch rate = count / window
+    grep -c "timed out after 1800.0s in KVPoll.WaitingForInput" "$1/decode.log" || true
+    grep -E "prealloc|transfer" "$1/bneck.txt" || true                        # prealloc-wait fraction, transfer queue
+}
+
+# ---------------------------------------------------------------- D. correctness gate (real acceptance)
+gate() {  # $1 = site env; SIM_ACCEPT_LEN must be empty
+    SIM_ACCEPT_LEN= PROBE_N=200 LONGCTX_CONC=32 LONGCTX_SPECS="16000:64 100000:32" \
+        bash "${KIT_DIR}/scripts/quick_correct.sh" "${KIT_DIR}" "${RUN_DIR}/gate" "$1"
+    # Prompts longer than the chunk size at concurrency 1 (the race reproduces per request):
+    SIM_ACCEPT_LEN= PROBE_N=0 LONGCTX_CONC=1 LONGCTX_SPECS="26000:8" \
+        bash "${KIT_DIR}/scripts/quick_correct.sh" "${KIT_DIR}" "${RUN_DIR}/gate-c1" "$1"
+    # Pass = smoke incl. cold long prefix, 0 garbled in the probe, needle/long-prefix at the clean-config level.
+}
+
+case "${1:-}" in
+    prepare) prepare_patch ;;
+    ref) run_one ref_c80 ;;
+    lever) run_one ppcomm_c80 ;;
+    live) check_live "${2:?prefill log}" ;;
+    compare) compare "${2:?run dir}" ;;
+    gate) gate "${WORK}/ppcomm_c80.site.env" ;;
+    *) echo "usage: $0 prepare|ref|lever|live <log>|compare <run dir>|gate" ;;
+esac

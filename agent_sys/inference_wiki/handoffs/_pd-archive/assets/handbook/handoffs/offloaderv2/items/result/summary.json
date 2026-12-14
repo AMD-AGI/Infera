@@ -1,0 +1,74 @@
+{
+  "node_id": "offloaderv2",
+  "title": "OffloaderV2: stream MoE expert weights from host to buy prefill KV",
+  "parent": "prefill-kv-capacity",
+  "children": [],
+  "inline_subnodes": ["offload-is-shuffled", "offload-ratio-h2d"],
+  "edges": ["related:memory-accounting", "superseded-by:prefill-pp4-tp1"],
+  "transferability": "[arch:MoE] (is_shuffled pitfall: [arch:MoE, aiter specific]; ratio/H2D-gate method agnostic)",
+  "status": "open",
+  "evidence": "mixed",
+  "headline": {
+    "metric": "AgentX tok/s/chip (A2, simulated acceptance 3.61)",
+    "reference": "cross-node G4K1 offload g4x1/g4x2 C56 A2 24,362 / 24,896",
+    "value": 25376,
+    "delta_pct": "+2 to +4",
+    "concurrency": 56,
+    "shape": "cross-node 1P1D P4D4, TP4/DP4 DP-attention both legs, OffloaderV2 G3K1 step 1 on prefill"
+  },
+  "capacity_effect": {
+    "metric": "prefill KV tokens per rank at mem 0.90",
+    "reference": 2541376,
+    "values": {"G8K1": 2717696, "G4K1": 2938752, "G3K1": 3092288, "G2K1": 3378496},
+    "delta_pct": {"G8K1": 6.9, "G4K1": 15.6, "G3K1": 21.7, "G2K1": 32.9}
+  },
+  "runs": [
+    {"label": "ofs0 G8K1 C48 A2 (same node as ref)", "value": 22825, "reference": "pf90 A2 23127", "delta_pct": -1.3, "date": "2026-10-14", "status": "neutral", "note": "A1 22,380 vs 21,859 (+2.4 %); opposite signs, n=1"},
+    {"label": "ofg4b G4K1 C48 A2", "value": 23771, "reference": "pf90 A2 23127", "delta_pct": 2.8, "date": "2026-10-15", "status": "kept", "note": "phase best; different node and image build; n=1, +2.8 % inside node-to-node spread"},
+    {"label": "ofg3b G3K1 C48 A2", "value": 23200, "reference": "pf90 A2 23127", "delta_pct": 0.3, "date": "2026-10-15", "status": "neutral", "note": "different node; n=1"},
+    {"label": "ofg2 G2K1 C48 A1", "value": 21157, "reference": "pf90 A1 21859", "delta_pct": -3.2, "date": "2026-10-15", "status": "neutral", "note": "A2 aborted; different node"},
+    {"label": "ofg2h21 G2K1 C56 A2", "value": 21780, "reference": "no like-for-like no-offload C56", "delta_pct": null, "date": "2026-10-18", "status": "open", "note": "C56 G3 21,310, G4 21,744 (3rd use of stack)"},
+    {"label": "ofg2h5 vs ofg2h17 G2K1 C56 A1 (same config, two nodes)", "value": 19746, "reference": "21766", "delta_pct": -9.3, "date": "2026-10-18", "status": "info", "note": "node effect, cause unknown"},
+    {"label": "ofg2h22 G2K1 C64 A2", "value": 18392, "reference": "G2 C56 A2 21780 same node", "delta_pct": -15.6, "date": "2026-10-18", "status": "info", "note": "C64 G4 18,535 / G3 18,333, within 1.1 %"},
+    {"label": "g4p1 G4K1 prefetch step 2 C56 A2", "value": 21342, "reference": "same-node G4 band mean 21289", "delta_pct": 0.2, "date": "2026-10-21", "status": "neutral", "note": "inside the band 20,516-21,814"},
+    {"label": "g3x1 G3K1 cross-node C56 A1", "value": 25524, "reference": "g4x1 A1 24976 / g4x2 A1 24398", "delta_pct": "+2.2 / +4.6", "date": "2026-10-21", "status": "kept", "note": "one G3 bring-up; KV +5.2 % vs G4"},
+    {"label": "g3x1 G3K1 cross-node C56 A2", "value": 25376, "reference": "g4x1 A2 24362 / g4x2 A2 24896", "delta_pct": "+4.2 / +1.9", "date": "2026-10-21", "status": "kept", "note": "best stack of 10-21"},
+    {"label": "g3x1 C60 / C64 (A3 / A4)", "value": "23905 / 22860", "reference": "g4x2 23056 / 22670", "delta_pct": "+3.7 / +0.8", "date": "2026-10-21", "status": "info", "note": "same warm stack"},
+    {"label": "PP4 x TP1 prefill (ppdc1 and later)", "value": null, "reference": null, "delta_pct": null, "date": "2026-10-23", "status": "info", "note": "dropped (not tested) with the move to PP4; not paired; second-hand -19 % with it in another session"}
+  ],
+  "knobs": [
+    "--offload-group-size G (8/4/3/2; >0 enables OffloaderV2)",
+    "--offload-num-in-group 1",
+    "--offload-prefetch-step 1 (2 neutral)",
+    "--offload-mode cpu (only mode allowed at TP>1)",
+    "--cpu-offload-gb 0 (V1 must stay off)",
+    "patch: create_device_tensor carries is_shuffled (sglang PR #45484), prefill leg only",
+    "keep two-batch / single-batch overlap off"
+  ],
+  "glm52_specific": [
+    "78 decoder layers, 75 MoE; offloaded modules per rank G8 9 / G4 19 / G3 26 / G2 39",
+    "1.21 GB (1.129 GiB) routed-expert w13+w2 per MoE layer per GPU at TP4; MXFP4 weight scales ~5.3 GiB/GPU stay resident",
+    "prefill weights per rank 119.84 GB -> 76.78 GB at G2",
+    "aiter fused_moe preshuffled MXFP4 kernels dispatch on is_shuffled",
+    "H2D on MI355X host: ~45-46 GB/s alone, 34.6-46.3 four concurrent, 17.8-19.0 with concurrent D2H",
+    "HiCache 450 GB x 4 ranks pinned already on the prefill host"
+  ],
+  "lessons": [
+    "With mem-fraction-based KV sizing, weight bytes removed before memory profiling convert ~1:1 into KV; confirm in the startup log.",
+    "Raise the offload ratio by spreading offloaded layers (K=1, smaller G); adjacent offloaded layers leave no copy-hiding window.",
+    "Measure concurrent multi-GPU H2D with the real opposite-direction traffic and large pinned pools before choosing a ratio; treat the gate as a prior, then sweep end-to-end.",
+    "Any weight re-materialization path must carry the tensor attributes kernels dispatch on; write a CPU-only test that fakes the device copy.",
+    "Audit alternate execution paths (overlap schedulers) that bypass hook-based offloaders.",
+    "A capacity gain that does not show as throughput needs a same-node, same-concurrency control to interpret; a baseline at another concurrency/config/node is not a control.",
+    "Re-sweep capacity knobs after the bottleneck moves (transfer fix, cross-node, prefill parallelism)."
+  ],
+  "open_directions": [
+    "Same-node, same-concurrency no-offload control at C56/C64 and cross-node for g3x1 never run: gain over no offload not isolated",
+    "Offload on the PP4 x TP1 prefill never A/B'd (dropped unpaired; second-hand -19 %)",
+    "No in-situ copy timing / per-layer profile; G2 K1 prefetch step 2 untried; chunk-size x offload open (65536 crashed)",
+    "Untried: shm_cpu/sharded_gpu modes, weight-scale offload, unpatched is_shuffled run, onload VRAM peak sampling, is_pinned probe",
+    "Could flip (inference) with a faster host link, a clearly KV-capacity-bound prefill, longer per-layer compute or less HiCache H2D contention",
+    "If it stalls: prefill-pp4-tp1, hicache (async CPU tier), shape-pd-ratio-instances; re-locate the binding stage via bottleneck-localization",
+    "Before a GPU run: read offloader.py (create_device_tensor, prefetch hook), MoE getattr dispatch and run_moe_core callers; search upstream (#8034, #45484, #25786, #23550); read startup log, prefill step quantiles and queue states"
+  ]
+}

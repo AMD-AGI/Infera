@@ -1,0 +1,83 @@
+{
+ "node_id": "kf-campaign-dcp-sparse",
+ "kind": "kernel_campaign_result",
+ "title": "KF campaign: DCP4 decode sparse MLA (Triton split-K over owned slots + LSE, 64 all-gathered heads)",
+ "package": "kf_kernel_optimization",
+ "parent": "kf-overlay-integration",
+ "children": [],
+ "edges": [
+  "sibling:kf-campaign-dcp-indexer",
+  "contrast:kf-campaign-sparse-mla",
+  "uses:kf-overlay-integration",
+  "informed-by:pdx:dcp-step-levers"
+ ],
+ "transferability": "[arch:MLA] [arch:DSA] [arch:DCP] [arch:MTP] kernel content; [agnostic] method and traps",
+ "status": "open",
+ "status_note": "kernel-level win exact on synthetic inputs (iter5 1.45-1.91x at rows >= 144, unchanged below 128 rows); the one isolated e2e arm (kdg1) ran on another node than its base and sits inside the ~3 % run/node spread; KF best iter8 never integrated; not in any best stack",
+ "evidence": "mixed",
+ "evidence_note": "campaign, serving-image A/B, all-rows sweep and e2e rounds: recorded experiments (not re-run); row gate: code read of the candidate; expected-gain arithmetic and iteration-to-interruption mapping: inference; engagement read-out: session log (server logs not in the pack-up)",
+ "workset": {
+  "source": "metrics-derived synthetic (running-request histograms of ppdc1 C56 A1 + ppdc2 C72 A2, snapped to the decode capture list); not the phase-2 non-DCP workset",
+  "cases": {"T144_bs24": 0.046, "T192_bs32": 0.160, "T240_bs40": 0.262, "T288_bs48": 0.220, "T384_bs64": 0.214},
+  "scored": ["T192_bs32", "T240_bs40", "T288_bs48", "T384_bs64"],
+  "shapes": "q_nope fp8 [T,64,512], q_rope fp8 [T,64,64], KV shard fp8 [2365184,1,576], indices int32 [T,1,2048] owned-first then -1, lengths int32 [T] ~512, sm_scale 0.0625, d_v 512; out bf16 [1,T,64,512] + LSE fp32 [T,64] base 2",
+  "gate": "SNR >= 30 dB vs fp32 over owned slots AND |LSE - ref| <= 0.05 (log2) per case; pristine 35.58 dB"
+ },
+ "campaign": {
+  "tool": "KernelForge f107746 forge-loop",
+  "campaign_id": "59707273435649ad93e30b9bceea3115",
+  "fellow": "triton-fellow",
+  "snr_threshold": 30.0,
+  "dates_utc": "2026-10-23 13:00 .. 2026-10-24 ~05:00",
+  "iterations_total": 11,
+  "kept": [1, 4, 5, 8],
+  "orchestration_errors": [2, 7, 9, 10, 11],
+  "interrupted": [3, 6],
+  "end_reason": "stopped after 3 consecutive orchestration infrastructure errors (exit 0)",
+  "best": {"iteration": 8, "commit": "cabd158e", "mean_case_speedup": 1.691238, "raw_mean_ms": [0.0585, 0.0321], "snr_db": 35.58},
+  "integrated": {"iteration": 5, "commit": "6af13db6", "mean_case_speedup": 1.639143, "why_not_best": "overlay snapshot taken 10-24 00:11Z while the campaign still ran; iter8 published 02:30Z"}
+ },
+ "headline": {
+  "metric": "decode TPOT mean ms (AgentX C56, sim acceptance 3.61), DCP sparse KF only",
+  "reference": "kda1 19.44 / 19.26 ms (other node)",
+  "value": "kdg1 18.92 / 18.82 ms",
+  "delta_pct": -2.5,
+  "concurrency": 56,
+  "shape": "same-node P4D4: PP4xTP1 prefill -> TP4 EP4 DP1 --dcp-size 4 decode, EAGLE 5/1/6, MI355X; delta inside ~3 % run/node spread"
+ },
+ "kernel_level": {
+  "serving_image_ab_iter5": {"T144": [0.045156, 0.031250], "T192": [0.054191, 0.032965], "T240": [0.059721, 0.034495], "T288": [0.075326, 0.048046], "T384": [0.096176, 0.056706], "weighted_ms": [0.063548, 0.038455], "snr_db": "35.58-35.84", "lse_max_err": 0.0},
+  "all_rows_sweep": "rows 1-96 x0.98-1.01 (wide path gated off below 128 rows); rows 144-576 x1.45-1.91",
+  "expected_e2e_gain_inference": "(0.0635 - 0.0385) ms x 78 layers = ~1.96 ms of a ~70 ms verify step = ~2.8 %"
+ },
+ "runs": [
+  {"label": "KF iter8 (best)", "value": 1.691238, "reference": "pristine 1.0", "delta_pct": 69.1, "date": "2026-10-24", "status": "not integrated", "note": "KF mean case speedup, driver, CUDA graph"},
+  {"label": "KF iter5 (integrated)", "value": 1.639143, "reference": "pristine 1.0", "delta_pct": 63.9, "date": "2026-10-23", "status": "integrated", "note": "KF mean case speedup"},
+  {"label": "serving-image A/B iter5 weighted", "value": 0.038455, "reference": "0.063548 ms", "delta_pct": -39.5, "date": "2026-10-24", "status": "info", "note": "task driver in the v0.5.22 serving image, ms per call"},
+  {"label": "kdb1 DPA overlay on DCP decode", "value": "27,077 / 27,033 tok/s/chip; TPOT 19.38 / 19.26", "reference": "kda1 27,062 / 27,051; 19.44 / 19.26", "delta_pct": 0.0, "date": "2026-10-23", "status": "neutral", "note": "non-DCP kernels not on the DCP path"},
+  {"label": "kdc1 DCP sparse + DCP indexer", "value": "25,578 / 25,683 tok/s/chip; TPOT 21.33 / 21.13", "reference": "kda1 same node", "delta_pct": -5.5, "date": "2026-10-24", "status": "rejected", "note": "regression from the DCP indexer (kde1)"},
+  {"label": "kde1 DCP indexer only", "value": "TPOT 21.51 (A1)", "reference": "kda1 19.44", "delta_pct": 10.6, "date": "2026-10-24", "status": "rejected", "note": "TPOT recomputed from per-request records"},
+  {"label": "kdg1 DCP sparse only", "value": "27,306 / 27,400 tok/s/chip; TPOT 18.92 / 18.82", "reference": "kda1 (other node)", "delta_pct": 0.9, "date": "2026-10-24", "status": "open", "note": "score delta A1; TPOT -2.7 / -2.3 %; inside ~3 % node spread"}
+ ],
+ "knobs": [
+  "INFERA_KERNEL_DCP_SPARSE=1 (decode leg only; overlay on PYTHONPATH)",
+  "INFERA_KERNEL_CHECK=1 (one warm-up CHECK)",
+  "campaign.env: FELLOW=triton-fellow SNR=30.0 TARGET_FUNCTIONS=11 functions",
+  "kernel constants: _DCP_WIDE_BLOCK_H=64 _DCP_WIDE_BLOCK_K=64 _DCP_WIDE_PIPE_STAGES=3 _DCP_WIDE_NUM_WARPS=4 matrix_instr_nonkdim=16 (iter8 adds MIN_ITERS=3, LSE_AFTER_OUT)"
+ ],
+ "glm52_specific": [
+  "78 sparse-MLA calls per TARGET_VERIFY, 64 heads all-gathered over DCP4, ~512 owned of 2048 top-k slots, latent 512 + rope 64",
+  "verify rows = 6 x all running requests (EAGLE 5/1/6, DP1); capture list 1..96",
+  "wide path gate at 128 rows comes from num_cu // 2 on a 256-CU MI355X",
+  "sparse MLA ~4.9 % of one traced DCP verify step (bs 24, legacy indexer)"
+ ],
+ "lessons": [
+  "Check which kernel the live parallel layout calls before reusing kernels tuned for another layout (DPA overlay was a no-op on DCP).",
+  "Compute the expected e2e gain from per-call savings x calls per step / step time before the campaign; if it is near the run/node spread, plan same-node replicated arms.",
+  "Sweep the candidate at every captured row count; read the candidate's own shape gates - an engagement log saying 'KF' can still run the old path.",
+  "One kernel per e2e arm, on the same node as the reference; a bundled arm needed two more rounds to attribute.",
+  "Integrate the campaign best, or record why not; snapshots taken while the campaign runs go stale.",
+  "Synthetic inputs need a real-input replay before e2e trust (the sibling DCP indexer lost in-model for that reason).",
+  "KF exit 0 can mean 'stopped on infrastructure errors'; read the terminal reason."
+ ]
+}

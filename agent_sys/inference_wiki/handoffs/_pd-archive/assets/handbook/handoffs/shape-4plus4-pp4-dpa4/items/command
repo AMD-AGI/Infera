@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# What this shows: the 4+4 shape that reached 48,204 tok/s/chip (mean of 3 at C104) for GLM-5.2 PD AgentX:
+#   prefill = ONE instance, PP4 x TP1 on 4 GPUs of ${PREFILL_NODE}
+#   decode  = ONE instance, TP4 / DP4-attention / EP1 with EAGLE MTP on 4 GPUs of ${DECODE_NODE}
+#   KV over Mooncake RDMA, infera kv-aware router, InferenceX AgentX benchmark, 8-GPU denominator.
+# Faithful to the kit worker + the best-stack site values (llr37); not meant to run as-is.
+# For a NEW model change: SGLANG_PP_LAYER_PARTITION (sum = #layers; give the stage holding LM head + MTP layer fewer
+# layers), chunk size, both --mem-fraction-static values, EAGLE steps/draft tokens, the per-rank graph bound
+# (max-running / dp), the decode kernel overlay and GEMM csvs (GLM-5.2 specific), RDMA devices / GID, concurrency.
+# Then re-run the concurrency sweep (last section) after every large change.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+PREFILL_GPUS=${PREFILL_GPUS:-4,5,6,7}          # one single-NUMA quad
+DECODE_GPUS=${DECODE_GPUS:-4,5,6,7}
+RDMA_DEVICES=${RDMA_DEVICES:-<rdma-dev-0>,<rdma-dev-1>,<rdma-dev-2>,<rdma-dev-3>,<rdma-dev-4>,<rdma-dev-5>,<rdma-dev-6>,<rdma-dev-7>}
+MC_GID_INDEX=${MC_GID_INDEX:-1}
+ETCD_PORT=${ETCD_PORT:-24701}
+CONC=${CONC:-104}                               # best point of this stack; C96 47.9k, C108 47.3k, C112 45.7k
+SIM_ACCEPT_LEN=${SIM_ACCEPT_LEN:-2.99}          # PERF ONLY: forced acceptance produces wrong text
+
+# ---- common env for both legs (Mooncake over rail-isolated RDMA, long PD timeouts) ----
+COMMON_ENV=(
+  -e NCCL_IB_DISABLE=1 -e HSA_NO_SCRATCH_RECLAIM=1 -e HIP_FORCE_DEV_KERNARG=1 -e PYTHONHASHSEED=0
+  -e SGLANG_DP_USE_GATHERV=1 -e SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=0
+  -e "MC_TE_FILTERS=${RDMA_DEVICES}" -e "MC_GID_INDEX=${MC_GID_INDEX}" -e MOONCAKE_DISABLE_HIP_DMABUF=0
+  -e MC_DISABLE_HIP_TRANSPORT=1 -e MC_ENABLE_DEST_DEVICE_AFFINITY=1 -e MC_ENABLE_DEST_LOCAL_RAIL=1
+  -e MC_IB_TIMEOUT=18 -e MC_MAX_MR_SIZE=1073741824 -e RDMAV_FORK_SAFE=1
+  -e SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT=1800 -e SGLANG_DISAGGREGATION_WAITING_TIMEOUT=1800
+  -e SGLANG_TIMEOUT_KEEP_ALIVE=900
+)
+COMMON_ARGS=(
+  --model-path "${MODEL_DIR}" --trust-remote-code
+  --discovery-backend etcd --etcd-endpoint "${PREFILL_NODE}:${ETCD_PORT}"
+  --disaggregation-transfer-backend mooncake --disaggregation-ib-device "${RDMA_DEVICES}"
+  --ep-size 1 --kv-cache-dtype fp8_e4m3 --dsa-prefill-backend triton --dsa-decode-backend triton
+  --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion   # kit default; implicated in garble with custom AR
+  --reasoning-parser glm45 --tool-call-parser glm47
+  --enable-metrics --enable-cache-report --watchdog-timeout 3600
+  # The prefill MUST carry the decode's EAGLE flags (draft-layer KV is transferred with the prompt KV).
+  --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4
+  --json-model-override-args '{"index_share_for_mtp_iteration":true}'
+)
+
+# ---- prefill: PP4 x TP1, chunk 8192, SPF, HiCache write_back (run on ${PREFILL_NODE}) ----
+PREFILL_CMD=(docker run -d --name pd-prefill --network host --ipc host --shm-size 32g
+  --device /dev/kfd --device /dev/dri --device /dev/infiniband --cap-add IPC_LOCK --ulimit memlock=-1:-1
+  -v "${MODEL_DIR}:${MODEL_DIR}:ro"
+  -v "${KIT_DIR:-${WORK}/kit}/patches/deepseek_v2.py:/sgl-workspace/sglang/python/sglang/srt/models/deepseek_v2.py:ro"
+  "${COMMON_ENV[@]}" -e "HIP_VISIBLE_DEVICES=${PREFILL_GPUS}" -e SGLANG_OPT_USE_TOPK_V2=true
+  -e SGLANG_PP_LAYER_PARTITION=20,20,20,18 -e SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512
+  -e SGLANG_PP_COMM_OVERLAP=1        # +1.7 % at C80; removing it costs -14.4 % at C104; GARBLES without the PP chunk-wait fix
+  "${IMAGE}" python3 -m infera.engine.sglang "${COMMON_ARGS[@]}"
+  --disaggregation-mode prefill --host "${PREFILL_NODE}"
+  --tp-size 1 --pp-size 4 --disable-overlap-schedule --pp-async-batch-depth 1   # async depth 1: +2.5 %, also a long-prompt garble source without the v3 fix
+  --chunked-prefill-size 8192 --max-prefill-tokens 8192 --max-running-requests 256
+  --mem-fraction-static 0.88 --schedule-policy shortest-prefill-first
+  --enable-hierarchical-cache --hicache-size 250 --hicache-ratio 1.5
+  --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first
+  --enable-kv-events --kv-events on
+  --disable-custom-all-reduce)
+
+# ---- decode: TP4 / DP4 attention, EP1, EAGLE K3, mem 0.95 (run on ${DECODE_NODE}) ----
+DECODE_CMD=(docker run -d --name pd-decode --network host --ipc host --shm-size 32g
+  --device /dev/kfd --device /dev/dri --device /dev/infiniband --cap-add IPC_LOCK --ulimit memlock=-1:-1
+  -v "${MODEL_DIR}:${MODEL_DIR}:ro"
+  -v "${WORK}/kf_overlay:/kf_overlay:ro"                                     # GLM-5.2-specific kernel overlay
+  -v "${WORK}/gemm/glm52_dpa_bf16_tuned_gemm.csv:/sgl-workspace/aiter/aiter/configs/model_configs/glm52_dpa_bf16_tuned_gemm.csv:ro"
+  -v "${WORK}/gemm/glm52_ptpc_bf16_tuned_gemm.csv:/sgl-workspace/aiter/aiter/configs/model_configs/glm52_ptpc_bf16_tuned_gemm.csv:ro"
+  "${COMMON_ENV[@]}" -e "HIP_VISIBLE_DEVICES=${DECODE_GPUS}"
+  -e "SGLANG_SIMULATE_ACC_LEN=${SIM_ACCEPT_LEN}" -e SGLANG_SIMULATE_ACC_METHOD=match-expected
+  -e SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token
+  -e PYTHONPATH=/kf_overlay -e KF_SPARSE=1 -e KF_INDEXER=1 -e KF_MOE=1   # overlay switches (renamed; personal prefix dropped)
+  -e SGLANG_OPT_USE_TOPK_V2=false                  # lets the overlay's top-k engage (+1.8 %)
+  -e SGLANG_CLIP_MAX_NEW_TOKENS_ESTIMATION=8 -e SGLANG_GLM_NEXTN_MOE_PTPC=1   # draft MoE online FP8
+  "${IMAGE}" python3 -m infera.engine.sglang "${COMMON_ARGS[@]}"
+  --disaggregation-mode decode --host "${DECODE_NODE}"
+  --tp-size 4 --dp-size 4 --enable-dp-attention
+  --mem-fraction-static 0.95 --max-running-requests 256 --cuda-graph-max-bs-decode 256   # per-rank graph bound = 256/4 = 64
+  --tokenizer-worker-num 4 --stream-interval 30
+  --no-enable-kv-events --kv-events off)
+  # decode custom all-reduce is ON in the best stack (kit's --disable-custom-all-reduce removed): +0.4 %, garble source.
+
+# ---- router (on ${PREFILL_NODE}) ----
+ROUTER_CMD=(docker run -d --name pd-router --network host -v "${MODEL_DIR}:${MODEL_DIR}:ro" "${IMAGE}"
+  python3 -m infera.server --host 0.0.0.0 --port 28300 --router-backend rust
+  --discovery-backend etcd --etcd-endpoint "${PREFILL_NODE}:${ETCD_PORT}"
+  --request-transport http --kv-event-transport zmq --router-tokenizer-path "${MODEL_DIR}"
+  --router-policy kv-aware --kv-prefill-overlap-weight 20 --kv-decode-overlap-weight 2
+  --session-affinity prefill --pd-prefill-guard-release completion --decode-input-demand on)
+  # The kit sets no router DP-rank affinity; our pre-kit harness set it OFF by reasoning (one prefill DP rank would pin
+  # every request to decode DP rank 0), not measured.
+
+echo "prefill: ${PREFILL_CMD[*]}"
+echo "decode:  ${DECODE_CMD[*]}"
+echo "router:  ${ROUTER_CMD[*]}"
+
+# ---- benchmark: one fresh deployment per point; InferenceX 918524ff AgentX ----
+# CONC=${CONC} DURATION=3600 WARMUP_PER_LANE=10 bash "${KIT_DIR}/engine/agentx/agentx.sh"
+# Denominator: 4 prefill + 4 decode GPUs. The JSON labels the prefill TP4/DPA although it runs PP4 x TP1.
+
+# ---- concurrency re-sweep after each large change (stack peaked at C104; overlap-off / custom-AR-off settings at C88) ----
+for c in 88 96 104 112; do echo "sweep point: CONC=${c} (fresh deployment each)"; done
+
+# ---- per-run diagnostics (logs saved to ${RUN_DIR}) ----
+RUN_DIR=${RUN_DIR:-${WORK}/runs/current}
+diag() {
+  # server args actually applied (kit args are last-wins; check chunk, mem fraction, overrides)
+  grep -m1 -o 'chunked_prefill_size=[0-9]*' "${RUN_DIR}/logs/pd-prefill.log" || true
+  grep -m1 -o 'mem_fraction_static=[0-9.]*' "${RUN_DIR}/logs/pd-decode.log" || true
+  # decode KV usage / pre-allocation queue / running per rank (steady window)
+  grep -E 'Decode batch' "${RUN_DIR}/logs/pd-decode.log" | tail -n 200 | grep -oE '(#running-req|token usage|#prealloc-req|#transfer-req): [0-9.]+' | sort | uniq -c | tail -n 20 || true
+  # 1800-s KV transfer timeouts (rise with concurrency and with PP comm overlap off)
+  grep -c 'timed out after 1800' "${RUN_DIR}/logs/pd-decode.log" || true
+  # fatal signatures
+  grep -E 'HSA_STATUS_ERROR_OUT_OF_RESOURCES|Memory access fault' "${RUN_DIR}"/logs/*.log | head -n 5 || true
+  # per-GPU score, qps, TTFT, TPOT from the AgentX json
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print({k: d[k] for k in d if any(t in k for t in ("throughput","qps","ttft","tpot","isl"))})' \
+    "${RUN_DIR}/agentx/agentx_conc${CONC}.json" || true
+}
+declare -f diag >/dev/null

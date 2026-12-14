@@ -1,0 +1,73 @@
+"""Exercise the native CPU gate with archived evidence and explicit synthetic controls."""
+
+import copy
+import importlib.util
+import json
+import unittest
+from pathlib import Path
+
+FLOW = Path(__file__).resolve().parents[1]
+WIKI = FLOW.parents[1]
+ARCHIVE = WIKI / "handoffs/dsv41-c320-workset-parity/content/items/text.json"
+MODULE = FLOW / "assets/check_recomputed_parity.validator/check.py"
+SPEC = importlib.util.spec_from_file_location("parity", MODULE)
+assert SPEC is not None and SPEC.loader is not None
+PARITY = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(PARITY)
+
+
+class WorksetParityTests(unittest.TestCase):
+    def setUp(self):
+        self.archive = json.loads(ARCHIVE.read_text())
+        self.evidence = self.archive.pop("evidence")
+
+    def test_archived_scope_is_only_b40(self):
+        result = PARITY.evaluate(self.evidence)
+        self.assertEqual(result, self.archive)
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["forge_scope"]["bins"], {"M": [40]})
+
+    def test_controls_reject_unmatched_tools_and_shapes(self):
+        def change_bucket(record):
+            record["workset"]["comparisons"][0]["bucket"] = 32
+
+        def remove_tool2(record):
+            record["workset"]["comparisons"][0]["tool2_anchors"] = []
+
+        def remove_shapes(record):
+            record["workset"]["gemm_shapes"] = {}
+
+        def move_step_time(record):
+            record["workset"]["comparisons"][0]["kernel_ms"] = 39.0
+
+        for control, expected in (
+            (change_bucket, "graph bucket differs"),
+            (remove_tool2, "missing Tool 2"),
+            (remove_shapes, "missing Tool 2 GEMM shape"),
+            (move_step_time, "step differs"),
+        ):
+            with self.subTest(control=control.__name__):
+                fixture = copy.deepcopy(self.evidence)
+                control(fixture)
+                with self.assertRaisesRegex(ValueError, expected):
+                    PARITY.evaluate(fixture)
+
+    def test_two_buckets_can_qualify_independently(self):
+        load, served, workset = (self.evidence[key] for key in ("load", "served", "workset"))
+        load["bins"] = [
+            {"id": "S", "min_running": 20, "max_running": 20},
+            {"id": "M", "min_running": 40, "max_running": 40},
+        ]
+        load["graph_buckets"] = [20, 40]
+        for name in workset["exact_rows"]:
+            factor = 24 if "moe_experts" in name else 6
+            workset["exact_rows"][name] = [20 * factor, 40 * factor]
+        served["measurements"].append(
+            dict(served["measurements"][0], id="synthetic-20", bin="S", bucket=20)
+        )
+        workset["comparisons"].append(
+            dict(workset["comparisons"][0], served_id="synthetic-20", bucket=20)
+        )
+        result = PARITY.evaluate(self.evidence)
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual(result["forge_scope"]["bins"], {"M": [40], "S": [20]})

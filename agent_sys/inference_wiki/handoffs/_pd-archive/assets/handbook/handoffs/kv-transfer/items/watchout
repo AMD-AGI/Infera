@@ -1,0 +1,35 @@
+KV transfer branch: traps (GLM-5.2 PD AgentX, SGLang + Mooncake on MI355X / ionic RoCE)
+
+1. On GLM-5.2 the wire was never the limit (8.2 % of line rate mean, 0 retx, ~2-min probe in a profiled llr7r
+   run); for a larger KV cell compute the wire budget first. When demand is well below line rate, do not buy
+   bandwidth or tune rails for throughput before timing the sender's queue, pack and sync sub-steps.
+2. Transfer "latency" / "speed" metrics bundle queueing, poll lag and PP consensus waits; decode transfer wait
+   includes prefill queue + forward. Never compute bandwidth from a wait; never add P and D percentiles.
+3. Env vars the binary does not read give void results: MC_DISABLE_HIP_TRANSPORT, MOONCAKE_DISABLE_HIP_DMABUF,
+   MC_HIP_STREAM_PRIORITY (Mooncake faae8dd4). The stock v0.5.22 engine lacked MC_ENABLE_DEST_LOCAL_RAIL and
+   MC_IB_TIMEOUT. grep / strings the binary first.
+4. Never set MC_USE_HIP_IPC=0 (register_memory segfault) or MC_DISABLE_HIP=1 same-node (same-host RDMA moved
+   nothing). Do not "correct" MC_DISABLE_HIP_TRANSPORT to MC_DISABLE_HIP.
+5. ionic: register in 1 GiB MR chunks (MC_MAX_MR_SIZE=1073741824); 1 GiB-aligned 2 GiB MRs fail EINVAL, which
+   looks like random "after restart" transfer failures. dma-buf settings are cluster/driver specific.
+6. Rail-isolated fabrics: independent HCA choice at the two ends gives unreachable pairs. Pin, or use the
+   dest-local-rail / dest-pinned-HCA Mooncake patches for any cross-rank pattern (affinity off, PP, DCP).
+7. Layout changes change transfer parallelism: a destination-port shard key collapses to one worker under a
+   DP1/DCP decode; DCP and PP make each prefill rank or stage send to every decode rank.
+8. A faster transfer is not a higher score when decode is the bottleneck, and it can raise TPOT or prefill
+   forward time (same-node hashed shard: +7.5 % but TPOT +1.7 ms, not adopted).
+9. Removing a producer wait (pack no-wait, early non-final chunk sends) needs proof that the KV is written on
+   every send path; under PP with overlap off it is an open correctness question.
+10. 1800 s KVPoll.WaitingForInput timeouts are a symptom, not a knob: past saturation (P8D8 C144) requests
+    queued at prefill; on the best-stack family they rise with concurrency and with PP comm overlap off
+    (correlation only, prefill-side cause unmeasured). Count them every run; do not raise the timeout.
+11. Restart prefill, decode and router together; then run a transfer smoke over every P x D pair. A rail error
+    right after a peer abort is an effect, not a fabric fault.
+12. All throughput numbers use simulated MTP acceptance (not correctness); most are single runs (~3 % band);
+    several RCAs are a teammate's (second-hand). The best stack (llr37, 48.2k) garbles with real acceptance
+    (teammate finding, second-hand), so its number is a throughput figure only.
+13. The best stack's MC_* transfer env is the teammate kit's default, never isolated by us; whether that image's
+    Mooncake reads MC_IB_TIMEOUT / MC_ENABLE_DEST_LOCAL_RAIL was not verified. Check with strings before relying on it.
+14. Do not grind this lever: when consecutive transfer one-knob changes land inside the ~3 % band, re-diagnose the
+    binding stage and look at the structural options in README "Open directions". Analyse (code read, upstream
+    issues/PRs, existing counters and sub-timers) before a GPU run; run only experiments that discriminate.

@@ -1,0 +1,59 @@
+{
+  "node_id": "decode-max-running-graph-bs",
+  "title": "Decode max-running and CUDA-graph capture set",
+  "parent": "decode",
+  "children": [],
+  "edges": ["related:hsa-oor-headroom"],
+  "transferability": "[agnostic]",
+  "status": "kept",
+  "evidence": "mixed",
+  "headline": {
+    "metric": "AgentX tok/s/chip (simulated MTP acceptance)",
+    "reference": "llr7 41,679 (fine default capture ladder 1..64 per rank)",
+    "value": 37990,
+    "delta_pct": -8.9,
+    "concurrency": 80,
+    "shape": "4+4 cross-node: PP4xTP1 prefill -> TP4/DP4 attention-DP decode, EAGLE K5; coarse 11-size decode capture list (rejected)"
+  },
+  "runs": [
+    {"label": "P8D8 probe (max-running 128, DP8)", "value": null, "reference": null, "delta_pct": null, "date": "2026-09-18", "status": "fixed", "note": "capture clipped to bs 1..16 = 128/8; raised max-running and graph max to 256; code-read + log"},
+    {"label": "q1 A2 C44 warm (decode max-running 64 -> 96 + prefill mem 0.88)", "value": 21862, "reference": "X1 21,773 (other node)", "delta_pct": 0.4, "date": "2026-10-12", "status": "kept", "note": "bundle with prefill mem 0.88; enabler: in reference run X1 (16/rank) DP3 hit the cap in 0.70 % of metrics samples at C44 with ~20 s waits"},
+    {"label": "q1 A3 C48", "value": 22306, "reference": null, "delta_pct": null, "date": "2026-10-12", "status": "kept", "note": "DP3 running max 18 > old cap 16"},
+    {"label": "e2j R2 C40 warm (capture 1..16 + host DSA graph variant)", "value": 21681, "reference": "warm band mean 21,853", "delta_pct": null, "date": "2026-10-12", "status": "neutral", "note": "inside -0.8..+1.2 % spread"},
+    {"label": "dcpx11 C56 (DCP4 decode, graph max 128 -> 96, 13 sizes)", "value": 25197, "reference": "dcpx10 24,753", "delta_pct": 1.8, "date": "2026-10-23", "status": "neutral", "note": "+4.35 GB free after init; inside ~3 % spread; TPOT 17.7 -> 18.4 ms"},
+    {"label": "llr9c C80 (DPA4, 11-size capture list)", "value": 37990, "reference": "llr7 41,679", "delta_pct": -8.9, "date": "2026-10-24", "status": "rejected", "note": "step p50 50.5 -> 60.1 ms (padding); freed ~0.9 GB"},
+    {"label": "llr25 C96 (per-rank graph cap 80, K5, mem 0.93)", "value": null, "reference": "llr24 44,432", "delta_pct": null, "date": "2026-10-26", "status": "void", "note": "HSA_STATUS_ERROR_OUT_OF_RESOURCES 28 min in; 5.85 GB free after capture"},
+    {"label": "llr31 C96 (per-rank graph cap 80, K3)", "value": 46406, "reference": "llr27 46,565", "delta_pct": -0.3, "date": "2026-10-26", "status": "neutral", "note": "per-rank running mean 12 / p90 18; cap never binds"}
+  ],
+  "knobs": [
+    "--max-running-requests N (global; per DP rank = N / attn_dp_size)",
+    "--cuda-graph-max-bs-decode M (per rank; clipped to N / attn_dp_size; set M = N / dp)",
+    "--cuda-graph-bs-decode b1 b2 ... (explicit list, must end at M)",
+    "--disaggregation-decode-extra-slots (default derived from the per-worker cap)",
+    "harness DECODE_MAX_RUNNING / DECODE_GRAPH_MAX_BS / DCPX_GRAPH_BS"
+  ],
+  "glm52_specific": [
+    "GLM-5.2 DSA: an eager decode batch above the captured max builds a full context_len-wide page table (memory spike)",
+    "MTP K5 verify runs 6 rows per request, which multiplies padding cost; K3 verify graphs took 7.5 vs 10.5 GB",
+    "Per-rank running on the 4+4 DPA4 stack: mean ~12, p90 18-19 at C80-C96; cap 64 never bound",
+    "Same-node P4D4 C48 needed 24/rank (peak 18 at C48; 21 in a later run, unverified)"
+  ],
+  "lessons": [
+    "Under DP attention every global cap (max-running, chunk, graph max) is per rank after division by DP size; read the effective per-rank value and the captured bs list in the log.",
+    "A binding running cap produces silent queueing that looks like saturation; check running == cap and decode queue > 0 per rank.",
+    "Size per-rank caps to the busiest rank's peak at the target concurrency, not the mean.",
+    "Keep max-running within the captured graph range; with one DP group (DCP) the graph max must cover the total running.",
+    "Keep the capture list dense where the per-rank batch lives; coarse lists pad every step and free little memory.",
+    "Graph batch size does not change KV capacity (pool sized before capture); it only consumes runtime headroom - read free memory after the last capture.",
+    "Before raising a cap, check the per-rank running distribution: if p90 is far below the cap it is not the limiter."
+  ],
+  "open_directions": [
+    "Max-running 64 -> 96 never isolated (bundled with prefill mem 0.88, cross-node reference)",
+    "Max-running = graph max in the DCP stack not isolated (one of 7 changes in ppdc1)",
+    "Derived disaggregation_decode_extra_slots (48 vs 0) effect unmeasured",
+    "Graph memory per captured size and eager-fallback cost on DPA not measured; llr9 (graph max 64) never scored",
+    "Could flip (inference) where the per-rank batch reaches the cap (smaller KV cell / more HBM) or is large enough that a sparse list pads little (DP1/DCP)",
+    "If stalled: re-diagnose via bottleneck-localization; consider decode-kv-capacity, decode-mem-fraction, decode-dpa-vs-dcp, shape-pd-ratio-instances, context-resend-decode-radix",
+    "Before a GPU run: read pool_configurator / base_cuda_graph_runner / decode_cuda_graph_runner / pd_disaggregation_hook, the capture bs log line and per-rank running p90 vs cap; skip the run if p90 is far below the cap and graph coverage is ~100 %"
+  ]
+}

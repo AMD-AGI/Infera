@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# DCP-on-PD enablement: launch shapes, gate ladder and log checks (GLM-5.2, SGLang + Mooncake, 2026-10-21/22).
+#
+# What it shows: the decode-only DCP4 leg behind an unchanged DCP1 prefill, the order of the correctness gates
+# (CPU fail-first tests -> eager sim-off -> graph sim-off -> concurrency -> perf), and the log lines to grep.
+# Faithful to the runbook that ran; not meant to run as-is (ports, harness wrappers and model args are simplified).
+#
+# For a NEW model change: the parallel sizes (W = --dcp-size must divide attn_tp), the DSA/MLA backend flags,
+# the MTP flags, the per-token state inventory (which decides what the relayout must carry), the expected
+# pack-buffer size (chunk x sum of per-token bytes of all KV entries), and the gate prompts.
+set -euo pipefail
+
+: "${IMAGE:?SGLang ROCm image with Mooncake (PR #4340 build)}"
+: "${MODEL_DIR:?model directory}"
+: "${WORK:?work dir (logs, overlay)}"
+PREFILL_NODE="${PREFILL_NODE:-<prefill-node>}"   # same host as DECODE_NODE for same-node PD
+DECODE_NODE="${DECODE_NODE:-<decode-node>}"
+OVERLAY="${WORK}/sglang-dcp-pd/python/sglang"     # main fda84f80b7 + #44322 + local DCP-PD commits; mount on BOTH legs
+BOOT_PORT="${BOOT_PORT:-8998}"
+IB_MAP='{"0":"<rdma-dev-0>","1":"<rdma-dev-1>","2":"<rdma-dev-2>","3":"<rdma-dev-3>"}'
+
+# ---- 0. CPU fail-first unit tests (run inside the image with the overlay) -------------------------------
+cpu_tests() {
+  docker run --rm -v "${OVERLAY}:/sgl-workspace/sglang/python/sglang:ro" -v "${WORK}/sglang-dcp-pd/test:/t:ro" \
+    "${IMAGE}" python3 -m pytest -q \
+      /t/registered/unit/disaggregation/test_dsa_pd_dcp.py \
+      /t/registered/unit/disaggregation/test_dcp_pack.py \
+      /t/registered/unit/test_dsa_dcp_backend_defaults.py
+  # GLM-5.2 result: 27 passed, 18 subtests (T1 geometry, T2 sharded-draft plan, T3 index-K pairing, DPA fan-out).
+}
+
+COMMON_ENV=(
+  -e SGLANG_USE_AITER=1 -e SGLANG_TIMEOUT_KEEP_ALIVE=900
+  -e SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT=1800 -e SGLANG_DISAGGREGATION_WAITING_TIMEOUT=1800
+  -e MC_GID_INDEX=1 -e MC_TE_FILTERS=no_such_rdma_device -e MC_DISABLE_HIP_TRANSPORT=1
+  -e MC_ENABLE_DEST_DEVICE_AFFINITY=1 -e MOONCAKE_DISABLE_HIP_DMABUF=0
+  -e MC_LOG_LEVEL=INFO
+)
+# The runbook also listed HSA_ENABLE_IPC_MODE_LEGACY=1, but the audited pdBe-r1 / pdBeperf-r4 containers had it unset.
+# pdBe-r1 .. r4 also ran with the ROCm debug agent ON (HSA_TOOLS_LIB, HSA_ENABLE_DEBUG=1); keep it OFF for perf.
+
+# ---- 1. Prefill: the known-good non-DCP leg, unchanged (DCP1; mode N = no EAGLE) ------------------------
+prefill_cmd() {
+  echo python3 -m sglang.launch_server --model-path "${MODEL_DIR}" --trust-remote-code \
+    --tp-size 4 --ep-size 1 --dp-size 4 --enable-dp-attention \
+    --kv-cache-dtype fp8_e4m3 --dsa-prefill-backend triton --dsa-decode-backend triton \
+    --mem-fraction-static 0.85 --chunked-prefill-size 8192 --max-prefill-tokens 16384 \
+    --enable-hierarchical-cache --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion \
+    --json-model-override-args '{"index_share_for_mtp_iteration":false}' \
+    --disaggregation-mode prefill --disaggregation-transfer-backend mooncake \
+    --disaggregation-ib-device "'${IB_MAP}'" --disaggregation-bootstrap-port "${BOOT_PORT}"
+  # mem 0.85 as ran (fit on GLM-5.2). DCP pack buffers (4 queues x chunk x per-token bytes) are allocated AFTER KV
+  # sizing: if the first request OOMs, lower mem by ~0.03 or use chunk 16384 (design fallback, not needed here).
+  # HiCache host pool: 48 GB in pdBe-r1, 450 GB in the perf rounds (sizing flags omitted).
+  # Mode S (debug, exercises the sharded-draft relayout + seed): add the decode's EAGLE flags here too.
+}
+
+# ---- 2. Decode: TP4/EP4 + DCP4, DP1, EAGLE chain ------------------------------------------------------
+# step 1: EAGER=1 (adds --disable-cuda-graph); later steps: EAGER=0.
+decode_cmd() {
+  local eager_flag=""
+  [[ "${EAGER:-1}" == 1 ]] && eager_flag="--disable-cuda-graph"
+  echo python3 -m sglang.launch_server --model-path "${MODEL_DIR}" --trust-remote-code \
+    --tp-size 4 --ep-size 4 --dcp-size 4 \
+    --kv-cache-dtype fp8_e4m3 --dsa-prefill-backend triton --dsa-decode-backend triton \
+    --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6 \
+    --mem-fraction-static 0.85 --max-running-requests 64 --cuda-graph-max-bs-decode 64 \
+    --json-model-override-args '{"index_share_for_mtp_iteration":false}' \
+    --disaggregation-mode decode --disaggregation-transfer-backend mooncake \
+    --disaggregation-ib-device "'${IB_MAP}'" ${eager_flag}
+  # NEVER pass on this leg: --enable-hierarchical-cache, --disaggregation-decode-enable-radix-cache,
+  #   --disaggregation-decode-host-receive-threshold <1, --disaggregation-decode-allocation-policy prefill_complete,
+  #   --enable-dp-attention (attn_tp % dcp == 0 is required and NOT enforced by any guard).
+  # Router: INFERA_PD_DP_RANK_AFFINITY=false (decode has one DP rank).
+  # Custom all-reduce: off in pdBe-r1 (--disable-custom-all-reduce), on in pdBeperf-r4.
+}
+
+launch() {
+  docker run -d --name dcppd-prefill --network host --ipc host --device /dev/kfd --device /dev/dri \
+    -e HIP_VISIBLE_DEVICES=0,1,2,3 -e SGLANG_OPT_USE_TOPK_V2=false "${COMMON_ENV[@]}" \
+    -v "${MODEL_DIR}:${MODEL_DIR}:ro" -v "${OVERLAY}:/sgl-workspace/sglang/python/sglang:ro" \
+    "${IMAGE}" bash -lc "$(prefill_cmd) > ${WORK}/prefill.log 2>&1"
+  docker run -d --name dcppd-decode --network host --ipc host --device /dev/kfd --device /dev/dri \
+    -e HIP_VISIBLE_DEVICES=4,5,6,7 -e SGLANG_OPT_USE_TOPK_V2=false "${COMMON_ENV[@]}" \
+    -v "${MODEL_DIR}:${MODEL_DIR}:ro" -v "${OVERLAY}:/sgl-workspace/sglang/python/sglang:ro" \
+    "${IMAGE}" bash -lc "$(decode_cmd) > ${WORK}/decode.log 2>&1"
+}
+
+# ---- 3. Startup log checks (grep before any request) --------------------------------------------------
+log_checks() {
+  grep -m1 -E "dcp_size=4" "${WORK}/decode.log"
+  grep -m1 -E "max_total_num_tokens" "${WORK}/decode.log"               # ~9.2-9.8M at mem 0.85 on GLM-5.2
+  grep -m1 -E "prepared full-head Q weights for [0-9]+ MLA layers" "${WORK}/decode.log" || true  # only with KEEP_KV_B_BF16; 0 layers = q-rep inactive
+  grep -m1 -E "PD DCP pack buffers allocated" "${WORK}/prefill.log" || true   # after first registration: 4 x 351.0 MB (78 entries, chunk 8192)
+  if grep -E "draft head slicing|geometry differs|item length mismatch|Rejecting state transfers|falling back to per-token RDMA" \
+       "${WORK}/prefill.log" "${WORK}/decode.log"; then
+    echo "FAIL: relayout fallback/mismatch fired" >&2; return 1
+  fi
+}
+
+# ---- 4. Gate ladder (sim OFF: no SGLANG_SIMULATE_* on the decode) ------------------------------------
+ROUTER_URL="${ROUTER_URL:-http://127.0.0.1:8000}"
+ask() {  # ask <prompt> <max_tokens>
+  curl -s "${ROUTER_URL}/v1/chat/completions" -H 'Content-Type: application/json' \
+    -d "{\"model\":\"m\",\"temperature\":0,\"max_tokens\":$2,\"messages\":[{\"role\":\"user\",\"content\":\"$1\"}]}"
+}
+gates() {
+  ask "What is 13+16? Answer with the number only." 16      # expect exactly 29 (twice)
+  ask "What is 13+16? Answer with the number only." 16
+  # passkey at 8K / 34K / 96K tokens, each sent several times so different prefill DP ranks serve it;
+  # a wrong latent or index-K relayout garbles long-context recall while short answers can still look fine.
+  for len in 8192 34816 98304; do
+    for rep in 1 2 3; do
+      python3 "${WORK}/tools/passkey.py" --url "${ROUTER_URL}" --tokens "${len}" --seed "${rep}"
+    done
+  done
+}
+# Ladder: EAGER=1 launch + gates -> EAGER=0 launch + gates (graph capture can take ~30 min cold) ->
+#   40-concurrent sim-off check (count garbled answers) + GSM8K vs a mixed DCP server + real accept length
+#   (4 prompts x 400 tokens, temperature 0; near 1 = draft KV / seed mis-sent; A/B SGLANG_DSA_DCP_PD_DROP_MTP_SEED=1 in mode S)
+#   -> only then perf with SGLANG_SIMULATE_ACC_LEN on the decode, AgentX short C16, then the full protocol.
+# Note: the AgentX result JSON reports decode_dcp_size 1 even for DCP4; verify DCP from the server args.
+
+case "${1:-help}" in
+  cpu) cpu_tests ;;
+  launch) launch ;;
+  logs) log_checks ;;
+  gates) gates ;;
+  print) prefill_cmd; decode_cmd ;;
+  *) echo "usage: $0 {cpu|launch|logs|gates|print}" ;;
+esac

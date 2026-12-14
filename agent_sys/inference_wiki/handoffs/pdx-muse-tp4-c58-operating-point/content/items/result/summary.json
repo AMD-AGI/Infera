@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "node_id": "muse-tp4-c58-operating-point",
+  "title": "Muse TP4 cache-by-concurrency interaction and C58 operating point",
+  "parent": "case-muse-agentx-colocated",
+  "children": [],
+  "edges": [
+    "depends-on:muse-fooww-prefix-reuse",
+    "related:muse-ep4-expert-placement",
+    "feeds:muse-tp4-prefill-pipeline",
+    "feeds:muse-tp4-c58-public-sweep"
+  ],
+  "transferability": "Re-measure the lever on the effective software and serving shape.",
+  "status": "kept",
+  "evidence": "experiment",
+  "evidence_note": "Historical experiment evidence extracted from identified worktree sources. Measurements and causal limits appear in the README.",
+  "layout": "aggregated",
+  "tags": [
+    "agentx",
+    "muse",
+    "sglang",
+    "mi355x",
+    "layout:aggregated",
+    "aggregated",
+    "mix",
+    "concurrency",
+    "swa",
+    "prefill",
+    "scheduler"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "simulation-only",
+  "runs": [
+    {
+      "id": "c40-off",
+      "label": "o139nr 1106 TP4 C40 + reclaim0",
+      "value": 47995.1,
+      "source": "source-1",
+      "node": "tp4-a",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 40
+    },
+    {
+      "id": "c56-off",
+      "label": "o139nr56 base C56 (no FOOWW)",
+      "value": 45528.0,
+      "source": "source-2",
+      "node": "tp4-a",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 56
+    },
+    {
+      "id": "c56-screen-off",
+      "label": "m0 C56 no FOOWW + match stats",
+      "value": 34316.6,
+      "source": "source-3",
+      "node": "tp4-b",
+      "regime": "sglang-1106-tp4-agentx-900-w2",
+      "concurrency": 56
+    },
+    {
+      "id": "c56-screen-on",
+      "label": "m1 C56 FOOWW + match stats",
+      "value": 51685.6,
+      "source": "source-4",
+      "node": "tp4-b",
+      "regime": "sglang-1106-tp4-agentx-900-w2",
+      "concurrency": 56
+    },
+    {
+      "id": "c56-h1",
+      "label": "c56-h1 new base C56",
+      "value": 56200.1,
+      "source": "source-5",
+      "node": "tp4-b",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 56
+    },
+    {
+      "id": "c56-h2",
+      "label": "c56-h2 (base replicate)",
+      "value": 55987.1,
+      "source": "source-6",
+      "node": "tp4-b",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 56
+    },
+    {
+      "id": "c56-perm",
+      "label": "ep-c56-h1 (v3-039 calibration)",
+      "value": 56669.8,
+      "source": "source-7",
+      "node": "tp4-c",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 56
+    },
+    {
+      "id": "c58-h1",
+      "label": "ep-c58-h1",
+      "value": 57632.1,
+      "source": "source-8",
+      "node": "tp4-c",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "c58-h2",
+      "label": "ep-c58-h2",
+      "value": 57511.5,
+      "source": "source-9",
+      "node": "tp4-c",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 58
+    },
+    {
+      "id": "c60",
+      "label": "c60-h1 new base C60 (SPF)",
+      "value": 42541.8,
+      "source": "source-10",
+      "node": "tp4-b",
+      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "concurrency": 60
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "c40-to-c56-no-fooww",
+      "control": [
+        "c40-off"
+      ],
+      "candidate": [
+        "c56-off"
+      ],
+      "delta_pct": -5.14,
+      "note": "No FOOWW at either point.",
+      "class": "operating-point"
+    },
+    {
+      "id": "fooww-c56-screen",
+      "control": [
+        "c56-screen-off"
+      ],
+      "candidate": [
+        "c56-screen-on"
+      ],
+      "delta_pct": 50.61,
+      "note": "Same-node 900 s match-stats pair, two warmups per lane.",
+      "class": "directional"
+    },
+    {
+      "id": "c56-to-c58-with-perm",
+      "control": [
+        "c56-perm"
+      ],
+      "candidate": [
+        "c58-h1",
+        "c58-h2"
+      ],
+      "delta_pct": 1.59,
+      "note": "Same node; C56 one run, C58 two runs.",
+      "class": "operating-point"
+    },
+    {
+      "id": "c60-spf-knee",
+      "control": [
+        "c56-h1"
+      ],
+      "candidate": [
+        "c60"
+      ],
+      "delta_pct": -24.3,
+      "note": "Same node, FOOWW on, SPF and no perm.",
+      "class": "operating-point"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/progress_points.csv-fdf732a463da",
+      "locator": "o139nr 1106 TP4 C40 + reclaim0",
+      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/progress_points.csv-fdf732a463da",
+      "locator": "o139nr56 base C56 (no FOOWW)",
+      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/progress_points.csv-fdf732a463da",
+      "locator": "m0 C56 no FOOWW + match stats",
+      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/progress_points.csv-fdf732a463da",
+      "locator": "m1 C56 FOOWW + match stats",
+      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/progress_points.csv-fdf732a463da",
+      "locator": "c56-h1 new base C56",
+      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+    },
+    {
+      "id": "source-6",
+      "path": "historical-archive/progress_points.csv-fdf732a463da",
+      "locator": "c56-h2 (base replicate)",
+      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+    },
+    {
+      "id": "source-7",
+      "path": "historical-archive/progress_points.csv-fdf732a463da",
+      "locator": "ep-c56-h1 (v3-039 calibration)",
+      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+    },
+    {
+      "id": "source-8",
+      "path": "historical-archive/progress_points.csv-fdf732a463da",
+      "locator": "ep-c58-h1",
+      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+    },
+    {
+      "id": "source-9",
+      "path": "historical-archive/progress_points.csv-fdf732a463da",
+      "locator": "ep-c58-h2",
+      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+    },
+    {
+      "id": "source-10",
+      "path": "historical-archive/progress_points.csv-fdf732a463da",
+      "locator": "c60-h1 new base C60 (SPF)",
+      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+    },
+    {
+      "id": "source-11",
+      "path": "historical-archive/working_process.md-ff3c08fa4933",
+      "locator": "Lines 1859, 2005-2013, 2026, 2044 and 2094",
+      "sha256": "cda79010f50c77c57251ad12e4da5408e40189e8055e89c0d1ac7de585ca595b"
+    },
+    {
+      "id": "source-12",
+      "path": "historical-archive/reproduce.md-3d55d0932a8c",
+      "locator": "Pinned deployment and benchmark procedure",
+      "sha256": "fe63e398795cfc8ba3173e0e307a5faf53c4e17754d7272c518ae199d570f12d"
+    },
+    {
+      "id": "source-13",
+      "path": "historical-archive/environment.md-5547ae11304f",
+      "locator": "Recorded image, model, software and machine provenance",
+      "sha256": "9758ca68a44a49ba4de93811b3aac63ad584016a09cb742c30eefb6aff46f575"
+    },
+    {
+      "id": "source-14",
+      "path": "historical-archive/q_hc1.txt-a6525c68eb8b",
+      "locator": "Lines 4-5, WARM=2 and DUR=900 for both screen arms",
+      "sha256": "b05956beaec14a8de167c7b4ad4d407ebd4b4fc002297a998cb12cdf986e4852"
+    }
+  ],
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "c56-to-c58-with-perm",
+    "value": 57571.8,
+    "shape": "SGLang, one aggregated TP4/EP4 instance on 4 MI355X GPUs"
+  },
+  "period_utc": {
+    "start": "2026-11-10",
+    "end": "2026-11-17"
+  }
+}

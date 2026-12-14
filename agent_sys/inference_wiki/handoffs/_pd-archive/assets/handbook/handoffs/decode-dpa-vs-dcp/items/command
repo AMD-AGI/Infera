@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Decode layout A/B: DP-attention (DPA4) vs decode context parallel (DCP4) on the PD decode leg (GLM-5.2, 2026-10-21..23).
+#
+# What it shows (faithful to what ran; simplified, not meant to run as-is):
+#   1. the pre-check: is the decode KV-capacity bound, and is the decode radix cache on (if off, DCP capacity cannot
+#      become prefix hits);
+#   2. the per-token memory account for both layouts (sharded vs replicated per rank) from the startup logs;
+#   3. the two decode-leg launches used in the end-to-end A/B (only the decode leg differs; prefill unchanged);
+#   4. the comparison reads: decode output rate (running x accept / step), step p50 by running bucket, KV usage,
+#      KV-transfer latency; plus the fixed-N decodebench pattern for the step-time A/B.
+#
+# For a NEW model change: parallel sizes (attn_tp % dcp must be 0 for DCP), MTP flags, the DCP-specific env (the
+# SGLANG_DSA_DCP_* switches exist only on the local DCP branch), the per-token byte formula (your latent / indexer /
+# draft geometry), memory fraction (probe it), graph capture set, and the workload's real decode context length.
+set -euo pipefail
+
+: "${IMAGE:?SGLang ROCm image (v0.5.22-based + Mooncake PR #4340 + local DCP-PD patches)}"
+: "${MODEL_DIR:?model directory}"
+: "${WORK:?work dir}"
+PREFILL_NODE="${PREFILL_NODE:-<prefill-node>}"
+DECODE_NODE="${DECODE_NODE:-<decode-node>}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs/layout-ab}"
+mkdir -p "${RUN_DIR}"
+
+# Simulated acceptance: TIMING ONLY (outputs are garbled by design; never read them as correctness).
+SIM_ENV=(SGLANG_SIMULATE_ACC_LEN=3.61 SGLANG_SIMULATE_ACC_METHOD=match-expected SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token
+         SGLANG_OPT_USE_TOPK_V2=false)   # TOPK_V2=false was set on both decode arms (not a simulation knob)
+
+COMMON_DECODE_ARGS=(
+  --model-path "${MODEL_DIR}" --trust-remote-code
+  --disaggregation-mode decode --disaggregation-transfer-backend mooncake
+  --disaggregation-ib-device "nic0,nic1,nic2,nic3"          # decode registers all 4 rails (DCP fan-out needs it)
+  --dsa-prefill-backend triton --dsa-decode-backend triton --kv-cache-dtype fp8_e4m3
+  --chunked-prefill-size 32768 --enable-fused-qk-norm-rope
+  --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6
+  --json-model-override-args '{"index_share_for_mtp_iteration":true}'   # must match the prefill leg
+  --enable-aiter-allreduce-fusion                            # custom AR on (no --disable-custom-all-reduce)
+  --tokenizer-worker-num 4 --detokenizer-worker-num 4
+  --enable-metrics --enable-cache-report
+)
+
+# ---- 1. pre-check on the CURRENT (DPA) stack at the target concurrency ------------------------------------------
+precheck() {
+  local log=$1   # decode TP0 log of a scored run
+  # KV usage over time and queue depths (prealloc = waiting for decode KV, transfer = waiting for KV bytes)
+  grep -E 'Decode batch' "${log}" | grep -oE '#running-req: [0-9]+|token usage: [0-9.]+|#prealloc-req: [0-9]+|#transfer-req: [0-9]+' \
+    | awk -F': ' '{s[$1]+=$2; n[$1]++} END {for (k in s) printf "%s mean %.3f\n", k, s[k]/n[k]}'
+  # share of steps with KV usage >= 0.9 (DCP is a candidate only if this is large AND prealloc waits are high)
+  grep -oE 'token usage: [0-9.]+' "${log}" | awk -F': ' '{n++; if ($2>=0.9) h++} END {printf "kv>=0.9 share %.2f\n", h/n}'
+  # decode radix state under PD (off => extra KV cannot become prefix hits)
+  grep -E 'disable_radix_cache|disaggregation_decode_enable_radix_cache' "${log}" | head -n 2
+}
+
+# ---- 2. per-token memory account from the startup log of each layout ------------------------------------------
+memacct() {
+  local log=$1
+  grep -E 'Load weight end|max_total_num_tokens|KV Cache is allocated|available_gpu_mem|Capture cuda graph end' "${log}" | head -n 20
+  # GLM-5.2 bytes/token/rank: no DCP 78*576 + 21*132 = 47,700; DCP4 78*576 + 4*21*132 = 56,016 (index-K replicated).
+  # Redo this for the new model: list every per-token buffer (latent, indexer K, draft KV) as sharded or replicated.
+}
+
+# ---- 3a. DPA4 decode leg (kept) ---------------------------------------------------------------------------------
+launch_decode_dpa4() {
+  env HIP_VISIBLE_DEVICES=0,1,2,3 "${SIM_ENV[@]}" \
+    python3 -m sglang.launch_server "${COMMON_DECODE_ARGS[@]}" \
+      --tp-size 4 --ep-size 1 --dp-size 4 --enable-dp-attention \
+      --mem-fraction-static 0.95 --max-running-requests 96 --cuda-graph-max-bs-decode 64 \
+      > "${RUN_DIR}/decode-dpa4.log" 2>&1 &
+  # router: DP-rank affinity on (default)
+}
+
+# ---- 3b. DCP4 decode leg (rejected on GLM-5.2) -------------------------------------------------------------------
+launch_decode_dcp4() {
+  env HIP_VISIBLE_DEVICES=0,1,2,3 "${SIM_ENV[@]}" \
+    SGLANG_DSA_DCP_KEEP_KV_B_BF16=1 SGLANG_DSA_DCP_SPLIT_DECODE_INDEXER=1 SGLANG_DSA_DCP_SPLIT_INDEXER_TRITON=1 \
+    python3 -m sglang.launch_server "${COMMON_DECODE_ARGS[@]}" \
+      --tp-size 4 --ep-size 4 --dcp-size 4 \
+      --mem-fraction-static 0.85 \
+      --max-running-requests 128 --cuda-graph-max-bs-decode 96 \
+      --cuda-graph-bs-decode 1 2 4 8 12 16 24 32 40 48 64 80 96 \
+      > "${RUN_DIR}/decode-dcp4.log" 2>&1 &
+  # mem 0.87+ aborted with HSA_STATUS_ERROR_OUT_OF_RESOURCES; 0.88 needs the all-rank empty_cache patch.
+  # router: INFERA_PD_DP_RANK_AFFINITY=false (one DP group).
+  # prefill: needs the DCP transfer fixes (hashed transfer-queue shard + DCP pack fix) before any comparison.
+}
+
+# ---- 4. comparison reads (same concurrency; then each layout at its best concurrency) ---------------------------
+compare() {
+  local log=$1 accept=${2:-3.61} ndp=${3:-1}
+  # decode output rate = running x accept / step (DPA: per-DP ranks step in parallel -> sum over ranks)
+  grep -E 'Decode batch' "${log}" | awk -v a="${accept}" -v n="${ndp}" '
+    match($0, /#running-req: [0-9]+/) { r = substr($0, RSTART+14, RLENGTH-14) + 0 }
+    match($0, /gen throughput \(token\/s\): [0-9.]+/) { g += substr($0, RSTART+26, RLENGTH-26) + 0; k++ }
+    { sr += r; m++ }
+    END { printf "mean running %.2f (x %d ranks)  mean gen tok/s %.1f\n", sr/m, n, g/k }'
+  # step p50 by running bucket (bin by the busiest DP rank under DPA): see matched-load-step-time
+  # client side: score (tok/s/chip), qps, ISL mean, TTFT p50/p90, TPOT, KV transfer p50/p90 from the bench summary
+}
+
+# ---- 4b. fixed-N step-time A/B (one mixed server per layout, same N and context, graph mode) --------------------
+# Wave of exactly N requests with ~180K-token prompts and short outputs, read the median decode step at running == N
+# per arm, take one kernel trace per arm at N = 24 and break it down by category (RCCL, indexer, MoE, GEMM, attention).
+# GLM-5.2: DPA4 41.9 ms vs DCP4 55.5 ms at N = 24 (~180K); see child dcp-step-levers for the decodebench script.
+
+echo "usage: source this file, then: precheck <decode.log>; memacct <decode.log>; launch_decode_dpa4 | launch_decode_dcp4; compare <decode.log> [accept] [n_dp]"
+echo "prefill on ${PREFILL_NODE}, decode on ${DECODE_NODE}, image ${IMAGE}"

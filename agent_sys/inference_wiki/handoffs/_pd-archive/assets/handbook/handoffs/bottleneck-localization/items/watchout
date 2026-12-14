@@ -1,0 +1,29 @@
+Bottleneck localization - traps (GLM-5.2 campaign)
+
+1. A deep queue names a candidate, not a bottleneck. Require two direct evidences: TTFT segmentation from differenced
+   stage histograms AND resource evidence (GPU busy, KV usage with a pre-allocation queue, per-process CPU, matched-load
+   step time). "Most loaded side" is not "bottleneck". A teammate's "decode GPU-bound" was really the single-process
+   HTTP/TokenizerManager at 99.9 % CPU.
+2. Do not name a bottleneck from TTFT shares or throughput. A C40 TTFT decomposition ("prefill/transfer is the critical
+   path") was withdrawn once decode busy fractions (0.93-0.96 per DP) were read.
+3. Closed loop reverses causality: slower decode steps -> longer residence -> more running requests -> higher TPOT.
+   Compare decode cost at matched busiest-rank load; binning by total running invented a 1.6-2.0 ms/step residual.
+4. High "effective concurrency" can mean a slow decode, not more load. Read it with step time and completion rate.
+5. Overlapping waits are not additive: a decode pre-allocation wait appears on the prefill side as bootstrap time.
+6. Gauge semantics: the prefill num_running_reqs gauge can be a stale last-batch snapshot; pending_prealloc_token_usage
+   is never assigned (always 0) in this SGLang version; decode gauges refresh only on decode batches; Prometheus
+   histograms are cumulative and include warm-up (difference two snapshots); the DP controller's 100 % CPU is a busy
+   poll, not a signal.
+7. KV-send (inflight) residence spans "last chunk sent -> transfer Success"; wire time vs waiting for the decode ack
+   was never separated.
+8. The Little's-law closure on GLM-5.2 was 0.05-0.28 s (often quoted as "within 0.2 s"). If closure fails, fix the
+   window (profiling phase only) or the gauge before reading residences.
+9. Closed-loop lanes idle between turns: lambda x e2e was 21-26 requests of 40 lanes; +4 lanes gave +3 % lambda.
+10. The pre-allocation-wait peak band (0.5-0.6 at the score peak, falling beyond ~0.7) is empirical for this stack.
+    The skill's worked example is another model (DSv4-Pro); its numbers do not transfer.
+11. Re-diagnose after every structural win and at every concurrency: the limit was read at seven successive points in this campaign, differing each time, and
+    faster decode moved the queue upstream into prefill.
+12. All GLM-5.2 numbers use simulated MTP acceptance; the 48k stack garbles under real acceptance and its garble-free
+    settings peak at a lower concurrency (C88). Re-read the gauges for the configuration you will ship.
+13. Request-level tracing overhead was never measured; join P and D by client RID + bootstrap room; stage durations
+    from one process's monotonic clock; keep the collector running across points; treat completeness as a gate.

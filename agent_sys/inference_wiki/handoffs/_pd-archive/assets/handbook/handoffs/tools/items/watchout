@@ -1,0 +1,41 @@
+Tools branch - traps (each one happened on the GLM-5.2 campaign unless marked second-hand)
+
+1. Unvalidated tools: the copy shim times at most 1024 copies per batch; 14,664 of 40,641 batches overflowed and the
+   first whole-run ratios (wall/GPU-span 1.46, 6.35 GiB/s) were wrong (clean batches: 1.00, 4.89 GiB/s). Drop or
+   flag truncated records; raise the caps.
+2. Preflight that does not mirror the engine: auto HCA choice and a missing GPUDirect provider mount produced false
+   failures; a diagonal-only (i -> i) preflight never tested the off-diagonal pairs cross-rank routing uses
+   (second-hand); one-container-per-GPU-pair tests produced false hipIpcGetMemHandle failures (second-hand).
+3. Hardware blame: a symmetric, cleanly grouped failure (GPUs 4-7, both directions) was config; CPU-DRAM RDMA over the
+   same NICs passed. Look for the cheap contradiction first.
+4. NIC counters are cumulative and may carry historical fault values: diff t0/t1.
+5. Liveness: a dead scheduler still serves /metrics (200, frozen counters); a log follower died silently and a
+   watcher reported 0 faults for ~90 min; two samples 10 min apart called a slow drain a hang; tail-5000-line patrols
+   missed that decode had stopped (client ran ~55 min against a dead decode). Check progress on the primary source.
+6. Arm guards after warm-up: decode logs no batch lines for ~19 min during AgentX warm-up (max_tokens=1); guard v1
+   killed a healthy run.
+7. Progress greps: AgentX prints no progress line in profiling and stops warm-up progress in its tail; counts above
+   1,000 carry thousands separators.
+8. Bench result race: the client's exit trap was still writing the result; re-check 20 s later before declaring it
+   missing.
+9. Instrument the live implementation: confirm from startup logs which class runs (a timing patch went into an
+   unused cache class - second-hand); an overlay target module renamed upstream made a kernel a silent no-op.
+   Require a positive per-rank "installed/patched" line.
+10. Overlay gating: a non-verify call routed into a verify-only kernel faulted the GPU; gate on forward mode and shape.
+11. /metrics sampler: decode gauges are 0 during warm-up; failed scrapes are _error rows; one file per bench; use the
+    num_retracted_reqs gauge, not grep -ci retract (matched ~23k unrelated lines).
+12. Profiling is not free: a profiled replicate scored below its unprofiled run; never quote profiled runs as scores.
+13. Decode bench: uniform-max KV for mixed ISL; synthetic KV; simulated acceptance; check realized accept length.
+    Short e2e smokes are not scores (second-hand, another session's kit: a +12 % smoke vanished when the two GPU
+    halves were swapped; that kit's decodebench A/B swaps halves for this reason).
+19. A fix can fail to test its hypothesis: a `room % 4` shard key still left one active transfer worker per DP
+    because the router already sets DP rank = room % dp_size; re-probe (py-spy) after every fix, not only the score.
+14. Transfer workers spin a full core each while waiting in getBatchTransferStatus: budget host cores.
+15. Decode host threads near 100 % (DP controller, schedulers, an unidentified native thread): their effect on GPU
+    launch latency was NOT measured; do not cite them as a cause.
+16. Automation on preemptible clusters (second-hand): transitional job states, failure states that never change
+    (2 nodes idle ~7 h), steps without --gres see no GPUs, pipefail + empty grep exits silently, pkill -f matched its
+    own shell. A "resume" after a killed client is a new run on a warm service; never merge windows.
+17. Keep the delete guard in the run wrapper: remove only our own exited containers by name prefix, never with -v,
+    never anyone else's; no recursive delete with a variable target.
+18. Every throughput number here used simulated MTP acceptance: not a correctness statement.

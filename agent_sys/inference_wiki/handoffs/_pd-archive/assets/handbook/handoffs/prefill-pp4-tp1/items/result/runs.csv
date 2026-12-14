@@ -1,0 +1,22 @@
+label,source,shape,conc,change,reference,reference_value,value,delta_pct,prefill_queue_p90_s,ttft_p50_s,ttft_p90_s,isl_mean,status,evidence
+g3x1,own,TP4/DPA+OffloaderV2 prefill (v0.5.21) -> TP4/DPA decode,56,older best stack,,,25524,,18.66,4.28,21.96,130174,reference,experiment
+dpax1,own,TP4/DPA prefill -> DPA4 decode,56,reference,,,26321,,15.85,3.32,18.18,130608,reference,experiment
+dcpx11,own,TP4/DPA prefill -> DCP4 decode,56,reference,,,25197,,13.74,3.46,15.32,129755,reference,experiment
+ppdc1,own,PP4xTP1 prefill -> DCP4 decode,56,PP4 + SPF + HiCache write_back + no OffloaderV2 + prefill mem 0.88 / max-running 256 + decode empty_cache with decode mem 0.88 + decode max-running 96,dcpx11,25197,27426,8.8,0.14,1.68,3.59,130322,kept,experiment
+ppdc3,own,PP4xTP1 prefill -> DCP4 decode,56,ppdc1 with write_through,ppdc1,27426,27457,0.1,0.06,1.60,3.17,130168,neutral,experiment
+ppdc2-c64,own,PP4xTP1 prefill -> DCP4 decode,64,ppdc1 config,,,29817,,0.26,2.17,5.40,124781,info,experiment
+ppdc2-c72,own,PP4xTP1 prefill -> DCP4 decode,72,ppdc1 config,dcpx11 (C56),25197,31128,23.5,0.64,3.85,15.14,119069,kept,experiment
+ppdc4,own,PP4xTP1 prefill -> DCP4 decode,80,ppdc1 config,,,31076,,1.13,8.48,21.28,111655,info,experiment
+tm-c88-dpa,teammate,4+8 TP4/DPA prefill (cold) -> TP8 decode,88,reference,,,27453,,,4.94,9.45,,reference,second-hand
+tm-c88-pp16k,teammate,4+8 PP4 chunk 16k,88,PP4 chunk 16384,tm-c88-dpa,27453,28202,2.7,,7.13,18.69,,info,second-hand
+tm-c88-pp8k,teammate,4+8 PP4 chunk 8k,88,PP4 chunk 8192 + prefill MTP (reference cold without prefill MTP; two variables),tm-c88-dpa,27453,29071,5.9,,4.55,12.10,,kept,second-hand
+tm-c112-pp8k,teammate,4+8 PP4 chunk 8k,112,concurrency,tm-c88-pp8k,29071,29540,1.6,,5.14,11.05,,info,second-hand
+tm-c64-pp-pmtp,teammate,4+8 PP4 + prefill MTP,64,PP4 and prefill MTP,TP4/DPA cold,23241,27253,17.3,,2.49,5.54,,kept,second-hand
+tm-c32-pp-pmtp,teammate,4+8 PP4 + prefill MTP,32,PP4 and prefill MTP,TP4/DPA,14153,16085,13.7,,1.04,2.38,,kept,second-hand
+llr1,own,4+4 PP4xTP1 -> DPA4,80,teammate kit reproduced,teammate kit,37310,37392,0.2,,3.54,10.14,116000,reference,experiment
+llr11,own,4+4 PP4xTP1 -> DPA4,80,--pp-async-batch-depth 1,llr10,41453,42506,2.5,,3.65,9.52,120640,kept,experiment
+llr15,own,4+4 PP4xTP1 -> DPA4,80,--pp-async-batch-depth 2,llr14,43043,42411,-1.5,,4.05,10.64,120400,rejected,experiment
+llr17b,own,4+4 PP4xTP1 -> DPA4,80,chunk 4096 (decode mem 0.92 vs 0.93; single run; -1.1 % vs llr14 config mean 42689),llr14,43043,42225,-1.9,,,,,rejected,experiment
+llr38,own,4+4 PP4xTP1 -> DPA4,96,chunk 16384,C96 mean,47897,46862,-2.2,,6.5,,,rejected,experiment
+tm-split,teammate,4+8 PP4,112,layer split 19/19/20/20,tm base,30071,29758,-1.0,,5.44,11.89,,rejected,second-hand
+tm-async,teammate,4+8 PP4,112,--pp-async-batch-depth 1,tm base,30071,32235,7.2,,5.43,12.41,,kept,second-hand

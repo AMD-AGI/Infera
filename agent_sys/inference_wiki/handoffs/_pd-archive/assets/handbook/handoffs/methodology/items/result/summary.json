@@ -1,0 +1,230 @@
+{
+ "node_id": "methodology",
+ "title": "Methodology: tuning flow, measurement discipline, bottleneck localization",
+ "kind": "area",
+ "parent": "root",
+ "children": [
+  "model-intake",
+  "tuning-flow",
+  "measurement-discipline",
+  "bottleneck-localization",
+  "campaign-process"
+ ],
+ "inline_subnodes": [],
+ "edges": [],
+ "transferability": "[agnostic]",
+ "status": "method",
+ "evidence": "mixed",
+ "headline": {
+  "metric": "AgentX tok/s/chip reached by applying the flow on the reproduced reference (sum of many levers; not attributable to this node)",
+  "reference": "llr1 = teammate 4+4 kit reproduced on our nodes, C80, 37,392 (teammate 37,310)",
+  "value": "llr37 best stack, C104, mean of 3 = 48,204 (48,713 / 48,103 / 47,795)",
+  "delta_pct": 28.9,
+  "concurrency": "80 -> 104",
+  "shape": "1P1D 4+4 cross-node: PP4xTP1 prefill -> TP4/DP4 DP-attention decode, EAGLE K3 (3/1/4), simulated acceptance 2.99"
+ },
+ "headline_note": "Area node: the headline is the tuning-flow outcome, quoted for context. All numbers use simulated MTP acceptance; the best stack's flags garble under real acceptance (teammate check, second-hand); the suspected-flags-removed settings peaked at 44,245 (llr48, C88, single run).",
+ "decision_guide": [
+  {
+   "order": 0,
+   "when": "once per model, before run 1",
+   "child": "model-intake",
+   "effect": "KV cell 55,224 B/token arithmetic vs 55,228 measured; only target routed experts MXFP4; index_share default ON; NextN draft lost shared-experts fusion"
+  },
+  {
+   "order": 1,
+   "when": "start of every phase",
+   "child": "tuning-flow (step 1)",
+   "effect": "objective drift cost ~8 runs (llr44-llr48); best-stack flags garble under real acceptance (second-hand)"
+  },
+  {
+   "order": 2,
+   "when": "before the first A/B on a stack / node pair / image",
+   "child": "measurement-discipline (+ warm-stack-protocol)",
+   "effect": "+-0.9 % C80, +-1 % C104; node-to-node -9.3 %; warm A2 vs fresh A1 +12.6 %"
+  },
+  {
+   "order": 3,
+   "when": "a stronger external number exists",
+   "child": "tuning-flow step 3 / gap-analysis-vs-reference",
+   "effect": "37,392 vs 37,310 (+0.2 %); gap located in decode pre-allocation wait -> router R2 +6.6 %"
+  },
+  {
+   "order": 4,
+   "when": "after the reference and after a structural win or a large capacity / step-time change",
+   "child": "tuning-flow steps 4/7 (concurrency-sweep)",
+   "effect": "peak C104 on the best stack; prealloc-wait 0.35 / 0.58 / 0.73 / 0.90 at C96-C112"
+  },
+  {
+   "order": 5,
+   "when": "every operating point",
+   "child": "bottleneck-localization",
+   "effect": "closure 0.05-0.28 s over 9 windows; capacity probe +16.1 % prefill-only vs capped control +0.8 %; seven successive binding-stage reads, each different"
+  },
+  {
+   "order": 6,
+   "when": "every candidate lever",
+   "child": "campaign-process (ledger, adversarial research)",
+   "effect": "10 of 14 imported runs rejected/neutral/failed; 3 of 4 peer env deltas no-ops; 4 research claims refuted"
+  },
+  {
+   "order": 7,
+   "when": "every run",
+   "child": "measurement-discipline (one variable, live config, judge beyond score)",
+   "effect": "llr2: score -3.7 %, qps +2.4 %, TTFT p90 6.51 vs 10.14 s, ISL -6.0 %"
+  },
+  {
+   "order": 8,
+   "when": "crash, garble or regression",
+   "child": "campaign-process (debug-loop)",
+   "effect": "method"
+  },
+  {
+   "order": 9,
+   "when": "each milestone",
+   "child": "campaign-process (packup-upstream)",
+   "effect": "11 owned core PRs (5 ready, 6 draft) + 2 issues"
+  },
+  {
+   "order": 10,
+   "when": "end of campaign",
+   "child": "tuning-flow step 8",
+   "effect": "48,204 perf stack vs 44,245 suspected-flags-removed (-8.2 %, single run)"
+  }
+ ],
+ "runs": [
+  {
+   "label": "model-intake: KV cell measured vs arithmetic (decode main pool)",
+   "value": "55,228 B/token (+708 B/token draft pool)",
+   "reference": "55,224 B/token",
+   "delta_pct": 0.01,
+   "date": "2026-10-08",
+   "status": "info",
+   "note": "startup log, per attention-DP rank"
+  },
+  {
+   "label": "tuning-flow: llr37 best stack C104 x3",
+   "value": "48,204 (mean of 3)",
+   "reference": "llr1 37,392",
+   "delta_pct": 28.9,
+   "date": "2026-10-28",
+   "status": "kept",
+   "note": "one-variable stacking on the reproduced reference; simulated acceptance"
+  },
+  {
+   "label": "tuning-flow: llr48 suspected garble flags removed, C88",
+   "value": "44,245",
+   "reference": "llr37 mean 48,204",
+   "delta_pct": -8.2,
+   "date": "2026-10-28",
+   "status": "open",
+   "note": "single run; output not re-checked"
+  },
+  {
+   "label": "measurement-discipline: replicate spread C104",
+   "value": "48,713 / 48,103 / 47,795",
+   "reference": "mean 48,204",
+   "delta_pct": null,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "+-1 %"
+  },
+  {
+   "label": "measurement-discipline: identical argv on two nodes, same-node C56 A1",
+   "value": "19,746",
+   "reference": "21,766",
+   "delta_pct": -9.3,
+   "date": "2026-10-18",
+   "status": "open",
+   "note": "cause unknown"
+  },
+  {
+   "label": "warm-stack-protocol: e2g A2 vs A1, same-node C40",
+   "value": "22,114",
+   "reference": "19,640",
+   "delta_pct": 12.6,
+   "date": "2026-10-11",
+   "status": "method",
+   "note": "protocol effect, not a lever"
+  },
+  {
+   "label": "bottleneck-localization: Little's-law closure",
+   "value": "0.05-0.28 s (9 windows)",
+   "reference": "client e2e - TTFT",
+   "delta_pct": null,
+   "date": "2026-10-12",
+   "status": "info",
+   "note": "same-node C40/C44"
+  },
+  {
+   "label": "capacity-probe-truncation: prefill-only expert8",
+   "value": "25,905",
+   "reference": "q1 22,306",
+   "delta_pct": 16.1,
+   "date": "2026-10-13",
+   "status": "method",
+   "note": "capped control 22,489 (+0.8 %); n=1; non-faithful leg"
+  },
+  {
+   "label": "gap-analysis-vs-reference: llr1 reproduction",
+   "value": "37,392",
+   "reference": "teammate 37,310",
+   "delta_pct": 0.2,
+   "date": "2026-10-23",
+   "status": "method",
+   "note": "own ppda1 34,288 -> ppda3 36,543 with router R2 (+6.6 %)"
+  },
+  {
+   "label": "campaign-process: imported-idea runs",
+   "value": "10 of 14 rejected / neutral / failed",
+   "reference": "ranked plan vs llr7 41,679",
+   "delta_pct": null,
+   "date": "2026-09-18 .. 10-28",
+   "status": "info",
+   "note": "own count; depends on source tagging"
+  }
+ ],
+ "knobs": [
+  "no engine knob: this node orders the children",
+  "SGLANG_SIMULATE_ACC_LEN unset for the correctness gate; 3.61 (EAGLE 5/1/6) or 2.99 (K3) for timing-only perf runs",
+  "AgentX: --benchmark-duration 3600 --warmup-requests-per-lane 10 --random-seed 42; score = total tok/s / all P+D GPUs",
+  "one site.env per run = parent + one change; dryrun + token diff; live audit (/get_server_info, docker inspect env, router Config line, per-rank engagement line)",
+  "5-s /metrics sampler on both legs; Little's-law residence; decode pre-allocation-wait fraction",
+  "master ledger with status vocabulary KEPT / NEUTRAL-KEPT / REJECTED / FAILED / N/A / TODO / OPEN / NO"
+ ],
+ "glm52_specific": [
+  "All numbers (20,711 -> 48,204 tok/s/chip, noise +-0.9 % / +-1 %, node-to-node -9.3 %, prealloc-wait peak band 0.5-0.6) are GLM-5.2-MXFP4 on MI355X with SGLang + Mooncake under simulated MTP acceptance",
+  "The binding-stage sequence and which imported ideas transferred are specific to this model, image and shape",
+  "The garble attribution of the best stack (PP comm overlap, decode custom AR) is a teammate bisect on this image (second-hand)"
+ ],
+ "lessons": [
+  "Characterize the model (dtypes, KV cell per pool, decode shapes, feature switches) before the first run",
+  "Agree and write the objective per phase; gate correctness with real acceptance before simulated-acceptance perf runs and re-qualify the final stack",
+  "Measure the noise band with unchanged replicates before the first A/B and at each new operating point; it is the unit of decision",
+  "Reproduce the strongest known recipe verbatim and use it as the differential reference",
+  "Prove every knob from the running process (live args, env, engagement log line), not from the launcher",
+  "Locate the binding stage with queue states, residences and two resource evidences; confirm by moving it",
+  "Rank imported ideas against your own measured limiter; most will not transfer",
+  "Re-sweep concurrency and re-localize after a structural win or a large kept change: in a closed loop the queue moves",
+  "A candidate is not a cause: write predictions first, verify research adversarially, record corrections"
+ ],
+ "noise_band": "+-0.9 % at C80 (3 runs x 2 configs; pairwise up to 1.6 %), +-1 % at C104 (3 runs), +-0.1 % at C96 (2 runs) on the same node pair; node-to-node -9.3 % with identical argv; single-run deltas below ~2 % unresolved",
+ "replicates": "mostly 1 per point; best stack 3",
+ "child_edges": [
+  "model-intake precedes:tuning-flow",
+  "tuning-flow uses:model-intake,measurement-discipline,bottleneck-localization,campaign-process,idea-ranking-ledger,warm-stack-protocol,gap-analysis-vs-reference,concurrency-sweep,correctness-gates",
+  "measurement-discipline related:bottleneck-localization",
+  "campaign-process related:measurement-discipline",
+  "bottleneck-history case-of:tuning-flow"
+ ],
+ "open_directions": [
+  "PP4 + DCP4 plateau limit (C72-C80) not measured",
+  "node-to-node -9.3 % with identical argv unexplained; same-window two-node A/B not run",
+  "llr51 (decode mem 0.96, 48,806) unreplicated",
+  "carried-not-isolated knobs: decode max_running 96 + mem 0.95 bundle, tokenizer workers 4, GTT HiCache 260, chunk 65536",
+  "garble-free envelope single runs (37,919-44,245); teammate chunk-send event patch reported 48,360 correct (second-hand)",
+  "if ~3 kept-or-neutral one-knob runs in a row each gain < ~2x the noise band (and every ~5 scored runs): re-localize and weigh structural options (shape-pd-ratio-instances, decode-dpa-vs-dcp, prefill-pp4-tp1, hicache, context-resend-decode-radix)",
+  "before a GPU run: code read of where the knob is read, gh search issues/prs (e.g. #45483, #42163, #46831), traces/metrics (queue gauges, sub-timers, matched-load step p50)",
+  "skip the e2e run when a kernel gain does not move decode step p50 (fused indexer 1.36x op, -1.5 % e2e); do not treat a fresh first run or short smoke as a result"
+ ]
+}

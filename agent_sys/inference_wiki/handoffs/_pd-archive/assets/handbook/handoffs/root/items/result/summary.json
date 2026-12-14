@@ -1,0 +1,191 @@
+{
+ "node_id": "root",
+ "title": "PD-disaggregated AgentX throughput tuning knowledge tree (distilled from GLM-5.2 on MI355X, SGLang + Mooncake RDMA: 20.7k -> 48.2k tok/s/chip)",
+ "parent": "none (root)",
+ "children": [
+  "workload-concurrency",
+  "deployment-shape",
+  "router",
+  "prefill",
+  "kv-transfer",
+  "decode",
+  "spec-decoding",
+  "kernels",
+  "memory",
+  "correctness",
+  "methodology",
+  "tools",
+  "ops",
+  "glm52-case-study",
+  "case-muse-agentx-colocated"
+ ],
+ "edges": [],
+ "transferability": "[agnostic] tree, flow and lessons; [specific] all GLM-5.2 numbers",
+ "status": "info",
+ "evidence": "mixed",
+ "headline": {
+  "metric": "AgentX total tok/s per GPU (input incl. cache hits + output, all 8 P+D GPUs, 3600 s), simulated MTP acceptance",
+  "reference": "20,711 (2026-09-18, C40, cross-node 1P1D P4D4, TP4/DP4 DP-attention both legs, EAGLE 5/1/6, sim acceptance 3.61, SGLang v0.5.19-based)",
+  "value": 48204,
+  "value_note": "mean of 3 at C104 (48,713 / 48,103 / 47,795), 2026-10-27/28, EAGLE 3/1/4, sim acceptance 2.99; garbles under real acceptance (second-hand)",
+  "delta_pct": 132.7,
+  "delta_note": "computed from the two numbers; config, acceptance, concurrency, nodes and kit all differ (bundled)",
+  "concurrency": "C40 -> C104",
+  "shape": "4+4 cross-node: PP4 x TP1 prefill + TP4/DPA4 decode, Mooncake RDMA, MI355X"
+ },
+ "runs": [
+  {
+   "label": "start (09-18)",
+   "value": 20711,
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-09-18",
+   "status": "info",
+   "note": "C40, simulated acceptance 3.61, decode custom AR on"
+  },
+  {
+   "label": "g3x1 A1 / A2",
+   "value": 25524,
+   "reference": "same-node band mean 21,289 (C56)",
+   "delta_pct": 19.9,
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": "cross-node rail i <-> i + OffloaderV2 G3, C56; A1 vs the same-node A2 band mean (A2 25,376 = +19.2 %)"
+  },
+  {
+   "label": "ppda1",
+   "value": 34288,
+   "reference": "g3x1 25,524 (C56)",
+   "delta_pct": 34.3,
+   "date": "2026-10-23",
+   "status": "kept",
+   "note": "PP4 x TP1 prefill + DPA4 decode, C80; bundled span"
+  },
+  {
+   "label": "ppda3 (R2)",
+   "value": 36543,
+   "reference": "ppda1 34,288",
+   "delta_pct": 6.6,
+   "date": "2026-10-23",
+   "status": "kept",
+   "note": "router decode-demand pick, C80"
+  },
+  {
+   "label": "llr1",
+   "value": 37392,
+   "reference": "teammate kit 37,310",
+   "delta_pct": 0.2,
+   "date": "2026-10-23",
+   "status": "info",
+   "note": "teammate 4+4 kit reproduced verbatim, C80 (teammate number second-hand); base of all llr runs"
+  },
+  {
+   "label": "llr5",
+   "value": 40777,
+   "reference": "llr3 37,743",
+   "delta_pct": 8.0,
+   "date": "2026-10-24",
+   "status": "kept",
+   "note": "decode kernel overlay"
+  },
+  {
+   "label": "llr27",
+   "value": 46565,
+   "reference": "llr24 44,432",
+   "delta_pct": 4.8,
+   "date": "2026-10-26",
+   "status": "kept",
+   "note": "MTP K5 -> K3, simulated acceptance 3.61 -> 2.99"
+  },
+  {
+   "label": "llr37 x3",
+   "value": 48204,
+   "reference": "C96 mean 47,897",
+   "delta_pct": 0.6,
+   "date": "2026-10-27/28",
+   "status": "kept",
+   "note": "C104 mean of 3 (48,713 / 48,103 / 47,795); not output-correct"
+  },
+  {
+   "label": "llr51",
+   "value": 48806,
+   "reference": "C104 mean 48,204",
+   "delta_pct": 1.2,
+   "date": "2026-10-28",
+   "status": "open",
+   "note": "decode mem 0.96, unreplicated"
+  },
+  {
+   "label": "llr44",
+   "value": 41457,
+   "reference": "llr37/llr37r mean 48,408",
+   "delta_pct": -14.4,
+   "date": "2026-10-28",
+   "status": "info",
+   "note": "prefill SGLANG_PP_COMM_OVERLAP off (correctness-safer setting), C104"
+  },
+  {
+   "label": "llr48",
+   "value": 44245,
+   "reference": "C104 mean 48,204",
+   "delta_pct": -8.2,
+   "date": "2026-10-28",
+   "status": "open",
+   "note": "best run with prefill PP comm overlap + decode custom AR off, C88 single run, output not re-checked; C104 variants 37,919-42,186 (unstable)"
+  }
+ ],
+ "knobs": [
+  "concurrency (closed-loop lanes)",
+  "deployment shape (legs, GPUs per leg, same- vs cross-node, TP/DP/PP, P:D)",
+  "router policy (kv-aware weights, session affinity, R1, R2 --decode-input-demand)",
+  "prefill: PP x TP layout, --schedule-policy, --chunked-prefill-size, --mem-fraction-static, HiCache, weight offload",
+  "KV transfer: Mooncake NIC pinning / MC_* env, sender sharding, pack path",
+  "decode: DPA vs DCP, --max-running-requests / graph bs, --mem-fraction-static, custom AR",
+  "spec decoding: EAGLE steps/topk/draft tokens, draft precision, index_share_for_mtp_iteration",
+  "kernels: decode overlay, attention backend, GEMM retune",
+  "SGLANG_SIMULATE_ACC_LEN (measurement waiver, never correctness)"
+ ],
+ "flow": [
+  "0 model intake",
+  "1 objective + real-acceptance correctness gate",
+  "2 measurement protocol + noise band",
+  "3 reproduce strongest recipe, gap-analyze",
+  "4 concurrency sweep",
+  "5 locate binding stage",
+  "6 attack it, one variable per run, ranked ledger",
+  "7 re-sweep and re-localize after a structural win or a large capacity / step-time change",
+  "8 re-qualify final stack with real acceptance, report safe envelope"
+ ],
+ "glm52_specific": [
+  "All scores use simulated MTP acceptance (3.61 K5 / 2.99 K3); real accept length was lower (K5 2.67-2.81, K3 2.32-2.61)",
+  "The 48,204 stack garbles under real acceptance (main cause prefill PP comm overlap / pp-async PP non-final chunk-KV race; decode custom AR a second, unresolved suspect; teammate bisect, second-hand). Teammate patch v3 restored the gates (48,360 at C104); residual garbles with a capped prefill pool open",
+  "Best stack items not allowed for InferenceX publication: kernel overlay, FP8 draft, mounted GEMM csvs, engine patch (second-hand)",
+  "Noise band +-0.9 % at C80, +-1 % at C104; node-to-node up to ~9-10 %",
+  "Per-token KV cell 55,224 B + 708 B draft; ~54,700 decode tokens per 0.01 mem fraction on v0.5.19, ~61,600 on the 4+4 v0.5.22 stack"
+ ],
+ "lessons": [
+  "Decompose every score delta into qps x mean ISL; the closed-loop mix varies > 3 % between runs",
+  "Concurrency is a first-class knob; re-sweep and bracket the peak after a structural win or a large capacity / step change",
+  "Fix the shape before knobs; placement can change the KV transport",
+  "Reproduce the strongest available recipe verbatim and gap-analyze stage by stage against it",
+  "Locate the binding stage from queue states and Little's-law residences; re-locate after every win",
+  "Use a one-leg causal capacity probe with a capped control when two legs could bind",
+  "Compute the wire budget first (KV cell x mean ISL x qps vs summed rail line rate); if far below line rate, diagnose KV transfer at the send boundary, not the wire (wire idle is GLM-5.2-specific, MLA ~48 KB/token)",
+  "Balance the KV-bound leg by in-flight demand; keep session locality where prefix reuse pays; never trade cached prefix for queue",
+  "Kernel work pays when it lowers decode step p50 at live shapes; verify engagement per rank and forward mode",
+  "A shallower MTP depth can win on a step-bound decode, but the verdict depends on the assumed acceptance",
+  "KV is linear in mem-fraction until runtime headroom outside the pool runs out; buy headroom first",
+  "Simulated acceptance waives correctness; gate with real acceptance before and after tuning and publish the safe envelope",
+  "Flags that reorder CPU/GPU work or share buffers are correctness hazards; bisect one knob per round",
+  "One variable per run against a named reference with a measured noise band and a replicate",
+  "Prove every knob from the running process; many knobs were silent no-ops"
+ ],
+ "open_directions": [
+  "Never run on our stack: P:D > 1 and DEP (EP + all-to-all) decode (shape-pd-ratio-instances)",
+  "Open: async CPU-tier KV loading, larger decode prefix pool, decode re-tokenization P17 (Infera PR #209, ATOM recipe analysis, second-hand)",
+  "Open at release: llr51 replicate, prefill mem 0.91, bucketed prefill GEMM retune, verify-graph trace, HiCache load time per PP stage, fused-indexer build B, 1800-s transfer timeouts",
+  "May flip on a new model (inference): larger KV cell can make the wire bind; KV-bound decode may prefer DCP (sglang #44322 / #45205 / #42618); MTP depth depends on real acceptance",
+  "If several one-knob runs land in the noise band: re-localize and try structural options (shape, P:D, DPA/DCP/DEP, prefill parallelism, cache tiers, decode prefix reuse); reserve exploratory budget",
+  "Before a costly run: read the knob's code path (LSP/serena), search upstream issues/PRs (e.g. sglang #45156), read stage timers/counters; run only if it discriminates named hypotheses"
+ ]
+}

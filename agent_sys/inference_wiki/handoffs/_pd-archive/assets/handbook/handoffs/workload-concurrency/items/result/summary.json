@@ -1,0 +1,67 @@
+{
+  "node_id": "workload-concurrency",
+  "title": "Workload and concurrency (closed-loop AgentX)",
+  "parent": "root",
+  "children": ["concurrency-sweep"],
+  "inline_subnodes": ["score-anatomy", "workload-characterization"],
+  "edges": [
+    "score-anatomy measured-by:judge-beyond-score",
+    "workload-characterization related:warm-stack-protocol",
+    "concurrency-sweep depends-on:bottleneck-localization (child)",
+    "saturation-signatures related:transfer-timeouts (child's inline sub-item)"
+  ],
+  "transferability": "[agnostic]",
+  "status": "method",
+  "evidence": "mixed",
+  "headline": {
+    "metric": "AgentX tok/s/chip (total input incl. cache hits + output tok/s over all P+D GPUs), simulated MTP acceptance",
+    "reference": "C96 mean of 2 = 47,897 (llr35 / llr35r), same stack",
+    "value": "C104 mean of 3 = 48,204 (48,713 / 48,103 / 47,795), from child concurrency-sweep",
+    "delta_pct": 0.6,
+    "concurrency": "104",
+    "shape": "1P1D 4+4 cross-node: PP4xTP1 prefill -> TP4/DP4 DPA decode, EAGLE K3 (3/1/4), sim acceptance 2.99"
+  },
+  "runs": [
+    {"label": "C40 score composition", "value": "input 20,561.9 + output 149.1 = 20,711.1", "reference": "-", "delta_pct": null, "date": "2026-09-18", "status": "info", "note": "score ~99 % input tokens; per chip = total / 8 GPUs"},
+    {"label": "X1 C44 vs e2j R2 C40 decomposition", "value": "+0.42 % score", "reference": "e2j R2", "delta_pct": 0.42, "date": "2026-10-12", "status": "info", "note": "qps +3.1 % x mean ISL -2.5 %"},
+    {"label": "llr2 (decode mem 0.95) vs llr1", "value": "35,997", "reference": "llr1 37,392", "delta_pct": -3.7, "date": "2026-10-24", "status": "info", "note": "qps +2.4 %, mean ISL -6.0 %, TTFT p90 6.51 vs 10.14 s: mix confound"},
+    {"label": "closed-loop model C40", "value": "22.6k (model)", "reference": "actual 22.1k", "delta_pct": 2, "date": "2026-10-12", "status": "info", "note": "lambda = C/(g+TTFT+D), g ~16 s; inference fitted on two runs"},
+    {"label": "ppdc mean ISL C56 -> C80", "value": "111,655", "reference": "130,322", "delta_pct": -14.3, "date": "2026-10-23", "status": "info", "note": "mean ISL falls as CONC rises (closed loop)"},
+    {"label": "S2 C80 ISL distribution", "value": "p50 72,380 / p99 674,062 / max 754,580", "reference": "-", "delta_pct": null, "date": "2026-10-22", "status": "info", "note": "11.7 % above 256K: --context-length 262144 rejected"},
+    {"label": "llr24 C96 in-run ISL drift", "value": "166,027 (50-60 min)", "reference": "104,941 (0-10 min)", "delta_pct": null, "date": "2026-10-26", "status": "info", "note": "decode running ~66 -> ~36 with KV usage 0.92-0.94"},
+    {"label": "concurrency-sweep (child) best", "value": "48,204 (C104, mean of 3)", "reference": "47,897 (C96, mean of 2)", "delta_pct": 0.6, "date": "2026-10-27", "status": "kept", "note": "C112 45,668 = -6.3 % vs llr37 48,713"},
+    {"label": "warm-up first wave e2b4", "value": "836 s", "reference": "565-649 s (e1c, c44d, e2c)", "delta_pct": null, "date": "2026-10-10", "status": "open", "note": "cause unknown; dispatch ruled out"}
+  ],
+  "knobs": [
+    "--concurrency (CONC): trajectory lanes",
+    "--benchmark-duration 3600 (full) / 1200 (fast)",
+    "--warmup-requests-per-lane 10 (full) / 1 (fast)",
+    "--trajectory-start-min-ratio 0.25 --trajectory-start-max-ratio 0.75",
+    "--trace-idle-gap-cap-seconds 300",
+    "--warmup-grace-period 1800 --random-seed 42 --failed-request-threshold 0.10 --use-server-token-count"
+  ],
+  "glm52_specific": [
+    "ISL p50 72k-110k, p99 674k, OSL ~1,000 under simulated acceptance (472 real) on cc-traces-weka-062126",
+    "Peak CONC positions C40 -> C56 -> C72-C80 -> C96 -> C104 for the successive GLM-5.2 stacks",
+    "Closed-loop model coefficients (g ~16 s, TPOT formula, ISL 148k) fitted on two v0.5.21 same-node runs"
+  ],
+  "open_directions": [
+    "Cause of in-run ISL growth and of decode running falling with KV full: not split per run",
+    "Closed-loop model fitted on two v0.5.21 same-node runs; no refit on the 4+4 C104 stack recorded",
+    "TTFT->qps coupling is a cross-run correlation; teammate 2P1D (second-hand) shows the opposite trade",
+    "Warm-up first-wave slowness open (836 vs 565-649 s); capture /metrics prealloc/queue gauges in warm-up",
+    "Effect of --use-server-token-count not code-read; throughput identity is second-hand",
+    "Could flip (inference): longer OSL, lower prefix reuse or real acceptance shift weight to decode time/TPOT",
+    "If CONC re-sweeps stall in noise: bottleneck-localization, shape-pd-ratio-instances, decode-dpa-vs-dcp, prefill-pp4-tp1, decode-kv-capacity, async-cpu-tier, context-resend-decode-radix",
+    "Before a sweep: read request_metrics.py total_tput, agentic_replay.py _WARMUP_MAX_TOKENS, collect_agentx.py; check Infera PR #209 (ATOM recipe analysis, second-hand) / InferenceX PR #4045 headline columns; refit the closed-loop model on existing runs"
+  ],
+  "lessons": [
+    "Read the scorer code first: which tokens count and which GPUs divide",
+    "On agentic long-context traces the score is ~99 % input tokens: decompose every delta into qps x mean ISL",
+    "In a closed loop TTFT inflation lowers qps directly; model lambda = C/(gap+TTFT+decode) early",
+    "Mean ISL falls as concurrency rises; a lighter mix is not more capacity",
+    "Bucket ISL, decode running, KV usage and prefill batch rate over time: the end of the run sets the limit",
+    "Warm-up requests are max_tokens=1 with a cold cache: do not judge liveness, speed or capacity from warm-up",
+    "Re-sweep concurrency after a structural win or a large capacity / step-time change and replicate the peak you report"
+  ]
+}

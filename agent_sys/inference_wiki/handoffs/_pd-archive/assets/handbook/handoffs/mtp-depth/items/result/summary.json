@@ -1,0 +1,132 @@
+{
+ "node_id": "mtp-depth",
+ "title": "MTP depth K3 (EAGLE 3/1/4) vs K5 (5/1/6)",
+ "parent": "spec-decoding",
+ "children": [],
+ "edges": [
+  "enables:decode-mem-fraction",
+  "validated-by:acceptance-measurement"
+ ],
+ "incoming_edges": [
+  "decode-mem-fraction enabled-by:mtp-depth",
+  "decode-kv-capacity traded-off-by:mtp-depth",
+  "case-llrepro-48k exercised:mtp-depth"
+ ],
+ "transferability": "[arch:MTP]",
+ "status": "kept",
+ "status_note": "kept under simulated acceptance (K3 2.99 vs K5 3.61); never compared e2e with real acceptance",
+ "evidence": "mixed",
+ "evidence_note": "e2e score, step time and graph memory: own experiments (simulated acceptance, single run); real acceptance: own offline experiment; golden AL table: official source; cross-engine sampling difference: code read in our analysis report; ATOM K choice per topology and ATOM real acceptance spread: second-hand; per-verify-row ratio 0.75 vs 0.60: arithmetic on configured values (inference)",
+ "headline": {
+  "metric": "AgentX total tok/s per GPU (8 GPUs), single run",
+  "reference": "llr24 (EAGLE 5/1/6, sim acceptance 3.61) 44,432",
+  "value": 46565,
+  "delta_pct": 4.8,
+  "concurrency": 96,
+  "shape": "PD 4+4 cross-node: PP4xTP1 prefill (chunk 8192) -> TP4/DP4 DP-attention decode, GLM-5.2 MXFP4, MI355X, EAGLE 3/1/4 both legs, sim acceptance 2.99"
+ },
+ "runs": [
+  {
+   "label": "llr24",
+   "value": 44432,
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-26",
+   "status": "reference",
+   "note": "K5 5/1/6, sim 3.61; qps 2.942, TPOT 17.6 ms, decode step p50 55.3 ms, verify graph 10.51 GB, final avail 7.66 GB"
+  },
+  {
+   "label": "llr27",
+   "value": 46565,
+   "reference": "llr24 44,432",
+   "delta_pct": 4.8,
+   "date": "2026-10-26",
+   "status": "kept",
+   "note": "K3 3/1/4 both legs, sim 2.99; qps 3.041, TPOT 15.4 ms, decode step p50/p90 44.6/54 ms, verify graph 7.46 GB, final avail 11.74 GB"
+  },
+  {
+   "label": "llr30",
+   "value": null,
+   "reference": "llr27",
+   "delta_pct": null,
+   "date": "2026-10-26",
+   "status": "void",
+   "note": "K3 with sim 2.91 (acceptance sensitivity); cancelled by the user (not a perf item)"
+  },
+  {
+   "label": "llr25",
+   "value": null,
+   "reference": "llr24",
+   "delta_pct": null,
+   "date": "2026-10-26",
+   "status": "void",
+   "note": "graph cap 64 -> 80 at K5: HSA out of resources 28 min in, 5.85 GB free after capture"
+  },
+  {
+   "label": "llr31",
+   "value": 46406,
+   "reference": "llr27 46,565",
+   "delta_pct": -0.3,
+   "date": "2026-10-26",
+   "status": "neutral",
+   "note": "graph cap 64 -> 80 at K3: no OOM, 9.5 GB free after capture; cap never binds (per-rank running p90 18)"
+  },
+  {
+   "label": "llr33",
+   "value": 47957,
+   "reference": "llr32 47,447",
+   "delta_pct": 1.1,
+   "date": "2026-10-27",
+   "status": "kept",
+   "note": "decode mem 0.93 -> 0.95 on K3 + draft FP8 + GEMM retune; KV tokens +4.2 %; 0.95 had failed at K5 in llr8 (2026-10-24, earlier stack; K3 attribution is inference)"
+  }
+ ],
+ "real_acceptance": {
+  "setup": "single TP4/DP4 server, bf16 draft, no simulation, custom all-reduce off; accept length = completion tokens / verify steps",
+  "agentx_style_40req": {
+   "k5_greedy": 2.806,
+   "k5_sampled": 2.667,
+   "k3_greedy": 2.605,
+   "k3_sampled": 2.317
+  },
+  "real_coding_16req": {
+   "k5_greedy": 3.92,
+   "k5_sampled": 3.812,
+   "k3_greedy": 3.242,
+   "k3_sampled": 3.124
+  },
+  "simulated_in_e2e": {
+   "k5": 3.61,
+   "k3": 2.99
+  }
+ },
+ "knobs": [
+  "--speculative-num-steps 3 (both legs)",
+  "--speculative-eagle-topk 1 (both legs)",
+  "--speculative-num-draft-tokens 4 (both legs)",
+  "SGLANG_SIMULATE_ACC_LEN=2.99 (perf runs only; golden value for K3)",
+  "SGLANG_SIMULATE_ACC_METHOD=match-expected",
+  "SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token"
+ ],
+ "glm52_specific": [
+  "InferenceX golden AL for GLM-5.2 thinking_on: K3 2.99, K4 3.33, K5 3.61",
+  "decode step p50 55.3 -> 44.6 ms and verify graph 10.51 -> 7.46 GB per rank at C96 on this stack",
+  "real AgentX-style acceptance K5 2.67-2.81, K3 2.32-2.61; coding prompts K5 3.81-3.92, K3 3.12-3.24"
+ ],
+ "lessons": [
+  "When the decode is compute-bound at high batch, a shallower speculative depth (fewer draft passes, fewer verify rows) can beat a higher acceptance length; sweep K at the target concurrency.",
+  "Choose the acceptance value per K from the benchmark's rules or from real measurement on representative prompts; the K verdict depends on that pair.",
+  "Speculative depth changes graph memory: re-test mem fraction and graph caps that failed at the old K.",
+  "Change K on both PD legs; re-collect untuned GEMM shapes after a K change (verify width changes M).",
+  "A simulated-acceptance score is not a correctness result; run a real-acceptance check separately.",
+  "Normalize K and the acceptance sampling method before comparing engines."
+ ],
+ "open_directions": [
+  "K4 (golden 3.33) at C96/C104 not run",
+  "K3 vs K5 with real acceptance never run e2e; sensitivity run llr30 (sim 2.91) void; llr27 not replicated",
+  "draft-pass vs verify-width share of the 10.7 ms step saving not measured",
+  "inference: K3 wins while real K3/K5 accept-length ratio > step ratio ~0.81 (coding prompts 0.82-0.83 near break-even)",
+  "if K stalls: re-diagnose binding stage, then shape-pd-ratio-instances, decode-dpa-vs-dcp, decode-kv-capacity, draft-quantization",
+  "before a GPU run: read spec_utils.py simulated-acceptance path, measure real accept length per K offline, check decode is binding"
+ ]
+}

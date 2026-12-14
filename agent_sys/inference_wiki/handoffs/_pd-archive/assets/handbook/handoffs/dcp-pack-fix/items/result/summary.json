@@ -1,0 +1,135 @@
+{
+  "node_id": "dcp-pack-fix",
+  "title": "DCP pack fix: cached device metadata + priority stream (+23.8 %)",
+  "parent": "kv-transfer",
+  "children": [],
+  "edges": [
+    "part-of:case-dcp-decode-leg",
+    "found-by:transfer-instrumentation",
+    "related:decode-dpa-vs-dcp"
+  ],
+  "transferability": "[layout:DCP under PD] (MLA, or GQA with kv_heads < attn_TP; measured on MLA); mechanism (transfer-side kernels must not wait on the compute default stream) [agnostic]",
+  "status": "kept",
+  "evidence": "experiment",
+  "headline": {
+    "metric": "AgentX tok/s/chip (simulated acceptance 3.61)",
+    "reference": "dcpx8c 19,997 (DCP4 decode, hashed shard, stock pack)",
+    "value": 24753,
+    "delta_pct": 23.8,
+    "concurrency": 56,
+    "shape": "cross-node 1P1D: prefill TP4/DP4 DPA (+MTP, OffloaderV2 G3, HiCache) -> decode TP4 EP4 DP1 --dcp-size 4"
+  },
+  "runs": [
+    {
+      "label": "g3x1",
+      "value": 25524,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "reference",
+      "note": "DPA4 decode, v0.5.21 stack; KV xfer p50 1.00 s"
+    },
+    {
+      "label": "dcpx6",
+      "value": 19691,
+      "reference": "g3x1 25524",
+      "delta_pct": -22.9,
+      "date": "2026-10-22",
+      "status": "baseline",
+      "note": "first DCP4 decode; KV xfer p50 21.29 s"
+    },
+    {
+      "label": "dcpx7b",
+      "value": 21302,
+      "reference": "dcpx6 19691",
+      "delta_pct": 8.2,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "hashed transfer-queue shard (sibling node sender-queue-shard); KV xfer p50 11.29 s"
+    },
+    {
+      "label": "dcpx8c",
+      "value": 19997,
+      "reference": "dcpx7b 21302",
+      "delta_pct": -6.1,
+      "date": "2026-10-22",
+      "status": "baseline",
+      "note": "+ prefill MTP + log-only stats (not separable); 77.6 ms/pack, pack 91 % of send time; KV xfer p50 12.29 s"
+    },
+    {
+      "label": "dcpx9",
+      "value": null,
+      "reference": "dcpx8c",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "void",
+      "note": "no-wait only; 40.9 ms/pack (launch 20.82 + sync 19.89); stopped in A1, no score"
+    },
+    {
+      "label": "dcpx10",
+      "value": 24753,
+      "reference": "dcpx8c 19997",
+      "delta_pct": 23.8,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "cached device metadata + priority -1 stream; 0.6 ms/pack, pack/dcp 0.09; KV xfer p50 0.93 s"
+    },
+    {
+      "label": "dcpx11",
+      "value": 25197,
+      "reference": "dcpx10 24753",
+      "delta_pct": 1.8,
+      "date": "2026-10-23",
+      "status": "kept",
+      "note": "decode graph trim (other node); DCP best; inside ~3 % spread"
+    },
+    {
+      "label": "dpax1",
+      "value": 26321,
+      "reference": "dcpx11 25197",
+      "delta_pct": 4.5,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "DPA4 decode on the same v0.5.22 stack (decode also mem 0.95, max-running 96, graph 64, affinity on; not layout-only): DCP still lost after the fix"
+    },
+    {
+      "label": "sglang PR #46819 microbench (8192 rows)",
+      "value": 107.52,
+      "reference": "main 130.42 us/call",
+      "delta_pct": null,
+      "date": "2026-10-27",
+      "status": "open",
+      "note": "upstream revision keeps the producer wait; metadata cache only, no serving number"
+    }
+  ],
+  "knobs": [
+    "replacement disaggregation/common/dcp_pack.py on the prefill (items/code/dcp_pack.cached-metadata-priority-stream.patch)",
+    "pack mode env = 2 (cached device metadata + priority -1 gather stream + no default-stream wait); 1 = no-wait only",
+    "harness: DCPX_SHARD=xstats DCPX_PACKNOWAIT=2",
+    "log-only transfer stats on the prefill (30 s windows): pack/dcp share, ms/pack, index/launch/sync sub-timers",
+    "SGLANG_DISAGGREGATION_QUEUE_SIZE=4 (pack buffers = 4 per prefill rank)"
+  ],
+  "glm52_specific": [
+    "77.6 ms/pack and 91 % pack share were measured with prefill TP4/DP4 DPA + MTP at C56 on MI355X; values depend on prefill forward length",
+    "78 (target) or 79 (with NextN draft) MLA entries x 576 B per token; pack buffer 351.0 / 355.5 MB at chunk 8192",
+    "SGLang overlay 93034eba91 (v0.5.22-dev) DCP pack code path; ROCm, Mooncake over ionic RDMA",
+    "even with the fix DCP4 decode lost to DPA4 decode on this model (26,321 vs 25,197)"
+  ],
+  "lessons": [
+    "When PD transfer latency is high and the NIC is idle, time the sender sub-steps (queue, pack, RDMA call, sync) before touching the network.",
+    "Compare a staging kernel's in-service time with its idle-GPU time; a large gap means queueing, not kernel cost.",
+    "Transfer-side kernels must not wait on the compute default stream; use a separate high-priority stream and keep static metadata device-resident; avoid per-call pageable H2D.",
+    "Removing a stream wait needs a proof that data is ready on every send path (early cached-prefix sends, PP with overlap off) and a real-acceptance correctness check.",
+    "When upstreaming a narrowed version of a perf fix, re-measure the narrowed change in isolation; do not inherit the bundled stack number.",
+    "Budget staging buffers that are allocated after KV pool sizing by lowering mem-fraction, and log their size at allocation."
+  ],
+  "open_directions": [
+    "cached metadata vs priority stream never separated",
+    "no serving number for the retained-wait upstream revision (sglang #46819)",
+    "no-wait ordering on every PP send path unproven (one second-hand real-acceptance pass)",
+    "Mooncake HIP copy-stream priority (MC_HIP_STREAM_PRIORITY, Mooncake #5005) prepared, not run",
+    "inference: pack share depends on prefill forward length; may be small on another prefill layout",
+    "if stalled: decode-dpa-vs-dcp (DPA4 won), prefill-pp4-tp1, shape-pd-ratio-instances",
+    "before a GPU run: read try_pack_dcp_src / copy_mla_rows_into_pack, check #46819 status, compare ms/pack with idle kernel time"
+  ]
+}

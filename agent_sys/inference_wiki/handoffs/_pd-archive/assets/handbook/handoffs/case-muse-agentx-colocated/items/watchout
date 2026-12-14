@@ -1,0 +1,24 @@
+Traps from the Muse Spark AgentX campaign (colocated, MI355X; phase 3 = InferenceX #4881 1106 TP4 C40)
+
+1. Every score uses simulated DFlash acceptance 4.05 (set by the launcher for every run). No output-correctness
+   gate was run in phase 3. Report the acceptance mode with every number.
+2. The best number (51,003.4, EP4 placement) is one run, +1.0 % vs its same-node reference; the replicated base is
+   50,634 (mean of 5). Do not quote 51.0k as replicated.
+3. A server that dies mid-window still produces a plausible score: o139r1b scored 48,790.4 with 2,511 qps samples
+   (full window ~3,620). Check request_metrics.qps.samples and request_accounting.records_profiled (~4,700) first.
+4. The TP4 crash (HSA_STATUS_ERROR_OUT_OF_RESOURCES on TP1) was first blamed on FOOWW; the baseline crashed too.
+   HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0 ran clean; the scratch-allocation mechanism is consistent, not proven.
+5. Closed loop: more concurrency raises requests per step but shortens mean tokens per request
+   (C40 152k, C48 140k, C56 123k); C48 +0.6 %, C56 -5.1 %. Read tokens/request with every score.
+6. Match-stats counters count match calls of waiting requests, not recomputed tokens; "50 % lost" over-counted.
+   Use prefilled tokens per hour from the logs for the size of a cache effect.
+7. Compare across nodes only with care: the new base spread 0.7 % over three nodes; TP8 runs on the 1106 image were
+   bimodal (~45k vs ~40k). Use same-node interleaved pairs, >= 2 runs per arm on TP8.
+8. Levers do not transfer blindly between shapes: Ulysses prefill was -13.5 % at TP8 (1020) but turning it off was
+   -2.5 % at TP4 (1106); FOOWW was +14.6 % at TP8 and +5.8 % at TP4.
+9. Profiler on 1106: 50/60-step captures hung or wrote no traces; 20-30 steps work. A 20-step capture may contain no
+   EXTEND step; capture prefill separately.
+10. Ops: preemptions, an NFS quota error that lost a result, a root disk filled with core files (--ulimit core=0),
+    and a start on a node the pool manager then rejected. Start only after the grant, keep logs on shared storage.
+11. Muse numbers are per GPU of a single colocated instance; they are not comparable with the GLM-5.2 PD numbers in
+    this handbook.

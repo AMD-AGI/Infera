@@ -1,0 +1,29 @@
+Cluster allocation and preemption -- traps (GLM-5.2 AgentX campaign, shared Slurm cluster, MI355X)
+
+1. Preemptible exempt window < bring-up = zero results. One partition had PreemptMode=CANCEL PreemptExemptTime=1200:
+   10 of 11 holds ended at 20:00-20:03; bring-up took 25-35 min; no round on it ever reached a bench. 26 of 34 rounds
+   were lost in four days. Read the partition / QoS config first and compare with your measured round length.
+2. Lifetimes on the other preemptible partition ranged 20 min .. 19.5 h with no visible pattern (10 allocations on one
+   day, 1 scored point). Occasional long lives are not a plan; one round needed ~3.5 h.
+3. No --gres on the preemptible QoS gave a job with cpu=1 and ROCR_VISIBLE_DEVICES=-1. Request GPUs explicitly and
+   print/verify the visible devices at job start.
+4. A hold lives as long as its batch script. `sleep 86400` ended a job at 24 h although a TimeLimit raise had been
+   accepted (round lost); a wrapper slept HOLD_SECONDS (default 8 h) regardless of -t. Use `exec sleep infinity`.
+5. The reserved QoS still ended a job at RunTime 1-00:00:24 (NODE_FAIL) after an accepted extension to 36 h. The 24 h
+   MaxWall is inferred, not confirmed by a scheduler message. Plan the scored bench to end well before 24 h.
+6. After preemption the stack looks alive: containers Up, router /health 200, but prefill/decode /health silent and
+   the detokenizer heartbeat stopped at the preemption second. Never reuse; stop and bring up fresh.
+7. Containers outlive the Slurm job and keep the GPUs. A node whose containers outlived a job later killed every job
+   launched on it (cause not established). Arm a job-bound guard (docker run --init + job_container_guard.sh) or
+   stop_before_maxwall.sh on every node. Distroless containers (etcd) cannot be guarded: stop them explicitly.
+8. "Non-preemptible" is not "safe": on 2026-10-22 all jobs of the session, including a reserved one, ended within 30 s
+   in a cluster-wide event (cause not confirmed). Keep the queue and rerun discipline for reserved nodes too.
+9. The scheduler itself fails: JobLaunchFailure "gpu/resource allocation mismatch" -> JobHoldMaxRequeue loops,
+   "1 prolog failure" pending for hours, Reason=None pending with idle nodes, QOSGrpNodeLimit, controller errors
+   ("raft propose failed", "not the Raft leader", "refusing to re-forward"). Run drivers on the compute node
+   (setsid nohup); scancel and resubmit stuck holds of your own; never touch jobs you did not submit.
+10. sacct end times were once inconsistent with node-side log timestamps (time base not verified); use node logs.
+11. A round interrupted by preemption is invalid: no score, no partial-window splicing; rerun under a new name.
+12. Teammate-cluster observations (30-min protection, 5-min notice, REQUEUE, first three attempts preempted in warm-up,
+    a fourth completed; VRAM released ~28 min after container exit;
+    AITER JIT cache bundles, weight pre-read 438,001,945,864 bytes in 398.9 s) are second-hand.

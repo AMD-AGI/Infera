@@ -1,0 +1,30 @@
+Methodology branch - cross-cutting traps (each child's items/watchout has the detailed list)
+
+1. Simulated acceptance (SGLANG_SIMULATE_ACC_LEN) is timing only. The GLM-5.2 best stack (llr37, 48,204 mean of 3 at
+   C104) garbles under real acceptance (teammate check of the same flags on llr35 at C96, second-hand). Gate every new
+   stack with real acceptance and re-qualify the final one; publish the perf number and the garble-free envelope
+   (44,245 at C88, single run, output not re-checked) separately.
+2. A lever kept under simulation can make the correct variant of the stack much slower: prefill PP comm overlap +1.7 %
+   at C80 (vs llr14 config), removal -14.4 % at C104 (llr44 single run vs C104 mean of 2); different stacks and
+   concurrencies, not a measured load trend. Mechanism not measured.
+3. Objective drift costs runs: ~8 runs (llr44-llr48) went to a garble-free config during a throughput-only phase.
+   Write the objective of the phase into the brief and re-read it before each proposal.
+4. Noise: +-0.9 % at C80 (pairwise up to 1.6 %), +-1 % at C104 on one node pair; identical argv on another node -9.3 % (unexplained); fresh vs
+   warm stack -3.6 .. +13.4 % same-node; 1800-s windows ~6 % lower than 3600 s (teammate, second-hand). Do not compare across nodes, image
+   builds, protocols or window lengths as if single-variable; most stacking steps were single runs.
+5. A knob in a script is not a knob in the process: env read nowhere, patched module path absent, presence-only
+   getenv, renamed env, empty override = model default (index_share ON), draft class not inheriting target overrides.
+6. Closed loop: score ~ qps x mean ISL, the mix is an output (> 3 % between runs), TPOT moves with load, and the queue
+   moves upstream when decode gets faster. Re-localize and re-sweep after a structural win or a large kept change.
+7. A deep queue, a single surviving config diff, or a research claim is a candidate, not a cause. Two direct
+   evidences, an adversarial re-derivation, or a dry startup before GPU time.
+8. Imported recipes rarely transfer (10 of 14 imported runs rejected / neutral / failed, own count); rank them on your
+   own measured limiter.
+9. Second-hand items (teammate garble bisect, InferenceX rule reading, tokenizer plateau, staged plans) were not
+   re-verified here. The bottleneck-finder skill's worked example is another model.
+10. Open: PP4 + DCP4 plateau limit (C72-C80) not measured; node-to-node -9.3 % unexplained; llr51 (48,806) unreplicated.
+11. Grinding in a local optimum: when about three consecutive kept-or-neutral one-knob runs each gain less than ~2x the
+   noise band (GLM-5.2: < ~2 %), and every ~5 scored runs regardless, step back,
+   re-localize the binding stage and weigh structural options (README `## Open directions`). Before a costly run,
+   read the code path, search upstream issues/PRs and read the traces; GLM-5.2 negatives: a 1.36x kernel that was
+   -1.5 % e2e (step p50 slower), a short-smoke +12 % that vanished, env knobs read nowhere (runs tested nothing).

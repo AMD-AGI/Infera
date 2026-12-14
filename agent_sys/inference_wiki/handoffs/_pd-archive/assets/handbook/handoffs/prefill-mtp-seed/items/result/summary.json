@@ -1,0 +1,136 @@
+{
+ "node_id": "prefill-mtp-seed",
+ "title": "PD + MTP: the prefill must carry the decode's EAGLE flags (draft KV seed)",
+ "parent": "spec-decoding",
+ "children": [],
+ "inline_subnodes": [],
+ "inline_subitems": [
+  "seedless-eager-draft-dpa",
+  "batch-wide-eager-trigger",
+  "mode-n-stale-draft-kv",
+  "dcp-seed-remap-open",
+  "pp-prefill-mtp-apply"
+ ],
+ "edges": [
+  "explains:warm-stack-protocol"
+ ],
+ "transferability": "[arch:MTP under PD] (producer/consumer check agnostic; k_scatter tie slowdown [arch:DSA, gfx950 kernel]; seed remap [arch:DSA + DCP decode])",
+ "status": "fixed",
+ "evidence": "mixed",
+ "headline": {
+  "metric": "AgentX tok/s/GPU, first round on a fresh decode (teammate, second-hand)",
+  "reference": "a4-spf (no prefill MTP, fresh decode) 33,793",
+  "value": 34582,
+  "delta_pct": 2.3,
+  "concurrency": 176,
+  "shape": "2P(TP4/DPA4) + 1D(TP8/DPA8), 16 GPUs, v0.5.21 image, EAGLE 5/1/6, simulated acceptance 3.61"
+ },
+ "runs": [
+  {
+   "label": "a5-pmtp vs a4-spf (teammate, fresh decode, prefill MTP on vs off)",
+   "value": 34582,
+   "reference": "33,793",
+   "delta_pct": 2.3,
+   "date": "2026-10-21",
+   "status": "fixed",
+   "note": "second-hand; k_scatter 887-3,188 us -> 19-24 us per call; decode step @6 48.7 -> 36.5 ms"
+  },
+  {
+   "label": "a5-pmtp vs a4-spf2 (teammate, warmed mode N)",
+   "value": 34582,
+   "reference": "34,862",
+   "delta_pct": -0.8,
+   "date": "2026-10-21",
+   "status": "info",
+   "note": "second-hand; prefill cost: KV/rank -6.6 %, prefill new tok/s -3.3 %, TTFT p50 +0.3 s"
+  },
+  {
+   "label": "a4-spf vs a4-spf2 (teammate, cold/warm drift in mode N)",
+   "value": 33793,
+   "reference": "34,862",
+   "delta_pct": -3.1,
+   "date": "2026-10-21",
+   "status": "info",
+   "note": "second-hand; same decode, rounds 1 and 2"
+  },
+  {
+   "label": "1P(PP4 chunk 8k + prefill MTP)+1D C64 (teammate)",
+   "value": 27253,
+   "reference": "TP4/DPA cold 23,241",
+   "delta_pct": 17.0,
+   "date": "2026-10-21",
+   "status": "kept",
+   "note": "second-hand; confounded with PP4 and chunk 8k; interactivity p90 51.4 -> 66.0 (+28 %)"
+  },
+  {
+   "label": "1P(PP4 chunk 8k + prefill MTP)+1D C32 (teammate)",
+   "value": 16085,
+   "reference": "TP4/DPA cold 14,153",
+   "delta_pct": 14.0,
+   "date": "2026-10-22",
+   "status": "kept",
+   "note": "second-hand; confounded; interactivity p90 73.2 -> 106.7 (+46 %)"
+  },
+  {
+   "label": "dcpx8c vs dcpx7b (ours, cross-node DCP4 decode, C56 A1)",
+   "value": 19997,
+   "reference": "21,302",
+   "delta_pct": -6.1,
+   "date": "2026-10-22",
+   "status": "kept",
+   "note": "single run; bundled with log-only transfer stats; transfer pack was the bottleneck then; kept for draft-input correctness"
+  },
+  {
+   "label": "eager draft-step share, mode N (ours, code read + counters)",
+   "value": "<=12.5 % (g4x1) / <=8.6 % (idxf1b); dbge6a DP0 3,653 of 83,297 draft iterations",
+   "reference": null,
+   "delta_pct": null,
+   "date": "2026-10-21",
+   "status": "open",
+   "note": "cost of eager steps not measured; matched-load TPOT residual ~+0.1 ms"
+  },
+  {
+   "label": "DCP seed remap real-acceptance check",
+   "value": null,
+   "reference": "mixed DCP4 accept 3.47 (sglang #44322)",
+   "delta_pct": null,
+   "date": "2026-10-21",
+   "status": "open",
+   "note": "planned, never run; SGLANG_DSA_DCP_PD_DROP_MTP_SEED=1 A/B"
+  }
+ ],
+ "knobs": [
+  "prefill --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6 (= decode; 3/1/4 on K3 stacks, both legs)",
+  "prefill --max-running-requests <set explicitly> (ours 64; EAGLE caps it at 48 otherwise, code read)",
+  "SGLANG_PP_LAYER_PARTITION=20,20,20,18 (PP4 prefill: last stage hosts LM head + NextN)",
+  "decode SGLANG_SIMULATE_ACC_LEN / SGLANG_SIMULATE_ACC_METHOD=match-expected / SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token (perf only)",
+  "SGLANG_DSA_DCP_PD_DROP_MTP_SEED=1 (DCP decode, diagnostic A/B only)",
+  "--max-running-requests <= --cuda-graph-max-bs-decode on the decode (avoid eager draft steps)",
+  "harness: DCPX_PMTP=1 (exports PREFILL_MTP=1)"
+ ],
+ "glm52_specific": [
+  "GLM-5.2: 78 decoder layers + 1 NextN MTP layer; draft = 1 extra layer, about 4.6 GB/GPU on the prefill",
+  "DSA indexer top-k kernel k_scatter (gfx950) slows 15-170x when scores tie (zero index-K)",
+  "DCP4 pack buffer 351.0 -> 355.5 MB at chunk 8192 (78 -> 79 entries x 576 B/token)",
+  "EAGLE 5/1/6 golden simulated acceptance 3.61; K3 3/1/4 uses 2.99",
+  "SGLANG_PP_SKIP_PURE_CHUNKED_OUTPUT_COMM=1 asserts with prefill MTP on this image"
+ ],
+ "lessons": [
+  "In PD with speculative decoding, the prefill must produce every per-token state the decode's draft path consumes (draft-layer KV, draft indexer keys, seeds); give the prefill the decode's speculative flags and keep them identical.",
+  "A missing producer is silent: it shows up as cold/warm drift, slow draft kernels and low real acceptance, not as an error; simulated acceptance hides the quality loss.",
+  "Measure fresh-stack performance (first round after restart) after any PD speculative-config change, and read draft kernel times, not only the score.",
+  "Under DP attention one request that falls off the graph path drags every DP rank; count eager steps explicitly because logs may only report the verify graph.",
+  "Any per-request auxiliary tensor passed prefill -> decode carries an index space; verify it is translated under a new decode layout (DCP) and measure real acceptance.",
+  "Do not repair the symptom (pre-warming pools, non-zero init, tie-tolerant kernels): the draft would still read wrong data."
+ ],
+ "open_directions": [
+  "No same-stack A/B of prefill MTP alone; its cost on the 48.2k stack is unknown",
+  "Per-step cost of seedless eager draft steps not measured (dbge6a 4.4 % of draft iterations)",
+  "Real acceptance mode N vs mode S on one decode never paired",
+  "DCP seed remap A/B (SGLANG_DSA_DCP_PD_DROP_MTP_SEED=1) never run",
+  "Prefill-side SGLANG_SIMULATE_ACC_* scope effect not measured",
+  "Inference: cold slowdown is DSA top-k tie handling on gfx950; may vanish on other models/kernels, correctness need remains",
+  "If prefill cost bites: shape-pd-ratio-instances, prefill-pp4-tp1, prefill-mem-fraction, mtp-depth, draft-quantization",
+  "Before a GPU run: audit both legs, read disaggregation/prefill.py + utils.py seed path, search sglang #39378 / #44322"
+ ]
+}

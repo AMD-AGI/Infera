@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Decode KV capacity: size it, probe it decode-solo, and test whether it binds.
+#
+# What it shows (the diagnostics used on GLM-5.2; placeholders instead of hosts/paths/images):
+#   1. per-token KV cell from the model config (MLA latent + sparse-attention index-K + draft pool) and from the logs;
+#   2. decode-solo capacity probe (the pool equals the 1P1D pool: it is sized before any peer object exists);
+#   3. binding test from the per-rank "Decode batch" log lines: usage, prealloc-wait, KV-holding set, running share,
+#      step-weighted KV per running request (the capacity-model input);
+#   4. requests-per-rank estimate from the measured quantities.
+# For a new model: edit cell_from_config() for your attention layout (layers, latent/head dims, index keys, dtype
+# bytes), the decode launch flags in probe(), and the log path. The levers themselves (decode --mem-fraction-static)
+# are in the child handoff decode-mem-fraction.
+set -euo pipefail
+
+: "${IMAGE:?SGLang ROCm image}" "${MODEL_DIR:?model dir}" "${WORK:?work dir}"
+: "${DECODE_NODE:=<decode-node>}"
+DECODE_LOG="${DECODE_LOG:-${WORK}/logs/decode.log}"   # decode server log of the run under test
+FRACS="${FRACS:-0.85 0.92 0.95}"
+
+# --- 1. KV cell from the model config ----------------------------------------------------------------------------
+cell_from_config() {
+    # GLM-5.2 (glm_moe_dsa): per layer MLA latent (kv_lora_rank 512 + qk_rope_head_dim 64) x 1 B (fp8)
+    # + DSA index-K 128 B + 4 B per-128 scale; 78 layers -> 55,224 B/token. Draft (MTP) pool is separate (708 B/token).
+    python3 - "${MODEL_DIR}/config.json" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1]))
+L = c.get("num_hidden_layers", 0)
+mla = c.get("kv_lora_rank", 0) + c.get("qk_rope_head_dim", 0)      # bytes per layer at fp8
+idx = c.get("index_head_dim", 0)
+idx_b = idx + (4 * (idx // 128) if idx else 0)                      # fp8 keys + fp32 scale per 128
+print(f"layers={L} mla_B/layer={mla} indexK_B/layer={idx_b} cell_B/token={L * (mla + idx_b)}")
+PY
+}
+
+# --- 2. decode-solo capacity probe ---------------------------------------------------------------------------------
+probe() {
+    for f in ${FRACS}; do
+        docker run -d --name "kvprobe-${f}" --network host --ipc host \
+            --device /dev/kfd --device /dev/dri --group-add video \
+            -e HIP_VISIBLE_DEVICES=4,5,6,7 -v "${MODEL_DIR}:/model:ro" "${IMAGE}" \
+            python3 -m sglang.launch_server --model-path /model --tp-size 4 --dp-size 4 --enable-dp-attention \
+                --disaggregation-mode decode --kv-cache-dtype fp8_e4m3 \
+                --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 \
+                --speculative-num-draft-tokens 4 --mem-fraction-static "${f}" --port 30000
+        until docker logs "kvprobe-${f}" 2>&1 | grep -q 'max_total_num_tokens='; do sleep 20; done
+        docker logs "kvprobe-${f}" 2>&1 | grep -E 'Load weight end|KV Cache is allocated|max_total_num_tokens=' \
+            | tee "${WORK}/kvprobe.${f}.txt"
+        docker stop -t 30 "kvprobe-${f}" >/dev/null
+        # wait for idle GPUs before the next point: VRAM release after container exit can lag
+    done
+}
+
+# logged cell = KV size (GiB, 2^30) / #tokens; on GLM-5.2: 55,228 B (v0.5.19), 47,700 B (v0.5.22 stack)
+logged_cell() {
+    grep -h 'KV Cache is allocated' "$@" | sed -E 's/.*#tokens: ([0-9]+), KV size: ([0-9.]+) GB.*/\1 \2/' \
+        | awk '{printf "tokens=%d KV_GiB=%.2f B/token=%.0f\n", $1, $2, $2 * 1073741824 / $1}' | sort -u
+}
+
+# --- 3. binding test from the Decode batch lines (per DP rank) -----------------------------------------------------
+# Line format: [ts DPi TPi] Decode batch, #running-req: R, #token: T, token usage: U, ..., pre-allocated usage: P,
+#              #prealloc-req: A, #transfer-req: X, #retracted-req: Z, ..., #queue-req: Q
+binding_test() {
+    local log="$1" t0="${2:-}" t1="${3:-}"   # optional steady-window bounds "YYYY-MM-DD HH:MM:SS"
+    python3 - "${log}" "${t0}" "${t1}" <<'PY'
+import re, sys, collections
+log, t0, t1 = sys.argv[1], sys.argv[2], sys.argv[3]
+pat = re.compile(r"\[(\S+ \S+) (DP\d+)[^\]]*\] Decode batch, #running-req: (\d+), #token: (\d+), token usage: ([\d.]+)"
+                 r".*?pre-allocated usage: ([\d.]+), #prealloc-req: (\d+), #transfer-req: (\d+).*?#queue-req: (\d+)")
+S = collections.defaultdict(list)
+for line in open(log, errors="replace"):
+    m = pat.search(line)
+    if not m or (t0 and m.group(1) < t0) or (t1 and m.group(1) > t1):
+        continue
+    S[m.group(2)].append(tuple(float(x) for x in m.groups()[2:]))
+for dp, rows in sorted(S.items()):
+    n = len(rows)
+    run = sum(r[0] for r in rows); tok = sum(r[1] for r in rows)
+    use = [r[2] for r in rows]; pre = [r[3] for r in rows]
+    hold = [r[0] + r[6] + r[5] for r in rows]                       # running + queue + transfer hold KV
+    print(f"{dp}: n={n} usage_mean={sum(use)/n:.2f} usage>=0.95={sum(u >= 0.95 for u in use)/n:.2f} "
+          f"usage+prealloc>=0.95={sum(u + p >= 0.95 for u, p in zip(use, pre))/n:.2f} "
+          f"prealloc_wait={sum(r[4] > 0 for r in rows)/n:.2f} running_mean={run/n:.2f} "
+          f"transfer_mean={sum(r[5] for r in rows)/n:.2f} holding_set={sum(hold)/n:.2f} "
+          f"running_share={run/max(sum(hold),1):.2f} kv_per_running_req={tok/max(run,1):.0f}")
+PY
+}
+# Readout rules (code read of SGLang disaggregation/decode.py):
+#   #prealloc-req rising -> decode KV pool too small; #transfer-req rising -> transfer / upstream prefill slow;
+#   decode #queue-req rising -> decode compute; #running-req at max_running_requests -> compute saturation.
+# Read decode load from these lines, not /metrics (decode gauges were frozen on one image: check std/min/max first).
+
+# --- 4. capacity estimate ------------------------------------------------------------------------------------------
+# requests/rank ~ pool_tokens x (usable share - share held by in-flight transfers) / kv_per_running_req
+# GLM-5.2 teammate 3P1D: 2.99 M x (0.90 - 0.12) / 207k ~ 11/rank (measured ~11).
+estimate() {
+    local pool="$1" usable="${2:-0.90}" transfer="${3:-0.12}" per_req="$4"
+    awk -v p="${pool}" -v u="${usable}" -v t="${transfer}" -v r="${per_req}" \
+        'BEGIN { printf "running requests per rank ~ %.1f\n", p * (u - t) / r }'
+}
+
+case "${1:-help}" in
+    cell)    cell_from_config ;;
+    probe)   probe; logged_cell "${WORK}"/kvprobe.*.txt ;;
+    logcell) logged_cell "${DECODE_LOG}" ;;
+    bind)    binding_test "${DECODE_LOG}" "${2:-}" "${3:-}" ;;
+    est)     estimate "${2:?pool tokens}" "${3:-0.90}" "${4:-0.12}" "${5:?kv per running request}" ;;
+    *)       echo "usage: $0 {cell|probe|logcell|bind [t0 t1]|est pool usable transfer per_req}" ;;
+esac

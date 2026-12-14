@@ -1,0 +1,19 @@
+Traps from the TP4 / EP1 / DPA decode sweep (GLM-5.2, in-process bench, 2026-09-11)
+
+1. Scope: scheduler-free bench, synthetic KV prefix, simulated acceptance. Decode-loop numbers only; not
+   serving, not correctness. Comparable only to the same harness.
+2. tok/s = C*1000/TPOT is an identity in this harness: one measurement, two units.
+3. C=48 was the hidden speculative-decoding cap (max_running_requests reset to 48 -> 12 request slots per
+   rank at dp4), not memory. Pass --max-running-requests C for C > 48.
+4. FlyDSL sparse MLA declined both decode (C/4, 64, 576) and verify (6*C/4, 64, 576) shapes at every point
+   (8 declines per point). Requested backend != executed backend. Which fallback ran was not logged;
+   TileLang is inferred from the dispatch code and was proven only at TP8/DPA C256 by with_stack
+   (handoff:profile-ep8-c256-decode). `Loading tilelang libs` is printed by every rank in every run and
+   is not a marker.
+5. Pair arms on the same node/container/allocation; C=8 and C=20 stayed unpaired on purpose.
+6. Single runs; within-node repeat 0.157 %, between-node up to ~1 % at high C. The C>=40 widening is
+   within that band (not proven either way).
+7. Cold first point ~824 s load/capture vs ~62-74 s warm; capture is silent, wait ~30 min.
+8. Never tail runtime.log (multi-MB single-line tqdm); run drivers detached with output to a file.
+9. Check docker ps and VRAM before the first point; a stale foreign container held all GPUs once.
+10. Mechanism of the EP1 gain (amortised dispatch) is a hypothesis; no per-stage attribution was taken.

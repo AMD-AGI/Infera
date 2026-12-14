@@ -1,0 +1,7 @@
+# Capture calibrated served decode windows
+
+Read the baseline and load-shape handoffs. Use the wiki `tasks/calibprof_server_profile` task and its live profiling kit. Install and check the pinned Jiejing hook before worker start. Use the selected node's timing baseline, separate each profiler arm and trigger after the requested D bin stabilizes. Check every physical D worker and at least 20 VERIFY iterations per rank, graph replay, capture bounds, attribution, symbol resolution and trace digests using the specialist task's validator. Select separate windows when one bucket cannot establish another. List unobserved bins explicitly.
+
+Reconcile phase-specific family and per-kernel totals. Derive ranking on VERIFY plus DRAFT and keep VERIFY-only shares labeled separately. Export logged or instrumented served GEMM shapes along with the loader configuration. GPU replay timing and actual input-dimension evidence can come from separate instrumentation arms. Keep source, graph and dispatch coordinates sufficient for the in-process comparison.
+
+Publish `AGENT_SYS_OUTPUT_CALIBPROF_SERVER_PROFILE` with `items/text.json` fields `measurements` and `gemm_shapes` (NxK to observed M values). Every `measurements` entry supplies `id`, `bin`, `bucket`, `capture` set to `calibrated-live`, `image_digest`, `phase_basis`, `acceptance_mode`, `context_basis`, `source`, `family_ms` and `kernel_ms`. Attach the specialist validator result and measurement provenance.

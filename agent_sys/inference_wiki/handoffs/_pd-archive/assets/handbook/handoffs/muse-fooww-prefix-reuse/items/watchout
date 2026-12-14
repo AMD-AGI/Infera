@@ -1,0 +1,18 @@
+FOOWW (SGLANG_OPT_UNIFIED_CACHE_FREE_OUT_OF_WINDOW_SLOTS=1): traps
+
+1. Hybrid-SWA only. The lever changes how many SWA windows the radix tree keeps; a model without SWA layers has nothing
+   to free. Check the effective value in the server log: the Muse launcher hook defaults it to False.
+2. One variable per pair. Phase-3 pairs ran sequentially on the same node (1-6 h apart), not interleaved; node-to-node
+   spread of the FOOWW base was 0.7 %, so compare only same-node arms.
+3. The [kf2-match] counters count match CALLS. A waiting request is re-matched every scheduling round, so per-call
+   truncation ("50 % lost") over-counts; it is not tokens recomputed. Size the effect from prefilled new tokens/h.
+4. The SWA-pool usage on prefill log lines (<= 9 %, mean 0.036 at TP4 off) did not predict the effect; a "neutral"
+   prediction made from it was refuted (+5.4 %).
+5. A FOOWW TP4 run that died early (o139r1b) was the TP4 scratch-allocation crash, also seen without FOOWW. Use
+   HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0 at TP4 on this image and check qps samples (~3,620 = full window).
+6. Simulated acceptance (AL 4.05); no correctness gate was run for FOOWW (perf phase). Upstream #36131 reports a
+   single-stream decode cost with the flag at TP1 C1 on other models; not measured here.
+7. Phase 2 (+14.6 %, TP8 1020 C96, 2 warmups) and phase 3 (+5.4..6.3 %, TP4 1106 C40, 10 warmups) differ in image,
+   shape, concurrency and warmups; do not read the difference as a trend.
+8. Raising the host SWA pool instead (phase 2) was weaker (+8.9 % on a 600 s screen) or negative (host full 165 / SWA
+   40 GB -11 % at 3600 s); SWA ratio 0.1 lost 10.9 %.

@@ -1,0 +1,6 @@
+time_utc,op,commit,correctness,noise_floor,S_speedup,S_verdict,S_min_case,M_speedup,M_verdict,M_min_case
+2026-12-03T23:15:49Z,dsv41_mhc_boundary_decode,9c51a1a83b,True,1.0985,1.7843,E2E-CANDIDATE>=1.5x,1.6401,1.7555,E2E-CANDIDATE>=1.5x,1.6943
+2026-12-03T23:15:59Z,dsv41_sparse_mla_decode,7c59eef270,True,1.0982,1.4483,PACK-ONLY<1.5x,1.2475,1.5335,E2E-CANDIDATE>=1.5x,1.4776
+2026-12-03T23:16:13Z,dsv41_moe_experts_decode,97b6aa9d0f,True,1.3787,1.1555,PACK-ONLY<1.5x,1.1159,1.1399,PACK-ONLY<1.5x,1.1153
+2026-12-03T23:16:15Z,dsv41_mxfp8_gemm_decode,950c607faf,True,1.338,1.1451,PACK-ONLY<1.5x,1.0005,1.1656,PACK-ONLY<1.5x,0.9968
+2026-12-03T23:20:07Z,dsv41_indexer_decode,607d64cd71,True,1.0678,1.2239,PACK-ONLY<1.5x,1.0354,1.3162,PACK-ONLY<1.5x,1.0973
