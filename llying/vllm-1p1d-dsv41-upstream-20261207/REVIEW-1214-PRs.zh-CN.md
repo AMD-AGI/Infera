@@ -5,6 +5,19 @@
 做法：6 个子代理在登录节点只读代码（本地 blobless 仓库 `src/up/vllm`，PR 头 `refs/pr/<n>`，最新 main bded28aa0），不推送、不在 GitHub 留言；
 关键事实由我抽查（见各节"已核对"）。约定：**事实** = 读代码 / git 已核实；**推断** = 未验证。
 
+术语（下文和日志目录名里会出现）：
+
+| 写法 | 意思 |
+|---|---|
+| 队列 UA / UB1 / UB2 | 我提交的三个集群作业的内部名字，每个作业占一台机器的 4 张 GPU、按顺序跑一串测试。UA = agentx 配额作业 419782（crsuse2-m2m-v3-183，跑 ABA 对齐）；UB1 = burst 配额作业 419966（v3-080，PR 对比第 1 次重复）；UB2 = burst 配额作业 419967（v3-222，PR 对比第 2 次重复，GPU 分配与第 1 次不同） |
+| r1 / r2 | 同一项对比的第 1 次 / 第 2 次重复（分别在 UB1 / UB2 的机器上） |
+| PR 对比（A/B） | 一台机器上同时起两个 vLLM 服务，各用 2 张 GPU：main = nightly 镜像原样，pr = 同一镜像 + PR 改动；同样的负载压两边，比吞吐和精度 |
+| A/A | 做法与 A/B 相同，但两边都是镜像原样。两边代码一样，测出的差别就是这套测量方法本身的误差，用来判断 A/B 的差别是否真实 |
+| 同节点 A/A | 在跑 PR 对比的同一台机器上先跑的那次 A/A |
+| u16 | vLLM 上游 main + 我们的 PR 构成的镜像，本次要对齐的对象 |
+| k50old | crusoe 历史最佳配方（k50）用的旧镜像，ABA 里的 B 组 |
+| nightly 44d | 对比基准镜像 `vllm/vllm-openai-rocm:nightly-44d15cc43…`（vLLM main 44d15cc43 的 ROCm nightly） |
+
 ## 1. 跨 PR 的发现
 
 1. **D 上的 combine 路径与此前的理解不同（事实，已核对）。** Model Runner V2 捕获 FULL 图时 `batch_descriptor=None`
