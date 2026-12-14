@@ -13,6 +13,7 @@ statistic afterwards depends on which one it is.
 from __future__ import annotations
 
 import math
+import sys
 
 import numpy as np
 import pytest
@@ -46,7 +47,7 @@ def test_the_functions_are_wrapped_and_keep_their_references():
     [
         [3.0, 1.0, 2.0],
         [F(3.0), F(1.0), F(2.0)],
-        [1e16, 1.0, 1.0, -1e16],  # compensated: 2.0
+        [1e16, 1.0, 1.0, -1e16],  # 2.0 where sum() compensates (3.12 on), else 0.0
         [F(1e16), F(1.0), F(1.0), F(-1e16)],  # plain: 0.0
         [1e16, 1.0, 1.0, F(-1e16), 1.0, 1e16, 1.0, -1e16],
         [F(0.5)] + [0.1] * 9,
@@ -62,8 +63,10 @@ def test_dist_is_answered_natively_and_identically(xs):
 
 
 def test_the_summation_rule_shows_in_the_mean():
+    # sum() compensates floats from Python 3.12 on and adds them one by one before.
     floats = [1e16, 1.0, 1.0, -1e16]
-    assert des._dist(floats)["mean"] == 0.5
+    assert des._dist(floats)["mean"] == (0.5 if sys.version_info >= (3, 12) else 0.0)
+    assert des._dist(floats)["mean"] == sum(floats) / 4
     assert des._dist([F(x) for x in floats])["mean"] == 0.0
     assert type(des._dist([F(x) for x in floats])["mean"]) is F
     assert type(des._dist(floats)["mean"]) is float
@@ -194,17 +197,22 @@ def test_a_replaced_dist_is_used_for_the_gaps(monkeypatch):
 
 
 def test_a_kernel_with_another_summation_rule_is_not_installed():
-    def plain_sum_dist(xs):
+    def other_sum_dist(xs):
+        # The rule this interpreter does not use: one addition per item where
+        # sum() compensates (3.12 on), an exact sum where it does not.
         out = EXT.des_dist(xs)
         if out and xs:
-            total = 0.0
-            for x in xs:
-                total += float(x)
+            if sys.version_info >= (3, 12):
+                total = 0.0
+                for x in xs:
+                    total += float(x)
+            else:
+                total = math.fsum(float(x) for x in xs)
             out["mean"] = type(out["mean"])(total / len(xs))
         return out
 
     assert des._native_stats_agree(EXT.des_dist, EXT.des_slope)
-    assert not des._native_stats_agree(plain_sum_dist, EXT.des_slope)
+    assert not des._native_stats_agree(other_sum_dist, EXT.des_slope)
     assert not des._native_stats_agree(lambda xs: None, EXT.des_slope)
     assert not des._native_stats_agree(EXT.des_dist, lambda xs, ys: 0.0)
 

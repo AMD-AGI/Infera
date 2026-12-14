@@ -9,12 +9,14 @@
 //!
 //! A sample is a Python list whose items are `float` or `numpy.float64`,
 //! often both: the clock is a `numpy.float64` until an arrival sets it. The
-//! two types add differently inside the built-in `sum()` -- consecutive
-//! `float`s go through compensated (Neumaier) summation, and from the first
-//! `numpy.float64` on it is plain left-to-right addition -- and every result
-//! carries the type Python arithmetic would have given it. `Sum` and the
-//! functions below reproduce both; anything non-finite is left to Python,
-//! which would also have warned about it.
+//! two types add differently inside the built-in `sum()` -- from CPython
+//! 3.12 on, consecutive `float`s go through compensated (Neumaier) summation,
+//! and from the first `numpy.float64` on it is plain left-to-right addition;
+//! before 3.12 it is plain addition throughout -- and every result carries
+//! the type Python arithmetic would have given it. `Sum` and the functions
+//! below reproduce both, under the `Rule` of the interpreter they run in;
+//! anything non-finite is left to Python, which would also have warned
+//! about it.
 
 use crate::des::T;
 use std::hint::black_box;
@@ -24,8 +26,17 @@ extern "C" {
     fn pow(x: f64, y: f64) -> f64;
 }
 
+/// How the interpreter's built-in `sum()` adds consecutive `float`s.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rule {
+    /// CPython 3.12 and later: Neumaier compensation.
+    Compensated,
+    /// CPython 3.11 and earlier: one addition per item.
+    Plain,
+}
+
 /// The built-in `sum(iterable)` (start `0`) over `float` / `numpy.float64`
-/// items, as CPython 3.12 computes it.
+/// items, as CPython computes it under the given `Rule`.
 #[derive(Clone, Copy)]
 pub enum Sum {
     /// Nothing added yet: the running total is the int `0`.
@@ -38,12 +49,16 @@ pub enum Sum {
 
 impl Sum {
     #[inline]
-    pub fn add(&mut self, x: T) {
+    pub fn add(&mut self, x: T, rule: Rule) {
         *self = match *self {
             // ``0 + x``: an int plus a float is that float (and -0.0 turns +0.0).
             Sum::Start if x.np => Sum::Np(0.0 + x.v),
             Sum::Start => Sum::Float {
                 total: 0.0 + x.v,
+                comp: 0.0,
+            },
+            Sum::Float { total, .. } if !x.np && rule == Rule::Plain => Sum::Float {
+                total: total + x.v,
                 comp: 0.0,
             },
             Sum::Float { total, comp } if !x.np => {
@@ -82,10 +97,10 @@ impl Sum {
     }
 }
 
-pub fn sum(items: &[T]) -> Option<T> {
+pub fn sum(items: &[T], rule: Rule) -> Option<T> {
     let mut s = Sum::Start;
     for x in items {
-        s.add(*x);
+        s.add(*x, rule);
     }
     s.finish()
 }
@@ -109,7 +124,7 @@ pub struct Dist {
 }
 
 /// `_dist(xs)`; `None` when a result is not finite.
-pub fn dist(xs: &[T]) -> Option<Dist> {
+pub fn dist(xs: &[T], rule: Rule) -> Option<Dist> {
     // ``sorted(xs)``: a stable sort, so equal values (0.0 and -0.0 among
     // them) keep their order and each rank names one particular element.
     let mut order: Vec<(f64, u32)> = xs
@@ -121,7 +136,7 @@ pub fn dist(xs: &[T]) -> Option<Dist> {
     let mean = if xs.is_empty() {
         None
     } else {
-        let s = sum(xs)?;
+        let s = sum(xs, rule)?;
         let m = s.v / xs.len() as f64;
         if !m.is_finite() {
             return None;
@@ -161,13 +176,13 @@ fn pct_sorted(xs: &[T], order: &[(f64, u32)], p: f64) -> Option<Pct> {
 
 /// `_slope(xs, ys)` for lists of the same length; `None` when a result is
 /// not finite.
-pub fn slope(xs: &[T], ys: &[T]) -> Option<T> {
+pub fn slope(xs: &[T], ys: &[T], rule: Rule) -> Option<T> {
     let n = xs.len();
     if n < 2 {
         return Some(T::float(0.0));
     }
     let mean = |items: &[T]| -> Option<T> {
-        let s = sum(items)?;
+        let s = sum(items, rule)?;
         let m = s.v / n as f64;
         m.is_finite().then_some(T { v: m, np: s.np })
     };
@@ -180,10 +195,13 @@ pub fn slope(xs: &[T], ys: &[T]) -> Option<T> {
         // is not guaranteed to round the way libm's pow does.
         let d = x.v - mx.v;
         let sq = unsafe { pow(black_box(d), black_box(2.0)) };
-        sxx.add(T {
-            v: sq,
-            np: x.np || mx.np,
-        });
+        sxx.add(
+            T {
+                v: sq,
+                np: x.np || mx.np,
+            },
+            rule,
+        );
     }
     let sxx = sxx.finish()?;
     if sxx.v <= 0.0 {
@@ -192,10 +210,13 @@ pub fn slope(xs: &[T], ys: &[T]) -> Option<T> {
     // sxy = sum((xs[i] - mx) * (ys[i] - my) for i in range(n))
     let mut sxy = Sum::Start;
     for (x, y) in xs.iter().zip(ys) {
-        sxy.add(T {
-            v: (x.v - mx.v) * (y.v - my.v),
-            np: x.np || mx.np || y.np || my.np,
-        });
+        sxy.add(
+            T {
+                v: (x.v - mx.v) * (y.v - my.v),
+                np: x.np || mx.np || y.np || my.np,
+            },
+            rule,
+        );
     }
     let sxy = sxy.finish()?;
     let v = sxy.v / sxx.v;
@@ -209,6 +230,16 @@ pub fn slope(xs: &[T], ys: &[T]) -> Option<T> {
 mod tests {
     use super::*;
 
+    fn sum_c(items: &[T]) -> Option<T> {
+        sum(items, Rule::Compensated)
+    }
+    fn dist_c(xs: &[T]) -> Option<Dist> {
+        dist(xs, Rule::Compensated)
+    }
+    fn slope_c(xs: &[T], ys: &[T]) -> Option<T> {
+        slope(xs, ys, Rule::Compensated)
+    }
+
     fn fl(v: f64) -> T {
         T::float(v)
     }
@@ -220,11 +251,11 @@ mod tests {
     fn floats_are_summed_with_compensation_and_numpy_values_are_not() {
         // 1e16 + 1 + 1 - 1e16: plain addition loses both ones.
         let floats = [fl(1e16), fl(1.0), fl(1.0), fl(-1e16)];
-        assert_eq!(sum(&floats).unwrap().v, 2.0);
-        assert!(!sum(&floats).unwrap().np);
+        assert_eq!(sum_c(&floats).unwrap().v, 2.0);
+        assert!(!sum_c(&floats).unwrap().np);
         let numpy = [np(1e16), np(1.0), np(1.0), np(-1e16)];
-        assert_eq!(sum(&numpy).unwrap().v, 0.0);
-        assert!(sum(&numpy).unwrap().np);
+        assert_eq!(sum_c(&numpy).unwrap().v, 0.0);
+        assert!(sum_c(&numpy).unwrap().np);
     }
 
     #[test]
@@ -241,7 +272,7 @@ mod tests {
             fl(1.0),
             fl(-1e16),
         ];
-        let got = sum(&mixed).unwrap();
+        let got = sum_c(&mixed).unwrap();
         assert!(got.np);
         let mut want = (1e16_f64 + 2.0) + -1e16;
         for x in [1.0, 1e16, 1.0, -1e16] {
@@ -252,21 +283,21 @@ mod tests {
 
     #[test]
     fn an_empty_sum_and_an_overflow_are_not_answered() {
-        assert!(sum(&[]).is_none());
-        assert!(sum(&[fl(1e308), fl(1e308)]).is_none());
-        assert!(sum(&[np(1e308), np(1e308)]).is_none());
+        assert!(sum_c(&[]).is_none());
+        assert!(sum_c(&[fl(1e308), fl(1e308)]).is_none());
+        assert!(sum_c(&[np(1e308), np(1e308)]).is_none());
     }
 
     #[test]
     fn negative_zero_becomes_zero_as_in_python() {
-        assert!(sum(&[fl(-0.0)]).unwrap().v.is_sign_positive());
-        assert!(sum(&[np(-0.0)]).unwrap().v.is_sign_positive());
+        assert!(sum_c(&[fl(-0.0)]).unwrap().v.is_sign_positive());
+        assert!(sum_c(&[np(-0.0)]).unwrap().v.is_sign_positive());
     }
 
     #[test]
     fn percentiles_pick_elements_or_interpolate() {
         let xs = [fl(30.0), np(10.0), fl(20.0), fl(40.0), fl(50.0)];
-        let d = dist(&xs).unwrap();
+        let d = dist_c(&xs).unwrap();
         assert_eq!(d.mean.unwrap().v, 30.0);
         assert!(d.mean.unwrap().np);
         // k = 4 * 0.5 = 2.0: the third smallest, which is xs[0].
@@ -279,9 +310,9 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
-        let d = dist(&[]).unwrap();
+        let d = dist_c(&[]).unwrap();
         assert!(d.mean.is_none() && d.pcts == [Pct::Zero; 3]);
-        let d = dist(&[np(7.0)]).unwrap();
+        let d = dist_c(&[np(7.0)]).unwrap();
         assert_eq!(d.pcts, [Pct::Item(0); 3]);
     }
 
@@ -289,22 +320,48 @@ mod tests {
     fn equal_values_keep_their_order() {
         // 0.0 and -0.0 compare equal; the stable sort leaves them as given.
         let xs = [fl(0.0), np(-0.0), fl(1.0)];
-        let d = dist(&xs).unwrap();
+        let d = dist_c(&xs).unwrap();
         assert_eq!(d.pcts[0], Pct::Item(1));
         let xs = [np(-0.0), fl(0.0), fl(1.0)];
-        assert_eq!(dist(&xs).unwrap().pcts[0], Pct::Item(1));
+        assert_eq!(dist_c(&xs).unwrap().pcts[0], Pct::Item(1));
     }
 
     #[test]
     fn slope_of_a_line_and_of_degenerate_input() {
         let xs: Vec<T> = (0..10).map(|i| fl(i as f64)).collect();
         let ys: Vec<T> = (0..10).map(|i| fl(3.0 * i as f64 + 1.0)).collect();
-        assert_eq!(slope(&xs, &ys).unwrap().v, 3.0);
-        assert_eq!(slope(&xs[..1], &ys[..1]).unwrap().v, 0.0);
+        assert_eq!(slope_c(&xs, &ys).unwrap().v, 3.0);
+        assert_eq!(slope_c(&xs[..1], &ys[..1]).unwrap().v, 0.0);
         let flat = vec![fl(2.0); 5];
-        let got = slope(&flat, &ys[..5]).unwrap();
+        let got = slope_c(&flat, &ys[..5]).unwrap();
         assert!(got.v == 0.0 && !got.np);
         let np_xs: Vec<T> = (0..10).map(|i| np(i as f64)).collect();
-        assert!(slope(&np_xs, &ys).unwrap().np);
+        assert!(slope_c(&np_xs, &ys).unwrap().np);
+    }
+
+    #[test]
+    fn before_3_12_floats_are_added_one_by_one() {
+        // 1e16 + 1 + 1 - 1e16 with one addition per item loses both ones.
+        let floats = [fl(1e16), fl(1.0), fl(1.0), fl(-1e16)];
+        let got = sum(&floats, Rule::Plain).unwrap();
+        assert!(got.v == 0.0 && !got.np);
+        // Nothing is carried over to the first numpy value either.
+        let mixed = [fl(1e16), fl(1.0), fl(1.0), np(-1e16), fl(1.0)];
+        let got = sum(&mixed, Rule::Plain).unwrap();
+        assert!(got.v == 1.0 && got.np);
+        assert_eq!(sum_c(&mixed).unwrap().v, 3.0);
+        // The mean follows the rule it is given, and so do the slope's sums:
+        // ten times 0.1 is 0.9999999999999999 one by one and 1.0 compensated.
+        assert_eq!(dist(&floats, Rule::Plain).unwrap().mean.unwrap().v, 0.0);
+        assert_eq!(dist_c(&floats).unwrap().mean.unwrap().v, 0.5);
+        let tenths = [fl(0.1); 10];
+        assert_eq!(sum(&tenths, Rule::Plain).unwrap().v, 0.9999999999999999);
+        assert_eq!(sum_c(&tenths).unwrap().v, 1.0);
+        let xs: Vec<T> = (0..10).map(|i| fl(i as f64)).collect();
+        let ys: Vec<T> = (0..10).map(|i| fl(3.0 * i as f64 + 1.0)).collect();
+        assert_eq!(slope(&xs, &ys, Rule::Plain).unwrap().v, 3.0);
+        // A sample of numpy values only never used the compensation.
+        let numpy = [np(1e16), np(1.0), np(1.0), np(-1e16)];
+        assert_eq!(sum(&numpy, Rule::Plain), sum_c(&numpy));
     }
 }

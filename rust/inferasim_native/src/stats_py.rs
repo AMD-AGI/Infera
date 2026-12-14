@@ -8,7 +8,7 @@
 
 use crate::des::T;
 use crate::des_py::{np_float64, pool_objects, time_object};
-use crate::stats::{self, Dist, Pct};
+use crate::stats::{self, Dist, Pct, Rule};
 use pyo3::intern;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyFloat, PyList, PyTuple, PyType};
@@ -93,13 +93,22 @@ fn dist_dict<'py>(
     Ok(out)
 }
 
+/// How this interpreter's `sum()` adds floats: compensated from 3.12 on.
+fn rule(py: Python<'_>) -> Rule {
+    if py.version_info() >= (3, 12) {
+        Rule::Compensated
+    } else {
+        Rule::Plain
+    }
+}
+
 /// `des._dist(xs)`, or `None` when the Python function has to run.
 #[pyfunction]
 fn des_dist<'py>(py: Python<'py>, xs: &Bound<'py, PyAny>) -> PyResult<Option<Bound<'py, PyDict>>> {
     let Some(items) = read(py, xs) else {
         return Ok(None);
     };
-    let Some(d) = stats::dist(&items) else {
+    let Some(d) = stats::dist(&items, rule(py)) else {
         return Ok(None);
     };
     let list = xs.cast_exact::<PyList>()?;
@@ -154,7 +163,7 @@ fn des_itl_dist<'py>(
             return Ok(None);
         }
     }
-    let Some(d) = stats::dist(&items) else {
+    let Some(d) = stats::dist(&items, rule(py)) else {
         return Ok(None);
     };
     let (dist, kept) = if keep.is_true() {
@@ -190,7 +199,7 @@ fn des_slope<'py>(
     if a.len() != b.len() {
         return Ok(None);
     }
-    match stats::slope(&a, &b) {
+    match stats::slope(&a, &b, rule(py)) {
         Some(t) => Ok(Some(time_object(py, t)?)),
         None => Ok(None),
     }
