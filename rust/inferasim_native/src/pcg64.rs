@@ -1,3 +1,9 @@
+///////////////////////////////////////////////////////////////////////////////
+// Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
+//
+// SPDX-License-Identifier: MIT
+///////////////////////////////////////////////////////////////////////////////
+
 //! numpy's default bit generator, reproduced exactly.
 //!
 //! `numpy.random.default_rng(seed)` is `Generator(PCG64(SeedSequence(seed)))`.

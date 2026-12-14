@@ -1,3 +1,9 @@
+///////////////////////////////////////////////////////////////////////////////
+// Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
+//
+// SPDX-License-Identifier: MIT
+///////////////////////////////////////////////////////////////////////////////
+
 //! Python bindings for the scheduling loop (`des.rs`).
 
 use crate::des::{self, Host, Outcome, Params, Req, Status, T};

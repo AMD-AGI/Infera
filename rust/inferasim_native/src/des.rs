@@ -1,3 +1,9 @@
+///////////////////////////////////////////////////////////////////////////////
+// Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
+//
+// SPDX-License-Identifier: MIT
+///////////////////////////////////////////////////////////////////////////////
+
 //! The scheduling loop of `des.simulate_once`.
 //!
 //! This is the loop body of the Python function, statement for statement, for

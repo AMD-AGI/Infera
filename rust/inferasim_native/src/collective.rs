@@ -1,3 +1,9 @@
+///////////////////////////////////////////////////////////////////////////////
+// Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
+//
+// SPDX-License-Identifier: MIT
+///////////////////////////////////////////////////////////////////////////////
+
 //! Python bindings for the collective model port (`collective_model.rs`).
 
 use crate::collective_model::{self as model, At, Cp, Proto, ATTR_NAMES, FUNCTIONS};

@@ -1,3 +1,9 @@
+///////////////////////////////////////////////////////////////////////////////
+// Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
+//
+// SPDX-License-Identifier: MIT
+///////////////////////////////////////////////////////////////////////////////
+
 //! Port of `moe_mlp._sample_busiest_rank_load`: a Monte-Carlo top-k router.
 //!
 //! The Python draws, per trial, a `(tokens, num_experts)` matrix of uniforms

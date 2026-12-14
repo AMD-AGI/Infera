@@ -1,3 +1,9 @@
+///////////////////////////////////////////////////////////////////////////////
+// Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
+//
+// SPDX-License-Identifier: MIT
+///////////////////////////////////////////////////////////////////////////////
+
 //! The latency statistics of `des.py`: `_dist` (mean and three percentiles
 //! of one sample) and `_slope` (least-squares slope of the backlog).
 //!

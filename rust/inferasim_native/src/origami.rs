@@ -1,3 +1,9 @@
+///////////////////////////////////////////////////////////////////////////////
+// Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
+//
+// SPDX-License-Identifier: MIT
+///////////////////////////////////////////////////////////////////////////////
+
 //! Steady-state path of `OrigamiGEMMBackend.simulate_gemm`.
 //!
 //! A projection prices the same few hundred GEMM shapes thousands of times.
