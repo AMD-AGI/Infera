@@ -135,6 +135,16 @@ def dtype_peak_tflops(
     return profile.n_cu * _FLOPS_PER_CU_CLOCK[profile.arch_enum_name][key] * clock / 1e6
 
 
+def spec_peak_tflops(gpu_arch: str | None = None, dtype: str = "bf16") -> float:
+    """The most a ``dtype`` matrix kernel can do on ``gpu_arch``: the datasheet's
+    dense BF16 peak, scaled by the dtype's rate over BF16 in ``_PEAK_TFLOPS``.
+    Never below that table, which is at a sustained clock."""
+    arch = _profile_arch(gpu_arch)
+    peaks = _PEAK_TFLOPS[arch]
+    spec = _KNOWN_PROFILES[arch].peak_tflops_bf16 / peaks["bf16"]
+    return peaks[_peak_dtype(arch, dtype)] * max(1.0, spec)
+
+
 def dtype_clock_mhz(
     gpu_arch: str | None = None, dtype: str = "bf16", gpu_clock_mhz: int | None = None
 ) -> float:
