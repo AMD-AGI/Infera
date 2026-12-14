@@ -1,0 +1,17 @@
+crsuse2-m2m-v3-183: staged 510 GB from the HF cache in 186 s (2743 MB/s); safetensors on NVMe: 48
+2026-12-14T06:13:57Z page cache 1012 GB after staging; other jobs 0
+               total        used        free      shared  buff/cache   available
+Mem:            2751         107        1658           5        1012        2644
+touching 2594 GB in a container
+touched 2594 GB in 441 s
+               total        used        free      shared  buff/cache   available
+Mem:            2751         104        2606           5          66        2647
+pgmigrate_success 262130579
+compact_stall 900085
+node0: MemFree: 1282 GB  FilePages: 21 GB  
+node1: MemFree: 1324 GB  FilePages: 3 GB  
+2026-12-14T06:22:11Z page cache after node_prime_ctr: 66 GB
+Node 0, zone      DMA      0      0      0      0      0      0      0      0      1      1      2 
+Node 0, zone    DMA32      3      3      5      3      5      5      5      3      3      5    678 
+Node 0, zone   Normal 632578 681647 575046 634100 515136 441436 376206 311243 234839 146213 102347 
+Node 1, zone   Normal 823404 810911 724422 739831 616308 514730 423443 333412 233291 144637 103558 

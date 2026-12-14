@@ -13,7 +13,9 @@ RUST_IMAGE=docker.io/library/rust:1-bookworm
 ETCD_IMAGE=quay.io/coreos/etcd:v3.5.14
 IMAGE=infera-vllm-dsv41:3e836a927fe5-nc0e35334-m89994346-p2d4969d1
 IMAGE_TAR=/shared_nfs/liyingli/images/${IMAGE//[:\/]/_}.tar
-MODEL_SRC=/shared_nfs/huggingface_models/deepseek-ai/DeepSeek-V4.1-Flash
+# 12-14: the /shared_nfs/huggingface_models flat copy now holds dangling symlinks for the safetensors; the weights come
+# from the shared HF cache (module hfc, read-only), same revision 314113f8 (stage_model.sh -> stage_model_hfc.sh).
+MODEL_SRC=/mnt/hf_cache/models--deepseek-ai--DeepSeek-V4.1-Flash/snapshots/314113f8a7dadb388215396ba5fbee2c610a04d6
 # Node-local NVMe (weights, HF trace cache, AgentX runtime).
 NODE_ROOT=/mnt/m2m_nobackup/liyingli_dsv41
 NODE_CACHE=$NODE_ROOT
