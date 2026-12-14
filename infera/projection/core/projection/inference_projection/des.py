@@ -654,6 +654,38 @@ def _build_workload(
     return reqs
 
 
+# The native scheduling loop (``des_loop`` of the Rust extension), or ``None``.
+# Set once at import by ``_install_native``; ``simulate_once`` works without it.
+_NATIVE_LOOP = None
+# What the native loop reproduces without calling: if any of these has been
+# replaced since import, the Python loop runs.
+_NATIVE_LOOP_GUARDS: tuple = ()
+
+
+def _native_loop(pending, kernel, rng, spec_k, params):
+    """Run ``simulate_once``'s scheduling loop natively, or return ``None``.
+
+    The extension takes step costs from ``kernel`` and random draws from
+    ``rng`` exactly as the Python loop does and leaves ``pending`` untouched
+    unless it finishes. When it gives up part-way, the draws it consumed are
+    put back so the Python loop starts from the same generator state.
+    """
+    loop = _NATIVE_LOOP
+    if (
+        loop is None
+        or type(kernel) is not _CostKernel
+        or type(rng) is not random.Random
+        or _NATIVE_LOOP_GUARDS
+        != (_Req.__dict__.get("reserved_kv"), _Req.__dict__.get("kv_len"), _sample_accepted)
+    ):
+        return None
+    state = rng.getstate() if spec_k > 0 else None
+    out = loop(_Req, pending, kernel.decode_step_ms, kernel.mixed_step_ms, rng.random, params)
+    if out is None and state is not None:
+        rng.setstate(state)
+    return out
+
+
 def simulate_once(
     inference_config: InferenceConfig,
     projector: InferencePerformanceProjector,
@@ -959,10 +991,74 @@ def simulate_once(
     # many looks in a row found none. Either path gives the same step, so this
     # only decides where the time goes.
     fast_wait = fast_miss = 0
+    # The loop below is the reference. For the modes the native extension
+    # covers it is run there instead, on a copy of the state, and hands back
+    # the locals the code after the loop reads with the requests updated; when
+    # it declines (``None``) nothing has changed and the loop runs here.
+    _nat = None
+    if not (
+        session_mode
+        or tier_block_ms
+        or record_steps
+        or fe_us > 0
+        or fe_unc_us > 0
+        or step_unc_us > 0
+        or delay_passes > 0
+        or idle_cap_ms > 0
+        or kernel.recording()
+    ):
+        _nat = _native_loop(
+            pending,
+            kernel,
+            rng,
+            spec_k,
+            (
+                clients,
+                closed_loop,
+                think_ms,
+                max_running,
+                token_budget,
+                long_prefill,
+                max_model_len,
+                spec_k,
+                accept,
+                spec_rates,
+                q_len,
+                kv_pool,
+                input_len,
+                horizon,
+                max_steps,
+                bool(prefill_exclusive),
+                new_seqs_per_step,
+                bool(fast_decode),
+            ),
+        )
+    if _nat is not None:
+        (
+            now,
+            busy_ms,
+            steps,
+            stalled,
+            kv_used,
+            backlog,
+            pk_steps,
+            pk_batch,
+            pk_maxbatch,
+            pk_prefill_reqs,
+            pk_decode_reqs,
+            pk_qtokens,
+            pk_prefill_steps,
+            pk_kv_peak,
+            pk_kv_sum,
+            done,
+            running,
+            waiting,
+        ) = _nat
     # A session replay stops issuing at the horizon and lets what is already
     # in flight finish, which is what the harness reports over.
     while (
-        len(done) < n
+        _nat is None
+        and len(done) < n
         and steps < max_steps
         and (now < horizon or (session_mode and (running or waiting or fe_heap or load_heap)))
     ):
@@ -3549,3 +3645,34 @@ def run_des(
         out["curve"] = curve
         out["max_sustainable_rate"] = mu
     return out
+
+
+# ---------------------------
+# Optional native acceleration
+# ---------------------------
+#
+# The scheduling loop in ``simulate_once`` is the reference. When the Rust
+# extension is available (see ``infera.projection.native``) the same loop runs
+# there for the ordinary modes -- open or closed arrivals, KV pool, chunked or
+# exclusive prefill, speculative decoding, a horizon -- calling the same cost
+# kernel and the same random generator in the same order. Session replays,
+# storage tiers, the serial front end, the prefill delayer, the idle cap,
+# per-step records and shape traces always run in Python.
+
+
+def _install_native():
+    global _NATIVE_LOOP, _NATIVE_LOOP_GUARDS
+    from infera.projection import native as _native
+
+    ext = _native.load()
+    if ext is None or not hasattr(ext, "des_loop"):
+        return
+    _NATIVE_LOOP_GUARDS = (
+        _Req.__dict__.get("reserved_kv"),
+        _Req.__dict__.get("kv_len"),
+        _sample_accepted,
+    )
+    _NATIVE_LOOP = ext.des_loop
+
+
+_install_native()
