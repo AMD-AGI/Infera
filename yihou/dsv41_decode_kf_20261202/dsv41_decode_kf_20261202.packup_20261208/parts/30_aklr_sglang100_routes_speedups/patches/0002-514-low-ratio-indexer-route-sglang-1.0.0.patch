@@ -1,0 +1,66 @@
+From 4021d9978590a9ba38898fc7f1f64c911c81eb0d Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Mon, 14 Dec 2026 04:12:35 +0000
+Subject: [PATCH] fix(plugins/sglang): declare the low-ratio indexer route for
+ sglang 1.0.0
+
+main's stack is now sglang 1.0.0 (#644). low_ratio_index_topk_hip_decode and the
+helpers the route calls (low_ratio_decode_rows_are_identity,
+low_ratio_decode_rows_fit_candidate_span, _indexer_inputs) are unchanged from v0.5.23;
+candidate_blocks_hip.py, the pool's index-K accessors and the backend metadata fields
+the route reads are unchanged; fp4_indexer_hip.py moves one import. The route is
+declared for 1.0.0 beside 0.5.23.
+
+Signed-off-by: yihou <yihou@amd.com>
+---
+ aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/api.py    | 2 +-
+ .../sglang/layers/dsv4_low_ratio_indexer/baseline.py        | 6 +++---
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/api.py b/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/api.py
+index 4e53ef8e1..36ae02ca0 100644
+--- a/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/api.py
++++ b/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/api.py
+@@ -65,7 +65,7 @@ def dsv4_indexer_reindex_verify(
+ ): ...
+ 
+ 
+-@sglang_route(f"{_LOW_RATIO}.low_ratio_index_topk_hip_decode", versions=("0.5.23",))
++@sglang_route(f"{_LOW_RATIO}.low_ratio_index_topk_hip_decode", versions=("0.5.23", "1.0.0"))
+ def _low_ratio_index_topk_hip_decode(backend, layer, x, q_lora, pos, forward_batch):
+     """A low-ratio indexer layer of a DSpark target verify on a page-8 index-K pool as one op call, by
+     the branch sglang takes: the candidate-source layer (its logits, the candidate blocks it publishes
+diff --git a/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/baseline.py b/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/baseline.py
+index c23b5ac90..027120b6b 100644
+--- a/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/baseline.py
++++ b/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/baseline.py
+@@ -70,7 +70,7 @@ class Dsv4IndexerSourceVerifyBaseline(OpBaseline):
+         candidate_ids,
+         **_,
+     ):
+-        """sglang 0.5.23's candidate-source branch of low_ratio_index_topk_hip_decode on a page-8 pool:
++        """sglang 0.5.23 and 1.0.0's candidate-source branch of low_ratio_index_topk_hip_decode on a page-8 pool:
+         the row-group logits, select_candidate_blocks_hip, then topk_transform_paged_hip into the layer's
+         index buffers."""
+         from sglang.kernels.ops.attention.dsv4.candidate_blocks_hip import (
+@@ -109,7 +109,7 @@ class Dsv4IndexerPlainVerifyBaseline(OpBaseline):
+         raw_indices,
+         **_,
+     ):
+-        """sglang 0.5.23's plain branch of low_ratio_index_topk_hip_decode on a page-8 pool: the row-group
++        """sglang 0.5.23 and 1.0.0's plain branch of low_ratio_index_topk_hip_decode on a page-8 pool: the row-group
+         logits, then topk_transform_paged_hip into the layer's index buffers."""
+         from sglang.kernels.ops.attention.dsv4.candidate_blocks_hip import topk_transform_paged_hip
+ 
+@@ -138,7 +138,7 @@ class Dsv4IndexerReindexVerifyBaseline(OpBaseline):
+         raw_indices,
+         **_,
+     ):
+-        """sglang 0.5.23's candidate-consumer branch of low_ratio_index_topk_hip_decode on a page-8 pool:
++        """sglang 0.5.23 and 1.0.0's candidate-consumer branch of low_ratio_index_topk_hip_decode on a page-8 pool:
+         topk_within_candidate_blocks_page8 on the published CandidateBlocks with its page-8 table (the
+         row-group logits of the candidate blocks, the compact rows' top-k, the map to keys and slots)."""
+         import torch
+-- 
+2.34.1
+

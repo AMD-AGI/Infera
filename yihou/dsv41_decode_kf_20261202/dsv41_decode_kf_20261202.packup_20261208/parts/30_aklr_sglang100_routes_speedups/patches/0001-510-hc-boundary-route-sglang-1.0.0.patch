@@ -1,0 +1,47 @@
+From d42d333a250c9fe6739044369f97d3c13c250b9c Mon Sep 17 00:00:00 2001
+From: yihou <yihou@amd.com>
+Date: Mon, 14 Dec 2026 04:12:34 +0000
+Subject: [PATCH] fix(sglang): declare the hc_boundary_fused_deferred route for
+ sglang 1.0.0
+
+main's stack is now sglang 1.0.0 (#644). Its mhc_boundary_hip.py differs from
+v0.5.23's only in import locations and in dropping SGLANG_HIP_MHC_BOUNDARY_WIDE_TILE
+(default True in 0.5.23, so the wide launch is the same). hc_boundary_fused_deferred,
+_hc_boundary_partials, HcCoefficients and rmsnorm_with_sinkhorn keep their signatures,
+and get_exec().deterministic is unchanged, so the route is declared for 1.0.0 beside 0.5.23.
+
+Signed-off-by: yihou <yihou@amd.com>
+---
+ aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/api.py  | 2 +-
+ .../sglang/models/deepseek_v4_hc_boundary_norm/baseline.py      | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/api.py b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/api.py
+index 1a157db3f..6b2f0cc56 100644
+--- a/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/api.py
++++ b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/api.py
+@@ -112,7 +112,7 @@ def is_pending(coefficients) -> bool:
+ 
+ 
+ @sglang_route(
+-    "sglang.kernels.ops.layernorm.mhc_boundary_hip.hc_boundary_fused_deferred", versions=("0.5.23",)
++    "sglang.kernels.ops.layernorm.mhc_boundary_hip.hc_boundary_fused_deferred", versions=("0.5.23", "1.0.0")
+ )
+ def hc_boundary_fused_deferred(
+     x,
+diff --git a/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/baseline.py b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/baseline.py
+index 40712a204..4986c30a6 100644
+--- a/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/baseline.py
++++ b/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/baseline.py
+@@ -24,7 +24,7 @@ class HcBoundaryNormBaseline(OpBaseline):
+         sinkhorn_iters=20,
+         **_,
+     ):
+-        """What sglang 0.5.23 runs on HIP at a decode boundary whose norm feeds MXFP8 operands:
++        """What sglang 0.5.23 and 1.0.0 run on HIP at a decode boundary whose norm feeds MXFP8 operands:
+         hc_boundary_fused_deferred (_hc_boundary_partials' launch), then rmsnorm_with_sinkhorn with
+         emit_fp8, which hosts the coefficients' reduce + sinkhorn in the norm launch."""
+         from sglang.kernels.ops.layernorm.mhc_boundary_hip import (
+-- 
+2.34.1
+
