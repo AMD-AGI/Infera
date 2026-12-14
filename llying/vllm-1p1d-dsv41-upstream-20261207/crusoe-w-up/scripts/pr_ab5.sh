@@ -2,6 +2,9 @@
 # pr_ab5.sh SPEC RUN SWAP (crusoe, 12-14) = pr_ab4.sh with: GSM8K from w-up/data/gsm8k_test.jsonl (the openai/gsm8k
 # snapshot 740312ad that the shared HF cache holds; clients run with HF_HUB_OFFLINE=1), the kit-up probes, and only our
 # own stray lyl-dsv41 containers blocking the start (a crusoe job holds half a node; other jobs' containers are theirs).
+# crusoe's docker-authz denies --pid=host (12-14 07:26): each arm runs in its own IPC and PID namespaces instead of
+# the host's, so the two arms cannot share /dev/shm names either (the AUS failure --pid=host avoided); the PR arm
+# still starts 90 s after main.
 # pr_ab4.sh SPEC RUN SWAP: pr_ab3.sh with the prefill workload 4x longer (2048 prompts instead of 512): the A/A control
 # (both arms unmodified) gave prefill total tok/s -2.0% / +7.5% with 512 prompts (~100 s). pr_ab3.sh: pr_ab2.sh plus workload decode512 (random 1024 / 1024, 2560 prompts, concurrency 512: ~256
 # sequences per rank, so decode steps gather > 512 tokens with DSpark k=2), workload mixed (random 8192 +-90% in /
@@ -83,7 +86,7 @@ start_arm() {  # start_arm NAME GPUS PORT SHIFT extra docker args...
   envs+=("${extra_env[@]}")
   local denv=(); for e in "${envs[@]}"; do denv+=(-e "$e"); done
   { echo "image $IMG $(docker image inspect $IMG --format '{{.Id}}')"; printf 'env %s\n' "${envs[@]}"; printf 'mount %s\n' "${mnt[@]}"; } > $LD/$name/config.txt
-  docker run -d --name lyl-dsv41-ab-$name --network=host --ipc=host --pid=host --shm-size=64G --device=/dev/kfd --device=/dev/dri "${gids[@]}" \
+  docker run -d --name lyl-dsv41-ab-$name --network=host --shm-size=64G --device=/dev/kfd --device=/dev/dri "${gids[@]}" \
     --cap-add=SYS_PTRACE --cap-add=IPC_LOCK --security-opt seccomp=unconfined --ulimit memlock=-1:-1 \
     --ulimit nofile=1048576:1048576 -v $MODEL_MOUNT:$MODEL_MOUNT:ro "${mnt[@]}" "${denv[@]}" --entrypoint python3 $IMG \
     -m vllm.entrypoints.cli.main serve --host 0.0.0.0 --port $port --model $MODEL --served-model-name $SERVED \

@@ -6,6 +6,7 @@
 #   control : the image as shipped, the same test files (new tests are expected to fail or error there).
 # The test files come from the PR branch's worktree (UNIT_SRC/tests, read-only at /vllm-tests/tests; it merged the
 # nightly's vLLM commit, so tests and package match). pytest is installed in the container when the image lacks it.
+# Own IPC / PID namespaces (crusoe's docker-authz denies --pid=host).
 # Output: logs/prab/RUN/unit-{pr,control}.log and a "psingle-unit" line per pass in summary.log.
 set -uo pipefail
 W=/shared_nfs/liyingli/vllm-pd-dpsk/w-up; source $W/scripts/env.sh
@@ -37,7 +38,7 @@ G=${AB_GPUS:-0,1,4,5}
 pass() {  # pass NAME mounts...
   local name=$1; shift
   local t0=$SECONDS
-  docker run --rm --name lyl-dsv41-ab-unit-$name --network=host --ipc=host --pid=host --shm-size=64G \
+  docker run --rm --name lyl-dsv41-ab-unit-$name --network=host --shm-size=64G \
     --device=/dev/kfd --device=/dev/dri "${gids[@]}" --cap-add=SYS_PTRACE --security-opt seccomp=unconfined \
     --ulimit memlock=-1:-1 -e HIP_VISIBLE_DEVICES=$G -e CUDA_VISIBLE_DEVICES=$G -e VLLM_ROCM_USE_AITER=1 \
     -e PYTHONUNBUFFERED=1 -e HF_HUB_OFFLINE=1 -v $UNIT_SRC/tests:/vllm-tests/tests:ro -w /vllm-tests "$@" \
