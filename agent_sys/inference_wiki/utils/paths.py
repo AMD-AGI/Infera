@@ -86,7 +86,7 @@ def show(path: dict, topic: dict, catalog: dict) -> None:
     for reference in path["references"]:
         print(
             f"Reference  {reference['kind']}:{reference['id']}  "
-            f"(python3 {guide_path}/tools/route.py show "
+            f"(python3 {guide_path}/utils/route.py show "
             f"{reference['id']} from the repository root)"
         )
 

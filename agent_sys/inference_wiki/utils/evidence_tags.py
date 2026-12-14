@@ -20,6 +20,8 @@ CONTEXT = {
     "workload",
 }
 HANDBOOK_DIR = Path("handoffs/_pd-archive/assets/handbook")
+# The archived handbook retains the original IDs used by the graph.
+PUBLIC_HANDOFF_IDS = {"tools": "misc"}
 PRIMARY_EVIDENCE = re.compile(r"^\*\*Primary evidence\*\*\s*:?\s*\[[^\]\n]+\]\(([^)\n]+)\)", re.M)
 
 
@@ -34,8 +36,9 @@ def applicability_tags(text: str) -> set[str]:
 
 def direct_artifact(guide: Path, node: dict) -> Path | None:
     identifier = node.get("handoff", node["id"])
+    public_id = PUBLIC_HANDOFF_IDS.get(identifier, identifier)
     candidates = [
-        guide / "handoffs" / identifier / "README.md",
+        guide / "handoffs" / public_id / "README.md",
         guide / "handoffs" / f"pdx-{identifier}" / "README.md",
     ]
     tasks = guide / "tasks"

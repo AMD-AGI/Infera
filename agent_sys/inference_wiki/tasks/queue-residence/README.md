@@ -12,7 +12,7 @@ A warm steady scored window, effective launch identity, per-role Prometheus endp
 
 ## Procedure
 
-Follow the [queue recipe](../../tools/diagnosis.md). Use `metrics_sampler.py` during the run, then pass the matched UTC interval and crossing rate to `residence.py`. Declare expected ranks, distinguish aggregate from subdivision gauges, and check the estimate against an independent trace.
+Follow the [queue recipe](../../utils/diagnosis.md). Use `metrics_sampler.py` during the run, then pass the matched UTC interval and crossing rate to `residence.py`. Declare expected ranks, distinguish aggregate from subdivision gauges, and check the estimate against an independent trace.
 
 ## Outputs and validation
 
@@ -33,4 +33,4 @@ Report validated role/population coverage, missing scrapes and mean residence bo
 
 ## References
 
-[Sampler](../../tools/metrics_sampler.py) · [Residence estimator](../../tools/residence.py) · [Decision graph](../../graph/README.md).
+[Sampler](../../utils/metrics_sampler.py) · [Residence estimator](../../utils/residence.py) · [Decision graph](../../graph/README.md).

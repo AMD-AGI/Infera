@@ -9,7 +9,7 @@ Locate the approved engine, weights, devices, router, launcher and artifact
 paths. Use the exact engine container. Check the tools and role permissions
 before booting. Verify an eligible starting configuration or record a blocker.
 Use the two-request serving smoke at
-`$INFERA_CHECKOUT/agent_sys/inference_wiki/tools/serving_smoke.sh` and check
+`$INFERA_CHECKOUT/agent_sys/inference_wiki/utils/serving_smoke.sh` and check
 role registration, transport and effective dispatch separately. No larger
 correctness suite is required merely to enter the optimization loop.
 

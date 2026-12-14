@@ -1,4 +1,4 @@
-# Tools (log-only analysis, probes, run automation, kernel and transfer instrumentation)
+# Miscellaneous diagnostics and instrumentation
 
 **Tags** `kind:handoff` `agent_sys_type:handoff` `main_propose:auxiliary`
 

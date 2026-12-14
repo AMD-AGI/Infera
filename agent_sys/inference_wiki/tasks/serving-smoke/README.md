@@ -12,7 +12,7 @@ A task-owned OpenAI-compatible router, model ID, supported context length, curl 
 
 ## Procedure
 
-Set `INFERA_API_BASE` (including `/v1`) and `INFERA_MODEL`, then run `sh agent_sys/inference_wiki/tools/serving_smoke.sh` from the checkout. Set `NEEDLE_FILLER_LINES` for the relevant cache or chunk boundary.
+Set `INFERA_API_BASE` (including `/v1`) and `INFERA_MODEL`, then run `sh agent_sys/inference_wiki/utils/serving_smoke.sh` from the checkout. Set `NEEDLE_FILLER_LINES` for the relevant cache or chunk boundary.
 
 ## Outputs and validation
 
@@ -32,4 +32,4 @@ Record both HTTP outcomes, exact-answer and stop verdicts, filler length and eff
 
 ## References
 
-[Serving validation policy](../../workflows/reference/validation.md) · [Script](../../tools/serving_smoke.sh).
+[Serving validation policy](../../workflows/reference/validation.md) · [Script](../../utils/serving_smoke.sh).

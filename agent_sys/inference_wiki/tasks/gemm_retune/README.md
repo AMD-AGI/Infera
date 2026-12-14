@@ -19,7 +19,7 @@ then inspect the exported package with ASTK.
 ```sh
 astk="$PWD/agent_sys/tools/skill/lib/astk.py"
 wiki="$PWD/agent_sys/inference_wiki"
-package=$(python3 "$wiki/tools/export_package.py" gemm_retune "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/gemm_retune")
+package=$(python3 "$wiki/utils/export_package.py" gemm_retune "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/gemm_retune")
 python3 "$astk" inspect "${package:?export the task first}" --var model_dir="$MODEL_DIR" --var image="$IMAGE"
 python3 "$astk" show "${package:?export the task first}" --var model_dir="$MODEL_DIR" --var image="$IMAGE"
 ```

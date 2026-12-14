@@ -30,8 +30,8 @@ The generating source's `tree.final.json` was unavailable in the
 versioned repository. The public graph counts the recoverable tables
 and outline, with the rules above.
 
-Run `tools/build_graph.py --check`, `tools/route.py check`,
-`tools/build_paths.py --check` and `tools/paths.py stats` under
+Run `utils/build_graph.py --check`, `utils/route.py check`,
+`utils/build_paths.py --check` and `utils/paths.py stats` under
 `agent_sys/inference_wiki/` to verify the counts and references.
 
 ## Task and handoff disposition

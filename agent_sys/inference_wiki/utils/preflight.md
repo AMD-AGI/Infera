@@ -5,8 +5,8 @@
 Run the CPU smoke from the Infera checkout after workspace setup. The check inspects and type-checks the bundled hello-world package without dispatching any leaves. With the default options it also probes the Docker daemon, Claude authentication, plugins in launch scope, Serena MCP, the o11y MCP door and the active GitHub CLI account. The external command probes use a time limit and the script prints only verdicts. It exits nonzero when a requested check fails.
 
 ```bash
-python3 agent_sys/inference_wiki/tools/preflight.py --package-only
-python3 agent_sys/inference_wiki/tools/preflight.py --project "$PWD"
+python3 agent_sys/inference_wiki/utils/preflight.py --package-only
+python3 agent_sys/inference_wiki/utils/preflight.py --project "$PWD"
 ```
 
 Use `--project` to select the directory that launches Claude Code and `--serena-mcp` if the server has a different name, such as `plugin:serena:serena`. Use `--skip-github` if the optimization only uses local or anonymous sources. Run probes where they are used. The static package smoke can run in a CPU container with Python and the Agent System dependencies. Run the full preflight in the control environment with the registered Claude plugins and access to the chosen Docker daemon.

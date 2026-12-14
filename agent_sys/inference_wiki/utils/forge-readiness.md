@@ -132,10 +132,10 @@ Use [the source graph](../graph/README.md) to recover each source segment
 and the discriminators for trace fidelity and real routing.
 
 ```sh
-python3 agent_sys/inference_wiki/tools/route.py show choose-the-cheapest-profile
-python3 agent_sys/inference_wiki/tools/route.py show dsv41-capture-window-coverage
-python3 agent_sys/inference_wiki/tools/route.py show dsv41-preserve-real-routing-in-worksets
-python3 agent_sys/inference_wiki/tools/route.py show dsv41-decode-kf-campaign
+python3 agent_sys/inference_wiki/utils/route.py show choose-the-cheapest-profile
+python3 agent_sys/inference_wiki/utils/route.py show dsv41-capture-window-coverage
+python3 agent_sys/inference_wiki/utils/route.py show dsv41-preserve-real-routing-in-worksets
+python3 agent_sys/inference_wiki/utils/route.py show dsv41-decode-kf-campaign
 ```
 
 The [archived profiler's two-table replay](../tasks/calibprof_server_profile/assets/examples/dsv41-calibprof-c320-decode/README.md#reproduce-the-retained-tables-on-cpu)

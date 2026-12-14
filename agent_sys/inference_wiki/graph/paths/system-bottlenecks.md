@@ -17,7 +17,7 @@ with shallow P outbound, check P arrival and computation first. For
 high outbound wait with idle rails, compare per-worker sharding keys and
 packing spans. For saturated or retrying rails, check physical mapping,
 rank fanout, registration and effective protocol using the [RDMA and
-Mooncake diagnostic](../../tools/rdma.md). It takes the transport, GPU-memory
+Mooncake diagnostic](../../utils/rdma.md). It takes the transport, GPU-memory
 registration and allocator as separate checks.
 
 | Historical evidence | What it tests |

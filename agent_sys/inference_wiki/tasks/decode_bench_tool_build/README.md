@@ -19,7 +19,7 @@ then inspect the exported package with ASTK.
 ```sh
 astk="$PWD/agent_sys/tools/skill/lib/astk.py"
 wiki="$PWD/agent_sys/inference_wiki"
-package=$(python3 "$wiki/tools/export_package.py" decode_bench_tool_build "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/decode_bench_tool_build")
+package=$(python3 "$wiki/utils/export_package.py" decode_bench_tool_build "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/decode_bench_tool_build")
 python3 "$astk" inspect "${package:?export the task first}" --var model_dir="$MODEL_DIR" --var image="$IMAGE"
 python3 "$astk" show "${package:?export the task first}" --var model_dir="$MODEL_DIR" --var image="$IMAGE"
 ```
@@ -60,6 +60,6 @@ See the [source notice](../TOOLS.md#source-and-licenses).
 
 Original Infera Knowledge draft task `decode_bench_tool_build`. [Parent brief](assets/main.task/readme.md) · [Leaf contract](assets/build_tool.task/readme.md).
 
-[Forge readiness and the three tool boundaries](../../tools/forge-readiness.md) and [served profiling](../../tools/profiling.md).
+[Forge readiness and the three tool boundaries](../../utils/forge-readiness.md) and [served profiling](../../utils/profiling.md).
 
 [DeepSeek-V4.1 Flash C320 decode workflow](../../workflows/dsv41-c320-decode-kernels/README.md).

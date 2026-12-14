@@ -12,7 +12,7 @@ Authorized matching nodes and engine containers, device and provider access, a f
 
 ## Procedure
 
-Follow the [RDMA procedure](../../tools/rdma.md). Compare the A/B/C capability detector on every node and coordinated host RDMA, automatic GID, TCP and device-buffer READ/WRITE arms. Isolate each disputed rail and check matching byte counter windows.
+Follow the [RDMA procedure](../../utils/rdma.md). Compare the A/B/C capability detector on every node and coordinated host RDMA, automatic GID, TCP and device-buffer READ/WRITE arms. Isolate each disputed rail and check matching byte counter windows.
 
 ## Outputs and validation
 
@@ -21,7 +21,7 @@ Report controlled attempts, verified bytes, GID/device choices, missing particip
 ## Examples and handoffs
 
 - [GLM-5.2 P8D8 GEM KV allocator](../../handoffs/glm52-p8d8-gem-kv/README.md). Includes an archive check and a compatible one-GPU registration probe.
-- [Historical RDMA tool bundle](../../handoffs/tools/README.md). Retained rail counters and diagnostic practices.
+- [Historical RDMA tool bundle](../../handoffs/misc/README.md). Retained rail counters and diagnostic practices.
 
 ## Similar tasks
 
@@ -33,4 +33,4 @@ Report controlled attempts, verified bytes, GID/device choices, missing particip
 
 ## References
 
-[Preflight CLI and capability modes](../../tools/rdma.md) · [Infera preflight API](https://rocm.docs.amd.com/projects/infera/en/latest/reference/preflight.html).
+[Preflight CLI and capability modes](../../utils/rdma.md) · [Infera preflight API](https://rocm.docs.amd.com/projects/infera/en/latest/reference/preflight.html).

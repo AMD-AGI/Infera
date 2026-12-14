@@ -19,7 +19,7 @@ then inspect the exported package with ASTK.
 ```sh
 astk="$PWD/agent_sys/tools/skill/lib/astk.py"
 wiki="$PWD/agent_sys/inference_wiki"
-package=$(python3 "$wiki/tools/export_package.py" kernel_profiling "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/kernel_profiling")
+package=$(python3 "$wiki/utils/export_package.py" kernel_profiling "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/kernel_profiling")
 python3 "$astk" inspect "${package:?export the task first}" --var model_dir="$MODEL_DIR" --var image="$IMAGE"
 python3 "$astk" show "${package:?export the task first}" --var model_dir="$MODEL_DIR" --var image="$IMAGE"
 ```
@@ -67,6 +67,6 @@ See the [source notice](../TOOLS.md#source-and-licenses).
 
 Original Infera Knowledge draft task `kernel_profiling`. [Parent brief](assets/main.task/readme.md) · [Leaf contract](assets/kernel_profiling.task/readme.md).
 
-[Profiling methods](../../tools/profiling.md) and [Little's law diagnosis](../queue-residence/README.md).
+[Profiling methods](../../utils/profiling.md) and [Little's law diagnosis](../queue-residence/README.md).
 
 [DeepSeek-V4.1 Flash C320 decode workflow](../../workflows/dsv41-c320-decode-kernels/README.md).

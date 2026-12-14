@@ -88,6 +88,6 @@ overlay, add one variable, record the kernel identity observed inside
 the running engine, and keep a stock arm. Validate actual output and
 coverage, then run a profiler-off matched A/B and re-sweep. Use the
 [original Forge task](../../tasks/kf_kernel_optimization/README.md)
-and the [current skill and AKLR workflow](../../tools/kernel-forge.md) for
+and the [current skill and AKLR workflow](../../utils/kernel-forge.md) for
 campaign execution and contributing back under the target project's
 workset contract.

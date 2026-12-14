@@ -21,9 +21,9 @@ From the Infera checkout, enter by the symptom. Read the competing
 explanations and the linked source before reproducing its comparison.
 
 ```sh
-python3 agent_sys/inference_wiki/tools/route.py show prefill-rank-skew-or-pool-balance
-python3 agent_sys/inference_wiki/tools/route.py show kv-wait-or-wire
-python3 agent_sys/inference_wiki/tools/route.py show kernel-score-or-real-step-win
+python3 agent_sys/inference_wiki/utils/route.py show prefill-rank-skew-or-pool-balance
+python3 agent_sys/inference_wiki/utils/route.py show kv-wait-or-wire
+python3 agent_sys/inference_wiki/utils/route.py show kernel-score-or-real-step-win
 ```
 
 Find the recorded variants and controls in the

@@ -34,7 +34,7 @@ objective. The case preserves that outcome and the candidate boundaries.
 ```sh
 wiki="$PWD/agent_sys/inference_wiki"
 astk="$PWD/agent_sys/tools/skill/lib/astk.py"
-flow=$(python3 "$wiki/tools/export_package.py" dsv41-c320-decode-kernels "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/dsv41-c320-decode-kernels")
+flow=$(python3 "$wiki/utils/export_package.py" dsv41-c320-decode-kernels "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/dsv41-c320-decode-kernels")
 python3 "$astk" inspect "${flow:?export the workflow first}" \
   --var wiki_root="$wiki" --var model_dir="$MODEL_DIR" \
   --var image="$SGLANG_IMAGE" --var workspace="$FLOW_WORKSPACE" \
@@ -160,7 +160,7 @@ python3 "$astk" check --package "${flow:?export the workflow first}" --kind work
 
 - [Serving optimization](../serving-optimization/README.md) covers the broader
   DI loop, including goodput targets, queue diagnosis and non-kernel levers.
-- [KernelForge procedure](../../tools/kernel-forge.md) covers workset construction,
+- [KernelForge procedure](../../utils/kernel-forge.md) covers workset construction,
   independent remeasurement and general integration.
 
 ## Related tasks

@@ -49,8 +49,8 @@ omits priority breakdowns. Nonfinite readings retain their rank identity
 and count as missing occupancy values.
 
 ```bash
-tools=agent_sys/inference_wiki/tools
-python3 -I "$tools/metrics_sampler.py" \
+utils=agent_sys/inference_wiki/utils
+python3 -I "$utils/metrics_sampler.py" \
   "$RUN_DIR/metrics.tsv" "$SAMPLE_SECONDS" 5 \
   "prefill=$PREFILL_METRICS" "decode=$DECODE_METRICS"
 ```
@@ -83,7 +83,7 @@ If a queue serves a different cohort or permits revisits, use the
 boundary-specific crossing rate and time-weighted occupancy instead.
 
 ```bash
-python3 -I "$tools/residence.py" "$RUN_DIR/metrics.tsv" \
+python3 -I "$utils/residence.py" "$RUN_DIR/metrics.tsv" \
   "$UTC_DATE" "$UTC_START" "$UTC_END" "$VISITS_PER_SECOND"
 ```
 

@@ -24,7 +24,7 @@ The [Muse public sweep](../../handoffs/pdx-muse-tp4-c58-public-sweep/README.md) 
 
 ```sh
 wiki="$PWD/agent_sys/inference_wiki"
-package=$(python3 "$wiki/tools/export_package.py" agentx_experiment_review "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/agentx_experiment_review")
+package=$(python3 "$wiki/utils/export_package.py" agentx_experiment_review "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/agentx_experiment_review")
 content="$wiki/handoffs/pdx-muse-tp4-c58-public-sweep/content"
 python3 agent_sys/tools/skill/lib/astk.py check --package "${package:?export the task first}" \
   --kind agentx_experiment_evidence --content "$content" \

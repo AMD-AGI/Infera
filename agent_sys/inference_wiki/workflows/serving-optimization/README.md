@@ -27,7 +27,7 @@ with the same variables.
 ```sh
 astk="$PWD/agent_sys/tools/skill/lib/astk.py"
 wiki="$PWD/agent_sys/inference_wiki"
-package=$(python3 "$wiki/tools/export_package.py" serving-optimization "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/serving-optimization")
+package=$(python3 "$wiki/utils/export_package.py" serving-optimization "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/serving-optimization")
 python3 "$astk" show "${package:?export the workflow first}" --var "mission_file=$MISSION_FILE" --var "infera_checkout=$PWD"
 python3 "$astk" inspect "${package:?export the workflow first}" --var "mission_file=$MISSION_FILE" --var "infera_checkout=$PWD"
 ```

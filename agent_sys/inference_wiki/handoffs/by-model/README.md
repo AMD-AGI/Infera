@@ -14,8 +14,8 @@ same [tags](../../tags.md) used on its examples. Add both attention and kernel
 constraints when you need a comparable dispatch path.
 
 ```sh
-python3 agent_sys/inference_wiki/tools/find.py kind:example model:glm-5-2 attention:dsa
-python3 agent_sys/inference_wiki/tools/find.py kind:example model:deepseek-v4-1-flash main-kernel:sparse-mla
+python3 agent_sys/inference_wiki/utils/find.py kind:example model:glm-5-2 attention:dsa
+python3 agent_sys/inference_wiki/utils/find.py kind:example model:deepseek-v4-1-flash main-kernel:sparse-mla
 ```
 
 Each model page has entry points into the [decision graph](../../graph/README.md).

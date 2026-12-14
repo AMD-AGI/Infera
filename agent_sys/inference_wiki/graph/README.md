@@ -23,11 +23,11 @@ provides the base outline, typed relationships and evidence behind many
 current routes.
 
 ```bash
-python3 agent_sys/inference_wiki/tools/route.py decide stage:d bottleneck:capacity
-python3 agent_sys/inference_wiki/tools/route.py show decode-kv-or-step-rate
-python3 agent_sys/inference_wiki/tools/route.py sources model:deepseek-v4-1-flash engine:sglang method:profiling
-python3 agent_sys/inference_wiki/tools/route.py neighbors dcp-pack-fix
-python3 agent_sys/inference_wiki/tools/route.py show dsv41-calibprof-c320-decode
+python3 agent_sys/inference_wiki/utils/route.py decide stage:d bottleneck:capacity
+python3 agent_sys/inference_wiki/utils/route.py show decode-kv-or-step-rate
+python3 agent_sys/inference_wiki/utils/route.py sources model:deepseek-v4-1-flash engine:sglang method:profiling
+python3 agent_sys/inference_wiki/utils/route.py neighbors dcp-pack-fix
+python3 agent_sys/inference_wiki/utils/route.py show dsv41-calibprof-c320-decode
 ```
 
 A decision record carries observations, competing explanations, a
@@ -54,7 +54,7 @@ remain searchable by tags.
 
 ```bash
 python3 agent_sys/tools/skill/lib/astk.py remote search --no-sync --type handoff dsv41-calibprof-c320-decode
-python3 agent_sys/inference_wiki/tools/find.py agent_sys_type:handoff main_propose:inprocess
+python3 agent_sys/inference_wiki/utils/find.py agent_sys_type:handoff main_propose:inprocess
 ```
 
 | Graph file | Meaning |
@@ -75,7 +75,7 @@ own source context and experiment. A negative hazard leads to a
 The [coverage audit](coverage.md) explains each JSON count, deduplication,
 private task and handoff dispositions, and held material.
 Use the [optimization path catalog](paths/attempts.md) and its
-`tools/paths.py` queries for measured and proposed variants from the full
+`utils/paths.py` queries for measured and proposed variants from the full
 historical lever tables. Use the [cross-layout attempt catalog](paths/other-attempts.md)
 to examine the selected Muse, DeepSeek-V4.1 and router experiment arms
 against their respective controls.
@@ -90,7 +90,7 @@ reduces prealloc but raises transfer wait, move to `kv-wait-or-wire`; use
 that exposes a worse D step reopens `collective-or-compute` or
 `choose-the-cheapest-profile`. Run a new cliff bracket before assigning
 the next bottleneck. Record the feedback as a typed edge and a handoff.
-The [worked queue analysis](../tools/diagnosis.md#check-the-archived-glm-52-result)
+The [worked queue analysis](../utils/diagnosis.md#check-the-archived-glm-52-result)
 shows how to compare Little's law residence estimates with client timings
 on a recorded operating point.
 
@@ -101,19 +101,19 @@ original GLM-5.2 case attributed 91% of send time to the GPU pack step.
 Follow the recorded DCP pack attempt and inspect its prerequisites before
 changing rail or transport settings. If allocation headroom instead drops
 only after registration, follow `rdma-registration-double-charge` and run
-the [Mooncake and GEM preflight](../tools/rdma.md#reuse-the-gem-evidence-within-its-hardware-boundary). The [GLM-5.2 KV case
+the [Mooncake and GEM preflight](../utils/rdma.md#reuse-the-gem-evidence-within-its-hardware-boundary). The [GLM-5.2 KV case
 book](../handoffs/by-model/glm52/kv-and-routing.md) gives the comparisons and controls.
 
 ```bash
-python3 agent_sys/inference_wiki/tools/route.py show kv-wait-or-wire
-python3 agent_sys/inference_wiki/tools/route.py neighbors dcp-pack-fix
-python3 agent_sys/inference_wiki/tools/paths.py list dcp-pack-fix --topic kv-transfer
-python3 agent_sys/inference_wiki/tools/route.py show rdma-registration-double-charge
+python3 agent_sys/inference_wiki/utils/route.py show kv-wait-or-wire
+python3 agent_sys/inference_wiki/utils/route.py neighbors dcp-pack-fix
+python3 agent_sys/inference_wiki/utils/paths.py list dcp-pack-fix --topic kv-transfer
+python3 agent_sys/inference_wiki/utils/route.py show rdma-registration-double-charge
 ```
 
 The same loop applies to a decode kernel. Start from
 `choose-the-cheapest-profile` or `dsv41-capture-window-coverage`. Use the
-[Forge coverage and tool selection](../tools/forge-readiness.md) to choose a
+[Forge coverage and tool selection](../utils/forge-readiness.md) to choose a
 measurement boundary, then follow the [DeepSeek-V4.1 Flash example](../handoffs/by-model/deepseek-v4-1-flash/README.md)
 from live evidence through workset capture, replay and serving A/B. Query
 the actual SGLang engine for the DeepSeek handoffs. The [GEMM retune
@@ -131,6 +131,6 @@ Record a new observation and re-sweep before assigning the next bottleneck.
 2. Maintain the original source record as a handoff, task or inline
    source note. Link the public location and state the reproducibility gate.
 3. Add meaningful typed edges. If extending the source handbook, regenerate
-   with `python3 agent_sys/inference_wiki/tools/build_graph.py`. Validate
+   with `python3 agent_sys/inference_wiki/utils/build_graph.py`. Validate
    resource references and decision evidence IDs with
-   `python3 agent_sys/inference_wiki/tools/route.py check`.
+   `python3 agent_sys/inference_wiki/utils/route.py check`.

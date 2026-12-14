@@ -12,9 +12,9 @@ Enter the [decision graph](../../../graph/README.md) at SWA reuse or a
 host-side stall. From the Infera checkout:
 
 ```sh
-python3 agent_sys/inference_wiki/tools/route.py show swa-reuse-at-the-concurrency-knee
-python3 agent_sys/inference_wiki/tools/route.py show host-lru-compaction-vs-recompute-storm
-python3 agent_sys/inference_wiki/tools/route.py sources model:muse-spark-open
+python3 agent_sys/inference_wiki/utils/route.py show swa-reuse-at-the-concurrency-knee
+python3 agent_sys/inference_wiki/utils/route.py show host-lru-compaction-vs-recompute-storm
+python3 agent_sys/inference_wiki/utils/route.py sources model:muse-spark-open
 ```
 
 Use the [comparison inventory](../../../graph/paths/other-attempts.md#muse-sglang-tp4)
@@ -93,7 +93,7 @@ uses 49,707.91 as its baseline.
   queue age, step time and scored request mix in aligned windows, then ask
   whether the service stage actually moved. Ulysses, the all-SWA builder,
   FOOWW and vLLM host replay are stack-specific interventions whose activation
-  must be proved at the pinned version. [Diagnosis procedure](../../../tools/diagnosis.md)
+  must be proved at the pinned version. [Diagnosis procedure](../../../utils/diagnosis.md)
 - Keep comparator classes and acceptance modes explicit in the scorecard.
   Use matched A/B for a causal estimate, operating-point comparisons for a
   measured envelope, and synthetic acceptance for timing. Re-measure the

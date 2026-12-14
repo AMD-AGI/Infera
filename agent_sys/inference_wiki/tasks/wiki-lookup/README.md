@@ -12,7 +12,7 @@ An Infera checkout and the current Wiki. Determine at least one symptom, role, o
 
 ## Procedure
 
-Use `tools/find.py` for evidence tags, `tools/route.py` for decisions and `tools/paths.py` for historical optimization attempts. Run them under `agent_sys/inference_wiki/` or pass their repository-relative paths from the checkout root.
+Use `utils/find.py` for evidence tags, `utils/route.py` for decisions and `utils/paths.py` for historical optimization attempts. Run them under `agent_sys/inference_wiki/` or pass their repository-relative paths from the checkout root.
 
 ## Outputs and validation
 

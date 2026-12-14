@@ -28,7 +28,7 @@ makes a targeted longer needle more useful.
 INFERA_API_BASE=http://127.0.0.1:8000/v1 \
 INFERA_MODEL="$MODEL_ID" \
 NEEDLE_FILLER_LINES=64 \
-sh agent_sys/inference_wiki/tools/serving_smoke.sh
+sh agent_sys/inference_wiki/utils/serving_smoke.sh
 ```
 
 Each response must contain exactly the requested answer after whitespace

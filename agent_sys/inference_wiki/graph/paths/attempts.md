@@ -17,10 +17,10 @@ metric, scope, reported risk and experiment boundary still apply.
 Run these commands from the Infera checkout.
 
 ```bash
-python3 agent_sys/inference_wiki/tools/paths.py list --tag stage:kv --status rejected
-python3 agent_sys/inference_wiki/tools/paths.py list 'write_back' --topic hierarchical-cache
-python3 agent_sys/inference_wiki/tools/paths.py show kv-transfer-01
-python3 agent_sys/inference_wiki/tools/paths.py stats
+python3 agent_sys/inference_wiki/utils/paths.py list --tag stage:kv --status rejected
+python3 agent_sys/inference_wiki/utils/paths.py list 'write_back' --topic hierarchical-cache
+python3 agent_sys/inference_wiki/utils/paths.py show kv-transfer-01
+python3 agent_sys/inference_wiki/utils/paths.py stats
 ```
 
 ## Counts and scope

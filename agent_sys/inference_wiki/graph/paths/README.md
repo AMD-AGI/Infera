@@ -30,7 +30,7 @@ rows in 17 topics. Select a role, bottleneck, flag or verdict. A result may
 be kept, rejected, neutral, fixed, void, open, informational or mixed.
 Each route lets the reader inspect the original measured result and context,
 including what to test before applying it to another stack.
-Use `tools/paths.py list --tag scope:aggregated` from the guide directory to
+Use `utils/paths.py list --tag scope:aggregated` from the guide directory to
 find the GLM-5.2 aggregated variants included in that catalog. The generated
 path IDs identify row positions in a source snapshot. For a lookup that
 survives row insertions, search by the cited graph node or handoff ID.

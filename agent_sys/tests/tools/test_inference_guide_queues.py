@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-TOOLS = Path(__file__).resolve().parents[2] / "inference_wiki" / "tools"
+TOOLS = Path(__file__).resolve().parents[2] / "inference_wiki" / "utils"
 sample_metrics = runpy.run_path(str(TOOLS / "metrics_sampler.py"))["sample_metrics"]
 residence = runpy.run_path(str(TOOLS / "residence.py"))
 

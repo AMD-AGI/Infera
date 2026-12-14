@@ -19,7 +19,7 @@ then inspect the exported package with ASTK.
 ```sh
 astk="$PWD/agent_sys/tools/skill/lib/astk.py"
 wiki="$PWD/agent_sys/inference_wiki"
-package=$(python3 "$wiki/tools/export_package.py" kf_kernel_optimization "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/kf_kernel_optimization")
+package=$(python3 "$wiki/utils/export_package.py" kf_kernel_optimization "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/kf_kernel_optimization")
 python3 "$astk" inspect "${package:?export the task first}"
 python3 "$astk" show "${package:?export the task first}"
 ```
@@ -64,6 +64,6 @@ See the [source notice](../TOOLS.md#source-and-licenses).
 
 Original Infera Knowledge draft task `kf_kernel_optimization`. [Parent brief](assets/main.task/readme.md) · [Leaf contract](assets/kf_kernel_optimization.task/readme.md).
 
-[Forge tools and AKLR integration](../../tools/kernel-forge.md) and the [maintained Forge skill](../../../tools/skill/agent-sys-kernel-forge/SKILL.md).
+[Forge tools and AKLR integration](../../utils/kernel-forge.md) and the [maintained Forge skill](../../../tools/skill/agent-sys-kernel-forge/SKILL.md).
 
 [DeepSeek-V4.1 Flash C320 decode workflow](../../workflows/dsv41-c320-decode-kernels/README.md).

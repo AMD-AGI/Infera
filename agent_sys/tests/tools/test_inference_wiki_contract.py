@@ -8,7 +8,7 @@ from pathlib import Path
 def test_published_wiki_matches_templates_and_indexes_all_task_examples():
     wiki = Path(__file__).resolve().parents[2] / "inference_wiki"
     result = subprocess.run(
-        [sys.executable, "-B", str(wiki / "tools/check_wiki.py")],
+        [sys.executable, "-B", str(wiki / "utils/check_wiki.py")],
         capture_output=True,
         text=True,
         timeout=20,
@@ -24,7 +24,7 @@ def test_wiki_package_export_preserves_native_specs_and_linked_assets(tmp_path):
     command = [
         sys.executable,
         "-B",
-        str(wiki / "tools/export_package.py"),
+        str(wiki / "utils/export_package.py"),
         identifier,
         str(destination),
     ]

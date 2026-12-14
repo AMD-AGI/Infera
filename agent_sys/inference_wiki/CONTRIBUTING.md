@@ -52,10 +52,10 @@ that engine. An analogy can point to another engine as a separate hypothesis.
 
 ## Find and use knowledge
 
-Use `tools/route.py decide stage:d bottleneck:kernel` to choose a diagnostic,
-`tools/route.py show <id>` to read its test and evidence, and
-`tools/paths.py list` to find tried variants. Use
-`tools/find.py agent_sys_type:handoff main_propose:analysis` to find Wiki pages,
+Use `utils/route.py decide stage:d bottleneck:kernel` to choose a diagnostic,
+`utils/route.py show <id>` to read its test and evidence, and
+`utils/paths.py list` to find tried variants. Use
+`utils/find.py agent_sys_type:handoff main_propose:analysis` to find Wiki pages,
 or native ASTK search by task or handoff ID without a configured remote.
 Read the scope and artifacts before applying results to another stack.
 Compare the task's validation boundary with the mechanism needed in serving.
@@ -74,7 +74,7 @@ the Web report task without dispatching leaves.
 
 ```sh
 wiki="$PWD/agent_sys/inference_wiki"
-package=$(python3 "$wiki/tools/export_package.py" di_web_report "$WIKI_WORKSPACE/di_web_report")
+package=$(python3 "$wiki/utils/export_package.py" di_web_report "$WIKI_WORKSPACE/di_web_report")
 python3 agent_sys/tools/skill/lib/astk.py inspect "${package:?export the task first}"
 ```
 
@@ -101,7 +101,7 @@ Tool procedures without a native template run directly from the checkout.
    leaf for iterative branching, and make its stop and re-entry criteria
    explicit. The graph can then link that branch to measured evidence.
 4. Validate Markdown structure and example references with
-   `python3 tools/check_wiki.py` from this directory. Check graph and path
+   `python3 utils/check_wiki.py` from this directory. Check graph and path
    regeneration using their documented `--check` commands. Export each changed
    native template to a fresh workspace path. Run ASTK inspect and show there,
    and exercise acceptance with a real positive artifact and a representative

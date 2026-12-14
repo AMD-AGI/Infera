@@ -32,7 +32,7 @@ then inspect the exported package with ASTK.
 ```sh
 astk="$PWD/agent_sys/tools/skill/lib/astk.py"
 wiki="$PWD/agent_sys/inference_wiki"
-package=$(python3 "$wiki/tools/export_package.py" calibprof_server_profile "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/calibprof_server_profile")
+package=$(python3 "$wiki/utils/export_package.py" calibprof_server_profile "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/calibprof_server_profile")
 python3 "$astk" inspect "${package:?export the task first}" --var spur_job="$ALLOCATION_ID" --var muse_harness="$PROFILE_HARNESS"
 python3 "$astk" show "${package:?export the task first}" --var spur_job="$ALLOCATION_ID" --var muse_harness="$PROFILE_HARNESS"
 ```
@@ -78,6 +78,6 @@ See the [source notice](../TOOLS.md#source-and-licenses).
 
 Original Infera Knowledge draft task `calibprof_server_profile`. [Parent brief](assets/main.task/readme.md) · [Leaf contract](assets/calibprof_profile.task/readme.md).
 
-[Profiling methods](../../tools/profiling.md) and [Forge prerequisites](../../tools/forge-readiness.md).
+[Profiling methods](../../utils/profiling.md) and [Forge prerequisites](../../utils/forge-readiness.md).
 
 [DeepSeek-V4.1 Flash C320 decode workflow](../../workflows/dsv41-c320-decode-kernels/README.md).

@@ -19,7 +19,7 @@ then inspect the exported package with ASTK.
 ```sh
 astk="$PWD/agent_sys/tools/skill/lib/astk.py"
 wiki="$PWD/agent_sys/inference_wiki"
-package=$(python3 "$wiki/tools/export_package.py" operator_workset_extraction "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/operator_workset_extraction")
+package=$(python3 "$wiki/utils/export_package.py" operator_workset_extraction "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/operator_workset_extraction")
 python3 "$astk" inspect "${package:?export the task first}" --var model_dir="$MODEL_DIR" --var image="$IMAGE"
 python3 "$astk" show "${package:?export the task first}" --var model_dir="$MODEL_DIR" --var image="$IMAGE"
 ```
@@ -57,6 +57,6 @@ See the [source notice](../TOOLS.md#source-and-licenses).
 
 Original Infera Knowledge draft task `operator_workset_extraction`. [Parent brief](assets/main.task/readme.md) · [Leaf contract](assets/operator_workset_extraction.task/readme.md).
 
-[Forge readiness](../../tools/forge-readiness.md) and [workset measurement and integration](../../tools/kernel-forge.md).
+[Forge readiness](../../utils/forge-readiness.md) and [workset measurement and integration](../../utils/kernel-forge.md).
 
 [DeepSeek-V4.1 Flash C320 decode workflow](../../workflows/dsv41-c320-decode-kernels/README.md).

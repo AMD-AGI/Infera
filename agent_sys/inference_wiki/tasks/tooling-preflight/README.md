@@ -12,7 +12,7 @@ The Infera checkout, Python and Agent System dependencies are sufficient for the
 
 ## Procedure
 
-Run `python3 agent_sys/inference_wiki/tools/preflight.py --package-only` or run it with `--project "$PWD"` to check the launch environment. Open the linked troubleshooting table for a failed component.
+Run `python3 agent_sys/inference_wiki/utils/preflight.py --package-only` or run it with `--project "$PWD"` to check the launch environment. Open the linked troubleshooting table for a failed component.
 
 ## Outputs and validation
 
@@ -32,4 +32,4 @@ The CLI reports each check and exits nonzero when a requested prerequisite fails
 
 ## References
 
-[Preflight commands and recovery](../../tools/preflight.md) · [Implementation](../../tools/preflight.py).
+[Preflight commands and recovery](../../utils/preflight.md) · [Implementation](../../utils/preflight.py).

@@ -16,6 +16,6 @@ Use the [decision graph](../../../graph/README.md) to apply these protocols
 in a new layout. From the Infera checkout:
 
 ```sh
-python3 agent_sys/inference_wiki/tools/route.py show choose-the-cheapest-profile
-python3 agent_sys/inference_wiki/tools/route.py show kernel-score-or-real-step-win
+python3 agent_sys/inference_wiki/utils/route.py show choose-the-cheapest-profile
+python3 agent_sys/inference_wiki/utils/route.py show kernel-score-or-real-step-win
 ```

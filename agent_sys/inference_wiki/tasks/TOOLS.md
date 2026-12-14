@@ -9,7 +9,7 @@ measured evidence, failed attempts and the conditions that made each decision
 transferable. Export the task before running its leaf on an allocated serving stack. Use the historical
 evidence to set up and challenge the experiment.
 
-See [Forge reproduction coverage](../tools/forge-readiness.md) for the exact
+See [Forge reproduction coverage](../utils/forge-readiness.md) for the exact
 boundary of each example, including calibrated and stock capture, the two
 in-process tool types, MTP, workset validation, serving and AKLR integration.
 

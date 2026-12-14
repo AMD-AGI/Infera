@@ -51,7 +51,7 @@ entry or use native ASTK search with the exact handoff ID.
 | [`correctness-gates`](correctness-gates/README.md) | Correctness gates with real acceptance |
 | [`model-intake`](model-intake/README.md) | Model intake: characterize a new model before tuning (dtype inventory, KV cell, compute budget, feature switches, silent defaults) |
 | [`node-preflight`](node-preflight/README.md) | Node preflight and health |
-| [`tools`](tools/README.md) | Tools (log-only analysis, probes, run automation, kernel and transfer instrumentation) |
+| [`misc`](misc/README.md) | Miscellaneous diagnostics and instrumentation from the PD handbook |
 
 ## KernelForge and workset evidence
 

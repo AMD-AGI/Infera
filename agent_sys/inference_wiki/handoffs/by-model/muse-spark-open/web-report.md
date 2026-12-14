@@ -35,7 +35,7 @@ source_handoff="$wiki/handoffs/pdx-muse-tp4-c58-public-sweep/content"
 "$source_handoff/items/command"
 
 astk="$PWD/agent_sys/tools/skill/lib/astk.py"
-package=$(python3 "$wiki/tools/export_package.py" di_web_report "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/di_web_report")
+package=$(python3 "$wiki/utils/export_package.py" di_web_report "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/di_web_report")
 run="$WIKI_WORKSPACE/muse-web-report"
 python3 "$astk" run-init --run "$run" --package "${package:?export the task first}"
 python3 "$astk" prepare --run "$run" --leaf render_report

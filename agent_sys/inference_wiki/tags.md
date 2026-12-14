@@ -7,10 +7,10 @@ set of candidate paths, then read the mechanism and applicability checks
 before choosing an experiment. Run these commands from the Infera checkout root.
 
 ```sh
-python3 agent_sys/inference_wiki/tools/find.py kind:path stage:d bottleneck:capacity
-python3 agent_sys/inference_wiki/tools/find.py kind:example model:glm-5-2 attention:dsa main-kernel:sparse-mla
-python3 agent_sys/inference_wiki/tools/find.py --any method:pp method:dcp
-python3 agent_sys/inference_wiki/tools/find.py --list-tags
+python3 agent_sys/inference_wiki/utils/find.py kind:path stage:d bottleneck:capacity
+python3 agent_sys/inference_wiki/utils/find.py kind:example model:glm-5-2 attention:dsa main-kernel:sparse-mla
+python3 agent_sys/inference_wiki/utils/find.py --any method:pp method:dcp
+python3 agent_sys/inference_wiki/utils/find.py --list-tags
 ```
 
 The default query requires every supplied tag. `--any` matches at least one.

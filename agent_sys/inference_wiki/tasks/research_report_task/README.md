@@ -16,7 +16,7 @@ Export and inspect from the checkout root, then run `research_topic` through the
 
 ```sh
 wiki="$PWD/agent_sys/inference_wiki"
-package=$(python3 "$wiki/tools/export_package.py" research_report_task "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/research_report_task")
+package=$(python3 "$wiki/utils/export_package.py" research_report_task "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/research_report_task")
 python3 agent_sys/tools/skill/lib/astk.py inspect "${package:?export the task first}" \
   --var "topic=Where are decode preallocation and KV readiness recorded?" \
   --var "agent_sys_root=$PWD/agent_sys" \
@@ -43,4 +43,4 @@ The [Muse public sweep](../../handoffs/pdx-muse-tp4-c58-public-sweep/README.md) 
 
 ## References
 
-[Leaf brief](assets/research_topic.task/readme.md) · [Original scaffold plan](plan.task.yaml.txt) · [Model and hardware research](../../tools/model-and-hardware.md).
+[Leaf brief](assets/research_topic.task/readme.md) · [Original scaffold plan](plan.task.yaml.txt) · [Model and hardware research](../../utils/model-and-hardware.md).

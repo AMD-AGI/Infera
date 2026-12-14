@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 GUIDE = Path(__file__).resolve().parents[2] / "inference_wiki"
-SMOKE = GUIDE / "tools/serving_smoke.sh"
+SMOKE = GUIDE / "utils/serving_smoke.sh"
 TOOL = GUIDE / (
     "tasks/decode_bench_tool_build/assets/examples/tool-inprocess-step-bench/"
     "items/codes/sglang_decode_internal_bench/scripts"

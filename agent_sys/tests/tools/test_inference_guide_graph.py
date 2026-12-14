@@ -9,7 +9,7 @@ GUIDE = Path(__file__).resolve().parents[2] / "inference_wiki"
 
 def lookup(tool: str, *arguments: str) -> str:
     result = subprocess.run(
-        [sys.executable, "-B", str(GUIDE / "tools" / tool), *arguments],
+        [sys.executable, "-B", str(GUIDE / "utils" / tool), *arguments],
         capture_output=True,
         text=True,
         check=True,
@@ -47,6 +47,9 @@ def test_evidence_lookup_names_held_and_inherited_sources():
     inherited = lookup("route.py", "show", "shape-tp-width")
     assert "Reference: inherited from deployment-shape" in inherited
     assert "inference_wiki/handoffs/deployment-shape/README.md" in inherited
+
+    miscellaneous = lookup("route.py", "show", "tools")
+    assert "inference_wiki/handoffs/misc/README.md" in miscellaneous
 
     skill = lookup("route.py", "show", "experiment-result-packup")
     assert "Reference: bundled skill" in skill
