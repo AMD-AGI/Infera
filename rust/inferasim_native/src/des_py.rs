@@ -14,7 +14,7 @@ static NP_FROMBUFFER: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
 
 /// `numpy.float64`, or `None` where numpy cannot be imported (and so no
 /// value of that type can turn up).
-fn np_float64(py: Python<'_>) -> Option<&Bound<'_, PyAny>> {
+pub(crate) fn np_float64(py: Python<'_>) -> Option<&Bound<'_, PyAny>> {
     NP_FLOAT64
         .get_or_init(py, || {
             py.import("numpy")
@@ -52,7 +52,7 @@ fn np_scalars<'py>(py: Python<'py>, values: &[f64]) -> PyResult<Vec<Bound<'py, P
 }
 
 /// The Python object for one time value.
-fn time_object<'py>(py: Python<'py>, t: T) -> PyResult<Bound<'py, PyAny>> {
+pub(crate) fn time_object<'py>(py: Python<'py>, t: T) -> PyResult<Bound<'py, PyAny>> {
     if t.np {
         np_float64(py)
             .expect("a numpy value implies numpy")

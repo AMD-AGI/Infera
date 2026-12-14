@@ -65,6 +65,7 @@ import json
 import math
 import os
 import random
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -3702,6 +3703,69 @@ def _install_native():
         _CostKernel.__dict__.get("_record"),
     )
     _NATIVE_LOOP = ext.des_loop
+    _install_native_stats(ext)
+
+
+def _same_number(a, b) -> bool:
+    return type(a) is type(b) and float(a).hex() == float(b).hex()
+
+
+def _native_stats_agree(native_dist, native_slope) -> bool:
+    """Whether the native statistics reproduce this interpreter's, on samples chosen to tell.
+
+    The built-in ``sum()`` adds ``float``s with a compensation term and other
+    numbers without one, and how it does so is a detail of the interpreter
+    release. The samples below come out differently under any other rule, so
+    a native kernel written for a different one is simply not installed.
+    """
+    np64 = getattr(sys.modules.get("numpy"), "float64", None)
+    floats = [1e16, 1.0, 1.0, -1e16, 0.1, 0.2, 0.3, 1e-3, 7.5, -0.0, 0.1, 3e15, 2.5, -3e15]
+    samples = [floats, floats[::-1], floats[:3], []]
+    if np64 is not None:
+        numpy = [np64(x) for x in floats]
+        samples += [numpy, floats[:6] + numpy[6:] + floats, numpy[:2] + floats, [np64(1.5)]]
+    try:
+        for xs in samples:
+            want, got = _dist(xs), native_dist(xs)
+            if got is None or list(got) != list(want):
+                return False
+            if not all(_same_number(got[k], want[k]) for k in want):
+                return False
+            ys = [x * 0.5 + i for i, x in enumerate(xs)]
+            if len(xs) >= 2:
+                got = native_slope(xs, ys)
+                if got is None or not _same_number(got, _slope(xs, ys)):
+                    return False
+    except Exception:  # noqa: BLE001 - whatever went wrong, the Python functions stay
+        return False
+    return True
+
+
+def _install_native_stats(ext) -> None:
+    """Rebind ``_dist`` and ``_slope`` to wrappers that ask the extension first."""
+    native_dist = getattr(ext, "des_dist", None)
+    native_slope = getattr(ext, "des_slope", None)
+    if native_dist is None or native_slope is None:
+        return
+    if not _native_stats_agree(native_dist, native_slope):
+        return
+    py_dist, py_slope, pct_sorted = _dist, _slope, _pct_sorted
+
+    def dist(xs):
+        # ``_pct_sorted`` is folded into the native function.
+        out = native_dist(xs) if _pct_sorted is pct_sorted else None
+        return py_dist(xs) if out is None else out
+
+    def slope(xs, ys):
+        out = native_slope(xs, ys)
+        return py_slope(xs, ys) if out is None else out
+
+    for wrapper, reference in ((dist, py_dist), (slope, py_slope)):
+        wrapper.__name__ = reference.__name__
+        wrapper.__qualname__ = reference.__qualname__
+        wrapper.__doc__ = reference.__doc__
+        wrapper.__wrapped__ = reference
+        globals()[reference.__name__] = wrapper
 
 
 _install_native()

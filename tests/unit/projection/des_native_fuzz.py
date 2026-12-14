@@ -263,8 +263,12 @@ def make_scenario(rng):
 
 
 def run_scenario(des, scenario, native):
-    """One run of ``simulate_once``; ``native`` picks the loop."""
+    """One run of ``simulate_once``; ``native`` picks the loop and the statistics."""
     saved = des._NATIVE_LOOP
+    saved_stats = des._dist, des._slope
+    if not native:
+        des._dist = getattr(des._dist, "__wrapped__", des._dist)
+        des._slope = getattr(des._slope, "__wrapped__", des._slope)
     calls = []
     if native and saved is not None:
 
@@ -294,6 +298,7 @@ def run_scenario(des, scenario, native):
         return (outcome, state), (calls == [True])
     finally:
         des._NATIVE_LOOP = saved
+        des._dist, des._slope = saved_stats
 
 
 def run(cases, seed, stop_after=3):

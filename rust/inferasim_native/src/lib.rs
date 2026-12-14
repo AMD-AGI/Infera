@@ -25,6 +25,8 @@ mod origami;
 mod pcg64;
 mod rankload;
 mod rankload_py;
+mod stats;
+mod stats_py;
 mod value;
 
 use pyo3::prelude::*;
@@ -35,6 +37,7 @@ fn _inferasim_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     rankload_py::register(m)?;
     origami::register(m)?;
     des_py::register(m)?;
+    stats_py::register(m)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     // Bumped whenever a Python reference changes in a way this crate has to
     // follow; the Python side refuses a binary built for another revision.
