@@ -21,6 +21,7 @@ clock.
 from __future__ import annotations
 
 import dataclasses
+import json
 from dataclasses import dataclass
 
 import pytest
@@ -39,6 +40,9 @@ class _Req:
     speculative_acceptance_rate: float = 0.0
     tokenize_overhead_us: float = 0.0
     detokenize_overhead_us: float = 0.0
+    stream_interval: int = 1
+    prefill_decode_interval: int = 0
+    min_free_slots_delay: int = 0
 
     def resolved_max_concurrency(self) -> int:
         return self.max_concurrency
@@ -318,13 +322,72 @@ _CASES = {
         _Kernel,
         {},
     ),
+    # The client sees a request's first tokens only at its first stream flush,
+    # which falls in the middle of a decode stretch.
+    "stream-interval": (
+        dict(stream_interval=8, max_concurrency=16, chunked_prefill_size=128),
+        dict(_CLOSED, closed_loop_clients=16, num_requests=96, range_ratio=0.3, seed=7),
+        _Kernel,
+        {},
+    ),
+    "stream-interval-speculative": (
+        dict(stream_interval=6, speculative_num_tokens=3, speculative_acceptance_rate=0.7),
+        dict(_CLOSED, closed_loop_clients=8, num_requests=48, seed=4),
+        _Kernel,
+        {},
+    ),
+    # A flush longer than some outputs: those are seen when they end.
+    "stream-interval-past-the-output": (
+        dict(stream_interval=64, max_concurrency=8, output_seq_len=96),
+        dict(rate_per_s=8.0, arrival_model="poisson", num_requests=60, seed=2, range_ratio=0.2),
+        _Kernel,
+        {},
+    ),
+    # Prefill steps are held apart by decode steps, and counted in steps.
+    "prefill-spacing": (
+        dict(prefill_decode_interval=4, max_concurrency=8, chunked_prefill_size=128),
+        dict(rate_per_s=20.0, arrival_model="poisson", num_requests=80, seed=1, range_ratio=0.5),
+        _Kernel,
+        {},
+    ),
+    "prefill-spacing-exclusive": (
+        dict(prefill_decode_interval=6, max_concurrency=8, max_num_batched_tokens=2048),
+        dict(
+            _CLOSED,
+            closed_loop_clients=12,
+            num_requests=60,
+            prefill_exclusive=True,
+            range_ratio=0.5,
+            seed=11,
+        ),
+        _Kernel,
+        {},
+    ),
+    # Newcomers wait for a group of free slots behind a batch that decodes on.
+    "grouped-admission": (
+        dict(min_free_slots_delay=3, max_concurrency=6),
+        dict(_CLOSED, closed_loop_clients=12, num_requests=60, range_ratio=0.5, seed=3),
+        _Kernel,
+        {},
+    ),
+    "engine-time-per-prefill": (
+        dict(chunked_prefill_size=128),
+        dict(_CLOSED, closed_loop_clients=8, num_requests=40, range_ratio=0.5, seed=5),
+        _Kernel,
+        {"INFERASIM_DES_ADMIT_MS": "40"},
+    ),
 }
 
 
-def _simulate(case: str, fast: bool, monkeypatch, **extra):
+def _simulate(case: str, fast: bool, monkeypatch, without=(), **extra):
+    """Run ``case``; ``without`` names request fields and variables to leave at their defaults."""
     req_kw, sim_kw, kernel_cls, env = _CASES[case]
+    req_kw = {k: v for k, v in req_kw.items() if k not in without}
     for k, v in env.items():
-        monkeypatch.setenv(k, v)
+        if k in without:
+            monkeypatch.delenv(k, raising=False)
+        else:
+            monkeypatch.setenv(k, v)
     monkeypatch.setattr(des_mod, "_FAST_DECODE_RUNS", fast)
     sim_kw = dict(sim_kw)
     if "prebuilt" in sim_kw:
@@ -346,6 +409,41 @@ def test_a_decode_stretch_changes_nothing(case, monkeypatch):
         assert a[key] == b[key], (case, key)
     # The same step compositions were priced, first seen in the same order.
     assert fast_kernel.asked == slow_kernel.asked
+
+
+@pytest.mark.parametrize(
+    "case,knob",
+    [
+        ("stream-interval", "stream_interval"),
+        ("stream-interval-speculative", "stream_interval"),
+        ("stream-interval-past-the-output", "stream_interval"),
+        ("prefill-spacing", "prefill_decode_interval"),
+        ("prefill-spacing-exclusive", "prefill_decode_interval"),
+        ("grouped-admission", "min_free_slots_delay"),
+        ("engine-time-per-prefill", "INFERASIM_DES_ADMIT_MS"),
+    ],
+)
+def test_the_serving_knob_of_a_case_is_in_force(case, knob, monkeypatch):
+    """Guards the comparison above against a knob the run never read."""
+    with_knob, _ = _simulate(case, True, monkeypatch)
+    without, _ = _simulate(case, True, monkeypatch, without=(knob,))
+    assert _exact(dataclasses.asdict(with_knob)) != _exact(dataclasses.asdict(without))
+
+
+@pytest.mark.parametrize("case", ["speculative-flat-rate", "speculative-per-position"])
+def test_a_decode_stretch_keeps_each_requests_own_acceptance(case, tmp_path, monkeypatch):
+    """A request's acceptance factor applies in a stretch as it does step by step."""
+    spread = tmp_path / "spread.json"
+    spread.write_text(json.dumps([{"max_prompt": 0, "factors": [0.5, 0.8, 1.0, 1.3, 1.9]}]))
+    base, _ = _simulate(case, True, monkeypatch)
+    monkeypatch.setenv("INFERASIM_DES_ACCEPT_SPREAD", str(spread))
+    slow, slow_kernel = _simulate(case, False, monkeypatch)
+    fast, fast_kernel = _simulate(case, True, monkeypatch)
+    a, b = _exact(dataclasses.asdict(slow)), _exact(dataclasses.asdict(fast))
+    for key in a:
+        assert a[key] == b[key], (case, key)
+    assert fast_kernel.asked == slow_kernel.asked
+    assert a != _exact(dataclasses.asdict(base)), "the spread must change the run"
 
 
 @pytest.mark.parametrize("case", sorted(_CASES))
@@ -382,6 +480,9 @@ def _schedule_entries(case: str, fast: bool, monkeypatch) -> int:
         ("poisson-light", 3.0),
         ("speculative-flat-rate", 2.0),
         ("lockstep-prefill-delayer", 2.0),
+        ("stream-interval-past-the-output", 5.0),
+        ("stream-interval-speculative", 2.0),
+        ("grouped-admission", 2.0),
     ],
 )
 def test_the_stretch_is_actually_taken(case, least, monkeypatch):

@@ -264,6 +264,30 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
         "worker's /get_server_info at registration and prefers that.",
     )
     parser.add_argument(
+        "--kv-token-cache",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Rust backend, kv-aware only: keep the token ids of recent prompts "
+        "and tokenize only the new text of a follow-up turn. "
+        "--no-kv-token-cache makes the router tokenize every prompt in full. "
+        "Unset defers to $INFERA_KV_TOKEN_CACHE, else on. "
+        "Size it with INFERA_KV_TOKEN_CACHE_MB (default 2048).",
+    )
+    parser.add_argument(
+        "--kv-default-thinking",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Rust backend, DeepSeek-V4.1: the workers' SGLANG_DEFAULT_THINKING. "
+        "Unset defers to $INFERA_KV_DEFAULT_THINKING, else off.",
+    )
+    parser.add_argument(
+        "--kv-dsv41-reasoning-effort",
+        default=None,
+        help="Rust backend, DeepSeek-V4.1: the workers' SGLANG_DSV41_REASONING_EFFORT "
+        "(a tier, an integer budget 1-100 or a float 0-0.99). Unset defers to "
+        "$INFERA_KV_DSV41_REASONING_EFFORT.",
+    )
+    parser.add_argument(
         "--kv-per-worker-template-kwargs",
         action=argparse.BooleanOptionalAction,
         default=True,
@@ -271,6 +295,32 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--kv-default-chat-template-kwargs (default: on). Turning it off pins "
         "the whole fleet to the flag; it exists as a kill switch for a fleet "
         "where that endpoint reports something the router mishandles.",
+    )
+    parser.add_argument(
+        "--router-tokenize",
+        choices=("off", "on"),
+        default=None,
+        help="Rust backend only: router-side tokenization. 'on' tokenizes each "
+        "chat request once in the router (through the --kv-token-cache prefix "
+        "cache, off the async runtime) and forwards the ids as `input_ids` to "
+        "SGLang workers whose render the startup probe confirmed (both PD legs "
+        "get the same ids). Uses --router-tokenizer-path. Unset defers to "
+        "$INFERA_ROUTER_TOKENIZE, else off (bodies unchanged).",
+    )
+    parser.add_argument(
+        "--tokenizer-threads",
+        type=_non_negative_int,
+        default=None,
+        help="Rust backend with --router-tokenize: concurrent tokenizations on "
+        "the blocking pool (default 0 = number of CPUs).",
+    )
+    parser.add_argument(
+        "--tokenizer-inline-max-bytes",
+        type=_non_negative_int,
+        default=None,
+        help="Rust backend with --router-tokenize: request bodies up to this "
+        "size are tokenized inline on the event loop thread, larger ones on "
+        "the blocking pool (default 16384).",
     )
     # Issue #20 item 3 / PD §6.2 — speculative L3 prefetch endpoint.
     parser.add_argument(
@@ -371,6 +421,10 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
             ("--decode-request-weight", args.decode_request_weight),
             ("--pd-prefill-guard-release", args.pd_prefill_guard_release),
             ("--vllm-mooncake-serial", args.vllm_mooncake_serial),
+            # `off` is what the Python backend does anyway.
+            ("--router-tokenize", None if args.router_tokenize == "off" else args.router_tokenize),
+            ("--tokenizer-threads", args.tokenizer_threads),
+            ("--tokenizer-inline-max-bytes", args.tokenizer_inline_max_bytes),
         )
         if value is not None
     ]

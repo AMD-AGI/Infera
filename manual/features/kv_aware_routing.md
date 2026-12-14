@@ -186,7 +186,8 @@ and `block_count` stay flat (it reused, didn't re-add).
 ## Environment variables
 
 KV-aware routing is configured by **flags** (`--router-policy`,
-`--kv-overlap-weight`, `--kv-event-transport`), not env vars. The one env var that
+`--kv-overlap-weight`, `--kv-event-transport`); the token prefix cache below has
+its own env vars. The one env var that
 affects whether the prefix cache it relies on persists:
 
 | Env | Value | Why it matters here |
@@ -194,6 +195,91 @@ affects whether the prefix cache it relies on persists:
 | `PYTHONHASHSEED` | `0` | On vLLM, required for stable block hashes — without it cross-restart prefix hits are zero, defeating the routing win. |
 
 Full list on the [environment variables](../reference/environment.md) page.
+
+## DeepSeek-V4.1 (Rust)
+
+SGLang (0.5.23 and later) renders DeepSeek-V4.1 chat through `deepseek-recipe`,
+and two engine environment variables no request shows decide its first block:
+`SGLANG_DEFAULT_THINKING` (in thinking mode every prompt opens with a
+`<｜System｜>Reasoning Effort: …` line) and `SGLANG_DSV41_REASONING_EFFORT`.
+Give the router the workers' values:
+
+| Engine env | Router flag | Router env |
+|---|---|---|
+| `SGLANG_DEFAULT_THINKING=1` | `--kv-default-thinking` | `INFERA_KV_DEFAULT_THINKING` |
+| `SGLANG_DSV41_REASONING_EFFORT=high` | `--kv-dsv41-reasoning-effort high` | `INFERA_KV_DSV41_REASONING_EFFORT` |
+
+Unset matches an engine with both unset. The model is detected from
+`config.json` (`model_type: deepseek_v41` or a `DeepseekV41` architecture) or
+`INFERA_KV_CHAT_ENCODING=dsv41`.
+The router hashes DeepSeek-V4.1 requests only for workers whose render probe
+passed on an SGLang with the recipe path (a release from 0.5.23, or a nightly
+built from 2026-10-25); older builds, including Infera's default
+`0.5.22.dev20261018` image, tokenize differently and are routed on load
+(`infera_router_render_parity` 0, or -1 when the version cannot be read).
+The golden prompts cover sglang 0.5.23 (`6be0d75ae0`, `deepseek-recipe` 0.2.0)
+and 1.0 (`5d521f0d2a`, `sgl-deepseek-recipe` 0.2.1). DeepSeek-V4.1 workers on
+other engines (vLLM, ATOM) are never probed, so they are routed on load.
+Requests whose render the router does not reproduce exactly are also routed on
+load: `/v1/responses` (so `/v1/responses/input_tokens` answers 503), `reasoning` or
+`thinking` request fields, a numeric-string `reasoning_effort`, images, prefix
+continuation, tasks, JSON response formats, strict tools, unnamed tool calls (1.0
+refuses them), and tool schemas with a non-standard `type`.
+
+## Token prefix cache (Rust)
+
+To hash a prompt the router renders the chat template and tokenizes the whole
+prompt, on the request path, before it picks a worker. That costs about 1.5 µs
+per token on one core: 15 ms at 10k tokens, 0.2 s at 130k, 0.7 s at 500k. A
+multi-turn or agentic request repeats the conversation so far, so most of that
+work was already done for the previous request.
+
+The Rust router keeps the token ids of recent prompts and encodes only the text
+after the longest cached prefix. It is on by default with `--router-policy
+kv-aware` and a Hugging Face `tokenizer.json`; the DeepSeek-V4 and tiktoken
+encoders do not use it. Turn it off with `--no-kv-token-cache`:
+
+```bash
+python -m infera.server --router-backend rust --router-policy kv-aware \
+  --router-tokenizer-path /path/to/model --no-kv-token-cache
+```
+
+- **Where it cuts.** Only right before a special token that the chat template
+  emits (a role marker such as `<|user|>`). The tokenizer always splits there,
+  so the ids before the cut do not depend on the text after it. A prompt with
+  no such token is encoded in full.
+- **Checked, not trusted.** The first 8 checks and then every 64th hit are
+  compared with a full encode on a background thread, one at a time, so no
+  request waits for a check. A hit that comes up while a check is running is
+  not checked, so under load the rate is lower than one in 64. One mismatch turns the cache off for the process,
+  and the router goes back to encoding every prompt in full. Tokenizers that
+  truncate, pad or use BPE dropout never get a cache.
+- **Memory.** Usually one entry per live conversation, 4 bytes per token,
+  evicted least recently used. A conversation whose earlier turns render
+  differently on a later request (a context reset, a template that rewrites
+  history) leaves its old entry behind until it is evicted. The budget is a ceiling: memory is used as prompts
+  arrive. Leave room for it in the router's memory limit, plus one extra copy
+  of the tokenizer for the background checks.
+
+The cache changes only how the router computes the ids it hashes. The request
+is forwarded as before and the workers tokenize it themselves.
+
+| Env (router process) | Default | Meaning |
+|---|---|---|
+| `INFERA_KV_TOKEN_CACHE` | `true` | `false` (or `0`, `no`, `off`) turns the cache off; `--kv-token-cache` / `--no-kv-token-cache` win over it |
+| `INFERA_KV_TOKEN_CACHE_MB` | `2048` | memory budget in MiB; `0` also turns the cache off |
+| `INFERA_KV_TOKEN_CACHE_VERIFY_EVERY` | `64` | check every N-th hit against a full encode; `0` checks only the first 8 |
+
+Set them in the environment of `python -m infera.server --router-backend rust`;
+the router binary inherits them. Run directly, the binary also takes
+`--kv-token-cache true|false`, `--kv-token-cache-mb` and
+`--kv-token-cache-verify-every`.
+
+`/metrics` exposes `infera_router_token_cache_requests_total{result}` (`hit`,
+`miss`, `bypass`), `infera_router_token_cache_tokens_total{source}` (`cached`,
+`encoded`: the hit rate is `cached / (cached + encoded)`),
+`infera_router_token_cache_verifications_total{result}` (`ok`, `mismatch`)
+and `infera_router_token_cache_bytes`.
 
 ## Related
 
@@ -303,10 +389,49 @@ less evenly; see `examples/sglang_2p1d_glm5.2/README.md`.
 `/metrics` adds `infera_router_decode_demand_requests{target}`, the held
 requests per Decode route key.
 
-### Future: one tokenization end to end
+## Router-side tokenization (Rust)
 
-The router and each engine still tokenize the same prompt separately. Sending the
-router's token ids to the engines would remove that work and match block hashes to
-the engine's KV exactly, but the router's render would become the model's input:
-measure the gain first (engine tokenization's share of TTFT, render-parity
-coverage of real traffic) and limit it to workers with confirmed render parity.
+`--router-tokenize on` (Rust backend, any `--router-policy`; needs
+`--router-tokenizer-path`) makes the router tokenize each chat request once and
+send the ids to SGLang, so the engine skips its own chat-template render and
+tokenization:
+
+- `/v1/chat/completions` gains `input_ids` next to `messages` (SGLang ≥ 0.5.13
+  still reads `messages`, `tools` and `chat_template_kwargs` for stop handling,
+  tool-call constraints and output parsing). In PD both legs receive the
+  prefill worker's ids. `/v1/completions` is never rewritten: a worker
+  started with a completion template (FIM) formats the prompt text before
+  tokenizing it, which a token prompt would bypass.
+- Tokenization runs before the picks, inline for small bodies and on a bounded
+  blocking pool for large ones, and kv-aware hashes the same ids.
+- Encoding goes through the kv-aware token prefix cache (`--kv-token-cache`,
+  shared with kv-aware hashing): a multi-turn conversation only encodes what
+  follows the deepest cached special token. If its background check ever
+  catches a wrong hit, the cache turns itself off and forwarding stops
+  (`reason="token_cache_mismatch"`); routing continues.
+- Ids go only to SGLang workers the render probe CONFIRMED
+  (`infera_router_render_parity == 1`) and whose reported version (≥ 0.5.13)
+  consumes chat `input_ids` — in PD both legs — for text-only chat with string
+  content, canonical lower-case roles, assistant tool-call arguments that are
+  JSON objects, and no forced `tool_choice`, and only where SGLang hands its
+  chat template the body as sent. Everything SGLang rewrites first goes out
+  unchanged: `reasoning_effort` (top level or in `chat_template_kwargs`),
+  `reasoning` / `thinking` objects, a trailing assistant message (made a user
+  turn, or a continued prefix), any `continue_final_message` other than
+  `false`, message fields its message models drop or do not declare (a
+  `name` on a user message, explicit nulls, `prefix`), message-level `tools`,
+  tool results out of `tool_calls` order, and GLM-5.3 templates (rendered in
+  Python by SGLang ≥ 0.5.23). So do unverified or diverged workers, an
+  instance whose probe has not finished (a restart behind the same worker id
+  voids its predecessor's result), multimodal, client-supplied ids, a chat
+  body that also carries a `prompt`, `/v1/responses`, and the DeepSeek-V4 /
+  DeepSeek-V4.1 / Kimi-K3 native encoders.
+- Over NATS, a body the ids would grow past the broker's `max_payload` keeps
+  its original form (`reason="transport_payload_limit"`; in PD for both legs).
+- An explicit `--router-tokenize off` on the Python launcher also clears
+  `$INFERA_ROUTER_TOKENIZE` for the router process.
+
+`/metrics`: `infera_router_tokenize_seconds{exec}`,
+`infera_router_tokenize_forward_total{decision,reason}` (the `reason` label
+names why a body was left unchanged). The TTFT effect depends on how much of it
+is engine-side tokenization for the workload; measure it per deployment.

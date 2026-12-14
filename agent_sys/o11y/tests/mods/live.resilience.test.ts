@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { HERE, PLUGIN_NAMES, makeRun, skipReason, sleep, transcriptTexts, waitFor } from './live_harness.ts'
 
 const skip = skipReason()
@@ -35,9 +35,9 @@ test('live: criterion 22 — the display mod blocks the hooks worker; the sessio
 test('live: criterion 22 — the package installed but its mods plugins disabled; the session works and nothing is written', { skip, timeout: 10 * 60_000 }, async (t) => {
   const run = makeRun({ pluginDirs: false })
   t.diagnostic(`run directory ${run.dir}`)
-  run.claude('plugin', 'marketplace', 'add', HERE)
-  for (const p of PLUGIN_NAMES) run.claude('plugin', 'install', `${p}@agent-sys-local`)
-  for (const p of ['agent-sys-o11y', 'agent-sys-o11y-dash']) run.claude('plugin', 'disable', `${p}@agent-sys-local`)
+  run.claude('plugin', 'marketplace', 'add', resolve(HERE, '..'))
+  for (const p of PLUGIN_NAMES) run.claude('plugin', 'install', `${p}@agent-sys`)
+  for (const p of ['agent-sys-o11y', 'agent-sys-o11y-dash']) run.claude('plugin', 'disable', `${p}@agent-sys`)
   t.after(run.kill)
   const s = run.start()
   const sid = await waitFor('the session record', () => run.sidOf(s.pid), 60_000)

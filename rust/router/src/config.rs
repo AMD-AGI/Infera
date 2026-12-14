@@ -204,6 +204,43 @@ pub struct Config {
     #[arg(long)]
     pub kv_tokenizer_path: Option<String>,
 
+    /// kv-aware: reuse the token ids of recent prompts, so a follow-up turn
+    /// encodes only its new text (see `--kv-token-cache-mb`). On by default;
+    /// `--kv-token-cache false` makes the router encode every prompt in full.
+    #[arg(
+        long,
+        default_value_t = true,
+        action = clap::ArgAction::Set,
+        value_parser = clap::builder::BoolishValueParser::new(),
+        env = "INFERA_KV_TOKEN_CACHE"
+    )]
+    pub kv_token_cache: bool,
+
+    /// kv-aware: memory budget in MiB for the token prefix cache. 0 turns it off.
+    ///
+    /// A multi-turn request repeats the conversation so far, and the router
+    /// tokenizes the whole prompt to hash it: about 1.5 µs per token on one
+    /// core, 0.7 s for a 500k-token prompt, before a worker is picked. The
+    /// router keeps the token ids of recent prompts and encodes only the text
+    /// after the longest cached prefix, cut at a special token of the chat
+    /// template. Usually one entry (4 bytes per token) is kept per live
+    /// conversation, and the budget is only used as prompts arrive; size the
+    /// router's memory limit for it. Needs
+    /// `--kv-tokenizer-path`; the DeepSeek-V4 and tiktoken encoders do not use
+    /// it.
+    #[arg(long, default_value_t = 2048, env = "INFERA_KV_TOKEN_CACHE_MB")]
+    pub kv_token_cache_mb: usize,
+
+    /// kv-aware: check every N-th token prefix cache hit against a full encode,
+    /// after the first 8 checks. Checks run on a background thread, one at a
+    /// time, so a request never waits for one; a hit that comes up while a
+    /// check is running is not checked. One mismatch turns the cache
+    /// off for the process and is counted in
+    /// `infera_router_token_cache_verifications_total{result="mismatch"}`.
+    /// 0 stops checking after the first 8.
+    #[arg(long, default_value_t = 64, env = "INFERA_KV_TOKEN_CACHE_VERIFY_EVERY")]
+    pub kv_token_cache_verify_every: u64,
+
     /// kv-aware: the engine's `--default-chat-template-kwargs`, as JSON.
     ///
     /// The one input to the engine's render the router is never told about: the
@@ -231,6 +268,24 @@ pub struct Config {
     #[arg(long, default_value_t = true, action = clap::ArgAction::Set)]
     pub kv_per_worker_template_kwargs: bool,
 
+    /// kv-aware, DeepSeek-V4.1: the workers' `SGLANG_DEFAULT_THINKING`, an
+    /// engine environment variable no request or server info shows. In thinking
+    /// mode every prompt opens with a reasoning-effort line.
+    #[arg(
+        long,
+        default_value_t = false,
+        action = clap::ArgAction::Set,
+        value_parser = clap::builder::BoolishValueParser::new(),
+        env = "INFERA_KV_DEFAULT_THINKING"
+    )]
+    pub kv_default_thinking: bool,
+
+    /// kv-aware, DeepSeek-V4.1: the workers' `SGLANG_DSV41_REASONING_EFFORT`
+    /// (a tier, an integer budget 1-100 or a fraction 0-0.99 of 100; unset is
+    /// the `high` tier).
+    #[arg(long, env = "INFERA_KV_DSV41_REASONING_EFFORT")]
+    pub kv_dsv41_reasoning_effort: Option<String>,
+
     /// kv-aware: base overlap weight in `cost = w*(blocks-hits) + active`.
     #[arg(long, default_value_t = 1.0)]
     pub kv_overlap_weight: f64,
@@ -244,9 +299,63 @@ pub struct Config {
     /// Defaults to `kv_overlap_weight`.
     #[arg(long)]
     pub kv_decode_overlap_weight: Option<f64>,
+
+    /// Router-side tokenization. `off` (default) forwards bodies unchanged.
+    /// `on` tokenizes each request once, off the async runtime and through the
+    /// token prefix cache, and forwards chat `input_ids` to SGLang (both PD
+    /// legs get the same ids) for workers whose render the startup probe
+    /// CONFIRMED; any other request goes out unchanged.
+    /// Needs --kv-tokenizer-path; works with any --router-policy, and also
+    /// honours --kv-default-chat-template-kwargs / --kv-per-worker-template-kwargs.
+    #[arg(
+        long,
+        value_enum,
+        default_value = "off",
+        env = "INFERA_ROUTER_TOKENIZE"
+    )]
+    pub router_tokenize: crate::token_service::Mode,
+
+    /// --router-tokenize: concurrent tokenizations on the blocking pool.
+    /// 0 = the number of available CPUs.
+    #[arg(long, default_value_t = 0)]
+    pub tokenizer_threads: usize,
+
+    /// --router-tokenize: request bodies up to this many bytes are tokenized
+    /// inline on the runtime thread; larger ones on the blocking pool.
+    #[arg(long, default_value_t = 16 * 1024)]
+    pub tokenizer_inline_max_bytes: usize,
 }
 
 impl Config {
+    /// Bytes the token prefix cache may hold; 0 when it is switched off.
+    pub fn kv_token_cache_bytes(&self) -> usize {
+        if self.kv_token_cache {
+            self.kv_token_cache_mb.saturating_mul(1 << 20)
+        } else {
+            0
+        }
+    }
+
+    /// The DeepSeek-V4.1 render defaults; an effort the engine refuses at boot
+    /// is refused here. The engine strips the value; empty is unset.
+    pub fn dsv41_defaults(&self) -> anyhow::Result<crate::encoding_dsv41::Dsv41Defaults> {
+        use crate::encoding_dsv41::{Dsv41Defaults, Effort};
+        let raw = self
+            .kv_dsv41_reasoning_effort
+            .as_deref()
+            .unwrap_or("")
+            .trim();
+        let effort = match raw {
+            "" => None,
+            _ => Effort::parse(&raw.into())
+                .map_err(|e| anyhow::anyhow!("--kv-dsv41-reasoning-effort: {e}"))?,
+        };
+        Ok(Dsv41Defaults {
+            thinking: self.kv_default_thinking,
+            effort,
+        })
+    }
+
     pub fn parse_and_validate() -> anyhow::Result<Self> {
         let c = Config::parse();
         c.validate()?;
@@ -270,6 +379,7 @@ impl Config {
                 Err(e) => anyhow::bail!("--kv-default-chat-template-kwargs is not JSON: {e}"),
             }
         }
+        self.dsv41_defaults()?;
         if self.decode_input_demand != crate::decode_demand::Mode::Off
             && self.router_policy != "kv-aware"
         {
@@ -284,6 +394,11 @@ impl Config {
             // The serial legs are posted over HTTP; NATS-registered workers would
             // be dialled directly and skip the NATS backlog limits.
             anyhow::bail!("--vllm-mooncake-serial requires --request-transport http");
+        }
+        if self.router_tokenize != crate::token_service::Mode::Off
+            && self.kv_tokenizer_path.is_none()
+        {
+            anyhow::bail!("--router-tokenize requires --kv-tokenizer-path");
         }
         if self.router_policy == "kv-aware" && self.kv_tokenizer_path.is_none() {
             tracing::warn!(
@@ -350,6 +465,34 @@ mod tests {
     /// Values are from infera/server/args.py; changing one side means changing
     /// both.
     #[test]
+    fn token_cache_is_on_by_default_and_has_an_off_switch() {
+        let default = Config::try_parse_from(["infera-router"]).unwrap();
+        assert!(default.kv_token_cache);
+        assert_eq!(default.kv_token_cache_bytes(), 2048 << 20);
+        let off = Config::try_parse_from(["infera-router", "--kv-token-cache", "false"]).unwrap();
+        assert_eq!(off.kv_token_cache_bytes(), 0);
+        // The size is kept, so switching back on needs no second flag.
+        assert_eq!(off.kv_token_cache_mb, 2048);
+        let sized = Config::try_parse_from(["infera-router", "--kv-token-cache-mb", "64"]).unwrap();
+        assert_eq!(sized.kv_token_cache_bytes(), 64 << 20);
+        let zero = Config::try_parse_from(["infera-router", "--kv-token-cache-mb", "0"]).unwrap();
+        assert_eq!(zero.kv_token_cache_bytes(), 0);
+        // The spellings a deployment template is likely to use all parse; a
+        // value that is neither is refused rather than read as on.
+        for (value, on) in [
+            ("0", false),
+            ("off", false),
+            ("no", false),
+            ("1", true),
+            ("TRUE", true),
+        ] {
+            let c = Config::try_parse_from(["infera-router", "--kv-token-cache", value]).unwrap();
+            assert_eq!(c.kv_token_cache, on, "{value}");
+        }
+        assert!(Config::try_parse_from(["infera-router", "--kv-token-cache", "maybe"]).is_err());
+    }
+
+    #[test]
     fn prefill_guard_release_is_explicit_and_validated() {
         let default = Config::try_parse_from(["infera-router"]).unwrap();
         assert_eq!(
@@ -367,6 +510,33 @@ mod tests {
             Config::try_parse_from(["infera-router", "--pd-prefill-guard-release", "typo"])
                 .is_err()
         );
+    }
+
+    #[test]
+    fn router_tokenize_is_off_by_default_and_needs_a_tokenizer() {
+        use crate::token_service::Mode;
+        let default = Config::try_parse_from(["infera-router"]).unwrap();
+        assert_eq!(default.router_tokenize, Mode::Off);
+        assert!(default.validate().is_ok());
+        let on = Config::try_parse_from(["infera-router", "--router-tokenize", "on"]).unwrap();
+        assert!(on
+            .validate()
+            .unwrap_err()
+            .to_string()
+            .contains("--kv-tokenizer-path"));
+        let ok = Config::try_parse_from([
+            "infera-router",
+            "--router-tokenize",
+            "on",
+            "--kv-tokenizer-path",
+            "/x",
+        ])
+        .unwrap();
+        assert_eq!(ok.router_tokenize, Mode::On);
+        assert!(ok.validate().is_ok());
+        for bad in ["yes", "force"] {
+            assert!(Config::try_parse_from(["infera-router", "--router-tokenize", bad]).is_err());
+        }
     }
 
     #[test]

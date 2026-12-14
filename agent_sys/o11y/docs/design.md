@@ -21,7 +21,6 @@ for the scope of spec §1.1; what it does not own is spec §11.
 ```
 agent_sys/o11y/
   README.md  docs/{spec,design}.md  .gitignore      # ignores .venv, node_modules, .claude-plugin/types
-  .claude-plugin/marketplace.json     # directory marketplace "agent-sys-local": three plugins
   package.json  build.mjs             # one esbuild build, two entry points (trigger, display)
   protocol/
     schemas/*.v1.schema.json          # the contract (JSON Schema 2020-12); common.v1 holds shared defs

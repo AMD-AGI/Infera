@@ -33,7 +33,7 @@ from types import ModuleType
 # here and in ``rust/inferasim_native/src/lib.rs`` together whenever a ported
 # Python function changes behaviour; a stale binary is then ignored instead of
 # silently answering with yesterday's formulas.
-ABI = 1
+ABI = 2
 
 _OFF = {"0", "off", "false", "no"}
 _REQUIRE = {"1", "on", "true", "yes", "require"}

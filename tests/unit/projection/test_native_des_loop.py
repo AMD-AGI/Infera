@@ -13,6 +13,7 @@ half-way it leaves no trace.
 
 from __future__ import annotations
 
+import json
 import random
 
 import numpy as np
@@ -141,6 +142,72 @@ def test_environment_knobs_stay_in_python(monkeypatch, name, value):
     want, got, was_native = _both(scenario)
     assert want == got
     assert not was_native
+
+
+@pytest.mark.parametrize(
+    "req",
+    [
+        {"stream_interval": 4},
+        {"prefill_decode_interval": 3},
+        {"min_free_slots_delay": 3},
+    ],
+)
+def test_serving_knobs_the_loop_does_not_model_stay_in_python(req):
+    scenario = _scenario(req=req, kwargs={"closed_loop_clients": 12, "rate_per_s": 0.0})
+    base, _, was_native = _both(_scenario(kwargs={"closed_loop_clients": 12, "rate_per_s": 0.0}))
+    assert was_native
+    want, got, was_native = _both(scenario)
+    assert want == got and want != base
+    assert not was_native
+
+
+@pytest.mark.parametrize("req", [{"stream_interval": 1}, {"min_free_slots_delay": 1}])
+def test_serving_knobs_at_their_neutral_value_run_natively(req):
+    want, got, was_native = _both(_scenario(req=req))
+    assert want == got
+    assert was_native
+
+
+def test_engine_time_per_prefill_stays_in_python(monkeypatch):
+    scenario = _scenario(kwargs={"closed_loop_clients": 4, "rate_per_s": 0.0})
+    base, _, was_native = _both(scenario)
+    assert was_native
+    monkeypatch.setenv("INFERASIM_DES_ADMIT_MS", "25")
+    want, got, was_native = _both(scenario)
+    assert want == got and want != base
+    assert not was_native
+
+
+def test_per_request_acceptance_stays_in_python(tmp_path, monkeypatch):
+    scenario = _scenario(req={"speculative_num_tokens": 3, "speculative_acceptance_rate": 0.6})
+    base, _, was_native = _both(scenario)
+    assert was_native
+    spread = tmp_path / "spread.json"
+    # Every factor 1.0 leaves every request on the run's own rates.
+    spread.write_text(json.dumps([{"max_prompt": 0, "factors": [1.0]}]))
+    monkeypatch.setenv("INFERASIM_DES_ACCEPT_SPREAD", str(spread))
+    want, got, was_native = _both(scenario)
+    assert want == got == base
+    assert was_native
+    spread.write_text(json.dumps([{"max_prompt": 0, "factors": [0.5, 1.0, 1.8]}]))
+    want, got, was_native = _both(scenario)
+    assert want == got and want != base
+    assert not was_native
+
+
+def test_the_first_token_is_visible_when_it_is_emitted():
+    # With a stream interval of one token the client sees a request's first
+    # token as the engine emits it, and the native loop records it so.
+    entries = [
+        {"idx": i, "arrival_ms": 4.0 * i, "prompt_len": 96, "output_len": 12} for i in range(20)
+    ]
+    scenario = _scenario(prebuilt=entries)
+    want, got, was_native = _both(scenario)
+    assert want == got and was_native
+    for request in got[1][1]:
+        fields = dict(request[1])
+        assert fields["visible_ms"] == fields["first_token_ms"]
+        assert float.fromhex(fields["visible_ms"][1]) > 0.0
 
 
 def test_session_replay_stays_in_python():

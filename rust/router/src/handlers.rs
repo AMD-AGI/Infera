@@ -52,6 +52,9 @@ pub struct AppState {
     /// Windows after which a silent stream is reported. Observability only:
     /// the stream keeps waiting, because ending it is the caller's decision.
     pub stream_stall_warn: crate::proxy::StallWarn,
+    /// `--router-tokenize`: `None` when off, which leaves every body exactly
+    /// as the client sent it.
+    pub tokens: Option<Arc<crate::token_service::TokenService>>,
 }
 
 pub fn app(state: AppState) -> Router {

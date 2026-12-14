@@ -71,8 +71,8 @@ the destination(s).
 Scale this to the kind: a hello-world-sized record needs its inputs, the
 commands and the environment; an experiment needs everything below. Gather as
 experiment-result-packup Phase 1 does (spec, working log, result dirs, memory,
-conversation corrections); if that skill is installed, use it for a `code`
-kind's packup tree (`references/layouts.md`), else follow its rules below.
+conversation corrections); use it (installed with these skills) for a `code`
+kind's packup tree (`references/layouts.md`); its rules are also below.
 
 ```bash
 $ASTK template --package <pkg> --kind <kind> --out <staging>/content [--var ...]   # skeleton + "what to write"

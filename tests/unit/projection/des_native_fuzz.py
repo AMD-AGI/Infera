@@ -15,8 +15,9 @@ request when the caller supplied the request list.
 Scenarios cover the modes the native loop handles (open and closed arrivals,
 KV pool, chunked and exclusive prefill, admission caps, speculative decoding,
 a horizon, think times, prefix-cache seeding) and the ones it hands back
-(per-step records, storage tiers, the idle cap), where both runs take the
-Python loop and must trivially agree.
+(per-step records, storage tiers, the idle cap, a stream interval, prefill
+spacing, grouped admission), where both runs take the Python loop and must
+trivially agree.
 
 ``test_native_des_loop.py`` runs a short batch; for a long soak::
 
@@ -51,6 +52,9 @@ class StubRequestConfig:
     max_num_seqs: int = 0
     prefix_hit: float = 0.0
     max_context: int = 0
+    stream_interval: int = 1
+    prefill_decode_interval: int = 0
+    min_free_slots_delay: int = 0
 
     def resolved_max_concurrency(self) -> int:
         return self.max_concurrency
@@ -249,6 +253,9 @@ def make_scenario(rng):
         kwargs["tier_block_ms"] = (0.5,)
     elif roll < 0.10 and closed:
         kwargs["closed_loop_idle_cap_ms"] = 5.0
+    elif roll < 0.13:
+        knob = rng.choice(["stream_interval", "prefill_decode_interval", "min_free_slots_delay"])
+        setattr(req, knob, rng.choice([2, 3, 8]))
     # Unusual inputs: the native loop must decline, not guess.
     wild = rng.random()
     if wild < 0.02:

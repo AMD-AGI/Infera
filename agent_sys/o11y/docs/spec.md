@@ -72,8 +72,9 @@ fleet at a time, as five subsystems:
    the one cost the optional OTel copy can impose on the user's own telemetry.
 6. **The user's configuration is the user's.** This package's code never writes the Claude configuration
    directory or any project's `.claude/`; Claude Code processes this package starts for model calls keep only
-   Claude Code's own per-process files. Registering the plugins with Claude Code is a step the user runs;
-   every other user-side setting is documented (README) for the user to apply.
+   Claude Code's own per-process files. Registering the plugins, the permission rule and the key bindings
+   are steps of the agent_sys installer the user runs (the last two only with consent); every user-side
+   setting is also documented (README).
 7. **Incremental by construction.** History already analysed is never analysed again; a pass reads only
    what was appended since the last pass, and history older than the first pass is read only within a
    configured lookback.
@@ -291,13 +292,14 @@ outage is recorded as an error.
 
 ## 10. Installation, activation, configuration
 
-10.1 Installed as Claude Code plugins from a marketplace inside this repository, registered by a step the
-user runs; a development mode loads the same plugins from the working tree and takes precedence over an
-installed copy.
+10.1 Installed as Claude Code plugins from a marketplace inside this repository, by the agent_sys
+installer the user runs; a development mode loads the same plugins from the working tree and takes
+precedence over an installed copy.
 10.2 Activation and role are carried by `AGENT_SYS_`-prefixed environment variables; the data location
 follows agent_sys's prefix and may be overridden by an `AGENT_SYS_`-prefixed variable.
 10.3 Every user-side step the package needs (registering the plugins, a permission rule, key bindings) is
-documented for the user to apply; nothing applies it for them.
+documented; the installer applies the permission rule and the key bindings only with the user's consent,
+backing each file up first, and never replaces a binding the user already has.
 10.4 In a fleet session the door's tool definitions cost at most 1,000 input tokens per request; elsewhere
 nothing. Installing the plugins adds at most the start latency of criterion 32 to a session outside every
 fleet.

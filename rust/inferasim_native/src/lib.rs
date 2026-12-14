@@ -50,6 +50,6 @@ fn _inferasim_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     // Bumped whenever a Python reference changes in a way this crate has to
     // follow; the Python side refuses a binary built for another revision.
-    m.add("ABI", 1)?;
+    m.add("ABI", 2)?;
     Ok(())
 }

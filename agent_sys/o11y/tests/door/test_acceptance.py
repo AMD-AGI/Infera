@@ -323,10 +323,11 @@ def test_c29_protocol_files_owner_only(ctx, root, tmp_path):
 
 
 def test_c29_readme_lists_every_user_side_setting():
-    """Registration changes the user's Claude configuration, so it is a README step (env_mgr recipe o11y.yaml
-    installs only the venv); check the README names each one."""
+    """Registration changes the user's Claude configuration: the agent_sys installer does it, and the README
+    names each step (env_mgr recipe o11y.yaml installs only the venv)."""
     text = (O11Y / "README.md").read_text()
-    assert "claude plugin marketplace add agent_sys/o11y" in text
+    assert "sh agent_sys/install.sh" in text and "claude plugin marketplace add agent_sys\n" in text
+    assert '"$p@agent-sys"' in text
     for name in ("agent-sys-o11y-door", "agent-sys-o11y", "agent-sys-o11y-dash"):
         assert name in text
     assert "mcp__plugin_agent-sys-o11y-door_o11y__*" in text  # permissions.allow
@@ -338,8 +339,8 @@ def test_c29_live_dev_plugin_overrides_installed(tmp_path):
     env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_")}
     env.update(CLAUDE_CONFIG_DIR=str(tmp_path / "cfg"), DISABLE_AUTOUPDATER="1")
     for argv in (
-        ["marketplace", "add", str(O11Y)],
-        ["install", "agent-sys-o11y-door@agent-sys-local"],
+        ["marketplace", "add", str(O11Y.parent)],
+        ["install", "agent-sys-o11y-door@agent-sys"],
     ):
         subprocess.run(
             [CLAUDE, "plugin", *argv], env=env, check=True, capture_output=True, timeout=120

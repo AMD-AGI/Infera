@@ -80,8 +80,21 @@ fn dist_dict<'py>(
         None => PyFloat::new(py, 0.0).into_any(),
     };
     out.set_item(intern!(py, "mean"), mean)?;
-    let keys = [intern!(py, "p50"), intern!(py, "p90"), intern!(py, "p99")];
+    // In the order the Python dict is written: the band sits after the p90.
+    let keys = [
+        intern!(py, "p50"),
+        intern!(py, "p75"),
+        intern!(py, "p90"),
+        intern!(py, "p99"),
+    ];
     for (key, pct) in keys.into_iter().zip(d.pcts) {
+        if key.is(intern!(py, "p99")) {
+            let band = match d.band {
+                Some(t) => time_object(py, t)?,
+                None => PyFloat::new(py, 0.0).into_any(),
+            };
+            out.set_item(intern!(py, "p90_band"), band)?;
+        }
         let value = match pct {
             Pct::Zero => PyFloat::new(py, 0.0).into_any(),
             // The element itself, as ``s[int(k)]`` is.

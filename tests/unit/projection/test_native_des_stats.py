@@ -123,8 +123,27 @@ def test_slope_matches_for_floats_numpy_and_mixtures():
 def test_a_replaced_percentile_helper_sends_dist_to_python(monkeypatch):
     xs = [1.0, 2.0, 3.0, 4.0]
     monkeypatch.setattr(des, "_pct_sorted", lambda s, p: -1.0)
-    assert des._dist(xs) == {"mean": 2.5, "p50": -1.0, "p90": -1.0, "p99": -1.0}
+    want = {"mean": 2.5, "p50": -1.0, "p75": -1.0, "p90": -1.0, "p90_band": 4.0, "p99": -1.0}
+    assert des._dist(xs) == want
     assert des._itl_dist(_requests(xs), 0.0, False)[0]["p50"] == -1.0
+
+
+def test_a_replaced_band_helper_sends_dist_to_python(monkeypatch):
+    xs = [1.0, 2.0, 3.0, 4.0]
+    monkeypatch.setattr(des, "_band_sorted", lambda s, lo, hi: -1.0)
+    assert des._dist(xs)["p90_band"] == -1.0
+    assert des._itl_dist(_requests(xs), 0.0, False)[0]["p90_band"] == -1.0
+
+
+def test_dist_has_the_reference_keys_in_its_order():
+    xs = [F(3.0), 1.0, 2.0, 5.0, 4.0, 0.5, 9.0, 7.0]
+    assert EXT.des_dist(xs) is not None
+    want = _py("_dist")(xs)
+    got = des._dist(xs)
+    assert list(got) == list(want) == ["mean", "p50", "p75", "p90", "p90_band", "p99"]
+    # The band is a sum over the sorted values, so it is numpy's once one is in it.
+    assert type(got["p90_band"]) is type(want["p90_band"])
+    assert des._band(xs, 0.85, 0.95) == got["p90_band"]
 
 
 def _requests(*gaps):
@@ -167,8 +186,16 @@ def test_gap_distribution_of_nothing():
 def test_one_gap_is_every_percentile():
     dist, kept = des._itl_dist(_requests([F(2.0)]), 0.25, False)
     assert kept is None
-    assert dist["p50"] is dist["p90"] is dist["p99"] and type(dist["p50"]) is F
-    assert dist == {"mean": 2.25, "p50": 2.25, "p90": 2.25, "p99": 2.25}
+    assert dist["p50"] is dist["p75"] is dist["p90"] is dist["p99"] and type(dist["p50"]) is F
+    assert type(dist["p90_band"]) is F
+    assert dist == {
+        "mean": 2.25,
+        "p50": 2.25,
+        "p75": 2.25,
+        "p90": 2.25,
+        "p90_band": 2.25,
+        "p99": 2.25,
+    }
 
 
 @pytest.mark.parametrize(

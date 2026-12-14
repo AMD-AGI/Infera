@@ -4,8 +4,9 @@
 // SPDX-License-Identifier: MIT
 ///////////////////////////////////////////////////////////////////////////////
 
-//! The latency statistics of `des.py`: `_dist` (mean and three percentiles
-//! of one sample) and `_slope` (least-squares slope of the backlog).
+//! The latency statistics of `des.py`: `_dist` (mean, four percentiles and
+//! the band around the 90th of one sample) and `_slope` (least-squares slope
+//! of the backlog).
 //!
 //! A sample is a Python list whose items are `float` or `numpy.float64`,
 //! often both: the clock is a `numpy.float64` until an arrival sets it. The
@@ -116,11 +117,14 @@ pub enum Pct {
     Value(T),
 }
 
-/// `_dist`'s numbers: the mean (`None` for an empty sample, where it is the
-/// literal `0.0`) and the 50th, 90th and 99th percentiles.
+/// `_dist`'s numbers: the mean, the 50th, 75th, 90th and 99th percentiles,
+/// and the mean of the sorted values from rank 0.85 to rank 0.95. The mean
+/// and the band are `None` for an empty sample, where they are the literal
+/// `0.0`.
 pub struct Dist {
     pub mean: Option<T>,
-    pub pcts: [Pct; 3],
+    pub pcts: [Pct; 4],
+    pub band: Option<T>,
 }
 
 /// `_dist(xs)`; `None` when a result is not finite.
@@ -143,11 +147,36 @@ pub fn dist(xs: &[T], rule: Rule) -> Option<Dist> {
         }
         Some(T { v: m, np: s.np })
     };
-    let mut pcts = [Pct::Zero; 3];
-    for (slot, p) in pcts.iter_mut().zip([0.50, 0.90, 0.99]) {
+    let mut pcts = [Pct::Zero; 4];
+    for (slot, p) in pcts.iter_mut().zip([0.50, 0.75, 0.90, 0.99]) {
         *slot = pct_sorted(xs, &order, p)?;
     }
-    Some(Dist { mean, pcts })
+    let band = if xs.is_empty() {
+        None
+    } else {
+        Some(band_sorted(xs, &order, 0.85, 0.95, rule)?)
+    };
+    Some(Dist { mean, pcts, band })
+}
+
+/// `_band_sorted(s, lo, hi)` for a sample that is not empty, where `s` is
+/// `xs` in the order `order` gives; `None` when the result is not finite.
+fn band_sorted(xs: &[T], order: &[(f64, u32)], lo: f64, hi: f64, rule: Rule) -> Option<T> {
+    let n = order.len();
+    // a = int(len(s) * lo); b = max(a + 1, int(len(s) * hi))
+    let a = (n as f64 * lo) as usize;
+    let b = (a + 1).max((n as f64 * hi) as usize);
+    // part = s[a:b] or s[-1:]
+    let (a, b) = (a.min(n), b.min(n));
+    let part = if a < b { &order[a..b] } else { &order[n - 1..] };
+    // sum(part) / len(part)
+    let mut total = Sum::Start;
+    for (_, i) in part {
+        total.add(xs[*i as usize], rule);
+    }
+    let total = total.finish()?;
+    let v = total.v / part.len() as f64;
+    v.is_finite().then_some(T { v, np: total.np })
 }
 
 /// `_pct_sorted(s, p)` where `s` is `xs` in the order `order` gives.
@@ -302,8 +331,10 @@ mod tests {
         assert!(d.mean.unwrap().np);
         // k = 4 * 0.5 = 2.0: the third smallest, which is xs[0].
         assert_eq!(d.pcts[0], Pct::Item(0));
+        // k = 4 * 0.75 = 3.0: the fourth smallest, which is xs[3].
+        assert_eq!(d.pcts[1], Pct::Item(3));
         // k = 3.6: between 40 and 50.
-        match d.pcts[1] {
+        match d.pcts[2] {
             Pct::Value(t) => {
                 assert_eq!(t.v, 40.0 * (4.0 - 3.6) + 50.0 * (3.6 - 3.0));
                 assert!(!t.np);
@@ -311,9 +342,34 @@ mod tests {
             other => panic!("{other:?}"),
         }
         let d = dist_c(&[]).unwrap();
-        assert!(d.mean.is_none() && d.pcts == [Pct::Zero; 3]);
+        assert!(d.mean.is_none() && d.band.is_none() && d.pcts == [Pct::Zero; 4]);
         let d = dist_c(&[np(7.0)]).unwrap();
-        assert_eq!(d.pcts, [Pct::Item(0); 3]);
+        assert_eq!(d.pcts, [Pct::Item(0); 4]);
+        assert!(d.band.unwrap().v == 7.0 && d.band.unwrap().np);
+    }
+
+    #[test]
+    fn the_band_is_the_mean_of_the_ranks_around_the_ninetieth() {
+        // 0..100 shuffled by a fixed stride: ranks 85..95 hold 85..=94.
+        let xs: Vec<T> = (0..100).map(|i| fl(((i * 37) % 100) as f64)).collect();
+        let d = dist_c(&xs).unwrap();
+        assert_eq!(d.band.unwrap().v, (85..95).sum::<i32>() as f64 / 10.0);
+        assert!(!d.band.unwrap().np);
+        // Fewer than seven values leave one rank: a = int(n * 0.85), b = a + 1.
+        let xs = [fl(3.0), np(9.0), fl(1.0)];
+        let d = dist_c(&xs).unwrap();
+        assert!(d.band.unwrap().v == 9.0 && d.band.unwrap().np);
+        // The band is summed in sorted order, with the interpreter's rule:
+        // the type is numpy's from the first numpy value in that order on.
+        let mut xs: Vec<T> = (0..20).map(|i| fl(i as f64)).collect();
+        xs[18] = np(18.0);
+        let d = dist_c(&xs).unwrap();
+        // ranks 17 and 18
+        assert!(d.band.unwrap().v == 17.5 && d.band.unwrap().np);
+        xs[18] = fl(18.0);
+        xs[3] = np(3.0);
+        assert!(!dist_c(&xs).unwrap().band.unwrap().np);
+        assert!(dist_c(&[fl(1e308), fl(1e308), fl(1e308)]).is_none());
     }
 
     #[test]

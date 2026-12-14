@@ -258,10 +258,11 @@ fn write_req<'py>(
         item.setattr(intern!(py, "admit_ms"), time_object(py, after.admit_ms)?)?;
     }
     if changed(before.first_token_ms, after.first_token_ms) {
-        item.setattr(
-            intern!(py, "first_token_ms"),
-            time_object(py, after.first_token_ms)?,
-        )?;
+        let at = time_object(py, after.first_token_ms)?;
+        item.setattr(intern!(py, "first_token_ms"), &at)?;
+        // With a stream interval of one token, which is the only one this
+        // loop is run for, the client sees the first token as it is emitted.
+        item.setattr(intern!(py, "visible_ms"), &at)?;
     }
     if changed(before.finish_ms, after.finish_ms) {
         item.setattr(intern!(py, "finish_ms"), time_object(py, after.finish_ms)?)?;

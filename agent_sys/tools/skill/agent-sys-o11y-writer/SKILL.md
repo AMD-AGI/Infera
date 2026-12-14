@@ -21,8 +21,8 @@ schema. Spec and design: `agent_sys/o11y/docs/`.
 
 The main session is registered by the package itself; never register it. The tools are offered only in
 fleet sessions. Without them, and only when the user wants the record anyway, use the command
-`<door plugin>/bin/py -m o11y_door ledger append '<json with kind and the fields>'` (same validation;
-`<door plugin>` is `agent_sys/o11y/plugins/agent-sys-o11y-door`; `--help` lists the other commands).
+`"$DOOR"/bin/py -m o11y_door ledger append '<json with kind and the fields>'` (same validation; `--help`
+lists the other commands), with `DOOR="$(realpath "${CLAUDE_SKILL_DIR}/../../..")/o11y/plugins/agent-sys-o11y-door"`.
 
 ## 2. When to record — one record per fact, at the moment it happens
 
