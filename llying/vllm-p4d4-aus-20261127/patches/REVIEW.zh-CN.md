@@ -433,3 +433,12 @@ Mooncake 用 v0.3.14 加 3 个补丁。镜像按既定决定保持现状，等�
     旧 nightly 1b7ddf0e（AITER v0.1.29.post1）上是 −1.2% / −1.1%。vLLM 通信代码两版之间基本没变，推测是 AITER custom all-gather 的同步开销降低。
 - 结论与待决定：在当前 AITER 上 #71278 已无可测收益；建议不 push 这次新增通信层 API 的重构，回复 reviewer 附数据并建议关闭或转 draft（需提交人决定）。
   recipe 镜像（de7cf7f8，旧 AITER）不受影响。
+
+### 11.12 状态更新（12-14）
+
+- **#69616 已合入**（12-14 02:33，shen-shanshan）。合入前 Fangzhou-Ai 在 12-11 合入了一次 main 并 `/ci run`。
+- **#71277 / #71278 因 #69616 合入而冲突**（都改了 `naive_dp_ep.py` 的 `prepare`）。#71277 在 12-11 由 Fangzhou-Ai 合入 main 并 `/ci run`（head `4c0326a6`）；
+  #71278 在 12-14 由 shen-shanshan 合入 main 并 `/ci run`（head `59ed15c1`，不含我们本地第二轮 review 的改动）。待处理：解决冲突（需保留 #69616 在 `prepare` 末尾的 localize）。
+- **#60909 被要求修改（CHANGES_REQUESTED）**，且有冲突；#69254 12-14 有更新。
+- #61985 仍是 draft 且有冲突；#72480 随之冲突；#58710 无进展；#71125 等 review。
+- 原理讲解、精度地图、各依赖 PR 的说明见 `PR-EXPLAINER.zh-CN.md` 第 6、7 章。

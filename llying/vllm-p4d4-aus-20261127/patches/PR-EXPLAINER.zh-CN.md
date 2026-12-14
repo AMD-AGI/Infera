@@ -481,4 +481,184 @@ rank1（j%2==1）：  a1 真实、b1 真实
 | #71125 | 修性能回归 | AITER 快速通信在 Model Runner V2 下从未生效，现在恢复了 |
 | #71277 | 可选优化 | 先压缩再传输，传输量降到 1/3.8，只对 GLM-5.x 开放 |
 | #71278 | 可选优化 | 4 次传输合成 1 次，只在走 AITER 通信时才做 |
-| #69616 | 修正确性 | DP+EP 下共享专家被算 2 次或 0 次，导致输出乱码 |
+| #69616 | 修正确性 | DP+EP 下共享专家被算 2 次或 0 次，导致输出乱码（**12-14 已合入**） |
+
+---
+
+## 第 6 章：每部分的精度，以及在哪里做量化 / 精度转换
+
+### 6.1 三个来源决定了每部分的精度
+
+| 来源 | 内容 |
+|---|---|
+| ① checkpoint（`GLM-5.2-MXFP4`，Quark 量化） | 全局规则：权重 MXFP4（FP4 e2m1 + 每 32 个一个 e8m0 scale，静态），激活 MXFP4（每 32 个一组，**运行时动态**量化）。**排除**（保持 BF16）：lm_head、第 0–2 层 dense FFN、所有 attention 投影（q_a / q_b / kv_a / kv_b / o）、indexer（wq_b / wk / weights_proj）、路由器 `mlp.gate`、整个第 78 层（MTP 草稿层）。所以 checkpoint 里只有**第 3–77 层的路由专家和共享专家**是 MXFP4 |
+| ② recipe 的 `--quantization-config`（加载时在线量化） | 第 0–77 层的 `fused_qkv_a_proj`（q_a 和 kv_a 合并）、`q_b_proj`、`o_proj`、`indexer.wq_b`，以及第 0–2 层 dense FFN 的 `gate_up_proj` / `down_proj` → **`fp8_per_channel`**：权重在加载时从 BF16 量化成 FP8（每个输出通道一个 scale），激活在运行时动态量化成 FP8（每个 token 一个 scale）。忽略：第 78 层及以后、`kv_b_proj`、路由器 |
+| ③ 引擎参数 | `--kv-cache-dtype fp8_e4m3`（KV cache FP8）；`--attention-config '{"indexer_kv_dtype":"mxfp4"}'`（indexer K cache MXFP4，#61985） |
+
+### 6.2 精度地图（decode；prefill 的权重和量化规则相同）
+
+`→` 表示发生了精度转换。
+
+```
+token id ─> embedding [BF16] ─> hidden [BF16]
+│
+├─ 第 0–2 层
+│   attention（同下）
+│   dense FFN：激活 BF16 →(每 token 动态量化) FP8 ─> GEMM（权重 FP8 per-channel，②）─> 输出 BF16
+│
+├─ 第 3–77 层（75 层）
+│   ┌ attention（每卡完整权重）
+│   │   fused_qkv_a_proj：激活 BF16 → FP8（动态）× 权重 FP8（②）─> BF16
+│   │   q_b_proj：同上（②）
+│   │   kv_b_proj：权重 BF16（MLA 的吸收矩阵）
+│   │   attention 的 query：BF16 → FP8（`fused_q`，因为 KV cache 是 FP8）
+│   │   KV cache 写入：BF16 → FP8 e4m3（③）；sparse MLA kernel 读 FP8
+│   │   indexer（只有 21 个目标层有，其余层复用别层选出的 token）：
+│   │     wq_b 权重 FP8（②）；wk / weights_proj 权重 BF16
+│   │     indexer query：BF16 → MXFP4（#61985；默认是 FP8）
+│   │     indexer K cache 写入：BF16 → MXFP4（#61985，每 token 68 B；默认 FP8 是 132 B）
+│   │   o_proj：激活 BF16 → FP8 × 权重 FP8（②）─> BF16
+│   └ MoE
+│       路由器：权重 BF16 ─> topk_ids [int32]、topk_weights [FP32]
+│       dispatch（all-gather）：
+│         默认：传 BF16 hidden（每 token 12,288 B）
+│         #71277：先在本卡 BF16 → MXFP4（`quantize_mxfp4_for_dispatch`，每 token 3,264 B），再传 MXFP4
+│         #71278：把 MXFP4 数值、scale、ids、weights 按字节打包成一行再传（不改变任何精度）
+│       专家计算（AITER 融合 MoE，权重 MXFP4，①）：
+│         第 1 个 GEMM 的输入：BF16 → MXFP4（AITER kernel 内部的 `fused_dynamic_mxfp4_quant_moe_sort`；
+│                                  若 #71277 已经量化过，则跳过这一步，直接用传过来的 MXFP4）
+│         gate/up GEMM ─> 激活函数 ─> 中间结果 → MXFP4（AITER 内部）─> down GEMM ─> 部分和 BF16
+│       combine（reduce-scatter）：BF16 部分和相加，还给各卡
+│
+├─ 第 78 层 MTP 草稿层（①② 都不量化，全 BF16）
+│   eh_proj、attention 投影、专家（`AiterUnquantizedExperts`）都是 BF16
+│   KV cache 仍是 FP8（③ 对所有层生效）
+│   indexer K cache：#61985 默认也会变成 MXFP4；recipe 用 #72480 / fork#12 让草稿层保持 FP8（InferenceX 要求草稿保持发布精度）
+│
+└─ 最后的 norm ─> lm_head [BF16]（和草稿层共用）─> logits ─> 采样
+```
+
+### 6.3 汇总：哪里改变了精度、由谁引入
+
+| 位置 | 转换 | 权重 / 激活 / 缓存 | 由谁引入 |
+|---|---|---|---|
+| 路由专家、共享专家（第 3–77 层） | 权重 MXFP4 | 权重（离线，静态） | checkpoint ① |
+| MoE 第 1 个 GEMM 的输入 | BF16 → MXFP4 | 激活（运行时动态） | checkpoint ① 的规则，默认由 AITER kernel 在 gather 之后做 |
+| 同上，提前到 gather 之前 | BF16 → MXFP4 | 激活 | **#71277**（只改位置，字节完全一样） |
+| MoE dispatch 的打包 | 不改精度，只改传输格式 | — | **#71278** |
+| attention 投影、indexer wq_b、前 3 层 dense FFN | 权重 BF16 → FP8 per-channel | 权重（加载时，在线） | recipe ② |
+| 上面这些层的输入 | BF16 → FP8 per-token | 激活（运行时动态） | recipe ② |
+| attention 的 query | BF16 → FP8 | 激活 | KV cache 为 FP8 时的 vLLM 默认行为 |
+| KV cache | BF16 → FP8 e4m3 | 缓存 | 引擎参数 ③ |
+| indexer query、indexer K cache（目标层） | BF16 → MXFP4（默认 FP8） | 激活 / 缓存 | **#61985** |
+| indexer K cache（MTP 草稿层） | 保持 FP8 | 缓存 | **#72480 / fork#12** |
+| prefill → decode 的 KV 传输 | 不转换，按 FP8 KV / MXFP4 indexer K 原样传 | — | Mooncake（两边格式必须一致，所以 #72480 对 prefill、decode 用同一规则） |
+
+#71125、#69616、#58710、#69540、#68845、#60909 都不涉及精度。
+
+---
+
+## 第 7 章：recipe 依赖的其他 PR
+
+recipe 镜像（Infera #256）在 nightly de7cf7f8 上按 `deploy/docker/patches/vllm_glm52/series.txt` 打 11 个补丁，Mooncake 打 3 个。
+
+### 7.1 状态（12-14）
+
+| 补丁 | 上游 PR | 状态 |
+|---|---|---|
+| MXFP4 indexer K cache | [#61985](https://github.com/vllm-project/vllm/pull/61985)（whx-sjtu） | open，draft，有冲突（`needs-rebase`），等 ROCm reviewer |
+| 草稿层 indexer 保持 FP8 | [#72480](https://github.com/vllm-project/vllm/pull/72480)（我们） | open，draft，叠在 #61985 上，跟着 #61985 一起冲突 |
+| 去掉 `seq_lens` 的 D2H 同步 | [#58710](https://github.com/vllm-project/vllm/pull/58710)（NickLucche） | open，有冲突，作者自 10-25 后没更新；12-10 有第三方贴 gfx942 数据推动 |
+| CPU KV 层 LRU 去掉堆重建 | [#69540](https://github.com/vllm-project/vllm/pull/69540) | **已合入**（11-30） |
+| CPU 命中区间合并 | [#68845](https://github.com/vllm-project/vllm/pull/68845) | **已合入**（12-03） |
+| 融合共享专家 DP+EP 修复 | [#69616](https://github.com/vllm-project/vllm/pull/69616)（我们） | **已合入**（12-14，shen-shanshan 合入） |
+| AITER AG/RS 在 FULL graph 里生效 | [#71125](https://github.com/vllm-project/vllm/pull/71125)（我们） | open，`ready`，等 review |
+| 锁页主机缓冲按精确大小分配 | [#60909](https://github.com/vllm-project/vllm/pull/60909)（lobo235） | open，**有 reviewer 要求修改（CHANGES_REQUESTED）**，有冲突；CPU KV 层那一半已拆给 [#69254](https://github.com/vllm-project/vllm/pull/69254)（open，12-14 有更新） |
+| MoE dispatch 前量化成 MXFP4 | [#71277](https://github.com/vllm-project/vllm/pull/71277)（我们） | open，已 approve；12-14 #69616 合入后**出现冲突** |
+| MoE dispatch 打包 | [#71278](https://github.com/vllm-project/vllm/pull/71278)（我们） | open；同样出现冲突；第二轮 review 的改动在本地，未 push |
+| DSA indexer decode 的 Triton top-k | 不提上游（fork#17） | 只在 AgentX 这类长且长度差异大的上下文上有收益 |
+| Mooncake：写入时优先用目标卡本地的网卡 | [Mooncake#4540](https://github.com/kvcache-ai/Mooncake/pull/4540)（我们） | **已合入**（11-19，在 v0.3.14 之后） |
+| Mooncake：RDMA ACK 超时可配置 | [Mooncake#4541](https://github.com/kvcache-ai/Mooncake/pull/4541)（我们） | **已合入**（11-26） |
+| Mooncake：v0.3.14 上编译 #4540 需要的 include | — | 换到包含 #4540 的 Mooncake 版本后去掉 |
+
+下次重建镜像时，#69540、#68845、#69616 和 3 个 Mooncake 补丁都可以去掉。
+
+### 7.2 #61985：MXFP4 indexer K cache
+
+**背景：DSA 稀疏注意力。** GLM-5.2 每层 attention 不看全部历史 token，而是先用一个轻量的 **indexer** 给所有历史 token 打分，
+只挑分数最高的 2,048 个做真正的 MLA attention。indexer 也有自己的 K cache：每个历史 token 存一个 128 维的 key。
+
+```
+新 token 的 indexer query ─┐
+                           ├─> 和所有历史 token 的 indexer key 打分（logits）─> top-2048 ─> 只对这 2,048 个做 MLA attention
+indexer K cache（每 token 一个 128 维 key）─┘
+```
+
+**改了什么。** 默认 indexer K cache 是 FP8：每 token 128 B 数值 + 4 B scale = 132 B。#61985 在 gfx950 上改成 MXFP4：
+64 B 数值 + 4 B scale = 68 B。indexer query 也改成 MXFP4，打分 kernel 直接吃 MXFP4。
+
+**效果。** decode 卡能多存约 2.9% 的 KV，prefill → decode 的传输字节少约 2.8%。打开方式：`--attention-config '{"indexer_kv_dtype":"mxfp4"}'`。
+
+**实现。** `models/deepseek_v32/amd/rocm.py` 按层判断是否用 MXFP4；新增 `v1/attention/backends/mla/rocm_paged_mxfp4_indexer.py`
+（K cache 的分页布局、decode 调度）和对应的打分 / top-k 算子；`fused_q` 在 `index_q_mxfp4` 时把 indexer query 量化成 MXFP4。
+
+### 7.3 #72480（fork#12）：MTP 草稿层的 indexer 保持 FP8
+
+**问题。** #61985 只看全局开关，对 MTP 草稿层也会改成 MXFP4。InferenceX 要求草稿层保持发布时的精度。
+
+**改了什么。** 新增 `AttentionConfig.draft_indexer_kv_dtype`（`"auto"` | `"fp8"`，默认 `"auto"`，即跟随 `indexer_kv_dtype`，保持 #61985 原来的行为）。
+设成 `"fp8"` 时，`rocm.py` 判断当前层是不是草稿层：架构是 MTP，或者层号 ≥ 目标模型的层数（GLM-5.2 是第 78 层）。草稿层就保持 FP8。
+prefill 和 decode 用同一个规则，所以 Mooncake 握手时比较的每层 KV 格式一致。
+
+**recipe 用法。** `--attention-config '{"indexer_kv_dtype":"mxfp4","draft_indexer_kv_dtype":"fp8"}'`。
+
+### 7.4 #58710（fork#11 是它的 rebase 版）：去掉每步一次的 GPU→CPU 同步
+
+**背景：异步调度。** vLLM 默认让 CPU 准备下一步、GPU 同时跑这一步。只要 CPU 中途读一次 GPU 上的数据，CPU 就得等 GPU 把这一步跑完，两边就串行了。
+
+**问题。** AITER 的稀疏 MLA 在每步构建元数据时做了一次 `seq_lens[:num_reqs].cpu()`（把每个请求的长度从 GPU 读回 CPU），
+每步打断一次异步调度。GPU 忙碌率只有 83–92%。
+
+**改了什么。** 改成用 CPU 上已有的长度上界 `seq_lens_cpu_upper_bound`，余量为 `2 × 草稿 token 数 × 最大并发批数`，不再读 GPU。
+fork#11 只是把它 rebase 到我们的基线，并解决了一个测试冲突。
+
+### 7.5 #69540：CPU KV 层的 LRU 淘汰不再整堆重建（已合入）
+
+**背景。** prefill 卡有一个 1.9 TB 的 CPU KV 缓存层（`OffloadingConnector`，命中了就不用重算 prefill）。层满了要按 LRU 淘汰旧块。
+
+**问题。** 原来用"懒删除的最小堆"，隔一段时间就要把整个堆重建一次。块数达到几百万时，每次重建会让调度线程卡住 0.5–3 秒。
+
+**改了什么。** 换成一个支持 O(1) 取尾部的有序索引结构，淘汰顺序和原来完全一样，没有整堆重建。作者的回放实验中，最长停顿缩短为原来的 1/10。
+
+### 7.6 #68845：CPU 命中的相邻区间合并成一次加载（已合入）
+
+**问题。** 一个请求命中 CPU 层时，按块（chunk）逐个生成加载任务，调度器要为每个块做一遍 Python 处理。
+
+**改了什么。** 相邻且来自同一层的块合并成一个区间，一次加载。作者测试中，调度器的准入耗时降低约 33–36%。
+
+### 7.7 #60909（fork#14 用的是它带 KV 层的第一个提交）：锁页主机缓冲按精确大小分配
+
+**问题。** PyTorch 的锁页内存分配器（caching host allocator）会把每块内存向上取整到 2 的幂。1.9 TB 的 CPU KV 层按 2 的幂取整会多占大量主机内存，
+甚至分配不出来。
+
+**改了什么。** 新增 `utils/pinned_memory.py`，按精确大小分配锁页内存。
+
+**分歧。** 作者在最新版本里去掉了 CPU KV 层那一半，交给 #69254 用"共享注册内存"的办法解决。我们在 MI355X 上见过注册内存在页迁移时被 KFD 撤销，
+所以 recipe 仍用带 KV 层的第一个提交（fork#14）。现在 #60909 收到 reviewer 的修改要求，还有冲突。
+
+### 7.8 fork#17：DSA indexer decode 的精确 Triton top-k（不提上游）
+
+**问题。** indexer 打完分后要从每行几十万个分数里挑出 top-2048。AITER 的 top-k 每行用一个 workgroup，一步的耗时取决于最长的那一行；
+上下文到几十万 token 时，它占了 indexer 的大部分时间。
+
+**改了什么。** 4 个 kernel：先估一个阈值（约留 4k 个候选）→ 扫一遍收集候选 → 在候选里精确选出第 k 个 → 排序。结果和原来一样是精确的 top-k。
+
+**为什么不提上游。** 每次调用有约 52 µs 的固定开销。只在 AgentX 这类上下文很长且长度差异很大的负载上有收益（约 +2%），
+在普通负载上慢 1–3%。recipe 开着它，默认关闭。
+
+### 7.9 Mooncake #4540 / #4541（已合入）：prefill → decode 的 KV 传输
+
+**背景。** MI355X 的 ionic 网卡是"按轨隔离"的：`ionic_k` 只能连到对端的 `ionic_k`。decode 端网卡往 GPU 显存写数据时如果被反压，会在内部丢包。
+
+- **#4540**（`MC_RDMA_WRITE_PREFER_DEST_NIC=1`）：写对端 GPU 时，用对端拓扑里离目标 GPU 最近的那张网卡（同名网卡），避免跨 PCIe 写入引起的反压丢包。
+- **#4541**（`MC_IB_TIMEOUT`）：RDMA 的 ACK 超时原来写死为 67 ms，丢包重传时会被误判为链路断开。改成可配置，recipe 用 18（约 1.07 s）。
