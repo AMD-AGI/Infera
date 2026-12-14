@@ -14,6 +14,9 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 py="${1:-python3}"
 py="$(command -v "$py")"
+# Absolute, because cargo runs it from the crate directory (not resolved through
+# symlinks: a virtualenv's python must stay the virtualenv's).
+py="$(cd "$(dirname "$py")" && pwd)/$(basename "$py")"
 
 if ! command -v cargo >/dev/null 2>&1; then
     if [ -x "$HOME/.cargo/bin/cargo" ]; then
