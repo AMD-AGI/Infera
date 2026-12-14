@@ -118,20 +118,65 @@ def outcome(fn, *args):
         return ("raise", type(exc).__name__)
     if isinstance(result, dict):
         return ("dict", tuple((k, _number(v, args[0])) for k, v in result.items()))
+    if isinstance(result, tuple):
+        # ``_itl_dist``: the distribution, its elements located in the list
+        # that came with it (or told apart from each other when none did),
+        # and that list.
+        dist, kept = result
+        where = kept if kept is not None else list(dist.values())
+        shown = None if kept is None else tuple(_number(v) for v in kept)
+        return (
+            "itl",
+            tuple((k, _number(v, where)) for k, v in dist.items()),
+            type(kept).__name__,
+            shown,
+        )
     return ("value", _number(result))
+
+
+def make_requests(rng, des):
+    """Scored requests with their inter-token gaps, and a detokenize cost."""
+    count = rng.choice([0, 1, 1, 2, 3, 8, 30])
+    reqs = []
+    for i in range(count):
+        itls = make_sample(rng, rng.choice([0, 1, 2, 5, 17, 60]))
+        reqs.append(des._Req(idx=i, arrival_ms=0.0, prompt_len=8, output_len=8, itls=itls))
+    detok_ms = rng.choice([0.0, 0.0, 0.012, 0.5, 1e-9, 1e16, -0.25])
+    keep = rng.random() < 0.5
+    wild = rng.random()
+    if wild < 0.02:
+        detok_ms = rng.choice([0, np.float64(0.012), math.inf, math.nan, 1e308])
+    elif wild < 0.04:
+        keep = rng.choice([0, 1, None])
+    elif wild < 0.06 and reqs:
+
+        class Other(des._Req):
+            pass
+
+        reqs[rng.randrange(count)] = Other(idx=0, arrival_ms=0.0, prompt_len=8, output_len=8)
+    elif wild < 0.07:
+        reqs = tuple(reqs)
+    elif wild < 0.08 and reqs:
+        reqs.append(reqs[0])  # the same request scored twice
+    return reqs, detok_ms, keep
 
 
 def run(cases, seed, stop_after=5):
     from infera.projection.core.projection.inference_projection import des
 
-    native_dist, native_slope = des._dist, des._slope
+    native_dist, native_slope, native_itl = des._dist, des._slope, des._itl_dist
     py_dist, py_slope = native_dist.__wrapped__, native_slope.__wrapped__
+    py_itl = native_itl.__wrapped__
     rng = random.Random(seed)
     mismatches = []
-    seen = {"dist": 0, "slope": 0, "raise": 0}
+    seen = {"dist": 0, "slope": 0, "itl": 0, "raise": 0}
     for _ in range(cases):
         xs = make_sample(rng)
-        if rng.random() < 0.7:
+        roll = rng.random()
+        if roll < 0.15:
+            shown = make_requests(rng, des)
+            call, want, got = "itl", outcome(py_itl, *shown), outcome(native_itl, *shown)
+        elif roll < 0.75:
             call, want, got = "dist", outcome(py_dist, xs), outcome(native_dist, xs)
             shown = xs
         else:
@@ -162,7 +207,7 @@ def main(argv=None):
     from infera.projection.core.projection.inference_projection import des
 
     print(f"native: {native.status()}", flush=True)
-    if not hasattr(des._dist, "__wrapped__"):
+    if not hasattr(des._dist, "__wrapped__") or not hasattr(des._itl_dist, "__wrapped__"):
         print("the native statistics are not installed")
         print("VERDICT: FAIL")
         return 1

@@ -28,7 +28,7 @@ use std::collections::{BinaryHeap, VecDeque};
 
 /// Largest integer every count is kept below, so `int / int` and
 /// `int -> float` are exact in a double as they are in Python.
-const EXACT: i64 = 1 << 53;
+pub(crate) const EXACT: i64 = 1 << 53;
 
 /// A time in milliseconds and whether Python would hold it as a
 /// `numpy.float64` (`np`) or a plain `float`.
@@ -43,14 +43,14 @@ impl T {
         T { v, np: false }
     }
     #[inline]
-    fn add(self, o: T) -> T {
+    pub(crate) fn add(self, o: T) -> T {
         T {
             v: self.v + o.v,
             np: self.np || o.np,
         }
     }
     #[inline]
-    fn sub(self, o: T) -> T {
+    pub(crate) fn sub(self, o: T) -> T {
         T {
             v: self.v - o.v,
             np: self.np || o.np,
@@ -58,7 +58,7 @@ impl T {
     }
     /// `self / n` for a Python int `n >= 1`.
     #[inline]
-    fn div_int(self, n: i64) -> T {
+    pub(crate) fn div_int(self, n: i64) -> T {
         T {
             v: self.v / n as f64,
             np: self.np,
@@ -213,7 +213,7 @@ impl Outcome {
 /// Positions are unique, so the order is total and any heap pops the same
 /// sequence.
 #[derive(Clone, Copy, PartialEq)]
-struct Due(f64, usize);
+pub(crate) struct Due(pub(crate) f64, pub(crate) usize);
 
 impl Eq for Due {}
 
@@ -235,33 +235,39 @@ impl Ord for Due {
 
 /// Python `int(a / b)` for two non-negative ints with `b > 0`.
 #[inline]
-fn int_div(a: i64, b: i64) -> Option<i64> {
+pub(crate) fn int_div(a: i64, b: i64) -> Option<i64> {
     if !(0..EXACT).contains(&a) || b <= 0 || b >= EXACT {
         return None;
     }
     Some((a as f64 / b as f64) as i64)
 }
 
-/// `des._sample_accepted(rng, k, accept, cap, rates)`
-fn sample_accepted<H: Host>(host: &mut H, p: &Params, cap: i64) -> Option<i64> {
-    let k = p.spec_k;
+/// `des._sample_accepted(rng, k, accept, cap, rates)`, with `random` standing
+/// for `rng.random`.
+pub(crate) fn sample_accepted_with(
+    mut random: impl FnMut() -> Option<f64>,
+    k: i64,
+    accept: f64,
+    rates: Option<&[f64]>,
+    cap: i64,
+) -> Option<i64> {
     if k <= 0 {
         return Some(if cap > 0 { cap.min(1) } else { 1 });
     }
     let mut accepted: i64 = 1;
-    if let Some(rates) = &p.spec_rates {
+    if let Some(rates) = rates {
         for r in rates.iter().take(k as usize) {
-            if host.random()? < *r {
+            if random()? < *r {
                 accepted += 1;
             } else {
                 break;
             }
         }
-    } else if p.accept >= 1.0 {
+    } else if accept >= 1.0 {
         accepted = k + 1;
     } else {
         for _ in 0..k {
-            if host.random()? < p.accept {
+            if random()? < accept {
                 accepted += 1;
             } else {
                 break;
@@ -269,6 +275,16 @@ fn sample_accepted<H: Host>(host: &mut H, p: &Params, cap: i64) -> Option<i64> {
         }
     }
     Some(accepted.min(if cap > 0 { cap } else { accepted }).max(1))
+}
+
+fn sample_accepted<H: Host>(host: &mut H, p: &Params, cap: i64) -> Option<i64> {
+    sample_accepted_with(
+        || host.random(),
+        p.spec_k,
+        p.accept,
+        p.spec_rates.as_deref(),
+        cap,
+    )
 }
 
 /// The nested `_schedule_tokens(r, budget)`.

@@ -188,7 +188,7 @@ def make_scenario(rng):
         "kv_cache_tokens": rng.choice(
             [0, 0, 0, input_len + output_len, 3 * (input_len + output_len), 100000, 5]
         ),
-        "return_samples": True,
+        "return_samples": rng.random() < 0.6,
         "whole_context_residency": rng.random() < 0.15,
         "prefill_exclusive": rng.random() < 0.25,
         "new_seqs_per_step": rng.choice([0, 0, 0, 1, 2, 5]),
@@ -265,10 +265,11 @@ def make_scenario(rng):
 def run_scenario(des, scenario, native):
     """One run of ``simulate_once``; ``native`` picks the loop and the statistics."""
     saved = des._NATIVE_LOOP
-    saved_stats = des._dist, des._slope
+    saved_stats = des._dist, des._slope, des._itl_dist
     if not native:
         des._dist = getattr(des._dist, "__wrapped__", des._dist)
         des._slope = getattr(des._slope, "__wrapped__", des._slope)
+        des._itl_dist = getattr(des._itl_dist, "__wrapped__", des._itl_dist)
     calls = []
     if native and saved is not None:
 
@@ -298,7 +299,7 @@ def run_scenario(des, scenario, native):
         return (outcome, state), (calls == [True])
     finally:
         des._NATIVE_LOOP = saved
-        des._dist, des._slope = saved_stats
+        des._dist, des._slope, des._itl_dist = saved_stats
 
 
 def run(cases, seed, stop_after=3):

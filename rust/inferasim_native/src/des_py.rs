@@ -5,7 +5,7 @@ use pyo3::exceptions::PyException;
 use pyo3::intern;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use pyo3::types::{PyBool, PyBytes, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple, PyType};
 
@@ -28,7 +28,7 @@ pub(crate) fn np_float64(py: Python<'_>) -> Option<&Bound<'_, PyAny>> {
 
 /// One `numpy.float64` object per value, made the way numpy makes them when
 /// an array is iterated (much cheaper than calling the type per value).
-fn np_scalars<'py>(py: Python<'py>, values: &[f64]) -> PyResult<Vec<Bound<'py, PyAny>>> {
+pub(crate) fn np_scalars<'py>(py: Python<'py>, values: &[f64]) -> PyResult<Vec<Bound<'py, PyAny>>> {
     if values.is_empty() {
         return Ok(Vec::new());
     }
@@ -64,11 +64,11 @@ pub(crate) fn time_object<'py>(py: Python<'py>, t: T) -> PyResult<Bound<'py, PyA
 
 /// Bound on every per-request token count and on the number of requests, so
 /// no sum the loop forms can leave an `i64`.
-const FIELD_LIMIT: i64 = 1 << 36;
-const MAX_REQUESTS: usize = 1 << 22;
-const STEP_LIMIT: i64 = 1 << 53;
+pub(crate) const FIELD_LIMIT: i64 = 1 << 36;
+pub(crate) const MAX_REQUESTS: usize = 1 << 22;
+pub(crate) const STEP_LIMIT: i64 = 1 << 53;
 
-fn exact_int(obj: &Bound<'_, PyAny>, lo: i64, hi: i64) -> Option<i64> {
+pub(crate) fn exact_int(obj: &Bound<'_, PyAny>, lo: i64, hi: i64) -> Option<i64> {
     if !obj.is_exact_instance_of::<PyInt>() {
         return None;
     }
@@ -76,18 +76,53 @@ fn exact_int(obj: &Bound<'_, PyAny>, lo: i64, hi: i64) -> Option<i64> {
     (lo..=hi).contains(&v).then_some(v)
 }
 
-fn count(obj: &Bound<'_, PyAny>) -> Option<i64> {
+pub(crate) fn count(obj: &Bound<'_, PyAny>) -> Option<i64> {
     exact_int(obj, -FIELD_LIMIT, FIELD_LIMIT)
 }
 
 /// An exact `float` that is not NaN (infinities are meaningful here).
-fn exact_float(obj: &Bound<'_, PyAny>) -> Option<f64> {
+pub(crate) fn exact_float(obj: &Bound<'_, PyAny>) -> Option<f64> {
     let v = obj.cast_exact::<PyFloat>().ok()?.value();
     (!v.is_nan()).then_some(v)
 }
 
-fn exact_bool(obj: &Bound<'_, PyAny>) -> Option<bool> {
+pub(crate) fn exact_bool(obj: &Bound<'_, PyAny>) -> Option<bool> {
     Some(obj.cast_exact::<PyBool>().ok()?.is_true())
+}
+
+/// The drafter's per-position acceptance rates: `None`, or a list or tuple
+/// of floats.
+pub(crate) fn read_rates(obj: &Bound<'_, PyAny>) -> Option<Option<Vec<f64>>> {
+    if obj.is_none() {
+        return Some(None);
+    }
+    let mut rates = Vec::new();
+    if let Ok(list) = obj.cast_exact::<PyList>() {
+        for item in list.iter() {
+            rates.push(exact_float(&item)?);
+        }
+    } else {
+        for item in obj.cast_exact::<PyTuple>().ok()?.iter() {
+            rates.push(exact_float(&item)?);
+        }
+    }
+    Some(Some(rates))
+}
+
+/// A `float` that is not NaN, or an int small enough to be exact as one.
+pub(crate) fn float_or_int(obj: &Bound<'_, PyAny>) -> Option<f64> {
+    match exact_float(obj) {
+        Some(v) => Some(v),
+        None => Some(exact_int(obj, -STEP_LIMIT + 1, STEP_LIMIT - 1)? as f64),
+    }
+}
+
+/// Whether every entry of `list` is a different object. The loops keep one
+/// record per entry, which is only the Python loop's view if no request is
+/// listed twice.
+pub(crate) fn all_distinct(list: &Bound<'_, PyList>) -> bool {
+    let mut seen = HashSet::with_capacity(list.len());
+    list.iter().all(|item| seen.insert(item.as_ptr() as usize))
 }
 
 fn read_params(t: &Bound<'_, PyTuple>, n: usize) -> Option<Params> {
@@ -100,31 +135,8 @@ fn read_params(t: &Bound<'_, PyTuple>, n: usize) -> Option<Params> {
     if closed_loop != (clients > 0) {
         return None;
     }
-    let spec_rates = {
-        let obj = at(9)?;
-        if obj.is_none() {
-            None
-        } else {
-            let mut rates = Vec::new();
-            if let Ok(list) = obj.cast_exact::<PyList>() {
-                for item in list.iter() {
-                    rates.push(exact_float(&item)?);
-                }
-            } else {
-                for item in obj.cast_exact::<PyTuple>().ok()?.iter() {
-                    rates.push(exact_float(&item)?);
-                }
-            }
-            Some(rates)
-        }
-    };
-    let horizon = {
-        let obj = at(13)?;
-        match exact_float(&obj) {
-            Some(v) => v,
-            None => exact_int(&obj, -STEP_LIMIT + 1, STEP_LIMIT - 1)? as f64,
-        }
-    };
+    let spec_rates = read_rates(&at(9)?)?;
+    let horizon = float_or_int(&at(13)?)?;
     Some(Params {
         clients,
         closed_loop,
@@ -264,57 +276,83 @@ fn write_req<'py>(
     Ok(())
 }
 
-struct PyHost<'a, 'py> {
-    py: Python<'py>,
-    decode: &'a Bound<'py, PyAny>,
-    mixed: &'a Bound<'py, PyAny>,
-    random: &'a Bound<'py, PyAny>,
-    decode_kwargs: Bound<'py, PyDict>,
-    mixed_kwargs: Bound<'py, PyDict>,
-    /// `_CTX_BUCKET` when decode step costs may be remembered here, else 0.
-    decode_bucket: i64,
-    /// What `kernel.decode_step_ms` returned for each `(batch, bucket)`.
-    decode_memo: HashMap<(i64, i64), T>,
-    /// Something that is not an `Exception` (KeyboardInterrupt, SystemExit):
-    /// it must reach the caller rather than be retried in Python.
-    fatal: Option<PyErr>,
+/// Remember an error that is not an `Exception` (KeyboardInterrupt,
+/// SystemExit): it must reach the caller rather than be retried in Python.
+pub(crate) fn note_failure(py: Python<'_>, e: PyErr, fatal: &mut Option<PyErr>) {
+    if !e.is_instance_of::<PyException>(py) {
+        *fatal = Some(e);
+    }
 }
 
-impl PyHost<'_, '_> {
-    fn failed(&mut self, e: PyErr) {
-        if !e.is_instance_of::<PyException>(self.py) {
-            self.fatal = Some(e);
+/// A step cost: a finite `float` or `numpy.float64`, and which.
+pub(crate) fn step_cost(
+    py: Python<'_>,
+    r: PyResult<Bound<'_, PyAny>>,
+    fatal: &mut Option<PyErr>,
+) -> Option<T> {
+    let v = match r {
+        Ok(v) => v,
+        Err(e) => {
+            note_failure(py, e, fatal);
+            return None;
+        }
+    };
+    let t = if let Ok(x) = v.cast_exact::<PyFloat>() {
+        T::float(x.value())
+    } else if v.get_type().is(np_float64(py)?) {
+        T {
+            v: v.extract::<f64>().ok()?,
+            np: true,
+        }
+    } else {
+        return None;
+    };
+    t.v.is_finite().then_some(t)
+}
+
+/// `rng.random()`
+pub(crate) fn draw(random: &Bound<'_, PyAny>, fatal: &mut Option<PyErr>) -> Option<f64> {
+    match random.call0() {
+        Ok(v) => {
+            let x = v.cast_exact::<PyFloat>().ok()?.value();
+            x.is_finite().then_some(x)
+        }
+        Err(e) => {
+            note_failure(random.py(), e, fatal);
+            None
         }
     }
-
-    /// A step cost: a finite `float` or `numpy.float64`, and which.
-    fn step_cost(&mut self, r: PyResult<Bound<'_, PyAny>>) -> Option<T> {
-        let v = match r {
-            Ok(v) => v,
-            Err(e) => {
-                self.failed(e);
-                return None;
-            }
-        };
-        let t = if let Ok(x) = v.cast_exact::<PyFloat>() {
-            T::float(x.value())
-        } else if v.get_type().is(np_float64(self.py)?) {
-            T {
-                v: v.extract::<f64>().ok()?,
-                np: true,
-            }
-        } else {
-            return None;
-        };
-        t.v.is_finite().then_some(t)
-    }
 }
 
-impl Host for PyHost<'_, '_> {
-    fn decode_step(&mut self, batch: i64, ctx: i64) -> Option<T> {
-        if self.decode_bucket <= 0 {
-            let r = self.decode.call((batch, ctx), Some(&self.decode_kwargs));
-            return self.step_cost(r);
+/// `kernel.decode_step_ms(batch, ctx, kvs=None)`, asked once per key when
+/// the method is the stock memoised one.
+pub(crate) struct DecodeStep<'a, 'py> {
+    decode: &'a Bound<'py, PyAny>,
+    kwargs: Bound<'py, PyDict>,
+    /// `_CTX_BUCKET` when step costs may be remembered here, else 0.
+    bucket: i64,
+    /// What the method returned for each `(batch, bucket)`.
+    memo: HashMap<(i64, i64), T>,
+}
+
+impl<'a, 'py> DecodeStep<'a, 'py> {
+    pub(crate) fn new(decode: &'a Bound<'py, PyAny>, bucket: i64) -> PyResult<Self> {
+        let py = decode.py();
+        let kwargs = PyDict::new(py);
+        kwargs.set_item(intern!(py, "kvs"), py.None())?;
+        Ok(DecodeStep {
+            decode,
+            kwargs,
+            bucket,
+            memo: HashMap::new(),
+        })
+    }
+
+    pub(crate) fn cost(&mut self, batch: i64, ctx: i64, fatal: &mut Option<PyErr>) -> Option<T> {
+        let py = self.decode.py();
+        if self.bucket <= 0 {
+            let r = self.decode.call((batch, ctx), Some(&self.kwargs));
+            return step_cost(py, r, fatal);
         }
         // ``_CostKernel.decode_step_ms`` keeps one cost per
         // ``(batch, _bucket(ctx))`` and, with no shape trace active, does
@@ -325,41 +363,47 @@ impl Host for PyHost<'_, '_> {
         if !(0..(1i64 << 53)).contains(&ctx) {
             return None;
         }
-        let b = self.decode_bucket;
+        let b = self.bucket;
         // max(_CTX_BUCKET, int(round(ctx / _CTX_BUCKET)) * _CTX_BUCKET)
         let bucket = (((ctx as f64 / b as f64).round_ties_even() as i64) * b).max(b);
-        if let Some(t) = self.decode_memo.get(&(batch, bucket)) {
+        if let Some(t) = self.memo.get(&(batch, bucket)) {
             return Some(*t);
         }
-        let r = self.decode.call((batch, ctx), Some(&self.decode_kwargs));
-        let t = self.step_cost(r)?;
-        self.decode_memo.insert((batch, bucket), t);
+        let r = self.decode.call((batch, ctx), Some(&self.kwargs));
+        let t = step_cost(py, r, fatal)?;
+        self.memo.insert((batch, bucket), t);
         Some(t)
+    }
+}
+
+struct PyHost<'a, 'py> {
+    py: Python<'py>,
+    decode: DecodeStep<'a, 'py>,
+    mixed: &'a Bound<'py, PyAny>,
+    random: &'a Bound<'py, PyAny>,
+    mixed_kwargs: Bound<'py, PyDict>,
+    fatal: Option<PyErr>,
+}
+
+impl Host for PyHost<'_, '_> {
+    fn decode_step(&mut self, batch: i64, ctx: i64) -> Option<T> {
+        self.decode.cost(batch, ctx, &mut self.fatal)
     }
 
     fn mixed_step(&mut self, d: i64, tok: i64, ctx: i64, kv: i64, reqs: i64) -> Option<T> {
         let r = self
             .mixed
             .call((d, tok, ctx, kv, reqs), Some(&self.mixed_kwargs));
-        self.step_cost(r)
+        step_cost(self.py, r, &mut self.fatal)
     }
 
     fn random(&mut self) -> Option<f64> {
-        match self.random.call0() {
-            Ok(v) => {
-                let x = v.cast_exact::<PyFloat>().ok()?.value();
-                x.is_finite().then_some(x)
-            }
-            Err(e) => {
-                self.failed(e);
-                None
-            }
-        }
+        draw(self.random, &mut self.fatal)
     }
 }
 
 /// One Python object per entry of `out.pool`.
-fn pool_objects<'py>(py: Python<'py>, pool: &[T]) -> PyResult<Vec<Bound<'py, PyAny>>> {
+pub(crate) fn pool_objects<'py>(py: Python<'py>, pool: &[T]) -> PyResult<Vec<Bound<'py, PyAny>>> {
     let np_values: Vec<f64> = pool.iter().filter(|t| t.np).map(|t| t.v).collect();
     let mut np_objects = np_scalars(py, &np_values)?.into_iter();
     let mut objects = Vec::with_capacity(pool.len());
@@ -447,7 +491,7 @@ fn des_loop<'py>(
         return Ok(None);
     };
     let n = pending.len();
-    if n > MAX_REQUESTS {
+    if n > MAX_REQUESTS || !all_distinct(pending) {
         return Ok(None);
     }
     let Some(params) = read_params(params, n) else {
@@ -462,20 +506,15 @@ fn des_loop<'py>(
     }
     let mut reqs = before.clone();
 
-    let decode_kwargs = PyDict::new(py);
-    decode_kwargs.set_item(intern!(py, "kvs"), py.None())?;
     let mixed_kwargs = PyDict::new(py);
     mixed_kwargs.set_item(intern!(py, "decode_kvs"), py.None())?;
     mixed_kwargs.set_item(intern!(py, "prefill_seqs"), py.None())?;
     let mut host = PyHost {
         py,
-        decode: decode_step,
+        decode: DecodeStep::new(decode_step, decode_bucket)?,
         mixed: mixed_step,
         random,
-        decode_kwargs,
         mixed_kwargs,
-        decode_bucket,
-        decode_memo: HashMap::new(),
         fatal: None,
     };
     let Some(out) = des::run(&mut reqs, &params, &mut host) else {
