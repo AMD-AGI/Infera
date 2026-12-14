@@ -1001,3 +1001,56 @@ class OrigamiGEMMBackend(GEMMSimulationBackend):
                 f"clock={clock_khz / 1e6:.1f} GHz{override_tag}{cu_tag}"
             )
         return hw
+
+
+# ---------------------------
+# Optional native acceleration
+# ---------------------------
+#
+# ``OrigamiGEMMBackend.simulate_gemm`` above is the reference. A projection
+# asks for the same GEMM shapes thousands of times, and every repeat is pure
+# bookkeeping: find the hardware already built, find the tile already
+# selected, convert cycles to milliseconds, apply the roofline cap. When the
+# Rust extension is available (see ``infera.projection.native``) that repeat
+# is answered by it, reading this module's tables and the backend's state as
+# they are at the time of the call. Anything else -- the first call for a
+# datatype, a shape Origami has not been asked about, unusual argument types, a
+# subclass, a helper someone replaced -- it declines, and the method above runs.
+
+
+def _install_native():
+    from infera.projection import native as _native
+
+    ext = _native.load()
+    if ext is None or os.name != "posix" or not hasattr(ext, "OrigamiFast"):
+        return
+    reference = OrigamiGEMMBackend.simulate_gemm
+    try:
+        kernel = ext.OrigamiFast(globals(), OrigamiGEMMBackend)
+    except Exception:  # noqa: BLE001 - an environment it does not recognise: stay in Python
+        return
+    fast = kernel.gemm
+
+    def simulate_gemm(
+        self,
+        m: int,
+        n: int,
+        k: int,
+        dtype: str = "bf16",
+        trans_a: bool = False,
+        trans_b: bool = False,
+        batch: int = 1,
+    ) -> SimulationResult:
+        out = fast(self, m, n, k, dtype, trans_a, trans_b, batch)
+        if out is None:
+            return reference(self, m, n, k, dtype, trans_a, trans_b, batch)
+        return out
+
+    simulate_gemm.__qualname__ = reference.__qualname__
+    simulate_gemm.__doc__ = reference.__doc__
+    simulate_gemm.__wrapped__ = reference
+    simulate_gemm.native_kernel = kernel
+    OrigamiGEMMBackend.simulate_gemm = simulate_gemm
+
+
+_install_native()
