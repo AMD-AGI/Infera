@@ -83,6 +83,8 @@ Read by the Rust router with `--router-policy kv-aware`; `python -m infera.serve
 | `INFERA_KV_TOKEN_CACHE` | `true` | `false` (or `0`, `no`, `off`) turns the cache off. `--kv-token-cache` / `--no-kv-token-cache` win over it. |
 | `INFERA_KV_TOKEN_CACHE_MB` | `2048` (MiB) | Memory budget for cached prompt token ids. `0` turns the cache off. |
 | `INFERA_KV_TOKEN_CACHE_VERIFY_EVERY` | `64` | After the first 8 checks, compare every N-th hit with a full encode in the background; one mismatch turns the cache off. `0` stops after the first 8. |
+| `INFERA_KV_DEFAULT_THINKING` | `false` | DeepSeek-V4.1: the workers' `SGLANG_DEFAULT_THINKING`. `--kv-default-thinking` / `--no-kv-default-thinking` win over it. See [kv-aware routing](../features/kv_aware_routing.md). |
+| `INFERA_KV_DSV41_REASONING_EFFORT` | unset | DeepSeek-V4.1: the workers' `SGLANG_DSV41_REASONING_EFFORT` (a tier, an integer budget 1-100 or a float 0-0.99). `--kv-dsv41-reasoning-effort` wins over it. |
 
 ## Engine startup (set on the engine process)
 

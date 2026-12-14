@@ -274,6 +274,20 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
         "Size it with INFERA_KV_TOKEN_CACHE_MB (default 2048).",
     )
     parser.add_argument(
+        "--kv-default-thinking",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Rust backend, DeepSeek-V4.1: the workers' SGLANG_DEFAULT_THINKING. "
+        "Unset defers to $INFERA_KV_DEFAULT_THINKING, else off.",
+    )
+    parser.add_argument(
+        "--kv-dsv41-reasoning-effort",
+        default=None,
+        help="Rust backend, DeepSeek-V4.1: the workers' SGLANG_DSV41_REASONING_EFFORT "
+        "(a tier, an integer budget 1-100 or a float 0-0.99). Unset defers to "
+        "$INFERA_KV_DSV41_REASONING_EFFORT.",
+    )
+    parser.add_argument(
         "--kv-per-worker-template-kwargs",
         action=argparse.BooleanOptionalAction,
         default=True,

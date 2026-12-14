@@ -268,6 +268,24 @@ pub struct Config {
     #[arg(long, default_value_t = true, action = clap::ArgAction::Set)]
     pub kv_per_worker_template_kwargs: bool,
 
+    /// kv-aware, DeepSeek-V4.1: the workers' `SGLANG_DEFAULT_THINKING`, an
+    /// engine environment variable no request or server info shows. In thinking
+    /// mode every prompt opens with a reasoning-effort line.
+    #[arg(
+        long,
+        default_value_t = false,
+        action = clap::ArgAction::Set,
+        value_parser = clap::builder::BoolishValueParser::new(),
+        env = "INFERA_KV_DEFAULT_THINKING"
+    )]
+    pub kv_default_thinking: bool,
+
+    /// kv-aware, DeepSeek-V4.1: the workers' `SGLANG_DSV41_REASONING_EFFORT`
+    /// (a tier, an integer budget 1-100 or a fraction 0-0.99 of 100; unset is
+    /// the `high` tier).
+    #[arg(long, env = "INFERA_KV_DSV41_REASONING_EFFORT")]
+    pub kv_dsv41_reasoning_effort: Option<String>,
+
     /// kv-aware: base overlap weight in `cost = w*(blocks-hits) + active`.
     #[arg(long, default_value_t = 1.0)]
     pub kv_overlap_weight: f64,
@@ -318,6 +336,26 @@ impl Config {
         }
     }
 
+    /// The DeepSeek-V4.1 render defaults; an effort the engine refuses at boot
+    /// is refused here. The engine strips the value; empty is unset.
+    pub fn dsv41_defaults(&self) -> anyhow::Result<crate::encoding_dsv41::Dsv41Defaults> {
+        use crate::encoding_dsv41::{Dsv41Defaults, Effort};
+        let raw = self
+            .kv_dsv41_reasoning_effort
+            .as_deref()
+            .unwrap_or("")
+            .trim();
+        let effort = match raw {
+            "" => None,
+            _ => Effort::parse(&raw.into())
+                .map_err(|e| anyhow::anyhow!("--kv-dsv41-reasoning-effort: {e}"))?,
+        };
+        Ok(Dsv41Defaults {
+            thinking: self.kv_default_thinking,
+            effort,
+        })
+    }
+
     pub fn parse_and_validate() -> anyhow::Result<Self> {
         let c = Config::parse();
         c.validate()?;
@@ -341,6 +379,7 @@ impl Config {
                 Err(e) => anyhow::bail!("--kv-default-chat-template-kwargs is not JSON: {e}"),
             }
         }
+        self.dsv41_defaults()?;
         if self.decode_input_demand != crate::decode_demand::Mode::Off
             && self.router_policy != "kv-aware"
         {

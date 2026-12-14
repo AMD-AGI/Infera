@@ -41,7 +41,7 @@ use crate::render_variant::{RenderVariant, VariantRegistry};
 /// against production workers at registration, so it must cost the engine
 /// almost nothing (`/v1/tokenize` never schedules a forward pass). Each body
 /// earns its place by covering a divergence we have actually shipped.
-fn probe_bodies() -> Vec<(&'static str, Value)> {
+fn probe_bodies(dsv41: bool) -> Vec<(&'static str, Value)> {
     let tools = json!([{
         "type": "function",
         "function": {
@@ -96,7 +96,17 @@ fn probe_bodies() -> Vec<(&'static str, Value)> {
         // to nothing unless `responses_input` rebuilds the chat request. Chat
         // probes stay green through that. Tokenise the converted chat body --
         // `/v1/tokenize` runs `_process_messages`, not `_make_request`.
-        ("responses", json!({"input": "What is 2+2?"})),
+        if dsv41 {
+            // DeepSeek-V4.1 `/v1/responses` bodies are never hashed. Thinking
+            // shows the default effort (--kv-dsv41-reasoning-effort) instead.
+            let thinking = json!({"thinking": true});
+            (
+                "thinking",
+                json!({"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": thinking}),
+            )
+        } else {
+            ("responses", json!({"input": "What is 2+2?"}))
+        },
     ]
 }
 
@@ -166,6 +176,9 @@ pub struct ParityRegistry {
     /// restart keeps the id and changes the kv endpoint; without this a
     /// Confirmed/Diverged latch would skip the replacement.
     identity: Mutex<HashMap<String, String>>,
+    /// worker_id -> the engine version last read from it. An in-place image
+    /// change keeps the registration, and so the identity, but not this.
+    versions: Mutex<HashMap<String, String>>,
 }
 
 impl ParityRegistry {
@@ -340,6 +353,16 @@ impl ParityRegistry {
             .lock()
             .expect("parity identity mutex poisoned")
             .retain(|id, _| alive(id));
+        let mut versions = self.versions.lock().unwrap_or_else(PoisonError::into_inner);
+        versions.retain(|id, _| alive(id));
+    }
+
+    /// Record the engine version just read from `worker_id`; true if it
+    /// differs from the one read before.
+    pub fn note_version(&self, worker_id: &str, version: &str) -> bool {
+        let mut versions = self.versions.lock().unwrap_or_else(PoisonError::into_inner);
+        let old = versions.insert(worker_id.to_string(), version.to_string());
+        old.is_some_and(|old| old != version)
     }
 
     /// Whether this worker's current instance consumes chat `input_ids`;
@@ -475,6 +498,50 @@ pub fn accepts_chat_input_ids(version: &str) -> Option<bool> {
     Some((major, minor, patch) >= (0, 5, 13))
 }
 
+/// Whether this SGLang version renders DeepSeek-V4.1 through deepseek-recipe,
+/// whose per-segment tokenization the router reproduces (sglang e22a530859,
+/// merged 2026-10-24 01:05 UTC, first released in v0.5.23). Older builds encode
+/// the whole rendered string, so a message quoting `<｜User｜>` gets its id.
+/// True for releases from 0.5.23, nightlies (`X.Y.Z.devYYYYMMDD`) built from
+/// 2026-10-25 and scm builds past 0.5.23; anything else cannot tell or is older.
+pub fn dsv41_recipe_path(version: &str) -> bool {
+    let v = version.trim_start_matches('v');
+    let v = v.split('+').next().unwrap_or(v);
+    let (release, dev) = match v.split_once(".dev") {
+        Some((release, dev)) => (release, Some(dev)),
+        None => (v, None),
+    };
+    let Ok([major, minor, patch]) = release
+        .split('.')
+        .map(str::parse::<u64>)
+        .collect::<Result<Vec<_>, _>>()
+        .map(<[u64; 3]>::try_from)
+        .unwrap_or(Err(Vec::new()))
+    else {
+        return false;
+    };
+    let mmp = (major, minor, patch);
+    match dev {
+        None => mmp >= (0, 5, 23),
+        Some(d) if d.len() == 8 && d.starts_with("20") => {
+            mmp >= (0, 5, 22) && d.parse::<u64>().is_ok_and(|date| date >= 20261025)
+        }
+        Some(_) => mmp > (0, 5, 23),
+    }
+}
+
+/// The verdict for a DeepSeek-V4.1 worker off the recipe path, which is never
+/// probed (so never Confirmed, so never hashed): Diverged, or Unknown when its
+/// version cannot be read. `None`: probe it.
+pub fn dsv41_gate(is_dsv41: bool, version: Option<&str>) -> Option<Parity> {
+    match version {
+        _ if !is_dsv41 => None,
+        Some(v) if dsv41_recipe_path(v) => None,
+        Some(_) => Some(Parity::Diverged),
+        None => Some(Parity::Unknown),
+    }
+}
+
 /// Compare our render against the worker's for every probe body.
 ///
 /// `variant` is the server-side template default this worker was found to
@@ -488,7 +555,7 @@ pub async fn probe_worker(
     worker: &Worker,
     variant: &RenderVariant,
 ) -> (Parity, String) {
-    let bodies = probe_bodies();
+    let bodies = probe_bodies(hasher.is_dsv41());
     let mut unknown: Vec<String> = Vec::new();
     let mut declined: Vec<String> = Vec::new();
     let mut mismatches: Vec<String> = Vec::new();
@@ -502,7 +569,9 @@ pub async fn probe_worker(
         // Responses probe body silently loses the variant and the probe reports
         // a parity the live path does not have.
         let normalised = crate::responses_input::normalised(&body);
-        let Some(ours) = hasher.token_ids_with(&variant.apply(&normalised), variant.tool_dump())
+        let Some(ours) = hasher
+            .normalise_request(&body, &normalised)
+            .and_then(|b| hasher.token_ids_with(&variant.apply(&b), variant.tool_dump()))
         else {
             // NOT folded in with "engine did not answer". The two look alike --
             // neither produced a comparison -- and mean opposite things. An
@@ -629,6 +698,9 @@ pub fn spawn_probes(
     if !hasher.is_enabled() || tokio::runtime::Handle::try_current().is_err() {
         return;
     }
+    // Workers already judged (or being probed): their engine version is read
+    // again below, and a change re-probes them.
+    let mut recheck: Vec<(Arc<Worker>, String)> = Vec::new();
     let todo: Vec<(Arc<Worker>, u64)> = workers
         .iter()
         // `/v1/tokenize` is sglang's. vLLM's equivalent differs in both path
@@ -643,17 +715,19 @@ pub fn spawn_probes(
                 w.dp_size,
                 w.dp_rank
             );
-            registry
-                .claim_identity(&w.worker_id, &w.model_name, &identity)
-                .map(|(epoch, replaced)| {
-                    if replaced {
-                        variants.forget(&w.worker_id);
-                    }
-                    (Arc::clone(w), epoch)
-                })
+            let claimed = registry.claim_identity(&w.worker_id, &w.model_name, &identity);
+            if claimed.is_none() {
+                recheck.push((Arc::clone(w), identity));
+            }
+            claimed.map(|(epoch, replaced)| {
+                if replaced {
+                    variants.forget(&w.worker_id);
+                }
+                (Arc::clone(w), epoch)
+            })
         })
         .collect();
-    if todo.is_empty() {
+    if todo.is_empty() && recheck.is_empty() {
         return;
     }
     tokio::spawn(async move {
@@ -674,10 +748,28 @@ pub fn spawn_probes(
                 return;
             }
         };
+        let mut todo = todo;
+        for (w, identity) in recheck {
+            let Some(version) = engine_version(&client, &w.url).await else {
+                continue;
+            };
+            if registry.note_version(&w.worker_id, &version) {
+                registry.retain(|id| id != w.worker_id);
+                variants.forget(&w.worker_id);
+                if let Some((epoch, _)) =
+                    registry.claim_identity(&w.worker_id, &w.model_name, &identity)
+                {
+                    todo.push((w, epoch));
+                }
+            }
+        }
         for (w, epoch) in todo {
             // Whether this worker can take router ids at all, independent of
             // whether its render matches ours.
             let version = engine_version(&client, &w.url).await;
+            if let Some(v) = &version {
+                registry.note_version(&w.worker_id, v);
+            }
             let accepts = version.as_deref().and_then(accepts_chat_input_ids);
             tracing::info!(
                 worker = %w.worker_id,
@@ -701,13 +793,17 @@ pub fn spawn_probes(
             } else {
                 variants.for_worker(&w.worker_id)
             };
-            let (mut verdict, mut detail) = probe_worker(&hasher, &client, &w, &variant).await;
+            let gate = dsv41_gate(hasher.is_dsv41(), version.as_deref());
+            let (mut verdict, mut detail) = match gate {
+                Some(verdict) => (verdict, format!("SGLang version {version:?}")),
+                None => probe_worker(&hasher, &client, &w, &variant).await,
+            };
             // sglang 0.5.23 changed how `Tool.model_dump()` orders and omits
             // fields, which only the tool-carrying probes see. Before calling
             // the worker diverged, try the other shape; if every probe then
             // matches, that is the engine's, and the worker is recorded with it
             // so hashing and forwarding render tools its way.
-            if verdict == Parity::Diverged {
+            if verdict == Parity::Diverged && gate.is_none() {
                 let alt = Arc::new(
                     (*variant)
                         .clone()
@@ -732,6 +828,11 @@ pub fn spawn_probes(
                 }
             }
             match verdict {
+                _ if gate.is_some() => tracing::warn!(
+                    worker = %w.worker_id, model = %w.model_name, detail,
+                    "kv-aware: DeepSeek-V4.1 is hashed only on SGLang with deepseek-recipe \
+                     (0.5.23+); routing this worker on load"
+                ),
                 Parity::Diverged => tracing::error!(
                     worker = %w.worker_id, model = %w.model_name,
                     variant = %variant.label(), detail,
@@ -768,7 +869,59 @@ pub fn spawn_probes(
 
 #[cfg(test)]
 mod version_tests {
-    use super::accepts_chat_input_ids;
+    use super::{accepts_chat_input_ids, dsv41_gate, dsv41_recipe_path, Parity};
+
+    #[test]
+    fn dsv41_workers_off_the_recipe_path_are_never_probed() {
+        let old = Some("0.5.22.dev20261018+g8dee3f6bdb");
+        assert_eq!(dsv41_gate(true, old), Some(Parity::Diverged));
+        assert_eq!(dsv41_gate(true, None), Some(Parity::Unknown));
+        assert_eq!(dsv41_gate(true, Some("0.5.23")), None);
+        assert_eq!(dsv41_gate(false, old), None);
+        assert_eq!(dsv41_gate(false, None), None);
+        // Every V4.1 probe body is a chat body the router hashes.
+        let bodies = super::probe_bodies(true);
+        assert!(bodies.iter().all(|(_, b)| b.get("messages").is_some()));
+    }
+
+    /// A worker's default effort must not override (or decline) the probe's
+    /// explicit one: the engine keeps the client's (`dsv41_recipe` goldens).
+    #[test]
+    fn dsv41_probe_bodies_render_under_a_worker_default_effort() {
+        use crate::encoding_dsv41::{normalize_request, render_chat};
+        let kwargs = serde_json::json!({"reasoning_effort": "high"});
+        let v =
+            crate::render_variant::RenderVariant::from_default_chat_template_kwargs(Some(&kwargs));
+        for (name, body) in super::probe_bodies(true) {
+            let b = v.apply(&normalize_request(&body).unwrap()).into_owned();
+            let r = render_chat(&b, &Default::default()).expect(name);
+            let low = name == "effort";
+            assert_eq!(r.prompt.text().contains("Effort: 50 "), low, "{name}");
+        }
+    }
+
+    #[test]
+    fn dsv41_recipe_path_starts_with_e22a530859() {
+        for (v, want) in [
+            ("0.5.22.dev20261018+g8dee3f6bdb", false), // Infera's default image
+            ("0.5.22", false),
+            ("0.5.21", false),
+            ("0.5.22.dev20261024+gabc", false), // either side of the merge
+            ("0.5.22.dev20261025+gabc", true),
+            ("0.5.23.dev20261111+g6be0d75ae0", true),
+            ("0.5.23", true),
+            ("v0.5.23", true),
+            ("1.0.0", true),
+            ("1.0.1.dev20261205+g1234", true),
+            ("0.5.24.dev7+g1234", true),
+            ("0.5.23.dev12+g703e763d", false), // scm build before the v0.5.23 tag
+            ("0.5.23rc1", false),
+            ("0.5", false),
+            ("", false),
+        ] {
+            assert_eq!(dsv41_recipe_path(v), want, "{v}");
+        }
+    }
 
     #[test]
     fn chat_input_ids_start_at_0_5_13() {

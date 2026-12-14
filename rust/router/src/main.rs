@@ -53,7 +53,8 @@ async fn main() -> anyhow::Result<()> {
         // The one token prefix cache: the kv-aware policy adopts this hasher.
         let svc = token_service::TokenService::new(
             BlockHasher::load(path)
-                .with_token_cache(cfg.kv_token_cache_bytes(), cfg.kv_token_cache_verify_every),
+                .with_token_cache(cfg.kv_token_cache_bytes(), cfg.kv_token_cache_verify_every)
+                .with_dsv41_defaults(cfg.dsv41_defaults().expect("validated at startup")),
             VariantRegistry::new(
                 RenderVariant::from_default_chat_template_kwargs(
                     cfg.kv_default_chat_template_kwargs
@@ -120,7 +121,8 @@ async fn main() -> anyhow::Result<()> {
             .filter(|_| token_service.is_none())
         {
             Some(p) => BlockHasher::load(p)
-                .with_token_cache(cfg.kv_token_cache_bytes(), cfg.kv_token_cache_verify_every),
+                .with_token_cache(cfg.kv_token_cache_bytes(), cfg.kv_token_cache_verify_every)
+                .with_dsv41_defaults(cfg.dsv41_defaults().expect("validated at startup")),
             None => BlockHasher::disabled(),
         };
         // The flush actor reports each answer back to the view it repairs.

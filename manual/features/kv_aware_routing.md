@@ -196,6 +196,36 @@ affects whether the prefix cache it relies on persists:
 
 Full list on the [environment variables](../reference/environment.md) page.
 
+## DeepSeek-V4.1 (Rust)
+
+SGLang (0.5.23 and later) renders DeepSeek-V4.1 chat through `deepseek-recipe`,
+and two engine environment variables no request shows decide its first block:
+`SGLANG_DEFAULT_THINKING` (in thinking mode every prompt opens with a
+`<｜System｜>Reasoning Effort: …` line) and `SGLANG_DSV41_REASONING_EFFORT`.
+Give the router the workers' values:
+
+| Engine env | Router flag | Router env |
+|---|---|---|
+| `SGLANG_DEFAULT_THINKING=1` | `--kv-default-thinking` | `INFERA_KV_DEFAULT_THINKING` |
+| `SGLANG_DSV41_REASONING_EFFORT=high` | `--kv-dsv41-reasoning-effort high` | `INFERA_KV_DSV41_REASONING_EFFORT` |
+
+Unset matches an engine with both unset. The model is detected from
+`config.json` (`model_type: deepseek_v41` or a `DeepseekV41` architecture) or
+`INFERA_KV_CHAT_ENCODING=dsv41`.
+The router hashes DeepSeek-V4.1 requests only for workers whose render probe
+passed on an SGLang with the recipe path (a release from 0.5.23, or a nightly
+built from 2026-10-25); older builds, including Infera's default
+`0.5.22.dev20261018` image, tokenize differently and are routed on load
+(`infera_router_render_parity` 0, or -1 when the version cannot be read).
+The golden prompts cover sglang 0.5.23 (`6be0d75ae0`, `deepseek-recipe` 0.2.0)
+and 1.0 (`5d521f0d2a`, `sgl-deepseek-recipe` 0.2.1). DeepSeek-V4.1 workers on
+other engines (vLLM, ATOM) are never probed, so they are routed on load.
+Requests whose render the router does not reproduce exactly are also routed on
+load: `/v1/responses` (so `/v1/responses/input_tokens` answers 503), `reasoning` or
+`thinking` request fields, a numeric-string `reasoning_effort`, images, prefix
+continuation, tasks, JSON response formats, strict tools, unnamed tool calls (1.0
+refuses them), and tool schemas with a non-standard `type`.
+
 ## Token prefix cache (Rust)
 
 To hash a prompt the router renders the chat template and tokenizes the whole
@@ -395,7 +425,7 @@ tokenization:
   instance whose probe has not finished (a restart behind the same worker id
   voids its predecessor's result), multimodal, client-supplied ids, a chat
   body that also carries a `prompt`, `/v1/responses`, and the DeepSeek-V4 /
-  Kimi-K3 native encoders.
+  DeepSeek-V4.1 / Kimi-K3 native encoders.
 - Over NATS, a body the ids would grow past the broker's `max_payload` keeps
   its original form (`reason="transport_payload_limit"`; in PD for both legs).
 - An explicit `--router-tokenize off` on the Python launcher also clears

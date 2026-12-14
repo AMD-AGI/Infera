@@ -204,6 +204,11 @@ def exec_rust(args: argparse.Namespace) -> None:
         # must win over that variable.
         if args.kv_token_cache is not None:
             argv += ["--kv-token-cache", "true" if args.kv_token_cache else "false"]
+        # DeepSeek-V4.1 render defaults: only when given, for the same reason.
+        if args.kv_default_thinking is not None:
+            argv += ["--kv-default-thinking", "true" if args.kv_default_thinking else "false"]
+        if args.kv_dsv41_reasoning_effort is not None:
+            argv += ["--kv-dsv41-reasoning-effort", args.kv_dsv41_reasoning_effort]
     # Only when on, so the default argv still starts an older binary.
     if args.session_affinity != "off":
         argv += [

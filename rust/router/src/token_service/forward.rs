@@ -120,8 +120,7 @@ pub fn eligible(body: &Value) -> Result<(), Reason> {
     let Some(obj) = body.as_object() else {
         return Err("not_object");
     };
-    // The shared renderer prefers a token `prompt` over `messages`; the chat
-    // engine ignores `prompt`. Such a body could get ids from the wrong field.
+    // The chat engine ignores `prompt`; a body carrying one is left as sent.
     if obj.get("prompt").is_some_and(|v| !v.is_null()) {
         return Err("foreign_prompt_field");
     }
