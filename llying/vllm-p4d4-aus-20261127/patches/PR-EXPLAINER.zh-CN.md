@@ -112,12 +112,16 @@ attention 输出   x0[104×6144]    x1[104×6144]    x2[104×6144]    x3[104×61
 ├─ 目标模型前向（验证）：每个请求 1+k 个 token（例：每卡 26 请求 × 4 = 104）
 │    └─ 75 个 MoE 层，每层一组 all-gather + reduce-scatter            → 75 组
 └─ 草稿层前向 k 次（猜下一步的 k 个 token）
-     ├─ 第 1 次：接着本步新确认的 token 跑（每卡约 104 个）
-     └─ 第 2…k 次：每个请求 1 个 token（每卡 26 个，4 卡合计 104 个）
-          └─ 每次 1 个 MoE 层，一组 all-gather + reduce-scatter     → k 组
-合计每步 75 + k 组；草稿层那几组的 token 少、专家是 BF16，所以 #71277 / #71278 不作用在草稿层上
-（第 2…k 次合计 104 个 token，低于 #71277 的 129 下限；experts 也不是 MXFP4）。
-#71125、#69616 对草稿层同样生效：草稿层的 decode 也在 FULL graph 里，开 EP 时它的融合共享专家同样会被标记错。
+     ├─ 第 1 次 = draft extend（vLLM 代码里叫 draft prefill，`_prefill`）：
+     │    对验证批次的全部 1+k 个位置再跑一遍草稿层（被拒绝的位置也跑，保持形状固定、能进 CUDA graph），
+     │    把本步新确认的 token 写进草稿层的 KV cache，并采样出第 1 个草稿 token。每卡 104 个 token，4 卡合计 416 个
+     └─ 第 2…k 次 = draft decode（`_multi_step_decode`）：每个请求 1 个 token（每卡 26 个，4 卡合计 104 个）
+          └─ 每次 1 个 MoE 层，一组 all-gather + reduce-scatter     → 共 k 组
+合计每步 75 + k 组。#71277 / #71278 不作用在草稿层上：草稿层的专家是 BF16，不是 MXFP4。
+draft extend 的 416 个 token 落在 #71277 的 129–2048 窗口里，但专家类型不满足；draft decode 的 104 个 token 本身也低于 129。
+draft extend 和 draft decode 都各有自己的 CUDA graph（启动日志里的 "Capturing prefill CUDA graphs" 就是 draft extend 的），
+每个请求的 token 数相同（uniform），所以 #71125 对两者都生效。
+开 EP 时，草稿层的融合共享专家同样会被标记错（#69616）。
 ```
 
 这和普通 TP 的 "FFN 后 all-reduce" 是同一个道理；只是每张卡只需要自己 token 的结果，所以用 reduce-scatter 代替 all-reduce，
