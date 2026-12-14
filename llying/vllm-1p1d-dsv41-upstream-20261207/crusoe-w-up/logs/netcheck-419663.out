@@ -1,0 +1,32 @@
+== 2026-12-14T04:45:07Z crsuse2-m2m-v3-014 job 419663
+200 0.097269s  https://api.github.com/repos/vllm-project/vllm
+200 0.150673s  https://raw.githubusercontent.com/vllm-project/vllm/899943466f2da961fc8b31da38a951547966b749/docker/Dockerfile.rocm
+200 0.172580s  https://github.com/vllm-project/vllm.git/info/refs?service=git-upload-pack
+401 0.074892s  https://registry-1.docker.io/v2/
+200 0.129144s  https://auth.docker.io/token
+200 0.142206s  https://huggingface.co/api/models/deepseek-ai/DeepSeek-V4.1-Flash
+200 0.079900s  https://pypi.org/simple/pip/
+200 0.130766s  https://index.crates.io/config.json
+200 0.252774s  https://static.rust-lang.org/
+-- git ls-remote (fork branches the build fetches)
+3e16358f7923e40c0cfaf4e50fb172e0ae7c33c6	refs/heads/llying/exp-split-comm-prio
+ef314e2d59219c3b348ca1cd3288cf6f51a4a470	refs/pull/72394/head
+-- docker
+client 29.9.0 server 29.9.0
+manifest nightly-c0e35334: ok
+manifest nightly-5a571ad7: ok
+infera-vllm-dsv41:054985cc1e03-dsv41f-8a13616-mc4540 38.2GB
+vllm/vllm-openai-rocm:<none> 37.8GB
+vllm/vllm-openai-rocm:<none> 23.1GB
+infera-vllm-dsv41:054985cc1e03-nightly-9c1d45c2 37.5GB
+vllm/vllm-openai-rocm:nightly-rocm101-c0e35334b8c4c904f45bd41eea3035a6634377d4 38.8GB
+vllm/vllm-openai-rocm:<none> 37.4GB
+vllm/vllm-openai-rocm:v0.34.0 36.4GB
+vllm/vllm-openai-rocm:v0.34.0-rocm100 36.4GB
+vllm/vllm-openai-rocm:nightly-rocm101-899943466f2da961fc8b31da38a951547966b749 38.8GB
+vllm/vllm-openai-rocm:nightly 38.5GB
+-- hfc
+HF_HUB_CACHE=/mnt/hf_cache hfc=/mnt/hf_cache/.bin/hfc
+/mnt/hf_cache/datasets--openai--gsm8k/snapshots/740312add88f781978c0658806c59bc2815b9866
+/mnt/hf_cache/models--deepseek-ai--DeepSeek-V4.1-Flash/snapshots/314113f8a7dadb388215396ba5fbee2c610a04d6
+== done

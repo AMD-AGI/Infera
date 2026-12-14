@@ -1,0 +1,51 @@
+== 2026-12-14T04:47:57Z crsuse2-m2m-v3-014 job 419667 GPU 4; kit 3e836a927 examples(dsv41): split AG/RS collectives on a plain stream (fork fix for #72394); expect infera-vllm-dsv41:3e836a927fe5-nc0e35334-m89994346-p2d4969d1
+-- build rc=0 in 5 min; last line: infera-vllm-dsv41:3e836a927fe5-nc0e35334-m89994346-p2d4969d1
+[build] vLLM base infera-vllm-base:nc0e35334-m89994346-p2d4969d1: vllm/vllm-openai-rocm:nightly-c0e35334b8c4c904f45bd41eea3035a6634377d4@sha256:46ec9cdee83e7dc01e7557d38f3e1923e149c93bd968446f8d3abf0c1de002c1, vllm 899943466f2da961fc8b31da38a951547966b749 (0.35.0rc1.dev376+g899943466), amd-kernels v20261203.00+f439e0c, PRs 63998.72215.71195.69230.72381.72384.72388.72389.72385.72394.llying-001:llying/exp-split-comm-prio.72397
+[build] infera 0.3.4.dev97 (3e836a927fe5) -> infera-vllm-dsv41:3e836a927fe5-nc0e35334-m89994346-p2d4969d1
+[build] GPU self-check OK
+== /opt/infera/BUILD_INFO
+infera 0.3.4.dev97 (3e836a927fe5)
+base 0.35.0rc1.dev376+g899943466
+== /opt/vllm/VLLM_BUILD_INFO
+vllm 899943466f2da961fc8b31da38a951547966b749 + 22 PR commits
+1887b14da [KVConnector][UMBP] Prefetch pool lookups for requests shortest-prefill-first orders
+301752ccc [KVConnector][Core] Let shortest-prefill-first ask connectors for hits ahead of admission
+cf2d7df3e [Core][Scheduler] Add shortest-prefill-first scheduling policy
+76572be27 [Core][Scheduler] Factor out sorting a queue within held positions
+bd72f862d [ROCm][MoE] Split AG/RS: plain stream for the collectives when compute has all CUs
+1e8d7bbec [ROCm][MoE] Split AG/RS: run the slices' collectives at the greatest stream priority
+de3ee70a2 [ROCm][MoE] Run the shared experts in the split AG/RS windows
+cc51683cd [ROCm][MoE] Split AG/RS overlap: any DP world size, slice count, token gate
+b81310571 Fix type and accelerator API checks for ROCm MoE overlap
+958226548 [ROCm][MoE] Overlap large eager routed MoE dispatch and combine on gfx950
+f035ce579 [MoE] Opt-in FP8 combine for the all-gather/reduce-scatter all2all backend
+fd890a0b5 [ROCm][MoE] Keep speculative draft models out of the DSV4.1 a4w4 opt-in
+f8ba71104 [ROCm][MoE] MXFP4 naive DP dispatch for DeepSeek-V4.1's AITER a4w4 MoE
+724b3737f Type the MXFP4 dispatch's gathered scales for mypy
+7f7e803bb [ROCm][MoE] Quantize to MXFP4 before the naive DP all-gather for AITER MoE
+7da01973d [ROCm] Optionally back UVA buffers with HIP VMM host memory
+ea7e034e7 [ROCm] Move HIP VMM host memory helpers out of the Engram host table
+debf2f604 [Perf][ROCm] Optional high-priority auxiliary stream (VLLM_AUX_STREAM_HIGH_PRIORITY)
+0006306e2 Merge branch 'main' into spec-decode-profile-sampler
+02e801c53 [Bugfix][KV Connector][ROCm] Mooncake: tolerate padded KV storage when picking packed rows
+5af597eff [Bugfix][KV Connector][Mooncake] Raise the ZMQ socket limit for KV pulls
+d4ec0e415 [Bugfix][KV Connector][Mooncake] Send KV when the prefill token is a stop token
+  u16 base ok  vllm/_aiter_ops.py
+  u16 base ok  vllm/distributed/device_communicators/all2all.py
+  u16 base ok  vllm/distributed/device_communicators/fp8_combine.py
+  u16 base ok  vllm/distributed/device_communicators/pynccl.py
+  u16 base ok  vllm/envs.py
+  u16 base ok  vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py
+  u16 base ok  vllm/model_executor/layers/fused_moe/modular_kernel.py
+  u16 base ok  vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py
+  u16 base ok  vllm/models/deepseek_v41/amd/rocm.py
+  u16 base ok  vllm/models/deepseek_v4/amd/rocm.py
+  rope base ok  vllm/_aiter_ops.py
+  rope base ok  vllm/envs.py
+  rope base ok  vllm/models/deepseek_v41/amd/rocm.py
+  rope base ok  vllm/models/deepseek_v4/amd/rocm.py
+amd-aiter                                0.1.30.post2
+2cd1d50dcf38ff6beccadeae15fca89f  /usr/local/lib/python3.14/dist-packages/aiter/ops/triton/attention/sparse_mla.py
+9224a3671220f814b91618b09a470fea  /usr/local/lib/python3.14/dist-packages/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla_fp8.py
+-- saved /shared_nfs/liyingli/images/infera-vllm-dsv41_3e836a927fe5-nc0e35334-m89994346-p2d4969d1.tar (9.9G) in 68 s
+BUILD OK infera-vllm-dsv41:3e836a927fe5-nc0e35334-m89994346-p2d4969d1

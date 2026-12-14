@@ -1,0 +1,23 @@
+vllm 899943466f2da961fc8b31da38a951547966b749 + 22 PR commits
+1887b14da [KVConnector][UMBP] Prefetch pool lookups for requests shortest-prefill-first orders
+301752ccc [KVConnector][Core] Let shortest-prefill-first ask connectors for hits ahead of admission
+cf2d7df3e [Core][Scheduler] Add shortest-prefill-first scheduling policy
+76572be27 [Core][Scheduler] Factor out sorting a queue within held positions
+bd72f862d [ROCm][MoE] Split AG/RS: plain stream for the collectives when compute has all CUs
+1e8d7bbec [ROCm][MoE] Split AG/RS: run the slices' collectives at the greatest stream priority
+de3ee70a2 [ROCm][MoE] Run the shared experts in the split AG/RS windows
+cc51683cd [ROCm][MoE] Split AG/RS overlap: any DP world size, slice count, token gate
+b81310571 Fix type and accelerator API checks for ROCm MoE overlap
+958226548 [ROCm][MoE] Overlap large eager routed MoE dispatch and combine on gfx950
+f035ce579 [MoE] Opt-in FP8 combine for the all-gather/reduce-scatter all2all backend
+fd890a0b5 [ROCm][MoE] Keep speculative draft models out of the DSV4.1 a4w4 opt-in
+f8ba71104 [ROCm][MoE] MXFP4 naive DP dispatch for DeepSeek-V4.1's AITER a4w4 MoE
+724b3737f Type the MXFP4 dispatch's gathered scales for mypy
+7f7e803bb [ROCm][MoE] Quantize to MXFP4 before the naive DP all-gather for AITER MoE
+7da01973d [ROCm] Optionally back UVA buffers with HIP VMM host memory
+ea7e034e7 [ROCm] Move HIP VMM host memory helpers out of the Engram host table
+debf2f604 [Perf][ROCm] Optional high-priority auxiliary stream (VLLM_AUX_STREAM_HIGH_PRIORITY)
+0006306e2 Merge branch 'main' into spec-decode-profile-sampler
+02e801c53 [Bugfix][KV Connector][ROCm] Mooncake: tolerate padded KV storage when picking packed rows
+5af597eff [Bugfix][KV Connector][Mooncake] Raise the ZMQ socket limit for KV pulls
+d4ec0e415 [Bugfix][KV Connector][Mooncake] Send KV when the prefill token is a stop token
