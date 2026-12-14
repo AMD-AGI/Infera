@@ -745,6 +745,8 @@ impl Policy for KvEventAwarePolicy {
         // `chat_template_kwargs` onto a body `to_chat_body` rebuilds from
         // scratch, dropping the variant for `/v1/responses` alone.
         let base = crate::responses_input::normalised(request);
+        // DeepSeek-V4.1: the engine's request model runs before that merge too.
+        let request_view = self.hasher.normalise_request(request, &base);
         // Read once per target: the render probe can replace a worker's variant
         // mid-pick, and hashing and demand must tokenize the same variant.
         let variants: Vec<_> = targets
@@ -753,14 +755,29 @@ impl Policy for KvEventAwarePolicy {
             .collect();
         let ids_for = |variant: &crate::render_variant::RenderVariant| {
             tokens.get_or_tokenize(variant.id(), || {
-                self.tokenize(&variant.apply(&base), variant.tool_dump())
+                self.tokenize(
+                    &variant.apply(request_view.as_deref()?),
+                    variant.tool_dump(),
+                )
             })
         };
         let mut hashes_for: HashMap<(i64, u64), Vec<u64>> = HashMap::new();
         let mut key_of: Vec<Option<(i64, u64)>> = Vec::with_capacity(targets.len());
+        // DeepSeek-V4.1 rendered ids are the engine's only on SGLang's
+        // deepseek-recipe path, which the render probe confirms per worker (it
+        // never confirms an older engine, see `render_probe::dsv41_recipe_path`);
+        // other targets get no blocks and are routed on load.
+        let hashed = |id: &str| {
+            !self.hasher.renders_dsv41(request)
+                || self.parity.verdict(id) == Some(crate::render_probe::Parity::Confirmed)
+        };
+        // All or none: `record_dispatch` charges an unhashed target a flat
+        // UNKNOWN_COST_BLOCKS and a hashed one each missed block, which would
+        // steer long prompts to the unhashed.
+        let all_hashed = targets.iter().all(|t| hashed(&t.worker.worker_id));
         for (t, variant) in targets.iter().zip(&variants) {
             let key = match t.worker.kv_block_size {
-                Some(bs) if bs > 0 => {
+                Some(bs) if bs > 0 && all_hashed => {
                     let key = (bs, variant.id());
                     hashes_for.entry(key).or_insert_with(|| {
                         ids_for(variant)
@@ -1618,7 +1635,7 @@ mod tests {
             (json!({"prompt":"no tokenizer"}), 3),
             (json!({"prompt":[1,2], "n":u64::MAX}), u128::from(u64::MAX)),
             (json!({"prompt":[1,2], "n":0}), 2),
-            (json!({"prompt":[1,2], "messages":image}), 2),
+            (json!({"prompt":[1,2], "messages":image}), 4), // estimated: ambiguous token source
         ] {
             let policy = demand_policy(DecodeDemandMode::On);
             let pick = policy.pick(&[worker("a", 0, None)], &request, Role::Decode);
@@ -1866,5 +1883,83 @@ mod tests {
         assert_eq!(policy.demand_snapshot()["b"].tokens, 2);
         drop((a, b));
         assert!(policy.demand_snapshot().is_empty());
+    }
+
+    /// The render probe is the version gate: a DeepSeek-V4.1 worker gets
+    /// blocks only once its probe has Confirmed it (an engine off the recipe
+    /// path is recorded Diverged or Unknown without being asked).
+    #[test]
+    fn dsv41_hashes_only_for_workers_the_probe_confirmed() {
+        use crate::render_probe::Parity;
+        let dir = std::env::temp_dir().join(format!("infera-dsv41-gate-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let vocab = [
+            "[UNK]",
+            "<｜begin▁of▁sentence｜>",
+            "<｜User｜>",
+            "<｜Assistant｜>",
+            "</think>",
+            "hi",
+        ];
+        let model = tokenizers::models::wordlevel::WordLevel::builder()
+            .vocab(
+                vocab
+                    .iter()
+                    .enumerate()
+                    .map(|(i, t)| (t.to_string(), i as u32))
+                    .collect(),
+            )
+            .unk_token("[UNK]".into())
+            .build()
+            .unwrap();
+        let mut tokenizer = tokenizers::Tokenizer::new(model);
+        tokenizer.with_pre_tokenizer(Some(tokenizers::pre_tokenizers::whitespace::Whitespace {}));
+        tokenizer.save(dir.join("tokenizer.json"), false).unwrap();
+        std::fs::write(dir.join("config.json"), r#"{"model_type": "deepseek_v41"}"#).unwrap();
+        let hasher = BlockHasher::load(dir.to_str().unwrap());
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(hasher.is_dsv41());
+        let policy = KvEventAwarePolicy::new(
+            Arc::new(KvEventClient::nats_fed()),
+            hasher,
+            20.0,
+            None,
+            None,
+        );
+        let request = json!({"messages": [{"role": "user", "content": "hi"}]});
+        let blocks = |id: &str| {
+            policy
+                .pick(&[worker(id, 1, None)], &request, Role::Mixed)
+                .blocks
+        };
+        assert!(blocks("a").is_empty(), "not probed yet");
+        for (id, verdict, want) in [
+            ("a", Parity::Confirmed, 5),
+            ("b", Parity::Diverged, 0),
+            ("c", Parity::Unknown, 0),
+        ] {
+            let epoch = policy.parity.claim(id, "m").unwrap();
+            policy.parity.record(id, epoch, "m", verdict);
+            assert_eq!(blocks(id).len(), want, "{id}");
+        }
+        // A pick over a Confirmed and a Diverged worker hashes for neither, so
+        // both are charged alike.
+        for (id, verdict) in [("p", Parity::Confirmed), ("q", Parity::Diverged)] {
+            let epoch = policy.parity.claim(id, "m").unwrap();
+            policy.parity.record(id, epoch, "m", verdict);
+        }
+        let both = [worker("p", 1, None), worker("q", 1, None)];
+        let picked: std::collections::HashSet<_> = (0..4)
+            .map(|_| {
+                let pick = policy.pick(&both, &request, Role::Mixed);
+                assert!(pick.blocks.is_empty());
+                pick.target.worker.worker_id.clone()
+            })
+            .collect();
+        assert_eq!(picked.len(), 2);
+        // Pre-tokenized ids do not depend on the render.
+        let ids = json!({"prompt": [5, 5]});
+        let pick = policy.pick(&[worker("b", 1, None)], &ids, Role::Mixed);
+        assert_eq!(pick.blocks.len(), 2, "on a Diverged worker");
     }
 }

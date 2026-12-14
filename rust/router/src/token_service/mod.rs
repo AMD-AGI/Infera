@@ -144,11 +144,12 @@ impl TokenService {
         if wanted.is_empty() {
             return;
         }
-        let base = crate::responses_input::normalised(request);
+        let chat = crate::responses_input::normalised(request);
+        let base = self.hasher.normalise_request(request, &chat);
         let encode_all = || -> Vec<Option<Arc<[u32]>>> {
             wanted
                 .iter()
-                .map(|v| self.token_ids(&v.apply(&base), v.tool_dump()))
+                .map(|v| self.token_ids(&v.apply(base.as_deref()?), v.tool_dump()))
                 .collect()
         };
         // `block_in_place` needs the multi-thread runtime.

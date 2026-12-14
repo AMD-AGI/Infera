@@ -54,6 +54,8 @@ def _args(**overrides) -> argparse.Namespace:
         kv_default_chat_template_kwargs=None,
         kv_per_worker_template_kwargs=True,
         kv_token_cache=None,
+        kv_default_thinking=None,
+        kv_dsv41_reasoning_effort=None,
         session_affinity="off",
         session_affinity_ttl_seconds=3600,
         decode_input_demand=None,
@@ -266,6 +268,24 @@ def test_the_token_cache_flag_is_unset_unless_given():
     assert parse_server_args(base).kv_token_cache is None
     assert parse_server_args([*base, "--kv-token-cache"]).kv_token_cache is True
     assert parse_server_args([*base, "--no-kv-token-cache"]).kv_token_cache is False
+
+
+def test_dsv41_render_defaults_are_forwarded_only_when_given(monkeypatch):
+    """Unset is not named, so an older binary still starts and the router's
+    own environment variables decide; a value the user gave must reach it."""
+    argv = _argv(monkeypatch, router_policy="kv-aware")
+    assert "--kv-default-thinking" not in argv
+    assert "--kv-dsv41-reasoning-effort" not in argv
+    argv = _argv(
+        monkeypatch,
+        router_policy="kv-aware",
+        kv_default_thinking=True,
+        kv_dsv41_reasoning_effort="high",
+    )
+    assert _value_of(argv, "--kv-default-thinking") == "true"
+    assert _value_of(argv, "--kv-dsv41-reasoning-effort") == "high"
+    argv = _argv(monkeypatch, router_policy="kv-aware", kv_default_thinking=False)
+    assert _value_of(argv, "--kv-default-thinking") == "false"
 
 
 def test_fleet_template_kwargs_are_forwarded_verbatim(monkeypatch):

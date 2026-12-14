@@ -17,6 +17,7 @@
 //! cost function falls back to load-only routing — never a 500 — exactly like
 //! the Python side.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io;
@@ -30,6 +31,7 @@ use serde_json::Value;
 use tokenizers::Tokenizer;
 
 use crate::encoding_dsv4::{encode_messages, DSV4_THINKING_MODE};
+use crate::encoding_dsv41::Dsv41Defaults;
 use crate::hasher::hash_request;
 use crate::tiktoken::KimiTokenizer;
 
@@ -141,6 +143,38 @@ macro_rules! warn_throttled {
     }};
 }
 
+/// DeepSeek-V4.1 chat: the engine's defaults, and the tokenizer without its
+/// added vocabulary, which recipe's `PromptTokenizer` encodes plain text with.
+struct Dsv41 {
+    defaults: Dsv41Defaults,
+    plain: Tokenizer,
+}
+
+impl Dsv41 {
+    /// Each plain region encoded on its own, each special range as its id
+    /// (`PromptTokenizer::encode_ids`), then an integer budget spliced into the
+    /// effort line (`DeepSeekRecipe._replace_effort_budget`).
+    fn token_ids(&self, tokenizer: &Tokenizer, body: &Value) -> Option<Vec<u32>> {
+        use crate::encoding_dsv41::{budget_line, render_chat, BUDGET_TIER_VALUE};
+        let rendered = render_chat(body, &self.defaults)?;
+        let plain = |s: &str| Some(self.plain.encode_fast(s, false).ok()?.get_ids().to_vec());
+        let mut ids = Vec::new();
+        for (piece, special) in rendered.prompt.segments() {
+            if special {
+                ids.push(tokenizer.token_to_id(piece)?);
+            } else if !piece.is_empty() {
+                ids.extend(plain(piece)?);
+            }
+        }
+        if let Some(budget) = rendered.budget {
+            let tier = plain(&budget_line(BUDGET_TIER_VALUE))?;
+            let at = ids.windows(tier.len()).position(|w| w == tier)?;
+            ids.splice(at..at + tier.len(), plain(&budget_line(budget))?);
+        }
+        Some(ids)
+    }
+}
+
 pub struct BlockHasher {
     tokenizer: Option<Tokenizer>,
     /// Kimi-style tiktoken tokenizer (no `tokenizer.json`). Takes precedence
@@ -155,6 +189,8 @@ pub struct BlockHasher {
     /// This model speaks Kimi-K3's native XTML chat encoding instead of a Jinja
     /// `chat_template` (see `crate::encoding_k3`).
     kimi_k3: bool,
+    /// DeepSeek-V4.1 chat (see `crate::encoding_dsv41`).
+    dsv41: Option<Dsv41>,
     /// Token ids of recent prompts, so a follow-up turn encodes only its new
     /// text (see `crate::token_cache`). Off unless `with_token_cache` is given
     /// a budget.
@@ -453,6 +489,17 @@ impl BlockHasher {
             }
         });
 
+        let dsv41 = tokenizer
+            .as_ref()
+            .filter(|_| detect_dsv41(&cfg_dir))
+            .map(|t| {
+                let mut plain = t.clone();
+                plain.with_added_vocabulary(tokenizers::AddedVocabulary::new());
+                Dsv41 {
+                    defaults: Dsv41Defaults::default(),
+                    plain,
+                }
+            });
         BlockHasher {
             tokenizer,
             tiktoken,
@@ -460,10 +507,46 @@ impl BlockHasher {
             chat_template,
             bos_token,
             eos_token,
-            dsv4: detect_dsv4(&cfg_dir),
+            dsv4: dsv41.is_none() && detect_dsv4(&cfg_dir),
             kimi_k3: detect_kimi_k3(&cfg_dir),
+            dsv41,
             token_cache: None,
         }
+    }
+
+    /// The workers' `SGLANG_DEFAULT_THINKING` / `SGLANG_DSV41_REASONING_EFFORT`;
+    /// a no-op for every model but DeepSeek-V4.1.
+    pub fn with_dsv41_defaults(mut self, defaults: Dsv41Defaults) -> Self {
+        if let Some(d) = self.dsv41.as_mut() {
+            tracing::info!(?defaults, "kv-aware: DeepSeek-V4.1 render defaults");
+            d.defaults = defaults;
+        }
+        self
+    }
+
+    pub fn is_dsv41(&self) -> bool {
+        self.dsv41.is_some()
+    }
+
+    /// Whether `body`'s ids would come from the DeepSeek-V4.1 chat render
+    /// (which only a Confirmed worker reproduces), not a pre-tokenized `prompt`.
+    pub fn renders_dsv41(&self, body: &Value) -> bool {
+        self.dsv41.is_some() && token_ids_from_prompt(body).is_none()
+    }
+
+    /// `base` (the chat view of the client's `raw` body) as SGLang's request
+    /// model leaves it: DeepSeek-V4.1 only, see
+    /// `crate::encoding_dsv41::normalize_request`. Apply BEFORE
+    /// `RenderVariant::apply`. `None` routes on load, as do all V4.1
+    /// `/v1/responses` bodies.
+    pub fn normalise_request<'a>(&self, raw: &Value, base: &'a Value) -> Option<Cow<'a, Value>> {
+        if self.dsv41.is_none() || base.get("messages").is_none() {
+            return Some(Cow::Borrowed(base));
+        }
+        if crate::responses_input::is_responses_body(raw) {
+            return None;
+        }
+        crate::encoding_dsv41::normalize_request(base)
     }
 
     /// Keep up to `max_bytes` of token ids from recent prompts and encode only
@@ -492,6 +575,7 @@ impl BlockHasher {
             eos_token: None,
             dsv4: false,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
         }
@@ -520,6 +604,11 @@ impl BlockHasher {
     /// divergence crosses a block boundary, whereas token ids name the exact
     /// position where our render stopped being the engine's.
     pub fn token_ids_for(&self, body: &Value) -> Option<Vec<u32>> {
+        if self.dsv41.is_some() {
+            let base = crate::responses_input::normalised(body);
+            return self
+                .token_ids_with(&*self.normalise_request(body, &base)?, ToolDump::default());
+        }
         self.token_ids_with(body, ToolDump::default())
     }
 
@@ -552,6 +641,17 @@ impl BlockHasher {
         // engine's kv-event token ids byte-for-byte, so there's zero tokenizer
         // mismatch. This is how tiktoken-only models (Kimi) are routed, since
         // the HF `tokenizers` crate can't load their vocab.
+        // `messages` with a `prompt` or client `input_ids` is ambiguous: the
+        // endpoint, unknown here, picks the field the engine tokenizes (chat
+        // templates `messages`, SGLang chat takes `input_ids` verbatim, a
+        // completion takes `prompt`). Routed on load.
+        if body.get("messages").is_some()
+            && ["prompt", "input_ids"]
+                .iter()
+                .any(|k| body.get(*k).is_some_and(|v| !v.is_null()))
+        {
+            return None;
+        }
         if let Some(ids) = token_ids_from_prompt(body) {
             return Some(Prepared::Ids(ids));
         }
@@ -589,6 +689,19 @@ impl BlockHasher {
         } else {
             body
         };
+        // DeepSeek-V4.1 chat: recipe's render, tokenized as recipe does.
+        if let (Some(d), Some(tok), Some(_)) = (&self.dsv41, &self.tokenizer, body.get("messages"))
+        {
+            let ids = d.token_ids(tok, body);
+            if ids.is_none() {
+                warn_throttled!(
+                    keys = ?client_keys,
+                    "kv-aware: DeepSeek-V4.1 request shape this router does not reproduce; \
+                     routing on load for this request"
+                );
+            }
+            return ids.map(Prepared::Ids);
+        }
         // Kimi-K3 renders chat in imperative Python and ships no Jinja template
         // at all, so the chat-template path below has nothing to apply and every
         // chat request would hash to nothing. Encode it natively instead. The
@@ -693,7 +806,7 @@ impl BlockHasher {
     /// This model renders chat through a hand-ported native encoder
     /// (DeepSeek-V4, Kimi-K3) rather than its Jinja template.
     pub fn uses_native_encoder(&self) -> bool {
-        self.dsv4 || self.kimi_k3
+        self.dsv4 || self.kimi_k3 || self.dsv41.is_some()
     }
 
     /// A GLM-5.3 template, which SGLang 0.5.23+ swaps for a Python renderer
@@ -1414,6 +1527,24 @@ fn detect_dsv4(cfg_dir: &Path) -> bool {
     detect_encoding(cfg_dir, "dsv4", "DeepseekV4")
 }
 
+/// sglang `is_deepseek_v41_arch`: `model_type` `deepseek_v41` or a
+/// `DeepseekV41` architecture. Decided before V4, whose marker it contains.
+fn detect_dsv41(cfg_dir: &Path) -> bool {
+    let model_type = || -> Option<bool> {
+        let text = std::fs::read_to_string(cfg_dir.join("config.json")).ok()?;
+        Some(
+            serde_json::from_str::<Value>(&text)
+                .ok()?
+                .get("model_type")?
+                == "deepseek_v41",
+        )
+    };
+    match std::env::var("INFERA_KV_CHAT_ENCODING") {
+        Ok(spec) if spec != "dsv41" => false,
+        _ => detect_encoding(cfg_dir, "dsv41", "DeepseekV41") || model_type() == Some(true),
+    }
+}
+
 fn detect_kimi_k3(cfg_dir: &Path) -> bool {
     detect_encoding(cfg_dir, "kimi_k3", "KimiK3")
 }
@@ -1487,6 +1618,38 @@ mod tests {
         assert_eq!(got.len(), 2);
         // a string prompt with no tokenizer still degrades to empty
         assert!(h.hash_for(&json!({"prompt": "text"}), 4).is_empty());
+    }
+
+    /// `messages` with a `prompt` or `input_ids` is not hashed: the endpoint
+    /// decides which field the engine tokenizes (see `prepare_with`).
+    #[test]
+    fn ambiguous_token_source_is_not_hashed() {
+        let h = BlockHasher {
+            tokenizer: Some(crate::token_cache::tests::tokenizer()),
+            tiktoken: None,
+            dsv4: false,
+            kimi_k3: false,
+            dsv41: None,
+            token_cache: None,
+            effort_kwarg: None,
+            chat_template: Some("<|user|>{{ messages }}<|assistant|>".to_string()),
+            bos_token: None,
+            eos_token: None,
+        };
+        let chat = json!({"messages": [{"role": "user", "content": "hi"}]});
+        let mut both = chat.clone();
+        both["prompt"] = json!([1, 2, 3]);
+        assert!(h.token_ids_for(&chat).is_some());
+        assert_eq!(h.token_ids_for(&both), None);
+        both["prompt"] = json!("text");
+        assert_eq!(h.token_ids_for(&both), None);
+        let mut ids = chat.clone();
+        ids["input_ids"] = json!([1, 2, 3]);
+        assert_eq!(h.token_ids_for(&ids), None);
+        assert_eq!(
+            h.token_ids_for(&json!({"prompt": [1, 2, 3]})),
+            Some(vec![1, 2, 3])
+        );
     }
 
     /// Model dir for a weight-backed test, from the environment.
@@ -1690,6 +1853,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
@@ -1724,6 +1888,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
@@ -1769,6 +1934,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: Some("<|user|>{{ messages }}<|assistant|>".to_string()),
@@ -1805,6 +1971,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: None,
@@ -1842,6 +2009,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
@@ -1877,6 +2045,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
@@ -1914,6 +2083,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: Some(QWEN3_TEMPLATE.to_string()),
@@ -1950,6 +2120,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
@@ -1984,6 +2155,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
@@ -2014,6 +2186,7 @@ mod tests {
             tiktoken: None,
             dsv4: false,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: Some(
@@ -2071,6 +2244,7 @@ mod tests {
             tiktoken: None,
             dsv4: true,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: None,
@@ -2103,6 +2277,7 @@ mod tests {
             tiktoken: None,
             dsv4: true,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: Some(QWEN3_TEMPLATE.to_string()),
@@ -2156,6 +2331,7 @@ mod tests {
             tiktoken: Some(tk),
             dsv4: true,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: None,
@@ -2185,6 +2361,7 @@ mod tests {
             tiktoken: None,
             dsv4: true,
             kimi_k3: false,
+            dsv41: None,
             token_cache: None,
             effort_kwarg: None,
             chat_template: None,

@@ -2111,6 +2111,52 @@ async fn spawn_tokenizing_mock(
     (format!("http://127.0.0.1:{port}"), state)
 }
 
+/// An engine swapped in place under the same registration (and kv endpoint)
+/// is probed again once its version moves: the verdict and the capability
+/// describe the engine now running, not the one first probed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn render_probe_follows_an_in_place_engine_change() {
+    let dir = fixture_tokenizer();
+    let (h, version) = (
+        Arc::new(BlockHasher::load(&dir)),
+        Arc::new(Mutex::new("0.5.23")),
+    );
+    let v = Arc::clone(&version);
+    let mock = Router::new()
+        .route(
+            "/v1/tokenize",
+            post(move |Json(b): Json<Value>| async move {
+                Json(json!({"tokens": h.token_ids_for(&b).unwrap_or_default()}))
+            }),
+        )
+        .route(
+            "/server_info",
+            axum::routing::get(move || async move { Json(json!({"version": *v.lock().unwrap()})) }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, mock).await.unwrap() });
+    let svc = tokenize_service(&dir, infera_router::token_service::Mode::On);
+    let workers = [worker(
+        json!({"worker_id": "w", "url": url, "engine": "sglang"}),
+    )];
+    let probe = || {
+        let (h, p, v) = (svc.hasher(), svc.parity(), svc.variants());
+        infera_router::render_probe::spawn_probes(h, p, v, &workers)
+    };
+    for (now, accepts) in [("0.5.23", true), ("0.5.12", false)] {
+        *version.lock().unwrap() = now;
+        probe();
+        tokio::time::timeout(Duration::from_secs(10), async {
+            while svc.parity().accepts_input_ids("w") != Some(accepts) {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("{now}: not re-probed"));
+    }
+}
+
 /// The service as main.rs builds it: the hasher carries the kv-aware token
 /// prefix cache, so a repeated or growing prompt is served from it.
 fn tokenize_service(
