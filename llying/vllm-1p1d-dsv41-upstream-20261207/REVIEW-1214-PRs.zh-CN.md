@@ -34,7 +34,7 @@
 | 融合 Q RoPE（未开 PR） | prefill1 +2.5%（漂移 +0.9%）（§10.6） | 收益真实但小；vLLM 侧要等 aiter 发版 | ★33 |
 | #72396 / #72397 | 没有测（调度策略，要移到维护者的排序接口 #73258 上） | — | 第四档 |
 
-待你决定：★33（aiter #7997 怎么提交，§6.1）、★36 已定（按各仓库自己的规定：vLLM 提交带 `Co-authored-by: Claude`，§11.2 末尾）、cookbook 的 TP2 检查（可选）。
+待你决定：★33（aiter #7997 怎么提交，§6.1）、★36 已定（按各仓库自己的规定：vLLM 提交带 `Co-authored-by: Claude`，§11 末尾）、cookbook 的 TP2 检查（可选）。
 
 ## 1. 跨 PR 的发现
 
@@ -807,7 +807,8 @@ vLLM main 的 `docs/contributing/README.md` "AI Assisted Contributions"（最后
 - k31（crusoe v3-059，`COORDINATION.md` 第 57 行）：只把辅助流改回普通优先级，同请求数下 decode 步长不变（66–81 ms 各档 ±0.6 ms）。
 - P（`CONCLUSION-1211`）：通信流修复后开 / 关 443 / 444 ms；修复前关掉反而更快（545 → 529，538 → 516 ms）。
 - 本轮 ABA（nightly 44d）：prefill +1.0%，decode −0.5%，decode512 −2.1%，都在漂移范围内。
-- 结论（实测）：优先级本身在哪个镜像上都没有测出收益。那 +1.0% 来自把共享专家放上辅助流，用的是 vLLM 已有的阈值变量，不是这个 PR。
+- 实测：优先级本身在哪个镜像上都没有测出收益。
+- 推断（04:29 更正，原来误写成实测）：那 +1.0% 主要来自把共享专家放上辅助流（vLLM 已有的阈值变量，不是这个 PR）。依据是 a02（两者一起开）和 k31（只去掉优先级，decode 步不变）两次实测，但两次的基线不同（AUS c1 / crusoe k24），没有在同一基线上拆开测过。见 §12.1。
 
 "默认忽略流优先级"的出处（事实）：
 - ROCm/rocm-systems [PR #8485](https://github.com/ROCm/rocm-systems/pull/8485)，"fix(clr): Disable Stream priorities in HIP to reflect KFD functionality"，2026-08-06 合入。理由原文：KFD 并不按优先级建队列，只是为高优先级请求额外建一个队列；这个队列与已有队列争用同一条硬件管线，在 JAX 把 RCCL 放到高优先级队列时造成性能下降；需要更多队列的应用应该用 `GPU_MAX_HW_QUEUES`。
@@ -833,3 +834,60 @@ vLLM main 的 `docs/contributing/README.md` "AI Assisted Contributions"（最后
 - **#72397 放不进去的原因：** 它的设计是"策略在排序时调用连接器"，而接口不给策略连接器，`key()` 还要求开销低。改法是把连接器 API 拆成独立的 KV connector PR，再把预取挪到调度器核心：由调度器挑要查的请求，结果写进 `WaitingPrefillEstimator`（预览原文："A lookahead can call `prefill_estimator.record_lookup` without a new interface, as long as the scheduler chooses which requests to look up (not tried)"）。改完在接口层面能放进去，但调度器核心的那部分维护者是否接受，要等提交后看。
 
 **你的决定（12-15 04:21 前后）：★36 → 按各仓库自己的规定做。** vLLM 的提交带 `Co-authored-by: Claude`（vLLM 贡献指南的要求），已有提交不改写、不 force-push。今天 15 个没带尾注的提交，在 PR 正文的 AI 说明里补一句"后续修复提交同样有 AI 辅助"。aiter 没有书面规定，下次往 aiter 提交前先看它的 PR 模板和最近的提交惯例再定。
+
+## 12. 12-15 04:26 你的两个问题（04:29 写）
+
+### 12.1 #72381 和"共享专家放辅助流"是两个开关
+
+- 共享专家放辅助流：`VLLM_SHARED_EXPERTS_STREAM_TOKEN_THRESHOLD`，vLLM main 上本来就有（44d15cc43 的 `vllm/envs.py` 里有），不需要 PR。
+- #72381：只加一个开关 `VLLM_AUX_STREAM_HIGH_PRIORITY`，让 `aux_stream()` 以最高优先级创建。高优先级就是这个 PR 的全部内容。
+
+实测：
+- 旧镜像 AUS a02（`vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md` 第 17 行）：阈值 65536 和旧补丁的 `AUX_STREAM_PRIORITY=1` 一起开，整轮 543,140（+1.0%），D 的 decode 步 101.2 → 99.8 ms。两个开关没有分开测。
+- k31（crusoe v3-059，`vllm-1p1d-dsv41-aus-20261129/COORDINATION.md` 第 57 行）：在 k24 上只把辅助流改回普通优先级，同请求数下 decode 步长不变（66–81 ms 各档 ±0.6 ms）。
+- P 单引擎（`CONCLUSION-1211.zh-CN.md` 第 123、134、146–147 行）：通信流修复后，辅助流优先级开 / 关是 443 / 444 ms；修复前关掉反而更快（545 → 529 ms、538 → 516 ms）。
+- nightly 44d 上的 ABA（HIP 7.16.26385）：prefill +1.0%，decode −0.5%，decode512 −2.1%，都在整机变化范围内。探针实测这个运行时把高优先级流算成普通优先级（§10.15）。
+
+推断：
+- "只开高优先级、不用这个 PR"不成立，因为高优先级只能靠这个 PR 打开。反过来，"只开辅助流、不开高优先级"不需要任何 PR，k31 表明效果和两个都开一样。
+
+u16 里用了 #72381（实测，看的是 UA-030 r2 的 `prefill.cmd` / `decode.cmd`）：
+- 镜像 3e836a927 的 PR 清单里有 #72381（dce94d16af）。
+- P、D 都设了 `VLLM_AUX_STREAM_HIGH_PRIORITY=1` 和 `VLLM_SHARED_EXPERTS_STREAM_TOKEN_THRESHOLD=65536`。
+- 条目里的 `AUX_PRIO=0` 是旧的运行时补丁（`instr/aux_prio.py`），没有开。
+- u16 镜像的 HIP 是 7.16.26402（E14 条目找到的库文件 `libamdhip64.so.7.16.26402-4baa067054`）。它是否也默认忽略优先级，没有直接测过；如果是，那 u16 里 #72381 实际不起作用（推断）。
+
+### 12.2 u16 用了哪些特性
+
+u16 = 镜像 `infera-vllm-dsv41:3e836a927fe5-…`（vLLM 899943466 + `vllm-prs.txt` 里的 PR）+ 两个覆盖文件特性 + vLLM 已有选项。下表的开关都在 UA-030 r2 实际的启动命令里（实测）。
+
+| 特性 | 来源 | u16 里的开关 | 单独测的效果（出处） |
+|---|---|---|---|
+| Mooncake 连接器修复 | #63998、#72215、#71195 | 无开关 | PD 能跑的前提，不是性能项 |
+| decode 验证步 logits 计入显存估算 | #69230 | 无开关 | 替代旧的显存余量补丁，不是性能项 |
+| MXFP4 dispatch | #72388 | `VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1`（P、D） | prefill +16.9%，decode512 +4.5%（§10.1） |
+| a4w4 只用于主模型 | #72389 | `VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1`（P、D） | 没有可测影响（§10.7） |
+| FP8 combine | #72385，加跟进修复 bef7f914f1（覆盖文件） | `VLLM_MOE_AG_RS_FP8_COMBINE=1` | prefill +5.3%（§10.1） |
+| 切分 AG/RS | #72394，加普通流修复 | `VLLM_ROCM_MOE_SPLIT_AG_RS=1`（P） | 依赖 HIP 队列状态，见 §0 |
+| UVA 用 HIP VMM | #72384 | `VLLM_ROCM_UVA_HIP_VMM=1` | 吞吐不变，价值在稳定性 |
+| 辅助流高优先级 | #72381 | `VLLM_AUX_STREAM_HIGH_PRIORITY=1` | 没有测到收益（§12.1） |
+| 最短 prefill 优先 + UMBP 命中预取 | #72396 + #72397 | P：`--scheduling-policy shortest_prefill_first`，UMBP `lookup_prefetch_limit 8` | 见下 |
+| 融合 Q RoPE | 覆盖文件（vLLM + aiter），未开 PR | 无开关 | prefill1 +2.5%（§10.6） |
+| decode MoE combine 重叠 | 覆盖文件 a7fbaaad98，未开 PR | `VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS=2`（D） | 生产 decode 批大小 +2.3%，小批量 −3.8% / −4.3%（§0） |
+| vLLM 已有选项 | 无 PR | `VLLM_SHARED_EXPERTS_STREAM_TOKEN_THRESHOLD=65536`，P 的 `--long-prefill-token-threshold 8192`，`VLLM_ROCM_ENGRAM_HIP_VMM=1` | — |
+
+最短 prefill 优先和 UMBP 命中预取：u16 两个都用了。收益（实测，旧栈上的运行时补丁版本，不是 PR 代码）：
+- e03（只开最短 prefill 优先，c832；AUS LOG 第 240–242 行）：661,150（+0.4%，同配置噪声约 0.5%）。统计 `known: 0`：排队时不知道 UMBP 命中，一次也没重排，等于先来先服务。
+- k01（两个都开，c896；AUS LOG 第 348–352 行，COORDINATION 第 17 行）：窗口吞吐 −0.4% / +1.0%，持平。TTFT p90 降 33–41%，5.03 s 是 crusoe / AUS 所有轮次里最低的。这时排序真的在起作用（`known` 56–57 万，`unknown` 5.2–5.5 万）。
+- 两项都没有在 c1152 上测过。这次的 PR 代码（#72396 / #72397）也没有测过。
+
+PR 是否必要：
+- 实测：两项对吞吐都没有可测收益；单开最短 prefill 优先完全不生效。两个一起开只改善 TTFT 尾部。
+- 推断：我们的目标是对齐 k50 c1152 的吞吐，这两项不在关键路径上。k50 配方里有它们（k45 的 `p_spf` + lookahead），所以 u16 带着它们是为了和 k50 一致。不带它们时 u16 的 c1152 吞吐会不会变，没有测过。
+- 进上游的代价：#73258 删掉了 #72396 的挂接点，要重写成策略类。#72397 要先拆出连接器 API，再改调度器核心，维护者是否接受不确定（§11.4）。
+
+**★37（推荐）：暂停第四档。** #72396 / #72397 保持原样不关（规则），不再改写到 #73258 上；u16 和最终镜像照旧带着它们（和 k50 一致）。等吞吐对齐完成后，再决定要不要为 TTFT 推它们。其他选项：继续第四档改写；或者跑一轮同机 u16 与"u16 去掉这两项"的对照（约 4–5 小时机时），确认吞吐不依赖它们。
+
+### 12.3 PR 正文更新（实测，04:1x–04:2x）
+
+#72385、#72384、#72389 的正文已经更新：跟进提交的说明、新头上的单测原文、ABA 数据，以及"12-15 推送的跟进提交同样有 AI 辅助"的说明。新旧正文都存在 `crusoe-w-up/pr-bodies/`。#72388 和 #72394 还没更新；#72394 要等 E14/E15 的结果。
