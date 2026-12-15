@@ -40,10 +40,18 @@ say "start: kit $(git -C "$KIT" log --oneline -1 | cut -c1-80), expect $T4_IMAGE
 if docker image inspect "$T4_IMAGE" > /dev/null 2>&1; then
     say "$T4_IMAGE already on this node: not rebuilt"
 else
-    t0=$SECONDS
-    ( cd "$KIT" && VLLM_SOURCE=main HIP_VISIBLE_DEVICES=$g bash examples/vllm_1p1d_dsv41_flash/build_image.sh ) > "$LD/build.log" 2>&1
-    rc=$?
-    tag=$(tail -1 "$LD/build.log")
+    # 12-15 17:36 on v3-225: build_image.sh's first step (GitHub API compare, unauthenticated) got 403 within a second,
+    # while the same build passed on v3-001 at 17:11. Such a failure is retried after 15 min, at most 4 attempts.
+    for try in 1 2 3 4; do
+        t0=$SECONDS
+        ( cd "$KIT" && VLLM_SOURCE=main HIP_VISIBLE_DEVICES=$g bash examples/vllm_1p1d_dsv41_flash/build_image.sh ) > "$LD/build.log" 2>&1
+        rc=$?
+        tag=$(tail -1 "$LD/build.log")
+        (( rc != 0 && SECONDS - t0 < 60 && try < 4 )) && grep -q 'returned error: 403' "$LD/build.log" || break
+        cp "$LD/build.log" "$LD/build-try$try.log"
+        say "build attempt $try: GitHub returned 403 in $((SECONDS - t0)) s; retrying in 15 min"
+        sleep 900
+    done
     say "build rc=$rc in $(( (SECONDS - t0) / 60 )) min; last line: $(cut -c1-120 <<<"$tag")"
     grep -E '^\[build\]' "$LD/build.log"
     (( rc == 0 )) || fail "build_image.sh rc=$rc: $(tail -3 "$LD/build.log" | tr '\n' ' ' | cut -c1-300)"
