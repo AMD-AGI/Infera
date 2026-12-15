@@ -776,10 +776,10 @@ vLLM main 的 `docs/contributing/README.md` "AI Assisted Contributions"（最后
 
 - 所以 §8 推荐的"改写提交说明、去掉尾注"会违反 vLLM 的规定，**撤回**。已有的尾注正是 vLLM 要求的，留着不动。
 - 我们 9 个开着的 PR 正文都已经写明用了 AI 辅助（实查）。
-- 不符合 vLLM 规定的反而是"第三方仓库提交不带助手尾注"这条规则下做的提交：今天推上去的 13 个新提交都没有尾注。
+- 不符合 vLLM 规定的反而是"第三方仓库提交不带助手尾注"这条规则下做的提交：今天推上去的 15 个新提交（五个 PR 各 3 个）都没有尾注。
 - aiter（ROCm/aiter）只有 `.github/pull_request_template.md`，里面没有相关规定（实查）。
 
-| ★36（更正） | 尾注怎么处理 | **A：vLLM 的提交按 vLLM 规定带 `Co-authored-by: Claude`（只对 vLLM 改这条规则；aiter 没有规定，照你的规则不带）。已有提交都不改写、不 force-push；今天 13 个没带尾注的提交，在相关 PR 正文的 AI 说明里补一句"后续修复提交同样有 AI 辅助"** | B：保持现在的规则，vLLM 提交也不带尾注（与 vLLM 规定不一致，reviewer 可能提出） |
+| ★36（更正） | 尾注怎么处理 | **A：vLLM 的提交按 vLLM 规定带 `Co-authored-by: Claude`（只对 vLLM 改这条规则；aiter 没有规定，照你的规则不带）。已有提交都不改写、不 force-push；今天 15 个没带尾注的提交，在相关 PR 正文的 AI 说明里补一句"后续修复提交同样有 AI 辅助"** | B：保持现在的规则，vLLM 提交也不带尾注（与 vLLM 规定不一致，reviewer 可能提出） |
 |---|---|---|---|
 | 理由 | | 符合 vLLM 的明文规定，不需要改写历史 | 与规则一致，但有违上游要求的风险 |
 
