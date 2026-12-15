@@ -13,7 +13,9 @@ what they move. Two kinds of change are priced.
 **Settings** (the deployment's own knobs), each simulated as it would be
 served: the running-request cap, the step token budget, chunked prefill, the
 scheduler's policy, the stream interval, the draft depth, the layouts the same
-GPUs allow, and what the prefix cache would give if it kept everything.
+GPUs allow, what the prefix cache would give if it kept everything, and what
+the host's time before a prompt's first step costs (``--tokenize-overhead-us``,
+where the point states one).
 
 **Kernels**, by area of the step (expert GEMMs, dense GEMMs, attention, the
 sparse-attention indexer, collectives, norms, ..., the drafter, the engine's
@@ -888,6 +890,29 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
             extra=_ceiling("cache"),
         )
     )
+
+    # The host's time before a prompt's first step, where the point states one
+    # (a calibration fits it to the measured time to first token): tokenising,
+    # the chat template, and whatever else the kernels do not explain there --
+    # a compile at a new shape, for one. Priced as gone: a bound, and on a
+    # latency metric of a short reply often the largest one.
+    host = float(_last(extra, "--tokenize-overhead-us") or 0.0)
+    if host > 0.0:
+        out.append(
+            Variant(
+                "host_time.none",
+                "config",
+                "host_time",
+                "none",
+                "bound",
+                f"no host time before a prompt's first step (today {host:g} us a prompt token)",
+                tier="framework",
+                extra=("--tokenize-overhead-us", "0"),
+                caveat="the time to first token the kernels do not explain, all of it removed: "
+                "look for what the host does per prompt (tokenising, templating, a compile at "
+                "a new shape) before planning on any of it",
+            )
+        )
 
     par = base.par
     if layouts and not getattr(base, "disagg", None):

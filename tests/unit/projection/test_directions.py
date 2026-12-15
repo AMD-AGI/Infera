@@ -480,6 +480,20 @@ def test_the_settings_are_swept_around_the_point_s_own():
     assert len(notes) == 2
 
 
+def test_the_host_s_time_before_the_first_step_is_priced_as_a_bound_where_one_is_stated():
+    assert not any(v.family == "host_time" for v in D.config_variants(_base())[0])
+    vs, _ = D.config_variants(
+        _base(extra=["--tokenize-overhead-us", "0.4", "--tokenize-overhead-us", "2.5"])
+    )
+    (host,) = [v for v in vs if v.family == "host_time"]
+    assert host.id == "host_time.none" and host.basis == "bound" and host.tier == "framework"
+    # After the point's own flags, so the projection ends up with it.
+    assert host.extra == ("--tokenize-overhead-us", "0")
+    assert "2.5 us a prompt token" in host.what  # the last value given is the point's
+    zero = D.config_variants(_base(extra=["--tokenize-overhead-us", "0"]))[0]
+    assert not any(v.family == "host_time" for v in zero)
+
+
 def test_a_gain_is_a_rate_s_and_a_time_s_gain_is_its_speed_up():
     assert D.gain_pct("total_tput_per_gpu", 100.0, 110.0) == pytest.approx(10.0)
     assert D.gain_pct("e2e_per_token_p90_ms", 100.0, 80.0) == pytest.approx(25.0)
