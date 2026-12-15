@@ -1067,3 +1067,44 @@ PR 是否必要：
 - GPU 单测（12-14，作业 419966，`cr-UB1-070-unit-rope-1214T1147-aiter`）：带分支文件 125 passed、62 deselected；镜像原样 37 failed（镜像没有这个功能，预期）。
 - 没做到：aiter CI 的 black 26.10.1 / ruff 0.16.0 检查。登录节点没有 pip，建临时环境的命令被权限设置拦了，我没有绕过；放进下一次计算节点作业里跑。
 - #7997 回复草稿：`crusoe-w-up/pr-bodies/aiter7997-comment-draft-1215.md`。逐条说明 F1–F4 的改法和提交号、测试结果，请作者合入或给推送权限；"2 个工作日内无回复就开新 PR、注明 supersedes #7997、保留作者身份"的日期留空，发布时按发布日填。
+
+### 12.12 第四档：最短 prefill 优先改到 #73258 的 Ordering 上，连接器前瞻重写（17:0x 写，★42 待你看）
+
+**先说明：** ★39 你选的是"先看方案再改代码"，16:30 你又让我按推荐方案自主推进。所以我先把代码写在了 fork 实验分支上，并排了整轮对比；PR 分支（#72396 / #72397）一个字没动。下面的方案和 ★42 是给你回来 review 的，不同意的话实验分支直接丢掉。
+
+**背景（实测，查代码）：**
+- #73258（Yiranwu，Draft，头 f49512d282）把调度策略改成 `Ordering` 类（`key`、`create_queue`、`refresh_queues`、`pick_victim` 等），FCFS 和 priority 都改写成 Ordering。
+- 预览 Yiranwu/vllm#2（头 f3bce213d8，直接叠在 f49512d282 上）把最短 prefill 优先写成 `ShortestPrefillFirstOrdering`：每步刷新等待队列最前面 64 个（`REFRESH_TOP_K`）的排序键；等待超过 `shortest_prefill_first_max_wait`（默认 120 s）的请求排最前；外部命中由 `WaitingPrefillEstimator.record_lookup` 记录，`awaits_lookup` 表示"命中还不知道"。预览里写明上游走 #72396。
+- 预览本身只在准入时问连接器。所以在被准入之前，排队中的请求的外部命中都是未知的，只能按到达顺序排在已知请求后面。在 PD 的 P 上（Mooncake 收请求、UMBP 存 KV），排队的请求几乎都没被问过，SPF 就排不准 UMBP 命中长的请求。旧 #72397 的做法是让策略自己调用连接器的前瞻接口。
+
+**方案（推荐，已按此写代码）：**
+1. 连接器接口（由旧 #72397 第 1 个提交改写）：新增 `KVConnectorBase_V1.lookahead_num_new_matched_tokens(request, num_computed_tokens) -> int | None`。它不阻塞：已知就返回准入时 `get_num_new_matched_tokens` 会给出的数，未知返回 None；默认实现返回 None，现有连接器行为不变。MultiConnector 转发给每个子连接器，规则与准入一致（第一个有命中的为准；有一个不知道就算不知道）。Mooncake 直接从 `kv_transfer_params` 回答，不需要查询。
+2. 调度器发起前瞻（新写）：Ordering 加类属性 `connector_lookahead`（默认 0）。有连接器、而且本步能准入 prefill 时，调度器在 `refresh_queues` 之前，从等待队列里按到达先后挑最多 `connector_lookahead` 个命中仍未知的请求，用块对齐后的本地命中去问连接器；已知的结果用 `record_lookup` 记下，和准入时一样减去 SWA 回放窗口。SPF 设为 64（和它的刷新窗口一致）；FCFS 和 priority 为 0，从不提前问。这样做的理由：Ordering 只管排序、不接触连接器，问谁由调度器决定，和准入时的调用方式一致，#73258 的接口也不用改。
+3. UMBP 预取（旧 #72397 第 2 个提交，原样保留）：前瞻时发起池查询，准入时直接用它的结果。开关是 `lookup_prefetch_limit`（默认 0，关闭）和 `lookup_prefetch_ttl_s`（默认 2 s）。
+4. 测试：调度器测了 4 种命中组合（都未知、都已知、长请求命中多、一个已知一个未知），外加 FCFS 不前瞻；Mooncake 测了前瞻值等于准入计数；MultiConnector 和 UMBP 的测试沿用旧 #72397。
+
+**代码（实测）：** fork 实验分支 `llying-001:llying/exp-t4-on-899943466`，头 a3546d60f7。
+- 基底：899943466 + 现在镜像的 PR 栈（去掉旧 #72396 / #72397 的 4 个提交）+ #73258 的 7 个提交 + 预览的 4 个提交。cherry-pick 保留了原作者 Yiran Wu。预览第 1 个提交在 899943466 上有一处冲突，我按预览的意图解决：保留 `record_lookup` 调用，去掉这个基底上不存在的 `defers_hit` 段。
+- 我们的 4 个提交，都带 `Co-authored-by: Claude` 和 Signed-off-by：
+  - 1a9802c2fa 连接器接口：由 373db1bb5f 改写，去掉了旧策略调用的部分。
+  - f4f8084559 UMBP 预取：cbb8df196c 原样。
+  - 7a79e4f760 调度器前瞻：新写。
+  - a3546d60f7 Mooncake 前瞻测试：新写，只改测试，所以不进镜像。
+
+**镜像和整轮对比（排队中，作业 425713，crsuse2-m2m-v3-001，16:58 开始）：**
+- 新开了一个 Infera worktree `/shared_nfs/liyingli/vllm-pd-dpsk/kit-t4`（3e836a927 加 20b31117e：把 vllm-prs.txt 的 #72397 那一行换成上面的分支）。这样不碰 E19 正在用的 kit-up。镜像 tag 是 `infera-vllm-dsv41:20b31117e8d0-nc0e35334-m89994346-p95daf6e5`；我用同样的算法对现有 u16 镜像算出 p2d4969d1，和实际一致。
+- 队列 T4：
+  - 000 构建加检查（`w-up/scripts/t4_build_unit.sh`）：VLLM_BUILD_INFO 是 32 个提交；镜像里的 22 个 vllm 文件和分支逐字节相同；u16 和 rope 的 overlay 基准文件和镜像相同；保存 tar。然后跑 vLLM 单测，共 16 个文件（调度器、前缀缓存、DP prefill hold、MultiConnector、UMBP、Mooncake 等），ruff 0.17.2 检查 4 个提交改到的文件，aiter 3 个文件用 black 26.10.1 / ruff 0.16.0 各查一次（分支和 aiter main 都查，补上 §12.11 没做的那项）。构建或镜像检查失败会写 `queue/T4/PAUSE`，后面的轮次不跑，作业结束。
+  - 005 预热：用第四档镜像，同时也是新调度代码第一次上负载，不计分。
+  - 010 u16 镜像（A1）→ 020 第四档镜像（B）→ 030 u16 镜像（A2）。三轮的条目除了镜像那两行之外逐字相同：同样的 `--scheduling-policy shortest_prefill_first`、UMBP `lookup_prefetch_limit 8`、u16 的 overlay。我核对过：这两个版本改到的文件和 u16 的 overlay 文件没有重叠。
+  - 判读：B ÷ (A1, A2 的平均)，A2 ÷ A1 是漂移；另外看 P 排队时间和 TTFT，那是 SPF 起作用的地方。B 不低于 A（在漂移范围内），第四档就可以替换旧提交进最终镜像。
+  - 时间：作业开始后约 9 小时（准备约 15 分钟，构建加单测约 40 分钟，预热约 1.5 小时，每轮约 2 小时，按 E14 / E18 的实际时长估）。
+- 这一组不包括"新 SPF 对比 FCFS"，也就是 #72396 / #72397 自己的"main vs main + PR"数据。原因是 5 轮要 13 小时以上。E19 结束（约 00:40）、腾出槽位后，再看是用那个槽位做这一组，还是做 E19 需要的复测。
+
+**正式 PR 形态还差一步（实测，17:00 试过）：** 预览直接叠在 #73258 头上，而那个头比 899943466 新 673 个提交。我在 f3bce213d8 上试 cherry-pick 我们的提交：连接器接口那个提交在 `test_multi_connector.py` 有冲突（新 main 在同一位置加了上千行测试）。另外有一处语义要重新定：新 main 的 MultiConnector 加了"区间加载"模式，准入时的命中可以由几个子连接器拼起来，比任何一个子连接器单独的命中都长；`get_num_new_matched_tokens` 也可能返回 None（查询未完成）。前瞻在这个模式下返回什么要另外定义。推断：返回各子连接器里最长的命中，作为准入值的下界，比较稳妥。这一步排在 T4 单测结果出来之后做，还要在新 main 对应的镜像上跑单测。
+
+**★42 待你看（我先按推荐推进，只做到 fork 实验分支和草稿）：**
+1. **方案本身**：Ordering 加 `connector_lookahead`，由调度器发起前瞻，而不是让 Ordering 直接调用连接器（旧做法）。推荐前者，理由见上面第 2 点。
+2. **#72396 怎么更新**（推荐）：分支上加一个合并提交，它的内容（树）等于"#73258 头 + 预览 4 个提交"，然后正文写明叠在 #73258 上。这和 #72388 合入 #71277 头的做法相同，不需要 force-push，也不用关 PR；vLLM 是 squash 合并，旧提交留在历史里不影响。预览代码是 Yiranwu 写的，提交保留他的作者身份，正文里要写明，并请他确认。备选：请 Yiranwu 自己开 PR，然后把 #72396 标成 superseded。不过按你的规则不关 PR，这样 #72396 会一直挂着。
+3. **#72397 怎么拆**（推荐）：仍然是一个 PR，叠在新的 #72396 上，按 4 个提交分开（连接器接口 → UMBP 预取 → 调度器前瞻 → 测试）。审阅者如果要求，再把连接器接口单独拆成 PR。不一开始就拆的理由：单独的连接器接口在 main 里没有调用方，审阅者通常不收没有调用方的接口。更新方式和第 2 点一样，用合并提交。
+4. **对外发布**按 ★41：正文草稿等 T4 结果出来再写，放进 `crusoe-w-up/pr-bodies/`，不发布。

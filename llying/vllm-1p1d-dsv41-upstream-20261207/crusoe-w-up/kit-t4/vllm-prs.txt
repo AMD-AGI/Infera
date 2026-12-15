@@ -1,0 +1,32 @@
+# Upstream vllm-project/vllm PR commits the engine image cherry-picks onto VLLM_COMMIT (deploy/docker/Dockerfile.vllm-main.dsv41).
+# Format: <pr> <commit> [<commit> ...]   (the PR's own commits, merge commits left out; applied in this order).
+# <pr> is the vllm-project/vllm PR number, or <owner>:<branch> of the fork branch until the PR is opened.
+# Every vLLM change the kit runs is on this list; nothing is patched at run time. Drop a line when its PR merges
+# and VLLM_COMMIT moves past it.
+
+# Mooncake connector fixes the PD deployment needs to run (they replace the kit's former patches/vllm-nightly/):
+63998 22c472095f57647ae1a82eeedba20898d1300a63   # send the KV of a prefill that finishes STOPPED (stop token at the first step)
+72215 f71f6333d9781abb603e00a10e928c9cc05febe6   # raise libzmq MAX_SOCKETS for many concurrent KV pulls on D
+71195 9fec2767ac846cbe655f27c6c99d04cdb94752e5   # accept ROCm's padded KV backing as block-major
+
+# Decode: profile the verify-step logits (spec decode), the warm-up/runtime memory the kit's allocator cushion covered:
+69230 2425179f8fe1f7abd5230ff1bf3628c16f62d073@m2   # its commit conflicts with main; its merge of main resolves it
+# Shared-expert aux stream at high priority (VLLM_AUX_STREAM_HIGH_PRIORITY):
+72381 dce94d16af37134b81a5b1b14376e18cdfe34179
+# UVA buffers in HIP VMM host memory (VLLM_ROCM_UVA_HIP_VMM): KFD userptr pages make compaction evict the GPU queues:
+72384 65fa9e30484cd5e5266d04b18a9a2477c62d6d0b c508ebb6093d2d319358481cbff93ec384750366
+# MoE dispatch as an MXFP4 all-gather (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH): #71277's two commits + the DSV4.1 a4w4 window (#72388):
+72388 25ef563922c411a59e83223c0434c373d7c702a7 d041090116d34e5e07165ca064f67134df6a344d 2da8be31bd6e3bc1c4aad913578b5e7d489e945f
+# a4w4 for the target model only; the DSpark draft MoE keeps its shipped activation precision (#72389):
+72389 ad7078ca929679e3bf0167df5737422fcb420a39
+# MoE combine as an FP8 exchange for the AG/RS backend (VLLM_MOE_AG_RS_FP8_COMBINE; lossy, opt-in arm):
+72385 a2e9f8a155612386b3b82727a3eda91e9c19b5a3
+# Prefill MoE: #70331 (split AG -> experts -> RS overlap) + any DP size, slice count, token gate, shared experts in the windows:
+72394 5d2c9c86e2b36b908d7cac9699051664f37f0cec 7e7beb1b0158473d221e44f8f741c4c20d5ed4c2 f8664bab7df5bee3f455817b0850c166a98fa3c7 ef314e2d59219c3b348ca1cd3288cf6f51a4a470   # first two: #70331
+# The split's collectives on a plain stream instead of a CU-masked HIP queue (that queue made P's MoE steps ~20% slower);
+# to be folded into #72394:
+llying-001:llying/exp-split-comm-prio 33bd5563a6eab787a08b507593f111c41b85c4aa 3e16358f7923e40c0cfaf4e50fb172e0ae7c33c6
+# Prefill scheduling (experiment): the Ordering seam (#73258's 7 commits) + shortest-prefill-first as an Ordering
+# (Yiranwu/vllm#2's 4 commits, --scheduling-policy shortest_prefill_first) + the connector-hit lookahead rebuilt on them
+# (KV connector API, UMBP lookup_prefetch_limit, the scheduler asking ahead): replaces #72396 / #72397's former commits.
+llying-001:llying/exp-t4-on-899943466 8646eb380253a676f996e001028e43972e216ad3 f52087e7eef354412938b2b6e2a70b149cdf16ac 093c0082e66a4f38ff4e91de934ff589995d623e a7feb2d1df923167315da327d5d8ff920c68c6ff 3f709a79bb44f1c9d699d4b1336c6260e51d8e60 8308b1a86fa9cf074801944d41c47c5e70a15d8a 495f5d4bb81988555ff46f1f25626ebb83884197 1d1e9cdd9ac85baabae9a80a4b20d6763de12e2d b68f9c4135d3ea5f7aec29df75aa711c4f235b29 9032138f2679e5b3d2bda58a7b857e0d7604b5e4 048123d414e8bdff9c59965a95137af1a6515805 1a9802c2fa317c168ea2b0262c5683d3ee7da766 f4f808455982a877d7f7bae151a0f52e4e6abe20 7a79e4f7605d39d21babd4641907887edea7e971
