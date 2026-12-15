@@ -1,4 +1,4 @@
-# E18 round 2 (user 12-15 08:3x): FORMAL u16 without shortest-prefill-first (#72396) and the UMBP lookup prefetch (#72397)
+# E18 round 2 (user 12-15 09:4x): FORMAL u16 without shortest-prefill-first (#72396) and the UMBP lookup prefetch (#72397)
 # @ c1152, after the short warm-up round 010 on the same node in the same job. arms/u16-nospf.sh = arms/u16-dmo.sh minus
 # "--scheduling-policy shortest_prefill_first" (prefill back to fcfs) and UMBP "lookup_prefetch_limit":8 (back to 0, off).
 # Same as queue-replaced/E17/010-u16-c1152-nospf.sh (E17 was preempted at 08:09 on v3-190). Compared with the formal u16

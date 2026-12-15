@@ -1,4 +1,4 @@
-# E18 round 1 (user 12-15 08:3x): node warm-up, not a scored point. Same deployment as 020 (arms/u16-nospf.sh: u16
+# E18 round 1 (user 12-15 09:4x): node warm-up, not a scored point. Same deployment as 020 (arms/u16-nospf.sh: u16
 # without shortest-prefill-first and the UMBP lookup prefetch) with a short AgentX: 1 warmup request per lane and a
 # 1200 s scored window, because the first round on a node runs slow. 020, the formal round, follows in the same job.
 IMAGE=infera-vllm-dsv41:3e836a927fe5-nc0e35334-m89994346-p2d4969d1
