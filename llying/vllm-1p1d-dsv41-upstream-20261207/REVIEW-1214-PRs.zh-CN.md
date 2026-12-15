@@ -1053,3 +1053,17 @@ PR 是否必要：
 6. decode MoE 重叠的批大小门槛排在第四档之后（理由：列块重排是永久的，门槛以下没有原布局可用，要另想办法，见 §10.6；而且开不开新 PR 还没问你）。
 
 **★41 待你确认：对外发布的东西先不发，等你 review。** 自主推进期间，PR 正文更新、在别人的 PR（aiter #7997）上留言、给 ROCm 提 issue，都只写草稿，放在 `crusoe-w-up/pr-bodies/` 并在本节列出，不发布。理由：你的规则是"更新 PR 前先把数据给用户看"，对外的话发出去收不回来。代码只推 fork 实验分支，不推 PR 分支。如果你希望我直接发布，回来后告诉我。
+
+### 12.11 #72388 正文草稿、aiter fork 和 #7997 回复草稿（16:4x 写，都没发布，★41）
+
+**#72388 正文草稿：** `crusoe-w-up/pr-bodies/72388-draft-1215.md`（现在的正文存为 `72388-before-1215.md`）。
+- 改动：开头改为"合入了 #71277 当前头 4c0326a69a（376a27919f）"，给出相对 #71277 的对比链接 `4c0326a69a...85c11d3d79`，写明合入 main 44d 时 `naive_dp_ep.py` 的冲突怎么解决；Motivation 加上"DSV4.1 没有设 `allow_mxfp4_dispatch`"；Modifications 按现在的代码重写（`use_mxfp4_dispatch` 接收窗口、`mxfp4_dispatch_tokens`、DSV4.1 的显式打开、测试和 CI 不再单独加步骤）；Result 换成 2580a7e8f8 的单测和端到端 ABA；"待补"一句删掉；原型数据移到折叠段；提交说明缺 `Co-authored-by` 的三个跟进提交写进 checklist。
+- 数字（实测，都从原始文件重新取过）：单测 `cr-UB1-012-unit-44d-b-1214T0816-pr72388/unit-pr.log` 63 passed、ruff 0.17.2 通过；ABA `cr-UB2-060-aba-72388-dmo-1214T1011/p1` 的 JSON：prefill 77,162 / 90,017 / 76,851（+16.9%，漂移 −0.4%），decode 7,783 / 7,696 / 7,687（−0.5%，−1.2%），decode512 24,836 / 26,064 / 25,043（+4.5%，+0.8%），全部完成、0 失败；gsm8k 0.961 / 0.964 / 0.964；接受长度 2.554 / 2.547 / 2.560。挂载的 8 个文件与 2580a7e8f8 逐字节相同（已比对）。这次 ABA 不是作业首轮（同一作业之前跑过单测和其他条目），漂移 −0.4%。
+- 相对误差表是旧头 2da8be31bd、旧镜像上测的，草稿里写明了；同样的比较由 GPU 测试在 2580a7e8f8 上检查（上限 5e-3，通过）。
+
+**aiter（★33 A）：**
+- 已建 fork `llying-001/aiter`（16:38），已推 `llying/sparse-mla-fused-q-rope` = cee731e169（rebase 到 aiter main c2f0c639c 的 a2a670858，作者仍是 Fangzhou Ai，后面 4 个我们的提交）。没有开 PR。
+- 逐条对照维护者 4 条意见的"完成标准"（实测，查代码）：F1 `q_scale` 只检查不转换；F2 参考侧只有 PyTorch（`_rope_cast_q` + `reference()` + `_inv_rope_ref`），没有 `sparse_mla_fwd`；F3 `q_norm_eps` / `q_raw_norm` 已删；F4 `qcs_stride` 在 kernel 名里。都达标。
+- GPU 单测（12-14，作业 419966，`cr-UB1-070-unit-rope-1214T1147-aiter`）：带分支文件 125 passed、62 deselected；镜像原样 37 failed（镜像没有这个功能，预期）。
+- 没做到：aiter CI 的 black 26.10.1 / ruff 0.16.0 检查。登录节点没有 pip，建临时环境的命令被权限设置拦了，我没有绕过；放进下一次计算节点作业里跑。
+- #7997 回复草稿：`crusoe-w-up/pr-bodies/aiter7997-comment-draft-1215.md`。逐条说明 F1–F4 的改法和提交号、测试结果，请作者合入或给推送权限；"2 个工作日内无回复就开新 PR、注明 supersedes #7997、保留作者身份"的日期留空，发布时按发布日填。
