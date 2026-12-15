@@ -924,3 +924,15 @@ PR 是否必要：
 
 **★37（推荐，替换 12.2 里撤回的那条）：测一次再决定。** 在 E15（v3-190）的队列末尾加一轮"u16 去掉这两项 @ c1152"（P 不加 `--scheduling-policy shortest_prefill_first`，UMBP 不加 `lookup_prefetch_limit`，其他与 u16 完全相同），和它前面同一台机器的 u16 默认轮比较。多用约 2 小时机时，预计 09:30 前后出结果。结果在 ±1% 以内，就说明这两项对吞吐不是必需的，第四档暂停；明显下降，说明它们在 c1152 下是必需的，第四档（改写到 #73258）值得做。结果看起来异常时，分析原因后再补一轮。
 其他选项：不测，u16 和最终镜像照旧带着它们，第四档暂停；或者不测，直接做第四档。
+
+### 12.5 ★37 实验方案：u16 去掉最短 prefill 优先和预取 @ c1152（你选了"测"；方案写好，等你看过再排队）
+
+- arm：`w-up/arms/u16-nospf.sh` = `u16-dmo.sh` 去掉 P 的 `--scheduling-policy shortest_prefill_first`（回到 vLLM 默认 fcfs），`UMBP_EXTRA_JSON` 置空（`lookup_prefetch_limit` 回到默认 0，即关闭；#72397 文档写明默认 0）。kit 的 recipe 本身不设这两项（已查 `kit-up/.../engine/leg.sh`，`UMBP_EXTRA_JSON` 为空时连接器配置里不加任何字段）。
+- 核对（实测，在登录节点只 source 两个 arm，不起服务）：去掉的只有这两项。P 参数变成 `--compilation-config {"cudagraph_mode":"NONE"} --max-num-batched-tokens 32768 --long-prefill-token-threshold 8192`；D 参数、P/D 环境变量、覆盖文件挂载、GMU、投机设置逐字节相同。
+- 条目：`w-up/tmp/030-u16-c1152-nospf.sh`，和 E15 的 `020-u16-c1152-default.sh` 只差 `ARM=` 一行。
+- 机器和时间：E15 作业 423137（v3-190）时限 6 小时，到 08:43 左右结束。020 默认轮大约 07:10 跑完，剩下约 93 分钟，排不下 200 分钟的条目，所以另开队列 E17，提交一个固定在 v3-190、等 423137 结束才开始的作业：
+  `sbatch -A amd-agentx -q amd-burst-qos -t 6:00:00 -J lyl-dsv41-q-E17 -w crsuse2-m2m-v3-190 --dependency=afterany:423137 --export=ALL,QUEUE=E17,RESUB=4 run_queue.sbatch`
+  `RESUB=4`：机器检查不通过时不自动重提（重提会去掉 `-w`、换到别的机器，那样就不是同机对比了）。
+- 预计：07:10 前后开始，节点准备约 15 分钟，09:40 前后出结果。
+- 比较：和 E15 的 020（同一台机器、紧挨着的前一轮）比整小时吞吐、1200–2400 s 稳态窗口吞吐、TTFT 平均和 p90、P 排队时间、P 每卡等待数、D 在跑数和 KV、一轮总时长。确认 `prefill.cmd` 里没有 `shortest_prefill_first` 和 `lookup_prefetch_limit`。
+- 和 020 不完全相同的地方（事实）：新作业会重新做节点准备（页缓存多时跑 node_prime），分到的 4 张 GPU 和同机的其他作业也可能不同。用 P 满步耗时和 KFD 撤队列量来判断节点状态是否可比。结果看起来异常，分析原因后再补一轮默认 u16。
