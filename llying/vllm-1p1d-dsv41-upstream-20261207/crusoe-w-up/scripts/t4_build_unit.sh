@@ -89,7 +89,7 @@ for ov in u16 rope; do
     done
 done
 rm -rf "$tmp"
-(( nf > 20 )) || fail "only $nf vllm files listed from t4-try (expected the branch's ~20)"
+(( nf == 19 )) || fail "$nf vllm files listed from t4-try (git diff --name-only 605ece3572 a3546d60f7 -- vllm lists 19)"
 (( bad == 0 )) || fail "$bad image file(s) differ (see the entry's .out)"
 say "image = t4-try for $nf vllm files; $no u16/rope overlay base files equal the image"
 

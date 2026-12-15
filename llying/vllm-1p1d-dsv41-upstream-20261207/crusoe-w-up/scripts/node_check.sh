@@ -12,6 +12,10 @@ node_ok() {
     shmfree=$(df -BG --output=avail /dev/shm | tail -1 | tr -dc 0-9)
     r="amdgpu=$(cat /sys/module/amdgpu/version) docker=$(curl -s -m 15 -o /dev/null -w %{http_code} --unix-socket /var/run/docker.sock http://localhost/images/json) run=$dk memavail_gb=$memavail shm_free_gb=$shmfree"
     echo "-- $r"
+    # 12-15: v3-213 started at memavail 2454 GB (other nodes 2647-2658) and every round's Engram tables fell back to
+    # /dev/shm ("NUMA node 0 fell below its 68.9 GiB reserve"): log each NUMA node's available memory, same formula as
+    # vLLM's get_memory_node_info (free + file pages + reclaimable slab), to learn what a good node has.
+    echo "-- per-NUMA available GiB: $(for n in /sys/devices/system/node/node[0-9]*; do awk -v n="${n##*node}" '/ (MemFree|Active\(file\)|Inactive\(file\)|SReclaimable):/ {s += $4} END {printf "node%s=%d ", n, s / 1048576}' "$n/meminfo"; done)"
     # Another of our jobs on this node (11-28: R28's resubmission landed on R27's node and its `wrap down` tore R27's
     # containers down 45 min into the scored hour): the pipelines share container names and ports. Not the node's
     # fault, so resubmit() only avoids it for this submission (NODE_BUSY_OURS) instead of excluding it for good.
