@@ -893,9 +893,9 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
 
     # The host's time before a prompt's first step, where the point states one
     # (a calibration fits it to the measured time to first token): tokenising,
-    # the chat template, and whatever else the kernels do not explain there --
-    # a compile at a new shape, for one. Priced as gone: a bound, and on a
-    # latency metric of a short reply often the largest one.
+    # the chat template, and whatever else the kernels do not explain there.
+    # Priced as gone: a bound, and on a latency metric of a short reply often
+    # the largest one. The caveat names no cause: the tool does not know one.
     host = float(_last(extra, "--tokenize-overhead-us") or 0.0)
     if host > 0.0:
         out.append(
@@ -909,8 +909,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                 tier="framework",
                 extra=("--tokenize-overhead-us", "0"),
                 caveat="the time to first token the kernels do not explain, all of it removed: "
-                "look for what the host does per prompt (tokenising, templating, a compile at "
-                "a new shape) before planning on any of it",
+                "look for what the host does per prompt before planning on any of it",
             )
         )
 
