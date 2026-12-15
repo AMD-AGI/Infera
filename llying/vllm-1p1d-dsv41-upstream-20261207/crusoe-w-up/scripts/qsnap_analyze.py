@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""qsnap_analyze.py SERVER_LOG... (12-15 01:08; backlog and pipe fallback 01:29): read the HIP runtime queue snapshots of diagnostic copy v4
+"""qsnap_analyze.py SERVER_LOG... (12-15 01:08; backlog and pipe fallback 01:29; expert-kernel test 02:39): read the HIP runtime queue snapshots of diagnostic copy v4
 (overlay/diag-72394-v4, LYL_DIAG_QSNAP_EVERY) from vLLM server logs.
 
 A snapshot is the runtime log (level 5, AQL packets + queue events + shader names) of one split layer's submission on
@@ -7,8 +7,8 @@ one DP rank, between "SPLIT-DIAG queue snapshot begin/end" lines. Runtime lines 
 which matches the "(Worker_DPr pid=N)" prefix of that rank's Python lines. For each snapshot this prints the time,
 split call, rank, and per HW queue (id, pipe = virtual_pipe_id if logged, else id % 4): RCCL kernels (shader name contains
 "nccl"), other kernels, barrier packets, packets submitted but not yet read by the GPU (wptr - rptr) at the first
-and last packet of the window; then SAME QUEUE if one queue ran both RCCL and other kernels, PIPE-MATE if
-RCCL and other kernels ran on different queues with the same pipe, and the queue events (selected / acquired /
+and last packet of the window; then SAME QUEUE if one queue ran both RCCL and expert kernels (EXPERT below), PIPE-MATE
+if RCCL and expert kernels ran on different queues with the same pipe, and the queue events (selected / acquired /
 released / created) in the window."""
 import collections
 import re
@@ -20,6 +20,10 @@ RT = re.compile(r"^:\d:.*?\[pid:(\d+) tid:[^\]]*\] (.*)$")
 DISPATCH = re.compile(r"SWq=0x[0-9a-f]+, HWq=(0x[0-9a-f]+), id=(\d+), priority=(-?\d+),(?: virtual_pipe_id=(\d+),)? (\S+)")
 SHADER = re.compile(r"^ShaderName : (.*)$")
 PTRS = re.compile(r"rptr=(\d+), wptr=(\d+)")
+# Expert-side kernels (MoE GEMMs, sorting, activation). The comm stream also runs non-RCCL kernels in the recipe's
+# setting (FP8 combine _quant_kernel / _dequant_sum_kernel, FP4 dispatch quantization), so "RCCL and other kernels on
+# one queue" alone does not mean the expert kernels are there.
+EXPERT = re.compile(r"gemm|moe_sort|MoeSorting|flydsl|silu_and_mul", re.I)
 
 
 def analyze(path):
@@ -35,7 +39,7 @@ def analyze(path):
                     open_snaps[pid] = dict(ts=ts, n=int(n), rank=int(rank), streams=rest.strip("; "),
                                            queues=collections.defaultdict(lambda: [0, 0, 0, None, None]),
                                            events=collections.Counter(), pending=None, names=collections.Counter(),
-                                           backlog={})
+                                           backlog={}, expert=collections.Counter())
                 elif pid in open_snaps:
                     report(open_snaps.pop(pid), rest.strip())
                 continue
@@ -63,6 +67,8 @@ def analyze(path):
                     else:
                         q[1] += 1
                         s["names"][(int(qid), name.split("(")[0][-60:])] += 1
+                        if EXPERT.search(name):
+                            s["expert"][int(qid)] += 1
                 else:
                     q[2] += 1
                 continue
@@ -77,7 +83,7 @@ def analyze(path):
 def report(s, end):
     qs = s["queues"]
     comm_q = {q for q, v in qs.items() if v[0]}
-    other_q = {q for q, v in qs.items() if v[1]}
+    other_q = {q for q in qs if s["expert"][q]}
     flags = []
     if comm_q & other_q:
         flags.append("SAME QUEUE %s" % sorted(comm_q & other_q))
@@ -87,8 +93,8 @@ def report(s, end):
     for q in sorted(qs):
         v = qs[q]
         bl = s["backlog"].get(q)
-        print("    queue id %d (pipe %s, priority %s): RCCL %d, other kernels %d, barrier packets %d%s"
-              % (q, v[3] if v[3] is not None else "%d by id %% 4" % (q % 4), v[4], v[0], v[1], v[2],
+        print("    queue id %d (pipe %s, priority %s): RCCL %d, other kernels %d (expert %d), barrier packets %d%s"
+              % (q, v[3] if v[3] is not None else "%d by id %% 4" % (q % 4), v[4], v[0], v[1], s["expert"][q], v[2],
                  ", packets not yet read by the GPU %d..%d" % (bl[0], bl[-1]) if bl else ""))
     if s["events"]:
         print("    queue events: " + ", ".join("%s %d" % kv for kv in sorted(s["events"].items())))
