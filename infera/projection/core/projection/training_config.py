@@ -1012,10 +1012,13 @@ class InferenceRequestConfig:
     # kernel at. "floor" is its physical floor (over the efficiency above);
     # "estimate" is the simulator's own estimate of the kernel as it is written,
     # efficiently implemented, which a calibrated stack runs above; "body" is
-    # that estimate with a call still costing what launching it costs today.
+    # that estimate with a call still costing what launching it costs today;
+    # "scale" is ``ceiling_kernel_scale`` of what the kernel takes today (never
+    # under its floor): a technique's measured effect, applied to named kernels.
     ceiling_kernel_ops: tuple = ()
     ceiling_fused_ops: tuple = ()
     ceiling_kernel_target: str = "floor"
+    ceiling_kernel_scale: float = 1.0
 
     def at_ceiling(self, lever: str) -> bool:
         """Whether ``lever`` is priced at its physical best in this projection."""

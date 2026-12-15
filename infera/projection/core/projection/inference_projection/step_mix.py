@@ -656,6 +656,7 @@ class Scope:
     kernel_ops: tuple = ()  # op patterns the kernel lever is held to; empty: every kernel
     fused_ops: tuple = ()  # op patterns the fusion lever folds; empty: FUSED_AT_CEILING
     target: str = "floor"  # what the kernel lever prices a kernel at (ceiling.KERNEL_TARGETS)
+    scale: float = 1.0  # target "scale": the fraction of today's time a named kernel is left
 
     def kernel(self, row: dict) -> bool:
         return not self.kernel_ops or _named(row, self.kernel_ops)
@@ -669,13 +670,29 @@ class Scope:
 def _named(row: dict, patterns: tuple) -> bool:
     """Whether one of ``patterns`` names the row: ``OP``, or ``POOL:OP`` to hold it
     to one pool's kernels (``engine/draft:*`` is the drafter's), each an ``fnmatch``
-    pattern."""
+    pattern. ``@KEY=VALUE`` after it holds it to the rows whose field ``KEY`` is
+    ``VALUE`` (``!VALUE``: is not; a row without the field counts as 0):
+    ``attn_decode@window=0`` is full attention, ``attn_decode@window=!0`` the
+    sliding-window calls of the same op."""
     op, pool = str(row.get("op") or ""), str(row.get("pool") or "")
     for p in patterns:
+        p, at, cond = p.partition("@")
         where, sep, what = p.rpartition(":")
-        if fnmatch.fnmatchcase(op, what) and (not sep or fnmatch.fnmatchcase(pool, where)):
-            return True
+        if not (fnmatch.fnmatchcase(op, what) and (not sep or fnmatch.fnmatchcase(pool, where))):
+            continue
+        if at and not _holds(row, cond):
+            continue
+        return True
     return False
+
+
+def _holds(row: dict, cond: str) -> bool:
+    """``KEY=VALUE`` or ``KEY=!VALUE`` of a kernel-report row (a missing field is 0)."""
+    key, _, want = cond.partition("=")
+    have = row.get(key.strip())
+    have = "0" if have in (None, "") else f"{have:g}" if isinstance(have, float) else str(have)
+    want = want.strip()
+    return have != want[1:] if want.startswith("!") else have == want
 
 
 def scope_of(cfg) -> Scope | None:
@@ -684,7 +701,8 @@ def scope_of(cfg) -> Scope | None:
     ops = tuple(getattr(req, "ceiling_kernel_ops", ()) or ())
     fused = tuple(getattr(req, "ceiling_fused_ops", ()) or ())
     target = str(getattr(req, "ceiling_kernel_target", "floor") or "floor")
-    return Scope(ops, fused, target) if ops or fused or target != "floor" else None
+    scale = float(getattr(req, "ceiling_kernel_scale", 1.0))
+    return Scope(ops, fused, target, scale) if ops or fused or target != "floor" else None
 
 
 def _levers(projector) -> tuple:
@@ -718,7 +736,9 @@ def ceiling_us(
     launch (``min_us``) or, without one, the cheapest launch the profile saw on the
     stack (``launch_us``). The estimate is a kernel model's where there is one
     (``modelled``) and the roofline's where there is none; a roofline is bytes and
-    FLOPs, and for a small kernel it is far under what launching one costs."""
+    FLOPs, and for a small kernel it is far under what launching one costs. With its
+    target "scale", a named kernel takes ``scope.scale`` of what it takes today and
+    no less than its floor: a technique's effect measured elsewhere, applied here."""
     compute = comm = 0.0
     eff = efficiency if 0.0 < efficiency < 1.0 else 1.0
     for row, t, n in timed:
@@ -727,7 +747,11 @@ def ceiling_us(
         ):
             continue
         us = t
-        if "kernel" in levers and scope is not None and scope.target != "floor":
+        if "kernel" in levers and scope is not None and scope.target == "scale":
+            if scope.kernel(row) and t is not None:
+                floor = row.get("floor_us")
+                us = max(t * scope.scale, min(t, floor) if floor is not None else 0.0)
+        elif "kernel" in levers and scope is not None and scope.target != "floor":
             model = row.get("model_us")
             if scope.kernel(row) and model is not None and t is not None:
                 # "body": the call still costs what launching it costs today.

@@ -1637,13 +1637,22 @@ def _add_inference_args(parser):
     )
     kern.add_argument(
         "--ceiling-kernel-target",
-        choices=["floor", "estimate", "body"],
+        choices=["floor", "estimate", "body", "scale"],
         default=None,
         help="What the ceiling's kernel lever prices a kernel at. floor (default): its "
         "physical floor. estimate: the simulator's estimate of the kernel as written, "
         "efficiently implemented, which a --kernel-calibration runs above. body: that "
         "estimate, a call still costing what launching it costs today. The estimate is "
-        "a kernel model's (Origami, SDPA, collectives), the roofline's where there is none.",
+        "a kernel model's (Origami, SDPA, collectives), the roofline's where there is none. "
+        "scale: --ceiling-kernel-scale of what the kernel takes today (needs --ceiling-kernel-ops).",
+    )
+    kern.add_argument(
+        "--ceiling-kernel-scale",
+        type=float,
+        default=None,
+        help="With --ceiling-kernel-target scale: the fraction of today's time the named "
+        "kernels are left with (never under their floor). A technique's effect measured "
+        "elsewhere, applied to this point's kernels.",
     )
     kern.add_argument(
         "--headroom",
