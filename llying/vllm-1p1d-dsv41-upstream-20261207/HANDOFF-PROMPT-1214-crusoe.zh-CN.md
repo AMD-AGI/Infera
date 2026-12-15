@@ -32,3 +32,5 @@ AUS 上 u16（修复镜像 + 融合 Q RoPE + FP8 combine 跟进修复 + decode M
 - 汇报简短、讲事实；长内容写进文档（提交到上面的目录，`git pull --rebase` 后推送），对话里给结论和文档路径。
 - 需要用户选择时，先给出推荐方案并在文档里用 ★ 标注，便于用户 review。
 - 挂上监控（作业状态、队列、失败关键词），节点不要空转；被抢占后检查队列条目并重新排队。
+- 节点首轮计分不能用（12-15 16:32）：每个作业在节点上的第一轮（含抢占后重提的第一轮）偏慢，只当预热（可缩短），A/B、ABA 都排在预热之后；分析旧数据先查是否首轮。实测：v3-183 u16 首轮 794,702 对第三轮 842,331。规则文件 `/shared_nfs/liyingli/vllm-pd-dpsk/.cursor/rules/experiment-first-round.mdc`。
+- vLLM 的提交按 vLLM 规定带 `Co-authored-by: Claude` + Signed-off-by（12-15 ★36 更正，取代上面"不带助手尾注"对 vLLM 的要求）；aiter 先查它的 PR 模板和近期做法。
