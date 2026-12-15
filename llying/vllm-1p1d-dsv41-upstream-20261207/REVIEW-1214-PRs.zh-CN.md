@@ -34,7 +34,7 @@
 | 融合 Q RoPE（未开 PR） | prefill1 +2.5%（漂移 +0.9%）（§10.6） | 收益真实但小；vLLM 侧要等 aiter 发版 | ★33 |
 | #72396 / #72397 | 没有测（调度策略，要移到维护者的排序接口 #73258 上） | — | 第四档 |
 
-待你决定：★33（aiter #7997 怎么提交，§6.1）、★36（更正：vLLM 规定 AI 辅助的提交要带尾注，§8 的改写推荐撤回，新的选项见 §11.2）、cookbook 的 TP2 检查（可选）。
+待你决定：★33（aiter #7997 怎么提交，§6.1）、★36 已定（按各仓库自己的规定：vLLM 提交带 `Co-authored-by: Claude`，§11.2 末尾）、cookbook 的 TP2 检查（可选）。
 
 ## 1. 跨 PR 的发现
 
@@ -831,3 +831,5 @@ vLLM main 的 `docs/contributing/README.md` "AI Assisted Contributions"（最后
 
 - **#72396 放不进去的原因：** #73258 删掉了它改动的每个挂接点（`SchedulingPolicy`、`create_request_queue`、`_reorder_waiting_by_cached_prefix` 等），所以代码要重写成接口上的一个策略类。改写后可以放进去：作者已经在 Yiranwu/vllm#2 做了这样的预览，并写明要上游的话应走 #72396。
 - **#72397 放不进去的原因：** 它的设计是"策略在排序时调用连接器"，而接口不给策略连接器，`key()` 还要求开销低。改法是把连接器 API 拆成独立的 KV connector PR，再把预取挪到调度器核心：由调度器挑要查的请求，结果写进 `WaitingPrefillEstimator`（预览原文："A lookahead can call `prefill_estimator.record_lookup` without a new interface, as long as the scheduler chooses which requests to look up (not tried)"）。改完在接口层面能放进去，但调度器核心的那部分维护者是否接受，要等提交后看。
+
+**你的决定（12-15 04:21 前后）：★36 → 按各仓库自己的规定做。** vLLM 的提交带 `Co-authored-by: Claude`（vLLM 贡献指南的要求），已有提交不改写、不 force-push。今天 15 个没带尾注的提交，在 PR 正文的 AI 说明里补一句"后续修复提交同样有 AI 辅助"。aiter 没有书面规定，下次往 aiter 提交前先看它的 PR 模板和最近的提交惯例再定。
