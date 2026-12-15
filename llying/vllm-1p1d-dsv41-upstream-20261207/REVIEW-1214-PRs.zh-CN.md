@@ -34,7 +34,7 @@
 | 融合 Q RoPE（未开 PR） | prefill1 +2.5%（漂移 +0.9%）（§10.6） | 收益真实但小；vLLM 侧要等 aiter 发版 | ★33 |
 | #72396 / #72397 | 没有测（调度策略，要移到维护者的排序接口 #73258 上） | — | 第四档 |
 
-待你决定：★33（aiter #7997 怎么提交，§6.1）、★36（已开 PR 提交里的助手尾注，推荐一次性改写，需要你明确授权那一次 force-push，§8）、cookbook 的 TP2 检查（可选）。
+待你决定：★33（aiter #7997 怎么提交，§6.1）、★36（更正：vLLM 规定 AI 辅助的提交要带尾注，§8 的改写推荐撤回，新的选项见 §11.2）、cookbook 的 TP2 检查（可选）。
 
 ## 1. 跨 PR 的发现
 
@@ -752,3 +752,65 @@ HIP 运行时（镜像里的 HIP 7.16.26385，TheRock 构建）：
 - `scripts/pr_bench_72385.sh`：nightly 44d 镜像 + overlay `pr72385-44d` 的 6 个文件（先做和 `pr_unit.sh` 相同的基线文件比对）。
 - 跑 PR 正文里的基准脚本，原文照抄存为 `scripts/bench_72385_combine.py`，2 张卡，连续跑两次看波动。
 - bf16 reduce-scatter 那一列和 a2e9f8a155 走的是同一段代码，可以用来判断这台机器和 PR 正文的测量条件是否相当。
+
+## 11. 12-15 03:41 你的六个问题：推送记录与查证（03:48 写）
+
+### 11.1 修复已推到 PR 分支（03:44，实测）
+
+都是普通 push（快进，没有 force-push），推送后 GitHub 显示五个 PR 都是 MERGEABLE。推上去的代码就是单测和 ABA 实际用的版本（overlay 的 SOURCE 与分支头相同）：
+
+| PR | 旧头 → 新头 | 新增提交 | 覆盖这份代码的测试 |
+|---|---|---|---|
+| #72385 | a2e9f8a155 → 938ddf9691 | 6e4f92e571 只量化、只发送给其他卡的行，pynccl 0 行时的行大小；合并 main 44d；938ddf9691 说明 AITER RS 优先 | 单测 8 passed、ruff 通过；ABA prefill +5.3% |
+| #72384 | c508ebb609 → 3a56908f7e | a911630132 每张卡只查一次 NUMA 节点；49f889eb30 池槽保持 pinned；合并 main 44d | 单测 72 passed，1 failed（原样镜像上同样失败）；ABA 吞吐不变 |
+| #72389 | ad7078ca92 → 31cb515a80 | 8a07eb04df env 说明；合并 main 44d；31cb515a80 修测试 | 单测 4 passed；ABA 无影响 |
+| #72388 | 2da8be31bd → 2580a7e8f8 | 合并 #71277 的当前头 4c0326a69a（不是 rebase，#71277 本身没动）；85c11d3d79 DSV4.1 显式打开 `allow_mxfp4_dispatch`；合并 main 44d；测试 helper 改成新签名，保留 #71277 的测试 | 单测 63 passed；ABA prefill +16.9% |
+| #72394 | ef314e2d59 → 2f49451bbe | e2af0ab6c9 计算流用全部 CU 时，通信用普通流（不再用 CU 掩码队列）；合并 main 44d；2f49451bbe CI 步骤要 2 张卡 | 单测 32 passed；ABA 见 §10.15–10.20 |
+
+- 我们新加的提交都只有 Signed-off-by。#72388 的提交列表会连带出现 #71277 已公开的提交（其中有带尾注的），因为 #72388 本来就叠在 #71277 上。
+- PR 正文还没改：#72385 的耗时表等作业 423155 的结果；#72394 的正文仍按 CU 掩码队列写，要按普通流和队列分配的实测重写，等整轮验证（作业 423136 / 423137）的结果；#72388 要写明现在依赖 #71277 的当前头和 DSV4.1 的显式开启。
+
+### 11.2 ★36 更正：vLLM 要求 AI 辅助的提交带尾注（事实，03:46 查证）
+
+vLLM main 的 `docs/contributing/README.md` "AI Assisted Contributions"（最后修改 e07cf4be9f，12-07）明文要求：AI 提供了实质帮助时，要在 PR 正文里说明，并且 **"Mark commits: Add attribution using commit trailers such as `Co-authored-by:`"**，示例里就有 `Co-authored-by: Claude`；`docs/contributing/agent-workflow.md` 的 Commits 一节要求相同。
+
+- 所以 §8 推荐的"改写提交说明、去掉尾注"会违反 vLLM 的规定，**撤回**。已有的尾注正是 vLLM 要求的，留着不动。
+- 我们 9 个开着的 PR 正文都已经写明用了 AI 辅助（实查）。
+- 不符合 vLLM 规定的反而是"第三方仓库提交不带助手尾注"这条规则下做的提交：今天推上去的 13 个新提交都没有尾注。
+- aiter（ROCm/aiter）只有 `.github/pull_request_template.md`，里面没有相关规定（实查）。
+
+| ★36（更正） | 尾注怎么处理 | **A：vLLM 的提交按 vLLM 规定带 `Co-authored-by: Claude`（只对 vLLM 改这条规则；aiter 没有规定，照你的规则不带）。已有提交都不改写、不 force-push；今天 13 个没带尾注的提交，在相关 PR 正文的 AI 说明里补一句"后续修复提交同样有 AI 辅助"** | B：保持现在的规则，vLLM 提交也不带尾注（与 vLLM 规定不一致，reviewer 可能提出） |
+|---|---|---|---|
+| 理由 | | 符合 vLLM 的明文规定，不需要改写历史 | 与规则一致，但有违上游要求的风险 |
+
+### 11.3 #72381：旧镜像里的收益，以及"默认忽略流优先级"的出处
+
+旧镜像里的数据（实测，旧文档）：
+- AUS a02（`vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md` 第 17 行）：D 的共享专家放到辅助流（`VLLM_SHARED_EXPERTS_STREAM_TOKEN_THRESHOLD=65536`）**同时**开高优先级，整轮 543,140（+1.0%），D decode 步 101.2 → 99.8 ms。这里是两个改动一起测的。
+- k31（crusoe v3-059，`COORDINATION.md` 第 57 行）：只把辅助流改回普通优先级，同请求数下 decode 步长不变（66–81 ms 各档 ±0.6 ms）。
+- P（`CONCLUSION-1211`）：通信流修复后开 / 关 443 / 444 ms；修复前关掉反而更快（545 → 529，538 → 516 ms）。
+- 本轮 ABA（nightly 44d）：prefill +1.0%，decode −0.5%，decode512 −2.1%，都在漂移范围内。
+- 结论（实测）：优先级本身在哪个镜像上都没有测出收益。那 +1.0% 来自把共享专家放上辅助流，用的是 vLLM 已有的阈值变量，不是这个 PR。
+
+"默认忽略流优先级"的出处（事实）：
+- ROCm/rocm-systems [PR #8485](https://github.com/ROCm/rocm-systems/pull/8485)，"fix(clr): Disable Stream priorities in HIP to reflect KFD functionality"，2026-08-06 合入。理由原文：KFD 并不按优先级建队列，只是为高优先级请求额外建一个队列；这个队列与已有队列争用同一条硬件管线，在 JAX 把 RCCL 放到高优先级队列时造成性能下降；需要更多队列的应用应该用 `GPU_MAX_HW_QUEUES`。
+- [PR #12943](https://github.com/ROCm/rocm-systems/pull/12943)（2026-10-09 合入）据此更新了 HIP API 文档和 changelog。
+- CLR 源码 `projects/clr/rocclr/utils/flags.hpp` 第 281 行（develop，该文件最后提交 09e6ec5ef7，2026-11-20）：`release(bool, DEBUG_HIP_IGNORE_STREAM_PRIORITY, true, "Treat all streams as normal priority")`。
+
+我们的实测与之一致：
+- v3-200（作业 422808，没开 profiler）上，设 `DEBUG_HIP_IGNORE_STREAM_PRIORITY=0` 后，RCCL 落在一个高优先级（priority 3）的独立队列 5 上。这个队列和计算用的队列 1 在同一条管线（管线 1），吞吐 115k，比两者分开管线时的约 130k 低。
+- 同一服务里不设这个变量的那组，所有队列都是普通优先级。
+- 开着 rocprofiler 的探针也记录到高优先级流被算作普通优先级（`with high priority: 0`）。
+- 这正是 #8485 描述的情况。
+
+### 11.4 #72396 / #72397：旧栈上的收益，以及为什么放不进 #73258
+
+收益（实测，旧栈上的运行时补丁版本，不是 PR 代码）：
+- e03（只有最短 prefill 优先，没有预取，c832）：661,150（+0.4%，同配置噪声约 0.5%）。统计 `known: 0`，排队时不知道 UMBP 命中，一次也没重排（AUS LOG 第 240–242 行）。
+- k01（最短 prefill 优先 + UMBP 命中预取，c896）：窗口吞吐 −0.4%（B）/ +1.0%（A），持平；TTFT p90 降 33–41%（`COORDINATION.md` 第 17 行）。
+- 结论：两项合起来只改善 TTFT 尾部，不提高吞吐；单独的最短 prefill 优先在有 KV 连接器时等于先来先服务。
+
+#73258 的现状（03:43 实查）：仍是 Draft、未合入，头已从我们审阅时的 8b1c06c8ca 变成 27a59f0e92（7 个提交）。12-14 新加的三个提交把运行中的 decode 排到 prefill 分段之前，作者写明这是为了让最短 prefill 优先这类策略能按同一个键给运行中的 prefill 分段排序，正好覆盖了 #72396 原来需要的接口扩展。`OrderingContext` 仍只有 `scheduler_config`、`kv_cache_manager`、`enable_prefix_caching`，"不给 Scheduler 引用"，也没有连接器。
+
+- **#72396 放不进去的原因：** #73258 删掉了它改动的每个挂接点（`SchedulingPolicy`、`create_request_queue`、`_reorder_waiting_by_cached_prefix` 等），所以代码要重写成接口上的一个策略类。改写后可以放进去：作者已经在 Yiranwu/vllm#2 做了这样的预览，并写明要上游的话应走 #72396。
+- **#72397 放不进去的原因：** 它的设计是"策略在排序时调用连接器"，而接口不给策略连接器，`key()` 还要求开销低。改法是把连接器 API 拆成独立的 KV connector PR，再把预取挪到调度器核心：由调度器挑要查的请求，结果写进 `WaitingPrefillEstimator`（预览原文："A lookahead can call `prefill_estimator.record_lookup` without a new interface, as long as the scheduler chooses which requests to look up (not tried)"）。改完在接口层面能放进去，但调度器核心的那部分维护者是否接受，要等提交后看。
