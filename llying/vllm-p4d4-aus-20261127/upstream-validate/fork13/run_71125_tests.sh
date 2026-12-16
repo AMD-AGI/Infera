@@ -40,17 +40,27 @@ run() {   # run NAME DIFF PYTEST_ARGS...
     local name=$1 diff=$2; shift 2
     docker run --rm --network host --ipc host --shm-size 16g --device /dev/kfd --device /dev/dri "${gids[@]}" \
         --security-opt seccomp=unconfined -e HIP_VISIBLE_DEVICES="$GPUS" \
-        -v "$SRC:/src:ro" -v "$OUT/$diff:/p.diff:ro" --entrypoint bash "$IMAGE" -c "
+        -v "${TESTS_FROM:-$SRC}:/src:ro" -v "$OUT/$diff:/p.diff:ro" --entrypoint bash "$IMAGE" -c "
         set -e
         SP=\$(python3 -c 'import os, vllm; print(os.path.dirname(os.path.dirname(vllm.__file__)))')
-        cd \$SP && git apply --include='vllm/*' /p.diff
+        cd \$SP && { [ ! -s /p.diff ] || git apply --include='vllm/*' /p.diff; }
+        # The nightly serving image has no test dependencies; the distributed tests launch ranks with Ray.
+        # vLLM's ROCm test requirements pin ray 2.56.1; fall back to the newest ray if it has no wheel here.
         pip install -q pytest pytest-asyncio tblib > /dev/null 2>&1 || true
+        pip install -q 'ray[default]==2.56.1' > /dev/null 2>&1 || pip install -q 'ray[default]' > /dev/null 2>&1 || true
+        python3 -c 'import ray; print(\"ray\", ray.__version__)'
         cp -r /src/tests /tmp/tests && cd /tmp
         python3 -m pytest -v -s -p no:cacheprovider -rf $*" > "$OUT/$name.log" 2>&1
     log "$name rc=$?: $(grep -E '[0-9]+ (passed|failed|error)' "$OUT/$name.log" | tail -1)"
 }
 
+: > "$OUT/empty.diff"
 run pr pr.diff tests/distributed/test_rocm_aiter_custom_ar.py
 run before before.diff tests/distributed/test_rocm_aiter_custom_ar.py -k only_in_uniform_full_graphs
 run cpu pr.diff tests/v1/cudagraph/test_cudagraph_manager.py
-log "done; expected: pr all passed, before 1 failed (uniform FULL graph took RCCL), cpu all passed"
+# Optional: the file's tests as on main (BASE), on the unpatched image, to tell PR failures from main ones.
+if [[ "${RUN_MAIN:-0}" == 1 ]]; then
+    [[ -d "$OUT/base-src" ]] || git -C "$SRC" worktree add -q --detach "$OUT/base-src" "$BASE"
+    TESTS_FROM="$OUT/base-src" run main empty.diff tests/distributed/test_rocm_aiter_custom_ar.py
+fi
+log "done; expected: pr all passed, before 1 failed (uniform FULL graph took RCCL), cpu all passed, main (if run) all passed"
