@@ -1220,3 +1220,13 @@ PR 是否必要：
 **decode MoE 重叠：按你的意见开成可选功能（★43 改为 G2）。**
 - 代码本来就是可选的：`VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS` 默认 0（关），关的时候不重排 w2，行为和 main 一样。之前没开 PR 有两个原因：我想先测出从多大的批开始划算（G4），以及自主期间不对外发布（★41）。
 - 开之前要做的：`002` 在节点上复查 ruff（12-14 那次 format 没过，1ce87287e1 修完后没复查）；和当前 main 做合并检查；正文写清楚只适合大批量 decode 实例，附 E1 的全部数据，包括亏的两项（每卡 32 并发 −3.8%、decode512 −4.3%；生产 decode 批 +2.3%）。它建在 #72385（FP8 combine）上，以 Draft 形式开，正文注明依赖。分界点测试（G4）以后补。
+
+**03:3x 你的选择和随后的进展：**
+- ★45 选了"加"：`queue/T4R/030-u16-no72394-c1152.sh`，arm `arms/u16-no72394.sh` = u16-dmo 去掉 P 上的 4 个 `VLLM_ROCM_MOE_SPLIT_AG_RS*` 变量（PR 默认关），镜像、D 端、13 个覆盖文件不变（登录节点空跑核对）。排在第四档正式轮之后。T4R 估计总共约 7.5 小时，作业时限 11 小时。
+- ★44 选了"先不加"。
+- decode MoE 重叠选了"检查通过后直接开 Draft"。已做：
+  - 和当前 main（b85b9a354f，比 44d15cc43 新 196 个提交）做 `git merge-tree`：dmo 和 #72385 都没有冲突。main 改过 dmo 涉及的 8 个文件（共 276 行），其中可能有关的是 #73188（expert bias 改成内核可选能力）和 #69006（device communicator）。没有在合并后的代码上跑单测（没有匹配新 main 的 ROCm 镜像）。
+  - 查重：在 vLLM 开着的 PR 里按 3 组关键词搜，没有同样的工作。
+  - 9 个提交原来都缺 vLLM 要求的 `Co-authored-by: Claude` trailer。用 commit-tree 补上，树和 1ce87287e1 完全相同，推到 fork 新分支 `llying/rocm-moe-combine-overlap`（7b5aab8276），没有开 PR。
+- **★46（新情况，需要你再确认）：** vLLM 的 `AGENTS.md` 写明：不允许纯 agent 提交的 PR，提交人必须逐行审过改动并跑过相关测试；开 PR 前（Draft 也算）要跑 `pr-checklist`。违反可能被封号。另外 checklist 写着：可选开关不能代替对各种配置的评估；主体代码超过 250 行算高复杂度，收益要大到足以抵消复杂度。这个分支主体代码约 740 行（不算 865 行测试），收益只有生产 decode 批 +2.3%，开启后小批量 −3.8%、decode512 −4.3%。
+  - 我的推荐：我先把正文草稿和 checklist 的逐项结论放进 `crusoe-w-up/pr-bodies/`，你过一遍改动和正文后再开 Draft。分界点测试（G4）能补上"什么批量开"这个问题，有空槽位时再排。
