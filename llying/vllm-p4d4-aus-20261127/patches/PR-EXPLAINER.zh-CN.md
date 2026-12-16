@@ -208,6 +208,40 @@ vLLM 的 Model Runner V2 有两种 graph 模式：
 
 **uniform batch**：batch 里每个请求的 token 数一样。纯 decode 步就是这样：每个请求 1 个 token，开了 MTP 则是 1+3 个。
 
+
+### 0.5 naive_dp_ep 是什么，以及同级别的其他 dispatch/combine 实现
+
+`naive_dp_ep.py` 是 vLLM 里 MoE dispatch/combine 的一种实现：
+
+- **naive（朴素）**：不看路由结果，**每张卡把自己的全部 token 发给所有卡**（all-gather），算完用 reduce-scatter 合并并送回原卡。
+  反面是"按路由发送"（routed all-to-all）：一个 token 只发给它选中的专家所在的卡。
+- **dp_ep**：DP>1 时使用，开不开 EP 都走这条路。不开 EP（recipe）时每卡用 1/4 的专家中间维算全部 token；开 EP 时每卡只算落在自己专家上的部分。
+
+用户可见的名字是 `--all2all-backend allgather_reducescatter`。早期叫 `"naive"`，现在这个名字已废弃，传入会被自动改成 `allgather_reducescatter`，
+只有文件名保留了旧叫法。它是 **`auto` 的默认结果**（不满足 NVLink 单边通信条件时都选它），ROCm 上默认一律是它。
+文件里有两个类：`...NaiveDPEPModular`（先路由，再传 topk_ids/weights；recipe 用这个）和 `...NaiveDPEPMonolithic`（传 router logits，在接收卡上再路由）。
+
+同级别的实现都在 `vllm/model_executor/layers/fused_moe/prepare_finalize/`，由 `--all2all-backend` 选择：
+
+| 文件 | `--all2all-backend` | 通信方式 | 适用场景 |
+|---|---|---|---|
+| `no_dp_ep.py` | 不涉及，DP=1 时使用 | **不做 dispatch**，每张卡本来就有全部 token | 纯 TP（如 TP8），MoE 后做 TP all-reduce |
+| **`naive_dp_ep.py`** | `allgather_reducescatter`（`auto` 默认） | **all-gather + reduce-scatter**，不按路由 | DP>1，单机、卡数少；**recipe** |
+| `alltoall_batched.py` | `alltoall_batched` | 按路由的 all-to-all，PyTorch `all_to_all_single`，固定容量 | 不依赖专用库的 EP 参考实现 |
+| `deepep_ht.py` | `deepep_high_throughput` | DeepEP 高吞吐 all-to-all（NVLink + RDMA） | NVIDIA 多机 EP，大 batch / prefill |
+| `deepep_ll.py` | `deepep_low_latency` | DeepEP 低延迟 all-to-all（dispatch 可传 FP8） | NVIDIA 多机 EP，decode |
+| `deepep_v2.py` | `deepep_v2` | DeepEP v2 统一接口 | NVIDIA |
+| `mori.py` / `mori_epv2.py` | `mori` / `mori_high_throughput` / `mori_low_latency` | **AMD MoRI** all-to-all（支持 FP4 / MXFP8 dispatch，#59596、#61962） | **ROCm 上的 EP**；11-18 单机实测不如 naive 快 |
+| `flashinfer_nvlink_one_sided.py` / `two_sided.py` | `flashinfer_nvlink_one_sided` / `two_sided` | FlashInfer NVLink all-to-all | NVIDIA 单机 EP；满足条件时 `auto` 选它 |
+| `nixl_ep.py` | `nixl_ep` | NIXL EP kernel | NVIDIA 多机 |
+| `mooncake_ep.py` | `mooncake_ep` | Mooncake EP 后端 | 多机 EP |
+| `moonep.py` | `moonep` | Moonshot MoonEP（BF16 验证版） | 实验性质 |
+| `passthrough.py` | `passthrough` | prepare/finalize 不通信，专家 kernel 自己负责 EP 通信 | 自带通信的专家实现 |
+| `batched.py` | 不单独作为后端 | 把 token 重排成"按专家分批"的格式，不涉及通信 | 给需要这种格式的 kernel 用 |
+
+总结：单机、DP、卡数少时 naive（AG/RS）最简单，还能用上 AITER 融合共享专家和 AITER 自定义 AG/RS；多机、大 EP 时 DeepEP、MoRI 这类按路由的
+all-to-all 更省带宽。ROCm 上实际可选的基本只有 naive 和 MoRI，GLM-5.2 单机 decode 实测 naive 更快（49.77 ms 对 54.85 ms，见 0.2.4）。
+
 ---
 
 ## 第 1 章：#71125，让 AITER 快速通信重新生效
@@ -319,6 +353,73 @@ AITER 的 MoE kernel 按 token 数选不同实现：
 ### 2.5 数据
 
 GLM-5.2 decode 每步 −1.9% ~ −3.1%，1k/1k 的 ITL −3.2% ~ −3.8%，精度不变。
+
+
+### 2.6 理论依据与参考：为什么只量化 dispatch 的 hidden states
+
+| 通信 | 每 token 字节 | #71277 是否处理 | 原因 |
+|---|---|---|---|
+| all-gather：hidden states | 12,288 B（BF16） | ✅ 改成 MXFP4（3,264 B） | **不引入任何新误差**（见下） |
+| all-gather：topk_ids | 36 B（9 个 int32） | ❌ | 整数编号，没有量化可言；可改成 int16 / uint8 省字节，不涉及精度 |
+| all-gather：topk_weights | 36 B（9 个 FP32） | ❌ | 量化会改变结果，且只占约 0.3% 的字节 |
+| reduce-scatter：部分和 | 12,288 B（BF16） | ❌ | 量化**一定引入新误差**（见下） |
+
+**dispatch 为什么无损。** 关键不是"量化后误差小"，而是**这次量化本来就要做，只是挪了位置**：
+
+1. checkpoint 规定专家是 W4A4，第 1 个 GEMM 的输入必须动态量化成 MXFP4。原来由 AITER kernel 在 gather 之后做。
+2. MXFP4 每 32 个数共用一个 scale，6144 是 32 的倍数，所以一组永远在同一行（同一个 token）内，量化逐行独立：
+   `Q(拼接(x0, x1, x2, x3)) = 拼接(Q(x0), Q(x1), Q(x2), Q(x3))`。all-gather 就是"拼接"，所以先量化再 gather 和先 gather 再量化，字节完全相同。
+3. 单测在 GPU 上逐字节验证过（M = 129–2048，与 AITER 的 `fused_dynamic_mxfp4_quant_moe_sort` 一致）。
+
+**reduce-scatter 为什么不能照搬。** 它做的是相加，量化和加法不能交换：`Q(P0+P1+P2+P3) ≠ Q(P0)+Q(P1)+Q(P2)+Q(P3)`；而且 combine 之后直接以 BF16
+加回残差，后面没有"本来就要做"的量化。在这里量化是新的有损操作，误差会在 75 层里累积，必须按新量化方案做精度评估。
+（工作树 `upstream/vllm-up-fp8comb` 有一个 "Opt-in FP8 combine for the all-gather/reduce-scatter all2all backend" 的实验分支，结果尚未整理。）
+
+**参考：**
+
+| 参考 | 关系 |
+|---|---|
+| DeepSeek-V3 技术报告（arXiv 2412.19437）"低精度通信" | 把 MoE up-projection 前的激活量化成 FP8 再 dispatch，combine 保持 BF16 以保证精度——**dispatch 量化、combine 不量化**，与我们一致 |
+| DeepEP | 低延迟模式 dispatch 传 FP8，combine 传 BF16 |
+| OCP Microscaling (MX) Formats 规范 v1.0 | 定义 MXFP4（每 32 个元素一个 e8m0 scale）；"逐行量化、与拼接可交换"由此推出 |
+| vLLM 已有做法 | ① `naive_dp_ep.py` 的 `_quantize_and_setup_dispatch`：FP8 / NVFP4 等不延迟量化的专家**本来就先量化再 dispatch**，只有 AITER 延迟量化（`defer_input_quant=True`）才传 BF16；② MoRI 的 FP4 dispatch（#59596）、MXFP8 dispatch（#61962） |
+| 有损 reduce 的参考 | vLLM `VLLM_ROCM_QUICK_REDUCE_QUANTIZATION`（AITER / QuickReduce 的量化 all-reduce），默认关闭、需主动打开；做 combine 量化应按这一类设计和验证 |
+
+**来历：** v0.34 调优时（GLM 挖掘文档 G25 "FP4 dispatch"）发现 AITER 在 gather 之后才量化，参照 MoRI FP4 dispatch 和 vLLM 的"先量化再 dispatch"，
+搬到了 naive AG/RS 路径上，当时 A/B +0.6%。
+
+**还能继续挖的空间：** ids 改 uint8 / int16、weights 改 BF16（每 token 72 B → 约 27 B，dispatch 的 1–2%，适合和 #71278 一起做）；
+combine 改 FP8 / MXFP8（有损，需完整精度评估）；combine 的 reduce 与后续 RMSNorm 融合（无损，省 kernel 和读写）。
+
+### 2.7 拆开 AITER 的"量化 + 排序"融合，会不会增加开销
+
+AITER 融合 MoE 在专家 GEMM 之前有一个准备 kernel `fused_dynamic_mxfp4_quant_moe_sort`，把两件事放在一起做：
+① BF16 → MXFP4 量化；② 按"每个 token 分到哪些专家"重排 scale。之后才是专家 GEMM，GEMM 从显存读已经量化好的 MXFP4。
+**所以默认流程里量化本来就不在 GEMM 里**，#71277 没有拆掉任何 GEMM 融合。
+
+```
+默认（gather 后量化）：
+  all-gather BF16（416 行 × 12,288 B）
+  → fused_dynamic_mxfp4_quant_moe_sort（416 行量化 + 排序，1 个 kernel）→ stage1 GEMM ...
+
+#71277（gather 前量化）：
+  per_1x32 量化（只对本卡 104 行，1 个 kernel）
+  → all-gather MXFP4（416 行 × 3,264 B）
+  → mxfp4_moe_sort_fwd（只排序 scale，1 个 kernel）→ stage1 GEMM ...
+```
+
+| | 默认 | #71277 |
+|---|---|---|
+| GEMM 之前的 kernel 数 | 1 个（融合） | 2 个 → **多 1 次启动** |
+| 量化计算量 | 每卡都量化全部 416 行（4 卡做了 4 份重复工作） | 每卡只量化自己的 104 行，**1/4** |
+| all-gather 字节 | ≈ 5.1 MB | ≈ 1.4 MB，**1/3.8** |
+| 专家 GEMM | 读同样的 MXFP4 | 同左 |
+
+代价是每层多一次 kernel 启动、量化和排序不能共用一次读写；decode 在 CUDA graph 里回放，没有 CPU 发射开销，代价在几 µs 量级。
+token 少时（topk 9 时 ≤227 行）AITER 自己也不用融合 kernel，而是拆成量化 + 排序两步，所以拆开的流程本身就是 AITER 的正常路径之一。
+
+**净效果：** 端到端 A/B（只差 #71277 开关）每步 −1.9% ~ −3.1%，多次方向一致，多出来的启动已包含在内。
+**尚未做：** kernel 级拆分（通信省多少、量化从 416 行降到 104 行省多少、单独排序和多一次启动花多少），需要用 profiler 抓开关前后的 decode trace 对比。
 
 ---
 
