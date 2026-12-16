@@ -89,10 +89,53 @@ speculative:
     kv_heads: 8
     head_dim: 128
     fused_layers: 5
+    # A draft layer is dense: two norms, two residual adds, four attention
+    # kernels and a three-kernel SwiGLU, with none of the target's routing.
+    kernels_per_layer: 11
     acceptance:
       default: ergo-mxfp8__dspark__ergo-dspark__probabilistic-block.yaml
 
 mtp_num_layers: 0
+
+# How vLLM runs the model, the only engine that serves it. Read from its Ergo
+# implementation (vllm/models/ergo at 2573ec59, the commit of the InferenceX
+# MI355X image) and from the per-kernel MI355X measurements published with the
+# kernels it calls (github.com/Inferact/amd-kernels, graph replay, one TP8+EP8
+# rank). Each key replaces a generic assumption that priced this model's decode
+# step about 1.4x over what InferenceX measures on MI355X. The kernels named
+# are the ROCm path's; on NVIDIA the same commit fuses further (one DeepGEMM
+# MegaMoE launch per MoE layer, dispatch, combine and shared expert included,
+# and no TP collective in the layer), which nothing here was measured on.
+#
+# Kernels. The stock path fuses each residual add into the norm after it
+# (`residual_norm`, and with the all-reduce at the post-FFN boundary), does a
+# layer's routing bookkeeping in one launch, runs both expert GEMMs, the
+# squared ReLU and the normalizing combine as one kernel
+# (`relu2_norm_experts`), and runs the shared expert on a second stream beside
+# the routed experts. That leaves 10 of the 18 kernels a generic MoE layer with
+# a shared expert launches: 64 x 8 x 4.98 us = 2.5 ms a step on MI355X. (The
+# monokernel the low-concurrency recipes add for up to 16 rows measures within
+# 3% of this path.)
+served_fusions: [add_rmsnorm, moe_routing, moe_expert, shared_expert_stream]
+# Expert dispatch. With TP + EP and one data-parallel group vLLM runs no
+# all-to-all (`use_all2all_kernels` needs DP > 1): every rank holds every
+# token, runs its 32 experts on them, and the TP all-reduce at the layer
+# boundary sums the partial outputs. Measured at that boundary, 144 rows cost
+# 23 + 35 us against the 40 us two all-reduces are priced at here.
+ep_dispatch: allreduce
+# LM head. `ParallelLMHead` shards the vocabulary: a TP8 rank projects the
+# verified rows onto 32768 x 8192 (537 MB), measured at 88-135 us, where
+# reading the whole 4.3 GB head would take 770 us.
+lm_head_vocab_parallel: true
+# Global-layer decode attention. The paged FP8 verify attention vLLM runs on
+# ROCm (AITER flash attention, 7 query rows) does not reach the bandwidth of
+# its KV read: over 1-32 requests at 32K-300K tokens it measures
+# 12 us + 2.33 x read(batch) + 2.0 x read(one request), within 10%
+# (300K: 74 us for one request, 282 for eight, 1050 for thirty-two, against
+# reads of 14, 110 and 439 us). Keyed by attention backend: it is that
+# kernel's shape, not the model's.
+full_attention_decode_read_factors:
+  aiter: [2.33, 2.0]
 
 rotary_base: 1000000
 

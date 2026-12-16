@@ -72,6 +72,7 @@ from infera.projection.core.projection.simulation_backends.origami_backend impor
     profile_peaks,
     spec_peak_tflops,
 )
+from infera.projection.core.projection.training_config import resolved_ep_dispatch
 
 from . import gemm_shapes
 from . import layer_plan as lp
@@ -657,7 +658,9 @@ def _collectives(cfg, step: Step, c: lp.Counts) -> list[tuple[Kernel, int]]:
                 1,
             )
         )
-    if ep > 1 and c.moe:
+    if ep > 1 and c.moe and resolved_ep_dispatch(mc, dp) != "allreduce":
+        # Under all-reduce dispatch no token moves: the layer's TP all-reduce
+        # sums the ranks' partial expert outputs.
         topk = int(mc.moe_router_topk or 1)
         a2a = max(1, math.ceil(tokens / dp)) * hidden * topk * _ACT_BYTES
         out.append((_k("collective", "ep_dispatch", "bf16", ranks=ep, bytes=a2a), c.moe))

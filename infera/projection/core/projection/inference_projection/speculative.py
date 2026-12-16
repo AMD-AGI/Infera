@@ -88,7 +88,9 @@ class Drafter:
     A drafter whose layers are not the target's carries their shape:
     ``ffn_hidden_size`` (nonzero marks an own-shape dense layer), ``heads``,
     ``kv_heads`` and ``head_dim`` (0 takes the target's). ``fused_layers`` is
-    how many target hidden states it fuses into its context each step.
+    how many target hidden states it fuses into its context each step, and
+    ``kernels_per_layer`` how many kernels one of its layers launches (0 takes
+    the target layer's count).
     """
 
     method: str
@@ -103,6 +105,7 @@ class Drafter:
     kv_heads: int = 0
     head_dim: int = 0
     fused_layers: int = 0
+    kernels_per_layer: int = 0
 
 
 # EAGLE3 heads prune the vocabulary they draft over, usually to 32k tokens
@@ -190,6 +193,7 @@ def drafter_for(
             kv_heads=geo("kv_heads") if dense else 0,
             head_dim=geo("head_dim") if dense else 0,
             fused_layers=geo("fused_layers") if dense else 0,
+            kernels_per_layer=geo("kernels_per_layer") if dense else 0,
         )
     elif m == "dflash":
         d = Drafter(

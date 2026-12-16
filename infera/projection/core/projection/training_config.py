@@ -96,6 +96,30 @@ class ModelConfig:
     # (vLLM ``--kv-cache-dtype-skip-layers sliding_window``, as Ergo is served):
     # a windowed layer stores BF16 whatever ``kv_cache_dtype`` is.
     sink_window_kv_unquantized: bool = False
+    # How the engine a model is served with runs it, where that differs from
+    # the generic layer the projector prices. All of it is off unless a preset
+    # states it, and each key is a fact read from the engine's source or
+    # measured on its kernels, not a fitted factor.
+    #
+    # ``served_fusions``: fusions (``inference_projection.fusion.PATTERNS``
+    # names, plus ``shared_expert_stream``) the engine's stock path already
+    # runs. Their kernels are not launched, so the decode step does not pay
+    # their occupancy, and ``--fusions`` cannot save them a second time.
+    served_fusions: object = None
+    # ``ep_dispatch``: ``allreduce`` when every rank holds every token, runs
+    # its own experts on them and the TP all-reduce sums the partial outputs
+    # (vLLM with TP + EP and one data-parallel group); no all-to-all runs.
+    # ``INFERASIM_EP_DISPATCH`` / ``--ep-dispatch`` still wins.
+    ep_dispatch: str = None
+    # The LM head is sharded over the vocabulary (vLLM's ``ParallelLMHead``):
+    # a rank projects every sampled row onto ``vocab / tp`` of the head rather
+    # than ``1 / tp`` of the rows onto all of it.
+    lm_head_vocab_parallel: bool = False
+    # ``{attention backend: [a, b]}``: with that backend a decode step's read
+    # of a full-attention layer's KV cache measures ``a x read(batch) + b x
+    # read(one sequence)`` against the bandwidth-bound read the attention
+    # profiler prices.
+    full_attention_decode_read_factors: object = None
     # Hybrid compressed attention (DeepSeek-V4). ``compress_ratios`` is a
     # per-layer schedule naming which attention branch each layer runs, using
     # the same 0 / 4 / 128 encoding the reference implementation accepts (see
@@ -470,7 +494,72 @@ def decode_kernels_per_layer(model_config, sparse_attention_topk: int = 0) -> in
     if int(sparse_attention_topk or 0) > 0:
         kernels += 4  # index projection, score, top-k, gather
 
+    # Fusions the engine's stock path already runs launch fewer kernels.
+    kernels -= served_fusion_kernels(model_config)
+
     return int(round(kernels))
+
+
+# Kernels a layer no longer launches once a fusion is in the served path, and
+# the layers it applies to. The first four are ``fusion.PATTERNS`` entries and
+# remove what ``fusion.savings`` removes for them; the activation casts the
+# quant-fed patterns fold are priced apart from this count, so they remove
+# nothing here. ``shared_expert_stream`` is not a fusion a search can propose:
+# it is an engine running the shared expert on a second stream beside the
+# routed experts, which takes its three kernels off the step's critical path.
+_SERVED_FUSION_KERNELS = {
+    "add_rmsnorm": (2, "all"),
+    "rope_kvstore": (1, "all"),
+    "moe_routing": (2, "moe"),
+    "moe_expert": (1, "moe"),
+    "shared_expert_stream": (3, "shared"),
+    "norm_quant": (0, "all"),
+    "act_quant": (0, "all"),
+}
+
+
+def served_fusions(model_config) -> tuple:
+    """The fusions a preset says its engine already runs (``served_fusions``)."""
+    raw = getattr(model_config, "served_fusions", None) or ()
+    if isinstance(raw, str):
+        raw = raw.split(",")
+    names = tuple(str(n).strip() for n in raw if str(n).strip())
+    bad = [n for n in names if n not in _SERVED_FUSION_KERNELS]
+    if bad:
+        raise ValueError(f"unknown served_fusions {bad}; known: {sorted(_SERVED_FUSION_KERNELS)}")
+    return names
+
+
+def served_fusion_kernels(model_config) -> int:
+    """Kernels per layer the served fusions remove from the decode step."""
+    names = served_fusions(model_config)
+    if not names:
+        return 0
+    is_moe = int(getattr(model_config, "num_experts", 0) or 0) > 1
+    shared = int(getattr(model_config, "moe_shared_expert_intermediate_size", 0) or 0) > 0
+    removed = 0
+    for name in dict.fromkeys(names):
+        kernels, layers = _SERVED_FUSION_KERNELS[name]
+        if layers == "all" or (is_moe and (layers == "moe" or shared)):
+            removed += kernels
+    return removed
+
+
+def resolved_ep_dispatch(model_config=None, attention_dp: int = 1) -> str:
+    """How routed tokens reach their experts: ``a2a`` or ``allreduce``.
+
+    ``INFERASIM_EP_DISPATCH`` (``--ep-dispatch``) when set, else what the
+    preset states for its engine (``ep_dispatch``), else ``a2a``. A preset's
+    ``allreduce`` holds only while attention is not data-parallel: with DP
+    groups a rank no longer holds every token, and the engine dispatches.
+    """
+    env = (os.environ.get("INFERASIM_EP_DISPATCH") or "").strip().lower()
+    if env:
+        return env
+    preset = str(getattr(model_config, "ep_dispatch", None) or "").strip().lower()
+    if preset == "allreduce" and int(attention_dp or 1) <= 1:
+        return "allreduce"
+    return "a2a"
 
 
 def dtype_num_bytes(dtype: str | None) -> float:

@@ -425,14 +425,16 @@ class InferenceCollectiveModel:
         us = self._floor_small_msg_overhead(us, msg, self.dcp, is_a2a=False)
         return us / 1000.0
 
-    @staticmethod
-    def _ep_dispatch() -> str:
+    def _ep_dispatch(self) -> str:
         """``a2a``: tokens are dispatched to their experts' ranks and combined back.
         ``allreduce``: every rank already holds every token (tensor-parallel
         attention, no all-to-all backend), runs its local experts and the
         output is all-reduced as under TP -- SGLang's ``--ep-size`` without
-        ``--moe-a2a-backend``."""
-        return (os.environ.get("INFERASIM_EP_DISPATCH", "a2a") or "a2a").strip().lower()
+        ``--moe-a2a-backend``, and vLLM's TP + EP with one data-parallel group
+        (a preset says so with ``ep_dispatch``)."""
+        from infera.projection.core.projection.training_config import resolved_ep_dispatch
+
+        return resolved_ep_dispatch(self.mc, self.attn_dp)
 
     def ep_a2a_ms(self, batch: int, tokens: int, bytes_per_element: float = 2.0) -> float:
         """Dispatch + combine AllToAll per MoE layer, forward only."""
