@@ -301,6 +301,39 @@ CudaGraphManager.capture()                         ← cudagraph_utils.py
 
 两个模型的 GSM8K 都没有变化。日志里出现 `Using AITER custom AG/RS` 说明生效了。
 
+
+### 1.6 为什么 AITER 自定义 AG/RS 要求"各卡数据量相同"和"在 FULL graph 里"
+
+**AITER 自定义通信的工作方式**（`aiter/dist/device_communicators/custom_all_reduce.py`，v0.1.29）：它不经过 RCCL，而是让每张卡的 kernel
+通过 xGMI 直接读写其他卡的显存（P2P），再用一块共享的"信号缓冲区"做跨卡同步。要直接读别的卡的显存，前提是对方的缓冲区地址已经通过
+IPC（`hipIpcGetMemHandle`）共享给了所有卡，即"注册"过。输入有两种处理方式：
+
+| 方式 | 做法 | 什么时候用 |
+|---|---|---|
+| registered（零拷贝） | 捕获 CUDA graph 时记下每次通信用到的输入地址；捕获结束后（`capture()` 退出时的 `flush_graph_buffers`）所有卡交换这些地址的 IPC 句柄。回放时对方直接读原始输入 | 只在 graph 捕获里可行，因为只有那时输入地址才固定下来、能提前交换 |
+| unregistered（拷贝） | 先把输入拷进一块启动时就注册好的输入池（input pool），对方再从池里读 | eager 也能用，代价是多一次拷贝，而且受池大小限制 |
+
+**"各卡数据量相同"是 API 层面的硬限制。** vLLM 用的 `custom_all_gather(inp)` 只接收本卡的一个张量，输出形状固定为 `卡数 × 本卡行数`
+（`_allgather_out_shape`），没有"每张卡各有多少行"这个参数，所以只能处理各卡行数相同的情况。DP 下 eager 步骤里各卡 token 数通常不同
+（`sizes` 不是 None），只能交给支持不等长的 RCCL `all_gatherv`。FULL graph 是按 DP 对齐后的相同 token 数捕获的，正好满足这个条件。
+
+**"在 FULL graph 里"是 vLLM 的选择（#48247），不是 AITER 的硬限制。** AITER 在 eager 下也能走拷贝路径。#48247 只在"FULL graph + uniform batch"
+里启用，原因有三：
+
+1. **收益集中在 decode。** decode 每步每层的通信量很小，RCCL 的固定开销占比大；零拷贝的自定义 kernel 在这里收益最大。
+   prefill / 混合步的消息大、本来就是 eager，CPU 发射开销盖过了这点差别。#48247 原文：只在 uniform batch 上启用，"Mixed batches still use NCCL/RCCL"。
+2. **零拷贝需要固定地址。** 只有 graph 捕获时才能提前交换输入地址；eager 只能走多一次拷贝的路径。
+3. **所有卡必须同时走同一条路。** 自定义通信靠共享信号同步，只要有一张卡走 AITER、另一张走 RCCL，就会互相等待而卡死。
+   FULL graph 在捕获时一次性决定，而且所有卡捕获的形状相同，决定一定一致；回放时不再执行 Python，不会出现分歧。
+
+PIECEWISE 也被排除，因为通信可能落在分段之间的 eager 部分，或者各卡大小不同。
+
+**一个和 #71278 直接相关的发现。** #48247 写的是 "AITER doesn't have a grouped AG"，但 AITER 现在有 `custom_all_gatherv(inps, sizes)`：
+**一次 kernel 启动、一次跨卡同步，最多收 4 个张量，还支持各卡行数不同**，eager 下也可以走拷贝路径。这正是 #71278 想达到的效果，
+而且不需要在 vLLM 里写 pack/unpack 的 Triton kernel。vLLM 的 `all_gatherv` 目前没有用它，仍是对列表里每个张量各调一次 `custom_all_gather`。
+11-18 在 BF16 hidden 的情况下测过一次：`allgatherv<4>` 48.0 µs，比分开调用（34.5 + 2 × 4.8 = 44.1 µs）还慢。
+换成 MXFP4 之后行宽变了，需要重新测量。
+
 ---
 
 ## 第 2 章：#71277，先压缩再传输（MXFP4 dispatch）
