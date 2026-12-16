@@ -4965,7 +4965,9 @@ class InferencePerformanceProjector:
         raise ValueError(
             "Per-GPU HBM capacity is required but was not provided: pass "
             "--hbm-capacity-gb (e.g. 192 for MI300X, 256 for MI325X, 288 for "
-            "MI355X) or run on a GPU node where the device can be queried. "
+            "MI355X; for a client APU such as gfx1151, the memory the GPU may "
+            "allocate from the shared LPDDR5X) or run on a GPU node where the "
+            "device can be queried. "
             "No default is assumed."
         )
 

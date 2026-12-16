@@ -1,0 +1,42 @@
+{
+  "kind": "dllm",
+  "backend": "hip_ep",
+  "gpu_arch": "gfx1151",
+  "regime": {
+    "model": "sdar_8B",
+    "weight_dtype": "bf16",
+    "act_dtype": "bf16",
+    "kv_cache_dtype": "bf16",
+    "attention_backend": "sdpa",
+    "graph_mode": "hip_ep",
+    "runtime": "hip_ep"
+  },
+  "parallel": {
+    "tp": 1,
+    "pp": 1,
+    "ep": 1
+  },
+  "points": [
+    {
+      "batch": 1,
+      "q": 64,
+      "kv": 64,
+      "logits": 64,
+      "step_ms": 99.9727
+    },
+    {
+      "batch": 1,
+      "q": 128,
+      "kv": 128,
+      "logits": 128,
+      "step_ms": 141.974
+    },
+    {
+      "batch": 1,
+      "q": 256,
+      "kv": 256,
+      "logits": 256,
+      "step_ms": 208.2298
+    }
+  ]
+}

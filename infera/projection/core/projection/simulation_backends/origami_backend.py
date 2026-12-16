@@ -272,6 +272,12 @@ _KNOWN_PROFILES: dict[str, _HardwareProfile] = {
     # MI355X / gfx950: HBM3E ~8.0 TB/s, ~2500 TFLOP/s dense BF16 (CDNA4)
     "mi355x": _HardwareProfile("gfx950", 256, 65536, 4_194_304, 2_100_000, 8000.0, 2500.0),
     "gfx950": _HardwareProfile("gfx950", 256, 65536, 4_194_304, 2_100_000, 8000.0, 2500.0),
+    # Strix Halo / gfx1151 (Ryzen AI Max+ 395, Radeon 8060S, RDNA 3.5): a client APU.
+    # 40 CUs at up to 2.9 GHz behind 2 MB of L2 and a 32 MB MALL; WMMA 16x16x16 is
+    # 512 BF16 FLOPs/CU/clock, 59.4 TFLOP/s dense. "HBM" is the 256-bit LPDDR5X-8000
+    # the CPU shares, 256 GB/s. 192 KB of VGPRs per SIMD, two SIMDs per CU.
+    "gfx1151": _HardwareProfile("gfx1151", 40, 65536, 2_097_152, 2_900_000, 256.0, 59.4, 393216),
+    "strix_halo": _HardwareProfile("gfx1151", 40, 65536, 2_097_152, 2_900_000, 256.0, 59.4, 393216),
 }
 
 # Dense matrix peaks (TFLOP/s) per datatype. A datatype missing here runs as
@@ -300,6 +306,11 @@ _PEAK_TFLOPS: dict[str, dict[str, float]] = {
 }
 _PEAK_TFLOPS["gfx942"] = _PEAK_TFLOPS["mi300x"]
 _PEAK_TFLOPS["gfx950"] = _PEAK_TFLOPS["mi355x"]
+# RDNA 3.5 has no FP8 or FP4 WMMA: those weights are upcast and issue at the
+# BF16 rate (the ``_DTYPE_FALLBACK`` chain ends there). IU8 WMMA runs at the
+# FP16 rate. FP32 is the dual-issue vector rate.
+_PEAK_TFLOPS["gfx1151"] = {"bf16": 59.4, "fp16": 59.4, "fp32": 29.7}
+_PEAK_TFLOPS["strix_halo"] = _PEAK_TFLOPS["gfx1151"]
 
 # Dense matrix FLOPs per CU per clock, by Origami arch.
 _FLOPS_PER_CU_CLOCK: dict[str, dict[str, int]] = {
@@ -325,6 +336,7 @@ _FLOPS_PER_CU_CLOCK: dict[str, dict[str, int]] = {
         "mxfp4": 16384,
         "fp32": 256,
     },
+    "gfx1151": {"bf16": 512, "fp16": 512, "fp32": 256},
 }
 
 # What a datatype runs as where the arch has no peak for it (sub-byte types
@@ -421,18 +433,42 @@ def _dtype_operand_bytes(sim_dtype: str, native_fp8: bool = False) -> float:
 # CDNA3 (gfx942) the engines upcast them to BF16 inside the kernel, so they still
 # stream at their packed width but issue at the BF16 rate.
 _FP4_FAMILY = frozenset({"mxfp4", "fp4", "mxfp6"})
+_FP8_FAMILY = frozenset({"fp8", "fp8_e4m3", "fp8_e5m2", "int8"})
+# RDNA 3.5 (gfx1151) has neither: FP8 and sub-byte weights issue at the BF16
+# WMMA rate, and so does IU8.
+_NO_FP4_MATRIX = frozenset({"gfx942", "gfx1151"})
+_NO_FP8_MATRIX = frozenset({"gfx1151"})
 
 
 def fp4_mfma_native(arch_enum_name: str | None) -> bool:
     """Whether an architecture (Origami enum name, e.g. ``gfx942``) has FP4 MFMA."""
-    return str(arch_enum_name or "").lower() != "gfx942"
+    return str(arch_enum_name or "").lower() not in _NO_FP4_MATRIX
+
+
+def fp8_mfma_native(arch_enum_name: str | None) -> bool:
+    """Whether an architecture (Origami enum name) has an FP8/INT8 matrix rate above BF16."""
+    return str(arch_enum_name or "").lower() not in _NO_FP8_MATRIX
+
+
+def arch_peak_multiple(gpu_arch: str | None, dtype: str) -> float:
+    """Matrix throughput of ``dtype`` relative to BF16 on ``gpu_arch`` (a profile key)."""
+    profile = _KNOWN_PROFILES.get(str(gpu_arch or "").lower().strip())
+    enum = profile.arch_enum_name if profile is not None else None
+    return _dtype_peak_multiple(
+        dtype,
+        native_fp8=(dtype == "fp8"),
+        fp4_native=fp4_mfma_native(enum),
+        fp8_native=fp8_mfma_native(enum),
+    )
 
 
 def _dtype_peak_multiple(
-    sim_dtype: str, native_fp8: bool = False, fp4_native: bool = True
+    sim_dtype: str, native_fp8: bool = False, fp4_native: bool = True, fp8_native: bool = True
 ) -> float:
     key = str(sim_dtype or "bf16").lower().strip()
     if key in _FP4_FAMILY and not fp4_native:
+        return 1.0
+    if key in _FP8_FAMILY and not fp8_native:
         return 1.0
     if key in _PEAK_MULTIPLE:
         return _PEAK_MULTIPLE[key]
@@ -595,10 +631,9 @@ class OrigamiGEMMBackend(GEMMSimulationBackend):
 
     def peak_multiple(self, sim_dtype: str) -> float:
         """Matrix throughput of ``sim_dtype`` relative to BF16 on this GPU."""
-        arch = self._gpu_arch or os.getenv("INFERASIM_GPU_ARCH", "mi300x")
-        profile = _KNOWN_PROFILES.get(arch.lower().strip())
-        native = fp4_mfma_native(profile.arch_enum_name if profile is not None else None)
-        return _dtype_peak_multiple(sim_dtype, native_fp8=(sim_dtype == "fp8"), fp4_native=native)
+        return arch_peak_multiple(
+            self._gpu_arch or os.getenv("INFERASIM_GPU_ARCH", "mi300x"), sim_dtype
+        )
 
     def _roofline_ceiling_ms(
         self, m: int, n: int, k: int, batch: int, sim_dtype: str, native_fp8: bool

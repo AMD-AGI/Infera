@@ -31,9 +31,24 @@ from infera.projection.core.projection.simulation_backends.origami_backend impor
     _PEAK_MULTIPLE,
     _ROOFLINE_COMPUTE_EFF,
     _ROOFLINE_MEM_EFF,
+    arch_peak_multiple,
 )
 
-_HBM_GB = {"mi300x": 192.0, "gfx942": 192.0, "mi325x": 256.0, "mi355x": 288.0, "gfx950": 288.0}
+# A client APU has no HBM of its own: the GPU allocates from the LPDDR5X it
+# shares with the CPU, as much as the BIOS carve-out dedicates to it. 32 GB is
+# the carve-out of the 64 GB Ryzen AI Max+ 395 these profiles were measured on
+# (LLaDA2-mini peaked at 31.2 GB of it); set ``hbm_gb`` to the machine's own.
+_HBM_GB = {
+    "mi300x": 192.0,
+    "gfx942": 192.0,
+    "mi325x": 256.0,
+    "mi355x": 288.0,
+    "gfx950": 288.0,
+    "gfx1151": 32.0,
+    "strix_halo": 32.0,
+}
+# Parts that are one GPU with no peer link: TP, PP and EP stay 1.
+SINGLE_DEVICE = frozenset({"gfx1151", "strix_halo"})
 BACKENDS = ("origami", "roofline")
 
 
@@ -156,6 +171,7 @@ class DLLMHardware:
             hbm_gbps=float(prof.hbm_bandwidth_gbps),
             hbm_gb=_HBM_GB.get(key, 192.0),
             compute_units=int(prof.n_cu),
+            gpus_per_node=1 if key in SINGLE_DEVICE else 8,
             peak_clock_mhz=float(prof.compute_clock_khz) / 1000.0,
             gpu_clock_mhz=default_clock_mhz(key),
         )
@@ -166,10 +182,20 @@ class DLLMHardware:
             raise ValueError(f"[dllm-sim] unknown hardware field(s): {', '.join(unknown)}")
         return replace(hw, **overrides).with_backend(backend)
 
+    @property
+    def single_device(self) -> bool:
+        return self.name in SINGLE_DEVICE
+
+    def peak_multiple(self, dtype: str) -> float:
+        """Matrix rate of ``dtype`` over BF16 on this part (1 where it has no faster instruction)."""
+        if self.name in _KNOWN_PROFILES:
+            return arch_peak_multiple(self.name, str(dtype or "bf16").lower().strip())
+        return dtype_peak_multiple(dtype)
+
     def peak_flops(self, dtype: str) -> float:
         """Achievable matrix FLOP/s for operands of ``dtype``."""
         clock = self.gpu_clock_mhz / self.peak_clock_mhz if self.gpu_clock_mhz else 1.0
-        return self.peak_tflops_bf16 * 1e12 * dtype_peak_multiple(dtype) * self.compute_eff * clock
+        return self.peak_tflops_bf16 * 1e12 * self.peak_multiple(dtype) * self.compute_eff * clock
 
     def mem_bytes_per_s(self) -> float:
         """Achievable HBM bytes/s."""

@@ -37,6 +37,10 @@ from a kernel census of LLaDA-8B (``manual/simulation/dllm.md``):
   got tokens. Each visit to an expert with tokens costs ``expert_iter_us``
   beyond its GEMMs' arithmetic, and a ``loop_all`` visit to one without costs
   its sync; both measured by ``bench/dllm/moe_loop.py``, not fitted to a model.
+  ``dense_all`` is what a static-graph export does to stay free of host loops:
+  every expert runs on every token as one wide GEMM per projection and the
+  routing weights zero the unselected ones -- ``experts / top-k`` times the
+  arithmetic, no dispatch, no syncs.
 """
 
 from __future__ import annotations
@@ -45,10 +49,13 @@ from dataclasses import dataclass, replace
 
 from .ops import ATTENTION, ATTN_BLOCK, GEMM, MEMORY, Op
 
-SAMPLERS = ("fused", "eager")
+# ``host``: the step's graph ends at the logits and the sampler runs on the CPU
+# (a compiled static forward driven by a Python denoising loop); its cost is the
+# runtime's ``host_step_ms``.
+SAMPLERS = ("fused", "eager", "host")
 ATTENTIONS = ("flash", "fmha_fwd")
 KV_APPENDS = ("inplace", "copy")
-MOE_DISPATCHES = ("grouped", "loop_all", "loop_touched")
+MOE_DISPATCHES = ("grouped", "loop_all", "loop_touched", "dense_all")
 # Per visit to an expert some token reached, beyond the GEMMs' arithmetic, on
 # MI325X (bench/dllm/moe_loop.py: medians over 64-256 experts, 4-16k tokens).
 _EXPERT_ITER_US = {"grouped": 0.0, "loop_all": 110.0, "loop_touched": 47.5}
@@ -57,12 +64,14 @@ _EMPTY_VISIT_US = 55.0
 # Bytes per logit. The graph's sampler is two bf16 passes (confidence, then
 # argmax); the eager one reads the bf16 logits, writes and reads an fp32 copy,
 # writes and reads the softmax and reads it again for the max.
-_SAMPLER_BYTES = {"fused": 4.0, "eager": 2.0 + 4.0 + 4.0 + 4.0 + 4.0}
+_SAMPLER_BYTES = {"fused": 4.0, "eager": 2.0 + 4.0 + 4.0 + 4.0 + 4.0, "host": 0.0}
 _SAMPLER_KERNELS = 5
 # Ops the element-wise chain multiplies; the sampler, casts and the embedding
 # gather are priced on their own terms.
+_NORMS = {"attn_norm", "mlp_norm", "qk_norm", "final_norm"}
 _CHAIN = {
     "attn_norm",
+    "qk_norm",
     "rope",
     "attn_residual",
     "mlp_norm",
@@ -82,12 +91,25 @@ class RuntimeConfig:
     elementwise_kernels_per_layer: float = 0.0
     # Per-kernel cost of the element-wise chain; None = the hardware's launch.
     kernel_floor_us: float | None = None
+    # Kernels one RMSNorm launches when it is not fused (pow, mean, rsqrt, scale and the
+    # casts around them). 0 = norms share ``elementwise_kernels_per_layer`` with the rest of
+    # the chain; > 0 = they are counted per norm and that budget covers the other ops only,
+    # so a model with q/k norms launches more kernels a layer than one without.
+    norm_kernels: float = 0.0
     sampler: str = "fused"
     attention: str = "flash"
     kv_append: str = "inplace"
     moe_dispatch: str = "grouped"
     # None = the measured cost for ``moe_dispatch``.
     expert_iter_us: float | None = None
+    # Fractions of the peak matrix rate and peak bandwidth the runtime's GEMM kernels reach,
+    # from GEMM probes on the target (a compute-bound and a bandwidth-bound shape). Every
+    # GEMM takes at least as long as either bound at them; 0 = the pricer alone.
+    gemm_compute_eff: float = 0.0
+    gemm_mem_eff: float = 0.0
+    # One router top-k kernel, when the runtime's is slow enough to matter on its own; per
+    # call, ``DLLMModelSpec.router_topk_calls`` per MoE layer. 0 = inside the router's cost.
+    router_topk_us: float = 0.0
     # Host side of an engine that launches each kernel from Python (no graph capture): issuing
     # one op of the graph costs ``host_us_per_op`` of CPU time, overlapped with the GPU, so a
     # stage takes the larger of the two; every step also pays ``host_step_ms`` serially
@@ -158,6 +180,33 @@ RUNTIMES = {
     "sglang_dllm_rocm": RuntimeConfig(
         name="sglang_dllm_rocm", host_us_per_op=55.0, host_step_ms=1.0
     ),
+    # The HIP execution provider (ROCm/hip-ep) on gfx1151 (Strix Halo, Windows): the model
+    # compiled from PyTorch to one static forward, the denoising loop and its sampler in
+    # Python on the host. Structure from HIP EP's per-op profile (``HIPDNN_EP_PERF=1``) on
+    # Qwen2.5-0.5B and SDAR-8B: every projection its own GEMM, an RMSNorm ~9.7 kernels
+    # (pow, mean, div, casts, scale), the rest of a layer's element-wise chain (RoPE, masks,
+    # residuals, SwiGLU) ~29, attention as matmul / softmax / matmul, a densified MoE.
+    # See ``manual/simulation/dllm.md``, "Validation on gfx1151".
+    "hip_ep": RuntimeConfig(
+        name="hip_ep",
+        fused_projections=False,
+        elementwise_kernels_per_layer=29.0,
+        norm_kernels=9.7,
+        # Fitted on Qwen2.5-0.5B and SDAR-8B forwards (seq 64-512, bench/dllm/hip_ep_fit.py,
+        # 9% MAPE; LLaDA2-mini held out at -11 / -16%). The fixed cost of a session run fits
+        # to 0: input upload and launch are inside the per-kernel floor.
+        kernel_floor_us=3.75,
+        host_step_ms=0.0,
+        sampler="host",
+        moe_dispatch="dense_all",
+        # GEMM probes through the same runtime: 22.4 TFLOP/s on 4096^3 bf16 (37.7% of 59.4)
+        # and 166 GB/s on a 1 x 28672 x 8192 GEMV (65% of 256), measured, not fitted.
+        gemm_compute_eff=0.377,
+        gemm_mem_eff=0.65,
+        # hip-ep's fp32 top_k over a [tokens, experts] score: 9.8 ms a call at 64 and at 128
+        # tokens on LLaDA2-mini (372 ms over 38 calls), measured rather than fitted.
+        router_topk_us=9800.0,
+    ),
     # vLLM nightly (eff4de9) DiffusionGemma path on MI355X: graph-captured (no host term);
     # per-category kernel efficiency from a torch trace at 8 concurrent canvases (Triton
     # unified attention ~12x the FA tile model).
@@ -215,12 +264,16 @@ def apply_runtime(
     layers: int,
     experts: float = 0.0,
     touched: float = 0.0,
+    topk_calls: int = 1,
 ) -> list[Op]:
     """``experts`` and ``touched``: this rank's experts per MoE layer, and how
     many of them the step's tokens reach."""
     if rt == RUNTIMES["engine"]:
         return ops
     ops = _scale(ops, rt)
+    if rt.gemm_compute_eff and rt.gemm_mem_eff:
+        eff = (rt.gemm_compute_eff, rt.gemm_mem_eff)
+        ops = [replace(o, gemm_eff=eff) if o.kind == GEMM else o for o in ops]
     out: list[Op] = []
     for op in ops:
         if not rt.fused_projections and op.kind == GEMM and op.gemm is not None:
@@ -258,7 +311,8 @@ def apply_runtime(
                     )
                 )
     chain = [o for o in out if o.kind == MEMORY and o.name in _CHAIN]
-    per_layer = sum(o.count for o in chain) / max(1, layers)
+    spread = [o for o in chain if not (rt.norm_kernels and o.name in _NORMS)]
+    per_layer = sum(o.count for o in spread) / max(1, layers)
     kernels = (
         rt.elementwise_kernels_per_layer / per_layer
         if rt.elementwise_kernels_per_layer and per_layer
@@ -268,14 +322,30 @@ def apply_runtime(
         o.bytes_read *= rt.elementwise_traffic
         o.bytes_written *= rt.elementwise_traffic
         if rt.kernel_floor_us is not None:
-            o.overhead_us = rt.kernel_floor_us * kernels
+            n = kernels
+            if rt.norm_kernels and o.name in _NORMS:  # q and k are normed separately
+                n = rt.norm_kernels * (2 if o.name == "qk_norm" else 1)
+            o.overhead_us = rt.kernel_floor_us * n
+    if rt.sampler == "host":
+        out = [o for o in out if o.name != "unmask_select"]
     for o in out:
         if o.name == "unmask_select":
             o.bytes_read *= _SAMPLER_BYTES[rt.sampler] / _SAMPLER_BYTES["fused"]
             if rt.sampler == "eager" and rt.kernel_floor_us is not None:
                 o.overhead_us = rt.kernel_floor_us * _SAMPLER_KERNELS
+    router = next((o for o in out if o.name == "router"), None)
+    if rt.router_topk_us and router is not None:
+        out.append(
+            Op(
+                "router_topk",
+                MEMORY,
+                count=router.count,
+                group=router.group,
+                overhead_us=rt.router_topk_us * topk_calls,
+            )
+        )
     up = next((o for o in out if o.name.startswith("expert_up_gate")), None)
-    if rt.moe_dispatch != "grouped" and up is not None and experts:
+    if rt.moe_dispatch in ("loop_all", "loop_touched") and up is not None and experts:
         hit = min(experts, max(1.0, touched))
         per = _EXPERT_ITER_US[rt.moe_dispatch] if rt.expert_iter_us is None else rt.expert_iter_us
         us = hit * per

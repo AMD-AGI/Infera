@@ -1,0 +1,12 @@
+# Qwen2.5-0.5B(-Instruct): an autoregressive model, here for the full forward
+# a compiled static graph runs (every position, no KV cache) -- the same
+# prefill-shaped step a cache-less refinement step is. Tied embeddings.
+# Dimensions from the checkpoint's config.json.
+num_layers: 24
+hidden_size: 896
+ffn_hidden_size: 4864
+num_attention_heads: 14
+num_query_groups: 2
+head_dim: 64
+vocab_size: 151936
+gated_mlp: true

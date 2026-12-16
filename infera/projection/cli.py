@@ -284,7 +284,8 @@ def _add_performance_args(parser):
         required=False,
         default=None,
         help=(
-            "Target GPU architecture for simulation (e.g. 'mi300x', 'gfx942', 'mi355x', 'gfx950').\n"
+            "Target GPU architecture for simulation (e.g. 'mi300x', 'gfx942', 'mi355x', 'gfx950',\n"
+            "'gfx1151' / 'strix_halo').\n"
             "If not specified, auto-detected or uses INFERASIM_GPU_ARCH env var.\n"
         ),
     )

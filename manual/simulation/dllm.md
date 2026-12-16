@@ -130,6 +130,15 @@ digraph dllm {
   for one tokens reach and 55 µs for one they do not; `loop_touched`, the
   DeepSeek-style loop LLaDA2 ships, visits only the touched ones at 47.5 µs;
   `grouped` is one grouped GEMM. Any field can be set in a dict over a preset.
+  `hip_ep` is a model compiled from PyTorch to one static forward and run by
+  the HIP execution provider (ROCm/hip-ep) on gfx1151, the denoising loop in
+  Python on the host: every projection its own GEMM, an RMSNorm ~9.7 kernels
+  and ~29 more element-wise kernels a layer at a 3.75 µs floor, GEMMs no
+  faster than 37.7% of peak FLOPs or 65% of peak bandwidth (`gemm_compute_eff`,
+  `gemm_mem_eff`), the sampler on the CPU (`sampler: host`), a MoE run densely
+  (`moe_dispatch: dense_all`: every expert on every token as one wide GEMM a
+  projection) and a 9.8 ms router top-k (`router_topk_us`). See
+  [Validation on gfx1151](#validation-on-gfx1151-strix-halo-hip-ep).
 * **Clock.** `hardware.gpu_clock_mhz` prices GEMMs, attention and the
   roofline at a given compute clock. Unset, dLLM-Sim prices at the profile's
   clocks, as the rest of InferaSim does; `INFERASIM_GPU_CLOCK_MHZ` or an
@@ -177,8 +186,8 @@ picks the store's anchor for the regime, preferring the target GPU.
 ```yaml
 model: llada_8B              # dLLM preset (llada_8B, dream_7B, sdar_*, llada_moe_7B_A1B, llada2_mini), any Megatron preset, or a dict
 dtypes: {weight: bf16, act: bf16, kv_cache: bf16}
-hardware: {arch: mi355x, backend: origami}   # origami | roofline, plus any DLLMHardware field (gpu_clock_mhz, ...)
-runtime: engine              # engine | hf_eager, or {preset: hf_eager, sampler: fused, ...}
+hardware: {arch: mi355x, backend: origami}   # mi300x | mi325x | mi355x | gfx1151 ...; origami | roofline, plus any DLLMHardware field (gpu_clock_mhz, hbm_gb, ...)
+runtime: engine              # engine | hf_eager | hip_ep | ..., or {preset: hf_eager, sampler: fused, ...}
 parallel: {tp: 8, pp: 1, ep: 1, replicas: 4, pp_microbatches: 0}
 workload: {prompt_len: 512, gen_len: 256, block_len: 32, steps: 64,
            cache: dual, logits: all, cfg: false}
@@ -192,7 +201,8 @@ run:
 
 `--model`, `--tp`, `--pp`, `--ep`, `--cache`, `--steps`, `--batch`, `--rate`,
 `--backend`, `--anchor` and `--anchor-store` override the file; `--json` writes every number the table prints. An example
-lives in `dllm/examples/llada_8B_mi355x_4node.yaml`.
+lives in `dllm/examples/llada_8B_mi355x_4node.yaml`; a client one, SDAR-8B on
+gfx1151 through HIP EP, in `dllm/examples/sdar_8B_gfx1151_hip_ep.yaml`.
 
 ## Validation on MI325X
 
@@ -342,6 +352,96 @@ Still open:
    and step count costs in accuracy is the decoder's to measure.
 3. **Contention**, **the serving DES**, **pipeline micro-batching**,
    **convolutions**, inter-node collectives and **MI355X**.
+
+## Validation on gfx1151 (Strix Halo, HIP EP)
+
+gfx1151 is a client part, and the profile (`arch: gfx1151` or `strix_halo`)
+describes it as one rather than as a small datacenter GPU:
+
+* **One GPU, no peer link.** `tp`, `pp`, `ep` and `dp` must be 1; a step
+  model asked for more refuses. Scale out with `replicas` (more machines).
+* **Unified memory.** The GPU's "HBM" is the 256-bit LPDDR5X-8000 it shares
+  with the CPU, 256 GB/s. Its capacity is the BIOS carve-out, not the
+  package: `hbm_gb` defaults to 32 (the 64 GB machine below) and should be
+  set to the machine's own.
+* **RDNA 3.5 WMMA.** 40 CUs at 2.9 GHz, 512 BF16 FLOPs per CU per clock,
+  59.4 TFLOP/s; no FP8 or FP4 matrix rate, so FP8 and FP4 weights stream at
+  their width but issue at the BF16 rate. Origami has gfx1151's own WMMA and
+  memory tables (`architecture_t.gfx1151`).
+
+One Ryzen AI Max+ 395 (Radeon 8060S), 64 GB LPDDR5X-8000 with a 32 GB GPU
+carve-out, Windows 11, a December 2026 development build of ROCm/hip-ep. Each
+model compiled from PyTorch to one static bf16 forward over `seq` positions
+(no KV cache), 20 timed iterations after 3 warm-up, the GPU time of the
+forward plus the input upload (`compute_ms`, not the logits copy).
+
+**The same compiled model is ~1.6x apart from one session to the next.**
+SDAR-8B at 64 positions, one compiled graph, eight sessions back to back:
+179, 147, 101, 157, 112, 167, 167 and 174 ms, each session's own iterations
+within a few percent of each other. Idling the part for three minutes first
+does not help, so it is not thermal; the fast sessions stream the weights at
+the GEMV probe's bandwidth (16.4 GB in 100 ms), and the likely cause is where
+the allocations land (the dedicated carve-out or the shared pool). Every
+point below is the fastest of three sessions (`bench/dllm/hip_ep_anchor.py`
+takes the fastest when given several reports a point); the spread is in
+brackets.
+
+GEMM probes through the same runtime (bf16, the time of one GEMM):
+
+| Shape (M x N x K) | Measured | Achieved | Origami |
+|---|---|---|---|
+| 4096 x 4096 x 4096 | 6.12 ms | 22.4 TFLOP/s (37.7% of peak) | 2.67 ms |
+| 512 x 12288 x 4096 | 2.55 ms | 20.2 TFLOP/s | 1.03 ms |
+| 64 x 12288 x 4096 | 0.85 ms | 118 GB/s | 0.39 ms |
+| 1 x 28672 x 8192 | 2.82 ms | 166 GB/s (65% of peak) | 2.32 ms |
+
+Origami prices a tuned kernel; HIP EP's reach ~40% of it compute-bound and
+~80% bandwidth-bound, which is what `gemm_compute_eff` and `gemm_mem_eff`
+carry. Between the two (M of 64-256) they reach neither bound: the 64-row
+probe is 27% slower than both.
+
+Forwards (ms), with the `hip_ep` runtime fitted on Qwen2.5-0.5B and SDAR-8B
+(`bench/dllm/hip_ep_fit.py`: kernel floor 3.75 µs, no fixed cost per run;
+9% MAPE) and LLaDA2-mini held out:
+
+| Model | seq | Measured | Origami + `hip_ep` |
+|---|---|---|---|
+| Qwen2.5-0.5B | 64 | 10.6 (10.6-11.3) | 11.9 (+12%) |
+| | 128 | 12.9 (12.9-13.5) | 12.9 (0%) |
+| | 256 | 19.2 (19.2-22.5) | 18.3 (-5%) |
+| | 512 | 35.9 (35.9-41.7) | 31.9 (-11%) |
+| SDAR-8B | 64 | 100.0 (100-129) | 106.0 (+6%) |
+| | 128 | 142.0 (142-177) | 111.0 (-22%) |
+| | 256 | 208.2 (208-316) | 194.4 (-7%) |
+| LLaDA2-mini, held out | 64 | 664.6 (665-699) | 589.4 (-11%) |
+| | 128 | 721.7 (722-766) | 609.2 (-16%) |
+
+What sets each:
+
+* **Qwen2.5-0.5B** launches ~1,400 kernels a forward (each projection, an
+  RMSNorm as pow / mean / div / casts / scale, RoPE as mul / neg / copy /
+  add), so the 3.75 µs floor is most of a short forward. Fitted on SDAR alone
+  it is not identified and the small model reads up to 89% high; a small
+  model wants its own anchor.
+* **SDAR-8B** streams 16.4 GB of weights a forward, so it is the bandwidth
+  above, plus the mid-M GEMM gap at 128 positions that the max of the two
+  bounds cannot express.
+* **LLaDA2-mini** runs densified: all 256 experts on every token as two wide
+  GEMMs (`moe_dispatch: dense_all`), 32x the routed expert arithmetic. Half
+  of its forward (372 ms) is HIP EP's fp32 `top_k` over the `[tokens, 256]`
+  router scores, 9.8 ms a call and two calls a MoE layer at 64 and at 128
+  tokens alike, which `router_topk_us` prices as measured.
+* **The logits copy** is outside `compute_ms` and a host-driven loop pays it
+  every step: Qwen2.5-0.5B's `[512, 151936]` bf16 logits (156 MB) cost 31 ms
+  over a 37.5 ms forward at 512 positions, 1-4 ms below.
+
+The anchors are `dllm/anchors/gfx1151/*_hip_ep.json`; with them a projection
+at a measured point is the measurement:
+
+```bash
+inferasim dllm --config infera/projection/core/projection/inference_projection/dllm/examples/sdar_8B_gfx1151_hip_ep.yaml \
+    --anchor-store infera/projection/core/projection/inference_projection/dllm/anchors
+```
 
 ## Boundaries
 
