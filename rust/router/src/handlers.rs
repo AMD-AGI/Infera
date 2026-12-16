@@ -149,6 +149,7 @@ async fn responses_input_tokens(State(st): State<AppState>, body: Bytes) -> Resp
 
 /// Anthropic Messages API translated through the OpenAI Chat worker path.
 async fn messages(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
+    let received = Instant::now();
     if let Some(version) = headers
         .get("anthropic-version")
         .and_then(|value| value.to_str().ok())
@@ -243,6 +244,7 @@ async fn messages(State(st): State<AppState>, headers: HeaderMap, body: Bytes) -
         worker_body,
         "/v1/chat/completions",
         session,
+        received,
     )
     .await;
     let status = upstream.status();
