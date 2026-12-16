@@ -34,21 +34,41 @@ git -C "$SRC" diff "$BASE" HEAD -- vllm > "$OUT/pr.diff"
 git -C "$SRC" diff "$BASE" HEAD -- vllm ':!vllm/distributed/device_communicators/cuda_communicator.py' > "$OUT/before.diff"
 
 docker pull -q "$IMAGE" > /dev/null || { log "pull failed"; exit 1; }
+
+# The nightly is the serving image (Dockerfile.rocm `vllm-openai`, on the same `runtime` stage as CI's test image)
+# and has no test dependencies. Add them the way CI's `test-deps` stage does: the locked requirements/test/rocm.txt
+# under the image's /etc/rocm-constraints.txt plus tests/vllm_test_utils, failing if a test dependency would change
+# a package the image ships, and HSA_ENABLE_IPC_MODE_LEGACY=1. (Not added: DeepEP and mamba wheels, which these
+# tests do not use.) Built once into a local image; the PR does not change these files, so HEAD's copies are BASE's.
+TEST_IMAGE=vllm-71125-test:${NIGHTLY:0:12}
+if ! docker image inspect "$TEST_IMAGE" > /dev/null 2>&1; then
+    ctx=$OUT/test-deps-ctx; rm -rf "$ctx"; mkdir -p "$ctx"
+    cp "$SRC/requirements/test/rocm.txt" "$ctx/test-rocm.txt"; cp -r "$SRC/tests/vllm_test_utils" "$ctx/tu"
+    cat > "$ctx/Dockerfile" <<DOCKERFILE
+FROM $IMAGE
+COPY test-rocm.txt /t.txt
+COPY tu /tu
+RUN sp="\$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')" \\
+    && pip freeze --path "\$sp" | sort > /tmp/shipped \\
+    && uv pip install --system -c /etc/rocm-constraints.txt -r /t.txt /tu \\
+    && ! pip freeze --path "\$sp" | sort | comm -23 /tmp/shipped - | grep . \\
+    && rm -rf /t.txt /tu /tmp/shipped
+ENV HSA_ENABLE_IPC_MODE_LEGACY=1
+DOCKERFILE
+    docker build -q -t "$TEST_IMAGE" "$ctx" > "$OUT/test-deps-build.log" 2>&1 \
+        || { log "installing the test dependencies failed, see test-deps-build.log"; exit 1; }
+fi
+log "test image $TEST_IMAGE (= $IMAGE + requirements/test/rocm.txt): $(docker run --rm --entrypoint python3 "$TEST_IMAGE" -c 'import ray, pytest; print("ray", ray.__version__, "pytest", pytest.__version__)' 2>&1 | tail -1)"
 gids=(); for g in video render; do gid=$(getent group "$g" | cut -d: -f3 || true); [[ -n "$gid" ]] && gids+=(--group-add "$gid"); done
 
 run() {   # run NAME DIFF PYTEST_ARGS...
     local name=$1 diff=$2; shift 2
     docker run --rm --network host --ipc host --shm-size 16g --device /dev/kfd --device /dev/dri "${gids[@]}" \
         --security-opt seccomp=unconfined -e HIP_VISIBLE_DEVICES="$GPUS" \
-        -v "${TESTS_FROM:-$SRC}:/src:ro" -v "$OUT/$diff:/p.diff:ro" --entrypoint bash "$IMAGE" -c "
+        -v "${TESTS_FROM:-$SRC}:/src:ro" -v "$OUT/$diff:/p.diff:ro" --entrypoint bash "$TEST_IMAGE" -c "
         set -e
         SP=\$(python3 -c 'import os, vllm; print(os.path.dirname(os.path.dirname(vllm.__file__)))')
         cd \$SP && { [ ! -s /p.diff ] || git apply --include='vllm/*' /p.diff; }
-        # The nightly serving image has no test dependencies; the distributed tests launch ranks with Ray.
-        # vLLM's ROCm test requirements pin ray 2.56.1; fall back to the newest ray if it has no wheel here.
-        pip install -q pytest pytest-asyncio tblib > /dev/null 2>&1 || true
-        pip install -q 'ray[default]==2.56.1' > /dev/null 2>&1 || pip install -q 'ray[default]' > /dev/null 2>&1 || true
-        python3 -c 'import ray; print(\"ray\", ray.__version__)'
         cp -r /src/tests /tmp/tests && cd /tmp
         python3 -m pytest -v -s -p no:cacheprovider -rf $*" > "$OUT/$name.log" 2>&1
     log "$name rc=$?: $(grep -E '[0-9]+ (passed|failed|error)' "$OUT/$name.log" | tail -1)"

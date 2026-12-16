@@ -50,9 +50,12 @@ GPUS=0,1 bash run_71125_tests.sh ./out-71125
 脚本做的事：
 1. clone vLLM，取 PR 分支和 main，checkout `0e5e6ad0`；核对镜像提交和合并基线在 PR 文件上没有差异。
 2. 生成两份 diff：`pr.diff`（PR 对 `vllm/` 的全部改动）和 `before.diff`（同上，但 `cuda_communicator.py` 保持 main 的旧判断）。
-3. 拉镜像，在容器里把 diff 打到已安装的 vllm 上，**装上测试依赖**（pytest 等，以及 Ray：nightly 是部署镜像，不带测试依赖，
-   而分布式测试用 Ray 启动各 rank；优先装 vLLM ROCm 测试要求锁定的 `ray[default]==2.56.1`，没有对应的 wheel 时装最新版，日志里会打印装上的版本），
-   把仓库的 `tests/` 拷到 `/tmp` 下跑 pytest。依次跑三轮：
+3. 拉镜像，并**按 vLLM CI 的方式装上测试依赖**，生成一个本地测试镜像 `vllm-71125-test:<nightly 前 12 位>`（只建一次，之后复用）：
+   nightly 是部署镜像（`Dockerfile.rocm` 的 `vllm-openai` 阶段），和 CI 测试镜像建在同一个 `runtime` 阶段上，但不带测试依赖。
+   脚本照 CI `test-deps` 阶段的做法：在镜像自带的 `/etc/rocm-constraints.txt` 约束下，`uv pip install -r requirements/test/rocm.txt tests/vllm_test_utils`
+   （版本全部锁定，Ray 是 2.56.1），装完检查没有改动镜像原有的任何包（改了就失败，和 CI 一致），并设置 `HSA_ENABLE_IPC_MODE_LEGACY=1`。
+   没装的是 CI 测试镜像里的 DeepEP 和 mamba wheel，这几个测试用不到。
+4. 在测试镜像里把 diff 打到已安装的 vllm 上，把仓库的 `tests/` 拷到 `/tmp` 下跑 pytest。依次跑三轮：
 
 | 轮次 | 内容 | 期望 |
 |---|---|---|
@@ -74,12 +77,12 @@ GPUS=0,1 bash run_71125_tests.sh ./out-71125
 - `before` 如果**通过**了，说明旧判断在这个镜像里也能走 AITER，"修复前失败"的证据就不成立，也请发回。
 - 文件里原有的用例（`test_rocm_aiter_custom_allreduce`、`test_rocm_aiter_custom_ag_rs` 等）如果失败，用 `RUN_MAIN=1` 重跑，看 `main` 轮里同样的用例是否也失败。
   （不能只把补丁换成空 diff：PR 版的测试文件要 import PR 新加的 `full_cudagraph_capture`，在 main 上整个文件都无法收集，所以 `main` 轮用的是 main 自己的测试文件。）
-- 日志开头会打印装上的 Ray 版本；`ModuleNotFoundError: No module named 'ray'` 说明安装失败（例如节点不能访问 PyPI），请把 `pip install` 的报错一起发回。
+- `summary.txt` 里会记下测试镜像中的 Ray 和 pytest 版本（应为 ray 2.56.1）。测试依赖装不上时脚本会停下，报错在 `test-deps-build.log`，请发回。
 
 ## 修改记录
 
 - 12-16 第一次在 crsuse2 集群（MI355X）上跑：`pr`、`before` 两轮在收集阶段报 `No module named 'ray'`（nightly 镜像不带测试依赖），一个用例都没执行；
-  `cpu` 62 个全过，pre-commit 全过。另外空 diff 会让 `git apply` 报 `unrecognized input`。脚本已改：容器里安装 Ray，空 diff 跳过 `git apply`，新增 `RUN_MAIN=1`。
+  `cpu` 62 个全过，pre-commit 全过。另外空 diff 会让 `git apply` 报 `unrecognized input`。脚本已改：空 diff 跳过 `git apply`，新增 `RUN_MAIN=1`；测试依赖改为按 CI 的 `test-deps` 阶段整套安装（锁定版本），不再临时装 pytest / Ray。
 
 ## 跑完之后
 
