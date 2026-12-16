@@ -1246,3 +1246,19 @@ PR 是否必要：
 - 测试：12 个测试 865 行，用了一个假的 AITER 通信器（checklist 不鼓励 mock），可能被要求精简。
 - 已满足的项：CI 加了 MI355 双卡步骤；环境变量文档由 envs.py 自动生成；端到端用 `vllm bench serve`，正文贴了原始输出、完整命令和 A2 / A1 的漂移；查过没有重复的 PR；写明了 AI 协助；依赖 #72385 写在正文开头。
 - 没写进正文的：提交人是否审过每一行。你选择直接开，正文里不替你声明这一点。
+
+### 12.17 12-16 06:4x–08:1x：T4R 开跑，单测重跑结果，decode MoE 重叠 PR 已开（#74895）
+
+**T4R（作业 427181）06:49 在 v3-020 上开始（agentx），burst 没有提交。**
+- 作业开始前已改：第四档正式轮 EST 160（实测 116–137 分钟）；第四档正式轮和"去掉 #72394"轮都用 `scripts/fresh_warm.sh`：如果当前作业还没跑过 T4R 的 c1152 轮，先跑一轮缩短预热（不计分）再跑正式轮。正常顺序（005 在同一作业里）时不触发。
+- `pipeline_cr.sh`：Engram 表退回 /dev/shm 判无效时，同时给队列放 PAUSE（v3-213 上连续三轮都是这样无效）。
+- **v3-020 内存偏少（实测）**：作业开始时（当时节点上没有别的作业）可用 1929 GB，NUMA 0 / 1 = 1067 / 889 GiB。以前成功的节点 2561–2648 GB，NUMA 0 最低 1278 GiB（v3-019）；失败的 v3-213 是 2454 GB。06:52 起这台机器另一半有别人的 4 卡作业。推断可能出现 Engram 退回；按规则不据推断换机器，由 005 预热轮验证（不计分）；如果无效，队列会自动停，剩下的轮次换机器重排（新作业的正式轮会先自动预热）。
+
+**单测重跑（001，实测，`logs/t4/cr-T4R-001-unit-rerun-1216T0659/`）：环境问题已解决，没有我们引起的失败。**
+- 冒烟：两组都 3 passed（`test_add_requests` + 我们的 `test_shortest_prefill_first_admits_shorter_prompt_first` 两个参数）。
+- 第四档（t4-try a3546d60f7，第四档镜像）：1042 passed，2 failed。两个都是环境：`test_multi_example_connector_consistency` 要下载需要授权的 `meta-llama/Llama-3.2-1B-Instruct`（401）；`test_multi_connector_mixed_hma_disables_hybrid_kv_cache` 导入 `test_nixl_connector` 时缺 `ray` 模块。
+- t4up（0aa1474d3c，nightly-44d + 拷入）：PR 组 1208 passed / 7 failed，对照组（f3bce213d8）1190 passed / 7 failed，只在 PR 组失败的 0 个；PR 组多出的 18 个通过就是新加的测试。
+
+**decode MoE 重叠 PR：[#74895](https://github.com/vllm-project/vllm/pull/74895)（Draft，head 7b5aab8276，08:07 开）。**
+- 开之前的检查（002，实测）：单测 PR 组 50 passed（78.01 s）；对照组两个测试文件导入失败（预期，原样镜像没有新代码）；ruff 0.17.2 check / format 都是 rc=0；镜像 Python 3.14.10（vLLM 要求 ≥ 3.14.4）。
+- 正文：`crusoe-w-up/pr-bodies/dmo-body-final-1216.md`。性能数据 E1，收益和亏损都写了；单测命令、总结行和所在提交都写了。依赖 #72385 写在开头。E1 里的 #72389 是 523e443e8b，`vllm/` 下和 PR head 31cb515a80 相同。
