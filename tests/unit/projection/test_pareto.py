@@ -436,6 +436,47 @@ def test_a_killed_worker_loses_only_its_point(tmp_path, monkeypatch):
     assert len(P.load_partial(str(sink))) == 3
 
 
+def _saw_the_gemm_backend(task):
+    from infera.projection.core.projection.simulation_backends import origami_backend
+
+    # Decided already means the parent imported it (or found it missing) before forking.
+    decided = origami_backend._origami_available is not None
+    return P.ParetoPoint(**task["point"], interactivity=1.0 if decided else 0.0)
+
+
+def test_workers_inherit_the_gemm_backend_import(monkeypatch):
+    # One worker is forked per point; importing Origami (and the torch it pulls
+    # in) inside each was most of a point's cost.
+    from infera.projection.core.projection.simulation_backends import origami_backend
+
+    monkeypatch.setattr(origami_backend, "_origami_available", None)
+    monkeypatch.setattr(origami_backend, "_origami", None)
+    monkeypatch.setattr(P, "project_point", _saw_the_gemm_backend)
+    base = _pt(0, 0)
+    tasks = [dict(point={**P.asdict(base), "concurrency": c}) for c in (1, 2, 4)]
+    for t in tasks:
+        for k in ("feasible", "reason", "on_frontier", "interactivity", "total_tput_per_gpu"):
+            t["point"].pop(k)
+    pts = P.run(tasks, jobs=2, progress=False)
+    assert [p.interactivity for p in pts] == [1.0, 1.0, 1.0]
+
+
+def test_a_failing_backend_import_is_left_to_the_workers(monkeypatch):
+    from infera.projection.core.projection.simulation_backends import origami_backend
+
+    def _boom():
+        raise OSError("a shared library the backend needs is missing")
+
+    monkeypatch.setattr(origami_backend, "_try_import_origami", _boom)
+    monkeypatch.setattr(P, "project_point", _saw_the_gemm_backend)
+    base = _pt(0, 0)
+    task = dict(point={**P.asdict(base), "concurrency": 1})
+    for k in ("feasible", "reason", "on_frontier", "interactivity", "total_tput_per_gpu"):
+        task["point"].pop(k)
+    # The sweep still runs; each worker meets the failure itself, as it did before.
+    assert len(P.run([task, task], jobs=2, progress=False)) == 2
+
+
 def test_point_argv_attention_dp_and_tiers():
     kw = dict(
         scenario=P.Scenario("8k/1k", 8192, 1024),

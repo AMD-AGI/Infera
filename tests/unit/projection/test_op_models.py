@@ -230,3 +230,28 @@ def test_lfm2_short_conv_drops_the_kv_of_conv_layers_and_speeds_up_decode(monkey
     # 18 of 24 layers are conv: they keep a 2-entry conv window, not a KV cache.
     assert on["kv_cache_gb"] == pytest.approx(off["kv_cache_gb"] * 6 / 24, rel=0.02)
     assert on["decode_step_ms"] < off["decode_step_ms"]
+
+
+def test_coverage_yaml_reads_as_safe_load_does(tmp_path):
+    """The coverage check reads its YAML through libyaml; the documents must not differ."""
+    import yaml
+
+    root = Path(coverage.__file__).resolve().parents[3] / "configs"
+    files = sorted(root.rglob("*.yaml"))
+    assert len(files) > 20
+    for path in files:
+        text = path.read_text()
+        try:
+            want = yaml.safe_load(text)
+        except yaml.YAMLError as exc:
+            with pytest.raises(type(exc)) as got:
+                coverage._yaml_load(text)
+            assert str(got.value) == str(exc), path
+            continue
+        got = coverage._yaml_load(text)
+        assert repr(got) == repr(want), path
+    with pytest.raises(yaml.YAMLError) as bad:
+        coverage._yaml_load("a: [1, 2\nb: {")
+    with pytest.raises(yaml.YAMLError) as ref:
+        yaml.safe_load("a: [1, 2\nb: {")
+    assert str(bad.value) == str(ref.value)
