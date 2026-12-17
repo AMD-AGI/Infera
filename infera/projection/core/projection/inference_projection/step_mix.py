@@ -656,10 +656,19 @@ class Scope:
     kernel_ops: tuple = ()  # op patterns the kernel lever is held to; empty: every kernel
     fused_ops: tuple = ()  # op patterns the fusion lever folds; empty: FUSED_AT_CEILING
     target: str = "floor"  # what the kernel lever prices a kernel at (ceiling.KERNEL_TARGETS)
-    scale: float = 1.0  # target "scale": the fraction of today's time a named kernel is left
+    # target "scale": the fraction of today's time a named kernel is left;
+    # target "bytes": the fraction of its bytes it still moves
+    scale: float = 1.0
+    overlap_ops: tuple = ()  # op patterns the overlap lever hides; empty: every collective
 
     def kernel(self, row: dict) -> bool:
         return not self.kernel_ops or _named(row, self.kernel_ops)
+
+    def hidden(self, row: dict) -> bool:
+        """Whether the overlap lever runs the row beside the step's compute."""
+        if self.overlap_ops:
+            return _named(row, self.overlap_ops)
+        return row.get("kind") == "collective"
 
     def fused(self, row: dict) -> bool:
         if self.fused_ops:
@@ -702,7 +711,10 @@ def scope_of(cfg) -> Scope | None:
     fused = tuple(getattr(req, "ceiling_fused_ops", ()) or ())
     target = str(getattr(req, "ceiling_kernel_target", "floor") or "floor")
     scale = float(getattr(req, "ceiling_kernel_scale", 1.0))
-    return Scope(ops, fused, target, scale) if ops or fused or target != "floor" else None
+    beside = tuple(getattr(req, "ceiling_overlap_ops", ()) or ())
+    if ops or fused or beside or target != "floor":
+        return Scope(ops, fused, target, scale, beside)
+    return None
 
 
 def _levers(projector) -> tuple:
@@ -738,19 +750,36 @@ def ceiling_us(
     (``modelled``) and the roofline's where there is none; a roofline is bytes and
     FLOPs, and for a small kernel it is far under what launching one costs. With its
     target "scale", a named kernel takes ``scope.scale`` of what it takes today and
-    no less than its floor: a technique's effect measured elsewhere, applied here."""
-    compute = comm = 0.0
+    no less than its floor: a technique's effect measured elsewhere, applied here.
+    With "bytes", a named kernel moves ``scope.scale`` of its bytes: where bytes are
+    what bounds it (HBM traffic, a link), the rest of them at the raw rate (the part
+    of its floor they are) comes off what it takes today, and nothing else does: what
+    the call costs beyond moving bytes stays.
+
+    ``scope.overlap_ops`` holds the overlap lever to the kernels it names. A named
+    collective hides behind the step's compute as every collective does under the
+    lever on the whole step, and the ones not named stay as they are. A named
+    compute kernel runs on a stream of its own beside the rest: the longest named
+    call stays on the main stream, and each of the others still costs a launch (the
+    fork and the join) and the device time its work needs (its floor); only what it
+    takes beyond those hides, and only behind compute that is there to hide it."""
+    compute = comm = kept = 0.0
+    side: list[tuple[float, float, int]] = []  # (us a call, what stays of it, calls)
     eff = efficiency if 0.0 < efficiency < 1.0 else 1.0
+    beside = "overlap" in levers and scope is not None and bool(scope.overlap_ops)
     for row, t, n in timed:
         if "fusion" in levers and (
             scope.fused(row) if scope else row.get("op") in FUSED_AT_CEILING
         ):
             continue
         us = t
-        if "kernel" in levers and scope is not None and scope.target == "scale":
+        if "kernel" in levers and scope is not None and scope.target in ("scale", "bytes"):
             if scope.kernel(row) and t is not None:
                 floor = row.get("floor_us")
-                us = max(t * scope.scale, min(t, floor) if floor is not None else 0.0)
+                if scope.target == "scale":
+                    us = max(t * scope.scale, min(t, floor) if floor is not None else 0.0)
+                elif floor is not None and row.get("floor_bound") != "flops":
+                    us = t - (1.0 - scope.scale) * min(t, floor)
         elif "kernel" in levers and scope is not None and scope.target != "floor":
             model = row.get("model_us")
             if scope.kernel(row) and model is not None and t is not None:
@@ -768,14 +797,28 @@ def ceiling_us(
                 # One change, not a bound on the step: a named kernel without a
                 # floor keeps today's time, and none is priced above it.
                 us = t if us is None else min(t, us)
-        us = (us or 0.0) * n
+        us = us or 0.0
         if row.get("kind") == "collective":
-            comm += us
+            if beside and not scope.hidden(row):
+                kept += us * n
+            else:
+                comm += us * n
+        elif beside and scope.hidden(row):
+            stays = max(row.get("min_us") or 0.0, row.get("launch_us") or 0.0)
+            stays = min(us, max(stays, row.get("floor_us") or 0.0))
+            side.append((us, stays, n))
         else:
-            compute += us
+            compute += us * n
+    if side:
+        # The longest named call is the main stream's; the others fork beside it.
+        side.sort(key=lambda s: -s[0])
+        compute += side[0][0] * side[0][2]
+        for us, stays, n in side[1:]:
+            compute += stays * n
+            comm += (us - stays) * n
     if "overlap" in levers:
         comm = max(0.0, comm - compute)
-    return compute + comm
+    return compute + comm + kept
 
 
 def reach_us(timed, efficiency: float, occupancy_us: float) -> tuple[float, float]:
@@ -825,7 +868,11 @@ def scoped_levers(projector) -> tuple:
     req = getattr(getattr(projector, "cfg", None), "request_config", None)
     if req is None or not hasattr(req, "ceiling_scoped"):
         return ()
-    return tuple(lv for lv in ("fusion", "kernel") if req.at_ceiling(lv) and req.ceiling_scoped(lv))
+    return tuple(
+        lv
+        for lv in ("overlap", "fusion", "kernel")
+        if req.at_ceiling(lv) and req.ceiling_scoped(lv)
+    )
 
 
 def scoped_left(projector, pool: str, q_len: int, cost) -> float:

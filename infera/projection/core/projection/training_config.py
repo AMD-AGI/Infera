@@ -1014,9 +1014,14 @@ class InferenceRequestConfig:
     # efficiently implemented, which a calibrated stack runs above; "body" is
     # that estimate with a call still costing what launching it costs today;
     # "scale" is ``ceiling_kernel_scale`` of what the kernel takes today (never
-    # under its floor): a technique's measured effect, applied to named kernels.
+    # under its floor): a technique's measured effect, applied to named kernels;
+    # "bytes" is the named kernels moving ``ceiling_kernel_scale`` of their bytes.
+    # ``ceiling_overlap_ops``: the overlap lever hides exactly these kernels
+    # behind the step's compute (a collective, or a compute kernel run on a
+    # stream of its own) instead of every collective.
     ceiling_kernel_ops: tuple = ()
     ceiling_fused_ops: tuple = ()
+    ceiling_overlap_ops: tuple = ()
     ceiling_kernel_target: str = "floor"
     ceiling_kernel_scale: float = 1.0
 
@@ -1029,6 +1034,8 @@ class InferenceRequestConfig:
         lever is priced from the step's kernels, by the replay."""
         if lever == "kernel":
             return bool(self.ceiling_kernel_ops) or self.ceiling_kernel_target != "floor"
+        if lever == "overlap":
+            return bool(self.ceiling_overlap_ops)
         return lever == "fusion" and bool(self.ceiling_fused_ops)
 
     def resolved_ceiling_efficiency(self) -> float:

@@ -75,7 +75,16 @@ priced rather than a bound on all of them (:mod:`directions`):
     ``ceiling_kernel_scale`` (``--ceiling-kernel-scale``) of what the kernel
     takes today, and no less than its floor: the effect a technique was
     measured to have on such kernels elsewhere, applied to this point's
-    (:mod:`techniques`).
+    (:mod:`techniques`). ``bytes`` is the named kernels moving
+    ``ceiling_kernel_scale`` of their bytes (a narrower dtype on the wire or
+    in the cache): where bytes are what bounds a kernel, the bytes it no
+    longer moves come off at the raw rate, and the rest of the call stays.
+  * ``ceiling_overlap_ops`` (``--ceiling-overlap-ops``) -- the overlap lever
+    hides the kernels named and no others. A named collective hides behind
+    the step's compute. A named compute kernel runs on a stream of its own:
+    the longest named call stays on the main stream, and each of the others
+    still costs a launch (the fork and the join) and its floor (the device
+    time its work needs); what it takes beyond those hides behind the rest.
 
 A kernel is named ``OP`` or ``POOL:OP`` (``fnmatch`` patterns), and
 ``OP@KEY=VALUE`` holds it to the calls whose kernel-report field has that
@@ -90,7 +99,7 @@ from __future__ import annotations
 
 LEVERS = ("overlap", "fusion", "launch", "kernel", "cache")
 BOUNDS = ("expected", "ceiling")
-KERNEL_TARGETS = ("floor", "estimate", "body", "scale")
+KERNEL_TARGETS = ("floor", "estimate", "body", "scale", "bytes")
 
 
 def parse_levers(text) -> tuple:
@@ -129,8 +138,10 @@ def check_bound(req, *, benchmark: bool) -> None:
     scale = float(getattr(req, "ceiling_kernel_scale", 1.0))
     if not 0.0 <= scale <= 1.0:
         raise ValueError(f"ceiling kernel scale {scale:g}: a fraction of today's time in [0, 1]")
-    if target == "scale" and not getattr(req, "ceiling_kernel_ops", ()):
-        raise ValueError("ceiling kernel target 'scale' needs --ceiling-kernel-ops: whose kernels")
+    if target in ("scale", "bytes") and not getattr(req, "ceiling_kernel_ops", ()):
+        raise ValueError(
+            f"ceiling kernel target {target!r} needs --ceiling-kernel-ops: whose kernels"
+        )
     if bound == "ceiling" and benchmark:
         raise ValueError(
             "the ceiling bound is priced from the simulator; a measured anchor "
