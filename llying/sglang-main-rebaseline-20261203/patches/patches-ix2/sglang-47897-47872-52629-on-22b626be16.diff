@@ -1,0 +1,198 @@
+diff --git a/python/sglang/kernels/ops/attention/dsa/paged_mqa_logits.py b/python/sglang/kernels/ops/attention/dsa/paged_mqa_logits.py
+index e6f098c95a..b179aa7d6c 100644
+--- a/python/sglang/kernels/ops/attention/dsa/paged_mqa_logits.py
++++ b/python/sglang/kernels/ops/attention/dsa/paged_mqa_logits.py
+@@ -2,6 +2,7 @@
+ # SPDX-License-Identifier: Apache-2.0
+ from __future__ import annotations
+ 
++import functools
+ from collections.abc import Callable
+ 
+ import torch
+@@ -92,6 +93,16 @@ def deepgemm_paged_mqa_logits_split(
+     return _restore_row_stride(logits)
+ 
+ 
++@functools.cache
++def _gluon_paged_mqa_logits():
++    """The in-tree gfx950 module, or None where Triton has no gluon AMD backend."""
++    try:
++        from sglang.kernels.ops.attention.dsa import gluon_paged_mqa_logits
++    except Exception:  # noqa: BLE001 - no gluon AMD backend / no ROCm device
++        return None
++    return gluon_paged_mqa_logits
++
++
+ def aiter_paged_mqa_logits(
+     q_fp8: torch.Tensor,
+     kv_cache_fp8: torch.Tensor,
+@@ -108,7 +119,19 @@ def aiter_paged_mqa_logits(
+     """With ``next_n > 1``, rows ``b * next_n + j`` form request ``b``:
+     ``seq_lens[b]`` and ``block_tables[b]`` are per request, and row ``j``
+     scores columns ``<= seq_lens[b] - next_n + j``."""
+-    from aiter.ops.triton.pa_mqa_logits import deepgemm_fp8_paged_mqa_logits
++    # gfx950 decode / MTP-verify rows: the in-tree re-tuned kernel (see
++    # gluon_paged_mqa_logits.py); everything else keeps aiter's.
++    gluon = _gluon_paged_mqa_logits()
++    if (
++        persistent_schedule is None
++        and gluon is not None
++        and gluon.supported(
++            q_fp8, kv_cache_fp8, preshuffle=preshuffle, kv_block_size=kv_block_size
++        )
++    ):
++        deepgemm_fp8_paged_mqa_logits = gluon.gluon_fp8_paged_mqa_logits
++    else:
++        from aiter.ops.triton.pa_mqa_logits import deepgemm_fp8_paged_mqa_logits
+ 
+     q_fp8 = q_fp8.view(-1, next_n, q_fp8.shape[1], q_fp8.shape[2])
+     batch_size, next_n, _, _ = q_fp8.shape
+diff --git a/python/sglang/srt/environ.py b/python/sglang/srt/environ.py
+index e0abe89291..87a5ed7230 100644
+--- a/python/sglang/srt/environ.py
++++ b/python/sglang/srt/environ.py
+@@ -1164,6 +1164,8 @@ class Envs:
+     # Enabled by default for supported configurations; set to 0 to disable.
+     SGLANG_M3_USE_AITER_FUSED_QKNORM = EnvBool(True)
+     SGLANG_USE_AITER_AG = EnvBool(True)
++    # gfx950 DSA prefill logits: aiter's Triton fp8_mqa_logits (Gluon on Triton >= 3.6), not FlyDSL
++    SGLANG_USE_GLUON_DSA_PREFILL_LOGITS = EnvBool(False)
+     # Kimi-K3 gfx950 prefill: the MoE front on row shards, shared experts TP-sharded
+     SGLANG_ENABLE_ROCM_K3_ROW_SHARDED_ROUTED_FRONT = EnvBool(False)
+     # Kimi-K3 gfx950 prefill: leave the stream on each rank's rows after the row-sharded tail
+@@ -2533,6 +2535,11 @@ class Envs:
+     # DSA backend (GLM 5 and DeepSeek V3.2)
+     # ===================================================================
+     SGLANG_DSA_FUSE_TOPK = EnvBool(True)
++    # ROCm: decode / MTP-verify PAGED top-k (<= 128 rows) on the Triton/Gluon
++    # single-pass selector (kernels/ops/attention/dsa/triton_topk_transform.py)
++    # instead of top-k v2 or HIP top-k. Exact top-k; tie order among equal keys at
++    # the boundary is not deterministic.
++    SGLANG_DSA_TOPK_TRITON = EnvBool(False)
+     SGLANG_DSA_TOPK_FLASHINFER_DETERMINISTIC = EnvBool(False)
+     SGLANG_DSA_TOPK_FLASHINFER_TIE_BREAK = EnvStr(None)
+     SGLANG_DSA_PREFILL_DENSE_ATTN_KV_LEN_THRESHOLD = EnvInt(2048)
+diff --git a/python/sglang/srt/layers/attention/dsa/dsa_indexer_hip.py b/python/sglang/srt/layers/attention/dsa/dsa_indexer_hip.py
+index 37f3769bb4..5a3eda8334 100644
+--- a/python/sglang/srt/layers/attention/dsa/dsa_indexer_hip.py
++++ b/python/sglang/srt/layers/attention/dsa/dsa_indexer_hip.py
+@@ -13,6 +13,7 @@ from sglang.kernels.ops.attention.dsa import (
+     aiter_paged_mqa_logits_verify,
+ )
+ from sglang.kernels.ops.attention.fla.layernorm_gated import rms_norm_gated
++from sglang.srt.environ import envs
+ from sglang.srt.layers.dcp.layout import get_dcp_lens
+ from sglang.srt.layers.layernorm import LayerNorm
+ from sglang.srt.utils import is_gfx95_supported, print_info_once
+@@ -549,9 +550,11 @@ def fp4_prefill(
+ # once per process: a missing FlyDSL warns once, not once per layer
+ @functools.cache
+ def _prefill_mqa_logits_fn():
+-    # gfx950: AITER's FlyDSL fp8_mqa_logits instead of Triton; same fp8 inputs and
+-    # fp32 accumulation, only the summation order differs
+-    if _is_gfx95:
++    # aiter's Triton/Gluon fp8_mqa_logits has FlyDSL's fp8 inputs and fp32 accumulation;
++    # only the summation order differs.
++    # TODO(yuychang): A partial FlyDSL row block can scan from key 0 instead of the first valid ks;
++    # revisit the default if AITER takes a fix like the one proposed in ROCm/aiter#8425.
++    if _is_gfx95 and not envs.SGLANG_USE_GLUON_DSA_PREFILL_LOGITS.get():
+         try:
+             from aiter.ops.flydsl import flydsl_fp8_mqa_logits
+ 
+@@ -561,7 +564,9 @@ def _prefill_mqa_logits_fn():
+                 "FlyDSL fp8_mqa_logits unavailable; DSA prefill indexer uses Triton",
+                 exc_info=True,
+             )
+-    from aiter.ops.triton.fp8_mqa_logits import fp8_mqa_logits
++    # Import the canonical module, not aiter.ops.triton.fp8_mqa_logits;
++    # aiter's compat finder binds that legacy name to a separate module object.
++    from aiter.ops.triton.attention.fp8_mqa_logits import fp8_mqa_logits
+ 
+     return fp8_mqa_logits
+ 
+@@ -576,9 +581,7 @@ def ragged_mqa_logits(
+     metadata=None,
+     ks_cpu: Optional[torch.Tensor] = None,
+ ) -> torch.Tensor:
+-    """gfx950 prefill logits of the rows ``q`` over the gathered index-K ``kv_fp8``:
+-    the MXFP4 kernel for FP4 keys (with the batch's schedules, fp4_logits_plans, when
+-    ``metadata`` is given), else FlyDSL fp8_mqa_logits."""
++    # FP4 index keys run the MXFP4 kernel, with the batch's schedules when metadata is given.
+     if indexer.fp4_index_k:
+         from sglang.kernels.ops.attention.dsa import fp4_index_hip
+ 
+diff --git a/python/sglang/srt/layers/attention/dsa/dsa_topk_backend.py b/python/sglang/srt/layers/attention/dsa/dsa_topk_backend.py
+index 560baa375a..2464bac499 100644
+--- a/python/sglang/srt/layers/attention/dsa/dsa_topk_backend.py
++++ b/python/sglang/srt/layers/attention/dsa/dsa_topk_backend.py
+@@ -7,10 +7,13 @@ import torch
+ 
+ from sglang.srt.environ import envs
+ from sglang.srt.runtime_context import get_exec, get_spec
++from sglang.srt.utils import is_hip
+ 
+ if TYPE_CHECKING:
+     from sglang.srt.model_executor.model_runner import ModelRunner
+ 
++_is_hip = is_hip()
++
+ _FLASHINFER_TIE_BREAK_VALUES = {
+     "small": 1,
+     "large": 2,
+@@ -107,6 +110,30 @@ class DSATopKBackend(Enum):
+         if not envs.SGLANG_DSA_FUSE_TOPK.get() or force_unfused_topk:
+             return self.topk_func(logits, lengths, topk, row_starts=row_starts)
+ 
++        # Ahead of v2 and independent of it: ROCm turns v2 off for DSA by default,
++        # and real_page_table is always built on ROCm (only CUDA drops page_table_1).
++        if (
++            _use_triton_topk(logits, topk)
++            and self.is_sgl_kernel()
++            and topk_transform_method == TopkTransformMethod.PAGED
++            and row_starts is None
++            and batch_idx_list is None
++            and lengths.shape[0]
++            == logits.shape[0]
++            == attn_metadata.real_page_table.shape[0]
++        ):
++            from sglang.kernels.ops.attention.dsa.triton_topk_transform import (
++                topk_transform_paged_triton,
++            )
++
++            return topk_transform_paged_triton(
++                logits,
++                lengths,
++                attn_metadata.real_page_table,
++                attn_metadata.page_size,
++                topk,
++            )
++
+         # Decode-shaped PAGED top-k for the SGL backend (plain decode AND spec
+         # verify / draft-extend, whose expanded rows match the same shape) routes
+         # to the DeepSeek-V4 top-k v2 JIT kernel. It fuses top-k selection and the
+@@ -312,6 +339,24 @@ def _topk_unfused(
+     return topk_indices
+ 
+ 
++def _use_triton_topk(logits: torch.Tensor, topk: int) -> bool:
++    """SGLANG_DSA_TOPK_TRITON (ROCm): the single-pass selector for decode-shaped
++    PAGED rows; see kernels/ops/attention/dsa/triton_topk_transform.py."""
++    if not _is_hip or not envs.SGLANG_DSA_TOPK_TRITON.get():
++        return False
++
++    from sglang.kernels.ops.attention.dsa.triton_topk_transform import MAX_ROWS
++
++    return (
++        0 < logits.shape[0] <= MAX_ROWS
++        and logits.dtype == torch.float32
++        and logits.stride(1) == 1
++        and logits.shape[0] * logits.stride(0) * 4 < 2**31
++        and 0 < topk <= 2048
++        and topk & (topk - 1) == 0  # the selector's output tile is tl.arange(0, topk)
++    )
++
++
+ def _topk_transform_v2_paged(
+     logits: torch.Tensor,
+     lengths: torch.Tensor,

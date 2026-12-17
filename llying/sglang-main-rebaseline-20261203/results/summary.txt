@@ -1175,3 +1175,38 @@
 2026-12-08T16:06:35Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
 2026-12-08T17:33:21Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] score rc=0: | C136 | 56,853 | 492.4 | 3.927 | 14,246 / 7 | 64.0 / 58.6 | 15.6 / 17.1 | 4.02 / 9.70 / 7.45 | 44.5 | 95.14% (96.43%) |
 2026-12-08T17:33:21Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] end (5474 s since up)
+2026-12-08T17:35:35Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] start gate variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-k4 OVR='' conc=104 K=4 sim=real node=crsuse2-m2m-v3-066 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T17:40:24Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] up in 269 s
+2026-12-08T17:40:24Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T17:40:24Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] kv decode:  4 #tokens: 3337216, KV size: 144.08 GB; 4 #tokens: 3337216, KV size: 2.20 GB;
+2026-12-08T17:40:38Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 11.796, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 0.944, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-08T17:45:12Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] gsm8k rc=0 2026-12-08:17:41:14 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-08T17:45:12Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] real accept mean 4.39 over 617 decode log lines
+2026-12-08T17:45:12Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] end (557 s since up)
+2026-12-08T17:47:40Z [guard] B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate passed, 18337-*.sh proceeds
+2026-12-08T17:47:40Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] start score variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-k4 OVR='' conc=136 K=4 sim=3.33 node=crsuse2-m2m-v3-066 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T17:52:31Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] up in 270 s
+2026-12-08T17:52:31Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T17:52:31Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] kv decode:  4 #tokens: 3337216, KV size: 144.08 GB; 4 #tokens: 3337216, KV size: 2.20 GB;
+2026-12-08T19:18:56Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] score rc=0: | C136 | 59,114 | 513.5 | 4.053 | 14,708 / 8 | 76.4 / 46.2 | 13.1 / 21.7 | 4.22 / 9.65 / 7.13 | 41.8 | 95.27% (96.54%) |
+2026-12-08T19:18:56Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] end (5455 s since up)
+2026-12-08T19:21:27Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] start score variant=B0bestixpggdf-fp4idx-tk-gg OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-066 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T19:25:56Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] up in 248 s
+2026-12-08T19:25:56Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T19:25:57Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T20:54:37Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] score rc=0: | C136 | 57,800 | 497.8 | 3.967 | 14,395 / 10 | 71.8 / 66.6 | 13.9 / 15.0 | 4.22 / 8.21 / 8.16 | 39.4 | 95.47% (96.52%) |
+2026-12-08T20:54:37Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] end (5569 s since up)
+2026-12-08T20:57:01Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] start score variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119 OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-066 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T21:01:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] up in 228 s
+2026-12-08T21:01:11Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] kv prefill0:  1 #tokens: 10392064, KV size: 104.29 GB; 1 #tokens: 10392064, KV size: 108.55 GB; 1 #tokens: 10392064, KV size: 114.79 GB; 1 #tokens: 10392064, KV size: 121.02 GB; 1 #tokens: 10392064, KV size: 6.85 GB;
+2026-12-08T21:01:11Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T22:27:55Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] score rc=0: | C136 | 58,416 | 508.5 | 4.060 | 14,726 / 10 | 74.6 / 68.0 | 13.4 / 14.7 | 3.87 / 7.00 / 7.24 | 37.6 | 95.25% (96.48%) |
+2026-12-08T22:27:55Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] end (5433 s since up)
+2026-12-08T22:30:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] start profile variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40 OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-066 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T22:35:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] up in 279 s
+2026-12-08T22:35:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T22:35:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T23:05:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] start_profile rc=0 Start profiling.
+2026-12-08T23:07:41Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] profile export settled after 151 s (stops=4, bytes=25618517)
+2026-12-08T23:07:41Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] prefill traces: 4 files, 25M
+2026-12-08T23:24:46Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] end (3255 s since up)

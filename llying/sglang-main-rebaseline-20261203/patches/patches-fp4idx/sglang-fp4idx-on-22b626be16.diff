@@ -1,0 +1,1045 @@
+--- a/python/sglang/kernels/ops/attention/dsa/fp4_index_hip.py
++++ b/python/sglang/kernels/ops/attention/dsa/fp4_index_hip.py
+@@ -1,4 +1,4 @@
+-"""MXFP4 index keys of the Kimi-K3.1 DSA indexer on gfx950, in AITER's FP4 MQA-logits pages.
++"""MXFP4 index keys of the DSA indexer on gfx950 (Kimi-K3.1, GLM-5.2), in AITER's FP4 MQA-logits pages.
+ 
+ A 64-key page holds the e2m1 payload as [4 chunks, 64 keys, 16 bytes] (4096 B) and the
+ ue8m0 exponents as [4 chunks, 64 keys] with the key axis a transposed 16 x 4 tile (256 B);
+@@ -28,6 +28,8 @@
+ SCALE_PAGE_BYTES = PAGE_KEYS * HEAD_DIM // 32
+ # a gathered key: 64 payload bytes, then its 4 exponents in chunk order
+ ROW_BYTES = HEAD_DIM // 2 + HEAD_DIM // 32
++# prefill logits row stride, in fp32 columns (see fp4_ragged_mqa_logits)
++LOGITS_ROW_ALIGN = 256
+ _Q_HEADS_PER_PROGRAM = 16
+ 
+ 
+@@ -233,7 +235,7 @@
+     return out
+ 
+ 
+-@lru_cache(maxsize=None)
++@lru_cache(maxsize=1024)
+ def _rowgroup_plan(
+     num_seqs: int, max_qlen: int, num_rows: int, heads: int, max_seq_len: int
+ ):
+@@ -336,16 +338,28 @@
+     ke: torch.Tensor,
+     plans: Optional[dict] = None,
+     ks_cpu: Optional[torch.Tensor] = None,
++    row_align: int = LOGITS_ROW_ALIGN,
+ ) -> torch.Tensor:
+     """Prefill logits [rows, num_keys] of each row over keys [ks, ke), as fp8_mqa_logits
+     lays them out; AITER writes only each row's window. weights: bf16 [rows, H], scaled
+     by weight_scale in the kernel. plans, a dict that lives as long as the batch whose
+     ks/ke these rows slice, keeps their schedules for the batch's other layers.
+-    ks_cpu: ks on the host, read back when None."""
++    ks_cpu: ks on the host, read back when None.
++
++    The result is a [rows, num_keys] view of a buffer whose row stride is num_keys
++    rounded up to row_align fp32 columns (256 = 1 KiB, as FlyDSL's fp8_mqa_logits and
++    DeepGEMM pad it). The DSA top-k dispatch (dsa_topk_backend.topk_transform) takes
++    the packed v2 kernel only when ``logits.stride(0) % 4 == 0``; with an unpadded
++    stride (num_keys is any integer) it falls to the legacy fast_topk_transform_fused,
++    whose chunked call first gathers ``page_table_1[batch_idx_list]``, a
++    [rows, max_len] int32 copy as large as the logits. row_align=1 reproduces that
++    (benchmarks only). The AITER kernel writes rows at out.stride(0)."""
+     rows = query.shape[0]
++    cols = keys.num_keys
++    stride = max(triton.cdiv(cols, row_align), 1) * row_align
+     logits = torch.empty(
+-        (rows, keys.num_keys), dtype=torch.float32, device=keys.payload.device
+-    )
++        (rows, stride), dtype=torch.float32, device=keys.payload.device
++    )[:, :cols]
+     if rows == 0:
+         return logits
+     # ks/ke rows of the batch's metadata, read the same by every layer
+@@ -443,25 +457,42 @@
+ # ---- the DSA pool's FP4 index-K (DSATokenToKVPool with --enable-dsa-fp4-indexer)
+ 
+ 
++@lru_cache(maxsize=1)
++def aiter_has_fp4_mqa_logits() -> bool:
++    """Whether this AITER ships both FP4 MQA-logits kernels and their planners."""
++    try:
++        from aiter.ops.flydsl.kernels.mqa_logits.pa_mqa_logits_fp4_prefill import (  # noqa: F401
++            compute_prefill_schedule,
++            flydsl_pa_mqa_logits_fp4_prefill,
++        )
++        from aiter.ops.flydsl.kernels.mqa_logits.pa_mqa_logits_fp4_rowgroup import (  # noqa: F401
++            flydsl_pa_mqa_logits_fp4_rowgroup,
++            make_fp4_mqa_plan,
++        )
++    except ImportError:
++        return False
++    return True
++
++
+ def check_pool(dcp_replicated: bool, index_kpool: int, page_size: int) -> None:
+-    """Refuse a pool these keys cannot serve."""
++    """Refuse a pool these keys cannot serve. DCP1 (GLM-5.2 P4D4) and DCP-sharded
++    index-K (Kimi-K3.1) both qualify (sglang#53424)."""
+     from sglang.srt.layers.attention.dsa.utils import (
+         aiter_can_use_preshuffle_paged_mqa,
+     )
+-    from sglang.srt.layers.dcp.layout import dsa_shards_index_k
+     from sglang.srt.utils import is_gfx95_supported
+ 
+     if not (
+         is_gfx95_supported()
+         and aiter_can_use_preshuffle_paged_mqa()
+-        and dsa_shards_index_k()
++        and aiter_has_fp4_mqa_logits()
+         and not dcp_replicated
+         and index_kpool == 1
+         and page_size == 64
+     ):
+         raise ValueError(
+-            "--enable-dsa-fp4-indexer needs AITER's FP4 logits (ROCm gfx950) and index-K "
+-            "sharded by DCP on 64-key pages, as Kimi-K3.1 runs it"
++            "--enable-dsa-fp4-indexer needs AITER's FP4 logits (ROCm gfx950) on 64-key "
++            "pages with index_kpool=1 and non-replicated index-K"
+         )
+ 
+ 
+--- a/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
++++ b/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
+@@ -293,6 +293,24 @@
+     return parallel.attn_dcp_size, parallel.attn_dcp_rank
+ 
+ 
++def _indexer_is_draft(config, prefix: str) -> bool:
++    """Whether this indexer belongs to a speculative NextN / MTP draft layer.
++
++    Target layers live under ``...layers.<i>.`` with i < num_hidden_layers;
++    DeepseekModelNextN (GLM-5.2's MTP draft too) names its one layer
++    ``decoder``, and an NPU checkpoint may name it ``layers.<num_hidden_layers>``.
++    Decided from the module path because the draft's layer_id is 0, the same as
++    the target's first layer.
++    """
++    import re
++
++    match = re.search(r"(?:^|\.)layers\.(\d+)\.", f"{prefix}.")
++    if match is None:
++        return True
++    num_hidden_layers = getattr(config, "num_hidden_layers", None)
++    return num_hidden_layers is not None and int(match.group(1)) >= num_hidden_layers
++
++
+ def rotate_activation(x: torch.Tensor) -> torch.Tensor:
+     if _is_hip:
+         from fast_hadamard_transform import hadamard_transform
+@@ -316,6 +334,8 @@
+     _hist_topk = None
+     fp4_index_k = False
+     rocm_nope_prologue = None
++    # set once forward_cuda has checked fp4_index_k against the pool's format
++    _fp4_pool_checked = False
+     # One measured budget per device for the process lifetime.
+     _mqa_logits_budget_bytes: Dict[int, int] = {}
+ 
+@@ -508,6 +528,26 @@
+             get_exec().kernel.dsa_paged_mqa_logits_backend
+         )
+ 
++        # MXFP4 index-K (--enable-dsa-fp4-indexer, gfx950 + AITER): target layers
++        # only; the NextN draft keeps FP8, as its own pool does
++        # (dsa_fp4_index_k_wanted decides both). An FP4 layer quantizes the bf16
++        # q / k that _get_q_k_bf16 builds (RoPE, then the Hadamard rotation):
++        # neither the AITER fused FP8 writer (which drops the Hadamard) nor the
++        # gfx950 fused FP8 decode indexer (which writes FP8 rows) runs on it, and
++        # k_norm is the bf16 LayerNorm the fused indexer's layers use today.
++        self.fp4_index_k = False
++        if _use_aiter_gfx95 and get_exec().kernel.enable_dsa_fp4_indexer:
++            from sglang.srt.mem_cache.index_key_cache_hip import (
++                dsa_fp4_index_k_wanted,
++            )
++
++            self.fp4_index_k = dsa_fp4_index_k_wanted(
++                is_draft=_indexer_is_draft(config, prefix)
++            )
++        if self.fp4_index_k and self.use_aiter_fused_fp8_writer:
++            self.use_aiter_fused_fp8_writer = False
++            self.k_norm = LayerNorm(self.head_dim, dtype=torch.bfloat16)
++
+         # gfx950 fused decode indexer. All three conditions below must hold; the
+         # runtime half is dsa/utils.gfx950_fused_indexer_runtime_ok.
+         gfx950_shape_ok = gfx950_model_shape_supported(
+@@ -556,7 +596,8 @@
+         # them on every gfx950 server -- minutes, serialised across TP ranks on
+         # torch's build lock -- for models the shape gate then rejects anyway.
+         self.use_gfx950_fused_indexer = (
+-            not self.use_dsa_indexer_fusion
++            not self.fp4_index_k
++            and not self.use_dsa_indexer_fusion
+             and gfx950_shape_ok
+             and gfx950_weights_ok
+             and gfx950_fused_indexer_runtime_ok()
+@@ -2509,7 +2550,13 @@
+         if _use_aiter:
+             if self.fp4_index_k:
+                 dsa_indexer_hip.store_fp4_index_k(
+-                    forward_batch, pool, layer_id, key, dcp_size, dcp_rank
++                    forward_batch,
++                    pool,
++                    layer_id,
++                    key,
++                    dcp_size,
++                    dcp_rank,
++                    out_loc=out_cache_loc,
+                 )
+                 return
+             page_size = pool.index_page_size
+@@ -2623,6 +2670,9 @@
+         if TYPE_CHECKING:
+             assert isinstance(get_token_to_kv_pool(), DSATokenToKVPool)
+ 
++        if _use_aiter_gfx95 and not self._fp4_pool_checked:
++            dsa_indexer_hip.check_fp4_layer_matches_pool(self, layer_id)
++
+         in_piecewise_or_breakable_cuda_graph = (
+             use_cuda_graph and _is_in_piecewise_or_breakable_cuda_graph()
+         )
+@@ -2727,6 +2777,22 @@
+             q_fp8, weights = self.rocm_nope_prologue.forward(
+                 self, x, q_lora, forward_batch, layer_id, act_quant
+             )
++        elif self.fp4_index_k and dsa_indexer_hip.fp4_rope_prologue_applies(
++            self, forward_batch, in_piecewise_or_breakable_cuda_graph, weights_proj_lora
++        ):
++            # GLM-5.2 decode / target verify on MXFP4 index-K: RoPE + Hadamard
++            # bf16 q / k, the key stored as MXFP4, the query and head gate
++            # quantized for AITER's row-group FP4 logits (fp4_topk_paged).
++            q_fp8, weights = dsa_indexer_hip.fp4_rope_decode(
++                self,
++                x,
++                q_lora,
++                positions,
++                enable_dual_stream,
++                forward_batch,
++                layer_id,
++                act_quant,
++            )
+         elif is_graph_dsa_split_op_surface(forward_batch):
+             # Prefill under PCG/BCG (including CP) runs the whole indexer as one eager,
+             # fusion-aware split op instead of capturing it piecemeal.
+--- a/python/sglang/srt/layers/attention/dsa/dsa_indexer_hip.py
++++ b/python/sglang/srt/layers/attention/dsa/dsa_indexer_hip.py
+@@ -1,4 +1,5 @@
+-"""ROCm DSA index-K sharding and shared-request target-verify logits."""
++"""ROCm DSA index-K sharding, shared-request target-verify logits and the MXFP4
++index-K paths (--enable-dsa-fp4-indexer: Kimi-K3.1 NoPE, GLM-5.2 RoPE + Hadamard)."""
+ 
+ from __future__ import annotations
+ 
+@@ -13,6 +14,7 @@
+     aiter_paged_mqa_logits_verify,
+ )
+ from sglang.kernels.ops.attention.fla.layernorm_gated import rms_norm_gated
++from sglang.srt.environ import envs
+ from sglang.srt.layers.dcp.layout import get_dcp_lens
+ from sglang.srt.layers.layernorm import LayerNorm
+ from sglang.srt.utils import is_gfx95_supported, print_info_once
+@@ -76,12 +78,20 @@
+ 
+ 
+ def store_fp4_index_k(
+-    forward_batch, pool, layer_id: int, key, dcp_size: int, dcp_rank: int
++    forward_batch,
++    pool,
++    layer_id: int,
++    key,
++    dcp_size: int,
++    dcp_rank: int,
++    out_loc: Optional[torch.Tensor] = None,
+ ) -> None:
+-    """The MXFP4 index-K store: this DCP rank's rows of the batch's keys."""
++    """The MXFP4 index-K store: this DCP rank's rows of the batch's keys, at
++    ``out_loc`` (the batch's out_cache_loc by default)."""
+     from sglang.kernels.ops.attention.dsa import fp4_index_hip
+ 
+-    out_loc = forward_batch.out_cache_loc
++    if out_loc is None:
++        out_loc = forward_batch.out_cache_loc
+     if dcp_size > 1:
+         out_loc = dcp_local_store_loc(
+             forward_batch, layer_id, out_loc, dcp_size, dcp_rank
+@@ -234,16 +244,96 @@
+     )
+     from sglang.srt.runtime_context import get_exec
+ 
+-    # MXFP4 index-K (Kimi-K3.1 on gfx950 under DCP); the pool checks the setup
+-    indexer.fp4_index_k = get_exec().kernel.enable_dsa_fp4_indexer
++    # MXFP4 index-K: Indexer.__init__ decided it per layer (dsa_fp4_index_k_wanted:
++    # target layers FP4, the NextN draft FP8); the pool checks the setup.
++    if getattr(indexer, "fp4_index_k", None) is None:
++        indexer.fp4_index_k = False
+     # gfx950 decode / verify prologue of the NoPE (Kimi-K3.1) indexer
+     if _is_gfx95:
+         indexer.rocm_nope_prologue = make_rocm_nope_prologue(indexer)
+-    indexer._hist_topk = hist_topk_workspace(indexer, config)
++    if indexer.fp4_index_k:
++        _check_fp4_indexer_layer(indexer)
++        # _prefill_lite_topk reads FP8 (k_fp8, k_scale), which FP4 layers do not build
++        indexer.use_prefill_lite_topk = False
++        # FP4 decode / verify run fp4_topk_paged, never the FP8 hist-topk workspace
++        indexer._hist_topk = None
++    else:
++        indexer._hist_topk = hist_topk_workspace(indexer, config)
+     # pick the prefill logits kernel now, not inside a graph capture
+     _prefill_mqa_logits_fn()
+ 
+ 
++def _check_fp4_indexer_layer(indexer) -> None:
++    """Refuse an indexer the MXFP4 paths cannot serve (sglang#53424's checks, with
++    the RoPE / Hadamard indexer of GLM-5.2 allowed through fp4_rope_decode)."""
++    if indexer.head_dim != 128:
++        raise ValueError(
++            "--enable-dsa-fp4-indexer requires index_head_dim=128, got "
++            f"{indexer.head_dim}"
++        )
++    if indexer.n_heads <= 0 or indexer.n_heads % 16 != 0 or indexer.n_heads > 64:
++        raise ValueError(
++            "--enable-dsa-fp4-indexer requires index_n_heads to be a positive "
++            f"multiple of 16 up to 64, got {indexer.n_heads}"
++        )
++    if indexer.skip_rope:
++        # Kimi-K3.1: the NoPE prologue quantizes the query, without a rotation
++        if indexer.rocm_nope_prologue is None:
++            raise ValueError(
++                "--enable-dsa-fp4-indexer on a NoPE indexer requires the gfx950 "
++                "NoPE prologue (bf16 head gate, 128-dim head / block)"
++            )
++        if indexer.apply_hadamard:
++            raise ValueError(
++                "--enable-dsa-fp4-indexer on a NoPE indexer requires "
++                "index_apply_hadamard=False (RocmNoPEPrologue does not rotate)"
++            )
++    elif indexer.use_aiter_fused_fp8_writer or indexer.use_gfx950_fused_indexer:
++        raise ValueError(
++            "--enable-dsa-fp4-indexer: an FP4 layer must not run the FP8 fused "
++            "writer or the gfx950 fused FP8 decode indexer"
++        )
++    print_info_once(
++        "DSA indexer: MXFP4 index-K on target layers "
++        f"(heads={indexer.n_heads}, rope={not indexer.skip_rope}, "
++        f"hadamard={bool(indexer.apply_hadamard)}); the NextN draft keeps FP8"
++    )
++
++
++def check_fp4_layer_matches_pool(indexer, layer_id: int) -> None:
++    """Once per layer: the layer's index-K format is its pool's. An FP8 layer
++    writing into an FP4 pool (or the reverse) would corrupt keys silently."""
++    from sglang.srt.mem_cache.memory_pool import DSATokenToKVPool
++    from sglang.srt.model_executor.forward_context import get_token_to_kv_pool
++
++    pool = get_token_to_kv_pool()
++    if not isinstance(pool, DSATokenToKVPool):
++        # a wrapping pool keeps its DSA pool beside other state
++        pool = getattr(pool, "full_kv_pool", None)
++    if not isinstance(pool, DSATokenToKVPool):
++        return
++    pool_fp4 = bool(getattr(pool, "index_k_fp4", False))
++    if pool_fp4 != bool(indexer.fp4_index_k):
++        raise RuntimeError(
++            f"DSA indexer layer {layer_id} keeps "
++            f"{'MXFP4' if indexer.fp4_index_k else 'FP8'} index-K but its pool "
++            f"stores {'MXFP4' if pool_fp4 else 'FP8'} (draft/target mix-up?)"
++        )
++    from sglang.srt.runtime_context import get_exec
++
++    if pool_fp4:
++        print_info_once(
++            "DSA indexer: MXFP4 index-K active on target layers "
++            "(FP4 layer and pool agree)"
++        )
++    elif get_exec().kernel.enable_dsa_fp4_indexer:
++        print_info_once(
++            "DSA indexer: FP8 index-K kept on the NextN draft layer "
++            "(--enable-dsa-fp4-indexer; FP8 layer and pool agree)"
++        )
++    indexer._fp4_pool_checked = True
++
++
+ def hist_topk_paged(
+     indexer, ws, forward_batch, layer_id, q_fp8, weights, seqlens, metadata
+ ):
+@@ -341,6 +431,7 @@
+     if not (
+         indexer.skip_rope
+         and indexer.bf16_head_gate
++        and not indexer.fp4_index_k
+         and not indexer.use_dsa_indexer_fusion
+         and not indexer.use_aiter_fused_fp8_writer
+         and indexer.head_dim == 128
+@@ -385,16 +476,78 @@
+     )
+ 
+ 
++def _fp4_fixed_table_cols(block_tables: torch.Tensor, *, forward_mode) -> int:
++    """The page-table width AITER's row-group FP4 kernel is compiled for.
++
++    It compiles one variant per table width (max_blocks_per_seq / bt_stride). The
++    HIP decode graphs read a real table with one column per real_page_span tokens of
++    req_to_token (dsa_backend's decode_cuda_graph_metadata, sized from
++    req_to_token_pool.row_width; #48302's DSA_DENSE / DSA_SPARSE variants keep that
++    width), so an eager DCP1 batch pads its table to the same width and reuses the
++    graphs' variant instead of compiling one per batch width (sglang#53424)."""
++    from sglang.srt.layers.attention.dsa_backend import DeepseekSparseAttnBackend
++    from sglang.srt.layers.attention.hybrid_attn_backend import HybridAttnBackend
++    from sglang.srt.layers.attention.hybrid_linear_attn_backend import (
++        HybridLinearAttnBackend,
++    )
++    from sglang.srt.layers.attention.tbo_backend import TboAttnBackend
++    from sglang.srt.model_executor.forward_context import get_attn_backend
++
++    attn_backend = get_attn_backend()
++    if isinstance(attn_backend, TboAttnBackend):
++        attn_backend = attn_backend.primary
++    if isinstance(attn_backend, HybridLinearAttnBackend):
++        attn_backend = attn_backend.full_attn_backend
++    if isinstance(attn_backend, HybridAttnBackend):
++        attn_backend = attn_backend._select_backend(forward_mode)
++    if not isinstance(attn_backend, DeepseekSparseAttnBackend):
++        return block_tables.shape[1]
++    span = attn_backend.real_page_span
++    return max(
++        block_tables.shape[1],
++        (attn_backend.req_to_token.shape[1] + span - 1) // span,
++    )
++
++
+ def fp4_request_rows(
+-    forward_batch, layer_id: int, block_tables: torch.Tensor, q_offset: int, next_n: int
++    forward_batch,
++    layer_id: int,
++    block_tables: torch.Tensor,
++    q_offset: int,
++    next_n: int,
++    match_decode_graph_width: bool = False,
+ ) -> Tuple[torch.Tensor, torch.Tensor]:
+     """Each request's page-table row (dense, as AITER's row-group logits index it) and
+     the start of its ``next_n`` query rows."""
+-    key = (id(forward_batch), q_offset, next_n)
++    key = (
++        id(forward_batch),
++        q_offset,
++        next_n,
++        block_tables.shape[1],
++        match_decode_graph_width,
++    )
++
++    def _build_tables() -> torch.Tensor:
++        cols = (
++            _fp4_fixed_table_cols(block_tables, forward_mode=forward_batch.forward_mode)
++            if match_decode_graph_width
++            else block_tables.shape[1]
++        )
++        base = block_tables[:q_offset:next_n]
++        if cols == base.shape[1] and base.stride(0) == cols and base.is_contiguous():
++            return base
++        padded = torch.empty(
++            (base.shape[0], cols), dtype=base.dtype, device=base.device
++        )
++        padded[:, : base.shape[1]] = base
++        if cols > base.shape[1]:
++            padded[:, base.shape[1] :].zero_()
++        return padded
++
+     tables = _fp4_request_block_tables.get(
+         key=key,
+         layer_id=layer_id,
+-        compute=lambda: block_tables[:q_offset:next_n].contiguous(),
++        compute=_build_tables,
+     )
+     starts = _fp4_query_starts.get(
+         key=key,
+@@ -414,17 +567,27 @@
+     weights: torch.Tensor,
+     metadata,
+ ) -> torch.Tensor:
+-    """Decode / verify top-k over the MXFP4 index-K: this rank's local KV slots, with
+-    their counts in ``metadata.attn_metadata.dcp_topk_length`` (dcp_local_topk)."""
++    """Decode / verify top-k over the MXFP4 index-K. DCP1 (GLM-5.2 decode): AITER's
++    row-group logits over each row's full length, then the batch's top-k transform
++    (sglang#53424; our decode's Triton top-k, #47872, through metadata.topk_transform).
++    DCP>1: this rank's local KV slots (dcp_local_topk)."""
+     from sglang.kernels.ops.attention.dsa import fp4_index_hip
+-    from sglang.srt.layers.attention.dsa.dsa_dcp_sharded import dcp_local_topk
+     from sglang.srt.model_executor.forward_context import get_token_to_kv_pool
++    from sglang.srt.runtime_context import get_parallel
+ 
+-    # AITER's row-group logits score each row up to its own rank-local length,
+-    # the only columns the DCP top-k reads
+     assert isinstance(query, fp4_index_hip.Fp4IndexQuery), (
+         "FP4 index-K needs the FP4 prologue"
+     )
++    dcp_size = get_parallel().attn_dcp_size
++    q_offset = sum(metadata.get_dsa_extend_len_cpu())
++    if q_offset == 0 and dcp_size == 1:
++        # an empty (idle / padded) rank: invalid top-k rows, no kernels
++        return torch.full(
++            (query.shape[0], indexer.index_topk),
++            -1,
++            dtype=torch.int32,
++            device=query.device,
++        )
+     pool = get_token_to_kv_pool()
+     page_size = pool.index_page_size
+     block_tables = metadata.get_page_table_64()
+@@ -433,13 +596,28 @@
+         seqlens_32 = metadata.get_seqlens_expanded()
+     else:
+         seqlens_32 = metadata.get_seqlens_int32()
+-    q_offset = sum(metadata.get_dsa_extend_len_cpu())
+     B = metadata.get_seqlens_int32().shape[0]
++    if dcp_size == 1:
++        assert B > 0 and q_offset % B == 0, (
++            f"fp4_topk_paged expects uniform rows per request, got q_offset={q_offset}, B={B}"
++        )
+     next_n = max(q_offset // B if B > 0 else 1, 1)
+-    # this rank's share of each row's length, built with the metadata
+-    local_lens = metadata.paged_mqa_ctx_lens_2d.view(-1)[:q_offset]
++    row_ends = (
++        metadata.paged_mqa_ctx_lens_2d.view(-1)[:q_offset]
++        if dcp_size > 1
++        else seqlens_32.view(-1)[:q_offset]
++    )
++    if row_ends.dtype != torch.int32:
++        row_ends = row_ends.to(torch.int32)
++    if not row_ends.is_contiguous():
++        row_ends = row_ends.contiguous()
+     request_tables, query_starts = fp4_request_rows(
+-        forward_batch, layer_id, block_tables, q_offset, next_n
++        forward_batch=forward_batch,
++        layer_id=layer_id,
++        block_tables=block_tables,
++        q_offset=q_offset,
++        next_n=next_n,
++        match_decode_graph_width=dcp_size == 1,
+     )
+     logits = fp4_index_hip.fp4_paged_mqa_logits(
+         query[:q_offset],
+@@ -447,36 +625,64 @@
+         *pool.get_index_k_fp4_buffers(layer_id),
+         request_tables,
+         query_starts,
+-        local_lens,
++        row_ends,
+         block_tables.shape[1] * page_size,
+     )
+-    # attention reads local KV slots and their counts
+-    return dcp_local_topk(
+-        logits,
+-        local_lens,
+-        seqlens_32.view(-1)[:q_offset],
+-        block_tables,
+-        indexer.index_topk,
+-        page_size,
+-        metadata.attn_metadata.topk_v2_plan,
+-        metadata.attn_metadata.dcp_topk_length,
+-    )
++    if dcp_size > 1:
++        from sglang.srt.layers.attention.dsa.dsa_dcp_sharded import dcp_local_topk
++
++        # attention reads local KV slots and their counts
++        return dcp_local_topk(
++            logits,
++            row_ends,
++            seqlens_32.view(-1)[:q_offset],
++            block_tables,
++            indexer.index_topk,
++            page_size,
++            metadata.attn_metadata.topk_v2_plan,
++            metadata.attn_metadata.dcp_topk_length,
++        )
++    # columns past a row's end are left unwritten; the top-k transform reads only
++    # each row's [0, length), as on the FP8 AITER path
++    indexer._mask_init_and_local_tokens(logits, row_ends)
++    topk_result = metadata.topk_transform(logits, indexer.index_topk)
++    if topk_result.shape[0] < query.shape[0]:
++        pad_len = query.shape[0] - topk_result.shape[0]
++        padding = torch.full(
++            (pad_len, topk_result.shape[1]),
++            -1,
++            dtype=topk_result.dtype,
++            device=topk_result.device,
++        )
++        topk_result = torch.cat([topk_result, padding], dim=0)
++    return topk_result
+ 
+ 
+ def fp4_dcp_gather_index_k(
+     layer_id: int, metadata, block_tables: torch.Tensor, seq_lens_cpu: torch.Tensor
+ ):
+-    """Prefill under DCP: every request's MXFP4 index-K from all ranks, gathered as
+-    68-byte rows and staged back into pages (fp4_index_hip.Fp4IndexKeys)."""
++    """Prefill: every request's MXFP4 index-K, gathered as 68-byte rows and staged
++    back into pages (fp4_index_hip.Fp4IndexKeys); under DCP, from all ranks."""
+     from sglang.kernels.ops.attention.dsa import fp4_index_hip
+-    from sglang.srt.layers.attention.dsa.dsa_dcp_sharded_hip import (
+-        dcp_gather_request_rows,
+-    )
+     from sglang.srt.model_executor.forward_context import get_token_to_kv_pool
+     from sglang.srt.runtime_context import get_parallel
+ 
+     parallel = get_parallel()
+     dcp_size, dcp_rank = parallel.attn_dcp_size, parallel.attn_dcp_rank
++    if dcp_size == 1:
++        max_len = max(int(seq_lens_cpu.max()), 1) if seq_lens_cpu.numel() else 1
++        rows = fp4_index_hip.gather_fp4_index_k_rows(
++            *get_token_to_kv_pool().get_index_k_fp4_buffers(layer_id),
++            block_tables.contiguous(),
++            metadata.get_indexer_seq_len(),
++            int(seq_lens_cpu.sum()),
++            max_len,
++        )
++        return fp4_index_hip.stage_fp4_index_k_rows(rows)
++    from sglang.srt.layers.attention.dsa.dsa_dcp_sharded_hip import (
++        dcp_gather_request_rows,
++    )
++
+     local_lens_cpu = get_dcp_lens(seq_lens_cpu, dcp_size, dcp_rank)
+     rows = fp4_index_hip.gather_fp4_index_k_rows(
+         *get_token_to_kv_pool().get_index_k_fp4_buffers(layer_id),
+@@ -546,12 +752,67 @@
+     return fp4_prefill_q(indexer, query, x)
+ 
+ 
++def fp4_rope_prologue_applies(
++    indexer, forward_batch, in_graph_split_op: bool, weights_proj_lora
++) -> bool:
++    """Decode / target verify of an MXFP4 layer of a RoPE indexer (GLM-5.2), which
++    the NoPE prologue (Kimi-K3.1) does not serve."""
++    if not indexer.fp4_index_k or indexer.skip_rope:
++        return False
++    from sglang.srt.layers.cp.utils import is_cp_active
++
++    mode = forward_batch.forward_mode
++    return (
++        (mode.is_decode_or_idle() or mode.is_target_verify())
++        and not in_graph_split_op
++        and not weights_proj_lora
++        and not is_cp_active(forward_batch)
++    )
++
++
++def fp4_rope_decode(
++    indexer,
++    x,
++    q_lora: torch.Tensor,
++    positions: torch.Tensor,
++    enable_dual_stream: bool,
++    forward_batch,
++    layer_id: int,
++    act_quant,
++):
++    """The FP4 decode / verify prologue of a RoPE + Hadamard indexer: the bf16 query
++    and key exactly as the FP8 path builds them (_get_q_k_bf16: wq_b / wk, k_norm,
++    RoPE, the Hadamard rotation), the key stored as MXFP4, and the query quantized
++    to MXFP4 with its head gate (float32 weights carrying softmax_scale, as the
++    row-group kernel takes them; the gate is rounded to bf16 after its
++    heads**-0.5 scale). The prefill writes the same rotated keys (fp4_prefill)."""
++    from sglang.kernels.ops.attention.dsa import fp4_index_hip
++
++    assert not isinstance(x, tuple) or len(x) == 3, "the gate needs bf16 input"
++    query, key, _ = indexer._get_q_k_bf16(
++        q_lora, x, positions, enable_dual_stream, forward_batch=forward_batch
++    )
++    indexer._store_index_k_cache(
++        forward_batch=forward_batch,
++        layer_id=layer_id,
++        key=key,
++        act_quant=act_quant,
++    )
++    return fp4_index_hip.indexer_q_fp4_head_gate(
++        query.view(-1, indexer.n_heads, indexer.head_dim).contiguous(),
++        indexer._project_head_gates(x),
++        indexer.softmax_scale,
++    )
++
++
+ # once per process: a missing FlyDSL warns once, not once per layer
+ @functools.cache
+ def _prefill_mqa_logits_fn():
+-    # gfx950: AITER's FlyDSL fp8_mqa_logits instead of Triton; same fp8 inputs and
+-    # fp32 accumulation, only the summation order differs
+-    if _is_gfx95:
++    # aiter's Triton/Gluon fp8_mqa_logits has FlyDSL's fp8 inputs and fp32 accumulation;
++    # only the summation order differs.
++    # TODO(yuychang): A partial FlyDSL row block can scan from key 0 instead of the first valid ks;
++    # revisit the default if AITER takes a fix like the one proposed in ROCm/aiter#8425.
++    if _is_gfx95 and not envs.SGLANG_USE_GLUON_DSA_PREFILL_LOGITS.get():
+         try:
+             from aiter.ops.flydsl import flydsl_fp8_mqa_logits
+ 
+@@ -561,7 +822,9 @@
+                 "FlyDSL fp8_mqa_logits unavailable; DSA prefill indexer uses Triton",
+                 exc_info=True,
+             )
+-    from aiter.ops.triton.fp8_mqa_logits import fp8_mqa_logits
++    # Import the canonical module, not aiter.ops.triton.fp8_mqa_logits;
++    # aiter's compat finder binds that legacy name to a separate module object.
++    from aiter.ops.triton.attention.fp8_mqa_logits import fp8_mqa_logits
+ 
+     return fp8_mqa_logits
+ 
+@@ -576,9 +839,7 @@
+     metadata=None,
+     ks_cpu: Optional[torch.Tensor] = None,
+ ) -> torch.Tensor:
+-    """gfx950 prefill logits of the rows ``q`` over the gathered index-K ``kv_fp8``:
+-    the MXFP4 kernel for FP4 keys (with the batch's schedules, fp4_logits_plans, when
+-    ``metadata`` is given), else FlyDSL fp8_mqa_logits."""
++    # FP4 index keys run the MXFP4 kernel, with the batch's schedules when metadata is given.
+     if indexer.fp4_index_k:
+         from sglang.kernels.ops.attention.dsa import fp4_index_hip
+ 
+--- a/python/sglang/srt/mem_cache/index_key_cache_hip.py
++++ b/python/sglang/srt/mem_cache/index_key_cache_hip.py
+@@ -1,4 +1,4 @@
+-"""MXFP4 DSA index keys (--enable-dsa-fp4-indexer, ROCm gfx950)."""
++"""MXFP4 DSA index keys (--enable-dsa-fp4-indexer, ROCm gfx950; target layers only)."""
+ 
+ from __future__ import annotations
+ 
+@@ -14,11 +14,88 @@
+     from sglang.srt.mem_cache.memory_pool import DSATokenToKVPool
+ 
+ 
++def dsa_fp4_index_k_wanted(*, is_draft: bool) -> bool:
++    """Whether a DSA pool, or an indexer layer, keeps its index-K in MXFP4.
++
++    --enable-dsa-fp4-indexer on gfx950 turns it on for the target model only: a
++    speculative draft (the NextN / MTP layer) keeps FP8 index-K, since a draft may
++    not run below the precision it ships in. Pool and indexer read the same answer
++    (the draft pool is its own DSATokenToKVPool), and so do both PD peers, which
++    is what keeps the per-layer index-K geometry identical on prefill and decode.
++    """
++    from sglang.srt.runtime_context import get_exec
++    from sglang.srt.utils import is_gfx95_supported
++
++    return (
++        bool(get_exec().kernel.enable_dsa_fp4_indexer)
++        and is_gfx95_supported()
++        and not is_draft
++    )
++
++
++def validate_fp4_index_cache_config() -> None:
++    """Refuse deployments whose cache paths cannot carry the split FP4 index-K.
++
++    sglang#53424 also refuses PD disaggregation and HiCache at DCP1. This patch
++    serves both for GLM-5.2's P4D4 shape: PD pairs the FP4 payload / scale entries
++    by model layer id (DSATokenToKVPool.get_dsa_state_layer_ids), and the FP8
++    draft index-K gets its own HiCache sidecar (base_spec_worker) instead of being
++    packed into the target's FP4 host pools. L3 storage backends still are not
++    supported (no INDEXER_SCALE there).
++    """
++    from sglang.srt.layers.dcp.layout import dsa_shards_index_k
++    from sglang.srt.model_executor.cuda_graph_config import (
++        Backend,
++        Phase,
++        check_cuda_graph_backend,
++    )
++    from sglang.srt.runtime_context import get_memory, get_parallel
++
++    mem = get_memory()
++    dcp_size = get_parallel().attn_dcp_size
++    if not (dsa_shards_index_k() or dcp_size == 1):
++        raise ValueError(
++            "--enable-dsa-fp4-indexer requires either DCP1 or DCP-sharded index-K"
++        )
++    if check_cuda_graph_backend(Phase.DECODE, Backend.BREAKABLE):
++        raise ValueError(
++            "--enable-dsa-fp4-indexer is not supported with breakable decode "
++            "CUDA graphs; use --cuda-graph-backend-decode full or disabled"
++        )
++    if getattr(mem, "enable_flexkv", False) or (
++        getattr(mem, "radix_cache_backend", None) == "flexkv"
++    ):
++        raise ValueError(
++            "--enable-dsa-fp4-indexer is not supported with FlexKV "
++            "(split FP4 scale buffers are not transferred by FlexKVConnector)"
++        )
++    if getattr(mem, "enable_unified_cache_external_linker", False):
++        raise ValueError(
++            "--enable-dsa-fp4-indexer is not supported with "
++            "--enable-unified-cache-external-linker (split FP4 scale buffers "
++            "are not transferred by the direct external linker)"
++        )
++    if getattr(mem, "enable_unified_memory", False):
++        raise ValueError(
++            "--enable-dsa-fp4-indexer is not supported with --enable-unified-memory"
++        )
++    if (
++        getattr(mem, "enable_hierarchical_cache", False)
++        and getattr(mem, "hicache_storage_backend", None) is not None
++    ):
++        raise ValueError(
++            "--enable-dsa-fp4-indexer is not supported with "
++            f"--hicache-storage-backend {mem.hicache_storage_backend!r} "
++            "(INDEXER_SCALE sidecar is not supported in L3 HiCache backends)"
++        )
++
++
+ class Fp4IndexKeyCache(IndexKeyCache):
+     """``buffer`` holds the e2m1 pages and ``scale_buffer`` their ue8m0 exponents,
+     each dense as AITER's FP4 logits address them, on the same page ids."""
+ 
+     def __init__(self, pool: DSATokenToKVPool, index_buf_size: int):
++        validate_fp4_index_cache_config()
+         super().__init__(pool, index_buf_size)
+         num_pages = (index_buf_size + pool.page_size + 1) // pool.page_size
+         scale_bytes = pool.page_size // pool.index_kpool * pool.index_head_dim // 32
+@@ -50,7 +127,35 @@
+         del self.scale_buffer
+ 
+     def move(self, tgt_loc: torch.Tensor, src_loc: torch.Tensor) -> None:
+-        assert tgt_loc.numel() == 0, "Moving FP4 index keys is not supported"
++        # sglang#53424: token moves at DCP1 (payload [4, 64, 16] and exponents
++        # [4, 16, 4] of a 64-key page, as fp4_index_hip lays them out)
++        if tgt_loc.numel() == 0:
++            return
++        from sglang.srt.runtime_context import get_parallel
++
++        assert get_parallel().attn_dcp_size == 1, (
++            "Moving sharded FP4 index keys under DCP>1 is not supported"
++        )
++        assert self.pool.index_kpool == 1, (
++            "Moving pooled FP4 index keys is not supported"
++        )
++        page_size = self.pool.index_page_size
++        assert page_size == 64, (
++            f"FP4 index-K move expects page_size=64, got {page_size}"
++        )
++        tgt_flat = tgt_loc.reshape(-1).long()
++        src_flat = src_loc.reshape(-1).long()
++        tgt_page, tgt_slot = tgt_flat // page_size, tgt_flat % page_size
++        src_page, src_slot = src_flat // page_size, src_flat % page_size
++        tgt_s0, tgt_s1 = tgt_slot % 16, tgt_slot // 16
++        src_s0, src_s1 = src_slot % 16, src_slot // 16
++        for payload_buf, scale_buf in zip(self.buffer, self.scale_buffer):
++            if payload_buf.shape[0] == 0:
++                continue
++            payload = self._kernel_view(payload_buf).view(-1, 4, page_size, 16)
++            payload[tgt_page, :, tgt_slot, :] = payload[src_page, :, src_slot, :]
++            scale = scale_buf.view(-1, 4, 16, 4)
++            scale[tgt_page, :, tgt_s0, tgt_s1] = scale[src_page, :, src_s0, src_s1]
+ 
+     def get_fp4_buffers(self, layer_id: int) -> tuple[torch.Tensor, torch.Tensor]:
+         """[pages, 4096] e2m1 bytes and [pages, 256] exponents of the layer's FP4 keys."""
+--- a/python/sglang/srt/mem_cache/kv_cache_configurator.py
++++ b/python/sglang/srt/mem_cache/kv_cache_configurator.py
+@@ -2622,6 +2622,16 @@
+                     self.layer_info.start_layer, self.layer_info.end_layer
+                 )
+             ]
++        if get_exec().kernel.enable_dsa_fp4_indexer:
++            # MXFP4 index-K on the target's pool only; the NextN draft's pool keeps
++            # FP8 (the indexer layers decide the same way, dsa_fp4_index_k_wanted).
++            from sglang.srt.mem_cache.index_key_cache_hip import (
++                dsa_fp4_index_k_wanted,
++            )
++
++            pool_kwargs["index_k_fp4"] = dsa_fp4_index_k_wanted(
++                is_draft=self.is_draft_worker
++            )
+         token_to_kv_pool = PoolCls(
+             max_total_num_tokens,
+             page_size=self.pool_page_size,
+--- a/python/sglang/srt/mem_cache/memory_pool.py
++++ b/python/sglang/srt/mem_cache/memory_pool.py
+@@ -5729,6 +5729,7 @@
+         kv_scale_ue8m0: bool = False,
+         fp8_cast_on_write: bool = False,
+         use_fp4_indexer: bool = False,
++        index_k_fp4: Optional[bool] = None,
+     ):
+         override_dim = (
+             kv_cache_dim if kv_cache_dim != kv_lora_rank + qk_rope_head_dim else None
+@@ -5794,9 +5795,14 @@
+         assert len(self.skip_topk_layers) == layer_num
+ 
+         physical_page_size = self.index_page_size
+-        self.index_k_fp4 = (
+-            _is_gfx95_supported and get_exec().kernel.enable_dsa_fp4_indexer
+-        )
++        # MXFP4 index-K (--enable-dsa-fp4-indexer, gfx950). The configurator passes
++        # index_k_fp4 per pool (dsa_fp4_index_k_wanted): the target's pool FP4, the
++        # NextN draft's own pool FP8. None keeps the process-wide flag.
++        if index_k_fp4 is None:
++            index_k_fp4 = (
++                _is_gfx95_supported and get_exec().kernel.enable_dsa_fp4_indexer
++            )
++        self.index_k_fp4 = bool(index_k_fp4)
+         if self.index_k_fp4:
+             from sglang.kernels.ops.attention.dsa.fp4_index_hip import check_pool
+ 
+@@ -6165,6 +6171,19 @@
+     def get_state_buf_infos(self):
+         return self.index_key_cache.state_buf_infos()
+ 
++    def get_dsa_state_layer_ids(self) -> List[int]:
++        """Model layer id of each get_state_buf_infos() entry: one per layer, or,
++        for the FP4 index-K, every layer's payload and then every layer's exponents.
++
++        PD pairs DSA state entries by these ids (build_transfer_entry_pairs pairs
++        repeated ids in order, so payload pairs with payload and scale with scale)
++        rather than slicing positionally, which, with a PP prefill stage against a
++        PP1 decode, would land the stage's scale entries on the decode's payload
++        entries of later layers.
++        """
++        groups = 2 if self.index_k_fp4 else 1
++        return list(self.model_layer_ids) * groups
++
+     def get_kv_size_bytes(self):
+         kv_size_bytes = super().get_kv_size_bytes()
+         for index_k_cache in self.index_k_with_scale_buffer:
+--- a/python/sglang/srt/mem_cache/static_kv_storage.py
++++ b/python/sglang/srt/mem_cache/static_kv_storage.py
+@@ -1196,6 +1196,16 @@
+                 )
+         elif isinstance(token_to_kv_pool, (DSATokenToKVPool, NPUMLATokenToKVPool)):
+             tail_ptrs, tail_lens, tail_item_lens = [], [], []
++            # A pool keeping MXFP4 index-K registers [payload x L, scale x L]: it
++            # publishes model layer ids so a PP prefill stage pairs its entries
++            # with a PP1 decode's by layer, not by position (the positional PP
++            # slice assumes one entry per layer). FP8 pools keep the positional
++            # pairing they always had.
++            dsa_layer_ids = None
++            if isinstance(token_to_kv_pool, DSATokenToKVPool) and getattr(
++                token_to_kv_pool, "index_k_fp4", False
++            ):
++                dsa_layer_ids = token_to_kv_pool.get_dsa_state_layer_ids()
+             if isinstance(token_to_kv_pool, DSATokenToKVPool):
+                 tail_ptrs, tail_lens, tail_item_lens = (
+                     token_to_kv_pool.get_compress_tail_buf_infos()
+@@ -1211,16 +1221,39 @@
+                 data_ptrs = data_ptrs + draft_data_ptrs
+                 data_lens = data_lens + draft_data_lens
+                 item_lens = item_lens + draft_item_lens
++                if dsa_layer_ids is not None:
++                    if total_kv_layers is None:
++                        raise ValueError(
++                            "FP4 DSA index-K PD transfer with a draft pool needs "
++                            "total_kv_layers to place the draft's layer ids"
++                        )
++                    # The draft numbers its layers from zero; both peers move
++                    # them into the band above the target's layers.
++                    dsa_layer_ids = dsa_layer_ids + remap_draft_layer_ids(
++                        draft_token_to_kv_pool.get_dsa_state_layer_ids(),
++                        total_kv_layers,
++                    )
+                 draft_tail_ptrs, draft_tail_lens, draft_tail_item_lens = (
+                     draft_token_to_kv_pool.get_compress_tail_buf_infos()
+                 )
+                 tail_ptrs = tail_ptrs + draft_tail_ptrs
+                 tail_lens = tail_lens + draft_tail_lens
+                 tail_item_lens = tail_item_lens + draft_tail_item_lens
++            if dsa_layer_ids is not None and len(dsa_layer_ids) != len(data_ptrs):
++                raise RuntimeError(
++                    "FP4 DSA index-K layer ids must cover every state entry: "
++                    f"ids={len(dsa_layer_ids)}, entries={len(data_ptrs)}"
++                )
+             # An NPU MLA pool sends its index and tail with the KV (PD reads
+             # its buffer groups from the pool), so it adds no state entry.
+             if not isinstance(token_to_kv_pool, NPUMLATokenToKVPool):
+-                add(StateType.DSA, data_ptrs, data_lens, item_lens)
++                add(
++                    StateType.DSA,
++                    data_ptrs,
++                    data_lens,
++                    item_lens,
++                    layer_ids=dsa_layer_ids,
++                )
+                 if tail_ptrs:
+                     add(StateType.DSA_TAIL, tail_ptrs, tail_lens, tail_item_lens)
+ 
+--- a/python/sglang/srt/model_executor/pool_configurator.py
++++ b/python/sglang/srt/model_executor/pool_configurator.py
+@@ -422,6 +422,7 @@
+                         num_layers=draft_num_layers,
+                         allocate_all_layers=True,
+                         kv_cache_dtype=draft_kv_cache_dtype,
++                        for_draft=True,
+                     )
+                     draft_kv_size *= dcp_size
+                     draft_indexer_size *= dcp_size
+@@ -737,15 +738,26 @@
+         num_layers: int,
+         allocate_all_layers: bool = False,
+         kv_cache_dtype: Optional[torch.dtype] = None,
++        for_draft: bool = False,
+     ) -> int:
+         """``kv_cache_dtype`` is the main KV dtype the indexer sits next to,
+-        the runner's by default; a draft with its own dtype passes that."""
++        the runner's by default; a draft with its own dtype passes that.
++        ``for_draft`` sizes the speculative draft's indexer, which keeps FP8
++        index-K under --enable-dsa-fp4-indexer (dsa_fp4_index_k_wanted)."""
+         index_head_dim = get_dsa_index_head_dim(kvc.model_config.hf_config)
++        dsa_fp4_index_k = False
++        if get_exec().kernel.enable_dsa_fp4_indexer:
++            from sglang.srt.mem_cache.index_key_cache_hip import (
++                dsa_fp4_index_k_wanted,
++            )
++
++            dsa_fp4_index_k = dsa_fp4_index_k_wanted(
++                is_draft=for_draft or kvc.is_draft_worker
++            )
+         indexer_size_per_token = ceil_div(
+             DSATokenToKVPool.index_bytes_per_token_for(
+                 index_head_dim,
+-                get_exec().kernel.enable_fp4_indexer
+-                or get_exec().kernel.enable_dsa_fp4_indexer,
++                get_exec().kernel.enable_fp4_indexer or dsa_fp4_index_k,
+             ),
+             get_dsa_index_kpool(kvc.model_config.hf_config),
+         )
+--- a/python/sglang/srt/speculative/base_spec_worker.py
++++ b/python/sglang/srt/speculative/base_spec_worker.py
+@@ -74,12 +74,42 @@
+     if not uses_host_pool:
+         return True
+     draft_pools = tuple(runner.token_to_kv_pool for runner in draft_runners)
++    if not _packed_index_k_matches_target(target_pool, draft_pools):
++        # --enable-dsa-fp4-indexer: the target's index-K is MXFP4 (INDEXER +
++        # INDEXER_SCALE host pools) while the NextN draft keeps FP8 index-K, so
++        # the draft's layer cannot ride in the target's host pages. It backs up
++        # through its own DRAFT + DRAFT_INDEXER sidecars instead.
++        logger.info(
++            "HiCache draft index-K layout (FP8) differs from the target's (MXFP4); "
++            "using DRAFT + DRAFT_INDEXER sidecars instead of packed MTP layers."
++        )
++        return False
+     if _packed_swa_rows_match_target(target_pool, draft_pools):
+         return True
+     logger.info("HiCache draft SWA page size differs from target; using DRAFT_SWA.")
+     return False
+ 
+ 
++def _packed_index_k_matches_target(target_pool, draft_pools) -> bool:
++    """Whether every draft DSA pool stores index-K as the target does (both
++    MXFP4 or both FP8), the condition for packing it into the target's host
++    index pools."""
++    from sglang.srt.mem_cache.memory_pool import DSATokenToKVPool
++
++    def _fp4(pool) -> Optional[bool]:
++        router = getattr(pool, "layer_router", None)
++        inner = router.wrapped_view() if router is not None else None
++        pool = inner if inner is not None else pool
++        if not isinstance(pool, DSATokenToKVPool):
++            return None
++        return bool(getattr(pool, "index_k_fp4", False))
++
++    target = _fp4(target_pool)
++    if target is None:
++        return True
++    return all(_fp4(draft) in (None, target) for draft in draft_pools)
++
++
+ def _packed_swa_rows_match_target(target_pool, draft_pools) -> bool:
+     """Whether every packed draft SWA row fits the target SWA host pages.
+ 

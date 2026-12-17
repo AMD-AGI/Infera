@@ -1,0 +1,8 @@
+2026-12-08T22:30:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] start profile variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40 OVR='' conc=136 K=3 sim=2.99 node=crsuse2-m2m-v3-066 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T22:35:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] up in 279 s
+2026-12-08T22:35:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T22:35:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T23:05:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] start_profile rc=0 Start profiling.
+2026-12-08T23:07:41Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] profile export settled after 151 s (stops=4, bytes=25618517)
+2026-12-08T23:07:41Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] prefill traces: 4 files, 25M
+2026-12-08T23:24:46Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] end (3255 s since up)
