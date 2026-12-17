@@ -12,7 +12,7 @@ set -uo pipefail
 OUT=${1:-$PWD/out-71125-$(date +%m%d%H%M)}
 REPO_URL=https://github.com/llying-001/vllm.git
 BRANCH=llying/aiter-agrs-uniform-gate-main
-HEAD_SHA=${HEAD_SHA:-0e5e6ad044}                       # PR head to test
+HEAD_SHA=${HEAD_SHA:-65bdcbac76}                       # PR head to test
 BASE=${BASE:-98228786898db18e68df0d6a3965e1e3ea333823}                               # merge base of the PR head with main
 NIGHTLY=${NIGHTLY:-a7969e711d0c399ab6e652d833873969d54ad5e4}   # no change to the PR's files between it and BASE
 IMAGE=vllm/vllm-openai-rocm:nightly-$NIGHTLY

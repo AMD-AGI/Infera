@@ -3,7 +3,7 @@
 ## 要测的是什么
 
 PR：[vllm-project/vllm#71125](https://github.com/vllm-project/vllm/pull/71125)，分支 `llying-001/vllm:llying/aiter-agrs-uniform-gate-main`，
-head **`0e5e6ad0`**（12-16 push）。与 main 的合并基线 `98228786`（main 12-10）。
+head **`65bdcbac`**（12-17 push）。与 main 的合并基线 `98228786`（main 12-10）。
 
 这次 push 改的只是测试和 CI 配置，代码没变：
 
@@ -65,7 +65,7 @@ GPUS=0,1 bash run_71125_tests.sh ./out-71125
 
 输出：`out-71125/{pr,before,cpu}.log`，汇总在 `out-71125/summary.txt`。
 
-可调的环境变量：`GPUS`（默认 `0,1`）、`HEAD_SHA`（默认 `0e5e6ad044`）、`BASE`、`NIGHTLY`（换镜像时三者要一起改，并保证 PR 文件在 NIGHTLY 和 BASE 之间没有变化）、
+可调的环境变量：`GPUS`（默认 `0,1`）、`HEAD_SHA`（默认 `65bdcbac76`）、`BASE`、`NIGHTLY`（换镜像时三者要一起改，并保证 PR 文件在 NIGHTLY 和 BASE 之间没有变化）、
 `RUN_MAIN=1`（多跑一轮 `main`：不打补丁的镜像 + main（BASE）自己的测试文件，用来区分失败是 PR 引起的还是 main 上本来就有的）。
 
 ## 结果怎么看
@@ -83,6 +83,10 @@ GPUS=0,1 bash run_71125_tests.sh ./out-71125
 
 - 12-16 第一次在 crsuse2 集群（MI355X）上跑：`pr`、`before` 两轮在收集阶段报 `No module named 'ray'`（nightly 镜像不带测试依赖），一个用例都没执行；
   `cpu` 62 个全过，pre-commit 全过。另外空 diff 会让 `git apply` 报 `unrecognized input`。脚本已改：空 diff 跳过 `git apply`，新增 `RUN_MAIN=1`；测试依赖改为按 CI 的 `test-deps` 阶段整套安装（锁定版本），不再临时装 pytest / Ray。
+
+- 12-17 crusoe：发现 ROCm 上 profiler 会丢 kernel 记录（不等待时 30 个窗口里 10 个全空，都是 graph 回放），是 rocprofiler-sdk 的已知竞争
+  （ROCm/rocm-systems#14378）。c742d0b1 在停止 profiler 前等待 0.1 s（56/56 窗口完整）。65bdcbac 改成正反两面断言：期望 AITER 时必须看到
+  `allgather_vec` 和 `reduce_scatter_split_first_dim` 且没有 nccl；期望 RCCL 时必须看到 nccl 且没有 AITER kernel（名字按子串匹配，因为 bf16 实例是未 demangle 的符号）。
 
 ## 跑完之后
 
