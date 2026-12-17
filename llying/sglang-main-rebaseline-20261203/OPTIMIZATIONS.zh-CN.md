@@ -19,7 +19,7 @@ MTP K3，模拟接受率 2.99（`SGLANG_SIMULATE_ACC_LEN`），tok/s/GPU。过�
 | B0best | decode DP 均衡 W=400k + `prefill_complete` 晚分配 | 上游已有功能，只改参数 | C104 46,542 / 46,337 | 约 +2–5% |
 | + ix | #47897 Gluon paged MQA logits + #47872 Triton top-k（decode） | 上游 PR（组内，OPEN） | C104 49,850 | **+7.1%** |
 | + p | #52629 Gluon prefill logits | 上游 PR（OPEN） | C104 49,980 | 约 +0.3%（小） |
-| + g | #48302 attention-DP 各 rank 用同一 graph 变体，MoE gather 走 aiter MAX_LEN | 上游 PR（OPEN），手工移植 | C104 51,951 | **+3.9%** |
+| + g | #48302 attention-DP 各 rank 用同一 graph 变体，MoE gather 走 aiter MAX_LEN；同一步 decode `SGLANG_USE_ROCM700A` 由镜像默认 1 改为 0 | 上游 PR（OPEN），手工移植 + 环境变量 | C104 51,951 | **+3.9%**（两者合计，拆分见第四节与 D70，crusoe 三臂补测中） |
 | + dfp8 | 目标层 dense 在线 FP8（逐通道，hipBLASLt） | 自研 patch | C104 54,008 / 54,030；C136 55,541 | **+4.0%**（decode KV +7.7%） |
 | + fp4idx | MXFP4 indexer K cache（目标层 FP4、草稿层 FP8） | 上游 #53424（12-10 已合入）+ 自研 PD / HiCache / GLM 适配 | C136 57,107 / 57,657 | **+7.7%** |
 | + tk | FP4 prefill logits 行步长按 256 对齐，走快速 packed top-k | 自研 patch | C136 59,336 / 59,166 | **+3.3%** |
@@ -40,7 +40,7 @@ MTP K3，模拟接受率 2.99（`SGLANG_SIMULATE_ACC_LEN`），tok/s/GPU。过�
 | B0best | `config/B0best.env` | `DECODE_REQUEST_WEIGHT=400000`；两侧 `--disaggregation-decode-allocation-policy=prefill_complete` | 上游已有 |
 | ix | `config/B0bestix.env` | decode `SGLANG_DSA_TOPK_TRITON=1` | sglang [#47897](https://github.com/sgl-project/sglang/pull/47897)、[#47872](https://github.com/sgl-project/sglang/pull/47872)（OPEN）；`patches/patches-ix/sglang-47897-47872-on-22b626be16.diff` |
 | p | `config/B0bestixp.env` | prefill `SGLANG_USE_GLUON_DSA_PREFILL_LOGITS=1` | [#52629](https://github.com/sgl-project/sglang/pull/52629)（OPEN）；`patches/patches-ix2/sglang-47897-47872-52629-on-22b626be16.diff` |
-| g | `config/B0bestixpg.env` | decode `SGLANG_USE_ROCM700A=0` | [#48302](https://github.com/sgl-project/sglang/pull/48302)（OPEN，`dp_attn.py` 手工移植）；`patches/patches-ix3/sglang-47897-47872-52629-48302-on-22b626be16.diff` |
+| g | `config/B0bestixpg.env` | decode `SGLANG_USE_ROCM700A=0`（不是空操作：镜像 Dockerfile 设了 `ENV SGLANG_USE_ROCM700A=1`） | [#48302](https://github.com/sgl-project/sglang/pull/48302)（OPEN，`dp_attn.py` 手工移植）；`patches/patches-ix3/sglang-47897-47872-52629-48302-on-22b626be16.diff` |
 | dfp8 | `config/B0bestixpggdf.env` | 两侧 `SGLANG_GLM_DENSE_FP8=1` | 自研：`patches/patches-dfp8/quark.py`、`sglang-glm-dense-online-fp8-on-22b626be16.diff` |
 | fp4idx | `config/B0bestixpggdf-fp4idx.env` | 两侧 `--enable-dsa-fp4-indexer` | 基础 [#53424](https://github.com/sgl-project/sglang/pull/53424)（12-10 合入）；自研适配：`patches/patches-fp4idx/`（9 个文件）、`sglang-fp4idx-on-22b626be16.diff`、`README.md` |
 | tk | `config/B0bestixpggdf-fp4idx-tk.env` | 无开关 | 自研：`patches/patches-fp4idx-tk/kernels/ops/attention/dsa/fp4_index_hip.py`、`sglang-fp4idx-tk-on-fp4idx.diff` |
