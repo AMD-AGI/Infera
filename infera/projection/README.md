@@ -592,6 +592,70 @@ TTFT at most half the limit; among those within 5% of the best throughput per
 GPU, the one with the most SLO headroom wins. See
 [Sweeps and tuning](../../manual/simulation/sweeps.md#draw-frontiers-and-pick-a-deployment-mix).
 
+### Price your own techniques on a point
+
+The directions tool takes one deployment point (the flags of `inferasim pareto`,
+one value each) and says where its next gain is: by area of the decode step and
+by setting. Give it a list of the techniques you want to apply and it also
+simulates each of them on that point, alone, and ranks them by what each is
+worth there.
+
+InferaSim ships no list of techniques. You write yours in a YAML file, at any
+path:
+
+```yaml
+# my_techniques.yaml
+families:                      # optional: name the kernels techniques share
+  expert_gemm: {title: MoE expert GEMMs, match: [{kinds: [gemm], ops: ["moe_*"]}]}
+techniques:
+  - id: expert_gemm_faster
+    title: "Expert GEMMs: a kernel that takes 0.9 of the time"
+    acts_on: [expert_gemm]     # a family, and / or
+    effect: {scale: 0.9}       # how it is modelled
+  - id: norms_fused
+    title: "Norms folded into the kernel after them"
+    kernels: ["*norm*"]        # kernels named outright: OP or POOL:OP patterns
+    effect: {fuse: true}
+  - {id: running_cap_doubled, tier: config, setting: running_cap.x2}
+```
+
+```bash
+python -m infera.projection.core.projection.inference_projection.directions \
+  --model deepseek_v3 --engine sglang --precision fp8 --parallelism tp8ep8 \
+  --mode simulate --spec none --concurrency 16 --scenario 8k/1k \
+  --out-dir directions_out --techniques my_techniques.yaml \
+  -- --max-num-seqs 16
+```
+
+Flags of the projection itself, such as the running-request cap here, go after
+`--`. `directions_out/directions.md` then has a "Techniques, each estimated on this
+point" table in the order to try them, and `directions.json` has the same as
+`techniques` (ranked), `techniques_no_gain` and `techniques_not_priced` (with
+the reason, for example that the point runs none of the kernels a technique
+names). `kernels.json` lists the point's kernels with their pool, kind and op,
+which is what a family or `kernels` matches.
+
+Every technique is modelled by one `effect`:
+
+| `effect` | What is simulated |
+| --- | --- |
+| `scale: F` | its kernels at `F` of the time they take today, never under their floor: an effect you measured elsewhere |
+| `to: body` | its kernels at the simulators' estimate of them, a call still paying its launch (needs `--kernel-calibration`) |
+| `to: estimate` | the same, with the launch as light as the body: several kernels made one |
+| `fuse: true` | its kernels folded into their neighbours |
+| `overlap: true` | its kernels hidden behind the step's compute |
+| `bytes: F` | its kernels moving `F` of their bytes |
+| `setting: KEY` | a setting change the tool makes on the point (`running_cap.x2`; a pattern such as `draft_depth.*` takes the best of the changes it names) |
+
+Several files are one list (`--techniques a.yaml b.yaml`), and
+`INFERASIM_TECHNIQUES` names the files where `--techniques` is given none.
+`python -m ...inference_projection.techniques check --files my_techniques.yaml`
+says whether a file holds together before you spend a run on it.
+[`examples/techniques.example.yaml`](examples/techniques.example.yaml) documents
+every key and is a file to start from. Each estimate is a simulation of the
+technique alone: two techniques on the same kernels do not add. See
+[Sweeps and tuning](../../manual/simulation/sweeps.md#price-your-own-techniques-on-a-point).
+
 ## Environment variables
 
 Everything is `INFERASIM_*`. The ones you will actually set:
@@ -604,6 +668,7 @@ Everything is `INFERASIM_*`. The ones you will actually set:
 | `INFERASIM_ROOT`                                              | repo/config root override                  |
 | `INFERASIM_ANCHOR_STORE`                                      | directory of measured anchors              |
 | `INFERASIM_SEQ_LENGTH`                                        | default sequence length                    |
+| `INFERASIM_TECHNIQUES`                                        | your technique list files, for `directions --techniques` |
 | `INFERASIM_TEAM` / `_USER` / `_EXP_NAME` / `_WORKSPACE` | launcher identity fields                   |
 
 Further `INFERASIM_*` variables exist for kernel-model and benchmark internals
