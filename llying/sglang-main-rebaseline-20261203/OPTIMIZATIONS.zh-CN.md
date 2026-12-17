@@ -51,7 +51,7 @@ MTP K3，模拟接受率 2.99（`SGLANG_SIMULATE_ACC_LEN`），tok/s/GPU。过�
 ## 四、补充说明
 
 - pgg 配置里的 `SGLANG_HIP_DP_FUSED_PAD_GATHER`、`SGLANG_HIP_DP_MASK_PAD_TOPK` 对 GLM 都是空操作（前者只在 DeepSeek-V4 的 `moe_transport` 里调用，后者只在 EP > 1 时起作用，D60），那一步的收益全部来自 #48302。
-  **更正（12-17）**：这一步 before / after 同时改了两样：加 #48302，以及 decode `SGLANG_USE_ROCM700A` 从镜像默认的 1 改成 0（MoE gather / 合并从 SUM_LEN 的 RCCL + all-reduce 换成 MAX_LEN 的 aiter all-gather + reduce-scatter，每步约 −2 ms）。分步数据显示 #48302 本身约 +1–2%，大头来自 `ROCM700A=0`，见 `ANALYSIS-48302-ROCM700A.zh-CN.md`。
+  **更正（12-17）**：这一步 before / after 同时改了两样：加 #48302，以及 decode `SGLANG_USE_ROCM700A` 从镜像默认的 1 改成 0（MoE gather / 合并从 SUM_LEN 的 RCCL + all-reduce 换成 MAX_LEN 的 aiter all-gather + reduce-scatter，每步约 −2 ms）。两者各自的贡献没有分开测过：旧 recipe 分步是补丁 +1.3%、`ROCM700A=0`（同时 `DRAFT_MOE_FP8=0`）+2.6%；#48302 只在 `ROCM700A=1` 下测过（约 1%），`ROCM700A=0` 下的增量未测，见 `ANALYSIS-48302-ROCM700A.zh-CN.md`。
 - 测过但没有收益、未采用：W=125k、tk2 的 CTA 预算、prefill 分块 4096、MTP K4、PP 层划分、decode aiter sparse MLA；aiter / tilelang 作为 prefill 后端、`--pp-async-batch-depth 2` 依据历史记录排除（D43 / D44 / D65 / D66）。
 - 上游状态（12-17 查询）：已合入的只有 #53424；#47897、#47872、#52629、#48302、#50938、Mooncake #5584 仍为 OPEN。自研的 dfp8、fp4idx 的 PD / HiCache 适配、tk、smla、fp4d 还是 patch 状态，尚未提 PR。
 - 已知问题：decode 偶发 GPU 越界断言（约 20 次计分里 3 次，线索见 D68 / D69）；高并发下 decode KV 顶满后 retract 时 GPU OOM（C152，D51）。

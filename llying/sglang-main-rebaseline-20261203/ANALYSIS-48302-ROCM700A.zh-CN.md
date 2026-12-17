@@ -4,8 +4,10 @@
 
 1. `OPTIMIZATIONS.zh-CN.md` 里 "+ g" 这一步的 +3.9%（B0bestixp 49,980 → B0bestixpgg 51,951），before 和 after 之间变了两样东西：
    加上 #48302，同时把 decode 的 `SGLANG_USE_ROCM700A` 从 1 改成 0。表里写的"全部来自 #48302"不成立，这组数据分不开两者各自的贡献。
-2. 有分步数据的地方（`kit/README.md` 旧 recipe、sglang#48302 自己的 P4D4 测试）都显示：
-   **#48302 本身约 +1–2%，大头来自 `SGLANG_USE_ROCM700A=0`**，也就是 MoE 前后的 DP gather / 合并从 SUM_LEN（RCCL + all-reduce）改成 MAX_LEN（aiter all-gather + aiter reduce-scatter）。
+2. 能分开两者的只有 `kit/README.md` 旧 recipe 的分步（v0.5.22，每步一次运行）：补丁 +1.3%，再加 `ROCM700A=0`（同时 `DRAFT_MOE_FP8=0`）+2.6%。
+   sglang#48302 自己的 P4D4 测试全在 `ROCM700A=1`（SUM_LEN）下，测到直接注册约 1%，不能说明 `ROCM700A=0`（MAX_LEN）下 #48302 的增量。
+   **所以"大头来自 `ROCM700A=0`"（MoE 前后的 DP gather / 合并从 SUM_LEN 的 RCCL + all-reduce 改成 MAX_LEN 的 aiter all-gather + aiter reduce-scatter）是推断，没有实测。**
+   MAX_LEN 下 gather 和合并两处都走 aiter，copy-in 在两处都多一次拷贝，#48302 在 MAX_LEN 下的增量可能大于 SUM_LEN 下的约 1%。
 3. 本目录 B0 的 MoE gather 走 RCCL（RUNLOG 12-05 06:50 记为"被某个条件挡掉、没定位到"），挡掉它的就是镜像默认的 `SGLANG_USE_ROCM700A=1`。
 
 ## 一、before / after 的环境变量
@@ -73,7 +75,7 @@ ITL 受负载影响（输出 tok/s 高的一臂 ITL 也高），所以再按每 
 - variant 统一本身（A → B）没有可测的速度收益：开 MTP 时 target 只跑 verify graph，dense / sparse 两个 verify graph 执行的代码相同。
   它的作用是让直接注册下各 rank 回放同一个 graph，保证正确性。
 - 直接注册相对 copy-in 只省每次集合通信前的一次显存拷贝（`all_reduce_unreg` 先把输入拷进预注册缓冲区）。
-  SUM_LEN 下 gather 走 RCCL，直接注册管不到，只省合并那次 all-reduce 的拷贝，所以只有约 1%。
+  推断：SUM_LEN 下 gather 走 RCCL，直接注册管不到，只省合并那次 all-reduce 的拷贝，所以只有约 1%。
 - 12-14 两臂的吞吐：on 36,419、off 36,148 tok/s/GPU；正确性（真实接受，GSM8K 400 混合 greedy / temperature 1 + 16k 长上下文）
   两臂都是 393/400、0 乱码；decode 日志 copy-in 提示 on 0 次、off 4 次，开关生效。每臂都只跑了一次。
 
@@ -85,4 +87,6 @@ ITL 受负载影响（输出 tok/s 高的一臂 ITL 也高），所以再按每 
 - 当前 main 已有 #36088 的 copy-in，从代码看不加 #48302 也能用 `ROCM700A=0`：copy-in 下 MAX_LEN 的 aiter all-gather 走 `all_gather_unreg`、
   reduce-scatter 走 `registered=False`，仍在 aiter 上。所以这约 2 ms 很可能单靠 `ROCM700A=0` 就能拿到，**但没有实测**，
   也没做正确性门禁（RUNLOG 记过 decode 侧改动后冷长前缀乱码、原因未定）。
+- `ROCM700A=0`（MAX_LEN）下 #48302 开 / 关的增量没有测过。
+- aiter 的 `should_custom_ar` / `should_custom_ag` 与是否直接注册无关，看的是 ROCm/aiter 上游最新源码，没核对镜像里的 aiter 版本。
 - 要分开两者，需要同节点、同代码交替跑三臂：`ROCM700A=1` 无 #48302；`ROCM700A=0` 无 #48302；`ROCM700A=0` + #48302。
