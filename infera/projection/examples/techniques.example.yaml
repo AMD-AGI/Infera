@@ -1,0 +1,108 @@
+###############################################################################
+# Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+###############################################################################
+# An example list of techniques for `directions --techniques FILE`.
+#
+# InferaSim ships no list of its own: copy this file, keep the entries you want to apply, add yours, and name it:
+#
+#   python -m infera.projection.core.projection.inference_projection.directions <point flags> \
+#       --techniques my_techniques.yaml
+#
+# Each technique is then simulated on the point, alone, and ranked by what it gives (directions.md,
+# directions.json). `techniques check --files my_techniques.yaml` says whether a file holds together. The numbers
+# below are illustrative: put in the effect you measured, and where (`evidence`).
+#
+# A technique:
+#   id        its name, unique over the files given (`name` is read as well)
+#   title     what is changed, in a sentence
+#   tier      kernel (default) | config | framework | feature
+#   acts_on   the kernel families (below) it changes, and / or
+#   kernels   kernels named outright: OP or POOL:OP (fnmatch patterns), OP@FIELD=VALUE for the calls whose
+#             kernel-report field has that value. A point that runs none of a technique's kernels does not
+#             price it, and says so.
+#   effect    how it is modelled, one of
+#               scale: F        its kernels at F of what they take today, never under their floor: an effect
+#                               measured elsewhere, applied here
+#               to: body        its kernels' bodies at the simulators' estimate of them, a call still paying
+#                               what launching it costs: a kernel tuned (needs --kernel-calibration)
+#               to: estimate    the same with the launch as light as the body: several kernels made one
+#               fuse: true      its kernels cost nothing: folded into the kernel before or after them
+#               overlap: true   its kernels hide behind the step's compute: a collective entirely, a compute
+#                               kernel on a stream of its own down to a launch and its floor
+#               bytes: F        its kernels move F of their bytes (a narrower dtype)
+#               setting: KEY    a setting change the directions tool makes on the point (running_cap.x2;
+#                               a pattern such as draft_depth.* is the best of the changes it names)
+#             An effect can also be written beside the id: `- {id: cap_doubled, setting: running_cap.x2}`.
+#   bound     true: a setting at its limit, so the number is the most it can give, not what to expect
+#   needs     what the point must have for it to apply: speculation | context_parallel
+#   check     what to verify on the deployment before building it
+#   evidence  where the effect size was measured
+#   how       the ways it is done, one a line
+#   used      where it was built and what it gave: {cell, simulated_pct, measured_pct, by}; `techniques record`
+#             adds one. Read only with `directions --technique-outcomes`.
+#
+# The kernels of a point, with their pool, kind and op, are in kernels.json of a directions run.
+
+# Kernel families: the rows of a kernel report a technique's `acts_on` means. A row is a family's when one of its
+# matchers holds: pools, kinds, ops (fnmatch patterns; all that are given have to match), not_ops, and
+# `where: {FIELD: VALUE}` (`!VALUE`: has not).
+families:
+  expert_gemm:
+    title: MoE expert GEMMs
+    match: [{kinds: [gemm], ops: ["moe_*"]}]
+  dense_gemm:
+    title: dense GEMMs
+    match: [{kinds: [gemm], not_ops: ["moe_*"]}]
+  attention:
+    title: attention kernels
+    match: [{kinds: [attention]}]
+  norm:
+    title: norms
+    match: [{kinds: [norm]}]
+  collective:
+    title: collectives
+    match: [{kinds: [collective]}]
+
+# The techniques. Keep this the file's last key: `techniques record` adds at its end.
+techniques:
+  - id: expert_gemm_faster
+    title: "MoE expert GEMMs: a kernel that takes 0.9 of the time (illustrative)"
+    acts_on: [expert_gemm]
+    effect: {scale: 0.9}
+    evidence: "illustrative: say where you measured it"
+    check: "that the shapes it was measured at are this point's"
+    how:
+      - "a tile for the rows each expert receives"
+
+  - id: dense_gemm_tuned
+    title: "Dense GEMMs: tuned to the simulators' estimate of them"
+    acts_on: [dense_gemm]
+    effect: {to: body}
+
+  - id: norms_fused
+    title: "Norms: folded into the kernel after them"
+    acts_on: [norm]
+    effect: {fuse: true}
+
+  - id: collectives_hidden
+    title: "Collectives: hidden behind the step's compute"
+    acts_on: [collective]
+    effect: {overlap: true}
+
+  - id: allreduce_half_bytes
+    title: "All-reduces: half the bytes on the wire"
+    kernels: ["*allreduce*"]
+    effect: {bytes: 0.5}
+
+  - id: running_cap_doubled
+    title: "Running requests: twice the cap"
+    tier: config
+    effect: {setting: running_cap.x2}
+
+  - id: prefix_cache_keeps_all
+    title: "Prefix cache: keeps every prefix it has seen"
+    tier: framework
+    bound: true
+    effect: {setting: prefix_cache.keep_all}
