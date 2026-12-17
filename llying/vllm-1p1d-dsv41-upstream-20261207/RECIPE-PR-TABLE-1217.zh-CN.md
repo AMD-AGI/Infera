@@ -42,7 +42,8 @@
 | 18 | 融合 Q RoPE（vLLM 侧，**还没开 PR**） | 我们（移植自 Fangzhou Ai 的 #67800，保留署名） | prefill 时调用 aiter 的融合 kernel，代替单独处理 Q 的那一遍 | 覆盖文件；`VLLM_ROCM_AITER_SPARSE_MLA_FUSED_Q_ROPE_MIN_TOKENS=2048` | 两卡：prefill +2.5%（两次不带 PR 之间漂移 +0.9%）。整轮 PD 看不出差别（AUS 上的两轮对比） | fork 分支 `llying/exp-rope-on-44d15cc`（`8f663b8dbd`），没有开 PR。vLLM main 固定的 aiter 里没有这个功能，现在开 PR 测试也只会被跳过 | 先走完第 8 行（aiter 合入、发版、vLLM 升级 aiter），再开 PR |
 | 19 | [vllm#72381](https://github.com/vllm-project/vllm/pull/72381) | 我们 | 辅助流（共享专家并行计算用的那条流）以高优先级创建 | `VLLM_AUX_STREAM_HIGH_PRIORITY=1`（还在 recipe 里） | 没有收益：prefill +1.0%，decode −0.5%，decode512 −2.1%，都在漂移内。HIP 默认忽略流优先级 | **12-17 已关闭**，附了说明 | 不合入。下次重建镜像时从 recipe 去掉 |
 | | **相关、但不在 recipe 里** | | | | | | |
-| 20 | [vllm#71125](https://github.com/vllm-project/vllm/pull/71125) | 我们 | Model Runner V2 下恢复 AITER DP all-gather / reduce-scatter 的"uniform batch"判断（重构后这条快速路径一直没生效） | 不在 recipe 里 | 这个部署里还没测 | 开着，非 Draft；有 ready + verified 标签；CI 9 项通过；和 main 无冲突；12-17 有更新。Fangzhou-Ai 12-11 说它改了通用 CUDA graph 路径，需要 njhill review | 等 njhill 等维护者 review。合入后 D 的 decode combine 会改变（见第 11、17 行），两项要在 D 上重测 |
+| 20 | [vllm#71125](https://github.com/vllm-project/vllm/pull/71125) | 我们（GLM-5.2 recipe 在用） | Model Runner V2 下恢复 AITER DP all-gather / reduce-scatter 的"uniform batch"判断（重构后这条快速路径一直没生效） | 不在 recipe 里。D（DP2、`FULL_DECODE_ONLY` 图、没关 custom all-reduce）会走到这条路径 | DeepSeek-V4.1 上没测。其他模型实测：GLM-5.2 DP4 decode 步长 −2.4% / −3.3%；DeepSeek-V3 DP8 1k/1k c128 吞吐 +9.2% | 开着，非 Draft；有 ready + verified 标签；12-17 08:41 推了新 head `65bdcbac76`。Fangzhou-Ai 12-11 说它改了通用 CUDA graph 路径，需要 njhill review | 等 njhill 等维护者 review。合入后 D 的 decode combine 会改变（见第 11、17 行），要在 D 上重测（见第 4 节） |
+| 21 | [vllm#71278](https://github.com/vllm-project/vllm/pull/71278) | 我们（GLM-5.2 recipe 在用） | MXFP4 dispatch 时把 4 个张量（FP4 数据、scale、专家 id、权重）打包成一次 all-gather | 不在 recipe 里 | DeepSeek-V4.1 上没测。GLM-5.2（叠在 #71125 上）：AITER v0.1.29.post1 上 decode 步长 −1.2% / −1.1%；AITER v0.1.31.post1 上 −0.2%（噪声内）；不带 #71125 时 +0.4% | 开着；ready + verified；需要 rebase | 只有走 AITER all-gather 时才有用，所以先等 #71125；新 AITER 上已经没有收益，建议关掉或转 Draft；和 #72388 改的是同一段代码，#71277 和 #72388 合并后要重新适配 |
 
 ## 1. 合入顺序（谁挡着谁）
 
@@ -64,3 +65,48 @@ vLLM 的 `pre-run-check` 要求满足以下任一条件，否则后面的 CI 一
 ## 3. 更正
 
 之前的文档（REVIEW-1214-PRs §12.15 状态表）把 #71277 写成"别人的 PR"。实查作者是 llying-001，是我们自己的 PR。
+
+## 4. 和 GLM-5.2 recipe 的关系（12-17）
+
+对比对象是 GLM-5.2 P4D4 recipe（`vllm_glm52_agentx/llying/vllm-p4d4-aus-20261127/patches/REVIEW.zh-CN.md`，补丁清单在 `deploy/docker/patches/vllm_glm52/series.txt`）。我们没有 GLM-5.1 的 recipe。
+
+### 4.1 两边都用的 PR
+
+只有 **#71277**。GLM 通过模型自己声明允许（`glm_moe_dsa`）打开；DeepSeek-V4.1 通过叠在上面的 #72388 打开。
+
+其他看起来相关、但实际不共用的：
+
+| PR | GLM-5.2 | DeepSeek-V4.1 | 说明 |
+|---|---|---|---|
+| #71125 | 用 | 不用 | D 会走到它的路径，效果没测（第 4.3 节） |
+| #71278 | 用 | 不用 | 只在走 AITER all-gather 时有用；新 AITER 上 GLM 也测不出收益 |
+| #69616（DP + EP 下融合共享专家只算一次） | 在补丁清单里，但 GLM 部署没开 EP，实际不起作用（GLM 文档 12-03 已更正） | 走不到 | 只在 DP + EP 下起作用。DeepSeek-V4.1 部署也没开 EP（D 日志："no --enable-expert-parallel"）；而且 DeepSeek-V4.1 的 AMD 实现不支持融合共享专家，遇到会直接报错 |
+| #58710（去掉 sparse MLA metadata 的一次 GPU→CPU 同步） | 用 | 走不到 | 改的是通用 `ROCMAiterMLASparseMetadataBuilder`；DeepSeek-V4.1 用自己的 `DeepseekV41ROCMAiterMLASparseMetadataBuilder`，它和父类里都没有这次同步（代码查过） |
+| #61985、#72480（indexer cache 用 FP8 / MTP 草稿保持 FP8） | 用 | 不用 | DeepSeek-V4.1 自带 MXFP4 indexer，代码不同 |
+| #72385、#74895、#72394、#70331（DP MoE 通信） | 不用 | 用 | GLM 的 P 是 PP4、不走 DP；D 有 #71125 后 decode 走 AITER reduce-scatter，基本用不上 |
+| #72396、#72397（最短 prefill 优先 + 外部 KV 提前查询） | 不用 | 用 | GLM 用 CPU KV 层，那个连接器没实现提前查询接口 |
+| #72384（UVA 缓冲改用 HIP VMM） | 不用 | 用 | 问题（KFD 回收 userptr 时清掉 GPU 队列）在 MI355X 上是通用的，GLM 同样用 Model Runner V2 的 UVA 缓冲，可能也受影响（推断，没测） |
+| #63998、#69230 | 不在清单 | 用 | 分别是 Mooncake PD 和 Model Runner V2 投机解码的通用修复，GLM 是否受影响没查 |
+
+### 4.2 可以合成一个的
+
+| 组合 | 建议 | 理由 |
+|---|---|---|
+| #71277 + #72388 | 合（你已计划） | #72388 的窗口逻辑替换 #71277 的常量，DeepSeek-V4.1 开关只有几行；合并后一个 PR 同时有 GLM-5.2 和 DeepSeek-V4.1 两个模型的数据，正好回答"只在 GLM 上测过"的质疑。代价：#71277 已 approve，合并后要重新 review；#71277 现在也需要 rebase |
+| #71278 | 不合，建议关掉或转 Draft | 新 AITER 上没收益；如果硬合进 #71277，会让已 approve 的 PR 多出一块没有数据支持的代码 |
+| #70331 + #72394 | 可以，需要作者同意 | #72394 已经包含 #70331 的两个提交；#70331 11-30 后没动静，合并能去掉这个依赖。要保留原作者署名 |
+| #72385 + #74895 | 不合 | #72385 是干净的正收益；#74895 小批量会亏，还用了 AITER 私有接口，合在一起会拖累 #72385 |
+| #72396 + #72397 | 现在不合 | 收益只在两者一起时测过，但 #72396 是 Yiran Wu 的代码、依赖 #73258；#72397 改 KV 连接器接口，review 的人不同 |
+| #72389 与 #72480 | 不能合 | 原则一样（草稿模型保持发布时的精度），代码完全不同。可以考虑以后抽一个共用的"当前是否在加载草稿模型"标志 |
+
+### 4.3 为什么 #71125、#71278 没进 DeepSeek-V4.1 recipe，会不会有用
+
+**没进的原因（都不是测出来的决定）：**
+- 这两个 PR 来自 GLM 那条线，当时的规则是"#71277 / #71278 不动"，由 GLM 那边处理。
+- 12-09 的 GLM 文档写过"DeepSeek-V4.1 部署用不到 #71125 的路径"。这个判断是错的：12-14 读代码发现 Model Runner V2 下 FULL 图捕获时 `batch_descriptor` 是空的，AITER all-gather / reduce-scatter 从来没开过；D 是 DP2 + `FULL_DECODE_ONLY`，加上 #71125 就会开。但那时 recipe 已经作为对齐目标固定，没有加进来测。
+- #71278 只在走 AITER all-gather 时有用，没有 #71125 它对 DeepSeek-V4.1 没有作用。
+
+**会不会有用（推断，没测）：**
+- #71125 只影响 D 的 decode。加上后，D 的 uniform decode 图里 dispatch 改走 AITER all-gather，combine 改走 AITER reduce-scatter（BF16）。按 #72385 的设计，AITER reduce-scatter 优先于 FP8 combine，所以这些步骤里 FP8 combine（#72385，两卡 decode512 +1.2%）和 combine 重叠（#74895，生产 decode 批大小 +2.3%）都不再生效。净效果 = AITER 通信的收益 − 这两项的收益，正负不确定。GLM 是 DP4、DeepSeek-V3 是 DP8；DP2 只有一个对端，AITER 相对 RCCL 的优势可能更小。
+- #71278 在 DeepSeek-V4.1 上预计没有或很小的收益：要先有 #71125，而且新 AITER 上 GLM 都测不出来。
+- 要下结论，需要在 D 的配置上做同一节点交替对比：recipe 对比 recipe + #71125，测生产 decode 批大小、decode512、每卡 32 并发；有正收益再跑整轮 PD。按规则，每个作业先跑一轮不计分的预热。
