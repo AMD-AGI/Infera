@@ -356,7 +356,7 @@ Mooncake 用 v0.3.14 加 3 个补丁。镜像按既定决定保持现状，等�
 | `aiter-agrs-full-graph` | [#71125](https://github.com/vllm-project/vllm/pull/71125)（我们，取代 fork#13 旧设计） | llying-001 | open，`ready` + `verified`，没有人工 review；12-10 冲突已解决（head `2d59f835`，单测 68 过、pre-commit 过），描述已更新 | 需要 reviewer 和 `/ci run` |
 | `60909-exact-size-pinned-host-buffers` | [#60909](https://github.com/vllm-project/vllm/pull/60909) | lobo235 | open，**reviewer 要求修改（CHANGES_REQUESTED）**，有冲突（`needs-rebase`），12-14 有更新；仍不含 CPU KV 层那一半 | KV 层交给 [#69254](https://github.com/vllm-project/vllm/pull/69254)（yuzhouo7，open，12-14 有更新）。配方仍用 fork#14 的精确锁页分配（注册内存在 MI355X 上被 KFD 撤销过） |
 | `moe-mxfp4-dispatch` | [#71277](https://github.com/vllm-project/vllm/pull/71277)（我们） | llying-001 | open，`ready` + `verified`，shen-shanshan 12-09 已 approve；12-11 Fangzhou-Ai 合入 main 并 `/ci run`（head `4c0326a6`）；**12-14 #69616 合入后出现冲突**（`needs-rebase`） | 待办：解决冲突（保留 #69616 在 `prepare` 末尾的 localize），重跑单测和 pre-commit 后 push（需提交人同意） |
-| `moe-mxfp4-dispatch-pack` | [#71278](https://github.com/vllm-project/vllm/pull/71278)（我们） | llying-001 | open，`ready` + `verified`；12-10 shen-shanshan 第二轮 review 两条意见；12-14 她合入 main 并 `/ci run`（head `59ed15c1`）；**随后出现冲突** | 第二轮 review 的改动在本地（fork16 `c0936fe0`），未 push；收益复核见 11.11 与之后的微基准，处理方向待提交人决定 |
+| `moe-mxfp4-dispatch-pack` | [#71278](https://github.com/vllm-project/vllm/pull/71278)（我们） | llying-001 | open，`ready` + `verified`；12-10 shen-shanshan 第二轮 review 两条意见；12-14 她合入 main 并 `/ci run`（head `59ed15c1`）；**随后出现冲突** | 第二轮 review 的改动在本地，12-17 已合入 #71277 / main 并解决冲突（head `26d8ae0e`，未 push）；按 reviewer 意见只在 AITER 路径打包；待 crusoe 跑 `fork16/run_71278_tests.sh` 后 push（收益复核见 11.11 更正） |
 | `dsa-triton-decode-topk` | 不提上游（fork#17） | — | — | 只在 AgentX 这类长且长度差异大的上下文上有收益，配方打开、默认关 |
 
 **Mooncake（`patches/mooncake_v0314/`）**
@@ -431,7 +431,14 @@ Mooncake 用 v0.3.14 加 3 个补丁。镜像按既定决定保持现状，等�
   - 探针：打包组每个 DP rank 75 层在 FULL graph 捕获时打包（300/300），eager 步骤全部不打包（300/300）；对照组 0。行为符合预期。
   - decode step p50：R1 打包 52.17 / 不打包 52.08 ms（+0.2%），R2 51.54 / 51.87 ms（−0.6%），平均 −0.2%，在噪声内。
     旧 nightly 1b7ddf0e（AITER v0.1.29.post1）上是 −1.2% / −1.1%。vLLM 通信代码两版之间基本没变，推测是 AITER custom all-gather 的同步开销降低。
-- 结论与待决定：在当前 AITER 上 #71278 已无可测收益；建议不 push 这次新增通信层 API 的重构，回复 reviewer 附数据并建议关闭或转 draft（需提交人决定）。
+- ~~结论与待决定：在当前 AITER 上 #71278 已无可测收益；建议不 push 这次新增通信层 API 的重构，回复 reviewer 附数据并建议关闭或转 draft（需提交人决定）。~~
+- **更正（12-11 微基准，`results/agpack-12111729/`）**：上面"AITER 升级后收益消失"是用两轮端到端噪声数据做的推测，没有隔离验证，不成立。
+  同一脚本在两个 nightly 上测 gather 本身（4 卡，每卡 104 token，graph 内）：4 次 AITER gather 23.75 / 23.69 µs，打包（含 pack/unpack）15.90 / 16.07 µs
+  （AITER v0.1.29.post1 / v0.1.31.post1），两版几乎一样，每个 MoE 层省约 7.7 µs，75 层约 0.57 ms，约占 52 ms decode step 的 1.1%，与旧 nightly
+  上的端到端 −1.1% / −1.2% 吻合。新 nightly 上的 −0.2% 是两轮、轮间差 0.6 ms 的测量，分辨不了 1% 的差别，原因未进一步查证。
+  RCCL 场景：4 卡等长时打包基本无收益（reviewer 说得对），8 卡等长、各卡不等长时 RCCL 打包仍有明显收益（eager 的 pack 开销未实测）。
+  处理：按 reviewer 意见收窄到 AITER 路径；12-17 本地合入 #71277（b40f9ba7）与远端 59ed15c1，修正合并带来的 import 顺序，head 26d8ae0e，
+  测试包 `upstream-validate/fork16/run_71278_tests.sh`（pre-commit + nightly 12454414 上的单测），通过后再 push 并回复 reviewer。
   recipe 镜像（de7cf7f8，旧 AITER）不受影响。
 
 ### 11.12 状态更新（12-14）
