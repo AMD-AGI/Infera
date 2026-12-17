@@ -83,31 +83,24 @@ def test_the_list_is_a_file_the_user_names(tmp_path, monkeypatch):
         T.load([str(empty)])
 
 
-def test_the_example_list_holds_together_and_shows_every_mechanism():
+def test_the_example_is_one_technique_that_holds_together_and_says_how_to_write_one():
     reg = T.load([EXAMPLE])
     assert not T.validate(reg)
-    # Every technique is modelled by exactly one mechanism, on kernels the list names.
-    for t in reg["techniques"]:
-        assert len(t["effect"]) == 1 and set(t["effect"]) <= set(T.EFFECTS), t["id"]
-        assert set(t["acts_on"]) <= set(reg["families"])
-        assert t["acts_on"] or "setting" in t["effect"]
-    assert {next(iter(t["effect"])) for t in reg["techniques"]} == set(T.EFFECTS)
-    assert {T.kind_of(t) for t in reg["techniques"]} == set(T.KINDS)
+    # One technique, written out in full, on a family the file names.
+    (one,) = reg["techniques"]
+    assert one["effect"] == {"scale": 0.9} and one["acts_on"] == list(reg["families"])
+    assert all(one.get(key) for key in ("title", "tier", "evidence", "check", "how"))
     # The techniques are the file's last key: that is where new ones are added.
     text = open(EXAMPLE).read()
     assert [ln.split(":")[0] for ln in text.splitlines() if ln[:1].isalpha()][-1] == "techniques"
-    # On a point: the kernels it names are found, and one named outright needs no family.
-    variants, priced, left = T.plan(
-        reg, REPORT, calibrated=True, settings={"running_cap.x2": "running_cap.16"}
-    )
-    assert {v.id for v in variants} == {
-        "tech.expert_gemm.x0.9",
-        "tech.dense_gemm.body",
-        "tech.norm.fuse",
-        "tech.collective.overlap",
-        "tech.allreduce_half_bytes_kernels.bytes0.5",
-    }
-    assert {t["id"] for t in left} == {"prefix_cache_keeps_all"}
+    # What it says of the format is the format: every effect, tier and need the reader knows.
+    said = "\n".join(ln for ln in text.splitlines() if ln.startswith("#"))
+    for word in (*T.EFFECTS, *T.TARGETS, *T.TIERS, *T.NEEDS, "Writing a technique of your own"):
+        assert word in said, word
+    # On a point: the kernels it names are found and it is priced.
+    variants, priced, left = T.plan(reg, REPORT, calibrated=True, settings={})
+    assert [v.id for v in variants] == ["tech.expert_gemm.x0.9"]
+    assert [t["id"] for t in priced] == ["expert_gemm_faster"] and not left
 
 
 def test_a_list_can_be_written_plainly(tmp_path):
