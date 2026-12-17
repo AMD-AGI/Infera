@@ -1,0 +1,192 @@
+[aiter] import [module_aiter_core] under /usr/local/lib/python3.14/dist-packages/aiter/jit/module_aiter_core.so
+aiter ? torch 2.14.0+rocm10.1.0
+/usr/local/lib/python3.14/dist-packages/pytest_asyncio/plugin.py:299: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the "fixture" caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.6.0 -- /usr/bin/python3
+hypothesis profile 'default'
+CPUs: cpu_count 236, usable 236, cgroup quota None, torch threads 118
+rootdir: /tmp
+plugins: buildkite-test-collector-0.1.9, hypothesis-6.151.9, platformdirs-4.13.5, cov-6.3.0, forked-1.6.0, mock-3.15.1, rerunfailures-14.0, shard-0.1.2, timeout-2.3.1, schemathesis-4.34.4, typeguard-4.5.1, anyio-4.14.2, asyncio-1.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 119 items
+Running 119 items in this shard: tests/kernels/moe/test_naive_dp_ep_dbo.py::test_comm_region_noop_without_dbo, tests/kernels/moe/test_naive_dp_ep_dbo.py::test_comm_region_handoff_when_dbo_active, tests/kernels/moe/test_naive_dp_ep_dbo.py::test_comm_region_skipped_during_graph_capture, tests/kernels/moe/test_naive_dp_ep_dbo.py::test_comm_region_restores_compute_stream_on_error, tests/kernels/moe/test_naive_dp_ep_dbo.py::test_supports_dbo_only_on_rocm[True], tests/kernels/moe/test_naive_dp_ep_dbo.py::test_supports_dbo_only_on_rocm[False], tests/kernels/moe/test_naive_dp_ep_dbo.py::test_factory_returns_base_classes[True], tests/kernels/moe/test_naive_dp_ep_dbo.py::test_factory_returns_base_classes[False], tests/kernels/moe/test_naive_dp_ep_dbo.py::test_default_supports_dbo_follows_supports_async, tests/kernels/moe/test_naive_dp_ep_dbo.py::test_monolithic_prepare_routed_dispatches_topk_not_logits, tests/kernels/moe/test_naive_dp_ep_dbo.py::test_naive_dp_modular_prepare_defers_quant_for_fp8_triton_lora, tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_biased_grouped_topk_custom_op_registration, tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_grouped_topk_custom_op_registration, tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_biased_grouped_topk_torch_compile_compatibility, tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_grouped_topk_torch_compile_compatibility, tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_custom_op_registration, tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-256-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-256-4], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-256-16], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-256-64], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-512-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-512-4], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-512-16], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-512-64], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-256-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-256-4], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-256-16], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-256-64], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-512-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-512-4], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-512-16], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-512-64], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-256-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-256-4], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-256-16], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-256-64], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-512-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-512-4], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-512-16], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-512-64], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-256-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-256-4], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-256-16], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-256-64], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-512-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-512-4], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-512-16], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-512-64], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_shared_expert_suffix, tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[bf16-mistral_large_4], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[bf16-deepseek_v2_lite], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[bf16-qwen3_next_gated], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[fp32-mistral_large_4], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[fp32-deepseek_v2_lite], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[fp32-qwen3_next_gated], tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_torch_compile_compatibility, tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-1-256-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-8-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-32-256-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-128-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-6-64-6], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-3-257-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-7-131-5], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-13-509-7], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-1-2-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-5-65-3], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-1-256-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-8-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-32-256-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-128-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-6-64-6], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-3-257-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-7-131-5], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-13-509-7], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-1-2-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-5-65-3], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-1-256-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-8-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-32-256-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-128-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-6-64-6], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-3-257-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-7-131-5], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-13-509-7], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-1-2-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-5-65-3], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-1-256-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-8-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-32-256-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-128-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-6-64-6], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-3-257-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-7-131-5], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-13-509-7], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-1-2-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-5-65-3], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[True-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[True-2], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[True-4], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[True-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[False-1], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[False-2], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[False-4], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[False-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[True-8-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[True-128-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[True-7-131-5], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[False-8-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[False-128-384-8], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[False-7-131-5], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_honours_routed_scaling[1.0], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_honours_routed_scaling[2.446], tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_honours_routed_scaling[2.827], tests/kernels/moe/test_rocm_aiter_topk.py::test_biased_grouped_topk_substitutes_only_when_expected[1-1-True-True], tests/kernels/moe/test_rocm_aiter_topk.py::test_biased_grouped_topk_substitutes_only_when_expected[2-2-True-True], tests/kernels/moe/test_rocm_aiter_topk.py::test_biased_grouped_topk_substitutes_only_when_expected[8-4-True-False], tests/kernels/moe/test_rocm_aiter_topk.py::test_biased_grouped_topk_substitutes_only_when_expected[1-1-False-False], tests/kernels/moe/test_rocm_aiter_topk.py::test_fused_shared_expert_rows_owned_once_after_ep_dispatch[2], tests/kernels/moe/test_rocm_aiter_topk.py::test_fused_shared_expert_rows_owned_once_after_ep_dispatch[4]
+
+tests/kernels/moe/test_naive_dp_ep_dbo.py::test_comm_region_noop_without_dbo PASSED
+tests/kernels/moe/test_naive_dp_ep_dbo.py::test_comm_region_handoff_when_dbo_active PASSED
+tests/kernels/moe/test_naive_dp_ep_dbo.py::test_comm_region_skipped_during_graph_capture PASSED
+tests/kernels/moe/test_naive_dp_ep_dbo.py::test_comm_region_restores_compute_stream_on_error PASSED
+tests/kernels/moe/test_naive_dp_ep_dbo.py::test_supports_dbo_only_on_rocm[True] PASSED
+tests/kernels/moe/test_naive_dp_ep_dbo.py::test_supports_dbo_only_on_rocm[False] PASSED
+tests/kernels/moe/test_naive_dp_ep_dbo.py::test_factory_returns_base_classes[True] PASSED
+tests/kernels/moe/test_naive_dp_ep_dbo.py::test_factory_returns_base_classes[False] PASSED
+tests/kernels/moe/test_naive_dp_ep_dbo.py::test_default_supports_dbo_follows_supports_async PASSED
+tests/kernels/moe/test_naive_dp_ep_dbo.py::test_monolithic_prepare_routed_dispatches_topk_not_logits PASSED
+tests/kernels/moe/test_naive_dp_ep_dbo.py::test_naive_dp_modular_prepare_defers_quant_for_fp8_triton_lora PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_biased_grouped_topk_custom_op_registration PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_grouped_topk_custom_op_registration PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_biased_grouped_topk_torch_compile_compatibility W1217 16:47:41.693509       1 queue_controller.cpp:213] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 443931520 (priority and CU-mask from the descriptor are not preserved)
+[aiter] import [module_aiter_core] under /usr/local/lib/python3.14/dist-packages/aiter/jit/module_aiter_core.so
+[aiter] import [module_moe_asm] under /usr/local/lib/python3.14/dist-packages/aiter/jit/module_moe_asm.so
+W1217 16:47:44.460782       1 queue_controller.cpp:213] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 443931520 (priority and CU-mask from the descriptor are not preserved)
+W1217 16:47:44.514000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs] skipping cudagraphs due to mutated inputs (2 instances). Found from : 
+W1217 16:47:44.514000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs]    File "/tmp/tests/kernels/moe/test_rocm_aiter_topk.py", line 84, in biased_grouped_topk_fn
+W1217 16:47:44.514000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs]     return torch.ops.vllm.rocm_aiter_biased_grouped_topk(
+W1217 16:47:44.514000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs]     
+W1217 16:47:44.514000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs] 
+PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_grouped_topk_torch_compile_compatibility [aiter] type hints mismatch, override to --> grouped_topk(gating_output: aiter_tensor_t, topk_weights: aiter_tensor_t, topk_ids: aiter_tensor_t, num_expert_group: int, topk_grp: int, need_renorm: bool, is_softmax: bool = True, routed_scaling_factor: float = 1.0, num_valid_rows: Optional[aiter_tensor_t] = None) -> None
+W1217 16:47:44.777000       1 queue_controller.cpp:213] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 443931520 (priority and CU-mask from the descriptor are not preserved)
+W1217 16:47:44.832000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs] skipping cudagraphs due to mutated inputs (2 instances). Found from : 
+W1217 16:47:44.832000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs]    File "/tmp/tests/kernels/moe/test_rocm_aiter_topk.py", line 169, in grouped_topk_fn
+W1217 16:47:44.832000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs]     return torch.ops.vllm.rocm_aiter_grouped_topk(
+W1217 16:47:44.832000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs]     
+W1217 16:47:44.832000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs] 
+PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_custom_op_registration PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-256-1] [aiter] import [module_moe_topk] under /usr/local/lib/python3.14/dist-packages/aiter/jit/module_moe_topk.so
+PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-256-4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-256-16] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-256-64] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-512-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-512-4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-512-16] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-8-512-64] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-256-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-256-4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-256-16] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-256-64] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-512-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-512-4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-512-16] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[True-10-512-64] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-256-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-256-4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-256-16] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-256-64] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-512-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-512-4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-512-16] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-8-512-64] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-256-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-256-4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-256-16] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-256-64] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-512-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-512-4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-512-16] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_matches_softmax_reference[False-10-512-64] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_shared_expert_suffix PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[bf16-mistral_large_4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[bf16-deepseek_v2_lite] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[bf16-qwen3_next_gated] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[fp32-mistral_large_4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[fp32-deepseek_v2_lite] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_shared_routed_router[fp32-qwen3_next_gated] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_topk_gating_torch_compile_compatibility W1217 16:47:45.269588       1 queue_controller.cpp:213] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 443931520 (priority and CU-mask from the descriptor are not preserved)
+W1217 16:47:45.322000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs] skipping cudagraphs due to mutated inputs (2 instances). Found from : 
+W1217 16:47:45.322000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs]    File "/tmp/tests/kernels/moe/test_rocm_aiter_topk.py", line 446, in gating_fn
+W1217 16:47:45.322000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs]     return torch.ops.vllm.rocm_aiter_topk_gating(
+W1217 16:47:45.322000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs]     
+W1217 16:47:45.322000 1 torch/_inductor/cudagraph_utils.py:401] [__cudagraphs] 
+PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-1-256-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-8-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-32-256-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-128-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-6-64-6] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-3-257-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-7-131-5] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-13-509-7] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-1-2-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype0-5-65-3] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-1-256-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-8-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-32-256-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-128-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-6-64-6] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-3-257-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-7-131-5] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-13-509-7] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-1-2-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[True-gating_dtype1-5-65-3] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-1-256-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-8-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-32-256-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-128-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-6-64-6] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-3-257-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-7-131-5] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-13-509-7] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-1-2-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype0-5-65-3] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-1-256-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-8-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-32-256-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-128-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-6-64-6] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-3-257-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-7-131-5] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-13-509-7] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-1-2-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter[False-gating_dtype1-5-65-3] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[True-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[True-2] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[True-4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[True-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[False-1] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[False-2] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[False-4] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_matches_aiter_with_uneliminating_groups[False-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[True-8-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[True-128-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[True-7-131-5] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[False-8-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[False-128-384-8] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_casts_bias_like_aiter[False-7-131-5] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_honours_routed_scaling[1.0] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_honours_routed_scaling[2.446] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_flat_topk_honours_routed_scaling[2.827] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_biased_grouped_topk_substitutes_only_when_expected[1-1-True-True] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_biased_grouped_topk_substitutes_only_when_expected[2-2-True-True] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_biased_grouped_topk_substitutes_only_when_expected[8-4-True-False] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_biased_grouped_topk_substitutes_only_when_expected[1-1-False-False] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_fused_shared_expert_rows_owned_once_after_ep_dispatch[2] PASSED
+tests/kernels/moe/test_rocm_aiter_topk.py::test_fused_shared_expert_rows_owned_once_after_ep_dispatch[4] PASSED
+
+=============================== warnings summary ===============================
+../usr/local/lib/python3.14/dist-packages/anyio/pytest_plugin.py:14
+  /usr/local/lib/python3.14/dist-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+<frozen importlib._bootstrap>:491
+  <frozen importlib._bootstrap>:491: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+<frozen importlib._bootstrap>:491
+  <frozen importlib._bootstrap>:491: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_biased_grouped_topk_torch_compile_compatibility
+  /usr/local/lib/python3.14/dist-packages/aiter/ops/asm/mla_decode_v4.py:67: DeprecationWarning: Due to '_pack_', the 'MlaV4KernelArgsPreload' Structure will use memory layout compatible with MSVC (Windows). If this is intended, set _layout_ to 'ms'. The implicit default is deprecated and slated to become an error in Python 3.19.
+    class MlaV4KernelArgsPreload(ctypes.Structure):
+
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_biased_grouped_topk_torch_compile_compatibility
+  /usr/local/lib/python3.14/dist-packages/aiter/ops/asm/mla_decode_v4.py:101: DeprecationWarning: Due to '_pack_', the 'MlaV4KernelArgsLegacy' Structure will use memory layout compatible with MSVC (Windows). If this is intended, set _layout_ to 'ms'. The implicit default is deprecated and slated to become an error in Python 3.19.
+    class MlaV4KernelArgsLegacy(ctypes.Structure):
+
+tests/kernels/moe/test_rocm_aiter_topk.py::test_rocm_aiter_biased_grouped_topk_torch_compile_compatibility
+  /usr/local/lib/python3.14/dist-packages/aiter/ops/asm/mla_decode_v4.py:156: DeprecationWarning: Due to '_pack_', the 'MlaV4PsKernelArgs' Structure will use memory layout compatible with MSVC (Windows). If this is intended, set _layout_ to 'ms'. The implicit default is deprecated and slated to become an error in Python 3.19.
+    class MlaV4PsKernelArgs(ctypes.Structure):
+
+tests/kernels/moe/test_rocm_aiter_topk.py: 64 warnings
+  /usr/local/lib/python3.14/dist-packages/triton/compiler/code_generator.py:643: DeprecationWarning: AnnAssign.__init__ missing 1 required positional argument: 'simple'. This will become an error in Python 3.15.
+    init_node = ast.AnnAssign(target=st_target, value=default_value, annotation=annotation)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 119 passed, 70 warnings in 8.77s =======================
+<sys>:0: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

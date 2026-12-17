@@ -1,0 +1,153 @@
+Downloading virtualenv (2.9MiB)
+ Downloaded virtualenv
+Installed 11 packages in 25ms
+[INFO] Initializing environment for https://github.com/astral-sh/ruff-pre-commit.
+[INFO] Initializing environment for https://github.com/crate-ci/typos.
+[INFO] Initializing environment for https://github.com/pre-commit/mirrors-clang-format.
+[INFO] Initializing environment for https://github.com/DavidAnson/markdownlint-cli2.
+[INFO] Initializing environment for https://github.com/rhysd/actionlint.
+[INFO] Initializing environment for https://github.com/shellcheck-py/shellcheck-py.
+[INFO] Initializing environment for https://github.com/astral-sh/ty-pre-commit.
+[INFO] Initializing environment for https://github.com/astral-sh/ty-pre-commit:types-cachetools,types-setuptools,types-PyYAML,types-requests,pydantic==2.13.5.
+[INFO] Initializing environment for https://github.com/astral-sh/uv-pre-commit.
+[INFO] Initializing environment for https://github.com/pre-commit/pre-commit-hooks.
+[INFO] Initializing environment for local:PyYAML,regex.
+[INFO] Initializing environment for local.
+[INFO] Initializing environment for local:yaml.
+[INFO] Initializing environment for local:PyYAML.
+[INFO] Initializing environment for local:regex.
+[INFO] Initializing environment for local:dockerfile-parse.
+[INFO] Initializing environment for local:packaging.
+[INFO] Initializing environment for local:unref==0.6.2,regex.
+[INFO] Installing environment for https://github.com/astral-sh/ruff-pre-commit.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for https://github.com/crate-ci/typos.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for https://github.com/pre-commit/mirrors-clang-format.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for https://github.com/DavidAnson/markdownlint-cli2.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for https://github.com/rhysd/actionlint.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for https://github.com/shellcheck-py/shellcheck-py.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for https://github.com/astral-sh/ty-pre-commit.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for https://github.com/astral-sh/uv-pre-commit.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for https://github.com/pre-commit/pre-commit-hooks.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for local.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for local.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for local.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for local.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for local.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for local.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for local.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+[INFO] Installing environment for local.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+ruff check..........................................................................................Passed
+ruff format.........................................................................................Passed
+typos...............................................................................................Passed
+clang-format....................................................................(no files to check)Skipped
+markdownlint-cli2...............................................................(no files to check)Skipped
+Lint GitHub Actions workflow files..............................................(no files to check)Skipped
+shellcheck......................................................................(no files to check)Skipped
+ty..................................................................................................Passed
+pip-compile.....................................................................(no files to check)Skipped
+pip-compile-kv-connectors.......................................................(no files to check)Skipped
+pip-compile-quantization-deps...................................................(no files to check)Skipped
+pip-compile-quantization-deps-rocm..............................................(no files to check)Skipped
+pip-compile-rocm................................................................(no files to check)Skipped
+pip-compile-xpu.................................................................(no files to check)Skipped
+pip-compile-cpu.................................................................(no files to check)Skipped
+pip-compile-docs................................................................(no files to check)Skipped
+check json......................................................................(no files to check)Skipped
+Check GitHub Actions use immutable references...................................(no files to check)Skipped
+reformat test/nightly-torch.txt to be in sync with test/cuda.in.................(no files to check)Skipped
+Check auto-label rules still match real files.......................................................Passed
+Check issue model label examples................................................(no files to check)Skipped
+Check agent instruction files and skills........................................(no files to check)Skipped
+- hook id: check-agent-files
+Check every Buildkite step declares an explicit key.................................................Passed
+Check new tests are wired into Buildkite CI.........................................................Passed
+- hook id: check-test-tethering
+- duration: 3.22s
+
+note: tests/test_zen_cpu_platform_detection.py is now tethered - remove it from the allowlist
+
+Lint PNG exports from excalidraw................................................(no files to check)Skipped
+Check SPDX headers..................................................................................Passed
+Check root lazy imports.............................................................................Passed
+Check for spaces in all filenames...................................................................Passed
+Update Dockerfile dependency graph..................................................................Passed
+Test non-root entrypoint wrapper................................................(no files to check)Skipped
+Check for forbidden strings.........................................................................Passed
+Validate configuration has default values and that each field has a docstring.......................Passed
+Validate docker/versions.json matches Dockerfile................................(no files to check)Skipped
+Check the CI KV connector lock matches requirements/kv_connectors.txt...........(no files to check)Skipped
+Check .dockerignore does not exclude tracked files..................................................Passed
+Check for boolean ops in with-statements............................................................Passed
+Check docstring Markdown style......................................................................Passed
+Check for hardcoded trust_remote_code=True..........................................................Passed
+Check API server tests live under tests/entrypoints/e2e.........................(no files to check)Skipped
+Check for unused Python code (unref)................................................................Passed
+- hook id: check-dead-code
+- duration: 7.49s
+
+note: stale allowlist entry `vllm/_aiter_ops.py:unused-method:rocm_aiter_ops.fused_topk` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/assets/video.py:unused-method:VideoAsset.pil_images` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/compilation/passes/fusion/mla_attn_quant_fusion.py:unused-attribute:MLAAttnFp8GroupQuantPattern._layer` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/config/model.py:unused-method:ModelConfig.is_multimodal_raw_input_only_model` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/hf3fs_client.py:unused-method:Hf3fsClient.get_size` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/utils/hf3fs_mock_client.py:unused-method:Hf3fsClient.get_size` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/distributed/kv_transfer/kv_connector/v1/mooncake_store/worker.py:unused-attribute:MooncakeStoreWorker.lookup_server` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/entrypoints/speech_to_text/realtime/protocol.py:unused-class:SessionUpdate` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/model_executor/layers/fused_moe/expert_map_manager.py:unused-method:ExpertMapManager.is_local_expert` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/model_executor/models/registry.py:unused-method:_ModelRegistry.is_multimodal_raw_input_only_model` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/models/kimi_k3/nvidia/kv_balanced_mla/helpers.py:unused-function:get_mla_decode_fold_sq_factor` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/models/minimax_m3/amd/glue/kernel.py:unused-function:tl_participants` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/renderers/online_derenderer.py:unused-attribute:OnlineDerenderer.request_logger` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/renderers/online_derenderer.py:unused-attribute:OnlineDerenderer.supports_browsing` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/renderers/online_derenderer.py:unused-attribute:OnlineDerenderer.supports_code_interpreter` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/usage/usage_lib.py:unused-attribute:UsageMessage.gpu_count` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/v1/fault_tolerance/engine_core_sentinel.py:unused-method:EngineCoreSentinel.retry` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/v1/fault_tolerance/engine_core_sentinel.py:unused-method:EngineCoreSentinel.scale_down` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/v1/kv_offload/tiering/base.py:unused-attribute:SecondaryTierManager._offloading_spec` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: stale allowlist entry `vllm/v1/utils.py:unused-attribute:APIServerProcessManager.listen_address` - remove from tools/pre_commit/dead_code_allowlist.txt
+note: ... and 2 more stale entries in tools/pre_commit/dead_code_allowlist.txt
+note: run `uvx --from unref --with regex python tools/pre_commit/check_dead_code.py --prune-allowlist` to clean up stale entries.
+
+Rust - Normalize Cargo manifests with autoinherit...............................(no files to check)Skipped
+Rust - Sort Cargo manifest sections.............................................(no files to check)Skipped
+Rust - Format code..............................................................(no files to check)Skipped
+Suggestion..........................................................................................Passed
+- hook id: suggestion
+- duration: 0s
+
+To bypass all the pre-commit hooks, add --no-verify to git commit. To skip a specific hook, prefix the commit command with SKIP=<hook-id>.
+

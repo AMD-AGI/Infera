@@ -1,0 +1,5 @@
+2026-12-17T16:44:17Z pre-commit rc=0 on 16 files: 19 passed; failed: 
+2026-12-17T16:45:09Z image vllm/vllm-openai-rocm:nightly-124544149d2b97548cbac09ded95dbe51da9255f; vllm/ diff 12 files; tests: tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch_pack.py tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py tests/kernels/moe/test_naive_dp_ep_dbo.py tests/kernels/moe/test_rocm_aiter_topk.py
+2026-12-17T16:47:21Z pr rc=0: ====================== 199 passed, 84 warnings in 11.64s =======================
+2026-12-17T16:47:54Z base rc=0: ======================= 119 passed, 70 warnings in 8.77s =======================
+2026-12-17T16:47:54Z done; expected: pre-commit all passed, pr all passed (GPU tests of the two new files need gfx950 and AITER)
