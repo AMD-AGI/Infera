@@ -110,3 +110,4 @@ vLLM 的 `pre-run-check` 要求满足以下任一条件，否则后面的 CI 一
 - #71125 只影响 D 的 decode。加上后，D 的 uniform decode 图里 dispatch 改走 AITER all-gather，combine 改走 AITER reduce-scatter（BF16）。按 #72385 的设计，AITER reduce-scatter 优先于 FP8 combine，所以这些步骤里 FP8 combine（#72385，两卡 decode512 +1.2%）和 combine 重叠（#74895，生产 decode 批大小 +2.3%）都不再生效。净效果 = AITER 通信的收益 − 这两项的收益，正负不确定。GLM 是 DP4、DeepSeek-V3 是 DP8；DP2 只有一个对端，AITER 相对 RCCL 的优势可能更小。
 - #71278 在 DeepSeek-V4.1 上预计没有或很小的收益：要先有 #71125，而且新 AITER 上 GLM 都测不出来。
 - 要下结论，需要在 D 的配置上做同一节点交替对比：recipe 对比 recipe + #71125，测生产 decode 批大小、decode512、每卡 32 并发；有正收益再跑整轮 PD。按规则，每个作业先跑一轮不计分的预热。
+- 12-17 决定：现在先不测，等 #71125 合入上游后再测。
