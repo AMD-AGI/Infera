@@ -1334,3 +1334,11 @@ PR 是否必要：
 - 推送（快进，没有强推）：`llying-001/vllm` 的 `llying/sched-spf-main` 52077e2f2f → eb67b5ca11（树等于 556e1bbced），`llying/sched-spf-umbp-lookahead-main` cbb8df196c → 4857fca825（树等于 ba8b00b4e2）。两个合并提交都带 `Co-authored-by: Claude` 和 Signed-off-by；Yiran Wu 的 4 个提交保留他的作者身份。
 - 发布正文：`gh api -X PATCH`，文件 `72396-after-1217.md`、`72397-after-1217.md`（更新前：`*-before-1217.md`）；#72397 标题改为 "[KVConnector][UMBP] Let shortest-prefill-first see external hits before admission"。取回比对，只差末尾一个空行。
 - GitHub 显示两个 PR 和 main 冲突（mergeable=false）。本地用 `git merge-tree` 对 main 50e9608daf 试合：#73258 的头 7a4bbc2d72 自己就在 `vllm/v1/core/sched/dp_prefill_hold.py`、`scheduler.py` 上冲突，我们两个分支冲突的是同样两个文件。也就是冲突来自 #73258，等它更新后我们再合一次即可，不改它的代码。
+
+### 12.20 12-17 15:xx：#72388 正文的结果部分更新（15:1x 写）
+
+- 你问 #72388 正文为什么还写着端到端和 GSM8K "To follow"。原因：两卡端到端和 GSM8K 12-13、12-14 都测过，12-15 写进了新正文草稿（§12.11），但 12-17 你决定草稿先不发，所以线上正文还是 12-07 开 PR 时的版本。真正没测的是整轮 P/D 的开关对比：12-13 的测试计划只给 #72388 安排了两卡对比；草稿把原文 "P/D" 那半句删了，没有说明。
+- 你的决定：先不测整轮 P/D 对比，把已有数据更新进正文。
+- 发布前从原始文件重新核对过（`w-up/logs/prab/cr-UB2-060-aba-72388-dmo-1214T1011/p1`）：吞吐、TTFT、完成数、GSM8K（1319 题、并发 64）、接受长度都与草稿一致；镜像 `nightly-44d15cc43d`，A 组是镜像原样，B 组是 PR 文件 + 开关；启动参数 DP2 / TP1、`--moe-backend aiter`、DSpark 2、FP8 KV、`FULL_DECODE_ONLY`、`--max-num-batched-tokens 32768`。
+- 只替换了 "To follow" 那一行：换成两卡端到端表、GSM8K，以及"P/D 开关对比没做；1P1D 部署开着开关时 GSM8K 195/200、needle 16k/64k/128k 各 32/32（`cr-E14-010-u16-c1152-pstatic-1215T0244/accuracy`），没有关掉的对照"。正文其余部分（包括"只看 `2da8be31bd`"、单测结果）没动，留到你和 #71277 一起 review 时改。
+- 文件：`crusoe-w-up/pr-bodies/72388-before-1217.md`（与 12-15 保存的版本相同）、`72388-after-1217.md`。15:10:21 发布，取回比对只差末尾一个空行。
