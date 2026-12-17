@@ -1,0 +1,107 @@
+# Techniques with a measured effect on an area's kernel time, any model. The pre-flight prices each one on the cell:
+# the area's calibrated factor times `scale` (never under the area's floor), or `to: estimate` (the factor at most 1).
+# `check` is what to verify on the cell before building; `evidence` where the number was measured. Add every
+# campaign's KEEP that moved one area here, with its measured scale.
+#
+# `outcomes`: each campaign keep of the technique, as the pre-flight simulated it on that cell from the cell's
+# baseline and as the campaign measured it against its control. A technique's reach is the median of measured over
+# simulated; one never measured takes the catalogue's median reach (a prior). The pre-flight ranks by the simulated
+# gain times the reach, and shows both.
+#
+# Beside the expected gain the pre-flight gives each technique a ceiling (preflight.py with_ceiling): its area alone at
+# the physical floor; for admission the metric with the queue waits removed; for acceptance every draft accepted;
+# for one marked `bound: true`, whose args already are the bound, its simulated gain.
+- id: prefix_eviction
+  area: cache
+  pool_match: true
+  title: "Prefix cache: find where the server evicts against LRU order, and fix it"
+  check: "the server's hit rate against an LRU of its own pool (the pre-flight's pool match)"
+  evidence: "Muse c16 campaign: SWA rebuilt by a prefill enters the LRU at the cold end, +23.2% throughput"
+  outcomes:
+    - {cell: muse_spark/c16_tput, simulated_pct: 11.0, measured_pct: 23.2, by: "campaign 3 keep (SWA eviction order)"}
+- id: verify_attention_one_tile
+  area: attn_full
+  scale: 0.27
+  title: "Full-attention verify: one tile per KV head over all query heads x verify rows, so each KV page is read once"
+  check: "grid vs CUs at the cell's batch; the verify rows x GQA group fit one tile"
+  evidence: "TokenSpeed on MI355X, Muse Spark: 74.2 to 20.2 us a layer at 16 requests"
+  outcomes:
+    - {cell: muse_spark/c16_tput, simulated_pct: 10.1, measured_pct: 10.8, by: "run 3 keep (KV-tile verify kernel)"}
+    - {cell: muse_spark/c16_tput, simulated_pct: 10.1, measured_pct: 2.3, by: "campaign 3 keep (one tile for all query rows)"}
+- id: verify_attention_split_by_length
+  area: attn_full
+  scale: 0.52
+  title: "Full-attention decode/verify: split each request's KV over workgroups in proportion to its length"
+  check: "time on batches with the corpus's real length spread (max/mean 1.4-3.1x), not equal lengths"
+  evidence: "MI355X TP4/EP4 Muse rows: busy CUs 0.44 to 0.84; +3.0 to 7.6% throughput at C16, +15 to 17% at C36"
+  outcomes:
+    - {cell: muse_spark/c16_tput, simulated_pct: 5.2, measured_pct: 2.4, by: "campaign 3 keep (verify split-K segments)"}
+- id: expert_route_tiles
+  area: moe_experts
+  scale: 0.76
+  title: "MoE expert GEMMs: tiles sized to the routes each expert actually receives"
+  check: "the cell's rows per expert at its batch; measure at a route-block boundary"
+  evidence: "TokenSpeed on MI355X EP4: expert call -18 to -30% at 32 to 128 rows"
+- id: expert_nontemporal_loads
+  area: moe_experts
+  scale: 0.97
+  title: "MoE expert GEMMs: non-temporal (streaming) weight loads"
+  check: "the compiled ISA's nt bit on the weight loads"
+  evidence: "MI355X TP4/EP4 rows: +1.7 to 2.0% throughput at C28"
+- id: fused_allreduce
+  area: allreduce
+  scale: 0.38
+  title: "Collectives: fused, flag-free all-reduce (and fused with the norm after it)"
+  check: "fusions the image gates on CUDA only (is_cuda()); the message sizes at the cell's rows"
+  evidence: "TokenSpeed on MI355X: decode all-reduce 12.7 to 4.8 us"
+- id: dense_tuned
+  area: dense_gemm
+  to: estimate
+  title: "Dense GEMMs: tuned solutions for the exact shapes the step runs"
+  check: "the server log's untuned-shape lines at the step's M"
+  evidence: "Muse c16: 2.8x to 2.2x of estimate with tuned tables"
+  outcomes:
+    - {cell: muse_spark/c16_tput, simulated_pct: 14.1, measured_pct: 2.5, by: "campaign 3 keep (dense GEMM tables)"}
+- id: norm_fusion
+  area: norm
+  to: estimate
+  title: "Norms folded into the GEMM or residual next to them"
+  check: "every fused path's row limit against concurrency x query tokens per sequence"
+  evidence: "MI355X TP4/EP4 rows: +3.4% at C24 after lifting a 64-row limit"
+- id: moe_small_fusion
+  area: moe_other
+  to: estimate
+  title: "MoE routing, align/sort and finalize in one or two kernels"
+  check: "fused-path row limits against the step's rows"
+  evidence: "TokenSpeed: router fused with the pre-expert projection"
+- id: swa_split
+  area: attn_swa
+  to: estimate
+  title: "Sliding-window attention: window-aware split-K"
+  check: "opt-in kernels in the image and the batch sizes they support"
+  evidence: "Muse after-tree: 2.86 to 0.68 ms a step"
+  outcomes:
+    - {cell: muse_spark/c16_tput, simulated_pct: 4.7, measured_pct: 2.4, by: "campaign 3 keep (window-aware SWA verify)"}
+- id: prefix_cache_retention
+  area: cache
+  args: ["--kv-pool-tokens", "100000000"]
+  bound: true   # an unbounded pool: the simulated gain is the technique's ceiling
+  title: "Prefix cache: keep what a long prefill evicts (eviction order, SWA tails), toward an unbounded LRU"
+  check: "the server's hit rate against InferaSim's LRU at the engine's own pools; telemetry above 1.0 is a bug"
+  evidence: "Muse c16 campaign: SWA rebuilt by a prefill enters the LRU at the cold end, +23.2% throughput"
+- id: running_cap_up
+  area: admission
+  running_cap_scale: 2
+  title: "Admission: raise the server's running-request cap so a session's subagents run beside it, not after it"
+  check: "the cap (--max-running-requests / --max-num-seqs) against the sessions' subagent fan-out, and the KV pool"
+  evidence: "GLM-5.2 c1 campaign: --max-running-requests 1 to 2, e2e interactivity p90 29.2 to 46.0"
+  outcomes:
+    - {cell: glm52/c1_p90, simulated_pct: 35.0, measured_pct: 57.5, by: "InferaSim arm iteration 2 (cap 1 to 2)"}
+- id: acceptance_up
+  area: speculative
+  acceptance_scale: 1.05
+  title: "Speculative decoding: accept more drafts per verify (block verification for sampled drafts)"
+  check: "how drafts are sampled (temperature, top-k) and whether the verifier is lossless for them"
+  evidence: "Muse c16 campaign: --speculative-use-block-verification, +1.6% throughput"
+  outcomes:
+    - {cell: muse_spark/c16_tput, simulated_pct: 2.0, measured_pct: 1.6, by: "campaign 3 keep (block verification)"}
