@@ -905,6 +905,33 @@ def scoped_left(projector, pool: str, q_len: int, cost) -> float:
     return memo[key]
 
 
+def scoped_folded_share(projector, pool: str, q_len: int, cost) -> float:
+    """The share of a step's kernel calls that a fusion lever held to named kernels
+    folds, without a profile; 0 without such a lever. A folded kernel is no longer
+    launched, so the per-kernel occupancy the projector charges a simulated decode
+    step goes with it, as the fusion lever on the whole step takes it
+    (``_fusion_rows``)."""
+    if "fusion" not in scoped_levers(projector):
+        return 0.0
+    from . import kernel_calibration
+
+    cfg = projector.cfg
+    scope = scope_of(cfg)
+    owner = projector.__dict__.setdefault(
+        "_scope_pricing", kernel_calibration.Calibration([], [], steps={})
+    )
+    memo = owner.__dict__.setdefault("_scoped_folded", {})
+    key = (pool, q_len, tuple(cost), scope)
+    if key not in memo:
+        trace = _cost_trace(owner, projector, pool, q_len, None)
+        step = step_of_cost(cfg, cost, q_len)
+        timed = _timed(trace, pool, cfg, lp.stage_counts(cfg), trace._drafts.get(pool), step)
+        calls = sum(n for _, _, n in timed)
+        folded = sum(n for row, _, n in timed if scope.fused(row))
+        memo[key] = folded / calls if calls > 0 else 0.0
+    return memo[key]
+
+
 def _reach(cfg, levers, floors: bool) -> tuple[float, float]:
     """``(efficiency, occupancy_us)`` of the kernel lever on this deployment (``ceiling_us``).
 

@@ -99,6 +99,25 @@ def test_a_scoped_lever_moves_the_kernels_it_names_and_no_others():
     assert sm.ceiling_us(ROWS, fusion, scope=one_pool) == TODAY - 20.0
 
 
+def test_a_fusion_on_named_kernels_takes_their_launches_with_them(monkeypatch):
+    from types import SimpleNamespace
+
+    req = InferenceRequestConfig(
+        projection_bound="ceiling", ceiling_levers=("fusion",), ceiling_fused_ops=("rmsnorm",)
+    )
+    proj = SimpleNamespace(cfg=SimpleNamespace(request_config=req))
+    monkeypatch.setattr(sm, "_cost_trace", lambda *a, **k: SimpleNamespace(_drafts={}))
+    monkeypatch.setattr(sm, "step_of_cost", lambda *a: None)
+    monkeypatch.setattr(sm, "_timed", lambda *a: ROWS)
+    monkeypatch.setattr(sm.lp, "stage_counts", lambda cfg: None)
+    # 4 of the step's 10 calls are folded: their share of the per-kernel occupancy goes.
+    assert sm.scoped_folded_share(proj, "engine", 1, ("decode", 1, 1)) == pytest.approx(0.4)
+    # On the whole step the lever is the projector's, which takes its fused kernels' occupancy.
+    whole = InferenceRequestConfig(projection_bound="ceiling", ceiling_levers=("fusion",))
+    proj = SimpleNamespace(cfg=SimpleNamespace(request_config=whole))
+    assert sm.scoped_folded_share(proj, "engine", 1, ("decode", 1, 1)) == 0.0
+
+
 def test_the_estimate_is_the_body_and_the_launch_and_the_body_keeps_the_launch():
     norm = ("rmsnorm",)
     body = sm.Scope(kernel_ops=norm, target="body")
