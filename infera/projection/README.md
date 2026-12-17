@@ -600,8 +600,7 @@ by setting. Give it a list of the techniques you want to apply and it also
 simulates each of them on that point, alone, and ranks them by what each is
 worth there.
 
-InferaSim ships no list of techniques. You write yours in a YAML file, at any
-path:
+You write the techniques in a YAML file of your own, at any path:
 
 ```yaml
 # my_techniques.yaml

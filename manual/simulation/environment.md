@@ -104,7 +104,7 @@ Analytical models of ops the built-in profilers do not cover (see
 
 | Env | Default | What it does |
 |---|---|---|
-| `INFERASIM_TECHNIQUES` | *(unset)* | The YAML files of techniques the directions tool prices when `--techniques` is given no file, separated like a `PATH`. No list is built in. See [Price your own techniques](sweeps.md#price-your-own-techniques-on-a-point). |
+| `INFERASIM_TECHNIQUES` | *(unset)* | The YAML files of techniques the directions tool prices when `--techniques` is given no file, separated like a `PATH`. See [Price your own techniques](sweeps.md#price-your-own-techniques-on-a-point). |
 
 ## Diagnostics
 

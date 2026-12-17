@@ -5,7 +5,7 @@
 ###############################################################################
 # An example list of techniques for `directions --techniques FILE`.
 #
-# InferaSim ships no list of its own: copy this file, keep the entries you want to apply, add yours, and name it:
+# Copy this file, keep the entries you want to apply, add yours, and name it:
 #
 #   python -m infera.projection.core.projection.inference_projection.directions <point flags> \
 #       --techniques my_techniques.yaml

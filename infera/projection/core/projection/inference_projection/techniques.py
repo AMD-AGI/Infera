@@ -10,8 +10,8 @@ the step and by setting. This is the other half: the techniques you would
 apply, each priced on the same point by the same replay, so that they can be
 tried one by one in the order of what each is worth.
 
-InferaSim ships no list. You write the techniques you want priced in a YAML file
-of your own, at any path, and name it: ``directions --techniques FILE [FILE ...]``
+You write the techniques you want priced in a YAML file of your own, at any
+path, and name it: ``directions --techniques FILE [FILE ...]``
 (or ``INFERASIM_TECHNIQUES``, the files separated like a ``PATH``). An example
 to start from is ``infera/projection/examples/techniques.example.yaml``.
 

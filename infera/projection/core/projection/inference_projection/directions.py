@@ -36,7 +36,7 @@ fused and its collectives hidden, every kernel priced by the model of it
     the engine adds.
 
 **Techniques** (``--techniques FILE``): the techniques you want priced, written
-in a YAML file of your own (:mod:`techniques` says how; InferaSim ships no list,
+in a YAML file of your own (:mod:`techniques` says how;
 ``examples/techniques.example.yaml`` is one to start from). Each is given an
 estimate on the point by the model its entry gives it: the kernels it acts on at
 an effect measured elsewhere, at the simulators' estimate of them, folded into
@@ -1608,8 +1608,7 @@ def build_parser() -> argparse.ArgumentParser:
         "of the techniques to price (with no file, the ones INFERASIM_TECHNIQUES names). An "
         "entry names its kernels or a setting and how it is modelled: its kernels at a "
         "measured effect, at the simulators' estimate, fused, overlapped or moving fewer "
-        "bytes, or its setting changed. No list is built in; "
-        "examples/techniques.example.yaml shows the format.",
+        "bytes, or its setting changed. examples/techniques.example.yaml shows the format.",
     )
     grp.add_argument(
         "--technique-outcomes",

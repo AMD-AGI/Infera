@@ -122,8 +122,8 @@ that deployment. The directions tool takes one point (the flags of
 `inferasim pareto`, one value each), says where the step's time goes by area and
 by setting, and simulates each technique of a list you give it on that point.
 
-The simulator ships no list of techniques. You write the ones you want to apply
-in a YAML file of your own, at any path:
+You write the techniques you want to apply in a YAML file of your own, at any
+path:
 
 ```yaml
 # my_techniques.yaml

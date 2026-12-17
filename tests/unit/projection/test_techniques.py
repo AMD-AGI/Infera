@@ -33,8 +33,8 @@ M = "e2e_per_token_p90_band_ms"
 EXAMPLE = str(Path(T.__file__).resolve().parents[3] / "examples" / "techniques.example.yaml")
 
 
-def test_no_list_is_built_in_and_the_user_names_one(tmp_path, monkeypatch):
-    # Nothing is shipped beside the tool: without a file there is nothing to price, and it says so.
+def test_the_list_is_a_file_the_user_names(tmp_path, monkeypatch):
+    # The list is the user's file: without one there is nothing to price, and it says so.
     here = os.path.dirname(os.path.abspath(T.__file__))
     assert not [f for f in os.listdir(here) if f.endswith((".yaml", ".yml"))]
     assert not hasattr(T, "BUILTIN")
