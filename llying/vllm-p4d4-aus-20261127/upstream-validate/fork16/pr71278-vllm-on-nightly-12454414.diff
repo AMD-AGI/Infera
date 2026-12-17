@@ -1,0 +1,830 @@
+diff --git a/vllm/_aiter_ops.py b/vllm/_aiter_ops.py
+index 0f76151dc9..7c6368a557 100644
+--- a/vllm/_aiter_ops.py
++++ b/vllm/_aiter_ops.py
+@@ -2553,6 +2553,8 @@ class rocm_aiter_ops:
+     # ran eagerly, i.e. are compiled and loaded; see _flydsl_sparse_mla_fwd.
+     _FLYDSL_SPARSE_MLA_COMPILED: set[tuple[int, bool, bool]] = set()
+     _MOE_SHARED_EXPERTS_ENABLED = envs.VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS
++    _MOE_FP4_DISPATCH = envs.VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH
++    _MOE_FP4_DISPATCH_PACK = envs.VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK
+     _MOE_SITUV2 = _resolve_situv2_activation()
+     # TODO: Consolidate under _LINEAR_ENABLED
+     _TRITON_UNQUANT_GEMM = envs.VLLM_ROCM_USE_AITER_TRITON_GEMM
+@@ -2586,6 +2588,8 @@ class rocm_aiter_ops:
+             envs.VLLM_ROCM_AITER_FLYDSL_SPARSE_MLA_MIN_TOKENS
+         )
+         cls._MOE_SHARED_EXPERTS_ENABLED = envs.VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS
++        cls._MOE_FP4_DISPATCH = envs.VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH
++        cls._MOE_FP4_DISPATCH_PACK = envs.VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK
+         cls._MOE_SITUV2 = _resolve_situv2_activation()
+         _sync_aiter_situv2_moe_env()
+         cls._TRITON_UNQUANT_GEMM = envs.VLLM_ROCM_USE_AITER_TRITON_GEMM
+@@ -2699,6 +2703,24 @@ class rocm_aiter_ops:
+     def is_fusion_moe_shared_experts_enabled(cls) -> bool:
+         return cls.is_fused_moe_enabled() and cls._MOE_SHARED_EXPERTS_ENABLED
+ 
++    @classmethod
++    @if_aiter_supported
++    def is_fused_moe_fp4_dispatch_enabled(cls) -> bool:
++        """Whether the naive DP dispatch sends MXFP4-quantized activations to
++        AITER's MXFP4 W4A4 fused MoE (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH)."""
++        from vllm.platforms.rocm import on_gfx950
++
++        return cls.is_fused_moe_enabled() and cls._MOE_FP4_DISPATCH and on_gfx950()
++
++    @classmethod
++    @if_aiter_supported
++    def is_fused_moe_fp4_dispatch_pack_enabled(cls) -> bool:
++        """Whether the MXFP4 naive DP dispatch gathers its four tensors as one
++        packed buffer (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK)."""
++        return (
++            bool(cls.is_fused_moe_fp4_dispatch_enabled()) and cls._MOE_FP4_DISPATCH_PACK
++        )
++
+     @classmethod
+     @if_aiter_supported
+     def is_fused_moe_situv2_enabled(cls) -> bool:
+diff --git a/vllm/distributed/device_communicators/all2all.py b/vllm/distributed/device_communicators/all2all.py
+index b0bedb6db7..31374b04f2 100644
+--- a/vllm/distributed/device_communicators/all2all.py
++++ b/vllm/distributed/device_communicators/all2all.py
+@@ -2,7 +2,7 @@
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ import os
+ import threading
+-from collections.abc import Generator
++from collections.abc import Callable, Generator
+ from contextlib import contextmanager, suppress
+ from dataclasses import dataclass, replace
+ from typing import TYPE_CHECKING, Any
+@@ -150,6 +150,22 @@ class AgRsAll2AllManager(All2AllManagerBase):
+ 
+         return hidden_states, topk_weights, topk_ids, gathered_tensors[3:]
+ 
++    def dispatch_packed(
++        self,
++        pack: Callable[[], torch.Tensor],
++        num_tokens: int,
++        is_sequence_parallel: bool = False,
++    ) -> torch.Tensor | None:
++        """Gather one tensor of per-token rows from all dp ranks, only when the
++        separate gathers would each be a collective of their own."""
++        dist_group = self._get_comm_group(is_sequence_parallel)
++        sizes = self._get_sizes(num_tokens, dist_group)
++        assert sizes[dist_group.rank_in_group] == num_tokens
++        comm = dist_group.device_communicator
++        if comm is None or not comm.all_gatherv_is_per_tensor(sizes):
++            return None
++        return dist_group.all_gatherv(pack(), dim=0, sizes=sizes)
++
+     def combine(
+         self, hidden_states: torch.Tensor, is_sequence_parallel: bool = False
+     ) -> torch.Tensor:
+diff --git a/vllm/distributed/device_communicators/base_device_communicator.py b/vllm/distributed/device_communicators/base_device_communicator.py
+index cae3b3fac3..77bd9aa7a0 100644
+--- a/vllm/distributed/device_communicators/base_device_communicator.py
++++ b/vllm/distributed/device_communicators/base_device_communicator.py
+@@ -1,7 +1,7 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ import threading
+-from collections.abc import Generator
++from collections.abc import Callable, Generator
+ from contextlib import contextmanager
+ from typing import Any
+ from weakref import WeakValueDictionary
+@@ -109,6 +109,18 @@ class All2AllManagerBase:
+         # - raise a clear error if extra_tensors is not supported.
+         raise NotImplementedError
+ 
++    def dispatch_packed(
++        self,
++        pack: Callable[[], torch.Tensor],
++        num_tokens: int,
++        is_sequence_parallel: bool = False,
++    ) -> torch.Tensor | None:
++        """Gather the per-token rows `pack()` builds (`num_tokens` on this
++        rank) from all ranks in one collective, when that saves collectives
++        over dispatching the tensors separately; otherwise return None without
++        calling `pack`."""
++        return None
++
+     def query_active_mask(self) -> torch.Tensor:
+         """Return the all2all liveness mask for the EP ranks.
+ 
+@@ -487,6 +499,20 @@ class DeviceCommunicatorBase:
+             return hidden_states, topk_weights, topk_ids, extra_tensors
+         return hidden_states, topk_weights, topk_ids
+ 
++    def dispatch_packed(
++        self,
++        pack: Callable[[], torch.Tensor],
++        num_tokens: int,
++        is_sequence_parallel: bool = False,
++    ) -> torch.Tensor | None:
++        """See `All2AllManagerBase.dispatch_packed`; None in the base class."""
++        return None
++
++    def all_gatherv_is_per_tensor(self, sizes: list[int] | None) -> bool:
++        """Whether `all_gatherv` of a tensor list runs one collective per
++        tensor, rather than one grouped collective, for these per-rank sizes."""
++        return False
++
+     def combine(
+         self, hidden_states: torch.Tensor, is_sequence_parallel: bool = False
+     ) -> torch.Tensor:
+diff --git a/vllm/distributed/device_communicators/cuda_communicator.py b/vllm/distributed/device_communicators/cuda_communicator.py
+index 4d9c8ec9c0..ca4e12dcac 100644
+--- a/vllm/distributed/device_communicators/cuda_communicator.py
++++ b/vllm/distributed/device_communicators/cuda_communicator.py
+@@ -1,6 +1,8 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ 
++from collections.abc import Callable
++
+ import torch
+ from torch.distributed import ProcessGroup
+ 
+@@ -1139,6 +1141,24 @@ class CudaCommunicator(DeviceCommunicatorBase):
+             extra_tensors=extra_tensors,
+         )
+ 
++    def dispatch_packed(
++        self,
++        pack: Callable[[], torch.Tensor],
++        num_tokens: int,
++        is_sequence_parallel: bool = False,
++    ) -> torch.Tensor | None:
++        assert self.all2all_manager is not None
++        return self.all2all_manager.dispatch_packed(
++            pack, num_tokens, is_sequence_parallel
++        )
++
++    def all_gatherv_is_per_tensor(self, sizes: list[int] | None) -> bool:
++        # NCCL / RCCL group a list's gathers; the AITER custom all-gather runs
++        # one per tensor.
++        if sizes is not None and all(s == sizes[0] for s in sizes):
++            sizes = None
++        return self._can_use_aiter_ag_rs(sizes)
++
+     def combine(
+         self, hidden_states: torch.Tensor, is_sequence_parallel: bool = False
+     ) -> torch.Tensor:
+diff --git a/vllm/distributed/parallel_state.py b/vllm/distributed/parallel_state.py
+index 7665fd7ff4..0c6a5e369f 100644
+--- a/vllm/distributed/parallel_state.py
++++ b/vllm/distributed/parallel_state.py
+@@ -1508,6 +1508,21 @@ class GroupCoordinator:
+         else:
+             return hidden_states, topk_weights, topk_ids
+ 
++    def dispatch_packed(
++        self,
++        pack: Callable[[], torch.Tensor],
++        num_tokens: int,
++        is_sequence_parallel: bool = False,
++    ) -> torch.Tensor | None:
++        """Gather the per-token rows `pack()` builds in one collective, or
++        return None (without calling `pack`) when the tensors should be
++        dispatched separately. See `All2AllManagerBase.dispatch_packed`."""
++        if self.device_communicator is None:
++            return None
++        return self.device_communicator.dispatch_packed(
++            pack, num_tokens, is_sequence_parallel
++        )
++
+     def combine(
+         self, hidden_states, is_sequence_parallel: bool = False
+     ) -> torch.Tensor:
+diff --git a/vllm/envs.py b/vllm/envs.py
+index 22e2a50d6e..ca2881037e 100644
+--- a/vllm/envs.py
++++ b/vllm/envs.py
+@@ -173,6 +173,8 @@ if TYPE_CHECKING:
+     VLLM_ROCM_USE_AITER_FP4BMM: bool = False
+     VLLM_ROCM_USE_AITER_UNIFIED_ATTENTION: bool = False
+     VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS: bool = False
++    VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH: bool = False
++    VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK: bool = False
+     VLLM_ROCM_USE_AITER_TRITON_GEMM: bool = True
+     VLLM_ROCM_USE_SKINNY_GEMM: bool = True
+     VLLM_ROCM_FP8_PADDING: bool = True
+@@ -1529,6 +1531,25 @@ environment_variables: dict[str, Callable[[], Any]] = {
+         os.getenv("VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS", "False").lower()
+         in ("true", "1")
+     ),
++    # Naive DP dispatch to AITER's MXFP4 W4A4 fused MoE (gfx950): quantize each
++    # rank's hidden states to MXFP4 before the all-gather instead of letting
++    # the kernel quantize the gathered BF16 rows, so the gather moves about a
++    # quarter of the bytes. Same per-1x32 quantization, applied per row.
++    # Only for models that allow it (`FusedMoEConfig.allow_mxfp4_dispatch`,
++    # GLM-5.x). By default is disabled.
++    "VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH": lambda: (
++        os.getenv("VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH", "False").lower()
++        in ("true", "1")
++    ),
++    # With VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH: pack the MXFP4 hidden states,
++    # their scales and the topk ids and weights into one buffer, so each MoE
++    # layer does one all-gather instead of four. Only in steps whose gathers
++    # would run one by one (the AITER custom all-gather); NCCL / RCCL already
++    # group them. Bit-identical inputs to the experts. By default is disabled.
++    "VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK": lambda: (
++        os.getenv("VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH_PACK", "False").lower()
++        in ("true", "1")
++    ),
+     # Whether to use aiter triton kernels for gemm ops.
+     # By default is enabled.
+     "VLLM_ROCM_USE_AITER_TRITON_GEMM": lambda: (
+diff --git a/vllm/model_executor/layers/fused_moe/config.py b/vllm/model_executor/layers/fused_moe/config.py
+index 9d951ddfaf..c04d594169 100644
+--- a/vllm/model_executor/layers/fused_moe/config.py
++++ b/vllm/model_executor/layers/fused_moe/config.py
+@@ -1394,6 +1394,12 @@ class FusedMoEConfig:
+     # Only honored on the non-reduced (late-AR) TP path. Default False.
+     skip_final_all_reduce: bool = False
+ 
++    # Set by models validated with the ROCm MXFP4 naive DP dispatch
++    # (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH, see `use_mxfp4_dispatch`), which
++    # quantizes the hidden states to MXFP4 before the all-gather. Other models
++    # gather BF16 rows. Default False.
++    allow_mxfp4_dispatch: bool = False
++
+     # Requested through `defer_moe_finalize()`, read through
+     # `should_defer_moe_finalize()`.
+     _defer_moe_finalize: bool = field(default=False, init=False)
+diff --git a/vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py b/vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py
+index 6e6110002c..0e9ed789d3 100644
+--- a/vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py
++++ b/vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py
+@@ -142,6 +142,46 @@ def localize_fused_shared_expert_ids(topk_ids: torch.Tensor) -> torch.Tensor:
+     return topk_ids
+ 
+ 
++# AITER's fused MoE picks its kernels by the next power of two of the token
++# count. Up to 128 tokens it runs block_m 16 kernels that read BF16
++# activations and cannot take pre-quantized MXFP4 input; from 256 to 2048
++# tokens it runs block_m >= 32 kernels with MXFP4 activations, which skip the
++# quantization when the input already is MXFP4 and only sort the scales.
++_MXFP4_DISPATCH_MIN_TOKENS = 128  # exclusive
++_MXFP4_DISPATCH_MAX_TOKENS = 2048
++
++
++def use_mxfp4_dispatch(num_dispatched_tokens: int, hidden_size: int) -> bool:
++    """Whether a naive DP dispatch of `num_dispatched_tokens` rows (summed over
++    the ranks, so every rank decides the same) should quantize to MXFP4 before
++    the all-gather. The caller checks that the experts are MXFP4 W4A4 and
++    quantize their own input, and that the model allows it
++    (`FusedMoEConfig.allow_mxfp4_dispatch`)."""
++    return (
++        bool(rocm_aiter_ops.is_fused_moe_fp4_dispatch_enabled())
++        # The packed values (K / 2 bytes) and e8m0 scales (K / 32 bytes) are
++        # gathered as BF16 views.
++        and hidden_size % 64 == 0
++        and _MXFP4_DISPATCH_MIN_TOKENS
++        < num_dispatched_tokens
++        <= _MXFP4_DISPATCH_MAX_TOKENS
++    )
++
++
++def quantize_mxfp4_for_dispatch(
++    hidden_states: torch.Tensor,
++) -> tuple[torch.Tensor, torch.Tensor]:
++    """Packed MXFP4 [M, K // 2] and e8m0 scales [M, K // 32], as AITER's fused
++    MoE quantizes its BF16 input (per 1x32, unshuffled scales: the kernel sorts
++    them itself), so quantizing before or after the gather gives the same
++    bytes."""
++    from aiter import QuantType, get_hip_quant
++
++    q, scale = get_hip_quant(QuantType.per_1x32)(hidden_states, shuffle=False)
++    # The scale rows may be padded.
++    return q, scale[: hidden_states.shape[0]].contiguous()
++
++
+ def inject_shared_expert_weights(
+     topk_weights: torch.Tensor,
+     topk_ids: torch.Tensor,
+@@ -448,7 +488,8 @@ def rocm_aiter_fused_experts(
+     assert moe_config.intermediate_size_per_partition_unpadded is not None
+     hidden_size = hidden_states.shape[1]
+     if hidden_states.dtype == torch.float4_e2m1fn_x2:
+-        # Pre-quantized MXFP4 from MoRI dispatch, packed two per byte.
++        # Pre-quantized MXFP4 from the MoRI or naive DP dispatch, packed two
++        # per byte.
+         hidden_size *= 2
+     hidden_pad = hidden_size - moe_config.hidden_dim_unpadded
+     intermediate_pad = (
+@@ -650,10 +691,16 @@ class AiterExperts(mk.FusedMoEExpertsModular):
+         # Workspaces are managed internally by AITER.
+         workspace1 = (0,)
+         workspace2 = (0,)
+-        # MoRI dispatches MXFP4 activations packed two per byte, so K is
+-        # half the hidden size there.
+-        packed_fp4_input = (
+-            self.moe_config.use_mori_epv1_kernels and self.quant_config.use_mxfp4_w4a4
++        # MoRI and the MXFP4 naive DP dispatch (`use_mxfp4_dispatch`) send
++        # MXFP4 activations packed two per byte, so K is half the hidden size
++        # there.
++        packed_fp4_input = self.quant_config.use_mxfp4_w4a4 and (
++            self.moe_config.use_mori_epv1_kernels
++            or (
++                self.moe_config.allow_mxfp4_dispatch
++                and bool(rocm_aiter_ops.is_fused_moe_fp4_dispatch_enabled())
++                and self.moe_config.hidden_dim == K * 2
++            )
+         )
+         output = (M, K * 2 if packed_fp4_input else K)
+         return (workspace1, workspace2, output)
+diff --git a/vllm/model_executor/layers/fused_moe/modular_kernel.py b/vllm/model_executor/layers/fused_moe/modular_kernel.py
+index da8efd1147..4c1d53be60 100644
+--- a/vllm/model_executor/layers/fused_moe/modular_kernel.py
++++ b/vllm/model_executor/layers/fused_moe/modular_kernel.py
+@@ -1299,6 +1299,25 @@ class FusedMoEKernelModularImpl:
+         ):
+             prepare_finalize.defer_globalize = True
+ 
++        # The naive DP dispatch may send MXFP4 rows quantized before its
++        # all-gather to AITER's fused MoE, for models that allow it; other
++        # experts and models get the BF16 rows.
++        from vllm.model_executor.layers.fused_moe.prepare_finalize.naive_dp_ep import (
++            MoEPrepareAndFinalizeNaiveDPEPModular,
++        )
++
++        if current_platform.is_rocm() and isinstance(
++            prepare_finalize, MoEPrepareAndFinalizeNaiveDPEPModular
++        ):
++            from vllm.model_executor.layers.fused_moe.experts.rocm_aiter_moe import (
++                AiterExperts,
++            )
++
++            prepare_finalize.mxfp4_dispatch = (
++                isinstance(fused_experts, AiterExperts)
++                and fused_experts.moe_config.allow_mxfp4_dispatch
++            )
++
+         self.shared_experts: SharedExperts | None = None
+         moe_parallel_config = fused_experts.moe_config.moe_parallel_config
+         self.moe_parallel_config = moe_parallel_config
+diff --git a/vllm/model_executor/layers/fused_moe/prepare_finalize/mxfp4_dispatch_pack.py b/vllm/model_executor/layers/fused_moe/prepare_finalize/mxfp4_dispatch_pack.py
+new file mode 100644
+index 0000000000..20674f0232
+--- /dev/null
++++ b/vllm/model_executor/layers/fused_moe/prepare_finalize/mxfp4_dispatch_pack.py
+@@ -0,0 +1,248 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""One buffer for the MXFP4 naive DP dispatch.
++
++The MXFP4 dispatch of `naive_dp_ep` all-gathers four tensors per MoE layer:
++the packed FP4 hidden states, their e8m0 scales, the topk ids and the topk
++weights. Packing them into one row per token makes it a single all-gather.
++Row layout, in bytes, for hidden size K and topk T:
++
++    [0, K / 2)              packed MXFP4 values
++    [K / 2, K / 2 + K / 32) e8m0 scales
++    [ids, ids + 4 T)        int32 topk ids, `ids` = the above rounded up to 4
++    [weights, weights + 4T) float32 topk weights, `weights` = ids + 4 T
++    padding to a multiple of 16 bytes
++
++The copies in and out are bit-exact, so the experts see the same inputs as
++with the four gathers.
++"""
++
++from typing import NamedTuple
++
++import torch
++
++from vllm.triton_utils import tl, triton
++from vllm.utils.math_utils import round_up
++
++# Hidden columns per pack program; K must be a multiple of it.
++_PACK_BLOCK_N = 256
++_PACK_BLOCK_M = 4
++_UNPACK_BLOCK = 1024
++
++
++class Mxfp4DispatchLayout(NamedTuple):
++    hidden_size: int
++    topk: int
++    scale_offset: int
++    ids_offset: int
++    weights_offset: int
++    row_bytes: int
++
++    @property
++    def value_bytes(self) -> int:
++        return self.hidden_size // 2
++
++    @property
++    def scale_bytes(self) -> int:
++        return self.hidden_size // 32
++
++
++def mxfp4_dispatch_layout(
++    values: torch.Tensor,
++    scales: torch.Tensor,
++    topk_weights: torch.Tensor,
++    topk_ids: torch.Tensor,
++) -> Mxfp4DispatchLayout | None:
++    """The packed row layout for MXFP4 `values` [M, K / 2], e8m0 `scales`
++    [>= M, K / 32] and their routing, or None when they cannot be packed.
++    Depends only on shapes, dtypes and strides."""
++    m, k = values.shape[0], values.shape[-1] * 2
++    if not (
++        values.dim() == 2
++        and values.element_size() == 1
++        and values.stride(-1) == 1
++        and k % _PACK_BLOCK_N == 0
++        and scales.dim() == 2
++        and scales.element_size() == 1
++        and scales.shape[0] >= m
++        and scales.shape[1] == k // 32
++        and scales.stride(-1) == 1
++        and topk_ids.dim() == 2
++        and topk_ids.dtype == torch.int32
++        and topk_weights.dtype == torch.float32
++        and topk_ids.shape == topk_weights.shape
++        and topk_ids.shape[0] == m
++        and topk_ids.stride(-1) == 1
++        and topk_weights.stride(-1) == 1
++    ):
++        return None
++    t = topk_ids.shape[1]
++    scale_offset = k // 2
++    ids_offset = round_up(scale_offset + k // 32, 4)
++    weights_offset = ids_offset + 4 * t
++    return Mxfp4DispatchLayout(
++        hidden_size=k,
++        topk=t,
++        scale_offset=scale_offset,
++        ids_offset=ids_offset,
++        weights_offset=weights_offset,
++        # The AITER custom all-gather takes multiples of 16 bytes.
++        row_bytes=round_up(weights_offset + 4 * t, 16),
++    )
++
++
++@triton.jit
++def _pack_kernel(
++    q_ptr,
++    s_ptr,
++    ids_ptr,
++    w_ptr,
++    out_ptr,
++    out_i32_ptr,
++    out_f32_ptr,
++    M,
++    stride_q,
++    stride_s,
++    stride_ids,
++    stride_w,
++    ROW: tl.constexpr,
++    SOFF: tl.constexpr,
++    IOFF: tl.constexpr,
++    WOFF: tl.constexpr,
++    TOPK: tl.constexpr,
++    TOPK_P2: tl.constexpr,
++    BLOCK_M: tl.constexpr,
++    BLOCK_N: tl.constexpr,
++):
++    """BLOCK_N hidden columns of BLOCK_M rows (their values and scales) into
++    the packed rows; the pid_n == 0 programs also copy the topk ids and
++    weights."""
++    pid_m = tl.program_id(0)
++    pid_n = tl.program_id(1)
++    rows = (pid_m * BLOCK_M + tl.arange(0, BLOCK_M)).to(tl.int64)
++    rmask = rows < M
++    qc = pid_n * (BLOCK_N // 2) + tl.arange(0, BLOCK_N // 2)
++    sc = pid_n * (BLOCK_N // 32) + tl.arange(0, BLOCK_N // 32)
++    q = tl.load(q_ptr + rows[:, None] * stride_q + qc[None, :], mask=rmask[:, None])
++    s = tl.load(s_ptr + rows[:, None] * stride_s + sc[None, :], mask=rmask[:, None])
++    tl.store(out_ptr + rows[:, None] * ROW + qc[None, :], q, mask=rmask[:, None])
++    tl.store(out_ptr + rows[:, None] * ROW + SOFF + sc[None, :], s, mask=rmask[:, None])
++    if pid_n == 0:
++        k = tl.arange(0, TOPK_P2)
++        m2 = rmask[:, None] & (k < TOPK)[None, :]
++        ids = tl.load(ids_ptr + rows[:, None] * stride_ids + k[None, :], mask=m2)
++        w = tl.load(w_ptr + rows[:, None] * stride_w + k[None, :], mask=m2)
++        row32 = rows[:, None] * (ROW // 4)
++        tl.store(out_i32_ptr + row32 + (IOFF // 4) + k[None, :], ids, mask=m2)
++        tl.store(out_f32_ptr + row32 + (WOFF // 4) + k[None, :], w, mask=m2)
++
++
++@triton.jit
++def _unpack_kernel(
++    in_ptr,
++    q_ptr,
++    s_ptr,
++    ids_ptr,
++    w_ptr,
++    ROW: tl.constexpr,
++    QB: tl.constexpr,
++    SB: tl.constexpr,
++    IOFF: tl.constexpr,
++    WOFF: tl.constexpr,
++    TB: tl.constexpr,
++    BLOCK_Q: tl.constexpr,
++    BLOCK_E: tl.constexpr,
++):
++    """One gathered row into the contiguous values, scales, ids and weights
++    (all copied as bytes)."""
++    row = tl.program_id(0).to(tl.int64)
++    pid_n = tl.program_id(1)
++    src = in_ptr + row * ROW
++    c = pid_n * BLOCK_Q + tl.arange(0, BLOCK_Q)
++    tl.store(q_ptr + row * QB + c, tl.load(src + c, mask=c < QB), mask=c < QB)
++    if pid_n == 0:
++        e = tl.arange(0, BLOCK_E)
++        tl.store(s_ptr + row * SB + e, tl.load(src + QB + e, mask=e < SB), mask=e < SB)
++        tl.store(
++            ids_ptr + row * TB + e, tl.load(src + IOFF + e, mask=e < TB), mask=e < TB
++        )
++        tl.store(
++            w_ptr + row * TB + e, tl.load(src + WOFF + e, mask=e < TB), mask=e < TB
++        )
++
++
++def pack_mxfp4_dispatch(
++    values: torch.Tensor,
++    scales: torch.Tensor,
++    topk_weights: torch.Tensor,
++    topk_ids: torch.Tensor,
++    layout: Mxfp4DispatchLayout,
++) -> torch.Tensor:
++    """uint8 [M, row_bytes]: `values`, `scales` and the routing, one row per
++    token, in one launch. `layout` is `mxfp4_dispatch_layout` of the same
++    tensors."""
++    m = topk_ids.shape[0]
++    out = torch.empty((m, layout.row_bytes), dtype=torch.uint8, device=values.device)
++    if m == 0:
++        return out
++    q = values.view(torch.uint8)
++    s = scales.view(torch.uint8)
++    grid = (triton.cdiv(m, _PACK_BLOCK_M), layout.hidden_size // _PACK_BLOCK_N)
++    _pack_kernel[grid](
++        q,
++        s,
++        topk_ids,
++        topk_weights,
++        out,
++        out.view(torch.int32),
++        out.view(torch.float32),
++        m,
++        q.stride(0),
++        s.stride(0),
++        topk_ids.stride(0),
++        topk_weights.stride(0),
++        ROW=layout.row_bytes,
++        SOFF=layout.scale_offset,
++        IOFF=layout.ids_offset,
++        WOFF=layout.weights_offset,
++        TOPK=layout.topk,
++        TOPK_P2=triton.next_power_of_2(layout.topk),
++        BLOCK_M=_PACK_BLOCK_M,
++        BLOCK_N=_PACK_BLOCK_N,
++    )
++    return out
++
++
++def unpack_mxfp4_dispatch(
++    packed: torch.Tensor,
++    layout: Mxfp4DispatchLayout,
++    values_dtype: torch.dtype,
++    scales_dtype: torch.dtype,
++) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
++    """The gathered rows split into contiguous values [N, K / 2], scales
++    [N, K / 32], topk weights and topk ids [N, T]. Contiguous copies, since
++    AITER's fused MoE does not take strided views of the rows."""
++    u8 = packed.view(torch.uint8)
++    assert u8.dim() == 2 and u8.shape[1] == layout.row_bytes
++    n, dev = u8.shape[0], u8.device
++    q = torch.empty((n, layout.value_bytes), dtype=torch.uint8, device=dev)
++    s = torch.empty((n, layout.scale_bytes), dtype=torch.uint8, device=dev)
++    ids = torch.empty((n, layout.topk), dtype=torch.int32, device=dev)
++    w = torch.empty((n, layout.topk), dtype=torch.float32, device=dev)
++    if n:
++        _unpack_kernel[(n, triton.cdiv(layout.value_bytes, _UNPACK_BLOCK))](
++            u8,
++            q,
++            s,
++            ids.view(torch.uint8),
++            w.view(torch.uint8),
++            ROW=layout.row_bytes,
++            QB=layout.value_bytes,
++            SB=layout.scale_bytes,
++            IOFF=layout.ids_offset,
++            WOFF=layout.weights_offset,
++            TB=4 * layout.topk,
++            BLOCK_Q=_UNPACK_BLOCK,
++            BLOCK_E=triton.next_power_of_2(max(layout.scale_bytes, 4 * layout.topk)),
++        )
++    return q.view(values_dtype), s.view(scales_dtype), w, ids
+diff --git a/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py b/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py
+index 52f12c7ae4..5b8a236d64 100644
+--- a/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py
++++ b/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py
+@@ -7,6 +7,7 @@ import torch
+ 
+ import vllm.model_executor.layers.fused_moe.modular_kernel as mk
+ from vllm.distributed import get_ep_group
++from vllm.forward_context import get_forward_context, is_forward_context_available
+ from vllm.model_executor.layers.fused_moe.config import FusedMoEQuantConfig
+ from vllm.model_executor.layers.fused_moe.topk_weight_and_reduce import (
+     TopKWeightAndReduceContiguous,
+@@ -64,6 +65,43 @@ def _quantize_and_setup_dispatch(
+     return a1q, scales, a1q_scale
+ 
+ 
++def _num_dispatched_tokens() -> int | None:
++    """Rows the dispatch all-gathers, summed over the ranks; None when the DP
++    chunk sizes are not known."""
++    if not is_forward_context_available():
++        return None
++    dp_metadata = get_forward_context().dp_metadata
++    if dp_metadata is None or dp_metadata.local_sizes is None:
++        return None
++    return sum(dp_metadata.local_sizes)
++
++
++def _use_mxfp4_dispatch(
++    a1: torch.Tensor,
++    quant_config: FusedMoEQuantConfig,
++    defer_input_quant: bool,
++) -> bool:
++    """Whether to quantize to MXFP4 before the all-gather for experts that
++    would quantize the gathered rows themselves (ROCm AITER, see
++    `use_mxfp4_dispatch`)."""
++    if not (
++        current_platform.is_rocm()
++        and defer_input_quant
++        and quant_config.use_mxfp4_w4a4
++        and a1.dtype == torch.bfloat16
++        and a1.dim() == 2
++    ):
++        return False
++    num_tokens = _num_dispatched_tokens()
++    if num_tokens is None:
++        return False
++    from vllm.model_executor.layers.fused_moe.experts.rocm_aiter_moe import (
++        use_mxfp4_dispatch,
++    )
++
++    return use_mxfp4_dispatch(num_tokens, a1.shape[1])
++
++
+ def _localize_shared_expert_ids(topk_ids: torch.Tensor) -> torch.Tensor:
+     if not current_platform.is_rocm():
+         return topk_ids
+@@ -107,6 +145,9 @@ class MoEPrepareAndFinalizeNaiveDPEPModular(mk.FusedMoEPrepareAndFinalizeModular
+         # hidden_states and writes the gathered result back to the context so
+         # experts can use the per-rank-local mapping.
+         self._lora_context = None
++        # Set by the modular kernel when the experts are AITER's fused MoE, the
++        # only experts that take MXFP4 rows quantized before the all-gather.
++        self.mxfp4_dispatch = False
+ 
+     def set_lora_context(self, ctx) -> None:
+         self._lora_context = ctx
+@@ -179,6 +220,45 @@ class MoEPrepareAndFinalizeNaiveDPEPModular(mk.FusedMoEPrepareAndFinalizeModular
+         finally:
+             dbo_switch_to_compute_sync()
+ 
++    def _dispatch_packed_mxfp4(
++        self,
++        values: torch.Tensor,
++        scales: torch.Tensor,
++        topk_weights: torch.Tensor,
++        topk_ids: torch.Tensor,
++    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, list[torch.Tensor]] | None:
++        """Gather the MXFP4 dispatch's values, scales, topk ids and topk
++        weights as one packed buffer (one all-gather instead of four), returned
++        like the EP group's dispatch with the scales as its extra tensor; None
++        when it does not apply and the four tensors go separately."""
++        from vllm._aiter_ops import rocm_aiter_ops
++        from vllm.model_executor.layers.fused_moe.prepare_finalize import (
++            mxfp4_dispatch_pack as pack,
++        )
++
++        if not rocm_aiter_ops.is_fused_moe_fp4_dispatch_pack_enabled():
++            return None
++        # The layout only depends on shapes and dtypes, which every rank
++        # shares, so all ranks take the same path.
++        layout = pack.mxfp4_dispatch_layout(values, scales, topk_weights, topk_ids)
++        if layout is None:
++            return None
++        # Packed only when the EP group would gather the four tensors one by
++        # one; as a BF16 view, which the all-gather backends take.
++        gathered = get_ep_group().dispatch_packed(
++            lambda: pack.pack_mxfp4_dispatch(
++                values, scales, topk_weights, topk_ids, layout
++            ).view(torch.bfloat16),
++            values.shape[0],
++            self.is_sequence_parallel,
++        )
++        if gathered is None:
++            return None
++        a1q, a1q_scale, topk_weights, topk_ids = pack.unpack_mxfp4_dispatch(
++            gathered, layout, values.dtype, scales.dtype
++        )
++        return a1q, topk_weights, topk_ids, [a1q_scale]
++
+     def prepare(
+         self,
+         a1: torch.Tensor,
+@@ -198,9 +278,28 @@ class MoEPrepareAndFinalizeNaiveDPEPModular(mk.FusedMoEPrepareAndFinalizeModular
+             )
+             a1 = a1 * topk_weights.to(a1.dtype)
+ 
+-        a1q, scales, a1q_scale_orig = _quantize_and_setup_dispatch(
+-            a1, quant_config, defer_input_quant
+-        )
++        mxfp4_dtypes: tuple[torch.dtype, torch.dtype] | None = None
++        if (
++            self.mxfp4_dispatch
++            and self._lora_context is None
++            and _use_mxfp4_dispatch(a1, quant_config, defer_input_quant)
++        ):
++            from vllm.model_executor.layers.fused_moe.experts.rocm_aiter_moe import (
++                quantize_mxfp4_for_dispatch,
++            )
++
++            # The quantization is per row, so quantizing each rank's rows
++            # before the gather gives the bytes the experts would compute
++            # from the gathered rows. The packed values and the scales are
++            # gathered as BF16 views, which the all-gather backends take.
++            a1q, a1q_scale_orig = quantize_mxfp4_for_dispatch(a1)
++            mxfp4_dtypes = (a1q.dtype, a1q_scale_orig.dtype)
++            a1q = a1q.view(torch.bfloat16)
++            scales: list[torch.Tensor] | None = [a1q_scale_orig.view(torch.bfloat16)]
++        else:
++            a1q, scales, a1q_scale_orig = _quantize_and_setup_dispatch(
++                a1, quant_config, defer_input_quant
++            )
+ 
+         # When LoRA is active, dispatch the per-token LoRA id along with
+         # hidden_states so every rank receives the correct mapping for the
+@@ -225,12 +324,27 @@ class MoEPrepareAndFinalizeNaiveDPEPModular(mk.FusedMoEPrepareAndFinalizeModular
+             extra_tensors.append(local_token_lora_mapping)
+ 
+         with self._comm_region():
+-            res = get_ep_group().dispatch(
+-                a1q,
+-                topk_weights,
+-                topk_ids,
+-                is_sequence_parallel=self.is_sequence_parallel,
+-                extra_tensors=extra_tensors,
++            packed = None
++            if mxfp4_dtypes is not None:
++                # One packed gather when it applies; the result then goes
++                # through the same steps below as the separate gathers.
++                assert scales is not None
++                packed = self._dispatch_packed_mxfp4(
++                    a1q.view(mxfp4_dtypes[0]),
++                    scales[0].view(mxfp4_dtypes[1]),
++                    topk_weights,
++                    topk_ids,
++                )
++            res = (
++                packed
++                if packed is not None
++                else get_ep_group().dispatch(
++                    a1q,
++                    topk_weights,
++                    topk_ids,
++                    is_sequence_parallel=self.is_sequence_parallel,
++                    extra_tensors=extra_tensors,
++                )
+             )
+ 
+         if extra_tensors is None:
+@@ -245,7 +359,11 @@ class MoEPrepareAndFinalizeNaiveDPEPModular(mk.FusedMoEPrepareAndFinalizeModular
+                 dispatched_lora_mapping = gathered_extras.pop()
+                 assert lora_ctx is not None
+                 lora_ctx.local_token_lora_mapping = dispatched_lora_mapping
+-            if scales is not None:
++            if mxfp4_dtypes is not None:
++                assert len(gathered_extras) == 1
++                a1q = a1q.view(mxfp4_dtypes[0])
++                a1q_scale = gathered_extras[0].view(mxfp4_dtypes[1])
++            elif scales is not None:
+                 a1q_scale = _unwrap_scale_and_prepare_for_moe(
+                     gathered_extras, quant_config
+                 )
+diff --git a/vllm/models/deepseek_v32/amd/model.py b/vllm/models/deepseek_v32/amd/model.py
+index 93e1abf162..37cf97bd89 100644
+--- a/vllm/models/deepseek_v32/amd/model.py
++++ b/vllm/models/deepseek_v32/amd/model.py
+@@ -94,6 +94,12 @@ class DeepseekV32DecoderLayer(torch.nn.Module):
+                 prefix=f"{prefix}.mlp",
+             )
+             moe_cfg = self.mlp.experts.moe_config
++            # The MXFP4 naive DP dispatch is validated on GLM-5.x only. Checks
++            # the target model, as the MTP draft config is renamed to
++            # deepseek_mtp.
++            moe_cfg.allow_mxfp4_dispatch = (
++                vllm_config.model_config.hf_config.model_type == "glm_moe_dsa"
++            )
+             pc = moe_cfg.moe_parallel_config
+             # Validated on MoRI only. DeepEP, pplx and the other combines
+             # keep the previous always-skip behavior.
