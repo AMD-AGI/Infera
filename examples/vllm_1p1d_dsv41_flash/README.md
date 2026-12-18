@@ -127,7 +127,7 @@ What P/D itself changes against the aggregated point:
 | UMBP | standalone server, pool in HIP VMM host memory | — | prefix reuse lives on the prefill |
 | prefix cache | on | **off** | every turn's KV arrives from prefill |
 | DSpark verification | real (block) | block for correctness, golden for scoring | InferenceX's AgentX contract |
-| routing | kv-aware per DP rank | vLLM's DP balancer (`INFERA_VLLM_DP_ENGINE_LB=1`) | |
+| routing | kv-aware per DP rank | the router picks the DP rank by in-flight input tokens plus 125,000 per held request (`--decode-input-demand on --decode-request-weight`) | a DP decode step waits for its busiest rank |
 | dispatch | | serial: decode leg posted after the prefill reply | `--vllm-mooncake-serial` |
 
 On amdgpu ≥ 6.19 (or without a peer-memory module) both legs allocate the KV

@@ -148,6 +148,10 @@ start_router(){
   #   listens with a backlog of 4096 itself (--listen-backlog / INFERA_ROUTER_LISTEN_BACKLOG): ~1,000 connections
   #   arrive at once at AgentX's warmup phase switch.
   local serial=""; [ "${MOONCAKE_SERIAL:-1}" = 1 ] && serial=--vllm-mooncake-serial
+  # KV_DEFAULT_THINKING (1): render a DeepSeek-V4.1 chat that does not set thinking as vLLM does. vLLM's deepseek_v41
+  #   renderer defaults to thinking mode (a "Reasoning Effort: 75 ..." line opens the system prompt, <think> closes the
+  #   prompt); the router's default is off, and rendered that way no block hash matches the engine's.
+  local thinking=--kv-default-thinking; [ "${KV_DEFAULT_THINKING:-1}" = 1 ] || thinking=--no-kv-default-thinking
   docker exec -d ${ROUTER_RUST_LOG:+-e RUST_LOG=$ROUTER_RUST_LOG} \
     ${ROUTER_PRELOAD:+-e LD_PRELOAD=$ROUTER_PRELOAD} \
     "$CTR" bash -c "exec python3 -m infera.server \
@@ -156,7 +160,7 @@ start_router(){
     --request-transport http --kv-event-transport zmq \
     --router-policy kv-aware --router-tokenizer-path $TOKENIZER \
     --kv-prefill-overlap-weight ${KV_PREFILL_W:-20} --kv-decode-overlap-weight ${KV_DECODE_W:-2} \
-    --session-affinity ${SESSION_AFFINITY:-off} --pd-prefill-guard-release completion $serial \
+    --session-affinity ${SESSION_AFFINITY:-off} --pd-prefill-guard-release completion $serial $thinking \
     --decode-input-demand ${DECODE_INPUT_DEMAND:-on} --decode-request-weight ${DECODE_REQUEST_WEIGHT:-125000} \
     --timeout-keep-alive 600 ${ROUTER_EXTRA_ARGS:-} > $LOG_DIR/router.log 2>&1"
   wait_health "http://$ip:$ROUTER_PORT/health" 24 5 || { tail -30 "$LOG_DIR/router.log"; die "router did not come up"; }
