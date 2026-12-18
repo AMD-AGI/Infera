@@ -126,8 +126,15 @@ def _parse(path: Path) -> Curve:
     return _parse_text(path.read_text(), path.name)
 
 
+# What InferenceX's files record beside the model's sweep: the workflow run
+# that measured it and the client settings of the collection.
+_FILE_METADATA = ("source_run", "collection")
+
+
 def _parse_text(text: str, name: str) -> Curve:
     data = yaml.safe_load(text)
+    if isinstance(data, dict):
+        data = {k: v for k, v in data.items() if k not in _FILE_METADATA}
     if not isinstance(data, dict) or len(data) != 1:
         raise ValueError(f"{name}: expected one top-level model key")
     ((model, body),) = data.items()

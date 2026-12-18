@@ -191,6 +191,20 @@ def test_moe_routing_activation_and_dispatch_are_listed_per_moe_layer():
     assert "silu_and_mul" not in ops  # no dense layer
 
 
+def test_all_reduce_dispatch_lists_no_all_to_all(monkeypatch):
+    monkeypatch.delenv("INFERASIM_EP_DISPATCH", raising=False)
+    # An engine that leaves every token on every rank moves none to its experts.
+    served = _moe()
+    served.ep_dispatch = "allreduce"
+    ops = _kernels(_cfg(served, tp=8, ep=8), decode=[100] * 64)
+    assert "ep_dispatch" not in ops and "ep_combine" not in ops
+    assert ops["tp_allreduce"][0][2] == 2 * 4
+    # Data-parallel attention ranks hold their own requests only: it dispatches.
+    assert "ep_dispatch" in _kernels(_cfg(served, tp=8, ep=8, dp=4), decode=[100] * 64)
+    monkeypatch.setenv("INFERASIM_EP_DISPATCH", "allreduce")
+    assert "ep_dispatch" not in _kernels(_cfg(_moe(), tp=8, ep=8), decode=[100] * 64)
+
+
 def test_gated_delta_net_layers_list_their_own_kernels():
     mc = _gqa(
         linear_attention_layers=3,

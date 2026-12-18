@@ -3157,6 +3157,14 @@ class InferencePerformanceProjector:
                     moe_compute = max(0.0, moe_compute + actual - charged)
                 else:
                     dense_compute = max(0.0, dense_compute + actual - charged)
+        if phase == "decode" and dp <= 1:
+            # Per-layer average, like the window blend the read was priced on.
+            read_extra = self._full_attention_decode_read_extra_ms(batch, q_len, kv_len)
+            if read_extra > 0.0:
+                if has_moe:
+                    moe_compute += read_extra
+                if has_dense:
+                    dense_compute += read_extra
         if ops is not None and (ops.mlp or ops.layer_extra):
             for has, prof, is_moe in ((has_dense, dense_p, False), (has_moe, moe_p, True)):
                 if not has:
@@ -3325,6 +3333,80 @@ class InferencePerformanceProjector:
             moe_layer_ms=moe_fwd,
             comm=comm,
         )
+
+    def _full_attention_decode_read_extra_ms(self, batch: int, q_len: int, kv_len: int) -> float:
+        """What a decode step's full-attention KV read costs beyond its bytes.
+
+        The attention profiler prices the read at memory bandwidth, which is
+        what a kernel built for it reaches. A preset whose engine's decode
+        attention was measured states the shape it found
+        (``full_attention_decode_read_factors`` ``[a, b]``): ``a`` times the
+        whole batch's read plus ``b`` times one sequence's, the kernel's
+        latency following its longest request as well as its bytes. The
+        measurement is of one attention backend's kernel, so the preset keys
+        it by backend and another backend keeps the bandwidth-bound read.
+        Returned as the per-layer average over the stack, windowed layers
+        adding nothing: their read is the window, and a kernel's fixed cost is
+        the occupancy term's.
+        """
+        mc = self.cfg.model_config
+        fac = getattr(mc, "full_attention_decode_read_factors", None)
+        if fac is not None and not isinstance(fac, list | tuple):
+            backend = str(self.cfg.request_config.attention_backend or "").lower()
+            fac = fac.get(backend) if hasattr(fac, "get") else getattr(fac, backend, None)
+        if not fac or self._sdpa is None or getattr(mc, "multi_latent_attention", False):
+            return 0.0
+        a, b = (float(x) for x in fac)
+        full = 1.0
+        if int(getattr(mc, "sink_sliding_window", 0) or 0) > 0 and getattr(
+            mc, "sink_window_decode_capped", False
+        ):
+            share = float(getattr(mc, "sink_window_layer_fraction", 0.0) or 0.0)
+            if share <= 0.0:
+                share = 0.5 if getattr(mc, "sink_window_even_layers_only", False) else 1.0
+            full = max(0.0, 1.0 - share)
+        if full <= 0.0:
+            return 0.0
+        cache = self.__dict__.setdefault("_full_read_cache", {})
+        kv_dtype = str(self.cfg.request_config.kv_cache_dtype or "")
+        key = (int(batch), int(q_len), int(kv_len), kv_dtype, id(self._sdpa))
+        if key not in cache:
+            mp = self.cfg.model_parallel_config
+            tp = max(1, int(mp.tensor_model_parallel_size))
+            heads = max(1, int(mc.num_attention_heads) // tp)
+            groups = (
+                int(mc.num_query_groups)
+                if mc.group_query_attention and mc.num_query_groups
+                else int(mc.num_attention_heads)
+            )
+            kv_heads = max(1, groups // tp)
+            dim = int(mc.kv_channels)
+            from infera.projection.core.projection.module_profilers.attention import (
+                _KV_CACHE_BYTES,
+            )
+
+            bpe = _KV_CACHE_BYTES.get(kv_dtype.lower(), 2.0)
+
+            def read(n: int) -> float:
+                return float(
+                    self._sdpa.simulate_sdpa(
+                        batch_size=n,
+                        num_heads=heads,
+                        seq_len=max(1, int(q_len)),
+                        head_dim=dim,
+                        causal=False,
+                        dtype="bf16",
+                        seq_len_kv=max(1, int(kv_len)),
+                        num_heads_kv=kv_heads,
+                        kv_bytes_per_token=kv_heads * 2 * dim * bpe,
+                    ).forward_time_ms
+                )
+
+            # The blended read is already charged once, at the backend's factor.
+            cache[key] = max(
+                0.0, (a - self._attn_backend_mult) * read(max(1, int(batch))) + b * read(1)
+            )
+        return full * cache[key]
 
     # -- prefill ---------------------------------------------------------------
 
@@ -3543,6 +3625,14 @@ class InferencePerformanceProjector:
                 for n in PATTERNS
                 if applicable(n, is_moe=self._n_moe > 0, quantized=bool(self._act_quant_dtype))
             )
+        if names:
+            # What the engine's stock path already fuses is not in the step's
+            # kernel count (``decode_kernels_per_layer``), so it saves nothing.
+            from infera.projection.core.projection.training_config import served_fusions
+
+            served = served_fusions(self.cfg.model_config)
+            if served:
+                names = tuple(n for n in names if n not in served)
         if not names:
             return []
         occ = req.decode_kernel_occupancy_us
@@ -3847,6 +3937,15 @@ class InferencePerformanceProjector:
         mc = self.cfg.model_config
         n_layers = max(1, int(mc.num_layers))
         occ_layer = self._decode_occupancy_ms() / n_layers
+        if d.kernels_per_layer > 0:
+            # An own-shape draft layer launches its own kernels, not the
+            # target layer's: a dense layer has no router, experts or combine.
+            from infera.projection.core.projection.training_config import (
+                decode_kernels_per_layer,
+            )
+
+            target = decode_kernels_per_layer(mc, self.cfg.request_config.sparse_attention_topk)
+            occ_layer *= d.kernels_per_layer / max(1, target)
 
         def body(ft, q_len: int) -> float:
             dense, moe = ft.dense_layer_ms, ft.moe_layer_ms
@@ -3868,7 +3967,16 @@ class InferencePerformanceProjector:
             if d.serial_head_rank > 0:
                 hidden = max(1, int(getattr(mc, "hidden_size", 0) or 1))
                 rank = min(1.0, d.serial_head_rank / hidden)
-                total += k * (one.output_ms * rank + one.sampling_ms)
+                serial = one.output_ms * rank
+                if getattr(mc, "lm_head_vocab_parallel", False):
+                    # The serial head is replicated, not vocabulary-sharded:
+                    # each rank samples whole rows against all of it.
+                    serial = float(
+                        self._draft_gemm_backend()
+                        .simulate_gemm(b, int(mc.padded_vocab_size), d.serial_head_rank, "bf16")
+                        .forward_time_ms
+                    )
+                total += k * (serial + one.sampling_ms)
             else:
                 total += blk.sampling_ms * k / q
         else:
