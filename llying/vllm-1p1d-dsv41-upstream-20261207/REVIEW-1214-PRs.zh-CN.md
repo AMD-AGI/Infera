@@ -1356,3 +1356,10 @@ PR 是否必要：
   - 还没解决、PR 里要说明的：`deploy/docker/native/hip_gem_alloc.c` 是 main 上 `deploy/docker/gem/hip_gem_alloc.c` 的超集（多了 GEM 缓冲区的 HIP IPC，UMBP 独立服务器要用），合成一份会改变 GLM 镜像，先不动。
 - 构建：作业 439569（agentx QOS 排不上）取消；439572（burst，v3-080）在导入检查失败；439649（burst，v3-080）进行中。构建作业会核对镜像里 `/opt/vllm` 的 tree 等于 `69e35f4604f6`、在 GPU 上跑一次 `dmoe_table.py`、打印 nightly 的 RepoDigest。
 - 整轮确认（队列 `w-up/queue/EX`，构建成功后提交，agentx QOS 单节点）：005 缩短预热（不计分）→ 010 example → 020 u16（同节点对照，E19/010 原样）→ 030 example。example 条目走 `pipeline_ex.sh` / `cluster_ex.sh`（UMBP 池交给 kit，不再从 instr 预加载）。门控里的 kv-aware 检查会验证 main 的编码器和 vLLM 的 token 是否一致。
+- 12-18 08:0x–11:0x 续（实测）：
+  - 镜像：第一次构建在导入检查失败（44d 在 gfx950 上不编 legacy `vllm._C`），修后 `6457dfdf4` 构建通过：`/opt/vllm` 的 tree 等于本地重放的 `69e35f4604f6`，自检 VERIFY OK，aiter 0.1.31.post1。
+  - CI 同等检查（`w-up/scripts/ci_kit_ex.sbatch`，容器里跑 Infera CI 的 lint / unit / rust）：ruff 格式化 3 个文件、rustfmt 2 处后全部通过；单测 3,373 passed，Rust 519 passed。
+  - 门控 EXG 010（v3-033）：起服务、smoke、精度都过（GSM8K 0.970，needle 全对，UMBP 池 762,939 MiB HIP VMM 和 u16 一样），kv-aware 两轮检查 0 命中。根因两层：① main 的 router 编码器（#271）默认非 thinking，vLLM 默认 thinking（`Reasoning Effort: 75` + `<think>`）；② router 只对 render probe 确认过的 worker 做 DeepSeek-V4.1 哈希，而 probe 只问 SGLang，所以 vLLM 上 `request_blocks` 永远是 0。离线验证：开 thinking 时 router 的 token 与 vLLM `/tokenize` 39/39 相同。修法：kit 给 router 加 `--kv-default-thinking`（`325251701`）；router 的 render probe 也探测 vLLM worker、SGLang 版本门控只管 SGLang（`265a27ab5`，Infera router 代码改动，进 PR）。
+  - EXG 020（v3-033）：只加了 thinking，仍 0 命中（第二层原因）；GSM8K 0.990。EXG 030（v3-202，新镜像 `265a27ab5f87`）：router 对两个 vLLM worker 都 "matched on 5 probe bodies"，但这轮因 NUMA 0 不足、Engram 退回 `/dev/shm` 判无效，命中检查没跑到。v3-092 的 EX 第一次也是同样原因无效。今天 4 台节点里 2 台出现这个问题。
+  - 11:04 重新提交 EX（作业 440682，agentx QOS，v3-080，排除 v3-092 / v3-202）：005 预热（含门控和命中检查）→ 010 example → 020 u16 → 030 example，约 12 小时。
+  - 你的决定：`llying/example/vllm_1p1d_dsv41_flash` 等 ABA 出结果后再快进推送（工作分支 `llying/ex-dsv41-upstream` 已含最新 main `eff92716a`，已推到 `6b98532bd`）。
