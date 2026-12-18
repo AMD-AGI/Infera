@@ -1,0 +1,876 @@
+diff --git a/.buildkite/test-amd.yaml b/.buildkite/test-amd.yaml
+index 7676b954aa..a5a32aeb7d 100644
+--- a/.buildkite/test-amd.yaml
++++ b/.buildkite/test-amd.yaml
+@@ -3221,8 +3221,12 @@ steps:
+   - vllm/platforms/rocm.py
+   - tests/distributed/test_mnnvl_alltoall.py
+   - tests/utils.py
++  - vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py
++  - vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py
++  - tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py
+   commands:
+   - pytest -v -s tests/distributed/test_mnnvl_alltoall.py::test_args_dispatch_combine
++  - pytest -v -s tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py::test_mxfp4_dispatch_across_two_ranks
+ 
+ - label: ":amd: (MI355) Fusion E2E TP2 Quick" # TBD
+   timeout_in_minutes: 60
+@@ -4952,11 +4956,13 @@ steps:
+   - vllm/config/
+   - tests/kernels/moe/test_ocp_mx_moe.py
+   - tests/kernels/moe/test_flydsl_moe.py
++  - tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py
+   - tests/kernels/moe/utils.py
+   - tests/kernels/utils.py
+   commands:
+   - pytest -v -s tests/kernels/moe/test_ocp_mx_moe.py::test_rocm_mxfp4_moe_oracle -k AITER_MXFP4
+   - pytest -v -s tests/kernels/moe/test_flydsl_moe.py
++  - pytest -v -s tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py
+ 
+ - label: ":amd: (MI355) AITER FP8 GEMM and MoE, MQA Logits and W4A16 Kernels"
+   timeout_in_minutes: 35
+diff --git a/.buildkite/test_areas/distributed.yaml b/.buildkite/test_areas/distributed.yaml
+index 021b5f8d1c..2dae5b16b6 100644
+--- a/.buildkite/test_areas/distributed.yaml
++++ b/.buildkite/test_areas/distributed.yaml
+@@ -933,8 +933,12 @@ steps:
+       - vllm/platforms/rocm.py
+       - tests/distributed/test_mnnvl_alltoall.py
+       - tests/utils.py
++      - vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py
++      - vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py
++      - tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py
+       commands:
+       - pytest -v -s tests/distributed/test_mnnvl_alltoall.py::test_args_dispatch_combine
++      - pytest -v -s tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py::test_mxfp4_dispatch_across_two_ranks
+ 
+ - label: ":nvidia: (B200) GEMM-RS/AR"
+   key: gemm-rs-ar-2xb200
+diff --git a/.buildkite/test_areas/kernels.yaml b/.buildkite/test_areas/kernels.yaml
+index 3f69cc521c..3d67b789be 100644
+--- a/.buildkite/test_areas/kernels.yaml
++++ b/.buildkite/test_areas/kernels.yaml
+@@ -1367,12 +1367,14 @@ steps:
+       - vllm/config/
+       - tests/kernels/moe/test_ocp_mx_moe.py
+       - tests/kernels/moe/test_flydsl_moe.py
++      - tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py
+       - tests/kernels/moe/utils.py
+       - tests/kernels/utils.py
+       commands:
+       - pytest -v -s tests/kernels/moe/test_ocp_mx_moe.py::test_rocm_mxfp4_moe_oracle -k AITER_MXFP4
+       - pytest -v -s tests/kernels/moe/test_flydsl_moe.py
+       - pytest -v -s tests/kernels/moe/test_ocp_mx_moe.py::test_ct_w4a8_mxfp4_emulation_falls_back_only_for_checkpoint_default
++      - pytest -v -s tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py
+ 
+ # Single-GPU SM90 FusedMoE layer tests (<1 GiB VRAM, ~90% of test_moe_layer.py
+ # runtime) run on 18GB H200 MIG instead of idling a second H100.
+diff --git a/tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py b/tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py
+new file mode 100644
+index 0000000000..8f4f252590
+--- /dev/null
++++ b/tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py
+@@ -0,0 +1,481 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""MXFP4 naive DP dispatch for ROCm AITER MoE
++(VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH), on gfx950 with AITER.
++
++The two-rank test runs the dispatch through a real DP group; the others need
++one GPU."""
++
++from contextlib import contextmanager
++
++import pytest
++import ray
++import torch
++
++from tests.single_rank_group import SingleRankGroup, override_parallel_groups
++from tests.utils import (
++    init_test_distributed_environment,
++    multi_gpu_test,
++    multi_process_parallel,
++)
++from vllm._aiter_ops import rocm_aiter_ops
++from vllm.config import VllmConfig
++from vllm.config.parallel import ParallelConfig
++from vllm.distributed.parallel_state import graph_capture
++from vllm.forward_context import get_forward_context, set_forward_context
++from vllm.model_executor.layers.fused_moe import FusedMoEConfig
++from vllm.model_executor.layers.fused_moe import modular_kernel as mk
++from vllm.model_executor.layers.fused_moe.activation import MoEActivation
++from vllm.model_executor.layers.fused_moe.config import (
++    FUSED_MOE_UNQUANTIZED_CONFIG,
++    FusedMoEParallelConfig,
++    FusedMoEQuantConfig,
++    RoutingMethodType,
++    mxfp4_w4a16_moe_quant_config,
++)
++from vllm.model_executor.layers.fused_moe.experts import rocm_aiter_moe
++from vllm.model_executor.layers.fused_moe.experts.triton_moe import TritonExperts
++from vllm.model_executor.layers.fused_moe.oracle.mxfp4 import (
++    Mxfp4MoeBackend,
++    make_mxfp4_moe_quant_config,
++)
++from vllm.model_executor.layers.fused_moe.prepare_finalize.naive_dp_ep import (
++    MoEPrepareAndFinalizeNaiveDPEPModular,
++    make_moe_prepare_and_finalize_naive_dp_ep,
++)
++from vllm.platforms import current_platform
++
++
++def _on_gfx950_with_aiter() -> bool:
++    if not current_platform.is_rocm():
++        return False
++    from vllm._aiter_ops import IS_AITER_FOUND
++    from vllm.platforms.rocm import on_gfx950
++
++    return IS_AITER_FOUND and on_gfx950()
++
++
++pytestmark = pytest.mark.skipif(
++    not _on_gfx950_with_aiter(), reason="needs gfx950 and AITER"
++)
++
++# GLM-5.2-MXFP4's MoE: 256 routed experts plus the fused shared expert, top 8 + 1.
++NUM_EXPERTS, TOPK, HIDDEN, INTER = 257, 9, 6144, 512
++
++
++def _set_aiter_env(m: pytest.MonkeyPatch, dispatch: bool) -> None:
++    m.setenv("VLLM_ROCM_USE_AITER", "1")
++    m.setenv("VLLM_ROCM_USE_AITER_MOE", "1")
++    m.setenv("VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS", "0")
++    m.setenv("VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH", str(int(dispatch)))
++    rocm_aiter_ops.refresh_env_variables()
++
++
++@pytest.fixture
++def aiter_env(monkeypatch: pytest.MonkeyPatch):
++    """Sets AITER's MoE switches, with the MXFP4 dispatch on or off."""
++    yield lambda dispatch: _set_aiter_env(monkeypatch, dispatch)
++    monkeypatch.undo()
++    rocm_aiter_ops.refresh_env_variables()
++
++
++def _moe_config(allowed: bool = True, hidden: int = HIDDEN) -> FusedMoEConfig:
++    return FusedMoEConfig(
++        num_experts=NUM_EXPERTS,
++        experts_per_token=TOPK,
++        hidden_dim=hidden,
++        intermediate_size=INTER,
++        num_local_experts=NUM_EXPERTS,
++        num_logical_experts=NUM_EXPERTS,
++        moe_parallel_config=FusedMoEParallelConfig.make_no_parallel(),
++        activation=MoEActivation.SILU,
++        in_dtype=torch.bfloat16,
++        device="cuda",
++        routing_method=RoutingMethodType.Renormalize,
++        allow_mxfp4_dispatch=allowed,
++    )
++
++
++def _e8m0_scales(rows: int, cols: int) -> torch.Tensor:
++    return torch.full(
++        (NUM_EXPERTS, rows, cols // 32), 127, dtype=torch.uint8, device="cuda"
++    )
++
++
++def _w4a4_config() -> FusedMoEQuantConfig:
++    """GLM-5.2-MXFP4's experts: MXFP4 weights and activations."""
++    config = make_mxfp4_moe_quant_config(
++        Mxfp4MoeBackend.AITER_MXFP4_MXFP4,
++        w1_scale=_e8m0_scales(2 * INTER, HIDDEN),
++        w2_scale=_e8m0_scales(HIDDEN, INTER),
++    )
++    assert config is not None and config.use_mxfp4_w4a4
++    return config
++
++
++def _naive_dp_prepare(
++    experts: mk.FusedMoEExpertsModular, num_dispatchers: int = 1
++) -> MoEPrepareAndFinalizeNaiveDPEPModular:
++    """The naive DP prepare/finalize, wired to `experts` by the modular kernel."""
++    prepare_finalize = make_moe_prepare_and_finalize_naive_dp_ep(
++        use_monolithic=False, num_dispatchers=num_dispatchers
++    )
++    assert isinstance(prepare_finalize, MoEPrepareAndFinalizeNaiveDPEPModular)
++    mk.FusedMoEKernel(prepare_finalize=prepare_finalize, fused_experts=experts)
++    return prepare_finalize
++
++
++@contextmanager
++def _dp_forward_context(sizes: list[int], rank: int):
++    """A forward context whose DP chunk sizes are `sizes`, as the MoE runner
++    sets them around the dispatch."""
++    config = VllmConfig(
++        parallel_config=ParallelConfig(
++            data_parallel_size=len(sizes), data_parallel_rank=rank, is_moe_model=True
++        )
++    )
++    with set_forward_context(
++        None,
++        config,
++        num_tokens=sizes[rank],
++        num_tokens_across_dp=torch.tensor(sizes, dtype=torch.int),
++    ):
++        dp_metadata = get_forward_context().dp_metadata
++        assert dp_metadata is not None
++        with dp_metadata.sp_local_sizes(sequence_parallel_size=1):
++            yield
++
++
++@pytest.mark.parametrize(
++    "num_tokens, hidden, dispatch, expected",
++    [
++        (128, HIDDEN, True, False),  # AITER's block_m 16 kernels read BF16
++        (129, HIDDEN, True, True),
++        (2048, HIDDEN, True, True),
++        (2049, HIDDEN, True, False),
++        (512, 6176, True, False),  # K / 32 scale bytes not BF16-viewable
++        (512, HIDDEN, False, False),
++    ],
++)
++def test_use_mxfp4_dispatch_window(aiter_env, num_tokens, hidden, dispatch, expected):
++    aiter_env(dispatch)
++    assert rocm_aiter_moe.use_mxfp4_dispatch(num_tokens, hidden) is expected
++
++
++@pytest.mark.parametrize("allowed", [True, False])
++@pytest.mark.parametrize("aiter", [True, False])
++def test_modular_kernel_enables_mxfp4_dispatch_for_aiter_experts_only(aiter, allowed):
++    """Only AITER's fused MoE takes the MXFP4 dispatch's pre-quantized rows,
++    and only for models that allow it."""
++    moe_config = _moe_config(allowed)
++    experts = (
++        rocm_aiter_moe.AiterMxfp4Experts(moe_config, _w4a4_config())
++        if aiter
++        else TritonExperts(moe_config, FUSED_MOE_UNQUANTIZED_CONFIG)
++    )
++    assert _naive_dp_prepare(experts).mxfp4_dispatch is (aiter and allowed)
++
++
++@pytest.mark.parametrize("allowed", [True, False])
++@pytest.mark.parametrize("dispatch", [True, False])
++def test_workspace_output_width_with_packed_input(aiter_env, dispatch, allowed):
++    """Fed the MXFP4 dispatch's packed rows (K = hidden / 2), the experts still
++    write hidden-wide outputs; W4A16 experts never get packed rows."""
++    aiter_env(dispatch)
++    w4a16 = mxfp4_w4a16_moe_quant_config(
++        w1_scale=_e8m0_scales(2 * INTER, HIDDEN), w2_scale=_e8m0_scales(HIDDEN, INTER)
++    )
++
++    def output(quant_config: FusedMoEQuantConfig, k: int) -> tuple[int, ...]:
++        experts = rocm_aiter_moe.AiterMxfp4Experts(_moe_config(allowed), quant_config)
++        return experts.workspace_shapes(
++            256, 2 * INTER, k, TOPK, NUM_EXPERTS, NUM_EXPERTS, None, MoEActivation.SILU
++        )[2]
++
++    assert output(_w4a4_config(), HIDDEN) == (256, HIDDEN)
++    packed = dispatch and allowed
++    assert output(_w4a4_config(), HIDDEN // 2) == (
++        (256, HIDDEN) if packed else (256, HIDDEN // 2)
++    )
++    assert output(w4a16, HIDDEN // 2) == (256, HIDDEN // 2)
++
++
++def test_native_mxfp4_quant_is_not_dispatched_early(aiter_env):
++    """Experts that do not defer their input quantization never get the MXFP4
++    dispatch, even inside the token window: MXFP4 W4A4 then reaches main's
++    unsupported native-MXFP4 quantization instead."""
++    aiter_env(True)
++    quant_config = _w4a4_config()
++    prepare_finalize = _naive_dp_prepare(
++        rocm_aiter_moe.AiterMxfp4Experts(_moe_config(), quant_config)
++    )
++    hidden = torch.randn(64, HIDDEN, dtype=torch.bfloat16, device="cuda")
++    weights = torch.rand(64, TOPK, device="cuda")
++    ids = torch.randint(0, NUM_EXPERTS, (64, TOPK), dtype=torch.int32, device="cuda")
++    with (
++        _dp_forward_context([64, 256], rank=0),
++        pytest.raises(NotImplementedError, match="native quant_dtype='mxfp4'"),
++    ):
++        prepare_finalize.prepare(
++            hidden,
++            weights,
++            ids,
++            NUM_EXPERTS,
++            expert_map=None,
++            apply_router_weight_on_input=False,
++            quant_config=quant_config,
++            defer_input_quant=False,
++        )
++
++
++@ray.remote(num_gpus=1, max_calls=1)
++def _two_rank_dispatch(
++    monkeypatch: pytest.MonkeyPatch,
++    tp_size: int,
++    pp_size: int,
++    rank: int,
++    distributed_init_port: str,
++    data_parallel_size: int,
++    data_parallel_master_port: int,
++) -> None:
++    with monkeypatch.context() as m:
++        _set_aiter_env(m, dispatch=True)
++        device = torch.device(f"cuda:{rank}")
++        torch.accelerator.set_device_index(device)
++        init_test_distributed_environment(
++            tp_size,
++            pp_size,
++            rank,
++            distributed_init_port,
++            data_parallel_size=data_parallel_size,
++            data_parallel_master_port=data_parallel_master_port,
++        )
++        quant_config = _w4a4_config()
++        prepare_finalize = _naive_dp_prepare(
++            rocm_aiter_moe.AiterMxfp4Experts(_moe_config(), quant_config),
++            num_dispatchers=data_parallel_size,
++        )
++
++        def all_ranks_inputs(sizes: list[int], seed: int):
++            """Every rank's distinct inputs; each rank makes them all."""
++            gen = torch.Generator(device=device).manual_seed(seed)
++            return [
++                (
++                    torch.randn(n, HIDDEN, generator=gen, device=device).bfloat16() * 3,
++                    torch.rand(n, TOPK, generator=gen, device=device),
++                    torch.randint(
++                        0,
++                        NUM_EXPERTS,
++                        (n, TOPK),
++                        generator=gen,
++                        device=device,
++                        dtype=torch.int32,
++                    ),
++                )
++                for n in sizes
++            ]
++
++        def prepare(hidden, weights, ids):
++            return prepare_finalize.prepare(
++                hidden,
++                weights,
++                ids,
++                NUM_EXPERTS,
++                expert_map=None,
++                apply_router_weight_on_input=False,
++                quant_config=quant_config,
++                defer_input_quant=True,
++            )
++
++        def check(result, inputs, mxfp4: bool) -> None:
++            """The gathered rows are all ranks' rows in rank order: MXFP4 bytes
++            equal to quantizing the gathered BF16 rows, or those BF16 rows."""
++            a1q, a1q_scale, _, ids, weights = result
++            assert torch.equal(ids, torch.cat([i for _, _, i in inputs]))
++            assert torch.equal(weights, torch.cat([w for _, w, _ in inputs]))
++            rows = torch.cat([h for h, _, _ in inputs])
++            if not mxfp4:
++                assert a1q_scale is None and torch.equal(a1q, rows)
++                return
++            q, scale = rocm_aiter_moe.quantize_mxfp4_for_dispatch(rows)
++            assert a1q.dtype == q.dtype and a1q_scale.dtype == scale.dtype
++            assert torch.equal(a1q.view(torch.uint8), q.view(torch.uint8))
++            assert torch.equal(a1q_scale.view(torch.uint8), scale.view(torch.uint8))
++
++        # Unequal counts, and both sides of the 129-2048 token window.
++        cases = [
++            ([100, 157], True),
++            ([64, 64], False),
++            ([64, 65], True),
++            ([1024, 1025], False),
++        ]
++        for seed, (sizes, mxfp4) in enumerate(cases):
++            inputs = all_ranks_inputs(sizes, seed)
++            with _dp_forward_context(sizes, rank):
++                check(prepare(*inputs[rank]), inputs, mxfp4)
++
++        _set_aiter_env(m, dispatch=False)
++        inputs = all_ranks_inputs([100, 157], len(cases))
++        with _dp_forward_context([100, 157], rank):
++            check(prepare(*inputs[rank]), inputs, mxfp4=False)
++        _set_aiter_env(m, dispatch=True)
++
++        # A FULL graph of a uniform batch: the replay gathers the rows as they
++        # are at replay time.
++        sizes = [200, 200]
++        static = [t.clone() for t in all_ranks_inputs(sizes, 100)[rank]]
++        with _dp_forward_context(sizes, rank), graph_capture(device=device) as ctx:
++            torch.accelerator.synchronize()
++            graph = torch.cuda.CUDAGraph()
++            with torch.cuda.graph(graph, stream=ctx.stream):
++                result = prepare(*static)
++        inputs = all_ranks_inputs(sizes, 101)
++        for dst, src in zip(static, inputs[rank]):
++            dst.copy_(src)
++        graph.replay()
++        torch.accelerator.synchronize()
++        check(result, inputs, mxfp4=True)
++
++
++@multi_gpu_test(num_gpus=2)
++def test_mxfp4_dispatch_across_two_ranks(monkeypatch: pytest.MonkeyPatch):
++    """Through a real two-rank DP group, distinct inputs and unequal counts
++    gather as MXFP4 inside the token window and as BF16 outside it or with the
++    switch off, also when replayed from a CUDA graph."""
++    multi_process_parallel(monkeypatch, 1, 1, _two_rank_dispatch, data_parallel_size=2)
++
++
++@pytest.mark.parametrize("rows", [[1, 7, 64, 3], [64, 64, 64, 64], [300, 1, 5, 211]])
++@pytest.mark.parametrize("hidden", [2048, 6144, 7168])
++@torch.inference_mode()
++def test_quantize_before_gather_matches_after(rows, hidden):
++    torch.manual_seed(0)
++    parts = [
++        torch.randn(m, hidden, dtype=torch.bfloat16, device="cuda") * 3 for m in rows
++    ]
++    gathered_q, gathered_s = rocm_aiter_moe.quantize_mxfp4_for_dispatch(
++        torch.cat(parts)
++    )
++    assert gathered_q.dtype == torch.float4_e2m1fn_x2
++    assert gathered_s.shape == (sum(rows), hidden // 32)
++
++    per_rank = [rocm_aiter_moe.quantize_mxfp4_for_dispatch(p) for p in parts]
++    # What the all-gather moves and the prepare views back.
++    q = torch.cat([q.view(torch.bfloat16) for q, _ in per_rank])
++    s = torch.cat([s.view(torch.bfloat16) for _, s in per_rank])
++    assert torch.equal(
++        q.view(gathered_q.dtype).view(torch.uint8), gathered_q.view(torch.uint8)
++    )
++    assert torch.equal(
++        s.view(gathered_s.dtype).view(torch.uint8), gathered_s.view(torch.uint8)
++    )
++
++
++# 160 is below AITER's fused quant + sort cut-over for topk 9 (227 rows), 256 and
++# 512 above it; all three are in the MXFP4 dispatch window.
++@pytest.mark.parametrize("num_tokens", [160, 256, 512])
++@pytest.mark.parametrize("block_m", [32, 64, 128])
++@torch.inference_mode()
++def test_pre_quantized_values_match_aiter_quant(num_tokens, block_m):
++    """The MXFP4 values the dispatch sends are the bytes AITER's fused MoE
++    computes from the BF16 input itself (`fused_dynamic_mxfp4_quant_moe_sort`,
++    stage 1), on both sides of its fused / split cut-over."""
++    from aiter.fused_moe import fused_dynamic_mxfp4_quant_moe_sort, moe_sorting
++
++    torch.manual_seed(num_tokens)
++    x = torch.randn(num_tokens, HIDDEN, dtype=torch.bfloat16, device="cuda") * 3
++    ids = torch.stack(
++        [torch.randperm(NUM_EXPERTS, device="cuda")[:TOPK] for _ in range(num_tokens)]
++    ).to(torch.int32)
++    weights = torch.rand(num_tokens, TOPK, device="cuda")
++    sorted_ids, _, _, num_valid_ids, _ = moe_sorting(
++        ids, weights, NUM_EXPERTS, HIDDEN, torch.bfloat16, block_m
++    )
++    aiter_q, _ = fused_dynamic_mxfp4_quant_moe_sort(
++        x,
++        sorted_ids=sorted_ids,
++        num_valid_ids=num_valid_ids,
++        token_num=num_tokens,
++        topk=TOPK,
++        block_size=block_m,
++    )
++    q, _ = rocm_aiter_moe.quantize_mxfp4_for_dispatch(x)
++    assert torch.equal(q.view(torch.uint8), aiter_q.view(torch.uint8))
++
++
++@pytest.mark.parametrize("num_tokens", [160, 256, 512])
++@override_parallel_groups(SingleRankGroup())
++@torch.inference_mode()
++def test_fused_experts_same_output_for_pre_quantized_input(aiter_env, num_tokens):
++    """AITER's MXFP4 W4A4 fused MoE gives the same output for BF16 input, which
++    it quantizes itself, and for the MXFP4 values and scales the dispatch sends
++    (`quantize_mxfp4_for_dispatch`). The fused MoE is not bit-reproducible (its
++    accumulation order varies from run to run, about one BF16 ulp), so the
++    pre-quantized run is held to the spread of two BF16 runs."""
++    from aiter.ops.triton.quant import dynamic_mxfp4_quant
++
++    from vllm.model_executor.layers.fused_moe.oracle.mxfp4 import (
++        convert_gpt_oss_weight_to_mxfp4_moe_kernel_format,
++    )
++
++    aiter_env(False)
++    backend = Mxfp4MoeBackend.AITER_MXFP4_MXFP4
++    dtype, device = torch.bfloat16, "cuda"
++
++    torch.manual_seed(0)
++    w13_q, w13_s = dynamic_mxfp4_quant(
++        torch.randn(NUM_EXPERTS * 2 * INTER, HIDDEN, dtype=dtype, device=device) / 8
++    )
++    w2_q, w2_s = dynamic_mxfp4_quant(
++        torch.randn(NUM_EXPERTS * HIDDEN, INTER, dtype=dtype, device=device) / 8
++    )
++    w13_q, w2_q, w13_s, w2_s, _, _ = convert_gpt_oss_weight_to_mxfp4_moe_kernel_format(
++        mxfp4_backend=backend,
++        layer=torch.nn.Module(),
++        w13_weight=w13_q.view(NUM_EXPERTS, 2 * INTER, -1),
++        w2_weight=w2_q.view(NUM_EXPERTS, HIDDEN, -1),
++        w13_weight_scale=w13_s.view(NUM_EXPERTS, 2 * INTER, -1),
++        w2_weight_scale=w2_s.view(NUM_EXPERTS, HIDDEN, -1),
++        w13_bias=None,
++        w2_bias=None,
++    )
++    quant_config = make_mxfp4_moe_quant_config(
++        mxfp4_backend=backend, w1_scale=w13_s, w2_scale=w2_s
++    )
++    assert quant_config is not None and quant_config.use_mxfp4_w4a4
++    moe_config = _moe_config(allowed=False)
++
++    x = torch.randn(num_tokens, HIDDEN, dtype=dtype, device=device) * 3
++    scores = torch.randn(num_tokens, NUM_EXPERTS - 1, device=device)
++    topk_weights, topk_ids = torch.topk(scores.softmax(-1), TOPK - 1, dim=-1)
++    shared = torch.full((num_tokens, 1), NUM_EXPERTS - 1, device=device)
++    topk_ids = torch.cat([topk_ids, shared], dim=1).to(torch.int32)
++    topk_weights = torch.cat(
++        [topk_weights, torch.ones(num_tokens, 1, device=device)], dim=1
++    )
++
++    def run(hidden_states, a1q_scale):
++        return rocm_aiter_moe.rocm_aiter_fused_experts(
++            hidden_states=hidden_states,
++            w1=w13_q,
++            w2=w2_q,
++            topk_weights=topk_weights,
++            topk_ids=topk_ids,
++            moe_config=moe_config,
++            quant_type=rocm_aiter_moe.AiterMxfp4Experts._AITER_QUANT_TYPE,
++            quant_config=quant_config,
++            a1q_scale=a1q_scale,
++            output_dtype=dtype,
++        ).float()
++
++    def rel_l2(a, b):
++        return ((a - b).norm() / b.norm()).item()
++
++    from_bf16 = run(x, None)
++    q, scale = rocm_aiter_moe.quantize_mxfp4_for_dispatch(x)
++    from_fp4 = run(q, scale)
++    spread = rel_l2(run(x, None), from_bf16)
++    assert from_bf16.abs().sum() > 0
++    # The run-to-run spread is about 1e-3; a wrong value or scale moves the
++    # output by orders of magnitude more.
++    assert rel_l2(from_fp4, from_bf16) <= max(2 * spread, 5e-3)
+diff --git a/vllm/_aiter_ops.py b/vllm/_aiter_ops.py
+index 0f76151dc9..3fac7a223d 100644
+--- a/vllm/_aiter_ops.py
++++ b/vllm/_aiter_ops.py
+@@ -2553,6 +2553,7 @@ class rocm_aiter_ops:
+     # ran eagerly, i.e. are compiled and loaded; see _flydsl_sparse_mla_fwd.
+     _FLYDSL_SPARSE_MLA_COMPILED: set[tuple[int, bool, bool]] = set()
+     _MOE_SHARED_EXPERTS_ENABLED = envs.VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS
++    _MOE_FP4_DISPATCH = envs.VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH
+     _MOE_SITUV2 = _resolve_situv2_activation()
+     # TODO: Consolidate under _LINEAR_ENABLED
+     _TRITON_UNQUANT_GEMM = envs.VLLM_ROCM_USE_AITER_TRITON_GEMM
+@@ -2586,6 +2587,7 @@ class rocm_aiter_ops:
+             envs.VLLM_ROCM_AITER_FLYDSL_SPARSE_MLA_MIN_TOKENS
+         )
+         cls._MOE_SHARED_EXPERTS_ENABLED = envs.VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS
++        cls._MOE_FP4_DISPATCH = envs.VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH
+         cls._MOE_SITUV2 = _resolve_situv2_activation()
+         _sync_aiter_situv2_moe_env()
+         cls._TRITON_UNQUANT_GEMM = envs.VLLM_ROCM_USE_AITER_TRITON_GEMM
+@@ -2699,6 +2701,15 @@ class rocm_aiter_ops:
+     def is_fusion_moe_shared_experts_enabled(cls) -> bool:
+         return cls.is_fused_moe_enabled() and cls._MOE_SHARED_EXPERTS_ENABLED
+ 
++    @classmethod
++    @if_aiter_supported
++    def is_fused_moe_fp4_dispatch_enabled(cls) -> bool:
++        """Whether the naive DP dispatch sends MXFP4-quantized activations to
++        AITER's MXFP4 W4A4 fused MoE (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH)."""
++        from vllm.platforms.rocm import on_gfx950
++
++        return cls.is_fused_moe_enabled() and cls._MOE_FP4_DISPATCH and on_gfx950()
++
+     @classmethod
+     @if_aiter_supported
+     def is_fused_moe_situv2_enabled(cls) -> bool:
+diff --git a/vllm/envs.py b/vllm/envs.py
+index ebd10bc61d..279d44262d 100644
+--- a/vllm/envs.py
++++ b/vllm/envs.py
+@@ -174,6 +174,7 @@ if TYPE_CHECKING:
+     VLLM_ROCM_USE_AITER_FP4BMM: bool = False
+     VLLM_ROCM_USE_AITER_UNIFIED_ATTENTION: bool = False
+     VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS: bool = False
++    VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH: bool = False
+     VLLM_ROCM_USE_AITER_TRITON_GEMM: bool = True
+     VLLM_ROCM_USE_SKINNY_GEMM: bool = True
+     VLLM_ROCM_FP8_PADDING: bool = True
+@@ -1538,6 +1539,16 @@ environment_variables: dict[str, Callable[[], Any]] = {
+         os.getenv("VLLM_ROCM_USE_AITER_FUSION_SHARED_EXPERTS", "False").lower()
+         in ("true", "1")
+     ),
++    # Naive DP dispatch to AITER's MXFP4 W4A4 fused MoE (gfx950): quantize each
++    # rank's hidden states to MXFP4 before the all-gather instead of letting
++    # the kernel quantize the gathered BF16 rows, so the gather moves about a
++    # quarter of the bytes. Same per-1x32 quantization, applied per row.
++    # Only for models that allow it (`FusedMoEConfig.allow_mxfp4_dispatch`,
++    # GLM-5.x). By default is disabled.
++    "VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH": lambda: (
++        os.getenv("VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH", "False").lower()
++        in ("true", "1")
++    ),
+     # Whether to use aiter triton kernels for gemm ops.
+     # By default is enabled.
+     "VLLM_ROCM_USE_AITER_TRITON_GEMM": lambda: (
+diff --git a/vllm/model_executor/layers/fused_moe/config.py b/vllm/model_executor/layers/fused_moe/config.py
+index 9d951ddfaf..c04d594169 100644
+--- a/vllm/model_executor/layers/fused_moe/config.py
++++ b/vllm/model_executor/layers/fused_moe/config.py
+@@ -1394,6 +1394,12 @@ class FusedMoEConfig:
+     # Only honored on the non-reduced (late-AR) TP path. Default False.
+     skip_final_all_reduce: bool = False
+ 
++    # Set by models validated with the ROCm MXFP4 naive DP dispatch
++    # (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH, see `use_mxfp4_dispatch`), which
++    # quantizes the hidden states to MXFP4 before the all-gather. Other models
++    # gather BF16 rows. Default False.
++    allow_mxfp4_dispatch: bool = False
++
+     # Requested through `defer_moe_finalize()`, read through
+     # `should_defer_moe_finalize()`.
+     _defer_moe_finalize: bool = field(default=False, init=False)
+diff --git a/vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py b/vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py
+index 6e6110002c..0e9ed789d3 100644
+--- a/vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py
++++ b/vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py
+@@ -142,6 +142,46 @@ def localize_fused_shared_expert_ids(topk_ids: torch.Tensor) -> torch.Tensor:
+     return topk_ids
+ 
+ 
++# AITER's fused MoE picks its kernels by the next power of two of the token
++# count. Up to 128 tokens it runs block_m 16 kernels that read BF16
++# activations and cannot take pre-quantized MXFP4 input; from 256 to 2048
++# tokens it runs block_m >= 32 kernels with MXFP4 activations, which skip the
++# quantization when the input already is MXFP4 and only sort the scales.
++_MXFP4_DISPATCH_MIN_TOKENS = 128  # exclusive
++_MXFP4_DISPATCH_MAX_TOKENS = 2048
++
++
++def use_mxfp4_dispatch(num_dispatched_tokens: int, hidden_size: int) -> bool:
++    """Whether a naive DP dispatch of `num_dispatched_tokens` rows (summed over
++    the ranks, so every rank decides the same) should quantize to MXFP4 before
++    the all-gather. The caller checks that the experts are MXFP4 W4A4 and
++    quantize their own input, and that the model allows it
++    (`FusedMoEConfig.allow_mxfp4_dispatch`)."""
++    return (
++        bool(rocm_aiter_ops.is_fused_moe_fp4_dispatch_enabled())
++        # The packed values (K / 2 bytes) and e8m0 scales (K / 32 bytes) are
++        # gathered as BF16 views.
++        and hidden_size % 64 == 0
++        and _MXFP4_DISPATCH_MIN_TOKENS
++        < num_dispatched_tokens
++        <= _MXFP4_DISPATCH_MAX_TOKENS
++    )
++
++
++def quantize_mxfp4_for_dispatch(
++    hidden_states: torch.Tensor,
++) -> tuple[torch.Tensor, torch.Tensor]:
++    """Packed MXFP4 [M, K // 2] and e8m0 scales [M, K // 32], as AITER's fused
++    MoE quantizes its BF16 input (per 1x32, unshuffled scales: the kernel sorts
++    them itself), so quantizing before or after the gather gives the same
++    bytes."""
++    from aiter import QuantType, get_hip_quant
++
++    q, scale = get_hip_quant(QuantType.per_1x32)(hidden_states, shuffle=False)
++    # The scale rows may be padded.
++    return q, scale[: hidden_states.shape[0]].contiguous()
++
++
+ def inject_shared_expert_weights(
+     topk_weights: torch.Tensor,
+     topk_ids: torch.Tensor,
+@@ -448,7 +488,8 @@ def rocm_aiter_fused_experts(
+     assert moe_config.intermediate_size_per_partition_unpadded is not None
+     hidden_size = hidden_states.shape[1]
+     if hidden_states.dtype == torch.float4_e2m1fn_x2:
+-        # Pre-quantized MXFP4 from MoRI dispatch, packed two per byte.
++        # Pre-quantized MXFP4 from the MoRI or naive DP dispatch, packed two
++        # per byte.
+         hidden_size *= 2
+     hidden_pad = hidden_size - moe_config.hidden_dim_unpadded
+     intermediate_pad = (
+@@ -650,10 +691,16 @@ class AiterExperts(mk.FusedMoEExpertsModular):
+         # Workspaces are managed internally by AITER.
+         workspace1 = (0,)
+         workspace2 = (0,)
+-        # MoRI dispatches MXFP4 activations packed two per byte, so K is
+-        # half the hidden size there.
+-        packed_fp4_input = (
+-            self.moe_config.use_mori_epv1_kernels and self.quant_config.use_mxfp4_w4a4
++        # MoRI and the MXFP4 naive DP dispatch (`use_mxfp4_dispatch`) send
++        # MXFP4 activations packed two per byte, so K is half the hidden size
++        # there.
++        packed_fp4_input = self.quant_config.use_mxfp4_w4a4 and (
++            self.moe_config.use_mori_epv1_kernels
++            or (
++                self.moe_config.allow_mxfp4_dispatch
++                and bool(rocm_aiter_ops.is_fused_moe_fp4_dispatch_enabled())
++                and self.moe_config.hidden_dim == K * 2
++            )
+         )
+         output = (M, K * 2 if packed_fp4_input else K)
+         return (workspace1, workspace2, output)
+diff --git a/vllm/model_executor/layers/fused_moe/modular_kernel.py b/vllm/model_executor/layers/fused_moe/modular_kernel.py
+index da8efd1147..4c1d53be60 100644
+--- a/vllm/model_executor/layers/fused_moe/modular_kernel.py
++++ b/vllm/model_executor/layers/fused_moe/modular_kernel.py
+@@ -1299,6 +1299,25 @@ class FusedMoEKernelModularImpl:
+         ):
+             prepare_finalize.defer_globalize = True
+ 
++        # The naive DP dispatch may send MXFP4 rows quantized before its
++        # all-gather to AITER's fused MoE, for models that allow it; other
++        # experts and models get the BF16 rows.
++        from vllm.model_executor.layers.fused_moe.prepare_finalize.naive_dp_ep import (
++            MoEPrepareAndFinalizeNaiveDPEPModular,
++        )
++
++        if current_platform.is_rocm() and isinstance(
++            prepare_finalize, MoEPrepareAndFinalizeNaiveDPEPModular
++        ):
++            from vllm.model_executor.layers.fused_moe.experts.rocm_aiter_moe import (
++                AiterExperts,
++            )
++
++            prepare_finalize.mxfp4_dispatch = (
++                isinstance(fused_experts, AiterExperts)
++                and fused_experts.moe_config.allow_mxfp4_dispatch
++            )
++
+         self.shared_experts: SharedExperts | None = None
+         moe_parallel_config = fused_experts.moe_config.moe_parallel_config
+         self.moe_parallel_config = moe_parallel_config
+diff --git a/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py b/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py
+index 52f12c7ae4..5b5ae837f8 100644
+--- a/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py
++++ b/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py
+@@ -7,6 +7,7 @@ import torch
+ 
+ import vllm.model_executor.layers.fused_moe.modular_kernel as mk
+ from vllm.distributed import get_ep_group
++from vllm.forward_context import get_forward_context, is_forward_context_available
+ from vllm.model_executor.layers.fused_moe.config import FusedMoEQuantConfig
+ from vllm.model_executor.layers.fused_moe.topk_weight_and_reduce import (
+     TopKWeightAndReduceContiguous,
+@@ -64,6 +65,43 @@ def _quantize_and_setup_dispatch(
+     return a1q, scales, a1q_scale
+ 
+ 
++def _num_dispatched_tokens() -> int | None:
++    """Rows the dispatch all-gathers, summed over the ranks; None when the DP
++    chunk sizes are not known."""
++    if not is_forward_context_available():
++        return None
++    dp_metadata = get_forward_context().dp_metadata
++    if dp_metadata is None or dp_metadata.local_sizes is None:
++        return None
++    return sum(dp_metadata.local_sizes)
++
++
++def _use_mxfp4_dispatch(
++    a1: torch.Tensor,
++    quant_config: FusedMoEQuantConfig,
++    defer_input_quant: bool,
++) -> bool:
++    """Whether to quantize to MXFP4 before the all-gather for experts that
++    would quantize the gathered rows themselves (ROCm AITER, see
++    `use_mxfp4_dispatch`)."""
++    if not (
++        current_platform.is_rocm()
++        and defer_input_quant
++        and quant_config.use_mxfp4_w4a4
++        and a1.dtype == torch.bfloat16
++        and a1.dim() == 2
++    ):
++        return False
++    num_tokens = _num_dispatched_tokens()
++    if num_tokens is None:
++        return False
++    from vllm.model_executor.layers.fused_moe.experts.rocm_aiter_moe import (
++        use_mxfp4_dispatch,
++    )
++
++    return use_mxfp4_dispatch(num_tokens, a1.shape[1])
++
++
+ def _localize_shared_expert_ids(topk_ids: torch.Tensor) -> torch.Tensor:
+     if not current_platform.is_rocm():
+         return topk_ids
+@@ -107,6 +145,9 @@ class MoEPrepareAndFinalizeNaiveDPEPModular(mk.FusedMoEPrepareAndFinalizeModular
+         # hidden_states and writes the gathered result back to the context so
+         # experts can use the per-rank-local mapping.
+         self._lora_context = None
++        # Set by the modular kernel when the experts are AITER's fused MoE, the
++        # only experts that take MXFP4 rows quantized before the all-gather.
++        self.mxfp4_dispatch = False
+ 
+     def set_lora_context(self, ctx) -> None:
+         self._lora_context = ctx
+@@ -198,9 +239,28 @@ class MoEPrepareAndFinalizeNaiveDPEPModular(mk.FusedMoEPrepareAndFinalizeModular
+             )
+             a1 = a1 * topk_weights.to(a1.dtype)
+ 
+-        a1q, scales, a1q_scale_orig = _quantize_and_setup_dispatch(
+-            a1, quant_config, defer_input_quant
+-        )
++        mxfp4_dtypes: tuple[torch.dtype, torch.dtype] | None = None
++        if (
++            self.mxfp4_dispatch
++            and self._lora_context is None
++            and _use_mxfp4_dispatch(a1, quant_config, defer_input_quant)
++        ):
++            from vllm.model_executor.layers.fused_moe.experts.rocm_aiter_moe import (
++                quantize_mxfp4_for_dispatch,
++            )
++
++            # The quantization is per row, so quantizing each rank's rows
++            # before the gather gives the bytes the experts would compute
++            # from the gathered rows. The packed values and the scales are
++            # gathered as BF16 views, which the all-gather backends take.
++            a1q, a1q_scale_orig = quantize_mxfp4_for_dispatch(a1)
++            mxfp4_dtypes = (a1q.dtype, a1q_scale_orig.dtype)
++            a1q = a1q.view(torch.bfloat16)
++            scales: list[torch.Tensor] | None = [a1q_scale_orig.view(torch.bfloat16)]
++        else:
++            a1q, scales, a1q_scale_orig = _quantize_and_setup_dispatch(
++                a1, quant_config, defer_input_quant
++            )
+ 
+         # When LoRA is active, dispatch the per-token LoRA id along with
+         # hidden_states so every rank receives the correct mapping for the
+@@ -245,7 +305,11 @@ class MoEPrepareAndFinalizeNaiveDPEPModular(mk.FusedMoEPrepareAndFinalizeModular
+                 dispatched_lora_mapping = gathered_extras.pop()
+                 assert lora_ctx is not None
+                 lora_ctx.local_token_lora_mapping = dispatched_lora_mapping
+-            if scales is not None:
++            if mxfp4_dtypes is not None:
++                assert len(gathered_extras) == 1
++                a1q = a1q.view(mxfp4_dtypes[0])
++                a1q_scale = gathered_extras[0].view(mxfp4_dtypes[1])
++            elif scales is not None:
+                 a1q_scale = _unwrap_scale_and_prepare_for_moe(
+                     gathered_extras, quant_config
+                 )
+diff --git a/vllm/models/deepseek_v32/amd/model.py b/vllm/models/deepseek_v32/amd/model.py
+index 93e1abf162..37cf97bd89 100644
+--- a/vllm/models/deepseek_v32/amd/model.py
++++ b/vllm/models/deepseek_v32/amd/model.py
+@@ -94,6 +94,12 @@ class DeepseekV32DecoderLayer(torch.nn.Module):
+                 prefix=f"{prefix}.mlp",
+             )
+             moe_cfg = self.mlp.experts.moe_config
++            # The MXFP4 naive DP dispatch is validated on GLM-5.x only. Checks
++            # the target model, as the MTP draft config is renamed to
++            # deepseek_mtp.
++            moe_cfg.allow_mxfp4_dispatch = (
++                vllm_config.model_config.hf_config.model_type == "glm_moe_dsa"
++            )
+             pc = moe_cfg.moe_parallel_config
+             # Validated on MoRI only. DeepEP, pplx and the other combines
+             # keep the previous always-skip behavior.
