@@ -288,7 +288,10 @@ async fn bind_listener(addr: &str, backlog: u32) -> std::io::Result<tokio::net::
         }
     }
     Err(last_err.unwrap_or_else(|| {
-        std::io::Error::new(std::io::ErrorKind::AddrNotAvailable, format!("no address for {addr}"))
+        std::io::Error::new(
+            std::io::ErrorKind::AddrNotAvailable,
+            format!("no address for {addr}"),
+        )
     }))
 }
 

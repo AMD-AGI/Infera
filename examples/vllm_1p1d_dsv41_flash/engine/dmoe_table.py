@@ -20,7 +20,9 @@ import sys
 SHAPE = {"model_dim": 5120, "inter_dim": 1152, "expert": 384, "topk": 6}
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--map", required=True, help="target=source token buckets, e.g. 4096=2048,512=256,8=2")
+ap.add_argument(
+    "--map", required=True, help="target=source token buckets, e.g. 4096=2048,512=256,8=2"
+)
 ap.add_argument("--out", required=True, help="output CSV")
 args = ap.parse_args()
 pairs = [tuple(int(x) for x in p.split("=")) for p in args.map.split(",") if p]
@@ -47,8 +49,12 @@ def as_int(v):
 # The decode routed-MoE rows with MXFP4 activations, per table (cu_num, gfx) and token bucket.
 buckets = {}
 for i, r in enumerate(rows):
-    if all(as_int(r.get(c)) == v for c, v in SHAPE.items()) and "float4" in (r.get("q_dtype_a") or ""):
-        buckets.setdefault((r.get("cu_num"), r.get("gfx")), {}).setdefault(as_int(r["token"]), []).append(i)
+    if all(as_int(r.get(c)) == v for c, v in SHAPE.items()) and "float4" in (
+        r.get("q_dtype_a") or ""
+    ):
+        buckets.setdefault((r.get("cu_num"), r.get("gfx")), {}).setdefault(
+            as_int(r["token"]), []
+        ).append(i)
 if not buckets:
     sys.exit(f"dmoe_table: {src} has no MXFP4-activation rows for {SHAPE}")
 
@@ -56,16 +62,20 @@ changed = 0
 for table, by_token in sorted(buckets.items()):
     for target, source in pairs:
         if target not in by_token or source not in by_token:
-            sys.exit(f"dmoe_table: bucket {target} or {source} missing for {SHAPE} cu_num/gfx {table} "
-                     f"(has {sorted(by_token)})")
+            sys.exit(
+                f"dmoe_table: bucket {target} or {source} missing for {SHAPE} cu_num/gfx {table} "
+                f"(has {sorted(by_token)})"
+            )
         new = {c: v for c, v in rows[by_token[source][0]].items() if c != "token"}
         for i in by_token[target]:
             old = rows[i]
             rows[i] = dict(old, **new)
             changed += 1
-            print(f"dmoe_table: cu_num/gfx {table} bucket {target}: block_m {old.get('block_m')} "
-                  f"{old.get('kernelName1')} {old.get('kernelName2')} -> bucket {source}'s block_m "
-                  f"{new.get('block_m')} {new.get('kernelName1')} {new.get('kernelName2')}")
+            print(
+                f"dmoe_table: cu_num/gfx {table} bucket {target}: block_m {old.get('block_m')} "
+                f"{old.get('kernelName1')} {old.get('kernelName2')} -> bucket {source}'s block_m "
+                f"{new.get('block_m')} {new.get('kernelName1')} {new.get('kernelName2')}"
+            )
 
 os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
 with open(args.out + ".tmp", "w", newline="") as f:
