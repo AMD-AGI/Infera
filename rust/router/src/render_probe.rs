@@ -530,12 +530,14 @@ pub fn dsv41_recipe_path(version: &str) -> bool {
     }
 }
 
-/// The verdict for a DeepSeek-V4.1 worker off the recipe path, which is never
-/// probed (so never Confirmed, so never hashed): Diverged, or Unknown when its
-/// version cannot be read. `None`: probe it.
-pub fn dsv41_gate(is_dsv41: bool, version: Option<&str>) -> Option<Parity> {
+/// The verdict for a DeepSeek-V4.1 SGLang worker off the recipe path, which is
+/// never probed (so never Confirmed, so never hashed): Diverged, or Unknown when
+/// its version cannot be read. `None`: probe it -- a recipe-path SGLang, or a
+/// vLLM worker, whose version says nothing about its render and whose ids the
+/// probe compares directly.
+pub fn dsv41_gate(is_dsv41: bool, engine: &str, version: Option<&str>) -> Option<Parity> {
     match version {
-        _ if !is_dsv41 => None,
+        _ if !is_dsv41 || !engine.eq_ignore_ascii_case("sglang") => None,
         Some(v) if dsv41_recipe_path(v) => None,
         Some(_) => Some(Parity::Diverged),
         None => Some(Parity::Unknown),
@@ -703,10 +705,13 @@ pub fn spawn_probes(
     let mut recheck: Vec<(Arc<Worker>, String)> = Vec::new();
     let todo: Vec<(Arc<Worker>, u64)> = workers
         .iter()
-        // `/v1/tokenize` is sglang's. vLLM's equivalent differs in both path
-        // and payload, so probing it blindly would only produce 404 noise --
-        // and an `Unknown` we never asked an honest question to earn.
-        .filter(|w| w.engine.eq_ignore_ascii_case("sglang"))
+        // sglang (`/v1/tokenize`) and vLLM (`/tokenize`) both answer a `messages`
+        // body with the prompt's ids in `tokens`; any other engine would only
+        // produce 404 noise -- and an `Unknown` we never asked an honest
+        // question to earn.
+        .filter(|w| {
+            w.engine.eq_ignore_ascii_case("sglang") || w.engine.eq_ignore_ascii_case("vllm")
+        })
         .filter_map(|w| {
             let identity = format!(
                 "{}|{:?}|{:?}|{:?}",
@@ -770,7 +775,11 @@ pub fn spawn_probes(
             if let Some(v) = &version {
                 registry.note_version(&w.worker_id, v);
             }
-            let accepts = version.as_deref().and_then(accepts_chat_input_ids);
+            // An SGLang version: another engine's says nothing about `input_ids`.
+            let accepts = version
+                .as_deref()
+                .filter(|_| w.engine.eq_ignore_ascii_case("sglang"))
+                .and_then(accepts_chat_input_ids);
             tracing::info!(
                 worker = %w.worker_id,
                 version = version.as_deref().unwrap_or("unknown"),
@@ -793,7 +802,7 @@ pub fn spawn_probes(
             } else {
                 variants.for_worker(&w.worker_id)
             };
-            let gate = dsv41_gate(hasher.is_dsv41(), version.as_deref());
+            let gate = dsv41_gate(hasher.is_dsv41(), &w.engine, version.as_deref());
             let (mut verdict, mut detail) = match gate {
                 Some(verdict) => (verdict, format!("SGLang version {version:?}")),
                 None => probe_worker(&hasher, &client, &w, &variant).await,
@@ -874,11 +883,15 @@ mod version_tests {
     #[test]
     fn dsv41_workers_off_the_recipe_path_are_never_probed() {
         let old = Some("0.5.22.dev20261018+g8dee3f6bdb");
-        assert_eq!(dsv41_gate(true, old), Some(Parity::Diverged));
-        assert_eq!(dsv41_gate(true, None), Some(Parity::Unknown));
-        assert_eq!(dsv41_gate(true, Some("0.5.23")), None);
-        assert_eq!(dsv41_gate(false, old), None);
-        assert_eq!(dsv41_gate(false, None), None);
+        assert_eq!(dsv41_gate(true, "sglang", old), Some(Parity::Diverged));
+        assert_eq!(dsv41_gate(true, "sglang", None), Some(Parity::Unknown));
+        assert_eq!(dsv41_gate(true, "sglang", Some("0.5.23")), None);
+        assert_eq!(dsv41_gate(false, "sglang", old), None);
+        assert_eq!(dsv41_gate(false, "sglang", None), None);
+        // vLLM: the probe decides, whatever its version reads as.
+        assert_eq!(dsv41_gate(true, "vllm", old), None);
+        assert_eq!(dsv41_gate(true, "vllm", None), None);
+        assert_eq!(dsv41_gate(true, "vllm", Some("0.35.0rc1.dev928+g44d15cc43")), None);
         // Every V4.1 probe body is a chat body the router hashes.
         let bodies = super::probe_bodies(true);
         assert!(bodies.iter().all(|(_, b)| b.get("messages").is_some()));
