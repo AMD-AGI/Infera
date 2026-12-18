@@ -65,12 +65,14 @@ import json
 import math
 import os
 import random
+import sys
+from collections import OrderedDict
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from infera.projection.core.projection.training_config import InferenceConfig
 
-from . import gemm_shapes, kernel_speedups
+from . import gemm_shapes, kernel_calibration, kernel_speedups
 from .performance import InferencePerformanceProjector, _split_host_projectors
 
 # Context-length bucket (tokens) for memoising step-cost kernel calls. Decode
@@ -80,6 +82,11 @@ _CTX_BUCKET = 256
 # Query-token bucket for prefill chunk sizes (heterogeneous per step); keeps the
 # mixed-step cost cache small without materially changing the composed cost.
 _TOK_BUCKET = 64
+# Advance a stretch of decode-only steps in ``simulate_once`` without rebuilding
+# the schedule for each one. The stretch is stepped with the same arithmetic,
+# in the same order, as the general path, so results are identical with this
+# off; it exists as a switch for the test that checks exactly that.
+_FAST_DECODE_RUNS = True
 
 
 def _slope(xs: list[float], ys: list[float]) -> float:
@@ -96,11 +103,40 @@ def _slope(xs: list[float], ys: list[float]) -> float:
     return sxy / sxx
 
 
+def _band(xs: list[float], lo: float, hi: float) -> float:
+    """Mean of the sorted values from rank ``lo`` to rank ``hi`` (fractions); 0.0 for empty input.
+
+    A percentile of a few hundred requests is one request's value, and which
+    request holds that rank changes when a step gets a little faster: an hour
+    of 220 agentic requests reads a 0.8 ms shorter step as +7.3% at its P90 and
+    a 1.0 ms shorter one as +0.6%. The mean over the ranks around it moves with
+    the step (+3.8%, +5.6%), so a small change is sized on this and the
+    percentile itself is kept for comparing with a measurement.
+    """
+    return _band_sorted(sorted(xs), lo, hi)
+
+
+def _band_sorted(s: list[float], lo: float, hi: float) -> float:
+    """``_band`` over a list that is already sorted ascending."""
+    if not s:
+        return 0.0
+    a = int(len(s) * lo)
+    b = max(a + 1, int(len(s) * hi))
+    part = s[a:b] or s[-1:]
+    return sum(part) / len(part)
+
+
 def _pct(xs: list[float], p: float) -> float:
     """Linear-interpolation percentile (p in [0, 1]); 0.0 for empty input."""
     if not xs:
         return 0.0
-    s = sorted(xs)
+    return _pct_sorted(sorted(xs), p)
+
+
+def _pct_sorted(s: list[float], p: float) -> float:
+    """``_pct`` over a list that is already sorted ascending."""
+    if not s:
+        return 0.0
     if len(s) == 1:
         return s[0]
     k = (len(s) - 1) * p
@@ -109,6 +145,32 @@ def _pct(xs: list[float], p: float) -> float:
     if f == c:
         return s[int(k)]
     return s[f] * (c - k) + s[c] * (k - f)
+
+
+def _dist(xs: list[float]) -> dict[str, float]:
+    """Mean, percentiles and the band around the P90 of one latency sample."""
+    # One sort serves every percentile and the band; the inter-token sample of
+    # a long run holds millions of gaps.
+    s = sorted(xs)
+    return {
+        "mean": (sum(xs) / len(xs)) if xs else 0.0,
+        "p50": _pct_sorted(s, 0.50),
+        "p75": _pct_sorted(s, 0.75),
+        "p90": _pct_sorted(s, 0.90),
+        "p90_band": _band_sorted(s, 0.85, 0.95),
+        "p99": _pct_sorted(s, 0.99),
+    }
+
+
+def _floor_pricing(projector):
+    """Prices a step at its kernels' physical floors, when the ceiling's kernel lever is
+    on and no profile calibrates the step."""
+    at = getattr(projector, "_at_ceiling", None)
+    if not (callable(at) and at("kernel")):
+        return None
+    return projector.__dict__.setdefault(
+        "_floor_pricing", kernel_calibration.Calibration([], [], steps={})
+    )
 
 
 @dataclass
@@ -128,6 +190,9 @@ class _Req:
     status: str = "WAITING"  # WAITING | RUNNING | FINISHED
     admit_ms: float = -1.0  # when it left the waiting queue (server admit)
     first_token_ms: float = -1.0
+    # When the client sees its first token: the first stream flush, once
+    # ``stream_interval`` tokens are decoded (or the request ends).
+    visible_ms: float = -1.0
     finish_ms: float = -1.0
     itls: list[float] = field(default_factory=list)
     # When the request last emitted a token; the client's inter-token gap runs
@@ -141,8 +206,12 @@ class _Req:
     think_ms: float | None = None
     # Host-side TTFT latency; see ``_set_host_ms``.
     host_ms: float = 0.0
+    # This request's acceptance length over the run's (INFERASIM_DES_ACCEPT_SPREAD).
+    accept_factor: float = 1.0
     # Uncached prompt tokens already billed to steps (INFERASIM_DES_STEP_UNCACHED_US).
     unc_billed: int = 0
+    # Whether its one-off engine time is billed (INFERASIM_DES_ADMIT_MS).
+    admit_billed: bool = False
     # Split serving: whether a decode server has emitted this request's token yet.
     decode_seen: bool = False
     # Split serving: when its KV landed on the decode replica.
@@ -161,6 +230,12 @@ class _Req:
     sess: int = -1
     dep: int = -1
     joins: tuple = ()
+    # Session replay: a subagent the capture started while the turn that spawned
+    # it (``dep``) was still streaming is sent this long after that turn is
+    # *sent*, not after it finishes -- the AgentX client dispatches such a branch
+    # when it issues the parent's request, each child at its recorded offset.
+    # ``None``: released when ``dep`` finishes, after ``think_ms``.
+    after_start_ms: float | None = None
 
     @property
     def reserved_kv(self) -> int:
@@ -208,6 +283,19 @@ class _Req:
         return self.prompt_len + self.generated if self.prefill_done else self.num_computed
 
 
+def _itl_dist(sample: list[_Req], detok_ms: float, keep: bool) -> tuple:
+    """Distribution of the scored requests' inter-token gaps, as the client sees them.
+
+    Each gap carries the per-token detokenize cost. Returns ``(_dist(gaps),
+    gaps)``, the second ``None`` unless ``keep``: a long run has one gap per
+    generated token, and only a caller that pools samples needs the list.
+    """
+    itl_all: list[float] = []
+    for r in sample:
+        itl_all.extend([x + detok_ms for x in r.itls])
+    return _dist(itl_all), (itl_all if keep else None)
+
+
 @dataclass
 class DESResult:
     arrival_model: str
@@ -225,6 +313,9 @@ class DESResult:
     tpot: dict[str, float] = field(default_factory=dict)
     itl: dict[str, float] = field(default_factory=dict)
     e2e: dict[str, float] = field(default_factory=dict)
+    # end-to-end latency per output token, per request (ms): InferenceX's E2E
+    # normalized interactivity is 1000 / a percentile of it
+    e2e_per_token: dict[str, float] = field(default_factory=dict)
     # batch-composition / packing summary (serving_sim-style)
     packing: dict[str, float] = field(default_factory=dict)
     # multi-instance routing / prefix-cache summary (only when instances>1 or a
@@ -323,6 +414,47 @@ class _CostKernel:
             )
 
     def _sped_up(self, v: float, cost: tuple) -> float:
+        cal = kernel_calibration.active()
+        scoped = cal is None  # levers on named kernels are still to price
+        if cal is not None:
+            from .step_mix import cost_step_ms
+
+            v = cost_step_ms(cal, self._p, self._pool, self._q, cost)
+        elif (cal := _floor_pricing(self._p)) is not None:
+            from .step_mix import cost_step_ms, kernel_reach_factor
+
+            req = getattr(getattr(self._p, "cfg", None), "request_config", None)
+            if req is not None and req.reachable_ceiling():
+                # A reachable ceiling scales the projector's step by what its
+                # kernels can reach. A simulated decode step already carries it
+                # (``_analytic_decode_step_ms``); a step with a prefill in it
+                # does not, nor one restored from a measurement.
+                if cost[0] != "decode" or getattr(self._p, "_measured_mode", False):
+                    ov = self._p._decode_step_overhead_ms()
+                    left = kernel_reach_factor(cal, self._p, self._pool, self._q, cost)
+                    v = ov + max(0.0, v - ov) * left
+            else:
+                # A lever only speeds a step up. ``v`` is the projector's price
+                # with the other levers at their best, and the kernels' floors
+                # are derived apart from it: where they come out above it, the
+                # step keeps the price it has.
+                v = min(v, cost_step_ms(cal, self._p, self._pool, self._q, cost))
+                scoped = False  # ``cost_step_ms`` priced them with the floors
+        if scoped:
+            # A lever held to named kernels, without a profile: the projector's
+            # step, its kernels scaled by what the lever leaves of them.
+            from .step_mix import scoped_folded_share, scoped_left
+
+            left = scoped_left(self._p, self._pool, self._q, cost)
+            folded = 0.0
+            occ = 0.0
+            if cost[0] == "decode" and not getattr(self._p, "_measured_mode", False):
+                folded = scoped_folded_share(self._p, self._pool, self._q, cost)
+                occ = self._p._decode_occupancy_ms() if folded > 0.0 else 0.0
+            if left < 1.0 or folded > 0.0:
+                ov = self._p._decode_step_overhead_ms()
+                occ = min(occ, max(0.0, v - ov))
+                v = ov + max(0.0, v - ov - occ) * left + occ * (1.0 - folded)
         sp = kernel_speedups.active()
         if sp is None:
             return v
@@ -450,6 +582,26 @@ def _resident_cap(
     return max(1, min(fits, max_running if max_running > 0 else fits))
 
 
+def _swa_cache(inference_config, kv_cache_tokens: int, block_size: int) -> dict[str, int]:
+    """The windowed-layer pool a hybrid sliding-window model's prefix cache also
+    needs (see :class:`_BlockCache`), in blocks: ``ratio`` times the full pool,
+    less the trailing window each running request holds in it."""
+    from .kv_tiers import swa_pools
+
+    split = swa_pools(inference_config)
+    if split is None or kv_cache_tokens <= 0 or block_size <= 0:
+        return {}
+    if inference_config.request_config.at_ceiling("cache"):
+        return {}
+    ratio, window, _ = split
+    running = inference_config.request_config.resolved_max_concurrency() * window
+    free = max(0.0, ratio * kv_cache_tokens - running)
+    return {
+        "swa_window_blocks": -(-window // block_size),
+        "swa_cache_blocks": max(1, int(free // block_size)),
+    }
+
+
 def _free_cache_blocks(
     kv_cache_tokens: int, live_tokens: float, block_size: int, cap_blocks: int
 ) -> int:
@@ -575,6 +727,93 @@ def _sample_accepted(
     return max(1, min(accepted, cap if cap > 0 else accepted))
 
 
+def _accept_spread(path: str | None) -> dict | None:
+    """Per-request acceptance factors, from a JSON file; None without a path.
+
+    ``{"requests": {"<idx>": f, ...}, "groups": [{"max_prompt": N, "factors":
+    [f, ...]}, ...]}`` (a bare list is the groups). A request's acceptance
+    length is the run's times its factor: the one ``requests`` names for its
+    index, else one drawn, each equally likely, from the first group whose
+    ``max_prompt`` its prompt fits (the last group takes the rest), else 1.
+
+    A draft is accepted by what is being written, and that belongs to the
+    request: one served hour of an agentic trace logs 2.3 to 4.1 accepted
+    tokens a verify step between its 10th and 90th percentile of ten-second
+    windows, and its requests decode at 5.0 to 7.0 ms a token between their
+    quartiles, the subagents' slowest. One acceptance rate for every request
+    decodes them all within 2% of each other, and the slow requests are the
+    ones a tail percentile of end-to-end time a token is made of. ``requests``
+    is for a replay of a served hour, whose requests are known one by one.
+    """
+    if not path:
+        return None
+    with open(path) as fh:
+        doc = json.load(fh)
+    if isinstance(doc, list):
+        doc = {"groups": doc}
+    groups = []
+    for row in doc.get("groups") or []:
+        factors = [float(f) for f in row.get("factors") or []]
+        if not factors or min(factors) <= 0.0:
+            raise ValueError(f"{path}: every acceptance factor must be positive")
+        groups.append((int(row.get("max_prompt") or 0), factors))
+    groups.sort(key=lambda e: e[0] if e[0] > 0 else math.inf)
+    requests = {int(k): float(v) for k, v in (doc.get("requests") or {}).items()}
+    if any(f <= 0.0 for f in requests.values()):
+        raise ValueError(f"{path}: every acceptance factor must be positive")
+    return {"groups": groups, "requests": requests}
+
+
+def _accept_factor(spread: dict | None, seed: int, idx: int, prompt_len: int) -> float:
+    """The factor of request ``idx`` under ``spread``; 1.0 without one.
+
+    A drawn factor depends on the seed and the request alone, not on what was
+    drawn before it, so two runs that differ in the server see the same
+    requests.
+    """
+    if not spread:
+        return 1.0
+    if idx in spread["requests"]:
+        return spread["requests"][idx]
+    groups = spread["groups"]
+    if not groups:
+        return 1.0
+    factors = next((f for cap, f in groups if cap <= 0 or prompt_len <= cap), groups[-1][1])
+    u = random.Random(seed * 1_000_003 + idx).random()
+    return factors[min(len(factors) - 1, int(u * len(factors)))]
+
+
+def _expected_accepted(rates: list[float]) -> float:
+    """Expected tokens a verify step commits at these per-position rates."""
+    total, run = 1.0, 1.0
+    for r in rates:
+        run *= r
+        total += run
+    return total
+
+
+def _scaled_rates(k: int, accept: float, rates: list[float] | None, factor: float) -> list[float]:
+    """Per-position acceptance rates whose expected length is ``factor`` times the base's.
+
+    Every position's rate is multiplied by one number (and held at 1.0), found
+    by bisection; the result is bounded by one token and by ``k + 1``.
+    """
+    base = [
+        min(1.0, max(0.0, float(r))) for r in (rates[:k] if rates is not None else [accept] * k)
+    ]
+    if factor == 1.0 or not base or max(base) <= 0.0:
+        return base
+    target = min(float(len(base) + 1), max(1.0, factor * _expected_accepted(base)))
+    lo, hi = 0.0, 1.0 / min(r for r in base if r > 0.0)
+    for _ in range(50):
+        mid = (lo + hi) / 2.0
+        if _expected_accepted([min(1.0, mid * r) for r in base]) < target:
+            lo = mid
+        else:
+            hi = mid
+    return [min(1.0, hi * r) for r in base]
+
+
 def _sample_len(rng: random.Random, max_len: int, range_ratio: float) -> int:
     """Uniform length in ``[range_ratio*max_len, max_len]`` (inclusive)."""
     max_len = max(1, int(max_len))
@@ -628,6 +867,116 @@ def _build_workload(
         osl = _sample_len(rng, output_len, range_ratio)
         reqs.append(_Req(idx=i, arrival_ms=arrivals[i], prompt_len=isl, output_len=osl))
     return reqs
+
+
+# The native scheduling loop (``des_loop`` of the Rust extension), or ``None``.
+# Set once at import by ``_install_native``; ``simulate_once`` works without it.
+_NATIVE_LOOP = None
+# What the native loop reproduces without calling: if any of these has been
+# replaced since import, the Python loop runs.
+_NATIVE_LOOP_GUARDS: tuple = ()
+# ``_CostKernel.decode_step_ms`` and what it is built from. While these are
+# the stock ones the native loop asks for each ``(batch, context bucket)``
+# once and reuses the answer, which is what the method's own memo does.
+_NATIVE_DECODE_GUARDS: tuple = ()
+# The same for ``simulate_disaggregated``'s event loop.
+_NATIVE_SPLIT_LOOP = None
+_NATIVE_SPLIT_GUARDS: tuple = ()
+
+
+def _stock_decode(kernel) -> bool:
+    """Whether ``kernel.decode_step_ms`` is the memoised method and nothing else.
+
+    Then a repeat of a ``(batch, context bucket)`` it has already answered
+    returns the stored value and does nothing more, so a native loop can keep
+    the answers itself instead of calling back for each step.
+    """
+    return (
+        _NATIVE_DECODE_GUARDS
+        == (
+            _CostKernel.__dict__.get("decode_step_ms"),
+            _CostKernel.__dict__.get("_bucket"),
+            _CostKernel.__dict__.get("_record"),
+        )
+        and "decode_step_ms" not in vars(kernel)
+        and type(vars(kernel).get("_decode")) is dict
+        and type(_CTX_BUCKET) is int
+        and not kernel.recording()
+    )
+
+
+def _native_loop(pending, kernel, rng, spec_k, params):
+    """Run ``simulate_once``'s scheduling loop natively, or return ``None``.
+
+    The extension takes step costs from ``kernel`` and random draws from
+    ``rng`` exactly as the Python loop does and leaves ``pending`` untouched
+    unless it finishes. When it gives up part-way, the draws it consumed are
+    put back so the Python loop starts from the same generator state.
+    """
+    loop = _NATIVE_LOOP
+    if (
+        loop is None
+        or type(kernel) is not _CostKernel
+        or type(rng) is not random.Random
+        or _NATIVE_LOOP_GUARDS
+        != (_Req.__dict__.get("reserved_kv"), _Req.__dict__.get("kv_len"), _sample_accepted)
+    ):
+        return None
+    state = rng.getstate() if spec_k > 0 else None
+    out = loop(
+        _Req,
+        pending,
+        kernel.decode_step_ms,
+        kernel.mixed_step_ms,
+        rng.random,
+        params,
+        _CTX_BUCKET if _stock_decode(kernel) else 0,
+    )
+    if out is None and state is not None:
+        rng.setstate(state)
+    return out
+
+
+def _native_split_loop(pending, p_kernel, d_kernel, rng, projector, decode_proj, spec_k, params):
+    """Run ``simulate_disaggregated``'s event loop natively, or return ``None``.
+
+    The contract is ``_native_loop``'s: the same step costs, handoff costs and
+    random draws are asked of the same objects in the same order, ``pending``
+    is untouched unless the loop finishes, and the draws are put back when it
+    does not.
+    """
+    loop = _NATIVE_SPLIT_LOOP
+    if (
+        loop is None
+        or type(p_kernel) is not _CostKernel
+        or type(d_kernel) is not _CostKernel
+        or type(rng) is not random.Random
+        or _NATIVE_SPLIT_GUARDS
+        != (
+            _Req.__dict__.get("reserved_kv"),
+            _Req.__dict__.get("kv_len"),
+            _Req.__dict__.get("__eq__"),
+            _sample_accepted,
+        )
+        or p_kernel.recording()
+        or d_kernel.recording()
+    ):
+        return None
+    state = rng.getstate() if spec_k > 0 else None
+    out = loop(
+        _Req,
+        pending,
+        p_kernel.mixed_step_ms,
+        d_kernel.decode_step_ms,
+        rng.random,
+        projector.kv_handoff_ms,
+        decode_proj,
+        params,
+        _CTX_BUCKET if _stock_decode(d_kernel) else 0,
+    )
+    if out is None and state is not None:
+        rng.setstate(state)
+    return out
 
 
 def simulate_once(
@@ -785,6 +1134,13 @@ def simulate_once(
         for r in pending:
             r.shared_prefix_credit = False
     _set_host_ms(pending, req, (projector,))
+    # Opt-in: each request's own acceptance length (see ``_accept_spread``).
+    req_rates: dict[float, list[float]] = {}
+    spread = _accept_spread(os.environ.get("INFERASIM_DES_ACCEPT_SPREAD")) if spec_k > 0 else None
+    for r in pending:
+        r.accept_factor = _accept_factor(spread, seed, r.idx, r.prompt_len)
+        if r.accept_factor != 1.0 and r.accept_factor not in req_rates:
+            req_rates[r.accept_factor] = _scaled_rates(spec_k, accept, spec_rates, r.accept_factor)
     session_mode = closed_loop and any(r.sess >= 0 for r in pending)
     if session_mode:
         pending.sort(key=lambda r: r.idx)
@@ -822,6 +1178,19 @@ def simulate_once(
     fe_unc_cap = int(os.environ.get("INFERASIM_DES_SERIAL_UNCACHED_CAP", "0") or 0)
     step_unc_us = float(os.environ.get("INFERASIM_DES_STEP_UNCACHED_US", "0") or 0.0)
     step_unc_cap = int(os.environ.get("INFERASIM_DES_STEP_UNCACHED_CAP", "0") or 0)
+    # Opt-in: engine time a request costs once, in the step its prefill starts
+    # in, whatever its prompt (ms). A served hour's time to first token, set
+    # against a replay of it request by request, is a fixed part plus a part
+    # per prompt token plus a part per uncached token, and the fixed part is
+    # still there for a request that waited for its slot while the host
+    # tokenized it: 0.44 s on one served model, 0.2 s and 0.01 s on two others.
+    admit_ms = float(os.environ.get("INFERASIM_DES_ADMIT_MS", "0") or 0.0)
+    # Opt-in: that time is each prefill step's, not the request's. One served
+    # model reaches its first token in 0.5 s for 1k uncached tokens and 0.66 s
+    # for 12k (one step of a 16,384-token budget), and in 1.4, 2.5 and 3.7 s
+    # for 21k, 40k and 66k (two, three and five): a step's cost there is its
+    # own more than its tokens', and a larger budget takes fewer of them.
+    admit_each_step = os.environ.get("INFERASIM_DES_ADMIT_EACH_STEP") == "1"
     fe_heap: list[tuple[float, int, _Req]] = []
     fe_free = 0.0
     # Requests waiting on blocks from a lower tier, keyed on when they land.
@@ -859,10 +1228,20 @@ def simulate_once(
         need: dict[int, int] = {}
         ready_at: dict[int, float] = {}
         waiters: dict[int, list] = {}
+        # Subagents sent while the turn that spawned them still streams: they
+        # wait on that turn being *sent* (``after_start_ms``), not on its end.
+        start_waiters: dict[int, list] = {}
+        on_start: set[int] = set()
         sess_reqs: dict[int, list] = {}
         for r in pending:
-            deps = [d for d in ((r.dep,) + tuple(r.joins)) if d >= 0 and d in by_idx]
-            need[r.idx] = len(deps)
+            if r.after_start_ms is not None and r.dep >= 0 and r.dep in by_idx:
+                on_start.add(r.idx)
+                start_waiters.setdefault(r.dep, []).append(r)
+                deps = [d for d in r.joins if d >= 0 and d in by_idx]
+                need[r.idx] = len(deps) + 1
+            else:
+                deps = [d for d in ((r.dep,) + tuple(r.joins)) if d >= 0 and d in by_idx]
+                need[r.idx] = len(deps)
             ready_at[r.idx] = 0.0
             for d in deps:
                 waiters.setdefault(d, []).append(r)
@@ -871,19 +1250,36 @@ def simulate_once(
         sess_order = sorted(sess_reqs)
         next_sess = [0]
 
+        # Opt-in: the host's time on a request (``_set_host_ms``) passes
+        # between the client's send and the server's queue, so the turn after
+        # it is sent that much later. Without it a replayed hour runs ahead of
+        # the served one by the host's time on every request (2% more
+        # requests in an hour of 200 at 0.4 to 0.8 s each). The reported
+        # latencies add ``host_ms`` to times from ``arrival_ms`` either way.
+        host_in_loop = os.environ.get("INFERASIM_DES_HOST_IN_LOOP") == "1"
+
         def _release(r: _Req, t: float) -> None:
-            r.arrival_ms = t + (r.think_ms or 0.0)
+            # ``t`` already holds a start-dependent request's offset.
+            sent = t if r.idx in on_start else t + (r.think_ms or 0.0)
+            r.arrival_ms = sent + (r.host_ms if host_in_loop else 0.0)
             if r.arrival_ms < horizon:
                 heapq.heappush(arrivals_heap, (r.arrival_ms, r.idx, r))
+            for w in start_waiters.get(r.idx, ()):
+                need[w.idx] -= 1
+                ready_at[w.idx] = max(ready_at[w.idx], sent + (w.after_start_ms or 0.0))
+                if need[w.idx] == 0:
+                    _release(w, ready_at[w.idx])
 
         def _start_session(t: float) -> None:
             if next_sess[0] >= len(sess_order):
                 return
             k = sess_order[next_sess[0]]
             next_sess[0] += 1
-            for r in sess_reqs[k]:
-                if need[r.idx] == 0:
-                    _release(r, t)
+            # Taken before any is released: releasing a turn releases the
+            # subagents sent while it streams, which then wait on nothing and
+            # must not be released again here at the session's start.
+            for r in [r for r in sess_reqs[k] if need[r.idx] == 0]:
+                _release(r, t)
 
         for _ in range(clients):
             _start_session(0.0)
@@ -928,10 +1324,96 @@ def simulate_once(
     if int(getattr(kernel, "_sync", 1)) <= 1:
         delay_passes = 0
     delay_seen: dict[int, int] = {}
+    # SGLang's prefill spacing (``prefill-decode-interval``: at most one
+    # prefill step every N decode steps while requests decode) and grouped
+    # admission (``min-free-slots-delay``: admit only once K slots are free,
+    # so K newcomers share one prefill pause).
+    pd_interval = max(0, int(getattr(req, "prefill_decode_interval", 0) or 0))
+    min_free = max(0, int(getattr(req, "min_free_slots_delay", 0) or 0))
+    stream_n = max(1, int(getattr(req, "stream_interval", 1) or 1))
+    last_prefill_step = -(1 << 30)
+    # See ``_FAST_DECODE_RUNS``. Per-step records and a shape trace want every
+    # step's composition, so they take the general path throughout.
+    fast_decode = _FAST_DECODE_RUNS and not record_steps and not kernel.recording()
+    # Steps to leave before looking for a decode-only stretch again, and how
+    # many looks in a row found none. Either path gives the same step, so this
+    # only decides where the time goes.
+    fast_wait = fast_miss = 0
+    # The loop below is the reference. For the modes the native extension
+    # covers it is run there instead, on a copy of the state, and hands back
+    # the locals the code after the loop reads with the requests updated; when
+    # it declines (``None``) nothing has changed and the loop runs here.
+    _nat = None
+    if not (
+        session_mode
+        or tier_block_ms
+        or record_steps
+        or fe_us > 0
+        or fe_unc_us > 0
+        or step_unc_us > 0
+        or delay_passes > 0
+        or idle_cap_ms > 0
+        or kernel.recording()
+        # Prefill spacing, grouped admission, a stream interval, the one-off
+        # engine time and per-request acceptance are not in the native loop.
+        or pd_interval > 0
+        or min_free > 1
+        or stream_n > 1
+        or admit_ms > 0
+        or req_rates
+    ):
+        _nat = _native_loop(
+            pending,
+            kernel,
+            rng,
+            spec_k,
+            (
+                clients,
+                closed_loop,
+                think_ms,
+                max_running,
+                token_budget,
+                long_prefill,
+                max_model_len,
+                spec_k,
+                accept,
+                spec_rates,
+                q_len,
+                kv_pool,
+                input_len,
+                horizon,
+                max_steps,
+                bool(prefill_exclusive),
+                new_seqs_per_step,
+                bool(fast_decode),
+            ),
+        )
+    if _nat is not None:
+        (
+            now,
+            busy_ms,
+            steps,
+            stalled,
+            kv_used,
+            backlog,
+            pk_steps,
+            pk_batch,
+            pk_maxbatch,
+            pk_prefill_reqs,
+            pk_decode_reqs,
+            pk_qtokens,
+            pk_prefill_steps,
+            pk_kv_peak,
+            pk_kv_sum,
+            done,
+            running,
+            waiting,
+        ) = _nat
     # A session replay stops issuing at the horizon and lets what is already
     # in flight finish, which is what the harness reports over.
     while (
-        len(done) < n
+        _nat is None
+        and len(done) < n
         and steps < max_steps
         and (now < horizon or (session_mode and (running or waiting or fe_heap or load_heap)))
     ):
@@ -968,6 +1450,150 @@ def simulate_once(
                 now = max(now, min(nxt))
                 continue
             break
+
+        # 2b) A stretch of decode-only steps over an unchanged batch. Once every
+        #     resident sequence is decoding and nothing can be admitted, each
+        #     step until the next arrival or the next completion schedules the
+        #     same sequences for the same tokens, so the general path below
+        #     would rebuild an identical schedule every time. Step through the
+        #     stretch here instead and hand back before the step in which a
+        #     sequence could finish, which the general path retires.
+        if fast_wait > 0:
+            fast_wait -= 1
+        elif (
+            fast_decode
+            and running
+            and running[-1].prefill_done
+            and (not waiting or len(running) >= max_running)
+        ):
+            nb = len(running)
+            # ``room``: the fewest tokens any sequence has left. A step commits
+            # at most ``q_len`` per sequence, so nobody finishes while it is
+            # larger than that.
+            room = 0
+            ctx_sum = 0
+            # Whether the client is still to see some sequence's first stream
+            # flush (``stream_interval``); the stretch then marks it, at the
+            # step the general path would.
+            unseen = False
+            if token_budget <= 0 or token_budget >= nb * q_len:
+                room = math.inf
+                for r in running:
+                    if not r.prefill_done:
+                        room = 0
+                        break
+                    left = r.output_len - r.generated
+                    if left < room:
+                        room = left
+                    ctx_sum += r.prompt_len + r.generated
+                    if r.visible_ms < 0:
+                        unseen = True
+            if room <= q_len:
+                fast_miss += 1
+                fast_wait = min(fast_miss - 1, 16)
+            else:
+                fast_miss = 0
+                # Nothing is due now (it was just ingested); the stretch ends
+                # at whatever comes due first.
+                t_evt = pending[next_arrival].arrival_ms if next_arrival < n else math.inf
+                for h in (arrivals_heap, fe_heap, load_heap):
+                    if h and h[0][0] < t_evt:
+                        t_evt = h[0][0]
+                nwait = len(waiting)
+                if delay_passes > 0 and waiting:
+                    # The prefill delayer starts counting passes for the queue's
+                    # head at the first step that sees it behind a decode.
+                    delay_seen.setdefault(waiting[0].idx, steps)
+                took = 0
+                if spec_k <= 0:
+                    # One token per sequence per step. A sequence's gaps after
+                    # the first are the same for all of them, so they are
+                    # collected once and appended after the stretch.
+                    gaps: list[float] = []
+                    first_dt = first_now = 0.0
+                    # The clock after each step, kept only while a sequence is
+                    # unseen: its first flush falls on one of them.
+                    ends: list[float] = []
+                    while True:
+                        step_dt = kernel.decode_step_ms(nb, int(ctx_sum / nb), kvs=None)
+                        before = now
+                        now += step_dt
+                        busy_ms += step_dt
+                        if took == 0:
+                            first_dt, first_now = step_dt, now
+                        else:
+                            gaps.append(now - before)
+                        if unseen:
+                            ends.append(now)
+                        took += 1
+                        ctx_sum += nb
+                        room -= 1
+                        backlog.append((now, nwait))
+                        pk_kv_sum += kv_used
+                        if (
+                            room <= q_len
+                            or steps >= max_steps
+                            or not (now < horizon or session_mode)
+                            or t_evt <= now + 1e-9
+                        ):
+                            break
+                        steps += 1
+                    for r in running:
+                        last = r.last_emit_ms
+                        r.itls.append((first_now - last) if last >= 0 else first_dt)
+                        r.itls.extend(gaps)
+                        if unseen and r.visible_ms < 0:
+                            # Nobody finishes in a stretch, so a flush that
+                            # waits for the whole output is not in it.
+                            flush = max(1, min(stream_n, r.output_len) - r.generated)
+                            if flush <= took:
+                                r.visible_ms = ends[flush - 1]
+                        r.generated += took
+                        r.last_emit_ms = now
+                else:
+                    while True:
+                        step_dt = kernel.decode_step_ms(nb, int(ctx_sum / nb), kvs=None)
+                        now += step_dt
+                        busy_ms += step_dt
+                        room = math.inf
+                        for r in running:
+                            left = r.output_len - r.generated
+                            acc = _sample_accepted(
+                                rng,
+                                spec_k,
+                                accept,
+                                left,
+                                req_rates.get(r.accept_factor, spec_rates),
+                            )
+                            r.generated += acc
+                            gap = (now - r.last_emit_ms) if r.last_emit_ms >= 0 else step_dt
+                            r.last_emit_ms = now
+                            per_tok = gap / acc
+                            r.itls.extend([per_tok] * acc)
+                            if r.visible_ms < 0 and r.generated >= min(stream_n, r.output_len):
+                                r.visible_ms = now
+                            ctx_sum += acc
+                            left -= acc
+                            if left < room:
+                                room = left
+                        took += 1
+                        backlog.append((now, nwait))
+                        pk_kv_sum += kv_used
+                        if (
+                            room <= q_len
+                            or steps >= max_steps
+                            or not (now < horizon or session_mode)
+                            or t_evt <= now + 1e-9
+                        ):
+                            break
+                        steps += 1
+                pk_steps += took
+                pk_batch += nb * took
+                pk_maxbatch = max(pk_maxbatch, nb)
+                pk_decode_reqs += nb * took
+                pk_qtokens += nb * q_len * took
+                pk_kv_peak = max(pk_kv_peak, kv_used)
+                continue
 
         # 3) Build the step: Phase 1 (running) then Phase 2 (admit), sharing the
         #    per-step token budget. ``scheduled`` = (req, q, is_prefill, kv_start).
@@ -1039,11 +1665,19 @@ def simulate_once(
             head = waiting[0]
             if steps - delay_seen.setdefault(head.idx, steps) < delay_passes:
                 admit_cap = 0
+        decoding = any(r.prefill_done for r in running)
+        hold_prefill = decoding and pd_interval > 0 and steps - last_prefill_step <= pd_interval
+        if hold_prefill:
+            admit_cap = 0
+        elif min_free > 1 and waiting and decoding:
+            group = min(min_free, len(waiting), max_running)
+            if max_running - len(running) < group:
+                admit_cap = 0
 
         prefill_step = False
         if prefill_exclusive:
             for r in running:
-                if r.prefill_done or budget < 1:
+                if r.prefill_done or budget < 1 or hold_prefill:
                     continue
                 q = _schedule_tokens(r, budget)
                 if q > 0:
@@ -1069,6 +1703,8 @@ def simulate_once(
 
         # Phase 1 — already-running requests.
         for r in [] if prefill_step else running:
+            if hold_prefill and not r.prefill_done:
+                continue
             q = _schedule_tokens(r, budget)
             if q <= 0:
                 continue
@@ -1117,6 +1753,8 @@ def simulate_once(
         dec = [(r, q, kv) for (r, q, p, kv) in scheduled if not p]
         num_decode = len(dec)
         prefill_q = sum(q for _, q, _ in pref)
+        if pref:
+            last_prefill_step = steps
         if prefill_q > 0:
             prefill_kv = int(sum(kv + q for _, q, kv in pref) / len(pref))
             decode_ctx = int(sum(kv for _, _, kv in dec) / len(dec)) if dec else input_len
@@ -1139,6 +1777,13 @@ def simulate_once(
                     r.unc_billed += c
                     billed += c
                 step_dt += step_unc_us * 1e-3 * billed
+            if admit_ms > 0:
+                # Engine time too: the request holds its running slot for it,
+                # so whatever queues behind the request waits it out.
+                for r, _q, _kv in pref:
+                    if admit_each_step or not r.admit_billed:
+                        r.admit_billed = True
+                        step_dt += admit_ms
         else:
             decode_ctx = int(sum(kv for _, _, kv in dec) / len(dec)) if dec else input_len
             step_dt = kernel.decode_step_ms(
@@ -1160,6 +1805,8 @@ def simulate_once(
                     r.first_token_ms = now
                     r.generated = 1  # last prefill chunk emits token 1
                     r.last_emit_ms = now
+                    if r.generated >= min(stream_n, r.output_len):
+                        r.visible_ms = now
                     if r.generated >= r.output_len:
                         r.status = "FINISHED"
                         r.finish_ms = now
@@ -1167,12 +1814,16 @@ def simulate_once(
                 cap = r.output_len - r.generated
                 if cap <= 0:
                     continue
-                acc = _sample_accepted(rng, spec_k, accept, cap, spec_rates)
+                acc = _sample_accepted(
+                    rng, spec_k, accept, cap, req_rates.get(r.accept_factor, spec_rates)
+                )
                 r.generated += acc
                 gap = (now - r.last_emit_ms) if r.last_emit_ms >= 0 else step_dt
                 r.last_emit_ms = now
                 per_tok = gap / acc
                 r.itls.extend([per_tok] * acc)
+                if r.visible_ms < 0 and r.generated >= min(stream_n, r.output_len):
+                    r.visible_ms = now
                 if r.generated >= r.output_len:
                     r.status = "FINISHED"
                     r.finish_ms = now
@@ -1261,6 +1912,14 @@ def simulate_once(
         sample = [r for r in done if r.arrival_ms < horizon]
     else:
         sample = _scored_sample(done, warmup_frac, warmup_requests)
+    # Opt-in: requests (by index) the replayed harness served but did not
+    # score. A response with no content is an error to it: one served hour
+    # of 233 requests has two, a one-token output and a subagent's 165 tokens
+    # behind a 7 s wait, and scored they are two more requests in the worst
+    # tenth of end-to-end time a token. They hold their slots as before.
+    unscored = {
+        int(x) for x in os.environ.get("INFERASIM_DES_UNSCORED", "").split(",") if x.strip()
+    }
     if os.environ.get("INFERASIM_DES_DUMP"):
         import json as _json
 
@@ -1270,19 +1929,25 @@ def simulate_once(
                     _json.dumps(
                         {
                             "idx": r.idx,
+                            "scored": r.idx not in unscored,
                             "arr": r.arrival_ms,
                             "adm": r.admit_ms,
                             "ft": r.first_token_ms,
+                            # What the client sees first (--stream-interval tokens in).
+                            "vis": r.visible_ms if r.visible_ms >= 0 else r.first_token_ms,
                             "fin": r.finish_ms,
                             "plen": r.prompt_len,
                             "cached": r.cached_prefix,
                             "olen": r.output_len,
+                            "acc": r.accept_factor,
                             "load": getattr(r, "kv_load_ms", 0.0),
                             "res": getattr(r, "reserved_kv", None),
                         }
                     )
                     + "\n"
                 )
+    if unscored:
+        sample = [r for r in sample if r.idx not in unscored]
 
     # TTFT is measured from *admission* (server start), not arrival, so the
     # client-side wait for a concurrency slot is excluded -- matching the vLLM /
@@ -1294,10 +1959,14 @@ def simulate_once(
     def _admit(r):
         return r.admit_ms if r.admit_ms >= 0 else r.arrival_ms
 
-    ttft = [(r.first_token_ms - _admit(r)) + r.host_ms for r in sample if r.first_token_ms >= 0]
-    ttft_arrival = [
-        (r.first_token_ms - r.arrival_ms) + r.host_ms for r in sample if r.first_token_ms >= 0
-    ]
+    # The client clocks TTFT to its first streamed token and TPOT over the rest
+    # of the response, (end - first visible) / (output - 1) as AgentX does, so a
+    # longer stream interval moves decode time from TPOT into TTFT.
+    def _vis(r):
+        return r.visible_ms if r.visible_ms >= 0 else r.first_token_ms
+
+    ttft = [(_vis(r) - _admit(r)) + r.host_ms for r in sample if r.first_token_ms >= 0]
+    ttft_arrival = [(_vis(r) - r.arrival_ms) + r.host_ms for r in sample if r.first_token_ms >= 0]
     queue_wait = [_admit(r) - r.arrival_ms for r in sample if r.first_token_ms >= 0]
     # Per-output-token detokenization + streaming (client-side host cost).
     # Latency-only: added to ITL/TPOT/e2e but not to the server step, so the
@@ -1309,14 +1978,17 @@ def simulate_once(
         for r in sample
         if r.finish_ms >= 0
     ]
+    e2e_per_token = [
+        ((r.finish_ms - r.arrival_ms) + r.host_ms + detok_ms * r.generated) / r.generated
+        for r in sample
+        if r.finish_ms >= 0 and r.generated > 0
+    ]
     tpot = [
-        (r.finish_ms - r.first_token_ms) / max(1, r.generated - 1) + detok_ms
+        (r.finish_ms - _vis(r)) / max(1, r.generated - 1) + detok_ms
         for r in sample
         if r.finish_ms >= 0 and r.generated > 1
     ]
-    itl_all: list[float] = []
-    for r in sample:
-        itl_all.extend(x + detok_ms for x in r.itls)
+    itl_dist, itl_all = _itl_dist(sample, detok_ms, bool(return_samples))
 
     makespan = max((r.finish_ms for r in done), default=0.0)
     total_out = sum(r.generated for r in done)
@@ -1370,12 +2042,7 @@ def simulate_once(
         saturated = True
 
     def dist(xs: list[float]) -> dict[str, float]:
-        return {
-            "mean": (sum(xs) / len(xs)) if xs else 0.0,
-            "p50": _pct(xs, 0.50),
-            "p90": _pct(xs, 0.90),
-            "p99": _pct(xs, 0.99),
-        }
+        return _dist(xs)
 
     packing = {
         "num_steps": float(pk_steps),
@@ -1414,6 +2081,7 @@ def simulate_once(
             "tpot": tpot,
             "itl": itl_all,
             "e2e": e2e,
+            "e2e_per_token": e2e_per_token,
         }
 
     return DESResult(
@@ -1430,8 +2098,9 @@ def simulate_once(
         ttft_arrival=dist(ttft_arrival),
         queue_wait=dist(queue_wait),
         tpot=dist(tpot),
-        itl=dist(itl_all),
+        itl=itl_dist,
         e2e=dist(e2e),
+        e2e_per_token=dist(e2e_per_token),
         packing=packing,
         steps=step_records if record_steps else None,
         samples=samples,
@@ -1493,9 +2162,19 @@ class _BlockCache:
 
     Blocks are content-addressed over their prefix, so a block id implies its
     predecessor and the parent recorded on first insert is stable.
+
+    A hybrid sliding-window model under SGLang keeps its windowed layers' KV in
+    a second, smaller pool (``swa_capacity_blocks``), which reclaims least
+    recently used blocks on its own and leaves the full-attention KV in place.
+    A cached prefix is only usable up to a point whose last ``window_blocks``
+    blocks still have that windowed KV, since the next token attends to them.
+    A request keeps windowed KV only for its trailing window, so that is what
+    an insert leaves resident.
     """
 
-    def __init__(self, capacity_blocks: int = 0) -> None:
+    def __init__(
+        self, capacity_blocks: int = 0, window_blocks: int = 0, swa_capacity_blocks: int = 0
+    ) -> None:
         self.capacity = int(capacity_blocks or 0)  # 0 = unbounded
         self._parent: dict[int, int | None] = {}
         self._children: dict[int, int] = {}  # resident children; 0 => a leaf
@@ -1506,6 +2185,10 @@ class _BlockCache:
         self._leaves: list[tuple[int, int]] = []
         self._tick = 0
         self.evictions = 0
+        self.window = int(window_blocks or 0) if swa_capacity_blocks else 0
+        self.swa_capacity = int(swa_capacity_blocks or 0)
+        self._swa: OrderedDict[int, None] = OrderedDict()
+        self.swa_evictions = 0
 
     def prefix_match(self, blocks: list[int]) -> int:
         """Number of leading blocks already resident (contiguous from the head)."""
@@ -1515,6 +2198,14 @@ class _BlockCache:
                 m += 1
             else:
                 break
+        if self.window <= 0:
+            return m
+        # Back off to the last point whose trailing window has its windowed KV.
+        while m > 0:
+            gone = [i for i in range(max(0, m - self.window), m) if blocks[i] not in self._swa]
+            if not gone:
+                break
+            m = gone[-1]
         return m
 
     def insert(self, blocks: list[int]) -> None:
@@ -1536,6 +2227,13 @@ class _BlockCache:
                     self._children[prev] += 1
                 heapq.heappush(self._leaves, (self._tick, b))
             prev = b
+        if self.window > 0:
+            for b in blocks[-self.window :]:
+                self._swa[b] = None
+                self._swa.move_to_end(b)
+            while len(self._swa) > self.swa_capacity:
+                self._swa.popitem(last=False)
+                self.swa_evictions += 1
         self._evict()
 
     def _evict(self) -> None:
@@ -1561,6 +2259,7 @@ class _BlockCache:
             p = self._parent.pop(victim)
             del self._children[victim]
             del self._access[victim]
+            self._swa.pop(victim, None)
             self.evictions += 1
             if p is not None and p in self._children:
                 self._children[p] -= 1
@@ -1810,10 +2509,12 @@ def _load_mooncake_trace(path: str) -> list[tuple[float, int, int, list[int]]]:
             None if think is None else max(0.0, float(think)),
         )
         if "sess" in r:
+            after = r.get("after_start_ms")
             row = row + (
                 int(r["sess"]),
                 int(r.get("dep", -1)),
                 tuple(int(j) for j in (r.get("joins") or ())),
+                None if after is None else max(0.0, float(after)),
             )
         rows.append(row)
     return rows
@@ -1856,6 +2557,7 @@ def _reqs_from_rows(rows) -> list[_Req]:
                 sess=sess,
                 dep=dep,
                 joins=joins,
+                after_start_ms=row[8] if len(row) > 8 else None,
             )
         )
     return out
@@ -1911,6 +2613,8 @@ def _route_and_warm(
     resident_cap: int = 0,
     lower_tiers: Sequence[int] = (),
     tier_names: Sequence[str] = (),
+    swa_window_blocks: int = 0,
+    swa_cache_blocks: int = 0,
 ) -> tuple[list[list[_Req]], dict[str, float]]:
     """Route requests across instances and derive per-request prefix-cache hits
     from a content-addressed block cache (as real serving engines do).
@@ -1961,7 +2665,9 @@ def _route_and_warm(
     """
     per_inst: list[list[_Req]] = [[] for _ in range(num_instances)]
     caches = [
-        _TieredBlockCache(cache_blocks, lower_tiers) if lower_tiers else _BlockCache(cache_blocks)
+        _TieredBlockCache(cache_blocks, lower_tiers)
+        if lower_tiers
+        else _BlockCache(cache_blocks, swa_window_blocks, swa_cache_blocks)
         for _ in range(num_instances)
     ]
     tier_hits = [0] * (1 + len(lower_tiers))
@@ -2112,6 +2818,8 @@ def _route_and_warm(
         "block_size": float(block_size),
         "cache_blocks": float(cache_blocks),
         "evictions": float(sum(c.evictions for c in caches)),
+        "swa_cache_blocks": float(swa_cache_blocks if not lower_tiers else 0),
+        "swa_evictions": float(sum(getattr(c, "swa_evictions", 0) for c in caches)),
         "block_hit_rate": (blocks_hit / blocks_total) if blocks_total else 0.0,
         "hit_rate": (hits / n) if n else 0.0,
         "avg_cached_tokens": (cached_total / n) if n else 0.0,
@@ -2164,12 +2872,7 @@ def _aggregate_instances(results: list[DESResult], prefix_summary: dict[str, flo
         return out
 
     def dist(xs: list[float]) -> dict[str, float]:
-        return {
-            "mean": (sum(xs) / len(xs)) if xs else 0.0,
-            "p50": _pct(xs, 0.50),
-            "p90": _pct(xs, 0.90),
-            "p99": _pct(xs, 0.99),
-        }
+        return _dist(xs)
 
     n_inst = max(1, len(results))
     makespan = max((r.makespan_ms for r in results), default=0.0)
@@ -2193,6 +2896,7 @@ def _aggregate_instances(results: list[DESResult], prefix_summary: dict[str, flo
         tpot=dist(_pool("tpot")),
         itl=dist(_pool("itl")),
         e2e=dist(_pool("e2e")),
+        e2e_per_token=dist(_pool("e2e_per_token")),
         packing=packing,
         prefix=prefix_summary,
     )
@@ -2338,6 +3042,15 @@ def simulate_disaggregated(
             else _generate_arrivals(num_requests, rate_per_s, arrival_model, rng, burstiness)
         )
         pending = _build_workload(len(arrivals), arrivals, input_len, output_len, range_ratio, rng)
+        # The flat prefix-cache hit rate, as in the colocated loop: the prefill
+        # server computes only the uncached part of each prompt.
+        hit = req.resolved_prefix_cache_hit_rate()
+        if hit > 0.0:
+            for r in pending:
+                cached = max(0, min(int(r.prompt_len * hit), r.prompt_len - 1))
+                if cached > 0:
+                    r.cached_prefix = cached
+                    r.num_computed = cached
     n = len(pending)
     if not n:
         return DESResult(
@@ -2708,7 +3421,63 @@ def simulate_disaggregated(
     guard = 0
     bound = 4000 * max(1, n)
     horizon = duration_ms if duration_ms and duration_ms > 0 else math.inf
-    while guard < bound:
+    # The loop below is the reference. Without storage tiers, the idle cap or
+    # the per-step uncached charge it is run by the native extension instead,
+    # on a copy of the state, which hands back the locals the code after the
+    # loop reads with the requests updated; when that declines (``None``)
+    # nothing has changed and the loop runs here.
+    _nat = None
+    if not (tier_block_ms or idle_cap_ms > 0 or split_unc_ms > 0):
+        _nat = _native_split_loop(
+            pending,
+            p_kernel,
+            d_kernel,
+            rng,
+            projector,
+            decode_proj,
+            spec_k,
+            (
+                clients,
+                closed_loop,
+                think_ms,
+                p_max_running,
+                d_max_running,
+                token_budget,
+                rank_budget,
+                long_prefill,
+                max_model_len,
+                spec_k,
+                accept,
+                spec_rates,
+                q_len,
+                input_len,
+                p_replicas,
+                replicas,
+                p_pool,
+                d_pool,
+                ttft_at_decode,
+                ttft_at_admit,
+                horizon,
+                bound,
+            ),
+        )
+    if _nat is not None:
+        (
+            done,
+            handoff,
+            now_p,
+            now_d,
+            p_busy,
+            d_busy,
+            p_steps,
+            d_steps,
+            pk_p_batch,
+            pk_d_batch,
+            pk_q_tokens,
+            pk_maxbatch,
+            pk_kv_peak,
+        ) = _nat
+    while _nat is None and guard < bound:
         guard += 1
         # Both stations are fed against the simulation clock rather than the
         # prefill station's own. Gating arrivals on ``now_p`` hid every request
@@ -2782,27 +3551,34 @@ def simulate_disaggregated(
     def _admit(r):
         return r.admit_ms if r.admit_ms >= 0 else r.arrival_ms
 
-    ttft = [(r.first_token_ms - _admit(r)) + r.host_ms for r in sample if r.first_token_ms >= 0]
-    ttft_arrival = [
-        (r.first_token_ms - r.arrival_ms) + r.host_ms for r in sample if r.first_token_ms >= 0
-    ]
+    # The client clocks TTFT to its first streamed token and TPOT over the rest
+    # of the response, (end - first visible) / (output - 1) as AgentX does, so a
+    # longer stream interval moves decode time from TPOT into TTFT.
+    def _vis(r):
+        return r.visible_ms if r.visible_ms >= 0 else r.first_token_ms
+
+    ttft = [(_vis(r) - _admit(r)) + r.host_ms for r in sample if r.first_token_ms >= 0]
+    ttft_arrival = [(_vis(r) - r.arrival_ms) + r.host_ms for r in sample if r.first_token_ms >= 0]
     queue_wait = [_admit(r) - r.arrival_ms for r in sample if r.first_token_ms >= 0]
     e2e = [
         (r.finish_ms - r.arrival_ms) + r.host_ms + detok_ms * r.generated
         for r in sample
         if r.finish_ms >= 0
     ]
+    e2e_per_token = [
+        ((r.finish_ms - r.arrival_ms) + r.host_ms + detok_ms * r.generated) / r.generated
+        for r in sample
+        if r.finish_ms >= 0 and r.generated > 0
+    ]
     # TPOT spans token 1 to the last, so it carries the KV handoff and any wait
     # for a decode slot. Both are real delays between two tokens the client
     # sees, and pricing them anywhere else would hide the cost of the handoff.
     tpot = [
-        (r.finish_ms - r.first_token_ms) / max(1, r.generated - 1) + detok_ms
+        (r.finish_ms - _vis(r)) / max(1, r.generated - 1) + detok_ms
         for r in sample
         if r.finish_ms >= 0 and r.generated > 1
     ]
-    itl_all: list[float] = []
-    for r in sample:
-        itl_all.extend(x + detok_ms for x in r.itls)
+    itl_dist, itl_all = _itl_dist(sample, detok_ms, bool(return_samples))
 
     makespan = max((r.finish_ms for r in done), default=0.0)
     total_out = sum(r.generated for r in done)
@@ -2830,12 +3606,7 @@ def simulate_disaggregated(
         saturated = True
 
     def dist(xs: list[float]) -> dict[str, float]:
-        return {
-            "mean": (sum(xs) / len(xs)) if xs else 0.0,
-            "p50": _pct(xs, 0.50),
-            "p90": _pct(xs, 0.90),
-            "p99": _pct(xs, 0.99),
-        }
+        return _dist(xs)
 
     steps = p_steps + d_steps
     packing = {
@@ -2892,6 +3663,7 @@ def simulate_disaggregated(
             "tpot": tpot,
             "itl": itl_all,
             "e2e": e2e,
+            "e2e_per_token": e2e_per_token,
         }
 
     return DESResult(
@@ -2908,8 +3680,9 @@ def simulate_disaggregated(
         ttft_arrival=dist(ttft_arrival),
         queue_wait=dist(queue_wait),
         tpot=dist(tpot),
-        itl=dist(itl_all),
+        itl=itl_dist,
         e2e=dist(e2e),
+        e2e_per_token=dist(e2e_per_token),
         packing=packing,
         samples=samples,
     )
@@ -3001,6 +3774,7 @@ def simulate_multi_instance(
             ),
             lower_tiers=lower_tier_blocks,
             tier_names=tier_names,
+            **_swa_cache(inference_config, kv_cache_tokens, bs),
         )
         prefix_summary["routing"] = (
             float(_ROUTING_POLICIES.index(routing)) if routing in _ROUTING_POLICIES else -1.0
@@ -3405,3 +4179,152 @@ def run_des(
         out["curve"] = curve
         out["max_sustainable_rate"] = mu
     return out
+
+
+# ---------------------------
+# Optional native acceleration
+# ---------------------------
+#
+# The scheduling loop in ``simulate_once`` is the reference. When the Rust
+# extension is available (see ``infera.projection.native``) the same loop runs
+# there for the ordinary modes -- open or closed arrivals, KV pool, chunked or
+# exclusive prefill, speculative decoding, a horizon -- calling the same cost
+# kernel and the same random generator in the same order. Session replays,
+# storage tiers, the serial front end, the prefill delayer, the idle cap,
+# prefill spacing, grouped admission, a stream interval above one token, the
+# one-off engine time, per-request acceptance, per-step records and shape
+# traces always run in Python.
+
+
+def _install_native():
+    global _NATIVE_LOOP, _NATIVE_LOOP_GUARDS, _NATIVE_DECODE_GUARDS
+    global _NATIVE_SPLIT_LOOP, _NATIVE_SPLIT_GUARDS
+    from infera.projection import native as _native
+
+    ext = _native.load()
+    if ext is None or not hasattr(ext, "des_loop"):
+        return
+    _NATIVE_LOOP_GUARDS = (
+        _Req.__dict__.get("reserved_kv"),
+        _Req.__dict__.get("kv_len"),
+        _sample_accepted,
+    )
+    _NATIVE_DECODE_GUARDS = (
+        _CostKernel.__dict__.get("decode_step_ms"),
+        _CostKernel.__dict__.get("_bucket"),
+        _CostKernel.__dict__.get("_record"),
+    )
+    _NATIVE_LOOP = ext.des_loop
+    if hasattr(ext, "des_split_loop"):
+        _NATIVE_SPLIT_GUARDS = (
+            _Req.__dict__.get("reserved_kv"),
+            _Req.__dict__.get("kv_len"),
+            _Req.__dict__.get("__eq__"),
+            _sample_accepted,
+        )
+        _NATIVE_SPLIT_LOOP = ext.des_split_loop
+    _install_native_stats(ext)
+
+
+def _same_number(a, b) -> bool:
+    return type(a) is type(b) and float(a).hex() == float(b).hex()
+
+
+def _native_stats_agree(native_dist, native_slope, native_itl=None) -> bool:
+    """Whether the native statistics reproduce this interpreter's, on samples chosen to tell.
+
+    The built-in ``sum()`` adds ``float``s with a compensation term and other
+    numbers without one, and how it does so is a detail of the interpreter
+    release. The samples below come out differently under any other rule, so
+    a native kernel written for a different one is simply not installed.
+    """
+    np64 = getattr(sys.modules.get("numpy"), "float64", None)
+    floats = [1e16, 1.0, 1.0, -1e16, 0.1, 0.2, 0.3, 1e-3, 7.5, -0.0, 0.1, 3e15, 2.5, -3e15]
+    samples = [floats, floats[::-1], floats[:3], []]
+    if np64 is not None:
+        numpy = [np64(x) for x in floats]
+        samples += [numpy, floats[:6] + numpy[6:] + floats, numpy[:2] + floats, [np64(1.5)]]
+    try:
+        for xs in samples:
+            want, got = _dist(xs), native_dist(xs)
+            if got is None or list(got) != list(want):
+                return False
+            if not all(_same_number(got[k], want[k]) for k in want):
+                return False
+            ys = [x * 0.5 + i for i, x in enumerate(xs)]
+            if len(xs) >= 2:
+                got = native_slope(xs, ys)
+                if got is None or not _same_number(got, _slope(xs, ys)):
+                    return False
+        if native_itl is not None:
+            reqs = [
+                _Req(idx=i, arrival_ms=0.0, prompt_len=1, output_len=1, itls=list(xs))
+                for i, xs in enumerate(samples)
+            ]
+            for sample, detok_ms, keep in (
+                (reqs, 0.0, True),
+                (reqs, 0.0125, True),
+                (reqs[::-1], 0.0125, False),
+                (reqs[3:4], 0.5, True),
+                (reqs[-1:], 1e16, False),
+            ):
+                want = _itl_dist(sample, detok_ms, keep)
+                got = native_itl(_Req, sample, detok_ms, keep)
+                if got is None or list(got[0]) != list(want[0]):
+                    return False
+                if not all(_same_number(got[0][k], want[0][k]) for k in want[0]):
+                    return False
+                if type(got[1]) is not type(want[1]):
+                    return False
+                if keep and not (
+                    len(got[1]) == len(want[1]) and all(map(_same_number, got[1], want[1]))
+                ):
+                    return False
+    except Exception:  # noqa: BLE001 - whatever went wrong, the Python functions stay
+        return False
+    return True
+
+
+def _install_native_stats(ext) -> None:
+    """Rebind ``_dist``, ``_slope`` and ``_itl_dist`` to wrappers that ask the extension first."""
+    native_dist = getattr(ext, "des_dist", None)
+    native_slope = getattr(ext, "des_slope", None)
+    native_itl = getattr(ext, "des_itl_dist", None)
+    if native_dist is None or native_slope is None:
+        return
+    if not _native_stats_agree(native_dist, native_slope, native_itl):
+        return
+    py_dist, py_slope, py_itl = _dist, _slope, _itl_dist
+    pct_sorted, band_sorted = _pct_sorted, _band_sorted
+
+    def stock_helpers():
+        # ``_pct_sorted`` and ``_band_sorted`` are folded into the native functions.
+        return _pct_sorted is pct_sorted and _band_sorted is band_sorted
+
+    def dist(xs):
+        out = native_dist(xs) if stock_helpers() else None
+        return py_dist(xs) if out is None else out
+
+    def slope(xs, ys):
+        out = native_slope(xs, ys)
+        return py_slope(xs, ys) if out is None else out
+
+    def itl_dist(sample, detok_ms, keep):
+        # The native function is ``_itl_dist`` with ``_dist`` folded in.
+        out = None
+        if _dist is dist and stock_helpers():
+            out = native_itl(_Req, sample, detok_ms, keep)
+        return py_itl(sample, detok_ms, keep) if out is None else out
+
+    wrappers = [(dist, py_dist), (slope, py_slope)]
+    if native_itl is not None:
+        wrappers.append((itl_dist, py_itl))
+    for wrapper, reference in wrappers:
+        wrapper.__name__ = reference.__name__
+        wrapper.__qualname__ = reference.__qualname__
+        wrapper.__doc__ = reference.__doc__
+        wrapper.__wrapped__ = reference
+        globals()[reference.__name__] = wrapper
+
+
+_install_native()

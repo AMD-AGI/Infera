@@ -179,6 +179,7 @@ regime and how many GPUs a harvest should use.
 | Size prefill and decode pools separately | [Disaggregated serving](disaggregation.md) |
 | Grid a space you can enumerate | [Sweeps and tuning](sweeps.md) |
 | Find the best recipe under a latency SLO | [Tuning agent](tuning_agent.md) |
+| Rank the techniques you could apply on one deployment | [Price your own techniques](sweeps.md#price-your-own-techniques-on-a-point) |
 | Check whether a feature is modeled at all | [Modeled features](modeled_features.md) |
 | Look up a flag or an `INFERASIM_*` variable | [Harvest flags](anchors.md#harvest-flag-reference), [Environment variables](environment.md) |
 | Size HBM and KV rather than time anything | [The memory projection](projection_runs.md#the-memory-projection) |

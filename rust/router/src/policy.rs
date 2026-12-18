@@ -61,13 +61,36 @@ impl RequestTokens {
     fn get_or_tokenize(
         &self,
         variant: u64,
-        tokenize: impl FnOnce() -> Option<Vec<u32>>,
+        tokenize: impl FnOnce() -> Option<Arc<[u32]>>,
     ) -> Option<Arc<[u32]>> {
         let mut cached = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        cached
-            .entry(variant)
-            .or_insert_with(|| tokenize().map(Arc::from))
-            .clone()
+        cached.entry(variant).or_insert_with(tokenize).clone()
+    }
+
+    /// Record a variant's ids computed ahead of the picks (see
+    /// `crate::token_service::TokenService::pretokenize`); `None` records that
+    /// the prompt could not be reproduced, so no pick retries it.
+    pub fn insert(&self, variant: u64, ids: Option<Arc<[u32]>>) {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(variant, ids);
+    }
+
+    /// `None`: never tokenized for this variant; `Some(None)`: tried, failed.
+    pub fn get(&self, variant: u64) -> Option<Option<Arc<[u32]>>> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&variant)
+            .cloned()
+    }
+
+    pub fn contains(&self, variant: u64) -> bool {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains_key(&variant)
     }
 }
 
@@ -227,13 +250,25 @@ impl Drop for ActiveGuard {
 /// so the prefill and decode pools of one PD request rotate independently.
 pub struct RoundRobin {
     counters: Mutex<HashMap<Vec<String>, usize>>,
+    /// Router-side tokenization: runs the render probe its forwarding is
+    /// gated on, which kv-aware would otherwise run.
+    tokens: Option<Arc<crate::token_service::TokenService>>,
 }
 
 impl RoundRobin {
     pub fn new() -> Self {
         RoundRobin {
             counters: Mutex::new(HashMap::new()),
+            tokens: None,
         }
+    }
+
+    pub fn with_token_service(
+        mut self,
+        svc: Option<Arc<crate::token_service::TokenService>>,
+    ) -> Self {
+        self.tokens = svc;
+        self
     }
 }
 
@@ -258,6 +293,33 @@ impl Policy for RoundRobin {
             blocks: Vec::new(),
             decode_demand: None,
         }
+    }
+
+    fn sync_workers(&self, active: &[Arc<Worker>]) {
+        if let Some(svc) = &self.tokens {
+            svc.sync_workers(active);
+        }
+    }
+
+    fn render_parity(&self) -> Vec<(String, String, i8)> {
+        self.tokens
+            .as_ref()
+            .map(|s| s.parity().snapshot())
+            .unwrap_or_default()
+    }
+
+    fn render_variants(&self) -> Vec<(String, String)> {
+        self.tokens
+            .as_ref()
+            .map(|s| s.variants().snapshot())
+            .unwrap_or_default()
+    }
+
+    fn render_parity_diverged(&self) -> Vec<(String, u64)> {
+        self.tokens
+            .as_ref()
+            .map(|s| s.parity().diverged_totals())
+            .unwrap_or_default()
     }
 }
 
@@ -372,6 +434,9 @@ pub struct KvEventAwarePolicy {
     /// Where to send "this worker's chain needs a cache flush" requests. `None`
     /// leaves the router purely observational, which is what the tests want.
     flush_tx: Option<crate::kv_selfheal::FlushRequests>,
+    /// Router-side tokenization, when on: the policy tokenizes through its
+    /// cache and shares its hasher, parity and variant registries.
+    token_service: Option<Arc<crate::token_service::TokenService>>,
 }
 
 impl KvEventAwarePolicy {
@@ -398,6 +463,30 @@ impl KvEventAwarePolicy {
             mm_affinity: Mutex::new(HashMap::new()),
             zero_hit_streak: AtomicU64::new(0),
             flush_tx: None,
+            token_service: None,
+        }
+    }
+
+    /// Share `svc`'s tokenizer, cache and registries (no-op on `None`).
+    /// Replaces whatever `new`/`with_variants` set up, so call it after
+    /// those: the forwarding decision
+    /// reads the same parity verdicts and variants this policy hashes with.
+    pub fn with_token_service(
+        mut self,
+        svc: Option<Arc<crate::token_service::TokenService>>,
+    ) -> Self {
+        let Some(svc) = svc else { return self };
+        self.hasher = svc.hasher();
+        self.parity = svc.parity();
+        self.variants = svc.variants();
+        self.token_service = Some(svc);
+        self
+    }
+
+    fn tokenize(&self, body: &Value, tools: crate::block_hasher::ToolDump) -> Option<Arc<[u32]>> {
+        match &self.token_service {
+            Some(svc) => svc.token_ids(body, tools),
+            None => self.hasher.token_ids_with(body, tools).map(Arc::from),
         }
     }
 
@@ -468,8 +557,8 @@ impl KvEventAwarePolicy {
         // The lock is not new cost on the pick path: `pick` already takes this
         // mutex once per candidate to score it, and twice more for the winner.
         if let Some(tx) = &self.flush_tx {
-            if self.kv.take_flush_request(&picked.worker.worker_id) {
-                tx.request(&picked.worker);
+            if let Some(job) = self.kv.take_flush_request(&picked.worker.worker_id) {
+                tx.request(job);
             }
         }
 
@@ -656,6 +745,8 @@ impl Policy for KvEventAwarePolicy {
         // `chat_template_kwargs` onto a body `to_chat_body` rebuilds from
         // scratch, dropping the variant for `/v1/responses` alone.
         let base = crate::responses_input::normalised(request);
+        // DeepSeek-V4.1: the engine's request model runs before that merge too.
+        let request_view = self.hasher.normalise_request(request, &base);
         // Read once per target: the render probe can replace a worker's variant
         // mid-pick, and hashing and demand must tokenize the same variant.
         let variants: Vec<_> = targets
@@ -664,14 +755,29 @@ impl Policy for KvEventAwarePolicy {
             .collect();
         let ids_for = |variant: &crate::render_variant::RenderVariant| {
             tokens.get_or_tokenize(variant.id(), || {
-                self.hasher.token_ids_for(&variant.apply(&base))
+                self.tokenize(
+                    &variant.apply(request_view.as_deref()?),
+                    variant.tool_dump(),
+                )
             })
         };
         let mut hashes_for: HashMap<(i64, u64), Vec<u64>> = HashMap::new();
         let mut key_of: Vec<Option<(i64, u64)>> = Vec::with_capacity(targets.len());
+        // DeepSeek-V4.1 rendered ids are the engine's only on SGLang's
+        // deepseek-recipe path, which the render probe confirms per worker (it
+        // never confirms an older engine, see `render_probe::dsv41_recipe_path`);
+        // other targets get no blocks and are routed on load.
+        let hashed = |id: &str| {
+            !self.hasher.renders_dsv41(request)
+                || self.parity.verdict(id) == Some(crate::render_probe::Parity::Confirmed)
+        };
+        // All or none: `record_dispatch` charges an unhashed target a flat
+        // UNKNOWN_COST_BLOCKS and a hashed one each missed block, which would
+        // steer long prompts to the unhashed.
+        let all_hashed = targets.iter().all(|t| hashed(&t.worker.worker_id));
         for (t, variant) in targets.iter().zip(&variants) {
             let key = match t.worker.kv_block_size {
-                Some(bs) if bs > 0 => {
+                Some(bs) if bs > 0 && all_hashed => {
                     let key = (bs, variant.id());
                     hashes_for.entry(key).or_insert_with(|| {
                         ids_for(variant)
@@ -1529,7 +1635,7 @@ mod tests {
             (json!({"prompt":"no tokenizer"}), 3),
             (json!({"prompt":[1,2], "n":u64::MAX}), u128::from(u64::MAX)),
             (json!({"prompt":[1,2], "n":0}), 2),
-            (json!({"prompt":[1,2], "messages":image}), 2),
+            (json!({"prompt":[1,2], "messages":image}), 4), // estimated: ambiguous token source
         ] {
             let policy = demand_policy(DecodeDemandMode::On);
             let pick = policy.pick(&[worker("a", 0, None)], &request, Role::Decode);
@@ -1777,5 +1883,83 @@ mod tests {
         assert_eq!(policy.demand_snapshot()["b"].tokens, 2);
         drop((a, b));
         assert!(policy.demand_snapshot().is_empty());
+    }
+
+    /// The render probe is the version gate: a DeepSeek-V4.1 worker gets
+    /// blocks only once its probe has Confirmed it (an engine off the recipe
+    /// path is recorded Diverged or Unknown without being asked).
+    #[test]
+    fn dsv41_hashes_only_for_workers_the_probe_confirmed() {
+        use crate::render_probe::Parity;
+        let dir = std::env::temp_dir().join(format!("infera-dsv41-gate-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let vocab = [
+            "[UNK]",
+            "<｜begin▁of▁sentence｜>",
+            "<｜User｜>",
+            "<｜Assistant｜>",
+            "</think>",
+            "hi",
+        ];
+        let model = tokenizers::models::wordlevel::WordLevel::builder()
+            .vocab(
+                vocab
+                    .iter()
+                    .enumerate()
+                    .map(|(i, t)| (t.to_string(), i as u32))
+                    .collect(),
+            )
+            .unk_token("[UNK]".into())
+            .build()
+            .unwrap();
+        let mut tokenizer = tokenizers::Tokenizer::new(model);
+        tokenizer.with_pre_tokenizer(Some(tokenizers::pre_tokenizers::whitespace::Whitespace {}));
+        tokenizer.save(dir.join("tokenizer.json"), false).unwrap();
+        std::fs::write(dir.join("config.json"), r#"{"model_type": "deepseek_v41"}"#).unwrap();
+        let hasher = BlockHasher::load(dir.to_str().unwrap());
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(hasher.is_dsv41());
+        let policy = KvEventAwarePolicy::new(
+            Arc::new(KvEventClient::nats_fed()),
+            hasher,
+            20.0,
+            None,
+            None,
+        );
+        let request = json!({"messages": [{"role": "user", "content": "hi"}]});
+        let blocks = |id: &str| {
+            policy
+                .pick(&[worker(id, 1, None)], &request, Role::Mixed)
+                .blocks
+        };
+        assert!(blocks("a").is_empty(), "not probed yet");
+        for (id, verdict, want) in [
+            ("a", Parity::Confirmed, 5),
+            ("b", Parity::Diverged, 0),
+            ("c", Parity::Unknown, 0),
+        ] {
+            let epoch = policy.parity.claim(id, "m").unwrap();
+            policy.parity.record(id, epoch, "m", verdict);
+            assert_eq!(blocks(id).len(), want, "{id}");
+        }
+        // A pick over a Confirmed and a Diverged worker hashes for neither, so
+        // both are charged alike.
+        for (id, verdict) in [("p", Parity::Confirmed), ("q", Parity::Diverged)] {
+            let epoch = policy.parity.claim(id, "m").unwrap();
+            policy.parity.record(id, epoch, "m", verdict);
+        }
+        let both = [worker("p", 1, None), worker("q", 1, None)];
+        let picked: std::collections::HashSet<_> = (0..4)
+            .map(|_| {
+                let pick = policy.pick(&both, &request, Role::Mixed);
+                assert!(pick.blocks.is_empty());
+                pick.target.worker.worker_id.clone()
+            })
+            .collect();
+        assert_eq!(picked.len(), 2);
+        // Pre-tokenized ids do not depend on the render.
+        let ids = json!({"prompt": [5, 5]});
+        let pick = policy.pick(&[worker("b", 1, None)], &ids, Role::Mixed);
+        assert_eq!(pick.blocks.len(), 2, "on a Diverged worker");
     }
 }

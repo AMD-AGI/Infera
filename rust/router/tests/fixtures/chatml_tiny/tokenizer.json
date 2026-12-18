@@ -1,0 +1,83 @@
+{
+ "version": "1.0",
+ "truncation": null,
+ "padding": null,
+ "added_tokens": [
+  {
+   "id": 0,
+   "content": "<|im_start|>",
+   "single_word": false,
+   "lstrip": false,
+   "rstrip": false,
+   "normalized": false,
+   "special": true
+  },
+  {
+   "id": 1,
+   "content": "<|im_end|>",
+   "single_word": false,
+   "lstrip": false,
+   "rstrip": false,
+   "normalized": false,
+   "special": true
+  },
+  {
+   "id": 2,
+   "content": "<|endoftext|>",
+   "single_word": false,
+   "lstrip": false,
+   "rstrip": false,
+   "normalized": false,
+   "special": true
+  }
+ ],
+ "normalizer": {
+  "type": "Lowercase"
+ },
+ "pre_tokenizer": {
+  "type": "Whitespace"
+ },
+ "post_processor": null,
+ "decoder": null,
+ "model": {
+  "type": "WordLevel",
+  "vocab": {
+   "<|im_start|>": 0,
+   "<|im_end|>": 1,
+   "<|endoftext|>": 2,
+   "[UNK]": 3,
+   "system": 4,
+   "user": 5,
+   "assistant": 6,
+   "tool": 7,
+   "you": 8,
+   "are": 9,
+   "terse": 10,
+   "what": 11,
+   "is": 12,
+   "2": 13,
+   "+": 14,
+   "?": 15,
+   "4": 16,
+   "and": 17,
+   "3": 18,
+   "6": 19,
+   "hello": 20,
+   "world": 21,
+   "the": 22,
+   "capital": 23,
+   "of": 24,
+   "france": 25,
+   "weather": 26,
+   "in": 27,
+   "paris": 28,
+   ".": 29,
+   ",": 30,
+   "!": 31,
+   "a": 32,
+   "b": 33,
+   "c": 34
+  },
+  "unk_token": "[UNK]"
+ }
+}

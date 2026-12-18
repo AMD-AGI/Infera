@@ -40,6 +40,7 @@ _ARG_TO_FIELD = {
     "speculative_draft_vocab": "speculative_draft_vocab",
     "speculative_draft_window": "speculative_draft_window",
     "speculative_acceptance_length": "speculative_acceptance_length",
+    "speculative_acceptance_depth": "speculative_acceptance_depth",
     "speculative_acceptance_curve": "speculative_acceptance_curve",
     "speculative_thinking": "speculative_thinking",
     "serving_model": "serving_model",
@@ -62,8 +63,11 @@ _ARG_TO_FIELD = {
     "kv_offload_bw_gbps": "kv_offload_bw_gbps",
     "workload_resident_tokens": "workload_resident_tokens",
     "kv_pool_tokens": "kv_pool_tokens",
+    "swa_full_tokens_ratio": "swa_full_tokens_ratio",
     "max_num_batched_tokens": "max_num_batched_tokens",
     "max_num_seqs": "max_num_seqs",
+    "prefill_decode_interval": "prefill_decode_interval",
+    "min_free_slots_delay": "min_free_slots_delay",
     "ep_load_balance": "ep_load_balance",
     "redundant_experts": "redundant_experts",
     "request_rate": "request_rate",
@@ -85,6 +89,8 @@ _ARG_TO_FIELD = {
     "kernel_launch_latency_us": "kernel_launch_latency_us",
     "kernels_per_layer": "kernels_per_layer",
     "decode_kernel_occupancy_us": "decode_kernel_occupancy_us",
+    "ceiling_kernel_efficiency": "ceiling_kernel_efficiency",
+    "ceiling_kernel_occupancy_us": "ceiling_kernel_occupancy_us",
 }
 
 # Feature B (custom collective ops): CLI arg → ``collective_<field>`` key.
@@ -154,6 +160,21 @@ def _collect_inference_overrides(args) -> dict[str, object]:
         overrides["fusions"] = tuple(validate(str(args.fusions).split(",")))
         if overrides.get("fused_kernels"):
             raise ValueError("--fusions names its fusions; drop --fused-kernels")
+    if getattr(args, "projection_bound", None):
+        overrides["projection_bound"] = args.projection_bound
+    if getattr(args, "ceiling_levers", None):
+        from .ceiling import parse_levers
+
+        overrides["ceiling_levers"] = parse_levers(args.ceiling_levers)
+    for name in ("ceiling_kernel_ops", "ceiling_fused_ops", "ceiling_overlap_ops"):
+        if getattr(args, name, None):
+            from .ceiling import parse_ops
+
+            overrides[name] = parse_ops(getattr(args, name))
+    if getattr(args, "ceiling_kernel_target", None):
+        overrides["ceiling_kernel_target"] = args.ceiling_kernel_target
+    if getattr(args, "ceiling_kernel_scale", None) is not None:
+        overrides["ceiling_kernel_scale"] = float(args.ceiling_kernel_scale)
     if getattr(args, "no_sampling", False):
         overrides["sampling_enabled"] = False
     if getattr(args, "quick_reduce", False):
@@ -258,6 +279,25 @@ def _print_performance(inference_config, perf, gpu_cost_per_hour=None) -> None:
         feats.append("fused_kernels")
     if getattr(req, "fusions", ()):
         feats.append("fusions=" + "+".join(req.fusions))
+    if getattr(req, "projection_bound", "expected") == "ceiling":
+        reach = ""
+        if req.resolved_ceiling_efficiency() < 1.0 or req.resolved_ceiling_occupancy_us() > 0.0:
+            reach = (
+                f"@{req.resolved_ceiling_efficiency():g}peak"
+                f"+{req.resolved_ceiling_occupancy_us():g}us/kernel"
+            )
+        for lever, ops in (
+            ("kernel", req.ceiling_kernel_ops),
+            ("fusion", req.ceiling_fused_ops),
+            ("overlap", getattr(req, "ceiling_overlap_ops", ())),
+        ):
+            if ops and lever in req.ceiling_levers:
+                reach += f" {lever} on {len(ops)} op(s)"
+        if req.ceiling_kernel_target != "floor" and "kernel" in req.ceiling_levers:
+            reach += f" kernel to its {req.ceiling_kernel_target}"
+            if req.ceiling_kernel_target in ("scale", "bytes"):
+                reach += f" {req.ceiling_kernel_scale:g}"
+        feats.append("bound=ceiling(" + "+".join(req.ceiling_levers) + ")" + reach)
     if getattr(req, "speculative_draft_cost_factor", 0.0):
         feats.append(f"draft_cost={req.speculative_draft_cost_factor:.2f}")
     if getattr(req, "request_rate", 0.0) and (req.arrival_model or "closed") != "closed":
@@ -775,6 +815,12 @@ def launch_projection_from_cli(args, overrides):
     if not cfg_path.exists():
         raise FileNotFoundError(f"[inferasim:Inference] Config file '{cfg_path}' not found.")
 
+    if getattr(args, "op_bringup", "off") != "off":
+        from infera.projection.agents.projection_agent.cli import agent_from_args
+
+        agent = agent_from_args(args, gpu_arch=getattr(args, "gpu_arch", None))
+        agent.ensure_ops(cfg_path)
+
     config, _unknown = load_config(args, overrides or [])
     if getattr(args, "ep_dispatch", None):
         os.environ["INFERASIM_EP_DISPATCH"] = args.ep_dispatch
@@ -1021,6 +1067,13 @@ def launch_projection_from_cli(args, overrides):
                 int(req.input_seq_len) + int(req.output_seq_len) // 2,
             )
             print("[inferasim:Inference] Fusion opportunities: " + _json.dumps(rep))
+        if getattr(args, "headroom", False) or getattr(args, "headroom_measured", None):
+            import json as _json
+
+            from .ceiling import headroom
+
+            results["headroom"] = headroom(projector, getattr(args, "headroom_measured", None))
+            print("[inferasim:Inference] Headroom: " + _json.dumps(results["headroom"]))
         results["performance"] = perf
         results["calibrated"] = projector.is_benchmark_calibrated
         results["anchor"] = load_bench if projector.is_benchmark_calibrated else None
@@ -1059,7 +1112,8 @@ def launch_projection_from_cli(args, overrides):
 
             calibration = Calibration.load(args.kernel_calibration)
             print(
-                f"[inferasim:Inference] calibrating the kernel report with "
+                f"[inferasim:Inference] calibrating the kernel report"
+                f"{' and the DES step time' if calibration.prices_steps else ''} with "
                 f"{len(calibration.factors)} factors and {len(calibration.extras)} engine "
                 f"kernels from {args.kernel_calibration}"
             )
@@ -1117,10 +1171,15 @@ def launch_projection_from_cli(args, overrides):
             dcp = decode_context_parallel_size(inference_config)
             bpt = kv_bytes_per_token(inference_config) / dcp if kv_tiers else 0.0
             if (kv_tiers or getattr(args, "des_kv_pool_from_memory", False)) and not des_kv_tokens:
-                des_kv_tokens = hbm_kv_pool_tokens(inference_config, hbm_gb) * dcp
+                if req.kv_pool_tokens:
+                    des_kv_tokens = int(req.kv_pool_tokens)
+                    origin = "the engine's reported pool"
+                else:
+                    des_kv_tokens = hbm_kv_pool_tokens(inference_config, hbm_gb) * dcp
+                    origin = "the memory projection"
                 if des_kv_tokens:
                     print(
-                        f"[inferasim:Inference] DES KV pool from the memory projection: "
+                        f"[inferasim:Inference] DES KV pool from {origin}: "
                         f"{des_kv_tokens} tokens per replica"
                     )
                     if not des_kv_blocks:
@@ -1158,6 +1217,12 @@ def launch_projection_from_cli(args, overrides):
                 if pool_kv[0]:
                     des_kv_blocks = max(1, pool_kv[0] // des_bs)
                     des_shares_pool = True
+            if req.at_ceiling("cache") and (des_kv_blocks or des_shares_pool):
+                print(
+                    "[inferasim:Inference] ceiling cache lever: the DES prefix cache "
+                    "keeps every prefix it has seen"
+                )
+                des_kv_blocks, des_shares_pool = 0, False
             if getattr(split, "enabled", False) and kv_tiers:
                 # The tier sits under the prefill pool's cache, so a token's
                 # per-GPU footprint (what sizes the tier and its loads) is that
@@ -1177,7 +1242,7 @@ def launch_projection_from_cli(args, overrides):
                 for line in describe(kv_tiers, bpt, des_bs, seq):
                     print(f"[inferasim:Inference] KV tier {line}")
 
-            from . import kernel_speedups
+            from . import kernel_calibration, kernel_speedups
 
             gemm_path = getattr(args, "des_gemm_shapes", None)
             kernel_path = getattr(args, "des_kernel_shapes", None)
@@ -1192,6 +1257,7 @@ def launch_projection_from_cli(args, overrides):
             with (
                 gemm_shapes.recording(gemm_trace) if recording else contextlib.nullcontext(),
                 kernel_speedups.applying(speedups),
+                kernel_calibration.pricing(calibration),
             ):
                 des = run_des(
                     inference_config,

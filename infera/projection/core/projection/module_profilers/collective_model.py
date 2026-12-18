@@ -904,3 +904,88 @@ def reduce_scatter(args, msg_size, gpus, groups=("hp",)):
         if best_rs_time < min_rs_time:
             min_rs_time = best_rs_time
     return min_rs_time
+
+
+# ---------------------------
+# Optional native acceleration
+# ---------------------------
+#
+# Everything above is the reference implementation and is never modified. When
+# the optional Rust extension is available (see ``infera.projection.native``),
+# the public names below are rebound to thin wrappers that ask it first. The
+# extension answers only when it can return exactly what the Python function
+# returns -- the same double bit for bit, in the same type -- and otherwise
+# returns ``None``, in which case the Python function runs as before.
+# ``direct_alltoall`` and the small helpers keep their Python bindings; they
+# are reached through the functions wrapped here.
+
+NATIVE = None  # the extension module when in use, else None
+
+
+def _native_selector(py_fn, fid, call):
+    """Wrap ``fn(args, msg_size, gpus, groups=...)``."""
+    (default_groups,) = py_fn.__defaults__
+
+    def wrapper(args, msg_size, gpus, groups=default_groups):
+        out = call(fid, args, msg_size, gpus, groups, None)
+        if out is None:
+            return py_fn(args, msg_size, gpus, groups)
+        return out
+
+    return wrapper
+
+
+def _native_algorithm(py_fn, fid, call):
+    """Wrap ``fn(args, msg_size, gpus, groups=..., protocol=None)``."""
+    default_groups, default_protocol = py_fn.__defaults__
+
+    def wrapper(args, msg_size, gpus, groups=default_groups, protocol=default_protocol):
+        out = call(fid, args, msg_size, gpus, groups, protocol)
+        if out is None:
+            return py_fn(args, msg_size, gpus, groups, protocol)
+        return out
+
+    return wrapper
+
+
+def _install_native():
+    """Rebind the public collective functions to their native-first wrappers."""
+    global NATIVE
+    from infera.projection import native as _native
+
+    ext = _native.load()
+    if ext is None:
+        return
+    namespace = globals()
+    call = ext.collective_call
+    selectors = {"allreduce", "alltoall", "allgather", "reduce_scatter"}
+    for name, fid in ext.COLLECTIVE_FUNCTIONS.items():
+        py_fn = namespace[name]
+        if name == "cp_allgather":
+            continue  # different signature; only reached through run_allgather
+        make = _native_selector if name in selectors else _native_algorithm
+        wrapper = make(py_fn, fid, call)
+        wrapper.__name__ = py_fn.__name__
+        wrapper.__qualname__ = py_fn.__qualname__
+        wrapper.__doc__ = py_fn.__doc__
+        wrapper.__wrapped__ = py_fn
+        namespace[name] = wrapper
+
+    py_sendrecv = sendrecv
+    native_sendrecv = ext.collective_sendrecv
+
+    def sendrecv_wrapper(args, msg_size):
+        out = native_sendrecv(args, msg_size)
+        if out is None:
+            return py_sendrecv(args, msg_size)
+        return out
+
+    sendrecv_wrapper.__name__ = py_sendrecv.__name__
+    sendrecv_wrapper.__qualname__ = py_sendrecv.__qualname__
+    sendrecv_wrapper.__doc__ = py_sendrecv.__doc__
+    sendrecv_wrapper.__wrapped__ = py_sendrecv
+    namespace["sendrecv"] = sendrecv_wrapper
+    NATIVE = ext
+
+
+_install_native()

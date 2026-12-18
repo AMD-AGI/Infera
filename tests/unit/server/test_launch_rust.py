@@ -15,6 +15,7 @@ letting the binary fail somewhere less legible.
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 import pytest
@@ -52,11 +53,18 @@ def _args(**overrides) -> argparse.Namespace:
         kv_decode_overlap_weight=None,
         kv_default_chat_template_kwargs=None,
         kv_per_worker_template_kwargs=True,
+        kv_token_cache=None,
+        kv_default_thinking=None,
+        kv_dsv41_reasoning_effort=None,
         session_affinity="off",
         session_affinity_ttl_seconds=3600,
         decode_input_demand=None,
         decode_request_weight=None,
         pd_prefill_guard_release=None,
+        vllm_mooncake_serial=None,
+        router_tokenize=None,
+        tokenizer_threads=None,
+        tokenizer_inline_max_bytes=None,
     )
     base.update(overrides)
     return argparse.Namespace(**base)
@@ -144,6 +152,19 @@ def test_rust_only_routing_switches_are_forwarded_only_when_given(monkeypatch):
     assert _value_of(argv, "--pd-prefill-guard-release") == "completion"
 
 
+def test_vllm_mooncake_serial_is_forwarded_only_when_given(monkeypatch):
+    assert "--vllm-mooncake-serial" not in _argv(monkeypatch)
+    assert "--vllm-mooncake-serial" in _argv(monkeypatch, vllm_mooncake_serial=True)
+
+
+def test_vllm_mooncake_serial_needs_the_rust_backend(capsys):
+    argv = ["--router-tokenizer-path", "tokenizer", "--vllm-mooncake-serial"]
+    with pytest.raises(SystemExit):
+        parse_server_args(["--router-backend", "python", *argv])
+    assert "requires --router-backend rust" in capsys.readouterr().err
+    assert parse_server_args(["--router-backend", "rust", *argv]).vllm_mooncake_serial
+
+
 @pytest.mark.parametrize(
     "flags",
     [
@@ -218,6 +239,7 @@ def test_a_default_kv_aware_run_passes_no_template_kwargs_flags(monkeypatch):
     argv = _argv(monkeypatch, router_policy="kv-aware")
     assert "--kv-per-worker-template-kwargs" not in argv
     assert "--kv-default-chat-template-kwargs" not in argv
+    assert "--kv-token-cache" not in argv
     assert _value_of(argv, "--kv-overlap-weight") == "1.0"
 
 
@@ -227,6 +249,43 @@ def test_turning_per_worker_template_kwargs_off_is_forwarded(monkeypatch):
     request -- there, failing to start is the honest outcome."""
     argv = _argv(monkeypatch, router_policy="kv-aware", kv_per_worker_template_kwargs=False)
     assert _value_of(argv, "--kv-per-worker-template-kwargs") == "false"
+
+
+def test_an_explicit_token_cache_choice_is_forwarded(monkeypatch):
+    """Unset is not named, so the binary's default (on) or its environment
+    variable decides and an older binary still starts. A flag the user did
+    pass, on or off, must reach the binary to win over that variable -- and
+    only on the kv-aware path, which is the one with a tokenizer to cache for."""
+    argv = _argv(monkeypatch, router_policy="kv-aware", kv_token_cache=False)
+    assert _value_of(argv, "--kv-token-cache") == "false"
+    argv = _argv(monkeypatch, router_policy="kv-aware", kv_token_cache=True)
+    assert _value_of(argv, "--kv-token-cache") == "true"
+    assert "--kv-token-cache" not in _argv(monkeypatch, kv_token_cache=False)
+
+
+def test_the_token_cache_flag_is_unset_unless_given():
+    base = ["--router-backend", "rust", "--router-tokenizer-path", "/models/x"]
+    assert parse_server_args(base).kv_token_cache is None
+    assert parse_server_args([*base, "--kv-token-cache"]).kv_token_cache is True
+    assert parse_server_args([*base, "--no-kv-token-cache"]).kv_token_cache is False
+
+
+def test_dsv41_render_defaults_are_forwarded_only_when_given(monkeypatch):
+    """Unset is not named, so an older binary still starts and the router's
+    own environment variables decide; a value the user gave must reach it."""
+    argv = _argv(monkeypatch, router_policy="kv-aware")
+    assert "--kv-default-thinking" not in argv
+    assert "--kv-dsv41-reasoning-effort" not in argv
+    argv = _argv(
+        monkeypatch,
+        router_policy="kv-aware",
+        kv_default_thinking=True,
+        kv_dsv41_reasoning_effort="high",
+    )
+    assert _value_of(argv, "--kv-default-thinking") == "true"
+    assert _value_of(argv, "--kv-dsv41-reasoning-effort") == "high"
+    argv = _argv(monkeypatch, router_policy="kv-aware", kv_default_thinking=False)
+    assert _value_of(argv, "--kv-default-thinking") == "false"
 
 
 def test_fleet_template_kwargs_are_forwarded_verbatim(monkeypatch):
@@ -251,6 +310,83 @@ def test_the_new_kv_flags_stay_inside_the_kv_aware_gate(monkeypatch):
     surfaces independent."""
     argv = _argv(monkeypatch, kv_per_worker_template_kwargs=False)
     assert "--kv-per-worker-template-kwargs" not in argv
+
+
+def test_router_tokenize_is_forwarded_only_when_given(monkeypatch):
+    monkeypatch.delenv("INFERA_ROUTER_TOKENIZE", raising=False)
+    argv = _argv(monkeypatch)
+    assert "--router-tokenize" not in argv
+    assert "--tokenizer-threads" not in argv
+    # An explicit off is the binary's default; passing it would only make an
+    # older binary refuse to start.
+    argv = _argv(monkeypatch, router_tokenize="off")
+    assert "--router-tokenize" not in argv
+    assert "--kv-tokenizer-path" not in argv
+
+
+@pytest.mark.parametrize("policy", ["kv-aware", "round-robin"])
+def test_an_explicit_off_beats_the_environment(monkeypatch, tmp_path, policy):
+    """The binary reads $INFERA_ROUTER_TOKENIZE itself. With `--router-tokenize
+    off` on the command line the variable must not reach it, or the feature
+    comes back on (kv-aware) or the binary refuses to start without a tokenizer
+    path (round-robin)."""
+    monkeypatch.setenv("INFERA_ROUTER_TOKENIZE", "on")
+    seen_env = {}
+
+    def fake_exec(binary, argv):
+        seen_env.update(os.environ)
+        raise SystemExit(0)
+
+    monkeypatch.setattr("infera.server.launch_rust.os.execvp", fake_exec)
+    monkeypatch.setattr("infera.server.launch_rust._find_binary", lambda: "/fake/infera-router")
+    with pytest.raises(SystemExit):
+        exec_rust(
+            _args(router_tokenize="off", router_policy=policy, router_tokenizer_path=str(tmp_path))
+        )
+    assert "INFERA_ROUTER_TOKENIZE" not in seen_env
+
+
+def test_router_tokenize_brings_the_tokenizer_under_round_robin(monkeypatch, tmp_path):
+    """Router-side tokenization renders like kv-aware, so a round-robin router
+    with it on still needs the tokenizer and the template-kwargs flags -- but
+    not kv-aware's overlap weights."""
+    monkeypatch.delenv("INFERA_ROUTER_TOKENIZE", raising=False)
+    argv = _argv(
+        monkeypatch,
+        router_tokenize="on",
+        router_tokenizer_path=str(tmp_path),
+        kv_token_cache=False,
+        tokenizer_threads=8,
+        kv_per_worker_template_kwargs=False,
+        kv_default_chat_template_kwargs='{"reasoning_effort": "high"}',
+    )
+    assert _value_of(argv, "--router-tokenize") == "on"
+    assert _value_of(argv, "--kv-tokenizer-path") == str(tmp_path)
+    assert _value_of(argv, "--kv-token-cache") == "false"
+    assert _value_of(argv, "--tokenizer-threads") == "8"
+    assert _value_of(argv, "--kv-per-worker-template-kwargs") == "false"
+    assert _value_of(argv, "--kv-default-chat-template-kwargs") == '{"reasoning_effort": "high"}'
+    assert "--kv-overlap-weight" not in argv
+
+
+def test_router_tokenize_from_the_environment_still_gets_the_tokenizer(monkeypatch, tmp_path):
+    monkeypatch.setenv("INFERA_ROUTER_TOKENIZE", "on")
+    argv = _argv(monkeypatch, router_tokenizer_path=str(tmp_path))
+    assert "--router-tokenize" not in argv
+    assert _value_of(argv, "--kv-tokenizer-path") == str(tmp_path)
+
+
+def test_router_tokenize_needs_the_rust_backend_unless_off(capsys):
+    argv = ["--router-tokenizer-path", "tokenizer"]
+    with pytest.raises(SystemExit):
+        parse_server_args(["--router-backend", "python", *argv, "--router-tokenize", "on"])
+    assert "requires --router-backend rust" in capsys.readouterr().err
+    off = parse_server_args(["--router-backend", "python", *argv, "--router-tokenize", "off"])
+    assert off.router_tokenize == "off"
+    on = parse_server_args(["--router-backend", "rust", *argv, "--router-tokenize", "on"])
+    assert on.router_tokenize == "on"
+    with pytest.raises(SystemExit):
+        parse_server_args(["--router-backend", "rust", *argv, "--router-tokenize", "force"])
 
 
 def _router_at(path: Path, mode: int = 0o755) -> Path:

@@ -34,6 +34,7 @@ PAIRS = {
     "deepseek_v4_pro": "DeepSeek-V4-Pro",
     "deepseek_v4_flash": "DeepSeek-V4-Flash",
     "minimax_m3": "MiniMax-M3-MXFP4",
+    "ergo": "Ergo",
 }
 
 FIELDS = {
@@ -52,6 +53,7 @@ QK_NORM = {
     "GptOssForCausalLM": False,
     "Qwen3ForCausalLM": True,
     "Qwen3MoeForCausalLM": True,
+    "ErgoForCausalLM": True,
 }
 
 

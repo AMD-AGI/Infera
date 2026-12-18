@@ -4,7 +4,6 @@
 # See LICENSE for license information.
 ###############################################################################
 
-import functools
 import os
 
 from infera.projection.core.projection.base_module_profiler import BaseModuleProfiler
@@ -151,8 +150,27 @@ def _expert_hit_fraction(num_experts: int, topk: int, tokens: int, skew: float =
 _RANK_LOAD_GRID = tuple(1 << i for i in range(13))  # 1 .. 4096 tokens
 
 
-@functools.lru_cache(maxsize=1024)
+# What ``_busiest_rank_load_at`` has sampled so far, by its arguments. The
+# sampler is seeded from them, so an entry is the same whichever process drew
+# it; a table rather than an ``lru_cache`` so that a sweep can pass what one
+# worker sampled on to the workers it forks afterwards (``pareto.run``).
+_RANK_LOAD_SAMPLES: dict[tuple, tuple] = {}
+_RANK_LOAD_SAMPLES_MAX = 1024
+
+
 def _busiest_rank_load_at(num_experts: int, topk: int, ep: int, tokens: int, skew: float):
+    """``_sample_busiest_rank_load``, sampled once per argument set."""
+    key = (num_experts, topk, ep, tokens, skew)
+    hit = _RANK_LOAD_SAMPLES.get(key)
+    if hit is None:
+        hit = _sample_busiest_rank_load(num_experts, topk, ep, tokens, skew)
+        if len(_RANK_LOAD_SAMPLES) >= _RANK_LOAD_SAMPLES_MAX:
+            _RANK_LOAD_SAMPLES.clear()
+        _RANK_LOAD_SAMPLES[key] = hit
+    return hit
+
+
+def _sample_busiest_rank_load(num_experts: int, topk: int, ep: int, tokens: int, skew: float):
     """Busiest EP rank's load over the mean rank's, in one MoE layer of one step.
 
     Returns ``(rows, experts)``: the ratio of the hottest rank's routed tokens to
@@ -219,13 +237,27 @@ def _busiest_rank_load(
             if int(k) == ep:
                 pts = sorted((int(t), float(r), float(e)) for t, r, e in v)
                 break
-    if pts is None:
-        grid = [t for t in _RANK_LOAD_GRID]
-        pts = [
-            (t, *_busiest_rank_load_at(num_experts, min(topk, num_experts), ep, t, round(skew, 3)))
-            for t in grid
-        ]
     t = max(1, int(tokens))
+    if pts is None:
+        # The sampled router, on a grid of token counts. Only the grid points
+        # either side of ``t`` are read, so only those are sampled: each costs
+        # tens of milliseconds, and a projection asks about a handful of batch
+        # sizes. The arithmetic is the measured table's below, pair for pair.
+        def at(grid_tokens):
+            return _busiest_rank_load_at(
+                num_experts, min(topk, num_experts), ep, grid_tokens, round(skew, 3)
+            )
+
+        grid = _RANK_LOAD_GRID
+        if t <= grid[0]:
+            return at(grid[0])
+        if t >= grid[-1]:
+            return at(grid[-1])
+        for t0, t1 in zip(grid, grid[1:]):
+            if t0 <= t <= t1:
+                (r0, e0), (r1, e1) = at(t0), at(t1)
+                w = (math.log(t) - math.log(t0)) / (math.log(t1) - math.log(t0))
+                return r0 + w * (r1 - r0), e0 + w * (e1 - e0)
     if t <= pts[0][0]:
         return pts[0][1], pts[0][2]
     if t >= pts[-1][0]:
@@ -246,6 +278,8 @@ class MoEMLPProfiler(BaseModuleProfiler):
         self._gemm_backend = None  # Optional: GEMM simulation backend
         # Decomposed A2A timing (populated during benchmarking)
         self._a2a_fwd_ms = 0.0  # Measured A2A dispatch+combine forward time
+        # Simulated permute + activation streaming time of the cached point
+        self._elementwise_fwd_ms = 0.0
 
     def set_module(self, module):
         """Set the actual MoE MLP module for benchmarking."""
@@ -663,6 +697,7 @@ class MoEMLPProfiler(BaseModuleProfiler):
         activation_ms = act_bytes / (activation_bw_gbps * 1e6)
 
         fwd_time += activation_ms
+        self._elementwise_fwd_ms = permute_fwd_ms + activation_ms
 
         # ── 5. Shared experts (if any) ──
         # The shared expert is an ordinary dense MLP that every token visits, so
@@ -743,6 +778,13 @@ class MoEMLPProfiler(BaseModuleProfiler):
         self._get_benchmark_results(batch_size, seq_len)  # ensure cache
         return self._a2a_fwd_ms
 
+    def elementwise_forward_time(self, batch_size: int, seq_len: int) -> float:
+        """The token permute and the activation inside :meth:`measured_forward_time`,
+        in ms: the HBM round trips a fused expert kernel would not make.
+        0.0 in benchmark mode, where they are not separable."""
+        self._get_benchmark_results(batch_size, seq_len)
+        return self._elementwise_fwd_ms if self._gemm_backend is not None else 0.0
+
 
 def get_moe_mlp_profiler_spec(config: TrainingConfig) -> ModuleProfilerSpec:
     return ModuleProfilerSpec(
@@ -750,3 +792,40 @@ def get_moe_mlp_profiler_spec(config: TrainingConfig) -> ModuleProfilerSpec:
         config=config,
         sub_profiler_specs=None,
     )
+
+
+# ---------------------------
+# Optional native acceleration
+# ---------------------------
+#
+# ``_sample_busiest_rank_load`` above is the reference. When the Rust extension
+# is available (see ``infera.projection.native``) the name is rebound to a
+# wrapper that asks it first; it regenerates numpy's random stream exactly and
+# returns the identical pair, or ``None`` when it cannot be certain (a near-tie
+# in a row's top-k, an unusual argument type), in which case the function above
+# runs.
+
+
+def _install_native():
+    from infera.projection import native as _native
+
+    ext = _native.load()
+    if ext is None:
+        return
+    py_sample = _sample_busiest_rank_load
+    native_sample = ext.rank_load_sample
+
+    def sample(num_experts: int, topk: int, ep: int, tokens: int, skew: float):
+        out = native_sample(num_experts, topk, ep, tokens, skew)
+        if out is None:
+            return py_sample(num_experts, topk, ep, tokens, skew)
+        return out
+
+    sample.__name__ = py_sample.__name__
+    sample.__qualname__ = py_sample.__qualname__
+    sample.__doc__ = py_sample.__doc__
+    sample.__wrapped__ = py_sample
+    globals()["_sample_busiest_rank_load"] = sample
+
+
+_install_native()
