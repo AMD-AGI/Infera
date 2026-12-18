@@ -443,12 +443,18 @@ class _CostKernel:
         if scoped:
             # A lever held to named kernels, without a profile: the projector's
             # step, its kernels scaled by what the lever leaves of them.
-            from .step_mix import scoped_left
+            from .step_mix import scoped_folded_share, scoped_left
 
             left = scoped_left(self._p, self._pool, self._q, cost)
-            if left < 1.0:
+            folded = 0.0
+            occ = 0.0
+            if cost[0] == "decode" and not getattr(self._p, "_measured_mode", False):
+                folded = scoped_folded_share(self._p, self._pool, self._q, cost)
+                occ = self._p._decode_occupancy_ms() if folded > 0.0 else 0.0
+            if left < 1.0 or folded > 0.0:
                 ov = self._p._decode_step_overhead_ms()
-                v = ov + max(0.0, v - ov) * left
+                occ = min(occ, max(0.0, v - ov))
+                v = ov + max(0.0, v - ov - occ) * left + occ * (1.0 - folded)
         sp = kernel_speedups.active()
         if sp is None:
             return v

@@ -13,7 +13,9 @@ what they move. Two kinds of change are priced.
 **Settings** (the deployment's own knobs), each simulated as it would be
 served: the running-request cap, the step token budget, chunked prefill, the
 scheduler's policy, the stream interval, the draft depth, the layouts the same
-GPUs allow, and what the prefix cache would give if it kept everything.
+GPUs allow, what the prefix cache would give if it kept everything, and what
+the host's time before a prompt's first step costs (``--tokenize-overhead-us``,
+where the point states one).
 
 **Kernels**, by area of the step (expert GEMMs, dense GEMMs, attention, the
 sparse-attention indexer, collectives, norms, ..., the drafter, the engine's
@@ -32,6 +34,14 @@ fused and its collectives hidden, every kernel priced by the model of it
     as light to launch as the simulators assume.
   * ``launch`` -- the gap between a step's kernels; ``remove`` -- the kernels
     the engine adds.
+
+**Techniques** (``--techniques FILE``): the techniques you want priced, written
+in a YAML file of your own (:mod:`techniques` says how;
+``examples/techniques.example.yaml`` is one to start from). Each is given an
+estimate on the point by the model its entry gives it: the kernels it acts on at
+an effect measured elsewhere, at the simulators' estimate of them, folded into
+their neighbours, hidden behind compute or moving fewer bytes, or its setting
+changed. They are to be tried one by one, in the order of the estimates.
 
 The estimate of a kernel is its model's. A kernel the simulators have no model
 of is not left out: its estimate is the roofline (bytes over the HBM bandwidth
@@ -196,6 +206,9 @@ class Variant:
     concurrency: int | None = None
     caveat: str = ""
     roofline_pct: float | None = None  # the share of the lever's room no kernel model prices
+    # A setting change's name whatever the point's values (running_cap.x2): what a
+    # technique's ``setting`` effect names.
+    key: str = ""
 
 
 @dataclass
@@ -641,6 +654,7 @@ def kernel_variants(
             "nothing between a step's kernels: the per-step gap and the launches removed",
             tier="framework",
             extra=_ceiling("launch"),
+            key="step_gap.launch",
         )
     )
     return out, skipped
@@ -769,7 +783,15 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
     notes: list[str] = []
     extra = base.extra
 
-    def knob(family: str, name: str, value, what: str, tier: str = "config", caveat: str = ""):
+    def knob(
+        family: str,
+        name: str,
+        value,
+        what: str,
+        tier: str = "config",
+        caveat: str = "",
+        key: str = "",
+    ):
         out.append(
             Variant(
                 f"{family}.{value}",
@@ -781,13 +803,19 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                 tier=tier,
                 knobs=((name, str(value)),),
                 caveat=caveat,
+                key=f"{family}.{key}" if key else "",
             )
         )
+
+    def times(base_value: int, v: int) -> str:
+        return {base_value * 2: "x2", base_value * 4: "x4", base_value // 2: "half"}.get(v, "")
 
     cap = int(float(base.knobs.get("maxseqs") or _last(extra, "--max-num-seqs") or 0))
     if cap > 0:
         for v in sorted({cap * 2, cap * 4} | ({cap // 2} if cap >= 2 else set())):
-            knob("running_cap", "maxseqs", v, f"running-request cap {cap} -> {v}")
+            knob(
+                "running_cap", "maxseqs", v, f"running-request cap {cap} -> {v}", key=times(cap, v)
+            )
     else:
         notes.append("running cap: none set, the clients bound it; not swept")
 
@@ -795,7 +823,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
         base.engine.lower(), 8192
     )
     for v in (budget // 2, budget * 2, budget * 4):
-        knob("step_budget", "budget", v, f"step token budget {budget} -> {v}")
+        knob("step_budget", "budget", v, f"step token budget {budget} -> {v}", key=times(budget, v))
 
     chunk = base.knobs.get("chunk") or _last(extra, "--chunked-prefill-size")
     chunk = int(float(chunk)) if chunk not in (None, "") else None
@@ -809,7 +837,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                 + (f" (today {chunk})" if chunk else " (today: in one step, under the budget)"),
             )
     if chunk:
-        knob("chunked_prefill", "chunk", 0, f"chunked prefill off (today {chunk})")
+        knob("chunked_prefill", "chunk", 0, f"chunked prefill off (today {chunk})", key="off")
 
     exclusive = "--des-exclusive-prefill" in extra or str(base.knobs.get("sched", "")).startswith(
         "exclusive"
@@ -823,6 +851,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
         else "prefill in steps of its own, the running decodes waiting",
         tier="framework",
         caveat="a scheduler policy, not a launch flag, on most engines",
+        key="unified" if exclusive else "exclusive",
     )
 
     stream = int(float(base.knobs.get("stream") or _last(extra, "--stream-interval") or 1))
@@ -856,6 +885,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                         extra=pin,
                         spec=replace(spec, k=k, sweep=False),
                         caveat=how,
+                        key=f"draft_depth.{k}",
                     )
                 )
         if stated > 1.0:
@@ -871,6 +901,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                     tier="feature",
                     extra=("--speculative-acceptance-length", f"{up:.4f}"),
                     caveat="what a better drafter is worth, not a setting",
+                    key="acceptance.up10",
                 )
             )
     else:
@@ -886,16 +917,40 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
             "every reusable prefix still cached when its next turn arrives",
             tier="config",
             extra=_ceiling("cache"),
+            key="prefix_cache.keep_all",
         )
     )
 
+    # The host's time before a prompt's first step, where the point states one
+    # (a calibration fits it to the measured time to first token): tokenising,
+    # the chat template, and whatever else the kernels do not explain there.
+    # Priced as gone: a bound, and on a latency metric of a short reply often
+    # the largest one. The caveat names no cause: the tool does not know one.
+    host = float(_last(extra, "--tokenize-overhead-us") or 0.0)
+    if host > 0.0:
+        out.append(
+            Variant(
+                "host_time.none",
+                "config",
+                "host_time",
+                "none",
+                "bound",
+                f"no host time before a prompt's first step (today {host:g} us a prompt token)",
+                tier="framework",
+                extra=("--tokenize-overhead-us", "0"),
+                caveat="the time to first token the kernels do not explain, all of it removed: "
+                "look for what the host does per prompt before planning on any of it",
+                key="host_time.none",
+            )
+        )
+
     par = base.par
     if layouts and not getattr(base, "disagg", None):
-        tried: dict[str, tuple[str, int | None, str]] = {}
+        tried: dict[str, tuple[str, int | None, str, str]] = {}
 
-        def layout(spec_: str, what: str, conc: int | None = None, caveat: str = ""):
+        def layout(spec_: str, what: str, conc: int | None = None, caveat: str = "", key: str = ""):
             if spec_ != _par(par.tp, par.ep, par.dp_attn, par.dcp, par.pp):
-                tried.setdefault(spec_ + (f"@c{conc}" if conc else ""), (what, conc, caveat))
+                tried.setdefault(spec_ + (f"@c{conc}" if conc else ""), (what, conc, caveat, key))
 
         fitted = "priced with a calibration fitted on the served layout"
         if par.ep > 1:
@@ -904,6 +959,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                 "expert parallelism off",
                 None,
                 fitted,
+                "ep_off",
             )
         elif par.tp > 1:
             layout(
@@ -911,6 +967,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                 f"expert parallelism over the {par.tp} GPUs",
                 None,
                 fitted,
+                "ep_on",
             )
         if par.dp_attn > 1:
             layout(
@@ -918,6 +975,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                 "attention data parallelism off",
                 None,
                 fitted,
+                "dp_off",
             )
         for d in (2, 4, 8):
             if d <= par.tp and d <= base.concurrency and d != par.dp_attn:
@@ -926,6 +984,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                     f"attention data parallel over {d} ranks",
                     None,
                     fitted,
+                    f"dp{d}",
                 )
         # Decode context parallelism is priced when the point runs it and only
         # switched off: its exchange is the least validated collective here, so
@@ -936,6 +995,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                 "decode context parallelism off",
                 None,
                 fitted + "; the context-parallel exchange is the least validated collective",
+                "dcp_off",
             )
         else:
             notes.append(
@@ -954,8 +1014,9 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                 f"two replicas of TP{half}, half the clients each",
                 -(-base.concurrency // 2),
                 fitted + "; the model must fit on half the GPUs",
+                "two_replicas",
             )
-        for key, (what, conc, caveat) in tried.items():
+        for key, (what, conc, caveat, name) in tried.items():
             out.append(
                 Variant(
                     f"layout.{key}",
@@ -968,6 +1029,7 @@ def config_variants(base: Base, *, layouts: bool = True) -> tuple[list[Variant],
                     par=key.split("@", 1)[0],
                     concurrency=conc,
                     caveat=caveat,
+                    key=f"layout.{name}" if name else "",
                 )
             )
     return out, notes
@@ -1464,6 +1526,10 @@ def render_md(doc: dict) -> str:
                 + " | ".join(_pct(c["gain_pct"].get(m)) for m in metrics)
                 + f" | {note} |"
             )
+    if "techniques" in doc:
+        from . import techniques as T
+
+        out += T.render_md(doc)
     out += ["", "## The whole step, for scale", ""]
     for c in doc["references"]:
         out.append(
@@ -1532,6 +1598,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     grp.add_argument(
         "--no-layouts", action="store_true", help="Leave the other layouts of the same GPUs out."
+    )
+    grp.add_argument(
+        "--techniques",
+        nargs="*",
+        default=None,
+        metavar="FILE",
+        help="Also estimate each technique of your list on the point: one or more YAML files "
+        "of the techniques to price (with no file, the ones INFERASIM_TECHNIQUES names). An "
+        "entry names its kernels or a setting and how it is modelled: its kernels at a "
+        "measured effect, at the simulators' estimate, fused, overlapped or moving fewer "
+        "bytes, or its setting changed. examples/techniques.example.yaml shows the format.",
+    )
+    grp.add_argument(
+        "--technique-outcomes",
+        action="store_true",
+        help="With --techniques: also read what campaigns measured after building a "
+        "technique (its 'used' benches in the list) and give each technique its reach "
+        "(measured over simulated) and the gain to expect. Off by default: the list is "
+        "then priced by the simulation alone.",
     )
     return ap
 
@@ -1618,7 +1703,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     try:
         with open(report_path) as fh:
-            summary = summarise(json.load(fh), rules, peak=a.peak_bounds)
+            report = json.load(fh)
+        summary = summarise(report, rules, peak=a.peak_bounds)
     except (OSError, ValueError) as exc:
         raise SystemExit(
             f"[inferasim:directions] no kernel report at {report_path}: {exc}"
@@ -1652,8 +1738,36 @@ def main(argv: Sequence[str] | None = None) -> int:
         settings, left = config_variants(base, layouts=not a.no_layouts)
         variants += settings
         notes += left
+    listed: dict[str, Any] | None = None
+    priced: list[dict] = []
+    tech_variants: list[Variant] = []
+    if a.techniques is not None:
+        from . import techniques as T
+
+        try:
+            listed = T.load(a.techniques or None)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"[inferasim:directions] --techniques: {exc}") from None
+        has = [
+            name
+            for name, there in (
+                ("speculation", base.spec is not None and base.spec.method != "none"),
+                ("context_parallel", base.par.dcp > 1),
+            )
+            if there
+        ]
+        tech_variants, priced, not_priced = T.plan(
+            listed,
+            report,
+            calibrated=calibrated,
+            peak=a.peak_bounds,
+            min_room_pct=a.min_room_pct,
+            settings={v.key: v.id for v in variants if v.key},
+            has=has,
+            reach_efficiency=a.reach_efficiency,
+        )
     tasks, unprojected = [], {}
-    for v in variants:
+    for v in [*variants, *tech_variants]:
         task, why = task_for(a, base, v, v.id)
         if task is None:
             unprojected[v.id] = why
@@ -1676,6 +1790,46 @@ def main(argv: Sequence[str] | None = None) -> int:
         min_gain_pct=a.min_gain_pct,
         tolerated=tolerated,
     )
+    if listed is not None:
+        result.update(
+            T.assemble(
+                priced,
+                done,
+                metrics=a.metric,
+                baseline=today,
+                unprojected=unprojected,
+                tolerated=tolerated,
+                min_gain_pct=a.min_gain_pct,
+                scatter_pct=result["scatter_pct"] or 0.0,
+            )
+        )
+        result["techniques_not_priced"] = not_priced
+        result["technique_list"] = {
+            "files": listed["files"],
+            "count": len(listed["techniques"]),
+            "outcomes": bool(a.technique_outcomes),
+        }
+        if a.technique_outcomes:
+            seen = T.outcomes(listed)
+            for e in result["techniques"] + result["techniques_no_gain"]:
+                runs = seen.get(e["id"]) or []
+                r = T.reach(runs)
+                if r is None:
+                    continue
+                gain = e["gain_pct"].get(a.metric[0])
+                e["outcomes"] = {
+                    "benches": len(runs),
+                    "kept": sum(1 for x in runs if x.get("kept", True)),
+                    "reach": round(r, 2),
+                    "expected_pct": None if gain is None else _round(gain * r),
+                }
+        notes.append(
+            "Each technique is estimated alone, on the kernels it acts on, the rest of the "
+            "step as it runs today. One with an effect measured elsewhere takes that effect "
+            "here, whatever the shapes and the stack it was measured on; one modelled by the "
+            "simulators' estimate, a fold or an overlap is what the change gives at its best. "
+            "Two techniques on the same kernels do not add."
+        )
     areas = list(summary["areas"].values())
     priced = {v.family for v in variants if v.group == "kernel"}
     unpriced = {name: x for name, x in summary["areas"].items() if name not in priced}
@@ -1799,6 +1953,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"  {e['rank']:>2}. {_pct(e['gain_pct'].get(a.metric[0])):>8}  [{e['tier']}, "
             f"{BASIS[e['basis']]}] {e['what']}"
         )
+    if listed is not None:
+        print(
+            f"[inferasim:directions] techniques: {len(doc['techniques'])} ranked, "
+            f"{len(doc['techniques_no_gain'])} estimated under {a.min_gain_pct:g}%, "
+            f"{len(doc['techniques_not_priced'])} with nothing to estimate on this point "
+            f"(of {doc['technique_list']['count']} in the list)",
+            flush=True,
+        )
+        for e in doc["techniques"][:12]:
+            print(
+                f"  {e['rank']:>2}. {_pct(e['gain_pct'].get(a.metric[0])):>8}  [{e['tier']}, "
+                f"{e['kind']}] {e['title']}"
+            )
     for name in ("directions.md", "directions.json", "kernels.json", "points.json"):
         print(f"  {os.path.join(a.out_dir, name)}")
     return 0

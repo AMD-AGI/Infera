@@ -166,13 +166,15 @@ def _collect_inference_overrides(args) -> dict[str, object]:
         from .ceiling import parse_levers
 
         overrides["ceiling_levers"] = parse_levers(args.ceiling_levers)
-    for name in ("ceiling_kernel_ops", "ceiling_fused_ops"):
+    for name in ("ceiling_kernel_ops", "ceiling_fused_ops", "ceiling_overlap_ops"):
         if getattr(args, name, None):
             from .ceiling import parse_ops
 
             overrides[name] = parse_ops(getattr(args, name))
     if getattr(args, "ceiling_kernel_target", None):
         overrides["ceiling_kernel_target"] = args.ceiling_kernel_target
+    if getattr(args, "ceiling_kernel_scale", None) is not None:
+        overrides["ceiling_kernel_scale"] = float(args.ceiling_kernel_scale)
     if getattr(args, "no_sampling", False):
         overrides["sampling_enabled"] = False
     if getattr(args, "quick_reduce", False):
@@ -284,11 +286,17 @@ def _print_performance(inference_config, perf, gpu_cost_per_hour=None) -> None:
                 f"@{req.resolved_ceiling_efficiency():g}peak"
                 f"+{req.resolved_ceiling_occupancy_us():g}us/kernel"
             )
-        for lever, ops in (("kernel", req.ceiling_kernel_ops), ("fusion", req.ceiling_fused_ops)):
+        for lever, ops in (
+            ("kernel", req.ceiling_kernel_ops),
+            ("fusion", req.ceiling_fused_ops),
+            ("overlap", getattr(req, "ceiling_overlap_ops", ())),
+        ):
             if ops and lever in req.ceiling_levers:
                 reach += f" {lever} on {len(ops)} op(s)"
         if req.ceiling_kernel_target != "floor" and "kernel" in req.ceiling_levers:
             reach += f" kernel to its {req.ceiling_kernel_target}"
+            if req.ceiling_kernel_target in ("scale", "bytes"):
+                reach += f" {req.ceiling_kernel_scale:g}"
         feats.append("bound=ceiling(" + "+".join(req.ceiling_levers) + ")" + reach)
     if getattr(req, "speculative_draft_cost_factor", 0.0):
         feats.append(f"draft_cost={req.speculative_draft_cost_factor:.2f}")

@@ -99,6 +99,25 @@ def test_a_scoped_lever_moves_the_kernels_it_names_and_no_others():
     assert sm.ceiling_us(ROWS, fusion, scope=one_pool) == TODAY - 20.0
 
 
+def test_a_fusion_on_named_kernels_takes_their_launches_with_them(monkeypatch):
+    from types import SimpleNamespace
+
+    req = InferenceRequestConfig(
+        projection_bound="ceiling", ceiling_levers=("fusion",), ceiling_fused_ops=("rmsnorm",)
+    )
+    proj = SimpleNamespace(cfg=SimpleNamespace(request_config=req))
+    monkeypatch.setattr(sm, "_cost_trace", lambda *a, **k: SimpleNamespace(_drafts={}))
+    monkeypatch.setattr(sm, "step_of_cost", lambda *a: None)
+    monkeypatch.setattr(sm, "_timed", lambda *a: ROWS)
+    monkeypatch.setattr(sm.lp, "stage_counts", lambda cfg: None)
+    # 4 of the step's 10 calls are folded: their share of the per-kernel occupancy goes.
+    assert sm.scoped_folded_share(proj, "engine", 1, ("decode", 1, 1)) == pytest.approx(0.4)
+    # On the whole step the lever is the projector's, which takes its fused kernels' occupancy.
+    whole = InferenceRequestConfig(projection_bound="ceiling", ceiling_levers=("fusion",))
+    proj = SimpleNamespace(cfg=SimpleNamespace(request_config=whole))
+    assert sm.scoped_folded_share(proj, "engine", 1, ("decode", 1, 1)) == 0.0
+
+
 def test_the_estimate_is_the_body_and_the_launch_and_the_body_keeps_the_launch():
     norm = ("rmsnorm",)
     body = sm.Scope(kernel_ops=norm, target="body")
@@ -478,6 +497,20 @@ def test_the_settings_are_swept_around_the_point_s_own():
     assert "scheduler.unified" in ids and {"stream_interval.1", "stream_interval.20"} <= ids
     assert not any(v.family in ("layout", "draft_depth", "running_cap", "acceptance") for v in vs)
     assert len(notes) == 2
+
+
+def test_the_host_s_time_before_the_first_step_is_priced_as_a_bound_where_one_is_stated():
+    assert not any(v.family == "host_time" for v in D.config_variants(_base())[0])
+    vs, _ = D.config_variants(
+        _base(extra=["--tokenize-overhead-us", "0.4", "--tokenize-overhead-us", "2.5"])
+    )
+    (host,) = [v for v in vs if v.family == "host_time"]
+    assert host.id == "host_time.none" and host.basis == "bound" and host.tier == "framework"
+    # After the point's own flags, so the projection ends up with it.
+    assert host.extra == ("--tokenize-overhead-us", "0")
+    assert "2.5 us a prompt token" in host.what  # the last value given is the point's
+    zero = D.config_variants(_base(extra=["--tokenize-overhead-us", "0"]))[0]
+    assert not any(v.family == "host_time" for v in zero)
 
 
 def test_a_gain_is_a_rate_s_and_a_time_s_gain_is_its_speed_up():

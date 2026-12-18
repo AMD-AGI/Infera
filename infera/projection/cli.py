@@ -1636,14 +1636,34 @@ def _add_inference_args(parser):
         "neighbours, instead of its own list. Priced by a DES replay.",
     )
     kern.add_argument(
+        "--ceiling-overlap-ops",
+        type=str,
+        default=None,
+        help="Comma-separated kernel ops the ceiling's overlap lever hides behind the step's "
+        "compute, instead of every collective: a named collective, or a named compute kernel "
+        "run on a stream of its own (the longest stays on the main stream; each of the others "
+        "still costs a launch and its floor). Priced by a DES replay.",
+    )
+    kern.add_argument(
         "--ceiling-kernel-target",
-        choices=["floor", "estimate", "body"],
+        choices=["floor", "estimate", "body", "scale", "bytes"],
         default=None,
         help="What the ceiling's kernel lever prices a kernel at. floor (default): its "
         "physical floor. estimate: the simulator's estimate of the kernel as written, "
         "efficiently implemented, which a --kernel-calibration runs above. body: that "
         "estimate, a call still costing what launching it costs today. The estimate is "
-        "a kernel model's (Origami, SDPA, collectives), the roofline's where there is none.",
+        "a kernel model's (Origami, SDPA, collectives), the roofline's where there is none. "
+        "scale: --ceiling-kernel-scale of what the kernel takes today (needs --ceiling-kernel-ops). "
+        "bytes: the named kernels move --ceiling-kernel-scale of their bytes (a narrower dtype).",
+    )
+    kern.add_argument(
+        "--ceiling-kernel-scale",
+        type=float,
+        default=None,
+        help="With --ceiling-kernel-target scale: the fraction of today's time the named "
+        "kernels are left with (never under their floor). A technique's effect measured "
+        "elsewhere, applied to this point's kernels. With target bytes: the fraction of "
+        "their bytes the named kernels still move.",
     )
     kern.add_argument(
         "--headroom",

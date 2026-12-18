@@ -100,6 +100,12 @@ Analytical models of ops the built-in profilers do not cover (see
 | `INFERASIM_OP_COVERAGE` | `1` | `0` silences the `[InferaSim:OpCoverage]` report and its `INFERASIM_OP_GAP` markers. |
 | `INFERASIM_OP_LLM_MODEL` | `$LLM_MODEL` | LiteLLM model string the projection agent writes op models with (`--op-coder dspy`) when no LLM is configured already. |
 
+## Technique lists
+
+| Env | Default | What it does |
+|---|---|---|
+| `INFERASIM_TECHNIQUES` | *(unset)* | The YAML files of techniques the directions tool prices when `--techniques` is given no file, separated like a `PATH`. See [Price your own techniques](sweeps.md#price-your-own-techniques-on-a-point). |
+
 ## Diagnostics
 
 Each of these prints and changes nothing else.

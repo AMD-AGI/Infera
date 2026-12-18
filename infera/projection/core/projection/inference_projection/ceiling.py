@@ -71,7 +71,24 @@ priced rather than a bound on all of them (:mod:`directions`):
     stack where the kernel has none): a faster kernel body does not remove
     its launch, fewer or lighter launches do. The estimate is a kernel model's
     (Origami, the SDPA simulator, the collectives model) and, for a kernel
-    the simulators have no model of, the flop/byte roofline's.
+    the simulators have no model of, the flop/byte roofline's. ``scale`` is
+    ``ceiling_kernel_scale`` (``--ceiling-kernel-scale``) of what the kernel
+    takes today, and no less than its floor: the effect a technique was
+    measured to have on such kernels elsewhere, applied to this point's
+    (:mod:`techniques`). ``bytes`` is the named kernels moving
+    ``ceiling_kernel_scale`` of their bytes (a narrower dtype on the wire or
+    in the cache): where bytes are what bounds a kernel, the bytes it no
+    longer moves come off at the raw rate, and the rest of the call stays.
+  * ``ceiling_overlap_ops`` (``--ceiling-overlap-ops``) -- the overlap lever
+    hides the kernels named and no others. A named collective hides behind
+    the step's compute. A named compute kernel runs on a stream of its own:
+    the longest named call stays on the main stream, and each of the others
+    still costs a launch (the fork and the join) and its floor (the device
+    time its work needs); what it takes beyond those hides behind the rest.
+
+A kernel is named ``OP`` or ``POOL:OP`` (``fnmatch`` patterns), and
+``OP@KEY=VALUE`` holds it to the calls whose kernel-report field has that
+value: ``attn_decode@window=0`` is full attention.
 
 Such a lever is priced by the replay from the step's kernels
 (``step_mix.cost_step_ms`` under a calibration, ``step_mix.scoped_step_ms``
@@ -82,7 +99,7 @@ from __future__ import annotations
 
 LEVERS = ("overlap", "fusion", "launch", "kernel", "cache")
 BOUNDS = ("expected", "ceiling")
-KERNEL_TARGETS = ("floor", "estimate", "body")
+KERNEL_TARGETS = ("floor", "estimate", "body", "scale", "bytes")
 
 
 def parse_levers(text) -> tuple:
@@ -117,6 +134,13 @@ def check_bound(req, *, benchmark: bool) -> None:
     if target not in KERNEL_TARGETS:
         raise ValueError(
             f"ceiling kernel target {target!r}: choose from {', '.join(KERNEL_TARGETS)}"
+        )
+    scale = float(getattr(req, "ceiling_kernel_scale", 1.0))
+    if not 0.0 <= scale <= 1.0:
+        raise ValueError(f"ceiling kernel scale {scale:g}: a fraction of today's time in [0, 1]")
+    if target in ("scale", "bytes") and not getattr(req, "ceiling_kernel_ops", ()):
+        raise ValueError(
+            f"ceiling kernel target {target!r} needs --ceiling-kernel-ops: whose kernels"
         )
     if bound == "ceiling" and benchmark:
         raise ValueError(
