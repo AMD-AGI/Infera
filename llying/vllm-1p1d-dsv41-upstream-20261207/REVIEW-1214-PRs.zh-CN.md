@@ -1363,3 +1363,12 @@ PR 是否必要：
   - EXG 020（v3-033）：只加了 thinking，仍 0 命中（第二层原因）；GSM8K 0.990。EXG 030（v3-202，新镜像 `265a27ab5f87`）：router 对两个 vLLM worker 都 "matched on 5 probe bodies"，但这轮因 NUMA 0 不足、Engram 退回 `/dev/shm` 判无效，命中检查没跑到。v3-092 的 EX 第一次也是同样原因无效。今天 4 台节点里 2 台出现这个问题。
   - 11:04 重新提交 EX（作业 440682，agentx QOS，v3-080，排除 v3-092 / v3-202）：005 预热（含门控和命中检查）→ 010 example → 020 u16 → 030 example，约 12 小时。
   - 你的决定：`llying/example/vllm_1p1d_dsv41_flash` 等 ABA 出结果后再快进推送（工作分支 `llying/ex-dsv41-upstream` 已含最新 main `eff92716a`，已推到 `6b98532bd`）。
+- 12-18 12:00–18:2x 续（实测，除标"推断"外）：
+  - Engram 退回 `/dev/shm` 的原因：7 次全部发生在 GPU 所在 NUMA 节点挤完页缓存后 MemFree ≤ 1,107 GB 的节点（v3-213、v3-020、v3-092、v3-202、v3-080），通过的都 ≥ 1,280 GB。v3-202 诊断：Shmem 214.6 GB，其中 210.8 GB 在 NUMA 0；作业里看不到占用者（无 SysV 段，作业私有的 `/dev/shm` 为空，看不到别人的进程）。推断：别的作业没释放的私有 `/dev/shm` / tmpfs。与新旧栈无关。`run_queue.sbatch` 加了检查：GPU 所在 NUMA 节点 MemFree < 1,200 GB 就换节点，并记录该节点的 Shmem。v3-080 / v3-092 的诊断仍在排队。
+  - 你的决定：EX 只跑预热 + 一轮 example 正式轮（u16 对照和第二轮 example 去掉）。
+  - EX（作业 441077，v3-017，节点检查 NUMA 0 MemFree 1,277 GB 通过）：预热 569,258（缩短，不计分）。正式轮 010：**664,471 tok/s/GPU**，TTFT p50 / p90 16.59 / 23.74 s，GSM8K 0.980，needle 全对，kv-aware 两轮检查 8/16（router 修复生效），prefix 命中率 0.980。比 u16 均值 847,824 低约 22%（跨节点）。
+  - 和 T4R-020（856,943）对比：
+    - decode 可用 KV 104 → 87 GiB（KV 68.0M → 57.0M token/rank）。原因：vLLM main 12-07 之后新加了"serving transients"下限，`amd_kernels` 路由打开时按模型声明至少留 20 GiB（日志：keeps 20.0 GiB free … the profile run peaked at 1.33 GiB）；可用 `--kernel-config` 的 amd_kernels `serving_transient_gib` 覆盖。decode 每步请求 330（T4R 362–371）。
+    - decode 每步 27.3 ms + 0.156 ms × 请求（T4R 23.7 + 0.122），斜率 +28%，原因未查；不在 FULL 图的步 10%（T4R 3%）。
+    - prefill 每步 token p50 22,353（T4R 32,768），每 rank 吞吐 −18%。推断：decode 成为瓶颈后闭环负载变少的连带结果。
+  - 两卡 A/B/A 看不出底座差异（两组都在 44d 上）。example 现在不推、不开 PR。下一步：你要先讨论（可选项：调小 serving_transient_gib 复测；同节点 u16 对照；底座退回 899943466 并手工移植 #74895）。
