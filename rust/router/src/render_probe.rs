@@ -891,7 +891,10 @@ mod version_tests {
         // vLLM: the probe decides, whatever its version reads as.
         assert_eq!(dsv41_gate(true, "vllm", old), None);
         assert_eq!(dsv41_gate(true, "vllm", None), None);
-        assert_eq!(dsv41_gate(true, "vllm", Some("0.35.0rc1.dev928+g44d15cc43")), None);
+        assert_eq!(
+            dsv41_gate(true, "vllm", Some("0.35.0rc1.dev928+g44d15cc43")),
+            None
+        );
         // Every V4.1 probe body is a chat body the router hashes.
         let bodies = super::probe_bodies(true);
         assert!(bodies.iter().all(|(_, b)| b.get("messages").is_some()));
