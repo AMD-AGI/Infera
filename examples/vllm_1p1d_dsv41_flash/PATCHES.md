@@ -1,25 +1,30 @@
 # Patches this kit depends on
 
-Everything below is on branch `llying/example/vllm_1p1d_dsv41_flash`, on top of
-`main` at `962845a65` (2026-11-18). Each entry says what breaks without it, how
-it was found, and when it can be dropped. The engine image applies the vLLM
-patches at build time and **fails the build** if one no longer applies, so a
-base-image bump cannot ship an unpatched connector silently.
+Each entry says what breaks without it, how it was found, and when it can be
+dropped. They were written against `main` at `962845a65` (2026-11-18); the
+status column is as of the merge of `main` at `eff92716a` (2026-12-17).
+
+The default image (`VLLM_SOURCE=main`) applies **no vLLM patch**: the vLLM fixes
+below (#6, #7, #9) are upstream PR commits in `vllm-prs.txt` (#63998; #72215 and
+#71195 are in vLLM main since). The anchor patches in
+`deploy/docker/patches/vllm-nightly/` serve only the older `VLLM_SOURCE=nightly`
+image, which **fails the build** if one no longer applies, so a base-image bump
+cannot ship an unpatched connector silently.
 
 | # | where | change | commit | status |
 |---|---|---|---|---|
-| 1 | infera | parse `vllm serve` args with vLLM ≥ 0.34 | `1756103ed` | cherry-pick of [Infera#251](https://github.com/AMD-AGI/Infera/pull/251) (open) |
-| 2 | infera (Rust router) | drop idle upstream connections before the engine's keep-alive does | `bb47e540e` | cherry-pick of [Infera#247](https://github.com/AMD-AGI/Infera/pull/247) (open) |
-| 3 | infera (server) | raise `RLIMIT_NOFILE` at start-up | `028839c3a` | cherry-pick of [Infera#248](https://github.com/AMD-AGI/Infera/pull/248) (open) |
-| 4 | infera | `INFERA_VLLM_DP_ENGINE_LB=1`: a DP engine registers as one worker | `43b1d8420` | cherry-pick of [Infera#250](https://github.com/AMD-AGI/Infera/pull/250) (open) |
-| 5 | infera | GEM KV allocator + `gem_mooncake.MooncakeConnector` | `6f0ad33b9` | ported from `dev/pd_opt/vllm_glm52_agentx` |
-| 6 | vLLM (image) | Mooncake producer sends the KV of a prefill that finishes `STOPPED` | `9285d2c88` | [llying-001/vllm#3](https://github.com/llying-001/vllm/pull/3), not upstream |
-| 7 | vLLM (image) | Mooncake connector raises libzmq `MAX_SOCKETS` | `9285d2c88` | not upstream |
+| 1 | infera | parse `vllm serve` args with vLLM ≥ 0.34 | `1756103ed` | in `main` (Infera#251 closed; the same change came with #256) |
+| 2 | infera (Rust router) | drop idle upstream connections before the engine's keep-alive does | `bb47e540e` | this branch; [Infera#247](https://github.com/AMD-AGI/Infera/pull/247) (open) |
+| 3 | infera (server) | raise `RLIMIT_NOFILE` at start-up | `028839c3a` | in `main` (Infera#248 closed; the same change came with #256) |
+| 4 | infera | `INFERA_VLLM_DP_ENGINE_LB=1`: a DP engine registers as one worker | `43b1d8420` | this branch (Infera#250 closed unmerged) |
+| 5 | infera | GEM KV allocator + `gem_mooncake.MooncakeConnector` | `6f0ad33b9` | in `main` since #256 (`deploy/docker/gem/hip_gem_alloc.c`); this kit builds `deploy/docker/native/hip_gem_alloc.c`, the same allocator plus #10 |
+| 6 | vLLM (image) | Mooncake producer sends the KV of a prefill that finishes `STOPPED` | `9285d2c88` | nightly path only; default image: [vllm#63998](https://github.com/vllm-project/vllm/pull/63998) (open) |
+| 7 | vLLM (image) | Mooncake connector raises libzmq `MAX_SOCKETS` | `9285d2c88` | nightly path only; [vllm#72215](https://github.com/vllm-project/vllm/pull/72215) merged |
 | 8 | infera | opt-in canonical KV for the Mooncake connector (`"canonical_kv": true`) | `752b2990a` | new here |
-| 9 | vLLM (image) | Mooncake accepts ROCm's 4 KiB-padded KV backing as block-major | `c8b9acdd8` | new here, not upstream |
-| 10 | infera (GEM allocator) | HIP IPC for GEM KV buffers (`pidfd_getfd` + HIP VMM) | `0007cd808` | new here |
-| 11 | infera (Rust router) | serial vLLM Mooncake dispatch (`INFERA_VLLM_MOONCAKE_SERIAL=1`) | `91c930286` | cherry-pick of [Infera#246](https://github.com/AMD-AGI/Infera/pull/246) (open) |
-| 12 | infera (Rust router) | render DeepSeek-V4.1 chat with the V4.1 encoding for kv-aware routing | `48d70ea88` | new here; validated live |
+| 9 | vLLM (image) | Mooncake accepts ROCm's 4 KiB-padded KV backing as block-major | `c8b9acdd8` | nightly path only; [vllm#71195](https://github.com/vllm-project/vllm/pull/71195) merged |
+| 10 | infera (GEM allocator) | HIP IPC for GEM KV buffers (`pidfd_getfd` + HIP VMM) | `0007cd808` | this branch only (`main`'s copy gives GEM buffers a handle no peer can open) |
+| 11 | infera (Rust router) | serial vLLM Mooncake dispatch | `91c930286` | superseded by `main`'s `--vllm-mooncake-serial` (the kit passes it); the Python router still reads `INFERA_VLLM_MOONCAKE_SERIAL=1` |
+| 12 | infera (Rust router) | render DeepSeek-V4.1 chat with the V4.1 encoding for kv-aware routing | `48d70ea88` | superseded by `main`'s encoder ([Infera#271](https://github.com/AMD-AGI/Infera/pull/271)) |
 | 13 | infera (Rust router) | hyper 1.10.1 → 1.12.0: an SSE reply can stall without its chunked terminator | `23620698b` | dependency bump; fix is [hyper#4143](https://github.com/hyperium/hyper/pull/4143); `main` still pins 1.10.1 |
 
 ## 1. vLLM ≥ 0.34 argument parser

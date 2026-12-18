@@ -3,46 +3,47 @@
 One **prefill** and one **decode** vLLM engine, each DP2 × TP1, KV moved between
 them by **Mooncake over RDMA**, fronted by the **infera router**, with
 **DSpark** speculative decoding and a **UMBP** host-DRAM KV tier on the prefill.
-The engine recipe is InferenceX's top MI355X vLLM point for DeepSeek-V4.1-Flash
-(`dsv41flash/vllm/mi355x-fp4-mtp/agentic.yaml`, `override_dp2_umbp_c384`:
-427.5k tok/s/GPU at concurrency 384, one DP2 engine on two GPUs) split into the
-two legs. Both legs can share one node; KV still crosses the NICs.
+The engine is **vLLM main plus upstream PRs** (`vllm-prs.txt`), built the same
+way every time and never patched at run time. The recipe is tuned for
+InferenceX's **AgentX** benchmark at concurrency 1152 on four GPUs.
 
 ```bash
 bash build_image.sh                               # engine image from this checkout
 IMAGE=<tag> bash preflight_rdma.sh                # which wrapper, which NICs
-bash cluster/cluster.gem.sh up                    # (or cluster.peermem.sh)
-bash cluster/cluster.gem.sh smoke                 # every feature, with evidence
-bash cluster/cluster.gem.sh accuracy              # correctness gate
-bash cluster/cluster.gem.sh golden                # decode -> InferenceX scoring mode
-bash cluster/cluster.gem.sh agentx 384 768        # formal AgentX points
-bash cluster/cluster.gem.sh down
+bash cluster/cluster.crusoe.sh up                 # (or cluster.gem.sh / cluster.peermem.sh)
+bash cluster/cluster.crusoe.sh smoke              # every feature, with evidence
+bash cluster/cluster.crusoe.sh accuracy           # correctness gate
+bash cluster/cluster.crusoe.sh golden             # decode -> InferenceX scoring mode
+bash cluster/cluster.crusoe.sh agentx 1152        # formal AgentX point
+bash cluster/cluster.crusoe.sh down
 ```
 
 ## Contents
 
 | path | what |
 |---|---|
-| [`cluster/`](cluster/README.md) | **the only files you edit**: one wrapper per RDMA registration mode |
-| `build_image.sh` | builds `deploy/docker/Dockerfile.vllm.dsv41` (vLLM ROCm nightly + patches + GEM allocator + infera + Rust router) |
+| [`cluster/`](cluster/README.md) | **the only files you edit**: one wrapper per site / RDMA registration mode |
+| `build_image.sh` | the engine image: a vLLM ROCm nightly whose vLLM is rebuilt from `VLLM_COMMIT` plus `vllm-prs.txt` (`deploy/docker/Dockerfile.vllm-main.dsv41`), then the infera layer (`deploy/docker/Dockerfile.vllm.dsv41`) |
+| `vllm-prs.txt` | every vLLM change the engine runs, as upstream PR commits |
 | `preflight_rdma.sh` | per node: amdgpu version, peer memory, active NICs and GIDs, RDMA visible in the image → wrapper to use |
 | `common.sh` | container, etcd, UMBP server, router, health polling, leg teardown |
 | `engine/leg.sh` | one leg; **the recipe lives here**, no site values |
+| `engine/dmoe_table.py` | the decode leg's aiter fused-MoE table (see Recipe) |
 | `engine/up.sh` / `down.sh` | bring-up (containers → etcd → UMBP → both legs → router) / teardown |
 | `engine/smoke.sh` | service check plus a signal per feature that goes red when the feature is silently absent |
 | `engine/accuracy.sh`, `engine/probes/` | GSM8K (200) and needle retrieval at 16k / 64k / 128k, with a verdict |
-| `engine/golden.sh` | restart decode with synthetic acceptance (golden 3.51) or real verification |
+| `engine/golden.sh` | restart decode with synthetic acceptance (golden AL) or real verification |
 | `engine/agentx.sh` | one InferenceX AgentX point through InferenceX's own client |
-| [`PATCHES.md`](PATCHES.md) | every patch the kit needs: symptom, root cause, fix, when to drop it |
+| [`PATCHES.md`](PATCHES.md) | the kit's infera changes, and the vLLM patches of the older nightly path |
 
 ## Topology
 
 ```
 node (or two nodes)
-├─ etcd + infera router :8100      kv-aware, prefill session affinity, serial Mooncake dispatch
-├─ UMBP standalone server          449 GB host-DRAM KV store, shared by both prefill ranks
-├─ prefill  DP2 x TP1  GPUs 0,1    :30000  ══ Mooncake over RDMA ══▶  decode  DP2 x TP1  GPUs 4,5  :30001
-│   prefix cache + UMBP                                                no prefix cache, DSpark
+├─ etcd + infera router            kv-aware (no session affinity), serial Mooncake dispatch
+├─ UMBP standalone server          host-DRAM KV store in HIP VMM host memory, shared by both prefill ranks
+├─ prefill  DP2 x TP1  GPUs 0,1    ══ Mooncake over RDMA ══▶  decode  DP2 x TP1  GPUs 4,5
+│   prefix cache + UMBP                                        no prefix cache, DSpark
 ```
 
 Legs on one node take GPUs on different sockets: each leg's Engram tables live
@@ -50,48 +51,96 @@ in host memory, and each GPU uses the NIC on its own PCIe switch.
 
 ## Prerequisites
 
-- 8× MI355X (gfx950) per node; RoCE NICs (validated on AUS: 8× ionic 400G).
-- DeepSeek-V4.1-Flash weights on every node (~476 GB).
+- 8× MI355X (gfx950) per node; RoCE NICs (validated on crusoe: 8× Pensando ionic 400G).
+- DeepSeek-V4.1-Flash weights on every node (~476 GB), host DRAM for the UMBP
+  tier (`UMBP_GB`; 800 GB on crusoe).
 - Docker with GPU and RDMA access, the user able to run `docker` on the nodes.
 - For AgentX: a SemiAnalysisAI/InferenceX checkout and a Hugging Face cache that
   holds (or can download) `semianalysisai/cc-traces-weka-062126`.
 
 ## Image
 
-`bash build_image.sh` builds from the vLLM ROCm nightly pinned in
-`deploy/docker/Dockerfile.vllm.dsv41` (`nightly-9c1d45c2`, vLLM 0.34.0rc1) and
-keeps its aiter / Mooncake / MORI (the DeepSeek-V4.1 kernels and UMBP only exist
-there). It adds the vLLM patches (a moved anchor fails the build), the GEM KV
-allocator, infera from this tree and the Rust router (toolchain copied from the
-`rust` image, never left in the result), and runs a self-check — again with GPUs
-after the build. Copy the image to other nodes with `docker save | docker load`.
+`bash build_image.sh` (`VLLM_SOURCE=main`, the default) starts from the vLLM
+ROCm nightly `nightly-44d15cc43` and keeps its ROCm, torch, aiter, Mooncake and
+MORI (UMBP). It replaces the nightly's vLLM with a git checkout of
+`vllm-project/vllm` at `44d15cc43` (the same commit), cherry-picks the commits
+in `vllm-prs.txt` (a commit that is not on its PR's head or does not apply
+fails the build), and lists them in `/opt/vllm/VLLM_BUILD_INFO`. The infera
+layer adds the GEM KV allocator, the UMBP pool shim, infera from this tree and
+the Rust router, then runs a self-check — again with GPUs after the build.
+Copy the image to other nodes with `docker save | docker load`.
+
+The vLLM PRs, in `vllm-prs.txt` order. "Measured" is an A/B on two GPUs (one
+engine, same GPUs, image / image + PR / image) unless it says full P/D run.
+
+| PR | what | switch | measured |
+|---|---|---|---|
+| [#63998](https://github.com/vllm-project/vllm/pull/63998) | Mooncake sends the KV of a prefill that finishes `STOPPED` | always | needed for P/D to run |
+| [#69230](https://github.com/vllm-project/vllm/pull/69230) | Model Runner V2: profile the spec-decode verify step's logits | always | decode no longer OOMs after start-up |
+| [#72384](https://github.com/vllm-project/vllm/pull/72384) | UVA buffers in HIP VMM host memory instead of KFD userptr | `VLLM_ROCM_UVA_HIP_VMM=1` | throughput unchanged (a stability change; no eviction counts at the PR level) |
+| [#72388](https://github.com/vllm-project/vllm/pull/72388) (on [#71277](https://github.com/vllm-project/vllm/pull/71277)) | MoE dispatch as an MXFP4 all-gather, with DeepSeek-V4.1's a4w4 token window | `VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1` | prefill +16.9%, decode at c512 +4.5%; GSM8K unchanged |
+| [#72389](https://github.com/vllm-project/vllm/pull/72389) | the DSpark draft MoE keeps its shipped activation precision | with `VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1` | no throughput change; acceptance unchanged |
+| [#72385](https://github.com/vllm-project/vllm/pull/72385) | MoE combine as an FP8 exchange (AG/RS backend; lossy) | `VLLM_MOE_AG_RS_FP8_COMBINE=1` | prefill +5.3%, decode at c512 +1.2%; GSM8K unchanged |
+| [#74895](https://github.com/vllm-project/vllm/pull/74895) | decode: FP8 combine overlapped with GEMM2 in column blocks | `VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS=2` | decode at the recipe's batch size +2.3%; slower at small batches |
+| [#72394](https://github.com/vllm-project/vllm/pull/72394) (with [#70331](https://github.com/vllm-project/vllm/pull/70331)) | prefill MoE: all-gather → experts → reduce-scatter split into overlapped slices | `VLLM_ROCM_MOE_SPLIT_AG_RS=1` (+ `_CHUNKS`, `_MIN_TOKENS`, `_SHARED_EXPERTS`) | full P/D run without it: −3.0%, TTFT about 2× (different nodes) |
+| [#72397](https://github.com/vllm-project/vllm/pull/72397) (with [#72396](https://github.com/vllm-project/vllm/pull/72396), on [#73258](https://github.com/vllm-project/vllm/pull/73258)) | shortest-prefill-first admission that sees UMBP prefix hits ahead of admission | `--scheduling-policy shortest_prefill_first`, UMBP `lookup_prefetch_limit` | full P/D run: +3.6%, TTFT p50 / p90 7.1 / 17.8 → 3.1 / 7.8 s (different nodes) |
+
+`VLLM_SOURCE=nightly` still builds the older image: the plain nightly
+`nightly-9c1d45c2` with the kit's anchor patches (`PATCHES.md` #6, #7, #9).
 
 ## Recipe
 
-Shared by both legs, verbatim from the c384 point: DP2 × TP1 with the MoE
-tensor-parallel across the ranks (no EP), `--kv-cache-dtype fp8_e4m3`,
-`--block-size 128`, DSpark K=5 (probabilistic drafting), the MXFP4
-sparse-logits indexer, `--moe-backend aiter`, Engram in host memory,
-`--max-num-batched-tokens 16384`, CUDA graphs up to 1024, no `--monokernel`,
-`--gpu-memory-utilization 0.9`, `--max-model-len 1048576`, and the c384 AITER /
-breakable-graph / Rust-frontend environment.
+`engine/leg.sh` starts from InferenceX's top MI355X vLLM point for
+DeepSeek-V4.1-Flash (`dsv41flash/vllm/mi355x-fp4-mtp/agentic.yaml`,
+`override_dp2_umbp_c384`: one DP2 engine on two GPUs), shared by both legs:
+DP2 × TP1 with the MoE tensor-parallel across the ranks (no EP),
+`--kv-cache-dtype fp8_e4m3`, `--block-size 128`, DSpark with probabilistic
+drafting, the MXFP4 sparse-logits indexer, `--moe-backend aiter`, Engram in
+host memory, no `--monokernel`, `--max-model-len 1048576`, and the c384 AITER /
+breakable-graph / Rust-frontend environment. `RECIPE=c384` runs that point
+alone; `RECIPE=agentx` (the default) adds:
 
-What P/D changes, and why:
+| setting | prefill | decode | why |
+|---|---|---|---|
+| DSpark draft length | 2 | 2 (golden AL 2.43 for scoring) | 5 in the c384 point |
+| `--gpu-memory-utilization` | 0.93 | 0.945 | |
+| graphs | none (eager) | `FULL_DECODE_ONLY` up to 2304 tokens | |
+| `--max-num-batched-tokens` | 32768, long prompts chunked at 8192 | 4096 | |
+| `--max-num-seqs` | default | 512 | |
+| `--prefill-schedule-interval` | unset | 2 | on decode it times the admission of requests whose KV landed |
+| scheduling | shortest-prefill-first, UMBP hits looked up for the next 8 waiting | — | #72396 / #72397 |
+| MoE dispatch / combine | MXFP4 all-gather, FP8 combine from 1024 tokens, split AG/RS in 3 slices from 4096 tokens with the shared experts in the windows | MXFP4 all-gather, FP8 combine overlapped with GEMM2 in 2 column blocks | #72388, #72385, #72394, #74895 |
+| experts | a4w4 (`VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1`), draft MoE excluded | same | #72389 |
+| host memory | Engram and UVA buffers in HIP VMM host memory | same | no KFD userptr under the engine |
+| aiter MoE table | aiter's | buckets 4096 / 512 / 8 on the rows of 2048 / 256 / 2 | faster decode steps at those token counts |
 
-| setting | c384 (aggregated) | prefill | decode | why |
-|---|---|---|---|---|
-| KV transfer | — | Mooncake producer | Mooncake consumer | RDMA, `MC_DISABLE_HIP=1` even on one node |
-| `canonical_kv` | — | on | on | keeps the AITER sparse MLA kernel `fp8_e4m3` needs (PATCHES #8) |
-| UMBP | 449 GB, standalone | 449 GB, standalone | — | prefix reuse lives on the prefill |
-| prefix cache | on | on | **off** | every turn's KV arrives from prefill |
-| `prefill-schedule-interval` | 11 | unset | 11 | on a prefill-only engine it idles N−1 of N steps |
-| DSpark verification | golden 3.51 | real (block) | block for correctness, golden 3.51 for scoring | InferenceX's AgentX contract |
-| routing | vllm-router `consistent_hash` | kv-aware + session affinity, per DP rank | vLLM's DP balancer (`INFERA_VLLM_DP_ENGINE_LB=1`) | |
-| dispatch | — | | | serial: decode leg posted after the prefill reply (PATCHES #11) |
+The decode's MoE table is written at start by `engine/dmoe_table.py` from the
+image's own aiter table (only those three rows of the routed a4w4 shape change;
+`DMOE_MAP=` keeps aiter's table).
+
+What P/D itself changes against the aggregated point:
+
+| setting | prefill | decode | why |
+|---|---|---|---|
+| KV transfer | Mooncake producer | Mooncake consumer | RDMA, `MC_DISABLE_HIP=1` even on one node |
+| `canonical_kv` | on | on | keeps the AITER sparse MLA kernel `fp8_e4m3` needs (PATCHES #8) |
+| UMBP | standalone server, pool in HIP VMM host memory | — | prefix reuse lives on the prefill |
+| prefix cache | on | **off** | every turn's KV arrives from prefill |
+| DSpark verification | real (block) | block for correctness, golden for scoring | InferenceX's AgentX contract |
+| routing | kv-aware per DP rank | vLLM's DP balancer (`INFERA_VLLM_DP_ENGINE_LB=1`) | |
+| dispatch | | serial: decode leg posted after the prefill reply | `--vllm-mooncake-serial` |
 
 On amdgpu ≥ 6.19 (or without a peer-memory module) both legs allocate the KV
-cache from GEM BOs (`cluster.gem.sh`, PATCHES #5); the UMBP server maps the
-prefill's through the GEM allocator's HIP IPC (PATCHES #10).
+cache from GEM BOs (`cluster.gem.sh`, `cluster.crusoe.sh`, PATCHES #5); the UMBP
+server maps the prefill's through the GEM allocator's HIP IPC (PATCHES #10).
+
+**UMBP pool.** UMBP registers its pool for GPU access as ordinary pages, which
+KFD tracks as userptr: any page migration under it (compaction) evicts the
+server's GPU queues until the whole pool is revalidated, and prefill finds UMBP
+unavailable meanwhile. `UMBP_POOL=vmm` (default) preloads
+`libumbp_vmm_pool.so` (`deploy/docker/native/umbp_vmm_pool.c`), which backs the
+pool with HIP VMM host memory spread over the NUMA nodes; `UMBP_POOL=register`
+keeps UMBP's own pool.
 
 ## Verify
 
@@ -107,67 +156,38 @@ and 128k tokens, no errors or garbled output, no decode pull timeouts. It
 refuses to run while decode is on golden acceptance, which commits draft tokens
 unverified and would score near zero.
 
-## Results (AUS MI355X, amdgpu 6.19, single runs)
+## Results (crusoe MI355X, amdgpu 6.16.13, AgentX c1152)
 
-| point | GPUs | total tok/s/GPU | interactivity p50 | TTFT p50 / p90 | notes |
-|---|---|---|---|---|---|
-| InferenceX published, aggregated DP2 + UMBP, c384 | 2 | 427,794 | 20.3 | 1.59 / 3.69 s | 2026-11-21 curve, same nightly-9c1d45c2 |
-| aggregated DP2 + UMBP, c384 (same nightly, InferenceX recipe verbatim) | 2 | **418,000** | 19.6 | 1.64 / 3.84 s | |
-| 1P1D, c384 | 4 | **374,108** | 53.3 | 1.56 / 4.60 s | prefill KFD memory at 0.82 (pre-#10), concurrent dispatch (pre-#11), kv-aware blind (pre-#12); prefix hit 98.2% |
-| 1P1D, c640 | 4 | **471,698** | 34.4 | 5.20 / 15.88 s | same configuration as c768; prefix hit 98.0%; 54,356 measured requests, 0 errors |
-| 1P1D, c768 | 4 | **459,183** | 32.8 | 16.96 / 31.75 s | everything in PATCHES #1–#13; prefix hit 97.9%; 53,690 measured requests, 0 errors |
-| 1P1D, c892 | 4 | 400,567 | 36.6 | 42.89 / 73.69 s | same configuration; prefill GPU prefix hit falls to 22% (59% at c768) |
-
-Correctness on every bring-up: GSM8K 0.965–0.980, needles 32/32 at 16k / 64k /
-128k, zero errors.
-
-At c384 each 1P1D GPU carries 96 sessions against 192 for the aggregated
-engine; c768 is the equal-load comparison: +7–10% throughput and 1.6× the
-per-user decode speed, at ~10× the median TTFT. That TTFT is the single DP2
-prefill queue: each prefill rank runs ~4 requests with ~116 waiting, and 83% of
-the mean TTFT (15.4 of 18.5 s) is prefill queue time; decode KV sits at 81%
-(p90 99.7%). Mooncake transfer is not a factor (p90 40 ms).
-
-Across c640 / c768 / c892 the prefill completes the same ~54k requests an hour
-at c640 and c768 -- both sit on its ceiling, c768 only queues longer -- and
-fewer (47k) at c892, where the session working set outgrows the prefill's GPU
-prefix cache and 73% of prompt tokens come back from UMBP. On this 1P1D the
-throughput plateau is c640–c768 and is prefill-bound.
+RESULTS_PENDING
 
 ## Notes & gotchas
 
-1. **A green `/health` proves little.** Each of PATCHES #6, #8, #9 and #11
-   presented as a deployment that serves: hung requests, a refusal at start-up,
-   500s on every pull, an aborted benchmark. Run `smoke` and `accuracy` on every
-   bring-up.
+1. **A green `/health` proves little.** Hung requests, a refusal at start-up,
+   500s on every pull and an aborted benchmark have each presented as a
+   deployment that serves. Run `smoke` and `accuracy` on every bring-up.
 2. **The AgentX warmup is a prefill flood.** Every replay lane opens with a cold
-   ~128k-token prompt; at c768 one DP2 prefill needs ~25 min to clear them, and
-   prefill GPU prefix hits read ~0% until it does (UMBP serves the hits). This
-   is capacity, not a broken cache: measurement-phase hits are 50–90%.
+   ~128k-token prompt; prefill GPU prefix hits read ~0% until the prefill has
+   cleared them (UMBP serves the hits). This is capacity, not a broken cache.
 3. **Serial dispatch is required beyond the decode's KV capacity.** Concurrently
    dispatched decode legs reserve full-prompt KV and start their pull timeout
-   while their prefill is still queued (PATCHES #11).
+   while their prefill is still queued.
 4. **kv-aware must render exactly what the engine renders.** One token off at
    the start and no block ever hits, with every health signal green. Check
    `cache_hits` on the router's prefill picks for a second turn sent under a new
-   session id (PATCHES #12); the router's `infera_router_render_parity` probe
-   only asks sglang workers.
+   session id.
 5. **Do not edit a script a running bring-up is executing.** Bash reads scripts
    as it goes; an edit mid-run corrupts the rest of it.
-6. **Prefill queueing.** For concurrency beyond ~400 on this recipe, consider a
-   second prefill engine (2P1D) before tuning anything else.
+6. **The first run on a freshly allocated node is slow** (~5% in our runs).
+   Compare rounds after a warm-up, on the same node.
 
 ## Validation status
 
 | what | status |
 |---|---|
-| image build + self-check (incl. GPU) | validated |
-| bring-up, smoke, accuracy gate (GEM legs, standalone UMBP over GEM IPC, serial dispatch) | validated, three bring-ups |
-| UMBP data path on a GEM prefill (store, reset GPU cache, load) | validated |
-| UMBP embedded mode | smoke + accuracy validated; performance not measured |
-| AgentX formal c384 | scored (pre-#10 / pre-#11 / pre-#12 configuration) |
-| AgentX formal c768 | scored (PATCHES #1–#13) |
-| router DSv4.1 encoder (PATCHES #12) | validated: unit tests, two-turn probes 8/8, near-full hits on AgentX traffic |
-| hyper 1.12.0 (PATCHES #13) | full c768 run with no stalled reply |
-| `cluster.peermem.sh` (amdgpu 6.16 + peer memory) | not validated with this kit |
+| image build + self-check (incl. GPU) | VALIDATION_PENDING |
+| bring-up, smoke, accuracy gate (crusoe: GEM legs, standalone UMBP over GEM IPC, serial dispatch) | VALIDATION_PENDING |
+| AgentX formal c1152 | VALIDATION_PENDING |
+| router DeepSeek-V4.1 encoder (main's, Infera #271) with vLLM workers | VALIDATION_PENDING |
+| UMBP embedded mode | not validated on this image |
+| `cluster.gem.sh` (AUS), `cluster.peermem.sh` | not validated on this image |
 | two-node deployment | not validated |

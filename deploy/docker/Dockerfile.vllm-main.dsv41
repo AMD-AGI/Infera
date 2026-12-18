@@ -26,7 +26,8 @@ ARG VLLM_ROCM_ARCH=gfx950
 ARG VLLM_VERSION
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
 # 1) vLLM at VLLM_COMMIT: the Rust frontend, then the gfx950 extensions (editable install; the nightly's vLLM
-#    is removed first).
+#    is removed first). Since vLLM moved its ops to the stable-ABI _C_stable_libtorch, the legacy _C is built only
+#    for the ROCm arches that still have ops in it (not gfx950), so the import check takes it only when present.
 RUN set -eux; test -n "${VLLM_COMMIT}"; test -n "${AMD_KERNELS_TAG}"; test -n "${VLLM_VERSION}"; \
     sp="$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"; \
     git init -q /opt/vllm && cd /opt/vllm && git remote add origin "${VLLM_REPO}"; \
@@ -42,7 +43,9 @@ RUN set -eux; test -n "${VLLM_COMMIT}"; test -n "${AMD_KERNELS_TAG}"; test -n "$
     git config --global user.name "vllm-prs" && git config --global user.email "vllm-prs@localhost"; \
     git -C /opt/vllm tag infera-vllm-base; \
     ls -la vllm/*.so; \
-    python3 -c 'import vllm, vllm._C, vllm._rocm_C, vllm._C_stable_libtorch, vllm._moe_C_stable_libtorch; print("vllm", vllm.__version__, vllm.__file__, vllm._C.__file__)'
+    python3 -c 'import importlib.util, vllm, vllm._rocm_C, vllm._C_stable_libtorch, vllm._moe_C_stable_libtorch; \
+        importlib.util.find_spec("vllm._C") and __import__("vllm._C"); \
+        print("vllm", vllm.__version__, vllm.__file__, vllm._C_stable_libtorch.__file__)'
 
 # 2) The upstream PR commits, in manifest order. Lines: "<pr> <commit> [<commit> ...]" (cherry-picked as listed), where
 #    <pr> is a vllm-project/vllm PR number or, before the PR is opened, "<github owner>:<branch>" of its fork branch;
