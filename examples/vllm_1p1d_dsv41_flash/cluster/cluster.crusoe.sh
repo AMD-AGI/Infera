@@ -43,7 +43,8 @@ export RDMA_GPU_NICS="${RDMA_GPU_NICS:-$(printf "$LOOP_NIC,%.0s" 1 2 3 4 5 6 7 8
 export MC_GID_INDEX="${MC_GID_INDEX:-1}"
 export MC_ENV_EXTRA="${MC_ENV_EXTRA:-MC_IB_TIMEOUT=18}"
 
-export UMBP="${UMBP:-1}" UMBP_GB="${UMBP_GB:-449}" UMBP_MODE="${UMBP_MODE:-standalone}"
+# 800 GB of host DRAM for the UMBP KV tier: these VMs have 2.9 TB.
+export UMBP="${UMBP:-1}" UMBP_GB="${UMBP_GB:-800}" UMBP_MODE="${UMBP_MODE:-standalone}"
 # Off the common defaults (sglang and the kit both default to 30000): a 4-GPU job shares the node.
 export ETCD_PORT="${ETCD_PORT:-22379}" ROUTER_PORT="${ROUTER_PORT:-28700}"
 export PREFILL_PORT="${PREFILL_PORT:-31300}" DECODE_PORT="${DECODE_PORT:-31301}"

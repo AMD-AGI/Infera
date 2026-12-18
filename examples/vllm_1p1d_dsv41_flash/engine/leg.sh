@@ -10,12 +10,14 @@
 #
 # Switches:
 #   ROLE=prefill|decode
+#   RECIPE=agentx|c384      agentx (default): the AgentX c1152 recipe below on top of the c384 point; c384: the
+#                           InferenceX point alone (SPEC_K 5, one batch budget for both legs, no opt-in PR features).
 #   SPEC_MODE=block|golden  DSpark verification. block = real rejection (correctness runs; always on
-#                           prefill). golden = vLLM synthetic acceptance at GOLDEN_AL (3.51, InferenceX's
-#                           thinking_on K=5 value) — the AgentX scoring contract, decode leg only.
+#                           prefill). golden = vLLM synthetic acceptance at GOLDEN_AL (the committed golden AL for
+#                           SPEC_K) — the AgentX scoring contract, decode leg only.
 #   UMBP=0|1                prefill: add UMBPStoreConnector (host-DRAM KV tier) next to Mooncake.
-#   SPEC_K (5)              DSpark draft length on both legs. With SPEC_MODE=golden, set GOLDEN_AL to the committed golden
-#                           AL for that draft length (InferenceX infx/golden_al_distribution: thinking_on 3:2.90 4:3.26 5:3.51).
+#   SPEC_K (2; c384: 5)     DSpark draft length on both legs. GOLDEN_AL defaults to InferenceX's committed golden AL for
+#                           it (infx/golden_al_distribution, thinking_on: 2:2.43 3:2.90 4:3.26 5:3.51).
 #   PORT_SHIFT (0)          added to the legs' fixed internal ports (DP RPC / master, VLLM_PORT, Mooncake bootstrap) so
 #                           two deployments can share a host (with their own CTR, UMBP_DIR and service ports).
 #   MR_MODE=gem|peermem     how Mooncake registers VRAM; set by the wrapper, see cluster/README.md.
@@ -47,6 +49,14 @@ if [ "$ROLE" = "prefill" ]; then
 else
   PORT="${PORT:-$DECODE_PORT}"; LEG=1; KV_ROLE=kv_consumer; SPEC_MODE="${SPEC_MODE:-block}"
 fi
+RECIPE="${RECIPE:-agentx}"
+case "$RECIPE" in
+  agentx) SPEC_K="${SPEC_K:-2}"; [ "$ROLE" = prefill ] && GMU="${GMU:-0.93}" || GMU="${GMU:-0.945}"; D_PSI="${D_PSI:-2}" ;;
+  c384) SPEC_K="${SPEC_K:-5}"; GMU="${GMU:-0.9}"; D_PSI="${D_PSI:-11}" ;;
+  *) die "RECIPE must be agentx or c384, got '$RECIPE'" ;;
+esac
+case "$SPEC_K" in 2) GOLDEN_AL="${GOLDEN_AL:-2.43}" ;; 3) GOLDEN_AL="${GOLDEN_AL:-2.90}" ;;
+                  4) GOLDEN_AL="${GOLDEN_AL:-3.26}" ;; *) GOLDEN_AL="${GOLDEN_AL:-3.51}" ;; esac
 DP=$(( $(tr -cd , <<<"$GPUS" | wc -c) + 1 ))
 LOG="$LOG_DIR/$ROLE.log"
 
@@ -57,14 +67,14 @@ LOG="$LOG_DIR/$ROLE.log"
 # Engram tables live in host memory, as at the c384 point; no --monokernel (the DP2 points were
 # tuned without it). Block size 128 is what the indexer and SparseMLA prefer.
 if [ "$SPEC_MODE" = "golden" ]; then
-  SPEC="{\"method\":\"dspark\",\"num_speculative_tokens\":${SPEC_K:-5},\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"synthetic\",\"synthetic_acceptance_length\":${GOLDEN_AL:-3.51},\"enable_adaptive_verification\":false}"
+  SPEC="{\"method\":\"dspark\",\"num_speculative_tokens\":$SPEC_K,\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"synthetic\",\"synthetic_acceptance_length\":$GOLDEN_AL,\"enable_adaptive_verification\":false}"
 else
-  SPEC='{"method":"dspark","num_speculative_tokens":'"${SPEC_K:-5}"',"draft_sample_method":"probabilistic","rejection_sample_method":"block","enable_adaptive_verification":false}'
+  SPEC='{"method":"dspark","num_speculative_tokens":'"$SPEC_K"',"draft_sample_method":"probabilistic","rejection_sample_method":"block","enable_adaptive_verification":false}'
 fi
 ARGS=(--model "$MODEL" --served-model-name "$SERVED" --language-model-only
       --tokenizer-mode deepseek_v41 --tool-call-parser deepseek_v41 --enable-auto-tool-choice
       --reasoning-parser deepseek_v41 --moe-backend aiter
-      --gpu-memory-utilization "${GMU:-0.9}"
+      --gpu-memory-utilization "$GMU"
       --attention-config '{"indexer_kv_dtype":"mxfp4","indexer_sparse_logits":true}'
       --block-size 128 --speculative-config "$SPEC" --max-model-len 1048576
       --disable-uvicorn-access-log
@@ -129,7 +139,8 @@ if [ "$ROLE" = "prefill" ]; then
     if [ "${UMBP_MODE:-standalone}" = "embedded" ]; then
       UMBPC="{\"kv_connector\":\"UMBPStoreConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"mode\":\"embedded\",\"total_capacity_bytes\":$(( ${UMBP_GB:-449} * 1000000000 )),\"dram_use_hugepages\":false}}"
     else
-      UMBPC="{\"kv_connector\":\"UMBPStoreConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"mode\":\"standalone\",\"endpoint\":\"$UMBP_SOCK\"${UMBP_EXTRA_JSON:+,$UMBP_EXTRA_JSON}}}"
+      umbp_json="$UMBP_EXTRA_JSON"; [ "$RECIPE" = agentx ] && umbp_json="\"lookup_prefetch_limit\":8${umbp_json:+,$umbp_json}"
+      UMBPC="{\"kv_connector\":\"UMBPStoreConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"mode\":\"standalone\",\"endpoint\":\"$UMBP_SOCK\"${umbp_json:+,$umbp_json}}}"
       ROLE_ENV+=(UMBP_STANDALONE_ADDRESS="$UMBP_SOCK")
     fi
     KVT="{\"kv_connector\":\"MultiConnector\",\"kv_role\":\"kv_producer\",\"kv_load_failure_policy\":\"recompute\",\"kv_connector_extra_config\":{\"connectors\":[$MOONCAKE,$UMBPC]}}"
@@ -143,9 +154,47 @@ else
   # per held request (start_router). The prefill cadence of the c384 point is kept: on decode it
   # times the admission of requests whose KV has landed.
   ARGS+=(--kv-transfer-config "$MOONCAKE" --no-enable-prefix-caching
-         --prefill-schedule-interval "${D_PSI:-11}")
+         --prefill-schedule-interval "$D_PSI")
   INFERA_ARGS+=(--no-enable-kv-events --kv-events off)
 fi
+# ---- AgentX recipe (RECIPE=agentx) on top of the c384 point -----------------------------------
+# Every vLLM change it switches on is an upstream PR in the image (vllm-prs.txt); the flags below are
+# their opt-ins. Both legs: a4w4 experts (target model only, #72389) with the MoE dispatch as an MXFP4
+# all-gather (#72388) and the combine as an FP8 exchange from 1024 gathered tokens (#72385); Engram
+# tables and UVA buffers in HIP VMM host memory (#72384), so no host buffer of the engine is KFD
+# userptr; shared experts on the aux stream up to 64k tokens.
+# Prefill: eager (no graphs) with a 32k batch and long prompts chunked at 8k; the MoE all-gather ->
+#   experts -> reduce-scatter split into 3 overlapped slices from 4096 tokens, the shared experts in
+#   the windows (#72394); shortest-prefill-first admission (#72396) that asks UMBP for prefix hits of
+#   the next 8 waiting requests ahead of admission (#72397).
+# Decode: FULL_DECODE_ONLY graphs up to 2304 tokens, 512 sequences, 4k batch, a prefill cadence of 2;
+#   the FP8 combine overlapped with GEMM2 in 2 column blocks (#74895); aiter's fused-MoE table with
+#   the routed a4w4 buckets 4096 / 512 / 8 on the rows of 2048 / 256 / 2 (DMOE_MAP, engine/dmoe_table.py;
+#   DMOE_MAP= keeps aiter's table).
+RECIPE_ARGS=() RECIPE_ENV=()
+if [ "$RECIPE" = agentx ]; then
+  RECIPE_ENV=(VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1 VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1
+              VLLM_MOE_AG_RS_FP8_COMBINE=1 VLLM_MOE_AG_RS_FP8_COMBINE_MIN_TOKENS=1024
+              VLLM_ROCM_ENGRAM_HIP_VMM=1 VLLM_ROCM_UVA_HIP_VMM=1 VLLM_SHARED_EXPERTS_STREAM_TOKEN_THRESHOLD=65536)
+  if [ "$ROLE" = prefill ]; then
+    RECIPE_ARGS=(--compilation-config '{"cudagraph_mode":"NONE"}' --max-num-batched-tokens 32768
+                 --long-prefill-token-threshold 8192 --scheduling-policy shortest_prefill_first)
+    RECIPE_ENV+=(VLLM_ROCM_MOE_SPLIT_AG_RS=1 VLLM_ROCM_MOE_SPLIT_AG_RS_CHUNKS=3
+                 VLLM_ROCM_MOE_SPLIT_AG_RS_MIN_TOKENS=4096 VLLM_ROCM_MOE_SPLIT_AG_RS_SHARED_EXPERTS=1)
+  else
+    RECIPE_ARGS=(--compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' --max-num-batched-tokens 4096
+                 --max-cudagraph-capture-size 2304 --max-num-seqs 512)
+    RECIPE_ENV+=(VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS=2)
+    DMOE_MAP="${DMOE_MAP-4096=2048,512=256,8=2}"
+    if [ -n "$DMOE_MAP" ]; then
+      docker exec -e HIP_VISIBLE_DEVICES="$GPUS" "$CTR" python3 "$DIR/dmoe_table.py" --map "$DMOE_MAP" \
+          --out "$LOG_DIR/dmoe_tuned_fmoe.csv" > "$LOG_DIR/dmoe_table.log" 2>&1 \
+        || { tail -5 "$LOG_DIR/dmoe_table.log"; die "dmoe_table.py failed (DMOE_MAP=$DMOE_MAP); DMOE_MAP= keeps aiter's table"; }
+      RECIPE_ENV+=(AITER_CONFIG_FMOE="$LOG_DIR/dmoe_tuned_fmoe.csv")
+    fi
+  fi
+fi
+ARGS+=("${RECIPE_ARGS[@]}"); ROLE_ENV+=("${RECIPE_ENV[@]}")
 # EXTRA_ENGINE_ARGS: the wrapper's escape hatch for vLLM flags this script does not model.
 # Unquoted on purpose so several flags in one string word-split.
 # shellcheck disable=SC2206

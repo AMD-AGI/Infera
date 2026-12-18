@@ -60,6 +60,10 @@ RUN set -e; r="${ROCM_PATH:-/opt/rocm}"; \
     gcc -O2 -Wall -shared -fPIC -D__HIP_PLATFORM_AMD__ -I"$r/include" /tmp/hip_gem_alloc.c \
         -o /usr/local/lib/libhip_gem_alloc.so -L"$r/lib" -lamdhip64 -lhsa-runtime64 -libverbs -lpthread -ldl; \
     rm -f /tmp/hip_gem_alloc.c
+# ---- 2b) UMBP pool in HIP VMM host memory (LD_PRELOAD into the UMBP standalone server; engine/up.sh UMBP_POOL=vmm)
+COPY deploy/docker/native/umbp_vmm_pool.c /tmp/umbp_vmm_pool.c
+RUN set -e; gcc -O2 -Wall -shared -fPIC /tmp/umbp_vmm_pool.c -o /usr/local/lib/libumbp_vmm_pool.so -ldl -lpthread; \
+    rm -f /tmp/umbp_vmm_pool.c
 
 # ---- 3) infera --------------------------------------------------------------
 # No .git in the build context, so setuptools-scm takes the version from INFERA_VERSION.

@@ -96,13 +96,21 @@ start_umbp(){
   # UMBP_GPUS: the prefill GPUs. A prefill rank reports its KV device by its own HIP index, so the
   # server must see the same GPUs in the same order (and touches no other job's GPU on a shared node).
   # UMBP_ENV_EXTRA: space-separated VAR=value pairs (no spaces inside a value) added to the server's environment.
-  # UMBP_HUGEPAGES=1: back the pool with hugetlb pages (the host must have them reserved). The default pool is ordinary
-  # pages registered for GPU access, which KFD tracks as userptr: any page migration under it (compaction) evicts the
-  # server's GPU queues until the whole pool is revalidated, and prefill finds UMBP unavailable meanwhile.
+  # UMBP's own pool is ordinary pages registered for GPU access, which KFD tracks as userptr: any page migration under it
+  # (compaction) evicts the server's GPU queues until the whole pool is revalidated, and prefill finds UMBP unavailable
+  # meanwhile. UMBP_POOL=vmm (default) preloads libumbp_vmm_pool.so, which backs the pool with HIP VMM host memory
+  # instead, its chunks spread over the host's NUMA nodes (UMBP_VMM_NUMA=interleave; see
+  # deploy/docker/native/umbp_vmm_pool.c). UMBP_POOL=register keeps UMBP's own pool.
+  # UMBP_HUGEPAGES=1: back UMBP's own pool with hugetlb pages (the host must have them reserved; implies register).
+  local preload="${UMBP_PRELOAD:-}" pool_env=""
+  if [ "${UMBP_POOL:-vmm}" = vmm ] && [ "${UMBP_HUGEPAGES:-0}" != 1 ]; then
+    preload="${preload:+$preload:}/usr/local/lib/libumbp_vmm_pool.so"
+    pool_env="UMBP_VMM_NUMA=${UMBP_VMM_NUMA:-interleave}"
+  fi
   docker exec -d "$CTR" bash -c "P=\$(python3 -c 'import mori, os; print(os.path.dirname(mori.__file__))') && \
     ${UMBP_GPUS:+HIP_VISIBLE_DEVICES=$UMBP_GPUS CUDA_VISIBLE_DEVICES=$UMBP_GPUS} \
     UMBP_STANDALONE_ADDRESS=$UMBP_SOCK UMBP_DRAM_CAPACITY=$((gb * 1000000000)) UMBP_DRAM_USE_HUGEPAGES=${UMBP_HUGEPAGES:-0} \
-    UMBP_SSD_ENABLED=0 MORI_UMBP_LOG_LEVEL=INFO LD_LIBRARY_PATH=\$P:\$LD_LIBRARY_PATH ${UMBP_PRELOAD:+LD_PRELOAD=$UMBP_PRELOAD} ${UMBP_ENV_EXTRA:-} \
+    UMBP_SSD_ENABLED=0 MORI_UMBP_LOG_LEVEL=INFO LD_LIBRARY_PATH=\$P:\$LD_LIBRARY_PATH ${preload:+LD_PRELOAD=$preload} $pool_env ${UMBP_ENV_EXTRA:-} \
     exec \$P/umbp_standalone_server $UMBP_SOCK > $LOG_DIR/umbp.log 2>&1"
   for i in $(seq 1 180); do
     grep -q '\[StandaloneServer\] listening' "$LOG_DIR/umbp.log" 2>/dev/null && { log "UMBP server listening (${gb} GB DRAM) after $((i * 10))s"; return 0; }
@@ -114,8 +122,8 @@ start_umbp(){
 
 # what: the infera router, inside $CTR on the prefill node.
 # why : the module is `infera.server`, NOT `infera.router` — the latter has no __main__.
-# how : kv-aware with prefill session affinity: a session's turns stay on the prefill DP rank
-#       that holds its prefix; the decode leg is one worker whose ranks vLLM balances itself.
+# how : kv-aware: the router sends each request to the prefill DP rank whose cache holds most of its
+#       prefix (session affinity off by default, SESSION_AFFINITY=prefill pins a session's turns).
 start_router(){
   local ip="${1:?router bind ip}"
   require_env TOKENIZER "tokenizer path the router loads for kv-aware routing"
@@ -128,7 +136,7 @@ start_router(){
     sleep 1
   done
   docker exec "$CTR" pgrep -x infera-router > /dev/null && die "old infera-router still running in $CTR; not starting a second one"
-  # INFERA_VLLM_MOONCAKE_SERIAL=1: post a request to decode only after its prefill finished. vLLM's
+  # MOONCAKE_SERIAL=1 (--vllm-mooncake-serial): post a request to decode only after its prefill finished. vLLM's
   # decode reserves the whole prompt's KV when a request arrives and starts its pull timeout
   # (VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT); dispatched concurrently, a long prefill queue (an AgentX
   # warmup burst at c768: ~800 cold 128k-token prompts on one DP2 prefill) fills decode with idle
@@ -139,7 +147,8 @@ start_router(){
   # ROUTER_PRELOAD: a library (path inside the container) preloaded into the router (debugging shims). The router
   #   listens with a backlog of 4096 itself (--listen-backlog / INFERA_ROUTER_LISTEN_BACKLOG): ~1,000 connections
   #   arrive at once at AgentX's warmup phase switch.
-  docker exec -d -e INFERA_VLLM_MOONCAKE_SERIAL="${MOONCAKE_SERIAL:-1}" ${ROUTER_RUST_LOG:+-e RUST_LOG=$ROUTER_RUST_LOG} \
+  local serial=""; [ "${MOONCAKE_SERIAL:-1}" = 1 ] && serial=--vllm-mooncake-serial
+  docker exec -d ${ROUTER_RUST_LOG:+-e RUST_LOG=$ROUTER_RUST_LOG} \
     ${ROUTER_PRELOAD:+-e LD_PRELOAD=$ROUTER_PRELOAD} \
     "$CTR" bash -c "exec python3 -m infera.server \
     --host 0.0.0.0 --port $ROUTER_PORT --router-backend rust \
@@ -147,11 +156,11 @@ start_router(){
     --request-transport http --kv-event-transport zmq \
     --router-policy kv-aware --router-tokenizer-path $TOKENIZER \
     --kv-prefill-overlap-weight ${KV_PREFILL_W:-20} --kv-decode-overlap-weight ${KV_DECODE_W:-2} \
-    --session-affinity ${SESSION_AFFINITY:-prefill} --pd-prefill-guard-release completion \
+    --session-affinity ${SESSION_AFFINITY:-off} --pd-prefill-guard-release completion $serial \
     --decode-input-demand ${DECODE_INPUT_DEMAND:-on} --decode-request-weight ${DECODE_REQUEST_WEIGHT:-125000} \
     --timeout-keep-alive 600 ${ROUTER_EXTRA_ARGS:-} > $LOG_DIR/router.log 2>&1"
   wait_health "http://$ip:$ROUTER_PORT/health" 24 5 || { tail -30 "$LOG_DIR/router.log"; die "router did not come up"; }
-  log "router up on :$ROUTER_PORT (rust, kv-aware, session affinity ${SESSION_AFFINITY:-prefill})"
+  log "router up on :$ROUTER_PORT (rust, kv-aware, session affinity ${SESSION_AFFINITY:-off}${serial:+, serial Mooncake legs})"
 }
 
 # what: poll an HTTP endpoint until it answers. why: a leg's cold start is minutes and silence

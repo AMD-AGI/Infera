@@ -1,31 +1,30 @@
 # Upstream vllm-project/vllm PR commits the engine image cherry-picks onto VLLM_COMMIT (deploy/docker/Dockerfile.vllm-main.dsv41).
-# Format: <pr> <commit> [<commit> ...]   (the PR's own commits, merge commits left out; applied in this order).
+# Format: <pr> <commit> [<commit> ...]   (applied in this order; every commit is on the PR's head).
 # <pr> is the vllm-project/vllm PR number, or <owner>:<branch> of the fork branch until the PR is opened.
+# "<merge commit>@m2" applies a PR's merge of main as the PR's whole net change against that main: the form for a PR
+# that has merged main since its own commits were written.
 # Every vLLM change the kit runs is on this list; nothing is patched at run time. Drop a line when its PR merges
-# and VLLM_COMMIT moves past it.
+# and VLLM_COMMIT moves past it. VLLM_COMMIT is 44d15cc43 (main, 12-14), which already has #72215 and #71195.
 
-# Mooncake connector fixes the PD deployment needs to run (they replace the kit's former patches/vllm-nightly/):
-63998 22c472095f57647ae1a82eeedba20898d1300a63   # send the KV of a prefill that finishes STOPPED (stop token at the first step)
-72215 f71f6333d9781abb603e00a10e928c9cc05febe6   # raise libzmq MAX_SOCKETS for many concurrent KV pulls on D
-71195 9fec2767ac846cbe655f27c6c99d04cdb94752e5   # accept ROCm's padded KV backing as block-major
-
+# Mooncake: send the KV of a prefill that finishes STOPPED (stop token at the first step); its merge of main 12-08:
+63998 da67c5ceda9e51b465f9e51a7512e4ef8c3c4eed@m2
 # Decode: profile the verify-step logits (spec decode), the warm-up/runtime memory the kit's allocator cushion covered:
-69230 2425179f8fe1f7abd5230ff1bf3628c16f62d073@m2   # its commit conflicts with main; its merge of main resolves it
-# Shared-expert aux stream at high priority (VLLM_AUX_STREAM_HIGH_PRIORITY):
-72381 dce94d16af37134b81a5b1b14376e18cdfe34179
+69230 2425179f8fe1f7abd5230ff1bf3628c16f62d073@m2
 # UVA buffers in HIP VMM host memory (VLLM_ROCM_UVA_HIP_VMM): KFD userptr pages make compaction evict the GPU queues:
-72384 65fa9e30484cd5e5266d04b18a9a2477c62d6d0b c508ebb6093d2d319358481cbff93ec384750366
-# MoE dispatch as an MXFP4 all-gather (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH): #71277's two commits + the DSV4.1 a4w4 window (#72388):
-72388 25ef563922c411a59e83223c0434c373d7c702a7 d041090116d34e5e07165ca064f67134df6a344d 2da8be31bd6e3bc1c4aad913578b5e7d489e945f
+72384 3a56908f7e779d81cddf76caea8adcd7159500a6@m2
+# MoE dispatch as an MXFP4 all-gather (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH): #71277 at 4c0326a69a + the DeepSeek-V4.1
+# a4w4 token window and its opt-in (#72388):
+72388 2580a7e8f8cbc6fcd6c839f51dd17c93ecd291d6@m2
 # a4w4 for the target model only; the DSpark draft MoE keeps its shipped activation precision (#72389):
-72389 ad7078ca929679e3bf0167df5737422fcb420a39
-# MoE combine as an FP8 exchange for the AG/RS backend (VLLM_MOE_AG_RS_FP8_COMBINE; lossy, opt-in arm):
-72385 a2e9f8a155612386b3b82727a3eda91e9c19b5a3
-# Prefill MoE: #70331 (split AG -> experts -> RS overlap) + any DP size, slice count, token gate, shared experts in the windows:
-72394 5d2c9c86e2b36b908d7cac9699051664f37f0cec 7e7beb1b0158473d221e44f8f741c4c20d5ed4c2 f8664bab7df5bee3f455817b0850c166a98fa3c7 ef314e2d59219c3b348ca1cd3288cf6f51a4a470   # first two: #70331
-# The split's collectives on a plain stream instead of a CU-masked HIP queue (that queue made P's MoE steps ~20% slower);
-# to be folded into #72394:
-llying-001:llying/exp-split-comm-prio 33bd5563a6eab787a08b507593f111c41b85c4aa 3e16358f7923e40c0cfaf4e50fb172e0ae7c33c6
-# Prefill scheduling: shortest-prefill-first (#72396, --scheduling-policy shortest_prefill_first) + connector-hit prefetch for
-# it (#72397, UMBP lookup_prefetch_limit); #72397's head carries #72396's two commits first:
-72397 6f2e803414661e31230b3978b497e9440990cb5f 52077e2f2f5e287f63b3af6379a334aa9c71ee91 373db1bb5ff07fd5774959ce1f30536c8d80abac cbb8df196cfdff6bad7f2715de285332b6af0bbb
+72389 523e443e8bde49b37ebea901fb90d17a11cee6a0@m2 31cb515a80ab7f8fd8d266045bd9b6dd39df9466
+# MoE combine as an FP8 exchange for the AG/RS backend (VLLM_MOE_AG_RS_FP8_COMBINE; lossy):
+72385 5de230ec47d42d30602f97aaf36b31c28e33a1cc@m2 938ddf9691f0f6405e519dbc7a83d3cd0b11f0dd
+# Decode: the FP8 combine overlapped with GEMM2 in column blocks (VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS); on #72385:
+74895 bb36068041618949ae914ded83a0d9cf6dd9e21a c7c780a2b74bac54988fc01e2bd5df07aa97b822 b23165fe70e291744d24c698c7d6c857b8e119e2 93701f2e551853203a0716238f325ad5cb7c9802 cd7d9df27e53aa8b3f687a510870aa62f2f3935b 0ac0c71e98747af9f05248fe0a6cd53d14de5eb7 0720aa1fc6ef04980d38c292d8255f9a5ad9ebf2 d9d22a0472c48890a23280a1d7c20d3c38f33a19 7b5aab8276fa2e5b235761d6a1f66006e5ab3a81
+# Prefill MoE: #70331's split AG -> experts -> RS overlap + any DP size, slice count, token gate, shared experts in the
+# windows, the collectives on a plain stream (VLLM_ROCM_MOE_SPLIT_AG_RS*):
+72394 85dc8675dfd2d5d26b118983ba735236098b516c@m2 2f49451bbeedc49954ff2754722dae51a8e5f233
+# Prefill scheduling (--scheduling-policy shortest_prefill_first + UMBP lookup_prefetch_limit): #73258's Ordering seam
+# (its merge of main 5ad6aec7fc, then its last two commits), Yiran Wu's shortest-prefill-first as an Ordering (#72396),
+# and the connector-hit lookahead on it (#72397); all on #72397's head:
+72397 0d7d472118795e4ec4635b2d165ddfff0a2907fa@m2 f49512d28241f66651fcf3cf47c788bddf2857d0 7a4bbc2d72e7fcb310fceebfdffb8d21a9fecfcd 6527ee35a72776dd281621a4801b530dbdf65208 c73b94445e1505682d2f551f9454cb97b55e6587 d2a4ff9ad8fb2fd09e12af85e198d380fc15bcde 556e1bbced12d55631abff7659e635889869480b 05b7ef3d604f16a7156be449e631b7e83a2e8de7 94ae787f3859037f51113556ef090045a3f309ca a37d5cd5deabb9c1b6252c8fbe8d2cfd6dbcddbe ba8b00b4e2c31166799509b93aa76b0cd312bdbd

@@ -12,7 +12,7 @@
 #   - amd-kernels is pinned to the tag docker/Dockerfile.rocm pins at VLLM_COMMIT.
 # build_image.sh (VLLM_SOURCE=main) passes all ARGs; see examples/vllm_1p1d_dsv41_flash/README.md.
 ARG RUST_IMAGE=docker.io/library/rust:1-bookworm
-ARG NIGHTLY_IMAGE=vllm/vllm-openai-rocm:nightly-c0e35334b8c4c904f45bd41eea3035a6634377d4@sha256:46ec9cdee83e7dc01e7557d38f3e1923e149c93bd968446f8d3abf0c1de002c1
+ARG NIGHTLY_IMAGE=vllm/vllm-openai-rocm:nightly-44d15cc43dd72c1ef9eca8e37ff08704897eb7b8
 
 FROM ${RUST_IMAGE} AS rust-toolchain
 FROM ${NIGHTLY_IMAGE} AS vllm-main
