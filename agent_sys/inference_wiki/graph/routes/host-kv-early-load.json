@@ -1,0 +1,92 @@
+{
+  "id": "host-kv-early-load",
+  "cause": {
+    "id": "host-kv-copy-queueing",
+    "title": "Host KV load waits behind unrelated copy and store jobs",
+    "description": "Host KV loads are delayed on the request admission path.",
+    "signals": [
+      "Count restored KV and existing GPU prefix eviction around early host loads; observed local hit 76.27%→73.92%.",
+      "Measure admission wait and recompute separately, since earlier loads may displace useful resident prefixes."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Test earlier host KV loading only at bounded admission and cache budgets.",
+    "action": "Test earlier host KV loading only at bounded admission and cache budgets.",
+    "parameters": {
+      "controlled_change": "Test earlier host KV loading only at bounded admission and cache budgets."
+    },
+    "mechanism": "Earlier loading can overlap the waiting interval when the required prefix is known.",
+    "verification": "Measure admission latency, prefix eviction and hit distribution, and total request throughput.",
+    "pitfalls": [
+      "Prefetch can evict useful device-resident entries and cause more recomputation.",
+      "Planned per-layer overlapping loads, selective write-through, thread pool, watermark and early-load sweeps; no independent measurements."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Count restored KV and existing GPU prefix eviction around early host loads; observed local hit 76.27%→73.92%.",
+        "Measure admission wait and recompute separately, since earlier loads may displace useful resident prefixes."
+      ],
+      "discriminate": "Measure admission latency, prefix eviction and hit distribution, and total request throughput."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Count restored KV and existing GPU prefix eviction around early host loads; observed local hit 76.27%→73.92%.",
+        "Measure admission wait and recompute separately, since earlier loads may displace useful resident prefixes."
+      ],
+      "discriminate": "Measure admission latency, prefix eviction and hit distribution, and total request throughput."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:cache",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-H10",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H10."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-H31",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H31."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-H10",
+      "score": -2,
+      "description": "Test: e04.. Observed result: -3.8%; early loads evict GPU prefix cache (76.27% to 73.92%).. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-H10",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H10."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

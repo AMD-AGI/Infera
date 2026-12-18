@@ -1,0 +1,72 @@
+{
+  "id": "decode-other-engine-memory-recipe",
+  "cause": {
+    "id": "decode-memory-residency-overhead",
+    "title": "Decode layout or fixed allocations consume KV headroom",
+    "description": "Decode attention layout, replicated cache/context state, graph scratch or buffers consumes KV headroom.",
+    "signals": [
+      "Nominal GPU count does not translate to per-rank KV increase",
+      "Large fixed replicated allocation",
+      "Memory pressure persists at matched useful work"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate comparable ATOM memory layout and budget choices",
+    "action": "Read the external ATOM memory configuration, identify equivalent mechanisms and test only supported local equivalents.",
+    "parameters": {
+      "source_candidates": [
+        "ATOM-style decode memory (util 0.94 + max-num-batched-tokens 2048 + shared comm groups)"
+      ]
+    },
+    "mechanism": "Memory fraction, token budget and shared communication groups can change block availability; the external result remains engine-specific.",
+    "verification": "Compare actual usable per-rank KV and matched decode step at the same P/D budget. Verify capacity and correctness before increasing load.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-rank GPU memory and KV ownership",
+        "Graph-after memory budget"
+      ],
+      "discriminate": "Identify duplicated or reserved bytes separately from live KV."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Matched step and communication shape"
+      ],
+      "discriminate": "Evaluate the speed trade-off of a layout that changes residency."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:atom",
+    "goal:max-tput",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:406 (memory-budget-09)",
+      "description": "Original GLM-5.2 lever row, info · O; [agnostic] idea; evidence references `node:decode-capacity-closed-doors`; observed/proposed result: ATOM: ~160K -> ~198.5K blocks (O); not reproduced"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode-kv-capacity/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by memory-budget-09"
+    }
+  ],
+  "experiences": []
+}

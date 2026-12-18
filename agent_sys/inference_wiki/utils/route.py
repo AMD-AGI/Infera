@@ -1,193 +1,175 @@
 #!/usr/bin/env python3
-"""Follow diagnosis decisions and original relationships in the Inference Wiki."""
+"""Query the shared cause/solution graph and its canonical Wiki references."""
 
 from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
-from typing import NamedTuple
+from collections import defaultdict
 
-from evidence_tags import HANDBOOK_DIR, direct_artifact, source_tags
-
-GUIDE = Path(__file__).resolve().parents[1]
-AGENT_SYS = GUIDE.parent
-GRAPH = GUIDE / "graph"
-SOURCE_MAP = (
-    (GUIDE / HANDBOOK_DIR / "references/knowledge-map.md").relative_to(AGENT_SYS).as_posix()
+from route_records import (
+    GRAPH,
+    WIKI,
+    coverage_text,
+    entry_paths,
+    handoff_index_text,
+    handoff_paths,
+    index_text,
+    load_routes,
+    select,
+    validate_coverage,
+    validate_routes,
 )
 
 
-class Reference(NamedTuple):
-    path: str
-    kind: str
-    inherited_from: str | None = None
+def matching_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--cause", action="append", default=[], help="candidate cause ID; repeat to include several")
+    parser.add_argument("--tag", action="append", default=[], help="exact applicability tag; repeat to require several")
+    parser.add_argument("--diagnostic", help="canonical diagnostic Task ID")
+    parser.add_argument("--handoff", help="reference to a practical evidence Handoff")
+    parser.add_argument("--query", default="", help="search the relationship text")
+    parser.add_argument("--json", action="store_true", help="return the records as JSON")
 
 
-def load_json(name: str):
-    return json.loads((GRAPH / name).read_text(encoding="utf-8"))
+def dump(value) -> None:
+    print(json.dumps(value, indent=2, ensure_ascii=False))
 
 
-def load() -> tuple[dict, dict, list]:
-    handbook = load_json("handbook.json")
-    supplement = load_json("supplement.json")
-    decisions = {item["id"]: item for item in load_json("decisions.json")}
-    nodes = {item["id"]: item for item in handbook["nodes"]}
-    for item in supplement["nodes"]:
-        base = nodes.get(item["id"], {})
-        node = {**base, **item}
-        tags = set(base.get("tags", ())) | set(item.get("tags", ()))
-        artifact = None
-        if resource := node.get("resource"):
-            # A pointer to a chapter section uses its own curated graph context.
-            candidate = GUIDE / resource
-            if (
-                "#" not in resource
-                and candidate.name == "README.md"
-                and candidate.is_file()
-                and candidate.resolve().is_relative_to(GUIDE)
-            ):
-                artifact = candidate
-        else:
-            artifact = direct_artifact(GUIDE, node)
-        node["tags"] = sorted(source_tags(tags, artifact, GUIDE))
-        nodes[item["id"]] = node
-    return nodes, decisions, handbook["edges"] + supplement["edges"]
+def describe(route: dict) -> None:
+    tasks = entry_paths(WIKI, ("tasks", "workflows"))
+    handoffs = handoff_paths(WIKI)
+    print(f"{route['id']}  {route['solution']['title']}")
+    cause = route["cause"]
+    print(f"Cause: {cause['id']} — {cause['description']}")
+    print("Observed signals:")
+    for signal in cause["signals"]:
+        print(f"  {signal}")
+    print("Diagnostic Tasks:")
+    for item in route["diagnostics"]:
+        print(f"  {item['task']}  {tasks[item['task']]}")
+        for observation in item["observations"]:
+            print(f"    {observation}")
+        print(f"    Discriminate: {item['discriminate']}")
+    solution = route["solution"]
+    print(f"Action Task: {solution['task']}  {tasks[solution['task']]}")
+    print(f"Action: {solution['action']}")
+    print(f"Parameters: {json.dumps(solution['parameters'], ensure_ascii=False)}")
+    print(f"Mechanism: {solution['mechanism']}")
+    print(f"Verification: {solution['verification']}")
+    for item in solution["pitfalls"]:
+        print(f"  Pitfall: {item}")
+    print(f"Tags: {' '.join(route['tags'])}")
+    print("Source evidence:")
+    for item in route["sources"]:
+        print(f"  {item.get('path', item.get('url'))} [{item['locator']}] — {item['description']}")
+    print("Individual experiences:")
+    for item in route["experiences"]:
+        print(f"  {item['score']:+d}  {item['id']}  {item['description']}")
+        print(f"    Context: {item['context']}")
+        if item.get("tags"):
+            print("    Measured context tags: " + " ".join(item["tags"]))
+        if item.get("handoff"):
+            print(f"    Handoff: {handoffs[item['handoff']]}")
+        print(f"    Source: {item['source'].get('path', item['source'].get('url'))} [{item['source']['locator']}]")
 
 
-def reference(node: dict, nodes: dict) -> Reference:
-    """Find the published target and identify how it relates to the source node."""
-    if resource := node.get("resource"):
-        kind = "held" if node.get("availability") == "held" else "direct"
-        return Reference(f"{GUIDE.name}/{resource}", kind)
-    if node["kind"] == "external-skill":
-        skill = AGENT_SYS / "tools" / "skill" / node["id"] / "SKILL.md"
-        if skill.is_file():
-            return Reference(skill.relative_to(AGENT_SYS).as_posix(), "bundled skill")
-        return Reference(f"{SOURCE_MAP}#38-external-skills-referenced", "external skill")
-    if path := direct_artifact(GUIDE, node):
-        return Reference(path.relative_to(AGENT_SYS).as_posix(), "direct")
-    if parent := node.get("parent"):
-        parent_ref = reference(nodes[parent], nodes)
-        if parent_ref.kind in {"direct", "held", "inherited"}:
-            return Reference(parent_ref.path, "inherited", parent_ref.inherited_from or parent)
-    return Reference(SOURCE_MAP, "source map")
-
-
-def validate(nodes: dict, decisions: dict, edges: list) -> None:
-    ids = set(nodes)
-    for edge in edges:
-        if not {edge["from"], edge["to"]} <= ids:
-            raise ValueError(f"Edge refers to an unknown node: {edge}")
-    for decision in decisions.values():
-        if missing := set(decision["evidence"]) - ids:
-            raise ValueError(f"{decision['id']} refers to unknown nodes: {sorted(missing)}")
-    for node in nodes.values():
-        visited = {node["id"]}
-        parent = node.get("parent")
-        while parent:
-            if parent not in nodes:
-                raise ValueError(f"{node['id']} refers to an unknown parent: {parent}")
-            if parent in visited:
-                raise ValueError(f"Cycle in handbook outline at {parent}")
-            visited.add(parent)
-            parent = nodes[parent].get("parent")
-        ref = reference(node, nodes)
-        if (node.get("handoff") or node.get("task")) and ref.kind not in {"direct", "held"}:
-            raise ValueError(f"{node['id']} declares a handoff without a direct or held reference")
-        path = AGENT_SYS / ref.path.split("#", 1)[0]
-        if not path.resolve().is_relative_to(AGENT_SYS) or not path.is_file():
-            raise ValueError(f"{node['id']} has an unavailable resource: {path}")
-
-
-def show_node(node: dict, nodes: dict) -> None:
-    ref = reference(node, nodes)
-    print(f"{node['id']}  {node['title']}")
-    print(f"  Tags: {' '.join(node['tags'])}")
-    if transferability := node.get("transferability"):
-        print(f"  Source applicability: {transferability}")
-    if status := node.get("status"):
-        print(f"  Evidence status: {status}")
-    elif node["kind"] != "external-skill":
-        print("  Evidence status: Historical handbook record")
-    if (
-        node["kind"] != "external-skill"
-        and "model:glm-5-2" in node["tags"]
-        and "scope:di" in node["tags"]
-        and "layout:pd-disaggregated" in node["tags"]
-    ):
-        print(
-            "  Historical GLM PD scores use simulated acceptance unless the source specifies otherwise."
+def grouped(records: list[dict], key: str) -> list[dict]:
+    groups = defaultdict(list)
+    for route in records:
+        identifiers = (
+            [route["cause"]["id"]]
+            if key == "cause"
+            else [item["task"] for item in route["diagnostics"]]
         )
-    if summary := node.get("summary"):
-        print(f"  Source observation: {summary}")
-    provenance = f"inherited from {ref.inherited_from}" if ref.inherited_from else ref.kind
-    print(f"  Reference: {provenance}")
-    print(f"  From agent_sys/: {ref.path}")
-
-
-def show_decision(decision: dict, nodes: dict) -> None:
-    print(decision["question"])
-    print("\nStart from these observed signals")
-    for signal in decision["signals"]:
-        print(f"  - {signal}")
-    print("\nCompare the competing explanations")
-    for hypothesis, prediction in decision["alternatives"]:
-        print(f"  - {hypothesis}. {prediction}")
-    print(f"\nFirst test\n  {decision['first_test']}")
-    print(f"\nDecision gate\n  {decision['keep_gate']}")
-    print("\nSource evidence")
-    for identifier in decision["evidence"]:
-        show_node(nodes[identifier], nodes)
+        for identifier in identifiers:
+            groups[identifier].append(route)
+    return [
+        {
+            "id": identifier,
+            "title": rows[0]["cause"]["title"] if key == "cause" else identifier,
+            "causes": sorted({row["cause"]["id"] for row in rows}),
+            "routes": [row["id"] for row in rows],
+        }
+        for identifier, rows in sorted(groups.items())
+    ]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    find = commands.add_parser("decide", help="find decision routes by exact tags")
-    find.add_argument("tags", nargs="*")
-    sources = commands.add_parser("sources", help="find original evidence by exact tags")
-    sources.add_argument("tags", nargs="*")
-    show = commands.add_parser("show", help="inspect a decision or source node")
+    for name, help_text in (
+        ("candidates", "find all eligible cause/solution relationships"),
+        ("causes", "browse candidate causes and their solutions"),
+        ("diagnostics", "find reusable diagnostic Tasks and related routes"),
+    ):
+        matching_options(commands.add_parser(name, help=help_text))
+    show = commands.add_parser("show", help="read the full relationship and evidence")
     show.add_argument("id")
-    neighbors = commands.add_parser("neighbors", help="show typed incoming and outgoing edges")
-    neighbors.add_argument("id")
-    neighbors.add_argument("--relation")
-    commands.add_parser("check", help="validate graph references and records")
+    show.add_argument("--json", action="store_true")
+    for name, help_text in (
+        ("task", "resolve a canonical executable Task or Workflow ID"),
+        ("handoff", "resolve a canonical Handoff ID"),
+    ):
+        lookup = commands.add_parser(name, help=help_text)
+        lookup.add_argument("id")
+    build = commands.add_parser("build-index", help="generate reverse lookups from authored records")
+    build.add_argument("--check", action="store_true")
+    commands.add_parser("check", help="check the route contract, coverage references and generated index")
     args = parser.parse_args()
-    nodes, decisions, edges = load()
-    if args.command == "check":
-        validate(nodes, decisions, edges)
-        print(f"{len(decisions)} decisions, {len(nodes)} nodes, {len(edges)} relationships")
-    elif args.command == "decide":
-        tags = set(args.tags)
-        for item in decisions.values():
-            if tags <= set(item["tags"]):
-                print(f"{item['id']}\t{item['question']}\t{' '.join(item['tags'])}")
-    elif args.command == "sources":
-        tags = set(args.tags)
-        for node in nodes.values():
-            if tags <= set(node["tags"]):
-                ref = reference(node, nodes)
-                title = node["title"]
-                if ref.kind != "direct":
-                    title += f" [{ref.kind}]"
-                print(f"{node['id']}\t{title}\t{ref.path}")
-    elif args.command == "show":
-        if args.id in decisions:
-            show_decision(decisions[args.id], nodes)
-        elif args.id in nodes:
-            show_node(nodes[args.id], nodes)
+
+    if args.command in {"task", "handoff"}:
+        records = entry_paths(WIKI, ("tasks", "workflows")) if args.command == "task" else handoff_paths(WIKI)
+        if args.id not in records:
+            parser.error(f"unknown {args.command} ID: {args.id}")
+        print(WIKI / records[args.id])
+        return
+
+    routes = load_routes()
+    if args.command in {"check", "build-index"}:
+        validate_routes(routes)
+        count = validate_coverage(routes)
+        target = GRAPH / "index.json"
+        expected = index_text(routes)
+        catalog = WIKI / "handoffs/INDEX.md"
+        catalog_text = handoff_index_text(WIKI)
+        coverage = GRAPH / "coverage.md"
+        report = coverage_text(routes, WIKI)
+        if args.command == "check" or args.check:
+            if not target.is_file() or target.read_text(encoding="utf-8") != expected:
+                parser.error("graph/index.json is stale; run route.py build-index")
+            if not catalog.is_file() or catalog.read_text(encoding="utf-8") != catalog_text:
+                parser.error("handoffs/INDEX.md is stale; run route.py build-index")
+            if not coverage.is_file() or coverage.read_text(encoding="utf-8") != report:
+                parser.error("graph/coverage.md is stale; run route.py build-index")
         else:
-            parser.error(f"unknown decision or node {args.id}")
+            target.write_text(expected, encoding="utf-8")
+            catalog.write_text(catalog_text, encoding="utf-8")
+            coverage.write_text(report, encoding="utf-8")
+        print(f"{len(routes)} cause/solution relationships, {count} reviewed source records")
+        return
+    if args.command == "show":
+        if args.id not in routes:
+            parser.error(f"unknown relationship: {args.id}")
+        if args.json:
+            dump(routes[args.id])
+        else:
+            describe(routes[args.id])
+        return
+
+    result = select(routes, causes=args.cause, tags=args.tag, diagnostic=args.diagnostic, handoff=args.handoff, query=args.query)
+    if args.command == "candidates":
+        if args.json:
+            dump(result)
+        else:
+            for item in result:
+                print(f"{item['id']}\t{item['cause']['id']}\t{item['solution']['title']}\t{' '.join(item['tags'])}")
     else:
-        if args.id not in nodes:
-            parser.error(f"unknown node {args.id}")
-        for edge in edges:
-            if args.id not in (edge["from"], edge["to"]):
-                continue
-            if not args.relation or edge["relation"] == args.relation:
-                print(f"{edge['from']}\t{edge['relation']}\t{edge['to']}\t{edge.get('note', '')}")
+        groups = grouped(result, "cause" if args.command == "causes" else "diagnostic")
+        if args.json:
+            dump(groups)
+        else:
+            for item in groups:
+                print(f"{item['id']}\t{item['title']}\t{', '.join(item['routes'])}")
 
 
 if __name__ == "__main__":

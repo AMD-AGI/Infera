@@ -1,0 +1,73 @@
+{
+  "id": "prefill-rmsnorm-mxfp8-quant-fusion",
+  "cause": {
+    "id": "prefill-attention-query-processing-overhead",
+    "title": "Separate query projection auxiliary passes add prefill sparse attention overhead",
+    "description": "Separate RMSNorm and quantization launch and memory movement are exposed before projection.",
+    "signals": [
+      "qr is written and read twice."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate a bit-equivalent fused query RMSNorm and MXFP8 quantization kernel for the actual scale rule.",
+    "action": "Evaluate a bit-equivalent fused query RMSNorm and MXFP8 quantization kernel for the actual scale rule.",
+    "parameters": {
+      "controlled_change": "Evaluate a bit-equivalent fused query RMSNorm and MXFP8 quantization kernel for the actual scale rule."
+    },
+    "mechanism": "Fusing adjacent memory passes may reduce exposed launch and memory traffic.",
+    "verification": "Create exact input/reference worksets, compare scale and packed output values, then profile full steps with actual dispatch.",
+    "pitfalls": [
+      "A candidate aiter dual-RMSNorm kernel used a different OCP scale rule.",
+      "A numerical mismatch is a distinct quality issue.",
+      "The proposed post-wq_b RMSNorm fusion is inapplicable: V4.1 normalizes before wq_b and the reviewed k02 path had already removed the later pass. Inspect actual dispatch before fusing."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "qr is written and read twice."
+      ],
+      "discriminate": "Create exact input/reference worksets, compare scale and packed output values, then profile full steps with actual dispatch."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "qr is written and read twice."
+      ],
+      "discriminate": "Create exact input/reference worksets, compare scale and packed output values, then profile full steps with actual dispatch."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:mxfp8-quant",
+    "main-kernel:rmsnorm",
+    "method:kernel-forge",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P21",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P21."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P19",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P19."
+    }
+  ],
+  "experiences": []
+}

@@ -1,0 +1,176 @@
+{
+  "id": "kv-nonfinal-event-placement",
+  "cause": {
+    "id": "kv-transfer-event-dependency",
+    "title": "Over-constrained or incorrect KV transfer event dependencies",
+    "description": "Transfer scheduling waits for unrelated forward work or uses an unsafe producer-to-copy ordering.",
+    "signals": [
+      "Non-final chunk sends delayed",
+      "Copy begins before or after expected producer dependency",
+      "No corresponding increase in actual wire utilization",
+      "Long-context needle pass was 2/16 before the non-final transfer readiness patch; inspect producer event ordering."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Re-evaluate non-final chunk transfer event placement",
+    "action": "Compare recorded event placement and the proposed forward-stream gating at the actual non-final producer dependency.",
+    "parameters": {
+      "source_candidates": [
+        "Record the non-final chunk event at launch, not after the next batch (local patch, `<OWNER>_NONFINAL_EVENT`)",
+        "D17: gate non-final PP chunk sends on the forward stream"
+      ],
+      "reviewed_comparison_scope": [
+        "Record and enforce a forward-stream readiness event before sending a non-final prefill chunk's KV."
+      ]
+    },
+    "mechanism": "The correct event can reduce accidental wait for a later batch while preserving the producer-to-copy happens-before relation.",
+    "verification": "Use scoped event instrumentation and matched transfer timing. Validate non-final chunk and real-output ordering; keep correctness failures visible.\nAdditional reviewed comparison: Trace event ordering and reproduce native acceptance on repeated long, multi-chunk contexts; measure throughput after the correctness gate.",
+    "pitfalls": [
+      "PP non-final chunk sends need a producer readiness dependency before transfer reads KV. Earlier event placement alone did not establish safe ordering.",
+      "Require the applicable forward-stream gate and real long-context output validation. Earlier asynchronous PP paths garbled long-context output.",
+      "A stale or incomplete patch may be superseded by a newer upstream fix.",
+      "Validate actual dispatch and context-length coverage.",
+      "B4 branch under enable_overlap never executed on PP prefill using disable-overlap-schedule; code-read compatibility evidence only.",
+      "Second maybe_send_cached_prefix_chunk hunk judged likely unnecessary; source planned smaller upstream patch; no run."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Producer and transfer-event timeline",
+        "Request and chunk boundaries",
+        "Long-context needle pass was 2/16 before the non-final transfer readiness patch; inspect producer event ordering."
+      ],
+      "discriminate": "Establish visibility and completion ordering for the real KV pages.\nAdditional reviewed discriminator: Trace event ordering and reproduce native acceptance on repeated long, multi-chunk contexts; measure throughput after the correctness gate."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Stream/event dependency spans"
+      ],
+      "discriminate": "Distinguish actual copy from blocked event waits."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Long-context needle pass was 2/16 before the non-final transfer readiness patch; inspect producer event ordering."
+      ],
+      "discriminate": "Trace event ordering and reproduce native acceptance on repeated long, multi-chunk contexts; measure throughput after the correctness gate."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Long-context needle pass was 2/16 before the non-final transfer readiness patch; inspect producer event ordering."
+      ],
+      "discriminate": "Trace event ordering and reproduce native acceptance on repeated long, multi-chunk contexts; measure throughput after the correctness gate."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:255 (kv-transfer-13)",
+      "description": "Original GLM-5.2 lever row, neutral · E; [agnostic SGLang PD]; evidence references `node:transfer-event-gating`"
+    },
+    {
+      "path": "handoffs/glm-5-2/kv-transfer/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kv-transfer-13"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:257 (kv-transfer-15)",
+      "description": "Original GLM-5.2 lever row, open · C; [agnostic SGLang PP]; evidence references `node:transfer-event-gating`; observed/proposed result: Prepared, no GPU validation. The same hazard as the PP comm-overlap race."
+    },
+    {
+      "path": "handoffs/glm-5-2/kv-transfer/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kv-transfer-15"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:490 (context-follow-up-13)",
+      "description": "hypothesis: Root causes of the 1800 s transfer timeouts and of the garble-free stack's instability. reason: Garble-free 37.9-44.2k is unstable. reference: `node:transfer-timeouts`, `handoff:best-stack-garble`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF30",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF30."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP17",
+      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP17."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP23",
+      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP23."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "kv-nonfinal-event-placement-kv-transfer-13",
+      "score": 0,
+      "description": "TTFT improved, no score gain (decode-bound). e2f 19,864 vs e2e 19,565 (+1.5 %; two variables; void).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Over-wait in the transfer queue. Original verdict: neutral · E. Source limits: corr under PP (next row)",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:255 (kv-transfer-13)",
+        "description": "Original GLM-5.2 lever row, neutral · E; [agnostic SGLang PD]; evidence references `node:transfer-event-gating`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kv-transfer"
+    },
+    {
+      "id": "pr23-PF30",
+      "score": 3,
+      "description": "Test: llr37 + v3, 4+4 C104 (138/140). Observed result: 48,360 vs review author 48,408 (-0.1%). Source verdict: confirmed.",
+      "context": "GLM-5.2, SGL 10-27, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF30",
+        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF30."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

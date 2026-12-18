@@ -1,0 +1,109 @@
+{
+  "id": "dcp-custom-allreduce",
+  "cause": {
+    "id": "decode-collective-critical-path",
+    "title": "Decode rank collectives dominate useful step time",
+    "description": "Rank synchronization or actual collective communication extends the decode critical step.",
+    "signals": [
+      "High exposed collective share",
+      "Matched batch step slows with wider communication",
+      "Rank progress or arrival times differ"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate DCP custom all-reduce",
+    "action": "Compare custom all-reduce on a matching DCP decoder, checking graph replay and actual backend.",
+    "parameters": {
+      "source_candidates": [
+        "DCP decode custom all-reduce on"
+      ]
+    },
+    "mechanism": "Custom communication may reduce critical collective time, subject to graph and speculative correctness.",
+    "verification": "Compare matched decode steps and real dispatch under a serving A/B. Check rank synchronization correctness and memory overhead.",
+    "pitfalls": [
+      "Correctness (custom AR garbles elsewhere); Check runtime memory reserve. A 600 s smoke read -18.4 % (void, contradicted by the decodebench).",
+      "intervention: Decode custom all-reduce. throughput: +0.4 % (DPA), -3.5..-3.9 ms/step (DCP). quality_evidence: v0.5.19 0/16 coherent; adds short-prompt garbles on the 48k stack (S). reference: `handoff:custom-ar-garble`"
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on decode step and collective phases",
+        "Matched B/context/rank shape"
+      ],
+      "discriminate": "Separate collective critical cost from overlapping sums or uneven rank arrival."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Collective time on critical rank",
+        "Dispatch backend"
+      ],
+      "discriminate": "Confirm the intended communication path engages."
+    }
+  ],
+  "tags": [
+    "arch:dsa",
+    "arch:mla",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:communication",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:dcp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:279 (decode-layout-03)",
+      "description": "Original GLM-5.2 lever row, kept · E; [arch:MLA/DSA]; evidence references `handoff:dcp-step-levers`"
+    },
+    {
+      "path": "handoffs/glm-5-2/dcp-step-levers/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-layout-03"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:423 (context-quality-hazards-03)",
+      "description": "intervention: Decode custom all-reduce. throughput: +0.4 % (DPA), -3.5..-3.9 ms/step (DCP). quality_evidence: v0.5.19 0/16 coherent; adds short-prompt garbles on the 48k stack (S). reference: `handoff:custom-ar-garble`"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dcp-custom-allreduce-decode-layout-03",
+      "score": 2,
+      "description": "Decodebench: -3.5..-3.9 ms/step (33.05/43.6/53.0/59.15 vs 36.9/47.1/56.75/62.75 ms at N 8/16/24/32). PD r2 -> r4: 17,053 -> 18,321 (+7.4 %; NCCL_DEBUG also turned off). Costs 14.03 GiB/GPU: KV 9,764,352 -> 8,894,208 (-8.9 %).",
+      "context": "arch:dsa · arch:mla · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. attn-TP4 (DCP) decode. Original verdict: kept · E. Source limits: corr (custom AR garbles elsewhere); mem. A 600 s smoke read -18.4 % (void, contradicted by the decodebench).",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:279 (decode-layout-03)",
+        "description": "Original GLM-5.2 lever row, kept · E; [arch:MLA/DSA]; evidence references `handoff:dcp-step-levers`"
+      },
+      "tags": [
+        "arch:dsa",
+        "arch:mla",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "workload:agentic"
+      ],
+      "handoff": "dcp-step-levers"
+    }
+  ]
+}

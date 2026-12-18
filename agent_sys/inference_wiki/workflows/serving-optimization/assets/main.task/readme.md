@@ -1,6 +1,7 @@
 # Run the serving optimization workflow
 
-Use the package's three native leaves. Keep the agreed metric and goodput
+Use the package's three native leaves, following the canonical Task IDs
+in `task-links.json` from the Wiki in the checked-out Infera source. Keep the agreed metric and goodput
 contract through every leaf. Read the existing mission and work rules
 before any deployment, preserve experiment sources and retain failed arms.
 Use skill-backed packup for substantive evidence and wait for the approved

@@ -1,0 +1,63 @@
+{
+  "id": "prefill-dual-batch-overlap",
+  "cause": {
+    "id": "prefill-moe-collective-traffic",
+    "title": "Prefill expert routing all-gather consumes a large fraction of step time",
+    "description": "Prefill MoE communication lies on the critical path.",
+    "signals": [
+      "Identify exposed prefill MoE collective time and check whether dual-batch overlap is accepted by the model and engine."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare dual-batch overlap",
+    "action": "Evaluate supported dual-microbatch compute/communication overlap at actual prefill shapes.",
+    "parameters": {
+      "controlled_change": "Evaluate supported dual-microbatch compute/communication overlap at actual prefill shapes."
+    },
+    "mechanism": "Independent microbatches may hide communication with useful compute where buffer lifetime and cache replay allow it.",
+    "verification": "Check Engram compatibility and bounded SWA replay, then measure full step before serving.",
+    "pitfalls": [
+      "The reviewed vLLM configuration rejected DBO for Engram models; loss of SWA replay and buffer races were code-level concerns, not measured speedups.",
+      "Original reviewed verdict: refuted. vLLM rejects it for Engram models. It would also disable SWA bounded replay (est. +70-90% step) and it races on Engram buffers."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Identify exposed prefill MoE collective time and check whether dual-batch overlap is accepted by the model and engine."
+      ],
+      "discriminate": "Check Engram compatibility and bounded SWA replay, then measure full step before serving."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Identify exposed prefill MoE collective time and check whether dual-batch overlap is accepted by the model and engine."
+      ],
+      "discriminate": "Check Engram compatibility and bounded SWA replay, then measure full step before serving."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M4",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M4."
+    }
+  ],
+  "experiences": []
+}

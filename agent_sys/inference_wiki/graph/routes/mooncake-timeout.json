@@ -1,0 +1,107 @@
+{
+  "id": "mooncake-timeout",
+  "cause": {
+    "id": "kv-rail-mapping-fault",
+    "title": "KV transport rail or peer routing misconfiguration",
+    "description": "Incorrect GPU/NIC association, cross-rank destination selection or transport registration configuration impairs transfer.",
+    "signals": [
+      "KV retries, timeouts or rail mismatch",
+      "Destination-specific transfer failure",
+      "D waiting for KV rises"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate Mooncake transport timeout tuning",
+    "action": "Compare a supported timeout value after localizing actual transport failures.",
+    "parameters": {
+      "source_candidates": [
+        "`MC_IB_TIMEOUT` 18 -> 20 / 24"
+      ]
+    },
+    "mechanism": "A larger timeout may change failure recovery without resolving a peer mapping or wire fault; the historical change regressed.",
+    "verification": "Verify all implicated ranks, effective rail mapping and transport success before comparing served load. Keep transport errors separate from throughput.",
+    "pitfalls": [
+      "Increasing timeout to 20 did not remove residual timeouts; 24 reached the 30 s synchronization timeout and caused three failures. Diagnose the actual transport fault.",
+      "Parallel submit, layer-wise push and descriptor cap were untested; projected ≤0.7–1%, descriptor splitting may add multiple steps."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Device-to-rail mapping",
+        "NIC and GID counters",
+        "Matching sender/receiver test arms"
+      ],
+      "discriminate": "Check effective transport and peer/rail binding independently of upstream P work."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Request transfer boundaries and error rate"
+      ],
+      "discriminate": "Confirm the change fixes actual request transfer."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:rdma",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:245 (kv-transfer-03)",
+      "description": "Original GLM-5.2 lever row, rejected · S; [specific]; evidence references `handoff:cross-rank-fix`"
+    },
+    {
+      "path": "handoffs/glm-5-2/cross-rank-fix/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kv-transfer-03"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-KV57",
+      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV57."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mooncake-timeout-kv-transfer-03",
+      "score": -1,
+      "description": "20: 264,555 (-2.3 %), residual timeouts unchanged. 24: stalls hit the 30 s sync timeout, 3 failures.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. —. Original verdict: rejected · S. Source limits: stab",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:245 (kv-transfer-03)",
+        "description": "Original GLM-5.2 lever row, rejected · S; [specific]; evidence references `handoff:cross-rank-fix`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "cross-rank-fix"
+    }
+  ]
+}

@@ -2,13 +2,14 @@
 
 **Tags** `scope:di` `goal:max-tput` `kind:index` `stage:all` `method:retrieval`
 
-Tags are literal `dimension:value` tokens. Combine dimensions to retrieve a
-set of candidate paths, then read the mechanism and applicability checks
+Context tags are literal `dimension:value` tokens. Combine dimensions to retrieve a
+set of candidate cause/solution relationships, then read the mechanism and applicability checks
 before choosing an experiment. Run these commands from the Infera checkout root.
 
 ```sh
-python3 agent_sys/inference_wiki/utils/find.py kind:path stage:d bottleneck:capacity
-python3 agent_sys/inference_wiki/utils/find.py kind:example model:glm-5-2 attention:dsa main-kernel:sparse-mla
+python3 agent_sys/inference_wiki/utils/find.py kind:route stage:d bottleneck:capacity
+python3 agent_sys/inference_wiki/utils/find.py agent_sys_type:handoff model:glm-5-2 attention:dsa main-kernel:sparse-mla
+python3 agent_sys/inference_wiki/utils/find.py unverified_by_experiment
 python3 agent_sys/inference_wiki/utils/find.py --any method:pp method:dcp
 python3 agent_sys/inference_wiki/utils/find.py --list-tags
 ```
@@ -22,7 +23,8 @@ prefill outbound queue.
 | Dimension | Contents | Examples |
 | --- | --- | --- |
 | `scope`, `goal`, `workload` | Deployment context, objective and workload | `scope:di`, `goal:max-tput`, `workload:agentic` |
-| `kind` | Item's purpose | `kind:prompt`, `kind:workflow`, `kind:path`, `kind:tool`, `kind:example`, `kind:task`, `kind:handoff` |
+| `kind` | Entry or relationship type | `kind:prompt`, `kind:workflow`, `kind:route`, `kind:tool`, `kind:task`, `kind:handoff`, `kind:index` |
+| `cause` | Stable cause ID, generated for each relationship | `cause:kernel-hotspot-cost` |
 | `stage` | Leg or control boundary | `stage:p`, `stage:d`, `stage:kv`, `stage:router`, `stage:all` |
 | `bottleneck` | Resource or behavior suggested by evidence | `bottleneck:capacity`, `bottleneck:cpu`, `bottleneck:kernel`, `bottleneck:load-balance`, `bottleneck:kv-transfer`, `bottleneck:communication`, `bottleneck:scheduling`, `bottleneck:correctness` |
 | `method` | Intervention or analysis technique | `method:tp`, `method:ep`, `method:dpa`, `method:dcp`, `method:pp`, `method:profiling` |
@@ -34,13 +36,18 @@ prefill outbound queue.
 DI covers designs that place prefill and decode in separate serving workers.
 Use `stage:p` for prefill and `stage:d` for decode. `stage:all` denotes
 workflow-wide guidance and is an exact tag in search. Prefer precise stage
-tags on paths that have a narrower applicability.
+tags on relationships that have a narrower applicability.
 
 Add model, attention and MoE tags to model examples when the model or
 serving path supports the classification. Add `main-kernel` tags for
 kernels with supporting observations. Repeat a dimension for several
 applicable values. The default query requires every supplied value,
 including multiple values from the same dimension.
+
+Use the literal `unverified_by_experiment` quality marker for a proposed
+solution awaiting supporting experiments. Keep the relevant source and
+verification method. Each rated experience can include its own context tags
+and links to original evidence. Overall ranking is a consumer operation.
 
 ## Evidence labels
 
@@ -57,6 +64,6 @@ Place a single physical `**Tags**` line beneath the item's Markdown heading.
 Add scope, goal, kind and every directly relevant stage, bottleneck and method.
 Add engine, model, architecture, hardware and deployment tags for real
 applicability limits. Use lowercase kebab-case and keep shared vocabulary for
-existing dimensions. Give every optimization card a stable heading,
-an evidence label, a source or reproduction route, and the signals that tell
-a reader when to choose a different path.
+existing dimensions. Give every cause/solution relationship a stable ID,
+its diagnostic and action Task references, evidence sources, observable
+signals and scoped experience ratings.

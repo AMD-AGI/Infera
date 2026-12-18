@@ -1,0 +1,96 @@
+{
+  "id": "moe-prefill-chunk-overlap",
+  "cause": {
+    "id": "prefill-moe-collective-traffic",
+    "title": "Prefill expert routing all-gather consumes a large fraction of step time",
+    "description": "Prefill MoE communication lies on the critical path.",
+    "signals": [
+      "Microbench showed the GEMM hiding fully under AG."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Test intra-layer chunked MoE communication/computation overlap with controlled chunk sizing.",
+    "action": "Test intra-layer chunked MoE communication/computation overlap with controlled chunk sizing.",
+    "parameters": {
+      "controlled_change": "Test intra-layer chunked MoE communication/computation overlap with controlled chunk sizing."
+    },
+    "mechanism": "Pipelining distinct chunks can hide portions of AG/RS under GEMM when resource contention permits.",
+    "verification": "Use exact per-chunk tensor sizes and calibrated stream timelines; compare isolated and simultaneous GEMM cost, then full-step and serving score.",
+    "pitfalls": [
+      "Overlap percentage alone is insufficient because co-running GEMM can slow down.",
+      "Extra chunks can duplicate communication or shrink GEMM tiles.",
+      "Proposed next-chunk MoE sort on the communication stream and hoisting AG1 before routing were not run; check ordering and exposed stream gaps.",
+      "Review proposes AsyncTP-style chunked AG, TP2/QuickReduce, MegaMoeTP, and packing top-k into FP4 AG. Estimates only; verify each independent applicability."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Microbench showed the GEMM hiding fully under AG."
+      ],
+      "discriminate": "Use exact per-chunk tensor sizes and calibrated stream timelines; compare isolated and simultaneous GEMM cost, then full-step and serving score."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Microbench showed the GEMM hiding fully under AG."
+      ],
+      "discriminate": "Use exact per-chunk tensor sizes and calibrated stream timelines; compare isolated and simultaneous GEMM cost, then full-step and serving score."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M5",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M5."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P31",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P31."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M33",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M33."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M5",
+      "score": 0,
+      "description": "Test: 2-GPU microbench (bit-exact 28/28), then b02 (c9) in the engine.. Observed result: RCCL overlap fraction rose from 33% to 60-81%, but the GEMM slows 35-45% when co-running. Engine: P step -2.2%, end to end -0.6% (noise).. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M5",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M5."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

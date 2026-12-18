@@ -1,0 +1,83 @@
+{
+  "id": "vllm-prefix-graph-cache-residency",
+  "cause": {
+    "id": "prefill-prefix-cache-residency-shortage",
+    "title": "GPU prefix capacity is constrained by graph or host-tier memory",
+    "description": "GPU prefix capacity is constrained by graph or host-tier memory.",
+    "signals": [
+      "Across C768→C832, local hit falls 70.4%→61.6%, recompute/request rises 13.7%, prefill queue 40→110, and decode is emptier."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Test disabling prefill graph capture together with the required UMBP tier size as an explicitly bundled arm.",
+    "action": "Test disabling prefill graph capture together with the required UMBP tier size as an explicitly bundled arm.",
+    "parameters": {
+      "controlled_change": "Test disabling prefill graph capture together with the required UMBP tier size as an explicitly bundled arm."
+    },
+    "mechanism": "Changing the prefill graph memory reservation can change available prefix slots; extending the host tier can absorb the working set.",
+    "verification": "Keep concurrency and model fixed, log actual GPU and host slots, GPU versus host hits, recompute fraction and queue residence.",
+    "pitfalls": [
+      "The positive historical result is a bundle; the contribution of graph capture and host capacity individually needs isolation."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Across C768→C832, local hit falls 70.4%→61.6%, recompute/request rises 13.7%, prefill queue 40→110, and decode is emptier."
+      ],
+      "discriminate": "Keep concurrency and model fixed, log actual GPU and host slots, GPU versus host hits, recompute fraction and queue residence."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Across C768→C832, local hit falls 70.4%→61.6%, recompute/request rises 13.7%, prefill queue 40→110, and decode is emptier."
+      ],
+      "discriminate": "Keep concurrency and model fixed, log actual GPU and host slots, GPU versus host hits, recompute fraction and queue residence."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P8",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P8."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P8",
+      "score": 1,
+      "description": "Test: b04 at c832 vs b01.. Observed result: 612,990 (+4.1%). Recompute 4.83% to 3.73%, P queue 110 to 23.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P8",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P8."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

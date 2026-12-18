@@ -1,0 +1,119 @@
+{
+  "id": "pd-cross-node-placement",
+  "cause": {
+    "id": "topology-transfer-cost",
+    "title": "Placement-induced transport or communication overhead",
+    "description": "The selected same-node or cross-node topology imposes costly data movement or an unfavorable communication path.",
+    "signals": [
+      "High transfer completion cost",
+      "Visible collectives or copy time",
+      "Physical placement differs between arms"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare cross-node RDMA with same-node placement",
+    "action": "Change placement of P and D at matching shapes and verify the actual inter-worker transport.",
+    "parameters": {
+      "source_candidates": [
+        "Put P and D on different nodes (RDMA rail i <-> i) instead of the same node (HIP IPC/XGMI)"
+      ]
+    },
+    "mechanism": "Placement changes the available transport and resource use. The source measured a topology-specific change in service cost.",
+    "verification": "Use matched pool shapes, transport health and load. Record node pair and GPU count rather than transferring a placement delta.",
+    "pitfalls": [
+      "Needs rail-correct NIC config (§4)",
+      "Same config 19,746 vs 21,766 (-9.3 %)",
+      "Decode ITL p50 9.9-11.8 -> 43-47 ms (S)"
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Actual rail/transport",
+        "Matching byte counters",
+        "GPU–NIC NUMA map"
+      ],
+      "discriminate": "Compare effective transports and route mappings."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P outbound and D transfer residence",
+        "Role service rates"
+      ],
+      "discriminate": "Separate transport delay from prefill completion and decode capacity."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:rdma",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:119 (deployment-01)",
+      "description": "Original GLM-5.2 lever row, kept · E; [agnostic] principle; numbers [specific]; evidence references `handoff:shape-same-vs-cross-node`"
+    },
+    {
+      "path": "handoffs/glm-5-2/shape-same-vs-cross-node/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by deployment-01"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:93 (context-headlines-04)",
+      "description": "intervention: Cross-node legs instead of same-node. delta: +14.4 to +19.2 % (A2 vs A2 band mean). where: same-node KV path slow (HIP IPC). transferability: [agnostic] principle; numbers [specific]. evidence: E. detail: §1"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:466 (context-measurement-confounds-04)",
+      "description": "setting: Node pair. score_effect: Same config 19,746 vs 21,766 (-9.3 %). evidence: E. reference: `node:noise-replicates`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:469 (context-measurement-confounds-07)",
+      "description": "setting: A silently rebuilt image tag. score_effect: Decode ITL p50 9.9-11.8 -> 43-47 ms (S). evidence: S. reference: `handoff:image-provenance`"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pd-cross-node-placement-deployment-01",
+      "score": 1,
+      "description": "C56 A2: same-node mean of 3 21,289 -> cross-node g4x1 24,362 (+14.4 %), g4x2 24,896 (+16.9 %); g3x1 25,376 (+19.2 %, bundled with OffloaderV2 G3); all confounded by node pair, decode NUMA placement and 4-7 % lower cross-node ISL. TPOT rose 12.5 -> 15.7 ms (load, not a slower step; `node:matched-load-step-time`).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. The KV path decides. Same-node KV ran ~7x slower in production (transfer_kv p50 6.2-7.5 s vs 1.08-1.11 s).. Original verdict: kept · E. Source limits: Needs rail-correct NIC config (§4)",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:119 (deployment-01)",
+        "description": "Original GLM-5.2 lever row, kept · E; [agnostic] principle; numbers [specific]; evidence references `handoff:shape-same-vs-cross-node`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "shape-same-vs-cross-node"
+    }
+  ]
+}

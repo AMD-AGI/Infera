@@ -1,0 +1,95 @@
+{
+  "id": "dsa-single-block-topk",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate a single-block top-k backend",
+    "action": "Capture applicable decode shapes and compare the proposed single-block aiter top-k path against the active incumbent.",
+    "parameters": {
+      "source_candidates": [
+        "`TOPK_FORCE_PATH=one` (aiter single-block top-k)"
+      ]
+    },
+    "mechanism": "A different launch/merge strategy may save small-row top-k time; the historical proposal was not run.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "main-kernel:top-k",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:377 (kernels-06)",
+      "description": "Original GLM-5.2 lever row, open · C; [specific]; evidence references `node:topk-v2-gating`; observed/proposed result: Not run (ranked \"no\")"
+    },
+    {
+      "path": "handoffs/glm-5-2/kf-decode-overlay/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-06"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:488 (context-follow-up-11)",
+      "description": "hypothesis: `MC_NUM_QP_PER_EP=1`, `TOPK_FORCE_PATH`, router breaker threshold 0, double /metrics render, decode chunked 64. reason: Ranked \"no\" or never scheduled. reference: `node:case-rejected-ledger`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:285 (case-ledger-34)",
+      "description": "phase: 5. intervention: `TOPK_FORCE_PATH=one`; `MC_NUM_QP_PER_EP=1`. result: no-op (code path never called); stability only (links ~8 % busy). reference_arm: -. status: not applicable. reference: `node:case-rejected-ledger`"
+    }
+  ],
+  "experiences": []
+}

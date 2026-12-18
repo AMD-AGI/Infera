@@ -1,0 +1,10 @@
+{
+  "establish_baseline": ["tooling-preflight", "serving-experiment", "serving-smoke", "trace-analysis",
+                         "queue-residence", "gemm_retune"],
+  "optimize_serving": ["wiki-lookup", "serving-experiment", "trace-analysis", "queue-residence",
+                       "rdma-mooncake", "calibprof_server_profile", "kernel_profiling",
+                       "decode_bench_tool_build", "operator_workset_extraction",
+                       "kf_kernel_optimization", "gemm_retune", "agentx_experiment_review",
+                       "research_report_task"],
+  "qualify_serving": ["serving-experiment", "serving-smoke", "agentx_experiment_review"]
+}

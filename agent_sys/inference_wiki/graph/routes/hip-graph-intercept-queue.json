@@ -1,0 +1,113 @@
+{
+  "id": "hip-graph-intercept-queue",
+  "cause": {
+    "id": "hip-graph-intercept-deadlock",
+    "title": "HIP segmented graph execution and profiler InterceptQueue interaction loses progress signals",
+    "description": "HIP segmented graph execution and profiler InterceptQueue interaction loses progress signals.",
+    "signals": [
+      "rocgdb: stuck in `GraphExecSegmented::Run`.",
+      "Hung stack goes through the rocprofiler `graph_launch` wrapper; ~800 dummy launches of 90-130 ms per round."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "For the affected runtime, test disabling the profiler registration/interception path and separately confirm classic versus segmented graph behavior.",
+    "action": "For the affected runtime, test disabling the profiler registration/interception path and separately confirm classic versus segmented graph behavior.",
+    "parameters": {
+      "controlled_change": "For the affected runtime, test disabling the profiler registration/interception path and separately confirm classic versus segmented graph behavior."
+    },
+    "mechanism": "Avoiding the interfering queue interposition can eliminate a reproducible deadlock while retaining faster graph execution.",
+    "verification": "Run the controlled multi-rank graph reproducer, confirm actual env flags, queue progress, correctness and the normal profiler-off scored run.",
+    "pitfalls": [
+      "Classic graph mode increased step time and had a different crash mode in the observed source.",
+      "This is a scoped runtime workaround, not a general prohibition on profiling."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "rocgdb: stuck in `GraphExecSegmented::Run`.",
+        "Hung stack goes through the rocprofiler `graph_launch` wrapper; ~800 dummy launches of 90-130 ms per round."
+      ],
+      "discriminate": "Run the controlled multi-rank graph reproducer, confirm actual env flags, queue progress, correctness and the normal profiler-off scored run."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "rocgdb: stuck in `GraphExecSegmented::Run`.",
+        "Hung stack goes through the rocprofiler `graph_launch` wrapper; ~800 dummy launches of 90-130 ms per round."
+      ],
+      "discriminate": "Run the controlled multi-rank graph reproducer, confirm actual env flags, queue progress, correctness and the normal profiler-off scored run."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-G16",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G16."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-G17",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G17."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-G16",
+      "score": 1,
+      "description": "Test: `DEBUG_HIP_GRAPH_CLASSIC_PATH=1`.. Observed result: Rate ~1/4-1/5 down to ~1/17 runs; step +2.7 ms (+4.3 ms on historical-cluster-a b07); the classic path adds a 1/12 heap-corruption crash. The pure-executor-bug reading is refuted by G17.. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G16",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G16."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-G17",
+      "score": 3,
+      "description": "Test: 2-rank repro on historical-node-05 with env ablation; production e01-e06b.. Observed result: Default env 2/2 hangs; `ROCPROFILER_REGISTER_ENABLED=0` 0 in ~59k steps (P≈3e-4); classic 0/37k. e01-e06b 6/6 clean, and the segmented-executor gain (+1.9%) is kept. The LOG labels the root cause \"candidate, reproduced\". The analysis doc cannot rule out a lower-frequency problem in the segmented executor itself (one 308 ms launch was seen with interception off) and asks for validation on real AgentX. Production frequency is not established.. Source verdict: confirmed (as a sufficient trigger; residual executor issue not excluded).",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G17",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G17."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

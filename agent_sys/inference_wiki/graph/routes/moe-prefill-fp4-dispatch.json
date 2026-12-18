@@ -1,0 +1,91 @@
+{
+  "id": "moe-prefill-fp4-dispatch",
+  "cause": {
+    "id": "prefill-moe-collective-traffic",
+    "title": "Prefill expert routing all-gather consumes a large fraction of step time",
+    "description": "Prefill expert routing all-gather consumes a large fraction of step time.",
+    "signals": [
+      "AG always ran in bf16 (no fp8-dispatch switch exists)."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Quantize supported routed FP4 activations before the prefill all-gather.",
+    "action": "Quantize supported routed FP4 activations before the prefill all-gather.",
+    "parameters": {
+      "controlled_change": "Quantize supported routed FP4 activations before the prefill all-gather."
+    },
+    "mechanism": "Moving the quantizer before the collective reduces communicated activation bytes.",
+    "verification": "Profile real AG and GEMM timing, confirm the FP4 path, compare correct outputs and same-regime end-to-end throughput.",
+    "pitfalls": [
+      "The new quantization/communication placement must preserve scale policy and selected expert routing."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "AG always ran in bf16 (no fp8-dispatch switch exists)."
+      ],
+      "discriminate": "Profile real AG and GEMM timing, confirm the FP4 path, compare correct outputs and same-regime end-to-end throughput."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "AG always ran in bf16 (no fp8-dispatch switch exists)."
+      ],
+      "discriminate": "Profile real AG and GEMM timing, confirm the FP4 path, compare correct outputs and same-regime end-to-end throughput."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "AG always ran in bf16 (no fp8-dispatch switch exists)."
+      ],
+      "discriminate": "Profile real AG and GEMM timing, confirm the FP4 path, compare correct outputs and same-regime end-to-end throughput."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M15",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M15."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M15",
+      "score": 2,
+      "description": "Test: R23 same node.. Observed result: P step 343 to 302 ms, comm share 45% to 35%, end to end +2.0% (507,765 to 517,911).. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M15",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M15."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "id": "prefill-pp-async-depth",
+  "cause": {
+    "id": "prefill-pipeline-stage-imbalance",
+    "title": "Pipeline bubbles from imbalanced prefill stages",
+    "description": "Serial or mismatched PP stage progress leaves devices waiting and limits prompt service rate.",
+    "signals": [
+      "Unequal per-stage cadence",
+      "Idle gaps between stage work",
+      "P queue grows despite allocated compute",
+      "Layer split did not move stage deltas",
+      "+7.2% at 4+8 C112.",
+      "Beat ~320 ms vs ~250 ms GPU step."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Tune pipeline async batch depth",
+    "action": "Sweep the PP async batch depth and compare the same stage workload.",
+    "parameters": {
+      "source_candidates": [
+        "`--pp-async-batch-depth 1`",
+        "`--pp-async-batch-depth 2`"
+      ],
+      "reviewed_comparison_scope": [
+        "Sweep prefill pipeline async batch depth under the target P:D stack."
+      ]
+    },
+    "mechanism": "One async slot can overlap scheduling and communication waits. More queued work may create bubbles or extra resource pressure.",
+    "verification": "Hold D stack and offered mix fixed. Record stage allocation, bubble and p90 P queue before the next concurrency sweep.\nAdditional reviewed comparison: Measure per-stage beam/beat, queue timing, actual concurrent microbatches and end-to-end performance.",
+    "pitfalls": [
+      "Correctness: exposes the same PP chunk-KV race as comm overlap (long-context garble); needs the teammate chunk-wait patch v3",
+      "intervention: `--pp-async-batch-depth 1`. throughput: +2.5 %. quality_evidence: Same race; long context recovered only with it removed or with v3 (S). reference: `node:pp-async-batch-depth`",
+      "Increasing ring depth cannot fix a serial CPU block; benefit is specific to the operating-point and role ratio."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "PP stage timelines, cadence and last-chunk ordering",
+        "Queue residence",
+        "Layer split did not move stage deltas",
+        "+7.2% at 4+8 C112.",
+        "Beat ~320 ms vs ~250 ms GPU step."
+      ],
+      "discriminate": "Distinguish stage imbalance from transfer or host delay.\nAdditional reviewed discriminator: Measure per-stage beam/beat, queue timing, actual concurrent microbatches and end-to-end performance."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "PP forward and communication time",
+        "Exposed idle spans"
+      ],
+      "discriminate": "Identify which stage or dependency creates a bubble."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Layer split did not move stage deltas",
+        "+7.2% at 4+8 C112.",
+        "Beat ~320 ms vs ~250 ms GPU step."
+      ],
+      "discriminate": "Measure per-stage beam/beat, queue timing, actual concurrent microbatches and end-to-end performance."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:load-balance",
+    "bottleneck:scheduling",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:pp",
+    "method:sweep",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:169 (prefill-parallelism-04)",
+      "description": "Original GLM-5.2 lever row, kept · E/S; [agnostic SGLang PP]; evidence references `node:pp-async-batch-depth`"
+    },
+    {
+      "path": "handoffs/glm-5-2/prefill-pp4-tp1/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by prefill-parallelism-04"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:170 (prefill-parallelism-05)",
+      "description": "Original GLM-5.2 lever row, rejected · E; [agnostic SGLang PP]; evidence references `node:pp-async-batch-depth`"
+    },
+    {
+      "path": "handoffs/glm-5-2/prefill-pp4-tp1/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by prefill-parallelism-05"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:102 (context-headlines-13)",
+      "description": "intervention: pp-async-batch-depth 1. delta: +2.5 % (+7.2 % S). where: PP prefill inter-step gaps. transferability: [agnostic SGLang PP]. evidence: E/S. detail: §3.1"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:422 (context-quality-hazards-02)",
+      "description": "intervention: `--pp-async-batch-depth 1`. throughput: +2.5 %. quality_evidence: Same race; long context recovered only with it removed or with v3 (S). reference: `node:pp-async-batch-depth`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:270 (case-ledger-19)",
+      "description": "phase: 5. intervention: `--pp-async-batch-depth 2`. result: -1.5 %. reference_arm: llr14. status: rejected. reference: `handoff:case-llrepro-48k`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF29",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF29."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH21",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH21."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH24",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH24."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "prefill-pp-async-depth-prefill-parallelism-04",
+      "score": 1,
+      "description": "llr10 41,453 -> llr11 42,506 (+2.5 %); PP0 1.74 -> 1.99 batch/s; TTFT p90 -16 %. Teammate prefill-bound 4+8 C112: 30,071 -> 32,235 (+7.2 %).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. PP prefill with inter-step CPU gaps. Original verdict: kept · E/S. Source limits: corr: exposes the same PP chunk-KV race as comm overlap (long-context garble); needs the teammate chunk-wait patch v3",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:169 (prefill-parallelism-04)",
+        "description": "Original GLM-5.2 lever row, kept · E/S; [agnostic SGLang PP]; evidence references `node:pp-async-batch-depth`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "prefill-pp4-tp1"
+    },
+    {
+      "id": "prefill-pp-async-depth-prefill-parallelism-05",
+      "score": -2,
+      "description": "42,411 vs 43,043 (-1.5 %); prefill_forward p50 +22 %",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. —. Original verdict: rejected · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:170 (prefill-parallelism-05)",
+        "description": "Original GLM-5.2 lever row, rejected · E; [agnostic SGLang PP]; evidence references `node:pp-async-batch-depth`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "prefill-pp4-tp1"
+    },
+    {
+      "id": "pr23-PF29",
+      "score": 0,
+      "description": "The additional 2P1D C176 async trial scored 37,761 versus 38,392, with no established gain; the 4+8 C112 +7.2% result is already represented by prefill-pp-async-depth-prefill-parallelism-04. Pre-patch long-context checks found garbling (16k needle 2/16); require the applicable corrected implementation.",
+      "context": "GLM-5.2, SGL 10-24, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Rating scoped to the independent observation named here; complete reviewed row retained in source coverage.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF29",
+        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF29."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-SH24",
+      "score": -2,
+      "description": "Test: E6 C104.. Observed result: 48,291 vs E1 49,719 (-2.9%); PP0 beat 342 ms; beat set by a per-stage CPU block, not ring depth.. Source verdict: refuted.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-SH24",
+        "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH24."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "moe-mori-fp4-dispatch",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "description": "Expert-parallel MoRI dispatch uses an unnecessarily large representation.",
+    "signals": [
+      "Trace dispatch tensor format and collective time; BF16 MoRI communication occupied 14.9 ms in the recorded step.",
+      "Measure FP4-packed P2P dispatch and combine time separately, including quantization error and any extra staging copy."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Test FP4 dispatch on the actual MoRI decoding path while confirming the selected expert GEMM.",
+    "action": "Test FP4 dispatch on the actual MoRI decoding path while confirming the selected expert GEMM.",
+    "parameters": {
+      "controlled_change": "Test FP4 dispatch on the actual MoRI decoding path while confirming the selected expert GEMM."
+    },
+    "mechanism": "Reducing dispatch bytes can improve peer transfer cost; the expert GEMM and combine path remain part of the cost.",
+    "verification": "Confirm dispatch format and active kernel symbols, compare exact packed data, full-step time and end-to-end throughput.",
+    "pitfalls": [
+      "Changing the dispatch representation did not fully recover the tensor-parallel control in historical EP2 tests.",
+      "Combine protocol selection requires separate evaluation."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Trace dispatch tensor format and collective time; BF16 MoRI communication occupied 14.9 ms in the recorded step.",
+        "Measure FP4-packed P2P dispatch and combine time separately, including quantization error and any extra staging copy."
+      ],
+      "discriminate": "Confirm dispatch format and active kernel symbols, compare exact packed data, full-step time and end-to-end throughput."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Trace dispatch tensor format and collective time; BF16 MoRI communication occupied 14.9 ms in the recorded step.",
+        "Measure FP4-packed P2P dispatch and combine time separately, including quantization error and any extra staging copy."
+      ],
+      "discriminate": "Confirm dispatch format and active kernel symbols, compare exact packed data, full-step time and end-to-end throughput."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Trace dispatch tensor format and collective time; BF16 MoRI communication occupied 14.9 ms in the recorded step.",
+        "Measure FP4-packed P2P dispatch and combine time separately, including quantization error and any extra staging copy."
+      ],
+      "discriminate": "Confirm dispatch format and active kernel symbols, compare exact packed data, full-step time and end-to-end throughput."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-O16",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O16."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-O16",
+      "score": 1,
+      "description": "Test: N queue; O/020 vs O/030; O/060; unit test 400699.. Observed result: k61 -12% (BF16 MoRI comm 14.9 ms). k62c +5.0% vs k61, D step still ×1.13 vs k50. AUTO (k62d): D step 1.4% slower (66.2 vs 65.1 ms), dropped; FP8 combine slower and lossy at 2.67%.. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-O16",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O16."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,369 @@
+{
+  "id": "pd-adjust-pool-ratio",
+  "cause": {
+    "id": "pd-pool-capacity-imbalance",
+    "title": "Unequal prefill and decode service capacity",
+    "description": "The allocation or parallelism of the two pools cannot sustain their relative work rates at the current workload.",
+    "signals": [
+      "One role's queue grows while the other has headroom",
+      "Role-local service rates diverge",
+      "Long prefill turns may starve decode",
+      "D mean KV use 34.1% (P8D8 C80).",
+      "Prefill compute headroom.",
+      "Prefill ranks only ~15% computing at C32.",
+      "Identify which pool limits service by comparing queue residence, decode preallocation, and request rate at the same total GPU budget."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Rebalance prefill and decode allocation",
+    "action": "Compare qualified P:D instance counts and accelerator allocations while measuring both legs.",
+    "parameters": {
+      "source_candidates": [
+        "P:D ratio and instance count",
+        "P:D > 1 or DEP (expert-parallel) decode on our 4+4"
+      ],
+      "reviewed_comparison_scope": [
+        "Compare alternative P:D shapes with fixed total GPU accounting and a new concurrency bracket."
+      ]
+    },
+    "mechanism": "Increasing capacity on the binding role can move the service frontier. More GPUs on a non-binding role increases the denominator without improving useful work.",
+    "verification": "Measure both pool rates, normalize by all allocated GPUs, and compare the same request mix and placement. Re-bracket the selected topology.\nAdditional reviewed comparison: Measure per-role achieved request and token rates, queue and KV occupancy, TTFT and decode interactivity at comparable points.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Adding GPUs without accounting for both roles can reduce per-GPU throughput.",
+      "Compare the explicit layout and both latency objectives.",
+      "One versus two P instances shifted hits GPU→host (96.6% vs96.7% share); PP8 versus 2P1D comparison was observational and duplication delta was small.",
+      "Old 1P1D→2P1D total throughput increased 4.07× with additional GPUs and recovered hit rate; compare normalized per-GPU and actual P queue, not raw throughput alone.",
+      "Adding only P or D to P8D8 C144 was proposed but not tested; coupled P input service and D KV capacity matter.",
+      "Adding decode GPUs (4+8 C88) scored 31,088 vs 4+4 C80 37,310 per GPU. Different shape and concurrency; raw capacity addition did not establish gain."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P and D queue residence",
+        "Role-specific throughput",
+        "Per-rank population",
+        "D mean KV use 34.1% (P8D8 C80).",
+        "Prefill compute headroom.",
+        "Prefill ranks only ~15% computing at C32.",
+        "Identify which pool limits service by comparing queue residence, decode preallocation, and request rate at the same total GPU budget."
+      ],
+      "discriminate": "Identify the binding role before changing its allocation.\nAdditional reviewed discriminator: Measure per-role achieved request and token rates, queue and KV occupancy, TTFT and decode interactivity at comparable points."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "End-to-end phase timings",
+        "Forward cadence",
+        "D mean KV use 34.1% (P8D8 C80).",
+        "Prefill compute headroom.",
+        "Prefill ranks only ~15% computing at C32.",
+        "Identify which pool limits service by comparing queue residence, decode preallocation, and request rate at the same total GPU budget."
+      ],
+      "discriminate": "Separate slow forward from upstream or transport-induced downstream idle time.\nAdditional reviewed discriminator: Measure per-role achieved request and token rates, queue and KV occupancy, TTFT and decode interactivity at comparable points."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:gb300",
+    "hardware:mi355x",
+    "method:pd-ratio",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:aggregated",
+    "scope:di",
+    "stage:all",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:122 (deployment-04)",
+      "description": "Original GLM-5.2 lever row, kept/info · S; [agnostic]; evidence references `handoff:shape-pd-ratio-instances`"
+    },
+    {
+      "path": "handoffs/glm-5-2/shape-pd-ratio-instances/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by deployment-04"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:123 (deployment-05)",
+      "description": "Original GLM-5.2 lever row, open · O; [agnostic]; evidence references `handoff:shape-pd-ratio-instances`, `node:case-external-references`; observed/proposed result: Not run: topology fixed at 4+4 by the user. External GB300 3xPP4 prefill + DEP8 decode (12:8) reaches 63,647 at C264."
+    },
+    {
+      "path": "handoffs/glm-5-2/shape-pd-ratio-instances/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by deployment-05"
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-case-study/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by deployment-05"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:486 (context-follow-up-09)",
+      "description": "hypothesis: P:D > 1, DEP decode, EP4 vs TP4 MoE. reason: External 55-64K used 12:8 with DEP8 decode (O). reference: `handoff:shape-pd-ratio-instances`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH4",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH4."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH6",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH6."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH14",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH14."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH17",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH17."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH22",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH22."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH27",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH27."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D2",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D2."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-O10",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O10."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA30",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA30."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC2",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC2."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF23",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF23."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF43",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF43."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH1",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH1."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH2",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH2."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH23",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH23."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH32",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH32."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pd-adjust-pool-ratio-deployment-04-c64",
+      "score": 1,
+      "description": "1P(TP4/DPA)+1D(TP8) C64 23,241 vs 2P1D C64 18,202 (+27.7%).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Prefill vs decode share of the binding stage. teammate, same load but topology changes. Original verdict: kept/info · S",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:122 (deployment-04)",
+        "description": "Original GLM-5.2 lever row, kept/info · S; [agnostic]; evidence references `handoff:shape-pd-ratio-instances`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "shape-pd-ratio-instances"
+    },
+    {
+      "id": "pd-adjust-pool-ratio-deployment-04-different-knees",
+      "score": 1,
+      "description": "1P1D C88 27,453 vs 2P1D C128 26,592 (+3.2%).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Prefill vs decode share of the binding stage. teammate, different knees. Original verdict: kept/info · S",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:122 (deployment-04)",
+        "description": "Original GLM-5.2 lever row, kept/info · S; [agnostic]; evidence references `handoff:shape-pd-ratio-instances`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "shape-pd-ratio-instances"
+    },
+    {
+      "id": "pd-adjust-pool-ratio-deployment-04-pp4",
+      "score": 1,
+      "description": "2P1D C176 35,637; 2P(PP4)+1D C176 38,392 (+7.7%); C192 36,781 (-4.2%).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Prefill vs decode share of the binding stage. PP4 and prefill MTP not separated. Original verdict: kept/info · S",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:122 (deployment-04)",
+        "description": "Original GLM-5.2 lever row, kept/info · S; [agnostic]; evidence references `handoff:shape-pd-ratio-instances`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "shape-pd-ratio-instances"
+    },
+    {
+      "id": "pd-adjust-pool-ratio-deployment-04-v0521",
+      "score": 1,
+      "description": "v0.5.21: 3P1D C176 30,562 vs 2P1D 28,900 (2P -5.4%). Single PP4 prefill tops out at ~3.0 req/s.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Prefill vs decode share of the binding stage. teammate, v0.5.21. Original verdict: kept/info · S",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:122 (deployment-04)",
+        "description": "Original GLM-5.2 lever row, kept/info · S; [agnostic]; evidence references `handoff:shape-pd-ratio-instances`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "shape-pd-ratio-instances"
+    },
+    {
+      "id": "pr23-SH17",
+      "score": 2,
+      "description": "Test: 4+4 C64, C80.. Observed result: C64 32,532 @ p90 48.6; C80 37,310 @ 44.3 on 8 GPUs, dominating cold 2P1D C176.. Source verdict: confirmed (exceeded at C80).",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-SH17",
+        "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH17."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-SH22",
+      "score": -1,
+      "description": "Test: 1P2D C96, C128 on historical-cluster-a.. Observed result: C96 38,094, C128 37,999 tok/s/GPU (req/s +9.6%, per GPU flat): single PP4 prefill-bound; 5% / 16% below the 4+4 frontier at equal interactivity.. Source verdict: refuted.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-SH22",
+        "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH22."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-SH27",
+      "score": 0,
+      "description": "Test: C208 on historical-cluster-a.. Observed result: 54,094 vs 53,666 (+0.8%, noise); intvty p90 65.7 vs 61.9; prefill queued 92% of time; D prealloc wait 0.2 vs 2.6.. Source verdict: refuted on per-GPU throughput (+0.8%, within noise, lower edge of the 0..+10% estimate); higher interactivity, dominates C104 on Pareto (single run, different node pair).",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-SH27",
+        "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH27."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

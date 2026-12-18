@@ -1,0 +1,225 @@
+{
+  "id": "dcp-split-indexer-merge",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Compare split DCP indexer merge implementations",
+    "action": "Compare Torch merge, Triton sort and radix-select merge or the documented DCP indexer overlay over production-shaped owned pages.",
+    "parameters": {
+      "source_candidates": [
+        "Split DCP decode indexer, torch merge",
+        "Split indexer with Triton sort merge",
+        "Split indexer with Triton radix-select merge (`SGLANG_DSA_DCP_SPLIT_DECODE_INDEXER=1 SGLANG_DSA_DCP_SPLIT_INDEXER_TRITON=1`)",
+        "DCP indexer overlay (alone, and bundled with DCP sparse)"
+      ]
+    },
+    "mechanism": "Local indexer work and candidate merge across ranks can change critical step cost. Reference equivalence and actual batch shapes matter.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "Radix-select merge paid 0.5–1.5 ms extra at 34K context but saved 4.4–9.1 ms at 200K, depending on running count.",
+      "A tested indexer overlay differed by one to three rows in 10 of 24 calls; compare exact selected indices and real acceptance before adoption."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "arch:dsa",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "method:dcp",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:281 (decode-layout-05)",
+      "description": "Original GLM-5.2 lever row, rejected · E; [arch:DSA]; evidence references `handoff:dcp-step-levers`"
+    },
+    {
+      "path": "handoffs/glm-5-2/dcp-step-levers/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-layout-05"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:282 (decode-layout-06)",
+      "description": "Original GLM-5.2 lever row, neutral · E; [arch:DSA]; evidence references `handoff:dcp-step-levers`"
+    },
+    {
+      "path": "handoffs/glm-5-2/dcp-step-levers/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-layout-06"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:283 (decode-layout-07)",
+      "description": "Original GLM-5.2 lever row, kept · E; [arch:DSA]; evidence references `handoff:dcp-step-levers`"
+    },
+    {
+      "path": "handoffs/glm-5-2/dcp-step-levers/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-layout-07"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:373 (kernels-02)",
+      "description": "Original GLM-5.2 lever row, rejected · E; [specific]; evidence references `handoff:kf-decode-overlay`, `handoff:kf-campaign-dcp-indexer`"
+    },
+    {
+      "path": "handoffs/glm-5-2/kf-decode-overlay/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-02"
+    },
+    {
+      "path": "handoffs/glm-5-2/kf-campaign-dcp-indexer/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-02"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dcp-split-indexer-merge-decode-layout-05",
+      "score": -2,
+      "description": "+6 ms/step at 34K (N >= 16), parity at 150K",
+      "context": "arch:dsa · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. DCP decode. Original verdict: rejected · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:281 (decode-layout-05)",
+        "description": "Original GLM-5.2 lever row, rejected · E; [arch:DSA]; evidence references `handoff:dcp-step-levers`"
+      },
+      "tags": [
+        "arch:dsa",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "workload:agentic"
+      ],
+      "handoff": "dcp-step-levers"
+    },
+    {
+      "id": "dcp-split-indexer-merge-decode-layout-06",
+      "score": 0,
+      "description": "+2.0..+2.6 ms at 34K; -1.1 / -2.9 ms at 150K. Superseded by the radix merge.",
+      "context": "arch:dsa · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. —. Original verdict: neutral · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:282 (decode-layout-06)",
+        "description": "Original GLM-5.2 lever row, neutral · E; [arch:DSA]; evidence references `handoff:dcp-step-levers`"
+      },
+      "tags": [
+        "arch:dsa",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "workload:agentic"
+      ],
+      "handoff": "dcp-step-levers"
+    },
+    {
+      "id": "dcp-split-indexer-merge-decode-layout-07",
+      "score": 2,
+      "description": "200K: 50.1/62.65/72.45 -> 45.7/56.0/63.3 ms (N 16/24/32; -4.4/-6.6/-9.1 ms). 34K: +0.5..+1.5 ms. With kv_b BF16 at 180K: -13.3 %. Sim-off gate 40/40.",
+      "context": "arch:dsa · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. Long decode context (PD AgentX ~180-216K per request). Original verdict: kept · E. Source limits: Gain only at long context",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:283 (decode-layout-07)",
+        "description": "Original GLM-5.2 lever row, kept · E; [arch:DSA]; evidence references `handoff:dcp-step-levers`"
+      },
+      "tags": [
+        "arch:dsa",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "workload:agentic"
+      ],
+      "handoff": "dcp-step-levers"
+    },
+    {
+      "id": "dcp-split-indexer-merge-kernels-02",
+      "score": -2,
+      "description": "sparse + indexer 25.6k vs 27.06k (-5 %); indexer-only TPOT 21.51 vs 19.44 ms. Real inputs overflow the 8,192 selector cap.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. DCP decode. Original verdict: rejected · E. Source limits: corr (1-3 rows differ in 10/24 calls)",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:373 (kernels-02)",
+        "description": "Original GLM-5.2 lever row, rejected · E; [specific]; evidence references `handoff:kf-decode-overlay`, `handoff:kf-campaign-dcp-indexer`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kf-decode-overlay"
+    }
+  ]
+}

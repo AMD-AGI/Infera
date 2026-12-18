@@ -20,7 +20,7 @@ Record both HTTP outcomes, exact-answer and stop verdicts, filler length and eff
 
 ## Examples and handoffs
 
-**Simple tool**. Its two-request verdict belongs with the candidate's experiment. The [historical strict suite](../../handoffs/correctness-gates/README.md) supplies stage and final examples.
+**Simple tool**. Its two-request verdict belongs with the candidate's experiment. The [historical strict suite](../../handoffs/glm-5-2/correctness-gates/README.md) supplies stage and final examples.
 
 ## Similar tasks
 

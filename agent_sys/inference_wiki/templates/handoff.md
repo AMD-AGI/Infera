@@ -4,6 +4,8 @@
 
 **Primary evidence** Link to the local authoritative record.
 
+**Producing task** Link to the canonical Task or Workflow, or identify the original informal operation.
+
 ## Purpose
 
 ## Run and environment

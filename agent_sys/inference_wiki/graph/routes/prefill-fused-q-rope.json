@@ -1,0 +1,116 @@
+{
+  "id": "prefill-fused-q-rope",
+  "cause": {
+    "id": "prefill-attention-query-processing-overhead",
+    "title": "Separate query projection auxiliary passes add prefill sparse attention overhead",
+    "description": "Separate query projection auxiliary passes add prefill sparse attention overhead.",
+    "signals": [
+      "The Q pass is HBM-bound; the PR measured -355..-422 us per layer at 32K.",
+      "Measure repeated query projection and RoPE kernels with their actual row shapes to identify exposed processing overhead."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate the supported fused query-RoPE sparse MLA kernel or upstream equivalent.",
+    "action": "Evaluate the supported fused query-RoPE sparse MLA kernel or upstream equivalent.",
+    "parameters": {
+      "controlled_change": "Evaluate the supported fused query-RoPE sparse MLA kernel or upstream equivalent."
+    },
+    "mechanism": "Fusing query preparation reduces launches and memory movement before attention.",
+    "verification": "Check actual sequence of normalization/projection and FP8 conversion, kernel correctness and phase time in the real prefill graph.",
+    "pitfalls": [
+      "An upstream patch may already remove the pass.",
+      "A microbench gain can fail to raise an end-to-end decode-bound score."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "The Q pass is HBM-bound; the PR measured -355..-422 us per layer at 32K.",
+        "Measure repeated query projection and RoPE kernels with their actual row shapes to identify exposed processing overhead."
+      ],
+      "discriminate": "Check actual sequence of normalization/projection and FP8 conversion, kernel correctness and phase time in the real prefill graph."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "The Q pass is HBM-bound; the PR measured -355..-422 us per layer at 32K.",
+        "Measure repeated query projection and RoPE kernels with their actual row shapes to identify exposed processing overhead."
+      ],
+      "discriminate": "Check actual sequence of normalization/projection and FP8 conversion, kernel correctness and phase time in the real prefill graph."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:q-rope",
+    "main-kernel:sparse-mla",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P17",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P17."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-U13",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U13."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P17",
+      "score": 1,
+      "description": "Test: Unit test, then B/030 (noisy node) and A/060 (quiet node).. Observed result: Unit test: -203/-247 us per layer, predicted -8.7..-10.6 ms per step (×43 layers). Engine: -5.5 ms per step (-2.2%); the author attributes the shortfall to the old Q pass already overlapping other compute. gsm8k 0.985. Throughput +0.3% (+0.9% drift-corrected), TTFT p90 -24%. The B node's +1.8-2.8% was inconclusive (no P-step change). Later corrected to ×20 full-token layers ([source reference]): unit test −4.1…−4.9 ms vs engine −5.5 ms, fully realized ([source reference]). The earlier \"already overlapped\" explanation is superseded.. Source verdict: confirmed (component) / confirmed-but-no-gain (e2e +0.3%, +0.9% drift-corrected).",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P17",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P17."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-U13",
+      "score": 0,
+      "description": "Test: 甲R/甲 single engine; u14 vs u13 pairs.. Observed result: Worth ~2% of the P step (1.020/1.021). u14: P step -3%, throughput 1.003/0.999.. Source verdict: confirmed-but-no-gain.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-U13",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U13."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

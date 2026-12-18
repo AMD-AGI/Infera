@@ -1,33 +1,59 @@
 # Repeat the measured serving optimization loop
 
-Read the mission and staged `AGENT_SYS_INPUT_SERVING_BASELINE`. Use the Wiki
-decision graph from the checked-out Infera source. Keep the current incumbent,
-strictly qualified milestones and exploratory timing results distinct.
+Read the mission and staged `AGENT_SYS_INPUT_SERVING_BASELINE`. Resolve the
+Wiki at `$INFERA_CHECKOUT/agent_sys/inference_wiki`. Use the canonical Task
+IDs in `task-links.json` at the workflow root, retaining the shared Task
+contracts when adapting a procedure to the current native phase. Keep the
+incumbent, qualified milestones and exploratory timing results distinct.
 
 1. Collect the lowest-cost discriminating measurement at the incumbent
-   operating point. Compare nearby concurrency and inspect role-level
-   workload, timing and rank data.
-2. Localize the binding phase and write the leading explanation and a rival.
-   Match queue occupancy to the right population and use independent
-   timestamps. Consult current engine source, tools and prior evidence.
-3. Choose a lever and predict changes in both the mechanism signal and the
-   mission metric. Preserve negative or neutral attempts and interact with
-   other knobs only using matched comparison arms.
-4. Apply the smallest change and prove its effective dispatch. Use fake input,
-   in-process replay, a captured shape or an independent workset when it can
-   resolve the question before paying for serving time.
-5. Run the routine curl + needle smoke. Compare profiler-off against the
-   current incumbent at the same load. Re-bracket and re-localize after a
-   change that improves the best admissible throughput. Mark the round kept,
-   neutral, rejected, invalid or open with its evidence and next question.
+   point. Use `tasks/serving-experiment/README.md` for another live run
+   when existing observations are insufficient.
+2. Use `tasks/trace-analysis/README.md` for delivered workload and timing
+   context, and `tasks/queue-residence/README.md` for actual role-level
+   and rank-population evidence. Compare crossing rates with timestamps,
+   effective engine code, and independent measurements. Other
+   diagnostic Tasks can be discovered by tags:
 
-Repeat from step 1 using the current incumbent until the mission target,
-budget, plateau or a documented blocker applies. A kept round needs both
-smoke requests to pass. Run the larger real-acceptance and correctness checks
-only for selected milestones and the final result. Record forced acceptance
-separately as timing evidence. Log run, comparison and outcome records using
-the o11y writer and delegate bounded measurements as the mission permits.
+   ```sh
+   wiki="$INFERA_CHECKOUT/agent_sys/inference_wiki"
+   python3 "$wiki/utils/route.py" diagnostics --tag stage:d
+   ```
+
+3. Identify one or more plausible causes, distinguish observations from
+   hypotheses and check what evidence each needs. Retrieve solution
+   candidates for each cause, applying only relevant context filters:
+
+   ```sh
+   python3 "$wiki/utils/route.py" candidates --cause "$CAUSE" --tag stage:d
+   python3 "$wiki/utils/route.py" show "$RELATIONSHIP_ID"
+   ```
+
+   Inspect actual linked Tasks and prior positive, negative or inconclusive
+   experiences. Several causes may remain plausible and each may have
+   several solutions. Use cheap additional diagnosis where it can
+   discriminate. Choose one or more candidate experiments by
+   applicability, independent evidence and available cost. Reuse
+   `rdma-mooncake`, `kernel_profiling`, `calibprof_server_profile`,
+   `agentx_experiment_review` or another relevant diagnostic Task rather
+   than redefining its output contract in this Workflow.
+4. Apply the smallest discriminating change using the candidate Task or
+   Workflow with its explicit inputs. Prove effective dispatch and
+   preserve controls. For kernel hypotheses use reusable in-process,
+   workset or Forge Tasks when their scope can answer the question.
+5. Use `serving-experiment` for the profiler-off control and candidate
+   measurements at matched load. Run routine curl + needle smoke.
+   Re-bracket and re-localize after an improvement. Mark outcomes kept,
+   neutral, rejected, invalid or open, retaining measured values,
+   candidate cause and relationship identities, evidence and next question.
+
+Repeat using the incumbent until the mission target, budget, plateau or
+documented blocker applies. A kept round needs both smoke requests to pass.
+Run strict native-acceptance correctness and quality checks at selected
+milestones and for final qualification. Record forced acceptance
+separately. Keep run, comparison and outcome records through the o11y writer
+and delegate bounded experiments when authorized.
 
 Produce `serving_tuning_evidence` at `AGENT_SYS_OUTPUT_SERVING_TUNING_EVIDENCE`
-using the record format. Keep the baseline incumbent if no candidate was
-accepted. A zero-round run requires a valid recorded stopping condition.
+using the record format. Retain the baseline incumbent if no candidate was
+accepted. A zero-round run requires a recorded stopping condition.

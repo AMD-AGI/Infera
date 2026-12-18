@@ -7,7 +7,7 @@ Start with the [serving optimization workflow](../../../../../workflows/serving-
 
 | Layout or question | Index |
 |---|---|
-| PD-disaggregated SGLang (GLM-5.2) | [Case-study handoff](../../../../glm52-case-study/README.md), section 2.14 and the PD pipeline nodes below |
+| PD-disaggregated SGLang (GLM-5.2) | [Case-study handoff](../../../../glm-5-2/glm52-case-study/README.md), section 2.14 and the PD pipeline nodes below |
 | Aggregated SGLang and vLLM (Muse) | [Campaign, experiment branches and source packups](muse-evidence-index.md), section 2.15 |
 | Kernel and profiler examples | Section 4, including the independent profiling tasks |
 | Packaging a new experiment | [Evidence contract and task](evidence-contract.md) |

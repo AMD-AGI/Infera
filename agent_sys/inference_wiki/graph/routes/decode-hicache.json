@@ -1,0 +1,110 @@
+{
+  "id": "decode-hicache",
+  "cause": {
+    "id": "host-kv-tier-capacity-shortage",
+    "title": "Insufficient usable host KV or SWA tier capacity",
+    "description": "Decode-side KV reuse creates cache-related pressure.",
+    "signals": [
+      "Measure reused decode prefix tokens and actual host restores, GPU active/resident KV, allocation wait and redundant transfer.",
+      "In the recorded C40 host-tier trial, transfer wait fell 345 ms/request while allocation wait rose 195 ms/request and ITL rose 6.2%."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare decode HiCache write-through against the decode radix control, retaining MTP compatibility.",
+    "action": "Compare decode HiCache write-through against the decode radix control, retaining MTP compatibility.",
+    "parameters": {
+      "controlled_change": "Compare decode HiCache write-through against the decode radix control, retaining MTP compatibility."
+    },
+    "mechanism": "A compatible host tier can extend reusable KV while adding copy and cache bookkeeping overhead.",
+    "verification": "Measure decode resident versus active KV, admission, actual host restore, transfer waits, step time and acceptance.",
+    "pitfalls": [
+      "Running KV must stay in GPU memory for the recorded attention path.",
+      "Cache compatibility does not establish throughput benefit.",
+      "Decode write-back/selective were predicted worse because eviction blocks; even zero overhead ceiling ~0.5–1%. No application.",
+      "Running KV must remain in HBM; reviewed host-receive implementation requires dense MHA and did not support GLM MLA/DSA Mooncake. Code-read rejection only."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Measure reused decode prefix tokens and actual host restores, GPU active/resident KV, allocation wait and redundant transfer.",
+        "In the recorded C40 host-tier trial, transfer wait fell 345 ms/request while allocation wait rose 195 ms/request and ITL rose 6.2%."
+      ],
+      "discriminate": "Measure decode resident versus active KV, admission, actual host restore, transfer waits, step time and acceptance."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Measure reused decode prefix tokens and actual host restores, GPU active/resident KV, allocation wait and redundant transfer.",
+        "In the recorded C40 host-tier trial, transfer wait fell 345 ms/request while allocation wait rose 195 ms/request and ITL rose 6.2%."
+      ],
+      "discriminate": "Measure decode resident versus active KV, admission, actual host restore, transfer waits, step time and acceptance."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:cache",
+    "method:mtp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA17",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA17."
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:263 (kv-transfer-21)",
+      "description": "Original GLM-5.2 lever row, rejected · S; [agnostic]; evidence references `node:spec-cache-interactions`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA19",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA19."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA25",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA25."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "decode-radix-prefix-reuse-kv-transfer-21",
+      "score": -1,
+      "description": "171,279 -> 163,539 (-4.5 %); ITL +6.2 %; the reviewed C40 comparison reports transfer wait -345 ms/request, preallocation wait +195 ms/request and ~1.7 ms added step time. The C56 control failed twice; no isolated gain there.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. —. Original verdict: rejected · S. Source limits: Rejected with MTP in stock SGLang",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:263 (kv-transfer-21)",
+        "description": "Original GLM-5.2 lever row, rejected · S; [agnostic]; evidence references `node:spec-cache-interactions`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "spec-decoding"
+    }
+  ]
+}

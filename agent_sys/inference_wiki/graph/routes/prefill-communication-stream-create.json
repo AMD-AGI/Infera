@@ -1,0 +1,83 @@
+{
+  "id": "prefill-communication-stream-create",
+  "cause": {
+    "id": "prefill-moe-collective-traffic",
+    "title": "Prefill expert routing all-gather consumes a large fraction of step time",
+    "description": "A runtime change in communication stream creation exposes long prefill steps.",
+    "signals": [
+      "Bimodal dequantization 105 vs 1,005 us and different power regimes indicate changed active stream scheduling; compare per-stream timing."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare the MoE communication stream creation mechanism against a normal torch stream under identical overlap code.",
+    "action": "Compare the MoE communication stream creation mechanism against a normal torch stream under identical overlap code.",
+    "parameters": {
+      "controlled_change": "Compare the MoE communication stream creation mechanism against a normal torch stream under identical overlap code."
+    },
+    "mechanism": "On the reviewed stack, a CU-mask-created stream interacted with the overlap path and slowed the prefill step despite comparable kernels.",
+    "verification": "Run warm, same-session necessity/sufficiency controls and full scored serving rounds, confirming the actual stream creation call.",
+    "pitfalls": [
+      "Do not attribute the regression to stream priority without separating stream creation and warm-up."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Bimodal dequantization 105 vs 1,005 us and different power regimes indicate changed active stream scheduling; compare per-stream timing."
+      ],
+      "discriminate": "Run warm, same-session necessity/sufficiency controls and full scored serving rounds, confirming the actual stream creation call."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Bimodal dequantization 105 vs 1,005 us and different power regimes indicate changed active stream scheduling; compare per-stream timing."
+      ],
+      "discriminate": "Run warm, same-session necessity/sufficiency controls and full scored serving rounds, confirming the actual stream creation call."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-U11",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U11."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-U11",
+      "score": 3,
+      "description": "Test: Warm same-session pr-commtorch / commhigh / noaux-fix; truncated AgentX; full scored rounds.. Observed result: 443 / 442 / 444 vs 538 ms. Full rounds: 828,967 (overlay) and 824,140 (official image) vs old 820,303. An earlier unwarmed reading (494/495 ms) that attributed half the effect to priority was retracted. The hardware/runtime mechanism is unexplained.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-U11",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U11."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -76,11 +76,11 @@ The kernel-level packages form one chain for a new model; each can run alone whe
 | `gemm_retune` | `gemm_tuned_configs` | the cheaper lever for GEMM-bound ops (untuned shapes from live logs, offline tuner, engagement check); try it before a KF campaign on a GEMM |
 
 The [serving optimization workflow](../../../../workflows/serving-optimization/README.md) treats a kernel overlay as one decode-step lever among layout,
-memory, transfer and router levers. See [kf-decode-overlay](../../../../handoffs/kf-decode-overlay/README.md) for the historical overlay comparison.
+memory, transfer and router levers. See [kf-decode-overlay](../../../../handoffs/glm-5-2/kf-decode-overlay/README.md) for the historical overlay comparison.
 Run this package when the decode leg is step-bound and a few operators dominate the step, then feed its verdict
 back into the serving experiment ledger.
 
-Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<id>/README.md` in that checkout.
+Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<model>/<id>/README.md` in that checkout.
 
 Hard limits shared with the other packages: delete nothing outside the task workspace; only GPUs checked idle and
 containers the task started; no secret values, hosts, people or internal registries in a handoff; simulated

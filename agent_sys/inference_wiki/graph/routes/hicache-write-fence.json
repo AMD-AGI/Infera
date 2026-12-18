@@ -1,0 +1,89 @@
+{
+  "id": "hicache-write-fence",
+  "cause": {
+    "id": "host-kv-copy-overhead",
+    "title": "Host cache I/O or synchronization costs limit service",
+    "description": "The active cache I/O policy exposes copy work, fences or synchronization to the prefill critical path.",
+    "signals": [
+      "Long read, write, or wait spans",
+      "Host cache load-back expensive",
+      "Idle GPU while copy waits"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate HiCache backup fence dependencies",
+    "action": "Instrument backup waits and evaluate the proposed fence change with a producer-safety proof.",
+    "parameters": {
+      "source_candidates": [
+        "E2: `SGLANG_HICACHE_NO_WRITE_FENCE=1` (D->H backup does not wait for the running forward)"
+      ]
+    },
+    "mechanism": "A backup that waits for unrelated forward progress can expose copy stalls. The source did not qualify elimination of the fence.",
+    "verification": "Keep tier and requested work fixed. Verify actual I/O backend, durable cache hits, ordering, and end-to-end A/B.",
+    "pitfalls": [
+      "A faster unsynchronized backup is inadmissible without proving writes and reads observe complete KV.",
+      "Changing the event dependency can expose incomplete KV to a host backup; prove the producer and copy stream ordering.",
+      "Proposed fence, idle-time pre-eviction and KV-event changes were dropped by analysis; only ~70 of 525 ms per eviction was the fence. No launches."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Cache read/write/eviction spans",
+        "Host transfer events",
+        "Prefix-hit and computed tokens"
+      ],
+      "discriminate": "Separate copy-policy cost from cache capacity and recompute."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Copy stream and kernel overlap",
+        "Forward dependencies"
+      ],
+      "discriminate": "Observe exposed I/O and synchronization."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:225 (hierarchical-cache-11)",
+      "description": "Original GLM-5.2 lever row, open · S; [agnostic], non-SWA only; evidence references `handoff:hicache-evict-headroom`; observed/proposed result: Prepared, never run; teammate later dropped it (fence wait ~13 % of one eviction)"
+    },
+    {
+      "path": "handoffs/glm-5-2/hicache-evict-headroom/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by hierarchical-cache-11"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:484 (context-follow-up-07)",
+      "description": "hypothesis: Overlay update (fused-indexer build B); re-tokenization (P17); E2 no write fence; E4 no early send. reason: Prefill and decode host gaps. reference: `node:case-open-items`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA40",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA40."
+    }
+  ],
+  "experiences": []
+}

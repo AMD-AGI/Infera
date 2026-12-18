@@ -1,10 +1,9 @@
 # Use and maintain the Inference E2E Speedup Wiki
 
 The [design principles](DESIGN.md) and [incremental maintenance protocol](MAINTENANCE.md)
-describe the agreed architecture for the next Wiki revision, including
+define the knowledge contracts, including
 the shared routing contract and the experience-rating scale from -3 to 3.
-The remainder of this guide describes the existing entry points and package
-conventions during migration.
+This guide describes the operational entry points and package conventions.
 
 Use a stable ID for every reusable evidence record and task. Keep the original
 experiment's conditions, controls, uncertainty and failed arms. A later
@@ -16,10 +15,10 @@ those decisions to the evidence that justifies them.
 
 | Type | Canonical entry | Contract |
 | --- | --- | --- |
-| Handoff or example | `handoffs/<id>/README.md` | A completed run or comparison, with the actual observation and inputs, commands, results and limits. The page links its primary evidence and any retained projections. Model casebooks are entry indexes for these records. |
+| Handoff or example | `handoffs/<model>/<id>/README.md` | A completed execution or original source packup, with observations, inputs, commands, results and limits. The page links its primary evidence and producing Task where known. |
 | Task or tool | `tasks/<id>/README.md` | One repeatable unit of work, including prerequisites, procedure, validation, similar or related tasks, and known examples. Runnable tasks include a `main.yaml.in` template. Tool pages link to the relevant executable or procedure. |
 | Methodology or workflow | `workflows/<id>/README.md` with native `main.yaml.in` | A multi-task Agent Sys package. Its DAG carries typed evidence between leaves. The page describes task relationships, competing explanations, branch criteria and the decisions that reopen an experiment. |
-| Knowledge graph | `graph/` | Stable evidence IDs, typed relations, diagnostic routes and the attempt views derived from source records. The serving workflow queries the graph. |
+| Knowledge graph | `graph/routes/<id>.json` | One cause and solution relationship, with diagnostic Task references, action, parameters, context, verification, source evidence and individual experience ratings. Reverse lookups are generated. |
 | Requirements and prompts | `prompts/` | Concise standing instructions, a mission template and optional system-prompt instructions. |
 | Unclassified | `unclassified/` | Temporary review queue. Resolve the category before publication whenever possible. |
 
@@ -58,9 +57,9 @@ that engine. An analogy can point to another engine as a separate hypothesis.
 
 ## Find and use knowledge
 
-Use `utils/route.py decide stage:d bottleneck:kernel` to choose a diagnostic,
-`utils/route.py show <id>` to read its test and evidence, and
-`utils/paths.py list` to find tried variants. Use
+Use `utils/route.py diagnostics --tag stage:d --tag bottleneck:kernel`
+to find reusable diagnostic Tasks. Use `utils/route.py candidates --cause CAUSE`
+and `utils/route.py show ID` to inspect candidate solutions and their evidence. Use
 `utils/find.py agent_sys_type:handoff main_propose:analysis` to find Wiki pages,
 or native ASTK search by task or handoff ID without a configured remote.
 Read the scope and artifacts before applying results to another stack.
@@ -106,9 +105,10 @@ Tool procedures without a native template run directly from the checkout.
    native DAG that preserves required order and evidence. Use a decision
    leaf for iterative branching, and make its stop and re-entry criteria
    explicit. The graph can then link that branch to measured evidence.
-4. Validate Markdown structure and example references with
-   `python3 utils/check_wiki.py` from this directory. Check graph and path
-   regeneration using their documented `--check` commands. Export each changed
+4. Regenerate the graph's reverse index with `python3 utils/route.py build-index`
+   and validate the routing records with `python3 utils/route.py check`.
+   Validate Markdown structure, references and workflow composition with
+   `python3 utils/check_wiki.py` from this directory. Export each changed
    native template to a fresh workspace path. Run ASTK inspect and show there,
    and exercise acceptance with a real positive artifact and a representative
    rejected case.

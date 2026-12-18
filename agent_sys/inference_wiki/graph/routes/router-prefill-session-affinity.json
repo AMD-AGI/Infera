@@ -1,0 +1,246 @@
+{
+  "id": "router-prefill-session-affinity",
+  "cause": {
+    "id": "closed-loop-prefix-reuse-loss",
+    "title": "Reusable conversational prefix is not retained or matched",
+    "description": "A cache boundary, routing choice or request transition causes repeated prompt work.",
+    "signals": [
+      "Lower prefix hit at similar request mix",
+      "Computed prompt tokens rise",
+      "Cache-event evidence misses expected prefix reuse",
+      "Rank waiting ~6%.",
+      "Consecutive-turn rank switches of 10–15% and multi-rank conversations of 58–60% show prefix-locality exposure in the source runs.",
+      "b2 DP0 5.95M vs DP2 3.17M fresh tokens; eager-step floor 809 vs actual 1,824"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Pin prefill sessions while leaving decode free",
+    "action": "Compare prefill-only, both-leg and unpinned session assignment while recording actual cache reuse, D allocation and layout.",
+    "parameters": {
+      "source_candidates": [
+        "Prefill session affinity `--session-affinity prefill`",
+        "Decode session pinning (`--session-affinity both`)"
+      ],
+      "reviewed_comparison_scope": [
+        "Evaluate prefill conversation/session affinity and keep decode affinity independently controllable."
+      ]
+    },
+    "mechanism": "Prefill session affinity can retain reusable conversation prefixes. Decode pinning can instead concentrate scarce KV; the recorded unpinning experiment also changed decode capacity.",
+    "verification": "Measure same-prefix turns, actual cache match and computed token counts, warm and cold boundaries, then full serving throughput and output correctness.\nAdditional reviewed comparison: Compare per-conversation rank switches, exact token-prefix identity, device and host hits, miss work, rank queue and TTFT/output.",
+    "pitfalls": [
+      "Needs a client session header",
+      "Affinity-off can improve balance on some workloads but sharply reduces cache locality on others.",
+      "Router visibility into host KV tier is implementation-specific."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-turn ISL",
+        "Computed vs matched tokens",
+        "Prefix cache events and session assignment",
+        "Rank waiting ~6%.",
+        "Consecutive-turn rank switches of 10–15% and multi-rank conversations of 58–60% show prefix-locality exposure in the source runs.",
+        "b2 DP0 5.95M vs DP2 3.17M fresh tokens; eager-step floor 809 vs actual 1,824"
+      ],
+      "discriminate": "Separate reused prefix loss from changed workload or cache eviction.\nAdditional reviewed discriminator: Compare per-conversation rank switches, exact token-prefix identity, device and host hits, miss work, rank queue and TTFT/output."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P waiting and forward time",
+        "Completed turns/s",
+        "Rank waiting ~6%.",
+        "Consecutive-turn rank switches of 10–15% and multi-rank conversations of 58–60% show prefix-locality exposure in the source runs.",
+        "b2 DP0 5.95M vs DP2 3.17M fresh tokens; eager-step floor 809 vs actual 1,824"
+      ],
+      "discriminate": "Verify whether reduced prompt work improves the binding stage.\nAdditional reviewed discriminator: Compare per-conversation rank switches, exact token-prefix identity, device and host hits, miss work, rank queue and TTFT/output."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:cache-reuse",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:cache",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:aggregated",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:144 (router-03)",
+      "description": "Original GLM-5.2 lever row, kept · S; [agnostic]; evidence references `node:router-prefill-session-affinity`"
+    },
+    {
+      "path": "handoffs/glm-5-2/router/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by router-03"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:145 (router-04)",
+      "description": "Original GLM-5.2 lever row, rejected · E; [agnostic]; evidence references `node:router-prefill-session-affinity`, `handoff:context-resend-decode-radix`"
+    },
+    {
+      "path": "handoffs/glm-5-2/router/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by router-04"
+    },
+    {
+      "path": "handoffs/glm-5-2/context-resend-decode-radix/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by router-04"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:96 (context-headlines-07)",
+      "description": "intervention: Prefill session affinity. delta: +12.1 %. where: multi-prefill, high prefix reuse. transferability: [agnostic]. evidence: S. detail: §2"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-H13",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H13."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT18",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT18."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT27",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT27."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-O5",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O5."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT17",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT17."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT26",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT26."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP6",
+      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP6."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "router-prefill-session-affinity-router-03",
+      "score": 1,
+      "description": "P8D8: output +2.15 %, TTFT -14 % (decode node differed). 3P1D C144: 19,308 -> 21,639 (+12.1 %). With one prefill worker it cannot change the pick.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · stage:router · workload:agentic. Sessions re-use a prefix on one prefill instance. Original verdict: kept · S. Source limits: Needs a client session header",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:144 (router-03)",
+        "description": "Original GLM-5.2 lever row, kept · S; [agnostic]; evidence references `node:router-prefill-session-affinity`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "stage:router",
+        "workload:agentic"
+      ],
+      "handoff": "router"
+    },
+    {
+      "id": "router-prefill-session-affinity-router-04",
+      "score": -2,
+      "description": "Creates persistent hot DP ranks: with decode radix, -4.0 % (llr12, §4)",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · stage:router · workload:agentic. —. Original verdict: rejected · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:145 (router-04)",
+        "description": "Original GLM-5.2 lever row, rejected · E; [agnostic]; evidence references `node:router-prefill-session-affinity`, `handoff:context-resend-decode-radix`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "stage:router",
+        "workload:agentic"
+      ],
+      "handoff": "router"
+    },
+    {
+      "id": "pr21-H13",
+      "score": 1,
+      "description": "Test: R31 (historical-cluster-b); f03 vs f02 (historical-cluster-a, UMBP).. Observed result: R31 +1.3% (long waits 607/370 to 129/216 ms). f03: affinity on vs off -0.14% (noise). Sources disagree across clusters and stacks.. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-H13",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H13."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-RT27",
+      "score": -3,
+      "description": "Test: b4: same node/engines, affinity both -> off. Observed result: 9,694 vs 32,776 tok/s/GPU (-70%); hit 77.5% vs 96.3%. Source verdict: refuted (locality loss dominates).",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-RT27",
+        "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT27."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,278 @@
+{
+  "id": "dsa-fused-indexer",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Compare native or shape-gated fused DSA indexer",
+    "action": "Compare fused and unfused indexer paths on actual decode row and indexer context shapes.",
+    "parameters": {
+      "source_candidates": [
+        "v0.5.21 built-in gfx950 fused DSA indexer",
+        "Overlay fused decode indexer (rows <= 48)",
+        "`SGLANG_DSA_FUSE_TOPK=0`"
+      ]
+    },
+    "mechanism": "Fusion can remove intermediate traffic or launches but may not improve whole-step work when coverage or other dependencies dominate.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "An earlier image's fused indexer faulted (S, open)",
+      "Fused2 coverage was rows divisible by six and ≤96; baseline 38%, FP8 run 0%; <=48 rows used SGLang native instead of KF. Activation evidence.",
+      "Synthetic KOPT acceptance change was inconclusive; AgentX acceptance 2.989 versus 2.990. No isolated quality or gain claim.",
+      "KF #47276 arm 47,674 vs base mean 48,204 (-1.5%); MTP MoE near bandwidth limit.",
+      "gfx950 fused DSA indexer +0.9% single sample, inconclusive and source-specific.",
+      "Proposed prefill indexer logits/top-k fusion, q/v absorb BMM, FlyDSL MoE and FP8 projection worksets remain untested; Kimi-K2 kernel figure is not a GLM serving result."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "arch:dsa",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:378 (kernels-07)",
+      "description": "Original GLM-5.2 lever row, kept · E; [arch:DSA, gfx950]; evidence references `node:fused-indexer`"
+    },
+    {
+      "path": "handoffs/glm-5-2/kf-decode-overlay/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-07"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:379 (kernels-08)",
+      "description": "Original GLM-5.2 lever row, neutral · E (live run llr42 -1.5 % rejected; campaign kept as a kernel result); [arch:DSA, gfx950]; evidence references `node:fused-indexer`, `handoff:kf-campaign-fused-indexer`"
+    },
+    {
+      "path": "handoffs/glm-5-2/kf-decode-overlay/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-08"
+    },
+    {
+      "path": "handoffs/glm-5-2/kf-campaign-fused-indexer/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-08"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:380 (kernels-09)",
+      "description": "Original GLM-5.2 lever row, rejected · O; [arch:DSA]; evidence references `node:fused-indexer`"
+    },
+    {
+      "path": "handoffs/glm-5-2/kf-decode-overlay/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-09"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:484 (context-follow-up-07)",
+      "description": "hypothesis: Overlay update (fused-indexer build B); re-tokenization (P17); E2 no write fence; E4 no early send. reason: Prefill and decode host gaps. reference: `node:case-open-items`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:252 (case-ledger-01)",
+      "description": "phase: 1. intervention: `SGLANG_DSA_FUSE_TOPK=0` (fault workaround). result: TPOT 23.16 vs 7.94 ms (2.92x), upstream PR #36714 table. reference_arm: fused. status: rejected. reference: `handoff:case-v0519-start`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:282 (case-ledger-31)",
+      "description": "phase: 5. intervention: KF fused decode indexer (live, bit-identical). result: -1.5 %, step 42.4 -> 43.1 ms. reference_arm: 48,408. status: not kept. reference: `handoff:kf-decode-overlay`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC36",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC36."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC38",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC38."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC63",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC63."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF11",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF11."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF40",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF40."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsa-fused-indexer-kernels-07",
+      "score": 2,
+      "description": "162,774 -> 164,194 node tok/s (+0.9 %); decode KV -0.4 %",
+      "context": "arch:dsa · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. —. Original verdict: kept · E. Source limits: An earlier image's fused indexer faulted (S, open)",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:378 (kernels-07)",
+        "description": "Original GLM-5.2 lever row, kept · E; [arch:DSA, gfx950]; evidence references `node:fused-indexer`"
+      },
+      "tags": [
+        "arch:dsa",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kf-decode-overlay"
+    },
+    {
+      "id": "dsa-fused-indexer-kernels-08",
+      "score": 0,
+      "description": "First a no-op (target module absent; llr22 void). Engaged on rows 4..48, warm-up CHECK identical slot sets 48/48 (rows=48 only): 47,674 vs 48,408 (-1.5 %) despite 1.36-1.40x op speedup.",
+      "context": "arch:dsa · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. —. Original verdict: neutral · E (live run llr42 -1.5 % rejected; campaign kept as a kernel result)",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:379 (kernels-08)",
+        "description": "Original GLM-5.2 lever row, neutral · E (live run llr42 -1.5 % rejected; campaign kept as a kernel result); [arch:DSA, gfx950]; evidence references `node:fused-indexer`, `handoff:kf-campaign-fused-indexer`"
+      },
+      "tags": [
+        "arch:dsa",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kf-decode-overlay"
+    },
+    {
+      "id": "dsa-fused-indexer-kernels-09",
+      "score": -1,
+      "description": "MI355X TP2 p50 TPOT 7.94 -> 23.16 ms (2.92x)",
+      "context": "arch:dsa · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. —. Original verdict: rejected · O",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:380 (kernels-09)",
+        "description": "Original GLM-5.2 lever row, rejected · O; [arch:DSA]; evidence references `node:fused-indexer`"
+      },
+      "tags": [
+        "arch:dsa",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kf-decode-overlay"
+    },
+    {
+      "id": "pr23-DC63",
+      "score": -1,
+      "description": "Test: review author llr42 e2e; bandwidth calc. Observed result: #47276 47,674 vs base mean 48,204 (-1.5%); MTP MoE ~1.2 GB FP8/GPU at ~6.6 TB/s, at limit. Source verdict: refuted.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC63",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC63."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-PF11",
+      "score": 0,
+      "description": "Test: e2b4 (off) vs e2c (on) at C44. Observed result: +0.9%, single sample. Source verdict: inconclusive.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF11",
+        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF11."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

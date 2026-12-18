@@ -1,0 +1,98 @@
+{
+  "id": "allocator-empty-cache",
+  "cause": {
+    "id": "allocator-reserved-memory-pressure",
+    "title": "Allocator reserve or scratch consumes usable device headroom",
+    "description": "Reserved allocations or runtime scratch reduce the memory available for KV or trigger resource failures.",
+    "signals": [
+      "Free memory after capture small",
+      "Reserved versus allocated bytes diverge",
+      "Resource aborts or run-to-run memory state differs"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Reclaim allocator reserve using a scoped all-rank empty_cache policy",
+    "action": "Compare the exact all-rank reclaim threshold and interval under the documented DCP layout and memory budget.",
+    "parameters": {
+      "source_candidates": [
+        "All-rank `torch.cuda.empty_cache()` when free < 6 GiB (every 8 decode iterations; patch) + DCP decode mem 0.88"
+      ]
+    },
+    "mechanism": "Releasing unused allocator reserve may increase effective device headroom and prevent resource failure, with possible synchronization cost.",
+    "verification": "Record actual device and KV budgets, repeated clean launch state and runtime errors. Compare retention or reclaim policy in the same context.",
+    "pitfalls": [
+      "All participating ranks need the same reclaim policy. TP0-only reclaim caused other ranks to abort; a 0.92 memory fraction completed but was slower. Recheck usable KV, reclaim pauses and runtime reserve."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Post-graph per-rank memory, allocation and reservation",
+        "KV usable tokens and resource errors"
+      ],
+      "discriminate": "Distinguish physical shortage from allocator reserve or scratch."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Effective runtime environment and device isolation"
+      ],
+      "discriminate": "Exclude hardware or configuration inconsistency."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:dcp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:401 (memory-budget-04)",
+      "description": "Original GLM-5.2 lever row, kept · E/S; [agnostic PyTorch]; evidence references `handoff:allocator-empty-cache`"
+    },
+    {
+      "path": "handoffs/glm-5-2/allocator-empty-cache/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by memory-budget-04"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "allocator-empty-cache-memory-budget-04",
+      "score": 1,
+      "description": "Same-node DCP4: 25,941 (0.85, no patch) -> 27,685 (+6.7 %; other node). At 0.92 + patch: 22,540 (stable, slower, cause not measured). Release on TP0 only: other ranks aborted. Without the patch, 0.87/0.88/0.92 aborted. DPA port never run.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Caching-allocator reserve grows (reserved +15.7 GiB vs allocated +0.8 GiB). Original verdict: kept · E/S. Source limits: mem",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:401 (memory-budget-04)",
+        "description": "Original GLM-5.2 lever row, kept · E/S; [agnostic PyTorch]; evidence references `handoff:allocator-empty-cache`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "allocator-empty-cache"
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "id": "moe-ep-topology",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "description": "Expert-parallel degree or tensor-parallel MoE layout may limit execution efficiency.",
+    "signals": [
+      "AMD #5383; weight-read arithmetic.",
+      "sglang TP8 MoE BW util 52%",
+      "Fusion-off EP was 0.84 ms faster than non-EP.",
+      "TP8 MoE inefficiency."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare a supported expert-parallel placement against the currently validated tensor/data-parallel layout.",
+    "action": "Compare a supported expert-parallel placement against the currently validated tensor/data-parallel layout.",
+    "parameters": {
+      "controlled_change": "Compare a supported expert-parallel placement against the currently validated tensor/data-parallel layout."
+    },
+    "mechanism": "Expert sharding can reduce weights read per rank at the expense of routing and collective traffic; path selection matters.",
+    "verification": "Use actual expert traffic, padding, receive buffer dimensions and graph eligibility, then compare full step and per-GPU serving metrics.",
+    "pitfalls": [
+      "The measured EP2 and EP8 implementations can be slower despite lower collective time; memory and correctness must be checked."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "AMD #5383; weight-read arithmetic.",
+        "sglang TP8 MoE BW util 52%",
+        "Fusion-off EP was 0.84 ms faster than non-EP.",
+        "TP8 MoE inefficiency."
+      ],
+      "discriminate": "Use actual expert traffic, padding, receive buffer dimensions and graph eligibility, then compare full step and per-GPU serving metrics."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "AMD #5383; weight-read arithmetic.",
+        "sglang TP8 MoE BW util 52%",
+        "Fusion-off EP was 0.84 ms faster than non-EP.",
+        "TP8 MoE inefficiency."
+      ],
+      "discriminate": "Use actual expert traffic, padding, receive buffer dimensions and graph eligibility, then compare full step and per-GPU serving metrics."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-O15",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O15."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC75",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC75."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH35",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH35."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH31",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH31."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-O15",
+      "score": -2,
+      "description": "Test: K queue c768/c1152; M/010 vs M/020 profiles.. Observed result: DEP2 ×0.78 (step ×1.28; OOM at c1152). The gap is the mega_moe expert GEMM (+17 ms), not EP comm (which is 6 ms cheaper). DEP4/8 not measured. Framing from the bring-up doc: EP2 does not reduce per-card expert weights (~155 GB either way), so DEP2 only measures kernel / comm / routing differences; the main EP payoff (DEP4: half the weight reads, ~+70% KV) cannot be measured on 4-GPU P2D2 ([source reference]).. Source verdict: refuted (DEP4/8 untested).",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-O15",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O15."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC75",
+      "score": -2,
+      "description": "Test: track A EP4 rounds; trim rows; zero-copy _p2p. Observed result: EP+MoRI 63.56 ms, trimmed 55.26, _p2p 54.85 vs non-EP 49.77-52.9 ms; trim duplicated upstream #63412. Source verdict: refuted (EP) / confirmed-but-no-gain (trim).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC75",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC75."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-SH35",
+      "score": -2,
+      "description": "Test: Track A r9, MoRI round 13 (pure-decode step).. Observed result: EP+fused 53.40 ms ~= default 52.9-53.1; with v3 + AG/RS 50.82 vs non-EP 49.77; MoRI 54.5-54.9 ms. Recipe stays DP4 without EP (#69616 inert there). Multi-node EP untested.. Source verdict: refuted (single node).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-SH35",
+        "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH35."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-SH31",
+      "score": 0,
+      "description": "Test: ep_moe_bench, then 32-config sweep on historical-node-02.. Observed result: EP8 best 163.3-164.5 us/layer vs TP8 166.5 us (~3 us); layout not adopted.. Source verdict: confirmed-but-no-gain.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-SH31",
+        "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH31."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

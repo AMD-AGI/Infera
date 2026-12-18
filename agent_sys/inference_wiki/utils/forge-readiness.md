@@ -1,6 +1,6 @@
 # KernelForge tools and reproduction coverage
 
-**Tags** `scope:di` `goal:max-tput` `kind:tool` `stage:p` `stage:d` `engine:sglang` `bottleneck:kernel` `method:kernel-forge` `method:profiling` `method:workset` `model:deepseek-v4-1-flash` `model:glm-5-2`
+Evidence and source references for the [KernelForge Task](../tasks/kf_kernel_optimization/README.md), [decode-bench Task](../tasks/decode_bench_tool_build/README.md), and [calibrated profiling Task](../tasks/calibprof_server_profile/README.md).
 
 Use [the Forge procedure](kernel-forge.md) to select the operator, run
 the maintained skill and qualify the returned candidate. Use this page
@@ -79,7 +79,7 @@ routing L1 near 0.81. Preserve the original figures as timings of the invalid
 arm. On the separate nightly 9.93 to 8.68 ms result, the exact compared arms
 still lack the later routing guard. Use the corrected arms and their
 comparison boundary when deciding which overlay to qualify.
-[Reintegration handoff](../handoffs/dsv41-c320-reintegration/README.md)
+[Reintegration handoff](../handoffs/deepseek-v4-1-flash/dsv41-c320-reintegration/README.md)
 
 ## December 10 AKLR follow-up
 
@@ -132,10 +132,9 @@ Use [the source graph](../graph/README.md) to recover each source segment
 and the discriminators for trace fidelity and real routing.
 
 ```sh
-python3 agent_sys/inference_wiki/utils/route.py show choose-the-cheapest-profile
-python3 agent_sys/inference_wiki/utils/route.py show dsv41-capture-window-coverage
-python3 agent_sys/inference_wiki/utils/route.py show dsv41-preserve-real-routing-in-worksets
-python3 agent_sys/inference_wiki/utils/route.py show dsv41-decode-kf-campaign
+python3 agent_sys/inference_wiki/utils/route.py diagnostics --tag stage:d
+python3 agent_sys/inference_wiki/utils/route.py candidates --cause "$CAUSE" --tag stage:d
+python3 agent_sys/inference_wiki/utils/route.py show "$RELATIONSHIP_ID"
 ```
 
 The [archived profiler's two-table replay](../tasks/calibprof_server_profile/assets/examples/dsv41-calibprof-c320-decode/README.md#reproduce-the-retained-tables-on-cpu)

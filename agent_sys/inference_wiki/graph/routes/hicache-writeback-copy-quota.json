@@ -1,0 +1,85 @@
+{
+  "id": "hicache-writeback-copy-quota",
+  "cause": {
+    "id": "host-kv-eviction-stall",
+    "title": "Host cache eviction or bookkeeping occupies the prefill critical path",
+    "description": "Write-back copy kernels use a small block quota and extend prefill eviction fences.",
+    "signals": [
+      "~500K-tok evictions"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Increase write-back copy-kernel block quota after verifying runtime support and output identity.",
+    "action": "Increase write-back copy-kernel block quota after verifying runtime support and output identity.",
+    "parameters": {
+      "controlled_change": "Increase write-back copy-kernel block quota after verifying runtime support and output identity."
+    },
+    "mechanism": "A wider copy launch can increase transfer bandwidth, shortening the exposed eviction fence.",
+    "verification": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs.",
+    "pitfalls": [
+      "Additional CUs may contend with compute.",
+      "Never extrapolate a synthetic copy bandwidth result without verifying the real prefill path."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "~500K-tok evictions"
+      ],
+      "discriminate": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "~500K-tok evictions"
+      ],
+      "discriminate": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cache",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA43",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA43."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA43",
+      "score": 2,
+      "description": "Test: Microbench quota 1..64; gate; C104; later MI355X unit test on main. Observed result: 6.5 GB copy 278 -> 125 ms (~49 GB/s), byte-identical; 49,719 -> 51,374 (+3.3%); evict means PP0-3 358/195/259/225 ms vs predicted ~360/180/240/210; main: 126.6 vs 265.4 ms. Source verdict: confirmed (sglang#48042).",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA43",
+        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA43."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

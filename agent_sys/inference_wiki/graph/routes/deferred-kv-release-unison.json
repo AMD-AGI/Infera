@@ -1,0 +1,71 @@
+{
+  "id": "deferred-kv-release-unison",
+  "cause": {
+    "id": "incorrect-output-path",
+    "title": "Serving feature composition violates output correctness",
+    "description": "A changed feature, kernel or ordering path corrupts actual output despite an apparent timing benefit.",
+    "signals": [
+      "Native acceptance responses incorrect or garbled",
+      "Needle or exact scope gate fails",
+      "Failure differs between reference and candidate"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Synchronize deferred KV release across attention TP ranks",
+    "action": "Review the recorded D19 deferred-release coordination and test cancellation and rank agreement with explicit controls.",
+    "parameters": {
+      "source_candidates": [
+        "Deferred KV release in unison across attn-TP ranks (D19)"
+      ]
+    },
+    "mechanism": "Rank-local cancellation and release ordering can disagree. The proposed agreement adds a gloo all-reduce per poll and costs synchronization.",
+    "verification": "Bisect the implicated controls and apply actual native-acceptance and workload quality gates at milestone/final qualification. Keep failed timing claims separate.",
+    "pitfalls": [
+      "The source is a code-level mechanism; validate actual cancellation and any extra critical-path cost."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Short completion and fresh needle"
+      ],
+      "discriminate": "Detect immediate output regression."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Actual feature path, stream ordering and output provenance"
+      ],
+      "discriminate": "Locate the changed path and candidate interaction."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:tp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:all",
+    "unverified_by_experiment"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:452 (context-enablers-11)",
+      "description": "fix: Deferred KV release in unison across attn-TP ranks (D19). unblocked: Decode cancel hang (adds one gloo all-reduce per poll). evidence: C. transferability: [agnostic SGLang PD]. reference: `node:collective-backend-hazards`; observed/proposed result: Decode cancel hang (adds one gloo all-reduce per poll)"
+    },
+    {
+      "path": "handoffs/glm-5-2/correctness/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by context-enablers-11"
+    }
+  ],
+  "experiences": []
+}

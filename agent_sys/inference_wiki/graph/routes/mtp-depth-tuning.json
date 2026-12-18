@@ -1,0 +1,315 @@
+{
+  "id": "mtp-depth-tuning",
+  "cause": {
+    "id": "speculative-work-overhead",
+    "title": "Speculative draft and verification work costs too much per accepted token",
+    "description": "The effective draft depth, draft kernels or KV path produce excessive work compared with realized useful tokens.",
+    "signals": [
+      "High draft/verify/extend time share",
+      "Poor accepted-token rate or draft memory",
+      "Step latency differs at matched useful generation",
+      "Compare accepted tokens per step and the per-request/per-token step slopes at the target speculative depth.",
+      "Fit decode step time against active requests and context bytes at each draft depth.",
+      "Check predicted cost per output token against measured graph step and acceptance at matched load.",
+      "Measure draft and verify fixed-step cost versus accepted-token count."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Tune speculative draft depth",
+    "action": "Compare K3 and K5 with the actual EAGLE settings, draft token count, native acceptance and matched generation.",
+    "parameters": {
+      "source_candidates": [
+        "MTP depth K3 (`--speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4`, both legs) instead of K5 (5/1/6)"
+      ],
+      "reviewed_comparison_scope": [
+        "Sweep speculative draft depth at the actual constrained operating point."
+      ]
+    },
+    "mechanism": "Excess draft and verify work can outweigh additional acceptance; depth also changes memory and graph behavior.",
+    "verification": "Compare depth/precision at matched real acceptance and score contract. Check correct draft KV on both legs and milestone/final output quality.\nAdditional reviewed comparison: Use native acceptance, compare per-step duration, cost per accepted token and full serving throughput; reserve graph and KV appropriately.",
+    "pitfalls": [
+      "Correctness: the gain depends on the simulated pair 2.99 / 3.61; no real-acceptance e2e comparison",
+      "intervention: MTP K3 / draft FP8 / draft MXFP4. throughput: +4.8 % / +1.0 % / -0.3 %. quality_evidence: Real acceptance lower than simulated (K3 2.32-2.61). reference: `handoff:mtp-depth`, `handoff:acceptance-measurement`",
+      "Do not substitute a synthetic acceptance setting for actual acceptance.",
+      "The best depth changes when kernel cost or batch regime changes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Draft, verify, extend and fallback phase time",
+        "Compare accepted tokens per step and the per-request/per-token step slopes at the target speculative depth.",
+        "Fit decode step time against active requests and context bytes at each draft depth.",
+        "Check predicted cost per output token against measured graph step and acceptance at matched load.",
+        "Measure draft and verify fixed-step cost versus accepted-token count."
+      ],
+      "discriminate": "Compare per useful accepted token under a defined acceptance policy.\nAdditional reviewed discriminator: Use native acceptance, compare per-step duration, cost per accepted token and full serving throughput; reserve graph and KV appropriately."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Real acceptance, proposal length and KV contract",
+        "Compare accepted tokens per step and the per-request/per-token step slopes at the target speculative depth.",
+        "Fit decode step time against active requests and context bytes at each draft depth.",
+        "Check predicted cost per output token against measured graph step and acceptance at matched load.",
+        "Measure draft and verify fixed-step cost versus accepted-token count."
+      ],
+      "discriminate": "Separate forced acceptance timing from real generation.\nAdditional reviewed discriminator: Use native acceptance, compare per-step duration, cost per accepted token and full serving throughput; reserve graph and KV appropriately."
+    }
+  ],
+  "tags": [
+    "arch:mtp",
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:mtp",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:349 (mtp-01)",
+      "description": "Original GLM-5.2 lever row, kept · E; [arch:MTP]; evidence references `handoff:mtp-depth`"
+    },
+    {
+      "path": "handoffs/glm-5-2/mtp-depth/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by mtp-01"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:100 (context-headlines-11)",
+      "description": "intervention: MTP depth K3 instead of K5. delta: +4.8 %. where: decode step-bound; rests on simulated acceptance. transferability: [arch:MTP]. evidence: E. detail: §6"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:429 (context-quality-hazards-09)",
+      "description": "intervention: MTP K3 / draft FP8 / draft MXFP4. throughput: +4.8 % / +1.0 % / -0.3 %. quality_evidence: Real acceptance lower than simulated (K3 2.32-2.61). reference: `handoff:mtp-depth`, `handoff:acceptance-measurement`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-S2",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row S2."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-S3",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row S3."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-S4",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row S4."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-S5",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row S5."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC33",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC33."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC89",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC89."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC99",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC99."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mtp-depth-tuning-mtp-01",
+      "score": 2,
+      "description": "llr24 44,432 -> llr27 46,565 (+4.8 %, C96); step p50 55.3 -> 44.6 ms; verify graph 10.5 -> 7.5 GB, which later let decode mem reach 0.95",
+      "context": "arch:mtp · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Decode step-bound. Original verdict: kept · E. Source limits: corr: the gain depends on the simulated pair 2.99 / 3.61; no real-acceptance e2e comparison",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:349 (mtp-01)",
+        "description": "Original GLM-5.2 lever row, kept · E; [arch:MTP]; evidence references `handoff:mtp-depth`"
+      },
+      "tags": [
+        "arch:mtp",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "mtp-depth"
+    },
+    {
+      "id": "pr21-S2",
+      "score": 2,
+      "description": "Test: d04 vs d05 same node.. Observed result: +4.6%; D slope 0.304 to 0.258.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-S2",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row S2."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-S3",
+      "score": 2,
+      "description": "Test: E/020; A/140 vs A/110 at equal mean requests.. Observed result: D cost per output token -2.9%, throughput +2.6%. The pre-k08 -1.5% prediction was never run.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-S3",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row S3."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-S4",
+      "score": 0,
+      "description": "Test: E/090, A/220 vs A/210, A/250 repeat.. Observed result: +0.35% formal (737,652); per-token slope -3.7%; inside node variance (the repeat gave -1.3%).. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-S4",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row S4."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-S5",
+      "score": 0,
+      "description": "Test: G/020 vs G/015.. Observed result: +0.8% total, window +0.1%.. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-S5",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row S5."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC33",
+      "score": 1,
+      "description": "The source reports the distinct C64 K5 versus K3 comparison (+1.9% for K5, single same-node pair) and stock d4 C64 comparison (+1.2% for K3). The C96 K3 +4.8% result is already represented by mtp-depth-tuning-mtp-01; verify acceptance and running-count crossover before using either setting.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Rating scoped to the independent observation named here; complete reviewed row retained in source coverage.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC33",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC33."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC89",
+      "score": 0,
+      "description": "Test: a44 C104; historical-cluster-a C32 draft 4/5/6. Observed result: draft 4 tokens/step +11.3%, step 38 -> 42 ms, net +1.2% (single runs, a44 historical-node vs a42 historical-node, cross-node; within ~3.5% single-run noise; adopted); draft 5 at C104 not run (calculated break-even, +8.4% output vs +9.5% step); C32 draft 5/6 +0.8/+0.5% cross-node (historical-node-07 vs historical-node-02), draft 6 no better than 5. Source verdict: adopted, gain unconfirmed (4) / not run (5 at C104) / no clear gain (5/6 C32).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC89",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC89."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC99",
+      "score": -1,
+      "description": "Test: B0k4 at mem 0.95 / 0.93; combo K4. Observed result: 0.95 crashed; 0.93 42,261 (-6.9%); combo K4 59,114 (-2.2%), step at 12-15 reqs 39.9 -> 43.1 ms, accept 2.99 -> 3.33. Source verdict: refuted as run (twice), but both K4 arms ran at decode mem 0.93 vs 0.95 (combo: KV 3.47M -> 3.34M), so K4 is confounded with lower KV capacity; the author attributes the miss to draft-forward and verify-attention cost that D64 left out (inferred).",
+      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC99",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC99."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

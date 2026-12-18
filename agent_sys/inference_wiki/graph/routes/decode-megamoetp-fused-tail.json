@@ -1,0 +1,66 @@
+{
+  "id": "decode-megamoetp-fused-tail",
+  "cause": {
+    "id": "decode-moe-tail-memory-traffic",
+    "title": "Separate post-MoE residual and normalization operations expose memory traffic",
+    "description": "Separate residual addition and normalization after MoE can materialize intermediate rows; fusing the tail may eliminate redundant traffic, if rank ownership matches.",
+    "signals": [
+      "Inspect tensor ownership at the MoE tail under TP versus DP attention and measure exposed residual/norm work."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Compare fused residual/RMSNorm tail",
+    "action": "Evaluate the compatible MegaMoeTP residual-add/RMSNorm tail only on a supported attention layout.",
+    "parameters": {
+      "controlled_change": "Evaluate the compatible MegaMoeTP residual-add/RMSNorm tail only on a supported attention layout."
+    },
+    "mechanism": "Fusing post-MoE operations may eliminate memory movement, but the reviewed TP tail emits all ranks' rows and adds an all-gather under DP attention.",
+    "verification": "Confirm expected row ownership, collective path and numerical parity; compare full step if compatible.",
+    "pitfalls": [
+      "DP layout was analytically rejected; no actual serving test.",
+      "Original reviewed verdict: refuted (not a fit). tail outputs all ranks' rows (TP attention); DP attention would need an extra AG"
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Inspect tensor ownership at the MoE tail under TP versus DP attention and measure exposed residual/norm work."
+      ],
+      "discriminate": "Measure exposed post-MoE residual/RMSNorm data movement and compare active tail implementation and stream timing."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Inspect tensor ownership at the MoE tail under TP versus DP attention and measure exposed residual/norm work."
+      ],
+      "discriminate": "Record per-rank row ownership and distinguish DP attention from TP attention. Check whether the fused tail would require an extra all-gather before testing."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "main-kernel:rmsnorm",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC56",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC56."
+    }
+  ],
+  "experiences": []
+}

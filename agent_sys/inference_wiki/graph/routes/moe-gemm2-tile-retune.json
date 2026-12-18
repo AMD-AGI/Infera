@@ -1,0 +1,161 @@
+{
+  "id": "moe-gemm2-tile-retune",
+  "cause": {
+    "id": "moe-gemm2-kernel-efficiency",
+    "title": "MoE gemm2 is slower than the incumbent roofline estimate on live shapes",
+    "description": "MoE gemm2 is slower than the incumbent roofline estimate on live shapes.",
+    "signals": [
+      "Measure GEMM2 time and tile-specific write-back cost at actual token counts and activation/weight formats.",
+      "gemm2 is slower than gemm1 despite half the FLOPs.",
+      "gemm2 runs at about 15% of FP4 peak.",
+      "GEMM1/2 at 5.3/4.8 TB/s."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket.",
+    "action": "Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket.",
+    "parameters": {
+      "controlled_change": "Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket."
+    },
+    "mechanism": "A specialized launch or write-back path may reduce atomics, GEMM occupancy loss or redundant writes.",
+    "verification": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving.",
+    "pitfalls": [
+      "A microbench gain may become a production stage regression if overlap and tile efficiency differ.",
+      "A lossy intermediate requires explicit quality scope.",
+      "Proposed prefill indexer logits/top-k fusion, q/v absorb BMM, FlyDSL MoE and FP8 projection worksets remain untested; Kimi-K2 kernel figure is not a GLM serving result."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure GEMM2 time and tile-specific write-back cost at actual token counts and activation/weight formats.",
+        "gemm2 is slower than gemm1 despite half the FLOPs.",
+        "gemm2 runs at about 15% of FP4 peak.",
+        "GEMM1/2 at 5.3/4.8 TB/s."
+      ],
+      "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Measure GEMM2 time and tile-specific write-back cost at actual token counts and activation/weight formats.",
+        "gemm2 is slower than gemm1 despite half the FLOPs.",
+        "gemm2 runs at about 15% of FP4 peak.",
+        "GEMM1/2 at 5.3/4.8 TB/s."
+      ],
+      "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "main-kernel:moe-gemm2",
+    "main-kernel:routed-moe",
+    "method:cache",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:all",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P26",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P26."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P27",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P27."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P28",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P28."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M27",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M27."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF40",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF40."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P26",
+      "score": -2,
+      "description": "Test: b03 at c800.. Observed result: P full step +16% (271 to 315 ms); throughput -6.7%.. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P26",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P26."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-P27",
+      "score": 1,
+      "description": "Test: Isolated microbench with captured inputs, 30-48 interleaved rounds.. Observed result: The best variant was only 1.04-1.09x (0.5-1% of prefill). gemm2 is slow in isolation too, so the slowness is intrinsic. Lossy fp4 intermediate: 1.08-1.17x but l2rel 0.12, rejected. Larger BN, persist, reduce and env toggles: all slower.. Source verdict: partial (overlap cause refuted).",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P27",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P27."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-M27",
+      "score": 1,
+      "description": "Test: dmv1 (voided), dmv2 (ABAB, control variant).. Observed result: Only the GEMM2 spart variants helped, 1.08-1.18x; the whole call 1.01-1.03x (~0.5% of the step).. Source verdict: confirmed-but-no-gain.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M27",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M27."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

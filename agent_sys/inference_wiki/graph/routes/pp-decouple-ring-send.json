@@ -1,0 +1,80 @@
+{
+  "id": "pp-decouple-ring-send",
+  "cause": {
+    "id": "prefill-pipeline-stage-imbalance",
+    "title": "Pipeline bubbles from imbalanced prefill stages",
+    "description": "Serial or mismatched PP stage progress leaves devices waiting and limits prompt service rate.",
+    "signals": [
+      "Unequal per-stage cadence",
+      "Idle gaps between stage work",
+      "P queue grows despite allocated compute"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate no-early-send PP ring scheduling",
+    "action": "Check the proposed no-early-send schedule and measure PP stage progress on a matching workload.",
+    "parameters": {
+      "source_candidates": [
+        "E4: no early send (decouple the PP ring)"
+      ]
+    },
+    "mechanism": "Decoupling early sends could alter lockstep pipeline waits. The source proposal lacked a measured control.",
+    "verification": "Hold D stack and offered mix fixed. Record stage allocation, bubble and p90 P queue before the next concurrency sweep.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "PP stage timelines, cadence and last-chunk ordering",
+        "Queue residence"
+      ],
+      "discriminate": "Distinguish stage imbalance from transfer or host delay."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "PP forward and communication time",
+        "Exposed idle spans"
+      ],
+      "discriminate": "Identify which stage or dependency creates a bubble."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:pp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:173 (prefill-parallelism-08)",
+      "description": "Original GLM-5.2 lever row, open · E; [agnostic SGLang PP]; evidence references `node:pp-lockstep-bubbles`; observed/proposed result: Not measured"
+    },
+    {
+      "path": "handoffs/glm-5-2/prefill-pp4-tp1/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by prefill-parallelism-08"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:484 (context-follow-up-07)",
+      "description": "hypothesis: Overlay update (fused-indexer build B); re-tokenization (P17); E2 no write fence; E4 no early send. reason: Prefill and decode host gaps. reference: `node:case-open-items`"
+    }
+  ],
+  "experiences": []
+}

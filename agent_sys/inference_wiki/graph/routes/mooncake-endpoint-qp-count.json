@@ -1,0 +1,85 @@
+{
+  "id": "mooncake-endpoint-qp-count",
+  "cause": {
+    "id": "kv-rail-mapping-fault",
+    "title": "KV transport rail or peer routing misconfiguration",
+    "description": "Incorrect GPU/NIC association, cross-rank destination selection or transport registration configuration impairs transfer.",
+    "signals": [
+      "KV retries, timeouts or rail mismatch",
+      "Destination-specific transfer failure",
+      "D waiting for KV rises"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate supported queue-pair count per endpoint",
+    "action": "Inspect the active QP count and use a controlled mapping and transfer comparison before changing it.",
+    "parameters": {
+      "source_candidates": [
+        "`MC_NUM_QP_PER_EP=1` (one QP per endpoint)"
+      ]
+    },
+    "mechanism": "Queue-pair count can change endpoint behavior and hardware limits; the candidate was not run here.",
+    "verification": "Verify all implicated ranks, effective rail mapping and transport success before comparing served load. Keep transport errors separate from throughput.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Device-to-rail mapping",
+        "NIC and GID counters",
+        "Matching sender/receiver test arms"
+      ],
+      "discriminate": "Check effective transport and peer/rail binding independently of upstream P work."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Request transfer boundaries and error rate"
+      ],
+      "discriminate": "Confirm the change fixes actual request transfer."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:248 (kv-transfer-06)",
+      "description": "Original GLM-5.2 lever row, open · C/S; [specific]; evidence references `node:mooncake-ionic-limits`; observed/proposed result: Not run (two QPs hung, second-hand)"
+    },
+    {
+      "path": "handoffs/glm-5-2/kv-transfer/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kv-transfer-06"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:488 (context-follow-up-11)",
+      "description": "hypothesis: `MC_NUM_QP_PER_EP=1`, `TOPK_FORCE_PATH`, router breaker threshold 0, double /metrics render, decode chunked 64. reason: Ranked \"no\" or never scheduled. reference: `node:case-rejected-ledger`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:285 (case-ledger-34)",
+      "description": "phase: 5. intervention: `TOPK_FORCE_PATH=one`; `MC_NUM_QP_PER_EP=1`. result: no-op (code path never called); stability only (links ~8 % busy). reference_arm: -. status: not applicable. reference: `node:case-rejected-ledger`"
+    }
+  ],
+  "experiences": []
+}

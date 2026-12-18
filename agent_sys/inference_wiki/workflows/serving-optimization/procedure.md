@@ -38,7 +38,7 @@ Search in this order. Record the source revision, exact recipe, hardware and ima
 | 4 | Official engine recipe for the other serving mode | Apply the same adaptation gates. Treat connector, handoff, graph and worker-role behavior as fresh checks. |
 | 5 | No usable recipe | Mark automated bring-up unsupported by this workflow. Record the search and the missing prerequisites. |
 
-Use the [public deployment example](../../handoffs/by-model/glm52/deployment.md) for a clean bring-up sequence. Pin the relevant InferenceX run or config and inspect the engine's matching guide. [InferenceX recipe catalog](https://github.com/SemiAnalysisAI/InferenceX/blob/main/inferencex-e2e/configs/CONFIGS.md) · [SGLang deployment cookbook](https://docs.sglang.io/cookbook/intro) · [vLLM recipes](https://recipes.vllm.ai/)
+Use the [public deployment example](../../../../examples/sglang_1p1d_glm5.2/README.md) for a clean bring-up sequence. Pin the relevant InferenceX run or config and inspect the engine's matching guide. [InferenceX recipe catalog](https://github.com/SemiAnalysisAI/InferenceX/blob/main/inferencex-e2e/configs/CONFIGS.md) · [SGLang deployment cookbook](https://docs.sglang.io/cookbook/intro) · [vLLM recipes](https://recipes.vllm.ai/)
 
 A recipe can seed launch even when its public score is ineligible as a reference. Compare only aligned model weights or precision, accelerator, workload digest, tool-turn and chat semantics, metric accounting, concurrency or request-rate policy and goodput gates. Record the comparable reference and pinned evidence. If none qualifies, agree on a measured local baseline and target before claiming improvement.
 
@@ -87,14 +87,22 @@ flowchart TD
    blaming a cluster-wide capacity limit. Investigate queue semantics,
    sampled spans, upstream fixes and feature dispatch before spending on a
    broad run. State the leading hypothesis and a plausible rival.
-3. **Choose a direction and a discriminator.** Query the
-   [decision graph](../../graph/README.md) by stage, observed signal and
-   bottleneck. Open the relevant source handoff, including prior failed
-   arms. Compare the knob's preconditions against this deployment. State
-   the expected movement in both the diagnostic signal and the mission
-   metric, the observation that falsifies it, and the cheapest measurement
-   that can decide between the alternatives.
-4. **Optimize and prove engagement.** Change one variable against the
+3. **Choose candidate directions and discriminators.** Consult the
+   [Graph](../../graph/README.md) with the possible causes suggested by
+   the [trace analysis](../../tasks/trace-analysis/README.md),
+   [queue diagnosis](../../tasks/queue-residence/README.md) or other
+   diagnostic observations. Use `route.py diagnostics --tag stage:d` to
+   find relevant diagnostic Tasks and `route.py candidates --cause CAUSE`
+   to look up solutions for each plausible cause. Open the relationships
+   with `route.py show ID`. Consider several candidates and their source
+   Handoffs, including prior failed or neutral arms. Compare preconditions
+   against this deployment. State the expected movement of the diagnostic
+   signal and mission metric, a weakening observation, and the cheapest
+   measurement that can discriminate among the alternatives.
+4. **Optimize and prove engagement.** Apply the chosen solution Task or
+   Workflow with its specific inputs, using
+   [serving-experiment](../../tasks/serving-experiment/README.md) to record
+   a new deployment and measurement. Change one variable against the
    current control. Declare interactions and test separate arms before
    claiming a bundle's attribution. Inspect the effective command, backend
    and shape dispatch, then use representative fake-input, in-process or
@@ -127,7 +135,7 @@ check the remaining headroom, balance P:D allocation, evaluate TP/EP/DPA/DCP,
 or spend reserved time on a discriminating new topology. Use the current
 optimization's estimated noise and budget when setting thresholds. Follow
 [discriminator and scoring rules](../reference/evidence.md) and the
-[original ordered tuning procedure handoff](../../handoffs/tuning-flow/README.md).
+[original ordered tuning procedure handoff](../../handoffs/glm-5-2/tuning-flow/README.md).
 
 Record hypothesis, rival, control, expected signal, run start/end, effective
 config, outcome, evidence pointers and the next question through the

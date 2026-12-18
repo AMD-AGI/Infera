@@ -1,0 +1,130 @@
+{
+  "id": "moe-megamoetp-tuning",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "description": "Repeated expert communication and GEMM stages expose MoE critical-path cost.",
+    "signals": [
+      "TP8 comm+MoE ~250 us/layer, half of a 37.6 ms verify",
+      "Communication plus MoE occupies about half of the recorded 37.6 ms VERIFY step; examine GEMM2 tail after active collective overlap.",
+      "Compare the live persistent MoE/GEMM and communication tail against the real graph step; distinguish kernel improvement from cache-capacity confounds."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate and tune the compatible persistent MegaMoeTP configuration for actual graph-on token buckets.",
+    "action": "Evaluate and tune the compatible persistent MegaMoeTP configuration for actual graph-on token buckets.",
+    "parameters": {
+      "controlled_change": "Evaluate and tune the compatible persistent MegaMoeTP configuration for actual graph-on token buckets."
+    },
+    "mechanism": "Fusing AG, routed expert compute and RS can remove exposed inter-kernel and collective work when internal tile scheduling matches production.",
+    "verification": "Compare exact in-graph MoE correctness, per-bucket kernel time, active variant and full serving throughput across binding stages.",
+    "pitfalls": [
+      "A faster D step can be immaterial at a P-bound serving point.",
+      "Default and tuned persistent variants have different resource behavior.",
+      "Review proposes AsyncTP-style chunked AG, TP2/QuickReduce, MegaMoeTP, and packing top-k into FP4 AG. Estimates only; verify each independent applicability."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "TP8 comm+MoE ~250 us/layer, half of a 37.6 ms verify",
+        "Communication plus MoE occupies about half of the recorded 37.6 ms VERIFY step; examine GEMM2 tail after active collective overlap.",
+        "Compare the live persistent MoE/GEMM and communication tail against the real graph step; distinguish kernel improvement from cache-capacity confounds."
+      ],
+      "discriminate": "Compare exact in-graph MoE correctness, per-bucket kernel time, active variant and full serving throughput across binding stages."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "TP8 comm+MoE ~250 us/layer, half of a 37.6 ms verify",
+        "Communication plus MoE occupies about half of the recorded 37.6 ms VERIFY step; examine GEMM2 tail after active collective overlap.",
+        "Compare the live persistent MoE/GEMM and communication tail against the real graph step; distinguish kernel improvement from cache-capacity confounds."
+      ],
+      "discriminate": "Compare exact in-graph MoE correctness, per-bucket kernel time, active variant and full serving throughput across binding stages."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "main-kernel:routed-moe",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC52",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC52."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC54",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC54."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC55",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC55."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M33",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M33."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC52",
+      "score": 1,
+      "description": "Test: aiter 8-GPU test; real-weight single-op A/B; TP4 same-node 1500 s score; TP8 3600 s score (preempted, steps from logs). Observed result: -34..-50 us/layer TP8, ~-42 us TP4; bf16 transport same speed as FP8 with 8.6x lower error; gates pass; TP4 49,016 vs 49,242; TP8 only -1..-2 ms at bs>=20; TP4 bs 5-12 1-3 ms slower. Source verdict: confirmed (op) / refuted (default params e2e).",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC52",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC52."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC54",
+      "score": 2,
+      "description": "Test: real-weight sweeps 69a/61/70/72; interleaved reversed-order retest. Observed result: mt4/npp2/q2 in-graph verify -0.96/-3.10/-4.21 ms at bs 12/20/24; q3 another 2.1-3.1% TP8; TP4 lb_min 64 +0.7/-3.0/-3.8%; TP4 custom widths \"-4..-6%\" was an outlier (= q3); fp8 comm -1.5 dB rejected. Source verdict: confirmed (in-graph); custom widths refuted.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC54",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC54."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

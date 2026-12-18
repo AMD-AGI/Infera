@@ -1,0 +1,224 @@
+{
+  "id": "offloaderv2-expert-groups",
+  "cause": {
+    "id": "expert-weights-reduce-kv-residency",
+    "title": "Resident MoE weights constrain usable KV",
+    "description": "Expert-weight residency consumes device memory that could otherwise retain usable prefix tokens.",
+    "signals": [
+      "KV budget grows if weight residency decreases",
+      "Cache reuse trades off against onload traffic",
+      "Peak HBM near budget"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Tune CPU expert-group residency and onload",
+    "action": "Compare OffloaderV2 group, prefetch and residency settings; inspect actual PP topology and copy overhead.",
+    "parameters": {
+      "source_candidates": [
+        "`--offload-group-size G --offload-num-in-group 1 --offload-prefetch-step 1 --offload-mode cpu` (prefill)",
+        "OffloaderV2 group 3 vs group 4, cross-node C56",
+        "`--offload-prefetch-step 2`",
+        "`--offload-num-in-group K>1`",
+        "Keep OffloaderV2 on the PP4 prefill"
+      ]
+    },
+    "mechanism": "Reducing resident expert weights can free device KV. Prefetch and topology determine whether host onload cancels this benefit.",
+    "verification": "Hold topology and demand fixed. Report usable KV, peak memory, weight transfer and paired serving A/B. Check actual kernel path.",
+    "pitfalls": [
+      "Memory: transient onload buffers sit outside mem-fraction. Only cpu mode at TP>1. TBO bypasses the hook."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Weight and KV memory by rank",
+        "Cache and onload counters"
+      ],
+      "discriminate": "Distinguish freed KV capacity from extra weight transfer."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Host-to-device copy and forward cadence"
+      ],
+      "discriminate": "Measure exposed weight onload cost."
+    }
+  ],
+  "tags": [
+    "arch:moe",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:pp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:204 (expert-offload-01)",
+      "description": "Original GLM-5.2 lever row, neutral (same-node) · E; [arch:MoE]; evidence references `handoff:offloaderv2`"
+    },
+    {
+      "path": "handoffs/glm-5-2/offloaderv2/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by expert-offload-01"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:205 (expert-offload-02)",
+      "description": "Original GLM-5.2 lever row, kept · E; [arch:MoE]; evidence references `handoff:offloaderv2`"
+    },
+    {
+      "path": "handoffs/glm-5-2/offloaderv2/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by expert-offload-02"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:206 (expert-offload-03)",
+      "description": "Original GLM-5.2 lever row, neutral · E; [arch:MoE]; evidence references `node:offload-ratio-h2d`"
+    },
+    {
+      "path": "handoffs/glm-5-2/offloaderv2/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by expert-offload-03"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:207 (expert-offload-04)",
+      "description": "Original GLM-5.2 lever row, rejected · C; [arch:MoE]; evidence references `node:offload-ratio-h2d`; observed/proposed result: Not used: K>1 leaves no copy-hiding window (code read)"
+    },
+    {
+      "path": "handoffs/glm-5-2/offloaderv2/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by expert-offload-04"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:208 (expert-offload-05)",
+      "description": "Original GLM-5.2 lever row, rejected · S/I; [arch:MoE]; evidence references `handoff:offloaderv2`"
+    },
+    {
+      "path": "handoffs/glm-5-2/offloaderv2/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by expert-offload-05"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:260 (case-ledger-09)",
+      "description": "phase: 3. intervention: OffloaderV2 prefetch step 2. result: 21,247 / 21,342 (A1 / A2, inside band). reference_arm: band 21,289. status: neutral. reference: `handoff:offloaderv2`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:265 (case-ledger-14)",
+      "description": "phase: 4. intervention: OffloaderV2 on a PP4 prefill (same-node; second-hand, another session's kit, S3 = S2 + OffloaderV2 G4K1). result: 21,025 (-19.0 %). reference_arm: S2 25,941. status: rejected. reference: `handoff:case-dcp-decode-leg`"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "offloaderv2-expert-groups-expert-offload-01",
+      "score": 0,
+      "description": "Each offloaded layer freed ~1.0-1.15 GB per rank, all of it to KV: G8 +6.9 %, G4 +15.6 %, G3 +21.7 %, G2 +32.9 % KV. Same-node C48 A2 vs pf90 23,127: G8 22,825 (-1.3 %; A1 +2.4 %), **G4 23,771 (+2.8 %, other node)**, G3 23,200 (+0.3 %), G2 A1 21,157 (-3.2 %). No gain vs no-offload was isolated beyond noise.",
+      "context": "arch:moe · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:p · workload:agentic. Prefill KV-bound MoE; spare H2D bandwidth. Original verdict: neutral (same-node) · E. Source limits: mem: transient onload buffers sit outside mem-fraction. Only cpu mode at TP>1. TBO bypasses the hook.",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:204 (expert-offload-01)",
+        "description": "Original GLM-5.2 lever row, neutral (same-node) · E; [arch:MoE]; evidence references `handoff:offloaderv2`"
+      },
+      "tags": [
+        "arch:moe",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "offloaderv2"
+    },
+    {
+      "id": "offloaderv2-expert-groups-expert-offload-02",
+      "score": 2,
+      "description": "g3x1 A1 25,524 / A2 25,376 vs G4 A1 24,976 / 24,398 and A2 24,362 / 24,896 (+2 to +4.6 %); one G3 bring-up",
+      "context": "arch:moe · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:p · workload:agentic. —. Original verdict: kept · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:205 (expert-offload-02)",
+        "description": "Original GLM-5.2 lever row, kept · E; [arch:MoE]; evidence references `handoff:offloaderv2`"
+      },
+      "tags": [
+        "arch:moe",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "offloaderv2"
+    },
+    {
+      "id": "offloaderv2-expert-groups-expert-offload-03",
+      "score": 0,
+      "description": "21,342 vs band mean 21,289 (+0.2 %)",
+      "context": "arch:moe · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:p · workload:agentic. —. Original verdict: neutral · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:206 (expert-offload-03)",
+        "description": "Original GLM-5.2 lever row, neutral · E; [arch:MoE]; evidence references `node:offload-ratio-h2d`"
+      },
+      "tags": [
+        "arch:moe",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "offloaderv2"
+    },
+    {
+      "id": "offloaderv2-expert-groups-expert-offload-05",
+      "score": -1,
+      "description": "Dropped with the move to PP4 (not paired). Another session saw -19 % with it (S, unpaired).",
+      "context": "arch:moe · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:p · workload:agentic. PP prefill. Original verdict: rejected · S/I",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:208 (expert-offload-05)",
+        "description": "Original GLM-5.2 lever row, rejected · S/I; [arch:MoE]; evidence references `handoff:offloaderv2`"
+      },
+      "tags": [
+        "arch:moe",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "offloaderv2"
+    }
+  ]
+}

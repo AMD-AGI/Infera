@@ -1,0 +1,64 @@
+{
+  "id": "runtime-trace-capture-memory-pressure",
+  "cause": {
+    "id": "host-memory-pressure",
+    "title": "Host pool sizing under the deployment memory cap causes memory pressure or correctness failures",
+    "description": "Host pool sizing under the deployment memory cap causes memory pressure or correctness failures.",
+    "signals": [
+      "Correlate trace-capture boundaries, anon growth, compact_stall and KFD eviction timestamps at target concurrency; compare lower-load controls."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare profiling-off memory-pressure mitigation",
+    "action": "Disable optional live torch-trace capture for scoring after diagnostic capture, and compare matched high-concurrency memory behavior.",
+    "parameters": {
+      "controlled_change": "Disable optional live torch-trace capture for scoring after diagnostic capture, and compare matched high-concurrency memory behavior."
+    },
+    "mechanism": "Trace capture adds host allocations which may coincide with fragmentation and KFD eviction under high memory pressure; causation remains timing-correlational.",
+    "verification": "Repeat with identical workload and trace on/off, measure per-role service and evictions; score uninstrumented runs.",
+    "pitfalls": [
+      "Only two C120 correlations; C104 capture did not evict. S_TRACE=0 mitigation reported, but no isolated quantified gain.",
+      "Original reviewed verdict: partial. Trace 13:07:51-13:08:08 -> prefill evicted from 13:08:31 for 41-45 s; anon memory +7 GB, `compact_stall` 38; the C104 runs a42/a44 captured the same trace with no evictions, so the trigger is a timing correlation on two C120 runs (inferred causation); why only at high concurrency is unproven. Mitigated with `S_TRACE=0`"
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Correlate trace-capture boundaries, anon growth, compact_stall and KFD eviction timestamps at target concurrency; compare lower-load controls."
+      ],
+      "discriminate": "Repeat with identical workload and trace on/off, measure per-role service and evictions; score uninstrumented runs."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Correlate trace-capture boundaries, anon growth, compact_stall and KFD eviction timestamps at target concurrency; compare lower-load controls."
+      ],
+      "discriminate": "Repeat with identical workload and trace on/off, measure per-role service and evictions; score uninstrumented runs."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:vllm",
+    "evidence:correlational",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST75",
+      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST75."
+    }
+  ],
+  "experiences": []
+}

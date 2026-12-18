@@ -1,0 +1,249 @@
+{
+  "id": "decode-running-graph-cap",
+  "cause": {
+    "id": "decode-graph-padding-overhead",
+    "title": "Graph capture or admission configuration wastes decode work or memory",
+    "description": "Batch admission and capture buckets impose padding, eager fallback or excess capture allocation relative to actual work.",
+    "signals": [
+      "Graph capture batch exceeds actual rank-local running batch",
+      "Useful work differs from physical batch",
+      "Capture memory reduces KV budget"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Adjust decode running cap and compatible graph maximum",
+    "action": "Compare matched max-running and graph max settings, then inspect per-rank capture coverage and actual running distribution.",
+    "parameters": {
+      "source_candidates": [
+        "`--max-running-requests` 64 -> 96 (16 -> 24 per DP rank)",
+        "P8D8: raise max-running and graph max 128 -> 256",
+        "Set max-running = graph max bs",
+        "DCP decode graph max 128 -> 96, 13 capture sizes",
+        "Per-rank graph cap 64 -> 80"
+      ]
+    },
+    "mechanism": "Admission and capture limits affect useful batch size and reserved memory. A raised limit without corresponding useful demand or memory can hurt.",
+    "verification": "Isolate a capture or max-running change, record effective buckets, padding, graph memory, rank-local admission and matched serving results.",
+    "pitfalls": [
+      "The value is global / DP size and also clamps per-rank graph capture",
+      "A larger graph capture range consumes runtime memory; an uncovered running shape can fall back to eager full-width DSA buffers. Check post-capture KV and actual dispatched buckets.",
+      "NUMA binding may conflict with VMM interleave, and the proposed D max-num-seqs cap was predicted negative. Code-read proposals, not measured.",
+      "C144 max running did not hit per-rank 32 cap; C80 increase remained untested."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on step by B/context",
+        "Capture buckets and dispatch count"
+      ],
+      "discriminate": "Separate padding/graph fallback from actual operator latency."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Active requests and free memory after capture"
+      ],
+      "discriminate": "Verify usable concurrency rather than nominal max-running."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:310 (decode-graphs-01)",
+      "description": "Original GLM-5.2 lever row, kept · E; [agnostic SGLang]; evidence references `handoff:decode-max-running-graph-bs`"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode-max-running-graph-bs/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-graphs-01"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:311 (decode-graphs-02)",
+      "description": "Original GLM-5.2 lever row, fixed · E; [agnostic SGLang]; evidence references `handoff:decode-max-running-graph-bs`"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode-max-running-graph-bs/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-graphs-02"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:312 (decode-graphs-03)",
+      "description": "Original GLM-5.2 lever row, kept · S; [agnostic SGLang]; evidence references `handoff:decode-max-running-graph-bs`"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode-max-running-graph-bs/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-graphs-03"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:314 (decode-graphs-05)",
+      "description": "Original GLM-5.2 lever row, neutral · E; [agnostic]; evidence references `handoff:decode-max-running-graph-bs`"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode-max-running-graph-bs/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-graphs-05"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:315 (decode-graphs-06)",
+      "description": "Original GLM-5.2 lever row, neutral / void · E; [agnostic]; evidence references `handoff:decode-max-running-graph-bs`"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode-max-running-graph-bs/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-graphs-06"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:275 (case-ledger-24)",
+      "description": "phase: 5. intervention: decode per-rank graph cap 64 -> 80. result: void at K5 (HSA OOR); -0.3 % at K3. reference_arm: llr27. status: neutral. reference: `handoff:decode-max-running-graph-bs`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D26",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D26."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT2",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT2."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "decode-running-graph-cap-decode-graphs-01",
+      "score": 1,
+      "description": "Bundled with prefill mem 0.88 (q1): 21,862 vs 21,773 (+0.4 %); enabler for C48",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. Per-rank cap binds (DP3 hit cap 16 at C44 with ~20 s waits; ran 18 at C48). Original verdict: kept · E. Source limits: The value is global / DP size and also clamps per-rank graph capture",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:310 (decode-graphs-01)",
+        "description": "Original GLM-5.2 lever row, kept · E; [agnostic SGLang]; evidence references `handoff:decode-max-running-graph-bs`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "decode-max-running-graph-bs"
+    },
+    {
+      "id": "decode-running-graph-cap-decode-graphs-02",
+      "score": 2,
+      "description": "Fixed coverage (code read + log)",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. Capture was clipped to bs 1..16 = 128/8. Original verdict: fixed · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:311 (decode-graphs-02)",
+        "description": "Original GLM-5.2 lever row, fixed · E; [agnostic SGLang]; evidence references `handoff:decode-max-running-graph-bs`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "decode-max-running-graph-bs"
+    },
+    {
+      "id": "decode-running-graph-cap-decode-graphs-03",
+      "score": 1,
+      "description": "In the DCP and later kits; not isolated",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. Avoid eager full-width DSA buffers. Original verdict: kept · S. Source limits: mem",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:312 (decode-graphs-03)",
+        "description": "Original GLM-5.2 lever row, kept · S; [agnostic SGLang]; evidence references `handoff:decode-max-running-graph-bs`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "decode-max-running-graph-bs"
+    },
+    {
+      "id": "decode-running-graph-cap-decode-graphs-05",
+      "score": 0,
+      "description": "24,753 -> 25,197 (+1.8 %, inside ~3 % spread); +4.35 GB free; TPOT 17.7 -> 18.4 ms",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. DP1 (DCP) decode holds the whole batch in one group. Original verdict: neutral · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:314 (decode-graphs-05)",
+        "description": "Original GLM-5.2 lever row, neutral · E; [agnostic]; evidence references `handoff:decode-max-running-graph-bs`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "decode-max-running-graph-bs"
+    },
+    {
+      "id": "decode-running-graph-cap-decode-graphs-06-k3",
+      "score": 0,
+      "description": "K3: 46,406 vs 46,565 (-0.3%); cap never binds (per-rank running p90 18). K5 failed HSA out-of-resources 28 min in, 5.85 GB free after capture.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. —. K3 completed; K5 invalid, no throughput rating for failed arm. Original verdict: neutral / void · E. Source limits: mem",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:315 (decode-graphs-06)",
+        "description": "Original GLM-5.2 lever row, neutral / void · E; [agnostic]; evidence references `handoff:decode-max-running-graph-bs`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "decode-max-running-graph-bs"
+    }
+  ]
+}

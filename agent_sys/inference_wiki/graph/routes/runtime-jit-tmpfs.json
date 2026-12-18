@@ -1,0 +1,93 @@
+{
+  "id": "runtime-jit-tmpfs",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use a compatible fast local JIT temporary directory",
+    "action": "Use a supported task-owned temporary directory on fast storage for HIP code-object unbundling and compare with the faulting network-backed case.",
+    "parameters": {
+      "source_candidates": [
+        "tmpfs `TMPDIR` (not network storage)"
+      ]
+    },
+    "mechanism": "A storage-dependent unbundling failure can prevent kernel startup. Verify actual storage path and owned workspace quota.",
+    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Node and device identity",
+        "Effective runtime flags and engine revision"
+      ],
+      "discriminate": "Check actual compatibility and environment."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Complete-window flags and failures",
+        "Healthy same-stack comparator"
+      ],
+      "discriminate": "Isolate the failing condition before scoring throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:454 (context-enablers-13)",
+      "description": "fix: tmpfs `TMPDIR` (not network storage). unblocked: HIP code-object unbundling segfault. evidence: E. transferability: [specific]. reference: `handoff:jit-cache-warmup`"
+    },
+    {
+      "path": "handoffs/glm-5-2/jit-cache-warmup/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by context-enablers-13"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "runtime-jit-tmpfs-context-enablers-13",
+      "score": 2,
+      "description": "HIP code-object unbundling segfault",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Original verdict: E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:454 (context-enablers-13)",
+        "description": "fix: tmpfs `TMPDIR` (not network storage). unblocked: HIP code-object unbundling segfault. evidence: E. transferability: [specific]. reference: `handoff:jit-cache-warmup`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di"
+      ],
+      "handoff": "jit-cache-warmup"
+    }
+  ]
+}

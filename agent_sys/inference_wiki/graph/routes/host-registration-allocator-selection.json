@@ -1,0 +1,95 @@
+{
+  "id": "host-registration-allocator-selection",
+  "cause": {
+    "id": "host-kfd-ttm-accounting",
+    "title": "Host allocation and registration consume the driver's memory accounting budget",
+    "description": "Host allocation and registration consume the driver's memory accounting budget.",
+    "signals": [
+      "Need >310 GB per instance."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Test a supported registered host-memory allocation route with explicit TTM/GTT accounting.",
+    "action": "Test a supported registered host-memory allocation route with explicit TTM/GTT accounting.",
+    "parameters": {
+      "controlled_change": "Test a supported registered host-memory allocation route with explicit TTM/GTT accounting."
+    },
+    "mechanism": "Host allocation APIs may charge different registration paths, changing usable host capacity and migration behavior.",
+    "verification": "Measure GTT/TTM accounting and host residency after equivalent allocations, then test actual restore and service.",
+    "pitfalls": [
+      "The fallback source result did not itself verify the proposed huge-page mechanism.",
+      "Observed hipMemCreate charging host allocation to first GPU GTT and NUMA0; ROCR_VISIBLE_DEVICES was refuted as a fix. The mechanism inferred from code remains unverified.",
+      "Reviewed recipe retains exact hipHostMalloc; main-line shared-host registration route remains untested."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Need >310 GB per instance."
+      ],
+      "discriminate": "Measure GTT/TTM accounting and host residency after equivalent allocations, then test actual restore and service."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Need >310 GB per instance."
+      ],
+      "discriminate": "Measure GTT/TTM accounting and host residency after equivalent allocations, then test actual restore and service."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-H29",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H29."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-H25",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H25."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA72",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA72."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-H29",
+      "score": 1,
+      "description": "Test: 037 fallback: 447 GiB was not charged to GTT.. Observed result: Hugepages themselves not run (needs root).. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-H29",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H29."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

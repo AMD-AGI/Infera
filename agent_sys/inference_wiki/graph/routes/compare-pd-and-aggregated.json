@@ -1,0 +1,143 @@
+{
+  "id": "compare-pd-and-aggregated",
+  "cause": {
+    "id": "pd-pool-capacity-imbalance",
+    "title": "Unequal prefill and decode service capacity",
+    "description": "The allocation or parallelism of the two pools cannot sustain their relative work rates at the current workload.",
+    "signals": [
+      "One role's queue grows while the other has headroom",
+      "Role-local service rates diverge",
+      "Long prefill turns may starve decode"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare PD with colocated TP4/DPA4",
+    "action": "Reproduce the comparable aggregated recipe and compare its operating frontier with PD.",
+    "parameters": {
+      "source_candidates": [
+        "Aggregated (non-PD) TP4+DPA4 instead of PD"
+      ]
+    },
+    "mechanism": "A colocated scheduler can avoid disaggregated transfer but shared forward work may interfere across ranks.",
+    "verification": "Measure both pool rates, normalize by all allocated GPUs, and compare the same request mix and placement. Re-bracket the selected topology.",
+    "pitfalls": [
+      "Session affinity off in aggregated mode -70 % (S)",
+      "Conditional P work on D was estimated to cost 1.4× per token (eager +57 ms per step), modeled gain ≤1%; router recovery ≤1.2%. No qualified serving improvement."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P and D queue residence",
+        "Role-specific throughput",
+        "Per-rank population"
+      ],
+      "discriminate": "Identify the binding role before changing its allocation."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "End-to-end phase timings",
+        "Forward cadence"
+      ],
+      "discriminate": "Separate slow forward from upstream or transport-induced downstream idle time."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "method:dpa",
+    "method:tp",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:aggregated",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:125 (deployment-07)",
+      "description": "Original GLM-5.2 lever row, info · S; [agnostic]; evidence references `node:shape-pd-vs-aggregated`"
+    },
+    {
+      "path": "handoffs/glm-5-2/deployment-shape/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by deployment-07"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-O4",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O4."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-O12",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O12."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "compare-pd-and-aggregated-deployment-07",
+      "score": 0,
+      "description": "31,605-32,228 tok/s/GPU (C48/C64, S). A prefill on one rank stalls the others (1,606 eager steps vs 984 if aligned).",
+      "context": "engine:sglang · hardware:mi355x · layout:aggregated · model:glm-5-2 · scope:aggregated · stage:d · stage:kv · stage:p · workload:agentic. Agentic traffic, no transfer budget. Original verdict: info · S. Source limits: Session affinity off in aggregated mode -70 % (S)",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:125 (deployment-07)",
+        "description": "Original GLM-5.2 lever row, info · S; [agnostic]; evidence references `node:shape-pd-vs-aggregated`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "deployment-shape"
+    },
+    {
+      "id": "pr21-O4",
+      "score": 1,
+      "description": "Test: c768 1P1D vs agg c384.. Observed result: +7-10% throughput, 1.6x single-user decode speed, at the cost of TTFT p50 ~10x higher.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-O4",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O4."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:aggregated",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

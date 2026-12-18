@@ -74,8 +74,9 @@ Start broad serving optimization with the Wiki workflow. Use this
 kernel-campaign route once an operator has been selected.
 
 **PD serving evidence.** Open the canonical handoff entries in
-`$SKILL_ROOT/../../inference_wiki/handoffs/<id>/README.md` and follow their
-primary-evidence links. Historical references using `pdx:<id>` resolve
+the model-grouped Wiki collection using
+`python3 $SKILL_ROOT/../../inference_wiki/utils/route.py handoff ID` and follow
+the primary-evidence links. Historical references using `pdx:<id>` resolve
 through the Wiki handoff catalog. Use the configured knowledge repo
 for additional source records.
 

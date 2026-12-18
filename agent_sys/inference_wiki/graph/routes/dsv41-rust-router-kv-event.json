@@ -1,0 +1,95 @@
+{
+  "id": "dsv41-rust-router-kv-event",
+  "cause": {
+    "id": "router-prefill-demand-skew",
+    "title": "Uneven prefill demand or affinity across pools",
+    "description": "Routing or rank placement concentrates queued prompt work despite capacity on other prefill workers.",
+    "signals": [
+      "One P queue dominant or one worker idle",
+      "Cache-aware pick distribution diverges",
+      "Different pending tokens or warmup arrival order"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate Rust router with engine KV-event cache awareness",
+    "action": "Compare the proposed implementation with actual engine KV publication and matched warmup arrival sequence.",
+    "parameters": {
+      "source_candidates": [
+        "New Rust router with engine KV-event cache-aware policy"
+      ]
+    },
+    "mechanism": "Event-driven cache awareness changes router knowledge and placement. The recorded arm collapsed with one P idle.",
+    "verification": "Compare actual routing, queue and cache events with a paired serving arm. Do not accept an average that hides an idle or overloaded worker.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-worker routing picks",
+        "Per-request prefix hit and arrival sequence",
+        "Pending prompt tokens"
+      ],
+      "discriminate": "Compare cache-local selection with actual queued work and distinguish warmup order."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Per-P queue occupancy",
+        "Throughput",
+        "Wait by rank"
+      ],
+      "discriminate": "Locate and quantify imbalance with matching windows."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "goal:max-tput",
+    "method:router",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:168 (R-03)",
+      "description": "Cross-layout comparison R-03, DeepSeek-V4.1 prefill router"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/pdx-router-prefill-affinity/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by R-03"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-rust-router-kv-event-r-03",
+      "score": -2,
+      "description": "P1 idle after ~6 min in nt1e. New implementation and KV publication changed as a bundle.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:p. DeepSeek-V4.1 prefill router. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:168 (R-03)",
+        "description": "Cross-layout comparison R-03, DeepSeek-V4.1 prefill router"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p"
+      ],
+      "handoff": "pdx-router-prefill-affinity"
+    }
+  ]
+}

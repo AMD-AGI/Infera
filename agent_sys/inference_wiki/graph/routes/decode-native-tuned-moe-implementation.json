@@ -1,0 +1,96 @@
+{
+  "id": "decode-native-tuned-moe-implementation",
+  "cause": {
+    "id": "decode-moe-weight-bandwidth",
+    "title": "Decode MoE cost is dominated by repeatedly reading weights at low batch sizes",
+    "description": "An alternate native MoE implementation may improve the existing decode expert kernel path.",
+    "signals": [
+      "Profile actual target and draft MXFP4 MoE dispatch and compare kernel coverage by layer.",
+      "The recorded all-layer native path lowered acceptance to 2.58 while target-only recovered 3.66; distinguish draft coverage."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Compare native Gluon MXFP4 MoE and existing Forge kernels on the actual target token-bucket range.",
+    "action": "Compare native Gluon MXFP4 MoE and existing Forge kernels on the actual target token-bucket range.",
+    "parameters": {
+      "controlled_change": "Compare native Gluon MXFP4 MoE and existing Forge kernels on the actual target token-bucket range."
+    },
+    "mechanism": "A maintained implementation can improve dispatch efficiency or reduce dependence on a separate overlay.",
+    "verification": "Verify active symbols and target/draft coverage using a held-out workset, compare production graph timing and serving results.",
+    "pitfalls": [
+      "The reviewed native implementation did not show a useful end-to-end gain.",
+      "Recorded TP8 padded M640–768 missed the M97–455 shape gate, but later graph batch 4–14 hit it in 89% of PP8 steps. Distinguish actual dispatch and timing region."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Profile actual target and draft MXFP4 MoE dispatch and compare kernel coverage by layer.",
+        "The recorded all-layer native path lowered acceptance to 2.58 while target-only recovered 3.66; distinguish draft coverage."
+      ],
+      "discriminate": "Verify active symbols and target/draft coverage using a held-out workset, compare production graph timing and serving results."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Profile actual target and draft MXFP4 MoE dispatch and compare kernel coverage by layer.",
+        "The recorded all-layer native path lowered acceptance to 2.58 while target-only recovered 3.66; distinguish draft coverage."
+      ],
+      "discriminate": "Verify active symbols and target/draft coverage using a held-out workset, compare production graph timing and serving results."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "main-kernel:routed-moe",
+    "method:kernel-forge",
+    "method:precision",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC100",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC100."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC42",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC42."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC100",
+      "score": 0,
+      "description": "Test: gate all layers, then target-only; C104 score. Observed result: all layers accept 2.58, GSM8K -0.7..-1.7 pt; target-only accept 3.66; 46,188 (-0.3%), engagement confirmed in logs. Source verdict: confirmed-but-no-gain.",
+      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC100",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC100."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

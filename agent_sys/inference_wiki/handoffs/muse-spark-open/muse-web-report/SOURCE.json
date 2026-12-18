@@ -1,0 +1,19 @@
+{
+  "producer": "di_web_report/render_report",
+  "source_revision": "918dc7e095e3ee2d0e24fac561d628e2477f21e8",
+  "produced_at": "2026-12-18T09:54:52Z",
+  "image_id": "sha256:f324566bedcdf507c5dfddcdd51ea3331ac953b6a9beb3b62cb1fc62a840965c",
+  "handoff_digest": "03661a012b6b42eee11a74fe7149d2d3a6c6f8d76bef8df5786c6b907e9af2e9",
+  "digest_algorithm": "agent_sys.handoff.tree.v1",
+  "validation": [
+    {
+      "validator": "check_web_report",
+      "dimension": "trustworthiness",
+      "strength": "strong",
+      "result": "pass"
+    }
+  ],
+  "audit": "clean",
+  "runtime": "CPU-only native ASTK program leaf, network disabled",
+  "image_scope": "Locally built Agent System CPU image. Portable reproduction uses Python 3.10 or newer and the retained script."
+}

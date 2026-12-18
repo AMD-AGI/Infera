@@ -1,0 +1,96 @@
+{
+  "id": "host-kfd-memory-placement-and-thp",
+  "cause": {
+    "id": "host-userptr-kfd-queue-eviction",
+    "title": "Page migration or host compaction evicts KFD compute queues associated with registered userptr memory",
+    "description": "Unmovable host pages and huge-page allocation interact with memory compaction and queue eviction.",
+    "signals": [
+      "hangE: compact_stall ×6.6."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate the recorded allocation-placement and transparent-hugepage disable configuration on an authorized dedicated environment as a controlled combined arm.",
+    "action": "Evaluate the recorded allocation-placement and transparent-hugepage disable configuration on an authorized dedicated environment as a controlled combined arm.",
+    "parameters": {
+      "controlled_change": "Evaluate the recorded allocation-placement and transparent-hugepage disable configuration on an authorized dedicated environment as a controlled combined arm."
+    },
+    "mechanism": "Host-memory compaction and allocation behavior can trigger KFD queue eviction on affected registered memory paths.",
+    "verification": "Record actual placement, huge-page counters, KFD evicted time and same-workload stall distribution; verify which settings actually engage.",
+    "pitfalls": [
+      "Interleave was later shown not to take effect in the observed source.",
+      "Combined test results do not identify each knob's contribution.",
+      "NUMA binding may conflict with VMM interleave, and the proposed D max-num-seqs cap was predicted negative. Code-read proposals, not measured.",
+      "Observed hipMemCreate charging host allocation to first GPU GTT and NUMA0; ROCR_VISIBLE_DEVICES was refuted as a fix. The mechanism inferred from code remains unverified."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "hangE: compact_stall ×6.6."
+      ],
+      "discriminate": "Record actual placement, huge-page counters, KFD evicted time and same-workload stall distribution; verify which settings actually engage."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "hangE: compact_stall ×6.6."
+      ],
+      "discriminate": "Record actual placement, huge-page counters, KFD evicted time and same-workload stall distribution; verify which settings actually engage."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:all",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-G11",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G11."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D26",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D26."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-H25",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H25."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-G11",
+      "score": 1,
+      "description": "Test: hangE2/hangF; R33-A.. Observed result: Service evictions 54 to 0 and thp_fault_alloc 2,400 to 0 in hangF. Later historical-cluster-a/historical-cluster-b telemetry shows interleave does not actually take effect (H25), so the sources do not reconcile why hangF improved.. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G11",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G11."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

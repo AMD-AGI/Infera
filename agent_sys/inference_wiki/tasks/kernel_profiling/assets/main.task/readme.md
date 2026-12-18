@@ -44,9 +44,9 @@ to the next task's requester.
 | `operator_workset_extraction` | turns the profile into an operator workset over the batch distribution (`workset-glm52-decode`) |
 | `kf_kernel_optimization` | optimizes workset operators with KernelForge and validates them end to end (`kf-campaign-*`, `kf-overlay-integration`) |
 | `gemm_retune` | retunes the untuned GEMM shapes the profile and the live log expose (`gemm-retune-*`) |
-| [serving optimization workflow](../../../../workflows/serving-optimization/README.md) | the serving experiment loop whose decode-step and kernel optimization levers these packages feed. See [decode-step-anatomy](../../../../handoffs/decode-step-anatomy/README.md), [kernels](../../../../handoffs/kernels/README.md) and [misc](../../../../handoffs/misc/README.md) for historical handoffs. |
+| [serving optimization workflow](../../../../workflows/serving-optimization/README.md) | the serving experiment loop whose decode-step and kernel optimization levers these packages feed. See [decode-step-anatomy](../../../../handoffs/glm-5-2/decode-step-anatomy/README.md), [kernels](../../../../handoffs/glm-5-2/kernels/README.md) and [misc](../../../../handoffs/glm-5-2/misc/README.md) for historical handoffs. |
 
-Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<id>/README.md` in that checkout.
+Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<model>/<id>/README.md` in that checkout.
 
 Hard limits shared with the other packages: delete nothing outside the task workspace; only GPUs checked idle and
 containers you started; profiled runs and simulated-acceptance runs are never quoted as throughput or correctness; no

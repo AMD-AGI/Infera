@@ -1,6 +1,6 @@
 # Check the serving optimization tools
 
-**Tags** `scope:di` `goal:max-tput` `kind:tool` `stage:all` `method:preflight` `method:serena` `method:lsp` `method:observability`
+Implementation reference for the [tooling preflight Task](../tasks/tooling-preflight/README.md).
 
 Run the CPU smoke from the Infera checkout after workspace setup. The check inspects and type-checks the bundled hello-world package without dispatching any leaves. With the default options it also probes the Docker daemon, Claude authentication, plugins in launch scope, Serena MCP, the o11y MCP door and the active GitHub CLI account. The external command probes use a time limit and the script prints only verdicts. It exits nonzero when a requested check fails.
 

@@ -1,0 +1,143 @@
+{
+  "id": "mfma-layout-flydsl-mhc",
+  "cause": {
+    "id": "mhc-kernel-service-cost",
+    "title": "mHC execution consumes exposed prefill or decode device time",
+    "description": "mHC execution consumes exposed prefill or decode device time.",
+    "signals": [
+      "Breakdown: P mHC 37.5 ms per step.",
+      "mHC is ~5% of the D step.",
+      "P replay-layer trace, upstream table."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate the compatible FlyDSL/split mHC implementations on actual graph-on mHC shapes and incumbent timing region.",
+    "action": "Evaluate the compatible FlyDSL/split mHC implementations on actual graph-on mHC shapes and incumbent timing region.",
+    "parameters": {
+      "controlled_change": "Evaluate the compatible FlyDSL/split mHC implementations on actual graph-on mHC shapes and incumbent timing region."
+    },
+    "mechanism": "A shape-specific launch or fused path could reduce memory traffic and math overhead.",
+    "verification": "Measure equivalent regions with independent input/reference cases, compare launch coverage and full step/E2E results.",
+    "pitfalls": [
+      "Microbench estimates overpredicted the source serving gain; compare actual dispatched variant and full timed region."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Breakdown: P mHC 37.5 ms per step.",
+        "mHC is ~5% of the D step.",
+        "P replay-layer trace, upstream table."
+      ],
+      "discriminate": "Measure equivalent regions with independent input/reference cases, compare launch coverage and full step/E2E results."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Breakdown: P mHC 37.5 ms per step.",
+        "mHC is ~5% of the D step.",
+        "P replay-layer trace, upstream table."
+      ],
+      "discriminate": "Measure equivalent regions with independent input/reference cases, compare launch coverage and full step/E2E results."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:mhc",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:all",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P35",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P35."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D18",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D18."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D19",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D19."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P35",
+      "score": 0,
+      "description": "Test: Roofline, unit tests of every split/FlyDSL config, layer-0 seam patch, k49 upstream backport end to end.. Observed result: The realistic estimate dropped to +0.8-2%. Configs measured 0.87-1.005x, the layer-0 seam patch <0.2%, and k49 +0.1% drift-corrected. k49 itself was expected to give only about +0.1…+0.4% e2e; its stated main value was removing the aiter#8694 silent-corruption hazard (P36) ([source reference]), so its +0.1% is in line with its own estimate.. Source verdict: refuted (k39 estimate).",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P35",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P35."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-D18",
+      "score": 0,
+      "description": "Test: PR row rules vs our 1,150-1,600 rows per rank.. Observed result: ~0.005-0.025 ms per step.. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D18",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D18."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-D19",
+      "score": 0,
+      "description": "Test: Seam scan.. Observed result: No faster config found.. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D19",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D19."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

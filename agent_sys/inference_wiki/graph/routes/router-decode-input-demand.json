@@ -1,0 +1,229 @@
+{
+  "id": "router-decode-input-demand",
+  "cause": {
+    "id": "decode-demand-skew",
+    "title": "Decode demand or KV residency is uneven across ranks",
+    "description": "Decode placement or routing balances request counts without balancing input and KV pressure.",
+    "signals": [
+      "Some D ranks near KV-full and others free",
+      "Per-rank prealloc wait differs",
+      "Running batch/context mix uneven",
+      "C80/C112 10.61% / 52.00% of scrapes with one D rank KV >= 90% and another < 70%; P8D4 / 3P1D D-rank KV skew",
+      "m10: busiest/mean running 1.28 (p90 1.52), 60% of time one rank KV > 95%, emptiest median 78%",
+      "Align vLLM with Infera+sglang",
+      "Measure whether router-side input and output accounting changes per-rank running work versus engine-selected ranks; even counts did not establish a throughput gain."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Weight decode rank selection by input/KV demand",
+    "action": "Compare input-demand weighting and cache-hit-credit choices with per-rank admission evidence.",
+    "parameters": {
+      "source_candidates": [
+        "R2: decode DP rank by in-flight input/KV demand (`--decode-input-demand on`, Infera PR #188)",
+        "R2 decode hit credit 0.5 (with decode KV events)"
+      ],
+      "reviewed_comparison_scope": [
+        "Balance decode rank selection using input-token demand and validate against engine-side load balancing."
+      ]
+    },
+    "mechanism": "Input/KV demand captures long-context pressure better than counting requests alone. Cache-hit credit may counteract the balance.",
+    "verification": "Hold overall load and capacity fixed. Verify actual rank-local demand and improved tail latency before adopting the change.\nAdditional reviewed comparison: Verify rank selection from router logs, KV and request distributions, busiest-rank step and actual goodput.",
+    "pitfalls": [
+      "Stability: steers load to a fast-failing decode rank (S: 37.5 % no-content, TTFT 232 s until restart)",
+      "Not for KV-full points (context imbalance 1.23 -> 1.52)",
+      "A better token balance need not improve the busiest-rank request count.",
+      "Engine-side forced rank affinity can make routing changes inert."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "D prealloc, running and transfer by rank",
+        "Occupancy and crossing rates",
+        "C80/C112 10.61% / 52.00% of scrapes with one D rank KV >= 90% and another < 70%; P8D4 / 3P1D D-rank KV skew",
+        "m10: busiest/mean running 1.28 (p90 1.52), 60% of time one rank KV > 95%, emptiest median 78%",
+        "Align vLLM with Infera+sglang",
+        "Measure whether router-side input and output accounting changes per-rank running work versus engine-selected ranks; even counts did not establish a throughput gain."
+      ],
+      "discriminate": "Separate rank-local depletion from global scarcity.\nAdditional reviewed discriminator: Verify rank selection from router logs, KV and request distributions, busiest-rank step and actual goodput."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Rank picks",
+        "Pending input/KV demand",
+        "Long-context distribution",
+        "C80/C112 10.61% / 52.00% of scrapes with one D rank KV >= 90% and another < 70%; P8D4 / 3P1D D-rank KV skew",
+        "m10: busiest/mean running 1.28 (p90 1.52), 60% of time one rank KV > 95%, emptiest median 78%",
+        "Align vLLM with Infera+sglang",
+        "Measure whether router-side input and output accounting changes per-rank running work versus engine-selected ranks; even counts did not establish a throughput gain."
+      ],
+      "discriminate": "Test whether demand rather than request count predicts the hot rank.\nAdditional reviewed discriminator: Verify rank selection from router logs, KV and request distributions, busiest-rank step and actual goodput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:routing",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:147 (router-06)",
+      "description": "Original GLM-5.2 lever row, kept · E/S; [agnostic] when decode has > 1 DP rank / instance; no-op on a single TP decode; evidence references `handoff:router-r2-decode-demand`"
+    },
+    {
+      "path": "handoffs/glm-5-2/router-r2-decode-demand/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by router-06"
+    },
+    {
+      "path": "handoffs/glm-5-2/router-r2-decode-demand/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by router-07"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by router-07"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:149 (router-08)",
+      "description": "Original GLM-5.2 lever row, neutral · S; [agnostic]; evidence references `node:router-rejected-scores`"
+    },
+    {
+      "path": "handoffs/glm-5-2/router/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by router-08"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:98 (context-headlines-09)",
+      "description": "intervention: Router R2 (decode pick by KV demand). delta: +6.6 %. where: decode prealloc-wait, count-based picks; needs > 1 decode DP rank / instance (no-op on a single TP decode). transferability: [agnostic] when decode has > 1 DP rank / instance. evidence: E. detail: §2"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT12",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT12."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT44",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT44."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT51",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT51."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "router-decode-input-demand-router-06",
+      "score": 1,
+      "description": "Ours (C80): 34,288 -> 36,543 (+6.6 %); TTFT p90 22.95 -> 10.04 s; 8,437 of 10,056 picks changed. P8D4: +9.3 % (S, node-confounded). 3P1D C144: +3.2 % (S). P8D8 C80 (decode KV slack): -1.01 % output (S).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · stage:router · workload:agentic. Decode pre-allocation wait from count-based picks; per-rank KV imbalance. Original verdict: kept · E/S. Source limits: stab: steers load to a fast-failing decode rank (S: 37.5 % no-content, TTFT 232 s until restart)",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:147 (router-06)",
+        "description": "Original GLM-5.2 lever row, kept · E/S; [agnostic] when decode has > 1 DP rank / instance; no-op on a single TP decode; evidence references `handoff:router-r2-decode-demand`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "stage:router",
+        "workload:agentic"
+      ],
+      "handoff": "router-r2-decode-demand"
+    },
+    {
+      "id": "router-decode-input-demand-router-08",
+      "score": 0,
+      "description": "22,927 vs 23,051 (-0.5 %)",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · stage:router · workload:agentic. Decode radix on. Original verdict: neutral · S",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:149 (router-08)",
+        "description": "Original GLM-5.2 lever row, neutral · S; [agnostic]; evidence references `node:router-rejected-scores`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "stage:router",
+        "workload:agentic"
+      ],
+      "handoff": "router"
+    },
+    {
+      "id": "pr23-RT44",
+      "score": 0,
+      "description": "Test: m14 (other node, 1800 s); f1 same node 3600 s; a3 paired. Observed result: m14 49,183 vs m10 first-1800 s 46,083 (different node); f1 48,173 vs 48,572 (-0.8%, ~4% less KV), balance 1.19/1.40, KV>95% share not better; a3 +1.1%, busiest/mean 1.28 -> 1.13, imbalance 2.95 (a2, router picks rank) -> 1.86 ms/step (single; author: within single-run noise, to repeat; m14 +1.3% same direction on another node); KV>95% share 42% -> 53%, TTFT p90 7.59 -> 9.27 s. Source verdict: partial (request-count balance improved; throughput effect unresolved; KV>95% share and TTFT p90 worse).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-RT44",
+        "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT44."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-RT51",
+      "score": -1,
+      "description": "Test: historical-cluster-a F-B0 W=0 vs C1 same node; F-B1. Observed result: F-B0 69,998 vs 70,672 (-1.0%) with even request counts, generated tokens max/mean 1.039 vs 1.015; F-B1 W=0 69,874 (-0.8%), busiest/mean 1.25/1.45. Source verdict: refuted.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-RT51",
+        "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT51."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

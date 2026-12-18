@@ -1,0 +1,109 @@
+{
+  "id": "dcp-sparse-mla",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate DCP split-K sparse MLA overlay",
+    "action": "Compare the standalone sparse MLA path with DCP-owned pages, independent parity and the same-node serving reference.",
+    "parameters": {
+      "source_candidates": [
+        "DCP sparse MLA overlay (split-K + LSE, alone)"
+      ]
+    },
+    "mechanism": "A split-K sparse attention path can change local decode work and reduction; historical cross-node delta was within spread.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "The source's +0.9% serving comparison used different nodes and lies within about 3% node spread. Kernel parity on synthetic inputs needs a matched native serving comparison."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:sparse-mla",
+    "method:dcp",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:374 (kernels-03)",
+      "description": "Original GLM-5.2 lever row, open (needs a same-node A/B) · E; [specific]; evidence references `handoff:kf-campaign-dcp-sparse`"
+    },
+    {
+      "path": "handoffs/glm-5-2/kf-campaign-dcp-sparse/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-03"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dcp-sparse-mla-kernels-03",
+      "score": 0,
+      "description": "kdg1 27,306 / 27,400 vs kda1 27,062 / 27,051 (+0.9 % A1); TPOT -2.7 / -2.3 %, but the base ran on another node and the delta sits inside the ~3 % node spread. Kernel exact on synthetic inputs.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. DCP decode. Original verdict: open (needs a same-node A/B) · E. Source limits: e2e unproven",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:374 (kernels-03)",
+        "description": "Original GLM-5.2 lever row, open (needs a same-node A/B) · E; [specific]; evidence references `handoff:kf-campaign-dcp-sparse`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kf-campaign-dcp-sparse"
+    }
+  ]
+}

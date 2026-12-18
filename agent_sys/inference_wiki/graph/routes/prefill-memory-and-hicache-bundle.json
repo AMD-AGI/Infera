@@ -1,0 +1,100 @@
+{
+  "id": "prefill-memory-and-hicache-bundle",
+  "cause": {
+    "id": "prefill-kv-capacity-shortage",
+    "title": "Insufficient device KV for prefill prefix reuse",
+    "description": "The prefill rank cannot retain enough reusable prefix tokens, increasing recompute and queue time.",
+    "signals": [
+      "Eviction or recompute increases",
+      "Cache hit collapses near the knee",
+      "Measured post-graph KV capacity small"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate prefill memory fraction and HiCache bundle",
+    "action": "Reproduce the source's coupled GPU fraction and HiCache tier setting as a bundle.",
+    "parameters": {
+      "source_candidates": [
+        "Teammate: prefill mem 0.88 + HiCache 400/200 GB"
+      ]
+    },
+    "mechanism": "Device and host KV allocations jointly influence retained prefix capacity; the historical run does not isolate either knob.",
+    "verification": "Compare at equal conditions and actual post-graph capacity. Verify cache hits, device/host cost, P service rate, and output quality.",
+    "pitfalls": [
+      "The DSA indexer host pool adds ~23 % on top of `--hicache-size`"
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-rank KV budget",
+        "Eviction and hit cohorts",
+        "Computed prompt tokens"
+      ],
+      "discriminate": "Check actual residency, reusable prefixes and recompute."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P queue and D headroom",
+        "TTFT and request mix"
+      ],
+      "discriminate": "Confirm P-bound conditions and useful service-rate change."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:197 (prefill-device-kv-07)",
+      "description": "Original GLM-5.2 lever row, kept · S; [agnostic]; evidence references `handoff:prefill-kv-capacity`"
+    },
+    {
+      "path": "handoffs/glm-5-2/prefill-kv-capacity/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by prefill-device-kv-07"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "prefill-memory-and-hicache-bundle-prefill-device-kv-07",
+      "score": 1,
+      "description": "21,161 -> 22,279 (+5.3 %)",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:kv · stage:p · workload:agentic. 3P1D C160. Original verdict: kept · S. Source limits: The DSA indexer host pool adds ~23 % on top of `--hicache-size`",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:197 (prefill-device-kv-07)",
+        "description": "Original GLM-5.2 lever row, kept · S; [agnostic]; evidence references `handoff:prefill-kv-capacity`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "prefill-kv-capacity"
+    }
+  ]
+}

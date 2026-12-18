@@ -1,0 +1,83 @@
+{
+  "id": "host-cache-pin-own-slot",
+  "cause": {
+    "id": "host-kv-duplicate-registration",
+    "title": "Every PP worker registers a shared host region and can exhaust the driver registration budget",
+    "description": "Every PP worker registers a shared host region and can exhaust the driver registration budget.",
+    "signals": [
+      "b2-r1 `host_register failed` at 549.74 / 755.90 of 1250 GB"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Pin only the worker-owned range of the shared host region.",
+    "action": "Pin only the worker-owned range of the shared host region.",
+    "parameters": {
+      "controlled_change": "Pin only the worker-owned range of the shared host region."
+    },
+    "mechanism": "Per-worker registration avoids repeatedly registering disjoint ranges belonging to other workers.",
+    "verification": "Check actual per-worker registration range, elapsed pin time and the global registration budget, then validate read-back.",
+    "pitfalls": [
+      "The observed positive result is a microtest; production P4D4 e2e remained untested."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "b2-r1 `host_register failed` at 549.74 / 755.90 of 1250 GB"
+      ],
+      "discriminate": "Check actual per-worker registration range, elapsed pin time and the global registration budget, then validate read-back."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "b2-r1 `host_register failed` at 549.74 / 755.90 of 1250 GB"
+      ],
+      "discriminate": "Check actual per-worker registration range, elapsed pin time and the global registration budget, then validate read-back."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA62",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA62."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA62",
+      "score": 1,
+      "description": "Test: 1 TB region, 4 workers. Observed result: Current rule 2/4 pinned (fail at 687.18 GB), 608.0/616.2 s; own-slot rule 4/4 in 38.5-41.2 s, 313,805 calls; never run in P4D4 e2e; per-row cost scaling and #69254 interaction untested. Source verdict: confirmed (microtest).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA62",
+        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA62."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

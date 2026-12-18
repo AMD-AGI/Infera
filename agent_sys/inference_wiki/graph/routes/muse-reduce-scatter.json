@@ -1,0 +1,95 @@
+{
+  "id": "muse-reduce-scatter",
+  "cause": {
+    "id": "decode-collective-critical-path",
+    "title": "Decode rank collectives dominate useful step time",
+    "description": "Rank synchronization or actual collective communication extends the decode critical step.",
+    "signals": [
+      "High exposed collective share",
+      "Matched batch step slows with wider communication",
+      "Rank progress or arrival times differ"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Compare aiter reduce-scatter on the live-size message",
+    "action": "Reproduce the 134 MB real-size comparison, map its collective into the critical path, and verify output before serving.",
+    "parameters": {
+      "source_candidates": [
+        "aiter reduce-scatter vs incumbent at 134 MB"
+      ]
+    },
+    "mechanism": "A faster collective reduces service cost only to the extent that it is exposed. The source measured a local speedup and parked serving adoption.",
+    "verification": "Compare matched decode steps and real dispatch under a serving A/B. Check rank synchronization correctness and memory overhead.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on decode step and collective phases",
+        "Matched B/context/rank shape"
+      ],
+      "discriminate": "Separate collective critical cost from overlapping sums or uneven rank arrival."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Collective time on critical rank",
+        "Dispatch backend"
+      ],
+      "discriminate": "Confirm the intended communication path engages."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:sglang",
+    "goal:max-tput",
+    "main-kernel:reduce-scatter",
+    "method:kernel-forge",
+    "model:muse-spark-open",
+    "moe:routed",
+    "parallel:tp4",
+    "scope:aggregated",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:37 (T4-13)",
+      "description": "Cross-layout comparison T4-13, Muse SGLang TP4"
+    },
+    {
+      "path": "handoffs/muse-spark-open/case-muse-agentx-colocated/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T4-13"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-reduce-scatter-t4-13",
+      "score": 1,
+      "description": "757.6 → 685.0 µs. The source estimated ~0.2% serving upside and parked it. Check exposed critical-path time before a serving trial.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:37 (T4-13)",
+        "description": "Cross-layout comparison T4-13, Muse SGLang TP4"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "case-muse-agentx-colocated"
+    }
+  ]
+}

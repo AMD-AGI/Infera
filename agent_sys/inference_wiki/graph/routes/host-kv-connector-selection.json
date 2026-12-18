@@ -1,0 +1,113 @@
+{
+  "id": "host-kv-connector-selection",
+  "cause": {
+    "id": "host-kv-copy-queueing",
+    "title": "Host KV load waits behind unrelated copy and store jobs",
+    "description": "Host-tier restore behavior is a candidate contributor to exposed prefill service time.",
+    "signals": [
+      "Write volume; GLM write-through result.",
+      "Measure whether combining host-tier caching with load balancing increases migration, restore waits or cache loss."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare the CPU-tier offload connector with the UMBP implementation at matched capacity.",
+    "action": "Compare the CPU-tier offload connector with the UMBP implementation at matched capacity.",
+    "parameters": {
+      "controlled_change": "Compare the CPU-tier offload connector with the UMBP implementation at matched capacity."
+    },
+    "mechanism": "Offload implementations differ in tier lookup, transfer placement and scheduling behavior.",
+    "verification": "Compare miss work, restore latency, P cadence, routing and output throughput on same-node repeats.",
+    "pitfalls": [
+      "The source reports opposite results in different configurations.",
+      "Do not combine host-tier offload with an unaccounted affinity change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Write volume; GLM write-through result.",
+        "Measure whether combining host-tier caching with load balancing increases migration, restore waits or cache loss."
+      ],
+      "discriminate": "Compare miss work, restore latency, P cadence, routing and output throughput on same-node repeats."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Write volume; GLM write-through result.",
+        "Measure whether combining host-tier caching with load balancing increases migration, restore waits or cache loss."
+      ],
+      "discriminate": "Compare miss work, restore latency, P cadence, routing and output throughput on same-node repeats."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:cache",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-H12",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H12."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-H14",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H14."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-H12",
+      "score": 0,
+      "description": "Test: historical-cluster-b R29 at c768; historical-cluster-a f04 at c960.. Observed result: Sources disagree. R29: +1.1% (546,161 to 552,048; recompute 4.41% to 4.05%). f04: -4.9% (P cadence 248 to 261 ms, recompute per request +5%, server hit 0.981 for both). glm52-mining argues R29 was under-read (fixed concurrency rather than peak vs peak). f04 was not single-variable: A ran UMBP with affinity off, B had to run the private offload pool with affinity on, and B's SPF lost its UMBP-hit source so the waiting queue was no longer length-ordered; B − A = host tier + affinity + SPF ordering ([source reference]).. Source verdict: inconclusive.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-H12",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H12."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-H14",
+      "score": -3,
+      "description": "Test: R33/R34/R39.. Observed result: Collapse to 245-316k: the router sees only GPU KV events, so sessions migrate and recompute in a positive-feedback loop.. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-H14",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H14."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

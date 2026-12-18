@@ -1,0 +1,107 @@
+{
+  "id": "dsv41-five-op-port",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Qualify the five-operator Forge port in serving",
+    "action": "Validate the exact five-operation port on 0.5.23 and compare equivalent native baseline in a qualified C320 run.",
+    "parameters": {
+      "source_candidates": [
+        "Forge five-op port vs native on 0.5.23"
+      ]
+    },
+    "mechanism": "The integrated kernel bundle can reduce exposed decode operator cost if the selected implementations preserve numerics and routing. The old serving arm used the invalid sparse MLA MX_QK path; MoE candidate was unavailable on that image and the interactivity goal was missed. Use the corrected exact64 path when testing a deployment.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Two earlier 0.5.23 Forge results at 8.03 and 8.05 ms used invalid sparse MLA MX_QK path with MoE routing collapse; exact64 corrected path restores SQNR and routing distance."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:136 (F-35)",
+      "description": "Cross-layout comparison F-35, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-35"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-reintegration/content/README.md",
+      "locator": "## Result",
+      "description": "Two earlier 0.5.23 Forge results at 8.03 and 8.05 ms used invalid sparse MLA MX_QK path with MoE routing collapse; exact64 corrected path restores SQNR and routing distance."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-five-op-port-f-35",
+      "score": -3,
+      "description": "189,254 → 198,910, TPOT p50 9.94 → 8.05 ms, interactivity 84.30 → 97.96 (+16.2%). This image could not run the MoE candidate.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; Serving comparisons. Original verdict: source comparison. Later same-scope numerical guard invalidated this timing arm owing to the MX_QK MoE routing collapse. Treat its timing only as a failed qualification.",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:136 (F-35)",
+        "description": "Cross-layout comparison F-35, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    }
+  ]
+}

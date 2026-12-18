@@ -1,0 +1,99 @@
+{
+  "id": "decode-mxfp4-indexer-k-cache",
+  "cause": {
+    "id": "decode-indexer-kv-bandwidth",
+    "title": "Indexer K-cache bandwidth and footprint consume critical decode resource",
+    "description": "Indexer K-cache bandwidth and footprint consume critical decode resource.",
+    "signals": [
+      "Measure resident indexer-K bytes per token, usable KV slots and indexer read bandwidth/time in the current format.",
+      "Check whether changing format activates the intended indexer kernels and preserves native acceptance."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate a supported target-layer MXFP4 indexer K-cache while retaining the required draft-layer format and acceptance.",
+    "action": "Evaluate a supported target-layer MXFP4 indexer K-cache while retaining the required draft-layer format and acceptance.",
+    "parameters": {
+      "controlled_change": "Evaluate a supported target-layer MXFP4 indexer K-cache while retaining the required draft-layer format and acceptance."
+    },
+    "mechanism": "A lower-byte K-cache can raise usable KV capacity and reduce paged-indexer traffic.",
+    "verification": "Measure production dispatch, occupied KV slots, live indexer time, reference outputs and real-acceptance serving gates.",
+    "pitfalls": [
+      "Target and draft layer representations may need to differ for compliance and quality.",
+      "Verify the exact implementation on the active engine."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure resident indexer-K bytes per token, usable KV slots and indexer read bandwidth/time in the current format.",
+        "Check whether changing format activates the intended indexer kernels and preserves native acceptance."
+      ],
+      "discriminate": "Measure production dispatch, occupied KV slots, live indexer time, reference outputs and real-acceptance serving gates."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Measure resident indexer-K bytes per token, usable KV slots and indexer read bandwidth/time in the current format.",
+        "Check whether changing format activates the intended indexer kernels and preserves native acceptance."
+      ],
+      "discriminate": "Measure production dispatch, occupied KV slots, live indexer time, reference outputs and real-acceptance serving gates."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Measure resident indexer-K bytes per token, usable KV slots and indexer read bandwidth/time in the current format.",
+        "Check whether changing format activates the intended indexer kernels and preserves native acceptance."
+      ],
+      "discriminate": "Measure production dispatch, occupied KV slots, live indexer time, reference outputs and real-acceptance serving gates."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "method:precision",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA71",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA71."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA71",
+      "score": 2,
+      "description": "Test: vLLM paired; SGL-main gate + C136 same node. Observed result: vLLM: +0.4-1.0% paired, KV +2.9%. SGL-main: KV 3,370,048 -> 3,465,856 (+2.84%), prefill pool +4.0%, accept 3.64; C136 57,107 vs 53,029 (+7.7%). Source verdict: confirmed.",
+      "context": "GLM-5.2, VLLM -> SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA71",
+        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA71."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

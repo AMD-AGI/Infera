@@ -1,10 +1,19 @@
-"""Check public Inference Wiki lookups from the repository checkout."""
+"""Check the shared cause/solution protocol and its public lookup commands."""
 
+import copy
+import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 GUIDE = Path(__file__).resolve().parents[2] / "inference_wiki"
+sys.path.insert(0, str(GUIDE / "utils"))
+
+from check_wiki import validate_versions  # noqa: E402
+from route_records import reverse_index, select, validate_routes  # noqa: E402
 
 
 def lookup(tool: str, *arguments: str) -> str:
@@ -17,98 +26,157 @@ def lookup(tool: str, *arguments: str) -> str:
     return result.stdout
 
 
-def test_deepseek_evidence_uses_its_measured_engine_and_bench_boundary():
-    model = "model:deepseek-v4-1-flash"
-    sources = lookup("route.py", "sources", model, "engine:sglang")
-    wrong_engine = lookup("route.py", "sources", model, "engine:vllm")
-    for source in (
-        "dsv41-calibprof-c320-decode",
-        "dsv41-gemm-retune-nightly",
-        "pdx-router-prefill-affinity",
-    ):
-        assert f"{source}\t" in sources
-        assert f"{source}\t" not in wrong_engine
-
-    decisions = lookup("route.py", "decide", model, "engine:sglang")
-    assert "dsv41-gemm-dispatch-after-tuning\t" in decisions
-    assert "dsv41-preserve-real-routing-in-worksets\t" in decisions
-    readout = lookup("route.py", "show", "dsv41-gemm-dispatch-after-tuning")
-    assert "W32X32 JSON" in readout
-    assert "The archived CSV was inert" in readout
-    assert "was rejected before a serving A/B" in readout
+@pytest.mark.parametrize("model", ["glm-5-2", "muse-spark-open", "deepseek-v4-1-flash"])
+def test_common_lookup_covers_each_model_and_resolves_reusable_tasks(model):
+    routes = json.loads(lookup("route.py", "candidates", "--tag", f"model:{model}", "--json"))
+    assert routes, model
+    for route in routes:
+        assert f"model:{model}" in route["tags"]
+        assert route["diagnostics"]
+        assert (GUIDE / "graph" / "routes" / f"{route['id']}.json").is_file()
+    route = routes[0]
+    assert json.loads(lookup("route.py", "show", route["id"], "--json")) == route
+    tasks = [route["solution"]["task"], *(item["task"] for item in route["diagnostics"])]
+    for task in tasks:
+        assert Path(lookup("route.py", "task", task).strip()).is_file()
+    if example := next((item["handoff"] for item in route["experiences"] if item.get("handoff")), None):
+        assert Path(lookup("route.py", "handoff", example).strip()).is_file()
 
 
-def test_evidence_lookup_names_held_and_inherited_sources():
-    held = lookup("route.py", "show", "muse-tp8-kv-topology")
-    assert "Reference: held" in held
-    assert "muse-evidence-index.md#sglang" in held
-    assert "GLM PD scores" not in held
-
-    inherited = lookup("route.py", "show", "shape-tp-width")
-    assert "Reference: inherited from deployment-shape" in inherited
-    assert "inference_wiki/handoffs/deployment-shape/README.md" in inherited
-
-    miscellaneous = lookup("route.py", "show", "tools")
-    assert "inference_wiki/handoffs/misc/README.md" in miscellaneous
-
-    skill = lookup("route.py", "show", "experiment-result-packup")
-    assert "Reference: bundled skill" in skill
-    assert "tools/skill/experiment-result-packup/SKILL.md" in skill
-    assert "GLM PD scores" not in skill
-
-    links = lookup("route.py", "neighbors", "muse-calibprof-tp4-c40-v180p1")
-    assert "\textends\tkernel-profiling-graphs\t" in links
-    assert "\tmeasures\tcase-muse-agentx-colocated\t" in links
+def test_reverse_lookup_is_a_generated_view_of_all_candidates():
+    index = json.loads((GUIDE / "graph/index.json").read_text())
+    cause, related = next((cause, related) for cause, related in index["by_cause"].items() if len(related) > 1)
+    selected = json.loads(lookup("route.py", "candidates", "--cause", cause, "--json"))
+    assert [record["id"] for record in selected] == related
+    assert "unverified_by_experiment" in index["by_tag"]
+    assert any(
+        json.loads((GUIDE / resource).read_text())["experiences"]
+        for resource in index["routes"].values()
+    )
 
 
-def test_recorded_paths_use_aggregated_scope_and_source_id_lookup():
-    by_scope = lookup("paths.py", "list", "--tag", "scope:aggregated")
-    by_layout = lookup("paths.py", "list", "--tag", "layout:aggregated")
-    assert "Aggregated (non-PD) TP4+DPA4" in by_scope
-    assert by_scope == by_layout
-
-    dcp_pack = lookup("paths.py", "list", "dcp-pack-fix", "--topic", "kv-transfer")
-    assert "DCP pack fix" in dcp_pack
-    assert "Fan-out rails for a DCP decode" not in dcp_pack
-
-
-def test_graph_keeps_direct_evidence_tags_and_separates_layouts():
-    glm = "model:glm-5-2"
-    sglang = lookup("route.py", "sources", glm, "engine:sglang")
-    assert "tool-inprocess-step-bench\t" in sglang
-    assert "workset-glm52-decode\t" in sglang
-    assert "glm52-public-vllm-p4d4\t" not in sglang
-
-    aggregate = lookup("route.py", "sources", glm, "scope:aggregated")
-    disaggregated = lookup("route.py", "sources", glm, "scope:di")
-    assert "shape-pd-vs-aggregated\t" in aggregate and "shape-pd-vs-aggregated\t" in disaggregated
-    assert "prefill-delayer-agg\t" in aggregate and "prefill-delayer-agg\t" not in disaggregated
-
-    muse = lookup("route.py", "sources", "scope:aggregated", "engine:vllm", "workload:agentic")
-    assert "muse-vllm-exact-prefill\t" in muse
-    assert "case-muse-agentx-vllm\t" in muse
-
-
-def test_paths_search_the_measured_engine_and_compound_architecture():
-    atom = lookup("paths.py", "list", "ATOM recipe analysis", "--tag", "engine:atom")
-    sglang = lookup("paths.py", "list", "ATOM recipe analysis", "--tag", "engine:sglang")
-    assert "DCP decode patches" in atom and "DCP decode patches" not in sglang
-    assert "MLA absorbed-bmm per-M Triton configs" in sglang
-    assert "MLA absorbed-bmm per-M Triton configs" not in atom
-
-    combined = lookup("paths.py", "list", "--tag", "arch:dsa", "--tag", "arch:mtp")
-    assert "index_share_for_mtp_iteration=true" in combined
-    assert "Decode HiCache, FP4 KV, page size" in combined
-
-
-def test_wiki_tagging_finds_canonical_handoffs_and_task_pages():
+def test_tag_lookup_uses_canonical_pages_and_graph_relationships():
     handoffs = lookup("find.py", "agent_sys_type:handoff", "main_propose:inprocess")
-    assert "handoffs/tool-inprocess-step-bench/README.md" in handoffs
+    assert "handoffs/glm-5-2/tool-inprocess-step-bench/README.md" in handoffs
+    assert "_pd-archive" not in handoffs
 
     workflows = lookup("find.py", "agent_sys_type:task", "main_propose:kernel-forge")
     assert "workflows/dsv41-c320-decode-kernels/README.md" in workflows
 
-    decisions = lookup("route.py", "decide", "main_propose:analysis")
-    assert "decode-kv-or-step-rate\t" in decisions
-    paths = lookup("paths.py", "list", "--tag", "main_propose:analysis", "dcp-pack-fix")
-    assert "DCP pack fix" in paths
+    routes = lookup("find.py", "kind:route", "model:muse-spark-open")
+    assert "graph/routes/" in routes
+
+
+@pytest.fixture
+def new_contribution(tmp_path):
+    """A small independent Wiki increment using the public schema and IDs."""
+    wiki = tmp_path / "wiki"
+    (wiki / "graph").mkdir(parents=True)
+    shutil.copyfile(GUIDE / "graph/route.schema.json", wiki / "graph/route.schema.json")
+    for task in ("deploy", "diagnose"):
+        package = wiki / "tasks" / task
+        package.mkdir(parents=True)
+        (package / "README.md").write_text(f"# {task}\n")
+    handoff = wiki / "handoffs" / "example-model" / "measured-run"
+    handoff.mkdir(parents=True)
+    (handoff / "README.md").write_text("# Runtime observation\n")
+    source = {
+        "path": "handoffs/example-model/measured-run/README.md",
+        "locator": "run-1",
+        "description": "Example schema test source.",
+    }
+    first = {
+        "id": "increase-pool-capacity",
+        "cause": {
+            "id": "allocation-capacity",
+            "title": "Allocation capacity",
+            "description": "Available allocation is the limiting mechanism.",
+            "signals": ["Allocation wait is observed."],
+        },
+        "solution": {
+            "task": "deploy",
+            "title": "Increase pool capacity",
+            "action": "Compare a larger pool.",
+            "parameters": {"capacity": "increase"},
+            "mechanism": "Remove allocation pressure.",
+            "verification": "Compare the same workload against its control.",
+            "pitfalls": ["Check allocation limits."],
+        },
+        "diagnostics": [
+            {
+                "task": "diagnose",
+                "observations": ["Allocation wait."],
+                "discriminate": "Check actual allocation pressure.",
+            }
+        ],
+        "tags": ["model:example-model", "scope:di"],
+        "sources": [source],
+        "experiences": [
+            {
+                "id": f"application-{i}",
+                "score": 2,
+                "handoff": "measured-run",
+                "description": "A scoped simulated fixture result.",
+                "context": "Synthetic protocol test fixture.",
+                "source": source,
+            }
+            for i in (1, 2)
+        ],
+    }
+    second = copy.deepcopy(first)
+    second["id"] = "reduce-pool-demand"
+    second["solution"].update(
+        title="Reduce pool demand", action="Compare lower admission.",
+        parameters={"admission": "lower"},
+    )
+    second["experiences"] = []
+    second["tags"].append("unverified_by_experiment")
+    return wiki, {first["id"]: first, second["id"]: second}
+
+
+def test_increment_keeps_separate_ratings_and_multiple_solutions(new_contribution):
+    wiki, routes = new_contribution
+    validate_routes(routes, wiki)
+    index = reverse_index(routes)
+    assert index["by_cause"]["allocation-capacity"] == sorted(routes)
+    assert index["by_diagnostic_task"]["diagnose"] == sorted(routes)
+    assert len(select(routes, causes=["allocation-capacity"])) == 2
+    assert len(routes["increase-pool-capacity"]["experiences"]) == 2
+
+
+@pytest.mark.parametrize("problem", ["rating", "missing-handoff", "duplicate-rating", "untested"])
+def test_protocol_rejects_invalid_contribution(new_contribution, problem):
+    wiki, routes = new_contribution
+    first = routes["increase-pool-capacity"]
+    second = routes["reduce-pool-demand"]
+    if problem == "rating":
+        first["experiences"][0]["score"] = 4
+    elif problem == "missing-handoff":
+        first["experiences"][0]["handoff"] = "unknown"
+    elif problem == "duplicate-rating":
+        first["experiences"][1]["id"] = first["experiences"][0]["id"]
+    else:
+        second["tags"].remove("unverified_by_experiment")
+    with pytest.raises(ValueError):
+        validate_routes(routes, wiki)
+
+@pytest.mark.parametrize("problem", ["order", "removed-pr", "non-utc", "duplicate-pr"])
+def test_source_adoption_history_rejects_invalid_increment(tmp_path, problem):
+    entries = [
+        {"timestamp": "2026-12-18T10:07:36Z", "knowledge_prs": [2, 3]},
+        {"timestamp": "2026-12-14T09:02:50Z", "knowledge_prs": [2]},
+    ]
+    versions = tmp_path / "versions.json"
+    versions.write_text(json.dumps(entries))
+    validate_versions(tmp_path)
+    if problem == "order":
+        entries.reverse()
+    elif problem == "removed-pr":
+        entries[0]["knowledge_prs"] = [3]
+    elif problem == "non-utc":
+        entries[0]["timestamp"] = "2026-12-18T10:07:36"
+    else:
+        entries[0]["knowledge_prs"] = [2, 2, 3]
+    versions.write_text(json.dumps(entries))
+    with pytest.raises(ValueError):
+        validate_versions(tmp_path)

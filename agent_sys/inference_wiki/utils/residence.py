@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import math
 import sys
 from collections import Counter, defaultdict
@@ -58,6 +59,8 @@ def print_estimates(
     scrapes: dict,
     visits_per_second: float,
     expected: dict[str, set[str]] | None = None,
+    rates: dict[tuple[str, str], float] | None = None,
+    observations: list[dict] | None = None,
 ) -> set[str]:
     observed = defaultdict(set)
     for key in GAUGES:
@@ -70,12 +73,37 @@ def print_estimates(
             continue
         grouped = snapshots.get((role, metric), {})
         ranks = populations.get(role, set())
-        totals = [
-            sum(row.values())
+        complete = [
+            row
             for row in grouped.values()
-            if row.keys() == ranks and all(math.isfinite(value) for value in row.values())
+            if row.keys() == ranks
+            and all(math.isfinite(value) and value >= 0 for value in row.values())
         ]
+        totals = [sum(row.values()) for row in complete]
         total_scrapes = len(scrapes[role])
+        rate = (rates or {}).get((role, metric), visits_per_second)
+        if observations is not None:
+            # The report retains missing and partial samples. Queue values on
+            # different roles may refer to the same waiting requests.
+            observations.append({
+                "signal": f"{role}.{metric}",
+                "role": role,
+                "ranks": sorted(ranks),
+                "complete_scrapes": len(totals),
+                "total_scrapes": total_scrapes,
+                "mean_occupancy_requests": mean(totals) if totals else None,
+                "max_occupancy_requests": max(totals) if totals else None,
+                "fraction_nonempty": sum(value > 0 for value in totals) / len(totals) if totals else None,
+                "residence_seconds": mean(totals) / rate if totals else None,
+                "crossing_rate_per_second": rate,
+                "rank_mean_occupancy_requests": {
+                    rank: mean(row[rank] for row in complete) for rank in sorted(ranks)
+                } if complete else {},
+                "rank_fraction_nonempty": {
+                    rank: sum(row[rank] > 0 for row in complete) / len(complete)
+                    for rank in sorted(ranks)
+                } if complete else {},
+            })
         coverage = (
             f"complete={len(totals)}/{total_scrapes}  expected_ranks={','.join(sorted(ranks))}"
         )
@@ -85,13 +113,13 @@ def print_estimates(
         roles_with_estimates.add(role)
         occupancy = mean(totals)
         print(
-            f"{name:34s} mean_sum={occupancy:6.2f}  residence={occupancy / visits_per_second:6.2f} s  "
+            f"{name:34s} mean_sum={occupancy:6.2f}  residence={occupancy / rate:6.2f} s  "
             f"max_sum={max(totals):.0f}  {coverage}"
         )
     return roles_with_estimates
 
 
-def print_usage(snapshots: dict, start: float) -> None:
+def print_usage(snapshots: dict, start: float, observations: list[dict] | None = None) -> None:
     for role, metric in USAGE:
         vals = defaultdict(list)
         for row in snapshots.get((role, metric), {}).values():
@@ -99,6 +127,16 @@ def print_usage(snapshots: dict, start: float) -> None:
                 if math.isfinite(value):
                     vals[rank].append(value)
         if vals:
+            if observations is not None:
+                observations.append({
+                    "signal": f"{role}.{metric}",
+                    "role": role,
+                    "rank_values": {
+                        rank: {"mean": mean(values), "max": max(values), "samples": len(values)}
+                        for rank, values in sorted(vals.items())
+                    },
+                    "unit": "ratio",
+                })
             print(
                 f"{role} {metric:15s} mean "
                 + " ".join(f"{rank}:{mean(values):.2f}" for rank, values in sorted(vals.items()))
@@ -112,11 +150,33 @@ def print_usage(snapshots: dict, start: float) -> None:
         for rank, value in usage_row.items():
             total = capacity.get(timestamp, {}).get(rank, 0)
             if total > 0 and value / total >= 0.999:
-                full.setdefault(rank, f"{(timestamp - start) / 60:.0f}min")
+                full.setdefault(rank, (timestamp - start) / 60)
     if used and capacity:
         print(
-            "prefill host pool >=99.9% full first at (from window start):", full or "never observed"
+            "prefill host pool >=99.9% full first at (from window start):",
+            {rank: f"{minutes:.0f}min" for rank, minutes in full.items()} or "never observed",
         )
+        if observations is not None:
+            observations.append({
+                "signal": "prefill.hicache_host_pool_first_near_full",
+                "role": "prefill",
+                "threshold_ratio": 0.999,
+                "first_minutes_by_rank": full,
+                "unit": "min",
+            })
+
+
+def sample_cadence(scrapes):
+    cadence = {}
+    for role, values in scrapes.items():
+        times = sorted(values)
+        intervals = [b - a for a, b in zip(times, times[1:])]
+        cadence[role] = {
+            "count": len(times),
+            "interval_seconds_min": min(intervals) if intervals else None,
+            "interval_seconds_max": max(intervals) if intervals else None,
+        }
+    return cadence
 
 
 def main() -> int:
@@ -129,6 +189,11 @@ def main() -> int:
     parser.add_argument(
         "--expect-ranks", metavar="ROLE=RANK[,RANK...]", action="append", default=[]
     )
+    parser.add_argument(
+        "--rate", metavar="ROLE.METRIC=VISITS_PER_SECOND", action="append", default=[],
+        help="declare a crossing rate for a particular queue boundary",
+    )
+    parser.add_argument("--json", type=Path, help="write structured observations, including coverage")
     args = parser.parse_args()
     if not math.isfinite(args.visits_per_second) or args.visits_per_second <= 0:
         parser.error("visits_per_second must be positive and finite")
@@ -156,16 +221,49 @@ def main() -> int:
         expected[role] = set(ranks)
         scrapes.setdefault(role, set())
 
+    rates = {}
+    for entry in args.rate:
+        key, _, rate_string = entry.partition("=")
+        role, _, metric = key.partition(".")
+        try:
+            rate = float(rate_string)
+        except ValueError:
+            parser.error("--rate needs ROLE.METRIC=VISITS_PER_SECOND")
+        if (role, metric) not in GAUGES or (role, metric) in rates or not math.isfinite(rate) or rate <= 0:
+            parser.error("--rate needs a unique supported queue boundary and a positive finite rate")
+        rates[(role, metric)] = rate
+
     for role, count in sorted(missing_identity.items()):
         print(f"{role}: discarded {count} rows with unknown rank identity", file=sys.stderr)
-    estimated = print_estimates(snapshots, scrapes, args.visits_per_second, expected)
+    observations = []
+    estimated = print_estimates(snapshots, scrapes, args.visits_per_second, expected, rates, observations)
+    print_usage(snapshots, start, observations)
+    missing = (scrapes.keys() & {"prefill", "decode"}) - estimated
+    if args.json:
+        report = {
+            "schema_version": 1,
+            "task": "queue-residence",
+            "boundary": {"start_epoch_s": start, "end_epoch_s": end, "clock": "UTC"},
+            "sources": [str(args.tsv)],
+            "observations": observations,
+            "coverage": {
+                "unknown_rank_rows": dict(missing_identity),
+                "missing_roles": sorted(missing),
+                "scrapes": sample_cadence(scrapes),
+            },
+            "limitations": [
+                "Residence assumes the declared stable crossing rate and matching queue population.",
+                "Means use complete regular scrapes; examine sample cadence and missing-rank coverage.",
+                "Queue states may overlap across roles; corroborate with resource measurements.",
+            ],
+        }
+        args.json.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     if not estimated:
         print("no usable prefill or decode queue samples in the requested window", file=sys.stderr)
         return 2
-    if missing := (scrapes.keys() & {"prefill", "decode"}) - estimated:
+    if missing:
         print(f"no usable queue samples for: {', '.join(sorted(missing))}", file=sys.stderr)
         return 2
-    print_usage(snapshots, start)
     return 0
 
 

@@ -1,0 +1,88 @@
+{
+  "id": "decode-merge-same-input-gemms",
+  "cause": {
+    "id": "decode-redundant-projection-dispatch",
+    "title": "Separate same-input projections repeat decode memory movement and launch work",
+    "description": "Independent projection GEMMs consume the same input, repeating input reads and launch work that may be reduced by a correctly packed combined kernel.",
+    "signals": [
+      "Identify adjacent same-input projection GEMMs and actual M64/88/96 shape frequency."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Merge same-input decode GEMMs",
+    "action": "Combine compatible same-input projection GEMMs and validate actual narrow-M shape coverage.",
+    "parameters": {
+      "controlled_change": "Combine compatible same-input projection GEMMs and validate actual narrow-M shape coverage."
+    },
+    "mechanism": "Shared input can remove redundant read and dispatch work while producing the same independent projections.",
+    "verification": "Verify weight/output packing, actual kernel symbol and numerical equivalence, compare graph step then serving.",
+    "pitfalls": [
+      "Microbenchmark and unit tests only; no serving score.",
+      "Original reviewed verdict: confirmed-but-no-gain (microbench only). merge 7.7/8.4/10.5 us at M 64/88/96 (~-0.26..-0.33 ms/step), 62/62 unit tests; table rows ~-0.1 ms/step; never e2e"
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Identify adjacent same-input projection GEMMs and actual M64/88/96 shape frequency."
+      ],
+      "discriminate": "Capture actual same-input projection sites, tensor dimensions and the M64/88/96 occurrence distribution before selecting a merged candidate."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Identify adjacent same-input projection GEMMs and actual M64/88/96 shape frequency."
+      ],
+      "discriminate": "Compare actual old/new projection dispatch, matched numerical outputs and whole graph step; the microbench saving is not a measured serving gain."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:gemm",
+    "method:gemm-tune",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC49",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC49."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC49",
+      "score": 1,
+      "description": "18 tuned shapes; merging saved 7.7/8.4/10.5 us at M64/88/96, projected 0.26–0.33 ms/step. 62/62 unit tests passed; no e2e.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC49",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC49."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

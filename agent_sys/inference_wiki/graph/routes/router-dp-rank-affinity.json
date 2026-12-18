@@ -1,0 +1,102 @@
+{
+  "id": "router-dp-rank-affinity",
+  "cause": {
+    "id": "decode-demand-skew",
+    "title": "Decode demand or KV residency is uneven across ranks",
+    "description": "Decode placement or routing balances request counts without balancing input and KV pressure.",
+    "signals": [
+      "Some D ranks near KV-full and others free",
+      "Per-rank prealloc wait differs",
+      "Running batch/context mix uneven"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Align prefill and decode rank affinity",
+    "action": "Check the effective PD DP-rank affinity policy and rank-to-rank mapping before enabling it in a compatible layout.",
+    "parameters": {
+      "source_candidates": [
+        "PD DP-rank affinity (prefill rank i -> decode rank i; `INFERA_PD_DP_RANK_AFFINITY`)"
+      ]
+    },
+    "mechanism": "Consistent rank pairing can reduce unnecessary cross-rank transfer; incompatible PP or DCP layouts need their own mapping.",
+    "verification": "Hold overall load and capacity fixed. Verify actual rank-local demand and improved tail latency before adopting the change.",
+    "pitfalls": [
+      "Do not force a rank mapping incompatible with the selected PP or DCP topology.",
+      "Silent no-op in one router build: verify from the startup Config line"
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "D prealloc, running and transfer by rank",
+        "Occupancy and crossing rates"
+      ],
+      "discriminate": "Separate rank-local depletion from global scarcity."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Rank picks",
+        "Pending input/KV demand",
+        "Long-context distribution"
+      ],
+      "discriminate": "Test whether demand rather than request count predicts the hot rank."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:143 (router-02)",
+      "description": "Original GLM-5.2 lever row, fixed, later superseded · E/S; [agnostic]; evidence references `node:router-dp-rank-affinity`"
+    },
+    {
+      "path": "handoffs/glm-5-2/router/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by router-02"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "router-dp-rank-affinity-router-02",
+      "score": 1,
+      "description": "Before: 48 cross-rank failures in 600 s (S). With pinning + affinity: 0 affinity 503s and 0 cross-rail failures at C32/C40. Must be **off** for asymmetric layouts (PP prefill with one DP rank, DCP decode). The best stack runs with it off (cross-rank fix).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · stage:router · workload:agentic. Rail-isolated fabric *before* the cross-rank Mooncake fix. Original verdict: fixed, later superseded · E/S. Source limits: Silent no-op in one router build: verify from the startup Config line",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:143 (router-02)",
+        "description": "Original GLM-5.2 lever row, fixed, later superseded · E/S; [agnostic]; evidence references `node:router-dp-rank-affinity`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "stage:router",
+        "workload:agentic"
+      ],
+      "handoff": "router"
+    }
+  ]
+}

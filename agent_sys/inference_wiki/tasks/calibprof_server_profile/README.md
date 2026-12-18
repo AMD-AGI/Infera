@@ -1,6 +1,6 @@
 # Capture calibrated served GPU profiles
 
-**Tags** `scope:di` `goal:max-tput` `kind:task` `stage:d` `bottleneck:kernel` `method:calibrated-profiling` `agent_sys_type:task` `main_propose:analysis`
+**Tags** `scope:di` `scope:aggregated` `goal:max-tput` `kind:task` `stage:d` `stage:p` `bottleneck:kernel` `method:calibrated-profiling` `agent_sys_type:task` `main_propose:analysis`
 
 ## Purpose
 
@@ -46,7 +46,11 @@ port the method.
 
 ## Outputs and validation
 
-The native leaf produces calibrated profiler evidence (`calibprof_server_profile`). The original validator and its graph permissions govern what is accepted. A seal verifies that output contract. Live GPU or serving claims require the checks and measured comparisons defined in the leaf.
+The native leaf produces calibrated profiler evidence (`calibprof_server_profile`). The original validator and its graph permissions govern what is accepted. A seal verifies that output contract. Live GPU or serving claims require the checks and measured comparisons defined in the leaf. Preserve a
+[diagnostic observation report](../diagnostic-observations.md) alongside
+the native output, identifying selected rank-local load windows, graph
+replay identity, attributed/unattributed spans and all missing roles/bins.
+Record instrumentation mode and separate profiler-off timing.
 
 With `astk` and `package` set as above, check the retained C320 handoff
 with the native completeness and evidence validators. Set `TMPDIR` to
@@ -59,11 +63,15 @@ python3 "$astk" check --package "$package" --kind calibprof_server_profile \
 
 ## Examples and handoffs
 
-- [dsv41-calibprof-c320-decode](../../handoffs/dsv41-calibprof-c320-decode/README.md). dsv41-calibprof-c320-decode: calibrated rocprofiler window of the DeepSeek-V4.1-Flash SGLang 1.0 PD D engine at AgentX c320 (MI355X). [Package source](assets/examples/dsv41-calibprof-c320-decode/README.md).
+- [dsv41-calibprof-c320-decode](../../handoffs/deepseek-v4-1-flash/dsv41-calibprof-c320-decode/README.md). dsv41-calibprof-c320-decode: calibrated rocprofiler window of the DeepSeek-V4.1-Flash SGLang 1.0 PD D engine at AgentX c320 (MI355X). [Package source](assets/examples/dsv41-calibprof-c320-decode/README.md).
 
 See the [source notice](../TOOLS.md#source-and-licenses).
 
-- [dsv41-c320-baseline](../../handoffs/dsv41-c320-baseline/README.md). Source-backed C320 anchors and separate profile collection arm.
+- [dsv41-c320-baseline](../../handoffs/deepseek-v4-1-flash/dsv41-c320-baseline/README.md). Source-backed C320 anchors and separate profile collection arm.
+
+- [Muse TP4 calibrated profile](../../handoffs/muse-spark-open/muse-calibprof-tp4-c40-v180p1/README.md).
+  Four captured VERIFY windows with retained aggregate analysis and
+  CPU replay. Original traces and site dependencies are external.
 
 ## Similar tasks
 

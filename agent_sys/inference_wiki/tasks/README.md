@@ -2,7 +2,7 @@
 
 **Tags** `scope:di` `goal:max-tput` `kind:index` `stage:all` `method:retrieval`
 
-Start with the observed symptom and the [decision graph](../graph/README.md).
+Start with the observations and the candidate causes in the [Graph](../graph/README.md).
 Choose a task for its output and evidence boundary. The
 [serving optimization workflow](../workflows/serving-optimization/README.md)
 composes a baseline, repeated experiment and final validation in one native
@@ -12,6 +12,7 @@ Agent System package.
 
 | Task | What it produces |
 | --- | --- |
+| [Serving experiment](serving-experiment/README.md) | `serving_experiment_record`: a controlled serving run, actual configuration, result and evidence. |
 | [AgentX experiment review](agentx_experiment_review/README.md) | `agentx_experiment_evidence`: audited sources, comparison classes, replayable arithmetic and a causal verdict within its measured scope. |
 | [Source-backed research](research_report_task/README.md) | `research_report`: divided source reading, independent criticism and source locations. |
 | [Decode benchmark tools](decode_bench_tool_build/README.md) | `decode_bench_tool`: validated fake-input, per-operator or in-process decode boundary. |
@@ -35,11 +36,16 @@ on CPU.
 
 | Tool | When to use it |
 | --- | --- |
-| [Wiki lookup](wiki-lookup/README.md) | Find paths, graph decisions and evidence by tag or measured symptom. |
+| [Wiki lookup](wiki-lookup/README.md) | Find diagnostics, causes, candidate solutions and evidence by tag or cause. |
 | [Tooling preflight](tooling-preflight/README.md) | Check the installed Agent System, Docker and plugin environment before launching any run. |
 | [Serving smoke](serving-smoke/README.md) | Check one curl completion and a fresh needle quickly after an effective configuration change. |
 | [RDMA, Mooncake and GEM](rdma-mooncake/README.md) | Test capability, rail and GID, actual transport, device memory and registration. |
-| [Queue residence](queue-residence/README.md) | Distinguish queue populations and estimate residence in a stable scored window. |
+| [Queue residence](queue-residence/README.md) | Distinguish queue populations, rank load and residence at a measured operating point. |
+| [Trace analysis](trace-analysis/README.md) | Analyze AgentX request cohorts, context, scheduler traces and timing boundaries. |
+
+Use the [diagnostic observation contract](diagnostic-observations.md)
+for evidence shared across diagnostic Tasks. The Graph supplies cause and
+solution relationships for reasoning over these observations.
 
 See the [profiling and kernel catalog](TOOLS.md) for the evidence handoffs
 and tool selection. The historical PD AgentX task contributes

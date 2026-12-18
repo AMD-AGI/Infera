@@ -1,0 +1,214 @@
+{
+  "id": "moe-custom-allgather-reduce-scatter",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "description": "Generic graph-path MoE dispatch/combine uses high-overhead collectives.",
+    "signals": [
+      "RCCL generic kernels ~26% of step; 156 collectives/step",
+      "Verify actual custom AG/RS dispatch rather than RCCL fallback under the current graph descriptor.",
+      "main has no uniform descriptor after #63373",
+      "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Verify and activate the supported AITER custom AG/RS path for the actual decode graph descriptors.",
+    "action": "Verify and activate the supported AITER custom AG/RS path for the actual decode graph descriptors.",
+    "parameters": {
+      "controlled_change": "Verify and activate the supported AITER custom AG/RS path for the actual decode graph descriptors."
+    },
+    "mechanism": "Using the compatible graph-native collective can reduce body and synchronization cost in MoE decode.",
+    "verification": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements.",
+    "pitfalls": [
+      "FULL graph or metadata eligibility gates can silently bypass the intended implementation.",
+      "Shared expert marks require correct rank-local mapping.",
+      "The earlier v1/r1/r3 changes failed to activate custom AG/RS; verify real graph descriptors and dispatch before applying the v2 result.",
+      "ROCM700A=0 in-graph AITER reduce-scatter required the applicable DP graph-variant correctness fix; the initial arm garbled."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "RCCL generic kernels ~26% of step; 156 collectives/step",
+        "Verify actual custom AG/RS dispatch rather than RCCL fallback under the current graph descriptor.",
+        "main has no uniform descriptor after #63373",
+        "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms"
+      ],
+      "discriminate": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "RCCL generic kernels ~26% of step; 156 collectives/step",
+        "Verify actual custom AG/RS dispatch rather than RCCL fallback under the current graph descriptor.",
+        "main has no uniform descriptor after #63373",
+        "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms"
+      ],
+      "discriminate": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "RCCL generic kernels ~26% of step; 156 collectives/step",
+        "Verify actual custom AG/RS dispatch rather than RCCL fallback under the current graph descriptor.",
+        "main has no uniform descriptor after #63373",
+        "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms"
+      ],
+      "discriminate": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:communication",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:all-gather",
+    "main-kernel:reduce-scatter",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC72",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC72."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC73",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC73."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC90",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC90."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC93",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC93."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC28",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC28."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC72",
+      "score": 2,
+      "description": "The v2/r6 intervention allowed NONE mode while capturing and removed the uniform constraint. Actual custom AG/RS engagement reduced the graph step to 51.49 ms from the preceding roughly 53 ms path (-2.7%); communication 7.8–10.2→6.10 ms/step; main J8 -2.0..-3.1%, GSM8K 197 vs 196/200. This +2 rating applies only to v2. Earlier v1/r1/r3 changes were inert: RCCL remained active (52.98/52.89 ms).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC72",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC72."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC73",
+      "score": 2,
+      "description": "Test: r7/r8 side by side. Observed result: 49.77 vs 53.12 ms at 104 (-6.3%), -5.3% at 64 and 32 (1 run each). Source verdict: confirmed.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC73",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC73."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC90",
+      "score": 2,
+      "description": "Test: upstream-style A/Bs on clean nightly; DeepSeek-V3 DP8 1k/1k c128 2 nodes; GSM8K + AL gate; code read. Observed result: GLM-5.2 step p50 -2.4%/-3.3%; DSv3 TPOT -10.6%, output +9.2%; GSM8K 0.9697 vs 0.9651, AL 2.916 vs 2.939; 5 speculators build own descriptors, so drafts fell back to RCCL in the first rewrite. Source verdict: confirmed / refuted (first rewrite).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC90",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC90."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC93",
+      "score": 2,
+      "description": "Test: bestixg; pg (rc=1); pgg same node historical-node; code read D60. Observed result: switches 49,739 (-0.2%); first explained as MAX_LEN-only, then found to be no-ops (FUSED_PAD_GATHER only in moe_transport, MASK_PAD_TOPK only EP>1); pgg 51,951 on historical-node (+3.9% vs B0bestixp 49,980; the same-node B0bestix control and pg were voided) [source reference]; author attributes it entirely to #48302 by code read [source reference]. Source verdict: confirmed (ROCM700A=0 + #48302, single run) / refuted (switches).",
+      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC93",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC93."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC28",
+      "score": 2,
+      "description": "After the graph-variant fix, E11 scored 53,609 (+4.1% versus E10+fix, +5.5% versus E10 50,797); step at 17 requests 45→42 ms. Initial E11 garbled; rating only applies to fixed configuration.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC28",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC28."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

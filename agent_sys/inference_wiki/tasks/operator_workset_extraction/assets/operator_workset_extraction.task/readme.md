@@ -40,7 +40,7 @@ sources until you can say which kernels run at which row counts in which forward
   `dsa_topk_indexer_fp8_h64_d128_topk2048_ps64` with 32 heads); kernels already replaced upstream since your image.
 - **Logs / traces / metrics you already have**: the live decode log or `/metrics` at the target concurrency (per-rank
   running requests -> batch histogram), the running server's resolved args, an existing `kernel_profile` handoff
-  (`handoff:kernel-profiling-overview` and its instances), the PD campaign's decode step anatomy ([decode-step-anatomy](../../../../handoffs/decode-step-anatomy/README.md)).
+  (`handoff:kernel-profiling-overview` and its instances), the PD campaign's decode step anatomy ([decode-step-anatomy](../../../../handoffs/glm-5-2/decode-step-anatomy/README.md)).
 
 Run a support point when it measures something the analysis cannot settle (time per op at a row count you will
 score). If the analysis shows an op's production kernel changes inside your distribution's support, split the
@@ -55,7 +55,7 @@ definition before measuring, not after.
 | a kernel profile and a live deployment to match | from the requester (named in the goal or placed in your workspace): ideally a `kernel_profile` handoff of the `kernel_profiling` package plus the decode log / server-info of the deployment being optimized | if neither exists, take one with the `kernel_profiling` method (`handoff:kernel-profiling-overview`) and a decode bench (`decode_bench_tool_build`, `handoff:decode-bench-tools-overview`); say in the README which you used |
 | examples | `$AGENT_SYS_TASK_PACKAGE/assets/examples/<id>/` (`README.md` + `items/`) | `handoff:workset-glm52-decode` = `assets/examples/workset-glm52-decode/`: the recipe (README `## How to run`), the generator, analyzer, live-batch helper and oracle fix in `items/codes/`, `items/command` |
 | other kernel handoffs | `handoff:<id>` not shipped here | available through the canonical Wiki handoffs and shipped as examples of the sibling packages (`decode_bench_tool_build`, `kernel_profiling`, `kf_kernel_optimization`, `gemm_retune`) |
-| Wiki serving evidence | in the Infera source checkout that exported this package, resolve `handoff:<id>` at `agent_sys/inference_wiki/handoffs/<id>/README.md` | Step attribution, non-kernel limitations, simulated-acceptance and overlay evidence. [decode-step-anatomy](../../../../handoffs/decode-step-anatomy/README.md), [custom-ar-garble](../../../../handoffs/custom-ar-garble/README.md), [kernels](../../../../handoffs/kernels/README.md), [sim-acceptance-waiver](../../../../handoffs/sim-acceptance-waiver/README.md), [kf-decode-overlay](../../../../handoffs/kf-decode-overlay/README.md), [kf-campaign-fused-indexer](../../../../handoffs/kf-campaign-fused-indexer/README.md). |
+| Wiki serving evidence | in the Infera source checkout that exported this package, resolve `handoff:<id>` at `agent_sys/inference_wiki/handoffs/<model>/<id>/README.md` | Step attribution, non-kernel limitations, simulated-acceptance and overlay evidence. [decode-step-anatomy](../../../../handoffs/glm-5-2/decode-step-anatomy/README.md), [custom-ar-garble](../../../../handoffs/glm-5-2/custom-ar-garble/README.md), [kernels](../../../../handoffs/glm-5-2/kernels/README.md), [sim-acceptance-waiver](../../../../handoffs/glm-5-2/sim-acceptance-waiver/README.md), [kf-decode-overlay](../../../../handoffs/glm-5-2/kf-decode-overlay/README.md), [kf-campaign-fused-indexer](../../../../handoffs/glm-5-2/kf-campaign-fused-indexer/README.md). |
 | your space | `$AGENT_SYS_MY_WORKSPACE` (`${WORK}`), `$AGENT_SYS_MY_LOGS` | profiles, analysis JSON, dataset, scratch |
 | your output | `$AGENT_SYS_OUTPUT_OPERATOR_WORKSET` | one content dir: `README.md` + `items/` |
 | GPUs | none reserved by this task | machines are shared: use only GPUs you checked idle (no process, ~0 % use, VRAM free) and say which |
@@ -194,9 +194,9 @@ than another decimal of share.
   definition missed the dominant live path; DCP layouts use different sparse / indexer kernels; a later image routed
   shapes elsewhere. Tag layout and framework; re-read the dispatch per image (`handoff:kf-campaign-fused-indexer`).
 - **Communication is a top item and not a kernel** (13.7 % at bs 4, 17.1 % weighted, with custom all-reduce off).
-  State it so nobody expects a kernel campaign to recover it ([decode-step-anatomy](../../../../handoffs/decode-step-anatomy/README.md), [custom-ar-garble](../../../../handoffs/custom-ar-garble/README.md)).
+  State it so nobody expects a kernel campaign to recover it ([decode-step-anatomy](../../../../handoffs/glm-5-2/decode-step-anatomy/README.md), [custom-ar-garble](../../../../handoffs/glm-5-2/custom-ar-garble/README.md)).
 - **Graph-ON traces can miss whole graphs** (the draft-decode graph launched with 0 correlated kernels); that phase
-  was device-timer scaled and the noisiest. A profiled run is not a latency or score number ([kernels](../../../../handoffs/kernels/README.md)).
+  was device-timer scaled and the noisiest. A profiled run is not a latency or score number ([kernels](../../../../handoffs/glm-5-2/kernels/README.md)).
 - **Labels and name rules mislead.** The analyzer called the target lm_head "draft lm_head" in verify; a teammate saw
   regex bucketing put a top-k kernel under MoE. Audit by kernel name.
 - **The driver's per-call time can disagree with the model.** Sparse MLA matched the in-model anchor (~89 / 114 us);
@@ -205,7 +205,7 @@ than another decimal of share.
 - **Synthetic inputs hide value-dependent behaviour**: uniform routing hides expert imbalance; random indices hid a
   selector-cap overflow found only by replaying 24 real captured calls (4/24 ran at 0.20-0.28x; real contexts reached
   ~690k tokens vs the synthetic lognormal's p90 283k) (`handoff:kf-campaign-dcp-indexer`).
-- **Simulated acceptance** makes TPOT a speed number only; never present it as correctness ([sim-acceptance-waiver](../../../../handoffs/sim-acceptance-waiver/README.md)).
+- **Simulated acceptance** makes TPOT a speed number only; never present it as correctness ([sim-acceptance-waiver](../../../../handoffs/glm-5-2/sim-acceptance-waiver/README.md)).
 
 **Additional historical DSv4.1-Flash observations from proposed knowledge changes.**
 

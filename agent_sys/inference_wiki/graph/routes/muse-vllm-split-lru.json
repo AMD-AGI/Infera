@@ -1,0 +1,94 @@
+{
+  "id": "muse-vllm-split-lru",
+  "cause": {
+    "id": "host-kv-eviction-stall",
+    "title": "Host cache eviction or bookkeeping occupies the prefill critical path",
+    "description": "Cache eviction, compaction, metadata work or copy fences stall useful prompt work even when nominal memory is sufficient.",
+    "signals": [
+      "Host cache tasks occupy idle GPU spans",
+      "Large eviction or LRU stalls",
+      "Long recompute episodes despite host capacity"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Split vLLM host cache LRU compaction",
+    "action": "Evaluate the Split LRU hd3 implementation against identically instrumented host-tier control.",
+    "parameters": {
+      "source_candidates": [
+        "Split LRU hd3 vs instrumented host-tier control"
+      ]
+    },
+    "mechanism": "Reducing cache bookkeeping and compaction can remove exposed prefill delay; the source records compaction counts and durations.",
+    "verification": "Compare same-budget cache-policy arms. Record actual evictions, host timing, recompute, GPU idle and output correctness.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Host cache event timeline",
+        "Eviction and compaction counts",
+        "Touched host KV and recompute"
+      ],
+      "discriminate": "Separate residency from scheduling or host bookkeeping stalls."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Host wait and exposed device idle",
+        "Copy or synchronization activity"
+      ],
+      "discriminate": "Identify the exposed cost and overlap."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "goal:max-tput",
+    "model:muse-spark-open",
+    "moe:routed",
+    "parallel:tp4",
+    "scope:aggregated",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:79 (V-07)",
+      "description": "Cross-layout comparison V-07, Muse vLLM"
+    },
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by V-07"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-vllm-split-lru-v-07",
+      "score": 1,
+      "description": "49,496.07 → 50,868.73 (+2.77%, same node, one vs two). Removed 54 compactions accounting for 110.6 s. Match instrumentation and time exposed idle.",
+      "context": "engine:vllm · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse vLLM. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:79 (V-07)",
+        "description": "Cross-layout comparison V-07, Muse vLLM"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:vllm",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "pdx-muse-vllm-host-tier-stalls"
+    }
+  ]
+}

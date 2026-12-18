@@ -1,0 +1,80 @@
+{
+  "id": "router-breaker-threshold",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate failure circuit-breaker threshold",
+    "action": "Inspect the request failure policy and test the recorded circuit-breaker threshold proposal with controlled recoverable faults.",
+    "parameters": {
+      "source_candidates": [
+        "Router `--breaker-failure-threshold 0`"
+      ]
+    },
+    "mechanism": "Breaker thresholds change how failed workers are excluded. The recorded proposal was not measured and its effect depends on actual failures.",
+    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Node and device identity",
+        "Effective runtime flags and engine revision"
+      ],
+      "discriminate": "Check actual compatibility and environment."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Complete-window flags and failures",
+        "Healthy same-stack comparator"
+      ],
+      "discriminate": "Isolate the failing condition before scoring throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "stage:router",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:153 (router-12)",
+      "description": "Original GLM-5.2 lever row, open · C; [agnostic]; evidence references `node:case-rejected-ledger`; observed/proposed result: Not run (ranked \"no\")"
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-case-study/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by router-12"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:488 (context-follow-up-11)",
+      "description": "hypothesis: `MC_NUM_QP_PER_EP=1`, `TOPK_FORCE_PATH`, router breaker threshold 0, double /metrics render, decode chunked 64. reason: Ranked \"no\" or never scheduled. reference: `node:case-rejected-ledger`"
+    }
+  ],
+  "experiences": []
+}

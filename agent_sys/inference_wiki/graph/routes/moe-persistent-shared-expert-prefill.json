@@ -1,0 +1,141 @@
+{
+  "id": "moe-persistent-shared-expert-prefill",
+  "cause": {
+    "id": "prefill-moe-shared-expert-exposure",
+    "title": "Prefill shared expert occupies exposed compute windows around expert communication",
+    "description": "Prefill shared expert occupies exposed compute windows around expert communication.",
+    "signals": [
+      "vLLM only overlaps at ≤256 tokens; the shared expert is about 4.7% of P.",
+      "Head/tail idle of about 34 ms per step.",
+      "The shared expert takes 1.33 ms per layer at 32k on q2."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare shared-expert overlap at the actual larger prefill step instead of assuming the smaller-shape result transfers.",
+    "action": "Compare shared-expert overlap at the actual larger prefill step instead of assuming the smaller-shape result transfers.",
+    "parameters": {
+      "controlled_change": "Compare shared-expert overlap at the actual larger prefill step instead of assuming the smaller-shape result transfers."
+    },
+    "mechanism": "The benefit depends on shared-expert work length and the communication window.",
+    "verification": "Profile overlap engagement, confirm real shared-expert dispatch and compare full stage timing across the P batch range.",
+    "pitfalls": [
+      "A negative small-shape result may become useful with a different larger shape; maintain both evidence contexts."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "vLLM only overlaps at ≤256 tokens; the shared expert is about 4.7% of P.",
+        "Head/tail idle of about 34 ms per step.",
+        "The shared expert takes 1.33 ms per layer at 32k on q2."
+      ],
+      "discriminate": "Profile overlap engagement, confirm real shared-expert dispatch and compare full stage timing across the P batch range."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "vLLM only overlaps at ≤256 tokens; the shared expert is about 4.7% of P.",
+        "Head/tail idle of about 34 ms per step.",
+        "The shared expert takes 1.33 ms per layer at 32k on q2."
+      ],
+      "discriminate": "Profile overlap engagement, confirm real shared-expert dispatch and compare full stage timing across the P batch range."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M7",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M7."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M10",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M10."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M11",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M11."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M7",
+      "score": 0,
+      "description": "Test: R15 end to end, profile, probe, microbench, AUX_PRIO fix, R19 same-node A/B.. Observed result: R15: overlap never engaged; its +10% P step came from node/co-tenant noise, not CU contention. \"The aux stream is the main stream\" was refuted (stream IDs 3 vs 195). AUX_PRIO moved the GEMMs to another HW queue: 74-77% overlap (the shared-queue mechanism is inferred; the fix is measured). R19: +2.1% end to end, P step -3.5%.. Source verdict: partial (below prediction).",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M7",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M7."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-M10",
+      "score": 0,
+      "description": "Test: k26 2-GPU unit test (-3.44 ms per step; shared-expert window +0.71 ms worse), then E/110 in the engine.. Observed result: Engine P full step unchanged.. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M10",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M10."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-M11",
+      "score": 2,
+      "description": "Test: I/035 screen, H/055 formal.. Observed result: P step -1.7%; screen +0.9%, formal +1.5% (841,193); bit-exact.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M11",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M11."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

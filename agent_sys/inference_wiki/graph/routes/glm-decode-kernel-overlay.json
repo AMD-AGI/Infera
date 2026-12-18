@@ -1,0 +1,197 @@
+{
+  "id": "glm-decode-kernel-overlay",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Integrate a shape-gated GLM decode kernel overlay",
+    "action": "Capture the engaged DSA, sparse MLA and routed-MoE workset, optimize and qualify the documented overlay with real dispatch.",
+    "parameters": {
+      "source_candidates": [
+        "Custom decode kernel overlay (sparse MLA, DSA indexer logits/top-k, MoE; sitecustomize import hooks, shape-gated, `INFERA_KERNEL_SPARSE/_INDEXER/_MOE=1`; older PD-AgentX handoffs spell them `<OWNER>_KF_*` / `LOCAL_KF_*`, which the shipped overlay does not read - confirm with its decision log lines)"
+      ]
+    },
+    "mechanism": "Replacing expensive kernels can improve useful step cost when the shape gate covers actual serving work.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "Correctness: e2e real-acceptance not run; a kernel reached from a non-verify mode faulted the GPU. The historical overlay was not allowed for InferenceX submission.",
+      "intervention: Custom decode kernel overlay. throughput: +8.0 % / +18.9 %. quality_evidence: e2e real-acceptance not run; non-verify call faulted. reference: `handoff:kf-decode-overlay`",
+      "llr7r 38,935 vs llr7 41,679 (-6.6 %)",
+      "Synthetic KOPT acceptance change was inconclusive; AgentX acceptance 2.989 versus 2.990. No isolated quality or gain claim."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "deployment:single-node",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "main-kernel:moe",
+    "main-kernel:routed-moe",
+    "main-kernel:sparse-mla",
+    "main-kernel:top-k",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:372 (kernels-01)",
+      "description": "Original GLM-5.2 lever row, kept · E; [specific gfx950/GLM], pattern [agnostic]; evidence references `handoff:kf-decode-overlay`, `handoff:kf-overlay-integration`"
+    },
+    {
+      "path": "handoffs/glm-5-2/kf-decode-overlay/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-01"
+    },
+    {
+      "path": "handoffs/glm-5-2/kf-overlay-integration/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-01"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:92 (context-headlines-03)",
+      "description": "intervention: Custom decode kernel overlay (sparse MLA, indexer, MoE). delta: +18.9 % / +8.0 %. where: decode-step-bound DPA4 decode. transferability: [specific gfx950/GLM], pattern [agnostic]. evidence: E. detail: §7"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:425 (context-quality-hazards-05)",
+      "description": "intervention: Custom decode kernel overlay. throughput: +8.0 % / +18.9 %. quality_evidence: e2e real-acceptance not run; non-verify call faulted. reference: `handoff:kf-decode-overlay`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:467 (context-measurement-confounds-05)",
+      "description": "setting: Profiling during the scored run. score_effect: llr7r 38,935 vs llr7 41,679 (-6.6 %). evidence: E. reference: `node:kernel-profiling-graphs`"
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-dpa-kernel-e2e/content/README.md",
+      "locator": "Same-node repetition A1",
+      "description": "2026-10-23, one-node eight-MI355X SGLang, GLM-5.2 DPA, simulated acceptance 3.61, four completed harness runs under recorded failed-request threshold 0.10."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-dpa-kernel-e2e/content/README.md",
+      "locator": "Same-node repetition A2",
+      "description": "2026-10-23, one-node eight-MI355X SGLang, GLM-5.2 DPA, simulated acceptance 3.61, four completed harness runs under recorded failed-request threshold 0.10."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC38",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC38."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "glm-decode-kernel-overlay-kernels-01",
+      "score": 1,
+      "description": "ppda1 34,288 -> ppda2 40,780 (+18.9 %; TPOT 20.0 -> 14.2 ms). On the kit: llr3 37,743 -> llr5 40,777 (+8.0 %; step p50 70.1 -> 55.3 ms). Same-node DPA: +1..+8 % (TPOT -24 %, 4 runs each). DCP decode: 27,077 vs 27,062 (no engagement).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Decode step-bound; non-DCP EP1 decode with TARGET_VERIFY <= 128 rows. Original verdict: kept · E. Source limits: corr: e2e real-acceptance not run; a kernel reached from a non-verify mode faulted the GPU. pub: not allowed for InferenceX.",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:372 (kernels-01)",
+        "description": "Original GLM-5.2 lever row, kept · E; [specific gfx950/GLM], pattern [agnostic]; evidence references `handoff:kf-decode-overlay`, `handoff:kf-overlay-integration`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kf-decode-overlay"
+    },
+    {
+      "id": "glm-decode-kernel-overlay-release-a1",
+      "score": 1,
+      "description": "TPOT 15.31 -> 11.33 ms, TTFT p50 7.19 -> 8.53 s, baseline/candidate request errors 4/0. Candidate completed the AgentX harness.",
+      "context": "deployment:single-node · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d. 2026-10-23, one-node eight-MI355X SGLang, GLM-5.2 DPA, simulated acceptance 3.61, four completed harness runs under recorded failed-request threshold 0.10.. Original verdict: historical Handoff result. Source limits: The archived package is unsealed; InvalidInferenceResultError cause was not established and sanitized overlay was not GPU revalidated. Real-output and per-operator attribution remain unmeasured.",
+      "source": {
+        "path": "handoffs/glm-5-2/glm52-dpa-kernel-e2e/content/README.md",
+        "locator": "Same-node repetition A1",
+        "description": "2026-10-23, one-node eight-MI355X SGLang, GLM-5.2 DPA, simulated acceptance 3.61, four completed harness runs under recorded failed-request threshold 0.10."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "deployment:single-node",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "glm52-dpa-kernel-e2e"
+    },
+    {
+      "id": "glm-decode-kernel-overlay-release-a2",
+      "score": 1,
+      "description": "TPOT 14.69 -> 11.34 ms, TTFT p50 6.85 -> 8.2 s, baseline/candidate request errors 7/3. Candidate completed the AgentX harness.",
+      "context": "deployment:single-node · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d. 2026-10-23, one-node eight-MI355X SGLang, GLM-5.2 DPA, simulated acceptance 3.61, four completed harness runs under recorded failed-request threshold 0.10.. Original verdict: historical Handoff result. Source limits: The archived package is unsealed; InvalidInferenceResultError cause was not established and sanitized overlay was not GPU revalidated. Real-output and per-operator attribution remain unmeasured.",
+      "source": {
+        "path": "handoffs/glm-5-2/glm52-dpa-kernel-e2e/content/README.md",
+        "locator": "Same-node repetition A2",
+        "description": "2026-10-23, one-node eight-MI355X SGLang, GLM-5.2 DPA, simulated acceptance 3.61, four completed harness runs under recorded failed-request threshold 0.10."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "deployment:single-node",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "glm52-dpa-kernel-e2e"
+    }
+  ]
+}

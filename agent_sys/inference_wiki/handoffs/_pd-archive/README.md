@@ -18,7 +18,7 @@ describe the source deployments and keep their original scope.
 Use the public handoff entries for references recorded in the source-era
 format `pdx:<id>`. The [handoff catalog](../README.md) explains lookup by ID.
 The detailed legacy handbook and its `references/` files are preserved as
-evidence in the [GLM-5.2 case-study handoff](../glm52-case-study/README.md).
+evidence in the [GLM-5.2 case-study handoff](../glm-5-2/glm52-case-study/README.md).
 The current [serving workflow](../../workflows/serving-optimization/README.md)
 and [validation policy](../../workflows/reference/validation.md) govern new
 serving runs. The [Forge bridge](assets/forge-migration.md) routes retained

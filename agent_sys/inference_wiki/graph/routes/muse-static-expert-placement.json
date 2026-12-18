@@ -1,0 +1,189 @@
+{
+  "id": "muse-static-expert-placement",
+  "cause": {
+    "id": "expert-peer-load-skew",
+    "title": "Uneven expert placement exposes peer wait",
+    "description": "Expert routing and device placement create uneven per-rank work or exposed communication waits.",
+    "signals": [
+      "EP peer wait visible in decode phase",
+      "Distinct per-rank expert traffic or execution time",
+      "Skewed routing distribution at comparable work"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate a static expert placement permutation",
+    "action": "Compare the same static expert permutation under matched FOOWW, load and GEMM settings, verifying placement applied to all ranks.",
+    "parameters": {
+      "source_candidates": [
+        "Static EP4 permutation vs FOOWW baseline, C40",
+        "Static permutation vs baseline, C56",
+        "Static permutation vs baseline, C58",
+        "EP8 permutation plus GEMM config, 1020 C96"
+      ]
+    },
+    "mechanism": "Redistributing experts can reduce peer wait, but the source serving gains were small and repeated arms differ; the TP8 trial also changed GEMM config.",
+    "verification": "Record actual expert and router semantics, peer time and real work distributions. Repeated matched serving arms must establish gain after a micro-level improvement.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "MoE per-rank work and communication spans",
+        "Routing mix and matched decode batch"
+      ],
+      "discriminate": "Check whether expert placement or kernel path explains peer waiting."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Expert/rank assignment and actual traffic"
+      ],
+      "discriminate": "Verify the intended permutation and effective load."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "goal:max-tput",
+    "model:muse-spark-open",
+    "moe:routed",
+    "parallel:tp4",
+    "parallel:tp8",
+    "scope:aggregated",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:27 (T4-03)",
+      "description": "Cross-layout comparison T4-03, Muse SGLang TP4"
+    },
+    {
+      "path": "handoffs/muse-spark-open/muse-ep4-expert-placement/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T4-03"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:28 (T4-04)",
+      "description": "Cross-layout comparison T4-04, Muse SGLang TP4"
+    },
+    {
+      "path": "handoffs/muse-spark-open/muse-ep4-expert-placement/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T4-04"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:29 (T4-05)",
+      "description": "Cross-layout comparison T4-05, Muse SGLang TP4"
+    },
+    {
+      "path": "handoffs/muse-spark-open/muse-ep4-expert-placement/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T4-05"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:61 (T8-08)",
+      "description": "Cross-layout comparison T8-08, Muse SGLang TP8"
+    },
+    {
+      "path": "handoffs/muse-spark-open/muse-ep4-expert-placement/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T8-08"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-static-expert-placement-t4-03",
+      "score": 0,
+      "description": "50,485.2 → 51,003.4 (+1.0%, one pair), later −0.14% in a same-node repeat. Peer wait fell inside the engine. The serving gain remained unconfirmed.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:27 (T4-03)",
+        "description": "Cross-layout comparison T4-03, Muse SGLang TP4"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "muse-ep4-expert-placement"
+    },
+    {
+      "id": "muse-static-expert-placement-t4-04",
+      "score": 1,
+      "description": "+1.44% in a two-vs-two test. The measured envelope is workload-specific.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:28 (T4-04)",
+        "description": "Cross-layout comparison T4-04, Muse SGLang TP4"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "muse-ep4-expert-placement"
+    },
+    {
+      "id": "muse-static-expert-placement-t4-05",
+      "score": 1,
+      "description": "+0.46% in one pair. The public-image configuration omitted the permutation.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:29 (T4-05)",
+        "description": "Cross-layout comparison T4-05, Muse SGLang TP4"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "muse-ep4-expert-placement"
+    },
+    {
+      "id": "muse-static-expert-placement-t8-08",
+      "score": 1,
+      "description": "38,724 → 39,155 (+1.1%, one run). The permutation effect remains coupled with the GEMM change.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp8 · scope:aggregated. Muse SGLang TP8. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:61 (T8-08)",
+        "description": "Cross-layout comparison T8-08, Muse SGLang TP8"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp8",
+        "scope:aggregated"
+      ],
+      "handoff": "muse-ep4-expert-placement"
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "id": "dsv41-router-sticky-fallback",
+  "cause": {
+    "id": "router-prefill-demand-skew",
+    "title": "Uneven prefill demand or affinity across pools",
+    "description": "Routing or rank placement concentrates queued prompt work despite capacity on other prefill workers.",
+    "signals": [
+      "One P queue dominant or one worker idle",
+      "Cache-aware pick distribution diverges",
+      "Different pending tokens or warmup arrival order"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare sticky-binding fallback choices",
+    "action": "Compare power-of-two and round-robin fallback for newly seen session keys, including bound-key distribution and clock-matched warmup.",
+    "parameters": {
+      "source_candidates": [
+        "Sticky binding with power-of-two fallback",
+        "Sticky binding with round-robin fallback"
+      ]
+    },
+    "mechanism": "Sticky binding preserves session locality; fallback mapping for the first wave determines whether subsequent bound sessions overload one prefill worker.",
+    "verification": "Compare actual routing, queue and cache events with a paired serving arm. Do not accept an average that hides an idle or overloaded worker.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-worker routing picks",
+        "Per-request prefix hit and arrival sequence",
+        "Pending prompt tokens"
+      ],
+      "discriminate": "Compare cache-local selection with actual queued work and distinguish warmup order."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Per-P queue occupancy",
+        "Throughput",
+        "Wait by rank"
+      ],
+      "discriminate": "Locate and quantify imbalance with matching windows."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "goal:max-tput",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:172 (R-07)",
+      "description": "Cross-layout comparison R-07, DeepSeek-V4.1 prefill router"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/pdx-router-prefill-affinity/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by R-07"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:173 (R-08)",
+      "description": "Cross-layout comparison R-08, DeepSeek-V4.1 prefill router"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/pdx-router-prefill-affinity/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by R-08"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-router-sticky-fallback-r-07",
+      "score": -2,
+      "description": "First warmup wave split ~10:1. P1 idle after ~4.5 min. Inspect new keys separately from bound keys.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:p. DeepSeek-V4.1 prefill router. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:172 (R-07)",
+        "description": "Cross-layout comparison R-07, DeepSeek-V4.1 prefill router"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p"
+      ],
+      "handoff": "pdx-router-prefill-affinity"
+    },
+    {
+      "id": "dsv41-router-sticky-fallback-r-08",
+      "score": 1,
+      "description": "Early queues 371/363 → 141/140. Native v187n3 scored 324,644.0. Repeat on the intended image with the same service envelope.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:p. DeepSeek-V4.1 prefill router. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:173 (R-08)",
+        "description": "Cross-layout comparison R-08, DeepSeek-V4.1 prefill router"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p"
+      ],
+      "handoff": "pdx-router-prefill-affinity"
+    }
+  ]
+}

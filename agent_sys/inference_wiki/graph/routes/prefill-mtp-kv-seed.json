@@ -1,0 +1,157 @@
+{
+  "id": "prefill-mtp-kv-seed",
+  "cause": {
+    "id": "speculative-work-overhead",
+    "title": "Speculative draft and verification work costs too much per accepted token",
+    "description": "The effective draft depth, draft kernels or KV path produce excessive work compared with realized useful tokens.",
+    "signals": [
+      "High draft/verify/extend time share",
+      "Poor accepted-token rate or draft memory",
+      "Step latency differs at matched useful generation",
+      "GB300 and ATOM recipes both do it; historical-cluster-a cold-state finding"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Seed the required draft KV using compatible prefill MTP settings",
+    "action": "Align prefill and decode EAGLE flags and verify the transferred draft KV is correct.",
+    "parameters": {
+      "source_candidates": [
+        "Prefill carries the decode's EAGLE flags (draft KV seed)"
+      ],
+      "reviewed_comparison_scope": [
+        "Align the prefill speculative configuration with the decode requirement and transfer the required draft KV/indexer state."
+      ]
+    },
+    "mechanism": "Compatible prefill draft-KV state avoids expensive or invalid recovery work in decode. The source retains the fix for correctness even when throughput falls.",
+    "verification": "Compare depth/precision at matched real acceptance and score contract. Check correct draft KV on both legs and milestone/final output quality.\nAdditional reviewed comparison: Confirm both role configurations, trace actual draft-state transfer and compare cold/warm decode step cost and real acceptance.",
+    "pitfalls": [
+      "Correctness: without it the decode draft reads uninitialized KV, hidden by simulated acceptance; under DCP the seed is not remapped (open)",
+      "intervention: Prefill without EAGLE flags. throughput: (looked faster cold). quality_evidence: Decode draft reads uninitialized KV. reference: `handoff:prefill-mtp-seed`",
+      "Ordinary main-model KV transfer does not establish draft-state completeness."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Draft, verify, extend and fallback phase time"
+      ],
+      "discriminate": "Compare per useful accepted token under a defined acceptance policy."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Real acceptance, proposal length and KV contract",
+        "GB300 and ATOM recipes both do it; historical-cluster-a cold-state finding"
+      ],
+      "discriminate": "Separate forced acceptance timing from real generation.\nAdditional reviewed discriminator: Confirm both role configurations, trace actual draft-state transfer and compare cold/warm decode step cost and real acceptance."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "GB300 and ATOM recipes both do it; historical-cluster-a cold-state finding"
+      ],
+      "discriminate": "Confirm both role configurations, trace actual draft-state transfer and compare cold/warm decode step cost and real acceptance."
+    }
+  ],
+  "tags": [
+    "arch:mtp",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:mtp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:355 (mtp-07)",
+      "description": "Original GLM-5.2 lever row, fixed/kept · S/E; [arch:MTP under PD]; evidence references `handoff:prefill-mtp-seed`"
+    },
+    {
+      "path": "handoffs/glm-5-2/prefill-mtp-seed/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by mtp-07"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:428 (context-quality-hazards-08)",
+      "description": "intervention: Prefill without EAGLE flags. throughput: (looked faster cold). quality_evidence: Decode draft reads uninitialized KV. reference: `handoff:prefill-mtp-seed`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:487 (context-follow-up-10)",
+      "description": "hypothesis: Index-K sharding; DCP seed remap; 40-concurrent DCP sim-off gate. reason: Only matters if DCP is revisited. reference: `node:dcp-memory-overheads`, `handoff:prefill-mtp-seed`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF24",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF24."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "prefill-mtp-kv-seed-mtp-07-cold",
+      "score": 1,
+      "description": "Teammate cold decode: 33,793 -> 34,582 (+2.3%); -0.8% vs warm; k_scatter 887–3,188 -> 19–24 us per call; step 48.7 -> 36.5 ms.",
+      "context": "arch:mtp · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. PD + MTP. teammate; cold/warm comparison. Original verdict: fixed/kept · S/E. Source limits: corr: without it the decode draft reads uninitialized KV, hidden by simulated acceptance; under DCP the seed is not remapped (open)",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:355 (mtp-07)",
+        "description": "Original GLM-5.2 lever row, fixed/kept · S/E; [arch:MTP under PD]; evidence references `handoff:prefill-mtp-seed`"
+      },
+      "tags": [
+        "arch:mtp",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "prefill-mtp-seed"
+    },
+    {
+      "id": "prefill-mtp-kv-seed-mtp-07-dcp",
+      "score": 2,
+      "description": "Ours: 21,302 -> 19,997 (-6.1%); kept for draft-input correctness.",
+      "context": "arch:mtp · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. PD + MTP. DCP, bundled with log-only stats; positive assessment of correctness scope, not latency. Original verdict: fixed/kept · S/E. Source limits: corr: without it the decode draft reads uninitialized KV, hidden by simulated acceptance; under DCP the seed is not remapped (open)",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:355 (mtp-07)",
+        "description": "Original GLM-5.2 lever row, fixed/kept · S/E; [arch:MTP under PD]; evidence references `handoff:prefill-mtp-seed`"
+      },
+      "tags": [
+        "arch:mtp",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "prefill-mtp-seed"
+    }
+  ]
+}

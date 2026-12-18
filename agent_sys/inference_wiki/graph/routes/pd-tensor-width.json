@@ -1,0 +1,144 @@
+{
+  "id": "pd-tensor-width",
+  "cause": {
+    "id": "pd-pool-capacity-imbalance",
+    "title": "Unequal prefill and decode service capacity",
+    "description": "The allocation or parallelism of the two pools cannot sustain their relative work rates at the current workload.",
+    "signals": [
+      "One role's queue grows while the other has headroom",
+      "Role-local service rates diverge",
+      "Long prefill turns may starve decode"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Adjust tensor width and decode allocation",
+    "action": "Compare wider TP or narrower decode allocations against an equal-work serving reference.",
+    "parameters": {
+      "source_candidates": [
+        "Wider TP per leg (P8D8 vs P4D4)",
+        "Narrower decode (P8D4 vs P8D8, 12 vs 16 GPUs)"
+      ]
+    },
+    "mechanism": "Tensor width and pool allocation change per-role service and total accelerator count. Wider shards can have worse per-device cost.",
+    "verification": "Measure both pool rates, normalize by all allocated GPUs, and compare the same request mix and placement. Re-bracket the selected topology.",
+    "pitfalls": [
+      "Narrower decode allocation can exhaust KV before the prefill pool saturates. The untuned P8D4 source arm was 14.5% slower due to decode capacity.",
+      "Proposed DP4×TP1 port judged equivalent to TP4+DPA4 MoE TP4; no SGLang port test."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P and D queue residence",
+        "Role-specific throughput",
+        "Per-rank population"
+      ],
+      "discriminate": "Identify the binding role before changing its allocation."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "End-to-end phase timings",
+        "Forward cadence"
+      ],
+      "discriminate": "Separate slow forward from upstream or transport-induced downstream idle time."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:tp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:120 (deployment-02)",
+      "description": "Original GLM-5.2 lever row, rejected · I/S; [agnostic]; evidence references `node:shape-tp-width`"
+    },
+    {
+      "path": "handoffs/glm-5-2/deployment-shape/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by deployment-02"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:121 (deployment-03)",
+      "description": "Original GLM-5.2 lever row, kept · S; [agnostic]; evidence references `node:shape-tp-width`"
+    },
+    {
+      "path": "handoffs/glm-5-2/deployment-shape/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by deployment-03"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH47",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH47."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pd-tensor-width-deployment-02",
+      "score": -1,
+      "description": "P8D8 C80 19,513 vs P4D4 C40 19,799 / 20,711: no per-chip gain (uncontrolled comparison). Aggregated TP8/DP8 23,366 vs TP4 31,221 (-25.2 %, S).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. —. Original verdict: rejected · I/S",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:120 (deployment-02)",
+        "description": "Original GLM-5.2 lever row, rejected · I/S; [agnostic]; evidence references `node:shape-tp-width`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "deployment-shape"
+    },
+    {
+      "id": "pd-tensor-width-deployment-03",
+      "score": 1,
+      "description": "Untuned 19,259 vs 22,521 (-14.5 %, decode KV-bound). Plus P-only affinity, decode graph max bs 64 and decode mem 0.90: 21,081 (+9.5 %, 2 changes). Plus R2: 23,051, +2.4 % over P8D8 on fewer GPUs (node-confounded).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Decode KV capacity has slack. Original verdict: kept · S. Source limits: Decode KV binds first",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:121 (deployment-03)",
+        "description": "Original GLM-5.2 lever row, kept · S; [agnostic]; evidence references `node:shape-tp-width`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "deployment-shape"
+    }
+  ]
+}

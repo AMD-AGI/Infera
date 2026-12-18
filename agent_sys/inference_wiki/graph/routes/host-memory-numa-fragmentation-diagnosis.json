@@ -1,0 +1,84 @@
+{
+  "id": "host-memory-numa-fragmentation-diagnosis",
+  "cause": {
+    "id": "host-memory-fragmentation",
+    "title": "Fragmented host mappings correlate with prefill allocator slowdown and KFD compaction",
+    "description": "Fragmented host mappings correlate with prefill allocator slowdown and KFD compaction.",
+    "signals": [
+      "Slow first rounds had keep=300 with co-tenants; Engram lookup 21-69 ms vs 4.5 ms."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate a supported allocation-placement or pool-sizing adjustment under authorized exclusive deployment conditions.",
+    "action": "Evaluate a supported allocation-placement or pool-sizing adjustment under authorized exclusive deployment conditions.",
+    "parameters": {
+      "controlled_change": "Evaluate a supported allocation-placement or pool-sizing adjustment under authorized exclusive deployment conditions."
+    },
+    "mechanism": "Host physical memory fragmentation and registration can lengthen effective accesses or produce migration-related stalls.",
+    "verification": "Compare per-run host memory fragmentation statistics, actual allocation/NUMA placement, KFD events and matched P step rates.",
+    "pitfalls": [
+      "Observed interleaving may not actually take effect.",
+      "Node-level cache/compaction actions require explicit ownership and scope; use non-disruptive diagnostic readings."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Slow first rounds had keep=300 with co-tenants; Engram lookup 21-69 ms vs 4.5 ms."
+      ],
+      "discriminate": "Compare per-run host memory fragmentation statistics, actual allocation/NUMA placement, KFD events and matched P step rates."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Slow first rounds had keep=300 with co-tenants; Engram lookup 21-69 ms vs 4.5 ms."
+      ],
+      "discriminate": "Compare per-run host memory fragmentation statistics, actual allocation/NUMA placement, KFD events and matched P step rates."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-G23",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G23."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-G23",
+      "score": 1,
+      "description": "Test: `node_prime` (drop page cache); buddyinfo order-10 vs first-round throughput.. Observed result: Priming gave P 259.8 / 261.2 ms vs 324-335 ms. O/010 (~73 GB order-10 free) -17.7% vs Q/010 (~685 GB) -1.8%. The analysis doc says medium confidence; the LOG headline says the evidence holds (\"证据成立\", [source reference]). The mechanism (address translation) remains inferred.. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G23",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G23."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

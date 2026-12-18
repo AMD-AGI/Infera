@@ -1,8 +1,8 @@
 # Inference Wiki architecture and design principles
 
-This document defines the agreed architecture for the next Wiki revision.
-The [maintenance protocol](MAINTENANCE.md) governs conversion of the existing
-collection and subsequent contributions.
+This document defines the agreed Wiki architecture. The
+[maintenance protocol](MAINTENANCE.md) governs the conversion of source
+material and subsequent contributions.
 
 ## Purpose
 
@@ -95,8 +95,8 @@ same action addresses two distinct causes, retain two graph relationships
 with their own applicability and evidence. Each relationship shares the
 appropriate executable Task and original Handoff references.
 
-The following fields define the information contract. Their serialization
-can be implemented consistently with the Wiki's versioned schema.
+The following fields define the information contract. The versioned
+[relationship schema](graph/route.schema.json) specifies their serialization.
 
 | Field | Meaning |
 | --- | --- |

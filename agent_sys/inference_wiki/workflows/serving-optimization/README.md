@@ -44,16 +44,32 @@ The [native DAG template](main.yaml.in) advances through three gates. Repetition
 place inside `optimize_serving` so that every round can choose a different
 hypothesis. The same worktree keeps deployment, decisions and source artifacts
 available across rounds. Native handoffs carry the accepted records between
-leaves.
+leaves. The [Task composition](task-links.json) links each native leaf
+to reusable Wiki Task IDs. Native ASTK closure names identify the local
+phase adapters and their inputs/outputs. The canonical Task instructions
+and examples supply the reusable operations.
 
 ## Analysis and decisions
 
 Experiment, analyze, choose a possible direction, optimize, then repeat the
-experiment. Before spending on a candidate, enter the [decision graph](../../graph/README.md)
-with the actual role, symptom and measurement boundary. Check competing
-explanations and compare against a matched control. Use the shortest valid
-test to prove dispatch. Re-sweep after meaningful layout or capacity changes
-and return to diagnosis when the bottleneck moves. The
+experiment. Each execution uses the contract of [serving-experiment](../../tasks/serving-experiment/README.md)
+and subsequent diagnosis reuses [trace analysis](../../tasks/trace-analysis/README.md),
+[queue residence](../../tasks/queue-residence/README.md) and other relevant
+diagnostic Tasks. Form several plausible causes from the actual role,
+observations and measurement boundary. Consult the [Graph](../../graph/README.md)
+for diagnostics and each candidate cause.
+
+```sh
+python3 "$wiki/utils/route.py" diagnostics --tag stage:d
+python3 "$wiki/utils/route.py" candidates --cause "$CAUSE" --tag stage:d
+python3 "$wiki/utils/route.py" show "$RELATIONSHIP_ID"
+```
+
+Choose one or more candidate experiments using the linked evidence,
+diagnostic uncertainty, compatibility and cost. Use the shortest valid
+test to prove dispatch and compare against a matched control. Re-sweep
+after meaningful layout or capacity changes and return to diagnosis when
+the bottleneck moves. The
 [decision loop and verdict table](procedure.md#5-repeat-the-experiment-and-optimization-loop)
 describe follow-up actions for every outcome.
 
@@ -73,11 +89,11 @@ evidence with the existing handoff skill.
 
 ## Examples and handoffs
 
-- [GLM-5.2 serving optimization](../../handoffs/glm52-case-study/README.md)
+- [GLM-5.2 serving optimization](../../handoffs/glm-5-2/glm52-case-study/README.md)
   preserves the original paths, evidence and plateau criteria.
-- [Muse public sweep](../../handoffs/pdx-muse-tp4-c58-public-sweep/README.md)
+- [Muse public sweep](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md)
   shows a bounded operating-point comparison and its replayable result.
-- [GLM-5.2 real-acceptance failure](../../handoffs/best-stack-garble/README.md)
+- [GLM-5.2 real-acceptance failure](../../handoffs/glm-5-2/best-stack-garble/README.md)
   illustrates why a promising timing result can fail final qualification.
 
 ## Similar workflows
@@ -87,6 +103,8 @@ evidence with the existing handoff skill.
 
 ## Related tasks
 
+- [Single serving experiment](../../tasks/serving-experiment/README.md) supplies the execution record.
+- [Trace analysis](../../tasks/trace-analysis/README.md) derives request and scheduler observations.
 - [Queue diagnosis](../../tasks/queue-residence/README.md) and
   [RDMA/GEM diagnostics](../../tasks/rdma-mooncake/README.md) separate
   queue wait from wire or registration failure.

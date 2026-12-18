@@ -44,13 +44,20 @@ python3 "$astk" inspect "${flow:?export the workflow first}" \
 Open the exported package with the [task runner skill](../../../tools/skill/agent-sys-task-runner/SKILL.md).
 The specialist procedures supply deployment and GPU tools. This DAG carries
 their contracts and explicit handoffs, with a CPU program for the parity
-decision. Static inspection dispatches no work.
+decision. Static inspection dispatches no work. The
+[Task composition](task-links.json) lists the stable reusable Task IDs
+for each native local leaf adapter.
 
 ## Task graph
 
 Tool preparation and the baseline can start independently. The parity
 leaf requires both the serving measurement and in-process measurements
-from the actual run. All downstream leaves consume its scoped decision.
+from the actual run. All downstream leaves consume its scoped decision. Use the canonical
+[serving-experiment](../../tasks/serving-experiment/README.md) for baseline
+and overlay serving measurements, [trace-analysis](../../tasks/trace-analysis/README.md)
+for load and context observations, and the existing kernel specialist
+Tasks for in-process preparation, profiling, worksets and Forge.
+The native workflow retains its particular typed outputs and parity gate.
 
 | Step | Leaf | Inputs → output | Decision |
 | --- | --- | --- | --- |
@@ -138,7 +145,7 @@ workflow package and the same `--var` settings as for inspection.
 
 ```sh
 python3 "$astk" check --package "${flow:?export the workflow first}" --kind workset_parity \
-  --content "$wiki/handoffs/dsv41-c320-workset-parity/content" \
+  --content "$wiki/handoffs/deepseek-v4-1-flash/dsv41-c320-workset-parity/content" \
   --var wiki_root="$wiki" --var model_dir="$MODEL_DIR" \
   --var image="$SGLANG_IMAGE" --var workspace="$FLOW_WORKSPACE" \
   --var aklr_image="$AKLR_IMAGE"
@@ -148,13 +155,13 @@ python3 "$astk" check --package "${flow:?export the workflow first}" --kind work
 
 | Stage | Recorded example | Evidence limit |
 | --- | --- | --- |
-| AgentX C320 baseline | [Baseline](../../handoffs/dsv41-c320-baseline/README.md) | The 9.80 ms baseline and 9.85 ms cross-node replicate describe the reported load. |
-| Workload shape analysis | [Load shapes](../../handoffs/dsv41-c320-load-shapes/README.md) | Distinct full-phase and steady windows. |
-| Tool 2 and Tool 3 | [DeepSeek nightly port](../../handoffs/dsv41-decode-bench-tool-nightly/README.md) | Historical runner dependencies and synthetic components. |
-| Live calibrated profile | [C320 capture](../../handoffs/dsv41-calibprof-c320-decode/README.md) | Four real D worker windows in bin M. CPU regeneration uses the retained table. |
-| Worksets and exact bucket parity | [Operator cases](../../handoffs/dsv41-decode-worksets-kfcap/README.md) and [partial parity](../../handoffs/dsv41-c320-workset-parity/README.md) | Source workset captures and original sealed factories require independent inputs. |
-| Forge and reintegration | [Forge rounds](../../handoffs/dsv41-decode-kf-campaign/README.md) and [serving A/B and MX_QK guard](../../handoffs/dsv41-c320-reintegration/README.md) | The headline live result remains open. |
-| AKLR | [Contribution and SGLang dispatch](../../handoffs/dsv41-c320-aklr-integration/README.md) | Per-route A/B was unmeasured. Sources and local qualified measurements have different release states. |
+| AgentX C320 baseline | [Baseline](../../handoffs/deepseek-v4-1-flash/dsv41-c320-baseline/README.md) | The 9.80 ms baseline and 9.85 ms cross-node replicate describe the reported load. |
+| Workload shape analysis | [Load shapes](../../handoffs/deepseek-v4-1-flash/dsv41-c320-load-shapes/README.md) | Distinct full-phase and steady windows. |
+| Tool 2 and Tool 3 | [DeepSeek nightly port](../../handoffs/deepseek-v4-1-flash/dsv41-decode-bench-tool-nightly/README.md) | Historical runner dependencies and synthetic components. |
+| Live calibrated profile | [C320 capture](../../handoffs/deepseek-v4-1-flash/dsv41-calibprof-c320-decode/README.md) | Four real D worker windows in bin M. CPU regeneration uses the retained table. |
+| Worksets and exact bucket parity | [Operator cases](../../handoffs/deepseek-v4-1-flash/dsv41-decode-worksets-kfcap/README.md) and [partial parity](../../handoffs/deepseek-v4-1-flash/dsv41-c320-workset-parity/README.md) | Source workset captures and original sealed factories require independent inputs. |
+| Forge and reintegration | [Forge rounds](../../handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md) and [serving A/B and MX_QK guard](../../handoffs/deepseek-v4-1-flash/dsv41-c320-reintegration/README.md) | The headline live result remains open. |
+| AKLR | [Contribution and SGLang dispatch](../../handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md) | Per-route A/B was unmeasured. Sources and local qualified measurements have different release states. |
 
 ## Similar workflows
 
@@ -165,6 +172,8 @@ python3 "$astk" check --package "${flow:?export the workflow first}" --kind work
 
 ## Related tasks
 
+- [Serving experiment](../../tasks/serving-experiment/README.md)
+- [Trace analysis](../../tasks/trace-analysis/README.md)
 - [In-process tool build](../../tasks/decode_bench_tool_build/README.md)
 - [Calibrated profiler](../../tasks/calibprof_server_profile/README.md)
 - [Operator workset extraction](../../tasks/operator_workset_extraction/README.md)

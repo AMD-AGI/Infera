@@ -1,0 +1,66 @@
+{
+  "id": "prefill-fused-query-projection-attention",
+  "cause": {
+    "id": "prefill-attention-query-processing-overhead",
+    "title": "Separate query projection auxiliary passes add prefill sparse attention overhead",
+    "description": "Separate query projection auxiliary passes add prefill sparse attention overhead.",
+    "signals": [
+      "Profile exposed Q materialization and count projection and attention operations at the live prefill shape."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate query-projection/attention fusion",
+    "action": "Assess whether wq_b and attention can be fused without writing intermediate Q to HBM.",
+    "parameters": {
+      "controlled_change": "Assess whether wq_b and attention can be fused without writing intermediate Q to HBM."
+    },
+    "mechanism": "Avoiding materialized Q can reduce traffic, but the reviewed fusion decomposes the projection into GEMV per token and was judged infeasible.",
+    "verification": "Verify actual math and tensor reuse before attempting implementation; compare kernel cost and correctness.",
+    "pitfalls": [
+      "Analytical rejection only; no measured candidate. Do not assume eliminated HBM traffic outweighs lost GEMM reuse.",
+      "Original reviewed verdict: refuted. Infeasible (it becomes a GEMV per token)."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Profile exposed Q materialization and count projection and attention operations at the live prefill shape."
+      ],
+      "discriminate": "Verify actual math and tensor reuse before attempting implementation; compare kernel cost and correctness."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Profile exposed Q materialization and count projection and attention operations at the live prefill shape."
+      ],
+      "discriminate": "Verify actual math and tensor reuse before attempting implementation; compare kernel cost and correctness."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:gemm",
+    "main-kernel:sparse-mla",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P23",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P23."
+    }
+  ],
+  "experiences": []
+}

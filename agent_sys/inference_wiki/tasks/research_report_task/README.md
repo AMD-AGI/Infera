@@ -31,7 +31,7 @@ The `research_report` text handoff contains the claims and source locations. The
 
 The original [reader-and-critic workflow example](assets/research_topic.task/research_workflow.example.js) preserves how work was assigned and compared. Replace its checkout path before running it.
 
-The [Muse public sweep](../../handoffs/pdx-muse-tp4-c58-public-sweep/README.md) supplies public source tables and replayable arithmetic for a source-backed investigation. It is an output of experiment review. The research package has no preserved sealed `research_report` example in this wiki.
+The [Muse public sweep](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md) supplies public source tables and replayable arithmetic for a source-backed investigation. It is an output of experiment review. The research package has no preserved sealed `research_report` example in this wiki.
 
 ## Similar tasks
 

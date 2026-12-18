@@ -1,0 +1,659 @@
+{
+  "id": "serving-concurrency-bracket",
+  "cause": {
+    "id": "load-exceeds-service-frontier",
+    "title": "Offered concurrency exceeds sustainable service capacity",
+    "description": "Closed-loop lane count exceeds the capacity of the current bottleneck and shifts the completed-work population.",
+    "signals": [
+      "Growing prefill or decode wait as lanes increase",
+      "Throughput falls while survivor TPOT may improve",
+      "Long requests time out or cache hit collapses",
+      "Faster P raises the λ plateau.",
+      "Observe offered concurrency, achieved request rate and P/D queue residence as load crosses the intended operating frontier.",
+      "Check whether rising preallocation/transfer waits reduce running decode despite higher client concurrency.",
+      "KV avg 64%, p90 ~83% at C104"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Bracket the warm closed-loop concurrency knee",
+    "action": "Sweep the client lane count around a measured capacity frontier, select an admissible point, and re-sweep following structural changes.",
+    "parameters": {
+      "source_candidates": [
+        "Client concurrency `CONC` (closed-loop lanes); re-sweep after a structural win or a large capacity / step-time change",
+        "Concurrency on a teammate P8D8 (C80 -> C112)",
+        "C48 vs C40, FOOWW off",
+        "C56 vs C40, FOOWW off",
+        "C58 vs C56, FOOWW and static permutation held",
+        "C96 vs C112, 1106",
+        "C128 vs C112, 1106"
+      ],
+      "reviewed_comparison_scope": [
+        "Bracket the maximum admissible serving concurrency and repeat the sweep after a stack or layout change."
+      ]
+    },
+    "mechanism": "Excess offered load can grow waiting, destroy cache locality and change the completed request cohort. The optimal point moves with the effective stack.",
+    "verification": "Bracket the new knee with unprofiled, repeated, same-stack runs. Keep warm state, acceptance, work mix and scored windows explicit.\nAdditional reviewed comparison: Record completed request and token rates, actual input and output lengths, TTFT/ITL, queue residence, GPU denominator and active cache occupancy at each sweep point.",
+    "pitfalls": [
+      "Past the knee the drop is a cliff: prefix hit collapses (93.9 % -> 11.5 %), 1800 s KV-wait timeouts, failures skew to long ISL, and ITL *improves*. C88 vs C80: TTFT p90 +75 %.",
+      "e2g A2 22,114 vs A1 19,640 (+12.6 %). The \"v0.5.21 gain\" was protocol. Cross-node pairs had mixed order (-2.5 / +2.0 / -0.6 %).",
+      "A non-empty queue does not establish saturation; compare actual rate growth.",
+      "Cold or short screen results have separate boundaries."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Per-stage residence",
+        "Requests/s",
+        "Queue growth",
+        "Faster P raises the λ plateau.",
+        "Observe offered concurrency, achieved request rate and P/D queue residence as load crosses the intended operating frontier.",
+        "Check whether rising preallocation/transfer waits reduce running decode despite higher client concurrency.",
+        "KV avg 64%, p90 ~83% at C104"
+      ],
+      "discriminate": "Localize the first growing queue and check downstream load.\nAdditional reviewed discriminator: Record completed request and token rates, actual input and output lengths, TTFT/ITL, queue residence, GPU denominator and active cache occupancy at each sweep point."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Turns/s",
+        "Scored ISL and OSL",
+        "Dropped requests",
+        "TTFT and TPOT"
+      ],
+      "discriminate": "Compare equivalent request populations and admissible throughput on both sides of the knee."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Faster P raises the λ plateau.",
+        "Observe offered concurrency, achieved request rate and P/D queue residence as load crosses the intended operating frontier.",
+        "Check whether rising preallocation/transfer waits reduce running decode despite higher client concurrency.",
+        "KV avg 64%, p90 ~83% at C104"
+      ],
+      "discriminate": "Record completed request and token rates, actual input and output lengths, TTFT/ITL, queue residence, GPU denominator and active cache occupancy at each sweep point."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:full",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:sweep",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "model:muse-spark-open",
+    "moe:routed",
+    "parallel:tp4",
+    "parallel:tp8",
+    "scope:aggregated",
+    "scope:di",
+    "stage:all",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:110 (concurrency-01)",
+      "description": "Original GLM-5.2 lever row, kept (method) · E; [agnostic]; evidence references `handoff:concurrency-sweep`, `node:saturation-signatures`"
+    },
+    {
+      "path": "handoffs/glm-5-2/concurrency-sweep/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by concurrency-01"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:111 (concurrency-02)",
+      "description": "Original GLM-5.2 lever row, rejected · S; [agnostic]; evidence references `node:saturation-signatures`"
+    },
+    {
+      "path": "handoffs/glm-5-2/concurrency-sweep/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by concurrency-02"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:32 (T4-08)",
+      "description": "Cross-layout comparison T4-08, Muse SGLang TP4"
+    },
+    {
+      "path": "handoffs/muse-spark-open/case-muse-agentx-colocated/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T4-08"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:33 (T4-09)",
+      "description": "Cross-layout comparison T4-09, Muse SGLang TP4"
+    },
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T4-09"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:39 (T4-15)",
+      "description": "Cross-layout comparison T4-15, Muse SGLang TP4"
+    },
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T4-15"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:62 (T8-09)",
+      "description": "Cross-layout comparison T8-09, Muse SGLang TP8"
+    },
+    {
+      "path": "handoffs/muse-spark-open/case-muse-agentx-colocated/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T8-09"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:63 (T8-10)",
+      "description": "Cross-layout comparison T8-10, Muse SGLang TP8"
+    },
+    {
+      "path": "handoffs/muse-spark-open/case-muse-agentx-colocated/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T8-10"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:463 (context-measurement-confounds-01)",
+      "description": "setting: Warm stack (2nd run after `/flush_cache`) vs fresh. score_effect: e2g A2 22,114 vs A1 19,640 (+12.6 %). The \"v0.5.21 gain\" was protocol. Cross-node pairs had mixed order (-2.5 / +2.0 / -0.6 %).. evidence: E. reference: `handoff:warm-stack-protocol`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:464 (context-measurement-confounds-02)",
+      "description": "setting: 1800 s vs 3600 s window. score_effect: First 1800 s read 32,485 vs 34,635 full (-6.2 %). evidence: S. reference: `handoff:warm-stack-protocol`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:465 (context-measurement-confounds-03)",
+      "description": "setting: Aligning window, warm-up and caps with the reference. score_effect: 16,891 -> 20,517 (+21.5 %, several settings at once). evidence: S. reference: `handoff:gap-analysis-vs-reference`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:279 (case-ledger-28)",
+      "description": "phase: 5. intervention: C108 / C112. result: -1.8 % / -5.3 % (prealloc-wait 0.73 / 0.90). reference_arm: llr37 C104 mean 48,204 (-2.2 % vs the 2-run mean 48,408; -6.3 % vs the 48,713 single run). status: rejected (peak C104). reference: `handoff:concurrency-sweep`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-O9",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O9."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT8",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT8."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT29",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT29."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT48",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT48."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH7",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH7."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH29",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH29."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-SH48",
+      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH48."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "serving-concurrency-bracket-concurrency-01-p4d4-v0519",
+      "score": 2,
+      "description": "v0.5.19 P4D4: C40 19,799, C56 14,676 (-25.9%), C96 3,028.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Always. The peak moved with large capacity or step-time changes; after small knobs probe one point above the peak periodically.. v0.5.19, P4D4. Original verdict: kept (method) · E. Source limits: Past the knee the drop is a cliff: prefix hit collapses (93.9 % -> 11.5 %), 1800 s KV-wait timeouts, failures skew to long ISL, and ITL *improves*. C88 vs C80: TTFT p90 +75 %.",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:110 (concurrency-01)",
+        "description": "Original GLM-5.2 lever row, kept (method) · E; [agnostic]; evidence references `handoff:concurrency-sweep`, `node:saturation-signatures`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "concurrency-sweep"
+    },
+    {
+      "id": "serving-concurrency-bracket-concurrency-01-q1",
+      "score": 2,
+      "description": "C44 21,862, C48 22,306 (+2.0%), C52 21,418 (-4.0%).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Always. The peak moved with large capacity or step-time changes; after small knobs probe one point above the peak periodically.. q1 stack. Original verdict: kept (method) · E. Source limits: Past the knee the drop is a cliff: prefix hit collapses (93.9 % -> 11.5 %), 1800 s KV-wait timeouts, failures skew to long ISL, and ITL *improves*. C88 vs C80: TTFT p90 +75 %.",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:110 (concurrency-01)",
+        "description": "Original GLM-5.2 lever row, kept (method) · E; [agnostic]; evidence references `handoff:concurrency-sweep`, `node:saturation-signatures`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "concurrency-sweep"
+    },
+    {
+      "id": "serving-concurrency-bracket-concurrency-01-same-node",
+      "score": 2,
+      "description": "C52 23,367 vs C56 mean 21,289 (+9.8%).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Always. The peak moved with large capacity or step-time changes; after small knobs probe one point above the peak periodically.. same-node. Original verdict: kept (method) · E. Source limits: Past the knee the drop is a cliff: prefix hit collapses (93.9 % -> 11.5 %), 1800 s KV-wait timeouts, failures skew to long ISL, and ITL *improves*. C88 vs C80: TTFT p90 +75 %.",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:110 (concurrency-01)",
+        "description": "Original GLM-5.2 lever row, kept (method) · E; [agnostic]; evidence references `handoff:concurrency-sweep`, `node:saturation-signatures`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "concurrency-sweep"
+    },
+    {
+      "id": "serving-concurrency-bracket-concurrency-01-g3x1",
+      "score": 2,
+      "description": "C56 25,524, C60 23,905, C64 22,860.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Always. The peak moved with large capacity or step-time changes; after small knobs probe one point above the peak periodically.. g3x1. Original verdict: kept (method) · E. Source limits: Past the knee the drop is a cliff: prefix hit collapses (93.9 % -> 11.5 %), 1800 s KV-wait timeouts, failures skew to long ISL, and ITL *improves*. C88 vs C80: TTFT p90 +75 %.",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:110 (concurrency-01)",
+        "description": "Original GLM-5.2 lever row, kept (method) · E; [agnostic]; evidence references `handoff:concurrency-sweep`, `node:saturation-signatures`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "concurrency-sweep"
+    },
+    {
+      "id": "serving-concurrency-bracket-concurrency-01-pp4-dcp4",
+      "score": 2,
+      "description": "C56 27,426 -> C72 31,128 (+13.5%), C80 31,076.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Always. The peak moved with large capacity or step-time changes; after small knobs probe one point above the peak periodically.. PP4+DCP4. Original verdict: kept (method) · E. Source limits: Past the knee the drop is a cliff: prefix hit collapses (93.9 % -> 11.5 %), 1800 s KV-wait timeouts, failures skew to long ISL, and ITL *improves*. C88 vs C80: TTFT p90 +75 %.",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:110 (concurrency-01)",
+        "description": "Original GLM-5.2 lever row, kept (method) · E; [agnostic]; evidence references `handoff:concurrency-sweep`, `node:saturation-signatures`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "concurrency-sweep"
+    },
+    {
+      "id": "serving-concurrency-bracket-concurrency-01-llr21",
+      "score": 2,
+      "description": "C80 43,399 (mean of 3), C88 44,233 (+1.9%), C96 44,432 (+2.4%).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Always. The peak moved with large capacity or step-time changes; after small knobs probe one point above the peak periodically.. llr21 config. Original verdict: kept (method) · E. Source limits: Past the knee the drop is a cliff: prefix hit collapses (93.9 % -> 11.5 %), 1800 s KV-wait timeouts, failures skew to long ISL, and ITL *improves*. C88 vs C80: TTFT p90 +75 %.",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:110 (concurrency-01)",
+        "description": "Original GLM-5.2 lever row, kept (method) · E; [agnostic]; evidence references `handoff:concurrency-sweep`, `node:saturation-signatures`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "concurrency-sweep"
+    },
+    {
+      "id": "serving-concurrency-bracket-concurrency-01-k3",
+      "score": 2,
+      "description": "C96 mean 47,897, C104 mean of 3 48,204 (+0.6%; single +1.7%), C108 47,322 (-1.8% vs C104 mean), C112 45,668 (-6.3% vs 48,713 single).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Always. The peak moved with large capacity or step-time changes; after small knobs probe one point above the peak periodically.. K3 stack. Original verdict: kept (method) · E. Source limits: Past the knee the drop is a cliff: prefix hit collapses (93.9 % -> 11.5 %), 1800 s KV-wait timeouts, failures skew to long ISL, and ITL *improves*. C88 vs C80: TTFT p90 +75 %.",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:110 (concurrency-01)",
+        "description": "Original GLM-5.2 lever row, kept (method) · E; [agnostic]; evidence references `handoff:concurrency-sweep`, `node:saturation-signatures`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "concurrency-sweep"
+    },
+    {
+      "id": "serving-concurrency-bracket-concurrency-01-garble-free",
+      "score": 1,
+      "description": "Garble-free settings peak at C88 44,245.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Always. The peak moved with large capacity or step-time changes; after small knobs probe one point above the peak periodically.. garble-free settings. Original verdict: kept (method) · E. Source limits: Past the knee the drop is a cliff: prefix hit collapses (93.9 % -> 11.5 %), 1800 s KV-wait timeouts, failures skew to long ISL, and ITL *improves*. C88 vs C80: TTFT p90 +75 %.",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:110 (concurrency-01)",
+        "description": "Original GLM-5.2 lever row, kept (method) · E; [agnostic]; evidence references `handoff:concurrency-sweep`, `node:saturation-signatures`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "concurrency-sweep"
+    },
+    {
+      "id": "serving-concurrency-bracket-concurrency-02",
+      "score": -1,
+      "description": "20,116 -> 18,204 (-9.51 %); prefill queue 5.6 -> 22.4 s, decode alloc wait 0.034 -> 0.793 s",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. prefill-queue-bound. Original verdict: rejected · S",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:111 (concurrency-02)",
+        "description": "Original GLM-5.2 lever row, rejected · S; [agnostic]; evidence references `node:saturation-signatures`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "concurrency-sweep"
+    },
+    {
+      "id": "serving-concurrency-bracket-t4-08",
+      "score": 0,
+      "description": "47,995.1 → 48,266.5 (+0.6%). Tokens/request changed from 152k to 140k. The trial did not become the baseline.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:32 (T4-08)",
+        "description": "Cross-layout comparison T4-08, Muse SGLang TP4"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "case-muse-agentx-colocated"
+    },
+    {
+      "id": "serving-concurrency-bracket-t4-09",
+      "score": -1,
+      "description": "47,995.10 → 45,528.00 (−5.14%, one per arm). TTFT p95 reached 10.45 s in the source ledger.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:33 (T4-09)",
+        "description": "Cross-layout comparison T4-09, Muse SGLang TP4"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "pdx-muse-tp4-c58-operating-point"
+    },
+    {
+      "id": "serving-concurrency-bracket-t4-15",
+      "score": 1,
+      "description": "56,669.80 → 57,571.80 (+1.59%), same node, C56 one run and C58 two. Match workload delivery to bracket the knee.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:39 (T4-15)",
+        "description": "Cross-layout comparison T4-15, Muse SGLang TP4"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "pdx-muse-tp4-c58-operating-point"
+    },
+    {
+      "id": "serving-concurrency-bracket-t8-09",
+      "score": -1,
+      "description": "−1.9% vs C112. The ledger records ~45k and ~40k performance modes.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp8 · scope:aggregated. Muse SGLang TP8. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:62 (T8-09)",
+        "description": "Cross-layout comparison T8-09, Muse SGLang TP8"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp8",
+        "scope:aggregated"
+      ],
+      "handoff": "case-muse-agentx-colocated"
+    },
+    {
+      "id": "serving-concurrency-bracket-t8-10",
+      "score": -1,
+      "description": "−9.7% vs C112. Repeat each point with equivalent arrival populations.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp8 · scope:aggregated. Muse SGLang TP8. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:63 (T8-10)",
+        "description": "Cross-layout comparison T8-10, Muse SGLang TP8"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp8",
+        "scope:aggregated"
+      ],
+      "handoff": "case-muse-agentx-colocated"
+    },
+    {
+      "id": "pr21-O9",
+      "score": 1,
+      "description": "Test: b3/b4/b5 scans; after k08; after k38/k39.. Observed result: b3-b5 stayed at c768 (refuted). After k08 it shifted right (c896-c928 plateau, c960 peak). After k39 it reached c1152 (c1216/c1280 -1.7%).. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-O9",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O9."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-RT29",
+      "score": -2,
+      "description": "Test: a1-spf C192 run; C144 by analysis (started, stopped). Observed result: C192 33,698 vs C176 35,377 tok/s/GPU (-4.7%); decode KV>90% 27.5% -> 61.9%, waiting-transfer 5.21 -> 7.61/rank, running 9.79 -> 9.50; author: decode KV filled by requests waiting for transfer under early allocation (decode compute had headroom); C144 predicted ~-6%. Source verdict: refuted (C192); C144 untested.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-RT29",
+        "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT29."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-RT48",
+      "score": 1,
+      "description": "Test: a46-a50 sweep, draft 4, single runs on mixed historical-cluster-b nodes. Observed result: C104 60,170 / C120 64,331 / C136 68,471 / C152 71,061 / C168 61,429 tok/s/GPU; same-node historical-node C120 -> C152 +10.5%, C168 collapse on the same node; C168 prefill queue 18.2 s (C152 3.3 s); node-to-node spread ~10% per author. Source verdict: partial (rise through C152 and collapse at C168 measured; knee location within ~C136-C152 not resolved by repeats).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-RT48",
+        "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT48."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-SH29",
+      "score": -1,
+      "description": "Test: C112 scored.. Observed result: 52,478 vs 53,666 (-2.2%); prefill queued 86%, prealloc wait 2.6 -> 7.4; C104 stays the 4+4 peak.. Source verdict: refuted (no gain).",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-SH29",
+        "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH29."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-SH48",
+      "score": 1,
+      "description": "Test: pggdf sweep on historical-node.. Observed result: C104 54,008 / C120 54,685 (+1.2%) / C136 55,541 (+2.8%).. Source verdict: partial (small gain).",
+      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-SH48",
+        "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH48."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

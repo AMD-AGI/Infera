@@ -1,0 +1,245 @@
+{
+  "id": "dsv41-indexer-kernel",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Optimize DeepSeek DSA indexer",
+    "action": "Capture the real routing/indexer worksets and validate the replacement, including shape exposure and actual integration.",
+    "parameters": {
+      "source_candidates": [
+        "Optimize DSA indexer, sealed round 1",
+        "Optimize DSA indexer, sealed round 2",
+        "Optimize DSA indexer, sealed round 3",
+        "Remove indexer from F-19",
+        "Remove indexer from F-26"
+      ]
+    },
+    "mechanism": "The indexer contributes per-step device work. Real routing and supported table shapes constrain whether an optimized kernel affects serving.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "Operator validation applies to sealed shapes; confirm live dispatch, coverage and unprofiled serving."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "main-kernel:dsa-indexer",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:98 (F-07)",
+      "description": "DeepSeek sealed per-op round 1 comparison"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-07"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:98 (F-08)",
+      "description": "DeepSeek sealed per-op round 2 comparison"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-08"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:98 (F-09)",
+      "description": "DeepSeek sealed per-op round 3 comparison"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-09"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:115 (F-23)",
+      "description": "Cross-layout comparison F-23, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-23"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:119 (F-27)",
+      "description": "Cross-layout comparison F-27, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-27"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/content/README.md",
+      "locator": "## Result",
+      "description": "Native AKLR validation workloads, contribution statuses and serving route eligibility"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-workset-parity/content/README.md",
+      "locator": "## Result",
+      "description": "Graph-bucket parity gate qualifies bucket 40 screening only; other M and S buckets remain open"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-load-shapes/content/README.md",
+      "locator": "## Result",
+      "description": "Served operating-point load and graph-shape distribution"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-indexer-kernel-f-07",
+      "score": 1,
+      "description": "S/M measured ratios 1.146/1.201× weighted vs same-node production incumbent; sealed-set correctness passed.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 1; round 3 changed nodes; ratios are not serving gains.. Original verdict: sealed per-op. Source limits: Operator validation applies to sealed shapes; confirm live dispatch, coverage and unprofiled serving.",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:98 (F-07)",
+        "description": "DeepSeek sealed per-op round 1 comparison"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-indexer-kernel-f-08",
+      "score": 1,
+      "description": "S/M measured ratios 1.224/1.316× weighted vs same-node production incumbent; sealed-set correctness passed.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 2; round 3 changed nodes; ratios are not serving gains.. Original verdict: sealed per-op. Source limits: Operator validation applies to sealed shapes; confirm live dispatch, coverage and unprofiled serving.",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:98 (F-08)",
+        "description": "DeepSeek sealed per-op round 2 comparison"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-indexer-kernel-f-09",
+      "score": 1,
+      "description": "S/M measured ratios 1.341/1.407× weighted vs same-node production incumbent; sealed-set correctness passed.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 3; round 3 changed nodes; ratios are not serving gains.. Original verdict: sealed per-op. Source limits: Operator validation applies to sealed shapes; confirm live dispatch, coverage and unprofiled serving.",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:98 (F-09)",
+        "description": "DeepSeek sealed per-op round 3 comparison"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-indexer-kernel-f-23",
+      "score": 1,
+      "description": "+0.222 ms at B32.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison. The comparison removes an optimized operator; the recommendation direction refers to retaining it in this measured bundle.",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:115 (F-23)",
+        "description": "Cross-layout comparison F-23, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-indexer-kernel-f-27",
+      "score": 1,
+      "description": "+0.174 ms on a 31.320 ms B32 step, three per arm.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison. The comparison removes an optimized operator; the recommendation direction refers to retaining it in this measured bundle.",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:119 (F-27)",
+        "description": "Cross-layout comparison F-27, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    }
+  ]
+}

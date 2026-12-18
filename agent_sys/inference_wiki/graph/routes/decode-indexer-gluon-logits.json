@@ -1,0 +1,156 @@
+{
+  "id": "decode-indexer-gluon-logits",
+  "cause": {
+    "id": "decode-indexer-score-cost",
+    "title": "Paged indexer logits scoring consumes measurable decode-step time",
+    "description": "Paged indexer logits scoring consumes measurable decode-step time.",
+    "signals": [
+      "Indexer ~4.75 ms per step.",
+      "logits 138-146 us x 22 calls = 3.0-3.2 ms of ~53 ms step",
+      "Measure active paged-MQA logits kernel and per-step cost; previous patch combination included unmerged changes.",
+      "Verify whether FP8 logits still dispatch after target MXFP4 indexer changes."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate the compatible Gluon paged-MQA logits implementation on actual sparse-indexer decode shapes.",
+    "action": "Evaluate the compatible Gluon paged-MQA logits implementation on actual sparse-indexer decode shapes.",
+    "parameters": {
+      "controlled_change": "Evaluate the compatible Gluon paged-MQA logits implementation on actual sparse-indexer decode shapes."
+    },
+    "mechanism": "A faster scoring implementation may reduce the repeated long-context paged-indexer cost.",
+    "verification": "Capture live query rows and variable context lengths, assert dispatch coverage and reference top-k values, then compare graph steps and e2e.",
+    "pitfalls": [
+      "Some models already operate at near-bandwidth limits or newer K-cache paths make the original kernel unnecessary.",
+      "An inert overlay is invalid evidence."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Indexer ~4.75 ms per step.",
+        "logits 138-146 us x 22 calls = 3.0-3.2 ms of ~53 ms step",
+        "Measure active paged-MQA logits kernel and per-step cost; previous patch combination included unmerged changes.",
+        "Verify whether FP8 logits still dispatch after target MXFP4 indexer changes."
+      ],
+      "discriminate": "Capture live query rows and variable context lengths, assert dispatch coverage and reference top-k values, then compare graph steps and e2e."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Indexer ~4.75 ms per step.",
+        "logits 138-146 us x 22 calls = 3.0-3.2 ms of ~53 ms step",
+        "Measure active paged-MQA logits kernel and per-step cost; previous patch combination included unmerged changes.",
+        "Verify whether FP8 logits still dispatch after target MXFP4 indexer changes."
+      ],
+      "discriminate": "Capture live query rows and variable context lengths, assert dispatch coverage and reference top-k values, then compare graph steps and e2e."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D20",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D20."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC68",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC68."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC92",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC92."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP54",
+      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP54."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-D20",
+      "score": 0,
+      "description": "Test: Bandwidth analysis.. Observed result: Logits kernel at 5.5-5.8 TB/s; headroom <0.7%.. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D20",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D20."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC68",
+      "score": 2,
+      "description": "Test: microbench (40 runs, ctx 40K-200K); in-engine agg A/B x3. Observed result: 2.24-2.54x (104 rows 247.9 -> 110.8 us), max diff 7.6e-6; in trace 68.3 vs 138-146 us; step -1.45..-2.0 ms (-2.7..-3.9%); later duplicate of upstream #68596. Source verdict: confirmed.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC68",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC68."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC92",
+      "score": 2,
+      "description": "Test: B0bestix. Observed result: 49,850 (+7.1%), ITL p50 20.0 -> 17.4 ms; correctness evidence thin (smoke 1 error in 3 runs; GSM8K normal); PRs unmerged, not submittable. Source verdict: confirmed.",
+      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC92",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC92."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

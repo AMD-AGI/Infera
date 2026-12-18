@@ -29,7 +29,7 @@ inputs**. All GLM-5.2 numbers below are priors from one model, image and GPU, no
 | input handoffs | none declared | find the operator source yourself, in this order: (1) an `operator_workset` handoff for this model (package `operator_workset_extraction`), (2) a `kernel_profile` (package `kernel_profiling`), (3) neither: profile one live-shape step first (the minimum of `kernel_profiling`) or stop and report that no target can be chosen by time share |
 | examples | `$AGENT_SYS_TASK_PACKAGE/assets/examples/<id>/` (`README.md` + `items/`) | the seven GLM-5.2 handoffs of this kind, listed below; `handoff:<id>` in this brief means that directory |
 | sibling examples | `handoff:<id>` with no dir under `assets/examples/` | a canonical Wiki handoff in the source checkout; e.g. `workset-glm52-decode`, `kernel-profiling-overview`, `profile-e2e-live-server`, `tool-inprocess-step-bench`, `gemm-retune-decode` |
-| Wiki serving evidence | in the Infera source checkout that exported this package, resolve `handoff:<id>` at `agent_sys/inference_wiki/handoffs/<id>/README.md` | Decode-bound diagnosis, overlay integration, correctness gate and simulated-acceptance limitations. [kf-decode-overlay](../../../../handoffs/kf-decode-overlay/README.md), [decode](../../../../handoffs/decode/README.md), [bottleneck-localization](../../../../handoffs/bottleneck-localization/README.md), [correctness-gates](../../../../handoffs/correctness-gates/README.md), [sim-acceptance-waiver](../../../../handoffs/sim-acceptance-waiver/README.md). |
+| Wiki serving evidence | in the Infera source checkout that exported this package, resolve `handoff:<id>` at `agent_sys/inference_wiki/handoffs/<model>/<id>/README.md` | Decode-bound diagnosis, overlay integration, correctness gate and simulated-acceptance limitations. [kf-decode-overlay](../../../../handoffs/glm-5-2/kf-decode-overlay/README.md), [decode](../../../../handoffs/glm-5-2/decode/README.md), [bottleneck-localization](../../../../handoffs/glm-5-2/bottleneck-localization/README.md), [correctness-gates](../../../../handoffs/glm-5-2/correctness-gates/README.md), [sim-acceptance-waiver](../../../../handoffs/glm-5-2/sim-acceptance-waiver/README.md). |
 | Kernel optimization | primary `agent-sys-kernel-forge` skill in the Infera checkout | required composition: [skill discovery and parent responsibilities](../forge-migration.md) |
 | GPUs | the ones assigned to you; check each idle before use (shared machines) | a campaign needs 1 GPU of the target architecture; the in-image kernel A/B 1 GPU; the e2e A/B the deployment's GPUs. Too few for e2e: do the kernel part and set the e2e part `open` |
 | your space | `$AGENT_SYS_MY_WORKSPACE` (`${WORK}`), `$AGENT_SYS_MY_LOGS` | task dirs, campaign repos, overlay, run logs; campaign state on storage that survives a node loss |
@@ -136,8 +136,8 @@ All of these, in the handoff (bar proposed; no requester gave a number for a new
    Compute the ceiling: GLM-5.2 fused indexer ~0.027 ms saved x 21 layers ~ 0.57 ms of a ~40 ms step, ~1.4 % vs a ~3 %
    spread (at 6 rows per request): the arithmetic predicted that no gain would be measurable; the -1.5 % at llr42
    (K3, 4 rows per request) is unexplained (`handoff:kf-campaign-fused-indexer`). Rank by time share x calls,
-   never by "runs in most steps". Also check the leg is step-bound at all ([decode](../../../../handoffs/decode/README.md), sub-item
-   `decode-bound-diagnosis`; method in [bottleneck-localization](../../../../handoffs/bottleneck-localization/README.md)): a decode
+   never by "runs in most steps". Also check the leg is step-bound at all ([decode](../../../../handoffs/glm-5-2/decode/README.md), sub-item
+   `decode-bound-diagnosis`; method in [bottleneck-localization](../../../../handoffs/glm-5-2/bottleneck-localization/README.md)): a decode
    waiting on transfer or admission gains nothing from a kernel.
    **Accept when:** a target card in `${WORK}/target.md`: production symbol (file:line in the image), dispatchers
    above it, forward modes and layout that reach it, share, calls per step, served buckets with their mass, the
@@ -219,7 +219,7 @@ All of these, in the handoff (bar proposed; no requester gave a number for a new
 9. **Correctness beyond the kernel.** Simulated acceptance (common in perf runs) says nothing about model quality.
    Run what you can: real-acceptance accept length plus an eval that exercises the op (GLM-5.2: gsm8k barely exercises
    DSA because short contexts select every token; use long contexts), or the real-input replay of step 6c, or the
-   historical correctness gate ([correctness-gates](../../../../handoffs/correctness-gates/README.md)). If none ran, say "no end-to-end correctness evidence" in Result.
+   historical correctness gate ([correctness-gates](../../../../handoffs/glm-5-2/correctness-gates/README.md)). If none ran, say "no end-to-end correctness evidence" in Result.
    **Accept when:** the handoff states which correctness evidence exists, at which level, with counts.
 
 10. **Decide, record, write.** `kept` if the step time falls and score / qps rise beyond the band with engagement
@@ -268,7 +268,7 @@ evidence in `${WORK}/notes.md` and the handoff's Open directions.
   1.36x kernel gave -1.5 % e2e (single run) (`handoff:kf-campaign-fused-indexer`).
 - **The dispatcher decides what runs.** Rows <= 48 never reached the indexer target; the KF path engaged only at rows
   60-120 while 88-93 % of served samples were smaller (`handoff:kf-campaign-indexer`). An env default
-  (`SGLANG_OPT_USE_TOPK_V2=true`) bypassed the KF top-k until set to false (+1.8 %, [kf-decode-overlay](../../../../handoffs/kf-decode-overlay/README.md)).
+  (`SGLANG_OPT_USE_TOPK_V2=true`) bypassed the KF top-k until set to false (+1.8 %, [kf-decode-overlay](../../../../handoffs/glm-5-2/kf-decode-overlay/README.md)).
 - **A switch is not an engagement.** A target module absent in the image (moved between versions) made a whole e2e
   round a silent no-op (llr22); DPA kernels did nothing on a DCP decode; an EP4 MoE fell outside the EP1 gate.
   Prove `-> KF` per served shape from the log (`handoff:kf-overlay-integration`).

@@ -1,0 +1,107 @@
+{
+  "id": "decode-dp-lm-head",
+  "cause": {
+    "id": "decode-collective-critical-path",
+    "title": "Decode rank collectives dominate useful step time",
+    "description": "Rank synchronization or actual collective communication extends the decode critical step.",
+    "signals": [
+      "High exposed collective share",
+      "Matched batch step slows with wider communication",
+      "Rank progress or arrival times differ"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate data-parallel LM head",
+    "action": "Compare the DP LM head against its incumbent with the same rank and useful work.",
+    "parameters": {
+      "source_candidates": [
+        "`--enable-dp-lm-head`"
+      ]
+    },
+    "mechanism": "Changing head partition affects attention/data-parallel communication and actual work distribution.",
+    "verification": "Compare matched decode steps and real dispatch under a serving A/B. Check rank synchronization correctness and memory overhead.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Proposed DP LM head and local control-broadcast were not run; incumbent TP LM-head all-to-all already on and CPU overhead overlapped."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on decode step and collective phases",
+        "Matched B/context/rank shape"
+      ],
+      "discriminate": "Separate collective critical cost from overlapping sums or uneven rank arrival."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Collective time on critical rank",
+        "Dispatch backend"
+      ],
+      "discriminate": "Confirm the intended communication path engages."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:communication",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:302 (decode-collectives-06)",
+      "description": "Original GLM-5.2 lever row, rejected · E; [agnostic SGLang]; evidence references `node:decode-collectives`"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-collectives-06"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:280 (case-ledger-29)",
+      "description": "phase: 5. intervention: decode `--enable-dp-lm-head`. result: 46,898 (-3.1 %). reference_arm: C104 mean 48,408. status: rejected. reference: `handoff:case-best-stack-llr37`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC12",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC12."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "decode-dp-lm-head-decode-collectives-06",
+      "score": -2,
+      "description": "46,898 vs 48,408 (-3.1 %)",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. —. Original verdict: rejected · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:302 (decode-collectives-06)",
+        "description": "Original GLM-5.2 lever row, rejected · E; [agnostic SGLang]; evidence references `node:decode-collectives`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "decode"
+    }
+  ]
+}

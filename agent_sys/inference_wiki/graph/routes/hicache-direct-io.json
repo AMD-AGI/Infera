@@ -1,0 +1,113 @@
+{
+  "id": "hicache-direct-io",
+  "cause": {
+    "id": "host-kv-copy-overhead",
+    "title": "Host cache I/O or synchronization costs limit service",
+    "description": "The active cache I/O policy exposes copy work, fences or synchronization to the prefill critical path.",
+    "signals": [
+      "Long read, write, or wait spans",
+      "Host cache load-back expensive",
+      "Idle GPU while copy waits"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate HiCache direct I/O and memory layout",
+    "action": "Compare the documented direct backend and page-first-direct layout with the incumbent in the same environment.",
+    "parameters": {
+      "source_candidates": [
+        "`--hicache-io-backend direct` / `--hicache-mem-layout page_first_direct`"
+      ]
+    },
+    "mechanism": "An I/O backend can change copy granularity and exposed load-back cost; the recorded direct arm regressed.",
+    "verification": "Keep tier and requested work fixed. Verify actual I/O backend, durable cache hits, ordering, and end-to-end A/B.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Four planned arms (P mem 0.85→0.90, host ratio 1.5→2, direct I/O and D mem 0.85→0.90) were preparation only, never launched."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Cache read/write/eviction spans",
+        "Host transfer events",
+        "Prefix-hit and computed tokens"
+      ],
+      "discriminate": "Separate copy-policy cost from cache capacity and recompute."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Copy stream and kernel overlap",
+        "Forward dependencies"
+      ],
+      "discriminate": "Observe exposed I/O and synchronization."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:223 (hierarchical-cache-09)",
+      "description": "Original GLM-5.2 lever row, rejected · E; [specific]; evidence references `node:hicache-write-policy`"
+    },
+    {
+      "path": "handoffs/glm-5-2/hicache/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by hierarchical-cache-09"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:271 (case-ledger-20)",
+      "description": "phase: 5. intervention: prefill HiCache io direct. result: prefill PP0 0.21 batch/s, stopped. reference_arm: llr14. status: rejected. reference: `node:case-rejected-ledger`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA9",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA9."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "hicache-direct-io-hierarchical-cache-09",
+      "score": -2,
+      "description": "Prefill PP0 0.21 batch/s vs ~2.0 (queue 38); stopped early",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. MI355X. Original verdict: rejected · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:223 (hierarchical-cache-09)",
+        "description": "Original GLM-5.2 lever row, rejected · E; [specific]; evidence references `node:hicache-write-policy`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "hicache"
+    }
+  ]
+}

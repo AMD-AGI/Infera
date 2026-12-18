@@ -1,0 +1,154 @@
+{
+  "id": "decode-indexer-exact-single-pass-topk",
+  "cause": {
+    "id": "decode-indexer-topk-cost",
+    "title": "Indexer top-k selection is slow on exposed long-context decode row shapes",
+    "description": "Indexer top-k selection is slow on exposed long-context decode row shapes.",
+    "signals": [
+      "Measure top-k cost on live row counts and context lengths, including the small-row/long-context cases where implementation choice changes performance.",
+      "147 vs 39 us at one 700K row (~2.4 ms/step)",
+      "Compare fixed top-k overhead and actual row distribution; an apparent synthetic gain can reverse at small rows."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate the supported exact single-pass or Triton top-k selection path on the production row distribution.",
+    "action": "Evaluate the supported exact single-pass or Triton top-k selection path on the production row distribution.",
+    "parameters": {
+      "controlled_change": "Evaluate the supported exact single-pass or Triton top-k selection path on the production row distribution."
+    },
+    "mechanism": "Reducing multi-stage top-k or slow per-row selection can lower indexer time while keeping exact selection semantics.",
+    "verification": "Compare exact selected indices including ties and overflow, row/workset coverage, actual active dispatch and full serving outcome.",
+    "pitfalls": [
+      "Rank-local guards, candidate caps and unmeasured long-context overflow can invalidate correctness.",
+      "Synthetic wins are scoped to their shape."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure top-k cost on live row counts and context lengths, including the small-row/long-context cases where implementation choice changes performance.",
+        "147 vs 39 us at one 700K row (~2.4 ms/step)",
+        "Compare fixed top-k overhead and actual row distribution; an apparent synthetic gain can reverse at small rows."
+      ],
+      "discriminate": "Compare exact selected indices including ties and overflow, row/workset coverage, actual active dispatch and full serving outcome."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Measure top-k cost on live row counts and context lengths, including the small-row/long-context cases where implementation choice changes performance.",
+        "147 vs 39 us at one 700K row (~2.4 ms/step)",
+        "Compare fixed top-k overhead and actual row distribution; an apparent synthetic gain can reverse at small rows."
+      ],
+      "discriminate": "Compare exact selected indices including ties and overflow, row/workset coverage, actual active dispatch and full serving outcome."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Measure top-k cost on live row counts and context lengths, including the small-row/long-context cases where implementation choice changes performance.",
+        "147 vs 39 us at one 700K row (~2.4 ms/step)",
+        "Compare fixed top-k overhead and actual row distribution; an apparent synthetic gain can reverse at small rows."
+      ],
+      "discriminate": "Compare exact selected indices including ties and overflow, row/workset coverage, actual active dispatch and full serving outcome."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "main-kernel:top-k",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC71",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC71."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC84",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC84."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC85",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC85."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC71",
+      "score": 1,
+      "description": "Test: graph-timed microbench. Observed result: #47872 0.70x at 64K x104 rows, 1.33x at 40K-200K (~0.5%/step); #47276 0.62-0.69 ratio <=16 rows, 1.10-1.74 at 32-128 rows. Source verdict: partial (#47872, long ctx only) / refuted (#47276).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC71",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC71."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC84",
+      "score": 2,
+      "description": "Test: a11 v1, a14 tie guard, a16 v2 threshold, a18 v3 sorted; a15 vLLM native. Observed result: v1/a14 whole-row path p50 ~3,990 us (ties not the only cause); v2 ~28 us but unordered output slowed sparse MLA 26-29 -> 39.5 us; v3 sorted ~70 us, +1.4%; vLLM native +0.5% (noise). Source verdict: confirmed (after 3 failed versions).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC84",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC84."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC85",
+      "score": 0,
+      "description": "Test: synthetic serving A/B; kernel bench in HIP graph; AgentX C152 2x2 alternating. Observed result: synthetic 64K +2.2%/+1.6% slower, 1k/1k ITL up to +3.8%; ~52 us fixed cost; AgentX +2.2% mean (69,808 vs 68,328), magnitude within 3.5% single-run noise. Source verdict: refuted (synthetic) / partial (AgentX; on in recipe, default off).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC85",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC85."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

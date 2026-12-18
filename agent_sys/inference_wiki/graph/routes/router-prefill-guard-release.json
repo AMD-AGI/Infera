@@ -1,0 +1,137 @@
+{
+  "id": "router-prefill-guard-release",
+  "cause": {
+    "id": "router-prefill-demand-skew",
+    "title": "Uneven prefill demand or affinity across pools",
+    "description": "Routing or rank placement concentrates queued prompt work despite capacity on other prefill workers.",
+    "signals": [
+      "One P queue dominant or one worker idle",
+      "Cache-aware pick distribution diverges",
+      "Different pending tokens or warmup arrival order",
+      "disagg.rs read; A0 client-end minus P drain mean 12.561 s"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Release prefill routing accounting at completion",
+    "action": "Release prefill routing pressure when prefill completes and inspect actual accounting lifetime.",
+    "parameters": {
+      "source_candidates": [
+        "R1: release prefill routing accounting at prefill completion (`--pd-prefill-guard-release completion`, Infera PR #185)"
+      ],
+      "reviewed_comparison_scope": [
+        "Release prefill load accounting after the prefill response body drains."
+      ]
+    },
+    "mechanism": "Stale in-flight prefill accounting can distort selection after work is done.",
+    "verification": "Compare actual routing, queue and cache events with a paired serving arm. Do not accept an average that hides an idle or overloaded worker.\nAdditional reviewed comparison: Capture per-request guard lifecycle, rank queue, prefix-source hits, TTFT and output throughput with an identical route policy and workload.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Preserve decode lifecycle and cancellation accounting.",
+      "Recheck the bottleneck after prefill improvements."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-worker routing picks",
+        "Per-request prefix hit and arrival sequence",
+        "Pending prompt tokens",
+        "disagg.rs read; A0 client-end minus P drain mean 12.561 s"
+      ],
+      "discriminate": "Compare cache-local selection with actual queued work and distinguish warmup order.\nAdditional reviewed discriminator: Capture per-request guard lifecycle, rank queue, prefix-source hits, TTFT and output throughput with an identical route policy and workload."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Per-P queue occupancy",
+        "Throughput",
+        "Wait by rank",
+        "disagg.rs read; A0 client-end minus P drain mean 12.561 s"
+      ],
+      "discriminate": "Locate and quantify imbalance with matching windows.\nAdditional reviewed discriminator: Capture per-request guard lifecycle, rank queue, prefix-source hits, TTFT and output throughput with an identical route policy and workload."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:routing",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:146 (router-05)",
+      "description": "Original GLM-5.2 lever row, kept · S; [agnostic]; evidence references `node:router-r1-guard-release`"
+    },
+    {
+      "path": "handoffs/glm-5-2/router/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by router-05"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT9",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT9."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "router-prefill-guard-release-router-05",
+      "score": 1,
+      "description": "P8D8 C80: 20,166 -> 21,264 (+5.44 %; prefill queue 4.9 -> 2.7 s). 3P1D C144: -1.0 % (noise).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · stage:router · workload:agentic. Prefill-bound, guard held too long. Original verdict: kept · S",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:146 (router-05)",
+        "description": "Original GLM-5.2 lever row, kept · S; [agnostic]; evidence references `node:router-r1-guard-release`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "stage:router",
+        "workload:agentic"
+      ],
+      "handoff": "router"
+    },
+    {
+      "id": "pr23-RT9",
+      "score": 1,
+      "description": "The separate C1G1 vs C1 comparison with 3.4M KV and reused services reported output +6.31%; verify workload and allocation differences. The C80 G0/A0 +5.44% and 3P1D C144 comparison are already represented by router-prefill-guard-release-router-05.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Rating scoped to the independent observation named here; complete reviewed row retained in source coverage.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-RT9",
+        "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT9."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

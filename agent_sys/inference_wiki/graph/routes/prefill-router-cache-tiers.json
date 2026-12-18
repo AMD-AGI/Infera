@@ -1,0 +1,67 @@
+{
+  "id": "prefill-router-cache-tiers",
+  "cause": {
+    "id": "prefill-session-locality-loss",
+    "title": "Conversation turns migrate across ranks and lose reusable prefix locality",
+    "description": "Cache-aware route decisions lack GPU versus host-tier information.",
+    "signals": [
+      "Inspect whether cache-event publishers and routing metadata distinguish GPU-resident and recoverable host prefixes.",
+      "Measure host hits, device hits, prefix misses and session switches; the reviewed new route policy was not performance-tested."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Expose usable host and device residency signals to a prefill-aware router and compare policy choices at the target workload.",
+    "action": "Expose usable host and device residency signals to a prefill-aware router and compare policy choices at the target workload.",
+    "parameters": {
+      "controlled_change": "Expose usable host and device residency signals to a prefill-aware router and compare policy choices at the target workload."
+    },
+    "mechanism": "Differentiating local GPU hits and restoreable host cache can estimate actual work more accurately.",
+    "verification": "Check event publishers, cache-source visibility and selection behavior before comparing all role queues and throughput.",
+    "pitfalls": [
+      "A device-only event index cannot establish host-tier cost or physical retention.",
+      "Retain both locality and load as trade-offs."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Inspect whether cache-event publishers and routing metadata distinguish GPU-resident and recoverable host prefixes.",
+        "Measure host hits, device hits, prefix misses and session switches; the reviewed new route policy was not performance-tested."
+      ],
+      "discriminate": "Check event publishers, cache-source visibility and selection behavior before comparing all role queues and throughput."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Inspect whether cache-event publishers and routing metadata distinguish GPU-resident and recoverable host prefixes.",
+        "Measure host hits, device hits, prefix misses and session switches; the reviewed new route policy was not performance-tested."
+      ],
+      "discriminate": "Check event publishers, cache-source visibility and selection behavior before comparing all role queues and throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:router",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:router",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA10",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA10."
+    }
+  ],
+  "experiences": []
+}

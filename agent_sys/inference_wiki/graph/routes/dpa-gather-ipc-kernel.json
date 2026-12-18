@@ -1,0 +1,82 @@
+{
+  "id": "dpa-gather-ipc-kernel",
+  "cause": {
+    "id": "decode-collective-critical-path",
+    "title": "Decode rank collectives dominate useful step time",
+    "description": "Rank synchronization or actual collective communication extends the decode critical step.",
+    "signals": [
+      "High exposed collective share",
+      "Matched batch step slows with wider communication",
+      "Rank progress or arrival times differ"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate IPC gather/reduce against RCCL",
+    "action": "Capture a representative DPA gather/reduce shape and compare the IPC implementation against actual RCCL usage.",
+    "parameters": {
+      "source_candidates": [
+        "C4: DPA gather/reduce kernel (aiter IPC vs RCCL)"
+      ]
+    },
+    "mechanism": "An IPC gather/reduce could shorten exposed synchronization. The source proposal was unrun.",
+    "verification": "Compare matched decode steps and real dispatch under a serving A/B. Check rank synchronization correctness and memory overhead.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on decode step and collective phases",
+        "Matched B/context/rank shape"
+      ],
+      "discriminate": "Separate collective critical cost from overlapping sums or uneven rank arrival."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Collective time on critical rank",
+        "Dispatch backend"
+      ],
+      "discriminate": "Confirm the intended communication path engages."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:communication",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:all-gather",
+    "main-kernel:reduce-scatter",
+    "method:dpa",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:304 (decode-collectives-08)",
+      "description": "Original GLM-5.2 lever row, open · I; [specific]; evidence references `node:case-open-items`; observed/proposed result: Not run"
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-case-study/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-collectives-08"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:482 (context-follow-up-05)",
+      "description": "hypothesis: Verify-graph kernel trace / DPA gather kernel (C4). reason: Verify graph was unprofilable with our settings (0 records); a teammate's `DEBUG_CLR_GRAPH_PACKET_CAPTURE=0` collection-only run made it visible (second-hand); our own production-batch table not taken. reference: `node:kernel-profiling-graphs`, `references/kernel-profiling-and-optimization.md` section 2.4"
+    }
+  ],
+  "experiences": []
+}

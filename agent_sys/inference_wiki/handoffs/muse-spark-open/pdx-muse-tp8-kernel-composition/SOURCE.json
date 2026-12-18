@@ -1,0 +1,76 @@
+{
+  "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+  "source_tier": "draft",
+  "source_handoff_id": "pdx-muse-tp8-kernel-composition",
+  "source_sealed": true,
+  "original_digest": "4b9a3cd90f377e0da1b5cf603794252e88d1cdf2e179b891eee526970231d002",
+  "site_details": "Redacted",
+  "source_files": [
+    {
+      "source_path": "META.astk.json",
+      "sha256": "45527503d32a4cc2e2bb0862f6396cd368995674fb06623a358afd3577491f86",
+      "bytes": 1032,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/README.md",
+      "sha256": "86199cb8015a7f4b310588102a1bff954a4b503413a5a431ab851edf988e523d",
+      "bytes": 3448,
+      "public_path": "content/README.md",
+      "published_sha256": "9ffb7bb9c8136d0381a7939ed80203cf274cda83451ff59fb12cb9d7eabcb85a",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/code/check.py",
+      "sha256": "a6c95b0737898d954c1e8c79b6a8e713e9fedc2a3108e9a68240588c3aaf9496",
+      "bytes": 6105,
+      "public_path": "content/items/code/check.py",
+      "published_sha256": "a6c95b0737898d954c1e8c79b6a8e713e9fedc2a3108e9a68240588c3aaf9496",
+      "disposition": "unchanged source bytes"
+    },
+    {
+      "source_path": "content/items/code/summary.schema.json",
+      "sha256": "60a4d1f5fbe6727fba571b0de9c940645ef99643be5b241edcbe92dfa02fe5e4",
+      "bytes": 6951,
+      "public_path": "content/items/code/summary.schema.json",
+      "published_sha256": "60a4d1f5fbe6727fba571b0de9c940645ef99643be5b241edcbe92dfa02fe5e4",
+      "disposition": "unchanged source bytes"
+    },
+    {
+      "source_path": "content/items/command",
+      "sha256": "3bf228c79b746198aeda83b73e881cd2ee27d808ae76231551d95ca7d288637b",
+      "bytes": 142,
+      "public_path": "content/items/command",
+      "published_sha256": "3bf228c79b746198aeda83b73e881cd2ee27d808ae76231551d95ca7d288637b",
+      "disposition": "unchanged source bytes"
+    },
+    {
+      "source_path": "content/items/env/environment.md",
+      "sha256": "c13ae4e9649de547ca31218306a004e3e51596dce6a8d6b22c9445e48eac12f0",
+      "bytes": 604,
+      "public_path": "content/items/env/environment.md",
+      "published_sha256": "c67b563d3d1d07d86efc63205f3238ac33fb57350829e8cc933d51fb95e80477",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/result/summary.json",
+      "sha256": "1b904655fe82ff34b3b04a7619dd8b895c48b3e0c44c868c425223020e90b44e",
+      "bytes": 9403,
+      "public_path": "content/items/result/summary.json",
+      "published_sha256": "a1711c7d3022f3e7556693d379b8efeff2daa6a499e1b724da6015bc792400c3",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "manifest.yaml",
+      "sha256": "8f0d10307d14de7752996462e90f178070a984499ed124f98be25dbbf2608bed",
+      "bytes": 247,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "validation.yaml",
+      "sha256": "37d60215dd55dbf271ccead021829ee6de6c8d796b889bd994b19905d889144d",
+      "bytes": 675,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    }
+  ]
+}

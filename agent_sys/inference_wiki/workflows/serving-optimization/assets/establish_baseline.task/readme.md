@@ -1,6 +1,10 @@
 # Establish the serving baseline
 
-Read `INFERA_MISSION_FILE`. Gather missing user constraints, model metadata,
+Read `INFERA_MISSION_FILE`. Use the canonical Task `serving-experiment`
+in the Wiki at `$INFERA_CHECKOUT/agent_sys/inference_wiki` for the baseline
+launch, workload measurement and evidence contract. Consult
+`tooling-preflight`, `gemm_retune`, `trace-analysis` and
+`queue-residence` for the applicable setup and initial observations. Gather missing user constraints, model metadata,
 engine and hardware sources, and comparable starting configurations. Read and
 respect the user's workspace rules. Record the workload digest, scoring
 interval, error classification, SLOs, budget and stopping conditions.

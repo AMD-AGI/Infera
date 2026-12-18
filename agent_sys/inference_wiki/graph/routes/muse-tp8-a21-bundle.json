@@ -1,0 +1,102 @@
+{
+  "id": "muse-tp8-a21-bundle",
+  "cause": {
+    "id": "load-exceeds-service-frontier",
+    "title": "Offered concurrency exceeds sustainable service capacity",
+    "description": "Closed-loop lane count exceeds the capacity of the current bottleneck and shifts the completed-work population.",
+    "signals": [
+      "Growing prefill or decode wait as lanes increase",
+      "Throughput falls while survivor TPOT may improve",
+      "Long requests time out or cache hit collapses"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate TP8 A21 operating-point bundle",
+    "action": "Reproduce the reported memory, interval, Ulysses and compact-attention configuration at the documented C96 point.",
+    "parameters": {
+      "source_candidates": [
+        "A21 at C96 vs initial C64"
+      ]
+    },
+    "mechanism": "The bundle changes memory, scheduling and load together. It changed the available operating point, with separate causal isolation needed.",
+    "verification": "Bracket the new knee with unprofiled, repeated, same-stack runs. Keep warm state, acceptance, work mix and scored windows explicit.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Per-stage residence",
+        "Requests/s",
+        "Queue growth"
+      ],
+      "discriminate": "Localize the first growing queue and check downstream load."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Turns/s",
+        "Scored ISL and OSL",
+        "Dropped requests",
+        "TTFT and TPOT"
+      ],
+      "discriminate": "Compare equivalent request populations and admissible throughput on both sides of the knee."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "method:tp",
+    "model:muse-spark-open",
+    "moe:routed",
+    "parallel:tp8",
+    "scope:aggregated",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:54 (T8-01)",
+      "description": "Cross-layout comparison T8-01, Muse SGLang TP8"
+    },
+    {
+      "path": "handoffs/muse-spark-open/case-muse-agentx-colocated/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T8-01"
+    },
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-tp8-kv-topology/content/items/result/summary.json",
+      "locator": "comparisons:coarse-official-anchor",
+      "description": "Original sealed-source projection: B01 C64 versus the two A21/A24 C96 runs (36802.47 and 36726.69)."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-tp8-a21-bundle-t8-01",
+      "score": 1,
+      "description": "~36.7k (+11.9%) with memory fraction .85, prefill/decode interval 0, Ulysses off and compact A4 max rows 1,024. Bundle with changed load. The direct pack records a +11.46% mean change against B01 32,983.48; bundle and load change together.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp8 · scope:aggregated. Muse SGLang TP8. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:54 (T8-01)",
+        "description": "Cross-layout comparison T8-01, Muse SGLang TP8"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp8",
+        "scope:aggregated"
+      ],
+      "handoff": "pdx-muse-tp8-kv-topology"
+    }
+  ]
+}

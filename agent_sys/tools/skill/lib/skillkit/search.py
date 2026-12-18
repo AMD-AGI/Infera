@@ -98,10 +98,10 @@ def _local_tasks(guide: Path) -> list[Item]:
 def _local_handoffs(guide: Path) -> list[Item]:
     out = {}
     root = guide.resolve()
-    for readme in sorted((guide / "handoffs").glob("*/README.md")):
+    for readme in sorted((guide / "handoffs").glob("*/*/README.md")):
         package = readme.parent
         identifier = package.name.removeprefix("pdx-")
-        if identifier in out or package.name.startswith("_"):
+        if identifier in out or package.parent.name.startswith("_") or package.parent.name == "by-model":
             continue
         entry = _read(readme, root, TEXT_CAP)
         content = package / "content/README.md"

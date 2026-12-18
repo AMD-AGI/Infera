@@ -4,6 +4,7 @@
 import argparse
 import re
 from pathlib import Path
+from check_wiki import entries
 
 GUIDE_ROOT = Path(__file__).resolve().parents[1]
 TAG = r"[a-z][a-z0-9_-]*:[a-z0-9]+(?:-[a-z0-9]+)*"
@@ -14,7 +15,10 @@ FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 def tagged_sections():
     """Yield the path, title and tags of each tagged Markdown section."""
-    for file in sorted(GUIDE_ROOT.rglob("*.md")):
+    pages = {page for layer in ("handoffs", "tasks", "workflows") for page in entries(GUIDE_ROOT, layer)}
+    pages.update((GUIDE_ROOT / "handoffs/by-model").glob("*/*.md"))
+    pages.update((GUIDE_ROOT / "prompts").glob("*.md"))
+    for file in sorted(pages):
         title, anchor = file.stem, ""
         anchors = {}
         fence = ""
@@ -42,6 +46,15 @@ def tagged_sections():
                 link = f"{path}#{anchor}" if anchor else path
                 yield link, title, set(re.findall(rf"`({TAG})`", line))
 
+    from route_records import load_routes
+
+    for route in load_routes(GUIDE_ROOT).values():
+        yield (
+            f"graph/routes/{route['id']}.json",
+            route["solution"]["title"],
+            {*route["tags"], "kind:route", f"cause:{route['cause']['id']}"},
+        )
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -57,7 +70,7 @@ def main():
             parser.error("--list-tags takes no query tags")
         print("\n".join(sorted({tag for _, _, tags in entries for tag in tags})))
         return
-    if not args.tags or any(not re.fullmatch(TAG, tag) for tag in args.tags):
+    if not args.tags or any(not re.fullmatch(TAG, tag) and tag != "unverified_by_experiment" for tag in args.tags):
         parser.error("provide at least one lowercase dimension:value tag")
 
     query = set(args.tags)

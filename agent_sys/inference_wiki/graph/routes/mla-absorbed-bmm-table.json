@@ -1,0 +1,152 @@
+{
+  "id": "mla-absorbed-bmm-table",
+  "cause": {
+    "id": "gemm-shape-table-miss",
+    "title": "Live GEMM dispatch uses an inefficient or missing shape configuration",
+    "description": "The current GEMM table lacks a matching fast configuration or selects a poor fallback for frequently exercised shapes.",
+    "signals": [
+      "Observed fallback or missed table entry",
+      "Representative shape family has measurable critical share",
+      "Critical time attributable to actual table dispatch"
+    ]
+  },
+  "solution": {
+    "task": "gemm_retune",
+    "title": "Evaluate absorbed BMM Triton configs",
+    "action": "Compare actual absorbed BMM configuration lookup and remove the specific harmful handwritten config if it engages.",
+    "parameters": {
+      "source_candidates": [
+        "MLA absorbed-bmm per-M Triton configs (Infera PR #209 (ATOM recipe analysis, second-hand))",
+        "`_absorb_bmm_config -> None` (drop a hand-built config)"
+      ]
+    },
+    "mechanism": "A fixed tile configuration can be slower than a default selected for the actual shape; source environment matters.",
+    "verification": "Tune the real table lookup keys, prove activation across representative shapes, and run paired step and serving checks.",
+    "pitfalls": [
+      "A handwritten absorbed-BMM config caused a Triton LLVM abort at M=256. Confirm actual table lookup and compiler support for the live shape.",
+      "Proposed prefill indexer logits/top-k fusion, q/v absorb BMM, FlyDSL MoE and FP8 projection worksets remain untested; Kimi-K2 kernel figure is not a GLM serving result."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Live GEMM shapes, time and dispatch"
+      ],
+      "discriminate": "Identify actually looked-up M/N/K and dtype."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Shape-specific fallback trace",
+        "Per-step share"
+      ],
+      "discriminate": "Distinguish a large isolated gain from negligible live coverage."
+    }
+  ],
+  "tags": [
+    "arch:mla",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:absorbed-bmm",
+    "method:gemm-tune",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:385 (kernels-14)",
+      "description": "Original GLM-5.2 lever row, neutral · E; [arch:MLA]; evidence references `node:triton-config-pitfalls`"
+    },
+    {
+      "path": "handoffs/glm-5-2/kernels/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-14"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:386 (kernels-15)",
+      "description": "Original GLM-5.2 lever row, fixed · E; [specific]; evidence references `node:triton-config-pitfalls`"
+    },
+    {
+      "path": "handoffs/glm-5-2/kernels/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-15"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:443 (context-enablers-02)",
+      "description": "fix: `_absorb_bmm_config -> None`. unblocked: Triton LLVM abort at M=256. evidence: E. transferability: [specific]. reference: `handoff:version-migration`"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:274 (case-ledger-23)",
+      "description": "phase: 5. intervention: MLA bmm per-M configs (from Infera PR #209 table). result: +0.9 % (inside spread). reference_arm: llr24. status: neutral, not carried. reference: `handoff:case-llrepro-48k`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF40",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF40."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mla-absorbed-bmm-table-kernels-14",
+      "score": 0,
+      "description": "44,432 -> 44,847 (+0.9 %, inside noise); microbench faster, step unchanged; not carried",
+      "context": "arch:mla · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. —. Original verdict: neutral · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:385 (kernels-14)",
+        "description": "Original GLM-5.2 lever row, neutral · E; [arch:MLA]; evidence references `node:triton-config-pitfalls`"
+      },
+      "tags": [
+        "arch:mla",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kernels"
+    },
+    {
+      "id": "mla-absorbed-bmm-table-kernels-15",
+      "score": 2,
+      "description": "Fixes a Triton LLVM abort at M=256",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. v0.5.21. Original verdict: fixed · E. Source limits: stab",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:386 (kernels-15)",
+        "description": "Original GLM-5.2 lever row, fixed · E; [specific]; evidence references `node:triton-config-pitfalls`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kernels"
+    }
+  ]
+}

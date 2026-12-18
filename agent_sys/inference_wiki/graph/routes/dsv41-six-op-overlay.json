@@ -1,0 +1,165 @@
+{
+  "id": "dsv41-six-op-overlay",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Qualify DeepSeek six-operator decode overlays",
+    "action": "Validate the six-operation overlay using the exact candidate heads, actual graph buckets, independent workset inputs and unprofiled serving.",
+    "parameters": {
+      "source_candidates": [
+        "Round-2 six-op overlay vs native",
+        "Round-3 six-op overlay vs native",
+        "Nightly round-2 six-op D overlay vs native"
+      ]
+    },
+    "mechanism": "The combined operators cover more critical-step work, with limited shape coverage at high running requests. Whole-bundle results retain interactions.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "Six removal ablations sum to a larger estimate than measured bundle gain. Test the actual intended stack and retain correctness and shape boundaries."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:111 (F-19)",
+      "description": "Cross-layout comparison F-19, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-19"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:118 (F-26)",
+      "description": "Cross-layout comparison F-26, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-26"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:130 (F-29)",
+      "description": "Cross-layout comparison F-29, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-29"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-six-op-overlay-f-19",
+      "score": 1,
+      "description": "−7.68/−5.69/−5.19%. B32 33.373 → 31.475 ms.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:111 (F-19)",
+        "description": "Cross-layout comparison F-19, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-six-op-overlay-f-26",
+      "score": 1,
+      "description": "−8.48/−7.01/−7.20%. B32 two runs per arm, B8/B40 one.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:118 (F-26)",
+        "description": "Cross-layout comparison F-26, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-six-op-overlay-f-29",
+      "score": 1,
+      "description": "188,194.2 → 192,909.4 (+2.5%), ITL p50 9.93 → 8.68 ms. Estimated D step median −10.4% overall and −0.4% at running 41–64, mostly outside coverage.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; Serving comparisons. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:130 (F-29)",
+        "description": "Cross-layout comparison F-29, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    }
+  ]
+}

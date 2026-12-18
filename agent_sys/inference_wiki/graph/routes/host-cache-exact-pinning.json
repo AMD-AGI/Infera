@@ -1,0 +1,96 @@
+{
+  "id": "host-cache-exact-pinning",
+  "cause": {
+    "id": "host-pinned-memory-allocation-rounding",
+    "title": "Per-rank pinned allocation rounds large CPU-tier buffers beyond the memory budget",
+    "description": "Per-rank pinned allocation rounds large CPU-tier buffers beyond the memory budget.",
+    "signals": [
+      "Large CPU-tier activation ends in host OOM; the recorded 1.6 TB configuration pinned 2,481 GiB due to per-rank allocation rounding."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use an exact-size pinned-memory allocation policy for each CPU-tier buffer.",
+    "action": "Use an exact-size pinned-memory allocation policy for each CPU-tier buffer.",
+    "parameters": {
+      "controlled_change": "Use an exact-size pinned-memory allocation policy for each CPU-tier buffer."
+    },
+    "mechanism": "Avoiding allocator power-of-two rounding can make the intended host tier fit within the actual host budget.",
+    "verification": "Measure committed host memory, pinned bytes, per-stage slot count and restore correctness; do a controlled serving comparison after successful launch.",
+    "pitfalls": [
+      "A memory capacity improvement is distinct from a throughput gain.",
+      "Respect actual global and per-device host-memory registration limits.",
+      "Reviewed recipe retains exact hipHostMalloc; main-line shared-host registration route remains untested.",
+      "Two clean runs insufficient to attribute earlier crashes to reserve; later 0.95 runs and 3,600 s controls completed. Alternative exact-pin path and weight activation confounded."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Large CPU-tier activation ends in host OOM; the recorded 1.6 TB configuration pinned 2,481 GiB due to per-rank allocation rounding."
+      ],
+      "discriminate": "Measure committed host memory, pinned bytes, per-stage slot count and restore correctness; do a controlled serving comparison after successful launch."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Large CPU-tier activation ends in host OOM; the recorded 1.6 TB configuration pinned 2,481 GiB due to per-rank allocation rounding."
+      ],
+      "discriminate": "Measure committed host memory, pinned bytes, per-stage slot count and restore correctness; do a controlled serving comparison after successful launch."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA59",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA59."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA72",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA72."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST72",
+      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST72."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA59",
+      "score": 2,
+      "description": "Test: 2 x 20 GB test; P4D4 3600 s. Observed result: +37.25 GiB / 7.8 s vs torch +64.0 GiB / 13.5 s; 1.9 TB: PP0..3 474.85/474.53/474.53/474.51 GB = 1,898.4 GB, no OOM; throughput not attributed. Source verdict: confirmed (memory).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA59",
+        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA59."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

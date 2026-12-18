@@ -1,0 +1,114 @@
+{
+  "id": "moe-shared-expert-overlap",
+  "cause": {
+    "id": "decode-moe-shared-expert-exposure",
+    "title": "Shared-expert computation exposes additional decode step cost",
+    "description": "Shared-expert computation exposes additional decode step cost.",
+    "signals": [
+      "Router gate GEMM is bimodal, 20.8 us alone versus 59.0 us when the shared expert starts concurrently.",
+      "Compare shared-expert overlap against router gate critical-path time and full VERIFY step."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare shared-expert work on an auxiliary stream, with actual router and collective ordering.",
+    "action": "Compare shared-expert work on an auxiliary stream, with actual router and collective ordering.",
+    "parameters": {
+      "controlled_change": "Compare shared-expert work on an auxiliary stream, with actual router and collective ordering."
+    },
+    "mechanism": "Correct overlap can hide shared-expert latency under routed expert computation or communication.",
+    "verification": "Collect calibrated per-stream timelines, compare critical router launch and aux stream interference, then full step and serving score.",
+    "pitfalls": [
+      "Auxiliary stream work can steal CUs from the gate GEMM.",
+      "Lowering priority or using the main stream did not automatically resolve the contention."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Router gate GEMM is bimodal, 20.8 us alone versus 59.0 us when the shared expert starts concurrently.",
+        "Compare shared-expert overlap against router gate critical-path time and full VERIFY step."
+      ],
+      "discriminate": "Collect calibrated per-stream timelines, compare critical router launch and aux stream interference, then full step and serving score."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Router gate GEMM is bimodal, 20.8 us alone versus 59.0 us when the shared expert starts concurrently.",
+        "Compare shared-expert overlap against router gate critical-path time and full VERIFY step."
+      ],
+      "discriminate": "Collect calibrated per-stream timelines, compare critical router launch and aux stream interference, then full step and serving score."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:router",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M18",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M18."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M20",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M20."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M18",
+      "score": 1,
+      "description": "Test: a02 vs a01.. Observed result: D step 101.2 to 99.8 ms, +1.0%.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M18",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M18."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-M20",
+      "score": -1,
+      "description": "Test: A/260, E/170, step-length bins.. Observed result: k31 unchanged; k32 +0.2..+1.6 ms worse.. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M20",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M20."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

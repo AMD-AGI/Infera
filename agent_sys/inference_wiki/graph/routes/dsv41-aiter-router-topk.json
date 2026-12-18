@@ -1,0 +1,167 @@
+{
+  "id": "dsv41-aiter-router-topk",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate DeepSeek router top-k via aiter integration",
+    "action": "Compare the specific aiter top-k path and its actual router invocation, including removal of the integrated top-k in the measured bundle.",
+    "parameters": {
+      "source_candidates": [
+        "aiter-main drop-in vs native",
+        "Remove top-k from F-19",
+        "Remove top-k from F-26"
+      ]
+    },
+    "mechanism": "Top-k optimization can remove exposed router compute in decode. Small measured B32 ablations do not identify its independent serving effect.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "main-kernel:top-k",
+    "method:kernel-forge",
+    "method:router",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:110 (F-18)",
+      "description": "Cross-layout comparison F-18, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-18"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:117 (F-25)",
+      "description": "Cross-layout comparison F-25, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-25"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:120 (F-28)",
+      "description": "Cross-layout comparison F-28, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-28"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-aiter-router-topk-f-18",
+      "score": 1,
+      "description": "−0.4% to −0.9%. Router top-k fell from 316.8 to 203.4 µs/step.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:110 (F-18)",
+        "description": "Cross-layout comparison F-18, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-aiter-router-topk-f-25",
+      "score": 1,
+      "description": "+0.124 ms at B32.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison. The comparison removes an optimized operator; the recommendation direction refers to retaining it in this measured bundle.",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:117 (F-25)",
+        "description": "Cross-layout comparison F-25, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-aiter-router-topk-f-28",
+      "score": 1,
+      "description": "+0.145 ms at the same B32 point, three per arm.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison. The comparison removes an optimized operator; the recommendation direction refers to retaining it in this measured bundle.",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:120 (F-28)",
+        "description": "Cross-layout comparison F-28, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    }
+  ]
+}

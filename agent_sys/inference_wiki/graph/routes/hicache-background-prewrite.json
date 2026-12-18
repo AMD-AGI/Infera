@@ -1,0 +1,91 @@
+{
+  "id": "hicache-background-prewrite",
+  "cause": {
+    "id": "host-kv-eviction-stall",
+    "title": "Host cache eviction or bookkeeping occupies the prefill critical path",
+    "description": "Eviction write-back synchronization interrupts the forward schedule.",
+    "signals": [
+      "PP4 GPU busy drops to 52–54%; measure scheduler hipEventSynchronize time and eviction-overlapping excess step intervals."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Test background pre-write-back of evictable candidates without changing unique capacity or correctness.",
+    "action": "Test background pre-write-back of evictable candidates without changing unique capacity or correctness.",
+    "parameters": {
+      "controlled_change": "Test background pre-write-back of evictable candidates without changing unique capacity or correctness."
+    },
+    "mechanism": "Preparing the correct victims earlier can remove work from synchronous eviction if the candidates remain the actual LRU leaves.",
+    "verification": "Compare victim selection, write-back duration, exposed waits, hit coverage and end-to-end results.",
+    "pitfalls": [
+      "Parents can become evictable only later during traversal, invalidating a static victim selection.",
+      "Earlier offload may interfere with active cache state.",
+      "Proposed fence, idle-time pre-eviction and KV-event changes were dropped by analysis; only ~70 of 525 ms per eviction was the fence. No launches."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "PP4 GPU busy drops to 52–54%; measure scheduler hipEventSynchronize time and eviction-overlapping excess step intervals."
+      ],
+      "discriminate": "Compare victim selection, write-back duration, exposed waits, hit coverage and end-to-end results."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "PP4 GPU busy drops to 52–54%; measure scheduler hipEventSynchronize time and eviction-overlapping excess step intervals."
+      ],
+      "discriminate": "Compare victim selection, write-back duration, exposed waits, hit coverage and end-to-end results."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cache",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA44",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA44."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA40",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA40."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA44",
+      "score": 0,
+      "description": "Test: v1, v3, v4, v5. Observed result: v1 picked 0 nodes; v3 victims are mostly parents that become leaves mid-walk; v4 per-eviction mean 58/40/50/42 ms (E10 349/193/253/229) but miss 5.73% vs E10 4.97%, 49,067; v5 miss 4.83%, eviction -80%, 49,561 vs E10 49,233 (prediction >=49,700 missed). Source verdict: confirmed-but-no-gain.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA44",
+        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA44."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

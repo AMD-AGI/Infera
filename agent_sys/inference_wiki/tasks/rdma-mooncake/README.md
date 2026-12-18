@@ -16,12 +16,29 @@ Follow the [RDMA procedure](../../utils/rdma.md). Compare the A/B/C capability d
 
 ## Outputs and validation
 
-Report controlled attempts, verified bytes, GID/device choices, missing participants or variants, and which allocator was proved. Capability and host tests leave actual GPU transfer open.
+Produce the [diagnostic observation report](../diagnostic-observations.md)
+with the engine image and path/allocator/registration choices, peer and
+rank mapping, and actual capability evidence. Record the per-directed
+pair READ/WRITE tests, expected and verified bytes, completion and
+error/retry status, memory type, rates, and matching physical TX/RX
+counter windows. Distinguish a host test from GPU memory transfer and
+allocator headroom measurements. Keep unavailable variants and
+participants explicit. Record separately the effective transport in
+the serving benchmark and whether its measured interval matches the
+fabric test. This supplies evidence for the Graph's candidate causes.
 
 ## Examples and handoffs
 
-- [GLM-5.2 P8D8 GEM KV allocator](../../handoffs/glm52-p8d8-gem-kv/README.md). Includes an archive check and a compatible one-GPU registration probe.
-- [Historical RDMA tool bundle](../../handoffs/misc/README.md). Retained rail counters and diagnostic practices.
+- [GLM-5.2 P8D8 GEM KV allocator](../../handoffs/glm-5-2/glm52-p8d8-gem-kv/README.md). Includes an archive check and a compatible one-GPU registration probe.
+- [Historical RDMA tool bundle](../../handoffs/glm-5-2/misc/README.md). Retained rail counters and diagnostic practices.
+
+Additional historical reference Handoffs demonstrate related executed
+operations and recorded comparisons. Their original Task identity and
+measurement limits remain in the source evidence.
+
+- [Cross-rank transfer failures: dest-local rail, dest-pinned HCA, MC_IB_TIMEOUT=18](../../handoffs/glm-5-2/cross-rank-fix/README.md)
+- [Same-rail NIC pinning on rail-isolated fabrics](../../handoffs/glm-5-2/rail-pinning/README.md)
+- [Same-node KV over HIP IPC/XGMI and its unexplained slowness](../../handoffs/glm-5-2/same-node-hip-ipc/README.md)
 
 ## Similar tasks
 

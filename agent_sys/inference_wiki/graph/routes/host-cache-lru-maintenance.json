@@ -1,0 +1,84 @@
+{
+  "id": "host-cache-lru-maintenance",
+  "cause": {
+    "id": "host-kv-scheduler-queue-stall",
+    "title": "CPU-tier LRU maintenance and hit-range processing stall the prefill scheduler",
+    "description": "CPU-tier LRU maintenance and hit-range processing stall the prefill scheduler.",
+    "signals": [
+      "Prefill queue stalls"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Apply validated LRU maintenance and range coalescing fixes when profiling confirms the host scheduler overhead.",
+    "action": "Apply validated LRU maintenance and range coalescing fixes when profiling confirms the host scheduler overhead.",
+    "parameters": {
+      "controlled_change": "Apply validated LRU maintenance and range coalescing fixes when profiling confirms the host scheduler overhead."
+    },
+    "mechanism": "Reducing heap rebuild and uncoalesced range processing removes host-side stalls that delay prefill admission.",
+    "verification": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs.",
+    "pitfalls": [
+      "A latency/queue improvement may be valuable even when throughput deltas are within variance."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Prefill queue stalls"
+      ],
+      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Prefill queue stalls"
+      ],
+      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:scheduler",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA70",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA70."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA70",
+      "score": 1,
+      "description": "Test: a41 overlay. Observed result: 59,070 (+0.3%, node noise); prefill queue 0.56-0.70 -> 0.34 s; TTFT p90 4.07 -> 3.73 s; 54 stalls/h (110 s) on a 1 TiB tier gone. Source verdict: confirmed-but-no-gain (adopted).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA70",
+        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA70."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

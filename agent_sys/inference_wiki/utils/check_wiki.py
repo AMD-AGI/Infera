@@ -3,13 +3,15 @@
 
 from __future__ import annotations
 
+import json
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 WIKI = Path(__file__).resolve().parents[1]
 PURPOSES = {"analysis", "e2e", "inprocess", "auxiliary", "kernel-forge"}
-TAG = re.compile(r"`([a-z_]+):([a-z0-9-]+)`")
+TAG = re.compile(r"`([a-z][a-z0-9_-]*):([a-z0-9]+(?:-[a-z0-9]+)*)`")
 LINK = re.compile(r"\[[^\]]*\]\(([^\s()]+)\)")
 
 
@@ -37,6 +39,14 @@ def sections(text: str) -> dict[str, str]:
 
 
 def entries(wiki: Path, layer: str) -> list[Path]:
+    if layer == "handoffs":
+        root = wiki / layer
+        return sorted(
+            page
+            for page in root.glob("*/*/README.md")
+            if not page.relative_to(root).parts[0].startswith("_")
+            and page.relative_to(root).parts[0] != "by-model"
+        )
     return sorted(
         page
         for page in (wiki / layer).glob("*/README.md")
@@ -57,6 +67,10 @@ def check(wiki: Path = WIKI) -> list[str]:
     findings = []
     handoffs = entries(wiki, "handoffs")
     handoff_pages = {page.resolve() for page in handoffs}
+    task_pages = {
+        page.resolve() for layer in ("tasks", "workflows") for page in entries(wiki, layer)
+    }
+    task_ids = {page.parent.name for page in task_pages}
     handoff_ids = {page.parent.name.removeprefix("pdx-"): page.resolve() for page in handoffs}
     if len(handoff_ids) != len(handoffs):
         findings.append("handoffs: duplicate canonical evidence ID")
@@ -89,6 +103,11 @@ def check(wiki: Path = WIKI) -> list[str]:
                 findings.append(f"{label}: missing or invalid main_propose")
 
             if template == "handoff":
+                models = {value for name, value in tags if name == "model"}
+                if not models:
+                    findings.append(f"{label}: expected recorded model tag")
+                elif page.parent.parent.name != (next(iter(models)) if len(models) == 1 else "multi-model"):
+                    findings.append(f"{label}: model directory must match the model tag(s)")
                 primary = "\n".join(
                     line for line in summary.splitlines() if line.startswith("**Primary evidence**")
                 )
@@ -102,6 +121,16 @@ def check(wiki: Path = WIKI) -> list[str]:
                     findings.append(
                         f"{label}: primary evidence must resolve to one local source file"
                     )
+                producer = next((line for line in summary.splitlines() if line.startswith("**Producing task**")), "")
+                if not producer:
+                    findings.append(f"{label}: declare the producing Task or original informal operation")
+                elif any(target not in task_pages for target in related_targets(page, producer)):
+                    findings.append(f"{label}: producing Task must resolve to a canonical Task or Workflow")
+                else:
+                    for target in related_targets(page, producer):
+                        examples = sections(target.read_text(encoding="utf-8")).get("Examples and handoffs", "")
+                        if page.resolve() not in related_targets(target, examples):
+                            findings.append(f"{label}: producing Task must index this Handoff")
                 continue
 
             examples = document.get("Examples and handoffs", "")
@@ -109,6 +138,21 @@ def check(wiki: Path = WIKI) -> list[str]:
             native = (page.parent / "main.yaml.in").is_file()
             if template == "workflow" and not native:
                 findings.append(f"{label}: workflow lacks a main.yaml.in package template")
+            elif template == "workflow":
+                from yaml import safe_load
+
+                association = page.parent / "task-links.json"
+                if not association.is_file():
+                    findings.append(f"{label}: workflow must declare Task references")
+                else:
+                    links = json.loads(association.read_text(encoding="utf-8"))
+                    manifest = safe_load((page.parent / "main.yaml.in").read_text(encoding="utf-8"))
+                    closures = {leaf["closure"] for leaf in manifest["task"]["subgraph"]}
+                    if set(links) != closures:
+                        findings.append(f"{label}: Task references must cover the native workflow closures")
+                    for closure, names in links.items():
+                        if not names or not isinstance(names, list) or set(names) - task_ids:
+                            findings.append(f"{label}: {closure} has invalid canonical Task references")
             if not linked & handoff_pages and not (not native and "**Simple tool**" in examples):
                 findings.append(
                     f"{label}: link a canonical handoff or explain the simple-tool exception"
@@ -122,6 +166,33 @@ def check(wiki: Path = WIKI) -> list[str]:
     return findings
 
 
+
+def validate_versions(wiki: Path = WIKI) -> None:
+    """Verify the shared source cutoff and cumulative adoption history."""
+    versions = json.loads((wiki / "versions.json").read_text(encoding="utf-8"))
+    if not isinstance(versions, list) or not versions:
+        raise ValueError("versions.json must contain a nonempty revision history")
+    previous_time = None
+    previous_prs = None
+    for entry in versions:
+        if not isinstance(entry, dict) or set(entry) != {"timestamp", "knowledge_prs"}:
+            raise ValueError("revision entry requires timestamp and knowledge_prs")
+        timestamp = entry["timestamp"]
+        if not isinstance(timestamp, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", timestamp):
+            raise ValueError("revision cutoff must be a UTC timestamp")
+        current_time = datetime.strptime(timestamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        prs = entry["knowledge_prs"]
+        if not isinstance(prs, list) or any(type(pr) is not int or pr <= 0 for pr in prs) or prs != sorted(set(prs)):
+            raise ValueError("knowledge_prs must contain unique positive PR numbers in order")
+        current_prs = set(prs)
+        if previous_time is not None and current_time >= previous_time:
+            raise ValueError("revision cutoffs must be strictly newest first")
+        if previous_prs is not None and not current_prs <= previous_prs:
+            raise ValueError("knowledge_prs must be cumulative")
+        previous_time = current_time
+        previous_prs = current_prs
+
+
 def main() -> int:
     findings = check()
     if findings:
@@ -133,6 +204,26 @@ def main() -> int:
         f"({len(entries(WIKI, 'handoffs'))} handoffs, "
         f"{len(entries(WIKI, 'tasks'))} tasks, {len(entries(WIKI, 'workflows'))} workflows)"
     )
+    from route_records import coverage_text, handoff_index_text, index_text, load_routes, validate_coverage, validate_routes
+
+    routes = load_routes(WIKI)
+    try:
+        validate_versions(WIKI)
+        validate_routes(routes, WIKI)
+        count = validate_coverage(routes, WIKI)
+        index = WIKI / "graph/index.json"
+        if not index.is_file() or index.read_text(encoding="utf-8") != index_text(routes):
+            raise ValueError("graph/index.json is stale; run utils/route.py build-index")
+        catalog = WIKI / "handoffs/INDEX.md"
+        if not catalog.is_file() or catalog.read_text(encoding="utf-8") != handoff_index_text(WIKI):
+            raise ValueError("handoffs/INDEX.md is stale; run utils/route.py build-index")
+        coverage = WIKI / "graph/coverage.md"
+        if not coverage.is_file() or coverage.read_text(encoding="utf-8") != coverage_text(routes, WIKI):
+            raise ValueError("graph/coverage.md is stale; run utils/route.py build-index")
+    except ValueError as exc:
+        print(exc)
+        return 1
+    print(f"Validated {len(routes)} cause/solution relationships and {count} source dispositions")
     return 0
 
 

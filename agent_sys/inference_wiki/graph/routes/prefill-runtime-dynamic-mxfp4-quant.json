@@ -1,0 +1,86 @@
+{
+  "id": "prefill-runtime-dynamic-mxfp4-quant",
+  "cause": {
+    "id": "prefill-host-dispatch-idle",
+    "title": "Shape-dependent quantization compilation produces repeated prefill launch gaps",
+    "description": "Shape-dependent quantization compilation produces repeated prefill launch gaps.",
+    "signals": [
+      "Trace showed 698 ms holes with `hipModuleLoadDataEx`."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Use a compatible dynamic-shape quantization kernel that avoids recompilation for every token count.",
+    "action": "Use a compatible dynamic-shape quantization kernel that avoids recompilation for every token count.",
+    "parameters": {
+      "controlled_change": "Use a compatible dynamic-shape quantization kernel that avoids recompilation for every token count."
+    },
+    "mechanism": "Removing repeated JIT compilation eliminates exposed launch gaps for varying prefill M.",
+    "verification": "Count compile events by live shape and correlate timestamps with prefill GPU idle; test numerical agreement and whole-serving rate.",
+    "pitfalls": [
+      "A cadence improvement may not raise throughput on a decode-bound operating point."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Trace showed 698 ms holes with `hipModuleLoadDataEx`."
+      ],
+      "discriminate": "Count compile events by live shape and correlate timestamps with prefill GPU idle; test numerical agreement and whole-serving rate."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Trace showed 698 ms holes with `hipModuleLoadDataEx`."
+      ],
+      "discriminate": "Count compile events by live shape and correlate timestamps with prefill GPU idle; test numerical agreement and whole-serving rate."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:mxfp4-quant",
+    "method:kernel-forge",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P14",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P14."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P14",
+      "score": 0,
+      "description": "Test: Rewrote the kernel with a runtime M (a07).. Observed result: Each recompile cost 109 ms. After the fix, P busy reached 98% and cadence went 276 to 215 ms, but end to end was flat at c768 (D-bound).. Source verdict: confirmed-but-no-gain.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P14",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P14."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

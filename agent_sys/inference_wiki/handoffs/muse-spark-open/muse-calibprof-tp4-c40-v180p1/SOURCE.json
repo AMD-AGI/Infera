@@ -1,0 +1,361 @@
+{
+  "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+  "source_tier": "draft",
+  "source_handoff_id": "muse-calibprof-tp4-c40-v180p1",
+  "source_sealed": false,
+  "original_digest": "5e2588d31fec95783b88b708701f26551c1312e1ed55c992fa9af83c7a5969c1",
+  "site_details": "Redacted",
+  "source_files": [
+    {
+      "source_path": "META.astk.json",
+      "sha256": "c88edcc3118fcf60104ba0c741b7941f71f70bf590d5c01e7d84ac7cdf1b9c01",
+      "bytes": 1317,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/README.md",
+      "sha256": "42d8dddb994490976dd40774090d928b6684d05c335c433b0dd067f358016fcf",
+      "bytes": 5991,
+      "public_path": "content/README.md",
+      "published_sha256": "eb301a6b197d6bc55d9883a9706543e3bb1c245bd7f54b8523dc363a38485bc6",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/command",
+      "sha256": "d58ead5422c2a14ba178f1cd5a727525b65066afb001263f8abe1ebd702ef437",
+      "bytes": 4791,
+      "public_path": "content/items/command",
+      "published_sha256": "67b5ac5cc4af736e1d1497c08d1c9d551d2da6ec3b3cf566be2fbee786324e24",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/env/BUILD_OK",
+      "sha256": "7e37d056bc51e777fce1282d9eb84b369a9e450b86f88b123910b5d26bdecd44",
+      "bytes": 278,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/env/build.log",
+      "sha256": "616b115e756ddb3444dc09b2b2571adf68ceb1de8f40d1b1ca513c3ee6d8ea2f",
+      "bytes": 5495,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/env/cmake-configure.log.gz",
+      "sha256": "d9d0aee432e9d70631f48935c678b23ff481c05f38a7f2253422abe1b032c3f4",
+      "bytes": 5847,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/env/environment.md",
+      "sha256": "a0a59ee2ea7042999e6f27a9c6472e70554cfbf6f99793f920d9e326f59c9207",
+      "bytes": 2974,
+      "public_path": "content/items/env/environment.md",
+      "published_sha256": "382df35f278945382fdfb34e2cdd4aa9017f5daf2a38aaf3b888c80483c20717",
+      "disposition": "redacted/public projection; normalized trailing blank lines"
+    },
+    {
+      "source_path": "content/items/kit/RUNPLAN.md",
+      "sha256": "34ac7cf181da85ff796a4443b09730a3bdbb5f6ded63002b496268403d0eed35",
+      "bytes": 16107,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/kit/STUDY.md",
+      "sha256": "96edd7737fa8c4b09349a076920fcceff4e7c958a80c0b5d52684d2aab6c8256",
+      "bytes": 17421,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/kit/analysis/calib_summary.py",
+      "sha256": "7fa61b9cc7fbad13f09a308e9652325b4f5cb4657b882961c89d06aa061b4945",
+      "bytes": 4266,
+      "public_path": "content/items/kit/analysis/calib_summary.py",
+      "published_sha256": "7fa61b9cc7fbad13f09a308e9652325b4f5cb4657b882961c89d06aa061b4945",
+      "disposition": "unchanged source bytes"
+    },
+    {
+      "source_path": "content/items/kit/analysis/calib_table.py",
+      "sha256": "9a604f7d6a19a6c808776c2be462cc9e59f85a03c1b23aa8ab7b4c24135ea8dc",
+      "bytes": 10201,
+      "public_path": "content/items/kit/analysis/calib_table.py",
+      "published_sha256": "6104bd6166a6ff18a4f624e53dd26676f4d128ae95c5a30e66d7e9c9981c49de",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/kit/analysis/calib_trace.py",
+      "sha256": "e373f92efc3574a4a09ca36c887743bfb816e3b55706116eb2e89da32e912675",
+      "bytes": 3144,
+      "public_path": "content/items/kit/analysis/calib_trace.py",
+      "published_sha256": "e373f92efc3574a4a09ca36c887743bfb816e3b55706116eb2e89da32e912675",
+      "disposition": "unchanged source bytes"
+    },
+    {
+      "source_path": "content/items/kit/analysis/capture_attrib.py",
+      "sha256": "18c70babd4365175beafae55e3c8a6b6d76cd75dce3cc13103b7a9c8ee645bdf",
+      "bytes": 2001,
+      "public_path": "content/items/kit/analysis/capture_attrib.py",
+      "published_sha256": "18c70babd4365175beafae55e3c8a6b6d76cd75dce3cc13103b7a9c8ee645bdf",
+      "disposition": "unchanged source bytes"
+    },
+    {
+      "source_path": "content/items/kit/analysis/selftest.py",
+      "sha256": "94c743181ab0bd59ca958937c54af4257c630bc990044e7be613d5b9e33c8d03",
+      "bytes": 5640,
+      "public_path": "content/items/kit/analysis/selftest.py",
+      "published_sha256": "94c743181ab0bd59ca958937c54af4257c630bc990044e7be613d5b9e33c8d03",
+      "disposition": "unchanged source bytes"
+    },
+    {
+      "source_path": "content/items/kit/config/calibprof-tp4-c40-v180p1.json",
+      "sha256": "77ce15f4d6026a489c2ffafd9ca5a6d940edb89a166b9dc218db40ac26ceb896",
+      "bytes": 1938,
+      "public_path": "content/items/kit/config/calibprof-tp4-c40-v180p1.json",
+      "published_sha256": "cbc52a5335074e093589534b072b57e9d7052cdc83ba4b68412f278c6ca3bcc1",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/kit/config/calibprof-tp4-c40-v180p3.json",
+      "sha256": "dee8860034e9481e9d910d8ff901fb5353a0380d2ceb45f586e5ff1cb130132a",
+      "bytes": 2091,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/kit/hook/sitecustomize.py",
+      "sha256": "768092193f68c377de7e0755504b6741fcaa3f966c5fc1ac476338bdb5548592",
+      "bytes": 11172,
+      "public_path": "content/items/kit/hook/sitecustomize.py",
+      "published_sha256": "768092193f68c377de7e0755504b6741fcaa3f966c5fc1ac476338bdb5548592",
+      "disposition": "unchanged source bytes"
+    },
+    {
+      "source_path": "content/items/kit/node/env.sh",
+      "sha256": "473d29138848d7b64376834baa9712ee961afeb9b32ebce240ff29b23360ec3c",
+      "bytes": 803,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/kit/node/in_container_build.sh",
+      "sha256": "52710e5be494de3e44647dc8f68f9e246af290bf011f65eb3052ae16d6fa01a4",
+      "bytes": 3685,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/kit/node/in_container_smoke.sh",
+      "sha256": "46f93b8831e4f5a58eece6977969352d1d1412da41f3b5ab4a58515a2e57be30",
+      "bytes": 2441,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/kit/node/step0_build.sh",
+      "sha256": "bab002bcc9afe984441b7fcbcade3fba5aba91ba5273c22c9510ffd43288fdd8",
+      "bytes": 1653,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/kit/node/step1_smoke.sh",
+      "sha256": "b8987225cee81183e3bae3c1fd09d6b1de070ac84caa5aae7203aec0910d597c",
+      "bytes": 1168,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/kit/node/step2_profile.sh",
+      "sha256": "0336e6f29ccdaf440a6f5a0bb56aa78266a35bb627806defaaed828aecff71ab",
+      "bytes": 3599,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/kit/prep_source.sh",
+      "sha256": "5eb2d23004a8214566c9ac64bd4a18dbfc9d62fa48025d86c85249cfdaa13ee6",
+      "bytes": 1892,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/kit/smoke/probe_torch_graph.py",
+      "sha256": "da3cc8f9334efd7618e852c2f98efd3f02e480090fe4014632b03b3301273791",
+      "bytes": 4091,
+      "public_path": "content/items/kit/smoke/probe_torch_graph.py",
+      "published_sha256": "da3cc8f9334efd7618e852c2f98efd3f02e480090fe4014632b03b3301273791",
+      "disposition": "unchanged source bytes"
+    },
+    {
+      "source_path": "content/items/kit/smoke/validate_probe.py",
+      "sha256": "1f3ee903bf203bd39bfd05191070a2c77715bdb05f353c9445f5128c1707aab5",
+      "bytes": 5164,
+      "public_path": "content/items/kit/smoke/validate_probe.py",
+      "published_sha256": "1f3ee903bf203bd39bfd05191070a2c77715bdb05f353c9445f5128c1707aab5",
+      "disposition": "unchanged source bytes"
+    },
+    {
+      "source_path": "content/items/kit/stage.HEAD.txt",
+      "sha256": "bd50721a933e04f97c055ed341925cb38bf36cad4ed617a23de0e7dace2078b3",
+      "bytes": 41,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/all_process_traces.sha256",
+      "sha256": "9bc76a1b54833f78163f70fa14c7ebcdf50c68a8980dc7dcaf742d032f0695d9",
+      "bytes": 4943,
+      "public_path": "content/items/result/all_process_traces.sha256",
+      "published_sha256": "9bc76a1b54833f78163f70fa14c7ebcdf50c68a8980dc7dcaf742d032f0695d9",
+      "disposition": "unchanged source bytes"
+    },
+    {
+      "source_path": "content/items/result/driver.log",
+      "sha256": "d59502e385a5e025e9b21cadef40a0f54c214f4f8a57422506d40b8c48d16b18",
+      "bytes": 4771,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/smoke/native.log",
+      "sha256": "33c5d049198a14ec3789e35f44a4c6a4c7d6149451586bc4a44e044134e906a9",
+      "bytes": 182,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/smoke/probe-capture.log",
+      "sha256": "6feb2fd6706e0bbeae71f80e9481693a1d7f1cdf748b95685fad9d6b17fe8676",
+      "bytes": 4379,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/smoke/probe-window.log",
+      "sha256": "310e4f5a187dd36192d64b9950458bf5c08fffe68a419e0ff772ce9bc2e543e0",
+      "bytes": 4321,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/smoke/sidecar-capture.json",
+      "sha256": "82995c464a18bc04c25c255313b79fe8f3e315834eeddfc0a50292d073f36df8",
+      "bytes": 2859,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/smoke/sidecar-window.json",
+      "sha256": "f735af19e51904a3432cbfea03e1b19f625ca36d0d4cf68e277dccc194accc57",
+      "bytes": 2809,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/smoke/smoke.log",
+      "sha256": "cd66210192e82e58dde9102d25197d33fecbb4713ce6fd7ec44a79ef37fd7dec",
+      "bytes": 1334,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/smoke/stock.log",
+      "sha256": "98169399ff75de89489a0f8b22483dc5234fc3db344b05f69e566eded670e474",
+      "bytes": 1798,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/smoke/validate-capture.json",
+      "sha256": "d0a8228180ea3054805f91b4741fb044361500fe71f108fc0f97438044654697",
+      "bytes": 1826,
+      "public_path": "content/items/result/smoke/validate-capture.json",
+      "published_sha256": "35b87a5cacee2f8eab523420290968a89b375e24f8e0596b3e4caead18af8f87",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/result/smoke/validate-window.json",
+      "sha256": "62e482c7373bd75a8c4d9ac2e8b344a36e792ab5395686c8c93194e6298ef76e",
+      "bytes": 1744,
+      "public_path": "content/items/result/smoke/validate-window.json",
+      "published_sha256": "1845378fe358924206b977a46f74a8bd38536d4170c35b3d3664444406bc6bd5",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/result/steps/calib-1227.log",
+      "sha256": "074cdb5e7514f6cdb90ca98a1508ed3771531ea869f7fb80590a39b382b3ec33",
+      "bytes": 450,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/steps/calib-1595.log",
+      "sha256": "eeb2595978e84568300b9a03422853169fd24fd9ee9cad290bef510c70ab348f",
+      "bytes": 450,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/steps/calib-408.log",
+      "sha256": "d8031dcea85cb17e79769c2a6633e5536d21c8b0c665b79feed5a99cd4d34b3a",
+      "bytes": 450,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/steps/calib-863.log",
+      "sha256": "7abf86964e18816f6e92384a19e29a318f0336df288057cb3a7279b30aa83bc4",
+      "bytes": 450,
+      "disposition": "Source-only: site-specific runtime material or original package metadata."
+    },
+    {
+      "source_path": "content/items/result/steps/steps-1227.json",
+      "sha256": "8a641e03ac9676b5184f66d7b2a3a4216febb540d56191f96f671b04770123a8",
+      "bytes": 5677,
+      "public_path": "content/items/result/steps/steps-1227.json",
+      "published_sha256": "f1d450086cf74fb559af2930e040bdb8ee76ad256a168d1733e799cc737ed71a",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/result/steps/steps-1595.json",
+      "sha256": "ff3f294d400925c7d13d5496b15468bc798439cabf36f15a8ae0bf5c7168aeea",
+      "bytes": 5677,
+      "public_path": "content/items/result/steps/steps-1595.json",
+      "published_sha256": "afef4b949860fd42abb6ded376ef1cb6bade95733242151913f9cd6b2cf62773",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/result/steps/steps-408.json",
+      "sha256": "338168ee54fb2987ee2e9ae309b3315252ac2b6a2ae4d1a1ea44e6aa93354989",
+      "bytes": 5676,
+      "public_path": "content/items/result/steps/steps-408.json",
+      "published_sha256": "d83a8e7e7a25b02b727f1907fa30bd8c57bcd9f82808bc437ed00dc4b7f36147",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/result/steps/steps-863.json",
+      "sha256": "27de7a849711c49773c0e759042b50d3b7c294f3dbd55eed432552755b254ecf",
+      "bytes": 5676,
+      "public_path": "content/items/result/steps/steps-863.json",
+      "published_sha256": "6e99273f12a375aa7ae4c8299bb5d5242e241cf24f6729a2922b5804ac380a70",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/result/summary.json",
+      "sha256": "651f3b97fd00063140e8ea8073d566f8dd7d9d3002ef94e74ea6bc68de4b4747",
+      "bytes": 4390,
+      "public_path": "content/items/result/summary.json",
+      "published_sha256": "f85d3d0f78b0d292bae5e58771653aa5b4867c07e1b7ed8b6eb2be8a69bb348f",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/result/table.json",
+      "sha256": "bf21fd58e9e071032a95ce53d82d143cc5d019691a83078182f96807068e3365",
+      "bytes": 90749,
+      "public_path": "content/items/result/table.json",
+      "published_sha256": "f8091f740d0f6255c29393980bb5b21d6e586303ad8b4db563fe352986d25464",
+      "disposition": "redacted/public projection"
+    },
+    {
+      "source_path": "content/items/result/table.md",
+      "sha256": "44d0e749883ce1b38bb35a2a5c490f3941e0d25398a6f4aa9f63b9d4f5d742c0",
+      "bytes": 23575,
+      "public_path": "content/items/result/table.md",
+      "published_sha256": "840fd7006a84a1547dadfa33a9f5c9803ddbbb1824ae07c9baff506ef85fddf4",
+      "disposition": "redacted/public projection; normalized trailing blank lines"
+    },
+    {
+      "source_path": "content/items/result/traces.sha256",
+      "sha256": "954ce5358168b0b2877c486990eb15d4069a043388c7cade9a082e83dee4b314",
+      "bytes": 326,
+      "public_path": "content/items/result/traces.sha256",
+      "published_sha256": "954ce5358168b0b2877c486990eb15d4069a043388c7cade9a082e83dee4b314",
+      "disposition": "unchanged source bytes"
+    }
+  ],
+  "derived_replay": {
+    "path": "content/items/code/check_window.py",
+    "sha256": "d8f79d524ba5a90239e9a7e4fa0bbfbfe2a47a6a407230f3814038d9789b73b9",
+    "description": "Public CPU replay reproduces the saved aggregate summary using the source calculation."
+  }
+}

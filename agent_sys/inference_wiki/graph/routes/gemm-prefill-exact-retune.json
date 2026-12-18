@@ -1,0 +1,110 @@
+{
+  "id": "gemm-prefill-exact-retune",
+  "cause": {
+    "id": "gemm-shape-table-miss",
+    "title": "Live GEMM dispatch uses an inefficient or missing shape configuration",
+    "description": "The current GEMM table lacks a matching fast configuration or selects a poor fallback for frequently exercised shapes.",
+    "signals": [
+      "Observed fallback or missed table entry",
+      "Representative shape family has measurable critical share",
+      "Critical time attributable to actual table dispatch"
+    ]
+  },
+  "solution": {
+    "task": "gemm_retune",
+    "title": "Evaluate exact prefill GEMM table tuning",
+    "action": "Measure active prefill GEMM sites and compare exact-M tuning with the shipped prefill tables.",
+    "parameters": {
+      "source_candidates": [
+        "Prefill BF16 GEMM tuning"
+      ]
+    },
+    "mechanism": "Prefill often exposes a wide M distribution; exact tuning of a small family may have low coverage. The bucketed alternative remains unrun.",
+    "verification": "Tune the real table lookup keys, prove activation across representative shapes, and run paired step and serving checks.",
+    "pitfalls": [
+      "The exact measured negative experience applies to the narrow exact M family; the bucketed proposal has no qualifying run."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Live GEMM shapes, time and dispatch"
+      ],
+      "discriminate": "Identify actually looked-up M/N/K and dtype."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Shape-specific fallback trace",
+        "Per-step share"
+      ],
+      "discriminate": "Distinguish a large isolated gain from negligible live coverage."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:bf16-gemm",
+    "main-kernel:gemm",
+    "method:gemm-tune",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:384 (kernels-13)",
+      "description": "Original GLM-5.2 lever row, rejected (exact) / open (bucketed) · S/E; [specific]; evidence references `handoff:aiter-gemm-retune`, `handoff:gemm-retune-prefill-bucketed`, `references/gemm-retune.md`"
+    },
+    {
+      "path": "handoffs/glm-5-2/aiter-gemm-retune/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-13"
+    },
+    {
+      "path": "handoffs/glm-5-2/gemm-retune-prefill-bucketed/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-13"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF33",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF33."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "gemm-prefill-exact-retune-kernels-13-exact",
+      "score": -1,
+      "description": "Exact tuning of main TP1 shapes: <1 ms per stage per step (<0.3%, S). Bucketed retune of 3,523 arbitrary-M shapes not run.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. PP4 prefill. second-hand exact tuning; bucketed proposal has separate entry. Original verdict: rejected (exact) / open (bucketed) · S/E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:384 (kernels-13)",
+        "description": "Original GLM-5.2 lever row, rejected (exact) / open (bucketed) · S/E; [specific]; evidence references `handoff:aiter-gemm-retune`, `handoff:gemm-retune-prefill-bucketed`, `references/gemm-retune.md`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "aiter-gemm-retune"
+    }
+  ]
+}

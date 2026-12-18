@@ -1,0 +1,99 @@
+{
+  "id": "muse-tp8-sdma",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Restore the effective TP8 SDMA transfer setting",
+    "action": "Check the runtime's actual SDMA setting and compare on/off with same-node interleaved warm runs.",
+    "parameters": {
+      "source_candidates": [
+        "HSA_ENABLE_SDMA=1 vs SDMA-off control, 1020"
+      ]
+    },
+    "mechanism": "The source tracked two performance modes related to SDMA configuration; re-enabling the intended runtime path recovered service performance.",
+    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Node and device identity",
+        "Effective runtime flags and engine revision"
+      ],
+      "discriminate": "Check actual compatibility and environment."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Complete-window flags and failures",
+        "Healthy same-stack comparator"
+      ],
+      "discriminate": "Isolate the failing condition before scoring throughput."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "method:tp",
+    "model:muse-spark-open",
+    "moe:routed",
+    "parallel:tp8",
+    "scope:aggregated",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:58 (T8-05)",
+      "description": "Cross-layout comparison T8-05, Muse SGLang TP8"
+    },
+    {
+      "path": "handoffs/muse-spark-open/case-muse-agentx-colocated/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T8-05"
+    },
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/content/items/result/summary.json",
+      "locator": "comparisons:sdma-interleaved;sdma-second-node",
+      "description": "Original sealed-source projection: two controls and two candidates (+27.48%); a separate second-node pair (+24.98%)."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-tp8-sdma-t8-05",
+      "score": 3,
+      "description": "Same-node interleaved 42,342–42,507 vs 33,065/33,493 (+27.5%). Record effective runtime flags and preserve the warmup regime. The direct pack also records +24.98% on a second node, with its own C96 control; underlying slow-regime mechanism remains unresolved.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp8 · scope:aggregated. Muse SGLang TP8. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:58 (T8-05)",
+        "description": "Cross-layout comparison T8-05, Muse SGLang TP8"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp8",
+        "scope:aggregated"
+      ],
+      "handoff": "pdx-muse-tp8-sdma-baseline"
+    }
+  ]
+}

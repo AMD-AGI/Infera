@@ -1,0 +1,90 @@
+{
+  "id": "prefill-fp4-activation-passthrough",
+  "cause": {
+    "id": "prefill-moe-activation-cost",
+    "title": "Expert activation processing and weight traffic dominate the prefill MoE path",
+    "description": "Quantization is redundantly repeated before compatible prefill expert GEMM.",
+    "signals": [
+      "Inspect whether FP4 packed activations and e8m0 scales are converted or reordered before the active A4W4 MoE kernel.",
+      "Measure duplicate conversion time and verify packed format and scale equivalence with the incumbent."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Test passing packed FP4 activations and matching scales directly into a compatible A4W4 kernel.",
+    "action": "Test passing packed FP4 activations and matching scales directly into a compatible A4W4 kernel.",
+    "parameters": {
+      "controlled_change": "Test passing packed FP4 activations and matching scales directly into a compatible A4W4 kernel."
+    },
+    "mechanism": "Eliminating redundant quantization or reformatting can reduce per-layer MoE cost.",
+    "verification": "Confirm exact packed layout and scale semantics, use an independent numerical arbiter and verify full serving result.",
+    "pitfalls": [
+      "The source observed partial numerical/per-operator support but did not isolate a valid same-node e2e gain."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Inspect whether FP4 packed activations and e8m0 scales are converted or reordered before the active A4W4 MoE kernel.",
+        "Measure duplicate conversion time and verify packed format and scale equivalence with the incumbent."
+      ],
+      "discriminate": "Confirm exact packed layout and scale semantics, use an independent numerical arbiter and verify full serving result."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Inspect whether FP4 packed activations and e8m0 scales are converted or reordered before the active A4W4 MoE kernel.",
+        "Measure duplicate conversion time and verify packed format and scale equivalence with the incumbent."
+      ],
+      "discriminate": "Confirm exact packed layout and scale semantics, use an independent numerical arbiter and verify full serving result."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "main-kernel:routed-moe",
+    "method:kernel-forge",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P37",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P37."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P37",
+      "score": 1,
+      "description": "Test: Code read, single-GPU and 2-rank DP2 comparison, microbench.. Observed result: Outputs within noise; -0.26 ms per MoE layer at 16k per rank. No clean same-node end-to-end A/B (d03 voided).. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P37",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P37."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

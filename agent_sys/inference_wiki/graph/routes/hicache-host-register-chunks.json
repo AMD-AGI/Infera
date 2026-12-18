@@ -1,0 +1,106 @@
+{
+  "id": "hicache-host-register-chunks",
+  "cause": {
+    "id": "rdma-registration-budget",
+    "title": "Transport registration charges constrain usable HBM or mapping",
+    "description": "Registration limits or duplicate accounting consume memory budget or prevent the intended transfer buffer mapping.",
+    "signals": [
+      "Allocator or registration faults despite physical free HBM",
+      "Provider mapping limit or duplicate charge",
+      "Budget loss when registration engages"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Chunk large HiCache host registrations",
+    "action": "Check host registration limits and use the recorded registration chunk sizing for the applicable provider.",
+    "parameters": {
+      "source_candidates": [
+        "`SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512`"
+      ]
+    },
+    "mechanism": "Breaking large registrations into supported chunks can avoid failures while retaining the intended host KV pool.",
+    "verification": "Prove allocator/provider selection and device-buffer capabilities on representative ranks. Measure logical and physical memory before and after registration.",
+    "pitfalls": [
+      "The source fixed a JIT memory access fault by enlarging the host registration chunk; JIT kernels may translate only the chunk base pointer. Check actual registration limits before reuse."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "KFD budget",
+        "Provider registration path",
+        "Host and device-buffer tests"
+      ],
+      "discriminate": "Separate mapping/accounting constraints from transport wire saturation."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Pre/post-registration memory inventory"
+      ],
+      "discriminate": "Confirm actual buffer reservation and remaining usable KV."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:226 (hierarchical-cache-12)",
+      "description": "Original GLM-5.2 lever row, fixed · E; [specific ROCm/SGLang]; evidence references `node:hicache-host-pool`"
+    },
+    {
+      "path": "handoffs/glm-5-2/hicache/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by hierarchical-cache-12"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:444 (context-enablers-03)",
+      "description": "fix: `SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512`. unblocked: Host pool > 256 GiB without a prefill memory access fault. evidence: E. transferability: [specific]. reference: `node:hicache-host-pool`"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "hicache-host-register-chunks-hierarchical-cache-12",
+      "score": 2,
+      "description": "Fixes a prefill memory access fault (JIT kernels translate only the base pointer of a chunked registration); pool to ~100 % with 0 faults",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Host pool > 256 GiB per rank. Original verdict: fixed · E. Source limits: stab",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:226 (hierarchical-cache-12)",
+        "description": "Original GLM-5.2 lever row, fixed · E; [specific ROCm/SGLang]; evidence references `node:hicache-host-pool`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "hicache"
+    }
+  ]
+}

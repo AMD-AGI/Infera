@@ -17,4 +17,4 @@ For GQA, compute rank-local groups from actual placement and effective dtype. Fo
 
 Inspect effective model/config and startup logs before importing a lever. An enabled command-line flag can be rejected or mapped to a fallback by a graph, draft, model-specific hook or shape gate.
 
-Read the [model intake handoff](../../../../model-intake/README.md) and the [detailed GLM-5.2 source](../handoffs/glm52-case-study/items/references/model-intake.md) for the historical commands, values, incidents and I1–I10 numbering. The [serving workflow](../../../../../workflows/serving-optimization/README.md) governs intake for a new study.
+Read the [model intake handoff](../../../../glm-5-2/model-intake/README.md) and the [detailed GLM-5.2 source](../handoffs/glm52-case-study/items/references/model-intake.md) for the historical commands, values, incidents and I1–I10 numbering. The [serving workflow](../../../../../workflows/serving-optimization/README.md) governs intake for a new study.

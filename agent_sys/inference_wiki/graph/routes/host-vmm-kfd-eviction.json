@@ -1,0 +1,171 @@
+{
+  "id": "host-vmm-kfd-eviction",
+  "cause": {
+    "id": "host-userptr-kfd-queue-eviction",
+    "title": "Page migration or host compaction evicts KFD compute queues associated with registered userptr memory",
+    "description": "Page migration or host compaction evicts KFD compute queues associated with registered userptr memory.",
+    "signals": [
+      "Check whether host allocations are userptr-backed and whether concurrent KFD queue evictions accompany slow prefill.",
+      "Pinned memory is assumed non-migratable.",
+      "Check driver-owned pinned-memory accounting and userptr eviction under the actual allocation path.",
+      "Correlate the host allocator call path with KFD queue evictions and host-memory pressure."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Replace the appropriate registered host pools or immutable table allocation with a validated HIP VMM host allocation.",
+    "action": "Replace the appropriate registered host pools or immutable table allocation with a validated HIP VMM host allocation.",
+    "parameters": {
+      "controlled_change": "Replace the appropriate registered host pools or immutable table allocation with a validated HIP VMM host allocation."
+    },
+    "mechanism": "A compatible VMM allocation can avoid observed userptr migration-triggered compute queue eviction.",
+    "verification": "Correlate per-process KFD evicted time, host memory residency and serving stalls. Verify mapping and NUMA/registration behavior before end-to-end comparison.",
+    "pitfalls": [
+      "VMM can still consume the driver's GTT/TTM budget.",
+      "A hostMalloc pool may remain subject to userptr migration."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Check whether host allocations are userptr-backed and whether concurrent KFD queue evictions accompany slow prefill.",
+        "Pinned memory is assumed non-migratable.",
+        "Check driver-owned pinned-memory accounting and userptr eviction under the actual allocation path.",
+        "Correlate the host allocator call path with KFD queue evictions and host-memory pressure."
+      ],
+      "discriminate": "Correlate per-process KFD evicted time, host memory residency and serving stalls. Verify mapping and NUMA/registration behavior before end-to-end comparison."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Check whether host allocations are userptr-backed and whether concurrent KFD queue evictions accompany slow prefill.",
+        "Pinned memory is assumed non-migratable.",
+        "Check driver-owned pinned-memory accounting and userptr eviction under the actual allocation path.",
+        "Correlate the host allocator call path with KFD queue evictions and host-memory pressure."
+      ],
+      "discriminate": "Correlate per-process KFD evicted time, host memory residency and serving stalls. Verify mapping and NUMA/registration behavior before end-to-end comparison."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:all",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-G6",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G6."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-G9",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G9."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-G10",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G10."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-G13",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G13."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-G6",
+      "score": 3,
+      "description": "Test: hangC2 vs hangB0/C0.. Observed result: 0 stalls >5 s (vs 11 and 3); startup 617 s vs 1,517-2,168 s.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G6",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G6."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-G9",
+      "score": -2,
+      "description": "Test: hangD0/D1/D0b; `kfd_migrate_probe`.. Observed result: `hipHostMalloc` memory is still userptr (+26,369 evicted_ms; D0b had 67 evictions). VRAM was unchanged, D1 ran the same lock logic, the pool was absent from GTT, and read performance was unaffected. Not adopted.. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G9",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G9."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-G10",
+      "score": 2,
+      "description": "Test: `kfd_migrate_probe` with 64 GiB per method; hangE.. Observed result: VMM 0 evicted_ms vs hostRegister +102,281; UMBP VMM pool evictions 0 s.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G10",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G10."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-G13",
+      "score": 2,
+      "description": "Test: `uva_vmm` fix; R14.. Observed result: Userptr 4.4 GB to 12-146 MB; R14 had 0 own evictions under 2.2M co-tenant migrations; 503,150.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G13",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G13."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

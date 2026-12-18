@@ -1,0 +1,110 @@
+{
+  "id": "runtime-scratch-policy",
+  "cause": {
+    "id": "allocator-reserved-memory-pressure",
+    "title": "Allocator reserve or scratch consumes usable device headroom",
+    "description": "Reserved allocations or runtime scratch reduce the memory available for KV or trigger resource failures.",
+    "signals": [
+      "Free memory after capture small",
+      "Reserved versus allocated bytes diverge",
+      "Resource aborts or run-to-run memory state differs",
+      "Abort at KV 4-9% with ~40 GB free per GPU"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate role-specific scratch reclaim policy",
+    "action": "Inspect the exact runtime scratch environment and compare the documented role-scoped or disabled asynchronous reclaim setting.",
+    "parameters": {
+      "source_candidates": [
+        "`HSA_NO_SCRATCH_RECLAIM` role-scoped (prefill 0, decode 1)"
+      ],
+      "reviewed_comparison_scope": [
+        "Compare supported scratch reclaim settings under measured memory pressure and collective activity."
+      ]
+    },
+    "mechanism": "Scratch policy changes allocation/reclaim behavior and can affect runtime stability; role and runtime images may differ.",
+    "verification": "Record actual device and KV budgets, repeated clean launch state and runtime errors. Compare retention or reclaim policy in the same context.\nAdditional reviewed comparison: Check driver errors, reserved/available VRAM, real concurrent work and completed score windows.",
+    "pitfalls": [
+      "Scratch reclaim controls change runtime-reserved GPU memory. The role-specific setting has a limited observed scope; monitor free reserve, collective activity and full-window stability.",
+      "The single source comparison is limited; similar looking hangs had different causes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Post-graph per-rank memory, allocation and reservation",
+        "KV usable tokens and resource errors",
+        "Abort at KV 4-9% with ~40 GB free per GPU"
+      ],
+      "discriminate": "Distinguish physical shortage from allocator reserve or scratch.\nAdditional reviewed discriminator: Check driver errors, reserved/available VRAM, real concurrent work and completed score windows."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Effective runtime environment and device isolation",
+        "Abort at KV 4-9% with ~40 GB free per GPU"
+      ],
+      "discriminate": "Exclude hardware or configuration inconsistency.\nAdditional reviewed discriminator: Check driver errors, reserved/available VRAM, real concurrent work and completed score windows."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:aggregated",
+    "scope:di",
+    "stage:all",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:409 (memory-budget-12)",
+      "description": "Original GLM-5.2 lever row, info · C; [specific ROCm]; evidence references `node:hsa-oor-headroom`; observed/proposed result: Code read only, no A/B"
+    },
+    {
+      "path": "handoffs/glm-5-2/memory/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by memory-budget-12"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST16",
+      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST16."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-ST16",
+      "score": 1,
+      "description": "Test: a7c with `HSA_NO_SCRATCH_RECLAIM=0`. Observed result: Ran the full window without error (one run); the scratch-without-reclaim mechanism is the author's judgement (inferred). Source verdict: supported (single run).",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST16",
+        "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST16."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

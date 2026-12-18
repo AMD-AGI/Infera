@@ -1,0 +1,229 @@
+{
+  "id": "nonexpert-fp8-weights",
+  "cause": {
+    "id": "decode-memory-residency-overhead",
+    "title": "Decode layout or fixed allocations consume KV headroom",
+    "description": "Decode attention layout, replicated cache/context state, graph scratch or buffers consumes KV headroom.",
+    "signals": [
+      "Nominal GPU count does not translate to per-rank KV increase",
+      "Large fixed replicated allocation",
+      "Memory pressure persists at matched useful work",
+      "ATOM ptpc_fp8; decode KV-bound",
+      "weights -11.7 GiB/rank -> KV +9%",
+      "vLLM a34 +3.2%, KV +8.1%",
+      "Both-side dense FP8 slowed decode"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate FP8 for non-expert weights",
+    "action": "Estimate resident bytes of eligible nonexpert tensors, validate required numerical precision, and compare a supported implementation.",
+    "parameters": {
+      "source_candidates": [
+        "Non-expert layers FP8"
+      ],
+      "reviewed_comparison_scope": [
+        "Evaluate online FP8 quantization for the supported target dense layers while preserving the required draft exclusions."
+      ]
+    },
+    "mechanism": "Reducing resident weight bytes could increase usable KV headroom; the historical candidate was not adopted.",
+    "verification": "Compare actual usable per-rank KV and matched decode step at the same P/D budget. Verify capacity and correctness before increasing load.\nAdditional reviewed comparison: Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role.",
+    "pitfalls": [
+      "Verify target-layer coverage and numerical accuracy under the required draft configuration. Check the deployment or benchmark's permitted quantization and artifact rules.",
+      "A broader layer set or another backend can have no gain; draft precision restrictions and exactness gates are separate.",
+      "Proposed prefill indexer logits/top-k fusion, q/v absorb BMM, FlyDSL MoE and FP8 projection worksets remain untested; Kimi-K2 kernel figure is not a GLM serving result."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-rank GPU memory and KV ownership",
+        "Graph-after memory budget"
+      ],
+      "discriminate": "Identify duplicated or reserved bytes separately from live KV."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Matched step and communication shape",
+        "ATOM ptpc_fp8; decode KV-bound",
+        "weights -11.7 GiB/rank -> KV +9%",
+        "vLLM a34 +3.2%, KV +8.1%",
+        "Both-side dense FP8 slowed decode"
+      ],
+      "discriminate": "Evaluate the speed trade-off of a layout that changes residency.\nAdditional reviewed discriminator: Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "ATOM ptpc_fp8; decode KV-bound",
+        "weights -11.7 GiB/rank -> KV +9%",
+        "vLLM a34 +3.2%, KV +8.1%",
+        "Both-side dense FP8 slowed decode"
+      ],
+      "discriminate": "Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "ATOM ptpc_fp8; decode KV-bound",
+        "weights -11.7 GiB/rank -> KV +9%",
+        "vLLM a34 +3.2%, KV +8.1%",
+        "Both-side dense FP8 slowed decode"
+      ],
+      "discriminate": "Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:precision",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:all",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:407 (memory-budget-10)",
+      "description": "Original GLM-5.2 lever row, open · I; [agnostic]; evidence references `node:decode-capacity-closed-doors`; observed/proposed result: Not adopted (precision, rules)"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode-kv-capacity/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by memory-budget-10"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA48",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA48."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC86",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC86."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC94",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC94."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF41",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF41."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP52",
+      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP52."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP67",
+      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP67."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF40",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF40."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA48",
+      "score": 0,
+      "description": "The SGL no-HIP one-node C104 arm saved 10.9 GB weights/GPU and expanded KV by 7.7%, but 53,176 versus 53,209 was flat. The prior +5.3% only occurred under the HIP bottleneck. Independent vLLM a34 and SGL-main pggdf results are accounted for by pr23-UP52 and pr23-UP67.",
+      "context": "GLM-5.2, SGL -> VLLM -> SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Rating scoped to the independent observation named here; complete reviewed row retained in source coverage.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA48",
+        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA48."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-PF41",
+      "score": 0,
+      "description": "Test: Item 18, historical-node-06, 4+4 C104. Observed result: 52,992 vs 53,057 (-0.1%); prefill full chunk 8% faster; never tested on prefill-bound PP8. Source verdict: confirmed-but-no-gain.",
+      "context": "GLM-5.2, SGL 11-05/06, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF41",
+        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF41."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-UP52",
+      "score": 1,
+      "description": "Test: a34 same-node pair, a38 repeat, a37 gates. Observed result: +3.2% (a34 same-node pair, 56,277 -> 58,065, single run each); a38 repeat raw 56,560 vs 56,206 (+0.6%) with a prefill stall in B's last window, ~+3.9% only after the author's stall correction (estimate); KV +8.1%; a37 gates no regression. Source verdict: supported (one clean pair plus one stall-corrected repeat).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP52",
+        "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP52."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-UP67",
+      "score": 1,
+      "description": "Test: pggdf C104. Observed result: KV 3,370,048 tokens (+7.7%); 54,008 (historical-node) vs pgg 51,951 (historical-node): +4.0% cross-node, single run; first C104 score above R 53,537 (R on historical-node); same-node pgg repeat voided (23,272, decode GPU fault); pggdf repeat on historical-node 54,030. Source verdict: supported but not same-node confirmed (cross-node delta, within the author's 3-4% cross-node band); the SGL-era null result used a different layer set/GEMM path, so it is superseded by a different method rather than overturned.",
+      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP67",
+        "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP67."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

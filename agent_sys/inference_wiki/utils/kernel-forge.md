@@ -1,6 +1,6 @@
 # Select, optimize and integrate a kernel
 
-**Tags** `scope:di` `goal:max-tput` `kind:tool` `stage:p` `stage:d` `bottleneck:kernel` `method:kernel-forge` `method:profiling` `method:workset`
+Implementation reference for the [KernelForge Task](../tasks/kf_kernel_optimization/README.md) and [operator workset Task](../tasks/operator_workset_extraction/README.md).
 
 Begin with an operator on the binding stage's critical span. Recheck the GEMM configuration and backend dispatch first. A small isolated gain has limited value when the operator seldom runs on the chosen topology, overlaps a slower operation, or serves shapes outside the winning range. [Infera workset and optimization formats](../../examples/llm_e2e_performance_optimization/e2e-flow/assets/schemas/README.md)
 
@@ -23,7 +23,7 @@ Give a teammate the exact input contract, assigned GPU and budget. Use the [agen
 
 1. Re-evaluate numerical correctness on both worksets, against the reference and the incumbent. Check declared absolute and relative tolerances per shape and dtype, and inspect outliers and nondeterminism. Re-measure the incumbent and candidate in the same runtime and timing protocol with repeats and an explicit decision threshold. Preserve rejected cases and separate the campaign's search score from independent measurements.
 2. Integrate the candidate in an isolated owned container or overlay, preserve the stock arm and record exact patch bytes, dispatch range and rollback. Confirm the active source and backend in the running workers, including which shapes fall back. Test operator correctness, real model outputs, graph replay, shared resources and an end-to-end A/B with the same workload and goodput constraints.
-3. Record version, parent, workspace, public provenance and results in the [Infera kernel registry](../../kernel_registry/README.md) when the result will be reused. If contributing to [AKLR](https://github.com/AMD-AGI/AKLR), use its native harness contract and contribution workflow, include tests and provenance, and report that separately from integration and serving effects. The [worked Forge example](../handoffs/by-model/qwen-3-6-27b/kernel-forge.md) illustrates the handoff flow.
+3. Record version, parent, workspace, public provenance and results in the [Infera kernel registry](../../kernel_registry/README.md) when the result will be reused. If contributing to [AKLR](https://github.com/AMD-AGI/AKLR), use its native harness contract and contribution workflow, include tests and provenance, and report that separately from integration and serving effects. The [worked Forge example](../graph/source-coverage/previous-revision/model-casebooks/qwen-3-6-27b/kernel-forge.md) illustrates the handoff flow.
 
 ## Follow the original tool chain
 

@@ -1,0 +1,99 @@
+{
+  "id": "hip-copy-stream-priority",
+  "cause": {
+    "id": "kv-copy-stream-exposed",
+    "title": "KV copy stream scheduling delays transfer",
+    "description": "Device-to-device copy competes with useful kernels or waits on an exposed stream dependency.",
+    "signals": [
+      "Long transfer with little actual wire activity",
+      "Copy queued behind an unrelated kernel",
+      "Timeline indicates exposed memory movement"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Test high-priority or extra-queue HIP copy streams",
+    "action": "Compare the documented copy-stream priority/queue change in a controlled microbench before testing a live stack.",
+    "parameters": {
+      "source_candidates": [
+        "High-priority / more HW queues for HIP copy streams (`MC_HIP_STREAM_PRIORITY=high` patch; `GPU_MAX_HW_QUEUES=16` + `MC_HIP_NUM_STREAMS=8`)"
+      ]
+    },
+    "mechanism": "A copy that is blocked behind compute may complete earlier with scheduling changes. The source measured microbench benefit and left end-to-end performance open.",
+    "verification": "Confirm stream/transport backend and compare isolated transfer and matched live serving. Preserve synchronization and correctness checks.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "HIP copy stream span and dependency",
+        "GPU compute overlap"
+      ],
+      "discriminate": "Check actual copy scheduling and critical path."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Actual transfer bytes and path"
+      ],
+      "discriminate": "Exclude a physical link limitation."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:251 (kv-transfer-09)",
+      "description": "Original GLM-5.2 lever row, open · E; [specific ROCm]; evidence references `handoff:same-node-hip-ipc`"
+    },
+    {
+      "path": "handoffs/glm-5-2/same-node-hip-ipc/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kv-transfer-09"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "hip-copy-stream-priority-kv-transfer-09",
+      "score": 1,
+      "description": "Microbench: copy under a 200 ms kernel 200.6 -> 11.0 / 13.4 ms. Never run end to end.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Same-node; peer copies stall behind long kernels. Original verdict: open · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:251 (kv-transfer-09)",
+        "description": "Original GLM-5.2 lever row, open · E; [specific ROCm]; evidence references `handoff:same-node-hip-ipc`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "same-node-hip-ipc"
+    }
+  ]
+}

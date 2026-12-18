@@ -1,0 +1,83 @@
+{
+  "id": "prefill-api-template-render",
+  "cause": {
+    "id": "prefill-api-server-queueing",
+    "title": "Chat-template rendering runs on the exposed prefill API request path",
+    "description": "Chat-template rendering runs on the exposed prefill API request path.",
+    "signals": [
+      "m1: render 1.35 s/request at prefill vs 0.24 s at decode"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Measure and reduce serialized chat-template render cost with a supported frontend execution path.",
+    "action": "Measure and reduce serialized chat-template render cost with a supported frontend execution path.",
+    "parameters": {
+      "controlled_change": "Measure and reduce serialized chat-template render cost with a supported frontend execution path."
+    },
+    "mechanism": "Making repeated frontend processing less exposed can reduce request admission delay.",
+    "verification": "Trace API queue and render spans, verify identical input tokens and compare TTFT/throughput with controlled worker counts.",
+    "pitfalls": [
+      "The source identified the delay; a distinct implementation improvement requires its own serving comparison."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "m1: render 1.35 s/request at prefill vs 0.24 s at decode"
+      ],
+      "discriminate": "Trace API queue and render spans, verify identical input tokens and compare TTFT/throughput with controlled worker counts."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "m1: render 1.35 s/request at prefill vs 0.24 s at decode"
+      ],
+      "discriminate": "Trace API queue and render spans, verify identical input tokens and compare TTFT/throughput with controlled worker counts."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF47",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF47."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-PF47",
+      "score": 1,
+      "description": "Offline render_cost.py measurement: rendering 1.35 -> 0.21 s; tokenization cost 100–180 ms per request. Worker count was bundled into later serving changes; independent e2e gain and token-in bypass remain untested.",
+      "context": "Reviewed historical source; match the stated test scope and deployment context.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF47",
+        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF47."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

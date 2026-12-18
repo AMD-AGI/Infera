@@ -1,0 +1,76 @@
+{
+  "id": "router-tier-directory",
+  "cause": {
+    "id": "router-cache-metadata-stale",
+    "title": "Router prefix knowledge diverges from cached worker state",
+    "description": "The router's cache directory or accounting omits useful prefix information or retains stale state.",
+    "signals": [
+      "Warm worker KV but low router hit",
+      "Excess missed affinity picks",
+      "Router restart or metadata eviction with same worker state"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Test separate GPU and host cache directory accounting",
+    "action": "Review and test tiered shadow routing directory observations before allowing production decisions.",
+    "parameters": {
+      "source_candidates": [
+        "R3 GPU/host tiered-cache directory (shadow mode)"
+      ]
+    },
+    "mechanism": "Separating cache tiers might improve useful prefix visibility. The recorded shadow mode did not change picks in its window.",
+    "verification": "Replay and measure intended affinity behavior, then compare same-regime worker utilization and cache reuse.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Router choice events",
+        "Worker cache events and prefix lengths",
+        "Warmup and restart boundaries"
+      ],
+      "discriminate": "Match cache state to router state and detect stale or undersized metadata."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Fixed workload and cache controls",
+        "Effective router configuration"
+      ],
+      "discriminate": "Compare routing changes under equivalent state."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cache-reuse",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "stage:router",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:152 (router-11)",
+      "description": "Original GLM-5.2 lever row, open · S; [agnostic]; evidence references `node:router-rejected-scores`; observed/proposed result: 0 of 1,139 decisions changed; no perf run"
+    },
+    {
+      "path": "handoffs/glm-5-2/router/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by router-11"
+    }
+  ],
+  "experiences": []
+}

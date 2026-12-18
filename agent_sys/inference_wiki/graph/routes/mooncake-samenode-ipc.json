@@ -1,0 +1,161 @@
+{
+  "id": "mooncake-samenode-ipc",
+  "cause": {
+    "id": "topology-transfer-cost",
+    "title": "Placement-induced transport or communication overhead",
+    "description": "The selected same-node or cross-node topology imposes costly data movement or an unfavorable communication path.",
+    "signals": [
+      "High transfer completion cost",
+      "Visible collectives or copy time",
+      "Physical placement differs between arms",
+      "one-node 4+4 slow"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Select working same-node HIP IPC transport",
+    "action": "Force the compatible HIP IPC path in a same-node comparison and verify the documented interior registration fix.",
+    "parameters": {
+      "source_candidates": [
+        "Force same-node HIP IPC transport (`MC_TE_FILTERS=<non-existent device>`; never `MC_DISABLE_HIP=1` or `MC_USE_HIP_IPC=0`)",
+        "Mooncake PR #4340 (HIP IPC interior registration)"
+      ],
+      "reviewed_comparison_scope": [
+        "Verify the engine-facing HIP transport switch and compare the intended local transfer backend."
+      ]
+    },
+    "mechanism": "A working device-to-device IPC path avoids inappropriate same-host cross-device RDMA routing. Actual transfer speed remains a separate measurement.",
+    "verification": "Use matched pool shapes, transport health and load. Record node pair and GPU count rather than transferring a placement delta.\nAdditional reviewed comparison: Read effective worker env/dispatch and actual transfer spans, preserve both P and D layout.",
+    "pitfalls": [
+      "`MC_USE_HIP_IPC=0` segfaults register_memory",
+      "Interior-region registration was byte-correct in the scoped test, but no production call used that interior path. Confirm pointer offsets and actual transport engagement.",
+      "An old kit environment variable can be inert in the new image; never infer effective transport from the requested switch."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Actual rail/transport",
+        "Matching byte counters",
+        "GPU–NIC NUMA map",
+        "one-node 4+4 slow"
+      ],
+      "discriminate": "Compare effective transports and route mappings.\nAdditional reviewed discriminator: Read effective worker env/dispatch and actual transfer spans, preserve both P and D layout."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P outbound and D transfer residence",
+        "Role service rates"
+      ],
+      "discriminate": "Separate transport delay from prefill completion and decode capacity."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "one-node 4+4 slow"
+      ],
+      "discriminate": "Read effective worker env/dispatch and actual transfer spans, preserve both P and D layout."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:250 (kv-transfer-08)",
+      "description": "Original GLM-5.2 lever row, info · E; [specific ROCm/Mooncake]; evidence references `handoff:same-node-hip-ipc`"
+    },
+    {
+      "path": "handoffs/glm-5-2/same-node-hip-ipc/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kv-transfer-08"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:252 (kv-transfer-10)",
+      "description": "Original GLM-5.2 lever row, fixed · E; [specific]; evidence references `handoff:same-node-hip-ipc`"
+    },
+    {
+      "path": "handoffs/glm-5-2/same-node-hip-ipc/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kv-transfer-10"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:451 (context-enablers-10)",
+      "description": "fix: Mooncake PR #4340. unblocked: Byte-correct HIP IPC for sub-allocated buffers. evidence: E. transferability: [specific]. reference: `handoff:same-node-hip-ipc`"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP26",
+      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP26."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mooncake-samenode-ipc-kv-transfer-08",
+      "score": 1,
+      "description": "Works (cross-device RDMA on one host moves nothing). Production transfers ran 2.62 GiB/s per Mooncake call (4.89 GiB/s median per copy on the GPU, clean batches) vs 57-63 GB/s idle microbench. Cause open.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Same-node P and D. Original verdict: info · E. Source limits: `MC_USE_HIP_IPC=0` segfaults register_memory",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:250 (kv-transfer-08)",
+        "description": "Original GLM-5.2 lever row, info · E; [specific ROCm/Mooncake]; evidence references `handoff:same-node-hip-ipc`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "same-node-hip-ipc"
+    },
+    {
+      "id": "mooncake-samenode-ipc-kv-transfer-10",
+      "score": 2,
+      "description": "Interior region byte-correct; production interior registrations = 0 (latent)",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Sub-allocated buffers. Original verdict: fixed · E. Source limits: corr",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:252 (kv-transfer-10)",
+        "description": "Original GLM-5.2 lever row, fixed · E; [specific]; evidence references `handoff:same-node-hip-ipc`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "same-node-hip-ipc"
+    }
+  ]
+}

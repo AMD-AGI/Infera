@@ -1,0 +1,80 @@
+{
+  "id": "decode-dsa-candidate-capacity-overflow",
+  "cause": {
+    "id": "decode-indexer-topk-correctness",
+    "title": "Sparse indexer candidate counts may exceed the fixed capacity of a fused top-k path",
+    "description": "Sparse indexer candidate counts may exceed the fixed capacity of a fused top-k path.",
+    "signals": [
+      "Count valid candidates per row against the 8,192 cap and compare selected indices with exact top-k at long-context tails.",
+      "Inspect whether overflow truncates candidate masks without an exact fallback; actual live replay remains untested."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Validate and provide an exact overflow fallback for large-context workloads before activating constrained top-k paths.",
+    "action": "Validate and provide an exact overflow fallback for large-context workloads before activating constrained top-k paths.",
+    "parameters": {
+      "controlled_change": "Validate and provide an exact overflow fallback for large-context workloads before activating constrained top-k paths."
+    },
+    "mechanism": "A bounded candidate buffer must cover all production row shapes or use a correct fallback to preserve selection.",
+    "verification": "Reproduce long-tail contexts near the candidate cap; compare exact selected indices and native-acceptance correctness on the defined engine.",
+    "pitfalls": [
+      "A short-context synthetic validation does not establish long-context exactness.",
+      "The source raised this as an open issue.",
+      "Lower fork#17 candidate/overflow values retracted: enlarged values were intentional for production logits. No candidate implementation run."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Count valid candidates per row against the 8,192 cap and compare selected indices with exact top-k at long-context tails.",
+        "Inspect whether overflow truncates candidate masks without an exact fallback; actual live replay remains untested."
+      ],
+      "discriminate": "Reproduce long-tail contexts near the candidate cap; compare exact selected indices and native-acceptance correctness on the defined engine."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Count valid candidates per row against the 8,192 cap and compare selected indices with exact top-k at long-context tails.",
+        "Inspect whether overflow truncates candidate masks without an exact fallback; actual live replay remains untested."
+      ],
+      "discriminate": "Reproduce long-tail contexts near the candidate cap; compare exact selected indices and native-acceptance correctness on the defined engine."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "main-kernel:top-k",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC101",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC101."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST56",
+      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST56."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP57",
+      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP57."
+    }
+  ],
+  "experiences": []
+}

@@ -1,0 +1,93 @@
+{
+  "id": "muse-vllm-swa-replay",
+  "cause": {
+    "id": "swa-prefix-tail-recompute",
+    "title": "Sliding-window prefix grouping fails to reuse retained history",
+    "description": "The cache match or boundary metadata for sliding-window attention fails to reuse tokens that should remain valid.",
+    "signals": [
+      "Recomputed unmatched prefix tails",
+      "A drop in scored prompt work after changing SWA reuse",
+      "Host metadata or window grouping at replay boundary"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate approximate SWA-cut replay",
+    "action": "Test replay-on-SWA-cut against the exact exthost incumbent with matched host budget and scope-specific numerical gates.",
+    "parameters": {
+      "source_candidates": [
+        "Approximate replay-on-SWA-cut vs r28"
+      ]
+    },
+    "mechanism": "Approximate replay can reuse more history by changing the semantic boundary. Its performance and quality claims must stay distinct.",
+    "verification": "Retain per-turn cache and window semantics, actual computed lengths and matched controls. For approximate paths document quality limitations and obtain the agreed quality gate.",
+    "pitfalls": [
+      "The recorded top-1 and KL probes do not establish full native quality parity."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-turn unmatched prefix and actual computed tokens",
+        "SWA window and retained tier events"
+      ],
+      "discriminate": "Distinguish loss of valid reusable work from different prefixes or insufficient budget."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Exact model, rollout and matched cache state",
+        "Native acceptance checks"
+      ],
+      "discriminate": "Distinguish exact metadata change from approximate sequence replay."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:cache-reuse",
+    "engine:vllm",
+    "goal:max-tput",
+    "model:muse-spark-open",
+    "moe:routed",
+    "parallel:tp4",
+    "scope:aggregated",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:77 (V-05)",
+      "description": "Cross-layout comparison V-05, Muse vLLM"
+    },
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-vllm-swa-replay/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by V-05"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-vllm-swa-replay-v-05",
+      "score": 2,
+      "description": "49,707.91 → 54,003.67 (+8.64%, AB/BA, same GPU half, C58, 1 TiB). Six short probes retained top-1 with KL up to .025. Phase milestone.",
+      "context": "engine:vllm · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse vLLM. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:77 (V-05)",
+        "description": "Cross-layout comparison V-05, Muse vLLM"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:vllm",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "pdx-muse-vllm-swa-replay"
+    }
+  ]
+}

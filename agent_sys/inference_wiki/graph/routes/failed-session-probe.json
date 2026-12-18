@@ -1,0 +1,75 @@
+{
+  "id": "failed-session-probe",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Probe failed disaggregation sessions",
+    "action": "Test the documented failed-session probe against a controlled loss and observe recovery.",
+    "parameters": {
+      "source_candidates": [
+        "`SGLANG_ENABLE_FAILED_SESSION_PROBE=1` (interval 30 s)"
+      ]
+    },
+    "mechanism": "Detecting failed sessions can mitigate cascaded waits, but the source did not measure a throughput benefit.",
+    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Node and device identity",
+        "Effective runtime flags and engine revision"
+      ],
+      "discriminate": "Check actual compatibility and environment."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Complete-window flags and failures",
+        "Healthy same-stack comparator"
+      ],
+      "discriminate": "Isolate the failing condition before scoring throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:246 (kv-transfer-04)",
+      "description": "Original GLM-5.2 lever row, info · E/S; [agnostic SGLang/Mooncake]; evidence references `handoff:cross-rank-fix`; observed/proposed result: Cascade mitigation only; not measured"
+    },
+    {
+      "path": "handoffs/glm-5-2/cross-rank-fix/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kv-transfer-04"
+    }
+  ],
+  "experiences": []
+}

@@ -1,0 +1,74 @@
+{
+  "id": "decode-eagle-host-sync",
+  "cause": {
+    "id": "host-device-synchronization",
+    "title": "Host/device scalar synchronization stalls scheduling",
+    "description": "Host reads or synchronization dependencies expose device completion waits in the execution loop.",
+    "signals": [
+      "Repeated D-to-H scalar copies or sync calls",
+      "Device idle gaps follow host waits",
+      "CPU busy time alone cannot explain stalls"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Remove unnecessary per-step host scalar reads in EAGLE verify",
+    "action": "Locate the active per-step scalar D2H synchronization and prove an equivalent dependency-safe replacement.",
+    "parameters": {
+      "source_candidates": [
+        "Remove per-step `.item()` D2H syncs in EAGLE verify prep (>= 0.86 ms)"
+      ]
+    },
+    "mechanism": "Eliminating an exposed host read could improve launch cadence; the source proposal was unrun.",
+    "verification": "Remove or move the implicated dependency in a controlled experiment. Verify shape decisions, correctness and actual step time.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Host-device synchronization and launch events",
+        "Per-step GPU idle"
+      ],
+      "discriminate": "Trace the blocking dependency in the actual dispatch path."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Matched step and context",
+        "Host call stack"
+      ],
+      "discriminate": "Verify the relevant synchronization belongs to the binding phase."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cpu",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:mtp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:338 (decode-frontend-06)",
+      "description": "Original GLM-5.2 lever row, open · E; [agnostic SGLang]; evidence references `node:decode-frontend-cpu`; observed/proposed result: Not run"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-frontend-06"
+    }
+  ],
+  "experiences": []
+}

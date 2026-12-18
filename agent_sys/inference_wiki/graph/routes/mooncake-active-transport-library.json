@@ -1,0 +1,83 @@
+{
+  "id": "mooncake-active-transport-library",
+  "cause": {
+    "id": "kv-transport-silent-fallback",
+    "title": "RDMA transport silently falls back because the required transport library cannot load",
+    "description": "RDMA transport silently falls back because the required transport library cannot load.",
+    "signals": [
+      "Same-node 3.5-9 GB/s independent of knobs, NIC counters idle"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Confirm and restore the required transport library and supported backend binding within the serving container.",
+    "action": "Confirm and restore the required transport library and supported backend binding within the serving container.",
+    "parameters": {
+      "controlled_change": "Confirm and restore the required transport library and supported backend binding within the serving container."
+    },
+    "mechanism": "Resolving the required shared-library load allows the intended RDMA transfer implementation to engage.",
+    "verification": "Inspect active libraries and transfer backend logs, compare per-rail counters, validate transfer data and serving throughput.",
+    "pitfalls": [
+      "A TCP fallback can make a launch appear healthy despite using the wrong data path."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Same-node 3.5-9 GB/s independent of knobs, NIC counters idle"
+      ],
+      "discriminate": "Inspect active libraries and transfer backend logs, compare per-rail counters, validate transfer data and serving throughput."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Same-node 3.5-9 GB/s independent of knobs, NIC counters idle"
+      ],
+      "discriminate": "Inspect active libraries and transfer backend logs, compare per-rail counters, validate transfer data and serving throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-KV46",
+      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV46."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-KV46",
+      "score": 2,
+      "description": "Test: `ibv_devices` with/without injection; Mooncake logs; knob sweep. Observed result: Host lib needs GLIBC_2.38 (image 2.35) -> \"Found 0 HCAs\" -> TcpTransport; knob sweep flat (host->gem 2.9-3.8 GB/s, host->host 4.6-8.7 GB/s; knob-independent) on TCP; fix `KIT_NO_HOST_LIBIONIC=1`. A different instance of the same symptom on historical-cluster-a (11-11..11-12, nightly-image libionic ABI-incompatible with the host driver; fixed by injecting the host libionic, the opposite of the historical-cluster-b fix) produced the earlier \"+16%\" MIN_EVICT result, which vanished on RDMA. Source verdict: confirmed.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV46",
+        "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV46."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

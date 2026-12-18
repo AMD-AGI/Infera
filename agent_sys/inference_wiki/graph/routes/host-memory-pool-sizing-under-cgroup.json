@@ -1,0 +1,84 @@
+{
+  "id": "host-memory-pool-sizing-under-cgroup",
+  "cause": {
+    "id": "host-memory-pressure",
+    "title": "Host pool sizing under the deployment memory cap causes memory pressure or correctness failures",
+    "description": "Host pool sizing under the deployment memory cap causes memory pressure or correctness failures.",
+    "signals": [
+      "The 40 GB host pool completes while larger pools show memory pressure; measure configured and actual cgroup RSS and allocation size."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Reduce or rebalance host cache pool allocation within the enforced memory budget and compare verified run stability.",
+    "action": "Reduce or rebalance host cache pool allocation within the enforced memory budget and compare verified run stability.",
+    "parameters": {
+      "controlled_change": "Reduce or rebalance host cache pool allocation within the enforced memory budget and compare verified run stability."
+    },
+    "mechanism": "An effective capacity reduction can avoid pathological memory pressure despite reducing host cache coverage.",
+    "verification": "Measure the container memory budget, host pool allocations and native-acceptance long-prefix outcomes on matched configurations.",
+    "pitfalls": [
+      "The reviewed empirical association does not prove the corruption mechanism.",
+      "Record the capacity and performance trade-off."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "The 40 GB host pool completes while larger pools show memory pressure; measure configured and actual cgroup RSS and allocation size."
+      ],
+      "discriminate": "Measure the container memory budget, host pool allocations and native-acceptance long-prefix outcomes on matched configurations."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "The 40 GB host pool completes while larger pools show memory pressure; measure configured and actual cgroup RSS and allocation size."
+      ],
+      "discriminate": "Measure the container memory budget, host pool allocations and native-acceptance long-prefix outcomes on matched configurations."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST86",
+      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST86."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-ST86",
+      "score": 1,
+      "description": "Test: Pool sweep, no cap, no HiCache, no KV events; repeated 250 GB controls on a new node. Observed result: No HiCache / no KV events / no cap each 48/48; pool 40-225 GB: 288 requests over 6 stacks, 0 errors. 250 GB: 5 independent stacks, 38/40/33/38/45 of 48 correct = 46/240 errors (~19%; the source writes '34 of 194', which is inconsistent with its own per-stack counts), incl. 45/48 on historical-node. Mechanism unknown; line stopped (D28) because PR 5138 runs 250 GB with no memory cap. Source verdict: confirmed (empirical, mechanism unknown).",
+      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST86",
+        "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST86."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

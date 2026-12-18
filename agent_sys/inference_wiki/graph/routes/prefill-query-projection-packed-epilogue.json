@@ -1,0 +1,65 @@
+{
+  "id": "prefill-query-projection-packed-epilogue",
+  "cause": {
+    "id": "prefill-attention-query-processing-overhead",
+    "title": "Separate query projection auxiliary passes add prefill sparse attention overhead",
+    "description": "Separate query projection auxiliary passes add prefill sparse attention overhead.",
+    "signals": [
+      "Measure wq_b versus wo_b at equal FLOPs and inspect scalar output stores and short-K loop cost."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Pack query projection output stores",
+    "action": "Evaluate four-lane packed 1-byte output stores in wq_b on the supported precision path.",
+    "parameters": {
+      "controlled_change": "Evaluate four-lane packed 1-byte output stores in wq_b on the supported precision path."
+    },
+    "mechanism": "Packed output stores could reduce scalar BF16 epilogue work if the short-K query projection is store-limited.",
+    "verification": "Inspect generated stores, compare actual shape and numerical equivalence, then measure full prefill step.",
+    "pitfalls": [
+      "The proposed probe was never run; the inferred epilogue mechanism and four-lane packing requirement remain unverified.",
+      "Original reviewed verdict: inconclusive. Mechanism inferred. A gain would need 4-lane packing."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure wq_b versus wo_b at equal FLOPs and inspect scalar output stores and short-K loop cost."
+      ],
+      "discriminate": "Inspect generated stores, compare actual shape and numerical equivalence, then measure full prefill step."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Measure wq_b versus wo_b at equal FLOPs and inspect scalar output stores and short-K loop cost."
+      ],
+      "discriminate": "Inspect generated stores, compare actual shape and numerical equivalence, then measure full prefill step."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:gemm",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P22",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P22."
+    }
+  ],
+  "experiences": []
+}

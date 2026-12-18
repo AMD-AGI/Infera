@@ -1,0 +1,84 @@
+{
+  "id": "vllm-swa-window-host-store",
+  "cause": {
+    "id": "swa-prefix-replay-cost",
+    "title": "External cache hits cause costly SWA window replay",
+    "description": "External cache hits cause costly SWA window replay.",
+    "signals": [
+      "The core already skips replay when a load restores the window."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Consider storing the last SWA window with the host cache entry under the same admission and eviction policy.",
+    "action": "Consider storing the last SWA window with the host cache entry under the same admission and eviction policy.",
+    "parameters": {
+      "controlled_change": "Consider storing the last SWA window with the host cache entry under the same admission and eviction policy."
+    },
+    "mechanism": "Retaining the corresponding window can avoid replay when a prior prefix is restored from the CPU tier.",
+    "verification": "Measure actual SWA replay tokens and per-token cost, host pool eviction/availability and TTFT throughput under a matched control.",
+    "pitfalls": [
+      "Extra window objects consume near-full tier capacity.",
+      "The source measured lower replay but higher TTFT and lower throughput."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "The core already skips replay when a load restores the window."
+      ],
+      "discriminate": "Measure actual SWA replay tokens and per-token cost, host pool eviction/availability and TTFT throughput under a matched control."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "The core already skips replay when a load restores the window."
+      ],
+      "discriminate": "Measure actual SWA replay tokens and per-token cost, host pool eviction/availability and TTFT throughput under a matched control."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:cache",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-H20",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H20."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-H20",
+      "score": -2,
+      "description": "Test: T3 mirror test, then g01/g02/g03 sandwich at c1152.. Observed result: The mechanism works (replay 2.21% to 1.27%), but throughput -1.9% and TTFT p90 +32%. The true external share is 0.444 (the 97% came from early windows).. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-H20",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row H20."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

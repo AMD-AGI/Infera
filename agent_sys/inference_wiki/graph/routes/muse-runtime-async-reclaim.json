@@ -1,0 +1,93 @@
+{
+  "id": "muse-runtime-async-reclaim",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Disable the failing async scratch reclaim path",
+    "action": "Compare disabling scratch asynchronous reclaim against a healthy runtime control and inspect aborts.",
+    "parameters": {
+      "source_candidates": [
+        "Disable scratch asynchronous reclaim vs default"
+      ]
+    },
+    "mechanism": "The historical default occasionally aborted; disabling asynchronous reclaim allowed a clean point with neutral throughput in one clean pair.",
+    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Node and device identity",
+        "Effective runtime flags and engine revision"
+      ],
+      "discriminate": "Check actual compatibility and environment."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Complete-window flags and failures",
+        "Healthy same-stack comparator"
+      ],
+      "discriminate": "Isolate the failing condition before scoring throughput."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "model:muse-spark-open",
+    "moe:routed",
+    "parallel:tp4",
+    "scope:aggregated",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:25 (T4-01)",
+      "description": "Cross-layout comparison T4-01, Muse SGLang TP4"
+    },
+    {
+      "path": "handoffs/muse-spark-open/muse-tp4-scratch-crash/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T4-01"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-runtime-async-reclaim-t4-01",
+      "score": 2,
+      "description": "Same node/GPUs, 48,011.1 → 47,995.1 (−0.03%, one clean run per arm). Default controls also aborted. Keep as a local stability measure and verify a complete window.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:25 (T4-01)",
+        "description": "Cross-layout comparison T4-01, Muse SGLang TP4"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "muse-tp4-scratch-crash"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "id": "prefill-long-token-threshold",
+  "cause": {
+    "id": "prefill-long-request-hol",
+    "title": "Long prefill chunks occupy every pipeline stage and delay short requests",
+    "description": "Giant uncached prefills delay smaller requests under the same token budget.",
+    "signals": [
+      "InferenceX DEP8 recipe. Prior estimates conflicted: b300-reanalysis predicted +0.5-2%, glm52-mining advised against it.",
+      "Without threshold: 20-90 s prefill stalls, 300 s window -20-25%",
+      "Distinguish queue wait from running prefill residence; the tests changed queue 1.15→0.70 s and compute+pipeline 0.82→0.58 s in separate comparisons."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Sweep the engine's long-prefill-token-threshold parameter.",
+    "action": "Sweep the engine's long-prefill-token-threshold parameter.",
+    "parameters": {
+      "controlled_change": "Sweep the engine's long-prefill-token-threshold parameter."
+    },
+    "mechanism": "Separately chunking long requests can reduce long per-stage occupancy and TTFT tails without indiscriminately shrinking every prefill batch.",
+    "verification": "Verify the effective threshold, measure per-length cohort waits, TTFT p90, P step utilization and end-to-end score.",
+    "pitfalls": [
+      "Thresholds depend on model, engine and operating point.",
+      "A short-window throughput improvement requires a formal repeat.",
+      "Proposed per-context chunk cap judged ≤0.2% because >20 s legs had already fallen to 2.1% of prefill time; not done."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "InferenceX DEP8 recipe. Prior estimates conflicted: b300-reanalysis predicted +0.5-2%, glm52-mining advised against it.",
+        "Without threshold: 20-90 s prefill stalls, 300 s window -20-25%",
+        "Distinguish queue wait from running prefill residence; the tests changed queue 1.15→0.70 s and compute+pipeline 0.82→0.58 s in separate comparisons."
+      ],
+      "discriminate": "Verify the effective threshold, measure per-length cohort waits, TTFT p90, P step utilization and end-to-end score."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "InferenceX DEP8 recipe. Prior estimates conflicted: b300-reanalysis predicted +0.5-2%, glm52-mining advised against it.",
+        "Without threshold: 20-90 s prefill stalls, 300 s window -20-25%",
+        "Distinguish queue wait from running prefill residence; the tests changed queue 1.15→0.70 s and compute+pipeline 0.82→0.58 s in separate comparisons."
+      ],
+      "discriminate": "Verify the effective threshold, measure per-length cohort waits, TTFT p90, P step utilization and end-to-end score."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:scheduling",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:sweep",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P33",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P33."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF53",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF53."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF56",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF56."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF57",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF57."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P33",
+      "score": 2,
+      "description": "Test: J/030 and J/060 with drift interpolation.. Observed result: +1.2% / +1.7% (mean +1.45%), TTFT p90 -30%.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P33",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P33."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-PF53",
+      "score": 2,
+      "description": "Test: a19 same-node pair (historical-node). Observed result: +1.6%; prefill queue 1.15 -> 0.70 s; TTFT mean -0.54 s, p99 28.8 -> 17.0 s; >=64k reqs prefill 7.9 -> 9.3 s. Source verdict: confirmed.",
+      "context": "GLM-5.2, VLLM 11-24, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF53",
+        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF53."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-PF56",
+      "score": 1,
+      "description": "Test: a25. Observed result: compute 0.87 -> 0.69 s; 56,342 single (+0.6% vs a22, edge of noise); a25 2-run mean 56,395 is +5.2% vs a8 (includes Triton top-k K3); \"~3% per TTFT second\" is a model, not a measurement. Source verdict: consistent but within noise (inconclusive as a throughput gain).",
+      "context": "GLM-5.2, VLLM 11-24, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF56",
+        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF56."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

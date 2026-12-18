@@ -1,0 +1,81 @@
+{
+  "id": "hicache-async-store",
+  "cause": {
+    "id": "host-kv-copy-overhead",
+    "title": "Host cache I/O or synchronization costs limit service",
+    "description": "The active cache I/O policy exposes copy work, fences or synchronization to the prefill critical path.",
+    "signals": [
+      "Long read, write, or wait spans",
+      "Host cache load-back expensive",
+      "Idle GPU while copy waits"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate an asynchronous CPU KV tier",
+    "action": "Compare a supported Mooncake Store or asynchronous host tier with the incumbent after proving correct KV load-back.",
+    "parameters": {
+      "source_candidates": [
+        "Async CPU KV tier (Mooncake Store) / HiCache load timing under PP (P26)"
+      ]
+    },
+    "mechanism": "Asynchronous tier access may reduce exposed storage latency. The reported cross-engine result does not establish the SGLang behavior.",
+    "verification": "Keep tier and requested work fixed. Verify actual I/O backend, durable cache hits, ordering, and end-to-end A/B.",
+    "pitfalls": [
+      "Validate exact host-tier load-back, producer readiness and native generation. The asynchronous Store proposal lacks an independently qualified application in the retained source."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Cache read/write/eviction spans",
+        "Host transfer events",
+        "Prefix-hit and computed tokens"
+      ],
+      "discriminate": "Separate copy-policy cost from cache capacity and recompute."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Copy stream and kernel overlap",
+        "Forward dependencies"
+      ],
+      "discriminate": "Observe exposed I/O and synchronization."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:atom",
+    "goal:max-tput",
+    "method:rdma",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:229 (hierarchical-cache-15)",
+      "description": "Original GLM-5.2 lever row, open · O/S; [agnostic] idea; evidence references `node:async-cpu-tier`; observed/proposed result: Not run. ATOM: LMCache 23.3K vs Mooncake Store 48.2K at C112 (O). Store reads into HBM land as zeros on some hosts (S)."
+    },
+    {
+      "path": "handoffs/glm-5-2/hicache/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by hierarchical-cache-15"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:483 (context-follow-up-06)",
+      "description": "hypothesis: HiCache async load timing under PP (P26); async CPU tier. reason: ATOM relied partly on an async Store tier (O). reference: `node:async-cpu-tier`"
+    }
+  ],
+  "experiences": []
+}

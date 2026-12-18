@@ -1,0 +1,84 @@
+{
+  "id": "router-tokenization-off-event-loop",
+  "cause": {
+    "id": "router-event-loop-tokenization",
+    "title": "The routing event loop is occupied by synchronous tokenization",
+    "description": "The routing event loop is occupied by synchronous tokenization.",
+    "signals": [
+      "Router /metrics silent 60 s"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Move request tokenization from the router event loop to an appropriate worker pool.",
+    "action": "Move request tokenization from the router event loop to an appropriate worker pool.",
+    "parameters": {
+      "controlled_change": "Move request tokenization from the router event loop to an appropriate worker pool."
+    },
+    "mechanism": "Keeping CPU tokenization off the scheduling loop allows rank selection and I/O to make progress.",
+    "verification": "Use router CPU profiles, queue/event-loop latency, TTFT and same-load end-to-end throughput.",
+    "pitfalls": [
+      "Control router policy and cache events; unit-test the new tokenization path."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Router /metrics silent 60 s"
+      ],
+      "discriminate": "Use router CPU profiles, queue/event-loop latency, TTFT and same-load end-to-end throughput."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Router /metrics silent 60 s"
+      ],
+      "discriminate": "Use router CPU profiles, queue/event-loop latency, TTFT and same-load end-to-end throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:router",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT40",
+      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT40."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT40",
+      "score": 3,
+      "description": "Test: py-spy 20 s; s9 round-robin (no tokenize); Rust router from s10. Observed result: 87% in tokenizer.encode (pick_targets -> hash_for); s9 36,923 tok/s/GPU (+17.6% vs s8), TTFT p50 23.9 -> 6.79 s; thread-pool fix unit-tested only, not deployed e2e. Source verdict: confirmed.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-RT40",
+        "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT40."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

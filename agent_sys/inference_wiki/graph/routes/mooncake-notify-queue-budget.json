@@ -1,0 +1,85 @@
+{
+  "id": "mooncake-notify-queue-budget",
+  "cause": {
+    "id": "rdma-queue-resource-exhaustion",
+    "title": "Transport notification QPs exhaust per-device NIC resources at scale",
+    "description": "Transport notification QPs exhaust per-device NIC resources at scale.",
+    "signals": [
+      "vLLM: 1,272 prefill errors, 314 decode reconnects; SGL: notify-QP/ERR_MEMORY/RTR errors"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Apply the verified notification-QP workaround or supported notification transport control at the measured scale.",
+    "action": "Apply the verified notification-QP workaround or supported notification transport control at the measured scale.",
+    "parameters": {
+      "controlled_change": "Apply the verified notification-QP workaround or supported notification transport control at the measured scale."
+    },
+    "mechanism": "Reducing excess notification queue resources can avoid memory/resource errors during multi-rank initialization.",
+    "verification": "Inspect queue allocation and transport backend on every participating rank, compare data and notification completion and verify full deployment.",
+    "pitfalls": [
+      "Notification transport settings can be version-specific; do not suppress required transport completion events."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "vLLM: 1,272 prefill errors, 314 decode reconnects; SGL: notify-QP/ERR_MEMORY/RTR errors"
+      ],
+      "discriminate": "Inspect queue allocation and transport backend on every participating rank, compare data and notification completion and verify full deployment."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "vLLM: 1,272 prefill errors, 314 decode reconnects; SGL: notify-QP/ERR_MEMORY/RTR errors"
+      ],
+      "discriminate": "Inspect queue allocation and transport backend on every participating rank, compare data and notification completion and verify full deployment."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-KV49",
+      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV49."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-KV49",
+      "score": 2,
+      "description": "Test: `MC_RDMA_NOTIFY_ENABLED=0`; single-process cross-node test. Observed result: vLLM: single process fine (30 / 29.8 GB/s), with notify off P8D8 smoke + 2,302 warm-up requests 0 errors; SGL: 618/626/606 and 968/976/956 errors -> 0/0/0; source: 1 QP + 2 x 16 MiB MR per connection, constants not tunable. Source verdict: confirmed (workaround; vLLM allocation step unconfirmed).",
+      "context": "GLM-5.2, VLLM / SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV49",
+        "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV49."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

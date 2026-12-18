@@ -127,18 +127,18 @@ def test_no_remote_handoff_search_finds_wiki_entry_and_primary_evidence(env):
         "dsv41-calibprof-c320-decode",
         None,
     )
-    assert Path(hit["path"]) == wiki / "handoffs/dsv41-calibprof-c320-decode"
+    assert Path(hit["path"]) == wiki / "handoffs/deepseek-v4-1-flash/dsv41-calibprof-c320-decode"
 
     local = search.local_items(("handoff",))
     worksets = [item for item in local if item.name == "workset-glm52-decode"]
-    assert [Path(item.path) for item in worksets] == [wiki / "handoffs/workset-glm52-decode"]
+    assert [Path(item.path) for item in worksets] == [wiki / "handoffs/glm-5-2/workset-glm52-decode"]
     assert Path(worksets[0].meta["primary_evidence"]).is_relative_to(
         wiki / "tasks/operator_workset_extraction"
     )
     router = next(item for item in local if item.name == "pdx-router-prefill-affinity")
-    assert Path(router.path) == wiki / "handoffs/pdx-router-prefill-affinity"
+    assert Path(router.path) == wiki / "handoffs/deepseek-v4-1-flash/pdx-router-prefill-affinity"
     archive = next(item for item in local if item.name == "bottleneck-localization")
-    assert Path(archive.path) == wiki / "handoffs/bottleneck-localization"
+    assert Path(archive.path) == wiki / "handoffs/glm-5-2/bottleneck-localization"
     assert Path(archive.meta["primary_evidence"]).is_relative_to(wiki / "handoffs/_pd-archive")
 
 

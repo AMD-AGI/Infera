@@ -1,0 +1,93 @@
+{
+  "id": "muse-vllm-cpu-kv-tier",
+  "cause": {
+    "id": "host-kv-tier-capacity-shortage",
+    "title": "Insufficient usable host KV or SWA tier capacity",
+    "description": "The host tier or its effective allocation cannot retain reusable prefixes for the active request population.",
+    "signals": [
+      "Host cache hit/reload decline",
+      "Repeated prompt recomputation",
+      "Evictions or memory footprint crosses tier limits"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Add an appropriately sized vLLM CPU KV tier",
+    "action": "Compare a qualified CPU KV tier against device-only on equivalent device halves and matched traffic.",
+    "parameters": {
+      "source_candidates": [
+        "1 TiB CPU KV host tier vs device-only, C58"
+      ]
+    },
+    "mechanism": "A larger host tier can retain reusable SWA prefixes and reduce repeated prefill work. The source large result used opposite GPU halves.",
+    "verification": "Compare one host tier setting at matched warm state and workload. Verify read/write costs and device residency, not only nominal allocation.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Tier budgets and hit/eviction by prefix",
+        "Computed prompt tokens"
+      ],
+      "discriminate": "Separate smaller tier capacity from write or load-back stalls."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P queue and service rate",
+        "TTFT and throughput"
+      ],
+      "discriminate": "Check that saved prefill work affects the limiting stage."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "model:muse-spark-open",
+    "moe:routed",
+    "parallel:tp4",
+    "scope:aggregated",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:73 (V-01)",
+      "description": "Cross-layout comparison V-01, Muse vLLM"
+    },
+    {
+      "path": "handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by V-01"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-vllm-cpu-kv-tier-v-01",
+      "score": 1,
+      "description": "7,901.00 → 45,529.00 (+476.24%, one each, opposite GPU halves). Repeat on one half to size the gain.",
+      "context": "engine:vllm · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse vLLM. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:73 (V-01)",
+        "description": "Cross-layout comparison V-01, Muse vLLM"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:vllm",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "pdx-case-muse-agentx-vllm"
+    }
+  ]
+}

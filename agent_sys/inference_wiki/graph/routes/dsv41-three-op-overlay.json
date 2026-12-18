@@ -1,0 +1,171 @@
+{
+  "id": "dsv41-three-op-overlay",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Qualify DeepSeek three-operator decode overlays",
+    "action": "Integrate the documented three-operation bundles and verify the actual invoked heads and graph coverage in each image.",
+    "parameters": {
+      "source_candidates": [
+        "Round-1 three-op overlay vs native",
+        "Round-2 three-op overlay vs native",
+        "Forge three-op port vs native on 0.5.23"
+      ]
+    },
+    "mechanism": "The three-operator combination reduced whole-step compute in the measured in-process shapes. The older 0.5.23 serving port used an invalid sparse MLA MX_QK path, so qualify the corrected integration before attributing any serving gain.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Two earlier 0.5.23 Forge results at 8.03 and 8.05 ms used invalid sparse MLA MX_QK path with MoE routing collapse; exact64 corrected path restores SQNR and routing distance."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:108 (F-16)",
+      "description": "Cross-layout comparison F-16, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-16"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:109 (F-17)",
+      "description": "Cross-layout comparison F-17, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-17"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:135 (F-34)",
+      "description": "Cross-layout comparison F-34, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-34"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-reintegration/content/README.md",
+      "locator": "## Result",
+      "description": "Two earlier 0.5.23 Forge results at 8.03 and 8.05 ms used invalid sparse MLA MX_QK path with MoE routing collapse; exact64 corrected path restores SQNR and routing distance."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-three-op-overlay-f-16",
+      "score": 1,
+      "description": "B8/B32/B40 step −3.25/−3.19/−3.08%.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:108 (F-16)",
+        "description": "Cross-layout comparison F-16, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-three-op-overlay-f-17",
+      "score": 1,
+      "description": "−4.94/−4.56/−4.71%. It uses the mHC bin-best head.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:109 (F-17)",
+        "description": "Cross-layout comparison F-17, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-three-op-overlay-f-34",
+      "score": -3,
+      "description": "189,254 → 198,194, TPOT p50 9.94 → 8.03 ms.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; Serving comparisons. Original verdict: source comparison. Later same-scope numerical guard invalidated this timing arm owing to the MX_QK MoE routing collapse. Treat its timing only as a failed qualification.",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:135 (F-34)",
+        "description": "Cross-layout comparison F-34, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    }
+  ]
+}

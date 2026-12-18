@@ -1,6 +1,6 @@
 # Incremental Wiki maintenance protocol
 
-This protocol governs the agreed next Wiki architecture. The migration to that architecture will update the existing entries, route data, and validators together. The existing source inventory, experiment records, and earlier revision entries remain inputs to that migration.
+This protocol governs the Wiki architecture. The existing source inventory, experiment records, and earlier revision entries are review inputs. Apply the same contracts to converted material and new contributions.
 
 The maintenance objective is a rigorous, extensible knowledge structure with flexible use by agents. Each revision should improve the preserved evidence, reusable task procedures, or routing knowledge. Contributors should be able to reproduce the review and understand how each accepted claim follows from its source.
 
@@ -68,15 +68,11 @@ The working interpretation of zero is an observed experience with no clear recom
 
 Record each experience separately, including multiple experiences with the same score. Each record contains its score and a reference to the Handoff that supplies the evidence. When a Handoff is unavailable, use a factual narrative that preserves the actual attempt, relevant configuration, observed outcome, context, limitations, and source. Identify the rating as an assessment of that experience and preserve the underlying measured values.
 
-An illustrative record collection is:
-
-```json
-[
-  {"score": 3, "handoff": "example-handoff-a"},
-  {"score": -2, "handoff": "example-handoff-b"},
-  {"score": 1, "description": "Recorded execution conditions, observation, and source."}
-]
-```
+The [concurrency sweep relationship](graph/routes/serving-concurrency-bracket.json)
+contains complete rating records with repeated scores, practical contexts,
+source locators and Handoff references. Follow the
+[relationship schema](graph/route.schema.json) when adding experiences.
+Keep their IDs unique within the relationship.
 
 Maintain positive, negative, and inconclusive experiences side by side. Check a new score against the specific outcome and conditions. Keep withheld and unverified claims explicit. The Wiki supplies this collection of authored experience data to future scoring and ranking algorithms.
 
@@ -93,7 +89,7 @@ The automated merge checks should verify:
 - Availability of the documented native Task or Workflow package and valid declared input, output, and acceptance contracts.
 - Consistency of generated views and source-adoption records with their authored data.
 
-Apply the current repository checks during migration and extend them to enforce the agreed contracts as their implementations become available. Export each changed native package, inspect and show it through ASTK, and exercise its acceptance contract with representative available evidence.
+From the Wiki directory, run `python3 utils/route.py build-index`, `python3 utils/route.py check`, and `python3 utils/check_wiki.py`. Export each changed native package, inspect and show it through ASTK, and exercise its acceptance contract with representative available evidence. Regenerate model and source coverage indexes from the same canonical data.
 
 Conduct semantic review separately from structural validation. Compare the distilled claims and relationships to original Handoffs, including adverse outcomes and narrow evidence boundaries. Check that the new records match the intended cause and solution, appropriately reuse existing diagnostic procedures, and preserve the original observations. Review all model families through the same contribution protocol.
 

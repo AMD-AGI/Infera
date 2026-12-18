@@ -1,0 +1,197 @@
+{
+  "id": "dsv41-aklr-kernel-bundle",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Qualify AKLR kernel registration bundle on serving image",
+    "action": "Compare AKLR registrations enabled and disabled on the same image, verify per-op eligibility and inspect actual dispatch.",
+    "parameters": {
+      "source_candidates": [
+        "0.5.23 AKLR old heads on vs off",
+        "0.5.23 AKLR on vs off, later matrix",
+        "0.5.23 AKLR main vs native, later matrix"
+      ]
+    },
+    "mechanism": "Registered kernels can improve active step cost, but stack differences between native, off, on and AKLR main arms confound isolated attribution.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "The later matrix enabled all five PRs together. An off-vs-native result measures stack differences, not the removed registrations."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:131 (F-30)",
+      "description": "Cross-layout comparison F-30, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-30"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:133 (F-32)",
+      "description": "Cross-layout comparison F-32, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-32"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:134 (F-33)",
+      "description": "Cross-layout comparison F-33, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by F-33"
+    },
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:132 (F-31)",
+      "description": "Cross-layout comparison F-31, DeepSeek-V4.1 Forge"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/content/README.md",
+      "locator": "## Result",
+      "description": "DeepSeek-V4.1 Flash C320, 0.5.23 same-node December 10; distinct from December 5 matrix."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-aklr-kernel-bundle-f-30",
+      "score": 1,
+      "description": "188,346 → 191,585, TPOT p50 9.74 → 9.20 ms. Before #515 and the later six-arm test.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; Serving comparisons. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:131 (F-30)",
+        "description": "Cross-layout comparison F-30, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-aklr-kernel-bundle-f-32",
+      "score": 1,
+      "description": "192,914 → 193,783 (+0.45%), TPOT p50 9.00 → 8.71 ms. All five PRs were enabled as a bundle.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; Serving comparisons. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:133 (F-32)",
+        "description": "Cross-layout comparison F-32, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-aklr-kernel-bundle-f-33",
+      "score": 1,
+      "description": "189,254 → 191,489, TPOT p50 9.94 → 9.10 ms.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; Serving comparisons. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:134 (F-33)",
+        "description": "Cross-layout comparison F-33, DeepSeek-V4.1 Forge"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-aklr-kernel-bundle-dec10-corrected",
+      "score": 1,
+      "description": "December 10 same-node: local AKLR 8.39 ms vs corrected Forge overlay 8.54 ms TPOT p50; one scored observation per arm at simulated acceptance 3.51. Individual route off/on is open.",
+      "context": "engine:sglang · hardware:mi355x · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash C320, 0.5.23 same-node December 10; distinct from December 5 matrix.. Original verdict: historical Handoff result. Source limits: The measured combined AKLR arm cannot establish the five individual route gains.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/content/README.md",
+        "locator": "## Result",
+        "description": "DeepSeek-V4.1 Flash C320, 0.5.23 same-node December 10; distinct from December 5 matrix."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-c320-aklr-integration"
+    }
+  ]
+}

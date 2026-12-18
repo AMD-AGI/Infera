@@ -48,10 +48,10 @@ supplies it. Their examples are published in the team knowledge repo as `kbk-<id
 The [serving optimization workflow](../../../../workflows/serving-optimization/README.md) supplies the deployment this task matches (decode leg layout,
 concurrency, live logs). Return non-kernel levers from the ranking (communication / custom all-reduce, layout, MTP
 depth) to its experiment loop. A kernel win counts only after an e2e A/B in that deployment. See
-[kf-decode-overlay](../../../../handoffs/kf-decode-overlay/README.md) and [kf-campaign-fused-indexer](../../../../handoffs/kf-campaign-fused-indexer/README.md) for historical evidence of a 1.36x op
+[kf-decode-overlay](../../../../handoffs/glm-5-2/kf-decode-overlay/README.md) and [kf-campaign-fused-indexer](../../../../handoffs/glm-5-2/kf-campaign-fused-indexer/README.md) for historical evidence of a 1.36x op
 speedup with -1.5 % end to end (single run).
 
-Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<id>/README.md` in that checkout.
+Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<model>/<id>/README.md` in that checkout.
 
 Hard limits shared by all packages: delete nothing outside the task workspace; only containers you started and GPUs
 you checked idle; label assumed, profiled and simulated-acceptance numbers as such; no secret values, hosts, people or

@@ -1,0 +1,107 @@
+{
+  "id": "mooncake-mr-chunk-limit",
+  "cause": {
+    "id": "rdma-registration-budget",
+    "title": "Transport registration charges constrain usable HBM or mapping",
+    "description": "Registration limits or duplicate accounting consume memory budget or prevent the intended transfer buffer mapping.",
+    "signals": [
+      "Allocator or registration faults despite physical free HBM",
+      "Provider mapping limit or duplicate charge",
+      "Budget loss when registration engages"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Respect Mooncake maximum memory-region size",
+    "action": "Check the provider's supported memory-region size and compare the documented cap.",
+    "parameters": {
+      "source_candidates": [
+        "`MC_MAX_MR_SIZE=1073741824`"
+      ]
+    },
+    "mechanism": "Oversized registrations can prevent a transport mapping even when enough physical memory remains.",
+    "verification": "Prove allocator/provider selection and device-buffer capabilities on representative ranks. Measure logical and physical memory before and after registration.",
+    "pitfalls": [
+      "The reviewed ionic provider rejected 2 GiB memory regions with EINVAL; 1 GiB succeeded. Check the active provider and transport registration granularity.",
+      "Confirmed an aligned 2 GiB DMA-BUF MR failed EINVAL and 1 GiB chunk succeeded. Other provider registration modes remained untested."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "KFD budget",
+        "Provider registration path",
+        "Host and device-buffer tests"
+      ],
+      "discriminate": "Separate mapping/accounting constraints from transport wire saturation."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Pre/post-registration memory inventory"
+      ],
+      "discriminate": "Confirm actual buffer reservation and remaining usable KV."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:rdma",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:247 (kv-transfer-05)",
+      "description": "Original GLM-5.2 lever row, fixed · E/S; [specific Mooncake/ionic]; evidence references `node:mooncake-ionic-limits`"
+    },
+    {
+      "path": "handoffs/glm-5-2/kv-transfer/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kv-transfer-05"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-KV24",
+      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV24."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mooncake-mr-chunk-limit-kv-transfer-05",
+      "score": 1,
+      "description": "ionic rejects 2 GiB MRs (EINVAL); 1 GiB works",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. ionic NICs; 8-GPU decode KV buffers > 2 GiB. Original verdict: fixed · E/S. Source limits: stab",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:247 (kv-transfer-05)",
+        "description": "Original GLM-5.2 lever row, fixed · E/S; [specific Mooncake/ionic]; evidence references `node:mooncake-ionic-limits`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kv-transfer"
+    }
+  ]
+}

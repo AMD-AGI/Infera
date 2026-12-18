@@ -1,0 +1,84 @@
+{
+  "id": "host-cache-unified-slot-size",
+  "cause": {
+    "id": "host-kv-region-size-mismatch",
+    "title": "Pipeline workers require different per-stage KV block widths in a shared CPU tier",
+    "description": "Pipeline workers require different per-stage KV block widths in a shared CPU tier.",
+    "signals": [
+      "s6 30 s join timeout"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Construct a shared offload region using consistent slot sizing and validate each PP worker's region layout.",
+    "action": "Construct a shared offload region using consistent slot sizing and validate each PP worker's region layout.",
+    "parameters": {
+      "controlled_change": "Construct a shared offload region using consistent slot sizing and validate each PP worker's region layout."
+    },
+    "mechanism": "The region can be joined only when per-stage byte offsets and block geometry agree.",
+    "verification": "Test representative read-back on every worker, inspect per-stage offsets and total allocated memory, then confirm deployment start and restore.",
+    "pitfalls": [
+      "Reserve the correct region and avoid registering the entire region independently per worker."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "s6 30 s join timeout"
+      ],
+      "discriminate": "Test representative read-back on every worker, inspect per-stage offsets and total allocated memory, then confirm deployment start and restore."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "s6 30 s join timeout"
+      ],
+      "discriminate": "Test representative read-back on every worker, inspect per-stage offsets and total allocated memory, then confirm deployment start and restore."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:pp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA61",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA61."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA61",
+      "score": 2,
+      "description": "Test: Per-stage bytes measured; agg PP4 repro, fix = max over workers. Observed result: 796,416/779,520/779,520/742,656 B; fixed: 9/9 read-back, 4 PP workers join one 1,250 GB region (+2-7% host memory); later duplicated by upstream. Source verdict: confirmed.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA61",
+        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA61."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

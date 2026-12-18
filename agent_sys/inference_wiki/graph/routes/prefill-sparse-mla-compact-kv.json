@@ -1,0 +1,148 @@
+{
+  "id": "prefill-sparse-mla-compact-kv",
+  "cause": {
+    "id": "sparse-mla-large-pool-slow-path",
+    "title": "Sparse attention takes an expensive implementation path for large KV pools",
+    "description": "Prefill sparse MLA encounters the measured large-KV pool slow path.",
+    "signals": [
+      "Measure sparse MLA kernel time at live pool size and compare small versus large pool dispatch.",
+      "Sparse MLA rises from 3.71 ms at 1.9 GB to 5.12 ms at 2.3 GB even when locality is controlled.",
+      "64 heads outside the gfx950 FP8 tuned range; 5.57 ms/call"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate compact or ragged KV views for prefill sparse MLA.",
+    "action": "Evaluate compact or ragged KV views for prefill sparse MLA.",
+    "parameters": {
+      "controlled_change": "Evaluate compact or ragged KV views for prefill sparse MLA."
+    },
+    "mechanism": "Reducing the effective tensor extent can permit the faster addressed memory-access path on supported kernels.",
+    "verification": "Trace actual pool extent and stride, compare the large versus compact paths on independent worksets and verify correct serving outputs.",
+    "pitfalls": [
+      "The earlier generic Triton configuration changes were ineffective; actual memory access path needs confirmation."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure sparse MLA kernel time at live pool size and compare small versus large pool dispatch.",
+        "Sparse MLA rises from 3.71 ms at 1.9 GB to 5.12 ms at 2.3 GB even when locality is controlled.",
+        "64 heads outside the gfx950 FP8 tuned range; 5.57 ms/call"
+      ],
+      "discriminate": "Trace actual pool extent and stride, compare the large versus compact paths on independent worksets and verify correct serving outputs."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Measure sparse MLA kernel time at live pool size and compare small versus large pool dispatch.",
+        "Sparse MLA rises from 3.71 ms at 1.9 GB to 5.12 ms at 2.3 GB even when locality is controlled.",
+        "64 heads outside the gfx950 FP8 tuned range; 5.57 ms/call"
+      ],
+      "discriminate": "Trace actual pool extent and stride, compare the large versus compact paths on independent worksets and verify correct serving outputs."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:sparse-mla",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF34",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF34."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF36",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF36."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF72",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF72."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF68",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF68."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-PF34",
+      "score": 0,
+      "description": "Test: bench_sparse_mla.py, 24 + 84 configs. Observed result: Production path 3.73 ms already fastest on a small pool. Source verdict: refuted.",
+      "context": "GLM-5.2, SGL 10-27, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF34",
+        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF34."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-PF36",
+      "score": -1,
+      "description": "Test: Microbench. Observed result: Segments 5.98 ms (slower); tile base wrong (max diff 0.28); bucketed 4.80-5.46 ms vs 5.12 (~6%), torch bucketing 1.48 ms net loss; paused, e2e est. <1%. Source verdict: refuted.",
+      "context": "GLM-5.2, SGL 10-27/28, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF36",
+        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF36."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-PF72",
+      "score": 2,
+      "description": "Test: smla-prefill bench (500k ctx, 8192 tokens); smla C136 same node. Observed result: prod 5.85 ms vs ragged 4.53 ms (-22.5%), max diff 0.002; the second shape (4 x 131k) aborted at the reference check on a script shape bug (rc=139) [source reference]; 59,633 vs tk 57,953 (+2.9%), prefill new tokens +8.1%. Source verdict: confirmed.",
+      "context": "GLM-5.2, SGL-main 12-08, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF72",
+        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF72."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

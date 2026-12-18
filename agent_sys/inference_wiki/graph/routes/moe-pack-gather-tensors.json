@@ -1,0 +1,169 @@
+{
+  "id": "moe-pack-gather-tensors",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "description": "Multiple separate per-layer MoE gather calls add dispatch overhead.",
+    "signals": [
+      "3 separate AGs",
+      "early idea: concat/split cancels gain",
+      "tuning -1.4%"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Pack compatible gathered expert inputs into one communication call after measuring the actual gather implementation.",
+    "action": "Pack compatible gathered expert inputs into one communication call after measuring the actual gather implementation.",
+    "parameters": {
+      "controlled_change": "Pack compatible gathered expert inputs into one communication call after measuring the actual gather implementation."
+    },
+    "mechanism": "Fewer gather calls can reduce launch and synchronization overhead when the underlying collective is efficient.",
+    "verification": "Compare the real grouped versus separate collective time, padding, rank metadata and numerical output at representative decode shapes.",
+    "pitfalls": [
+      "The gain was conditional on using the efficient custom gather.",
+      "Packing can bypass shared-expert localization and corrupt outputs.",
+      "The same graph-only comparison measured column split with kick ordering at -1.3..-2.9 ms; PACK=1 was within ±0.5 ms, with no adopted serving candidate.",
+      "Review proposes AsyncTP-style chunked AG, TP2/QuickReduce, MegaMoeTP, and packing top-k into FP4 AG. Estimates only; verify each independent applicability.",
+      "Upstream packed-gather early return skipped shared-expert localization; source reports the integration issue fixed."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "3 separate AGs",
+        "early idea: concat/split cancels gain",
+        "tuning -1.4%"
+      ],
+      "discriminate": "Compare the real grouped versus separate collective time, padding, rank metadata and numerical output at representative decode shapes."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "3 separate AGs",
+        "early idea: concat/split cancels gain",
+        "tuning -1.4%"
+      ],
+      "discriminate": "Compare the real grouped versus separate collective time, padding, rank metadata and numerical output at representative decode shapes."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "3 separate AGs",
+        "early idea: concat/split cancels gain",
+        "tuning -1.4%"
+      ],
+      "discriminate": "Compare the real grouped versus separate collective time, padding, rank metadata and numerical output at representative decode shapes."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:communication",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC74",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC74."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC83",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC83."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP62",
+      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP62."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M23",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M23."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M33",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M33."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST80",
+      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST80."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC74",
+      "score": -1,
+      "description": "Test: r7. Observed result: 48.0 us vs 34.5 + 2x4.8 = 44.1 us; comm 6.54 vs 6.10 ms/step. Source verdict: refuted.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC74",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC74."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC83",
+      "score": 0,
+      "description": "Test: a42; clean main with/without #71125; nightly with AITER v0.1.31.post1. Observed result: v0.34 median step 39.0 -> 38.0 ms, +0.7%, bit-exact; without #71125 +0.4% (no gain); with #71125 -1.2/-1.1%; on AITER v0.1.31 avg -0.2% (in noise). Source verdict: refuted (gain conditional on #71125 and gone on AITER v0.1.31; overturns 12-03).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC83",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC83."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-UP62",
+      "score": 0,
+      "description": "Test: step A/B with/without PACK. Observed result: -1.2% / -1.1% only with #71125 on AITER v0.1.29; +0.4% without #71125; -0.2% average on AITER v0.1.31 (noise); split from #71277 because evidence weaker. Source verdict: refuted (no gain on current AITER).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP62",
+        "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP62."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

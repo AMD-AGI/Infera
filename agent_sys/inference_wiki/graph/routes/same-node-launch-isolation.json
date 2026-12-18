@@ -1,0 +1,93 @@
+{
+  "id": "same-node-launch-isolation",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Align same-node IPC and port allocation",
+    "action": "Use consistent IPC mode, separate port ranges and the actual readiness gate between P and D.",
+    "parameters": {
+      "source_candidates": [
+        "Identical IPC mode on both legs; port stride 256; fixed ports < 30000; start-gate leg 2 on /health"
+      ]
+    },
+    "mechanism": "Colliding ports, IPC state or unsynchronized startup can prevent same-node deployment independent of compute or serving capacity.",
+    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Node and device identity",
+        "Effective runtime flags and engine revision"
+      ],
+      "discriminate": "Check actual compatibility and environment."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Complete-window flags and failures",
+        "Healthy same-stack comparator"
+      ],
+      "discriminate": "Isolate the failing condition before scoring throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:450 (context-enablers-09)",
+      "description": "fix: Identical IPC mode on both legs; port stride 256; fixed ports < 30000; start-gate leg 2 on /health. unblocked: Same-node co-location. evidence: E. transferability: [specific]. reference: `handoff:same-node-colocation`"
+    },
+    {
+      "path": "handoffs/glm-5-2/same-node-colocation/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by context-enablers-09"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "same-node-launch-isolation-context-enablers-09",
+      "score": 2,
+      "description": "Same-node co-location",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Original verdict: E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:450 (context-enablers-09)",
+        "description": "fix: Identical IPC mode on both legs; port stride 256; fixed ports < 30000; start-gate leg 2 on /health. unblocked: Same-node co-location. evidence: E. transferability: [specific]. reference: `handoff:same-node-colocation`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di"
+      ],
+      "handoff": "same-node-colocation"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "muse-public-c58-bundle",
+  "cause": {
+    "id": "load-exceeds-service-frontier",
+    "title": "Offered concurrency exceeds sustainable service capacity",
+    "description": "Closed-loop lane count exceeds the capacity of the current bottleneck and shifts the completed-work population.",
+    "signals": [
+      "Growing prefill or decode wait as lanes increase",
+      "Throughput falls while survivor TPOT may improve",
+      "Long requests time out or cache hit collapses"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate the public Muse C58 recipe as a bundle",
+    "action": "Reproduce the public C58 recipe in its exact image, FOOWW and scratch configuration and compare the measured frontier.",
+    "parameters": {
+      "source_candidates": [
+        "Submitted public C58 vs published C40"
+      ]
+    },
+    "mechanism": "The source's operating-point improvement combines load and configuration changes. It establishes a reference for that bundle, not individual knob attribution.",
+    "verification": "Bracket the new knee with unprofiled, repeated, same-stack runs. Keep warm state, acceptance, work mix and scored windows explicit.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Per-stage residence",
+        "Requests/s",
+        "Queue growth"
+      ],
+      "discriminate": "Localize the first growing queue and check downstream load."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Turns/s",
+        "Scored ISL and OSL",
+        "Dropped requests",
+        "TTFT and TPOT"
+      ],
+      "discriminate": "Compare equivalent request populations and admissible throughput on both sides of the knee."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "model:muse-spark-open",
+    "moe:routed",
+    "parallel:tp4",
+    "scope:aggregated",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:42 (T4-18)",
+      "description": "Cross-layout comparison T4-18, Muse SGLang TP4"
+    },
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by T4-18"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-public-c58-bundle-t4-18",
+      "score": 1,
+      "description": "48,417.84 → 57,685.76 (+19.14%) and p90 interactivity 37.04 → 23.44. Separate public sweeps with changed load, FOOWW and scratch reclaim.",
+      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:42 (T4-18)",
+        "description": "Cross-layout comparison T4-18, Muse SGLang TP4"
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "engine:sglang",
+        "model:muse-spark-open",
+        "moe:routed",
+        "parallel:tp4",
+        "scope:aggregated"
+      ],
+      "handoff": "pdx-muse-tp4-c58-public-sweep"
+    }
+  ]
+}

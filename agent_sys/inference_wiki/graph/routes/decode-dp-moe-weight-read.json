@@ -1,0 +1,123 @@
+{
+  "id": "decode-dp-moe-weight-read",
+  "cause": {
+    "id": "decode-moe-weight-bandwidth",
+    "title": "Decode MoE cost is dominated by repeatedly reading weights at low batch sizes",
+    "description": "Decode MoE cost is dominated by repeatedly reading weights at low batch sizes.",
+    "signals": [
+      "Measure live MoE weight bytes read and compare actual route implementation; the expert-mask experiment did not reduce bytes.",
+      "MoE ~half of verify"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate smaller or more efficient expert layout only where actual MoE bandwidth and live batch shape support it.",
+    "action": "Evaluate smaller or more efficient expert layout only where actual MoE bandwidth and live batch shape support it.",
+    "parameters": {
+      "controlled_change": "Evaluate smaller or more efficient expert layout only where actual MoE bandwidth and live batch shape support it."
+    },
+    "mechanism": "Different placement or kernel tiling can change weight traffic and occupancy, while collective overhead may offset it.",
+    "verification": "Fit step time versus active tokens, capture exact per-rank weights, measure isolated GEMM cost and graph-on critical path.",
+    "pitfalls": [
+      "The reviewed alternate expert-mask path was slower, and same communication byte counts give no automatic win."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure live MoE weight bytes read and compare actual route implementation; the expert-mask experiment did not reduce bytes.",
+        "MoE ~half of verify"
+      ],
+      "discriminate": "Fit step time versus active tokens, capture exact per-rank weights, measure isolated GEMM cost and graph-on critical path."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Measure live MoE weight bytes read and compare actual route implementation; the expert-mask experiment did not reduce bytes.",
+        "MoE ~half of verify"
+      ],
+      "discriminate": "Fit step time versus active tokens, capture exact per-rank weights, measure isolated GEMM cost and graph-on critical path."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "main-kernel:routed-moe",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M22",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M22."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC51",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC51."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M21",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M21."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M22",
+      "score": -2,
+      "description": "Test: Byte reasoning; `expert_mask` microbench.. Observed result: Same bytes; `expert_mask` path +20 ms.. Source verdict: refuted.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M22",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M22."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC51",
+      "score": 0,
+      "description": "Test: 64c5 prologue_bench 7 variants; 32-config EP8 scan. Observed result: only FlyDSL sort -2 us/layer (and production env ineffective because policy != 0); fused quant slower; EP8 best 174.8 vs TP8 166.5 us. Source verdict: refuted (EP8) / partial (prologue, subsumed by MegaMoeTP).",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC51",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC51."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

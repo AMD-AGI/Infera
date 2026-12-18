@@ -1,0 +1,99 @@
+{
+  "id": "sglang-kv-metrics-nonblocking",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Make KV metrics ZMQ PUSH nonblocking",
+    "action": "Check the affected SGLang revision and apply the documented nonblocking KV metrics publishing fix.",
+    "parameters": {
+      "source_candidates": [
+        "KV-metrics ZMQ PUSH non-blocking (sglang PR #46820)"
+      ]
+    },
+    "mechanism": "Synchronous metrics PUSH can stall prefill scheduling after health activity even though the model paths are compatible.",
+    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Minimal reproducer did not reproduce blocking KV metrics send on v0.5.22; code unchanged and patch kept."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Node and device identity",
+        "Effective runtime flags and engine revision"
+      ],
+      "discriminate": "Check actual compatibility and environment."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Complete-window flags and failures",
+        "Healthy same-stack comparator"
+      ],
+      "discriminate": "Isolate the failing condition before scoring throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:442 (context-enablers-01)",
+      "description": "fix: KV-metrics ZMQ PUSH non-blocking (sglang PR #46820). unblocked: v0.5.21 prefill scheduler wedge after the first /health. evidence: E. transferability: [agnostic SGLang]. reference: `handoff:version-migration`"
+    },
+    {
+      "path": "handoffs/glm-5-2/version-migration/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by context-enablers-01"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP19",
+      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP19."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "sglang-kv-metrics-nonblocking-context-enablers-01",
+      "score": 2,
+      "description": "v0.5.21 prefill scheduler wedge after the first /health",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [agnostic SGLang]. Original verdict: E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:442 (context-enablers-01)",
+        "description": "fix: KV-metrics ZMQ PUSH non-blocking (sglang PR #46820). unblocked: v0.5.21 prefill scheduler wedge after the first /health. evidence: E. transferability: [agnostic SGLang]. reference: `handoff:version-migration`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di"
+      ],
+      "handoff": "version-migration"
+    }
+  ]
+}

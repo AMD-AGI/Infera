@@ -1,6 +1,6 @@
 # Diagnose a DI throughput limit
 
-**Tags** `scope:di` `goal:max-tput` `kind:tool` `stage:p` `stage:d` `stage:kv` `stage:router` `bottleneck:capacity` `bottleneck:kv-transfer` `bottleneck:cpu` `bottleneck:load-balance` `method:queue-analysis` `method:littles-law` `method:trace-analysis`
+Implementation reference for the [queue residence Task](../tasks/queue-residence/README.md).
 
 Use this recipe near the knee of a [optimization sweep](../workflows/serving-optimization/procedure.md). Keep two profiler-off windows with the same stack, request mix, cache treatment, routing and GPU allocation, one below the knee and one near it. Inspect the accepted request rate, length distributions, goodput, error and cancellation counts, and the TTFT and TPOT constraints before comparing stage observations. Preserve offered load, achieved client concurrency and the clocks used by each source.
 
@@ -84,7 +84,7 @@ boundary-specific crossing rate and time-weighted occupancy instead.
 
 ```bash
 python3 -I "$utils/residence.py" "$RUN_DIR/metrics.tsv" \
-  "$UTC_DATE" "$UTC_START" "$UTC_END" "$VISITS_PER_SECOND"
+  "$UTC_DATE" "$UTC_START" "$UTC_END" "$VISITS_PER_SECOND" --json "$RUN_DIR/queue-observations.json"
 ```
 
 For example, append `--expect-ranks prefill=0 --expect-ranks decode=0,1`
@@ -128,38 +128,16 @@ points upstream of decode at those operating points. Isolate P compute,
 packing and transfer with both request timings and actual rail bytes.
 [Archived closure table](../handoffs/_pd-archive/assets/handbook/handoffs/bottleneck-localization/README.md#littles-law-residence-and-closure-tool-agnostic) · [Mooncake and rail diagnostic](rdma.md)
 
-## Translate signals into one test
+## Measurement quality
 
-| Observation near the knee | Discriminating test |
-| --- | --- |
-| P queue grows while D has room | Compare matched P forward steps and prefix-hit/miss cohorts. Try one prefill budget, cache or parallelism change after locating compute or capacity pressure. |
-| P outbound and D transfer rise together | Measure transport bytes, completion, retries and link utilization. Test a connector or transport change against the same P/D workload. |
-| D preallocation and P bootstrap rise | Perturb just D's safe KV or admission budget. Check allocation, running batch, retractions and output quality before increasing concurrency. |
-| D is continuously busy with slow matched steps | Take a bounded decode profile, and load the [kernel workflow](kernel-forge.md) if a stable operator dominates. |
-| Idle GPU gaps coincide with host spans | Correlate scheduler, tokenizer, driver, graph and device timestamps. Test one host-path lever with the same rank and request mix. |
-| Aggregate activity looks healthy and a few ranks queue | Compare each rank's batch, length and cache distributions. Test one routing, batching or parallelism lever, with a readout of the slowest rank and client tails. |
-
-Read timeline lanes by request, phase, rank and stream. Report per-step critical span or time unions alongside summed kernel time, which can include overlap. Cross-host correlation requires a verified clock reference or matched request sequence. Keep unsupported hypotheses in the ledger and choose the next test from [optimization paths](../graph/paths/README.md).
-
-## Confirm the limiter before optimizing it
-
-1. Record the earliest sustained queue and its downstream population at
-   both operating points, per replica. Write a candidate and a rival
-   explanation with a prediction for each.
-2. Corroborate the diagnosis with an independent resource observation.
-   Examples include D KV occupancy and per-rank admission, the busiest
-   rank's matched-load step time, a runnable frontend thread plus device
-   idle spans, or measured NIC bytes and transfer completion. A backlog
-   alone gives a candidate.
-3. Change one variable that should move the suspected limit. Test a
-   controlled prefill or decode capacity arm, adjust the P:D ratio, or
-   take one load step while holding the workload contract fixed. Compare
-   the expected queue shift and the admissible throughput and latency
-   movement. Use the [decision graph](../graph/README.md) for the rival
-   hypotheses, intervention and source controls.
-4. Re-bracket and localize again after any effective layout, budget or
-   step-time change. Archive the observations, measured controls,
-   counterexamples and next hypothesis in the [experiment loop](../workflows/serving-optimization/procedure.md#5-repeat-the-experiment-and-optimization-loop).
+Read timeline lanes by request, phase, rank and stream. Report per-step
+critical spans or time unions alongside summed kernel time, which can
+include overlap. Cross-host correlation requires a verified clock
+reference or matched request sequence. Record sustained queues,
+independent resource observations, measurement limitations and competing
+explanations as described in the queue Task. Use the
+[Graph](../graph/README.md) to retrieve cause-specific diagnostic and
+solution relationships, including their historical evidence.
 
 ## Analyze an original optimization record
 

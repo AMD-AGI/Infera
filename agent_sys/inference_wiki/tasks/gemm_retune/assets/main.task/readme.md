@@ -44,11 +44,11 @@ The five kernel packages are independent task packages; each can run alone, and 
 | `gemm_retune` (this) | tuned GEMM tables, engagement evidence, e2e A/B | data-file lever, no engine change; ~1 % on GLM-5.2 |
 
 GEMM retune is a step-time lever in the [serving optimization workflow](../../../../workflows/serving-optimization/README.md). The historical
-[aiter-gemm-retune](../../../../handoffs/aiter-gemm-retune/README.md) handoff measured +0.9 % under the recorded
-[measurement-discipline](../../../../handoffs/measurement-discipline/README.md). Run this package when a serving leg's step time binds and its log shows
+[aiter-gemm-retune](../../../../handoffs/glm-5-2/aiter-gemm-retune/README.md) handoff measured +0.9 % under the recorded
+[measurement-discipline](../../../../handoffs/glm-5-2/measurement-discipline/README.md). Run this package when a serving leg's step time binds and its log shows
 fallback lines. Feed the kept CSV back into the serving optimization loop as one ledger row.
 
-Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<id>/README.md` in that checkout.
+Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<model>/<id>/README.md` in that checkout.
 
 Hard limits: delete nothing outside the task workspace; only containers you started and GPUs you checked idle; never
 write into the image's own tables; no secret values, hosts, people, registries or image tags in a handoff. Guidance:

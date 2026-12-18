@@ -1,0 +1,91 @@
+{
+  "id": "moe-graph-bucket-remap",
+  "cause": {
+    "id": "moe-padded-token-bucket-cliff",
+    "title": "A padded-token bucket boundary triggers a much slower MoE execution path",
+    "description": "A padded-token bucket boundary triggers a much slower MoE execution path.",
+    "signals": [
+      "dmv2 M=2048 vs 2070."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Remap the affected high-size bucket to a supported lower-capacity implementation after proving actual shape fit.",
+    "action": "Remap the affected high-size bucket to a supported lower-capacity implementation after proving actual shape fit.",
+    "parameters": {
+      "controlled_change": "Remap the affected high-size bucket to a supported lower-capacity implementation after proving actual shape fit."
+    },
+    "mechanism": "Avoiding the slow padded-bucket configuration can remove a discrete step cost increase at the production boundary.",
+    "verification": "Measure step-time bins around the actual row boundary, confirm occupancy and numerical behavior under maximum allowed shape.",
+    "pitfalls": [
+      "Mapping fewer rows can be incorrect if any valid production shape exceeds the alternate bucket."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "dmv2 M=2048 vs 2070."
+      ],
+      "discriminate": "Measure step-time bins around the actual row boundary, confirm occupancy and numerical behavior under maximum allowed shape."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "dmv2 M=2048 vs 2070."
+      ],
+      "discriminate": "Measure step-time bins around the actual row boundary, confirm occupancy and numerical behavior under maximum allowed shape."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "main-kernel:routed-moe",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M28",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M28."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC88",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC88."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M28",
+      "score": 2,
+      "description": "Test: Microbench, step bins on two nodes, E/180, F/020.. Observed result: The jump is real: +72 us per layer, ~+3 ms per step. k33 window +0.9%; formal +0.6..+1.4%.. Source verdict: confirmed (no-jump premise refuted).",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M28",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M28."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

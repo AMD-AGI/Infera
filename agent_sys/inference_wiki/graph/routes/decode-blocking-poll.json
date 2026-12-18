@@ -1,0 +1,100 @@
+{
+  "id": "decode-blocking-poll",
+  "cause": {
+    "id": "frontend-cpu-dispatch-stalls",
+    "title": "CPU frontend or polling delays GPU submission",
+    "description": "Tokenizer, detokenizer, output streaming or scheduler polling consumes host capacity and creates uncovered GPU idle time.",
+    "signals": [
+      "Hot host thread and GPU idle gaps",
+      "Frontend latency or batching backlog",
+      "Throughput changes with stream cadence"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate blocking rather than busy polling in the DP controller",
+    "action": "Instrument the DP controller poll loop and compare blocking and busy-poll behavior.",
+    "parameters": {
+      "source_candidates": [
+        "Blocking poll in the DP controller (it busy-polls at ~100 % CPU)"
+      ]
+    },
+    "mechanism": "A hot polling thread can consume host CPU without affecting throughput unless its scheduling interferes with useful work.",
+    "verification": "Hold request mix and output scoring contract fixed. Verify the implicated thread and pair service runs; recheck stream cadence and reported latency.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "CPU thread timings and request events",
+        "GPU gaps and dispatch"
+      ],
+      "discriminate": "Correlate host activity with uncovered idle rather than blocking on GPU."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Frontend and runnable request occupancy"
+      ],
+      "discriminate": "Confirm a ready population is waiting on host scheduling."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cpu",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:336 (decode-frontend-04)",
+      "description": "Original GLM-5.2 lever row, neutral · E; [agnostic SGLang]; evidence references `node:decode-frontend-cpu`"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-frontend-04"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:284 (case-ledger-33)",
+      "description": "phase: 5. intervention: DP controller blocking poll (instead of busy-poll). result: -1.7 %, step unchanged. reference_arm: 48,204. status: neutral. reference: `handoff:case-best-stack-llr37`"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "decode-blocking-poll-decode-frontend-04",
+      "score": 0,
+      "description": "47,402 vs 48,204 (-1.7 %; logged neutral)",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. —. Original verdict: neutral · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:336 (decode-frontend-04)",
+        "description": "Original GLM-5.2 lever row, neutral · E; [agnostic SGLang]; evidence references `node:decode-frontend-cpu`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "decode"
+    }
+  ]
+}

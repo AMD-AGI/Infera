@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "node_id": "muse-tp8-sdma-baseline",
+  "title": "Muse TP8 runtime baseline recovery with SDMA",
+  "parent": "case-muse-agentx-colocated",
+  "children": [],
+  "edges": [
+    "related:measurement-discipline",
+    "enables:muse-tp8-kernel-composition"
+  ],
+  "transferability": "Re-measure the lever on the effective software and serving shape.",
+  "status": "fixed",
+  "evidence": "experiment",
+  "evidence_note": "Historical experiment evidence extracted from identified worktree sources. Measurements and causal limits appear in the README. Physical source locations are represented by archive aliases.",
+  "layout": "aggregated",
+  "tags": [
+    "agentx",
+    "muse",
+    "sglang",
+    "mi355x",
+    "layout:aggregated",
+    "aggregated",
+    "mix",
+    "sdma",
+    "runtime",
+    "baseline-recovery"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "simulation-only",
+  "runs": [
+    {
+      "id": "a1",
+      "label": "A1 historical node (SDMA=0)",
+      "value": 33064.6,
+      "source": "source-1",
+      "node": "sdma-a",
+      "regime": "sglang-1020-tp8-agentx-3600-w2",
+      "concurrency": 96
+    },
+    {
+      "id": "a2",
+      "label": "A2 historical node (SDMA=0)",
+      "value": 33492.6,
+      "source": "source-2",
+      "node": "sdma-a",
+      "regime": "sglang-1020-tp8-agentx-3600-w2",
+      "concurrency": 96
+    },
+    {
+      "id": "s1",
+      "label": "S1 tp8hicoal-fooww-sdma1 historical node",
+      "value": 42341.6,
+      "source": "source-3",
+      "node": "sdma-a",
+      "regime": "sglang-1020-tp8-agentx-3600-w2",
+      "concurrency": 96
+    },
+    {
+      "id": "s2",
+      "label": "S2 historical node",
+      "value": 42506.8,
+      "source": "source-4",
+      "node": "sdma-a",
+      "regime": "sglang-1020-tp8-agentx-3600-w2",
+      "concurrency": 96
+    },
+    {
+      "id": "a5",
+      "label": "A5 historical node (SDMA=0)",
+      "value": 34430.6,
+      "source": "source-5",
+      "node": "sdma-b",
+      "regime": "sglang-1020-tp8-agentx-3600-w2",
+      "concurrency": 96
+    },
+    {
+      "id": "s5",
+      "label": "S5 historical node",
+      "value": 43032.1,
+      "source": "source-6",
+      "node": "sdma-b",
+      "regime": "sglang-1020-tp8-agentx-3600-w2",
+      "concurrency": 96
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "sdma-interleaved",
+      "control": [
+        "a1",
+        "a2"
+      ],
+      "candidate": [
+        "s1",
+        "s2"
+      ],
+      "delta_pct": 27.48,
+      "note": "C96, two warmups per lane, interleaved on one node.",
+      "class": "matched"
+    },
+    {
+      "id": "sdma-second-node",
+      "control": [
+        "a5"
+      ],
+      "candidate": [
+        "s5"
+      ],
+      "delta_pct": 24.98,
+      "note": "C96 single pair on a second node.",
+      "class": "matched"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/source-1",
+      "locator": "A1 historical node (SDMA=0)",
+      "sha256": "b6bca50c91dd7f33e3e2a3e10c32469ada8ea77bc28537c9ed3c1464e2d5429e"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/source-2",
+      "locator": "A2 historical node (SDMA=0)",
+      "sha256": "b6bca50c91dd7f33e3e2a3e10c32469ada8ea77bc28537c9ed3c1464e2d5429e"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/source-3",
+      "locator": "S1 tp8hicoal-fooww-sdma1 historical node",
+      "sha256": "b6bca50c91dd7f33e3e2a3e10c32469ada8ea77bc28537c9ed3c1464e2d5429e"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/source-4",
+      "locator": "S2 historical node",
+      "sha256": "b6bca50c91dd7f33e3e2a3e10c32469ada8ea77bc28537c9ed3c1464e2d5429e"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/source-5",
+      "locator": "A5 historical node (SDMA=0)",
+      "sha256": "b6bca50c91dd7f33e3e2a3e10c32469ada8ea77bc28537c9ed3c1464e2d5429e"
+    },
+    {
+      "id": "source-6",
+      "path": "historical-archive/source-6",
+      "locator": "S5 historical node",
+      "sha256": "b6bca50c91dd7f33e3e2a3e10c32469ada8ea77bc28537c9ed3c1464e2d5429e"
+    },
+    {
+      "id": "source-7",
+      "path": "historical-archive/source-7",
+      "locator": "Lines 1452-1482 and 1570, profile bimodality and effective environment",
+      "sha256": "cda79010f50c77c57251ad12e4da5408e40189e8055e89c0d1ac7de585ca595b"
+    },
+    {
+      "id": "source-8",
+      "path": "historical-archive/source-8",
+      "locator": "Pinned deployment and benchmark procedure",
+      "sha256": "9146eb57f7938df998dc43b0d0add05f6d471cfab8f70151796375bc8acb0b6f"
+    },
+    {
+      "id": "source-9",
+      "path": "historical-archive/source-9",
+      "locator": "Recorded image, model, software and machine provenance",
+      "sha256": "a1a0d4b3eb9d14454762766887f95828744363895c9e26a4f0b6460e738e3e0b"
+    }
+  ],
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "sdma-interleaved",
+    "value": 42424.2,
+    "shape": "SGLang, one aggregated TP8/EP8 instance on 8 MI355X GPUs"
+  },
+  "period_utc": {
+    "start": "2026-11-08",
+    "end": "2026-11-08"
+  }
+}

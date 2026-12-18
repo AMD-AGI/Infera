@@ -1,0 +1,93 @@
+{
+  "id": "dsv41-router-metadata-tree",
+  "cause": {
+    "id": "router-cache-metadata-stale",
+    "title": "Router prefix knowledge diverges from cached worker state",
+    "description": "The router's cache directory or accounting omits useful prefix information or retains stale state.",
+    "signals": [
+      "Warm worker KV but low router hit",
+      "Excess missed affinity picks",
+      "Router restart or metadata eviction with same worker state"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Enlarge the cache-aware gateway's prefix metadata tree",
+    "action": "Compare 2^30 and 2^26 tree capacity under equivalent worker cache state.",
+    "parameters": {
+      "source_candidates": [
+        "Old gateway: cache-aware tree 2^30 vs 2^26"
+      ]
+    },
+    "mechanism": "Retaining more prefix metadata can avoid stale/evicted directory entries and improve warm worker selection.",
+    "verification": "Replay and measure intended affinity behavior, then compare same-regime worker utilization and cache reuse.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Router choice events",
+        "Worker cache events and prefix lengths",
+        "Warmup and restart boundaries"
+      ],
+      "discriminate": "Match cache state to router state and detect stale or undersized metadata."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Fixed workload and cache controls",
+        "Effective router configuration"
+      ],
+      "discriminate": "Compare routing changes under equivalent state."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:cache-reuse",
+    "engine:sglang",
+    "goal:max-tput",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:167 (R-02)",
+      "description": "Cross-layout comparison R-02, DeepSeek-V4.1 prefill router"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/pdx-router-prefill-affinity/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by R-02"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-router-metadata-tree-r-02",
+      "score": 1,
+      "description": "339,481.3 (+68.0%), 8.6% host tier, P queues 10.9/12.3.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:p. DeepSeek-V4.1 prefill router. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:167 (R-02)",
+        "description": "Cross-layout comparison R-02, DeepSeek-V4.1 prefill router"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p"
+      ],
+      "handoff": "pdx-router-prefill-affinity"
+    }
+  ]
+}

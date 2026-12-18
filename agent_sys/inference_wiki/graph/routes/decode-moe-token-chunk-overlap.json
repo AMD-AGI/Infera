@@ -1,0 +1,94 @@
+{
+  "id": "decode-moe-token-chunk-overlap",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "description": "Decode combine communication is exposed after GEMM2.",
+    "signals": [
+      "Measure exposed MoE communication, per-chunk tensor sizes and resulting GEMM occupancy."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare token-chunked MoE overlap",
+    "action": "Split decode MoE tokens across chunks to attempt compute/communication overlap.",
+    "parameters": {
+      "controlled_change": "Split decode MoE tokens across chunks to attempt compute/communication overlap."
+    },
+    "mechanism": "Splitting tokens changes GEMM work distribution and can add communication; the graph microbench regressed.",
+    "verification": "Compare the same graph inputs with/without token chunking and account for the extra launch/communication work.",
+    "pitfalls": [
+      "Source graph microbench was +26 ms; no serving candidate passed the source's gate.",
+      "Original reviewed verdict: partial. Token chunking +26 ms and expert halves +21 ms (refuted); cross-layer impossible; column split helps only with kick ordering, -1.3..-2.9 ms; SDMA 95% hidden (-2.0..-4.3 ms); PACK=1 ±0.5 ms. Nothing passed her 3 ms gate."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure exposed MoE communication, per-chunk tensor sizes and resulting GEMM occupancy."
+      ],
+      "discriminate": "Compare the same graph inputs with/without token chunking and account for the extra launch/communication work."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Measure exposed MoE communication, per-chunk tensor sizes and resulting GEMM occupancy."
+      ],
+      "discriminate": "Compare the same graph inputs with/without token chunking and account for the extra launch/communication work."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Measure exposed MoE communication, per-chunk tensor sizes and resulting GEMM occupancy."
+      ],
+      "discriminate": "Compare the same graph inputs with/without token chunking and account for the extra launch/communication work."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M23",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M23."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M23-token-chunk",
+      "score": -2,
+      "description": "The source graph microbench measured token chunking +26 ms; no serving application passed the source's gate.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M23",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M23."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

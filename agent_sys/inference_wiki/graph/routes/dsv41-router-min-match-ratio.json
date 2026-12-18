@@ -1,0 +1,93 @@
+{
+  "id": "dsv41-router-min-match-ratio",
+  "cause": {
+    "id": "router-cache-metadata-stale",
+    "title": "Router prefix knowledge diverges from cached worker state",
+    "description": "The router's cache directory or accounting omits useful prefix information or retains stale state.",
+    "signals": [
+      "Warm worker KV but low router hit",
+      "Excess missed affinity picks",
+      "Router restart or metadata eviction with same worker state"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate minimum prefix-match ratio",
+    "action": "Compare the documented minimum cache-affinity match ratio under matched arrival and cache state.",
+    "parameters": {
+      "source_candidates": [
+        "Add cache-affinity minimum match ratio 0.3 in that branch"
+      ]
+    },
+    "mechanism": "A match-ratio floor may avoid unhelpful cache-aware routing choices, but the recorded two outcomes disagree.",
+    "verification": "Replay and measure intended affinity behavior, then compare same-regime worker utilization and cache reuse.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Router choice events",
+        "Worker cache events and prefix lengths",
+        "Warmup and restart boundaries"
+      ],
+      "discriminate": "Match cache state to router state and detect stale or undersized metadata."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Fixed workload and cache controls",
+        "Effective router configuration"
+      ],
+      "discriminate": "Compare routing changes under equivalent state."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:cache-reuse",
+    "engine:sglang",
+    "goal:max-tput",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+      "locator": "line:170 (R-05)",
+      "description": "Cross-layout comparison R-05, DeepSeek-V4.1 prefill router"
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/pdx-router-prefill-affinity/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by R-05"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-router-min-match-ratio-r-05",
+      "score": 0,
+      "description": "nt2s collapsed, nt1s balanced. Timing and arrival order remain factors.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:p. DeepSeek-V4.1 prefill router. Original verdict: source comparison",
+      "source": {
+        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
+        "locator": "line:170 (R-05)",
+        "description": "Cross-layout comparison R-05, DeepSeek-V4.1 prefill router"
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p"
+      ],
+      "handoff": "pdx-router-prefill-affinity"
+    }
+  ]
+}

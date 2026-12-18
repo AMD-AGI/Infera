@@ -1,0 +1,83 @@
+{
+  "description": "Disposition of the seven previously held source names (eight tier rows). Four Muse packages now have direct public projections.",
+  "records": [
+    {
+      "id": "hello_env_facts",
+      "disposition": "held",
+      "routes": [],
+      "source": {
+        "path": "graph/source-coverage/previous-revision/coverage.md",
+        "locator": "What remains out of the public collection",
+        "description": "Environment smoke fixture; public hello-world and tooling-preflight cover the setup procedure."
+      }
+    },
+    {
+      "id": "hello_env_report_smc300x",
+      "disposition": "held",
+      "routes": [],
+      "source": {
+        "path": "graph/source-coverage/previous-revision/coverage.md",
+        "locator": "What remains out of the public collection",
+        "description": "Same environment report appears in staging and release; the public hello-world package and tooling-preflight cover its role."
+      }
+    },
+    {
+      "id": "qwen36_sampler_workset",
+      "disposition": "duplicate",
+      "routes": [],
+      "source": {
+        "path": "graph/source-coverage/previous-revision/coverage.md",
+        "locator": "What remains out of the public collection",
+        "description": "The existing public one-kernel example already represents this sampler workset."
+      }
+    },
+    {
+      "id": "muse-calibprof-tp4-c40-v180p1",
+      "disposition": "observation",
+      "routes": [
+        "muse-tp8-extattn-jrp-bundle"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-calibprof-tp4-c40-v180p1/README.md",
+        "locator": "Results and evidence",
+        "description": "Previously held standalone Muse package now represented by an archived public Handoff. Retained evidence and CPU replay checked; see SOURCE.json for original provenance and publication scope."
+      }
+    },
+    {
+      "id": "pdx-muse-tp8-kernel-composition",
+      "disposition": "observation",
+      "routes": [
+        "muse-tp8-extattn-jrp-bundle"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp8-kernel-composition/README.md",
+        "locator": "Results and evidence",
+        "description": "Previously held standalone Muse package now represented by an archived public Handoff. Retained evidence and CPU replay checked; see SOURCE.json for original provenance and publication scope."
+      }
+    },
+    {
+      "id": "pdx-muse-tp8-kv-topology",
+      "disposition": "observation",
+      "routes": [
+        "muse-tp8-a21-bundle"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp8-kv-topology/README.md",
+        "locator": "Results and evidence",
+        "description": "Previously held standalone Muse package now represented by an archived public Handoff. Retained evidence and CPU replay checked; see SOURCE.json for original provenance and publication scope."
+      }
+    },
+    {
+      "id": "pdx-muse-tp8-sdma-baseline",
+      "disposition": "observation",
+      "routes": [
+        "muse-tp8-sdma"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md",
+        "locator": "Results and evidence",
+        "description": "Previously held standalone Muse package now represented by an archived public Handoff. Retained evidence and CPU replay checked; see SOURCE.json for original provenance and publication scope."
+      }
+    }
+  ]
+}

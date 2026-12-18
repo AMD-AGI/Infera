@@ -1,21 +1,20 @@
-# Qwen3.6-27B profiling and vocabulary softmax
+# Qwen3.6-27B public procedure references
 
-**Tags** `scope:aggregated` `goal:max-tput` `kind:example` `model:qwen-3-6-27b` `engine:sglang` `hardware:mi300x` `attention:gated-deltanet` `attention:gated-attention` `moe:none` `main-kernel:hipblaslt-gemm` `main-kernel:recurrent-gated-delta-rule` `main-kernel:vocab-softmax` `stage:p` `stage:d` `method:profiling` `method:kernel-forge`
+**Tags** `kind:index` `model:qwen-3-6-27b` `attention:gated-deltanet` `attention:gated-attention` `moe:none`
 
-These public examples use a colocated SGLang deployment of the dense
-Qwen3.6-27B model. The profiler ranks GPU work, including hipBLASLt GEMM
-and the recurrent gated delta rule. The separate Forge example uses
-vocabulary softmax to exercise the workflow with a named incumbent.
-[Qwen model card](https://huggingface.co/Qwen/Qwen3.6-27B)
+Infera provides colocated SGLang deployment and profiling examples for
+this dense model. Open their checked-in procedures and example contracts
+for the original fixture and execution requirements.
 
-- [Deployment fixture](../../../../examples/02a_sglang_serve_qwen36/README.md) builds the service kit.
-- [Bounded profiler-on/off comparison](profiling.md) records the effect of instrumentation and the attributable kernels.
-- [One-operator KernelForge example](kernel-forge.md) exercises the workset and promotion gates.
+- [Deployment fixture](../../../../examples/02a_sglang_serve_qwen36/README.md)
+- [Profiling fixture](../../../../examples/02b_profiling_qwen36/README.md)
+- [KernelForge task](../../../tasks/kf_kernel_optimization/README.md)
 
-Use the [decision graph](../../../graph/README.md) to apply these protocols
-in a new layout. From the Infera checkout:
+The public procedures can inform reusable Task execution on another model.
+Use the [shared graph](../../../graph/README.md) for applicable candidate
+causes and source-qualified solutions.
 
 ```sh
-python3 agent_sys/inference_wiki/utils/route.py show choose-the-cheapest-profile
-python3 agent_sys/inference_wiki/utils/route.py show kernel-score-or-real-step-win
+python3 agent_sys/inference_wiki/utils/route.py diagnostics --tag bottleneck:kernel
+python3 agent_sys/inference_wiki/utils/route.py candidates --tag bottleneck:kernel
 ```

@@ -1,6 +1,6 @@
 # Diagnose RDMA paths and Mooncake KV registration
 
-**Tags** `scope:di` `kind:tool` `stage:kv` `engine:mooncake` `method:preflight` `method:mooncake` `method:rdma` `method:dma-buf` `method:gem` `bottleneck:kv-transfer` `bottleneck:capacity`
+Implementation reference for the [RDMA and GEM Task](../tasks/rdma-mooncake/README.md).
 
 Record three choices separately for each prefill/decode pair. The transport
 carries the bytes (cross-node RDMA, same-node RDMA loopback, same-node HIP
@@ -114,10 +114,9 @@ units distinct from deltas.
 | GPU registration succeeds but later stream creation or a small allocation fails | Measure physical VRAM separately from the HIP free/allocatable budget. Use a small controlled registration test to check for double charging before asking for a larger KV pool. |
 | Byte test passes, but the real deployment is slow | Check which transport and rails actually moved bytes and whether capture aligns with the scoring window. Correlate queue, pack, enqueue, transfer completion and poll spans before assigning the time to the wire. |
 
-The [host and transfer path](../graph/paths/system-bottlenecks.md) connects these
-tests with competing causes. Use `route.py show kv-wait-or-wire` for the
-queue-versus-wire decision and `route.py show rdma-registration-double-charge`
-for the VRAM accounting decision.
+Use the [Graph](../graph/README.md) to retrieve cause-specific
+relationships supported by these measurements, including queue-versus-wire
+and VRAM-accounting comparisons.
 
 ## Reuse the GEM evidence within its hardware boundary
 
@@ -129,7 +128,7 @@ for the VRAM accounting decision.
   record confirms movement on all eight rails in its sampled interval.
   This reproduces the accounting mechanism and preserves the serving
   measurements. Exact deployment replay depends on the historical
-  image and fabric. [Archived verifier, probe and replay boundary](../handoffs/glm52-p8d8-gem-kv/content/REPRODUCE.md)
+  image and fabric. [Archived verifier, probe and replay boundary](../handoffs/glm-5-2/glm52-p8d8-gem-kv/content/REPRODUCE.md)
 - **Runnable same-node vLLM P4D4.** The public kit uses same-rail RDMA
   loopback and has an independent node check for GIDs, peer memory and
   its `GEM` selection. Its published validation used amdgpu 6.16.13 with

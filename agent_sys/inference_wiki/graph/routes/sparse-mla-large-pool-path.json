@@ -1,0 +1,81 @@
+{
+  "id": "sparse-mla-large-pool-path",
+  "cause": {
+    "id": "kernel-dispatch-gate",
+    "title": "Backend or shape gate selects a slow or unintended kernel",
+    "description": "A backend flag, size gate or stale table dispatches a less suitable implementation on relevant live shapes.",
+    "signals": [
+      "Intended kernel absent in trace",
+      "Graph/profile activation misses relevant shapes",
+      "A specific backend/shape regime is slower"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate sparse MLA fallback with large KV pools",
+    "action": "Profile the active sparse MLA when the pool threshold changes and reproduce the source shape-dependent path.",
+    "parameters": {
+      "source_candidates": [
+        "Sparse MLA when the KV pool tensor > 2 GiB (Triton slow path)"
+      ]
+    },
+    "mechanism": "A large KV pool can switch the effective Triton dispatch and increase operator latency; mitigation has to be measured.",
+    "verification": "Read the exact revision's gate and compare the intended and incumbent path at identical live shapes. Confirm output parity, actual activation and serving gains.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Actual kernel symbols and shape eligibility",
+        "Live replay boundary"
+      ],
+      "discriminate": "Verify which implementation runs and where time is spent."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Per-op and step comparisons including fallback"
+      ],
+      "discriminate": "Compare same shapes and accepted work."
+    }
+  ],
+  "tags": [
+    "arch:dsa",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:sparse-mla",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:388 (kernels-17)",
+      "description": "Original GLM-5.2 lever row, open · S; [arch:DSA], cause [specific Triton/ROCm]; evidence references `handoff:sparse-mla-2gib`; observed/proposed result: Microbench: 3.71 ms (pool 0.3 GB) vs 5.12 ms (6.2 GB), +38 %. Config sweep: none beats autotune. Chunked views 5.977 ms (slower). Tile-base: wrong, or 4.986 + 0.303 ms sort = no gain. Per-segment launches + LSE combine (est. ~4.5 ms/layer, 4-5 % of prefill compute): not built."
+    },
+    {
+      "path": "handoffs/glm-5-2/sparse-mla-2gib/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-17"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:485 (context-follow-up-08)",
+      "description": "hypothesis: Sparse MLA > 2 GiB fix (per-segment + LSE). reason: Est. 4-5 % of prefill compute. reference: `handoff:sparse-mla-2gib`"
+    }
+  ],
+  "experiences": []
+}

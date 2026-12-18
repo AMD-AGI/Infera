@@ -1,0 +1,79 @@
+{
+  "id": "decode-fused-collective-qknorm",
+  "cause": {
+    "id": "incorrect-output-path",
+    "title": "Serving feature composition violates output correctness",
+    "description": "A changed feature, kernel or ordering path corrupts actual output despite an apparent timing benefit.",
+    "signals": [
+      "Native acceptance responses incorrect or garbled",
+      "Needle or exact scope gate fails",
+      "Failure differs between reference and candidate"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Qualify fused collective and QK normalization paths",
+    "action": "Isolate fused flags from custom AR and compare native-acceptance output and graph activation.",
+    "parameters": {
+      "source_candidates": [
+        "`--enable-aiter-allreduce-fusion`, `--enable-fused-qk-norm-rope` (kit defaults)"
+      ]
+    },
+    "mechanism": "Fusing launch and normalization can reduce work, but combined flags corrupted responses in the source. Attribution is unresolved.",
+    "verification": "Bisect the implicated controls and apply actual native-acceptance and workload quality gates at milestone/final qualification. Keep failed timing claims separate.",
+    "pitfalls": [
+      "Fused collective/QK-norm flags were confounded with custom AR in the garbled-output case; isolate flags and qualify native generation.",
+      "intervention: `--enable-aiter-allreduce-fusion` + `--enable-fused-qk-norm-rope`. throughput: not isolated. quality_evidence: Garbage with custom AR on a single server; flag not isolated. reference: `handoff:sim-acceptance-waiver`"
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Short completion and fresh needle"
+      ],
+      "discriminate": "Detect immediate output regression."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Actual feature path, stream ordering and output provenance"
+      ],
+      "discriminate": "Locate the changed path and candidate interaction."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:allreduce",
+    "main-kernel:qk-norm-rope",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:299 (decode-collectives-03)",
+      "description": "Original GLM-5.2 lever row, open · E; [specific]; evidence references `handoff:sim-acceptance-waiver`; observed/proposed result: Single-server real-acceptance check: garbage together with custom AR; the responsible flag was not isolated"
+    },
+    {
+      "path": "handoffs/glm-5-2/sim-acceptance-waiver/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-collectives-03"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:424 (context-quality-hazards-04)",
+      "description": "intervention: `--enable-aiter-allreduce-fusion` + `--enable-fused-qk-norm-rope`. throughput: not isolated. quality_evidence: Garbage with custom AR on a single server; flag not isolated. reference: `handoff:sim-acceptance-waiver`"
+    }
+  ],
+  "experiences": []
+}

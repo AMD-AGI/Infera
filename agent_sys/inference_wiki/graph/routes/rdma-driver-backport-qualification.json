@@ -1,0 +1,70 @@
+{
+  "id": "rdma-driver-backport-qualification",
+  "cause": {
+    "id": "rdma-registration-budget",
+    "title": "Transport registration charges constrain usable HBM or mapping",
+    "description": "Registration limits or duplicate accounting consume memory budget or prevent the intended transfer buffer mapping.",
+    "signals": [
+      "Reproduce registration accounting and stream fault on the exact affected kernel-driver revision."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Qualify driver registration backport",
+    "action": "Assess the specified KFD driver fix in an isolated compatible host-driver build and validate registration/serving after authorized installation.",
+    "parameters": {
+      "controlled_change": "Assess the specified KFD driver fix in an isolated compatible host-driver build and validate registration/serving after authorized installation."
+    },
+    "mechanism": "A driver-side charge or mapping fix may recover registration headroom when user-space knobs cannot; a build alone does not establish behavior.",
+    "verification": "Check build, loadable version, registration probe and matched memory/RDMA control on an appropriately provisioned worker.",
+    "pitfalls": [
+      "DKMS backport 9131cc85d0de built; never installed or loaded. No validated driver-level fix.",
+      "Original reviewed verdict: untested. Builds (1,076 files, no warnings in patched files); never installed or loaded"
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Reproduce registration accounting and stream fault on the exact affected kernel-driver revision."
+      ],
+      "discriminate": "Check build, loadable version, registration probe and matched memory/RDMA control on an appropriately provisioned worker."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Reproduce registration accounting and stream fault on the exact affected kernel-driver revision."
+      ],
+      "discriminate": "Check build, loadable version, registration probe and matched memory/RDMA control on an appropriately provisioned worker."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Reproduce registration accounting and stream fault on the exact affected kernel-driver revision."
+      ],
+      "discriminate": "Check build, loadable version, registration probe and matched memory/RDMA control on an appropriately provisioned worker."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST54",
+      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST54."
+    }
+  ],
+  "experiences": []
+}

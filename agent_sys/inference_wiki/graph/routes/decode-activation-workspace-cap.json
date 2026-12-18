@@ -1,0 +1,170 @@
+{
+  "id": "decode-activation-workspace-cap",
+  "cause": {
+    "id": "decode-memory-residency-overhead",
+    "title": "Decode layout or fixed allocations consume KV headroom",
+    "description": "Reserved decode activation or indexer workspace consumes memory otherwise usable by KV.",
+    "signals": [
+      "Measure activation/workspace reserve against actual graph input rows and usable KV after warmup.",
+      "8192-tok reserve ~6.7 GiB vs ~100 tok/step"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Tune decode max-num-batched-tokens and max-num-seqs with explicit post-graph workspace accounting.",
+    "action": "Tune decode max-num-batched-tokens and max-num-seqs with explicit post-graph workspace accounting.",
+    "parameters": {
+      "controlled_change": "Tune decode max-num-batched-tokens and max-num-seqs with explicit post-graph workspace accounting."
+    },
+    "mechanism": "Smaller activation and indexer reserve can increase decode KV capacity when supported by the workload and sampler shapes.",
+    "verification": "Record allocated and reserved memory after warm-up, activation/workspace row dimensions, actual KV token slots and memory failures throughout the scored run.",
+    "pitfalls": [
+      "The activation cap can be crossed during recompute or verify.",
+      "OOM in a later step invalidates an apparent startup capacity gain.",
+      "Startup KV headroom is insufficient to qualify a token cap. The 1,024 arm's safety was unverified; the 2,048 arm is the rated application."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Measure activation/workspace reserve against actual graph input rows and usable KV after warmup.",
+        "8192-tok reserve ~6.7 GiB vs ~100 tok/step"
+      ],
+      "discriminate": "Record allocated and reserved memory after warm-up, activation/workspace row dimensions, actual KV token slots and memory failures throughout the scored run."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Measure activation/workspace reserve against actual graph input rows and usable KV after warmup.",
+        "8192-tok reserve ~6.7 GiB vs ~100 tok/step"
+      ],
+      "discriminate": "Record allocated and reserved memory after warm-up, activation/workspace row dimensions, actual KV token slots and memory failures throughout the scored run."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D7",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D7."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D9",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D9."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA68",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA68."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA75",
+      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA75."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-D7",
+      "score": 1,
+      "description": "Test: e06 boot, e06b at c896.. Observed result: KV tokens per rank 42.98M to 63.09M; 685,292 (+1.5% cross-node, not fully attributable).. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D7",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D7."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-D9",
+      "score": 0,
+      "description": "Test: Three historical deltas match the formula; E/040, k18/k20.. Observed result: KV +8.5% as predicted and +0.6% at c960, but \"headroom unchanged\" was false: k18 OOMs.. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D9",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D9."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-CA68",
+      "score": 1,
+      "description": "The validated 2,048-token activation-reserve arm increased KV 6.3%, reduced KV-full residence 47%→35%, reduced TTFT p90 by 1.2 s and improved throughput 1.0%. This +1 rating applies only to the 2,048 arm. The 1,024 arm showed +6.1% startup KV but crashed on an 885-token batch; a later crash at 8,192 leaves its safety unresolved.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA68",
+        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA68."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-CA75",
+      "score": 0,
+      "description": "Test: Startup KV screen. Observed result: KV unchanged 3,129,856 tok/rank; SGLang activation-reserve shrink still untested. Source verdict: refuted.",
+      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA75",
+        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA75."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

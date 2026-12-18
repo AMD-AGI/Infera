@@ -12,7 +12,25 @@ The program consumes the reviewed public sweep bundled in the package. Use Pytho
 
 ## Procedure
 
-Export and inspect the package, then run `render_report` through the [task runner](../../../tools/skill/agent-sys-task-runner/SKILL.md). The [worked report example](../../handoffs/by-model/muse-spark-open/web-report.md) gives the full Docker, rendering and handoff check commands.
+From the Infera checkout, choose an owned workspace outside the checkout
+and execute the report through the native program-leaf entry point.
+
+```sh
+wiki="$PWD/agent_sys/inference_wiki"
+astk="$PWD/agent_sys/tools/skill/lib/astk.py"
+: "${WIKI_WORKSPACE:?set the owned artifact workspace}"
+package=$(python3 "$wiki/utils/export_package.py" di_web_report "$WIKI_WORKSPACE/di_web_report")
+run="$WIKI_WORKSPACE/report-run"
+python3 "$astk" inspect "$package"
+python3 "$astk" run-init --run "$run" --package "$package"
+python3 "$astk" prepare --run "$run" --leaf render_report
+python3 "$astk" run-program --run "$run" --leaf render_report
+python3 "$astk" finish --run "$run" --leaf render_report
+python3 "$astk" closure --run "$run"
+```
+
+The [validated report Handoff](../../handoffs/muse-spark-open/muse-web-report/README.md)
+shows the output, its reproduction script and the original validator result.
 
 ## Outputs and validation
 
@@ -20,8 +38,8 @@ The `web_report` handoff contains HTML, the source sweep, structured evidence, e
 
 ## Examples and handoffs
 
-- [Muse public sweep](../../handoffs/pdx-muse-tp4-c58-public-sweep/README.md). The evidence handoff supplies the numbers and is reviewed separately.
-- [Muse Spark Open web report procedure](../../handoffs/by-model/muse-spark-open/web-report.md). Generate and inspect the resulting handoff and report.
+- [Muse Web report handoff](../../handoffs/muse-spark-open/muse-web-report/README.md). Complete CPU-generated report content, source data, reproduction script and native validator result.
+- [Muse public sweep](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md). The evidence handoff supplies the numbers and is reviewed separately.
 
 ## Similar tasks
 

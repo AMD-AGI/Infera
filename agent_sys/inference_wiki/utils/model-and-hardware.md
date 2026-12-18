@@ -1,6 +1,6 @@
 # Read the model and accelerator before deployment
 
-**Tags** `scope:di` `goal:max-tput` `kind:tool` `stage:p` `stage:d` `stage:kv` `method:model-intake` `method:hardware-intake` `model:deepseek-v3` `arch:moe` `arch:mla` `arch:mtp` `hardware:mi355x` `hardware:b300`
+Implementation and intake reference for the [source research Task](../tasks/research_report_task/README.md) and [serving optimization Workflow](../workflows/serving-optimization/README.md).
 
 ## Model source triage
 

@@ -1,0 +1,87 @@
+{
+  "id": "vllm-worker-arg-parser-compatibility",
+  "cause": {
+    "id": "runtime-worker-import-incompatibility",
+    "title": "Worker adapter imports an unavailable runtime parser module",
+    "description": "A runtime moves or renames its argument-parser module and the installed worker adapter still imports the old path, preventing worker startup.",
+    "signals": [
+      "Observe ModuleNotFoundError from the worker on the new vLLM revision and validate import/module availability in its container."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Update runtime worker parser import compatibility",
+    "action": "Use the worker adapter compatible with the installed vLLM argument-parser module layout.",
+    "parameters": {
+      "controlled_change": "Use the worker adapter compatible with the installed vLLM argument-parser module layout."
+    },
+    "mechanism": "A relocated argument parser breaks worker startup before serving; matching the adapter to the installed runtime restores initialization.",
+    "verification": "Compare worker initialization and smoke serving with the compatible adapter on the pinned image.",
+    "pitfalls": [
+      "The source reported three of three failures on main and three of three successes on the branch; no inference throughput claim.",
+      "Original reviewed verdict: confirmed. Infera main 3/3 fail (`ModuleNotFoundError`), branch 3/3 pass (U7)"
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Observe ModuleNotFoundError from the worker on the new vLLM revision and validate import/module availability in its container."
+      ],
+      "discriminate": "Reproduce the exact ModuleNotFoundError in the pinned runtime image, check installed parser module path and adapter version."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Observe ModuleNotFoundError from the worker on the new vLLM revision and validate import/module availability in its container."
+      ],
+      "discriminate": "Confirm the compatible adapter initializes and starts the worker and serves the same basic request without an import failure."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "bottleneck:runtime",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:all",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP46",
+      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP46."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-UP46",
+      "score": 2,
+      "description": "Test: `test_disagg_allow_tcp_args.py` in v0.34.0 container. Observed result: Infera main 3/3 fail (`ModuleNotFoundError`), branch 3/3 pass (U7). Source verdict: confirmed.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP46",
+        "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP46."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:all",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

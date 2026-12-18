@@ -1,0 +1,96 @@
+{
+  "id": "decode-shared-expert-fusion",
+  "cause": {
+    "id": "decode-moe-shared-expert-exposure",
+    "title": "Shared-expert computation exposes additional decode step cost",
+    "description": "Unfused shared experts increase decode MoE execution cost.",
+    "signals": [
+      "Measure exposed shared-expert time on the active layout; disabling fusion cost about 2.4 ms per step in the source.",
+      "Check whether the selected EP layout disables fused shared-expert dispatch."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate supported AITER fused shared experts on rank-consistent production inputs.",
+    "action": "Evaluate supported AITER fused shared experts on rank-consistent production inputs.",
+    "parameters": {
+      "controlled_change": "Evaluate supported AITER fused shared experts on rank-consistent production inputs."
+    },
+    "mechanism": "Fusing shared expert work with the expert path may eliminate a separate launch or weight read.",
+    "verification": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance.",
+    "pitfalls": [
+      "Some fused paths reject DP>1, and EP row-localization bugs can corrupt output.",
+      "Compare the exact active path."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure exposed shared-expert time on the active layout; disabling fusion cost about 2.4 ms per step in the source.",
+        "Check whether the selected EP layout disables fused shared-expert dispatch."
+      ],
+      "discriminate": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Measure exposed shared-expert time on the active layout; disabling fusion cost about 2.4 ms per step in the source.",
+        "Check whether the selected EP layout disables fused shared-expert dispatch."
+      ],
+      "discriminate": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Measure exposed shared-expert time on the active layout; disabling fusion cost about 2.4 ms per step in the source.",
+        "Check whether the selected EP layout disables fused shared-expert dispatch."
+      ],
+      "discriminate": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC76",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC76."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC76",
+      "score": 1,
+      "description": "Test: fusion on/off step times. Observed result: fusion saves ~2.4 ms/step; with fusion off EP is 0.84 ms faster than non-EP, but EP must turn fusion off. Source verdict: confirmed (single runs).",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC76",
+        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC76."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

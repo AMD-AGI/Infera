@@ -1,0 +1,83 @@
+{
+  "id": "disable-profiler-on-prefill-overlap",
+  "cause": {
+    "id": "prefill-moe-collective-traffic",
+    "title": "Prefill expert routing all-gather consumes a large fraction of step time",
+    "description": "Profiler interception alters active stream or queue priorities during prefill overlap.",
+    "signals": [
+      "Compare profiler-on/off stream priorities and actual overlap on prefill; source full step moved from 268.0 to 262.8 ms."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use a profiler-off control and validate priorities before interpreting a captured overlap timeline.",
+    "action": "Use a profiler-off control and validate priorities before interpreting a captured overlap timeline.",
+    "parameters": {
+      "controlled_change": "Use a profiler-off control and validate priorities before interpreting a captured overlap timeline."
+    },
+    "mechanism": "Removing profiler interposition can restore the intended scheduling behavior.",
+    "verification": "Compare matched profiler-on versus profiler-off steps and active stream priority or queue metadata; score only uninstrumented runs.",
+    "pitfalls": [
+      "A faster uninstrumented run can reflect measurement interference rather than an optimization of the serving stack."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Compare profiler-on/off stream priorities and actual overlap on prefill; source full step moved from 268.0 to 262.8 ms."
+      ],
+      "discriminate": "Compare matched profiler-on versus profiler-off steps and active stream priority or queue metadata; score only uninstrumented runs."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare profiler-on/off stream priorities and actual overlap on prefill; source full step moved from 268.0 to 262.8 ms."
+      ],
+      "discriminate": "Compare matched profiler-on versus profiler-off steps and active stream priority or queue metadata; score only uninstrumented runs."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:measurement",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M13",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M13."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M13",
+      "score": 1,
+      "description": "Test: e02 vs e01.. Observed result: P full step 268.0 to 262.8 ms (-1.9%); end to end +0.6%.. Source verdict: partial.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M13",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M13."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "id": "decode-full-graph-coverage",
+  "cause": {
+    "id": "decode-eager-fallback",
+    "title": "The decode active request/token shape exceeds configured graph capture coverage",
+    "description": "The decode active request/token shape exceeds configured graph capture coverage.",
+    "signals": [
+      "D steps above 168 requests ran eager.",
+      "22-75% of steps had no FULL graph descriptor.",
+      "P8D8 C144 at 12.0-12.6k tok/s/chip"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Increase or adapt decode graph capture coverage to include measured production verify shapes.",
+    "action": "Increase or adapt decode graph capture coverage to include measured production verify shapes.",
+    "parameters": {
+      "controlled_change": "Increase or adapt decode graph capture coverage to include measured production verify shapes."
+    },
+    "mechanism": "Graph replay can reduce launch overhead when the workload would otherwise use the eager path.",
+    "verification": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison.",
+    "pitfalls": [
+      "Capture consumes memory; increasing the cap does not always change graph-pool allocation.",
+      "A run with no eager fallback cannot benefit from a coverage increase."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "D steps above 168 requests ran eager.",
+        "22-75% of steps had no FULL graph descriptor.",
+        "P8D8 C144 at 12.0-12.6k tok/s/chip"
+      ],
+      "discriminate": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "D steps above 168 requests ran eager.",
+        "22-75% of steps had no FULL graph descriptor.",
+        "P8D8 C144 at 12.0-12.6k tok/s/chip"
+      ],
+      "discriminate": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D3",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D3."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D4",
+      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D4."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC1",
+      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC1."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-D3",
+      "score": 0,
+      "description": "Test: R25.. Observed result: Eager step GPU time matched graph; -0.7%.. Source verdict: refuted (at R25's operating point; see D4).",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D3",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D3."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-D4",
+      "score": 2,
+      "description": "Test: D/045 screen; k10 formal (a k05+k07+k08 combination run, not k08 alone).. Observed result: Eager steps 75% to 0%, D step -7.5%; +4.4% window / +3.8% whole round (+4.7% drift-corrected). The sources do not reconcile this with D3; the operating point differed (k=4 DSpark, c928).. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D4",
+        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D4."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

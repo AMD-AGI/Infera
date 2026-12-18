@@ -1,6 +1,6 @@
 # Muse Spark AgentX evidence index
 
-These records use `layout:aggregated` (`mix`) for the measured single-instance SGLang or vLLM stacks. The SGLang case also considers PP, DCP and PD feasibility, with the tested layout and GPU budgets qualified in the corresponding artifact. Timing, simulation and quality boundaries are per handoff. [Serving optimization workflow](../../../../../workflows/serving-optimization/README.md) · [PD worked case handoff](../../../../glm52-case-study/README.md)
+These records use `layout:aggregated` (`mix`) for the measured single-instance SGLang or vLLM stacks. The SGLang case also considers PP, DCP and PD feasibility, with the tested layout and GPU budgets qualified in the corresponding artifact. Timing, simulation and quality boundaries are per handoff. [Serving optimization workflow](../../../../../workflows/serving-optimization/README.md) · [PD worked case handoff](../../../../glm-5-2/glm52-case-study/README.md)
 
 The post-checkpoint experiment artifacts use the `pdx-<id>` names from the draft handoff directory. Use the [public Muse casebook](../../../../by-model/muse-spark-open/README.md) to find retained artifacts and the source summary for held records.
 
@@ -18,7 +18,7 @@ The post-checkpoint experiment artifacts use the `pdx-<id>` names from the draft
 | [EP4 placement](../handoffs/muse-ep4-expert-placement/README.md) | Timing and routing fit, C40/C56/C58 outcomes and online-port rejection |
 | C58 operating point (source evidence ID `pdx-muse-tp4-c58-operating-point`) (`pdx-muse-tp4-c58-operating-point`) | FOOWW-dependent scaling, policy and C60 request mix |
 | Prefill pipeline stabilization (source evidence ID `pdx-muse-tp4-prefill-pipeline`) (`pdx-muse-tp4-prefill-pipeline`) | Chunk cliff, pipeline switch and separate low-ISL outlier |
-| [Public C58 sweep](../../../../../handoffs/pdx-muse-tp4-c58-public-sweep/README.md) (`pdx-muse-tp4-c58-public-sweep`) | No-permutation tested recipe, throughput and interactivity pair |
+| [Public C58 sweep](../../../../muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md) (`pdx-muse-tp4-c58-public-sweep`) | No-permutation tested recipe, throughput and interactivity pair |
 | [Calibrated profiler](#calibrated-profiler) | Live VERIFY window and graph capture follow-up |
 
 ## vLLM

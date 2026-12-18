@@ -1,0 +1,90 @@
+{
+  "id": "sparse-mla-flydsl-ports",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate scoped sparse MLA and DSA backend port candidates",
+    "action": "Qualify the proposed sparse MLA port and indexer/page-table integration independently on real worksets.",
+    "parameters": {
+      "source_candidates": [
+        "FlyDSL sparse MLA port; aiter fused DSA top-k + page-table transform; overlay update (fused-indexer build B)"
+      ]
+    },
+    "mechanism": "Alternative kernel implementations may reduce memory and launch overhead; named ports remained hypotheses in this source.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "main-kernel:sparse-mla",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "unverified_by_experiment",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:390 (kernels-19)",
+      "description": "Original GLM-5.2 lever row, open · S; [specific]; evidence references `handoff:kf-decode-overlay`, `node:case-open-items`; observed/proposed result: Not run"
+    },
+    {
+      "path": "handoffs/glm-5-2/kf-decode-overlay/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-19"
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-case-study/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by kernels-19"
+    }
+  ],
+  "experiences": []
+}

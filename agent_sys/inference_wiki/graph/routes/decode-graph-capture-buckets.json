@@ -1,0 +1,139 @@
+{
+  "id": "decode-graph-capture-buckets",
+  "cause": {
+    "id": "decode-graph-padding-overhead",
+    "title": "Graph capture or admission configuration wastes decode work or memory",
+    "description": "Batch admission and capture buckets impose padding, eager fallback or excess capture allocation relative to actual work.",
+    "signals": [
+      "Graph capture batch exceeds actual rank-local running batch",
+      "Useful work differs from physical batch",
+      "Capture memory reduces KV budget"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Tune decode capture bucket granularity",
+    "action": "Compare the actual graph capture list at the same running batch distribution, including the documented host-selected shape variant only with evidence.",
+    "parameters": {
+      "source_candidates": [
+        "Coarse capture list (11 sizes, `--cuda-graph-bs-decode`)",
+        "Graph bs 1..16 + host-side DSA graph-variant choice (skip `seq_lens.max().item()`)"
+      ]
+    },
+    "mechanism": "Coarse capture buckets may pad useful work or change eager fallback; variant selection also has host costs.",
+    "verification": "Isolate a capture or max-running change, record effective buckets, padding, graph memory, rank-local admission and matched serving results.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on step by B/context",
+        "Capture buckets and dispatch count"
+      ],
+      "discriminate": "Separate padding/graph fallback from actual operator latency."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Active requests and free memory after capture"
+      ],
+      "discriminate": "Verify usable concurrency rather than nominal max-running."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:313 (decode-graphs-04)",
+      "description": "Original GLM-5.2 lever row, rejected · E; [agnostic]; evidence references `handoff:decode-max-running-graph-bs`"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode-max-running-graph-bs/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-graphs-04"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:316 (decode-graphs-07)",
+      "description": "Original GLM-5.2 lever row, neutral · E; [agnostic]; evidence references `handoff:decode-max-running-graph-bs`, `node:decode-frontend-cpu`"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode-max-running-graph-bs/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-graphs-07"
+    },
+    {
+      "path": "handoffs/glm-5-2/decode/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by decode-graphs-07"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
+      "locator": "line:268 (case-ledger-17)",
+      "description": "phase: 5. intervention: decode graph capture list of 11 sizes. result: 37,990 (-8.9 %), step 50.5 -> 60.1 ms (padding). reference_arm: llr7. status: rejected. reference: `handoff:decode-max-running-graph-bs`"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "decode-graph-capture-buckets-decode-graphs-04",
+      "score": -2,
+      "description": "llr7 41,679 -> llr9c 37,990 (-8.9 %); step p50 50.5 -> 60.1 ms (padding); freed only ~0.9 GB",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. Free graph memory. Original verdict: rejected · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:313 (decode-graphs-04)",
+        "description": "Original GLM-5.2 lever row, rejected · E; [agnostic]; evidence references `handoff:decode-max-running-graph-bs`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "decode-max-running-graph-bs"
+    },
+    {
+      "id": "decode-graph-capture-buckets-decode-graphs-07",
+      "score": 0,
+      "description": "21,681 vs warm band mean 21,853 (inside spread)",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. —. Original verdict: neutral · E",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:316 (decode-graphs-07)",
+        "description": "Original GLM-5.2 lever row, neutral · E; [agnostic]; evidence references `handoff:decode-max-running-graph-bs`, `node:decode-frontend-cpu`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "decode-max-running-graph-bs"
+    }
+  ]
+}

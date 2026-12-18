@@ -1,0 +1,177 @@
+{
+  "id": "aggregated-prefill-delayer",
+  "cause": {
+    "id": "prefill-chunk-scheduling-cost",
+    "title": "Long-prompt scheduling and chunk boundaries impede prefill cadence",
+    "description": "Chunk size or scheduling order increases queue delay, creates inefficient microbatches or starves long requests.",
+    "signals": [
+      "Long ISL tails or P queue p90 increase",
+      "Unfavorable chunk cadence",
+      "Shorter requests dominate completed work"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Tune aggregated prefill delay passes",
+    "action": "Compare the prefill delay cap and the original delayer piggyback implementation as separately documented alternatives.",
+    "parameters": {
+      "source_candidates": [
+        "Prefill delayer max-delay-passes (aggregated)",
+        "Delayer piggyback patch (aggregated)"
+      ]
+    },
+    "mechanism": "Admission delay can align small prefill work with active decode steps, but excessive delay and piggyback behavior can increase waiting.",
+    "verification": "Change one chunk or policy with a fixed D stack and matched offered workload. Include long cold requests and report actual per-rank chunk sizes.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Delayer 60→20 improved TTFT but reduced throughput and alignment; source compared aggregated shape.",
+      "120-step trial was +3% raw under different input length and memory/write-back changes, inside noise; predicted alignment not measured."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-request ISL and queue age",
+        "Chunk boundaries and forward service"
+      ],
+      "discriminate": "Separate scheduling delay from compute time and PP stage waits."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P queue residence",
+        "Long-request completion counts"
+      ],
+      "discriminate": "Quantify the affected population, including failures."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:127 (deployment-09)",
+      "description": "Original GLM-5.2 lever row, kept (120) / rejected (20) · S; [agnostic]; evidence references `node:prefill-delayer-agg`"
+    },
+    {
+      "path": "handoffs/glm-5-2/deployment-shape/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by deployment-09"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:129 (deployment-11)",
+      "description": "Original GLM-5.2 lever row, rejected · S; [agnostic]; evidence references `node:prefill-delayer-agg`"
+    },
+    {
+      "path": "handoffs/glm-5-2/deployment-shape/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by deployment-11"
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF13",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF13."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF14",
+      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF14."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "aggregated-prefill-delayer-deployment-09-cap20",
+      "score": -1,
+      "description": "Cap 20: -4.5% (29,810 vs 31,221).",
+      "context": "engine:sglang · hardware:mi355x · layout:aggregated · model:glm-5-2 · scope:aggregated · stage:d · stage:kv · stage:p · workload:agentic. aggregated DPA. aggregated, teammate. Original verdict: kept (120) / rejected (20) · S",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:127 (deployment-09)",
+        "description": "Original GLM-5.2 lever row, kept (120) / rejected (20) · S; [agnostic]; evidence references `node:prefill-delayer-agg`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "deployment-shape"
+    },
+    {
+      "id": "aggregated-prefill-delayer-deployment-09-cap120",
+      "score": 1,
+      "description": "Cap 120 + mem 0.90: 32,228 (+3.2%, partly noise).",
+      "context": "engine:sglang · hardware:mi355x · layout:aggregated · model:glm-5-2 · scope:aggregated · stage:d · stage:kv · stage:p · workload:agentic. aggregated DPA. aggregated, bundled memory change. Original verdict: kept (120) / rejected (20) · S",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:127 (deployment-09)",
+        "description": "Original GLM-5.2 lever row, kept (120) / rejected (20) · S; [agnostic]; evidence references `node:prefill-delayer-agg`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "deployment-shape"
+    },
+    {
+      "id": "aggregated-prefill-delayer-deployment-11",
+      "score": -1,
+      "description": "31,004 vs 31,605 on the same node (-1.9 %). The cross-node \"+6.6 %\" was mostly node difference.",
+      "context": "engine:sglang · hardware:mi355x · layout:aggregated · model:glm-5-2 · scope:aggregated · stage:d · stage:kv · stage:p · workload:agentic. aggregated DPA. Original verdict: rejected · S",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:129 (deployment-11)",
+        "description": "Original GLM-5.2 lever row, rejected · S; [agnostic]; evidence references `node:prefill-delayer-agg`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "deployment-shape"
+    }
+  ]
+}

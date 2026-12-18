@@ -1,0 +1,109 @@
+{
+  "id": "pp-communication-overlap",
+  "cause": {
+    "id": "prefill-communication-exposed",
+    "title": "Prefill tensor communication is on the critical path",
+    "description": "Prefill collectives or pipeline sends fail to overlap with actual forward progress.",
+    "signals": [
+      "Long send or collective waits",
+      "P gaps coincide with communication",
+      "GPU timelines show exposed transfer"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Overlap prefill pipeline tensor communication",
+    "action": "Compare the dedicated communication stream only at the source's validated dependency boundary.",
+    "parameters": {
+      "source_candidates": [
+        "`SGLANG_PP_COMM_OVERLAP=1` (PP tensor comm on a dedicated stream)"
+      ]
+    },
+    "mechanism": "Moving or removing exposed PP sends can shorten bubbles. The recorded overlap caused a real-output hazard that must be fixed before adoption.",
+    "verification": "Measure matched chunks at the same topology and load. Validate last/non-final chunk ordering, real acceptance and output quality.",
+    "pitfalls": [
+      "The 48k stack's historical output corruption was traced to PP overlap; a timing gain cannot establish the correctness of chunk ordering.",
+      "Correctness: **main garble cause** under real acceptance (a non-final chunk's KV is RDMA-read before the stage finishes). Patch v3: 48,360 at equal perf, 0 garbled (S).",
+      "intervention: `SGLANG_PP_COMM_OVERLAP=1`. throughput: +1.7 % at C80; removing it costs -14.4 % at C104. quality_evidence: Main cause of the 48k-stack garble (teammate bisect: 200-prompt probe 10 garbled; needle 13/64 at 16k). Patch v3: 0 garbled, 48,360 (S).. reference: `handoff:pp-comm-overlap`, `handoff:best-stack-garble`"
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Collective and stream spans",
+        "Forward and send ordering"
+      ],
+      "discriminate": "Measure the critical path rather than summing overlapped kernel time."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Rank/stage timings and synchronized chunk boundaries"
+      ],
+      "discriminate": "Check whether the change removes exposed waits without introducing ordering hazards."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:communication",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:171 (prefill-parallelism-06)",
+      "description": "Original GLM-5.2 lever row, kept (unsafe) · E; [agnostic SGLang PP]; evidence references `handoff:pp-comm-overlap`, `handoff:best-stack-garble`"
+    },
+    {
+      "path": "handoffs/glm-5-2/pp-comm-overlap/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by prefill-parallelism-06"
+    },
+    {
+      "path": "handoffs/glm-5-2/best-stack-garble/README.md",
+      "locator": "primary evidence",
+      "description": "Original evidence linked by prefill-parallelism-06"
+    },
+    {
+      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+      "locator": "line:421 (context-quality-hazards-01)",
+      "description": "intervention: `SGLANG_PP_COMM_OVERLAP=1`. throughput: +1.7 % at C80; removing it costs -14.4 % at C104. quality_evidence: Main cause of the 48k-stack garble (teammate bisect: 200-prompt probe 10 garbled; needle 13/64 at 16k). Patch v3: 0 garbled, 48,360 (S).. reference: `handoff:pp-comm-overlap`, `handoff:best-stack-garble`"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pp-communication-overlap-prefill-parallelism-06",
+      "score": -3,
+      "description": "Mean of 3 at C80: 42,689 -> 43,399 (+1.7 %); TTFT p90 9-10 -> 6.6-7.2 s. Removing it at C104: 48,408 -> 41,457 (-14.4 %).",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. PP prefill. Original verdict: kept (unsafe) · E. Source limits: corr: **main garble cause** under real acceptance (a non-final chunk's KV is RDMA-read before the stage finishes). Patch v3: 48,360 at equal perf, 0 garbled (S).",
+      "source": {
+        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "locator": "line:171 (prefill-parallelism-06)",
+        "description": "Original GLM-5.2 lever row, kept (unsafe) · E; [agnostic SGLang PP]; evidence references `handoff:pp-comm-overlap`, `handoff:best-stack-garble`"
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "pp-comm-overlap"
+    }
+  ]
+}
