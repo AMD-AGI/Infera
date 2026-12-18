@@ -149,9 +149,9 @@ CUDA 自 #50094（2026-07-29 合入，"Move CPUOffloadingSpec onto SharedOffload
 - 数据【实测，作者】：200 万 chunk 的回放里，`on_request_finished` 最长耗时 3.008 s → 0.289 s（10.4 倍），`complete_load` 最长 3.077 s → 0.109 s；策略总 CPU 时间 −35.8%。
 - recipe：在 de7cf7f8 上 cherry-pick（`69540-cpu-lru-no-heap-compaction.diff`），换到包含它的镜像后可以去掉。
 
-#### #68845（Alex-ai-future）：CPU 命中的相邻区间合并 —— **已合入 12-03**
-- 问题：命中 CPU 层时按 chunk 逐个处理，调度器每个 chunk 都要做一遍 Python 工作。
-- 改法：相邻且来自同一层的 chunk 合并成一个区间，一次加载。
+#### #68845（Alex-ai-future）：统计命中来源时合并相邻区间 —— **已合入 12-03**
+- 问题：请求准入时，调度器要统计命中的 token 分别来自哪一层（`CacheHitSource`，用于命中统计）。原来每个 chunk 都生成一对区间端点，再对所有端点做一遍扫描，chunk 越多 Python 工作越多。
+- 改法：扫描前先把相邻且来自同一层的区间合并，只生成一对端点；重叠的区间仍走原来的扫描。**加载本身不变**（加载任务本来就是每个请求一个）。详见 `PR-EXPLAINER.zh-CN.md` §7.6。
 - 数据【实测，作者】：4 个 16,384 token 的命中，调度准入中位数 22.81 → 15.19 ms（−33.4%）；一个 140,000 token 的命中，25.41 → 16.16 ms（−36.4%）。
 - recipe：同上，cherry-pick，换镜像后可去掉。
 
