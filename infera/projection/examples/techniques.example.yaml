@@ -59,22 +59,25 @@
 
 # Kernel families: the kernels a technique's `acts_on` means. A kernel is a family's when one of its matchers
 # holds: pools, kinds, ops (fnmatch patterns; all that are given have to match), not_ops, and
-# `where: {FIELD: VALUE}` (`!VALUE`: has not). This one is the GEMMs whose op starts with moe_.
+# `where: {FIELD: VALUE}` (`!VALUE`: has not). This one is every kernel whose kind is norm in kernels.json
+# (rmsnorm, for one).
 families:
-  expert_gemm:
-    title: MoE expert GEMMs
-    match: [{kinds: [gemm], ops: ["moe_*"]}]
+  norm:
+    title: norms
+    match: [{kinds: [norm]}]
 
 # The techniques. Keep this the file's last key: `techniques record` adds at its end.
-# The one here says: the expert GEMMs take 0.9 of the time they take today. The number is made up; yours is
-# the one you measured.
+# The one here is operator fusion applied to the norms: an RMSNorm is a pass over the hidden state that the
+# kernels on either side of it can make, so the norm stops being a kernel of its own. It is modelled with
+# `fuse`: the norms cost nothing, which is the most the fold can give, so there is no number to put in. A
+# technique with a `scale` or `bytes` effect also says where its number was measured (`evidence`).
 techniques:
-  - id: expert_gemm_faster
-    title: "MoE expert GEMMs: a kernel that takes 0.9 of the time"
+  - id: rmsnorm_folded
+    title: "RMSNorm: folded into the kernels around it, not a kernel of its own"
     tier: kernel
-    acts_on: [expert_gemm]
-    effect: {scale: 0.9}
-    evidence: "where you measured it, and at which shapes"
-    check: "that the shapes it was measured at are this point's"
+    acts_on: [norm]
+    effect: {fuse: true}
+    check: "the fused kernels' output against the norm run on its own, at the row counts the point runs"
     how:
-      - "how it is done, one way a line"
+      - "the kernel before the norm sums each row's squares as it writes; the GEMM after it scales the row as it loads"
+      - "the norm's weight is multiplied into the GEMM's weights at load, so only the scale by the row's RMS is left"

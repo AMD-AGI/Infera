@@ -88,8 +88,8 @@ def test_the_example_is_one_technique_that_holds_together_and_says_how_to_write_
     assert not T.validate(reg)
     # One technique, written out in full, on a family the file names.
     (one,) = reg["techniques"]
-    assert one["effect"] == {"scale": 0.9} and one["acts_on"] == list(reg["families"])
-    assert all(one.get(key) for key in ("title", "tier", "evidence", "check", "how"))
+    assert one["effect"] == {"fuse": True} and one["acts_on"] == list(reg["families"])
+    assert all(one.get(key) for key in ("title", "tier", "check", "how"))
     # The techniques are the file's last key: that is where new ones are added.
     text = open(EXAMPLE).read()
     assert [ln.split(":")[0] for ln in text.splitlines() if ln[:1].isalpha()][-1] == "techniques"
@@ -99,8 +99,8 @@ def test_the_example_is_one_technique_that_holds_together_and_says_how_to_write_
         assert word in said, word
     # On a point: the kernels it names are found and it is priced.
     variants, priced, left = T.plan(reg, REPORT, calibrated=True, settings={})
-    assert [v.id for v in variants] == ["tech.expert_gemm.x0.9"]
-    assert [t["id"] for t in priced] == ["expert_gemm_faster"] and not left
+    assert [v.id for v in variants] == ["tech.norm.fuse"]
+    assert [t["id"] for t in priced] == ["rmsnorm_folded"] and not left
 
 
 def test_a_list_can_be_written_plainly(tmp_path):
