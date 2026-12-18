@@ -66,6 +66,14 @@ def test_tag_lookup_uses_canonical_pages_and_graph_relationships():
     routes = lookup("find.py", "kind:route", "model:muse-spark-open")
     assert "graph/routes/" in routes
 
+    diagnostics = lookup("find.py", "agent_sys_type:task", "role:diagnostic")
+    tagged_tasks = {
+        Path(line.split("\t", 1)[0]).parent.name
+        for line in diagnostics.splitlines()
+    }
+    index = json.loads((GUIDE / "graph/index.json").read_text())
+    assert set(index["by_diagnostic_task"]) <= tagged_tasks
+
 
 @pytest.fixture
 def new_contribution(tmp_path):

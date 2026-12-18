@@ -1,6 +1,6 @@
 # Attribute live and replayed kernel profiles
 
-**Tags** `scope:di` `scope:aggregated` `goal:max-tput` `kind:task` `stage:d` `stage:p` `bottleneck:kernel` `method:profiling` `agent_sys_type:task` `main_propose:analysis`
+**Tags** `scope:di` `scope:aggregated` `goal:max-tput` `kind:task` `stage:d` `stage:p` `bottleneck:kernel` `method:profiling` `agent_sys_type:task` `main_propose:analysis` `role:diagnostic`
 
 ## Purpose
 

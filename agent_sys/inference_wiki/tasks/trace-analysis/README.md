@@ -1,6 +1,6 @@
 # Analyze AgentX workloads, traces and serving logs
 
-**Tags** `scope:di` `scope:aggregated` `kind:tool` `agent_sys_type:task` `main_propose:analysis` `stage:p` `stage:d` `stage:kv` `stage:router` `engine:sglang` `engine:vllm` `method:trace-analysis` `method:workload-analysis` `bottleneck:capacity` `bottleneck:cpu` `bottleneck:scheduling` `bottleneck:communication` `bottleneck:load-balance` `workload:agentic`
+**Tags** `scope:di` `scope:aggregated` `kind:tool` `agent_sys_type:task` `main_propose:analysis` `stage:p` `stage:d` `stage:kv` `stage:router` `engine:sglang` `engine:vllm` `method:trace-analysis` `method:workload-analysis` `bottleneck:capacity` `bottleneck:cpu` `bottleneck:scheduling` `bottleneck:communication` `bottleneck:load-balance` `workload:agentic` `role:diagnostic`
 
 ## Purpose
 

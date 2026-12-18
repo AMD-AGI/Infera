@@ -1,6 +1,6 @@
 # Capture calibrated served GPU profiles
 
-**Tags** `scope:di` `scope:aggregated` `goal:max-tput` `kind:task` `stage:d` `stage:p` `bottleneck:kernel` `method:calibrated-profiling` `agent_sys_type:task` `main_propose:analysis`
+**Tags** `scope:di` `scope:aggregated` `goal:max-tput` `kind:task` `stage:d` `stage:p` `bottleneck:kernel` `method:calibrated-profiling` `agent_sys_type:task` `main_propose:analysis` `role:diagnostic`
 
 ## Purpose
 

@@ -7,6 +7,7 @@ set of candidate cause/solution relationships, then read the mechanism and appli
 before choosing an experiment. Run these commands from the Infera checkout root.
 
 ```sh
+python3 agent_sys/inference_wiki/utils/find.py agent_sys_type:task role:diagnostic
 python3 agent_sys/inference_wiki/utils/find.py kind:route stage:d bottleneck:capacity
 python3 agent_sys/inference_wiki/utils/find.py agent_sys_type:handoff model:glm-5-2 attention:dsa main-kernel:sparse-mla
 python3 agent_sys/inference_wiki/utils/find.py unverified_by_experiment
@@ -24,6 +25,7 @@ prefill outbound queue.
 | --- | --- | --- |
 | `scope`, `goal`, `workload` | Deployment context, objective and workload | `scope:di`, `goal:max-tput`, `workload:agentic` |
 | `kind` | Entry or relationship type | `kind:prompt`, `kind:workflow`, `kind:route`, `kind:tool`, `kind:task`, `kind:handoff`, `kind:index` |
+| `role` | Reusable Task capability | `role:diagnostic` |
 | `cause` | Stable cause ID, generated for each relationship | `cause:kernel-hotspot-cost` |
 | `stage` | Leg or control boundary | `stage:p`, `stage:d`, `stage:kv`, `stage:router`, `stage:all` |
 | `bottleneck` | Resource or behavior suggested by evidence | `bottleneck:capacity`, `bottleneck:cpu`, `bottleneck:kernel`, `bottleneck:load-balance`, `bottleneck:kv-transfer`, `bottleneck:communication`, `bottleneck:scheduling`, `bottleneck:correctness` |
@@ -37,6 +39,10 @@ DI covers designs that place prefill and decode in separate serving workers.
 Use `stage:p` for prefill and `stage:d` for decode. `stage:all` denotes
 workflow-wide guidance and is an exact tag in search. Prefer precise stage
 tags on relationships that have a narrower applicability.
+
+Use `role:diagnostic` on Tasks that supply observations or discriminating
+measurements for Graph relationships. Keep the applicable `main_propose`
+and context tags alongside this capability tag.
 
 Add model, attention and MoE tags to model examples when the model or
 serving path supports the classification. Add `main-kernel` tags for

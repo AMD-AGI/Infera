@@ -43,7 +43,8 @@ on CPU.
 | [Queue residence](queue-residence/README.md) | Distinguish queue populations, rank load and residence at a measured operating point. |
 | [Trace analysis](trace-analysis/README.md) | Analyze AgentX request cohorts, context, scheduler traces and timing boundaries. |
 
-Use the [diagnostic observation contract](diagnostic-observations.md)
+Find Tasks with diagnostic capabilities using the `role:diagnostic` tag
+in the [tag index](../tags.md). Use the [diagnostic observation contract](diagnostic-observations.md)
 for evidence shared across diagnostic Tasks. The Graph supplies cause and
 solution relationships for reasoning over these observations.
 

@@ -16,6 +16,14 @@ tables and cross-model comparison summaries. Their commands describe
 revision `918dc7e09` in the Git history. The current [shared graph](../README.md)
 and its relationship records are the authoritative routing interface.
 
+## Pre-merge TODO
+
+Before merging the Wiki PR, relocate remaining source locators and required
+evidence from `previous-revision/` into canonical Handoffs or the source
+review ledgers. Check the relationship sources, individual experiences and
+review ledger references, then retire the temporary migration snapshot.
+Regenerate and validate the Graph and Wiki indexes and resolve the PR checklist.
+
 ## Review ledgers
 
 - [Legacy corpus](legacy-corpus.json) accounts for the earlier compiled

@@ -1,6 +1,6 @@
 # Extract a live-distribution operator workset
 
-**Tags** `scope:di` `goal:max-tput` `kind:task` `stage:d` `bottleneck:kernel` `method:workset-extraction` `agent_sys_type:task` `main_propose:inprocess`
+**Tags** `scope:di` `goal:max-tput` `kind:task` `stage:d` `bottleneck:kernel` `method:workset-extraction` `agent_sys_type:task` `main_propose:inprocess` `role:diagnostic`
 
 ## Purpose
 

@@ -41,6 +41,8 @@ Task/Workflow 的 Examples and handoffs 直接触达 138 个标准 Handoff，Gra
 
 ## Task 和 Tool
 
+承担 Graph 诊断职责的 Task 统一标记为 `role:diagnostic`，包括 T01、T02、T06、T08、T09、T10、T13、T14、T15。可通过 Wiki 标签检索直接定位这些独立 Task。
+
 | 编号 | Task ID | 标题 | 类别 | 主要用途 | Handoff 范本 |
 | --- | --- | --- | --- | --- | --- |
 | T01 | [agentx_experiment_review](../tasks/agentx_experiment_review/README.md) | Review a completed AgentX experiment | 原生 Task | 分析 | [H012](../handoffs/glm-5-2/acceptance-measurement/README.md) [H019](../handoffs/glm-5-2/campaign-process/README.md) [H025](../handoffs/glm-5-2/case-teammate-campaigns/README.md) [H031](../handoffs/glm-5-2/correctness/README.md) [H072](../handoffs/glm-5-2/methodology/README.md) [H091](../handoffs/glm-5-2/root/README.md) [H117](../handoffs/glm-5-2/tuning-flow/README.md) [H129](../handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/README.md) [H130](../handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md) [H131](../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md) [H132](../handoffs/muse-spark-open/pdx-muse-tp4-prefill-pipeline/README.md) [H133](../handoffs/muse-spark-open/pdx-muse-tp8-kernel-composition/README.md) [H134](../handoffs/muse-spark-open/pdx-muse-tp8-kv-topology/README.md) [H135](../handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md) [H136](../handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/README.md) [H137](../handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md) [H138](../handoffs/muse-spark-open/pdx-muse-vllm-swa-replay/README.md) |

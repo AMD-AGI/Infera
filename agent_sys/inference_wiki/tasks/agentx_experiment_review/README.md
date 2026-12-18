@@ -1,6 +1,6 @@
 # Review a completed AgentX experiment
 
-**Tags** `scope:di` `scope:aggregated` `goal:max-tput` `kind:task` `agent_sys_type:task` `main_propose:analysis` `stage:all` `workload:agentic` `method:experiment-review` `method:reporting`
+**Tags** `scope:di` `scope:aggregated` `goal:max-tput` `kind:task` `agent_sys_type:task` `main_propose:analysis` `stage:all` `workload:agentic` `method:experiment-review` `method:reporting` `role:diagnostic`
 
 ## Purpose
 

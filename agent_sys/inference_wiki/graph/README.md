@@ -24,6 +24,7 @@ From the Infera checkout:
 
 ```sh
 route=agent_sys/inference_wiki/utils/route.py
+python3 agent_sys/inference_wiki/utils/find.py agent_sys_type:task role:diagnostic
 python3 "$route" diagnostics --tag stage:d
 python3 "$route" causes --tag model:glm-5-2
 python3 "$route" candidates --cause "$CAUSE_ID" --tag stage:d

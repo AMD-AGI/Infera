@@ -1,6 +1,6 @@
 # Check the Agent System launch environment
 
-**Tags** `scope:di` `goal:max-tput` `kind:tool` `agent_sys_type:task` `main_propose:auxiliary` `stage:all` `method:preflight` `method:serena` `method:lsp` `method:observability`
+**Tags** `scope:di` `goal:max-tput` `kind:tool` `agent_sys_type:task` `main_propose:auxiliary` `stage:all` `method:preflight` `method:serena` `method:lsp` `method:observability` `role:diagnostic`
 
 ## Purpose
 

@@ -1,6 +1,6 @@
 # Analyze PD queues, rank load and Little's-law residence
 
-**Tags** `scope:di` `goal:max-tput` `kind:tool` `agent_sys_type:task` `main_propose:analysis` `stage:p` `stage:d` `stage:kv` `stage:router` `engine:sglang` `method:queue-analysis` `method:littles-law` `method:trace-analysis` `bottleneck:capacity` `bottleneck:cpu` `bottleneck:load-balance` `bottleneck:communication`
+**Tags** `scope:di` `goal:max-tput` `kind:tool` `agent_sys_type:task` `main_propose:analysis` `stage:p` `stage:d` `stage:kv` `stage:router` `engine:sglang` `method:queue-analysis` `method:littles-law` `method:trace-analysis` `bottleneck:capacity` `bottleneck:cpu` `bottleneck:load-balance` `bottleneck:communication` `role:diagnostic`
 
 ## Purpose
 

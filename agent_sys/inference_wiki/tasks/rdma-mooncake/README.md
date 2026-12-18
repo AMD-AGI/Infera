@@ -1,6 +1,6 @@
 # Diagnose Mooncake RDMA and GEM registration
 
-**Tags** `scope:di` `goal:max-tput` `kind:tool` `agent_sys_type:task` `main_propose:analysis` `stage:kv` `method:rdma` `method:gem` `method:mooncake` `bottleneck:kv-transfer` `bottleneck:capacity`
+**Tags** `scope:di` `goal:max-tput` `kind:tool` `agent_sys_type:task` `main_propose:analysis` `stage:kv` `method:rdma` `method:gem` `method:mooncake` `bottleneck:kv-transfer` `bottleneck:capacity` `role:diagnostic`
 
 ## Purpose
 

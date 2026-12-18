@@ -51,6 +51,10 @@ covers the specified activity.
 | `auxiliary` | Set up, check, package, index or report evidence. |
 | `kernel-forge` | Prepare, tune, qualify or integrate an operator replacement. |
 
+Apply `role:diagnostic` to Tasks that provide observations and discriminating
+measurements for the Graph. The role tag supports discovery across both native
+Tasks and tool procedures.
+
 Add [context tags](tags.md) for the actual model, engine, workload, deployment,
 stage, attention, MoE and main kernel. An arm measured on one engine keeps
 that engine. An analogy can point to another engine as a separate hypothesis.

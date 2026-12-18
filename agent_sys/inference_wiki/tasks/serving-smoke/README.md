@@ -1,6 +1,6 @@
 # Check one completion and one needle through the router
 
-**Tags** `scope:di` `goal:max-tput` `kind:tool` `agent_sys_type:task` `main_propose:e2e` `stage:all` `bottleneck:correctness` `method:smoke` `method:needle`
+**Tags** `scope:di` `goal:max-tput` `kind:tool` `agent_sys_type:task` `main_propose:e2e` `stage:all` `bottleneck:correctness` `method:smoke` `method:needle` `role:diagnostic`
 
 ## Purpose
 
